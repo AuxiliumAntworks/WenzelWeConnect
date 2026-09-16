@@ -7,6 +7,13 @@ final class Database
 {
     private static ?PDO $pdo = null;
 
+    /** Optional configuration reads retain their defaults when storage is unavailable. */
+    public static function optionalPdo(): ?PDO
+    {
+        try { return self::pdo(); }
+        catch (\Throwable) { return null; }
+    }
+
     public static function pdo(): PDO
     {
         if (self::$pdo instanceof PDO) {

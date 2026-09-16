@@ -29,6 +29,7 @@ final class ImprovementSuggestionController extends AbstractController
             $user['id'] = \current_user_id();
             $result = $this->creation->create(Database::pdo(), $_POST, (array)($_FILES['screenshot'] ?? []), $user, [
                 'host'=>(string)($_SERVER['HTTP_HOST'] ?? ''),
+                'server'=>array_intersect_key($_SERVER, array_flip(['HTTP_HOST','HTTPS','HTTP_X_FORWARDED_PROTO'])),
                 'referrer'=>(string)($_SERVER['HTTP_REFERER'] ?? ''),
                 'client_ip'=>TrustedNetworkService::resolveClientIp($_SERVER) ?: null,
                 'user_agent'=>(string)($_SERVER['HTTP_USER_AGENT'] ?? ''),

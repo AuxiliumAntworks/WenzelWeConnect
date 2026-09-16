@@ -37,13 +37,13 @@ orderingAssertSame('Bereichsleitung',priorityRows(Data::groupPersons($legacy))[4
 // Real selection + renderer: visibility filtering must run before deduplication.
 $contactPdo->exec('UPDATE wenzel_contacts SET is_sales=1 WHERE id=1');
 $contactPdo->exec("INSERT INTO offer_contact_assignments (offer_id,contact_id,assignment_role,show_on_pdf,show_on_offer) VALUES (1,1,'sales',1,1)");
-$html=Renderer::personsPdfHtml(1,['contact_output_roles'=>['processor'=>1,'sales'=>1]]);
+$html=Renderer::personsPdfHtml(App\Services\OfferContactPresentationService::persons(App\Core\Database::pdo(), 1,['contact_output_roles'=>['processor'=>1,'sales'=>1]]));
 orderingAssertSame(1,substr_count($html,'Processor'),'Assigned person appears twice in PDF.');
 orderingAssertSame(true,str_contains($html,'Außendienst') && !str_contains($html,'Innendienst'),'Highest visible assigned role not selected.');
-$html=Renderer::personsPdfHtml(1,['contact_output_roles'=>['processor'=>1]]);
+$html=Renderer::personsPdfHtml(App\Services\OfferContactPresentationService::persons(App\Core\Database::pdo(), 1,['contact_output_roles'=>['processor'=>1]]));
 orderingAssertSame(true,str_contains($html,'Innendienst') && substr_count($html,'Processor')===1,'Hidden sales role must not suppress visible processor.');
 $contactPdo->exec("UPDATE offer_contact_assignments SET show_on_pdf=0,show_on_offer=0 WHERE offer_id=1 AND contact_id=1 AND assignment_role='sales'");
-$html=Renderer::personsPdfHtml(1);
+$html=Renderer::personsPdfHtml(App\Services\OfferContactPresentationService::persons(App\Core\Database::pdo(), 1));
 orderingAssertSame(true,str_contains($html,'Innendienst') && substr_count($html,'Processor')===1,'Legacy hidden assignment suppressed visible role.');
 orderingAssertSame(2,(int)$contactPdo->query('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=1 AND contact_id=1')->fetchColumn(),'PDF deduplication changed stored assignments.');
 echo "offer contact PDF priority tests passed\n";

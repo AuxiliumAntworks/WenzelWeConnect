@@ -12,7 +12,7 @@ final class CustomerPriceListService
 {
     public static function isReady(PDO $pdo): bool
     {
-        return db_table_exists($pdo, 'customer_price_lists') && db_table_exists($pdo, 'customer_price_list_items');
+        return \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_price_lists') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_price_list_items');
     }
 
     /** @return list<array<string,mixed>> */
@@ -31,7 +31,7 @@ final class CustomerPriceListService
     /** @return list<array<string,mixed>> */
     public static function offerOptions(PDO $pdo, int $customerId): array
     {
-        if ($customerId < 1 || !db_table_exists($pdo, 'offers')) { return []; }
+        if ($customerId < 1 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers')) { return []; }
         $stmt = $pdo->prepare("SELECT id,offer_number,title,status,offer_date,valid_until,currency FROM offers WHERE customer_id=:customer_id AND status NOT IN ('cancelled','archived') ORDER BY COALESCE(offer_date,'1000-01-01') DESC,id DESC");
         $stmt->execute([':customer_id' => $customerId]);
         return $stmt->fetchAll() ?: [];
@@ -102,7 +102,7 @@ final class CustomerPriceListService
             if (!$stmt->fetchColumn()) { throw new RuntimeException('Die Preisliste ist ungültig oder bereits archiviert.'); }
             $pdo->prepare('UPDATE customer_price_lists SET status="archived",updated_at=NOW() WHERE customer_id=:customer_id AND status="active" AND id<>:id')->execute([':customer_id' => $customerId, ':id' => $priceListId]);
             $pdo->prepare('UPDATE customer_price_lists SET status="active",activated_by=:user_id,activated_at=NOW(),updated_at=NOW() WHERE id=:id')->execute([':user_id' => $userId ?: null, ':id' => $priceListId]);
-            if (db_table_exists($pdo, 'customer_request_access_tokens') && isset(db_table_columns($pdo, 'customer_request_access_tokens')['price_list_id'])) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_request_access_tokens') && isset(\App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_request_access_tokens')['price_list_id'])) {
                 $pdo->prepare('UPDATE customer_request_access_tokens SET price_list_id=:price_list_id,updated_at=NOW() WHERE customer_id=:customer_id AND delivery_input_mode IN ("price_list","both")')->execute([':price_list_id'=>$priceListId,':customer_id'=>$customerId]);
             }
             $pdo->commit();
@@ -171,7 +171,7 @@ final class CustomerPriceListService
     private static function offerItems(PDO $pdo, int $offerId, string $currency): array
     {
         $out = [];
-        if (db_table_exists($pdo, 'offer_items')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_items')) {
             $stmt = $pdo->prepare('SELECT id,title,description,unit,unit_price,sort_order FROM offer_items WHERE offer_id=:offer_id AND item_type IN ("position","optional") AND unit_price IS NOT NULL ORDER BY sort_order,id');
             $stmt->execute([':offer_id' => $offerId]);
             foreach ($stmt->fetchAll() ?: [] as $row) {
@@ -180,7 +180,7 @@ final class CustomerPriceListService
                 $out[] = ['source_type'=>'offer_item','source_id'=>(int)$row['id'],'service_code'=>'offer-item-'.(int)$row['id'],'title'=>$title,'description'=>(string)($row['description'] ?? ''),'unit_label'=>(string)($row['unit'] ?? ''),'unit_price'=>(float)$row['unit_price'],'currency'=>$currency];
             }
         }
-        if (db_table_exists($pdo, 'offer_freight_tariff_lines')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_tariff_lines')) {
             $stmt = $pdo->prepare('SELECT id,route_label,from_text,to_text,note,net_price,pallet_count,sort_order FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND net_price IS NOT NULL ORDER BY sort_order,id');
             $stmt->execute([':offer_id' => $offerId]);
             foreach ($stmt->fetchAll() ?: [] as $row) {
@@ -190,7 +190,7 @@ final class CustomerPriceListService
                 $out[] = ['source_type'=>'freight_line','source_id'=>(int)$row['id'],'service_code'=>'freight-line-'.(int)$row['id'],'title'=>$title,'description'=>$description,'unit_label'=>((int)($row['pallet_count'] ?? 0) > 0 ? 'je '.(int)$row['pallet_count'].' Palette(n)' : 'je Sendung'),'unit_price'=>(float)$row['net_price'],'currency'=>$currency];
             }
         }
-        if (db_table_exists($pdo, 'offer_block_instances')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
             $stmt = $pdo->prepare('SELECT id,data_json FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1 AND data_json IS NOT NULL ORDER BY sort_order,id');
             $stmt->execute([':offer_id' => $offerId]);
             foreach ($stmt->fetchAll() ?: [] as $block) {

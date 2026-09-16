@@ -93,31 +93,31 @@ final class OfferBlockTemplateService
             ':offer_id' => $offerId,
         ];
 
-        if (db_column_exists('offer_block_instances', 'block_code') && trim((string)($block['library_code'] ?? '')) !== '') {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'block_code') && trim((string)($block['library_code'] ?? '')) !== '') {
             $set[] = 'block_code=:block_code';
             $params[':block_code'] = (string)$block['library_code'];
         }
-        if (db_column_exists('offer_block_instances', 'group_code') && array_key_exists('library_group_code', $block)) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'group_code') && array_key_exists('library_group_code', $block)) {
             $set[] = 'group_code=:group_code';
             $params[':group_code'] = $block['library_group_code'] ?? null;
         }
-        if (db_column_exists('offer_block_instances', 'display_number') && trim((string)($block['library_default_display_number'] ?? '')) !== '') {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'display_number') && trim((string)($block['library_default_display_number'] ?? '')) !== '') {
             $set[] = 'display_number=:display_number';
             $params[':display_number'] = (string)$block['library_default_display_number'];
         }
-        if (db_column_exists('offer_block_instances', 'document_sort_order') && array_key_exists('library_sort_order', $block)) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'document_sort_order') && array_key_exists('library_sort_order', $block)) {
             $set[] = 'document_sort_order=:document_sort_order';
             $params[':document_sort_order'] = (int)($block['library_sort_order'] ?? 100);
         }
-        if (db_column_exists('offer_block_instances', 'structure_area') && trim((string)($block['library_structure_area_key'] ?? '')) !== '') {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'structure_area') && trim((string)($block['library_structure_area_key'] ?? '')) !== '') {
             $set[] = 'structure_area=:structure_area';
             $params[':structure_area'] = (string)$block['library_structure_area_key'];
         }
-        if (db_column_exists('offer_block_instances', 'page_break_before')) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'page_break_before')) {
             $set[] = 'page_break_before=:page_break_before';
             $params[':page_break_before'] = !empty($block['library_default_page_break_before']) ? 1 : 0;
         }
-        if (db_column_exists('offer_block_instances', 'page_break_after')) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'page_break_after')) {
             $set[] = 'page_break_after=:page_break_after';
             $params[':page_break_after'] = !empty($block['library_default_page_break_after']) ? 1 : 0;
         }
@@ -144,7 +144,7 @@ final class OfferBlockTemplateService
         $present = [];
         foreach ($blocks as $block) { $present[(string)($block['code'] ?? $block['library_code'] ?? '')] = true; }
         $missing = array_values(array_filter(self::mandatoryCodes(), static fn(string $code): bool => empty($present[$code])));
-        if (!$missing || !db_table_exists($pdo, 'offer_blocks')) { return $blocks; }
+        if (!$missing || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) { return $blocks; }
         $placeholders = implode(',', array_fill(0, count($missing), '?'));
         $stmt = $pdo->prepare('SELECT * FROM offer_blocks WHERE code IN ('.$placeholders.') AND is_active=1');
         $stmt->execute($missing);

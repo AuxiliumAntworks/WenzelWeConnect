@@ -36,7 +36,7 @@ final class OfferCompanyService
             UNIQUE KEY uq_offer_companies_prefix (number_prefix),
             INDEX idx_offer_companies_active (is_active, sort_order)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        if (!\db_column_exists('offers', 'offer_company_id')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'offer_company_id')) {
             $pdo->exec('ALTER TABLE offers ADD COLUMN offer_company_id INT UNSIGNED NULL AFTER offer_number, ADD INDEX idx_offers_offer_company (offer_company_id)');
         }
         foreach ([
@@ -54,11 +54,11 @@ final class OfferCompanyService
             'signature_legal_notes'=>'TEXT NULL AFTER signature_court',
             'signature_certifications'=>'TEXT NULL AFTER signature_legal_notes',
         ] as $column=>$definition) {
-            if (!\db_column_exists('offer_companies', $column)) $pdo->exec('ALTER TABLE offer_companies ADD COLUMN '.$column.' '.$definition);
+            if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_companies', $column)) $pdo->exec('ALTER TABLE offer_companies ADD COLUMN '.$column.' '.$definition);
         }
         $count = (int)$pdo->query('SELECT COUNT(*) FROM offer_companies')->fetchColumn();
         if ($count === 0) {
-            $prefix = self::cleanPrefix(\offer_setting('offer_number_prefix', 'AN'));
+            $prefix = self::cleanPrefix(\App\Services\OfferSettingStore::get($pdo, 'offer_number_prefix', 'AN'));
             $stmt = $pdo->prepare('INSERT INTO offer_companies (name,number_prefix,service_scope,is_default,is_active,sort_order,created_at,updated_at) VALUES (:name,:prefix,"all",1,1,10,NOW(),NOW())');
             $stmt->execute([':name'=>'Wenzel Logistics GmbH', ':prefix'=>$prefix]);
         }
@@ -92,13 +92,13 @@ final class OfferCompanyService
     public static function defaultIdForUser(PDO $pdo, int $userId): int
     {
         $intermodal = false;
-        if ($userId > 0 && \db_table_exists($pdo, 'users')) {
+        if ($userId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'users')) {
             try {
-                if (\db_column_exists('users', 'wenzel_contact_id') && \db_table_exists($pdo, 'wenzel_contacts')) {
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'users', 'wenzel_contact_id') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
                     $departmentSources = [];
                     $joins = [];
-                    if (\db_column_exists('wenzel_contacts', 'department')) $departmentSources[] = 'NULLIF(wc.department,"")';
-                    if (\db_column_exists('wenzel_contacts', 'department_id') && \db_table_exists($pdo, 'wenzel_contact_departments')) {
+                    if (\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'department')) $departmentSources[] = 'NULLIF(wc.department,"")';
+                    if (\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'department_id') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments')) {
                         array_unshift($departmentSources, 'NULLIF(wcd.name,"")');
                         $joins[] = 'LEFT JOIN wenzel_contact_departments wcd ON wcd.id=wc.department_id';
                     }
@@ -155,7 +155,7 @@ final class OfferCompanyService
             $absolute = str_starts_with($path, '/') ? $path : dirname(__DIR__, 2).'/'.ltrim($path, '/');
             if (is_file($absolute)) return $absolute;
         }
-        return \branding_asset_path('offer_letterhead_pdf') ?: null;
+        return \App\Services\StoredAssetService::branding($pdo, 'offer_letterhead_pdf') ?: null;
     }
 
     public static function companyForDocument(PDO $pdo, array $document): ?array

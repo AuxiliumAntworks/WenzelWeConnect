@@ -42,7 +42,7 @@ final class CustomerOfferAnalysisService
             return $this->renderNotFound();
         }
 
-        $offersReady = db_table_exists($pdo, 'offers');
+        $offersReady = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers');
         $offers = $offersReady ? $this->loadOffers($pdo, $customerId) : [];
         $currentYear = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y');
         $years = $this->availableYears($offers, $currentYear);
@@ -123,10 +123,10 @@ final class CustomerOfferAnalysisService
     {
         $columns = ['o.id', 'o.status', 'o.offer_date', 'o.created_at'];
         foreach (['sent_at', 'accepted_at', 'rejected_at'] as $column) {
-            if (db_column_exists('offers', $column)) { $columns[] = 'o.'.$column; }
+            if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', $column)) { $columns[] = 'o.'.$column; }
         }
-        $reasonLabelReady = db_column_exists('offers', 'rejection_reason_label');
-        $reasonJoinReady = db_column_exists('offers', 'rejection_reason_id') && db_table_exists($pdo, 'offer_rejection_reasons');
+        $reasonLabelReady = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'rejection_reason_label');
+        $reasonJoinReady = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'rejection_reason_id') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_rejection_reasons');
         if ($reasonLabelReady && $reasonJoinReady) {
             $columns[] = "COALESCE(NULLIF(o.rejection_reason_label,''),rr.label) AS rejection_reason_label";
         } elseif ($reasonLabelReady) {
@@ -138,7 +138,7 @@ final class CustomerOfferAnalysisService
         }
         $join = $reasonJoinReady ? ' LEFT JOIN offer_rejection_reasons rr ON rr.id=o.rejection_reason_id' : '';
         $where = 'o.customer_id=:customer_id';
-        if (db_column_exists('offers', 'hidden_at')) { $where .= ' AND o.hidden_at IS NULL'; }
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'hidden_at')) { $where .= ' AND o.hidden_at IS NULL'; }
         $stmt = $pdo->prepare('SELECT '.implode(',', $columns).' FROM offers o'.$join.' WHERE '.$where.' ORDER BY o.id');
         $stmt->execute([':customer_id' => $customerId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];

@@ -23,7 +23,7 @@ final class TenderPublicService
     }
 
     public static function publicDocumentDownloadLink(array $doc, int $expiresAt): string {
-        return wenzel_absolute_admin_url('/tender/final-document?document_id='.(int)($doc['id'] ?? 0).'&expires='.$expiresAt.'&token='.rawurlencode(\App\Services\TenderPublicService::publicDocumentToken($doc, $expiresAt)));
+        return \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/tender/final-document?document_id='.(int)($doc['id'] ?? 0).'&expires='.$expiresAt.'&token='.rawurlencode(\App\Services\TenderPublicService::publicDocumentToken($doc, $expiresAt)));
     }
 
     public static function infoDocumentToken(array $doc, int $requestId, int $contactId, int $expiresAt): string {
@@ -32,7 +32,7 @@ final class TenderPublicService
     }
 
     public static function infoDocumentDownloadLink(array $doc, int $requestId, int $contactId, int $expiresAt): string {
-        return wenzel_absolute_admin_url('/tender/info-document?request_id='.$requestId.'&contact_id='.$contactId.'&document_id='.(int)($doc['id'] ?? 0).'&expires='.$expiresAt.'&token='.rawurlencode(\App\Services\TenderPublicService::infoDocumentToken($doc,$requestId,$contactId,$expiresAt)));
+        return \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/tender/info-document?request_id='.$requestId.'&contact_id='.$contactId.'&document_id='.(int)($doc['id'] ?? 0).'&expires='.$expiresAt.'&token='.rawurlencode(\App\Services\TenderPublicService::infoDocumentToken($doc,$requestId,$contactId,$expiresAt)));
     }
 
     public static function publicFinalDocumentsToken(int $tenderId, int $expiresAt): string {
@@ -40,7 +40,7 @@ final class TenderPublicService
     }
 
     public static function publicFinalDocumentsPageLink(int $tenderId, int $expiresAt): string {
-        return wenzel_absolute_admin_url('/tender/final-documents?tender_id='.$tenderId.'&expires='.$expiresAt.'&token='.rawurlencode(\App\Services\TenderPublicService::publicFinalDocumentsToken($tenderId, $expiresAt)));
+        return \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/tender/final-documents?tender_id='.$tenderId.'&expires='.$expiresAt.'&token='.rawurlencode(\App\Services\TenderPublicService::publicFinalDocumentsToken($tenderId, $expiresAt)));
     }
 
     public static function publicTokenIsExpired(int $expiresAt): bool {

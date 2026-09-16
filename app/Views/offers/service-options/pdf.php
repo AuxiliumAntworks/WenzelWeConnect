@@ -13,7 +13,7 @@
             foreach ($items as $item) {
                 $title = trim((string)($item['title'] ?? ''));
                 $description = trim((string)($item['description'] ?? ''));
-                $countryLabel = \App\Views\OfferServiceOptionsRenderer::countriesLabel($item);
+                $countryLabel = \App\Views\OfferServiceOptionsRenderer::countriesLabel($item, $countryOptions);
                 $priceLabel = !empty($item['included']) ? 'im Angebot enthalten · kein Aufpreis' : \App\Views\OfferServiceOptionsRenderer::priceLabel($item);
                 $html .= '<tr style="page-break-inside:avoid;">';
                 $html .= '<td style="width:50%;padding:5px 7px;border-bottom:1px solid #e7ebf0;vertical-align:top;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.25;">';

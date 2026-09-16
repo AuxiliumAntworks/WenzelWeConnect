@@ -13,7 +13,7 @@ final class GraphMailTransport implements MailTransport
 
     public function send(MailMessage $mail): bool
     {
-        if ($mail->format !== 'attachments' && $this->sender === null && trim((string)offer_setting_value('offer_mail_m365_connected_email', '')) === '') {
+        if ($mail->format !== 'attachments' && $this->sender === null && trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_connected_email', '')) === '') {
             throw new RuntimeException('Microsoft Graph ist nicht verbunden. Bitte Systemmail-Adresse verbinden.');
         }
         $message = [
@@ -46,7 +46,7 @@ final class GraphMailTransport implements MailTransport
         if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
             $message['replyTo'] = \App\Services\MailAddressService::graphRecipients($replyTo);
         }
-        $connected = trim((string)offer_setting_value('offer_mail_m365_connected_email', ''));
+        $connected = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_connected_email', ''));
         $fromEmail = \App\Services\MailAddressService::validOrEmpty($fromEmail);
         if ($fromEmail !== '' && ($connected === '' || strcasecmp($connected, $fromEmail) !== 0)) {
             $message['from'] = ['emailAddress' => ['address' => $fromEmail]];

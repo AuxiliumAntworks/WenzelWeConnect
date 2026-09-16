@@ -23,11 +23,20 @@ final class SystemCronController extends AbstractController
         $this->run(function(): array {
             $result=(new \App\Services\TenderPortalReminderService())->run(Database::pdo());
             $status=!empty($result['migration_required'])?'migration_required':($result['failed']>0?'partial':'ok');
-            \wenzel_cron_status_record('tender_portal_reminders',['status'=>$status]+$result);
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'tender_portal_reminders',['status'=>$status]+$result);
             return ['ok'=>true,'status'=>$status]+$result;
         },'tender_portal_reminders',true);
     }
-    public function salesReminders(): never { $this->run(fn(): array=>$this->service()->salesReminders()); }
+    public function leadNotifications(): never
+    {
+        $this->run(function(): array {
+            $result=\App\Services\LeadNotificationQueueService::process(Database::pdo());
+            $status=$result['failed'] > 0 ? 'partial' : 'ok';
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'lead_notifications',['status'=>$status]+$result);
+            return ['ok'=>$result['failed'] === 0,'status'=>$status]+$result;
+        },'lead_notifications',true);
+    }
+    public function salesReminders(): never { $this->run(fn(): array=>$this->service()->salesReminders($_SERVER)); }
 
     public function monthlyVatProgress(): never
     {
@@ -71,12 +80,12 @@ final class SystemCronController extends AbstractController
     {
         header('Content-Type: application/json; charset=utf-8');
         if ($strictJson) { header('Cache-Control: no-store'); header('Referrer-Policy: no-referrer'); }
-        $expected=\wenzel_system_cron_key();
-        $provided=\wenzel_cron_provided_key();
+        $expected=\App\Services\CronAccessService::key(\App\Core\Database::pdo());
+        $provided=\App\Services\CronAccessService::provided($_GET, $_SERVER);
         if ($expected==='' || !hash_equals($expected,$provided)) {
             http_response_code(403);
             $response=['ok'=>false,'status'=>'forbidden','error'=>'forbidden','hint'=>'Cron-Schlüssel fehlt oder stimmt nicht.','configured'=>$expected!=='','provided'=>$provided!==''];
-            if ($statusKey!==null) { \wenzel_cron_status_record($statusKey,$response); }
+            if ($statusKey!==null) { \App\Services\CronStatusService::record(\App\Core\Database::pdo(), $statusKey,$response); }
             echo json_encode($response,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
             exit;
         }
@@ -86,7 +95,7 @@ final class SystemCronController extends AbstractController
             ServerErrorMonitor::capture($exception);
             http_response_code(500);
             $response=['ok'=>false,'build'=>defined('WENZEL_BUILD_ID')?(string)WENZEL_BUILD_ID:null,'status'=>'error','error'=>$exception->getMessage()];
-            if ($statusKey!==null) { \wenzel_cron_status_record($statusKey,$response); }
+            if ($statusKey!==null) { \App\Services\CronStatusService::record(\App\Core\Database::pdo(), $statusKey,$response); }
             echo json_encode($response,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
         }
         exit;

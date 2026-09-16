@@ -208,12 +208,12 @@ final class IntermodalRoutingService
     }
     
     public static function osrmBaseUrl(): string {
-        $base = trim((string)offer_setting_value('intermodal_osrm_base_url', 'https://router.project-osrm.org'));
+        $base = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'intermodal_osrm_base_url', 'https://router.project-osrm.org'));
         return rtrim($base !== '' ? $base : 'https://router.project-osrm.org', '/');
     }
     
     public static function osmTileUrl(): string {
-        $url = trim((string)offer_setting_value('intermodal_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'));
+        $url = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'intermodal_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'));
         return $url !== '' ? $url : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
     }
 
@@ -222,7 +222,7 @@ final class IntermodalRoutingService
     // Kommerzielle Nutzung setzt laut OpenRailwayMap einen eigenen Kachelserver
     // voraus - dann diese Einstellung auf die interne URL zeigen lassen.
     public static function railwayOverlayUrl(): string {
-        return trim((string)offer_setting_value('intermodal_railway_overlay_url', 'https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png'));
+        return trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'intermodal_railway_overlay_url', 'https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png'));
     }
     
     // Optionaler, selbst gehosteter OSRM-kompatibler Bahn-Router. Standardmäßig
@@ -231,7 +231,7 @@ final class IntermodalRoutingService
     // Schienennetz (Overpass-Suche) ermittelt. Wird hier eine eigene Instanz
     // hinterlegt, steht der Bahn-Router wieder als Vergleichsverfahren bereit.
     public static function railRouterBaseUrl(): string {
-        return rtrim(trim((string)offer_setting_value('intermodal_rail_router_url', '')), '/');
+        return rtrim(trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'intermodal_rail_router_url', '')), '/');
     }
 
     public static function railRouterConfigured(): bool {
@@ -239,7 +239,7 @@ final class IntermodalRoutingService
     }
 
     public static function railRouterProfile(): string {
-        $profile = trim((string)offer_setting_value('intermodal_rail_router_profile', 'train'));
+        $profile = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'intermodal_rail_router_profile', 'train'));
         return preg_match('/^[a-z_]{1,30}$/', $profile) ? $profile : 'train';
     }
 

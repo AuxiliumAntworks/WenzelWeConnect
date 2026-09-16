@@ -33,8 +33,8 @@ final class LeadCalendarIntegrationController
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
         header('Referrer-Policy: no-referrer');
-        $expected = wenzel_system_cron_key();
-        $provided = wenzel_cron_provided_key();
+        $expected = \App\Services\CronAccessService::key(\App\Core\Database::pdo());
+        $provided = \App\Services\CronAccessService::provided($_GET, $_SERVER);
         if ($expected === '') {
             $this->json(503, ['ok' => false, 'error' => 'cron_key_not_configured', 'hint' => 'Unter System → Cronjobs einen System-Cron-Schlüssel erzeugen.']);
         }

@@ -24,7 +24,7 @@ final class OfferListContactService
             $contactsByOffer[$offerId] = ['sales'=>[], 'dispatcher'=>[]];
         }
 
-        if (\db_table_exists($pdo, 'offer_contact_assignments') && \db_table_exists($pdo, 'wenzel_contacts')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
             try {
                 $placeholders = implode(',', array_fill(0, count($offerIds), '?'));
                 $stmt = $pdo->prepare('SELECT oca.offer_id,oca.assignment_role,wc.id,wc.name,'.PersonNameQueryService::columns($pdo,'wenzel_contacts','wc').'
@@ -58,7 +58,7 @@ final class OfferListContactService
             }
         }
         $spotUsers = [];
-        if ($spotUserIds && \db_table_exists($pdo, 'users')) {
+        if ($spotUserIds && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'users')) {
             try {
                 $ids = array_map('intval', array_keys($spotUserIds));
                 $placeholders = implode(',', array_fill(0, count($ids), '?'));

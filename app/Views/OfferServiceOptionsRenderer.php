@@ -53,10 +53,10 @@ final class OfferServiceOptionsRenderer
         if ($description === '') { return ''; }
         if (function_exists('editorjs_is_json') && editorjs_is_json($description)) {
             $opts = $options;
-            if (!isset($opts['unordered_list_icon_src']) && function_exists('branding_asset_path')) {
+            if (!isset($opts['unordered_list_icon_src']) && is_callable('App\\Services\\StoredAssetService::branding')) {
                 $opts['unordered_list_icon_src'] = \App\Services\OfferPdfSettingsService::listIconSource();
             }
-            if (!isset($opts['unordered_list_icon_size_mm']) && function_exists('offer_setting_value')) {
+            if (!isset($opts['unordered_list_icon_size_mm']) && is_callable('App\\Services\\SettingsReader::offer')) {
                 $opts['unordered_list_icon_size_mm'] = \App\Services\OfferPdfSettingsService::listIconSizeMm();
             }
             return editorjs_html($description, $opts);
@@ -116,10 +116,9 @@ final class OfferServiceOptionsRenderer
         return $label;
     }
 
-    public static function countriesLabel(array $item): string {
+    public static function countriesLabel(array $item, array $options = []): string {
         $codes = $item['countries'] ?? [];
         if (!is_array($codes) || !$codes) { return 'alle Länder'; }
-        $options = offer_country_options_for_checkboxes();
         $labels = [];
         foreach ($codes as $code) {
             $code = strtoupper(trim((string)$code));
@@ -129,16 +128,14 @@ final class OfferServiceOptionsRenderer
         return $labels ? implode(', ', $labels) : 'alle Länder';
     }
 
-    public static function pdfHtml(array $block, array $data): string {
-            $items = \App\Services\OfferServiceOptionsService::outputItems($block, $data);
+    public static function pdfHtml(array $block, array $items, array $countryOptions = []): string {
             $items = array_values(array_filter($items, static fn($item) => trim((string)($item['title'] ?? '')) !== '' || trim((string)($item['description'] ?? '')) !== '' || trim((string)($item['price_value'] ?? '')) !== '' || !empty($item['countries'])));
             if (!$items) { return ''; }
 
-            return (new ViewRenderer())->render('offers/service-options/pdf', compact('block', 'items'));
+            return (new ViewRenderer())->render('offers/service-options/pdf', compact('block', 'items', 'countryOptions'));
     }
 
-    public static function plain(array $block, array $data): string {
-            $items = \App\Services\OfferServiceOptionsService::outputItems($block, $data);
+    public static function plain(array $block, array $items, array $countryOptions = []): string {
             $out = [];
             foreach ($items as $item) {
                 if (trim((string)($item['title'] ?? '')) === '' && trim((string)($item['description'] ?? '')) === '' && trim((string)($item['price_value'] ?? '')) === '' && empty($item['countries'])) { continue; }
@@ -146,15 +143,15 @@ final class OfferServiceOptionsRenderer
                 if (trim((string)$item['title']) !== '') { $lines[] = (string)$item['title']; }
                 if (trim((string)$item['description']) !== '') { $lines[] = self::descriptionPlain((string)$item['description']); }
                 $lines[] = (!empty($item['included']) ? 'Status: im Angebot enthalten · kein Aufpreis' : 'Aufpreis: ' . self::priceLabel($item));
-                $lines[] = 'Gültig für Länder: ' . self::countriesLabel($item);
+                $lines[] = 'Gültig für Länder: ' . self::countriesLabel($item, $countryOptions);
                 $out[] = implode("\n", $lines);
             }
             return implode("\n\n", $out);
     }
 
-    public static function optionsFormHtml(array $items, string $prefix = 'service', array $contextBlock = [], array $contextData = []): string
+    public static function optionsFormHtml(array $model): string
     {
-        $model = \App\Services\OfferServiceOptionsService::formData($items, $prefix, $contextBlock, $contextData);
+        $prefix=(string)($model['prefix'] ?? 'service');
         $view = $model['view'];
         unset($model['view']);
         if ($view === 'edit-form') {

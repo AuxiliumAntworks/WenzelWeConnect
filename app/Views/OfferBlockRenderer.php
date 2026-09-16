@@ -13,21 +13,21 @@ final class OfferBlockRenderer
         if ($kind === 'contact_placeholder') {
             $source = \App\Services\OfferContactBlockService::placeholderSource($block, $data);
             if ($source === 'company_contact' && method_exists(\App\Views\OfferContactRenderer::class, 'companyPdfHtml')) {
-                return \App\Views\OfferContactRenderer::companyPdfHtml();
+                return \App\Views\OfferContactRenderer::companyPdfHtml($block['_contactPresentation']['company']);
             }
             if ($source === 'contact_persons') {
-                return \App\Views\OfferContactRenderer::personsPdfHtml((int)($block['offer_id'] ?? 0), $data);
+                return \App\Views\OfferContactRenderer::personsPdfHtml($block['_contactPresentation']['persons'] ?? []);
             }
             if ($source === 'booking_contact') {
-                return \App\Views\OfferContactRenderer::bookingPdfHtml((int)($block['offer_id'] ?? 0), $data);
+                return \App\Views\OfferContactRenderer::bookingPdfHtml($block['_contactPresentation']['booking'] ?? [], $data);
             }
             return '';
         }
         if ($kind === 'freight_spot') {
             return \App\Views\OfferFreightSpotRenderer::html($data);
         }
-        if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::pdfHtml($data); }
-        if ($kind === 'service_options') { return \App\Views\OfferServiceOptionsRenderer::pdfHtml($block, $data); }
+        if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::pdfHtml($data, $block['_destinationPresentation'] ?? []); }
+        if ($kind === 'service_options') { return \App\Views\OfferServiceOptionsRenderer::pdfHtml($block, $block['_serviceItems'] ?? \App\Services\OfferServiceOptionsService::normalizeOptions($data), $block['_serviceCountryOptions'] ?? []); }
         if ($kind === 'scale') {
             $rows = $data['scale_rows'] ?? [];
             // v221: Kein automatischer Treibstoff-Fallback in der PDF-Ausgabe.
@@ -58,8 +58,8 @@ final class OfferBlockRenderer
     public static function structuredPlain(array $block, array $data): string {
         $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
         if ($kind === 'sea_freight') { return \App\Services\SeaFreightRenderer::plain($data['sea_freight'] ?? $data); }
-        if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::plain($data); }
-        if ($kind === 'service_options') { return \App\Views\OfferServiceOptionsRenderer::plain($block, $data); }
+        if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::plain($data, $block['_destinationPresentation']['countries'] ?? []); }
+        if ($kind === 'service_options') { return \App\Views\OfferServiceOptionsRenderer::plain($block, $block['_serviceItems'] ?? \App\Services\OfferServiceOptionsService::normalizeOptions($data), $block['_serviceCountryOptions'] ?? []); }
         if ($kind === 'scale') {
             $rows = $data['scale_rows'] ?? [];
             // v221: Kein automatischer Treibstoff-Fallback in Plain-/Suchtext-Ausgabe.

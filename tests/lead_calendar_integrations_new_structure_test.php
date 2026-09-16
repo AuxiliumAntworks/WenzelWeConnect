@@ -9,20 +9,20 @@ $settingsView = (string) file_get_contents($root.'/app/Views/system/oauth-login.
 $legacy = (string) file_get_contents($root.'/public/index.php');
 $legacy .= (string)file_get_contents(__DIR__.'/../app/Services/LeadCalendarAutoService.php');
 foreach ([
-    "->get('/webhooks/microsoft/lead-calendar', [LeadCalendarIntegrationController::class, 'webhook'], Router::PUBLIC)" => $routes,
-    "->post('/webhooks/microsoft/lead-calendar', [LeadCalendarIntegrationController::class, 'webhook'], Router::PUBLIC)" => $routes,
-    "->get('/cron/lead-calendar-sync', [LeadCalendarIntegrationController::class, 'cron'], Router::PUBLIC)" => $routes,
-    "\$_GET['validationToken']" => $service,
+    '->get(\'/webhooks/microsoft/lead-calendar\', [LeadCalendarIntegrationController::class, \'webhook\'], Router::PUBLIC)' => $routes,
+    '->post(\'/webhooks/microsoft/lead-calendar\', [LeadCalendarIntegrationController::class, \'webhook\'], Router::PUBLIC)' => $routes,
+    '->get(\'/cron/lead-calendar-sync\', [LeadCalendarIntegrationController::class, \'cron\'], Router::PUBLIC)' => $routes,
+    '$_GET[\'validationToken\']' => $service,
     'hash_equals((string)$subscription[\'client_state\'], $clientState)' => $service,
     'hash_equals($expected, $provided)' => $service,
-    'wenzel_system_cron_key()' => $service,
-    'wenzel_cron_provided_key()' => $service,
+    'App\\Services\\CronAccessService::key(\\App\\Core\\Database::pdo())' => $service,
+    'App\\Services\\CronAccessService::provided($_GET, $_SERVER)' => $service,
     'cron_key_not_configured' => $service,
-    "header('Cache-Control: no-store')" => $service,
+    'header(\'Cache-Control: no-store\')' => $service,
     'microtime(true) + 30.0' => $service,
     'GraphClient::setDeadline($deadline)' => $service,
     '?float $deadline=null' => $legacy,
-    "'partial'=>false" => $legacy,
+    '\'partial\'=>false' => $legacy,
     'COALESCE(outlook_sync_status,"")<>"synced"' => $legacy,
     'LIMIT 25' => $legacy,
     'Zeitbudget des Kalender-Cronlaufs ausgeschöpft' => file_get_contents($root.'/app/Services/GraphClient.php'),
@@ -35,7 +35,8 @@ foreach ([
     }
 }
 if (str_contains($settingsView, '/cron/lead-calendar-sync?key=')) {
-    fwrite(STDERR, "Cron-Schlüssel darf nicht mehr als URL-Parameter empfohlen werden.\n");
+    fwrite(STDERR, 'Cron-Schlüssel darf nicht mehr als URL-Parameter empfohlen werden.
+');
     exit(1);
 }
 foreach (['/webhooks/microsoft/lead-calendar', '/cron/lead-calendar-sync'] as $path) {
@@ -44,4 +45,5 @@ foreach (['/webhooks/microsoft/lead-calendar', '/cron/lead-calendar-sync'] as $p
         exit(1);
     }
 }
-echo "lead_calendar_integrations_new_structure_test: ok\n";
+echo 'lead_calendar_integrations_new_structure_test: ok
+';

@@ -13,9 +13,9 @@ final class OfferContactCatalogService
         // v475: Runtime-Upsert, damit der neue Gesamtbaustein "Kontakt" auch auf
         // bestehenden Installationen ohne manuelles Ausführen einzelner Migrationen sofort im Picker vorhanden ist.
         try {
-            if (!db_table_exists($pdo, 'offer_blocks') || !db_table_exists($pdo, 'offer_block_categories')) { return; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_categories')) { return; }
 
-            if (db_table_exists($pdo, 'offer_block_groups')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_groups')) {
                 $stmt = $pdo->prepare('SELECT id FROM offer_block_groups WHERE code=:code LIMIT 1');
                 $stmt->execute([':code' => 'contact_group']);
                 $groupId = (int)$stmt->fetchColumn();
@@ -23,7 +23,7 @@ final class OfferContactCatalogService
                     $upd = $pdo->prepare('UPDATE offer_block_groups SET name=:name, description=:description, is_active=1, updated_at=NOW() WHERE id=:id');
                     $upd->execute([':name'=>'Kontakt', ':description'=>'Gesamtbaustein fuer Unternehmen, Ansprechpartner und Auftragskontakt.', ':id'=>$groupId]);
                 } else {
-                    $cols = db_table_columns($pdo, 'offer_block_groups');
+                    $cols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_groups');
                     $data = ['code'=>'contact_group','name'=>'Kontakt','description'=>'Gesamtbaustein fuer Unternehmen, Ansprechpartner und Auftragskontakt.','sort_order'=>260,'is_active'=>1,'created_at'=>date('Y-m-d H:i:s'),'updated_at'=>date('Y-m-d H:i:s')];
                     if (isset($cols['default_number_prefix'])) { $data['default_number_prefix'] = ''; }
                     if (isset($cols['is_required_offer'])) { $data['is_required_offer'] = 0; }
@@ -56,7 +56,7 @@ final class OfferContactCatalogService
             $defaultData = json_encode(['editor'=>'contact_group','loaded_from_block'=>true,'contact_child_ids'=>[],'contact_child_ids_touched'=>false], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
             $config = json_encode(['editor'=>'contact_group','combines'=>['company_contact','contact_persons','booking_contact']], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
             if ($blockId) {
-                $cols = db_table_columns($pdo, 'offer_blocks');
+                $cols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_blocks');
                 $sets = [];
                 $params = [':id'=>$blockId];
                 $assign = [
@@ -83,7 +83,7 @@ final class OfferContactCatalogService
                 return;
             }
 
-            $cols = db_table_columns($pdo, 'offer_blocks');
+            $cols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_blocks');
             $data = [
                 'category_id'=>$categoryId,
                 'code'=>'wenzel.contact_group',
@@ -116,14 +116,14 @@ final class OfferContactCatalogService
 
     public static function ensureBookingPlaceholder(PDO $pdo): void {
         try {
-            if (!db_table_exists($pdo, 'offer_blocks') || !db_table_exists($pdo, 'offer_block_categories')) { return; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_categories')) { return; }
             $catStmt = $pdo->query("SELECT id FROM offer_block_categories WHERE code='contact' LIMIT 1");
             $categoryId = (int)($catStmt ? $catStmt->fetchColumn() : 0);
             if (!$categoryId) { $catStmt = $pdo->query("SELECT id FROM offer_block_categories WHERE code='terms' LIMIT 1"); $categoryId = (int)($catStmt ? $catStmt->fetchColumn() : 0); }
             if (!$categoryId) { $catStmt = $pdo->query('SELECT MIN(id) FROM offer_block_categories'); $categoryId = (int)($catStmt ? $catStmt->fetchColumn() : 0); }
             if (!$categoryId) { return; }
-            if (db_table_exists($pdo, 'offer_block_groups')) {
-                $cols = db_table_columns($pdo, 'offer_block_groups');
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_groups')) {
+                $cols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_groups');
                 $data = ['code'=>'booking_contact','name'=>'Auftragskontakt','description'=>'Allgemeine Telefon- und Mailadresse fuer Auftragsbuchungen je Bereich.','sort_order'=>263,'is_active'=>1,'created_at'=>date('Y-m-d H:i:s'),'updated_at'=>date('Y-m-d H:i:s')];
                 if (isset($cols['default_number_prefix'])) { $data['default_number_prefix']=''; }
                 if (isset($cols['is_required_offer'])) { $data['is_required_offer']=0; }
@@ -145,7 +145,7 @@ final class OfferContactCatalogService
             ], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
             $config = json_encode(['editor'=>'contact_placeholder','locked'=>true,'source'=>'booking_contact','placeholder_source'=>'booking_contact','texts_from_block'=>true,'qr_prepared'=>true], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
             $data = ['category_id'=>$categoryId,'code'=>'wenzel.booking_contact_placeholder','name'=>'Auftragskontakt','description'=>'Gesperrter Platzhalter-Baustein. Die Ausgabe kommt aus den allgemeinen Buchungskontakten je Bereich. Texte sind im Baustein wartbar.','block_type'=>'contact','group_code'=>'booking_contact','default_display_number'=>'','default_title'=>'Auftragskontakt','default_content'=>'','default_data_json'=>$defaultData,'config_json'=>$config,'is_required'=>0,'is_repeatable'=>0,'sort_order'=>263,'is_active'=>1,'created_at'=>date('Y-m-d H:i:s'),'updated_at'=>date('Y-m-d H:i:s')];
-            $cols = db_table_columns($pdo, 'offer_blocks');
+            $cols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_blocks');
             $st=$pdo->prepare('SELECT id FROM offer_blocks WHERE code=:code LIMIT 1'); $st->execute([':code'=>'wenzel.booking_contact_placeholder']); $bid=(int)$st->fetchColumn();
             if ($bid) {
                 $sets=[]; $params=[':id'=>$bid]; foreach($data as $k=>$v){ if($k!=='code' && isset($cols[$k])){ $sets[]='`'.$k.'`=:'.$k; $params[':'.$k]=$v; } }

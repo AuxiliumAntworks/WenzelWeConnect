@@ -27,7 +27,7 @@ final class OfferSettingsController extends AbstractController
 {
     public function index(): string
     {
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $groups = [
             'Grundeinstellungen' => [
                 ['/admin/settings/customer-defaults','Unternehmen','Standard-Zahlungsziel und Standard-Fakturenlauf für neue Unternehmen pflegen.','credit-card'],
@@ -100,7 +100,7 @@ final class OfferSettingsController extends AbstractController
 
     public function weightClasses(): void
     {
-        require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
+        \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check(); $id=(int)($_POST['id'] ?? 0); $code=strtoupper(trim((string)($_POST['code'] ?? ''))); $name=trim((string)($_POST['name'] ?? ''));
             if($code===''||$name===''){redirect('/admin/settings/weight-classes?error=missing');}
@@ -126,7 +126,7 @@ final class OfferSettingsController extends AbstractController
 
     public function globalVariables(): void
     {
-        require_offers_ready();$pdo=Database::pdo();
+        \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();
         if(!\App\Services\OfferTextVariableService::globalVariablesReady()){echo $this->render('settings/migration-required',['title'=>'Globale Variablen noch nicht installiert','subtitle'=>'Die Variablenverwaltung benötigt ein Datenbankupdate.','migration'=>'047_text_templates_variables_alignment.sql']);return;}
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action'] ?? 'save_variable');$id=(int)($_POST['id'] ?? 0);
@@ -158,7 +158,7 @@ final class OfferSettingsController extends AbstractController
 
     public function offerValidation(): void
     {
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$defaults=\App\Services\OfferValidationService::baseRuleDefaults();$action=trim((string)($_POST['action'] ?? 'save'));$save=[];
             foreach($defaults as $key=>$rule){
@@ -176,7 +176,7 @@ final class OfferSettingsController extends AbstractController
 
     public function packageSizes(): void
     {
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         \App\Http\OfferBlockPrerequisites::requireBlocks();
         FreightMatrixCatalogService::requireReady();
         $pdo = Database::pdo();
@@ -196,7 +196,7 @@ final class OfferSettingsController extends AbstractController
 
     public function sectors(): void
     {
-        require_offers_ready();$pdo=Database::pdo();\App\Services\OfferBlockSectorSchemaService::ensure($pdo);
+        \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\OfferBlockSectorSchemaService::ensure($pdo);
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action'] ?? 'save_sector');$original=\App\Services\OfferBlockSectorService::codeFromName((string)($_POST['original_code'] ?? ''));
             if($action==='delete_sector'){if($original!==''){$pdo->prepare('UPDATE offer_block_sectors SET is_active=0,updated_at=NOW() WHERE code=:code')->execute([':code'=>$original]);}redirect('/admin/settings/sectors?saved=1');}
@@ -217,7 +217,7 @@ final class OfferSettingsController extends AbstractController
 
     public function serviceCategories(): void
     {
-        require_offers_ready();$pdo=Database::pdo();\App\Services\OfferServiceCatalogService::categoriesSchemaEnsure();
+        \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\OfferServiceCatalogService::categoriesSchemaEnsure();
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action'] ?? 'save');$original=trim((string)($_POST['original_code'] ?? ''));
             if($action==='delete_category'&&$original!==''){$pdo->prepare('UPDATE offer_service_categories SET is_active=0,updated_at=NOW() WHERE code=:code')->execute([':code'=>$original]);redirect('/admin/settings/service-categories?saved=1');}
@@ -228,7 +228,7 @@ final class OfferSettingsController extends AbstractController
                 $check=$pdo->prepare('SELECT 1 FROM offer_service_categories WHERE code=:code LIMIT 1');$check->execute([':code'=>$code]);if($check->fetchColumn()){redirect('/admin/settings/service-categories?edit='.rawurlencode($original).'&error=code');}
                 $params[':original_code']=$original;$pdo->prepare('UPDATE offer_service_categories SET code=:code,name=:name,description=:description,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE code=:original_code')->execute($params);
                 $pdo->prepare('UPDATE offer_service_options SET category_code=:code WHERE category_code=:original_code')->execute([':code'=>$code,':original_code'=>$original]);
-                if(db_column_exists('offer_service_options','category_codes_json')){
+                if(\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_service_options','category_codes_json')){
                     $rows=$pdo->prepare('SELECT id,category_code,category_codes_json FROM offer_service_options WHERE category_code=:original_code OR category_codes_json LIKE :needle');$rows->execute([':original_code'=>$original,':needle'=>'%"'.$original.'"%']);
                     $update=$pdo->prepare('UPDATE offer_service_options SET category_code=:category_code,category_codes_json=:category_codes_json WHERE id=:id');
                     foreach($rows->fetchAll() as $row){$decoded=json_decode((string)($row['category_codes_json']??''),true);$raw=is_array($decoded)?$decoded:(preg_split('/[,;\s]+/u',(string)($row['category_codes_json']??''))?:[]);if(!$raw&&trim((string)($row['category_code']??''))!==''){$raw=[(string)$row['category_code']];}$codes=array_values(array_unique(array_filter(array_map(static fn($value): string=>trim((string)$value)===$original?$code:trim((string)$value),$raw))));$update->execute([':category_code'=>($codes[0]??'')!==''?$codes[0]:null,':category_codes_json'=>json_encode($codes,JSON_UNESCAPED_UNICODE),':id'=>(int)$row['id']]);}
@@ -243,7 +243,7 @@ final class OfferSettingsController extends AbstractController
 
     public function offerStatuses(): void
     {
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         \App\Services\OfferApprovalSchemaService::ensureStatuses($pdo);
         \App\Services\OfferStatusSchemaService::seed($pdo);
@@ -270,7 +270,7 @@ final class OfferSettingsController extends AbstractController
 
     public function textTemplates(): void
     {
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         \App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo = Database::pdo();
         if (!\App\Services\OfferTextTemplateService::ready()) {
@@ -298,7 +298,7 @@ final class OfferSettingsController extends AbstractController
 
     public function intermodalTerminals(): void
     {
-        require_offers_ready();$pdo=Database::pdo();\App\Services\IntermodalOfferService::schemaEnsure($pdo);
+        \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\IntermodalOfferService::schemaEnsure($pdo);
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();$id=(int)($_POST['id']??0);
             if(($_POST['action']??'')==='delete'){if($id<=0){redirect('/admin/settings/intermodal-terminals?error=delete');}try{$stmt=$pdo->prepare('SELECT name FROM offer_intermodal_terminals WHERE id=:id');$stmt->execute([':id'=>$id]);$name=(string)($stmt->fetchColumn()?:'');$pdo->prepare('DELETE FROM offer_intermodal_terminals WHERE id=:id LIMIT 1')->execute([':id'=>$id]);Audit::log('intermodal_terminal.deleted',current_user_id(),'offer_intermodal_terminals',(string)$id,['name'=>$name]);redirect('/admin/settings/intermodal-terminals?deleted=1');}catch(Throwable $e){error_log('intermodal terminal delete failed: '.$e->getMessage());redirect('/admin/settings/intermodal-terminals?error=delete');}}
@@ -313,7 +313,7 @@ final class OfferSettingsController extends AbstractController
 
     public function offerStructure(): void
     {
-        require_offers_ready();$pdo=Database::pdo();\App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
+        \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();
             if(isset($_POST['move_rule'])){[$id,$direction]=array_pad(explode(':',(string)$_POST['move_rule'],2),2,'');$moved=\App\Services\OfferStructureService::ruleMove($pdo,(int)$id,strtolower(trim($direction)));Audit::log('settings.offer_structure.moved',current_user_id(),'settings','offer_structure',['id'=>(int)$id,'move'=>$direction,'moved'=>$moved]);redirect('/admin/settings/offer-structure?saved=1');}
@@ -332,7 +332,7 @@ final class OfferSettingsController extends AbstractController
 
     public function zoneModels(): void
     {
-        require_offers_ready();\App\Services\FreightMatrixCatalogService::requireReady();$pdo=Database::pdo();$tablesReady=db_table_exists($pdo,'freight_zone_model_zones')&&db_table_exists($pdo,'freight_zone_model_plz_ranges');
+        \App\Http\OfferModuleAccess::requireReady();\App\Services\FreightMatrixCatalogService::requireReady();$pdo=Database::pdo();$tablesReady=\App\Core\DatabaseSchema::cachedTableExists($pdo,'freight_zone_model_zones')&&\App\Core\DatabaseSchema::cachedTableExists($pdo,'freight_zone_model_plz_ranges');
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action']??'');
             if($action==='save_zone_model'){$id=(int)($_POST['id']??0);$country=strtoupper(substr(trim((string)($_POST['country_code']??'AT')),0,2))?:'AT';$name=trim((string)($_POST['name']??''));if($name==='')redirect('/admin/settings/zone-models?error=missing_name');$data=[':country'=>$country,':name'=>$name,':sender'=>trim((string)($_POST['sender_location_label']??''))?:null,':description'=>trim((string)($_POST['description']??''))?:null,':parcel'=>isset($_POST['is_parcel_shipping'])?1:0,':active'=>isset($_POST['is_active'])?1:0,':sort'=>(int)($_POST['sort_order']??100),':user'=>current_user_id()];if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_models SET country_code=:country,name=:name,sender_location_label=:sender,description=:description,is_parcel_shipping=:parcel,is_active=:active,sort_order=:sort,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute($data);}else{$data[':created']=$data[':user'];$pdo->prepare('INSERT INTO freight_zone_models (country_code,name,sender_location_label,description,is_parcel_shipping,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:country,:name,:sender,:description,:parcel,:active,:sort,:created,:user,NOW(),NOW())')->execute($data);}redirect('/admin/settings/zone-models?saved=1&country='.urlencode($country));}
@@ -350,7 +350,7 @@ final class OfferSettingsController extends AbstractController
 
     public function zoneModelImport(): void
     {
-        require_offers_ready();\App\Services\FreightMatrixCatalogService::requireReady();$pdo=Database::pdo();
+        \App\Http\OfferModuleAccess::requireReady();\App\Services\FreightMatrixCatalogService::requireReady();$pdo=Database::pdo();
         $service=new ZoneModelImportService();$raw=(string)($_POST['clipboard_data']??'');$country=strtoupper(substr(trim((string)($_POST['country_code']??'')),0,2));$preview=null;
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();$preview=$service->parse($raw,$country);
@@ -372,7 +372,7 @@ final class OfferSettingsController extends AbstractController
     {
         require_login();
         Auth::requirePermission('offers.edit');
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         \App\Services\FreightMatrixCatalogService::requireReady();
         $pdo = Database::pdo();
         \App\Services\FreightPalletSchemaService::ensureHeight($pdo);
@@ -408,10 +408,10 @@ final class OfferSettingsController extends AbstractController
         }
 
         $zoneModels = [];
-        if (db_table_exists($pdo, 'freight_zone_models') && db_table_exists($pdo, 'freight_zone_model_zones')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_zones')) {
             $zoneModels = $pdo->query('SELECT zm.id,zm.country_code,zm.name,zm.sender_location_label,COUNT(DISTINCT z.id) AS zone_count FROM freight_zone_models zm LEFT JOIN freight_zone_model_zones z ON z.zone_model_id=zm.id WHERE zm.is_active=1 GROUP BY zm.id HAVING zone_count>0 ORDER BY zm.country_code,zm.sort_order,zm.name,zm.id')->fetchAll() ?: [];
         }
-        $palletTypes = db_table_exists($pdo, 'freight_pallet_types')
+        $palletTypes = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')
             ? ($pdo->query('SELECT code,name,short_label FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name,code')->fetchAll() ?: [])
             : [];
         if ($selectedLoadUnit === '' && $palletTypes) {
@@ -423,7 +423,7 @@ final class OfferSettingsController extends AbstractController
 
     public function freight(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo(); \App\Services\FreightPalletSchemaService::ensureHeight($pdo); \App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo(); \App\Services\FreightPalletSchemaService::ensureHeight($pdo); \App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
         try {
 
         $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
@@ -525,7 +525,7 @@ final class OfferSettingsController extends AbstractController
             if ($cc !== '' && !isset($countryOptions[$cc])) { $countryOptions[$cc] = $cc; }
         }
         if ($recipientCountry !== '') {
-            $countryOptions = isset($countryOptions[$recipientCountry]) ? [$recipientCountry => $countryOptions[$recipientCountry]] : [$recipientCountry => \App\Views\OfferDestinationRenderer::countryLabel($recipientCountry)];
+            $countryOptions = isset($countryOptions[$recipientCountry]) ? [$recipientCountry => $countryOptions[$recipientCountry]] : [$recipientCountry => \App\Views\OfferDestinationRenderer::countryLabel($recipientCountry, \App\Services\CountryCatalogService::options($pdo))];
         }
         if ($recipientCountry !== '') { $selectedCountry = $recipientCountry; }
         if ($selectedCountry === '') {
@@ -693,6 +693,8 @@ final class OfferSettingsController extends AbstractController
         $basisPalletTypes = $lines && $zones && $customerRows
             ? \App\Services\LoadEquipmentCatalogService::freightPalletRows($pdo) : [];
         $countryOptions = \App\Services\CountryCatalogService::options($pdo);
+        $zoneModelsByCountry = \App\Services\FreightMatrixPageDataService::zoneModels($pdo);
+        $legendShort = $selectedSet ? \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $selectedSet) : '';
         echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
         exit;
         } catch (Throwable $e) {
@@ -707,7 +709,7 @@ final class OfferSettingsController extends AbstractController
     }
     public function numbering(): void
     {
-        require_login(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo = Database::pdo();
+        require_login(); Auth::requirePermission('offers.templates'); \App\Http\OfferModuleAccess::requireReady(); $pdo = Database::pdo();
         \App\Services\OfferCompanyService::ensureSchema($pdo);
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
@@ -728,14 +730,14 @@ final class OfferSettingsController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.blocks');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         \App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo = Database::pdo();
         \App\Services\OfferStructureService::mappingSchemaEnsure($pdo);
         \App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
         \App\Services\IntermodalOfferService::schemaEnsure($pdo);
 
-        if (!\db_column_exists('offer_blocks', 'default_data_json')) {
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_data_json')) {
             echo $this->render('settings/migration-required', [
                 'title' => 'Standard-Werte noch nicht installiert',
                 'subtitle' => 'Die Baustein-Bibliothek benötigt ein Datenbankupdate.',
@@ -749,12 +751,19 @@ final class OfferSettingsController extends AbstractController
             (new OfferBlockCatalogActionService())->handle($pdo);
         }
 
-        echo $this->render('settings/blocks', (new OfferBlockCatalogDataService())->load($pdo));
+        $data = (new OfferBlockCatalogDataService())->load($pdo);
+        $editBlock = $data['editBlock'] ?? null;
+        $freightMatrixEditorReady = $editBlock && \App\Services\OfferBlockEditorRegistry::isFreightMatrix($editBlock) && \App\Services\FreightMatrixCatalogService::tariffReady();
+        $defaults = $editBlock ? \App\Services\OfferBlockDataService::defaultData($editBlock) : [];
+        $serviceOptionsForm = $editBlock && \App\Services\OfferBlockEditorRegistry::kind($editBlock) === 'service_options'
+            ? \App\Services\OfferServiceOptionsService::formData($defaults['service_options'] ?? [], 'default_service', $editBlock, $defaults) : [];
+        $matrixOptions = $freightMatrixEditorReady ? \App\Services\FreightMatrixPageDataService::activeMatrices($pdo) : [];
+        echo $this->render('settings/blocks', $data + ['blocksSupportDeletion'=>\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks','deleted_at'), 'matrixOptions'=>$matrixOptions, 'freightMatrixEditorReady'=>$freightMatrixEditorReady, 'serviceOptionsForm'=>$serviceOptionsForm]);
     }
     public function svsInsurance(): void { (new OfferSvsInsuranceSettingsService())->handle(); }
     public function surcharges(): void
     {
-        require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks();
+        require_login(); Auth::requirePermission('offers.blocks'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo=Database::pdo();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             redirect('/admin/offers/surcharges?legacy_fuel_table_removed=1');
@@ -769,7 +778,7 @@ final class OfferSettingsController extends AbstractController
     public function tariffMatrix(): void
     {
         $path = '/admin/settings/tariff-matrix';
-            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('offers.tariffs'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
 
             $setId = (int)($_GET['set_id'] ?? $_POST['set_id'] ?? 0);
             $matrixBasePath = ($path === '/admin/settings/tariff-matrix') ? '/admin/settings/tariff-matrix' : '/admin/offers/tariff-matrix';
@@ -884,7 +893,7 @@ final class OfferSettingsController extends AbstractController
                     $postedZoneModelSender = trim((string)($_POST['zone_model_sender_location'] ?? ''));
                     if ($postedZoneModelId <= 0 && $postedZoneModelName !== '') { $postedZoneModelId = \App\Services\FreightMatrixCatalogService::ensureZoneModel($pdo, strtoupper(trim((string)($_POST['country_code'] ?? 'AT'))), $postedZoneModelName, $postedZoneModelSender); }
                     $palletLookup = null;
-                    if ($postedPalletCode !== '' && db_table_exists($pdo, 'freight_pallet_types')) {
+                    if ($postedPalletCode !== '' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) {
                         $pl = $pdo->prepare('SELECT * FROM freight_pallet_types WHERE code=:code LIMIT 1');
                         $pl->execute([':code'=>$postedPalletCode]);
                         $palletLookup = $pl->fetch() ?: null;
@@ -993,22 +1002,22 @@ final class OfferSettingsController extends AbstractController
 
                         // Optionale Quellbereinigung: Das Zonenmodell/Land wird mitbereinigt, wenn eindeutig zuordenbar.
                         // Der Guard oben verhindert zusätzlich jede Wiederherstellung durch Fallback- oder Altdaten.
-                        if ($zoneNumber > 0 && $zoneModelId > 0 && db_table_exists($pdo, 'freight_zone_model_zones')) {
+                        if ($zoneNumber > 0 && $zoneModelId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_zones')) {
                             $srcZoneIds = [];
                             $src = $pdo->prepare('SELECT id FROM freight_zone_model_zones WHERE zone_model_id=:model_id AND zone_number=:zone_number');
                             $src->execute([':model_id'=>$zoneModelId, ':zone_number'=>$zoneNumber]);
                             foreach ($src->fetchAll() as $row) { $srcZoneIds[] = (int)$row['id']; }
-                            if ($srcZoneIds && db_table_exists($pdo, 'freight_zone_model_plz_ranges')) {
+                            if ($srcZoneIds && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_plz_ranges')) {
                                 $in = implode(',', array_fill(0, count($srcZoneIds), '?'));
                                 $pdo->prepare('DELETE FROM freight_zone_model_plz_ranges WHERE zone_id IN ('.$in.')')->execute($srcZoneIds);
                             }
                             $pdo->prepare('DELETE FROM freight_zone_model_zones WHERE zone_model_id=:model_id AND zone_number=:zone_number')->execute([':model_id'=>$zoneModelId, ':zone_number'=>$zoneNumber]);
-                        } elseif ($zoneNumber > 0 && $countryCode !== '' && db_table_exists($pdo, 'freight_country_zones')) {
+                        } elseif ($zoneNumber > 0 && $countryCode !== '' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_country_zones')) {
                             $srcZoneIds = [];
                             $src = $pdo->prepare('SELECT id FROM freight_country_zones WHERE country_code=:country AND zone_number=:zone_number');
                             $src->execute([':country'=>$countryCode, ':zone_number'=>$zoneNumber]);
                             foreach ($src->fetchAll() as $row) { $srcZoneIds[] = (int)$row['id']; }
-                            if ($srcZoneIds && db_table_exists($pdo, 'freight_country_zone_plz_ranges')) {
+                            if ($srcZoneIds && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_country_zone_plz_ranges')) {
                                 $in = implode(',', array_fill(0, count($srcZoneIds), '?'));
                                 $pdo->prepare('DELETE FROM freight_country_zone_plz_ranges WHERE country_zone_id IN ('.$in.')')->execute($srcZoneIds);
                             }
@@ -1016,13 +1025,13 @@ final class OfferSettingsController extends AbstractController
                         }
 
                         // Abhängigkeiten explizit lösen, damit es unabhängig von FK-CASCADE/SET NULL stabil ist.
-                        if (db_table_exists($pdo, 'offer_freight_tariff_lines')) {
+                        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_tariff_lines')) {
                             $pdo->prepare('UPDATE offer_freight_tariff_lines SET zone_id=NULL, updated_at=NOW() WHERE zone_id=:zone_id')->execute([':zone_id'=>$zoneId]);
                         }
-                        if (db_table_exists($pdo, 'freight_tariff_prices')) {
+                        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_prices')) {
                             $pdo->prepare('DELETE FROM freight_tariff_prices WHERE zone_id=:zone_id')->execute([':zone_id'=>$zoneId]);
                         }
-                        if (db_table_exists($pdo, 'freight_tariff_zone_plz_ranges')) {
+                        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_zone_plz_ranges')) {
                             $pdo->prepare('DELETE FROM freight_tariff_zone_plz_ranges WHERE zone_id=:zone_id')->execute([':zone_id'=>$zoneId]);
                         }
                         $delete = $pdo->prepare('DELETE FROM freight_tariff_zones WHERE id=:zone_id AND tariff_set_id=:set_id');
@@ -1154,12 +1163,14 @@ final class OfferSettingsController extends AbstractController
         }
         $palletTypeOptions = \App\Services\LoadEquipmentCatalogService::activePalletRows($pdo);
         $countryOptions = \App\Services\CountryCatalogService::options($pdo);
+        extract(\App\Services\FreightMatrixPageDataService::prices($pdo, (int)$setId), EXTR_OVERWRITE);
+        $zoneModelOptionsForSet = \App\Services\FreightMatrixCatalogService::zoneModelOptions($pdo, (string)($set['country_code'] ?? 'AT'));
         echo $this->render('settings/tariff-matrix', get_defined_vars());
     }
     public function legacyTariffMatrix(): never { $this->redirect('/admin/settings/tariff-matrix'); }
     public function matrixAdmin(): void
     {
-            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('offers.tariffs'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
 
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = (string)($_POST['action'] ?? '');
@@ -1170,7 +1181,7 @@ final class OfferSettingsController extends AbstractController
                     $palletName = trim((string)($_POST['pallet_type_name'] ?? ''));
                     $palletCode = trim((string)($_POST['pallet_type_code'] ?? ''));
                     $palletType = null;
-                    if (db_table_exists($pdo, 'freight_pallet_types') && $palletCode !== '') {
+                    if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types') && $palletCode !== '') {
                         $ptStmt = $pdo->prepare('SELECT * FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
                         $ptStmt->execute([':code'=>$palletCode]);
                         $palletType = $ptStmt->fetch() ?: null;
@@ -1203,8 +1214,8 @@ final class OfferSettingsController extends AbstractController
             }
 
             $sets=$pdo->query('SELECT s.*, COUNT(DISTINCT z.id) AS zone_count, COUNT(DISTINCT r.id) AS row_count FROM freight_tariff_sets s LEFT JOIN freight_tariff_zones z ON z.tariff_set_id=s.id LEFT JOIN freight_tariff_price_rows r ON r.tariff_set_id=s.id GROUP BY s.id ORDER BY s.country_code,s.pallet_type_code,s.max_weight_from_kg,s.name')->fetchAll();
-            if (db_table_exists($pdo, 'freight_pallet_types')) { \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo); }
-            $palletTypeOptionsForClone = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) { \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo); }
+            $palletTypeOptionsForClone = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
         $countryOptions = \App\Services\CountryCatalogService::options($pdo);
         echo $this->render('settings/matrix-admin', get_defined_vars());
     }

@@ -32,6 +32,7 @@ namespace {
     $pdoClass = class_exists(\Pdo\Sqlite::class) ? \Pdo\Sqlite::class : PDO::class;
     $pdo = new $pdoClass('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     $GLOBALS['filenamePdo'] = $pdo;
+    (new ReflectionProperty(App\Core\Database::class, 'pdo'))->setValue(null, $pdo);
     $createFunction = method_exists($pdo, 'createFunction') ? 'createFunction' : 'sqliteCreateFunction';
     $pdo->$createFunction('NOW', static fn(): string => '2026-09-10 12:00:00');
     $pdo->$createFunction('IF', static fn($condition, $yes, $no) => $condition ? $yes : $no);

@@ -64,7 +64,7 @@ final class OfferTextTemplateService
     public static function ready(): bool {
         try {
             $pdo = Database::pdo();
-            return db_table_exists($pdo, 'offer_text_templates');
+            return \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_text_templates');
         } catch (Throwable) { return false; }
     }
 
@@ -82,7 +82,7 @@ final class OfferTextTemplateService
     public static function forBlock(?int $blockId = null, string $freightType = ''): array {
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_text_templates')) { return []; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_text_templates')) { return []; }
             $where = ['is_active=1'];
             $params = [];
             if ($blockId && $blockId > 0) {
@@ -104,7 +104,7 @@ final class OfferTextTemplateService
 
     /** Exakt benannte Einleitungsvorlage für das ermittelte Angebotsprofil. */
     public static function automaticIntro(PDO $pdo, string $profile): ?array {
-        if (!db_table_exists($pdo, 'offer_text_templates')) { return null; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_text_templates')) { return null; }
         $title = $profile === 'daily_price' ? 'Einleitung * Tagespreis' : 'Einleitung * Standard';
         try {
             $stmt = $pdo->prepare('SELECT *
@@ -133,7 +133,7 @@ final class OfferTextTemplateService
         // Bearbeitungsprüfung der automatisch befüllten Einleitung. Der Status wird
         // unabhängig davon korrigiert, ob die Tagespreisvorlage bereits früher
         // übernommen wurde.
-        if ($profile === 'daily_price' && db_column_exists('offer_block_instances', 'edit_status')) {
+        if ($profile === 'daily_price' && \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'edit_status')) {
             try {
                 $completeIntro = $pdo->prepare('UPDATE offer_block_instances obi
                 LEFT JOIN offer_blocks ob ON ob.id=obi.block_id

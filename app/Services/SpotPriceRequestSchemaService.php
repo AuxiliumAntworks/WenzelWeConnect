@@ -27,7 +27,7 @@ final class SpotPriceRequestSchemaService
     }
 
     public static function addColumn(PDO $pdo, string $table, string $column, string $definition): void {
-        if (db_column_exists($table, $column)) { return; }
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, $table, $column)) { return; }
         try {
             $pdo->exec('ALTER TABLE '.\App\Services\SpotPriceRequestSchemaService::sqlName($table).' ADD COLUMN '.\App\Services\SpotPriceRequestSchemaService::sqlName($column).' '.$definition);
         } catch (Throwable $e) {
@@ -46,7 +46,7 @@ final class SpotPriceRequestSchemaService
     }
 
     public static function ensureIdColumn(PDO $pdo, string $table): void {
-        if (!db_column_exists($table, 'id')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, $table, 'id')) {
             try { $pdo->exec('ALTER TABLE '.\App\Services\SpotPriceRequestSchemaService::sqlName($table).' ADD COLUMN id INT UNSIGNED NOT NULL FIRST'); } catch (Throwable $e) { error_log('spot id add failed '.$table.': '.$e->getMessage()); }
         }
         $pkCols = \App\Services\SpotPriceRequestSchemaService::primaryKeyColumns($pdo, $table);
@@ -162,11 +162,11 @@ final class SpotPriceRequestSchemaService
 
     public static function roleEnsure(PDO $pdo): void {
         try {
-            if (!db_table_exists($pdo, 'roles')) { return; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'roles')) { return; }
             $stmt = $pdo->prepare('SELECT id FROM roles WHERE code=:code OR name=:name LIMIT 1');
             $stmt->execute([':code'=>'dispatcher', ':name'=>'Disponent']);
             if (!$stmt->fetchColumn()) {
-                $hasSystem = db_column_exists('roles', 'is_system');
+                $hasSystem = \App\Core\DatabaseSchema::hasColumn($pdo, 'roles', 'is_system');
                 if ($hasSystem) {
                     $ins = $pdo->prepare('INSERT INTO roles (name, code, description, is_system, created_at, updated_at) VALUES (:name,:code,:description,1,NOW(),NOW())');
                 } else {

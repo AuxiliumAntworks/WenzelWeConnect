@@ -8,12 +8,12 @@ $cronController = (string)file_get_contents($root.'/app/Http/Controller/SystemCr
 $settingsView = (string)file_get_contents($root.'/app/Views/settings/contact-data-completion.php');
 
 foreach ([
-    "PHP_SAPI === 'cli'" => $wrapper,
-    "str_starts_with((string)\$argument, '--key=')" => $wrapper,
-    "\$_SERVER['REQUEST_URI'] = '/cron/contact-data-completion';" => $wrapper,
-    'wenzel_system_cron_key()' => $cronController,
-    'wenzel_cron_provided_key()' => $cronController,
-    "header('Cache-Control: no-store')" => $cronController,
+    'PHP_SAPI === \'cli\'' => $wrapper,
+    'str_starts_with((string)$argument, \'--key=\')' => $wrapper,
+    '$_SERVER[\'REQUEST_URI\'] = \'/cron/contact-data-completion\';' => $wrapper,
+    'App\\Services\\CronAccessService::key(\\App\\Core\\Database::pdo())' => $cronController,
+    'App\\Services\\CronAccessService::provided($_GET, $_SERVER)' => $cronController,
+    'header(\'Cache-Control: no-store\')' => $cronController,
     '/admin/system/cron-jobs' => $settingsView,
     'System-Cron-Schlüssel' => $settingsView,
 ] as $needle => $source) {
@@ -22,10 +22,11 @@ foreach ([
     }
 }
 
-if (str_contains($frontController,"if (\$path === '/cron/contact-data-completion')")) { throw new RuntimeException('Kontaktdaten-Cron liegt noch im Frontcontroller.'); }
+if (str_contains($frontController,'if ($path === \'/cron/contact-data-completion\')')) { throw new RuntimeException('Kontaktdaten-Cron liegt noch im Frontcontroller.'); }
 
 if (str_contains($settingsView, '/cron/contact-data-completion?key=')) {
     throw new RuntimeException('Der Cron-Schlüssel darf in der Oberfläche nicht als URL-Parameter empfohlen werden.');
 }
 
-echo "contact data completion cron test passed\n";
+echo 'contact data completion cron test passed
+';

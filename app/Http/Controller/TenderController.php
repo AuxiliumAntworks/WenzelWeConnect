@@ -70,7 +70,7 @@ final class TenderController extends AbstractController
         $countStmt = $pdo->prepare('SELECT COUNT(*) FROM tenders t JOIN customers c ON c.id=t.customer_id'.$whereSql);
         $countStmt->execute($params);
         $total = (int)($countStmt->fetchColumn() ?: 0);
-        $pagination = \wenzel_admin_pagination_state($total, 25);
+        $pagination = \App\Services\PaginationService::state($_GET, $total, 25);
         $sql = 'SELECT t.*, c.name AS customer_name, u.name AS owner_name, pc.name AS processor_name, sc.name AS sales_name,
                     (SELECT COUNT(DISTINCT CASE WHEN d.document_group="request" THEN CONCAT("request|",LOWER(TRIM(d.original_name)),"|",d.size_bytes,"|",COALESCE(d.created_at,"")) ELSE CONCAT("document|",d.id) END) FROM tender_documents d WHERE d.tender_id=t.id) AS doc_count,
                     (SELECT COUNT(*) FROM tender_price_requests r WHERE r.tender_id=t.id) AS request_count,
@@ -103,7 +103,7 @@ final class TenderController extends AbstractController
     {
         [$pdo] = $this->adminContext();
         try {
-            \App\Views\TenderRenderer::renderDetail($pdo, (int)($_GET['id'] ?? 0));
+            \App\Views\TenderRenderer::renderDetail(\App\Services\TenderPageService::detail($pdo, (int)($_GET['id'] ?? 0)));
         } catch (Throwable $e) {
             $ref = $this->errorReference('TENDER-SHOW', $e);
             \page_start('Ausschreibung Fehler', 'Die Ausschreibung konnte nicht geladen werden.');
@@ -158,7 +158,7 @@ final class TenderController extends AbstractController
             }
         }
         \page_start('Ausschreibung anlegen', 'Neuen Tender-Prozess mit Kunde, Frist und Zuständigkeit starten.');
-        \App\Views\TenderRenderer::renderForm($pdo, $tender);
+        \App\Views\TenderRenderer::renderForm(\App\Services\TenderPageService::form($pdo, $tender, \current_user_id()));
         \page_end();
     }
 
@@ -196,7 +196,7 @@ final class TenderController extends AbstractController
             $this->redirect('/admin/tenders/show?id='.$id.'&saved=1');
         }
         \page_start('Ausschreibung bearbeiten', (string)$tender['title']);
-        \App\Views\TenderRenderer::renderForm($pdo, $tender);
+        \App\Views\TenderRenderer::renderForm(\App\Services\TenderPageService::form($pdo, $tender, \current_user_id()));
         \page_end();
     }
 
@@ -252,7 +252,7 @@ final class TenderController extends AbstractController
     public function approval(): void
     {
         [$pdo] = $this->adminContext();
-        \App\Views\TenderRenderer::renderApprovalForm($pdo, (int)($_GET['id'] ?? 0));
+        \App\Views\TenderRenderer::renderApprovalForm(\App\Services\TenderPageService::approval($pdo, (int)($_GET['id'] ?? 0)));
     }
 
     public function sendApproval(): never
@@ -280,8 +280,8 @@ final class TenderController extends AbstractController
             'documents'=>$documents,
             'customerRecipients'=>\App\Services\TenderMailService::customerMailRecipients($pdo, $tender),
             'internalRecipients'=>\App\Services\TenderMailService::finalDocumentsInternalRecipients($pdo, $tender),
-            'subjectDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\offer_setting_value('tender_final_documents_mail_subject', $defaults['subject']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
-            'bodyDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\offer_setting_value('tender_final_documents_mail_body', $defaults['body']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
+            'subjectDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'tender_final_documents_mail_subject', $defaults['subject']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
+            'bodyDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'tender_final_documents_mail_body', $defaults['body']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
             'expiresAt'=>$expiresAt,
         ]);
     }
@@ -335,7 +335,7 @@ final class TenderController extends AbstractController
     public function noteEdit(): void
     {
         [$pdo] = $this->adminContext(true);
-        \App\Views\TenderRenderer::renderNoteEdit($pdo, (int)($_GET['id'] ?? 0));
+        \App\Views\TenderRenderer::renderNoteEdit(\App\Services\TenderPageService::note($pdo, (int)($_GET['id'] ?? 0)));
     }
 
     public function noteCreate(): never
@@ -1009,7 +1009,15 @@ final class TenderController extends AbstractController
 
     public function publicRequest(): void
     {
-        \App\Views\TenderRenderer::renderPublicRequest(Database::pdo(), trim((string)($_GET['token'] ?? '')));
+        $pdo = Database::pdo();
+        $token = trim((string)($_GET['token'] ?? ''));
+        $record = \App\Services\TenderPageService::publicRequestRecord($pdo, $token);
+        if (!$record) { http_response_code(404); echo $this->render('tenders/public-missing', ['title'=>'Anfrage nicht gefunden','message'=>'Anfrage nicht gefunden oder Link ungültig.']); return; }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \csrf_check();
+            $this->redirect(\App\Services\TenderPublicRequestActionService::apply($pdo, $record, $token, $_POST, $_FILES['message_files'] ?? null));
+        }
+        \App\Views\TenderRenderer::renderPublicRequest(\App\Services\TenderPageService::publicRequest($pdo, $record, $token));
     }
 
     public function publicRequestDocument(): void
@@ -1052,7 +1060,9 @@ final class TenderController extends AbstractController
     {
         $pdo = Database::pdo();
         \App\Services\TenderSchemaService::schemaEnsure($pdo);
-        \App\Views\TenderRenderer::renderPublicFinalDocuments($pdo, (int)($_GET['tender_id'] ?? 0), (int)($_GET['expires'] ?? 0), trim((string)($_GET['token'] ?? '')));
+        $data = \App\Services\TenderPageService::finalDocuments($pdo, (int)($_GET['tender_id'] ?? 0), (int)($_GET['expires'] ?? 0), trim((string)($_GET['token'] ?? '')));
+        if (!$data) { http_response_code(404); echo $this->render('tenders/public-missing', ['title'=>'Download nicht gefunden','message'=>'Downloadseite nicht gefunden, Link ungültig oder abgelaufen.']); return; }
+        \App\Views\TenderRenderer::renderPublicFinalDocuments($data);
     }
 
     public function publicFinalDocument(): void
@@ -1074,7 +1084,7 @@ final class TenderController extends AbstractController
         Auth::requirePermission('tenders.view');
         Auth::requirePermission('offers.templates');
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { Auth::requirePermission('tenders.edit'); }
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         \App\Services\TenderSchemaService::schemaEnsure($pdo);
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {

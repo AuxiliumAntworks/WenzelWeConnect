@@ -12,7 +12,7 @@ use App\Services\OfferSettingStore;
 
 final class OfferReminderProcessor
 {
-    public static function sales(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null): array {
+    public static function sales(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null, array $server = []): array {
         if (\App\Services\ReminderDateService::isWeekend($now)) {
             return \App\Services\ReminderDateService::deferredResult([], $now);
         }
@@ -51,8 +51,8 @@ final class OfferReminderProcessor
                 if (!$sales && $to === '') { throw new RuntimeException('Kein Außendienst-Ansprechpartner dem Angebot zugeordnet.'); }
                 if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Außendienst-E-Mail fehlt oder ist ungültig.'); }
                 if (!$sales) { $sales = ['name'=>'Außendienst','email'=>$to]; }
-                $subject = \App\Services\OfferReminderTemplateService::sales($subjectTemplate, $offer, [], $sales);
-                $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::sales($bodyTemplate, $offer, [], $sales), \App\Services\MailBadgeService::value('offer_sales_reminder_eyebrow'));
+                $subject = \App\Services\OfferReminderTemplateService::sales($subjectTemplate, $offer, [], $sales, $pdo, $server);
+                $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::sales($bodyTemplate, $offer, [], $sales, $pdo, $server), \App\Services\MailBadgeService::value('offer_sales_reminder_eyebrow'));
                 if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'offer_reminder')) { $result['disabled']=($result['disabled']??0)+1; continue; }
                 $ok = \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport);
                 if (!$ok) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
@@ -96,7 +96,7 @@ final class OfferReminderProcessor
         return $result;
     }
 
-    public static function customer(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null): array {
+    public static function customer(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null, array $server = []): array {
         $result = ['checked'=>0, 'sent'=>0, 'failed'=>0];
         if (!\App\Services\OfferReminderSettingsService::customerEnabled($pdo)) { return $result; }
         $limit = max(1, min(100, $limit));
@@ -128,8 +128,8 @@ final class OfferReminderProcessor
             try {
                 if ($offerId <= 0) { throw new RuntimeException('Angebots-ID fehlt.'); }
                 if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Kunden-E-Mail fehlt oder ist ungültig.'); }
-                $subject = \App\Services\OfferReminderTemplateService::customer($pdo, $subjectTemplate, $offer, []);
-                $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::customer($pdo, $bodyTemplate, $offer, []), \App\Services\MailBadgeService::value('offer_customer_reminder_eyebrow'));
+                $subject = \App\Services\OfferReminderTemplateService::customer($pdo, $subjectTemplate, $offer, [], $server);
+                $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::customer($pdo, $bodyTemplate, $offer, [], $server), \App\Services\MailBadgeService::value('offer_customer_reminder_eyebrow'));
                 $ok = \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport);
                 if (!$ok) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
     
@@ -168,10 +168,10 @@ final class OfferReminderProcessor
         return $result;
     }
 
-    public static function process(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null): array {
+    public static function process(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null, array $server = []): array {
         $dailyPriceAutoReject = \App\Services\OfferStaleDailyPriceService::process($pdo, max(50, $limit));
-        $customer = self::customer($pdo, $limit, $transport, $now);
-        $sales = self::sales($pdo, $limit, $transport, $now);
+        $customer = self::customer($pdo, $limit, $transport, $now, $server);
+        $sales = self::sales($pdo, $limit, $transport, $now, $server);
         return ['daily_price_auto_reject'=>$dailyPriceAutoReject, 'customer'=>$customer, 'sales'=>$sales];
     }
 }

@@ -177,7 +177,7 @@ use App\Views\OfferContactCardRenderer;
 
     $approvalStatus = \App\Services\OfferApprovalService::status($o);
     $approvalMeta = \App\Services\OfferApprovalService::statusMeta($approvalStatus);
-    $approvalRows = \App\Services\OfferApprovalDataService::rows($pdo, (int)$o['id']);
+
     $approvalApproverNames = array_values(array_filter(array_map(
         static fn(array $row): string => trim((string)($row['approver_name'] ?? '')),
         $approvalRows
@@ -282,10 +282,6 @@ use App\Views\OfferContactCardRenderer;
     }
     echo '</div></div>';
 
-    $offerDocumentCount=0;
-    if(db_table_exists($pdo,'offer_documents')){
-        try{$documentCountStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_documents WHERE offer_id=:offer_id');$documentCountStmt->execute([':offer_id'=>(int)$o['id']]);$offerDocumentCount=(int)$documentCountStmt->fetchColumn();}catch(Throwable){}
-    }
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="folder"></span><span>Dokumente &amp; Portal</span></div><div class="w-offer-action-cluster__buttons">';
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf?id='.(int)$o['id'].'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span><span>PDF öffnen</span></a>';
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf-download?id='.(int)$o['id'].'"><span uk-icon="download"></span><span>Download</span></a>';
@@ -407,7 +403,7 @@ use App\Views\OfferContactCardRenderer;
     if ($offerCustomerId > 0 && $offerCustomerContactId > 0 && Auth::can('customers.view')) {
         $offerCustomerContactNameHtml = '<a class="wc-entity-overview-link" href="/admin/customers/show?id='.$offerCustomerId.'#customer-contact-'.$offerCustomerContactId.'" target="_blank" rel="noopener noreferrer" title="Ansprechpartnerübersicht in neuem Fenster öffnen">'.$offerCustomerContactNameHtml.' <span uk-icon="icon: arrow-right; ratio: .72" aria-hidden="true"></span></a>';
     }
-    $offerCustomerContacts = \App\Services\OfferCustomerContactService::forOffer($pdo, (int)$o['id']);
+
     $offerCustomerContactsHtml = '';
     foreach ($offerCustomerContacts as $customerContact) {
         $contactId = (int)($customerContact['id'] ?? 0);
@@ -429,8 +425,8 @@ use App\Views\OfferContactCardRenderer;
     echo '<div class="w-offer-contact-grid uk-margin-bottom">';
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">Kunde</div><div class="w-card-title">'.$offerCustomerNameHtml.'</div><div class="w-small w-muted">Kundennummer: '.e($offerCustomerNumber !== '' ? $offerCustomerNumber : '—').'</div>'.($offerCustomerAddress !== ''?'<div class="w-small w-muted">'.($offerCustomerAddressLabel!==''?'<strong>'.e($offerCustomerAddressLabel).'</strong> · ':'').e($offerCustomerAddress).'</div>':'').$offerContactChannelsHtml($offerEmailLinkHtml($offerCustomerEmail), $offerPhoneLinkHtml($offerCustomerPhone)).'</div>';
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">Ansprechpartner des Kunden</div>'.$offerCustomerContactsHtml.'</div>';
-    echo wenzel_offer_contact_card_html('Innendienst', $processorContact, (int)$o['id']);
-    echo wenzel_offer_contact_card_html('Außendienst', $salesContact, (int)$o['id']);
+    echo \App\Views\OfferContactCardRenderer::render('Innendienst', $processorContact, (int)$o['id']);
+    echo \App\Views\OfferContactCardRenderer::render('Außendienst', $salesContact, (int)$o['id']);
     echo OfferContactCardRenderer::multiple('Disponenten', $dispatcherContacts, (int)$o['id']);
     $shippingnetOrderNumber = trim((string)($o['shippingnet_order_number'] ?? ''));
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card" id="offer-operational-data"><div class="w-kpi-label">Auftragsabwicklung</div><div class="w-card-title">Externe Auftragsnummer</div><div class="w-small w-muted">Shipping.net</div>';
@@ -470,13 +466,13 @@ use App\Views\OfferContactCardRenderer;
         $visibleIssues = $validationHasProblems
             ? array_values(array_filter($issues, static function($issue): bool { return in_array((string)($issue['level'] ?? 'yellow'), ['yellow', 'red'], true); }))
             : [];
-        $renderIssue = function(array $issue) use ($pdo, $o): void {
+        $renderIssue = function(array $issue) use ($issueGroupCandidates, $o): void {
             $level = (string)($issue['level'] ?? 'yellow');
             $meta = \App\Services\OfferValidationService::statusMeta($level);
             echo '<div class="w-validation-issue w-validation-issue-'.e($level).'"><div class="w-validation-issue-main"><span class="uk-label '.e((string)($meta['badge'] ?? 'w-badge-disabled')).'"><span uk-icon="'.e((string)($meta['icon'] ?? 'warning')).'"></span> '.e((string)($meta['label'] ?? $level)).'</span><div><strong>'.e((string)($issue['title'] ?? '')).'</strong><div class="w-small w-muted">'.e((string)($issue['message'] ?? '')).'</div></div></div>';
             if (($issue['action_type'] ?? '') === 'load_group' && !empty($issue['group_code'])) {
                 $groupCodeIssue = (string)$issue['group_code'];
-                $candidates = \App\Services\OfferValidationService::groupCandidateBlocks($pdo, $groupCodeIssue);
+                $candidates = ($issueGroupCandidates[$groupCodeIssue] ?? []);
                 if ($candidates) {
                     echo '<form method="post" action="/admin/offers/load-block-group/" class="w-validation-add-form">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><input type="hidden" name="return_url" value="/admin/offers/show/?id='.(int)$o['id'].'&amp;validation_updated=1#validation"><input type="hidden" name="group_code" value="'.e($groupCodeIssue).'">';
                     if (count($candidates) === 1) {
@@ -557,9 +553,6 @@ use App\Views\OfferContactCardRenderer;
         echo '<div class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><h2 class="w-card-title">Baustein laden</h2><p class="w-card-subtitle">Mehrstufige Auswahl: Sparte → Typ → Thema → konkreter Baustein. Reihenfolge und Nummerierung erfolgen automatisch nach Angebotsstruktur.</p>';
         if ($offerBlocksLocked) { echo '<div class="uk-alert-warning" uk-alert>Bausteine können nicht geladen oder geändert werden, solange das Angebot gesperrt ist. Status auf Entwurf/Kalkulation zurücksetzen oder eine neue Version anlegen.</div></div></div></div>'; } else {
         if ($blockTemplatesReady) {
-            try {
-                $tpls=$pdo->query('SELECT t.*, (SELECT COUNT(*) FROM offer_block_template_items i WHERE i.template_id=t.id) AS item_count FROM offer_block_template_sets t WHERE t.is_active=1 ORDER BY t.sort_order,t.name')->fetchAll();
-            } catch (Throwable $e) { $tpls=[]; }
             if ($tpls) {
                 echo '<div class="w-soft uk-padding-small uk-margin-small-bottom"><h3 class="w-section-title">Vorlage laden</h3><p class="w-small w-muted">Fügt mehrere Bausteine gleichzeitig ein, z. B. Standard Stückgut Österreich.</p><form method="post" action="/admin/offers/load-block-template" onsubmit="return confirm(&quot;Ausgewählte Vorlage in dieses Angebot laden? Bereits vorhandene nicht wiederholbare Bausteine werden übersprungen.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'.$sentEditOverrideInput.'<select class="uk-select uk-margin-small-bottom" name="template_id">';
                 foreach($tpls as $tpl){ echo '<option value="'.(int)$tpl['id'].'">'.e($tpl['name']).' · '.(int)$tpl['item_count'].' Bausteine</option>'; }

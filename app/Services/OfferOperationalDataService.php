@@ -15,7 +15,7 @@ final class OfferOperationalDataService
         if ($offerId <= 0) {
             throw new InvalidArgumentException('Angebot fehlt.');
         }
-        if (!\db_column_exists('offers', 'shippingnet_order_number')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'shippingnet_order_number')) {
             throw new RuntimeException('Migration 303_offer_shippingnet_order_number.sql fehlt.');
         }
 

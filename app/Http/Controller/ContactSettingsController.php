@@ -12,25 +12,25 @@ final class ContactSettingsController extends AbstractController
 {
     public function index(): void
     {
-            require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('offers.blocks'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
 
             // Self-healing guard: Die Ansprechpartner-Einstellungen muessen auch funktionieren,
             // wenn Migration 094 auf einem MySQL/MariaDB-Server mit eingeschraenkter IF-NOT-EXISTS-Syntax
             // nur teilweise ausgefuehrt wurde.
             try {
-                if (!db_table_exists($pdo, 'wenzel_contact_areas')) {
+                if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) {
                     $pdo->exec("CREATE TABLE IF NOT EXISTS wenzel_contact_areas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, sort_order INT UNSIGNED NOT NULL DEFAULT 100, is_active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, UNIQUE KEY uq_wenzel_contact_areas_name (name)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 }
-                if (!db_table_exists($pdo, 'wenzel_contact_roles')) {
+                if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles')) {
                     $pdo->exec("CREATE TABLE IF NOT EXISTS wenzel_contact_roles (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(80) NOT NULL, name VARCHAR(150) NOT NULL, sort_order INT UNSIGNED NOT NULL DEFAULT 100, is_active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, UNIQUE KEY uq_wenzel_contact_roles_code (code)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 }
                 \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo);
                 $pdo->exec("INSERT IGNORE INTO wenzel_contact_areas (name, sort_order, is_active, created_at, updated_at) VALUES ('Stückgut',10,1,NOW(),NOW()),('LTL/FTL national',20,1,NOW(),NOW()),('LTL/FTL international',30,1,NOW(),NOW()),('Intermodal / Schiene',40,1,NOW(),NOW()),('Seefracht',50,1,NOW(),NOW()),('Luftfracht',60,1,NOW(),NOW()),('Sondertransporte',70,1,NOW(),NOW()),('Lager',80,1,NOW(),NOW())");
                 $pdo->exec("INSERT IGNORE INTO wenzel_contact_roles (code, name, sort_order, is_active, created_at, updated_at) VALUES ('processor','Innendienst',10,1,NOW(),NOW()),('sales','Außendienst',20,1,NOW(),NOW()),('dispatcher','Disponent',30,1,NOW(),NOW()),('area_lead','Bereichsleitung',40,1,NOW(),NOW()),('mailbox','Auftragsmail',50,1,NOW(),NOW()),('department_head','Bereichsleitung',60,1,NOW(),NOW()),('management','Geschäftsführung',70,1,NOW(),NOW())");
-                if (!db_has_column($pdo, 'wenzel_contacts', 'first_name')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'last_name')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'salutation')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN salutation VARCHAR(40) NULL AFTER last_name"); }
-                if (db_has_column($pdo, 'wenzel_contacts', 'first_name') && db_has_column($pdo, 'wenzel_contacts', 'last_name')) {
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'first_name')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'last_name')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'salutation')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN salutation VARCHAR(40) NULL AFTER last_name"); }
+                if (\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'first_name') && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'last_name')) {
                     $pdo->exec("UPDATE wenzel_contacts
                         SET first_name = CASE
                                 WHEN LOCATE(' ', TRIM(name)) > 0 THEN TRIM(SUBSTRING(TRIM(name), 1, LENGTH(TRIM(name)) - LENGTH(SUBSTRING_INDEX(TRIM(name), ' ', -1)) - 1))
@@ -42,24 +42,24 @@ final class ContactSettingsController extends AbstractController
                             END
                         WHERE COALESCE(first_name,'')='' AND COALESCE(last_name,'')='' AND TRIM(COALESCE(name,''))<>''");
                 }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'area_id')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN area_id INT UNSIGNED NULL AFTER department_id"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'role_id')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN role_id INT UNSIGNED NULL AFTER area_id"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'function_title')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN function_title VARCHAR(180) NULL AFTER role_title"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'show_on_pdf_default')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN show_on_pdf_default TINYINT(1) NOT NULL DEFAULT 1 AFTER function_title"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'photo_path')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN photo_path VARCHAR(500) NULL AFTER signature_text"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'signature_svg_path')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_svg_path VARCHAR(500) NULL AFTER photo_path"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'signature_height_mm')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_height_mm DECIMAL(6,2) NULL AFTER signature_svg_path"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'signature_offset_y_mm')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_offset_y_mm DECIMAL(6,2) NULL AFTER signature_height_mm"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'deleted_at')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN deleted_at DATETIME NULL AFTER updated_at"); }
-                if (!db_has_column($pdo, 'wenzel_contacts', 'deleted_by')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN deleted_by INT UNSIGNED NULL AFTER deleted_at"); }
-                if (db_table_exists($pdo, 'wenzel_contact_departments') && !db_has_column($pdo, 'wenzel_contact_departments', 'order_mail_contact_id')) {
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'area_id')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN area_id INT UNSIGNED NULL AFTER department_id"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'role_id')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN role_id INT UNSIGNED NULL AFTER area_id"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'function_title')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN function_title VARCHAR(180) NULL AFTER role_title"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'show_on_pdf_default')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN show_on_pdf_default TINYINT(1) NOT NULL DEFAULT 1 AFTER function_title"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'photo_path')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN photo_path VARCHAR(500) NULL AFTER signature_text"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'signature_svg_path')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_svg_path VARCHAR(500) NULL AFTER photo_path"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'signature_height_mm')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_height_mm DECIMAL(6,2) NULL AFTER signature_svg_path"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'signature_offset_y_mm')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_offset_y_mm DECIMAL(6,2) NULL AFTER signature_height_mm"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'deleted_at')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN deleted_at DATETIME NULL AFTER updated_at"); }
+                if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'deleted_by')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN deleted_by INT UNSIGNED NULL AFTER deleted_at"); }
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments') && !\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contact_departments', 'order_mail_contact_id')) {
                     $pdo->exec("ALTER TABLE wenzel_contact_departments ADD COLUMN order_mail_contact_id INT UNSIGNED NULL AFTER sort_order");
                 }
-                if (db_table_exists($pdo, 'offer_contact_assignments') && !db_has_column($pdo, 'offer_contact_assignments', 'show_on_pdf')) { $pdo->exec("ALTER TABLE offer_contact_assignments ADD COLUMN show_on_pdf TINYINT(1) NOT NULL DEFAULT 1 AFTER show_on_offer"); }
-                if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'signature_text')) { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); }
-                if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'first_name')) { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
-                if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'last_name')) { $pdo->exec("ALTER TABLE users ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); }
-                if (db_table_exists($pdo, 'users') && db_has_column($pdo, 'users', 'first_name') && db_has_column($pdo, 'users', 'last_name')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments') && !\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')) { $pdo->exec("ALTER TABLE offer_contact_assignments ADD COLUMN show_on_pdf TINYINT(1) NOT NULL DEFAULT 1 AFTER show_on_offer"); }
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') && !\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'users', 'signature_text')) { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); }
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') && !\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'users', 'first_name')) { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') && !\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'users', 'last_name')) { $pdo->exec("ALTER TABLE users ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); }
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'users', 'first_name') && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'users', 'last_name')) {
                     $pdo->exec("UPDATE users
                         SET first_name = CASE
                                 WHEN LOCATE(' ', TRIM(name)) > 0 THEN TRIM(SUBSTRING(TRIM(name), 1, LENGTH(TRIM(name)) - LENGTH(SUBSTRING_INDEX(TRIM(name), ' ', -1)) - 1))
@@ -71,14 +71,14 @@ final class ContactSettingsController extends AbstractController
                             END
                         WHERE COALESCE(first_name,'')='' AND COALESCE(last_name,'')='' AND TRIM(COALESCE(name,''))<>''");
                 }
-                if (db_table_exists($pdo, 'wenzel_contact_areas')) {
-                    if (db_has_column($pdo, 'wenzel_contacts', 'area_id')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) {
+                    if (\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'area_id')) {
                         $pdo->exec('UPDATE wenzel_contacts wc JOIN wenzel_contact_areas ca ON ca.id=wc.area_id SET wc.area_id=NULL WHERE ca.is_active=0');
                     }
                     $pdo->exec('DELETE FROM wenzel_contact_areas WHERE is_active=0');
                 }
-                if (db_table_exists($pdo, 'wenzel_contact_departments')) {
-                    if (db_has_column($pdo, 'wenzel_contacts', 'department_id')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments')) {
+                    if (\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'department_id')) {
                         $pdo->exec('UPDATE wenzel_contacts wc JOIN wenzel_contact_departments d ON d.id=wc.department_id SET wc.department_id=NULL WHERE d.is_active=0');
                     }
                     $pdo->exec('DELETE FROM wenzel_contact_departments WHERE is_active=0');
@@ -86,8 +86,8 @@ final class ContactSettingsController extends AbstractController
             } catch (Throwable $contactSchemaException) {
                 $_SESSION['contact_schema_warning'] = $contactSchemaException->getMessage();
             }
-            $hasContactSoftDelete = db_has_column($pdo, 'wenzel_contacts', 'deleted_at')
-                && db_has_column($pdo, 'wenzel_contacts', 'deleted_by');
+            $hasContactSoftDelete = \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'deleted_at')
+                && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'deleted_by');
             $contactStatusFilter = trim((string)($_GET['status'] ?? ''));
             if (!in_array($contactStatusFilter, ['', 'active', 'inactive', 'pdf', 'nopdf', 'deleted'], true)) {
                 $contactStatusFilter = '';
@@ -120,18 +120,18 @@ final class ContactSettingsController extends AbstractController
                         $pdo->beginTransaction();
                         $pdo->prepare('UPDATE wenzel_contacts SET is_active=0, deleted_at=NOW(), deleted_by=:deleted_by, updated_at=NOW() WHERE id=:id AND deleted_at IS NULL')
                             ->execute([':deleted_by'=>(int)(current_user_id() ?: 0) ?: null, ':id'=>$contactId]);
-                        if (db_table_exists($pdo, 'wenzel_contact_area_roles')) {
+                        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_area_roles')) {
                             $pdo->prepare('UPDATE wenzel_contact_area_roles SET is_active=0, updated_at=NOW() WHERE contact_id=:id')
                                 ->execute([':id'=>$contactId]);
                         }
-                        if (db_table_exists($pdo, 'customers')) {
+                        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) {
                             foreach (['default_processor_contact_id','default_sales_contact_id'] as $column) {
-                                if (db_column_exists('customers', $column)) {
+                                if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', $column)) {
                                     $pdo->prepare('UPDATE customers SET '.$column.'=NULL WHERE '.$column.'=:id')->execute([':id'=>$contactId]);
                                 }
                             }
                         }
-                        if (db_table_exists($pdo, 'wenzel_contact_departments') && db_column_exists('wenzel_contact_departments', 'order_mail_contact_id')) {
+                        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contact_departments', 'order_mail_contact_id')) {
                             $pdo->prepare('UPDATE wenzel_contact_departments SET order_mail_contact_id=NULL, updated_at=NOW() WHERE order_mail_contact_id=:id')
                                 ->execute([':id'=>$contactId]);
                         }
@@ -193,7 +193,7 @@ final class ContactSettingsController extends AbstractController
                     redirect('/admin/settings/contacts?edit=department_assignment&id='.$departmentId.'&saved=1#department-assignment-editor');
                 }
 
-                if ($action === 'save_area' && db_table_exists($pdo, 'wenzel_contact_areas')) {
+                if ($action === 'save_area' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) {
                     try {
                         $id = \App\Services\DepartmentAreaLeadService::saveArea($pdo, $_POST);
                         Audit::log('contact.area_responsibilities_saved', current_user_id(), 'wenzel_contact_area', (string)$id, ['department_ids'=>array_values($_POST['department_lead_scopes'] ?? [])]);
@@ -225,7 +225,7 @@ final class ContactSettingsController extends AbstractController
                     redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&saved=1#contact-responsibilities');
                 }
 
-                if ($action === 'save_role' && db_table_exists($pdo, 'wenzel_contact_roles')) {
+                if ($action === 'save_role' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles')) {
                     $id = (int)($_POST['id'] ?? 0);
                     $name = trim((string)($_POST['name'] ?? ''));
                     $code = trim((string)($_POST['code'] ?? ''));
@@ -282,7 +282,7 @@ final class ContactSettingsController extends AbstractController
                     if ($editingDeletedContact) {
                         $data[':is_active'] = 0;
                     }
-                    if (!empty($data[':role_id']) && db_table_exists($pdo, 'wenzel_contact_roles')) {
+                    if (!empty($data[':role_id']) && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles')) {
                         try {
                             $roleStmt = $pdo->prepare('SELECT code FROM wenzel_contact_roles WHERE id=:id LIMIT 1');
                             $roleStmt->execute([':id'=>$data[':role_id']]);
@@ -312,7 +312,7 @@ final class ContactSettingsController extends AbstractController
                     }
                     if ($data[':name'] !== '') {
                         try {
-                            $contactCols = db_table_columns($pdo, 'wenzel_contacts');
+                            $contactCols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'wenzel_contacts');
                             $keep = [];
                             $map = [
                                 ':department_id'=>'department_id', ':area_id'=>'area_id', ':role_id'=>'role_id', ':name'=>'name', ':first_name'=>'first_name', ':last_name'=>'last_name',
@@ -349,7 +349,7 @@ final class ContactSettingsController extends AbstractController
                                 // Fremdschlüssel nur übernehmen, wenn der referenzierte Datensatz tatsächlich existiert.
                                 foreach ([[':department_id','wenzel_contact_departments'], [':area_id','wenzel_contact_areas'], [':role_id','wenzel_contact_roles']] as [$ph, $table]) {
                                     $fk = (int)($keep[$ph] ?? 0);
-                                    if ($fk > 0 && db_table_exists($pdo, $table)) {
+                                    if ($fk > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, $table)) {
                                         $fkStmt = $pdo->prepare('SELECT id FROM `' . str_replace('`','``',$table) . '` WHERE id=:id LIMIT 1');
                                         $fkStmt->execute([':id'=>$fk]);
                                         if (!$fkStmt->fetchColumn()) { $keep[$ph] = null; }
@@ -435,12 +435,12 @@ final class ContactSettingsController extends AbstractController
                 $stmt->execute([':id'=>$editId]);
                 $editDepartment = $stmt->fetch() ?: null;
             }
-            if ($editType === 'area' && $editId > 0 && db_table_exists($pdo, 'wenzel_contact_areas')) {
+            if ($editType === 'area' && $editId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) {
                 $stmt = $pdo->prepare('SELECT * FROM wenzel_contact_areas WHERE id=:id');
                 $stmt->execute([':id'=>$editId]);
                 $editArea = $stmt->fetch() ?: null;
             }
-            if ($editType === 'role' && $editId > 0 && db_table_exists($pdo, 'wenzel_contact_roles')) {
+            if ($editType === 'role' && $editId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles')) {
                 $stmt = $pdo->prepare('SELECT * FROM wenzel_contact_roles WHERE id=:id');
                 $stmt->execute([':id'=>$editId]);
                 $editRole = $stmt->fetch() ?: null;
@@ -456,12 +456,12 @@ final class ContactSettingsController extends AbstractController
 
             $departments=$pdo->query('SELECT * FROM wenzel_contact_departments ORDER BY sort_order,name')->fetchAll();
             $activeDepartments=$pdo->query('SELECT * FROM wenzel_contact_departments WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
-            $hasContactAreaTable = db_table_exists($pdo, 'wenzel_contact_areas');
-            $hasContactRoleTable = db_table_exists($pdo, 'wenzel_contact_roles');
-            $hasContactAreaColumn = db_column_exists('wenzel_contacts', 'area_id');
-            $hasContactRoleColumn = db_column_exists('wenzel_contacts', 'role_id');
-            $hasContactFunctionColumn = db_column_exists('wenzel_contacts', 'function_title');
-            $hasContactPdfDefaultColumn = db_column_exists('wenzel_contacts', 'show_on_pdf_default');
+            $hasContactAreaTable = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas');
+            $hasContactRoleTable = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles');
+            $hasContactAreaColumn = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'area_id');
+            $hasContactRoleColumn = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'role_id');
+            $hasContactFunctionColumn = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'function_title');
+            $hasContactPdfDefaultColumn = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'show_on_pdf_default');
             $allContactAreas = $hasContactAreaTable ? $pdo->query('SELECT * FROM wenzel_contact_areas ORDER BY sort_order,name')->fetchAll() : [];
             $allContactRoles = $hasContactRoleTable ? $pdo->query('SELECT * FROM wenzel_contact_roles ORDER BY sort_order,name')->fetchAll() : [];
             $contactAreas = array_values(array_filter($allContactAreas, static fn($r) => !empty($r['is_active'])));
@@ -479,8 +479,8 @@ final class ContactSettingsController extends AbstractController
                     : ' WHERE wc.deleted_at IS NULL';
             }
             $contactOrder = [];
-            if (db_column_exists('wenzel_contacts', 'last_name')) { $contactOrder[] = 'COALESCE(NULLIF(wc.last_name,""), wc.name)'; }
-            if (db_column_exists('wenzel_contacts', 'first_name')) { $contactOrder[] = 'COALESCE(NULLIF(wc.first_name,""), "")'; }
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'last_name')) { $contactOrder[] = 'COALESCE(NULLIF(wc.last_name,""), wc.name)'; }
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'first_name')) { $contactOrder[] = 'COALESCE(NULLIF(wc.first_name,""), "")'; }
             $contactOrder[] = 'wc.name';
             $contacts=$pdo->query($contactSelect . ' ORDER BY ' . implode(', ', $contactOrder))->fetchAll();
             $orderMailWhere = ' WHERE wc.is_active=1 AND TRIM(COALESCE(wc.email,""))<>""';
@@ -496,16 +496,16 @@ final class ContactSettingsController extends AbstractController
                 )->fetchAll();
             }
             $linkedUsersByContact = [];
-            if (db_column_exists('users', 'wenzel_contact_id')) {
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'wenzel_contact_id')) {
                 try {
                     $linkedUserCols = 'id, name';
-                    $linkedUserCols .= db_column_exists('users', 'first_name') ? ', first_name' : ', NULL AS first_name';
-                    $linkedUserCols .= db_column_exists('users', 'last_name') ? ', last_name' : ', NULL AS last_name';
+                    $linkedUserCols .= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'first_name') ? ', first_name' : ', NULL AS first_name';
+                    $linkedUserCols .= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'last_name') ? ', last_name' : ', NULL AS last_name';
                     $linkedUserCols .= ', email, wenzel_contact_id';
-                    if (db_column_exists('users', 'signature_text')) { $linkedUserCols .= ', signature_text, status'; }
+                    if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'signature_text')) { $linkedUserCols .= ', signature_text, status'; }
                     $linkedUserOrder = [];
-                    if (db_column_exists('users', 'last_name')) { $linkedUserOrder[] = 'last_name'; }
-                    if (db_column_exists('users', 'first_name')) { $linkedUserOrder[] = 'first_name'; }
+                    if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'last_name')) { $linkedUserOrder[] = 'last_name'; }
+                    if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'first_name')) { $linkedUserOrder[] = 'first_name'; }
                     $linkedUserOrder[] = 'name';
                     $linkedUserSelect = 'SELECT '.$linkedUserCols.' FROM users WHERE wenzel_contact_id IS NOT NULL ORDER BY '.implode(', ', $linkedUserOrder);
                     $stmtLinkedUsers = $pdo->query($linkedUserSelect);

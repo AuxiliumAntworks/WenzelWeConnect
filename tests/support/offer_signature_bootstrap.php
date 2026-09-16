@@ -10,15 +10,7 @@ $contactPdo->exec("UPDATE wenzel_contacts SET signature_text='Contact fallback' 
 $contactPdo->exec("UPDATE wenzel_contacts SET signature_text='Sales signature' WHERE id=2");
 $contactPdo->exec("UPDATE wenzel_contacts SET signature_text='Linked contact signature' WHERE id=8");
 
-// The shared asset resolver remains in the front controller. Exercise its real
-// path checks against disposable fixtures, preserving its original base path.
-(static function(): void {
-    $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
-    if (!preg_match('/^function wenzel_contact_asset_path\([^\n]*\n.*?^}\n/ms',$source,$match)) {
-        throw new RuntimeException('Shared contact asset resolver missing.');
-    }
-    eval(str_replace('__DIR__',var_export(realpath(__DIR__.'/../../public'),true),$match[0]));
-})();
+// Exercise the extracted asset resolver against real disposable files.
 $signatureFixtureRelative = 'storage/contacts/.signature-test-'.bin2hex(random_bytes(8));
 $signatureFixtureDirectory = dirname(__DIR__,2).'/'.$signatureFixtureRelative;
 if (!mkdir($signatureFixtureDirectory,0700,true)) { throw new RuntimeException('Cannot create isolated signature fixture.'); }

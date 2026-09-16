@@ -18,15 +18,15 @@ final class OfferPdfAttachmentService
         \App\Services\OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId);
         $rows = \App\Services\OfferPdfDataService::rows($pdo, $offerId, $actorId);
         $settings = [
-            'margin_left'=>(float)offer_setting_value('pdf_margin_left_mm', '15'),
-            'margin_right'=>(float)offer_setting_value('pdf_margin_right_mm', '15'),
-            'margin_top'=>(float)offer_setting_value('pdf_margin_top_mm', '20'),
-            'margin_bottom'=>(float)offer_setting_value('pdf_margin_bottom_mm', '20'),
-            'font_family'=>offer_setting_value('pdf_font_family', 'Helvetica'),
-            'font_size_base'=>(float)offer_setting_value('pdf_font_size_base', '10'),
-            'font_size_heading'=>(float)offer_setting_value('pdf_font_size_heading', '16'),
+            'margin_left'=>(float)\App\Services\SettingsReader::offer($pdo, 'pdf_margin_left_mm', '15'),
+            'margin_right'=>(float)\App\Services\SettingsReader::offer($pdo, 'pdf_margin_right_mm', '15'),
+            'margin_top'=>(float)\App\Services\SettingsReader::offer($pdo, 'pdf_margin_top_mm', '20'),
+            'margin_bottom'=>(float)\App\Services\SettingsReader::offer($pdo, 'pdf_margin_bottom_mm', '20'),
+            'font_family'=>\App\Services\SettingsReader::offer($pdo, 'pdf_font_family', 'Helvetica'),
+            'font_size_base'=>(float)\App\Services\SettingsReader::offer($pdo, 'pdf_font_size_base', '10'),
+            'font_size_heading'=>(float)\App\Services\SettingsReader::offer($pdo, 'pdf_font_size_heading', '16'),
         ];
-        $letterheadPath = offer_setting_value('pdf_use_letterhead', '1') === '1' ? \App\Services\OfferCompanyService::letterheadPath($pdo, $offer) : null;
+        $letterheadPath = \App\Services\SettingsReader::offer($pdo, 'pdf_use_letterhead', '1') === '1' ? \App\Services\OfferCompanyService::letterheadPath($pdo, $offer) : null;
         if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar. Für den Mailversand mit PDF-Anhang wird mPDF benötigt.'); }
         $binary = \App\Services\OfferPdfGenerationService::render($pdo, $offer, $rows, $settings, $letterheadPath, $actorId);
         $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';

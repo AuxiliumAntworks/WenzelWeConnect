@@ -29,14 +29,14 @@ final class OfferContactDataService
 
     public static function companyData(): array {
         $central = self::companyDefaults();
-        $rawCentral = offer_setting_value('wenzel_company_contact_central_json', '');
+        $rawCentral = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'wenzel_company_contact_central_json', '');
         $decodedCentral = $rawCentral !== '' ? json_decode($rawCentral, true) : null;
         if (is_array($decodedCentral)) {
             $central = array_merge($central, array_intersect_key($decodedCentral, $central));
         }
 
         $branches = [];
-        $rawBranches = offer_setting_value('wenzel_company_contact_branches_json', '[]');
+        $rawBranches = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'wenzel_company_contact_branches_json', '[]');
         $decodedBranches = $rawBranches !== '' ? json_decode($rawBranches, true) : null;
         if (is_array($decodedBranches)) {
             foreach ($decodedBranches as $branch) {
@@ -58,11 +58,11 @@ final class OfferContactDataService
     }
 
     public static function companyPdfSettings(): array {
-        $title = trim((string)offer_setting_value('wenzel_company_contact_pdf_title', 'Firmenkontaktdaten Wenzel'));
+        $title = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'wenzel_company_contact_pdf_title', 'Firmenkontaktdaten Wenzel'));
         if ($title === '') {
             $title = 'Firmenkontaktdaten Wenzel';
         }
-        $pageBreakMode = \App\Services\OfferBlockPageFlowService::normalizeMode((string)offer_setting_value('wenzel_company_contact_page_break_mode', 'none'));
+        $pageBreakMode = \App\Services\OfferBlockPageFlowService::normalizeMode((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'wenzel_company_contact_page_break_mode', 'none'));
         return [
             'title' => $title,
             'page_break_mode' => $pageBreakMode,
@@ -97,7 +97,7 @@ final class OfferContactDataService
     }
 
     public static function bookingData(): array {
-        $raw = offer_setting_value('wenzel_booking_contacts_json', '[]');
+        $raw = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'wenzel_booking_contacts_json', '[]');
         $decoded = $raw !== '' ? json_decode($raw, true) : null;
         if (!is_array($decoded)) { return []; }
         $rows = [];
@@ -165,8 +165,8 @@ final class OfferContactDataService
         if ($offerId <= 0) { return []; }
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_block_instances') || !db_column_exists('offer_block_instances', 'data_json')) { return []; }
-            $enabledSql = db_column_exists('offer_block_instances', 'is_enabled') ? ' AND COALESCE(is_enabled,1)=1' : '';
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances', 'data_json')) { return []; }
+            $enabledSql = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances', 'is_enabled') ? ' AND COALESCE(is_enabled,1)=1' : '';
             $stmt = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE offer_id=:offer_id'.$enabledSql.' ORDER BY sort_order,id');
             $stmt->execute([':offer_id'=>$offerId]);
             $rows = [];

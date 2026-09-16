@@ -1,19 +1,116 @@
 <?php
-
 namespace App\Http\Controller;
-
-use App\Admin\RevenueModule;
+use App\Auth\Auth;
+use App\Core\Database;
+use App\Services\RevenueReportingService;
+use App\Services\RevenuePageService;
+use App\Services\CustomerExternalMappingService;
+use App\Views\RevenueRenderer;
+use RuntimeException;
+use Throwable;
 
 final class RevenueController extends AbstractController
 {
-    public function handle(): string
+    private function ready(): bool
     {
-        $path = parse_url($_SERVER['REQUEST_URI'] ?? '/admin/revenue', PHP_URL_PATH) ?: '/admin/revenue';
+        Auth::requireLogin();
+        if (RevenueReportingService::isReady(Database::pdo())) { return true; }
+        Auth::requirePermission('revenue.view');
+        echo $this->render('revenue/not-installed', ['user'=>Auth::user()]);
+        return false;
+    }
+    private function page(string $method, string $view, string $permission): void
+    {
+        if (!$this->ready()) { return; }
+        Auth::requirePermission($permission);
+        $data = RevenuePageService::$method(Database::pdo(), $_GET);
+        if ($data === null) { http_response_code(404); RevenueRenderer::notFound(Auth::user()); return; }
+        $flash = [];
+        if (!empty($_SESSION['revenue_flash'])) { $flash['success'] = (string)$_SESSION['revenue_flash']; }
+        if (!empty($_SESSION['revenue_error'])) { $flash['danger'] = (string)$_SESSION['revenue_error']; }
+        if ($method === 'customerMappings') { unset($_SESSION['revenue_flash'], $_SESSION['revenue_error']); }
+        echo $this->render('revenue/'.$view, $data + ['user'=>Auth::user(), 'query'=>$_GET, 'flash'=>$flash]);
+    }
+    public function overview(): void { $this->page('overview', 'overview', 'revenue.view'); }
+    public function bookings(): void { $this->page('bookings', 'bookings', 'revenue.view'); }
+    public function bookingShow(): void { $this->page('bookingShow', 'booking-show', 'revenue.view'); }
+    public function customerMappings(): void { $this->page('customerMappings', 'customer-mappings', 'revenue.manage'); }
+    public function mappings(): void { $this->page('mappings', 'mappings', 'revenue.manage'); }
+    public function mappingEdit(): void { $this->page('mappingEdit', 'mapping-edit', 'revenue.manage'); }
+    public function checkFile(): void { $this->page('checkFile', 'check-file', 'revenue.view'); }
+    public function customerSearch(): void
+    {
+        Auth::requireLogin(); Auth::requirePermission('revenue.view');
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(RevenuePageService::customerSearch(Database::pdo(), $_GET), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    public function customerAddresses(): void
+    {
+        Auth::requireLogin(); Auth::requirePermission('revenue.view');
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(RevenuePageService::customerAddresses(Database::pdo(), $_GET), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    public function mappingSave(): void
+    {
+        Auth::requireLogin();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { http_response_code(405); header('Allow: POST'); echo 'Method Not Allowed'; return; }
+        \csrf_check();
+        if (!$this->ready()) { return; }
+        $pdo = Database::pdo();
 
-        if (RevenueModule::handle($path)) {
-            return '';
+        Auth::requirePermission('revenue.manage');
+        try{CustomerExternalMappingService::saveMapping($pdo,(string)($_POST['source']??''),(string)($_POST['external_address_id']??''),(int)($_POST['customer_id']??0),((int)($_POST['customer_address_id']??0)>0?(int)$_POST['customer_address_id']:null),(string)($_POST['source_customer_number']??''),(string)($_POST['source_customer_name']??''),(int)(Auth::user()['id']??0));$_SESSION['revenue_flash']='Zuordnung gespeichert. ';}
+        catch(Throwable $e){$_SESSION['revenue_error']=$e->getMessage();}
+        \redirect('/admin/revenue/mappings');
+        }
+    public function customerMappingSave(): void
+    {
+        Auth::requireLogin();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { http_response_code(405); header('Allow: POST'); echo 'Method Not Allowed'; return; }
+        \csrf_check();
+        if (!$this->ready()) { return; }
+        $pdo = Database::pdo();
+
+        Auth::requirePermission('revenue.manage');
+        $customerId = max(0, (int)($_POST['customer_id'] ?? 0));
+        try {
+            $customer = RevenuePageService::customerById($pdo, $customerId);
+            if (!$customer) { throw new RuntimeException('Unternehmen nicht gefunden.'); }
+            CustomerExternalMappingService::saveMapping(
+                $pdo,
+                (string)($_POST['source'] ?? ''),
+                trim((string)($_POST['external_address_id'] ?? '')),
+                $customerId,
+                ((int)($_POST['customer_address_id'] ?? 0) > 0 ? (int)$_POST['customer_address_id'] : null),
+                trim((string)($_POST['source_customer_number'] ?? '')),
+                '',
+                (int)(Auth::user()['id'] ?? 0),
+                false
+            );
+            $_SESSION['revenue_flash'] = 'Externe Kunden-/Adressnummer gespeichert.';
+        } catch (Throwable $e) {
+            $_SESSION['revenue_error'] = $e->getMessage();
         }
 
-        return '';
-    }
+        \redirect('/admin/revenue/customer-mappings?customer_id='.$customerId);
+        }
+    public function customerMappingDisable(): void
+    {
+        Auth::requireLogin();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { http_response_code(405); header('Allow: POST'); echo 'Method Not Allowed'; return; }
+        \csrf_check();
+        if (!$this->ready()) { return; }
+        $pdo = Database::pdo();
+
+        Auth::requirePermission('revenue.manage');
+        $customerId = max(0, (int)($_POST['customer_id'] ?? 0));
+        try {
+            CustomerExternalMappingService::disableMapping($pdo, (int)($_POST['id'] ?? 0), $customerId, (int)(Auth::user()['id'] ?? 0));
+            $_SESSION['revenue_flash'] = 'Externe Zuordnung deaktiviert. Buchungen mit diesem Umsatzschlüssel sind wieder offen zur Zuordnung.';
+        } catch (Throwable $e) {
+            $_SESSION['revenue_error'] = $e->getMessage();
+        }
+
+        \redirect('/admin/revenue/customer-mappings?customer_id='.$customerId);
+        }
 }

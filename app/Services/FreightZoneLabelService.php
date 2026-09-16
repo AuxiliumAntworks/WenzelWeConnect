@@ -43,7 +43,7 @@ final class FreightZoneLabelService
             $map = [];
             $missingZoneIds = [];
 
-            if (db_table_columns($pdo, 'freight_tariff_zone_plz_ranges')) {
+            if (\App\Core\DatabaseSchema::cachedColumns($pdo, 'freight_tariff_zone_plz_ranges')) {
                 $in = implode(',', $zoneIds);
                 $stmt = $pdo->query('SELECT zone_id, country_code, plz_from, plz_to, label, sort_order FROM freight_tariff_zone_plz_ranges WHERE zone_id IN ('.$in.') ORDER BY zone_id, plz_from, plz_to, sort_order');
                 foreach (($stmt ? $stmt->fetchAll() : []) as $r) {
@@ -64,7 +64,7 @@ final class FreightZoneLabelService
 
             if ($missingZoneIds) {
                 $zoneIdList = implode(',', array_unique($missingZoneIds));
-                if (db_table_exists($pdo, 'freight_tariff_zones') && db_table_exists($pdo, 'freight_tariff_sets') && db_table_exists($pdo, 'freight_zone_model_zones') && db_table_exists($pdo, 'freight_zone_model_plz_ranges')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_zones') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_sets') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_zones') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_plz_ranges')) {
                     $zoneRows = $pdo->query('SELECT z.id, z.zone_number, z.zone_name, s.zone_model_id FROM freight_tariff_zones z LEFT JOIN freight_tariff_sets s ON s.id=z.tariff_set_id WHERE z.id IN ('.$zoneIdList.') ORDER BY z.id')->fetchAll() ?: [];
                     $modelZoneIds = [];
                     foreach ($zoneRows as $zoneRow) {

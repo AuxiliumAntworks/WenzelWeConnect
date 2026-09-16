@@ -15,6 +15,7 @@ namespace App\Services {
 }
 namespace {
     require __DIR__.'/../app/bootstrap.php';
+require_once __DIR__.'/support/settings_reader_stub.php';
     function offer_setting_value(string $key, mixed $default=null): mixed { return $default; }
     function check(bool $ok,string $message): void { if (!$ok) { throw new RuntimeException($message); } }
     $GLOBALS['requestCount']=0;

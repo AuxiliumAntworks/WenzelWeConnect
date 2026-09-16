@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../app/bootstrap.php';
+require_once __DIR__.'/support/settings_reader_stub.php';
 function selected(mixed $a,mixed $b): string { return (string)$a===(string)$b ? ' selected' : ''; }
 function offer_setting_value(string $key,mixed $default=null): mixed { return $default; }
 use App\Services\IntermodalConnectionService as Catalog;

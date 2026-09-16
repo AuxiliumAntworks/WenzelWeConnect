@@ -27,6 +27,7 @@
 <?php
 $projectRoot = dirname(__DIR__, 3);
 $jobs = [
+    ['Lead-Benachrichtigungen', $projectRoot.'/public/cron/lead-notifications/index.php', '* * * * *'],
     ['Kalenderabgleich', $projectRoot.'/public/cron/lead-calendar-sync/index.php', '*/5 * * * *'],
     ['Adressbuch-Queue', $projectRoot.'/public/cron/customer-contact-address-book-sync/index.php', '* * * * *'],
     ['Newsletter-Versandqueue', $projectRoot.'/public/cron/newsletters-process/index.php', '* * * * *'],
@@ -48,8 +49,9 @@ $jobs = [
         Andernfalls laufen sie zusätzlich weiter und erzeugen wegen des alten Schlüssels 403-Einträge im Webserver-Protokoll.
     </div>
     <div class="uk-card-body uk-padding-small">
-        <strong>Adressbuch-Queue:</strong> <?= e(wenzel_cron_status_line(is_array($addressBookCronStatus ?? null) ? $addressBookCronStatus : [])) ?>
-        <br><strong>Newsletter-Queue:</strong> <?= e(wenzel_cron_status_line(is_array($newsletterCronStatus ?? null) ? $newsletterCronStatus : [])) ?>
+        <strong>Lead-Benachrichtigungen:</strong> <?= e(\App\Services\CronStatusService::line(is_array($leadNotificationCronStatus ?? null) ? $leadNotificationCronStatus : [])) ?>
+        <br><strong>Adressbuch-Queue:</strong> <?= e(\App\Services\CronStatusService::line(is_array($addressBookCronStatus ?? null) ? $addressBookCronStatus : [])) ?>
+        <br><strong>Newsletter-Queue:</strong> <?= e(\App\Services\CronStatusService::line(is_array($newsletterCronStatus ?? null) ? $newsletterCronStatus : [])) ?>
     </div>
     <div class="w-table-wrap">
         <table class="uk-table uk-table-divider uk-table-small">

@@ -5,6 +5,8 @@ use App\Services\PublicOfferAssetService as Assets;
 use App\Services\OfferPortalTokenService as Tokens;
 use App\Services\OfferPortalNotificationService as Notices;
 $pdo=domainFixture();
+$pdo->exec((string)file_get_contents(dirname(__DIR__).'/_database/migrations/329_lead_notification_queue.sql'));
+$pdo->exec('ALTER TABLE customers ADD COLUMN default_sales_contact_id INTEGER');
 $pdo->exec('CREATE TABLE wenzel_contact_departments (id INTEGER PRIMARY KEY,name TEXT)');
 $pdo->exec('ALTER TABLE wenzel_contacts ADD COLUMN photo_path TEXT');
 $pdo->exec('ALTER TABLE offer_contact_assignments ADD COLUMN show_on_pdf INTEGER DEFAULT 1');
@@ -35,7 +37,9 @@ try {
     App\Services\LeadResponsibleNotificationService::notify($pdo,31,8,'Eigene Änderung',$transport);
     mailSame(0,count($transport->messages),'Responsible actor receives no self-notification');
     App\Services\LeadResponsibleNotificationService::notify($pdo,31,7,'Rückfrage Müller',$transport);
-    mailSame(1,count($transport->messages),'Lead responsible receives other actor change');
+    mailSame(0,count($transport->messages),'Lead responsible change is deferred');
+    App\Services\LeadNotificationQueueService::process($pdo,$transport,time()+301);
+    mailSame(1,count($transport->messages),'Lead responsible receives digest');
     mailSame('ozlem@example.test',$transport->messages[0]->to,'Lead responsible recipient');
 } finally {
     unlink($root.'/storage/contacts/photo.png');if(is_file($root.'/outside.png'))unlink($root.'/outside.png');rmdir($root.'/storage/contacts');rmdir($root.'/storage');rmdir($root);

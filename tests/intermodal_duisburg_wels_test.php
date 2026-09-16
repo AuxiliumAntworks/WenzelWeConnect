@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__.'/../app/bootstrap.php';
+require_once __DIR__.'/support/settings_reader_stub.php';
 
 use App\Services\IntermodalMapService as Map;
 use App\Services\IntermodalRailGeometry as Geometry;

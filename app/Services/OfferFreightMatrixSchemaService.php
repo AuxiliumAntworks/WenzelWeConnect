@@ -96,7 +96,7 @@ final class OfferFreightMatrixSchemaService
                 KEY idx_offer_freight_adjustments_matrix (offer_matrix_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
             try {
-                if (!isset(db_table_columns($pdo, 'offer_freight_price_adjustments')['amount_value'])) {
+                if (!isset(\App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_freight_price_adjustments')['amount_value'])) {
                     $pdo->exec('ALTER TABLE offer_freight_price_adjustments ADD COLUMN amount_value DECIMAL(12,2) NULL AFTER percent_value');
                 }
             } catch (Throwable $ignore) {}

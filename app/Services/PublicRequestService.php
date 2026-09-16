@@ -83,7 +83,7 @@ final class PublicRequestService
         foreach ($accessContacts as $accessContactRow) { if (!empty($accessContactRow['is_primary'])) { $accessSelectedContactId = (int)$accessContactRow['id']; break; } }
         if ($accessSelectedContactId < 1 && count($accessContacts) === 1) { $accessSelectedContactId = (int)$accessContacts[0]['id']; }
     }
-    $baseUrl = rtrim((string)offer_setting_value('app_base_url','https://weconnect.wenzel-logistics.com'), '/');
+    $baseUrl = rtrim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'app_base_url','https://weconnect.wenzel-logistics.com'), '/');
     $logoUrl = '/asset/portal-logo';
     $requestLogoHeight = 88;
     $requestLogoHeightMobile = 58;
@@ -200,16 +200,16 @@ final class PublicRequestService
                 $internalTo=PublicRequestSettingsService::internalRecipient($requestKind);
                 $leadUrl=$baseUrl.'/admin/leads/show?id='.(int)($leadId ?? 0);
                 $map=['{request.token}'=>$token,'{request.kind}'=>$requestKindLabel,'{lead.url}'=>$leadUrl,'{customer.name}'=>$data['company_name'],'{customer.contact_name}'=>$data['contact_name'],'{customer.email}'=>$data['email'],'{customer.phone}'=>$data['phone'],'{request.service}'=>\App\Services\PublicRequestFormatter::serviceLabel($data['service_type'])];
-                $archiveBcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+                $archiveBcc=trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_archive_bcc',''));
                 if($internalTo!==''){
-                    $sub=strtr((string)offer_setting_value('public_request_internal_subject','Neue {request.kind}: {customer.name}'),$map);
+                    $sub=strtr((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_internal_subject','Neue {request.kind}: {customer.name}'),$map);
                     $body=\App\Services\PublicRequestMailService::internalHtml($data,$token,$leadUrl);
                     \App\Services\PublicRequestMailService::sendNotification($pdo, (int)($leadId ?? 0), 'internal', $internalTo, $sub, $body, $archiveBcc, (string)$data['email']);
                 } else {
                     error_log('public request internal mail skipped for lead '.(int)($leadId ?? 0).': internal recipient is empty');
                 }
                 if (filter_var((string)$data['email'], FILTER_VALIDATE_EMAIL)) {
-                    $custSub=strtr((string)offer_setting_value('public_request_customer_subject','Ihre {request.kind} bei Wenzel Logistics – {request.token}'),$map);
+                    $custSub=strtr((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_subject','Ihre {request.kind} bei Wenzel Logistics – {request.token}'),$map);
                     $custBody=\App\Services\PublicRequestMailService::customerHtml($data,$token);
                     \App\Services\PublicRequestMailService::sendNotification($pdo, (int)($leadId ?? 0), 'customer', (string)$data['email'], $custSub, $custBody, $archiveBcc);
                 }
@@ -276,7 +276,7 @@ final class PublicRequestService
     $splitTimeWindow('delivery');
     $publicPackageTypes = [];
     try {
-        if (db_table_exists($pdo, 'freight_pallet_types')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) {
             $packageTypeStmt = $pdo->query('SELECT code,name,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name,code');
             $publicPackageTypes = $packageTypeStmt ? ($packageTypeStmt->fetchAll() ?: []) : [];
         }

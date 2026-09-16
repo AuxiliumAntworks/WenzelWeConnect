@@ -9,7 +9,7 @@ final class IntermodalController extends AbstractController
 {
     public function placeSearch(): never
     {
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
         header('Content-Type: application/json; charset=utf-8');
         try {
@@ -23,7 +23,7 @@ final class IntermodalController extends AbstractController
 
     public function roadRoute(): never
     {
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
         header('Content-Type: application/json; charset=utf-8');
         $number = static fn (mixed $value): float => (float) str_replace(',', '.', (string) $value);
@@ -38,7 +38,7 @@ final class IntermodalController extends AbstractController
 
     public function geocode(): never
     {
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
         header('Content-Type: application/json; charset=utf-8');
         try {
@@ -52,7 +52,7 @@ final class IntermodalController extends AbstractController
 
     public function pdfMapDiagnostics(): void
     {
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $diagnostics = \App\Services\IntermodalDiagnosticsService::build($_GET);
         header('Content-Type: text/html; charset=utf-8');
         echo (new \App\Views\ViewRenderer())->render('intermodal/pdf-map-diagnostics', $diagnostics);

@@ -87,7 +87,7 @@ final class LeadDocumentController
         [$pdo, $leadId] = $this->context();
         [$filename, $binary] = \App\Services\LeadPdfService::create($pdo, $leadId);
         header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="'.$filename.'"');
+        header('Content-Disposition: '.\App\Services\LeadPdfFilenameService::disposition($filename));
         header('Content-Length: '.strlen($binary));
         echo $binary;
         exit;
@@ -99,7 +99,7 @@ final class LeadDocumentController
         try {
             [$filename, $binary] = \App\Services\LeadPdfService::withDocuments($pdo, $leadId, current_user_id());
             header('Content-Type: application/pdf');
-            header('Content-Disposition: inline; filename="'.$filename.'"');
+            header('Content-Disposition: '.\App\Services\LeadPdfFilenameService::disposition($filename));
             header('Content-Length: '.strlen($binary));
             header('X-Content-Type-Options: nosniff');
             echo $binary;

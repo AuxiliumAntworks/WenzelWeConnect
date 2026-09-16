@@ -117,8 +117,8 @@ final class CustomerDocumentController extends AbstractController
         $pdo = Database::pdo();
         CustomerDocumentService::requireReady($pdo);
         $offerCompanies=OfferCompanyService::all($pdo,true);
-        $documentVersionsReady = db_table_exists($pdo, 'customer_document_versions');
-        $documentDateReady = db_has_column($pdo, 'customer_documents', 'document_date');
+        $documentVersionsReady = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_versions');
+        $documentDateReady = \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'customer_documents', 'document_date');
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $initialCustomerId = max(0, (int)($_GET['customer_id'] ?? 0));
         $initialContactId = max(0, (int)($_GET['customer_contact_id'] ?? 0));
@@ -282,13 +282,13 @@ final class CustomerDocumentController extends AbstractController
         $events = CustomerDocumentService::eventRows($pdo, $id);
         $users = $pdo->query('SELECT id,name,email,'.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
         $documentFeatureWarnings = [];
-        if (!db_has_column($pdo, 'customer_documents', 'approval_mode')) {
+        if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'customer_documents', 'approval_mode')) {
             $documentFeatureWarnings[] = 'Migration 245 für die wählbare Freigaberegel fehlt.';
         }
-        if (!db_table_exists($pdo, 'customer_document_versions')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_versions')) {
             $documentFeatureWarnings[] = 'Migration 246 für Dokumentversionen und Undo fehlt.';
         }
-        if (!db_table_exists($pdo, 'customer_document_pdf_password_history')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_pdf_password_history')) {
             $documentFeatureWarnings[] = 'Migration 247 für PDF-Schutzkennwort und Passworthistorie fehlt.';
         }
         $downloads = [];

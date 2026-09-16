@@ -75,7 +75,7 @@
         echo '<option selected data-customer-id="'.(int)$ct['customer_id'].'" data-customer-address-id="'.(int)($ct['customer_address_id'] ?? 0).'" data-contact-name="'.e($contactName).'" data-contact-meta="'.e($suffix).'" data-contact-email="'.e($contactEmail).'" data-contact-phone="'.e($contactPhone).'" data-receive-email="'.(array_key_exists('receive_email', $ct) ? (int)$ct['receive_email'] : 1).'" value="'.(int)$ct['id'].'">'.e($contactName).'</option>';
     }
     echo '</select><div class="w-offer-contact-help" id="offer-contact-help"><span uk-icon="info"></span><span>Mindestens einen Kontakt auswählen. Der erste Kontakt ist der Hauptansprechpartner; weitere werden persönlich angesprochen und beim Versand als CC vorgeschlagen.</span></div></div>';
-    if (db_column_exists('offers', 'customer_address_id')) {
+    if ($hasCustomerAddress) {
         echo '<div class="w-offer-live-field" id="offerAddressPicker"><div class="w-offer-live-label"><label for="offer-address-select">Empfängeradresse</label><span><span uk-icon="location"></span> Niederlassung</span></div><select class="uk-select" name="customer_address_id" id="offer-address-select"><option value="0">Hauptadresse des Unternehmens</option>';
         foreach ($branchAddresses as $branch) {
             $label = trim((string)($branch['label'] ?: $branch['name'] ?: ('Niederlassung #'.(int)$branch['id'])));
@@ -86,21 +86,6 @@
     }
     echo '</div><div class="w-offer-party-actions">'.(!$id ? '<a class="uk-button w-primary uk-button-small" href="/admin/leads/mail-inbox?target=offer"><span uk-icon="mail"></span> Kundenmail aus Posteingang</a>' : '').'<a class="uk-button uk-button-default uk-button-small" id="offer-new-contact-button" href="/admin/offers/customer-contact/create?customer_id='.(int)($offer['customer_id'] ?? 0).'" target="_blank" rel="noopener"><span uk-icon="plus"></span> Neuen Ansprechpartner anlegen</a><a class="uk-button uk-button-text uk-button-small" id="offer-open-customer-button" href="/admin/customers" target="_blank" rel="noopener"><span uk-icon="database"></span> Kundenstamm öffnen</a></div></div>';
 
-    $dispatcherDerivations = [];
-    foreach ((array)($wenzelOfferContactRoles['dispatcher']['contacts'] ?? []) as $dispatcherContact) {
-        $dispatcherId = (int)($dispatcherContact['id'] ?? 0);
-        if ($dispatcherId <= 0) { continue; }
-        $leadLabels = [];
-        foreach (\App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, [$dispatcherId]) as $leadContext) {
-            $areas = array_values(array_filter(array_map(static fn(array $area): string => trim((string)($area['name'] ?? '')), (array)($leadContext['areas'] ?? []))));
-            $leadLabels[] = trim((string)($leadContext['name'] ?? 'Bereichsleitung')).($areas ? ' · '.implode(', ', $areas) : '');
-        }
-        $mailLabels = [];
-        foreach (\App\Services\OfferContactAreaService::orderMailContextsForDispatchers($pdo, [$dispatcherId]) as $mailContext) {
-            $mailLabels[] = trim((string)($mailContext['department_name'] ?? 'Abteilung')).' · '.trim((string)($mailContext['email'] ?? ''));
-        }
-        $dispatcherDerivations[$dispatcherId] = ['area_leads'=>$leadLabels, 'order_mails'=>$mailLabels];
-    }
     if (!$canManageSales) {
         echo '<p class="w-small w-muted">Der Kunden-Außendienst wird automatisch übernommen. Änderungen dürfen nur berechtigte Benutzer durchführen.</p>';
     }
@@ -151,8 +136,8 @@
     foreach($offerFormStatusOptions as $k=>$l) echo '<option value="'.e((string)$k).'"'.selected($offerFormStatusKey,(string)$k).'>'.e((string)$l).'</option>';
     echo '</select></div>';
     echo '<div class="uk-width-1-3@m"><label>Währung</label><input class="uk-input" name="currency" maxlength="3" value="'.e($offer['currency']).'"></div>';
-    echo '<div class="uk-width-1-2@m"><label>Titel</label><input class="uk-input" name="title" value="'.e(wenzel_display_text((string)$offer['title'])).'" required></div>';
-    echo '<div class="uk-width-1-2@m"><label>Projektname</label><input class="uk-input" name="project_name" value="'.e(wenzel_display_text((string)$offer['project_name'])).'"></div>';
+    echo '<div class="uk-width-1-2@m"><label>Titel</label><input class="uk-input" name="title" value="'.e(\App\Views\TextDisplay::decode((string)$offer['title'])).'" required></div>';
+    echo '<div class="uk-width-1-2@m"><label>Projektname</label><input class="uk-input" name="project_name" value="'.e(\App\Views\TextDisplay::decode((string)$offer['project_name'])).'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Angebotsdatum</label><input class="uk-input" type="date" name="offer_date" value="'.e($offer['offer_date']).'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="valid_until" value="'.e($offer['valid_until']).'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Reminder Kunde nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="customer_reminder_days" value="'.e((string)($offer['customer_reminder_days'] ?? $customerReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';

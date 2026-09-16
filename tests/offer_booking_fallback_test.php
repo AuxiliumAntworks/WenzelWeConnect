@@ -9,14 +9,14 @@ $contactPdo->exec('INSERT INTO offers VALUES(1),(2)');
 $before=$contactPdo->query('SELECT * FROM offer_contact_assignments ORDER BY offer_id,contact_id')->fetchAll();
 orderingAssertSame(Fallback::DEFAULT_TEXT,Fallback::text($contactPdo,1),'Old schema must use standard text without migration.');
 contactTestSettings(['wenzel_booking_contacts_json'=>'[{"email":"unrelated@example.test","is_active":1}]']);
-$html=Renderer::bookingPdfHtml(1);
+$html=Renderer::bookingPdfHtml(App\Services\OfferContactPresentationService::booking(1));
 orderingAssertSame(true,str_contains($html,Fallback::DEFAULT_TEXT),'Missing department mail must print default text.');
 foreach(['unrelated@example.test','contact5@example.test','mailto:','alt="QR-Code"'] as $forbidden){orderingAssertSame(false,str_contains($html,$forbidden),'Fallback must not print unrelated mail or a fake QR.');}
 $text="Kontakt wird nach Abstimmung übermittelt.\nGröße & <script>Hinweis</script>";
 Fallback::save($contactPdo,1,['booking_fallback_present'=>1,'booking_fallback_text'=>$text]);
 orderingAssertSame($text,Fallback::text($contactPdo,1),'Save and reload offer text.');
 orderingAssertSame(Fallback::DEFAULT_TEXT,Fallback::text($contactPdo,2),'Different offer untouched.');
-$html=Renderer::bookingPdfHtml(1);
+$html=Renderer::bookingPdfHtml(App\Services\OfferContactPresentationService::booking(1));
 orderingAssertSame(true,str_contains($html,'Größe &amp; &lt;script&gt;Hinweis&lt;/script&gt;') && str_contains($html,'<br />'),'Plain-text escaping and line breaks.');
 orderingAssertSame(false,str_contains($html,'<script>'),'No raw HTML injection from offer field.');
 Fallback::save($contactPdo,1,[]);
@@ -24,7 +24,7 @@ orderingAssertSame($text,Fallback::text($contactPdo,1),'Absent form field must n
 $contactPdo->exec('UPDATE wenzel_contact_departments SET order_mail_contact_id=6 WHERE id=10');
 $rows=Data::bookingRowsForPdf(1);
 orderingAssertSame(['contact6@example.test'],array_column($rows,'email'),'Configured department mail replaces fallback.');
-orderingAssertSame(false,str_contains(Renderer::bookingPdfHtml(1),'data-offer-booking-fallback'),'No fallback beside available department mail.');
+orderingAssertSame(false,str_contains(Renderer::bookingPdfHtml(App\Services\OfferContactPresentationService::booking(1)),'data-offer-booking-fallback'),'No fallback beside available department mail.');
 $contactPdo->exec('UPDATE wenzel_contacts SET is_active=0 WHERE id=6');
 orderingAssertSame($text,Data::bookingRowsForPdf(1)[0]['fallback_text'],'Inactive mailbox is unavailable.');
 $contactPdo->exec("UPDATE wenzel_contacts SET is_active=1,email='' WHERE id=6");

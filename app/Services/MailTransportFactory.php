@@ -15,7 +15,7 @@ final class MailTransportFactory
     }
 
     public static function offerLabel(): string {
-        return match (offer_setting_value('offer_mail_transport', 'php_mail')) {
+        return match (\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_transport', 'php_mail')) {
             'smtp' => 'SMTP',
             'microsoft_graph_system' => 'Microsoft Graph OAuth / Systemmail-Adresse',
             'microsoft_graph_delegated' => 'Microsoft Graph OAuth / Systemmail-Adresse',

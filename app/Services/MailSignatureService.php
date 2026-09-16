@@ -7,16 +7,16 @@ namespace App\Services;
 final class MailSignatureService
 {
     public static function html(array $offer = [], array $user = []): string {
-        $enabled = offer_setting_value('offer_mail_signature_enabled', '1') === '1';
+        $enabled = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_signature_enabled', '1') === '1';
         if (!$enabled) { return ''; }
     
-        $textRaw = trim((string)offer_setting_value('offer_mail_signature_text', ''));
-        $logoUrl = trim((string)offer_setting_value('offer_mail_signature_logo_url', ''));
-        $companySignatureValues = \App\Services\OfferCompanySignatureService::values(\App\Core\Database::pdo(), $offer, []);
+        $textRaw = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_signature_text', ''));
+        $logoUrl = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_signature_logo_url', ''));
+        $companySignatureValues = \App\Services\OfferCompanySignatureService::values(\App\Core\Database::pdo(), $offer, [], $_SERVER);
         if (trim((string)($companySignatureValues['logo_url'] ?? '')) !== '') {
             $logoUrl = trim((string)$companySignatureValues['logo_url']);
         }
-        $logoHeight = max(20, min(180, (int)offer_setting_value('offer_mail_signature_logo_height', '52')));
+        $logoHeight = max(20, min(180, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_signature_logo_height', '52')));
     
         $textHtml = '';
         if ($textRaw !== '') {

@@ -54,22 +54,10 @@
                     echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Keine Matrix für die Vorschau ausgewählt.</div>';
                 } else {
                     try {
-                        $previewSetStmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
-                        $previewSetStmt->execute([':id'=>$previewSetId]);
-                        $previewSet = $previewSetStmt->fetch();
+                        if ($previewError !== '') { throw new \RuntimeException($previewError); }
                         if (!$previewSet) {
                             echo '<div class="uk-alert-danger uk-margin-top" uk-alert>Die ausgewählte Matrix wurde nicht gefunden.</div>';
                         } else {
-                            $previewZonesStmt = $pdo->prepare('SELECT * FROM freight_tariff_zones WHERE tariff_set_id=:set_id ORDER BY sort_order, zone_number');
-                            $previewZonesStmt->execute([':set_id'=>$previewSetId]);
-                            $previewZones = $previewZonesStmt->fetchAll();
-                            $previewRowsStmt = $pdo->prepare('SELECT * FROM freight_tariff_price_rows WHERE tariff_set_id=:set_id ORDER BY sort_order, pallet_count');
-                            $previewRowsStmt->execute([':set_id'=>$previewSetId]);
-                            $previewRows = $previewRowsStmt->fetchAll();
-                            $previewPricesStmt = $pdo->prepare('SELECT price_row_id, zone_id, net_price, currency FROM freight_tariff_prices WHERE tariff_set_id=:set_id');
-                            $previewPricesStmt->execute([':set_id'=>$previewSetId]);
-                            $previewPriceMap = [];
-                            foreach ($previewPricesStmt->fetchAll() as $pp) { $previewPriceMap[(int)$pp['price_row_id']][(int)$pp['zone_id']] = $pp; }
                             $previewCurrency = (string)($previewSet['currency'] ?? 'EUR');
                             $previewZmLabel = \App\Services\FreightMatrixCatalogService::zoneModelLabel($previewSet);
                             echo '<div class="w-soft uk-padding-small uk-margin-top"><strong>'.e((string)($previewSet['name'] ?? 'Matrix')).'</strong><div class="w-small w-muted">Land: '.e((string)($previewSet['country_code'] ?? '—')).' · Zonenmodell: '.e($previewZmLabel ?: '—').' · Lademittel: '.e((string)($previewSet['pallet_type_name'] ?: ($previewSet['pallet_type_code'] ?? '—'))).'</div></div>';
@@ -105,73 +93,6 @@
 
             $matrixCheckRequested = isset($_GET['matrix_check']);
             if ($matrixCheckRequested) {
-                $checkSetId = (int)($freightMatrixPicker['selected_set_id'] ?? 0);
-                $checkCountry = strtoupper(trim((string)($freightMatrixPicker['selected_country'] ?? '')));
-                $checkZoneModel = trim((string)($freightMatrixPicker['selected_zone_model'] ?? ''));
-                $checkPallet = trim((string)($freightMatrixPicker['selected_pallet'] ?? ''));
-                $checkIssues = [];
-                $checkOk = [];
-                $checkWarnings = [];
-                $checkSet = null;
-                $zoneCount = 0;
-                $rowCount = 0;
-                $priceCount = 0;
-                $missingCount = 0;
-                $currency = '';
-                if ($checkCountry === '') { $checkIssues[] = 'Kein Land ausgewählt.'; }
-                if ($checkZoneModel === '') { $checkIssues[] = 'Kein Zonenmodell ausgewählt.'; }
-                if ($checkPallet === '') { $checkIssues[] = 'Kein Lademittel ausgewählt.'; }
-                if ($checkSetId <= 0) {
-                    $checkIssues[] = 'Keine konkrete Gewicht-/Matrixauswahl gefunden.';
-                } else {
-                    try {
-                        $setStmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
-                        $setStmt->execute([':id'=>$checkSetId]);
-                        $checkSet = $setStmt->fetch();
-                        if (!$checkSet) {
-                            $checkIssues[] = 'Die ausgewählte Matrix existiert nicht mehr.';
-                        } elseif ((int)($checkSet['is_active'] ?? 0) !== 1) {
-                            $checkIssues[] = 'Die ausgewählte Matrix ist inaktiv.';
-                        } else {
-                            $setCountry = strtoupper(trim((string)($checkSet['country_code'] ?? '')));
-                            $setZoneModel = (string)($checkSet['zone_model_id'] ?? '');
-                            if ($setZoneModel === '') { $setZoneModel = '0'; }
-                            $setPallet = \App\Services\FreightMatrixCatalogService::loadingUnitCode($checkSet);
-                            if ($setPallet === '') { $setPallet = 'default'; }
-                            if ($checkCountry !== '' && $setCountry !== $checkCountry) { $checkIssues[] = 'Die Matrix passt nicht zum gewählten Land.'; }
-                            if ($checkZoneModel !== '' && $setZoneModel !== $checkZoneModel) { $checkIssues[] = 'Die Matrix passt nicht zum gewählten Zonenmodell.'; }
-                            if ($checkPallet !== '' && $setPallet !== $checkPallet) { $checkIssues[] = 'Die Matrix passt nicht zum gewählten Lademittel.'; }
-
-                            $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM freight_tariff_zones WHERE tariff_set_id=:set_id');
-                            $cntStmt->execute([':set_id'=>$checkSetId]);
-                            $zoneCount = (int)$cntStmt->fetchColumn();
-                            $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM freight_tariff_price_rows WHERE tariff_set_id=:set_id');
-                            $cntStmt->execute([':set_id'=>$checkSetId]);
-                            $rowCount = (int)$cntStmt->fetchColumn();
-                            $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM freight_tariff_prices WHERE tariff_set_id=:set_id AND net_price IS NOT NULL');
-                            $cntStmt->execute([':set_id'=>$checkSetId]);
-                            $priceCount = (int)$cntStmt->fetchColumn();
-                            $curStmt = $pdo->prepare("SELECT currency FROM freight_tariff_prices WHERE tariff_set_id=:set_id AND currency<>'' ORDER BY id LIMIT 1");
-                            $curStmt->execute([':set_id'=>$checkSetId]);
-                            $currency = (string)($curStmt->fetchColumn() ?: ($checkSet['currency'] ?? ''));
-
-                            if ($zoneCount <= 0) { $checkIssues[] = 'Die Matrix enthält keine Zonen.'; }
-                            else { $checkOk[] = $zoneCount.' Zone(n) vorhanden.'; }
-                            if ($rowCount <= 0) { $checkIssues[] = 'Die Matrix enthält keine Gewichtsstufen/Preiszeilen.'; }
-                            else { $checkOk[] = $rowCount.' Gewichtsstufe(n)/Preiszeile(n) vorhanden.'; }
-                            if ($zoneCount > 0 && $rowCount > 0) {
-                                $expected = $zoneCount * $rowCount;
-                                $missingCount = max(0, $expected - $priceCount);
-                                if ($priceCount <= 0) { $checkIssues[] = 'Es sind keine Preise hinterlegt.'; }
-                                elseif ($missingCount > 0) { $checkWarnings[] = $missingCount.' von '.$expected.' Preisfeldern fehlen.'; }
-                                else { $checkOk[] = 'Alle '.$expected.' Preisfelder sind gefüllt.'; }
-                            }
-                            if ($currency !== '') { $checkOk[] = 'Währung: '.$currency; }
-                        }
-                    } catch (Throwable $e) {
-                        $checkIssues[] = 'Prüfung konnte technisch nicht abgeschlossen werden: '.$e->getMessage();
-                    }
-                }
                 $boxClass = $checkIssues ? 'uk-alert-danger' : ($checkWarnings ? 'uk-alert-warning' : 'uk-alert-success');
                 echo '<div class="'.e($boxClass).' uk-margin-top" uk-alert><strong>Matrixprüfung</strong><br>';
                 if ($checkSet) {
@@ -203,24 +124,6 @@
     }
 
     echo '<form method="post" action="/admin/offers/block-edit/" class="wc-stack wc-stack--vertical" data-block-edit-form>'.csrf_field().'<input type="hidden" name="w_save_action" id="wSaveActionField" value="save"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" id="spotOfferCustomerId" value="'.(int)$offerCustomerIdForBlock.'">'.($sentEditOverride?'<input type="hidden" name="confirm_sent_block_edit" value="1">':'').'';
-    $positionParts = [];
-    try {
-        $areaLabel = '';
-        if (!empty($block['structure_area']) && db_table_exists('offer_structure_rules')) {
-            $positionStmt = $pdo->prepare('SELECT label FROM offer_structure_rules WHERE area_key COLLATE utf8mb4_unicode_ci = :area COLLATE utf8mb4_unicode_ci LIMIT 1');
-            $positionStmt->execute([':area'=>(string)$block['structure_area']]);
-            $areaLabel = trim((string)($positionStmt->fetchColumn() ?: ''));
-        }
-        if (!empty($block['structure_parent_id'])) {
-            $parentStmt = $pdo->prepare('SELECT title, display_number FROM offer_block_instances WHERE id=:id AND offer_id=:offer_id LIMIT 1');
-            $parentStmt->execute([':id'=>(int)$block['structure_parent_id'], ':offer_id'=>$offerId]);
-            $parentRow = $parentStmt->fetch() ?: [];
-            $parentTitle = trim((string)($parentRow['title'] ?? ''));
-            if ($parentTitle !== '') { $positionParts[] = $parentTitle; }
-        }
-        if ($areaLabel !== '') { $positionParts[] = $areaLabel; }
-    } catch (Throwable) {}
-    if (!$positionParts) { $positionParts[] = trim((string)($block['title'] ?: $block['library_name'])); }
     $currentPageBreakMode = \App\Services\OfferBlockPageFlowService::mode($block, $blockData);
     $currentKeepTogether = \App\Services\OfferBlockPageFlowService::keepTogether($block, $blockData);
     $introLayoutMode = $currentPageBreakMode;
@@ -628,20 +531,6 @@ HTML;
         echo '</select><div class="w-small w-muted">Steuert die zentral angebotenen Laufzeiten und Zusatzleistungen. „Allgemeine Logistik“ zeigt alle Kategorien; „Lager“ eignet sich für einen eigenen Baustein Logistik-Leistungen.</div></div>';
         $selectedChildIds = [];
         foreach ((array)($blockData['logistics_child_ids'] ?? []) as $cid) { $cid=(int)$cid; if ($cid>0) { $selectedChildIds[$cid]=true; } }
-        $eligibleLogisticsBlocks = [];
-        try {
-            $eligibleStmt = $pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.code AS library_code, ob.structure_area_key AS library_structure_area_key, ob.block_type, ob.config_json, ob.default_title AS library_default_title, ob.default_data_json, ob.default_text_align FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:offer_id AND obi.is_enabled=1 AND obi.id<>:id ORDER BY COALESCE(obi.document_sort_order, obi.sort_order), obi.sort_order, obi.id');
-            $eligibleStmt->execute([':offer_id'=>$offerId, ':id'=>$blockInstanceId]);
-            foreach ($eligibleStmt->fetchAll() as $candidate) {
-                $candidateId = (int)($candidate['id'] ?? 0);
-                if ($candidateId <= 0) { continue; }
-                $candidateArea = \App\Services\OfferStructureService::area($candidate);
-                $candidateParentArea = \App\Services\OfferStructureService::parentAreaForChild($candidateArea);
-                if ($candidateParentArea === 'logistics_container') {
-                    $eligibleLogisticsBlocks[] = $candidate;
-                }
-            }
-        } catch (Throwable $e) { $eligibleLogisticsBlocks = []; }
         echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card"><div class="uk-card-body"><h3 class="w-section-title uk-margin-remove">Zugeordnete bestehende Bausteine</h3><p class="w-card-subtitle uk-margin-small-top">Wähle die bestehenden Subbausteine aus. Angezeigt werden automatisch alle Bausteine, deren Strukturzuordnung laut Angebotsstruktur dem Logistik-Überbaustein untergeordnet ist. Dazu gehört auch die Lagerlogistik; kundenspezifische Zahlungsbedingungen werden direkt in die Offert- und Übernahmebedingungen eingebettet.</p>';
         if (!$eligibleLogisticsBlocks) {
             echo '<div class="w-empty">Noch keine zuordenbaren Bausteine vorhanden. Bitte zuerst einen Baustein anlegen, dessen Strukturzuordnung unter dem Logistik-Überbaustein liegt, z. B. Destinationen, Frachtkosten, Laufzeiten, Zusatzleistungen oder Lagerlogistik.</div>';
@@ -677,19 +566,6 @@ HTML;
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Kontakt</strong><br>Dieser Gesamtbaustein fasst vorhandene Kontaktbausteine dieses Angebots zusammen. Die Inhalte bleiben in Unternehmen, Ansprechpartner und Auftragskontakt administrierbar; hier steuerst du die gemeinsame PDF-Ausgabe mit x.1, x.2, x.3.</div></div>';
         $selectedChildIds = [];
         foreach ((array)($blockData['contact_child_ids'] ?? []) as $cid) { $cid=(int)$cid; if ($cid>0) { $selectedChildIds[$cid]=true; } }
-        $eligibleContactBlocks = [];
-        $assignedElsewhere = \App\Services\OfferContactBlockService::childIdsAssignedElsewhere($pdo, (int)$offerId, (int)$blockInstanceId);
-        try {
-            $eligibleStmt = $pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.code AS library_code, ob.structure_area_key AS library_structure_area_key, ob.block_type, ob.config_json, ob.default_title AS library_default_title, ob.default_data_json, ob.default_text_align FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:offer_id AND obi.is_enabled=1 AND obi.id<>:id ORDER BY COALESCE(obi.document_sort_order, obi.sort_order), obi.sort_order, obi.id');
-            $eligibleStmt->execute([':offer_id'=>$offerId, ':id'=>$blockInstanceId]);
-            foreach ($eligibleStmt->fetchAll() as $candidate) {
-                $candidateId = (int)($candidate['id'] ?? 0);
-                if ($candidateId <= 0 || isset($assignedElsewhere[$candidateId])) { continue; }
-                if (\App\Services\OfferContactBlockService::isCompany($candidate) || \App\Services\OfferContactBlockService::isPersons($candidate) || \App\Services\OfferContactBlockService::isBooking($candidate)) {
-                    $eligibleContactBlocks[] = $candidate;
-                }
-            }
-        } catch (Throwable $e) { $eligibleContactBlocks = []; }
         echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card"><div class="uk-card-body"><h3 class="w-section-title uk-margin-remove">Zugeordnete bestehende Kontaktbausteine</h3><p class="w-card-subtitle uk-margin-small-top">Wähle die bereits im Angebot vorhandenen Kontaktbausteine aus, die im PDF unter <strong>Kontakt</strong> erscheinen sollen.</p>';
         if (!$eligibleContactBlocks) {
             echo '<div class="w-empty">Noch keine zuordenbaren Kontaktbausteine vorhanden. Bitte zuerst Unternehmen, Ansprechpartner oder Auftragskontakt zum Angebot hinzufügen.</div>';
@@ -802,7 +678,6 @@ HTML;
         echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, [], $countryOptions, isset($intermodalError) ? $_POST : [], [], '', $intermodalTerminals ?? [], (int)$offerCustomerIdForBlock);
     }
     if ($editorKind === 'sea_freight') {
-        $seaOfferValidUntil = \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, (int)$offerId);
         $seaEditorData = $blockData['sea_freight'] ?? $blockData;
         $seaEditorData = array_replace($seaEditorData, $seaFreightCatalogs ?? []);
         $seaCostDefinitions = \App\Services\SeaFreightOfferService::definitionsForBlockInstance($block);
@@ -810,7 +685,7 @@ HTML;
         echo \App\Services\SeaFreightRenderer::formHtml($seaEditorData, $seaOfferValidUntil, $seaCostDefinitions, $seaCustomerAddresses ?? []);
     }
     if ($editorKind === 'service_options') {
-        echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($blockData['service_options'] ?? [], 'service', $block, $blockData);
+        echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($serviceOptionsForm);
     }
     if ($deferStructuredPostContent) {
         echo '<div class="uk-width-1-1" data-priority-step="4"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockPostContent">Ausleittext</label></h3></div></header><div class="wc-section__body"><textarea id="blockPostContent" class="uk-textarea" rows="5" name="post_content">'.e((string)($blockData['post_content'] ?? '')).'</textarea></div></section></div>';
@@ -833,8 +708,7 @@ HTML;
     echo '</select><div class="w-small w-muted">Gilt für den gesamten freien Text dieses Bausteins.</div></div>';
     echo '</div></div></details>';
 
-    if (($block['block_code'] ?? '') === 'surcharge.svs' && function_exists('svs_scale_ready') && svs_scale_ready()) {
-        $svsRows = $pdo->query('SELECT * FROM offer_svs_insurance_scale WHERE is_active=1 ORDER BY sort_order,id')->fetchAll();
+    if (($block['block_code'] ?? '') === 'surcharge.svs' && $svsReady) {
         echo '<div class="w-form-section"><h3 class="w-section-title">SVS-Preisstaffel</h3><p class="w-card-subtitle">Zentrale Staffel. Änderungen an der Staffel erfolgen unter Angebote → Preiswartung bzw. SVS-Staffel.</p><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th>Warenwert</th><th>Preis pro Sendung</th><th>Hinweis</th></tr></thead><tbody>';
         foreach($svsRows as $sr) {
             $range = 'ab € '.number_format((float)$sr['goods_value_from'],2,',','.');

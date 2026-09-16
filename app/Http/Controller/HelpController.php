@@ -1,15 +1,46 @@
 <?php
-
 namespace App\Http\Controller;
 
-use App\Services\RouteHandlerService;
+use App\Auth\Auth;
+use App\Help\HelpService;
+use App\Help\HelpPageService;
+use App\Help\HelpAssetService;
 
-final class HelpController
+final class HelpController extends AbstractController
 {
-    private RouteHandlerService $service;
-    public function __construct() { $this->service = new RouteHandlerService(); }
-    public function context(): void { $this->service->handle('help-context'); }
-    public function asset(): void { $this->service->handle('help-asset'); }
-    public function article(): void { $this->service->handle('help-article'); }
-    public function index(): void { $this->service->handle('help'); }
+    public function context(): void
+    {
+        Auth::requireLogin();
+        header('Content-Type: application/json; charset=utf-8');
+        if (!HelpService::canView()) { http_response_code(404); echo json_encode(['error'=>'not_available']); return; }
+        $article = HelpService::contextArticle(trim((string)($_GET['path'] ?? '/admin')));
+        if (!$article) { http_response_code(404); echo json_encode(['error'=>'article_missing']); return; }
+        echo json_encode(['title'=>(string)$article['title'], 'html'=>(string)$article['html'], 'article_url'=>'/admin/help/article?slug='.rawurlencode((string)$article['slug'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    public function asset(): void
+    {
+        Auth::requireLogin();
+        if (!HelpService::canView()) { http_response_code(404); return; }
+        $asset = HelpAssetService::resolve(dirname(__DIR__, 3).'/docs/helpdesk/screenshots', trim((string)($_GET['file'] ?? '')));
+        if (!$asset) { http_response_code(404); return; }
+        header('Content-Type: '.$asset['type']);
+        header('Cache-Control: private, max-age=3600');
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+        readfile($asset['path']);
+    }
+    public function article(): void
+    {
+        Auth::requireLogin();
+        if (!HelpService::canView()) { http_response_code(404); echo 'Hilfe nicht verfügbar.'; return; }
+        $data = HelpPageService::article(trim((string)($_GET['slug'] ?? '')));
+        if (!$data) { http_response_code(404); echo 'Hilfethema nicht gefunden.'; return; }
+        echo $this->render('help/article', $data);
+    }
+    public function index(): void
+    {
+        Auth::requireLogin();
+        if (!HelpService::canView()) { http_response_code(404); echo 'Hilfe nicht verfügbar.'; return; }
+        echo $this->render('help/index', HelpPageService::index(trim((string)($_GET['q'] ?? ''))));
+    }
 }

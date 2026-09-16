@@ -66,7 +66,7 @@ final class TenderMailService
         if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'tender_price_request',(int)($r['assigned_contact_id']??0))) { return ['ok'=>true,'skipped'=>true,'error'=>'']; }
         $subjectPrefix = $isUpdate ? 'Aktualisierte Preisanfrage zur Ausschreibung: ' : 'Neue Preisanfrage zur Ausschreibung: ';
         $subject=$subjectPrefix.(string)$r['tender_title'];
-        $link=wenzel_absolute_admin_url('/tender/request?token='.rawurlencode((string)$r['access_token']));
+        $link=\App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/tender/request?token='.rawurlencode((string)$r['access_token']));
         $docs=[];
         try {
             $ds=$pdo->prepare('SELECT d.original_name,d.document_group,d.size_bytes,d.note FROM tender_documents d JOIN tender_price_request_documents rd ON rd.document_id=d.id WHERE rd.request_id=:rid ORDER BY d.document_group ASC,d.created_at DESC,d.id DESC');
@@ -94,11 +94,11 @@ final class TenderMailService
         }
         $mailUser = Auth::user() ?: [];
         $fromEmail=''; $fromName=''; $reply=''; $m365Sender=null;
-        $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+        $bcc=trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc',''));
         $status='failed'; $error='';
         try{
             [$fromEmail,$fromName,$reply,$m365Sender] = \App\Services\M365SenderService::context($pdo,(int)current_user_id(),0,$mailUser);
-            $mailTransport = (string)offer_setting_value('offer_mail_transport', 'php_mail');
+            $mailTransport = (string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_transport', 'php_mail');
             if(!\App\Services\MailDeliveryService::text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true,$m365Sender)) {
                 if($m365Sender === null && $mailTransport === 'php_mail') {
                     throw new RuntimeException('Für den angemeldeten Benutzer ist kein versandfähiges Microsoft-Postfach mit Mail.Send verfügbar; der ersatzweise PHP-Mailversand wurde vom Server abgelehnt.');
@@ -130,7 +130,7 @@ final class TenderMailService
         $mailUser=Auth::user() ?: [];
         try{ [$fromEmail,$fromName,$reply,$m365Sender]=\App\Services\M365SenderService::context($pdo,(int)current_user_id(),0,$mailUser); }
         catch(Throwable $e){ return ['sent'=>0,'failed'=>count($contacts),'error'=>$e->getMessage()]; }
-        $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+        $bcc=trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc',''));
         $subject='Information zur Ausschreibung: '.(string)$tender['tender_title'];
         $sent=0; $failed=0; $errors=[];
         foreach($contacts as $contact){
@@ -170,10 +170,10 @@ final class TenderMailService
         $st->execute([':id'=>$requestId,':message_id'=>$messageId]); $r=$st->fetch(); if(!$r) return;
         $to=trim((string)($r['contact_email'] ?? '')); if(!filter_var($to,FILTER_VALIDATE_EMAIL)) return;
         if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'tender_result')) { return; }
-        $link=wenzel_absolute_admin_url('/tender/request?token='.rawurlencode((string)$r['access_token']));
+        $link=\App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/tender/request?token='.rawurlencode((string)$r['access_token']));
         $subject='Antwort übernommen: '.(string)$r['tender_title'];
         $body='<div style="'.\App\Services\MailStyleService::base('1.55').'"><p>Guten Tag '.e((string)($r['contact_name'] ?: '')).',</p><p>Ihre Antwort zur Preisanfrage wurde als gewünschtes Ergebnis markiert.</p><p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Anfrage öffnen</a></p></div>';
-        [$fromEmail,$fromName,$reply]=\App\Services\MailSenderService::context(Auth::user() ?: []); $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+        [$fromEmail,$fromName,$reply]=\App\Services\MailSenderService::context(Auth::user() ?: []); $bcc=trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc',''));
         $status='failed'; $error=''; try{ if(!\App\Services\MailDeliveryService::text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true)) throw new RuntimeException('Mail konnte nicht übergeben werden.'); $status='sent'; }catch(Throwable $e){ $error=$e->getMessage(); error_log('Tender result mail failed: '.$error); }
         \App\Services\TenderMailService::sendMailLog($pdo,(int)$r['tender_id'],$requestId,$to,$subject,$body,$status,$error);
     }
@@ -190,7 +190,7 @@ final class TenderMailService
     }
 
     public static function finalDocumentLinkValidDays(): int {
-        return max(1, min(365, (int)offer_setting_value('tender_final_documents_link_valid_days', '14')));
+        return max(1, min(365, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'tender_final_documents_link_valid_days', '14')));
     }
 
     public static function finalDocumentLinkExpiresAt(): int {
@@ -214,7 +214,7 @@ final class TenderMailService
             if ($name !== '') { $documentNames[] = '- '.$name; }
         }
         $documentsList = $documentNames ? implode("\n", $documentNames) : '- keine Ergebnisdokumente vorhanden';
-        $adminUrl = wenzel_absolute_admin_url('/admin/tenders/show?id='.(int)($tender['id'] ?? 0));
+        $adminUrl = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/tenders/show?id='.(int)($tender['id'] ?? 0));
         $contact = [
             'salutation'=>(string)($tender['customer_contact_salutation'] ?? ''),
             'title'=>(string)($tender['customer_contact_title'] ?? ''),
@@ -311,7 +311,7 @@ final class TenderMailService
             if ($to==='') { return ['ok'=>true,'skipped'=>true,'error'=>'']; }
         }
         $subject = 'Ausschreibung zur Freigabe: ' . (string)$t['title'];
-        $link = wenzel_absolute_admin_url('/admin/tenders/show?id=' . $tenderId);
+        $link = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/tenders/show?id=' . $tenderId);
         $body = '<div style="'.\App\Services\MailStyleService::base('1.55').'"><p>Guten Tag,</p><p>die Ausschreibung <strong>'.e((string)$t['title']).'</strong> wurde zur Freigabe gesendet.</p><p><strong>Kunde:</strong> '.e((string)$t['customer_name']).'<br><strong>Status:</strong> '.e(\App\Services\TenderCatalogService::statusLabel('approval')).(!empty($t['submission_deadline'])?'<br><strong>Abgabefrist:</strong> '.e(date('d.m.Y H:i', strtotime((string)$t['submission_deadline']))):'').'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Ausschreibung öffnen</a></p></div>';
         if ($to === '') {
             \App\Services\TenderMailService::sendMailLog($pdo, $tenderId, null, '', $subject, $body, 'failed', 'Keine gültigen internen Empfänger für die Freigabe hinterlegt.');
@@ -319,7 +319,7 @@ final class TenderMailService
             return ['sent'=>0, 'failed'=>1, 'reason'=>'no_recipients'];
         }
         [$fromEmail,$fromName,$reply] = \App\Services\MailSenderService::context(Auth::user() ?: []);
-        $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+        $bcc = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc',''));
         $status = 'failed';
         $error = '';
         try {
@@ -355,8 +355,8 @@ final class TenderMailService
         $add((string)($tender['customer_contact_email'] ?? ''), PersonNameService::listLabel(['name'=>$tender['customer_contact_name'] ?? 'Kundenkontakt']), 'gewählter Ansprechpartner', true);
         $add((string)($tender['customer_email'] ?? ''), (string)($tender['customer_name'] ?? 'Kunde'), 'Kundenstamm', empty($tender['customer_contact_email']));
         try {
-            if (db_table_exists($pdo,'customer_contacts')) {
-                $cols=db_table_columns($pdo,'customer_contacts');
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')) {
+                $cols=\App\Core\DatabaseSchema::cachedColumns($pdo,'customer_contacts');
                 $first=isset($cols['first_name'])?'first_name':'NULL';
                 $last=isset($cols['last_name'])?'last_name':'NULL';
                 $email=isset($cols['email'])?'email':'NULL';
@@ -396,9 +396,9 @@ final class TenderMailService
         $downloadPageLink = \App\Services\TenderPublicService::publicFinalDocumentsPageLink($tenderId, $expiresAt);
         $defaults = \App\Services\TenderMailService::finalDocumentsMailDefaults();
         $user = Auth::user() ?: [];
-        $subjectTemplate = trim((string)($subjectOverride ?? offer_setting_value('tender_final_documents_mail_subject', $defaults['subject'])));
+        $subjectTemplate = trim((string)($subjectOverride ?? \App\Services\SettingsReader::offer($pdo, 'tender_final_documents_mail_subject', $defaults['subject'])));
         if ($subjectTemplate === '') { $subjectTemplate = $defaults['subject']; }
-        $bodyTemplate = (string)($bodyOverride ?? offer_setting_value('tender_final_documents_mail_body', $defaults['body']));
+        $bodyTemplate = (string)($bodyOverride ?? \App\Services\SettingsReader::offer($pdo, 'tender_final_documents_mail_body', $defaults['body']));
         if (trim($bodyTemplate) === '') { $bodyTemplate = $defaults['body']; }
         $subject = \App\Services\TenderMailService::finalDocumentsTemplateText($subjectTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents);
         $body = \App\Services\MailBadgeService::withBadge(\App\Services\TenderMailService::finalDocumentsTemplateHtml($bodyTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents), \App\Services\MailBadgeService::value('tender_final_documents_mail_eyebrow'));
@@ -411,7 +411,7 @@ final class TenderMailService
             return ['sent'=>0, 'failed'=>1, 'documents'=>0, 'reason'=>'no_documents'];
         }
         [$fromEmail,$fromName,$reply] = \App\Services\MailSenderService::context(Auth::user() ?: []);
-        $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+        $bcc = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc',''));
         $status = 'failed';
         $error = '';
         try {

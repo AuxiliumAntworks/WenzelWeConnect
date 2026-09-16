@@ -37,7 +37,7 @@ try {
   iconCheck(count($errors)===1 && Icons::icons($pdo)[$mode]['path']===$path,'Unsupported extension preserves current icon');
  }
  (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
- $customHtml=App\Views\IntermodalTransportDiagramRenderer::html([[]]);
+ $customHtml=App\Views\IntermodalTransportDiagramRenderer::html([[]],App\Services\IntermodalDiagramPresentationService::data($pdo));
  iconCheck(str_contains($customHtml,$created[0]) && str_contains($customHtml,$created[1]),'PDF output uses both saved icons');
  $pdf=new \Mpdf\Mpdf(['tempDir'=>sys_get_temp_dir().'/weconnect-intermodal-test']);$pdf->showImageErrors=true;
  $pdf->WriteHTML($customHtml);iconCheck(str_starts_with($pdf->Output('','S'),'%PDF-'),'Custom SVG icons render in actual PDF');

@@ -16,7 +16,7 @@ final class CustomerLogoService
         $statement = Database::pdo()->prepare('SELECT id, customer_logo_path FROM customers WHERE id=:id');
         $statement->execute([':id' => $id]);
         $customer = $statement->fetch();
-        $file = customer_logo_path($customer ?: null);
+        $file = \App\Services\StoredAssetService::customerLogo($customer ?: null);
         if (!$file) {
             http_response_code(404);
             exit('Logo nicht gefunden.');

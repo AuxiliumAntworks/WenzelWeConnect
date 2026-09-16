@@ -11,7 +11,7 @@ use App\Services\OfferSettingStore;
 
 final class UserInvitationService
 {
-    public static function send(?int $actorId, array $actor, PDO $pdo, int $userId): void {
+    public static function send(?int $actorId, array $actor, PDO $pdo, int $userId, array $server = []): void {
         \App\Services\UserInvitationSchemaService::ensure($pdo);
         $stmt = $pdo->prepare('SELECT * FROM users WHERE id=:id LIMIT 1');
         $stmt->execute([':id'=>$userId]);
@@ -35,7 +35,7 @@ final class UserInvitationService
             $pdo->prepare('UPDATE users SET force_password_change=1, updated_at=NOW() WHERE id=:id')->execute([':id'=>$userId]);
         }
 
-        $link = wenzel_absolute_admin_url('/admin/login/invite?token=' . rawurlencode($rawToken));
+        $link = \App\Services\ApplicationUrlService::absoluteAdmin($server, '/admin/login/invite?token=' . rawurlencode($rawToken));
         $subject = \App\Services\UserInvitationTemplateService::subject($pdo, $user);
         $body = \App\Services\UserInvitationTemplateService::bodyHtml($pdo, $user, $link);
         $fromEmail = trim((string)OfferSettingStore::get($pdo, 'offer_mail_from_email', 'angebote@wenzel-logistics.com'));

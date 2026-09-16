@@ -21,7 +21,7 @@ final class CustomerReconciliationController extends AbstractController
     {
         $this->authorize('customer_reconciliation.view');
         $pdo = Database::pdo();
-        $tagSelect = \db_table_exists($pdo, 'customer_reconciliation_import_tags')
+        $tagSelect = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_reconciliation_import_tags')
             ? "COALESCE((SELECT GROUP_CONCAT(t2.name ORDER BY t2.sort_order,t2.name SEPARATOR ', ') FROM customer_reconciliation_import_tags it2 JOIN customer_tags t2 ON t2.id=it2.tag_id WHERE it2.import_id=i.id),t.name)"
             : 't.name';
         $statement = $pdo->query('SELECT i.*,'.$tagSelect.' tag_name FROM customer_reconciliation_imports i LEFT JOIN customer_tags t ON t.id=i.tag_id ORDER BY i.id DESC LIMIT 20');

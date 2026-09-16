@@ -15,7 +15,6 @@ use App\Services\TrustedNetworkService;
 
 page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Referenzen der externen MSSQL-Datenbank prüfen.');
 
-    $cfg = MssqlContacts::config();
     $mssqlTechnicalActions = current_user_is_sysadmin() ? '<a class="uk-button uk-button-default" href="/admin/system/mssql-drivers"><span uk-icon="cog"></span> Treiber prüfen</a><a class="uk-button uk-button-default" href="/admin/system">Systemstatus</a>' : '';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">MSSQL-Datenbank</h2><p class="w-card-subtitle">Externe Datenbank lesen, Struktur analysieren und Referenzen für Unternehmen, Ansprechpartner und Umsätze prüfen.</p></div><div class="w-actions">'.$mssqlTechnicalActions.'</div></div>';
     echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><h2 class="w-card-title">Verbindungsstatus</h2>';
@@ -53,15 +52,10 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
     }
 
     if (isset($_GET['test'])) {
-        $res = MssqlContacts::test();
         echo '<div class="'.($res['ok'] ? 'uk-alert-success' : 'uk-alert-danger').'" uk-alert><h3>'.($res['ok'] ? 'Verbindung erfolgreich' : 'Verbindung fehlgeschlagen').'</h3><p>'.e($res['message']).'</p><p class="w-small w-muted">Dauer: '.(int)$res['duration_ms'].' ms</p></div>';
     }
 
     if (isset($_GET['address_test'])) {
-        $mssqlQueuePdo = Database::pdo();
-        MssqlAddressJobService::ensureSchema($mssqlQueuePdo);
-        $selectedAddressJob = (int)($_GET['job_id'] ?? 0) > 0 ? MssqlAddressJobService::find($mssqlQueuePdo, (int)$_GET['job_id']) : null;
-        $latestAddressComparisonJob = MssqlAddressJobService::latestCompletedComparison($mssqlQueuePdo);
         $addressFilterJob = $selectedAddressJob ?: $latestAddressComparisonJob;
         $addressSearch = trim((string)($_GET['address_q'] ?? ''));
         $addressStatus = trim((string)($_GET['address_status'] ?? 'all'));
@@ -83,8 +77,6 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
         ];
         if (!isset($addressStatusLabels[$addressStatus])) { $addressStatus = 'all'; }
 
-        $recentAddressJobs = MssqlAddressJobService::recent($mssqlQueuePdo, 10);
-        $pendingAddressJobs = MssqlAddressJobService::pendingCount($mssqlQueuePdo);
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar"><div><h3 class="w-card-title">Adress-Abgleich MSSQL ↔ WeConnect</h3><p class="w-card-subtitle">Tests, Zuordnungen und Auffüllungen werden serialisiert über eine Queue verarbeitet. Sammelaktionen laufen in kleinen Batches.</p></div><div><span class="uk-label '.($pendingAddressJobs > 0 ? 'uk-label-warning' : 'w-badge-active').'">'.($pendingAddressJobs > 0 ? $pendingAddressJobs.' offen' : 'Queue frei').'</span></div></div>';
         if (!empty($_GET['queued'])) { echo '<div class="uk-alert-primary" uk-alert><strong>Aktion eingereiht.</strong> Die Verarbeitung läuft im Hintergrund; diese Seite aktualisiert den Status automatisch.</div>'; }
         if ($selectedAddressJob) {
@@ -114,7 +106,6 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
             echo '</tbody></table></div><div class="w-small w-muted"><strong>PHP-Skript ausführen</strong><br><code>'.e($mssqlCronScriptPath).'</code><br><strong>Argument:</strong> <code>--key=&lt;System-Cron-Schlüssel&gt;</code><br><strong>Zeitplan:</strong> <code>* * * * *</code><br><a href="/admin/system/cron-jobs">Cronjobs zentral verwalten</a>.</div></details>';
         }
 
-        $addressNumberErrors = MssqlContacts::recentAddressNumberErrors($mssqlQueuePdo, 100);
         $openAddressNumberErrors = count(array_filter($addressNumberErrors, static fn(array $row): bool => (string)($row['status'] ?? '') === 'open'));
         echo '<details class="uk-margin-bottom"'.($openAddressNumberErrors > 0 ? ' open' : '').'><summary><strong>Fehlerprotokoll Kundennummern</strong> <span class="uk-label '.($openAddressNumberErrors > 0 ? 'uk-label-warning' : 'w-badge-active').'">'.$openAddressNumberErrors.' offen</span></summary>';
         echo '<p class="w-small w-muted">Abweichende Shipping.net- und Translogica-Kundennummern werden beim Adress-Abgleich protokolliert. Nach einer Korrektur setzt der nächste Test den Eintrag automatisch auf gelöst.</p>';
@@ -268,8 +259,8 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
         $selectedSchema = trim((string)($_GET['object_schema'] ?? ''));
         $selectedObject = trim((string)($_GET['object'] ?? ''));
         try {
-            $overview = MssqlContacts::schemaOverview($schemaSearch);
-            $referenceAnalysis = MssqlContacts::referenceAnalysis();
+            if ($schemaError !== '') { throw new RuntimeException($schemaError); }
+
             $databaseMeta = $overview['database'] ?? [];
             $schemaCounts = $overview['counts'] ?? [];
 
@@ -302,7 +293,7 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
             echo '</tbody></table></div></div>';
 
             if ($selectedSchema !== '' && $selectedObject !== '') {
-                $structure = MssqlContacts::objectStructure($selectedSchema, $selectedObject);
+                if ($structureError !== '') { throw new RuntimeException($structureError); }
                 $structureMeta = $structure['meta'] ?? [];
                 echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar"><div><h3 class="w-card-title">'.e((string)($structureMeta['schema_name'] ?? $selectedSchema)).'.'.e((string)($structureMeta['object_name'] ?? $selectedObject)).'</h3><p class="w-card-subtitle">'.e((string)($structureMeta['object_type'] ?? '')).' · Spalten und Schlüssel</p></div><div><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?schema=1">Detail schließen</a></div></div>';
                 echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>#</th><th>Spalte</th><th>Datentyp</th><th>NULL</th><th>Schlüssel</th><th>Standard</th></tr></thead><tbody>';
@@ -356,7 +347,7 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
         $q = trim((string)($_GET['q'] ?? ''));
         echo '<form method="get" class="uk-margin-bottom"><input type="hidden" name="preview" value="1"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="Firma, Name oder E-Mail"></div><div><button class="uk-button uk-button-default">Suchen</button></div></div></form>';
         try {
-            $rows = MssqlContacts::contacts((int)$cfg['limit'], $q);
+            if ($previewError !== '') { throw new RuntimeException($previewError); }
             echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th>Firma</th><th>Name</th><th>E-Mail</th><th>Telefon</th><th>Abteilung/Position</th></tr></thead><tbody>';
             foreach ($rows as $r) {
                 $name = trim((string)($r['salutation'] ?? '').' '.(string)($r['first_name'] ?? '').' '.(string)($r['last_name'] ?? ''));

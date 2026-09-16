@@ -33,9 +33,14 @@ foreach (['0','1','true','', '2'] as $value) {
     orderingAssertSame($value === '1', Settings::footerEnabled(), 'Footer switch became permissive.');
     orderingAssertSame($value === '1', Settings::tocEnabled(), 'TOC switch became permissive.');
 }
-$GLOBALS['pdfTestAssets'] = ['main_icon'=>'/tmp/test-list-icon.svg'];
-orderingAssertSame('/tmp/test-list-icon.svg', Settings::listIconSource(), 'List icon lost the local branding path.');
-$GLOBALS['pdfTestAssets'] = [];
+$assetRoot = dirname(__DIR__).'/storage/branding';
+if (!is_dir($assetRoot)) { mkdir($assetRoot, 0700, true); }
+$assetPath = $assetRoot.'/.test-icon-'.bin2hex(random_bytes(6)).'.svg';
+file_put_contents($assetPath, '<svg xmlns="http://www.w3.org/2000/svg"/>');
+$contactPdo->exec('CREATE TABLE IF NOT EXISTS branding_assets(asset_key TEXT, file_path TEXT, is_active INTEGER)');
+$contactPdo->prepare('INSERT INTO branding_assets VALUES(?,?,1)')->execute(['main_icon','storage/branding/'.basename($assetPath)]);
+try { orderingAssertSame($assetPath, Settings::listIconSource(), 'List icon lost the local branding path.'); }
+finally { unlink($assetPath); $contactPdo->exec('DELETE FROM branding_assets'); }
 orderingAssertSame(null, Settings::listIconSource(), 'Missing branding should have no icon.');
 
 contactTestSettings([]);

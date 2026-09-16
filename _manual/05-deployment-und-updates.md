@@ -1,5 +1,18 @@
 # Deployment, Migrationen und Tests
 
+
+## Monolith-Abschluss 22b–25: zusammengehörige Auslieferung (16.09.2026)
+
+Dieser lokale Refactor ist noch nicht deployt. Gemeinsam ausliefern: `public/index.php`, `app/Helpers/admin.php`, `app/Http/routes.php`, alle umgestellten Controller/Services/Views sowie die neuen Hilfe-, Umsatz-, Infrastruktur- und Darstellungsdienste. Ein isolierter Austausch des Frontcontrollers führt zu fehlenden Klassen beziehungsweise alten globalen Aufrufen. Die entfernten Dateien unter `app/Services/RouteHandlers/`, `app/Services/RouteHandlerService.php` und `app/Admin/RevenueModule.php` gehören nicht mehr zum Laufzeitstand.
+
+Für diese Zerlegung ist keine Datenmigration, kein neuer Schlüssel und kein neuer externer Dienst erforderlich. Gleichzeitig im Arbeitsverzeichnis vorhandene fachliche Migrationen (Leadbericht, Kundenbereinigung, Lead-Queue und UID-Prüfpläne) haben ihre eigenen Auslieferungsbedingungen und sind durch diese Aussage nicht freigegeben.
+
+Vor Auslieferung zusammengehörige Anwendungsversion sichern; neue Version vollständig bereitstellen und PHP-FPM/OPcache gemäß bisherigem Ablauf aktualisieren. `/admin/system/build-check` zeigt jetzt Modulprüfsummen statt veralteter Zeilenmarker. Sein Invalidierungsbutton betrifft nur die angezeigten Dateien und ersetzt keinen vollständigen OPcache-/FPM-Neustart bei einem Gesamtrelease.
+
+Nach Auslieferung prüfen: Anmeldung/2FA, Hilfesuche und Hilfeassets, Angebotsanlage/-bearbeitung/PDF, Kontakt- und Ländertexte, öffentliche Angebotsdownloads, Ausschreibungsantworten, Umsatzfilter/Zuordnungen, Maileinstellungen, UID-/MSSQL-Seiten und authentifizierte Cronaufrufe. Bestehende URLs und Zugriffsregeln bleiben bestehen. Der bestehende technische Aufruf `Audit::request()` steht nun vor dem Controllerdispatch. Diese Kompatibilitätsmethode ist derzeit bewusst ohne Wirkung; Änderungen werden weiterhin ausschließlich durch den DB-Mutationslayer protokolliert.
+
+Rückfall: die vorherige vollständige Anwendungsversion einschließlich ihrer Helfer und Handler wiederherstellen, OPcache/FPM aktualisieren. Keine Datenrückmigration für diese Extraktion notwendig. Lokale Regressionen verwenden isolierte Datenbanken und kontrollierte Adapter; produktive MySQL-/Microsoft-/Cron-Integration ist separat abzunehmen.
+
 ## Kundenanlage: UID-Ausnahmen und Adressdubletten (15.09.2026)
 
 Vor Freigabe Migration `326_customer_uid_absence_reason.sql` ausführen. Sie ergänzt die nullable Spalte `customers.uid_absence_reason`; vorhandene Kunden erhalten keine automatische Einstufung. Gemeinsam bereitstellen: `CustomerVatRequirementService`, `CustomerAddressDuplicateService`, `CustomerFormService`, `CustomerController`, deklarative Route in `app/Http/routes.php`, Kundenformular und Kundendetail, Teilviews `customers/uid-absence.php` und `customers/address-duplicates.php` sowie `public/assets/admin/customer-creation-validation.js?v=1`. Keine neuen Cronjobs oder externen Dienste.
@@ -139,6 +152,25 @@ Migration `_database/migrations/321_lead_sales_potential.sql` einmalig ausführe
 Bedienung: Lead anlegen/bearbeiten bzw. Details → Stammdaten bearbeiten → Umsatz und Angebotsarten. Optionaler EUR-Betrag und Zeitraum pro Jahr, pro Monat oder pro Woche; Tagespreise, Angebote und Ausschreibungen frei kombinierbar. Ein leerer Betrag bedeutet „Nicht angegeben“, 0 bleibt ausdrücklich 0. Keine Ableitung aus Umsatzimporten, keine automatische Jahreshochrechnung, keine Übernahme in neue Folgeleads oder Kalenderinhalte. Lead-PDFs erhalten den unten beschriebenen Potential-Bereich. Leseberechtigte sehen die Werte in den Details; Änderungen verwenden die bestehenden `customers.edit`- und CSRF-Prüfungen. Audit `lead.saved` bzw. `lead.master_data.updated` enthält `sales_potential`. Keine neuen externen Dienste oder Cronjobs.
 
 Tests: `php tests/lead_sales_potential_test.php`, `node tests/lead_sales_potential_browser_test.js`, `php tests/lead_create_input_integrity_test.php`, `php tests/lead_customer_address_selection_test.php`.
+
+
+## Leadbericht und Designlayout (15.09.2026)
+
+Migration `_database/migrations/327_lead_report_options.sql` einmal nach 326 ausführen. Neue Spalte `leads.pdf_page_break_after_attendees`, Standard 0. `LeadController`, `lead_master_details.php`, `LeadReportOptionsService`, `LeadPdfDesignService`, `LeadPdfService`, `LeadPdfRenderer` und neue Views sowie `DesignSettingsController`/Designansicht gemeinsam bereitstellen. Vor Migration bleiben Berichte und alte Formulare benutzbar; die neue Leadoption ist ausgeblendet. Keine Änderung bestehender Teilnehmer oder Kalendereinladungen.
+
+**Bedienung:** Unter Lead anlegen/bearbeiten oder Details → Stammdaten bearbeiten → Leadbericht den „Seitenumbruch nach den Teilnehmern“ aktivieren. Teilnehmer erscheinen erst bei mehr als einer Person einschließlich des Organisators. E-Mail-Groß-/Kleinschreibung und interne Benutzerreferenzen verhindern doppelte Organisatoren. Bei ausgeblendeten Teilnehmern erfolgt auch mit gesetzter Option kein Umbruch. Ohne Option laufen Lead-Inhalte und Bearbeitungsverlauf fortlaufend weiter. Bestehende Leads starten ohne manuellen Umbruch. Die Option wird innerhalb derselben Transaktion wie die Stammdaten gespeichert; alte Formulare ohne Kennzeichen erhalten den Wert. Audit `lead.saved` und `lead.master_data.updated` ergänzen `report_options` (true/false; null bei unveränderter Option).
+
+`LeadPdfFilenameService` erhält Umlaute/Unicode-Buchstaben in generierten Lead-PDF-Dateinamen. `LeadDocumentController` überträgt beide Exporte mit UTF-8-`filename*` und ASCII-Fallback; Metadatentitel und UTF-8-Dateiname stimmen überein. Service, PDF-Generator und Controller gemeinsam bereitstellen. Kein Umbenennen gespeicherter Uploads; keine zusätzliche Migration.
+
+Die Metadaten beider Lead-PDF-Exporte enthalten den tatsächlichen Ausgabedateinamen als Titel; `DisplayDocTitle` fordert dessen Anzeige durch den PDF-Viewer an. Der HTTP-Dateiname und der Titel sind damit identisch. Browser-/Viewer-Einstellungen können die Anzeige weiterhin beeinflussen. Keine neue Migration für diese Titeländerung.
+
+Der Dokumentbereich entfällt bei fehlenden Lead-Dokumenten vollständig. „Bericht erstellt am … · Wenzel WeConnect / WeLead“ erscheint mit einem einheitlichen Erstellungszeitpunkt in der echten Fußzeile jeder Berichtsseite, 8 mm über dem unteren Seitenrand. mPDF reserviert bei sehr kleinem unteren Rand automatisch ausreichend Platz plus 3 mm Abstand zum Inhalt. Angehängte Dokumente erhalten diese Berichtsfußzeile nicht.
+
+**Layout:** Einstellungen → Design & PDF → Leadbericht (`/admin/settings/design/#leadbericht`), bestehende Berechtigung `settings.design` und CSRF. Eigene Seitenränder (Standard oben/links/rechts 15 mm, unten 20 mm), Schriftart und Schriftgrößen für Fließtext, Titel, Leadbezeichnung, Status und Bereichsüberschriften sowie Abstände vor Stammdaten, weiteren Bereichen und innerhalb der Tabellenzellen. Zahlen werden serverseitig begrenzt. Einstellungen unter `lead_pdf_*` in `offer_settings`; keine Konfigurationsmigration nötig. Schriftart kann die globale PDF-Schrift übernehmen, alle Zahlen sind unabhängig vom Angebotslayout. Das Berichtsbriefpapier und dessen Aktivierung werden weiterhin unter Dokumente gepflegt. Beim Deployment den oberen Rand anhand des verwendeten Berichtsbriefpapiers kontrollieren. Beide PDF-Endpunkte erzeugen den Bericht mit den aktuellen Einstellungen; bereits erzeugte Dateien und angehängte PDFs/Adresskarten behalten ihr bisheriges Layout.
+
+**Prüfung:** `php tests/lead_report_options_test.php` prüft Optionen, Wertebegrenzung, Speicherung, Teilnehmer und echte PDF-Seiten/Koordinaten (benötigt mPDF und `pdftotext`; optionales Ausgabeverzeichnis als Argument). `node tests/lead_report_design_browser_test.js` prüft die neuen Formulare mit lokalen Fixtures, gespeicherten Werten und Desktop-/Mobilbreiten (Playwright; optional `PLAYWRIGHT_CHROMIUM_EXECUTABLE`). Bestehende Prüfungen `lead_pdf_service_test.php`, `lead_pdf_potential_test.php`, `lead_pdf_address_maps_test.php`, `lead_pdf_teams_link_test.php` und `lead_sales_potential_test.php` mit ausführen. Keine neuen externen Runtime-Dienste, Secrets oder Cronjobs.
+
+**Rückweg:** Vorherigen Code gemeinsam zurückspielen. Neue Spalte und `lead_pdf_*`-Einstellungen können in der Datenbank verbleiben; keine Datenlöschung für den Rollback erforderlich.
 
 
 ## Hauptkontakt in der Kundenakte anzeigen (14.09.2026)
@@ -442,3 +474,13 @@ Für die angebotsweite Ansprechpartner-PDF-Steuerung Migration `312_offer_contac
 4. In einem Testangebot die Verbindung auswählen, Zwischenhalte und Kartenlinien prüfen. „Karte im PDF anzeigen“ aus- und wieder einschalten; Stationen müssen in beiden Fällen erhalten bleiben. Eine spätere Katalogänderung darf das gespeicherte Angebot erst nach ausdrücklichem Aktualisieren verändern.
 
 Rollback: Die beiden zusätzlichen Katalogtabellen und gespeicherte JSON-Daten nicht löschen. Vorherigen Anwendungscode ausrollen; die neuen Katalogdaten bleiben für eine erneute Bereitstellung erhalten.
+
+## Rollout Lead-Benachrichtigungen (Migration 329)
+
+Vor Aktivierung des geänderten Codes `329_lead_notification_queue.sql` ausführen und den minütlichen Cron `public/cron/lead-notifications/index.php` mit System-Cron-Schlüssel einrichten (Details im Betriebshandbuch). Danach eine Lead-Änderung speichern, nach fünf Minuten Ruhe den Versand und das Lead-Mailprotokoll prüfen. Ein erneutes Speichern ohne Änderung darf keine Queue-Zeile anlegen oder deren `due_at` verschieben. Bei Rollback zuerst die Queue kontrolliert abarbeiten; die Tabelle nicht löschen, solange Einträge ausstehen.
+
+## Rollout frei konfigurierbare UID-Prüfpläne (Migration 330)
+
+`330_monthly_vat_country_scopes.sql` vor dem neuen Code ausführen. Bestehende Prüfläufe behalten mit NULL-Planfeldern ihren bisherigen Länderumfang und ihre bisherige Empfängerlogik. Vor dem nächsten Nachtlauf die neuen Prüfpläne unter `/admin/settings/monthly-vat-check` prüfen und speichern: Vorbelegt sind Österreich, Deutschland und Rest EU mit dem bisherigen Prüftag und den bisherigen Empfängern. Weitere Länderpläne (z. B. Italien) samt individuellen Empfängern ergänzen. Der bestehende UID-Cron und System-Cron-Schlüssel bleiben bestehen. Der Betrieb ist in `04-betrieb-und-backup.md` beschrieben.
+
+Bei einem Rollback laufende neue Planprüfungen zuerst abschließen oder deren Hintergrundverarbeitung stoppen: Eine ältere Codeversion kennt deren Länderbegrenzung nicht. Plan-/Laufsnapshot-Spalten sowie die gespeicherten Prüfpläne nicht löschen. Nach Auslieferung Rest-EU-Länder, einen manuellen Planstart und die richtige Empfängerzuordnung kontrollieren; keine echte Massenprüfung allein zur Deploymentkontrolle starten.

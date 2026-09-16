@@ -12,14 +12,14 @@ final class SystemMailTemplateService
     }
 
     public static function logoUrl(): string {
-        $configured = trim((string)offer_setting_value('system_mail_template_logo_url', ''));
+        $configured = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_logo_url', ''));
         if ($configured !== '' && !str_contains($configured, '<') && !str_contains($configured, '>')) { return $configured; }
         return \App\Services\PublicRequestMailService::customerLogoUrl();
     }
 
     public static function primary(): string {
-        $primary = trim((string)offer_setting_value('system_mail_template_primary', ''));
-        if ($primary === '') { $primary = trim((string)offer_setting_value('public_request_customer_mail_primary', '#82BC21')); }
+        $primary = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_primary', ''));
+        if ($primary === '') { $primary = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_mail_primary', '#82BC21')); }
         return preg_match('/^#[0-9a-fA-F]{6}$/', $primary) ? $primary : '#82BC21';
     }
 
@@ -27,17 +27,17 @@ final class SystemMailTemplateService
     {
         $primary = \App\Services\SystemMailTemplateService::primary();
         $logoUrl = \App\Services\SystemMailTemplateService::logoUrl();
-        $logoHeight = max(28, min(140, (int)offer_setting_value('system_mail_template_logo_height', offer_setting_value('public_request_customer_mail_logo_height', '64'))));
+        $logoHeight = max(28, min(140, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_logo_height', \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_mail_logo_height', '64'))));
         $hideEyebrow = trim($eyebrowOverride) === '__WENZEL_NO_BADGE__';
-        $eyebrow = $hideEyebrow ? '' : (trim($eyebrowOverride) !== '' ? trim($eyebrowOverride) : trim((string)offer_setting_value('system_mail_template_eyebrow', 'WENZEL WeConnect')));
-        $footer = trim((string)offer_setting_value('system_mail_template_footer', 'wenzel-logistics.com'));
+        $eyebrow = $hideEyebrow ? '' : (trim($eyebrowOverride) !== '' ? trim($eyebrowOverride) : trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_eyebrow', 'WENZEL WeConnect')));
+        $footer = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_footer', 'wenzel-logistics.com'));
         $baseStyle = MailStyleService::base('1.65');
         $footerHtml = MailEditorService::html($footer);
         return \App\Views\SystemMailRenderer::html($subject, $bodyHtml, compact('primary', 'logoUrl', 'logoHeight', 'eyebrow', 'footer', 'footerHtml', 'baseStyle'));
     }
 
     public static function prepare(string $subject, string $body, bool $html): array {
-        if (offer_setting_value('system_mail_template_enabled', '1') !== '1') { return [$body, $html]; }
+        if (\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_enabled', '1') !== '1') { return [$body, $html]; }
         $eyebrow = \App\Services\MailBadgeService::extract($body);
         if (str_contains($body, '<html') || str_contains($body, 'max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px')) {
             return [$body, true];

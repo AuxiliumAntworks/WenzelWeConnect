@@ -30,7 +30,7 @@ final class LeadLinkSearchService
     {
         $pdo = Database::pdo();
         \App\Services\LeadSchemaService::ensure($pdo);
-        if (!db_column_exists('leads', 'parent_lead_id')) {
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads', 'parent_lead_id')) {
             throw new RuntimeException('Die Lead-Verknüpfung ist auf diesem System noch nicht installiert.');
         }
         $currentLeadId = (int) ($_GET['current_id'] ?? 0);
@@ -56,7 +56,7 @@ final class LeadLinkSearchService
             return ['ok' => true, 'results' => [], 'message' => 'Bitte dem Lead zuerst ein Unternehmen zuordnen.'];
         }
 
-        $activeSql = db_column_exists('leads', 'deleted_at') ? ' AND deleted_at IS NULL' : '';
+        $activeSql = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads', 'deleted_at') ? ' AND deleted_at IS NULL' : '';
         $mapStatement = $pdo->prepare('SELECT id,parent_lead_id FROM leads WHERE customer_id=:customer_id'.$activeSql);
         $mapStatement->execute([':customer_id' => $customerId]);
         $parentMap = [];
@@ -92,7 +92,7 @@ final class LeadLinkSearchService
 
         $where = ['l.customer_id=:customer_id', 'l.id<>:current_id'];
         $params = [':customer_id' => $customerId, ':current_id' => $currentLeadId];
-        if (db_column_exists('leads', 'deleted_at')) {
+        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads', 'deleted_at')) {
             $where[] = 'l.deleted_at IS NULL';
         }
         if ($query !== '') {

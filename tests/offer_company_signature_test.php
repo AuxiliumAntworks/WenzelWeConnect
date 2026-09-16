@@ -35,20 +35,21 @@ if (str_contains($numbering, 'company_signature_website_url') || str_contains($n
 foreach ([
     'function values(PDO $pdo, array $offer',
     'offer_company_id FROM offers',
-    "'{company.website}'",
-    "'{company.logo_url}'",
-    "'{company.phone}'",
-    "'{company.uid}'",
-    "'{company.register}'",
-    "'{company.court}'",
-    "'{company.legal_notes}'",
-    "'{company.certifications}'",
-    'App\Views\UserSignatureRenderer::plain(\App\Services\OfferCompanySignatureService::values',
-    "rtrim(wenzel_public_base_url(), '/')",
+    '\'{company.website}\'',
+    '\'{company.logo_url}\'',
+    '\'{company.phone}\'',
+    '\'{company.uid}\'',
+    '\'{company.register}\'',
+    '\'{company.court}\'',
+    '\'{company.legal_notes}\'',
+    '\'{company.certifications}\'',
+    'App\\Views\\UserSignatureRenderer::plain(\\App\\Services\\OfferCompanySignatureService::values',
+    'rtrim(\\App\\Services\\ApplicationUrlService::publicBase($server), \'/\')',
 ] as $needle) {
     if (!str_contains($frontController, $needle)) {
         throw new RuntimeException('Offer company signature resolution is incomplete: '.$needle);
     }
 }
 
-fwrite(STDOUT, "offer company signature test passed\n");
+fwrite(STDOUT, 'offer company signature test passed
+');

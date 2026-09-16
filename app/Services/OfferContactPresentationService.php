@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+use PDO;
+
+/** Resolves contact output before the PDF renderer is entered. */
+final class OfferContactPresentationService
+{
+    public static function company(): array
+    {
+        return OfferContactDataService::companyData() + ['baseFontSize'=>OfferPdfSettingsService::baseFontSize()];
+    }
+
+    public static function persons(PDO $pdo, ?int $offerId, array $outputData = []): array
+    {
+        return OfferContactAssignmentService::personsForPdf($pdo, $offerId, $outputData);
+    }
+
+    public static function booking(?int $offerId): array
+    {
+        return OfferContactDataService::bookingRowsForPdf($offerId);
+    }
+
+    public static function context(PDO $pdo, int $offerId, array $outputData = []): array
+    {
+        $suppressed = [];
+        foreach (['company','persons','booking'] as $key) {
+            $suppressed[$key] = OfferContactBlockService::childDeletedOrSuppressed($pdo, $offerId, $key);
+        }
+        return ['company'=>self::company(), 'persons'=>self::persons($pdo,$offerId,$outputData),
+            'booking'=>self::booking($offerId), 'suppressed'=>$suppressed];
+    }
+
+    public static function prepareRows(PDO $pdo, array $rows, int $offerId): array
+    {
+        $needed = false;
+        foreach ((array)($rows['blocks'] ?? []) as $block) {
+            if (OfferContactBlockService::isGroup($block) || OfferBlockEditorRegistry::isContactPlaceholder($block)) { $needed = true; break; }
+        }
+        if (!$needed) { return $rows; }
+        $context = $rows['_contactPresentation'] ?? self::context($pdo,$offerId);
+        $rows['_contactPresentation'] = $context;
+        foreach ($rows['blocks'] as &$block) {
+            if (!OfferBlockEditorRegistry::isContactPlaceholder($block) || isset($block['_contactPresentation'])) { continue; }
+            $blockContext = $context;
+            $blockContext['persons'] = self::persons($pdo,$offerId,OfferBlockDataService::effectiveInstanceData($block));
+            $block['_contactPresentation'] = $blockContext;
+        }
+        unset($block);
+        return $rows;
+    }
+
+    public static function assignment(PDO $pdo, int $offerId, array $offer, ?int $userId, bool $canManageSales): array
+    {
+        $roles=OfferContactRoleService::config($pdo,$offer);
+        unset($roles['area_lead']);
+        $isPureDailyPriceOffer=$offerId>0 && OfferContactRoleService::isPureDailyPriceOffer($pdo,$offerId);
+        $state=OfferContactAssignmentService::state($pdo,$offerId,$offer,$userId);
+        $selected=$state['contacts'];$pdf=$state['pdf'];
+        $derivedAreaLeadContexts=$isPureDailyPriceOffer?[]:OfferContactAreaService::leadContextsForDispatchers($pdo,(array)($selected['dispatcher']??[]));
+        return compact('roles','isPureDailyPriceOffer','selected','pdf','derivedAreaLeadContexts','canManageSales');
+    }
+}

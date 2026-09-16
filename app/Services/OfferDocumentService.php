@@ -14,7 +14,7 @@ final class OfferDocumentService
 {
     public function page(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady();
         $pdo=Database::pdo();$offerId=(int)($_GET['id'] ?? 0);
         $offerStmt=$pdo->prepare('SELECT o.id,o.customer_id,o.offer_number,o.title,c.name customer_name FROM offers o JOIN customers c ON c.id=o.customer_id WHERE o.id=:id LIMIT 1');
         $offerStmt->execute([':id'=>$offerId]);$documentOffer=$offerStmt->fetch();
@@ -22,7 +22,7 @@ final class OfferDocumentService
         $documentStmt=$pdo->prepare('SELECT * FROM offer_documents WHERE offer_id=:offer_id ORDER BY created_at DESC,id DESC');
         $documentStmt->execute([':offer_id'=>$offerId]);$offerDocuments=$documentStmt->fetchAll() ?: [];
         $relatedCustomerDocumentsReady=CustomerDocumentService::ready($pdo)
-            && db_has_column($pdo,'customer_documents','offer_id');
+            && \App\Core\DatabaseSchema::cachedHasColumn($pdo,'customer_documents','offer_id');
         $relatedCustomerDocuments=[];
         if($relatedCustomerDocumentsReady){
             $relatedStmt=$pdo->prepare('SELECT d.*,u.name created_by_name
@@ -33,12 +33,12 @@ final class OfferDocumentService
             $relatedStmt->execute([':offer_id'=>$offerId]);
             $relatedCustomerDocuments=$relatedStmt->fetchAll() ?: [];
         }
-        $relatedLeadDocumentsReady=db_table_exists($pdo,'leads')
-            && db_table_exists($pdo,'lead_documents')
-            && db_has_column($pdo,'leads','offer_id');
+        $relatedLeadDocumentsReady=\App\Core\DatabaseSchema::cachedTableExists($pdo,'leads')
+            && \App\Core\DatabaseSchema::cachedTableExists($pdo,'lead_documents')
+            && \App\Core\DatabaseSchema::cachedHasColumn($pdo,'leads','offer_id');
         $relatedLeadDocuments=[];
         if($relatedLeadDocumentsReady){
-            $leadDeletedSelect=db_has_column($pdo,'leads','deleted_at')
+            $leadDeletedSelect=\App\Core\DatabaseSchema::cachedHasColumn($pdo,'leads','deleted_at')
                 ? ',l.deleted_at lead_deleted_at'
                 : ',NULL lead_deleted_at';
             $leadDocumentStmt=$pdo->prepare('SELECT d.*,l.id lead_id,l.subject lead_subject,l.status_code lead_status_code,
@@ -73,7 +73,7 @@ final class OfferDocumentService
 
     public function attachSourceMail(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
         $offerId=(int)($_GET['offer_id'] ?? 0);$messageId=trim((string)($_GET['mail_message_id'] ?? ''));
         try {
             $offerStmt=$pdo->prepare('SELECT id FROM offers WHERE id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);
@@ -91,7 +91,7 @@ final class OfferDocumentService
 
     public function downloadSourceMail(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
         $documentId=(int)($_GET['id'] ?? 0);
         try {
             $st=$pdo->prepare('SELECT * FROM offer_documents WHERE id=:id AND document_type="attachment" AND mime_type="message/rfc822" LIMIT 1');
@@ -109,9 +109,9 @@ final class OfferDocumentService
 
     public function downloadLeadDocument(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
         $offerId=(int)($_GET['offer_id'] ?? 0);$documentId=(int)($_GET['document_id'] ?? 0);
-        if($offerId<1||$documentId<1||!db_table_exists($pdo,'lead_documents')){
+        if($offerId<1||$documentId<1||!\App\Core\DatabaseSchema::cachedTableExists($pdo,'lead_documents')){
             http_response_code(404);exit('Dokument nicht gefunden.');
         }
         $statement=$pdo->prepare('SELECT d.*
@@ -155,7 +155,7 @@ final class OfferDocumentService
 
     public function deleteRelatedDocument(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); csrf_check();
         $pdo=Database::pdo();
         $offerId=(int)($_POST['offer_id'] ?? 0);
         $documentId=(int)($_POST['document_id'] ?? 0);
@@ -170,7 +170,7 @@ final class OfferDocumentService
 
             $document=null;$file=null;$leadId=0;
             if($source==='lead_document'){
-                if(!db_table_exists($pdo,'lead_documents')||!db_table_exists($pdo,'leads')){
+                if(!\App\Core\DatabaseSchema::cachedTableExists($pdo,'lead_documents')||!\App\Core\DatabaseSchema::cachedTableExists($pdo,'leads')){
                     throw new RuntimeException('Lead-Dokumente sind nicht verfügbar.');
                 }
                 $statement=$pdo->prepare('SELECT d.*,l.id lead_id
@@ -189,7 +189,7 @@ final class OfferDocumentService
                 $delete=$pdo->prepare('DELETE FROM lead_documents WHERE id=:document_id AND lead_id=:lead_id');
                 $delete->execute([':document_id'=>$documentId,':lead_id'=>$leadId]);
             }else{
-                if(!CustomerDocumentService::ready($pdo)||!db_has_column($pdo,'customer_documents','offer_id')){
+                if(!CustomerDocumentService::ready($pdo)||!\App\Core\DatabaseSchema::cachedHasColumn($pdo,'customer_documents','offer_id')){
                     throw new RuntimeException('Kundendokumente sind nicht verfügbar.');
                 }
                 $statement=$pdo->prepare('SELECT * FROM customer_documents WHERE id=:document_id AND offer_id=:offer_id LIMIT 1');

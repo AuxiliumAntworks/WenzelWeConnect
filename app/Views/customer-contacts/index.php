@@ -56,7 +56,7 @@ if ($addressBookIsFieldSales) {
     }
 }
 echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom"><div><h2 class="uk-margin-remove">Ansprechpartner suchen</h2><div class="w-small w-muted">Livesuche über alle Ansprechpartner in der Datenbank. Die aktuell geöffnete Seite begrenzt die Suche nicht. Über das Mail-Icon kann eine Vorstellungsmail an den Kundenkontakt gesendet werden.</div></div><span id="customerContactCount" class="uk-label w-badge-inactive">'.(int)$contactTotal.' Kontakte</span></div>';
-echo '<div id="customerContactPaginationTop">'.wenzel_admin_pagination_controls($pagination).'</div>';
+echo '<div id="customerContactPaginationTop">'.\App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination).'</div>';
 echo '<div class="w-contact-toolbar"><input id="customerContactLiveSearch" class="uk-input" type="search" placeholder="Suche nach Kontakt, Unternehmen, E-Mail, Telefon, Rolle …" autocomplete="off"><div class="w-contact-filterbar" role="group" aria-label="Statusfilter"><button type="button" class="is-active" data-contact-status-filter="all">Alle</button><button type="button" data-contact-status-filter="active">Aktiv</button><button type="button" data-contact-status-filter="inactive">Inaktiv</button><button type="button" data-contact-status-filter="archived">Archiviert</button></div></div>';
 echo '<div id="customerContactEmpty" class="uk-alert-primary" uk-alert hidden>Keine Ansprechpartner zur aktuellen Suche gefunden.</div>';
 if (($error ?? '') === 'email_required') {
@@ -121,7 +121,7 @@ foreach ($contacts as $r) {
     echo '</tr>';
 }
 if (!$contacts) { echo '<tr><td colspan="5" class="w-muted">Noch keine Ansprechpartner vorhanden.</td></tr>'; }
-echo '</tbody></table></div><div id="customerContactPaginationBottom">'.wenzel_admin_pagination_controls($pagination).'</div></div></div>';
+echo '</tbody></table></div><div id="customerContactPaginationBottom">'.\App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination).'</div></div></div>';
 
 echo '<div class="uk-width-1-1"><form id="customer-contact-create-form" tabindex="-1" method="post" class="uk-card uk-card-default uk-card-body w-card w-customer-contact-create-form">'.csrf_field();
 echo '<h2 class="uk-margin-remove">Ansprechpartner anlegen</h2><div class="w-small w-muted uk-margin-small-bottom">Direkt einem Unternehmen zuordnen.</div>';

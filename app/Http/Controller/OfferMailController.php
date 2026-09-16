@@ -10,7 +10,7 @@ final class OfferMailController extends AbstractController
 {
     public function send(string $mode): void
     {
-        \require_login(); Auth::requirePermission('offers.mail'); \require_offers_ready();
+        \require_login(); Auth::requirePermission('offers.mail'); \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         $user = Auth::user() ?: [];
         $id = (int)($_GET['id'] ?? $_POST['offer_id'] ?? 0);

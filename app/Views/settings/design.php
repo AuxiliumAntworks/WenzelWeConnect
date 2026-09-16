@@ -123,7 +123,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
         </div>
 
         <nav class="wc-design-jump" aria-label="Bereiche">
-            <?php foreach (['farben' => 'Farben', 'oberflaeche' => 'Oberfläche', 'medien' => 'Medien', 'dokumente' => 'Dokumente', 'pdf' => 'PDF'] as $id => $label): ?>
+            <?php foreach (['farben' => 'Farben', 'oberflaeche' => 'Oberfläche', 'medien' => 'Medien', 'dokumente' => 'Dokumente', 'leadbericht' => 'Leadbericht', 'pdf' => 'PDF'] as $id => $label): ?>
                 <a href="#<?= e($id) ?>"><?= e($label) ?></a>
             <?php endforeach; ?>
         </nav>
@@ -443,6 +443,8 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                 </div>
             </div>
         </details>
+
+        <?php require __DIR__.'/lead-report-design.php'; ?>
 
         <details class="wc-card wc-design-section" id="pdf" open>
             <summary><span><strong>PDF-Ausgabe</strong><small>Seitenränder, Schrift, Icons, Engine und Fußzeile</small></span><span uk-icon="chevron-down"></span></summary>

@@ -7,7 +7,7 @@ namespace App\Services;
 final class MailStyleService
 {
     public static function fontSizePt(): float {
-        $raw = str_replace(',', '.', trim((string)offer_setting_value('offer_mail_font_size_pt', '10.5')));
+        $raw = str_replace(',', '.', trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_font_size_pt', '10.5')));
         $value = is_numeric($raw) ? (float)$raw : 10.5;
         return max(8.0, min(14.0, $value));
     }

@@ -17,7 +17,7 @@ $disabled = $configWritable && $configError === '' ? '' : ' disabled';
 
 <div class="uk-grid-small uk-child-width-1-3@m" uk-grid>
     <div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">OneDrive-Ziel</div><div class="w-card-title"><?= e($remoteTarget) ?></div><div class="w-small w-muted">Struktur nach Kategorie, Jahr und Monat</div></div></div>
-    <div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">Mailbericht</div><div class="w-card-title">weconnect@wenzel-logistics.com</div><div class="w-small w-muted"><?= e(wenzel_cron_status_line(is_array($lastReport ?? null) ? $lastReport : [])) ?></div></div></div>
+    <div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">Mailbericht</div><div class="w-card-title">weconnect@wenzel-logistics.com</div><div class="w-small w-muted"><?= e(\App\Services\CronStatusService::line(is_array($lastReport ?? null) ? $lastReport : [])) ?></div></div></div>
     <div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">Konfigurationsdatei</div><div class="w-card-title"><?= $configWritable ? 'Schreibbar' : 'Nur lesbar' ?></div><div class="w-small w-muted"><?= e($configPath) ?> · Modus 600 empfohlen</div></div></div>
 </div>
 

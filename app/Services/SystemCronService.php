@@ -22,25 +22,26 @@ final class SystemCronService
     public function monthlyVatCheck(): array
     {
         $pdo=Database::pdo();
-        $batchLimit=max(1,min(20,(int)\offer_setting_value('monthly_vat_check_cron_batch_limit','2')));
-        $start=$this->cronMinute((string)\offer_setting_value('monthly_vat_check_cron_window_start','00:00'),0);
-        $end=$this->cronMinute((string)\offer_setting_value('monthly_vat_check_cron_window_end','05:00'),300);
+        $batchLimit=max(1,min(20,(int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'monthly_vat_check_cron_batch_limit','2')));
+        $start=$this->cronMinute((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'monthly_vat_check_cron_window_start','00:00'),0);
+        $end=$this->cronMinute((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'monthly_vat_check_cron_window_end','05:00'),300);
         $now=((int)date('G'))*60+(int)date('i');
         $inside=$start===$end || ($start<$end ? ($now>=$start && $now<$end) : ($now>=$start || $now<$end));
         $window=['window_start'=>$this->formatMinute($start),'window_end'=>$this->formatMinute($end)];
         if (!$inside) {
             $response=['ok'=>true,'skipped'=>true,'reason'=>'outside_window','message'=>'UID-/VAT-Cron ist nur im Nachtfenster aktiv.']+$window+['server_time'=>date('H:i'),'build'=>$this->buildId()];
-            \wenzel_cron_status_record('monthly_vat_check',$response+['status'=>'skipped']);
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'monthly_vat_check',$response+['status'=>'skipped']);
             return $response;
         }
+        MonthlyVatPlanService::startDueRuns($pdo);
         $background=MonthlyVatCheckService::processRunningRuns($pdo,1,1,45,0,$batchLimit);
         if (!empty($background['runs_processed']) || !empty($background['has_running'])) {
             $response=['build'=>$this->buildId(),'message'=>'Laufende UID-/VAT-Prüfung wurde im Hintergrund fortgesetzt.']+$background;
-            \wenzel_cron_status_record('monthly_vat_check',$response+['status'=>'ok','skipped'=>false]+$window);
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'monthly_vat_check',$response+['status'=>'ok','skipped'=>false]+$window);
             return $response;
         }
         $response=['build'=>$this->buildId()]+MonthlyVatCheckService::run($pdo,'cron',0,false);
-        \wenzel_cron_status_record('monthly_vat_check',$response+['status'=>'ok','skipped'=>false]+$window);
+        \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'monthly_vat_check',$response+['status'=>'ok','skipped'=>false]+$window);
         return $response;
     }
 
@@ -52,21 +53,21 @@ final class SystemCronService
     public function address0BmdImport(): array
     {
         $response=['build'=>$this->buildId()]+Address0ImportAnalysisService::processRunningBmdUidImportRuns(Database::pdo(),3,500,45,0);
-        \wenzel_cron_status_record('address0_bmd_import',$response+['status'=>'ok']);
+        \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'address0_bmd_import',$response+['status'=>'ok']);
         return $response;
     }
 
     public function contactDataCompletion(): array
     {
         $result=ContactDataCompletionService::run(Database::pdo(),'cron',0,false);
-        \wenzel_cron_status_record('contact_data_completion',['status'=>'ok']+$result);
+        \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'contact_data_completion',['status'=>'ok']+$result);
         return ['build'=>$this->buildId()]+$result;
     }
 
-    public function salesReminders(): array
+    public function salesReminders(array $server = []): array
     {
-        $result=\App\Services\OfferReminderProcessor::process(\App\Core\Database::pdo(), 50);
-        \wenzel_cron_status_record('sales_reminders',['status'=>'ok']+$result);
+        $result=\App\Services\OfferReminderProcessor::process(\App\Core\Database::pdo(), 50, server: $server);
+        \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'sales_reminders',['status'=>'ok']+$result);
         return ['ok'=>true,'source'=>'cron','path'=>'/cron/sales-reminders']+$result;
     }
 

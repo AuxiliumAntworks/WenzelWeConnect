@@ -2,19 +2,6 @@
 declare(strict_types=1);
 require_once __DIR__.'/offer_pdf_generation_bootstrap.php';
 
-// Only shared price formatting remains in the front controller.
-// Freight selection, stored block data and rendering use real classes.
-(static function(): void {
-    $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
-    foreach (['format_price_number'] as $name) {
-        if (function_exists($name)) { continue; }
-        if (!preg_match('/^function '.preg_quote($name,'/').'\([^\n]*\n.*?^}\n/ms',$source,$match)) {
-            throw new RuntimeException('Shared freight dependency missing: '.$name);
-        }
-        eval('use App\\Core\\Database; '.$match[0]);
-    }
-})();
-
 // Run the real schema service; ContactTestPdo adapts only MySQL DDL to SQLite.
 App\Services\OfferFreightMatrixSchemaService::ensure($contactPdo);
 $contactPdo->exec('CREATE TABLE freight_tariff_sets (id INTEGER PRIMARY KEY,zone_model_id INTEGER,max_weight_from_kg TEXT,max_weight_to_kg TEXT,max_weight_kg TEXT,pallet_length_cm TEXT,pallet_width_cm TEXT)');

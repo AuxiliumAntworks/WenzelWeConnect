@@ -6,7 +6,7 @@ use App\Core\DatabaseSchema;
 use PDO;
 use Throwable;
 
-/** Notification failures must not undo a successfully stored business record. */
+/** Internal notifications to users linked to the customer’s Wenzel sales contact, never to customer email addresses. */
 final class CustomerActivityNotificationService
 {
     public static function notify(PDO $pdo,string $event,int $entityId,?int $actorId=null,string $change='',?MailTransport $transport=null): array
@@ -25,7 +25,7 @@ final class CustomerActivityNotificationService
             $users=UserNotificationPreferenceService::usersForContact($pdo,$contactId);
             $label=['customer_offer_created'=>'Neues Angebot','customer_lead_created'=>'Neuer Lead','customer_lead_changed'=>'Lead geändert'][$event];
             $subject=$label.': '.(string)$row['customer_name'].' · '.(string)$row['title'];
-            $url=rtrim(\wenzel_public_base_url(),'/').'/admin/'.($isOffer?'offers':'leads').'/show?id='.$entityId;
+            $url=rtrim(\App\Services\ApplicationUrlService::publicBase($_SERVER),'/').'/admin/'.($isOffer?'offers':'leads').'/show?id='.$entityId;
             $body=$label.' für Ihren Kunden '.(string)$row['customer_name'].".\n\n".(string)$row['title'].($change!==''?"\n\n".$change:'')."\n\n".$url;
             $sender=null;
             foreach ($users as $user) {
@@ -33,6 +33,14 @@ final class CustomerActivityNotificationService
                 if (!UserNotificationPreferenceService::active($user) || !filter_var($email,FILTER_VALIDATE_EMAIL)
                     || !UserNotificationPreferenceService::enabled($pdo,(int)$user['id'],$event) || in_array(strtolower($email),$sent,true)) { continue; }
                 $sender??=MailSenderService::context([]);
+                if (!$isOffer) {
+                    LeadNotificationQueueService::enqueue($pdo, $entityId, (int)$user['id'], $event, $actorId, $change, [
+                        'to'=>$email, 'subject'=>$subject, 'body'=>$body,
+                        'from_email'=>$sender[0], 'from_name'=>$sender[1], 'reply_to'=>$sender[2],
+                    ]);
+                    $sent[]=strtolower($email); // Reserved recipient: responsible notice must not duplicate it.
+                    continue;
+                }
                 if (MailDeliveryService::text($email,$subject,$body,$sender[0],$sender[1],$sender[2],transportAdapter:$transport)) {
                     $sent[]=strtolower($email);
                     Audit::log('user.notification.sent',$actorId,$isOffer?'offer':'lead',(string)$entityId,['event'=>$event,'recipient_user_id'=>(int)$user['id']]);

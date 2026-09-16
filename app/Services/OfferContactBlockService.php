@@ -104,7 +104,7 @@ final class OfferContactBlockService
     }
 
     public static function childDeletedOrSuppressed(PDO $pdo, int $offerId, string $key): bool {
-        if ($offerId <= 0 || !db_table_exists($pdo, 'offer_block_instances')) { return false; }
+        if ($offerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return false; }
         $code = self::blockCodeForKey($key);
         if ($code === '') { return false; }
         $source = match ($key) {
@@ -192,7 +192,7 @@ final class OfferContactBlockService
     }
 
     public static function applyTemplateSelection(PDO $pdo, int $offerId, array $templateBlocks): void {
-        if ($offerId <= 0 || !db_table_exists($pdo, 'offer_block_instances')) { return; }
+        if ($offerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return; }
 
         $hasContactGroup = false;
         $includedSources = [];

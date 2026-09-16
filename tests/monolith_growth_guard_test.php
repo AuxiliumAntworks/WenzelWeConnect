@@ -4,16 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 1481,
-    'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
-    'app/Services/RouteHandlers/build-check.php' => 105,
-    'app/Services/RouteHandlers/customer-data-compare.php' => 121,
-    'app/Services/RouteHandlers/debug-mode.php' => 37,
-    'app/Services/RouteHandlers/help-article.php' => 47,
-    'app/Services/RouteHandlers/help-asset.php' => 52,
-    'app/Services/RouteHandlers/help-context.php' => 46,
-    'app/Services/RouteHandlers/help.php' => 50,
-    'app/Services/RouteHandlers/mssql-contacts-queue-worker.php' => 42,
+    'public/index.php' => 160,
 ];
 
 $fail = static function (string $message): never {
@@ -31,7 +22,7 @@ foreach ($limits as $relative => $maximumLines) {
 }
 
 $handlerDirectory = $root.'/app/Services/RouteHandlers';
-$knownHandlers = array_keys(array_filter($limits, static fn(int $limit, string $path): bool => str_starts_with($path, 'app/Services/RouteHandlers/'), ARRAY_FILTER_USE_BOTH));
+$knownHandlers = [];
 $actualHandlers = [];
 foreach (glob($handlerDirectory.'/*.php') ?: [] as $file) {
     $actualHandlers[] = 'app/Services/RouteHandlers/'.basename($file);
@@ -1028,7 +1019,8 @@ if (!str_contains($tenderDocuments, "dirname(__DIR__, 2) . '/storage/tender_docu
 $publicController = (string)file_get_contents($root.'/app/Http/Controller/PublicRequestController.php');
 $publicService = (string)file_get_contents($root.'/app/Services/PublicRequestService.php');
 $publicRepository = (string)file_get_contents($root.'/app/Services/PublicRequestRepository.php');
-$routeHandlerService = (string)file_get_contents($root.'/app/Services/RouteHandlerService.php');
+$routeHandlerService = '';
+if (is_file($root.'/app/Services/RouteHandlerService.php')) { $fail('Der Übergangs-Dispatcher darf nicht wieder angelegt werden.'); }
 if (str_contains($publicController, 'RouteHandlerService') || str_contains($routeHandlerService, "'public-request")) {
     $fail('Public Request darf nicht mehr über den Übergangs-RouteHandler laufen.');
 }

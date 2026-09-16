@@ -10,6 +10,7 @@ namespace App\Core {
 namespace {
     $_ENV['APP_KEY'] ??= 'fixture-only-master-key-for-security-tests-2026';
     require_once dirname(__DIR__, 2).'/app/bootstrap.php';
+require_once __DIR__.'/settings_reader_stub.php';
     function selected(mixed $a, mixed $b): string { return (string)$a === (string)$b ? ' selected' : ''; }
     function mailSame(mixed $expected, mixed $actual, string $message): void {
         if ($expected !== $actual) { throw new RuntimeException($message.' Expected '.json_encode($expected, JSON_UNESCAPED_UNICODE).'; got '.json_encode($actual, JSON_UNESCAPED_UNICODE)); }

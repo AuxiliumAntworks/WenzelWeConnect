@@ -11,10 +11,10 @@ foreach([$controller,$ordering,$numbering,$view,$styles] as $source){
     if(!is_string($source)){throw new RuntimeException('block template ordering source unavailable');}
 }
 
-if(!str_contains($controller,"db_column_exists('offer_blocks', 'structure_area_key')")){
+if(!str_contains($controller,'App\\Core\\DatabaseSchema::hasColumn(\\App\\Core\\Database::pdo(), \'offer_blocks\', \'structure_area_key\')')){
     throw new RuntimeException('block template page does not detect the canonical structure column');
 }
-if(!str_contains($controller,"b.structure_area_key")||!str_contains($controller,'$sectorSelect.$structureSelect')){
+if(!str_contains($controller,'b.structure_area_key')||!str_contains($controller,'$sectorSelect.$structureSelect')){
     throw new RuntimeException('canonical block structure is not loaded for template display');
 }
 if(!str_contains($controller,'OfferBlockOrderingService::sortTemplates($blocks)')){
@@ -23,7 +23,7 @@ if(!str_contains($controller,'OfferBlockOrderingService::sortTemplates($blocks)'
 foreach(['public static function templateStructureRules()','FROM offer_structure_rules ORDER BY sort_order,id','public static function templateStructureOrderMap(?array $rules = null)','$children[$parent][] = $area','foreach (($children[$area] ?? []) as $childArea)','OfferStructureService::area($a)','$orderMap[$areaA]'] as $needle){
     if(!str_contains($ordering,$needle)){throw new RuntimeException('canonical template comparator incomplete: '.$needle);}
 }
-if(!str_contains($numbering,'$structureRulesByArea[$area]')||!str_contains($numbering,"\$areaRule['parent_key']")){
+if(!str_contains($numbering,'$structureRulesByArea[$area]')||!str_contains($numbering,'$areaRule[\'parent_key\']')){
     throw new RuntimeException('template numbering does not use the configured offer-structure parent');
 }
 if(!str_contains($view,'Die Reihenfolge folgt automatisch derselben Struktur wie im Angebot.')){
@@ -32,7 +32,7 @@ if(!str_contains($view,'Die Reihenfolge folgt automatisch derselben Struktur wie
 foreach(['.w-block-templates-sticky-root {','overflow-x: clip !important;','.w-block-template-sidebar {','position: sticky;','align-self: start;','height: fit-content;'] as $needle){
     if(!str_contains($styles,$needle)){throw new RuntimeException('template sidebar is not sticky: '.$needle);}
 }
-if(!str_contains($view,"document.documentElement.classList.add('w-block-templates-sticky-root')")||!str_contains($view,"document.body.classList.add('w-block-templates-sticky-root')")){
+if(!str_contains($view,'document.documentElement.classList.add(\'w-block-templates-sticky-root\')')||!str_contains($view,'document.body.classList.add(\'w-block-templates-sticky-root\')')){
     throw new RuntimeException('template page does not remove the blocking root scroll container');
 }
 foreach(['max-height: calc(100vh - 32px)','overflow-y: auto','scrollbar-gutter: stable'] as $needle){
@@ -42,4 +42,5 @@ if(!str_contains($view,'block-templates.css?v=4')){
     throw new RuntimeException('updated sticky sidebar stylesheet is not cache-busted');
 }
 
-echo "offer block template display order test passed\n";
+echo 'offer block template display order test passed
+';

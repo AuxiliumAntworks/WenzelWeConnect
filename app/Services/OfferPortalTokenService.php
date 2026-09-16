@@ -32,14 +32,14 @@ final class OfferPortalTokenService
         return '';
     }
 
-    public static function url(PDO $pdo, int $offerId): string {
+    public static function url(PDO $pdo, int $offerId, array $server = []): string {
         $token = self::token($pdo, $offerId);
-        return $token !== '' ? wenzel_public_base_url() . '/angebot?token=' . rawurlencode($token) : '';
+        return $token !== '' ? \App\Services\ApplicationUrlService::publicBase($server) . '/angebot?token=' . rawurlencode($token) : '';
     }
 
-    public static function downloadUrl(PDO $pdo, int $offerId): string {
+    public static function downloadUrl(PDO $pdo, int $offerId, array $server = []): string {
         $token = self::token($pdo, $offerId);
-        return $token !== '' ? wenzel_public_base_url() . '/angebot/download?token=' . rawurlencode($token) : '';
+        return $token !== '' ? \App\Services\ApplicationUrlService::publicBase($server) . '/angebot/download?token=' . rawurlencode($token) : '';
     }
 
     public static function find(PDO $pdo, string $token, bool $lock=false): ?array {

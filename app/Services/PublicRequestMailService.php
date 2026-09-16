@@ -9,11 +9,11 @@ use Throwable;
 final class PublicRequestMailService
 {
     public static function customerLogoUrl(): string {
-        $configured = trim((string)offer_setting_value('public_request_customer_mail_logo_url', ''));
+        $configured = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_mail_logo_url', ''));
         if ($configured !== '') { return $configured; }
-        $signatureLogo = trim((string)offer_setting_value('offer_mail_signature_logo_url', ''));
+        $signatureLogo = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_signature_logo_url', ''));
         if ($signatureLogo !== '') { return $signatureLogo; }
-        $base = rtrim((string)offer_setting_value('app_base_url', 'https://weconnect.wenzel-logistics.com'), '/');
+        $base = rtrim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'app_base_url', 'https://weconnect.wenzel-logistics.com'), '/');
         return $base.'/asset/portal-logo';
     }
 
@@ -48,12 +48,12 @@ final class PublicRequestMailService
     }
 
     public static function customerHtml(array $data, string $token): string {
-        $primary = trim((string)offer_setting_value('public_request_customer_mail_primary', '#82BC21'));
+        $primary = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_mail_primary', '#82BC21'));
         if (!preg_match('/^#[0-9a-fA-F]{6}$/', $primary)) { $primary = '#82BC21'; }
         $logoUrl = \App\Services\PublicRequestMailService::customerLogoUrl();
-        $logoHeight = max(28, min(140, (int)offer_setting_value('public_request_customer_mail_logo_height', '64')));
-        $eyebrow = strtr(trim((string)offer_setting_value('public_request_customer_mail_eyebrow', 'Referenz {request.token}')), ['{request.token}'=>$token, '{request.kind}'=>\App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request'))]);
-        $bodyTemplate = trim((string)offer_setting_value('public_request_customer_body', 'Sehr geehrte Damen und Herren,<br><br>vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten und prüfen die Transportdetails.<br><br>Ihre übermittelten Angaben finden Sie unten zusammengefasst.'));
+        $logoHeight = max(28, min(140, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_mail_logo_height', '64')));
+        $eyebrow = strtr(trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_mail_eyebrow', 'Referenz {request.token}')), ['{request.token}'=>$token, '{request.kind}'=>\App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request'))]);
+        $bodyTemplate = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_body', 'Sehr geehrte Damen und Herren,<br><br>vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten und prüfen die Transportdetails.<br><br>Ihre übermittelten Angaben finden Sie unten zusammengefasst.'));
         $map=['{request.token}'=>$token,'{request.kind}'=>\App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request')),'{lead.url}'=>'','{lead.admin_url}'=>'','{customer.name}'=>(string)($data['company_name']??''),'{customer.contact_name}'=>(string)($data['contact_name']??''),'{customer.email}'=>(string)($data['email']??''),'{customer.phone}'=>(string)($data['phone']??''),'{request.service}'=>\App\Services\PublicRequestFormatter::serviceLabel((string)($data['service_type']??''))];
         $body = \App\Services\MailEditorService::html(strtr($bodyTemplate, $map));
         $summary = \App\Services\PublicRequestMailService::customerSummaryHtml($data);
@@ -63,21 +63,21 @@ final class PublicRequestMailService
     public static function internalHtml(array $data, string $token, string $leadUrl): string {
         $requestKind = \App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request'));
         $summary = \App\Services\PublicRequestMailService::customerSummaryHtml($data);
-        $eyebrow = strtr(trim((string)offer_setting_value('public_request_internal_mail_eyebrow', '{request.token}')), ['{request.token}'=>$token, '{request.kind}'=>$requestKind]);
+        $eyebrow = strtr(trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_internal_mail_eyebrow', '{request.token}')), ['{request.token}'=>$token, '{request.kind}'=>$requestKind]);
         return '<div style="font-family:Montserrat,Arial,sans-serif;color:#111429;background:#eef2f6;padding:22px;"><div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><div style="padding:22px 26px;background:#111429;color:#fff;"><div style="font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#bde58a;">'.e($eyebrow).'</div><h1 style="font-size:22px;line-height:1.25;margin:8px 0 0;color:#fff;">Neue '.e($requestKind).' über öffentliches Formular</h1></div><div style="padding:22px 26px;"><p style="'.\App\Services\MailStyleService::base('1.6').';margin:0 0 16px;color:#273044;">Eine neue '.e($requestKind).' wurde über das öffentliche Formular erfasst.</p>'.$summary.'<p style="margin:20px 0 0;"><a href="'.e($leadUrl).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;">Lead im System öffnen</a></p></div></div></div>';
     }
 
     public static function senderContext(): array {
-        $fromEmail = \App\Services\MailAddressService::validOrEmpty((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
-        $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
-        $replyTo = \App\Services\MailAddressService::validOrEmpty((string)offer_setting_value('offer_mail_reply_to_email', ''));
+        $fromEmail = \App\Services\MailAddressService::validOrEmpty((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_email', 'angebote@wenzel-logistics.com'));
+        $fromName = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
+        $replyTo = \App\Services\MailAddressService::validOrEmpty((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_reply_to_email', ''));
         if ($replyTo === '') { $replyTo = $fromEmail; }
-        $transport = trim((string)offer_setting_value('offer_mail_transport', 'php_mail'));
+        $transport = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_transport', 'php_mail'));
         if (in_array($transport, ['microsoft_graph_system', 'microsoft_graph_delegated'], true)) {
             // Systemmails müssen vom tatsächlich verbundenen Graph-Postfach kommen.
             // Ein abweichender frei konfigurierter From-Header führt bei Microsoft zu
             // SendAsDenied und ließ bisher beide Formularmails unbemerkt ausfallen.
-            $connectedEmail = \App\Services\MailAddressService::validOrEmpty((string)offer_setting_value('offer_mail_m365_connected_email', ''));
+            $connectedEmail = \App\Services\MailAddressService::validOrEmpty((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_connected_email', ''));
             if ($connectedEmail === '') {
                 throw new RuntimeException('Microsoft Graph ist für Systemmails nicht vollständig verbunden.');
             }
@@ -108,7 +108,7 @@ final class PublicRequestMailService
             error_log('public request '.$kind.' mail failed for lead '.$leadId.': '.$error);
         }
         try {
-            if ($leadId > 0 && db_table_exists($pdo, 'lead_mail_log')) {
+            if ($leadId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'lead_mail_log')) {
                 $statement = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email,subject,body,attachment_names,status,error_message,sender_connection_id,sender_mailbox_id,from_email,created_at) VALUES (:lead_id,NULL,:to_email,"",:subject,:body,:attachments,:status,:error,NULL,NULL,:from_email,NOW())');
                 $statement->execute([
                     ':lead_id'=>$leadId,

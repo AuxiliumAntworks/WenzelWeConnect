@@ -20,7 +20,7 @@ use App\Admin\Ui;
 
 \page_start($pageTitle, $pageSubtitle);
 \alert_saved();
-$leadListReturnTo = \wenzel_admin_list_return_url($_SERVER['REQUEST_URI'] ?? '/admin/leads', ['/admin/leads'], '/admin/leads');
+$leadListReturnTo = \App\Services\AdminFilterMemoryService::returnUrl($_SESSION, $_SERVER['REQUEST_URI'] ?? '/admin/leads', ['/admin/leads'], '/admin/leads');
 $leadListReturnParam = rawurlencode($leadListReturnTo);
 $leadListTimezone = new \DateTimeZone('Europe/Vienna');
 $leadTodayStart = new \DateTimeImmutable('today', $leadListTimezone);
@@ -138,7 +138,7 @@ foreach ($rows as $periodRow) {
     </div>
 </div>
 
-<?= \wenzel_admin_pagination_controls($pagination) ?>
+<?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 
 <section class="wc-card">
     <div class="wc-card__header">
@@ -255,7 +255,7 @@ foreach ($rows as $periodRow) {
     </div>
 </section>
 
-<?= \wenzel_admin_pagination_controls($pagination) ?>
-<?= \wenzel_admin_server_live_search_script('leadLiveSearch') ?>
+<?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
+<?= \App\Views\PaginationRenderer::liveSearchScript('leadLiveSearch') ?>
 
 <?php \page_end(); ?>

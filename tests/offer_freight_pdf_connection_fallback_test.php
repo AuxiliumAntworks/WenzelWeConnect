@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Core {
     // Isolate connection failures without attempting a real database connection.
-    final class Database {
+    final class Database { public static function optionalPdo(): ?\PDO { try { return self::pdo(); } catch (\Throwable) { return null; } }
         public static int $calls = 0;
         public static function pdo(): \PDO {
             self::$calls++;

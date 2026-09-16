@@ -12,48 +12,48 @@ final class OfferContactRoleService
         $role = in_array($role, ['processor','sales','dispatcher','area_lead','mailbox'], true) ? $role : 'processor';
         $conditions = [];
         $joins = '';
-        if ($role === 'sales' && db_column_exists('wenzel_contacts', 'is_sales')) {
+        if ($role === 'sales' && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'is_sales')) {
             $conditions[] = $alias.'.is_sales=1';
         }
-        if ($role === 'processor' && db_column_exists('wenzel_contacts', 'is_processor')) {
+        if ($role === 'processor' && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'is_processor')) {
             $conditions[] = $alias.'.is_processor=1';
         }
-        if (db_table_exists($pdo, 'wenzel_contact_roles') && db_column_exists('wenzel_contacts', 'role_id')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles') && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'role_id')) {
             $joins = ' LEFT JOIN wenzel_contact_roles cr_role_check ON cr_role_check.id='.$alias.'.role_id';
             $roleCodes = [$role];
             if ($role === 'area_lead') { $roleCodes[] = 'department_head'; }
             if ($role === 'mailbox') { $roleCodes[] = 'booking_mailbox'; }
             $quotedCodes = array_map(static fn(string $code): string => $pdo->quote($code), $roleCodes);
-            $activeRoleSql = db_column_exists('wenzel_contact_roles', 'is_active') ? ' AND COALESCE(cr_role_check.is_active,1)=1' : '';
+            $activeRoleSql = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contact_roles', 'is_active') ? ' AND COALESCE(cr_role_check.is_active,1)=1' : '';
             $conditions[] = '(cr_role_check.code IN ('.implode(',', $quotedCodes).')'.$activeRoleSql.')';
             if (in_array($role, ['dispatcher','area_lead'], true)) {
                 return ['joins' => $joins, 'where' => '(' . implode(' OR ', $conditions) . ')'];
             }
             if ($role === 'mailbox') { $conditions[] = '(LOWER(cr_role_check.name) LIKE "%auftrag%" OR LOWER(cr_role_check.name) LIKE "%mail%" OR LOWER(cr_role_check.name) LIKE "%postfach%")'; }
         }
-        if (db_column_exists('wenzel_contacts', 'function_title')) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'function_title')) {
             if ($role === 'dispatcher') { $conditions[] = 'LOWER(COALESCE('.$alias.'.function_title,"")) LIKE "%dispo%"'; }
             if ($role === 'area_lead') { $conditions[] = '(LOWER(COALESCE('.$alias.'.function_title,"")) LIKE "%bereich%" OR LOWER(COALESCE('.$alias.'.function_title,"")) LIKE "%leitung%" OR LOWER(COALESCE('.$alias.'.function_title,"")) LIKE "%leiter%")'; }
             if ($role === 'mailbox') { $conditions[] = '(LOWER(COALESCE('.$alias.'.function_title,"")) LIKE "%auftrag%" OR LOWER(COALESCE('.$alias.'.function_title,"")) LIKE "%mail%" OR LOWER(COALESCE('.$alias.'.function_title,"")) LIKE "%postfach%")'; }
         }
-        if (db_column_exists('wenzel_contacts', 'role_title')) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'role_title')) {
             if ($role === 'dispatcher') { $conditions[] = 'LOWER(COALESCE('.$alias.'.role_title,"")) LIKE "%dispo%"'; }
             if ($role === 'area_lead') { $conditions[] = '(LOWER(COALESCE('.$alias.'.role_title,"")) LIKE "%bereich%" OR LOWER(COALESCE('.$alias.'.role_title,"")) LIKE "%leitung%" OR LOWER(COALESCE('.$alias.'.role_title,"")) LIKE "%leiter%")'; }
             if ($role === 'mailbox') { $conditions[] = '(LOWER(COALESCE('.$alias.'.role_title,"")) LIKE "%auftrag%" OR LOWER(COALESCE('.$alias.'.role_title,"")) LIKE "%mail%" OR LOWER(COALESCE('.$alias.'.role_title,"")) LIKE "%postfach%")'; }
         }
-        if ($role === 'mailbox' && db_column_exists('wenzel_contacts', 'email')) {
+        if ($role === 'mailbox' && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'email')) {
             $conditions[] = '(LOWER(COALESCE('.$alias.'.email,"")) LIKE "%auftrag%" OR LOWER(COALESCE('.$alias.'.email,"")) LIKE "%booking%" OR LOWER(COALESCE('.$alias.'.email,"")) LIKE "%order%")';
         }
         return ['joins' => $joins, 'where' => $conditions ? '(' . implode(' OR ', $conditions) . ')' : '1=1'];
     }
 
     public static function idForCode(PDO $pdo, string $role): int {
-        if (!db_table_exists($pdo, 'wenzel_contact_roles')) { return 0; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles')) { return 0; }
         $codes = [$role];
         if ($role === 'area_lead') { $codes[] = 'department_head'; }
         try {
             $placeholders = implode(',', array_fill(0, count($codes), '?'));
-            $activeSql = db_column_exists('wenzel_contact_roles', 'is_active') ? ' AND is_active=1' : '';
+            $activeSql = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contact_roles', 'is_active') ? ' AND is_active=1' : '';
             $stmt = $pdo->prepare('SELECT id FROM wenzel_contact_roles WHERE code IN ('.$placeholders.')'.$activeSql.' ORDER BY FIELD(code, '.$placeholders.'), sort_order, name LIMIT 1');
             $stmt->execute(array_merge($codes, $codes));
             return (int)($stmt->fetchColumn() ?: 0);
@@ -63,7 +63,7 @@ final class OfferContactRoleService
     }
 
     public static function isValid(PDO $pdo, int $contactId, string $role): bool {
-        if ($contactId <= 0 || !db_table_exists($pdo, 'wenzel_contacts')) { return false; }
+        if ($contactId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) { return false; }
         if (\App\Services\OfferContactAreaService::hasRole($pdo, $contactId, $role)) { return true; }
         $roleCheck = self::conditions($pdo, $role, 'wc');
         try {
@@ -76,14 +76,14 @@ final class OfferContactRoleService
     }
 
     public static function options(PDO $pdo, string $role): array {
-        if (!db_table_exists($pdo, 'wenzel_contacts')) { return []; }
-        $hasContactDepartments = db_table_exists($pdo, 'wenzel_contact_departments');
-        $hasContactAreas = db_table_exists($pdo, 'wenzel_contact_areas');
-        $hasContactRoles = db_table_exists($pdo, 'wenzel_contact_roles');
-        $hasDepartmentId = db_column_exists('wenzel_contacts', 'department_id');
-        $hasAreaId = db_column_exists('wenzel_contacts', 'area_id');
-        $hasRoleId = db_column_exists('wenzel_contacts', 'role_id');
-        $hasSortOrder = db_column_exists('wenzel_contacts', 'sort_order');
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) { return []; }
+        $hasContactDepartments = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments');
+        $hasContactAreas = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas');
+        $hasContactRoles = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles');
+        $hasDepartmentId = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'department_id');
+        $hasAreaId = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'area_id');
+        $hasRoleId = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'role_id');
+        $hasSortOrder = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'sort_order');
         $select = ['wc.*'];
         $joins = [];
         if ($hasContactDepartments && $hasDepartmentId) { $select[]='d.name AS department_name'; $select[]='d.sort_order AS department_sort_order'; $joins[]='LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id'; }
@@ -173,7 +173,7 @@ final class OfferContactRoleService
     }
 
     public static function isPureDailyPriceOffer(PDO $pdo, int $offerId): bool {
-        if ($offerId <= 0 || !db_table_exists($pdo, 'offer_block_instances')) { return false; }
+        if ($offerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return false; }
         try {
             $stmt = $pdo->prepare('SELECT
                     obi.*,

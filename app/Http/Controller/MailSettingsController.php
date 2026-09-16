@@ -12,14 +12,14 @@ final class MailSettingsController extends AbstractController
 {
     public function runSalesReminders(): never
     {
-        $result=\App\Services\OfferReminderProcessor::process(\App\Core\Database::pdo(), 50);
+        $result=\App\Services\OfferReminderProcessor::process(\App\Core\Database::pdo(), 50, server: $_SERVER);
         $this->redirect('/admin/settings/mail?saved=1&customer_reminders_checked='.(int)$result['customer']['checked'].'&customer_reminders_sent='.(int)$result['customer']['sent'].'&customer_reminders_failed='.(int)$result['customer']['failed'].'&sales_reminders_checked='.(int)$result['sales']['checked'].'&sales_reminders_sent='.(int)$result['sales']['sent'].'&sales_reminders_failed='.(int)$result['sales']['failed']);
     }
 
     public function oauthStart(): never
     {
         $this->requireOAuthAdministration();
-        $clientId = trim((string) offer_setting_value('offer_mail_m365_client_id', ''));
+        $clientId = trim((string) \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_client_id', ''));
         $clientSecret = \App\Services\M365SystemConnectionService::clientSecret(Database::pdo());
         if ($clientId === '' || $clientSecret === '') {
             $this->redirect('/admin/settings/mail?oauth_error='.urlencode('Bitte zuerst Client ID und Client Secret speichern.'));
@@ -88,23 +88,23 @@ final class MailSettingsController extends AbstractController
     {
         require_login();
         Auth::requirePermission('settings.mail');
-        wenzel_require_mail_credentials_superadmin();
-        require_offers_ready();
+        $this->requireCredentialsAdministration();
+        \App\Http\OfferModuleAccess::requireReady();
     }
 
     public function index(): void
     {
-            require_login(); Auth::requirePermission('settings.mail'); require_offers_ready(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('settings.mail'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 csrf_check();
-                if (!db_table_exists($pdo, 'offer_settings')) {
+                if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_settings')) {
                     page_start('Maileinstellungen nicht bereit', 'Die Datenbankstruktur für Maileinstellungen fehlt.');
                     echo '<div class="uk-alert-danger" uk-alert><strong>Maileinstellungen können nicht gespeichert werden.</strong><br>Bitte zuerst die Migration <code>050_kal014_017_mail_settings_templates.sql</code> ausführen.</div>';
                     page_end(); exit;
                 }
                 $mailSettingsAction = (string)($_POST['mail_settings_action'] ?? $_POST['action'] ?? 'save_mail_settings');
-                if ($mailSettingsAction === 'test_smtp_connection' || wenzel_mail_smtp_credentials_change_requested()) {
-                    wenzel_require_mail_credentials_superadmin();
+                if ($mailSettingsAction === 'test_smtp_connection' || \App\Services\MailCredentialChangeService::changed($pdo, $_POST)) {
+                    $this->requireCredentialsAdministration();
                 }
                 $save = function(string $key, string $value, string $type, string $label, string $description='') use ($pdo) {
                     $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at) VALUES (:k,:v,:t,:l,:d,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), setting_type=VALUES(setting_type), label=VALUES(label), description=VALUES(description), is_active=1, updated_at=NOW()')
@@ -143,8 +143,8 @@ final class MailSettingsController extends AbstractController
                 if ($postedM365Secret !== '') {
                     $save('offer_mail_m365_client_secret_encrypted', \App\Services\M365TokenCipher::encrypt($pdo, $postedM365Secret), 'text', 'Microsoft 365 Client Secret (verschlüsselt)', 'AES-256-GCM-verschlüsselter Client Secret Value aus Microsoft Entra.');
                     $save('offer_mail_m365_client_secret', '', 'text', 'Microsoft 365 Client Secret (veraltet)', 'Klartextfeld nach erfolgreicher Verschlüsselung geleert.');
-                } elseif (offer_setting_value('offer_mail_m365_client_secret_encrypted', '') === ''
-                    && offer_setting_value('offer_mail_m365_client_secret', '') === '') {
+                } elseif (\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_client_secret_encrypted', '') === ''
+                    && \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_client_secret', '') === '') {
                     $save('offer_mail_m365_client_secret_encrypted', '', 'text', 'Microsoft 365 Client Secret (verschlüsselt)', 'AES-256-GCM-verschlüsselter Client Secret Value aus Microsoft Entra.');
                 }
                 $save('offer_mail_m365_tenant_hint', trim((string)($_POST['offer_mail_m365_tenant_hint'] ?? 'common')), 'text', 'Microsoft 365 Tenant-ID', 'Tenant-ID oder common.');
@@ -157,7 +157,7 @@ final class MailSettingsController extends AbstractController
                 $postedSmtpPassword = (string)($_POST['offer_mail_smtp_password'] ?? '');
                 if ($postedSmtpPassword !== '') {
                     $save('offer_mail_smtp_password', $postedSmtpPassword, 'password', 'SMTP-Passwort', 'Passwort/App-Passwort für SMTP AUTH.');
-                } elseif (offer_setting_value('offer_mail_smtp_password', '') === '') {
+                } elseif (\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_password', '') === '') {
                     $save('offer_mail_smtp_password', '', 'password', 'SMTP-Passwort', 'Passwort/App-Passwort für SMTP AUTH.');
                 }
                 $save('offer_mail_smtp_helo', trim((string)($_POST['offer_mail_smtp_helo'] ?? 'wenzel.auxilium.at')), 'text', 'SMTP-HELO/EHLO', 'Domain für SMTP HELO/EHLO.');
@@ -166,7 +166,7 @@ final class MailSettingsController extends AbstractController
                 Audit::log('offer.mail_settings.updated', current_user_id(), 'offer_settings', 'mail');
                 if ($mailSettingsAction === 'test_smtp_connection') {
                     try {
-                        if (offer_setting_value('offer_mail_transport', 'php_mail') !== 'smtp') {
+                        if (\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_transport', 'php_mail') !== 'smtp') {
                             throw new RuntimeException('SMTP-Verbindungstest ist nur möglich, wenn als Versandart SMTP gewählt ist.');
                         }
                         $diag = \App\Services\SmtpMailTransport::connectionTest();
@@ -184,8 +184,8 @@ final class MailSettingsController extends AbstractController
                     $testBodyRaw = (string)($_POST['offer_mail_test_body'] ?? "Dies ist eine Testmail aus den Wenzel-Maileinstellungen.\n\nWenn diese Mail angekommen ist, funktioniert der aktuell gewählte Versandweg technisch.");
                     $testBodyHtml = \App\Services\MailSignatureService::apply('<div style="'.\App\Services\MailStyleService::base().'">'.\App\Services\MailEditorService::html($testBodyRaw).'</div>', [], Auth::user() ?: []);
                     $testBody = \App\Services\MailEditorService::plainFromHtml($testBodyHtml);
-                    $fromEmail = trim((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
-                    $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics'));
+                    $fromEmail = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_email', 'angebote@wenzel-logistics.com'));
+                    $fromName = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name', 'Wenzel Logistics'));
                     $replyTo = trim((string)($_POST['offer_mail_test_reply_to'] ?? ''));
                     if ($replyTo === '') { $replyTo = \App\Services\MailSenderService::replyTo(Auth::user() ?: []); }
                     try {
@@ -197,11 +197,11 @@ final class MailSettingsController extends AbstractController
                         }
                         $ok = \App\Services\MailDeliveryService::text($testTo, $testSubject, $testBodyHtml, $fromEmail, $fromName, $replyTo);
                         if (!$ok) { throw new RuntimeException('Die Versandfunktion meldete keinen erfolgreichen Versand.'); }
-                        wenzel_log_test_mail(current_user_id(), $testTo, $testSubject, $testBodyHtml, $replyTo, 'sent', '');
-                        Audit::log('offer.mail_settings.test_sent', current_user_id(), 'offer_settings', 'mail', ['to'=>$testTo, 'transport'=>offer_setting_value('offer_mail_transport', 'php_mail')]);
+                        \App\Services\MailTestLogService::record(\App\Core\Database::pdo(), current_user_id(), $testTo, $testSubject, $testBodyHtml, $replyTo, 'sent', '');
+                        Audit::log('offer.mail_settings.test_sent', current_user_id(), 'offer_settings', 'mail', ['to'=>$testTo, 'transport'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_transport', 'php_mail')]);
                         redirect('/admin/settings/mail?saved=1&test_sent=1');
                     } catch (Throwable $e) {
-                        wenzel_log_test_mail(current_user_id(), $testTo ?: '(ungültig)', $testSubject, $testBodyHtml ?? $testBody ?? '', $replyTo, 'failed', $e->getMessage());
+                        \App\Services\MailTestLogService::record(\App\Core\Database::pdo(), current_user_id(), $testTo ?: '(ungültig)', $testSubject, $testBodyHtml ?? $testBody ?? '', $replyTo, 'failed', $e->getMessage());
                         Audit::log('offer.mail_settings.test_failed', current_user_id(), 'offer_settings', 'mail', ['to'=>$testTo, 'error'=>$e->getMessage()]);
                         redirect('/admin/settings/mail?saved=1&test_failed='.urlencode($e->getMessage()));
                     }
@@ -212,6 +212,14 @@ final class MailSettingsController extends AbstractController
         $systemMailPreview = \App\Services\SystemMailTemplateService::html('Beispielmail aus WeConnect', '<p style="'.\App\Services\MailStyleService::base('1.65').';margin:0;color:#273044;">So werden allgemeine Systemmails künftig formatiert.</p>');
         $signaturePreview = \App\Services\MailSignatureService::html([], Auth::user() ?: []);
         $reminderDiagnostics = \App\Services\OfferReminderDiagnosticService::rows($pdo, 50);
+        $recentTests = \App\Services\MailTestLogService::recent($pdo, 10);
+        $mailHealth = \App\Services\MailConfigurationHealthService::data($pdo);
+        $settingsSnapshot = \App\Services\SettingsSnapshot::offer($pdo);
         echo $this->render('settings/mail', get_defined_vars());
     }
+    private function requireCredentialsAdministration(): void {
+    if (current_user_is_superadmin()) { return; }
+    http_response_code(403);
+    exit('Keine Berechtigung für Mail-Zugangsdaten.');
+}
 }

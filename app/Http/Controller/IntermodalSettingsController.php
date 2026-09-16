@@ -39,7 +39,7 @@ final class IntermodalSettingsController extends AbstractController
 
     public function index(): void
     {
-        \require_login(); Auth::requirePermission('offers.templates'); \require_offers_ready();
+        \require_login(); Auth::requirePermission('offers.templates'); \App\Http\OfferModuleAccess::requireReady();
         $pdo=Database::pdo(); $service=new IntermodalConnectionService();
         if (!$service->ready($pdo)) {
             echo $this->render('settings/migration-required',['title'=>'Intermodal-Verbindungen einrichten','subtitle'=>'Die Streckenverwaltung benötigt ein Datenbankupdate.','migration'=>'316_intermodal_segment_status.sql (setzt Migrationen 314 und 315 voraus)']); return;

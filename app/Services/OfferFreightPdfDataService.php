@@ -161,7 +161,7 @@ final class OfferFreightPdfDataService
         }
         $tariffSetId = (int)($blockData['freight_tariff_set_id'] ?? $blockData['tariff_set_id'] ?? $blockData['freight_matrix_id'] ?? $blockData['matrix_id'] ?? 0);
         try {
-            if (!function_exists('db_table_exists') || !db_table_exists($pdo, 'offer_freight_matrices')) {
+            if (!is_callable('App\\Core\\DatabaseSchema::cachedTableExists') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrices')) {
                 return $blockData;
             }
             $stmt = $pdo->prepare('SELECT * FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id ORDER BY updated_at DESC, id DESC LIMIT 1');
@@ -198,7 +198,7 @@ final class OfferFreightPdfDataService
                     $blockData[$target] = $value;
                 }
             }
-            if (trim((string)($blockData['freight_matrix_basis_zone_model_name'] ?? '')) === '' && !empty($matrix['zone_model_id']) && function_exists('db_table_exists') && db_table_exists($pdo, 'freight_zone_models')) {
+            if (trim((string)($blockData['freight_matrix_basis_zone_model_name'] ?? '')) === '' && !empty($matrix['zone_model_id']) && is_callable('App\\Core\\DatabaseSchema::cachedTableExists') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
                 $zm = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
                 $zm->execute([':id' => (int)$matrix['zone_model_id']]);
                 $zoneModelName = trim((string)($zm->fetchColumn() ?: ''));
@@ -211,7 +211,7 @@ final class OfferFreightPdfDataService
     }
 
     public static function customerMatrixId(PDO $pdo, int $offerId, int $blockInstanceId, int $tariffSetId): int {
-        if ($offerId <= 0 || !db_table_exists($pdo, 'offer_freight_matrices')) { return 0; }
+        if ($offerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrices')) { return 0; }
         if ($blockInstanceId > 0) {
             $stmt = $pdo->prepare('SELECT id FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id ORDER BY updated_at DESC, id DESC LIMIT 1');
             $stmt->execute([':offer_id'=>$offerId, ':block_instance_id'=>$blockInstanceId]);
@@ -230,7 +230,7 @@ final class OfferFreightPdfDataService
         if ($offerId <= 0) { return []; }
         try {
             \App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
-            if (!db_table_exists($pdo, 'offer_freight_matrices') || !db_table_exists($pdo, 'offer_freight_matrix_rows') || !db_table_exists($pdo, 'offer_freight_matrix_cells')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrices') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrix_rows') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrix_cells')) {
                 return [];
             }
             $matrixId = self::customerMatrixId($pdo, $offerId, $blockInstanceId, $tariffSetId);
@@ -327,7 +327,7 @@ final class OfferFreightPdfDataService
     public static function applyOfferMatrixRowLabels(PDO $pdo, int $offerId, int $blockInstanceId, int $tariffSetId, array $freightRows): array {
         if ($offerId <= 0 || !$freightRows) { return $freightRows; }
         try {
-            if (!function_exists('db_table_exists') || !db_table_exists($pdo, 'offer_freight_matrices') || !db_table_exists($pdo, 'offer_freight_matrix_rows')) {
+            if (!is_callable('App\\Core\\DatabaseSchema::cachedTableExists') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrices') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrix_rows')) {
                 return $freightRows;
             }
             $matrix = null;
@@ -390,13 +390,13 @@ final class OfferFreightPdfDataService
             $systemRows = [];
             $systemZones = [];
 
-            if ($rowIds && db_table_exists($pdo, 'freight_tariff_price_rows')) {
+            if ($rowIds && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_price_rows')) {
                 $stmt = $pdo->query('SELECT id,tariff_set_id,row_label,pallet_count,sort_order FROM freight_tariff_price_rows WHERE id IN ('.implode(',', $rowIds).')');
                 foreach (($stmt ? $stmt->fetchAll() : []) as $row) {
                     $systemRows[(int)$row['id']] = $row;
                 }
             }
-            if ($zoneIds && db_table_exists($pdo, 'freight_tariff_zones')) {
+            if ($zoneIds && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_zones')) {
                 $stmt = $pdo->query('SELECT id,tariff_set_id,zone_name,zone_number,description,sort_order FROM freight_tariff_zones WHERE id IN ('.implode(',', $zoneIds).')');
                 foreach (($stmt ? $stmt->fetchAll() : []) as $zone) {
                     $systemZones[(int)$zone['id']] = $zone;
@@ -536,7 +536,7 @@ final class OfferFreightPdfDataService
                 }
                 try {
                     $pdo = Database::pdo();
-                    if (db_table_exists($pdo, 'freight_tariff_zones')) {
+                    if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_zones')) {
                         $stmt = null;
                         if ($zoneNumber > 0) {
                             $stmt = $pdo->prepare('SELECT id FROM freight_tariff_zones WHERE tariff_set_id=:tariff_set_id AND zone_number=:zone_number ORDER BY id DESC LIMIT 1');

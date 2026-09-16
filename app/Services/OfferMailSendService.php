@@ -17,7 +17,7 @@ final class OfferMailSendService
     public function __construct(private ?MailTransport $transport = null, ?Closure $attachment = null, ?Closure $portalUrl = null, ?Closure $sender = null, ?Closure $afterSend = null)
     {
         $this->attachment = $attachment ?? OfferPdfAttachmentService::create(...);
-        $this->portalUrl = $portalUrl ?? static fn(int $id, PDO $pdo): string => OfferPortalTokenService::url($pdo, $id);
+        $this->portalUrl = $portalUrl ?? static fn(int $id, PDO $pdo, array $server): string => OfferPortalTokenService::url($pdo, $id, $server);
         $this->sender = $sender ?? M365SenderService::context(...);
         $this->afterSend = $afterSend ?? (new OfferMailConsequenceService())->apply(...);
     }
@@ -34,7 +34,7 @@ final class OfferMailSendService
             if ($request['reply_to_email'] === '') { $request['reply_to_email'] = $senderReplyDefault; }
             if ($mailMode === 'pdf' || $mailMode === 'internal') {
                 [, $filename, $pdf] = ($this->attachment)($pdo, $actorId, $id);
-            } elseif (($this->portalUrl)($id, $pdo) === '') {
+            } elseif (($this->portalUrl)($id, $pdo, $server) === '') {
                 throw new RuntimeException('Kundenportal-Link konnte nicht erzeugt werden. Migration für public_access_token prüfen.');
             }
             $message = new MailMessage($request['to_email'], $request['subject'], $request['body'], $fromEmail, $fromName, $request['reply_to_email'], $request['cc_email'], $request['bcc_email'], true,

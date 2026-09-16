@@ -45,7 +45,7 @@ final class OfferController extends AbstractController
         if (!\App\Services\SalesAssignmentPolicy::canManage()) { http_response_code(403); exit('Nicht berechtigt.'); }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { $this->redirect('/admin/offers'); }
         \csrf_check();
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $result = (new OfferSalesAssignmentService())->assignCustomerDefaultsToOffersWithoutSales(Database::pdo());
         Audit::log('offer.sales_defaults.assigned', \current_user_id(), 'offer', 'bulk', $result);
         $this->redirect('/admin/offers?'.http_build_query([
@@ -62,7 +62,7 @@ final class OfferController extends AbstractController
 
     private function offerShow(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); \App\Services\OfferApprovalSchemaService::ensure($pdo); OfferVisibilitySchemaService::ensure($pdo); $id=(int)($_GET['id'] ?? 0);
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\OfferApprovalSchemaService::ensure($pdo); OfferVisibilitySchemaService::ensure($pdo); $id=(int)($_GET['id'] ?? 0);
         $debugShow = isset($_GET['debug']);
         $dataService=new OfferShowDataService();try{$o=$dataService->offer($pdo,$id);}catch(Throwable $e){http_response_code(str_contains($e->getMessage(),'nicht gefunden')?404:500);echo $this->render('offers/show-error',['message'=>$e->getMessage()]);return;}
         \App\Services\OfferEditSchemaService::ensure($pdo);\App\Http\OfferEditAccess::handleUnlock($pdo,(int)$o['id']);
@@ -127,14 +127,24 @@ final class OfferController extends AbstractController
         $offerBlockLockWarningHtml = $offerBlocksLocked ? \App\Views\OfferEditLockRenderer::warning((int)$o['id'], \App\Services\OfferEditLockService::warningOffer($pdo, (int)$o['id']), (string)($_SERVER['REQUEST_URI'] ?? '')) : '';
 
         $offerPortalReady = \App\Services\OfferPortalTokenService::ready($pdo);
-        $offerPortalUrl = $offerPortalReady ? \App\Services\OfferPortalTokenService::url($pdo, (int)$o['id']) : '';
+        $offerPortalUrl = $offerPortalReady ? \App\Services\OfferPortalTokenService::url($pdo, (int)$o['id'], $_SERVER) : '';
+        extract(\App\Services\OfferDetailSupplementService::data($pdo, $o), EXTR_OVERWRITE);
+        $approvalRows = \App\Services\OfferApprovalDataService::rows($pdo, (int)$o['id']);
+        $offerCustomerContacts = \App\Services\OfferCustomerContactService::forOffer($pdo, (int)$o['id']);
+        $issueGroupCandidates = [];
+        foreach ((array)($check['issues'] ?? []) as $issue) {
+            $group = (string)($issue['group_code'] ?? '');
+            if (($issue['action_type'] ?? '') === 'load_group' && $group !== '' && !isset($issueGroupCandidates[$group])) {
+                $issueGroupCandidates[$group] = \App\Services\OfferValidationService::groupCandidateBlocks($pdo, $group);
+            }
+        }
         echo $this->render('offers/show', get_defined_vars());
         exit;
     }
 
     public function approval(): void
     {
-        \require_login(); Auth::requirePermission('offers.edit'); \require_offers_ready();
+        \require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady();
         $id = (int)($_GET['id'] ?? 0);
         if ($id <= 0) { http_response_code(400); exit('id fehlt'); }
         $data = (new OfferApprovalPageService())->data(Database::pdo(), $id, Auth::user() ?: [], Auth::isSuperadmin());
@@ -151,7 +161,7 @@ final class OfferController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.view');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         \App\Services\OfferApprovalSchemaService::ensure($pdo);
         $offerId = (int)($_GET['id'] ?? 0);
@@ -190,7 +200,7 @@ final class OfferController extends AbstractController
 
     public function downloadLog(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady();
         try {
             $data=OfferPdfDownloadService::pageData(Database::pdo(),(int)($_GET['id']??0));
         } catch (Throwable $error) {
@@ -253,12 +263,12 @@ final class OfferController extends AbstractController
 
     public function blocksFinishAll(): void
     {
-        \require_offers_ready(); \csrf_check(); $pdo=Database::pdo();
+        \App\Http\OfferModuleAccess::requireReady(); \csrf_check(); $pdo=Database::pdo();
         $offerId=(int)($_POST['offer_id'] ?? 0);
         $offerStmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1'); $offerStmt->execute([':id'=>$offerId]); $offer=$offerStmt->fetch();
         if(!$offer){http_response_code(404); echo 'Angebot nicht gefunden'; return;}
         if(\App\Services\OfferStatusService::isEditLocked((string)($offer['status'] ?? 'draft')) || \App\Services\OfferEditLockService::isSentLocked($offer)){\redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=locked');}
-        if(!\db_table_exists($pdo,'offer_block_instances') || !\db_column_exists('offer_block_instances','edit_status')){\redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=schema');}
+        if(!\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_block_instances') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances','edit_status')){\redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=schema');}
         $stmt=$pdo->prepare('UPDATE offer_block_instances SET edit_status="complete",updated_by=:updated_by,updated_at=NOW() WHERE offer_id=:offer_id AND is_enabled=1 AND COALESCE(edit_status,"open")<>"complete"');
         $stmt->execute([':offer_id'=>$offerId, ':updated_by'=>(int)(\current_user_id() ?: 0) ?: null]);
         $changed=(int)$stmt->rowCount();
@@ -293,7 +303,7 @@ final class OfferController extends AbstractController
 
     public function priceRequestUnlock(): void
     {
-        \require_offers_ready(); \csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        \App\Http\OfferModuleAccess::requireReady(); \csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $id=(int)($_POST['id'] ?? 0); $request=\App\Services\SpotPriceRequestService::full($pdo,$id);
         if(!$request){\redirect('/admin/offers/price-requests');}
         $result=\App\Services\SpotPriceRequestService::releaseLock($pdo,$id,$request) ? 'unlocked=1' : 'unlock_denied=1';
@@ -305,7 +315,7 @@ final class OfferController extends AbstractController
     public function addressSearch(): void { (new OfferLookupService())->addresses(); }
     public function statusUpdate(): void
     {
-        \require_login(); Auth::requirePermission('offers.edit'); \require_offers_ready(); \csrf_check();
+        \require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \csrf_check();
         $id = (int)($_POST['offer_id'] ?? 0);
         $result = (new \App\Services\OfferStatusTransitionService())->update(Database::pdo(), $_POST, \current_user_id());
         if ($result['error'] === 'missing') { $this->redirect('/admin/offers?status_error=missing'); }
@@ -317,7 +327,7 @@ final class OfferController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.edit');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         \csrf_check();
         $offerId = (int)($_POST['offer_id'] ?? 0);
         try {
@@ -342,7 +352,7 @@ final class OfferController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.edit');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         $sourceId = (int)($_GET['source_id'] ?? $_POST['source_id'] ?? 0);
         $service = new OfferLogisticsReuseService();
@@ -375,7 +385,7 @@ final class OfferController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.edit');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         try {
@@ -409,7 +419,7 @@ final class OfferController extends AbstractController
     public function relatedDocumentDelete(): void { (new OfferDocumentService())->deleteRelatedDocument(); }
     public function pdfDownload(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         $id = (int)($_GET['id'] ?? 0);
         try {
@@ -425,7 +435,7 @@ final class OfferController extends AbstractController
     }
     public function pdfArchiveDownload(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
         $documentId=(int)($_GET['id'] ?? 0);
         try {
             [$doc, $binary] = \App\Services\OfferPdfArchiveService::download($pdo, $documentId, current_user_id());
@@ -445,7 +455,7 @@ final class OfferController extends AbstractController
 
     public function cooperationCreate(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo = Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo = Database::pdo();
         \App\Services\CooperationSchemaService::ensure($pdo);
         $offerId = (int)($_POST['offer_id'] ?? ($_GET['offer_id'] ?? 0));
         $offer = \App\Services\CooperationAgreementService::offer($pdo, $offerId);
@@ -473,11 +483,11 @@ final class OfferController extends AbstractController
 
     private function handleApprovalAction(string $action): void
     {
-        \require_login(); Auth::requirePermission('offers.edit'); \require_offers_ready(); \csrf_check();
+        \require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \csrf_check();
         $offerId = (int)($_POST['offer_id'] ?? 0);
         if ($offerId <= 0) { http_response_code(400); echo 'offer_id fehlt'; return; }
         try {
-            $result = (new \App\Services\OfferApprovalActionService())->execute(Database::pdo(), $offerId, $action, $_POST, Auth::user() ?: [], Auth::isSuperadmin());
+            $result = (new \App\Services\OfferApprovalActionService(server: $_SERVER))->execute(Database::pdo(), $offerId, $action, $_POST, Auth::user() ?: [], Auth::isSuperadmin());
             $query = match ($result['outcome']) {
                 'approvers', 'not_assigned' => ['approval_error'=>$result['outcome']],
                 'requested' => ['approval_requested'=>1, $result['mail_ok'] ? 'approval_mail_sent' : 'approval_mail_error'=>1],
@@ -497,7 +507,7 @@ final class OfferController extends AbstractController
 
     public function cooperationPdf(): void
     {
-        \require_offers_ready(); $pdo=Database::pdo(); \App\Services\CooperationSchemaService::ensure($pdo);
+        \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\CooperationSchemaService::ensure($pdo);
         $id=(int)($_GET['id'] ?? 0); $number=trim((string)($_GET['number'] ?? '')); $agreement=null;
         try {
             $agreement = \App\Services\CooperationAgreementService::find($pdo, $id, $number);
@@ -518,7 +528,7 @@ final class OfferController extends AbstractController
 
     public function cooperationDelete(): void
     {
-        \require_offers_ready(); \csrf_check(); $pdo=Database::pdo(); \App\Services\CooperationSchemaService::ensure($pdo);
+        \App\Http\OfferModuleAccess::requireReady(); \csrf_check(); $pdo=Database::pdo(); \App\Services\CooperationSchemaService::ensure($pdo);
         $agreementId=(int)($_POST['agreement_id'] ?? 0); $number=trim((string)($_POST['agreement_number'] ?? '')); $returnTo=(string)($_POST['return_to'] ?? 'cooperations');
         try {
             $agreement = \App\Services\CooperationAgreementService::delete($pdo, $agreementId, $number, \current_user_id());
@@ -534,7 +544,7 @@ final class OfferController extends AbstractController
 
     public function customerContactCreate(): void
     {
-        \require_login(); Auth::requirePermission('offers.edit'); \require_offers_ready();
+        \require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady();
         $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
         if ($isPost) { \csrf_check(); }
         $pdo = Database::pdo();
@@ -579,29 +589,46 @@ final class OfferController extends AbstractController
     private function offerForm(): void
     {
         try{
-            \require_offers_ready();$pdo=Database::pdo();\App\Services\OfferApprovalSchemaService::ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\App\Services\OfferCustomerContactService::ensureSchema($pdo);\App\Services\OfferEditSchemaService::ensure($pdo);
-            $id=(int)($_GET['id']??0);$returnTo=\wenzel_admin_list_return_url($_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
-            $offer=['offer_number'=>\App\Services\OfferNumberService::build($pdo),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\App\Services\OfferReminderSettingsService::customerDays(\App\Core\Database::pdo()),'sales_reminder_days'=>\App\Services\OfferReminderSettingsService::salesDays(\App\Core\Database::pdo())];
+            \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\OfferApprovalSchemaService::ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\App\Services\OfferCustomerContactService::ensureSchema($pdo);\App\Services\OfferEditSchemaService::ensure($pdo);
+            $id=(int)($_GET['id']??0);$returnTo=\App\Services\AdminFilterMemoryService::returnUrl($_SESSION, $_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
+            $offer=['offer_number'=>\App\Services\OfferNumberService::build($pdo),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\App\Services\OfferSettingStore::get(\App\Core\Database::pdo(), 'default_validity_days','14').' days')),'currency'=>\App\Services\OfferSettingStore::get(\App\Core\Database::pdo(), 'default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\App\Services\OfferReminderSettingsService::customerDays(\App\Core\Database::pdo()),'sales_reminder_days'=>\App\Services\OfferReminderSettingsService::salesDays(\App\Core\Database::pdo())];
             $offerMailImportNotice='';$offerMailImportError='';$messageId=trim((string)($_POST['mail_message_id']??$_GET['mail_message_id']??''));$connectionId=(int)($_POST['mail_connection_id']??$_GET['connection_id']??0);$mailboxId=(int)($_POST['mail_mailbox_id']??$_GET['mailbox_id']??0);$folderId=trim((string)($_POST['mail_folder_id']??$_GET['folder_id']??''));$mailSubject=trim((string)($_POST['mail_subject']??''));
             if(!$id&&($_SERVER['REQUEST_METHOD']??'GET')!=='POST'&&$messageId!==''){$prefill=(new OfferMailPrefillService())->apply($pdo,$offer,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId);$offer=$prefill['offer'];$offerMailImportNotice=$prefill['notice'];$offerMailImportError=$prefill['error'];$mailSubject=$prefill['subject'];}
             if($id){$stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id');$stmt->execute([':id'=>$id]);$offer=$stmt->fetch()?:$offer;}
             if ($id > 0 && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && !\App\Services\OfferStatusService::isEditLocked((string)($offer['status'] ?? 'draft'))) { \App\Http\OfferEditAccess::handleUnlock($pdo, $id); }
             $guard=(new OfferEditGuard())->evaluate($pdo,$id,$offer,(string)($_SERVER['REQUEST_METHOD']??'GET'));$offer=$guard['offer'];if($guard['state']!=='open'){if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')$this->redirect('/admin/offers/show?id='.$id.'&edit_locked=1');echo $this->render('offers/edit-locked',['state'=>$guard['state'],'reason'=>$guard['reason'],'offerId'=>$id]);return;}
             $formData=(new OfferFormDataService())->load($pdo,$id,$offer,\App\Services\SalesAssignmentPolicy::canManage());extract($formData,EXTR_SKIP);
-            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){\csrf_check();try{$saved=(new OfferFormSaveService())->save($pdo,$id,$offer,$_POST,(int)(\current_user_id()?:0));}catch(OfferFormValidationException $validation){$this->redirect(\wenzel_admin_url_with_query($id?'/admin/offers/edit?id='.$id:'/admin/offers/create',['error'=>$validation->errorCode,'return_to'=>$returnTo]));}$id=(int)$saved['id'];if(!empty($saved['owner_changed']))Audit::log('offer.owner_changed',\current_user_id(),'offer',(string)$id,['previous_owner_id'=>(int)$saved['previous_owner_id'],'owner_user_id'=>(int)$saved['owner_user_id']]);if(!empty($saved['offer_company_changed']))Audit::log('offer.company.changed',\current_user_id(),'offer',(string)$id,['previous_offer_company_id'=>(int)$saved['previous_offer_company_id'],'offer_company_id'=>(int)$saved['offer_company_id'],'offer_number'=>(string)$saved['offer_number']]);try{(new OfferContactAssignmentService())->save($pdo,$id,(int)$saved['customer_id'],$saved,$_POST,\App\Services\SalesAssignmentPolicy::canManage());}catch(\Throwable $e){Audit::log('offer.contacts.save_failed',\current_user_id(),'offer',(string)$id,['error'=>$e->getMessage()]);$this->redirect(\wenzel_admin_url_with_query('/admin/offers/edit?id='.$id,['saved'=>'1','contact_error'=>'1','return_to'=>$returnTo]));}try{(new OfferSourceMailService())->save($pdo,$id,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId,$mailSubject);}catch(\Throwable $e){$this->redirect('/admin/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($e->getMessage()));}Audit::log('offer.saved',\current_user_id(),'offer',(string)$id);if(($_POST['save_action']??'save')==='save_close')$this->redirect(\wenzel_admin_url_with_query($returnTo,['saved'=>'1']).'#offer-'.$id);$this->redirect('/admin/offers/show?id='.$id.'&saved=1');}
+            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){\csrf_check();try{$saved=(new OfferFormSaveService())->save($pdo,$id,$offer,$_POST,(int)(\current_user_id()?:0));}catch(OfferFormValidationException $validation){$this->redirect(\App\Services\AdminFilterMemoryService::withQuery($id?'/admin/offers/edit?id='.$id:'/admin/offers/create',['error'=>$validation->errorCode,'return_to'=>$returnTo]));}$id=(int)$saved['id'];if(!empty($saved['owner_changed']))Audit::log('offer.owner_changed',\current_user_id(),'offer',(string)$id,['previous_owner_id'=>(int)$saved['previous_owner_id'],'owner_user_id'=>(int)$saved['owner_user_id']]);if(!empty($saved['offer_company_changed']))Audit::log('offer.company.changed',\current_user_id(),'offer',(string)$id,['previous_offer_company_id'=>(int)$saved['previous_offer_company_id'],'offer_company_id'=>(int)$saved['offer_company_id'],'offer_number'=>(string)$saved['offer_number']]);try{(new OfferContactAssignmentService())->save($pdo,$id,(int)$saved['customer_id'],$saved,$_POST,\App\Services\SalesAssignmentPolicy::canManage());}catch(\Throwable $e){Audit::log('offer.contacts.save_failed',\current_user_id(),'offer',(string)$id,['error'=>$e->getMessage()]);$this->redirect(\App\Services\AdminFilterMemoryService::withQuery('/admin/offers/edit?id='.$id,['saved'=>'1','contact_error'=>'1','return_to'=>$returnTo]));}try{(new OfferSourceMailService())->save($pdo,$id,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId,$mailSubject);}catch(\Throwable $e){$this->redirect('/admin/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($e->getMessage()));}Audit::log('offer.saved',\current_user_id(),'offer',(string)$id);if(($_POST['save_action']??'save')==='save_close')$this->redirect(\App\Services\AdminFilterMemoryService::withQuery($returnTo,['saved'=>'1']).'#offer-'.$id);$this->redirect('/admin/offers/show?id='.$id.'&saved=1');}
             $offerReturnTo=$returnTo;$offerMailMessageId=$messageId;$offerMailConnectionId=$connectionId;$offerMailMailboxId=$mailboxId;$offerMailFolderId=$folderId;$offerMailSubject=$mailSubject;
             $statusSelection = \App\Services\OfferStatusService::selection(\App\Services\OfferStatusService::options($pdo), (string)($offer['status'] ?? 'draft'));
             $offerFormStatusOptions = $statusSelection['options'];
             $offerFormStatusKey = $statusSelection['key'];
             $customerReminderDefaultDays=\App\Services\OfferReminderSettingsService::customerDays($pdo);
             $salesReminderDefaultDays=\App\Services\OfferReminderSettingsService::salesDays($pdo);
+                $dispatcherDerivations = [];
+    foreach ((array)($wenzelOfferContactRoles['dispatcher']['contacts'] ?? []) as $dispatcherContact) {
+        $dispatcherId = (int)($dispatcherContact['id'] ?? 0);
+        if ($dispatcherId <= 0) { continue; }
+        $leadLabels = [];
+        foreach (\App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, [$dispatcherId]) as $leadContext) {
+            $areas = array_values(array_filter(array_map(static fn(array $area): string => trim((string)($area['name'] ?? '')), (array)($leadContext['areas'] ?? []))));
+            $leadLabels[] = trim((string)($leadContext['name'] ?? 'Bereichsleitung')).($areas ? ' · '.implode(', ', $areas) : '');
+        }
+        $mailLabels = [];
+        foreach (\App\Services\OfferContactAreaService::orderMailContextsForDispatchers($pdo, [$dispatcherId]) as $mailContext) {
+            $mailLabels[] = trim((string)($mailContext['department_name'] ?? 'Abteilung')).' · '.trim((string)($mailContext['email'] ?? ''));
+        }
+        $dispatcherDerivations[$dispatcherId] = ['area_leads'=>$leadLabels, 'order_mails'=>$mailLabels];
+    }
+
+        $hasCustomerAddress = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'customer_address_id');
             echo $this->render('offers/form',get_defined_vars());
         }catch(\Throwable $e){$reference='OFFER-FORM-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);error_log($reference.' '.$e::class.': '.$e->getMessage());if(!headers_sent())http_response_code(500);\App\Core\ServerErrorMonitor::capture($e);echo $this->render('offers/form-error',['reference'=>$reference,'message'=>$e->getMessage()]);}
     }
 
     public function blockEdit(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
 
         $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
         $blockInstanceId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
@@ -617,14 +644,14 @@ final class OfferController extends AbstractController
             $automaticIntroTemplateApplied = \App\Services\OfferTextTemplateService::applyAutomaticIntro($pdo, $offerId, \current_user_id());
         }
 
-        $defaultTextAlignSelect = db_column_exists('offer_blocks', 'default_text_align') ? ', ob.default_text_align, ob.default_text_align AS library_default_text_align' : ', NULL AS default_text_align, NULL AS library_default_text_align';
-        $defaultDataSelect = db_column_exists('offer_blocks', 'default_data_json') ? ', ob.default_data_json AS library_default_data_json' : ', NULL AS library_default_data_json';
+        $defaultTextAlignSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_text_align') ? ', ob.default_text_align, ob.default_text_align AS library_default_text_align' : ', NULL AS default_text_align, NULL AS library_default_text_align';
+        $defaultDataSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_data_json') ? ', ob.default_data_json AS library_default_data_json' : ', NULL AS library_default_data_json';
         $defaultPageSelect = '';
-        $defaultPageSelect .= db_column_exists('offer_blocks', 'default_page_break_before') ? ', ob.default_page_break_before AS library_default_page_break_before' : ', 0 AS library_default_page_break_before';
-        $defaultPageSelect .= db_column_exists('offer_blocks', 'default_page_break_after') ? ', ob.default_page_break_after AS library_default_page_break_after' : ', 0 AS library_default_page_break_after';
-        $libraryGroupSelect = db_column_exists('offer_blocks', 'group_code') ? ', ob.group_code AS library_group_code' : ', NULL AS library_group_code';
-        $libraryDisplaySelect = db_column_exists('offer_blocks', 'default_display_number') ? ', ob.default_display_number AS library_default_display_number' : ', NULL AS library_default_display_number';
-        $libraryStructureSelect = db_column_exists('offer_blocks', 'structure_area_key') ? ', ob.structure_area_key AS library_structure_area_key' : ', NULL AS library_structure_area_key';
+        $defaultPageSelect .= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_page_break_before') ? ', ob.default_page_break_before AS library_default_page_break_before' : ', 0 AS library_default_page_break_before';
+        $defaultPageSelect .= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_page_break_after') ? ', ob.default_page_break_after AS library_default_page_break_after' : ', 0 AS library_default_page_break_after';
+        $libraryGroupSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'group_code') ? ', ob.group_code AS library_group_code' : ', NULL AS library_group_code';
+        $libraryDisplaySelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_display_number') ? ', ob.default_display_number AS library_default_display_number' : ', NULL AS library_default_display_number';
+        $libraryStructureSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'structure_area_key') ? ', ob.structure_area_key AS library_structure_area_key' : ', NULL AS library_structure_area_key';
         // v1424: Ältere/übernommene Instanzen können einen NULL-Wert in is_enabled tragen.
         // Diese Datensätze sind fachlich aktiv und dürfen nicht kommentarlos aus der Bearbeitung fallen.
         try {
@@ -690,9 +717,9 @@ final class OfferController extends AbstractController
         $coverCustomerPreview = [];
         if ($isCoverCustomerBlock) {
             try {
-                $nameAdditionSelect = db_column_exists('customers', 'name_addition') ? ',c.name_addition AS customer_name_addition' : ',NULL AS customer_name_addition';
-                $streetAdditionSelect = db_column_exists('customers', 'street_addition') ? ',c.street_addition' : ',NULL AS street_addition';
-                $logoSelect = db_column_exists('customers', 'customer_logo_path') ? ',c.customer_logo_path' : ',NULL AS customer_logo_path';
+                $nameAdditionSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'name_addition') ? ',c.name_addition AS customer_name_addition' : ',NULL AS customer_name_addition';
+                $streetAdditionSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'street_addition') ? ',c.street_addition' : ',NULL AS street_addition';
+                $logoSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'customer_logo_path') ? ',c.customer_logo_path' : ',NULL AS customer_logo_path';
                 $coverStmt = $pdo->prepare('SELECT o.*,c.name AS customer_name,c.main_customer_number,c.street,c.zip,c.city,c.country_code,c.email AS customer_email,c.phone AS customer_phone'
                     .$nameAdditionSelect.$streetAdditionSelect.$logoSelect.',
                     cc.salutation AS contact_salutation,cc.first_name AS contact_first_name,cc.last_name AS contact_last_name,
@@ -914,6 +941,15 @@ final class OfferController extends AbstractController
 
         $sentEditOverride = \App\Http\OfferEditAccess::confirmed($_GET, $_POST);
         $countryOptions = \App\Services\CountryCatalogService::options($pdo);
+        $serviceOptionsForm = $editorKind === 'service_options' ? \App\Services\OfferServiceOptionsService::formData($blockData['service_options'] ?? [], 'service', $block, $blockData) : [];
+        $eligibleLogisticsBlocks = $editorKind === 'logistics_group' ? \App\Services\OfferBlockEditSupplementService::logisticsChildren($pdo, (int)$offerId, (int)$blockInstanceId) : [];
+        $eligibleContactBlocks = $editorKind === 'contact_group' ? \App\Services\OfferBlockEditSupplementService::contactChildren($pdo, (int)$offerId, (int)$blockInstanceId) : [];
+        $seaOfferValidUntil = $editorKind === 'sea_freight' ? \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, (int)$offerId) : '';
+        $svsReady = ($block['block_code'] ?? '') === 'surcharge.svs' && \App\Services\OfferModuleReadinessService::insuranceScale($pdo);
+        $svsRows = $svsReady ? \App\Services\OfferBlockEditSupplementService::insuranceRows($pdo) : [];
+        $positionParts = \App\Services\OfferBlockEditSupplementService::position($pdo, $block, (int)$offerId);
+        if ($isFreightBlock && isset($_GET['matrix_check'])) { extract(\App\Services\OfferBlockEditSupplementService::check($pdo, $freightMatrixPicker), EXTR_OVERWRITE); }
+        if ($isFreightBlock && isset($_GET['matrix_preview'])) { extract(\App\Services\OfferBlockEditSupplementService::preview($pdo, (int)($freightMatrixPicker['selected_set_id'] ?? 0)), EXTR_OVERWRITE); }
         echo (new \App\Views\ViewRenderer())->render('offers/block-edit', get_defined_vars());
         exit;
     }
@@ -922,7 +958,7 @@ final class OfferController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.view');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         OfferVisibilitySchemaService::ensure($pdo);
 
@@ -930,7 +966,7 @@ final class OfferController extends AbstractController
         $status = trim((string)($_GET['status'] ?? ''));
         $statusOptions = \App\Services\OfferStatusService::options($pdo);
         $total = OfferTrashService::count($pdo, $q, $status);
-        $pagination = \wenzel_admin_pagination_state($total, 25);
+        $pagination = \App\Services\PaginationService::state($_GET, $total, 25);
         $offers = OfferTrashService::forPage($pdo, $q, $status, (int)$pagination['per_page'], (int)$pagination['offset']);
         foreach ($offers as &$offer) {
             $offer['status_html'] = \App\Views\OfferStatusRenderer::badge((string)$offer['status'], $statusOptions);
@@ -945,8 +981,8 @@ final class OfferController extends AbstractController
             'offers' => $offers,
             'hidden' => isset($_GET['hidden']),
             'csrfField' => \csrf_field(),
-            'paginationTopHtml' => \wenzel_admin_pagination_controls($pagination),
-            'paginationBottomHtml' => \wenzel_admin_pagination_controls($pagination),
+            'paginationTopHtml' => \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination),
+            'paginationBottomHtml' => \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination),
             'pagination' => $pagination,
         ]);
     }
@@ -955,7 +991,7 @@ final class OfferController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.view');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
 
@@ -1026,7 +1062,7 @@ final class OfferController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.view');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         OfferCompanyService::ensureSchema($pdo);
         OfferVisibilitySchemaService::ensure($pdo);
@@ -1043,21 +1079,21 @@ final class OfferController extends AbstractController
 
         $statusOptions = \App\Services\OfferStatusService::options($pdo);
         $approvalScopeActive = $scope === 'approvals';
-        $approvalSchemaReady = \db_column_exists('offers', 'approval_status') && \db_table_exists($pdo, 'offer_approvals');
+        $approvalSchemaReady = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'approval_status') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_approvals');
         $approvalContactIds = [];
         $approvalContactLabels = [];
         $offerListScope = null;
         $where = [];
         $params = [];
 
-        if (\db_column_exists('offers', 'hidden_at')) { $where[] = 'o.hidden_at IS NULL'; }
+        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'hidden_at')) { $where[] = 'o.hidden_at IS NULL'; }
         if ($scope === 'mine') {
             $offerListScope = \App\Services\DashboardOfferScopeService::scope(\current_user_id(), $pdo, Auth::user() ?: [], 'o');
             $where[] = '('.implode(' OR ', $offerListScope['where']).')';
             $params = array_merge($params, $offerListScope['params']);
         } elseif ($approvalScopeActive) {
             $approvalContactIds = \App\Services\OfferApprovalDataService::userContactIds($pdo, Auth::user() ?: []);
-            $approvalContactLabels = \wenzel_offer_contact_labels($pdo, $approvalContactIds);
+            $approvalContactLabels = \App\Services\OfferContactLabelService::labels($pdo, $approvalContactIds);
             if ($approvalSchemaReady && $approvalContactIds) {
                 $placeholders = [];
                 foreach ($approvalContactIds as $index => $contactId) {
@@ -1086,9 +1122,9 @@ final class OfferController extends AbstractController
         $countStmt = $pdo->prepare('SELECT COUNT(*) FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$whereSql);
         $countStmt->execute($params);
         $total = (int)($countStmt->fetchColumn() ?: 0);
-        $pagination = \wenzel_admin_pagination_state($total, 25);
-        $ownerSelect = \db_column_exists('offers', 'created_by') ? ',owner.name owner_name,owner.email owner_email' : ',NULL owner_name,NULL owner_email';
-        $ownerJoin = \db_column_exists('offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
+        $pagination = \App\Services\PaginationService::state($_GET, $total, 25);
+        $ownerSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'created_by') ? ',owner.name owner_name,owner.email owner_email' : ',NULL owner_name,NULL owner_email';
+        $ownerJoin = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
         $stmt = $pdo->prepare('SELECT o.*,c.name customer_name,c.main_customer_number,oc.name offer_company_name,oc.number_prefix offer_company_prefix'.$ownerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$ownerJoin.$whereSql.' ORDER BY o.created_at DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
         $stmt->execute($params);
         $offers = (new OfferListContactService())->enrich($pdo, $stmt->fetchAll() ?: []);
@@ -1120,13 +1156,13 @@ final class OfferController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.view');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         \App\Services\CooperationSchemaService::ensure($pdo);
 
         $q = trim((string)($_GET['q'] ?? ''));
         $total = \App\Services\CooperationAgreementService::count($pdo, $q);
-        $pagination = \wenzel_admin_pagination_state($total, 25);
+        $pagination = \App\Services\PaginationService::state($_GET, $total, 25);
         $agreements = \App\Services\CooperationAgreementService::forPage($pdo, $q, (int)$pagination['per_page'], (int)$pagination['offset']);
 
         return $this->render('offers/cooperations', [
@@ -1139,7 +1175,7 @@ final class OfferController extends AbstractController
     }
     private function cloneOffer(string $path): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); \App\Services\OfferApprovalSchemaService::ensure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\OfferApprovalSchemaService::ensure($pdo);
         $sourceId=(int)($_GET['source_id'] ?? $_POST['source_id'] ?? 0);
         if ($sourceId <= 0) { http_response_code(400); exit('source_id fehlt'); }
         try {

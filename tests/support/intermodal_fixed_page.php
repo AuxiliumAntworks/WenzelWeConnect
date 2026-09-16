@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../../app/bootstrap.php';
+require_once __DIR__.'/settings_reader_stub.php';
 function selected(mixed $a,mixed $b): string{return (string)$a===(string)$b?' selected':'';}
 function offer_setting_value(string $key,mixed $default=null): mixed{return $key==='intermodal_rail_router_url'?'https://rail.test/eu':$default;}
 function page_start(...$args): void { echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script><style>:root{--w-dark:#111429;--w-primary:#82bc21;--w-font:Arial,sans-serif}body{padding:20px}main{max-width:1250px;margin:auto}</style></head><body class="wc-design-system"><main>'; }

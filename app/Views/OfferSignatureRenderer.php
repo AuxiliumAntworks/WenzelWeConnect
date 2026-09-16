@@ -84,8 +84,8 @@ final class OfferSignatureRenderer
             return '';
         }
 
-        $graphicHeightMm = wenzel_contact_asset_path($contact, 'signature_svg_path') ? self::graphicHeightMm($contact) : 0.0;
-        $offsetMm = wenzel_contact_asset_path($contact, 'signature_svg_path') ? self::graphicOffsetMm($contact) : 0.0;
+        $graphicHeightMm = \App\Services\StoredAssetService::contact($contact, 'signature_svg_path') ? self::graphicHeightMm($contact) : 0.0;
+        $offsetMm = \App\Services\StoredAssetService::contact($contact, 'signature_svg_path') ? self::graphicOffsetMm($contact) : 0.0;
         $reservedGraphicHeightMm = min(80.0, max(0.0, $graphicHeightMm + $offsetMm));
 
         $graphicHtml = $graphicHeightMm > 0 ? self::graphicHtml($contact, $reservedGraphicHeightMm) : '';
@@ -99,10 +99,10 @@ final class OfferSignatureRenderer
         if (count($contacts) >= 2) {
             $left = $contacts[0]['contact'];
             $right = $contacts[1]['contact'];
-            $leftGraphicHeightMm = wenzel_contact_asset_path($left, 'signature_svg_path') ? self::graphicHeightMm($left) : 0.0;
-            $rightGraphicHeightMm = wenzel_contact_asset_path($right, 'signature_svg_path') ? self::graphicHeightMm($right) : 0.0;
-            $leftOffsetMm = wenzel_contact_asset_path($left, 'signature_svg_path') ? self::graphicOffsetMm($left) : 0.0;
-            $rightOffsetMm = wenzel_contact_asset_path($right, 'signature_svg_path') ? self::graphicOffsetMm($right) : 0.0;
+            $leftGraphicHeightMm = \App\Services\StoredAssetService::contact($left, 'signature_svg_path') ? self::graphicHeightMm($left) : 0.0;
+            $rightGraphicHeightMm = \App\Services\StoredAssetService::contact($right, 'signature_svg_path') ? self::graphicHeightMm($right) : 0.0;
+            $leftOffsetMm = \App\Services\StoredAssetService::contact($left, 'signature_svg_path') ? self::graphicOffsetMm($left) : 0.0;
+            $rightOffsetMm = \App\Services\StoredAssetService::contact($right, 'signature_svg_path') ? self::graphicOffsetMm($right) : 0.0;
             // v197: Die gemeinsame Grafikbox muss den Offset aufnehmen, ohne die Bildhoehe zu veraendern.
             // Reserviert wird daher max(Grafikhoehe + Offset). Das Bild selbst bleibt exakt signature_height_mm.
             $reservedGraphicHeightMm = min(80.0, max(
@@ -118,8 +118,8 @@ final class OfferSignatureRenderer
             $data += compact('reservedGraphicHeightMm','leftGraphicHtml','rightGraphicHtml','leftTextHtml','rightTextHtml');
         } elseif ($contacts) {
             $contact = $contacts[0]['contact'];
-            $graphicHeightMm = wenzel_contact_asset_path($contact, 'signature_svg_path') ? self::graphicHeightMm($contact) : 0.0;
-            $offsetSingleMm = wenzel_contact_asset_path($contact, 'signature_svg_path') ? self::graphicOffsetMm($contact) : 0.0;
+            $graphicHeightMm = \App\Services\StoredAssetService::contact($contact, 'signature_svg_path') ? self::graphicHeightMm($contact) : 0.0;
+            $offsetSingleMm = \App\Services\StoredAssetService::contact($contact, 'signature_svg_path') ? self::graphicOffsetMm($contact) : 0.0;
             $reservedSingleGraphicHeightMm = min(80.0, max(0.0, $graphicHeightMm + $offsetSingleMm));
             $singleGraphicHtml = $graphicHeightMm > 0 ? self::graphicHtml($contact, $reservedSingleGraphicHeightMm) : '';
             $singleTextHtml = self::textHtml($contact);
@@ -163,7 +163,7 @@ final class OfferSignatureRenderer
         // fester unterer Innenraum innerhalb einer konstanten Grafikbox umgesetzt.
         // Berechnung: oben = reserviert - Grafikhoehe - Offset, dann Bild, dann Offset.
         // Dadurch wandert das Bild nach oben, seine Hoehe bleibt unveraendert.
-        $sigFile = wenzel_contact_asset_path($contact, 'signature_svg_path');
+        $sigFile = \App\Services\StoredAssetService::contact($contact, 'signature_svg_path');
         $graphicHeightMm = $sigFile ? self::graphicHeightMm($contact) : 0.0;
         if (!$sigFile || $graphicHeightMm <= 0) {
             return '&nbsp;';
@@ -197,7 +197,7 @@ final class OfferSignatureRenderer
         // Dadurch kann eine Unterschrift optisch größer/kleiner sein, ohne die Schriftgröße der Signaturdaten zu verändern.
         $signatureTextFontSize = self::textFontSize();
 
-        $sigFile = $includeSignature ? wenzel_contact_asset_path($contact, 'signature_svg_path') : null;
+        $sigFile = $includeSignature ? \App\Services\StoredAssetService::contact($contact, 'signature_svg_path') : null;
         $graphicHeightMm = $sigFile ? self::graphicHeightMm($contact) : 0.0;
         $reservedHeightMm = max(0.0, (float)($reservedSignatureHeightMm ?? 0.0), $graphicHeightMm);
 

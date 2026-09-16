@@ -31,7 +31,7 @@ final class CustomerController extends AbstractController
         catch (\Throwable $error) { ob_end_clean(); throw $error; }
         $c = $data['c'];
         if (!empty($c['customer_logo_path'])) {
-            $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.\e(\customer_logo_url((int)$c['id'])).'" alt="'.\e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';
+            $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.\e(\App\Services\StoredAssetService::customerLogoUrl((int)$c['id'])).'" alt="'.\e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';
         }
         return $this->render('customers/show', $data);
     }

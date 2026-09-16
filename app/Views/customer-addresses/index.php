@@ -75,7 +75,7 @@ foreach ($addresses as $address) {
     $qualityReason = trim((string)($address['address_quality_reason'] ?? ''));
     $editUrl = '/admin/customer-address/edit?customer_id='.(int)$address['customer_id'].'&id='.(int)$address['id'];
     $companyName = (string)($address['customer_name'] ?? '');
-    $companyHtml = function_exists('wenzel_truncated_tooltip_html') ? wenzel_truncated_tooltip_html($companyName) : e($companyName);
+    $companyHtml = is_callable('App\\Views\\TextDisplay::truncated') ? \App\Views\TextDisplay::truncated($companyName) : e($companyName);
     echo '<tr data-address-search="'.e($addressSearch($address)).'" data-row-link="'.e($editUrl).'">';
     echo '<td><strong>'.e($title).'</strong><div class="w-small w-muted">'.e($street !== '' ? $street : '-').'<br>'.e(trim($place.($country !== '' ? ' · '.$country : '')) ?: '-').'</div></td>';
     echo '<td><strong>'.$companyHtml.'</strong><div class="w-small w-muted">'.e(trim((string)($address['main_customer_number'] ?? '')) ?: '-').'</div></td>';

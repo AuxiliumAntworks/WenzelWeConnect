@@ -12,8 +12,8 @@ final class OfferContactDefaultService
     public static function customerContactIds(PDO $pdo, int $customerId): array {
         \App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);
         $result = ['processor' => 0, 'sales' => 0];
-        if ($customerId <= 0 || !db_table_exists($pdo, 'customers')) { return $result; }
-        if (!db_column_exists('customers', 'default_processor_contact_id') || !db_column_exists('customers', 'default_sales_contact_id')) { return $result; }
+        if ($customerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) { return $result; }
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'default_processor_contact_id') || !\App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'default_sales_contact_id')) { return $result; }
         try {
             $stmt = $pdo->prepare('SELECT default_processor_contact_id, default_sales_contact_id FROM customers WHERE id=:id LIMIT 1');
             $stmt->execute([':id'=>$customerId]);
@@ -34,7 +34,7 @@ final class OfferContactDefaultService
         if ($customerId > 0) {
             $defaults = self::customerContactIds($pdo, $customerId);
             $contactId = (int)($defaults[$role] ?? 0);
-            if ($contactId > 0 && db_table_exists($pdo, 'wenzel_contacts')) {
+            if ($contactId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
                 try {
                     $stmt = $pdo->prepare('SELECT * FROM wenzel_contacts WHERE id=:id AND is_active=1 LIMIT 1');
                     $stmt->execute([':id'=>$contactId]);
@@ -57,7 +57,7 @@ final class OfferContactDefaultService
         if ($customerId <= 0) { return null; }
         $defaults = self::customerContactIds($pdo, $customerId);
         $contactId = (int)($defaults['sales'] ?? 0);
-        if ($contactId <= 0 || !db_table_exists($pdo, 'wenzel_contacts')) { return null; }
+        if ($contactId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) { return null; }
         try {
             $stmt = $pdo->prepare('SELECT * FROM wenzel_contacts WHERE id=:id AND is_active=1 LIMIT 1');
             $stmt->execute([':id'=>$contactId]);
@@ -76,9 +76,9 @@ final class OfferContactDefaultService
     public static function userProcessorId(PDO $pdo, ?int $userId): int {
         if (!self::userHasOfferRole($pdo, 'processor', $userId)) { return 0; }
         $userId = (int)$userId;
-        if ($userId <= 0 || !db_table_exists($pdo, 'users') || !db_table_exists($pdo, 'wenzel_contacts')) { return 0; }
+        if ($userId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) { return 0; }
         try {
-            $contactIdSelect = db_column_exists('users', 'wenzel_contact_id')
+            $contactIdSelect = \App\Core\DatabaseSchema::hasColumn($pdo, 'users', 'wenzel_contact_id')
                 ? 'wenzel_contact_id'
                 : 'NULL AS wenzel_contact_id';
             $stmt = $pdo->prepare('SELECT '.$contactIdSelect.', email FROM users WHERE id=:id LIMIT 1');
@@ -120,7 +120,7 @@ final class OfferContactDefaultService
             }
         } catch (Throwable) {}
         $userId = (int)$userId;
-        if ($userId <= 0 || !db_table_exists($pdo, 'user_roles') || !db_table_exists($pdo, 'roles')) { return false; }
+        if ($userId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'user_roles') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'roles')) { return false; }
         try {
             $placeholders = implode(',', array_fill(0, count($roleValues), '?'));
             $stmt = $pdo->prepare('SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id
@@ -136,9 +136,9 @@ final class OfferContactDefaultService
     public static function userSalesId(PDO $pdo, ?int $userId): int {
         if (!self::userHasOfferRole($pdo, 'sales', $userId)) { return 0; }
         $userId = (int)$userId;
-        if ($userId <= 0 || !db_table_exists($pdo, 'users') || !db_table_exists($pdo, 'wenzel_contacts')) { return 0; }
+        if ($userId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) { return 0; }
         try {
-            $contactIdSelect = db_column_exists('users', 'wenzel_contact_id') ? 'wenzel_contact_id' : 'NULL AS wenzel_contact_id';
+            $contactIdSelect = \App\Core\DatabaseSchema::hasColumn($pdo, 'users', 'wenzel_contact_id') ? 'wenzel_contact_id' : 'NULL AS wenzel_contact_id';
             $stmt = $pdo->prepare('SELECT '.$contactIdSelect.', email FROM users WHERE id=:id LIMIT 1');
             $stmt->execute([':id'=>$userId]);
             $user = $stmt->fetch() ?: [];
@@ -175,7 +175,7 @@ final class OfferContactDefaultService
                 }
             }
 
-            $settingContactId = (int)offer_setting_value('default_wenzel_contact_id', '0');
+            $settingContactId = (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'default_wenzel_contact_id', '0');
             if ($settingContactId > 0) {
                 $stmt = $pdo->prepare('SELECT wc.*, d.name AS department_name
                     FROM wenzel_contacts wc
@@ -214,14 +214,14 @@ final class OfferContactDefaultService
 
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offers') || !db_table_exists($pdo, 'users') || !db_column_exists('offers', 'created_by')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'created_by')) {
                 return $cache[$offerId] = null;
             }
 
-            $contactIdSelect = db_column_exists('users', 'wenzel_contact_id')
+            $contactIdSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'wenzel_contact_id')
                 ? 'u.wenzel_contact_id'
                 : 'NULL AS wenzel_contact_id';
-            $signatureSelect = db_column_exists('users', 'signature_text')
+            $signatureSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'signature_text')
                 ? 'u.signature_text'
                 : 'NULL AS signature_text';
             $stmt = $pdo->prepare('SELECT u.id, u.username, u.name, u.email, '.$contactIdSelect.', '.$signatureSelect.'
@@ -235,12 +235,12 @@ final class OfferContactDefaultService
                 return $cache[$offerId] = null;
             }
 
-            if (db_table_exists($pdo, 'wenzel_contacts')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
                 $contactId = (int)($author['wenzel_contact_id'] ?? 0);
-                $departmentSelect = db_table_exists($pdo, 'wenzel_contact_departments')
+                $departmentSelect = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments')
                     ? 'd.name AS department_name'
                     : "'' AS department_name";
-                $departmentJoin = db_table_exists($pdo, 'wenzel_contact_departments')
+                $departmentJoin = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments')
                     ? ' LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id'
                     : '';
 
@@ -294,7 +294,7 @@ final class OfferContactDefaultService
         $processorId = (int)($customer['default_processor_contact_id'] ?? 0);
         $salesId = (int)($customer['default_sales_contact_id'] ?? 0);
         $labels = ['processor' => '—', 'sales' => '—'];
-        if (($processorId > 0 || $salesId > 0) && db_table_exists($pdo, 'wenzel_contacts')) {
+        if (($processorId > 0 || $salesId > 0) && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
             $ids = array_values(array_filter([$processorId, $salesId]));
             if ($ids) {
                 $ph = implode(',', array_fill(0, count($ids), '?'));

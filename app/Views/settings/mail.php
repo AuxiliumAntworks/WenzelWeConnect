@@ -3,7 +3,7 @@
 use App\Auth\Auth;
 
 page_start('Maileinstellungen', 'KAL-014/KAL-017: zentrale Mailvorlage, Reply-To, Archiv-BCC, User-Kopie, SMTP und Mailtester.'); alert_saved();
-    wenzel_mail_settings_status_box();
+    echo (new \App\Views\ViewRenderer())->render('settings/mail-health', $mailHealth);
     if (isset($_GET['oauth_connected'])) { echo '<div class="uk-alert-success" uk-alert><strong>Microsoft 365 verbunden.</strong><br>Die Systemmail-Adresse kann jetzt über Microsoft Graph senden.</div>'; }
     if (isset($_GET['oauth_disconnected'])) { echo '<div class="uk-alert-primary" uk-alert>Microsoft 365-Verbindung wurde getrennt.</div>'; }
     if (isset($_GET['oauth_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Microsoft 365 Verbindung fehlgeschlagen.</strong><br>'.e((string)$_GET['oauth_error']).'</div>'; }
@@ -12,7 +12,7 @@ page_start('Maileinstellungen', 'KAL-014/KAL-017: zentrale Mailvorlage, Reply-To
     if (isset($_GET['customer_reminders_sent']) || isset($_GET['sales_reminders_sent'])) { echo '<div class="uk-alert-success" uk-alert><strong>Reminder geprüft.</strong><br>Kunden: '.(int)($_GET['customer_reminders_checked'] ?? 0).' fällig · '.(int)($_GET['customer_reminders_sent'] ?? 0).' gesendet · '.(int)($_GET['customer_reminders_failed'] ?? 0).' Fehler<br>Außendienst: '.(int)($_GET['sales_reminders_checked'] ?? 0).' fällig · '.(int)($_GET['sales_reminders_sent'] ?? 0).' gesendet · '.(int)($_GET['sales_reminders_failed'] ?? 0).' Fehler</div>'; }
     if (isset($_GET['smtp_test_ok'])) { echo '<div class="uk-alert-success" uk-alert><strong>SMTP-Verbindungstest erfolgreich.</strong><br>Antwortzeit: '.(int)($_GET['smtp_ms'] ?? 0).' ms. Die Verbindung und Authentifizierung funktionieren. Das ist noch kein Mailversand.</div>'; }
     if (isset($_GET['smtp_test_failed'])) { echo '<div class="uk-alert-danger" uk-alert><strong>SMTP-Verbindungstest fehlgeschlagen.</strong><br>'.e((string)$_GET['smtp_test_failed']).'</div>'; }
-    $get = fn(string $k, string $d='') => offer_setting_value($k, $d);
+    $get = fn(string $k, string $d='') => $settingsSnapshot->get($k, $d);
     echo '<form method="post" class="w-form-panel w-mail-settings-form" id="mail-settings-form">'.csrf_field().'<input type="hidden" name="mail_settings_action" id="mail-settings-action" value="save_mail_settings">';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zentrale Maileinstellungen</h2><p class="w-card-subtitle">Diese Einstellungen steuern den Angebots-PDF-Versand und die bearbeitbare Kundenmail.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="#mailtester">Mailtester</a><a class="uk-button uk-button-default" href="/admin/settings/mail/run-sales-reminders">Reminder jetzt prüfen</a><a class="uk-button uk-button-default" href="/admin/settings/offers">Einstellungen</a></div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Versandweg</h3><div class="uk-grid-small" uk-grid>';
@@ -69,7 +69,7 @@ page_start('Maileinstellungen', 'KAL-014/KAL-017: zentrale Mailvorlage, Reply-To
     echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert>Der Test speichert zuerst die Maileinstellungen und sendet anschließend eine einfache Textmail ohne Angebots-PDF. Bei SMTP kann vorher separat nur die Verbindung geprüft werden. Bei Microsoft Graph wird die gespeicherte OAuth-Verbindung verwendet.</div></div>';
     echo '</div></div>';
     echo '<div class="uk-margin-top uk-flex uk-flex-wrap uk-grid-small" uk-grid><div><button class="uk-button w-primary" type="submit" onclick="document.getElementById(\'mail-settings-action\').value=\'save_mail_settings\';"><span uk-icon="check"></span> Maileinstellungen speichern</button></div><div><button class="uk-button uk-button-default" type="submit" onclick="document.getElementById(\'mail-settings-action\').value=\'test_smtp_connection\';"><span uk-icon="bolt"></span> SMTP-Verbindung testen</button></div><div><button class="uk-button uk-button-default" type="submit" onclick="document.getElementById(\'mail-settings-action\').value=\'send_test_mail\';"><span uk-icon="mail"></span> Einstellungen speichern & Testmail senden</button></div></div></form>';
-    $recentTests = wenzel_recent_test_mails(10);
+
     echo '<div class="uk-card uk-card-default w-card w-table-card uk-margin-large-top"><div class="uk-card-header"><h3 class="w-card-title uk-margin-remove">Letzte Mailtests</h3><div class="w-card-subtitle">Testmails werden ohne Angebotsbezug protokolliert.</div></div><div class="w-table-wrap"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Zeitpunkt</th><th>Empfänger</th><th>Betreff</th><th>Status</th><th>Fehler</th></tr></thead><tbody>';
     foreach ($recentTests as $test) {
         $status = (string)($test['status'] ?? '');

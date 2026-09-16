@@ -21,7 +21,7 @@ $customerMailActionLabel = $isCustomerMailDraft ? 'Mail-Entwurf öffnen' : 'Mail
 $canSendCompanyPresentation = \App\Auth\Auth::can('newsletters.manage');
 $companyPresentationCampaignId=(int)($leadCompanyPresentationCampaign['id'] ?? 0);
 $companyPresentationTemplates=[];
-if ($canSendCompanyPresentation && db_table_exists($pdo,'newsletter_campaign_templates')) {
+if ($canSendCompanyPresentation && \App\Core\DatabaseSchema::cachedTableExists($pdo,'newsletter_campaign_templates')) {
     try { $companyPresentationTemplates=(new \App\Services\NewsletterService($pdo))->campaignTemplates('presentation'); }
     catch (Throwable $e) { error_log('Lead presentation templates load failed: '.$e->getMessage()); }
 }
@@ -121,7 +121,7 @@ $outlookMissingByError = $outlookSyncError !== '' && \App\Services\LeadCalendarG
 $outlookDeleted = in_array($outlookStatus, ['deleted_in_outlook','deleted','removed','not_found'], true)
     || ((string)($_GET['calendar_pulled'] ?? '') === 'deleted')
     || $outlookMissingByError;
-if (!$outlookDeleted && db_table_exists($pdo, 'lead_outlook_inbox')) {
+if (!$outlookDeleted && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'lead_outlook_inbox')) {
     try {
         $deletedInbox = $pdo->prepare('SELECT id FROM lead_outlook_inbox WHERE converted_lead_id=:lead_id AND status IN ("deleted_in_outlook","deleted","removed","not_found") LIMIT 1');
         $deletedInbox->execute([':lead_id' => $leadId]);

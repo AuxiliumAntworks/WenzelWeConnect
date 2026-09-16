@@ -130,7 +130,7 @@ final class OfferBlockCatalogActionService
                     ':updated_by'=>current_user_id(),
                     ':id'=>$id,
                 ]);
-                if (db_table_exists($pdo, 'offer_block_instances')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
                     $instanceRowsStmt = $pdo->prepare('SELECT id, content, data_json FROM offer_block_instances WHERE block_id=:block_id AND is_enabled=1');
                     $instanceRowsStmt->execute([':block_id'=>$id]);
                     $instanceRows = $instanceRowsStmt->fetchAll();
@@ -182,7 +182,7 @@ final class OfferBlockCatalogActionService
                 if (!$deleteBlock) { redirect('/admin/offers/blocks?error=notfound'); }
     
                 $usedCount = 0;
-                if (db_table_exists($pdo, 'offer_block_instances')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
                     $usedStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE block_id=:id');
                     $usedStmt->execute([':id'=>$id]);
                     $usedCount = (int)$usedStmt->fetchColumn();
@@ -192,15 +192,15 @@ final class OfferBlockCatalogActionService
                 // Deshalb wird grundsätzlich soft-deleted/deaktiviert. Alte offer_block_instances bleiben erhalten.
                 $set = ['is_active=0', 'is_required=0', 'updated_by=:updated_by', 'updated_at=NOW()'];
                 $params = [':updated_by'=>current_user_id(), ':id'=>$id];
-                if (db_column_exists('offer_blocks', 'deleted_at')) { $set[] = 'deleted_at=NOW()'; }
-                if (db_column_exists('offer_blocks', 'deleted_by')) {
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_at')) { $set[] = 'deleted_at=NOW()'; }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_by')) {
                     $set[] = 'deleted_by=:deleted_by';
                     $params[':deleted_by'] = current_user_id();
                 }
                 $pdo->prepare('UPDATE offer_blocks SET '.implode(', ', $set).' WHERE id=:id')->execute($params);
     
                 // Nicht mehr in Vorlagensets anbieten, damit deaktivierte Bausteine nicht über Vorlagen neu geladen werden.
-                if (db_table_exists($pdo, 'offer_block_template_items')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_template_items')) {
                     $cleanup = $pdo->prepare('DELETE FROM offer_block_template_items WHERE block_id=:id');
                     $cleanup->execute([':id'=>$id]);
                 }
@@ -219,8 +219,8 @@ final class OfferBlockCatalogActionService
                 if ($id <= 0) { redirect('/admin/offers/blocks/?error=notfound'); }
                 $set = ['is_active=1', 'updated_by=:updated_by', 'updated_at=NOW()'];
                 $params = [':updated_by'=>current_user_id(), ':id'=>$id];
-                if (db_column_exists('offer_blocks', 'deleted_at')) { $set[] = 'deleted_at=NULL'; }
-                if (db_column_exists('offer_blocks', 'deleted_by')) { $set[] = 'deleted_by=NULL'; }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_at')) { $set[] = 'deleted_at=NULL'; }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_by')) { $set[] = 'deleted_by=NULL'; }
                 $pdo->prepare('UPDATE offer_blocks SET '.implode(', ', $set).' WHERE id=:id')->execute($params);
                 Audit::log('offer.block.restored', current_user_id(), 'offer_block', (string)$id);
                 redirect('/admin/offers/blocks/?restored=1&edit='.$id);
@@ -232,7 +232,7 @@ final class OfferBlockCatalogActionService
                 if ($name === '') {
                     $name = $kind === 'scale' ? 'Neue Staffel' : ($kind === 'table' ? 'Neue Tabelle' : ($kind === 'destination' ? 'Destinationen' : ($kind === 'service_options' ? 'Laufzeiten' : ($kind === 'contact_placeholder' ? 'Kontakt' : 'Neuer Freitext'))));
                 }
-                $baseCode = 'custom.' . ($kind === 'free_text' ? 'text' : ($kind === 'contact_placeholder' ? 'contact' : $kind)) . '.' . slugify_offer_block_name($name);
+                $baseCode = 'custom.' . ($kind === 'free_text' ? 'text' : ($kind === 'contact_placeholder' ? 'contact' : $kind)) . '.' . \App\Services\OfferBlockNameService::slug($name);
                 $code = $baseCode;
                 $i = 2;
                 while (true) {
@@ -282,8 +282,8 @@ final class OfferBlockCatalogActionService
                 }
                 $insertColumns = 'category_id, code, name, description, block_type, group_code, default_display_number, default_title, default_content, default_data_json, config_json, is_required, is_repeatable, sort_order, is_active, created_by, updated_by, created_at, updated_at';
                 $insertValues = ':category_id, :code, :name, :description, :block_type, :group_code, :default_display_number, :default_title, :default_content, :default_data_json, :config_json, 0, 1, :sort_order, 1, :created_by, :updated_by, NOW(), NOW()';
-                if (db_column_exists('offer_blocks', 'sector_code')) { $insertColumns = str_replace('group_code,', 'group_code, sector_code,', $insertColumns); $insertValues = str_replace(':group_code,', ':group_code, :sector_code,', $insertValues); }
-                if (db_column_exists('offer_blocks', 'default_text_align')) { $insertColumns = str_replace('default_content,', 'default_content, default_text_align,', $insertColumns); $insertValues = str_replace(':default_content,', ':default_content, :default_text_align,', $insertValues); }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'sector_code')) { $insertColumns = str_replace('group_code,', 'group_code, sector_code,', $insertColumns); $insertValues = str_replace(':group_code,', ':group_code, :sector_code,', $insertValues); }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'default_text_align')) { $insertColumns = str_replace('default_content,', 'default_content, default_text_align,', $insertColumns); $insertValues = str_replace(':default_content,', ':default_content, :default_text_align,', $insertValues); }
                 $stmt = $pdo->prepare('INSERT INTO offer_blocks ('.$insertColumns.') VALUES ('.$insertValues.')');
                 $executeParams = [
                     ':category_id'=>$categoryId,
@@ -302,8 +302,8 @@ final class OfferBlockCatalogActionService
                     ':created_by'=>current_user_id(),
                     ':updated_by'=>current_user_id(),
                 ];
-                if (db_column_exists('offer_blocks', 'sector_code')) { $executeParams[':sector_code'] = $sectorCode; }
-                if (!db_column_exists('offer_blocks', 'default_text_align')) { unset($executeParams[':default_text_align']); }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'sector_code')) { $executeParams[':sector_code'] = $sectorCode; }
+                if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'default_text_align')) { unset($executeParams[':default_text_align']); }
                 $stmt->execute($executeParams);
                 $newId = (int)$pdo->lastInsertIdForTable('offer_blocks');
                 \App\Services\OfferBlockSectorService::saveCodes($pdo, $newId, $sectorCodes, $sectorCode);
@@ -380,7 +380,7 @@ final class OfferBlockCatalogActionService
                 $postedBlockDescription = trim((string)($_POST['block_description'] ?? ''));
                 $postedCategoryId = (int)($editBlock['category_id'] ?? 0);
                 if ($postedBlockName === '') { $postedBlockName = 'Baustein'; }
-                if ($postedBlockCode === '') { $postedBlockCode = 'custom.block.' . slugify_offer_block_name($postedBlockName); }
+                if ($postedBlockCode === '') { $postedBlockCode = 'custom.block.' . \App\Services\OfferBlockNameService::slug($postedBlockName); }
                 $postedBlockCode = preg_replace('/[^a-zA-Z0-9_.-]+/', '.', $postedBlockCode);
                 $postedBlockCode = trim((string)$postedBlockCode, '.');
                 if ($postedBlockCode === '') { $postedBlockCode = 'custom.block.' . $id; }
@@ -446,10 +446,10 @@ final class OfferBlockCatalogActionService
                     'updated_by=:updated_by',
                     'updated_at=NOW()',
                 ];
-                if (db_column_exists('offer_blocks', 'sector_code')) {
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'sector_code')) {
                     $setParts[] = 'sector_code=:sector_code';
                 }
-                if (db_column_exists('offer_blocks', 'default_text_align')) {
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'default_text_align')) {
                     $setParts[] = 'default_text_align=:default_text_align';
                 }
                 $params = [
@@ -472,17 +472,17 @@ final class OfferBlockCatalogActionService
                     ':updated_by'=>current_user_id(),
                     ':id'=>$id,
                 ];
-                if (db_column_exists('offer_blocks', 'sector_code')) {
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'sector_code')) {
                     $params[':sector_code'] = $postedSectorCode;
                 }
-                if (!db_column_exists('offer_blocks', 'default_text_align')) {
+                if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'default_text_align')) {
                     unset($params[':default_text_align']);
                 }
-                if (db_column_exists('offer_blocks', 'default_page_break_before')) {
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'default_page_break_before')) {
                     $setParts[] = 'default_page_break_before=:default_page_break_before';
                     $params[':default_page_break_before'] = $defaultPageBreakBefore;
                 }
-                if (db_column_exists('offer_blocks', 'default_page_break_after')) {
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'default_page_break_after')) {
                     $setParts[] = 'default_page_break_after=:default_page_break_after';
                     $params[':default_page_break_after'] = $defaultPageBreakAfter;
                 }
@@ -493,7 +493,7 @@ final class OfferBlockCatalogActionService
                 // Angebotsinstanzen dieses Bausteins werden als Snapshot aktualisiert und
                 // anschließend je Angebot vollständig neu hierarchisiert/nummeriert.
                 $affectedStructureOfferIds = [];
-                if ($postedStructureAreaKey !== '' && db_table_exists($pdo, 'offer_block_instances')) {
+                if ($postedStructureAreaKey !== '' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
                     $offerIdStmt = $pdo->prepare('SELECT DISTINCT offer_id FROM offer_block_instances WHERE block_id=:block_id AND is_enabled=1');
                     $offerIdStmt->execute([':block_id'=>$id]);
                     $affectedStructureOfferIds = array_map('intval', $offerIdStmt->fetchAll(PDO::FETCH_COLUMN) ?: []);

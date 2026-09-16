@@ -8,7 +8,7 @@ use PDO;
 final class OfferWarehouseCatalogService
 {
     public static function settingsList(string $key, array $fallback = []): array {
-        $raw = offer_setting_value($key, '');
+        $raw = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, '');
         if ($raw === '') { return $fallback; }
         $decoded = json_decode($raw, true);
         if (!is_array($decoded)) { return $fallback; }
@@ -47,7 +47,7 @@ final class OfferWarehouseCatalogService
     }
 
     public static function locationRows(): array {
-        $raw = offer_setting_value('warehouse_logistics_locations_json', '');
+        $raw = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'warehouse_logistics_locations_json', '');
         $decoded = $raw !== '' ? json_decode($raw, true) : null;
         $rows = [];
         $seen = [];
@@ -101,7 +101,7 @@ final class OfferWarehouseCatalogService
     }
 
     public static function settingsLines(string $key): array {
-        $raw = (string)offer_setting_value($key, '');
+        $raw = (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, '');
         if ($raw === '') { return []; }
         $decoded = json_decode($raw, true);
         if (is_array($decoded)) { return array_values(array_map('strval', $decoded)); }
@@ -265,7 +265,7 @@ final class OfferWarehouseCatalogService
     }
 
     public static function moduleTypesSettingsText(): string {
-        $stored = trim((string)offer_setting_value('warehouse_logistics_module_types_text', ''));
+        $stored = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'warehouse_logistics_module_types_text', ''));
         if ($stored !== '') { return $stored; }
         $lines = [];
         foreach (self::defaultModuleDefinitions() as $code => $def) {
@@ -275,7 +275,7 @@ final class OfferWarehouseCatalogService
     }
 
     public static function unitOptionsSettingsText(): string {
-        $stored = trim((string)offer_setting_value('warehouse_logistics_unit_options_text', ''));
+        $stored = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'warehouse_logistics_unit_options_text', ''));
         if ($stored !== '') { return $stored; }
         $lines = [];
         foreach (self::defaultModuleDefinitions() as $type => $def) {
@@ -287,7 +287,7 @@ final class OfferWarehouseCatalogService
     }
 
     public static function storageTypesSettingsText(): string {
-        $stored = trim((string)offer_setting_value('warehouse_logistics_storage_types_text', ''));
+        $stored = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'warehouse_logistics_storage_types_text', ''));
         if ($stored !== '') { return $stored; }
         $lines = [];
         foreach (['Blocklager'=>'Blocklager','Regallager'=>'Regallager','Freigelände'=>'Freigelände'] as $value => $label) {
@@ -490,17 +490,17 @@ final class OfferWarehouseCatalogService
     {
         $exists = $pdo->prepare('SELECT id FROM offer_blocks WHERE code=:code LIMIT 1');
         $exists->execute([':code'=>'warehouse.logistics']);
-        if (db_table_exists($pdo, 'offer_structure_rules')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_structure_rules')) {
             $pdo->exec("INSERT INTO offer_structure_rules (area_key,label,parent_key,sort_order,numbering_enabled,is_superblock,is_active,created_at,updated_at) VALUES ('warehouse_logistics','Lagerlogistik','logistics_container',145,1,0,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE label=VALUES(label),parent_key=VALUES(parent_key),numbering_enabled=1,is_superblock=0,is_active=1,updated_at=NOW()");
         }
-        if (db_column_exists('offer_blocks', 'structure_area_key')) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'structure_area_key')) {
             $pdo->exec("UPDATE offer_blocks SET structure_area_key='warehouse_logistics' WHERE code='warehouse.logistics'");
         }
         if (!$exists->fetchColumn()) {
             $category = (int)($pdo->query('SELECT id FROM offer_block_categories ORDER BY id LIMIT 1')->fetchColumn() ?: 1);
             $stmt = $pdo->prepare('INSERT INTO offer_blocks (category_id,code,name,description,block_type,group_code,sector_code,default_title,default_content,default_text_align,default_data_json,config_json,is_required,is_repeatable,sort_order,is_active,created_by,updated_by,created_at,updated_at) VALUES (:category,:code,:name,:description,:type,:group_code,:sector,:title,:content,:align,:data,:config,0,1,175,1,:uid1,:uid2,NOW(),NOW())');
             $stmt->execute([':category'=>$category,':code'=>'warehouse.logistics',':name'=>'Lagerlogistik',':description'=>'Strukturierter Baustein für Lagerstandort, Lagerfläche, Services, Kosten und Verfügbarkeit.',':type'=>'custom',':group_code'=>'warehouse_logistics',':sector'=>'warehouse',':title'=>'Lagerlogistik',':content'=>'',':align'=>'left',':data'=>json_encode(['editor'=>'warehouse_logistics','warehouse'=>[]],JSON_UNESCAPED_UNICODE),':config'=>json_encode(['editor'=>'warehouse_logistics'],JSON_UNESCAPED_UNICODE),':uid1'=>$userId,':uid2'=>$userId]);
-            if (db_column_exists('offer_blocks', 'structure_area_key')) {
+            if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'structure_area_key')) {
                 $pdo->exec("UPDATE offer_blocks SET structure_area_key='warehouse_logistics' WHERE code='warehouse.logistics'");
             }
         }

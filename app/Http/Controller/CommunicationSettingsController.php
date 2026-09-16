@@ -15,7 +15,7 @@ final class CommunicationSettingsController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.templates');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
@@ -45,9 +45,9 @@ final class CommunicationSettingsController extends AbstractController
     {
         \require_login();
         if (!\current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
-        $options = $this->recipientOptions($pdo, \offer_setting_value('contact_data_completion_report_recipients', ''));
+        $options = $this->recipientOptions($pdo, \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_report_recipients', ''));
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
@@ -73,17 +73,17 @@ final class CommunicationSettingsController extends AbstractController
         }
 
         $selected = [];
-        foreach (preg_split('/[\s,;]+/u', \offer_setting_value('contact_data_completion_report_recipients', '')) ?: [] as $email) { if ($email !== '') { $selected[mb_strtolower($email, 'UTF-8')] = true; } }
+        foreach (preg_split('/[\s,;]+/u', \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_report_recipients', '')) ?: [] as $email) { if ($email !== '') { $selected[mb_strtolower($email, 'UTF-8')] = true; } }
         if (!$selected) { foreach ($options as $key=>$option) { if ($option['is_superadmin']) { $selected[$key] = true; } } }
 
         return $this->render('settings/contact-data-completion', [
             'ready'=>ContactDataCompletionService::isReady($pdo), 'runs'=>ContactDataCompletionService::runs($pdo, 24),
-            'enabled'=>\offer_setting_value('contact_data_completion_enabled', '1') === '1',
-            'day'=>max(1, min(28, (int)\offer_setting_value('contact_data_completion_day', '1'))), 'cronKey'=>$cronKey,
-            'userSubject'=>\offer_setting_value('contact_data_completion_user_subject', ContactDataCompletionService::defaultUserSubject()),
-            'userBody'=>\offer_setting_value('contact_data_completion_user_body', ContactDataCompletionService::defaultUserBody()),
-            'superSubject'=>\offer_setting_value('contact_data_completion_superadmin_subject', ContactDataCompletionService::defaultSuperadminSubject()),
-            'superBody'=>\offer_setting_value('contact_data_completion_superadmin_body', ContactDataCompletionService::defaultSuperadminBody()),
+            'enabled'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_enabled', '1') === '1',
+            'day'=>max(1, min(28, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_day', '1'))), 'cronKey'=>$cronKey,
+            'userSubject'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_user_subject', ContactDataCompletionService::defaultUserSubject()),
+            'userBody'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_user_body', ContactDataCompletionService::defaultUserBody()),
+            'superSubject'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_superadmin_subject', ContactDataCompletionService::defaultSuperadminSubject()),
+            'superBody'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_superadmin_body', ContactDataCompletionService::defaultSuperadminBody()),
             'recipientOptions'=>$options, 'selectedRecipients'=>$selected,
         ]);
     }
@@ -120,7 +120,7 @@ final class CommunicationSettingsController extends AbstractController
     {
         \require_login();
         if (!\current_user_is_superadmin()) { http_response_code(403); exit($message); }
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         \csrf_check();
     }
 

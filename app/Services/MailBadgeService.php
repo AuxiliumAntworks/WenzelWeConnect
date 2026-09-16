@@ -28,8 +28,8 @@ final class MailBadgeService
 
     public static function value(string $key, string $fallback = ''): string {
         $fallback = trim($fallback);
-        if ($fallback === '') { $fallback = (string)offer_setting_value('system_mail_template_eyebrow', 'WENZEL WeConnect'); }
-        return trim((string)offer_setting_value($key, $fallback));
+        if ($fallback === '') { $fallback = (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_eyebrow', 'WENZEL WeConnect'); }
+        return trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, $fallback));
     }
 
     public static function settings(): array {

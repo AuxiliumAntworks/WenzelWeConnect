@@ -9,8 +9,8 @@ use Throwable;
 final class OfferContactSchemaService
 {
     public static function ensureCustomerDefaults(PDO $pdo): void {
-        if (!db_table_exists($pdo, 'customers')) { return; }
-        $columns = db_table_columns($pdo, 'customers');
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) { return; }
+        $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customers');
         $alter = [];
         if (!isset($columns['industry'])) {
             $alter[] = 'ADD COLUMN industry VARCHAR(120) NULL AFTER website';
@@ -49,7 +49,7 @@ final class OfferContactSchemaService
             $alter[] = 'ADD COLUMN default_sales_contact_id INT UNSIGNED NULL AFTER default_processor_contact_id';
         }
         if ($alter) {
-            try { $pdo->exec('ALTER TABLE customers ' . implode(', ', $alter)); db_table_columns($pdo, 'customers', true); }
+            try { $pdo->exec('ALTER TABLE customers ' . implode(', ', $alter)); \App\Core\DatabaseSchema::cachedColumns($pdo, 'customers', true); }
             catch (Throwable $e) { error_log('Customer default offer contacts schema failed: '.$e->getMessage()); }
         }
         try {
@@ -72,7 +72,7 @@ final class OfferContactSchemaService
     }
 
     public static function ensureAreaRoles(PDO $pdo): void {
-        if (!db_table_exists($pdo, 'wenzel_contacts') || !db_table_exists($pdo, 'wenzel_contact_areas')) { return; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) { return; }
         try {
             $pdo->exec("CREATE TABLE IF NOT EXISTS wenzel_contact_area_roles (
                 id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -88,8 +88,8 @@ final class OfferContactSchemaService
                 KEY idx_wenzel_contact_area_role_area (area_id, role_code, is_active),
                 KEY idx_wenzel_contact_area_role_contact (contact_id, role_code, is_active)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-            if (!db_column_exists('wenzel_contact_area_roles', 'source')) { $pdo->exec("ALTER TABLE wenzel_contact_area_roles ADD COLUMN source VARCHAR(30) NOT NULL DEFAULT 'area' AFTER role_code"); }
-            if (db_table_exists($pdo, 'wenzel_contact_roles') && db_column_exists('wenzel_contacts', 'area_id') && db_column_exists('wenzel_contacts', 'role_id')) {
+            if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contact_area_roles', 'source')) { $pdo->exec("ALTER TABLE wenzel_contact_area_roles ADD COLUMN source VARCHAR(30) NOT NULL DEFAULT 'area' AFTER role_code"); }
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles') && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'area_id') && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'role_id')) {
                 $pdo->exec("INSERT IGNORE INTO wenzel_contact_area_roles (area_id, contact_id, role_code, source, sort_order, is_active, created_at, updated_at)
                     SELECT wc.area_id, wc.id,
                         CASE WHEN cr.code IN ('area_lead','department_head') THEN 'area_lead' ELSE 'dispatcher' END,
@@ -110,7 +110,7 @@ final class OfferContactSchemaService
     }
 
     public static function ensureAssignments(PDO $pdo): void {
-        if (!db_table_exists($pdo, 'offer_contact_assignments')) { return; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')) { return; }
         try {
             $stmt = $pdo->query("SHOW COLUMNS FROM offer_contact_assignments LIKE 'assignment_role'");
             $row = $stmt ? $stmt->fetch() : null;
@@ -123,15 +123,15 @@ final class OfferContactSchemaService
             if ($missing) {
                 $pdo->exec("ALTER TABLE offer_contact_assignments MODIFY COLUMN assignment_role ENUM('processor','sales','contact','signature','dispatcher','area_lead','mailbox') NOT NULL DEFAULT 'contact'");
             }
-            if (!db_column_exists('offer_contact_assignments', 'sort_order')) {
+            if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order')) {
                 $pdo->exec('ALTER TABLE offer_contact_assignments ADD COLUMN sort_order INT NOT NULL DEFAULT 100 AFTER show_on_offer');
-                db_table_columns($pdo, 'offer_contact_assignments', true);
+                \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_contact_assignments', true);
             }
-            if (!db_column_exists('offer_contact_assignments', 'show_on_pdf')) {
-                $afterColumn = db_column_exists('offer_contact_assignments', 'sort_order') ? 'sort_order' : 'show_on_offer';
+            if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')) {
+                $afterColumn = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order') ? 'sort_order' : 'show_on_offer';
                 $pdo->exec('ALTER TABLE offer_contact_assignments ADD COLUMN show_on_pdf TINYINT(1) NOT NULL DEFAULT 1 AFTER '.$afterColumn);
                 $pdo->exec('UPDATE offer_contact_assignments SET show_on_pdf = show_on_offer WHERE show_on_offer IS NOT NULL');
-                db_table_columns($pdo, 'offer_contact_assignments', true);
+                \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_contact_assignments', true);
             }
         } catch (Throwable $e) {
             error_log('Offer contact assignment schema ensure failed: '.$e->getMessage());
@@ -140,7 +140,7 @@ final class OfferContactSchemaService
 
     public static function supportedAssignmentRoles(PDO $pdo): array {
         $fallback = ['processor'=>true,'sales'=>true,'contact'=>true,'signature'=>true];
-        if (!db_table_exists($pdo, 'offer_contact_assignments')) { return $fallback; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')) { return $fallback; }
         try {
             $stmt = $pdo->query("SHOW COLUMNS FROM offer_contact_assignments LIKE 'assignment_role'");
             $row = $stmt ? $stmt->fetch() : null;

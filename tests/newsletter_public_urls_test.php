@@ -12,7 +12,8 @@ function wenzel_absolute_admin_url(string $path): string
     return 'http://localhost'.('/'.ltrim($path,'/'));
 }
 
-require_once dirname(__DIR__).'/app/Services/NewsletterService.php';
+require_once dirname(__DIR__).'/app/bootstrap.php';
+require_once __DIR__.'/support/settings_reader_stub.php';
 
 $service=new App\Services\NewsletterService(new PDO('sqlite::memory:'));
 $invoke=static function (string $method, string $value) use ($service): string {

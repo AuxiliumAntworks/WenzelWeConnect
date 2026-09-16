@@ -81,9 +81,9 @@ final class OfferPaymentTermsService
         $customerInvoiceCycle = '';
         $tiers = [];
 
-        if ($offerId > 0 && db_table_exists($pdo, 'offers') && db_table_exists($pdo, 'customers')) {
-            $paymentSelect = db_column_exists('customers', 'payment_terms_days') ? 'c.payment_terms_days' : 'NULL';
-            $invoiceSelect = db_column_exists('customers', 'invoice_cycle') ? 'c.invoice_cycle' : 'NULL';
+        if ($offerId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) {
+            $paymentSelect = \App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'payment_terms_days') ? 'c.payment_terms_days' : 'NULL';
+            $invoiceSelect = \App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'invoice_cycle') ? 'c.invoice_cycle' : 'NULL';
             $stmt = $pdo->prepare('SELECT o.customer_id, '.$paymentSelect.' AS payment_terms_days, '.$invoiceSelect.' AS invoice_cycle FROM offers o LEFT JOIN customers c ON c.id=o.customer_id WHERE o.id=:offer_id LIMIT 1');
             $stmt->execute([':offer_id'=>$offerId]);
             $row = $stmt->fetch() ?: [];

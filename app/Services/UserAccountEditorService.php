@@ -50,7 +50,7 @@ final class UserAccountEditorService
 
     \App\Services\DevicePairingSchemaService::ensure($pdo);
     if (($server['REQUEST_METHOD'] ?? 'GET') === 'POST' && $id > 0 && ($input['action'] ?? '') === 'create_device_invite') {
-        $link = \App\Services\DevicePairingInviteService::create($actorId, $pdo, $id, trim((string)($input['device_label'] ?? '')));
+        $link = \App\Services\DevicePairingInviteService::create($actorId, $pdo, $id, trim((string)($input['device_label'] ?? '')), $server);
         $state['device_pairing_link_' . $id] = $link;
         return ['redirect'=>'/admin/users/edit?id=' . $id . '&device_invite=1'];
     }

@@ -13,7 +13,7 @@ final class OfferLifecycleActionService
 {
     public function hide(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); csrf_check();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); csrf_check();
         $pdo = Database::pdo();
         $offerId = (int)($_POST['offer_id'] ?? 0);
         $reason = trim((string)($_POST['hidden_reason'] ?? ''));
@@ -30,7 +30,7 @@ final class OfferLifecycleActionService
 
     public function restore(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); csrf_check();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); csrf_check();
         $pdo = Database::pdo();
         $offerId = (int)($_POST['offer_id'] ?? 0);
         try {
@@ -46,7 +46,7 @@ final class OfferLifecycleActionService
     {
         require_login();
         Auth::requirePermission('offers.edit');
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { redirect('/admin/offers'); }
         csrf_check();
@@ -55,7 +55,7 @@ final class OfferLifecycleActionService
         if ($offerId < 1) { http_response_code(400); exit('Angebot fehlt.'); }
         if ($commentText === '') { redirect('/admin/offers/show?id='.$offerId.'&offer_comment_error=empty#offer-comments'); }
         try {
-            $leadId = OfferCommentService::createLead($pdo, $offerId, $commentText, (int)(current_user_id() ?: 0), wenzel_absolute_admin_url('/admin/offers/show?id='.$offerId));
+            $leadId = OfferCommentService::createLead($pdo, $offerId, $commentText, (int)(current_user_id() ?: 0), \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/offers/show?id='.$offerId));
             redirect('/admin/offers/show?id='.$offerId.'&offer_comment_saved=1&lead_id='.(int)$leadId.'#offer-comments');
         } catch (Throwable $e) {
             error_log('Offer comment lead create failed: '.$e->getMessage());
@@ -67,7 +67,7 @@ final class OfferLifecycleActionService
     {
         require_login();
         Auth::requirePermission('offers.edit');
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { redirect('/admin/offers'); }
         csrf_check();

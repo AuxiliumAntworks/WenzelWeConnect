@@ -13,7 +13,7 @@ final class OfferCustomerContactService
      * offers.customer_contact_id bleibt der Hauptkontakt für bestehende Verbraucher.
      */
     public static function ensureSchema(PDO $pdo): void {
-        if (!db_table_exists($pdo, 'offers') || !db_table_exists($pdo, 'customer_contacts')) { return; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contacts')) { return; }
         try {
             $pdo->exec("CREATE TABLE IF NOT EXISTS offer_customer_contacts (
             id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -41,7 +41,7 @@ final class OfferCustomerContactService
     public static function forOffer(PDO $pdo, int $offerId): array {
         if ($offerId <= 0) { return []; }
         self::ensureSchema($pdo);
-        if (!db_table_exists($pdo, 'offer_customer_contacts')) { return []; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_customer_contacts')) { return []; }
         try {
             $stmt = $pdo->prepare('SELECT cc.*, occ.is_primary, occ.receive_email, occ.sort_order
             FROM offer_customer_contacts occ
@@ -60,12 +60,12 @@ final class OfferCustomerContactService
     public static function save(PDO $pdo, int $offerId, int $customerId, int $primaryContactId, array $contactIds, array $emailContactIds = []): void {
         if ($offerId <= 0 || $customerId <= 0) { return; }
         // Validate the offer/customer pair before replacing any existing relations.
-        if (!db_table_exists($pdo, 'offers')) { return; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers')) { return; }
         $offerStmt = $pdo->prepare('SELECT id FROM offers WHERE id=:offer_id AND customer_id=:customer_id');
         $offerStmt->execute([':offer_id'=>$offerId, ':customer_id'=>$customerId]);
         if (!$offerStmt->fetchColumn()) { return; }
         self::ensureSchema($pdo);
-        if (!db_table_exists($pdo, 'offer_customer_contacts')) { return; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_customer_contacts')) { return; }
 
         $contactIds[] = $primaryContactId;
         $contactIds = array_values(array_unique(array_filter(array_map('intval', $contactIds), static fn(int $id): bool => $id > 0)));

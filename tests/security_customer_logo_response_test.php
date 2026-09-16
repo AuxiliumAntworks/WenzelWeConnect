@@ -1,16 +1,18 @@
 <?php
 declare(strict_types=1);
 
-$fixture = tempnam(sys_get_temp_dir(), 'logo-security-');
+$directory=dirname(__DIR__).'/storage/customers/logos';
+if(!is_dir($directory)){mkdir($directory,0775,true);}
+$fixture = tempnam($directory, 'logo-security-');
 unlink($fixture);
 $fixture .= '.svg';
 $script = <<<'PHP'
 namespace App\Auth { class Auth { public static function requirePermission(string $permission): void {} } }
-namespace App\Core { class Database {
+namespace App\Core { class Database { public static function optionalPdo(): ?\PDO { try { return self::pdo(); } catch (\Throwable) { return null; } }
     public static function pdo(): \PDO {
         $pdo = new \PDO('sqlite::memory:');
         $pdo->exec('CREATE TABLE customers (id INTEGER, customer_logo_path TEXT)');
-        $pdo->exec("INSERT INTO customers VALUES (1, 'test')");
+        $pdo->prepare('INSERT INTO customers VALUES (1, ?)')->execute(['storage/customers/logos/'.basename($GLOBALS['argv'][2])]);
         return $pdo;
     }
 } }

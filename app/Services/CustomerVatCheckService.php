@@ -50,7 +50,7 @@ final class CustomerVatCheckService
     }
 
     $customerForVatCompare = [];
-    if ($customerIdForVatCheck > 0 && db_table_exists($pdo, 'customers')) {
+    if ($customerIdForVatCheck > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) {
         $customerStmt = $pdo->prepare('SELECT * FROM customers WHERE id=:id');
         $customerStmt->execute([':id'=>$customerIdForVatCheck]);
         $customerForVatCompare = $customerStmt->fetch() ?: [];

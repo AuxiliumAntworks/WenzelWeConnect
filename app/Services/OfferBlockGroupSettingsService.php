@@ -11,7 +11,7 @@ final class OfferBlockGroupSettingsService
 {
     public function handle(): void
     {
-        require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.blocks'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
     
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
@@ -28,7 +28,7 @@ final class OfferBlockGroupSettingsService
                 $name = trim((string)($_POST['name'] ?? ''));
                 if ($name === '') { $name = 'Neue Kategorie'; }
                 $code = trim((string)($_POST['code'] ?? ''));
-                if ($code === '') { $code = slugify_offer_block_name($name); }
+                if ($code === '') { $code = \App\Services\OfferBlockNameService::slug($name); }
                 $code = preg_replace('/[^a-z0-9_\-\.]+/i', '_', strtolower($code));
                 $code = trim((string)$code, '._-');
                 if ($code === '') { $code = 'kategorie'; }
@@ -56,11 +56,11 @@ final class OfferBlockGroupSettingsService
                 $groupSet = ['code=:code','name=:name','description=:description','default_number_prefix=:default_number_prefix','sort_order=:sort_order','is_active=:is_active'];
                 $insertCols = ['code','name','description','default_number_prefix','sort_order','is_active','created_at','updated_at'];
                 $insertVals = [':code',':name',':description',':default_number_prefix',':sort_order',':is_active','NOW()','NOW()'];
-                if (db_column_exists('offer_block_groups','icon')) { $data[':icon'] = trim((string)($_POST['icon'] ?? '')); $groupSet[]='icon=:icon'; $insertCols[]='icon'; $insertVals[]=':icon'; }
-                if (db_column_exists('offer_block_groups','color')) { $data[':color'] = trim((string)($_POST['color'] ?? '')); $groupSet[]='color=:color'; $insertCols[]='color'; $insertVals[]=':color'; }
-                if (db_column_exists('offer_block_groups','is_required_offer')) { $data[':is_required_offer'] = isset($_POST['is_required_offer']) ? 1 : 0; $groupSet[]='is_required_offer=:is_required_offer'; $insertCols[]='is_required_offer'; $insertVals[]=':is_required_offer'; }
-                if (db_column_exists('offer_block_groups','is_required_pdf')) { $data[':is_required_pdf'] = isset($_POST['is_required_pdf']) ? 1 : 0; $groupSet[]='is_required_pdf=:is_required_pdf'; $insertCols[]='is_required_pdf'; $insertVals[]=':is_required_pdf'; }
-                if (db_column_exists('offer_block_groups','is_validation_relevant')) { $data[':is_validation_relevant'] = isset($_POST['is_validation_relevant']) ? 1 : 0; $groupSet[]='is_validation_relevant=:is_validation_relevant'; $insertCols[]='is_validation_relevant'; $insertVals[]=':is_validation_relevant'; }
+                if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups','icon')) { $data[':icon'] = trim((string)($_POST['icon'] ?? '')); $groupSet[]='icon=:icon'; $insertCols[]='icon'; $insertVals[]=':icon'; }
+                if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups','color')) { $data[':color'] = trim((string)($_POST['color'] ?? '')); $groupSet[]='color=:color'; $insertCols[]='color'; $insertVals[]=':color'; }
+                if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups','is_required_offer')) { $data[':is_required_offer'] = isset($_POST['is_required_offer']) ? 1 : 0; $groupSet[]='is_required_offer=:is_required_offer'; $insertCols[]='is_required_offer'; $insertVals[]=':is_required_offer'; }
+                if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups','is_required_pdf')) { $data[':is_required_pdf'] = isset($_POST['is_required_pdf']) ? 1 : 0; $groupSet[]='is_required_pdf=:is_required_pdf'; $insertCols[]='is_required_pdf'; $insertVals[]=':is_required_pdf'; }
+                if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups','is_validation_relevant')) { $data[':is_validation_relevant'] = isset($_POST['is_validation_relevant']) ? 1 : 0; $groupSet[]='is_validation_relevant=:is_validation_relevant'; $insertCols[]='is_validation_relevant'; $insertVals[]=':is_validation_relevant'; }
     
                 if ($id > 0) {
                     $data[':id'] = $id;
@@ -117,11 +117,11 @@ final class OfferBlockGroupSettingsService
         $editGroup = null;
         foreach ($groups as $g) { if ((int)$g['id'] === $editId) { $editGroup = $g; break; } }
     
-        $groupHasIcon = db_column_exists('offer_block_groups', 'icon');
-        $groupHasColor = db_column_exists('offer_block_groups', 'color');
-        $groupHasRequiredOffer = db_column_exists('offer_block_groups', 'is_required_offer');
-        $groupHasRequiredPdf = db_column_exists('offer_block_groups', 'is_required_pdf');
-        $groupHasValidation = db_column_exists('offer_block_groups', 'is_validation_relevant');
+        $groupHasIcon = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups', 'icon');
+        $groupHasColor = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups', 'color');
+        $groupHasRequiredOffer = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups', 'is_required_offer');
+        $groupHasRequiredPdf = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups', 'is_required_pdf');
+        $groupHasValidation = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_groups', 'is_validation_relevant');
         echo (new \App\Views\ViewRenderer())->render('settings/block-groups',get_defined_vars());
         exit;
     }

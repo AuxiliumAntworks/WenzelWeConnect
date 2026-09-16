@@ -8,7 +8,8 @@ use App\Views\LeadPdfRenderer;
 $pdo = domainFixture();
 $lead = App\Services\LeadDataService::find($pdo,31);
 $labels = App\Services\LeadCatalogService::statuses($pdo,false);
-$render = static fn(?array $potential) => LeadPdfRenderer::render($lead,[],[],[],[],$labels,'dejavusans',10,[],$potential)[1];
+$attendees = [['display_name'=>'Anna Beispiel','email'=>'anna@example.test','attendee_type'=>'external']];
+$render = static fn(?array $potential) => LeadPdfRenderer::render($lead,[],[],[],$attendees,$labels,'dejavusans',10,[],$potential)[1];
 foreach (['year'=>'pro Jahr','month'=>'pro Monat','week'=>'pro Woche'] as $period=>$label) {
     $summary = Potential::pdfSummary(['expected_revenue'=>'25000.50','expected_revenue_period'=>$period,'offer_types_json'=>'["tenders","daily_prices","offers","offers"]']);
     mailSame('25.000,50 EUR '.$label,$summary['revenue'],'Revenue includes period');
@@ -26,6 +27,8 @@ mailSame('0,00 EUR pro Jahr',Potential::pdfSummary(['expected_revenue'=>'0','off
 mailCheck(str_contains($render(['revenue'=>'<b>100</b>','types'=>'<script>']), '&lt;script&gt;'),'PDF escapes prepared values');
 foreach (['expected_revenue DECIMAL(15,2)','expected_revenue_period VARCHAR(10)','offer_types_json TEXT'] as $column) $pdo->exec('ALTER TABLE leads ADD COLUMN '.$column);
 $pdo->exec("UPDATE leads SET expected_revenue=25000.50, expected_revenue_period='month', offer_types_json='[\"daily_prices\",\"offers\",\"tenders\"]' WHERE id=31");
+App\Services\LeadCalendarSchemaService::ensure($pdo);
+$pdo->exec("INSERT INTO lead_attendees (lead_id,attendee_type,display_name,email,created_at,updated_at) VALUES (31,'external','Anna Beispiel','anna@example.test',NOW(),NOW())");
 communicationSetting($pdo,'pdf_font_family','dejavusans');
 communicationSetting($pdo,'report_pdf_use_letterhead','0');
 [$filename,$binary] = LeadPdfService::create($pdo,31);

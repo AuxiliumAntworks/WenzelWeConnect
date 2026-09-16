@@ -54,7 +54,7 @@ if (isset($_GET['deleted'])): ?>
 
 <p id="tenderLiveSearchFeedback" class="w-small w-muted" role="status" aria-live="polite"></p>
 <div id="tenderLiveSearchResults" data-total="<?= (int)$total ?>" aria-busy="false">
-<?= \wenzel_admin_pagination_controls($pagination) ?>
+<?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 <?php
 $personInitials = static function (string $name): string {
     $parts = preg_split('/\s+/u', trim($name)) ?: [];
@@ -134,7 +134,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
     <?php endforeach; ?>
     <?php if (!$rows): ?><div class="w-empty">Keine Ausschreibungen für die gewählten Filter gefunden.</div><?php endif; ?>
 </section>
-<?= \wenzel_admin_pagination_controls($pagination) ?>
+<?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 </div>
 <script src="/assets/admin/tender-list.js?v=1" defer></script>
 

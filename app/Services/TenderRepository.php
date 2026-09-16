@@ -30,7 +30,7 @@ final class TenderRepository
         if ($id < 1) { throw new RuntimeException('Ausschreibungs-ID fehlt.'); }
         $select = ['t.*'];
         $joins = [];
-        if (db_table_exists($pdo, 'customers')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) {
             $select[] = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'customers','name') ? 'c.name AS customer_name' : 'CONCAT("Kunde #",t.customer_id) AS customer_name';
             $select[] = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'customers','main_customer_number') ? 'c.main_customer_number AS main_customer_number' : 'NULL AS main_customer_number';
             $select[] = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'customers','email') ? 'c.email AS customer_email' : 'NULL AS customer_email';
@@ -40,7 +40,7 @@ final class TenderRepository
             $select[] = 'NULL AS main_customer_number';
             $select[] = 'NULL AS customer_email';
         }
-        if (db_table_exists($pdo, 'customer_contacts')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contacts')) {
             $first = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'customer_contacts','first_name') ? 'cc.first_name' : 'NULL';
             $last  = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'customer_contacts','last_name') ? 'cc.last_name' : 'NULL';
             $email = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'customer_contacts','email') ? 'cc.email' : 'NULL';
@@ -61,7 +61,7 @@ final class TenderRepository
             $select[] = 'NULL AS customer_contact_last_name';
             $select[] = 'NULL AS customer_contact_email';
         }
-        if (db_table_exists($pdo, 'users')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users')) {
             $select[] = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'users','name') ? 'u.name AS owner_name' : 'CONCAT("User #",t.owner_user_id) AS owner_name';
             $select[] = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'users','email') ? 'u.email AS owner_email' : 'NULL AS owner_email';
             $joins[] = 'LEFT JOIN users u ON u.id=t.owner_user_id';
@@ -69,7 +69,7 @@ final class TenderRepository
             $select[] = 'NULL AS owner_name';
             $select[] = 'NULL AS owner_email';
         }
-        if (db_table_exists($pdo, 'wenzel_contacts')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
             $contactName = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'wenzel_contacts','name') ? 'name' : 'id';
             $contactEmail = \App\Services\TenderSchemaService::columnExistsRaw($pdo,'wenzel_contacts','email') ? 'email' : null;
             $select[] = 'pc.`'.$contactName.'` AS processor_name';
@@ -217,7 +217,7 @@ final class TenderRepository
     }
 
     public static function customerContactForPost(PDO $pdo, int $customerId, int $contactId): ?int {
-        if ($customerId <= 0 || $contactId <= 0 || !db_table_exists($pdo, 'customer_contacts')) { return null; }
+        if ($customerId <= 0 || $contactId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contacts')) { return null; }
         try {
             $stmt = $pdo->prepare('SELECT id FROM customer_contacts WHERE id=:contact_id AND customer_id=:customer_id LIMIT 1');
             $stmt->execute([':contact_id'=>$contactId, ':customer_id'=>$customerId]);
@@ -230,31 +230,31 @@ final class TenderRepository
     public static function formSelects(PDO $pdo): array {
         $customers=[]; $customerContacts=[]; $wenzelContacts=[]; $users=[];
         try {
-            if (db_table_exists($pdo,'customers')) {
-                $cols=db_table_columns($pdo,'customers');
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo,'customers')) {
+                $cols=\App\Core\DatabaseSchema::cachedColumns($pdo,'customers');
                 $name=isset($cols['name'])?'`name`':'CAST(`id` AS CHAR)';
                 $num=isset($cols['main_customer_number'])?'`main_customer_number`':'NULL';
                 $customers=$pdo->query('SELECT id, '.$name.' AS name, '.$num.' AS main_customer_number FROM customers ORDER BY '.(isset($cols['name'])?'name':'id').' LIMIT 2000')->fetchAll() ?: [];
             }
         } catch (Throwable $e) { error_log('Tender customers select failed: '.$e->getMessage()); }
         try {
-            if (db_table_exists($pdo,'customer_contacts')) {
-                $cols=db_table_columns($pdo,'customer_contacts');
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')) {
+                $cols=\App\Core\DatabaseSchema::cachedColumns($pdo,'customer_contacts');
                 $first=isset($cols['first_name'])?'first_name':'NULL'; $last=isset($cols['last_name'])?'last_name':'NULL'; $email=isset($cols['email'])?'email':'NULL'; $pos=isset($cols['position'])?'position':'NULL';
                 $where=isset($cols['status'])?' WHERE status<>"archived"':''; $order=(isset($cols['last_name'])?'last_name,':'').(isset($cols['first_name'])?'first_name':'id');
                 $customerContacts=$pdo->query('SELECT id,customer_id,TRIM(CONCAT_WS(" ",'.$first.','.$last.')) AS name,'.$first.' AS first_name,'.$last.' AS last_name,'.$email.' AS email,'.$pos.' AS position FROM customer_contacts'.$where.' ORDER BY '.$order.' LIMIT 2000')->fetchAll() ?: [];
             }
         } catch (Throwable $e) { error_log('Tender customer contacts select failed: '.$e->getMessage()); }
         try {
-            if (db_table_exists($pdo,'wenzel_contacts')) {
-                $cols=db_table_columns($pdo,'wenzel_contacts');
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo,'wenzel_contacts')) {
+                $cols=\App\Core\DatabaseSchema::cachedColumns($pdo,'wenzel_contacts');
                 $name=isset($cols['name'])?'name':'id'; $first=isset($cols['first_name'])?'first_name':'NULL'; $last=isset($cols['last_name'])?'last_name':'NULL'; $role=isset($cols['role_title'])?'role_title':'NULL'; $email=isset($cols['email'])?'email':'NULL'; $where=isset($cols['is_active'])?' WHERE is_active=1':''; $order=(isset($cols['sort_order'])?'sort_order, ':'').(isset($cols['last_name'])?'last_name, ':'').(isset($cols['first_name'])?'first_name, ':'').(isset($cols['name'])?'name':'id');
                 $wenzelContacts=$pdo->query('SELECT id,'.$name.' AS name,'.$first.' AS first_name,'.$last.' AS last_name,'.$role.' AS role_title,'.$email.' AS email FROM wenzel_contacts'.$where.' ORDER BY '.$order.' LIMIT 1000')->fetchAll() ?: [];
             }
         } catch (Throwable $e) { error_log('Tender Wenzel contacts select failed: '.$e->getMessage()); }
         try {
-            if (db_table_exists($pdo,'users')) {
-                $cols=db_table_columns($pdo,'users'); $name=isset($cols['name'])?'name':(isset($cols['username'])?'username':'id'); $email=isset($cols['email'])?'email':'NULL'; $where=isset($cols['status'])?' WHERE status="active"':''; $order=isset($cols['name'])?'name':'id';
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo,'users')) {
+                $cols=\App\Core\DatabaseSchema::cachedColumns($pdo,'users'); $name=isset($cols['name'])?'name':(isset($cols['username'])?'username':'id'); $email=isset($cols['email'])?'email':'NULL'; $where=isset($cols['status'])?' WHERE status="active"':''; $order=isset($cols['name'])?'name':'id';
                 $users=$pdo->query('SELECT id,'.$name.' AS name,'.$email.' AS email,'.PersonNameQueryService::columns($pdo,'users').' FROM users'.$where.' ORDER BY '.$order.' LIMIT 1000')->fetchAll() ?: [];
             }
         } catch (Throwable $e) { error_log('Tender users select failed: '.$e->getMessage()); }

@@ -703,17 +703,17 @@ final class NewsletterController extends AbstractController
     public function cron(): never
     {
         header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
-        $expected = \wenzel_system_cron_key(); $provided = \wenzel_cron_provided_key();
+        $expected = \App\Services\CronAccessService::key(\App\Core\Database::pdo()); $provided = \App\Services\CronAccessService::provided($_GET, $_SERVER);
         if ($expected === '' || $provided === '' || !hash_equals($expected, $provided)) {
             http_response_code($expected === '' ? 503 : 403);
             echo json_encode(['ok'=>false,'error'=>$expected === '' ? 'cron_key_not_configured' : 'forbidden']); exit;
         }
         try {
             $queue = $this->service()->processQueue();
-            \wenzel_cron_status_record('newsletter_queue', ['status'=>'ok'] + $queue);
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'newsletter_queue', ['status'=>'ok'] + $queue);
             echo json_encode(['ok'=>true,'queue'=>$queue,'time'=>date('c')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (Throwable $exception) {
-            \App\Core\ServerErrorMonitor::capture($exception);http_response_code(500); \wenzel_cron_status_record('newsletter_queue', ['status'=>'error','error'=>mb_substr($exception->getMessage(),0,500)]);
+            \App\Core\ServerErrorMonitor::capture($exception);http_response_code(500); \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'newsletter_queue', ['status'=>'error','error'=>mb_substr($exception->getMessage(),0,500)]);
             echo json_encode(['ok'=>false,'error'=>'queue_failed'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
         exit;
@@ -732,7 +732,7 @@ final class NewsletterController extends AbstractController
         }
         try { $attachmentCategories=$service->attachmentCategories(true); }
         catch (Throwable $exception) { $attachmentCategories=[]; }
-        return $this->render('newsletters/settings', ['settings'=>$service->settings(),'queue'=>$service->queueOverview(),'attachmentCategories'=>$attachmentCategories,'cronKeyConfigured'=>\wenzel_system_cron_key() !== '','flash'=>$this->flash()]);
+        return $this->render('newsletters/settings', ['settings'=>$service->settings(),'queue'=>$service->queueOverview(),'attachmentCategories'=>$attachmentCategories,'cronKeyConfigured'=>\App\Services\CronAccessService::key(\App\Core\Database::pdo()) !== '','flash'=>$this->flash()]);
     }
 
     public function unsubscribe(): string

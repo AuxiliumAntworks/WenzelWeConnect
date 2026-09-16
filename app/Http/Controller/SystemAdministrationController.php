@@ -29,7 +29,7 @@ final class SystemAdministrationController extends AbstractController
     public function europeanHolidays(): void
     {
         require_login();
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         $ready = EuropeanHolidayService::tableReady($pdo);
         $year = (int) ($_GET['year'] ?? 0);
@@ -50,11 +50,11 @@ final class SystemAdministrationController extends AbstractController
     public function users(): void
     {
             require_login(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); \App\Services\UserSignatureSchemaService::ensureUserMail($pdo);
-            if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'signature_text')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); } catch (Throwable) {} }
-            if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'first_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); } catch (Throwable) {} }
-            if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'last_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); } catch (Throwable) {} }
-            $hasUserDeletedAt = db_column_exists('users', 'deleted_at');
-            if (db_table_exists($pdo, 'users') && db_column_exists('users', 'first_name') && db_column_exists('users', 'last_name')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') && !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'signature_text')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); } catch (Throwable) {} }
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') && !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'first_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); } catch (Throwable) {} }
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') && !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'last_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); } catch (Throwable) {} }
+            $hasUserDeletedAt = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'deleted_at');
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'first_name') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'last_name')) {
                 try {
                     $pdo->exec("UPDATE users
                         SET first_name = CASE
@@ -68,21 +68,21 @@ final class SystemAdministrationController extends AbstractController
                         WHERE COALESCE(first_name,'')='' AND COALESCE(last_name,'')='' AND TRIM(COALESCE(name,''))<>''");
                 } catch (Throwable) {}
             }
-            $hasContactLink = db_column_exists('users', 'wenzel_contact_id') && db_table_exists($pdo, 'wenzel_contacts');
+            $hasContactLink = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'wenzel_contact_id') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts');
             $userOrder = [];
-            if (db_column_exists('users', 'last_name')) { $userOrder[] = 'COALESCE(NULLIF(u.last_name,""), u.name)'; }
-            if (db_column_exists('users', 'first_name')) { $userOrder[] = 'COALESCE(NULLIF(u.first_name,""), "")'; }
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'last_name')) { $userOrder[] = 'COALESCE(NULLIF(u.last_name,""), u.name)'; }
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'first_name')) { $userOrder[] = 'COALESCE(NULLIF(u.first_name,""), "")'; }
             $userOrder[] = 'u.name';
             $userOrderSql = implode(', ', $userOrder);
             if ($hasContactLink) {
-                $linkedContactFirst = db_column_exists('wenzel_contacts', 'first_name') ? 'wc.first_name AS linked_contact_first_name' : 'NULL AS linked_contact_first_name';
-                $linkedContactLast = db_column_exists('wenzel_contacts', 'last_name') ? 'wc.last_name AS linked_contact_last_name' : 'NULL AS linked_contact_last_name';
+                $linkedContactFirst = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'first_name') ? 'wc.first_name AS linked_contact_first_name' : 'NULL AS linked_contact_first_name';
+                $linkedContactLast = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'last_name') ? 'wc.last_name AS linked_contact_last_name' : 'NULL AS linked_contact_last_name';
                 $users=$pdo->query('SELECT u.*, wc.name AS linked_contact_name, '.$linkedContactFirst.', '.$linkedContactLast.', wc.role_title AS linked_contact_role, wc.email AS linked_contact_email, GROUP_CONCAT(DISTINCT r.id ORDER BY r.id SEPARATOR ",") AS role_ids, GROUP_CONCAT(DISTINCT r.name ORDER BY r.name SEPARATOR ", ") AS roles, GROUP_CONCAT(DISTINCT LOWER(r.code) ORDER BY r.code SEPARATOR ",") AS role_codes FROM users u LEFT JOIN wenzel_contacts wc ON wc.id=u.wenzel_contact_id LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id GROUP BY u.id ORDER BY '.$userOrderSql)->fetchAll();
             } else {
                 $users=$pdo->query('SELECT u.*, NULL AS linked_contact_name, NULL AS linked_contact_first_name, NULL AS linked_contact_last_name, NULL AS linked_contact_role, NULL AS linked_contact_email, GROUP_CONCAT(DISTINCT r.id ORDER BY r.id SEPARATOR ",") AS role_ids, GROUP_CONCAT(DISTINCT r.name ORDER BY r.name SEPARATOR ", ") AS roles, GROUP_CONCAT(DISTINCT LOWER(r.code) ORDER BY r.code SEPARATOR ",") AS role_codes FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id GROUP BY u.id ORDER BY '.$userOrderSql)->fetchAll();
             }
             $roleOptions = [];
-            if (db_table_exists($pdo, 'roles')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'roles')) {
                 try { $roleOptions = $pdo->query('SELECT id, name FROM roles ORDER BY name')->fetchAll() ?: []; } catch (Throwable) { $roleOptions = []; }
             }
             $q = trim((string)($_GET['q'] ?? ''));
@@ -237,6 +237,7 @@ final class SystemAdministrationController extends AbstractController
         $calendarConnection = \App\Services\M365LegacyCalendarConnectionService::find(Database::pdo(), (int)\current_user_id());
         $leadCalendarRedirectUri = \App\Services\M365UserOAuthConfig::redirectUri($_SERVER);
         $calendarWebhookUrl = \App\Services\LeadCalendarSubscriptionService::webhookUrl($pdo, $_SERVER);
+        $settingsSnapshot = \App\Services\SettingsSnapshot::offer($pdo);
         echo $this->render('system/oauth-login', get_defined_vars());
     }
 
@@ -246,7 +247,7 @@ final class SystemAdministrationController extends AbstractController
             if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen die Rollenansicht verwenden.'); }
             $pdo = Database::pdo();
             $viewRoleWhere = current_user_is_sysadmin() ? '' : ' WHERE LOWER(r.code) <> "sysadmin"';
-            $roles = db_table_exists($pdo, 'roles') ? ($pdo->query('SELECT r.*, COUNT(DISTINCT rp.permission_id) AS permission_count FROM roles r LEFT JOIN role_permissions rp ON rp.role_id=r.id'.$viewRoleWhere.' GROUP BY r.id ORDER BY r.is_system DESC, r.name')->fetchAll() ?: []) : [];
+            $roles = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'roles') ? ($pdo->query('SELECT r.*, COUNT(DISTINCT rp.permission_id) AS permission_count FROM roles r LEFT JOIN role_permissions rp ON rp.role_id=r.id'.$viewRoleWhere.' GROUP BY r.id ORDER BY r.is_system DESC, r.name')->fetchAll() ?: []) : [];
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 csrf_check();
                 $roleId = (int)($_POST['role_id'] ?? 0);
@@ -299,7 +300,7 @@ final class SystemAdministrationController extends AbstractController
     {
             require_login();
             if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
-            require_offers_ready();
+            \App\Http\OfferModuleAccess::requireReady();
             $pdo = Database::pdo();
 
             $vatRuns = [];
@@ -308,20 +309,20 @@ final class SystemAdministrationController extends AbstractController
             $bmdStatusMessage = '';
             $vatRunCount = null;
             $bmdRunCount = null;
-            $vatCronWindowStart = trim((string)offer_setting_value('monthly_vat_check_cron_window_start', '00:00')) ?: '00:00';
-            $vatCronWindowEnd = trim((string)offer_setting_value('monthly_vat_check_cron_window_end', '05:00')) ?: '05:00';
+            $vatCronWindowStart = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'monthly_vat_check_cron_window_start', '00:00')) ?: '00:00';
+            $vatCronWindowEnd = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'monthly_vat_check_cron_window_end', '05:00')) ?: '05:00';
             $cronStatuses = [
-                'monthly_vat_check' => wenzel_cron_status_read('monthly_vat_check'),
-                'address0_bmd_import' => wenzel_cron_status_read('address0_bmd_import'),
-                'contact_data_completion' => wenzel_cron_status_read('contact_data_completion'),
+                'monthly_vat_check' => \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'monthly_vat_check'),
+                'address0_bmd_import' => \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'address0_bmd_import'),
+                'contact_data_completion' => \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'contact_data_completion'),
             ];
             try {
-                if (db_table_exists($pdo, 'monthly_vat_check_runs')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'monthly_vat_check_runs')) {
                     $vatRunCount = (int)$pdo->query('SELECT COUNT(*) FROM monthly_vat_check_runs')->fetchColumn();
                 }
             } catch (Throwable) {}
             try {
-                if (db_table_exists($pdo, 'address0_bmd_uid_import_runs')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'address0_bmd_uid_import_runs')) {
                     $bmdRunCount = (int)$pdo->query('SELECT COUNT(*) FROM address0_bmd_uid_import_runs')->fetchColumn();
                 }
             } catch (Throwable) {}
@@ -331,7 +332,7 @@ final class SystemAdministrationController extends AbstractController
                 } else {
                     $missingVatTables = [];
                     foreach (['monthly_vat_check_runs', 'monthly_vat_check_rows', 'customers'] as $requiredVatTable) {
-                        if (!db_table_exists($pdo, $requiredVatTable)) { $missingVatTables[] = $requiredVatTable; }
+                        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, $requiredVatTable)) { $missingVatTables[] = $requiredVatTable; }
                     }
                     $vatStatusMessage = $missingVatTables
                         ? 'UID-/VAT-Prüfung ist noch nicht bereit. Fehlende Tabelle(n): '.implode(', ', $missingVatTables).'. Bitte Migration 173_monthly_vat_check_reports.sql ausführen.'
@@ -375,10 +376,12 @@ final class SystemAdministrationController extends AbstractController
     {
             require_login();
             if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
-            require_offers_ready(); $pdo=Database::pdo();
+            \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
             if($_SERVER['REQUEST_METHOD']==='POST'){
                 csrf_check();
                 try {
+                    $vatPostedPlans = isset($_POST['vat_plans_present'])
+                        ? \App\Services\MonthlyVatPlanService::normalize($_POST['vat_plans'] ?? []) : null;
                     $excludedCountries = isset($_POST['vat_country_blacklist_present'])
                         ? \App\Services\MonthlyVatCountryPolicyService::normalize($_POST['vat_excluded_countries'] ?? []) : null;
                 } catch (\RuntimeException $exception) {
@@ -398,9 +401,9 @@ final class SystemAdministrationController extends AbstractController
                 $cronWindowStart=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',(string)($_POST['cron_window_start']??''))?(string)$_POST['cron_window_start']:'00:00';
                 $cronWindowEnd=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',(string)($_POST['cron_window_end']??''))?(string)$_POST['cron_window_end']:'05:00';
                 $subject=trim((string)($_POST['report_subject']??''))?:'Monatliche UID-/VAT-Prüfung {month}: {status}';
-                $oldHmrcEnvironment=strtolower(trim((string)offer_setting_value('hmrc_vat_environment','sandbox')));
-                $oldHmrcClientId=trim((string)offer_setting_value('hmrc_vat_client_id',''));
-                $oldHmrcSecretPayload=trim((string)offer_setting_value('hmrc_vat_client_secret_encrypted',''));
+                $oldHmrcEnvironment=strtolower(trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'hmrc_vat_environment','sandbox')));
+                $oldHmrcClientId=trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'hmrc_vat_client_id',''));
+                $oldHmrcSecretPayload=trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'hmrc_vat_client_secret_encrypted',''));
                 $hmrcEnvironment=strtolower(trim((string)($_POST['hmrc_environment']??'sandbox')));
                 if(!in_array($hmrcEnvironment,['sandbox','production'],true))$hmrcEnvironment='sandbox';
                 $hmrcClientId=trim((string)($_POST['hmrc_client_id']??''));
@@ -410,6 +413,10 @@ final class SystemAdministrationController extends AbstractController
                 elseif($hmrcSecretInput!==''){$hmrcSecretPayload=\App\Services\HmrcVatCipher::encrypt(\App\Core\Database::pdo(), $hmrcSecretInput);$hmrcSecretChanged=true;}
                 else{$hmrcSecretPayload=$oldHmrcSecretPayload;}
 
+                if ($vatPostedPlans !== null) {
+                    try { \App\Services\MonthlyVatPlanService::save($pdo, $vatPostedPlans); }
+                    catch (\RuntimeException $exception) { redirect('/admin/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage())); }
+                }
                 if ($excludedCountries !== null) { \App\Services\MonthlyVatCountryPolicyService::save($pdo, $excludedCountries); }
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_enabled',isset($_POST['enabled'])?'1':'0','bool','Monatliche UID-/VAT-Prüfung aktiv','Prüft einmal pro Monat alle Unternehmen mit hinterlegter UID über EU-VIES beziehungsweise britische VAT IDs über HMRC.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_day',(string)$day,'number','Monatliche UID-/VAT-Prüfung: Tag','Kalendertag 1 bis 28, ab dem der Cronlauf ausgeführt werden darf.');
@@ -425,11 +432,13 @@ final class SystemAdministrationController extends AbstractController
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_id',$hmrcClientId,'text','HMRC VAT Client ID','Client ID der registrierten HMRC-Anwendung.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_secret_encrypted',$hmrcSecretPayload,'text','HMRC VAT Client Secret','AES-256-GCM-verschlüsseltes Client Secret der HMRC-Anwendung.');
                 if($oldHmrcEnvironment!==$hmrcEnvironment||$oldHmrcClientId!==$hmrcClientId||$hmrcSecretChanged){\App\Services\HmrcVatTokenService::clearCachedToken(\App\Core\Database::pdo());}
-                Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['excluded_countries'=>$excludedCountries,'enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
+                Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['plans'=>$vatPostedPlans,'excluded_countries'=>$excludedCountries,'enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
                 redirect('/admin/settings/monthly-vat-check?saved=1');
             }
+        $vatPlans = \App\Services\MonthlyVatPlanService::resolved(\App\Services\MonthlyVatPlanService::load($pdo));
+        $vatPlansReady = \App\Services\MonthlyVatScopeService::ready($pdo);
         $vatCountryPolicy = \App\Services\MonthlyVatCountryPolicyService::pageData($pdo);
-        echo $this->render('system/monthly-vat-check', get_defined_vars());
+        echo $this->render('system/monthly-vat-check', \App\Services\MonthlyVatSettingsPageService::data($pdo, $_GET) + get_defined_vars());
     }
 
     public function vatChecks(): void
@@ -438,6 +447,9 @@ final class SystemAdministrationController extends AbstractController
             if (!current_user_is_superadmin()) { http_response_code(403); exit('Nicht berechtigt.'); }
             $pdo=Database::pdo();
             $runs=MonthlyVatCheckService::runs($pdo,120);
+        $vatPlans = \App\Services\MonthlyVatPlanService::resolved(\App\Services\MonthlyVatPlanService::load($pdo));
+        $vatPlansReady = \App\Services\MonthlyVatScopeService::ready($pdo);
+        $vatChecksReady = MonthlyVatCheckService::isReady($pdo);
         echo $this->render('system/vat-checks', get_defined_vars());
     }
 
@@ -609,6 +621,7 @@ final class SystemAdministrationController extends AbstractController
                 }
                 redirect('/admin/system/mssql-contacts?'.http_build_query($returnParams));
             }
+        extract(\App\Services\MssqlContactsPageService::data(Database::pdo(), $_GET), EXTR_OVERWRITE);
         echo $this->render('system/mssql-contacts', get_defined_vars());
     }
 
@@ -648,7 +661,7 @@ final class SystemAdministrationController extends AbstractController
                     }
                     try {
                         $created=BrowserTestAccessService::create($userId, $userId, $clientIp);
-                        $testUrl=wenzel_public_base_url().'/admin/browser-test-access/#token='.rawurlencode($created['token']);
+                        $testUrl=\App\Services\ApplicationUrlService::publicBase($_SERVER).'/admin/browser-test-access/#token='.rawurlencode($created['token']);
                         $_SESSION['browser_test_access_created']=[
                             'id'=>(int)$created['id'],
                             'url'=>$testUrl,
@@ -923,7 +936,7 @@ final class SystemAdministrationController extends AbstractController
             require_login(); Auth::requirePermission('settings.view');
             if (!current_user_is_sysadmin()) { http_response_code(403); exit('Die Verbesserungsvorschläge sind nur für Sysadmins verfügbar.'); }
             $pdo = Database::pdo();
-        echo $this->render('system/improvement-suggestions', get_defined_vars());
+        echo $this->render('system/improvement-suggestions', \App\Services\ImprovementSuggestionListService::data($pdo, $_GET));
     }
 
     public function status(): void
@@ -949,7 +962,7 @@ final class SystemAdministrationController extends AbstractController
                 redirect('/admin/system?pdf_debug_saved=1');
             }
 
-            $pdfDebugEnabled = offer_setting_value('pdf_debug_logging_enabled', '0') === '1';
+            $pdfDebugEnabled = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_debug_logging_enabled', '0') === '1';
             $auditFilter = trim((string)($_GET['audit_filter'] ?? ''));
             if ($auditFilter !== '') {
                 // Praefix-Suche (ohne fuehrendes %) statt Volltextsuche, damit der
@@ -1012,9 +1025,10 @@ final class SystemAdministrationController extends AbstractController
                 redirect('/admin/system/cron-jobs?rotated=1');
             }
         }
-        $cronKey = wenzel_system_cron_key(true);
-        $addressBookCronStatus = wenzel_cron_status_read('customer_contact_address_book_queue');
-        $newsletterCronStatus = wenzel_cron_status_read('newsletter_queue');
+        $cronKey = \App\Services\CronAccessService::key(\App\Core\Database::pdo(), true);
+        $addressBookCronStatus = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'customer_contact_address_book_queue');
+        $newsletterCronStatus = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'newsletter_queue');
+        $leadNotificationCronStatus = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'lead_notifications');
         echo $this->render('system/cron-jobs', get_defined_vars());
     }
 
@@ -1056,13 +1070,13 @@ final class SystemAdministrationController extends AbstractController
 
     public function mailCssCheck(): void
     {
-            require_login(); Auth::requirePermission('settings.mail'); require_offers_ready();
+            require_login(); Auth::requirePermission('settings.mail'); \App\Http\OfferModuleAccess::requireReady();
         echo $this->render('system/mail-css-check', get_defined_vars());
     }
 
     public function mailHtmlCheck(): void
     {
-            require_login(); Auth::requirePermission('settings.mail'); require_offers_ready();
+            require_login(); Auth::requirePermission('settings.mail'); \App\Http\OfferModuleAccess::requireReady();
         echo $this->render('system/mail-html-check', get_defined_vars());
     }
 
@@ -1072,7 +1086,7 @@ final class SystemAdministrationController extends AbstractController
             if (!current_user_is_sysadmin()) { http_response_code(403); exit('Die Verbesserungsvorschläge sind nur für Sysadmins verfügbar.'); }
             $pdo = Database::pdo();
             $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
-            if ($id <= 0 || !db_table_exists($pdo, 'improvement_suggestions')) { http_response_code(404); exit('Verbesserungsvorschlag nicht gefunden.'); }
+            if ($id <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'improvement_suggestions')) { http_response_code(404); exit('Verbesserungsvorschlag nicht gefunden.'); }
             $stmt = $pdo->prepare('SELECT * FROM improvement_suggestions WHERE id=:id LIMIT 1');
             $stmt->execute([':id'=>$id]);
             $suggestion = $stmt->fetch();
@@ -1160,7 +1174,7 @@ final class SystemAdministrationController extends AbstractController
 
     public function tariffs(): void
     {
-            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('offers.tariffs'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
 
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = (string)($_POST['action'] ?? '');
@@ -1173,7 +1187,7 @@ final class SystemAdministrationController extends AbstractController
                     // v317: Lademittel dürfen bei Frachtkosten/Matrixen nicht mehr frei definiert werden.
                     // Die Matrix übernimmt Code, Name und Abmessungen ausschließlich aus den zentralen Einstellungen.
                     $palletType = null;
-                    if (db_table_exists($pdo, 'freight_pallet_types') && $palletCode !== '') {
+                    if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types') && $palletCode !== '') {
                         $ptStmt = $pdo->prepare('SELECT * FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
                         $ptStmt->execute([':code' => $palletCode]);
                         $palletType = $ptStmt->fetch() ?: null;
@@ -1291,12 +1305,12 @@ final class SystemAdministrationController extends AbstractController
             $base = $edit ?: [
                 'id'=>0,'name'=>'','description'=>'','tariff_basis'=>'PAL','country_code'=>'AT','zone_model_id'=>0,'zone_model_name'=>'Standard','zone_model_sender_location'=>'','country_scope'=>'','pallet_type_code'=>'','pallet_type_name'=>'','pallet_length_cm'=>'','pallet_width_cm'=>'','loading_equipment_code'=>'','loading_equipment_name'=>'','max_weight_from_kg'=>'0.00','max_weight_to_kg'=>'800.00','valid_from'=>'','valid_to'=>'','currency'=>'EUR','is_default'=>0,'is_active'=>1
             ];
-            if (db_table_exists($pdo, 'freight_pallet_types')) { \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo); }
-            $palletTypeOptionsForTariffs = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) { \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo); }
+            $palletTypeOptionsForTariffs = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
             // v418: Auf /admin/settings/tariffs muss die Zonenmodell-Auswahl vollständig sein.
             // Die bisherige landbezogene Auswahl hat Modelle anderer Länder ausgeblendet und war bei vielen Modellen missverständlich.
             $zoneModelOptionsForTariffs = [];
-            if (db_table_exists($pdo, 'freight_zone_models')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
                 try {
                     $zoneModelOptionsForTariffs = $pdo->query('SELECT zm.*, COUNT(DISTINCT s.id) AS matrix_count FROM freight_zone_models zm LEFT JOIN freight_tariff_sets s ON s.zone_model_id=zm.id GROUP BY zm.id ORDER BY zm.country_code, zm.is_active DESC, zm.sort_order, zm.name, zm.id')->fetchAll();
                 } catch (Throwable) {

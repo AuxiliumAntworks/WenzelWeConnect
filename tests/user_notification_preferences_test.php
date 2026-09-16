@@ -10,6 +10,7 @@ function db_column_exists(string $table,string $column): bool { return App\Core\
 function wenzel_public_base_url(): string { return 'https://example.test'; }
 function branding_asset_path(string $key): ?string { return null; }
 $pdo=new MailTestPdo();
+$pdo->exec((string)file_get_contents(dirname(__DIR__).'/_database/migrations/329_lead_notification_queue.sql'));
 (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
 $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY,name TEXT,email TEXT,wenzel_contact_id INTEGER,status TEXT)');
 $pdo->exec('CREATE TABLE roles (id INTEGER PRIMARY KEY,code TEXT,name TEXT)');
@@ -52,10 +53,13 @@ $transport=new class implements App\Services\MailTransport {
     public function send(App\Services\MailMessage $message): bool { $this->messages[]=$message; return true; }
 };
 mailSame(['sales-user@example.test'],Activity::notify($pdo,'customer_offer_created',20,3,transport:$transport),'Offer creation must deliver to the customer sales user.');
-mailSame(['sales-user@example.test'],Activity::notify($pdo,'customer_lead_created',30,3,transport:$transport),'Lead creation must have its own switch.');
+// Lead delivery is covered by lead_notification_digest_test.php and now queued.
+mailSame(true,Preferences::enabled($pdo,1,'customer_lead_created'),'Lead creation must retain its own preference.');
+mailSame(['sales-user@example.test'],Activity::notify($pdo,'customer_lead_created',30,3,transport:$transport),'Lead creation must return the queued recipient.');
+mailSame(1,(int)$pdo->query('SELECT COUNT(*) FROM lead_notification_queue')->fetchColumn(),'Enabled lead event must be queued.');
 mailSame([],Activity::notify($pdo,'customer_lead_changed',30,3,transport:$transport),'Disabled lead changes must not send.');
 mailSame([],Activity::notify($pdo,'customer_offer_created',21,3,transport:$transport),'Unassigned customer must not notify another sales user.');
-mailSame(2,count($transport->messages),'Only selected events must reach the transport.');
+mailSame(1,count($transport->messages),'Only immediate offer events must reach this transport.');
 $pdo->beginTransaction();
 mailSame([],Activity::notify($pdo,'customer_offer_created',20,3,transport:$transport),'Uncommitted data must not be mailed.');
 $pdo->rollBack();

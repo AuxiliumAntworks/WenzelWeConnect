@@ -15,6 +15,7 @@ namespace App\Services {
 namespace {
 require __DIR__.'/offer_comment_bootstrap.php';
 function require_login(): void { App\Auth\Auth::requireLogin(); }
+require_once __DIR__.'/offer_module_access_stub.php';
 function require_offers_ready(): void {}
 
 $request=json_decode((string)file_get_contents('php://stdin'),true,512,JSON_THROW_ON_ERROR);
@@ -28,6 +29,8 @@ $_SESSION=['_csrf'=>'request-token','user_id'=>7];
 $_POST=$request['post'] ?? [];
 $_SERVER['REQUEST_METHOD']=$request['method'] ?? 'POST';
 $_SERVER['REQUEST_URI']=$request['path'];
+$_SERVER['HTTP_HOST']='example.test';
+$_SERVER['HTTPS']='on';
 $GLOBALS['commentRequestOutput']=[];
 ob_start();
 register_shutdown_function(static function() use($pdo): void {

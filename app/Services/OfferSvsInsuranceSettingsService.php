@@ -12,11 +12,11 @@ final class OfferSvsInsuranceSettingsService
     {
         require_login();
         Auth::requirePermission('offers.blocks');
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         \App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo = Database::pdo();
 
-        if (!svs_scale_ready()) {
+        if (!\App\Services\OfferModuleReadinessService::insuranceScale(\App\Core\Database::pdo())) {
             echo (new \App\Views\ViewRenderer())->render('settings/svs-insurance', [
                 'migrationMissing' => true,
             ]);

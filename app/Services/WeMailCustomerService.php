@@ -42,9 +42,9 @@ final class WeMailCustomerService
             $contactName = trim((string)($match['contact_name'] ?? ''));
             return ['class'=>'is-contact', 'label'=>'Kontakt in WeConnect'.($contactName !== '' ? ': '.$contactName : '')];
         }
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) && \db_table_exists($pdo, 'users')) {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'users')) {
             try {
-                $columns = \db_table_columns($pdo, 'users');
+                $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'users');
                 if (isset($columns['email'])) {
                     $statusSql = isset($columns['status']) ? " AND status='active'" : '';
                     $statement = $pdo->prepare('SELECT name FROM users WHERE LOWER(TRIM(email))=:email'.$statusSql.' ORDER BY id ASC LIMIT 1');

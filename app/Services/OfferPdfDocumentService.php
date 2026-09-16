@@ -93,7 +93,7 @@ final class OfferPdfDocumentService
     }
 
     public static function footerLeftText(array $offer): string {
-        $template = trim((string)offer_setting_value('pdf_footer_left_template', '{offer_number} / {customer_name} / {offer_date}'));
+        $template = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_footer_left_template', '{offer_number} / {customer_name} / {offer_date}'));
         if ($template === '') {
             $template = '{offer_number} / {customer_name} / {offer_date}';
         }

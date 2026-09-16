@@ -16,7 +16,7 @@ final class IntermodalRenderer
         if (trim((string)($row['street'] ?? '')) !== '') { $parts[] = trim((string)$row['street']); }
         $place = trim(trim((string)($row['zip'] ?? '')).' '.trim((string)($row['city'] ?? '')));
         if ($place !== '') { $parts[] = $place; }
-        $country = \App\Views\OfferDestinationRenderer::countryLabel((string)($row['country'] ?? ''));
+        $country = \App\Views\OfferDestinationRenderer::countryLabel((string)($row['country'] ?? ''), \App\Services\CountryCatalogService::options(\App\Core\Database::pdo()));
         if ($country !== '') { $parts[] = $country; }
         return implode(', ', $parts);
     }
@@ -224,7 +224,7 @@ final class IntermodalRenderer
         $data = IntermodalOfferService::effectiveData($rawData);
         if (($data['entry_mode'] ?? '')==='ftl_terminals') {
             return \App\Views\OfferFreightSpotRenderer::html(IntermodalQuickEntryService::freightData($data))
-                .\App\Views\IntermodalTransportDiagramRenderer::html(IntermodalQuickEntryService::relations($data));
+                .\App\Views\IntermodalTransportDiagramRenderer::html(IntermodalQuickEntryService::relations($data), IntermodalDiagramPresentationService::data(\App\Core\Database::pdo()));
         }
         $targetNumber = max(3, count($data['rail_connection']['terminals'] ?? []) + 1);
         $pickupCount=count(IntermodalFtlService::roadStops($data,'pickup'));

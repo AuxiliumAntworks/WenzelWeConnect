@@ -11,7 +11,7 @@ final class PublicRequestSettingsService
     {
         $key = $kind === 'order' ? 'public_request_order_internal_to' : 'public_request_request_internal_to';
         foreach ([$key, 'public_request_internal_to', 'offer_mail_reply_to_email', 'offer_mail_from_email'] as $setting) {
-            $email = trim((string)\offer_setting_value($setting, ''));
+            $email = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $setting, ''));
             if ($email !== '') {
                 return $email;
             }

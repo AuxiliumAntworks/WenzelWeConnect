@@ -99,7 +99,7 @@ final class OfferFreightSaveService
                     $senderLocation = trim($senderCountry.' '.$senderZip.' '.$senderCity);
                     $loadUnitCode = trim((string)($_POST['freight_load_unit_code'] ?? ''));
                     if ($loadUnitCode === '') { throw new RuntimeException('Bitte ein Lademittel aus den Einstellungen wählen.'); }
-                    if (!db_table_exists($pdo, 'freight_pallet_types')) { throw new RuntimeException('Lademittel-Einstellungen sind nicht verfügbar.'); }
+                    if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) { throw new RuntimeException('Lademittel-Einstellungen sind nicht verfügbar.'); }
                     \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo);
                     $loadUnitStmt = $pdo->prepare('SELECT code,name,short_label FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
                     $loadUnitStmt->execute([':code'=>$loadUnitCode]);
@@ -154,7 +154,7 @@ final class OfferFreightSaveService
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_sender_city', $senderCity);
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_country_code', (string)($validation['country_code'] ?? ''));
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_id', (string)($importResult['zone_model_id'] ?? ''));
-                        if (!empty($importResult['zone_model_id']) && db_table_exists($pdo, 'freight_zone_models')) {
+                        if (!empty($importResult['zone_model_id']) && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
                             $zmNameStmt = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
                             $zmNameStmt->execute([':id'=>(int)$importResult['zone_model_id']]);
                             \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', trim((string)($zmNameStmt->fetchColumn() ?: '')));
@@ -597,7 +597,7 @@ final class OfferFreightSaveService
                             $zoneNoStmt->execute($zoneNoParams);
                             $zoneNos = array_map('strval', array_column($zoneNoStmt->fetchAll(), 'zone_number'));
                         }
-                        $hasAmountColumn = db_column_exists('offer_freight_price_adjustments', 'amount_value');
+                        $hasAmountColumn = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_freight_price_adjustments', 'amount_value');
                         if ($hasAmountColumn) {
                             $pdo->prepare('INSERT INTO offer_freight_price_adjustments (offer_matrix_id,offer_id,block_instance_id,tariff_set_id,adjustment_type,percent_value,amount_value,zone_ids,zone_numbers,note,created_by,created_at) VALUES (:mid,:offer_id,:block_id,:set_id,:type,:percent,:amount,:zone_ids,:zone_numbers,:note,:uid,NOW())')->execute([
                                 ':mid'=>$matrixIdForAdjustment ?: null,
@@ -662,14 +662,14 @@ final class OfferFreightSaveService
                 $basisCountry = strtoupper(substr(trim((string)($_POST['matrix_basis_country_code'] ?? '')), 0, 2));
                 $basisZoneModelId = (int)($_POST['matrix_basis_zone_model_id'] ?? 0);
                 $basisZoneModelName = '';
-                if ($basisZoneModelId > 0 && db_table_exists($pdo, 'freight_zone_models')) {
+                if ($basisZoneModelId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
                     $basisZmStmt = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
                     $basisZmStmt->execute([':id'=>$basisZoneModelId]);
                     $basisZoneModelName = trim((string)($basisZmStmt->fetchColumn() ?: ''));
                 }
                 $basisPalletName = trim((string)($_POST['matrix_basis_pallet_type_name'] ?? ''));
                 $basisPalletCodePosted = trim((string)($_POST['matrix_basis_pallet_type_code'] ?? ''));
-                if ($basisPalletName === '' && $basisPalletCodePosted !== '' && db_table_exists($pdo, 'freight_pallet_types')) {
+                if ($basisPalletName === '' && $basisPalletCodePosted !== '' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) {
                     try {
                         $basisPalletNameStmt = $pdo->prepare('SELECT name FROM freight_pallet_types WHERE code=:code LIMIT 1');
                         $basisPalletNameStmt->execute([':code'=>$basisPalletCodePosted]);
@@ -834,22 +834,22 @@ final class OfferFreightSaveService
 
         $pdo->beginTransaction();
         try {
-            if (db_table_exists($pdo, 'offer_freight_matrices')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrices')) {
                 $matrixStmt = $pdo->prepare('SELECT id FROM offer_freight_matrices WHERE offer_id=:offer_id AND '.$blockCondition.' FOR UPDATE');
                 $matrixStmt->execute($params);
                 $matrixIds = array_map('intval', array_column($matrixStmt->fetchAll(), 'id'));
                 foreach ($matrixIds as $matrixId) {
-                    if (db_table_exists($pdo, 'offer_freight_matrix_cells')) {
+                    if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrix_cells')) {
                         $pdo->prepare('DELETE FROM offer_freight_matrix_cells WHERE offer_matrix_id=:matrix_id')->execute([':matrix_id' => $matrixId]);
                     }
-                    if (db_table_exists($pdo, 'offer_freight_matrix_rows')) {
+                    if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrix_rows')) {
                         $pdo->prepare('DELETE FROM offer_freight_matrix_rows WHERE offer_matrix_id=:matrix_id')->execute([':matrix_id' => $matrixId]);
                     }
                 }
                 $pdo->prepare('DELETE FROM offer_freight_matrices WHERE offer_id=:offer_id AND '.$blockCondition)->execute($params);
             }
 
-            if (db_table_exists($pdo, 'offer_freight_price_adjustments')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_price_adjustments')) {
                 $pdo->prepare('DELETE FROM offer_freight_price_adjustments WHERE offer_id=:offer_id AND '.$blockCondition)->execute($params);
             }
             $pdo->prepare('DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND '.$blockCondition)->execute($params);
@@ -898,14 +898,14 @@ final class OfferFreightSaveService
         $basisCountry = strtoupper(substr(trim((string)($_POST['matrix_basis_country_code'] ?? '')), 0, 2));
         $basisZoneModelId = (int)($_POST['matrix_basis_zone_model_id'] ?? 0);
         $basisZoneModelName = '';
-        if ($basisZoneModelId > 0 && db_table_exists($pdo, 'freight_zone_models')) {
+        if ($basisZoneModelId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
             $basisZmStmt = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
             $basisZmStmt->execute([':id'=>$basisZoneModelId]);
             $basisZoneModelName = trim((string)($basisZmStmt->fetchColumn() ?: ''));
         }
         $basisPalletName = trim((string)($_POST['matrix_basis_pallet_type_name'] ?? ''));
         $basisPalletCode = trim((string)($_POST['matrix_basis_pallet_type_code'] ?? ''));
-        if ($basisPalletCode !== '' && db_table_exists($pdo, 'freight_pallet_types')) {
+        if ($basisPalletCode !== '' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) {
             $basisPalletNameStmt = $pdo->prepare('SELECT name FROM freight_pallet_types WHERE code=:code LIMIT 1');
             $basisPalletNameStmt->execute([':code'=>$basisPalletCode]);
             $basisPalletName = trim((string)($basisPalletNameStmt->fetchColumn() ?: $basisPalletName));

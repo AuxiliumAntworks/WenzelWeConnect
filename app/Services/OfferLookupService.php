@@ -13,7 +13,7 @@ final class OfferLookupService
     {
         require_login();
         Auth::requirePermission('offers.edit');
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         try {
@@ -33,7 +33,7 @@ final class OfferLookupService
     {
         require_login();
         Auth::requirePermission('offers.edit');
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         try {
@@ -65,7 +65,7 @@ final class OfferLookupService
     {
         require_login();
         Auth::requirePermission('offers.edit');
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         try {
@@ -76,8 +76,8 @@ final class OfferLookupService
                 echo json_encode(['ok'=>true,'items'=>[]], JSON_UNESCAPED_UNICODE);
                 exit;
             }
-            $columns = db_table_columns($pdo, 'customer_contacts', true);
-            $customerColumns = db_table_columns($pdo, 'customers', true);
+            $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts', true);
+            $customerColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customers', true);
             $select = ['cc.id', 'cc.customer_id'];
             $select[] = isset($columns['customer_address_id']) ? 'cc.customer_address_id' : 'NULL AS customer_address_id';
             $select[] = isset($columns['customer_address_id']) ? 'ca.label AS branch_label' : 'NULL AS branch_label';

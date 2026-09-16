@@ -12,7 +12,7 @@ final class OfferBlockActionService
 {
     public function loadGroup(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/offers'); }
         csrf_check();
         $offerId=(int)($_POST['offer_id'] ?? 0);
@@ -56,7 +56,7 @@ final class OfferBlockActionService
 
     public function loadBlock(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             page_start('Baustein konnte nicht geladen werden', 'Der Baustein-Ladehandler wurde ohne POST-Daten aufgerufen.');
             echo '<div class="uk-alert-danger" uk-alert><h3>POST-Daten fehlen</h3><p>Das passiert meist durch einen Server-Redirect von <code>/admin/offers/load-block</code> auf <code>/admin/offers/load-block/</code>. In v40 wurden die Formular-Actions auf die Slash-Variante korrigiert.</p></div>';
@@ -100,7 +100,7 @@ final class OfferBlockActionService
 
     public function ensureDefaults(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks();
         $offerId=(int)($_GET['offer_id'] ?? 0);
         if ($offerId) {
             \App\Services\OfferBlockInstanceService::ensureDefaults(Database::pdo(), $offerId, current_user_id());
@@ -111,7 +111,7 @@ final class OfferBlockActionService
 
     public function remove(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
         $offerId=(int)($_GET['offer_id'] ?? 0);
         $id=(int)($_GET['id'] ?? 0);
         if ($offerId && \App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
@@ -160,7 +160,7 @@ final class OfferBlockActionService
 
     public function clear(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect('/admin/offers');
         }
@@ -182,11 +182,11 @@ final class OfferBlockActionService
     
         $set=['is_enabled=0'];
         $params=[':offer_id'=>$offerId];
-        if (db_column_exists('offer_block_instances','updated_by')) {
+        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances','updated_by')) {
             $set[]='updated_by=:uid';
             $params[':uid']=current_user_id();
         }
-        if (db_column_exists('offer_block_instances','updated_at')) {
+        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances','updated_at')) {
             $set[]='updated_at=NOW()';
         }
         $stmt=$pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $set).' WHERE offer_id=:offer_id AND is_enabled=1');
@@ -197,7 +197,7 @@ final class OfferBlockActionService
 
     public function renumber(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
         $offerId = (int)($_POST['offer_id'] ?? $_GET['offer_id'] ?? 0);
         if ($offerId) { \App\Services\OfferStructureService::applyAuto($pdo, $offerId, false); }
         redirect('/admin/offers/show?id='.$offerId.'&saved=1');
@@ -205,7 +205,7 @@ final class OfferBlockActionService
 
     public function move(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
         $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
         $blockId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $direction = strtolower(trim((string)($_GET['direction'] ?? $_POST['direction'] ?? '')));
@@ -218,7 +218,7 @@ final class OfferBlockActionService
 
     public function loadTemplate(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         csrf_check();
         $offerId = (int)($_POST['offer_id'] ?? 0);
         $templateId = (int)($_POST['template_id'] ?? 0);

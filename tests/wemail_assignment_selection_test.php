@@ -50,7 +50,7 @@ mailSame(100,Selection::initial($pdo,$incoming,$mailbox,[],'lead',100,1)['select
 $queryCount=count($pdo->queries);
 $html=(new ViewRenderer())->render('mail/assign',$data+['content'=>'mail','target'=>'lead','message'=>$incoming,'messageId'=>'message-1','context'=>['selection'=>['connection_id'=>7,'mailbox_id'=>13,'folder_id'=>'folder-1']],'backUrl'=>'/mail']);
 mailSame($queryCount,count($pdo->queries),'Assignment view receives prepared data');
-foreach(['id="assignCompanySearch"','name="customer_id" value="1"','id="assignLeadId"','id="assignContactId" name="customer_contact_id"','value="41" selected>Jörg Müller','wemail-assignment.js','Grüße &lt;script&gt;evil&lt;/script&gt;','name="connection_id" value="7"','name="mailbox_id" value="13"','name="folder_id" value="folder-1"'] as $needle){mailCheck(str_contains($html,$needle),'Assignment form retains '.$needle);}
+foreach(['id="assignCompanySearch"','name="customer_id" value="1"','id="assignLeadId"','id="assignContactId" name="customer_contact_id"','value="41" selected>Müller, Jörg','wemail-assignment.js','Grüße &lt;script&gt;evil&lt;/script&gt;','name="connection_id" value="7"','name="mailbox_id" value="13"','name="folder_id" value="folder-1"'] as $needle){mailCheck(str_contains($html,$needle),'Assignment form retains '.$needle);}
 $customerData=Selection::initial($pdo,$incoming,$mailbox,[],'customer',1,1);
 $customerHtml=(new ViewRenderer())->render('mail/assign',$customerData+['content'=>'attachments','target'=>'customer','message'=>$incoming,'messageId'=>'message-1','context'=>['selection'=>['connection_id'=>7,'mailbox_id'=>13,'folder_id'=>'folder-1']],'backUrl'=>'/mail']);
 $dom=new DOMDocument();@$dom->loadHTML($customerHtml);$xpath=new DOMXPath($dom);

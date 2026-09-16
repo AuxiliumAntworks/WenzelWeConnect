@@ -10,7 +10,7 @@ final class CompanyContactSettingsController extends AbstractController
 {
     public function index(): void
     {
-            require_login(); Auth::requirePermission('offers.templates'); require_offers_ready();
+            require_login(); Auth::requirePermission('offers.templates'); \App\Http\OfferModuleAccess::requireReady();
             $pdo = Database::pdo();
         
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {

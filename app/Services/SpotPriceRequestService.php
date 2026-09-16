@@ -13,8 +13,8 @@ final class SpotPriceRequestService
 {
     public static function mailTemplateMap(array $request, array $payload, array $user): array {
         $requestId = (int)($request['id'] ?? 0);
-        $url = wenzel_absolute_admin_url('/admin/offers/price-requests/show?id='.$requestId);
-        $rejectUrl = wenzel_absolute_admin_url('/admin/offers/price-requests/reject?id='.$requestId);
+        $url = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/offers/price-requests/show?id='.$requestId);
+        $rejectUrl = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/offers/price-requests/reject?id='.$requestId);
         $typeLabel = \App\Services\SpotPriceRequestService::typeLabel((string)($request['request_type'] ?? ($payload['type'] ?? 'ltl')));
         $routeLabel = \App\Services\SpotPriceRequestService::routeLabel($payload);
         $customerLabel = trim((string)($request['customer_name'] ?? '')) !== '' ? (string)$request['customer_name'] : 'ohne Kunde';
@@ -51,7 +51,7 @@ final class SpotPriceRequestService
     public static function dispatcherUsers(PDO $pdo): array {
         \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         try {
-            if (!db_table_exists($pdo, 'roles') || !db_table_exists($pdo, 'user_roles')) { return []; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'roles') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'user_roles')) { return []; }
             $sql = 'SELECT DISTINCT u.id, u.name, u.email, u.status,'.PersonNameQueryService::columns($pdo,'users','u').'
                     FROM users u
                     JOIN user_roles ur ON ur.user_id=u.id
@@ -591,13 +591,13 @@ final class SpotPriceRequestService
         $to = trim((string)($creator['email'] ?? ''));
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { return; }
         [$fromEmail,$fromName,$replyTo] = \App\Services\MailSenderService::context(Auth::user() ?: []);
-        $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+        $bcc = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc',''));
         $payload = is_array($r['payload'] ?? null) ? $r['payload'] : [];
         $customer = trim((string)($r['customer_name'] ?? '')) !== '' ? (string)$r['customer_name'] : 'ohne Kunde';
         if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'spot_price_changed')) { return; }
         $subject = 'Statusänderung Tagespreis-Preisanfrage #'.$requestId.': '.\App\Services\SpotPriceRequestService::statusLabel($newStatus);
         $actor = trim((string)((Auth::user()['name'] ?? '') ?: 'System'));
-        $link = wenzel_absolute_admin_url('/admin/offers/price-requests/show?id='.(int)$requestId);
+        $link = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/offers/price-requests/show?id='.(int)$requestId);
         $price = \App\Services\SpotPriceRequestService::priceSummary($r);
         $note = trim((string)($r['dispatcher_note'] ?? ''));
         $body = '<div style="'.\App\Services\MailStyleService::base('1.55').';max-width:760px"><div style="background:#111429;color:#fff;padding:18px 20px;border-radius:16px 16px 0 0"><div style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#b9c3d0;font-weight:800">Tagespreis-Preisanfrage</div><h2 style="margin:6px 0 0;font-size:22px;line-height:1.25;color:#fff">Status geändert: '.e(\App\Services\SpotPriceRequestService::statusLabel($newStatus)).'</h2></div><div style="border:1px solid #e4e8ef;border-top:0;border-radius:0 0 16px 16px;padding:18px 20px;background:#fff"><p style="margin-top:0">Die Preisanfrage <strong>#'.(int)$requestId.'</strong> wurde von <strong>'.e($actor).'</strong> geändert.</p><table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:separate;border-spacing:0 8px;margin:12px 0"><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status vorher</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e(\App\Services\SpotPriceRequestService::statusLabel($oldStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status neu</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:800">'.e(\App\Services\SpotPriceRequestService::statusLabel($newStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Kunde</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($customer).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Preisantwort</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($price !== '' ? $price : 'offen').'</td></tr></table>'.($note !== '' ? '<div style="margin:12px 0;padding:12px 13px;background:#f5f7f9;border-radius:12px"><strong>Hinweis / Antwort</strong><br>'.nl2br(e($note)).'</div>' : '').'<p style="margin-bottom:0"><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:800;padding:12px 16px;border-radius:10px">Preisanfrage öffnen</a></p></div></div>';
@@ -842,7 +842,7 @@ final class SpotPriceRequestService
             : ['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','tail_lift'=>'Ladebordwand'];
         $labels = [];
         foreach ($map as $key => $label) {
-            if (wenzel_yes_no_label($relation[$key] ?? '0') === 'Ja') { $labels[] = $label; }
+            if (\App\Views\TextDisplay::yesNo($relation[$key] ?? '0') === 'Ja') { $labels[] = $label; }
         }
         return $labels;
     }
@@ -1166,11 +1166,11 @@ final class SpotPriceRequestService
         $dst = $pdo->prepare('SELECT d.*, u.name, u.email FROM spot_price_request_dispatchers d JOIN users u ON u.id=d.user_id WHERE d.request_id=:id ORDER BY u.name');
         $dst->execute([':id'=>$requestId]); $dispatchers=$dst->fetchAll() ?: [];
         [$fromEmail,$fromName,$replyTo] = \App\Services\MailSenderService::context(Auth::user() ?: []);
-        $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+        $bcc = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc',''));
         $defaultSubject = 'Tagespreis-Preisanfrage {price_request.type} · {offer.number} {price_request.number}';
         $defaultBody = "Hallo,\n\nbitte prüfen Sie die folgende Tagespreis-Preisanfrage und speichern Sie Ihre eigene Preisantwort oder Ablehnung direkt im System.\n\n{price_request.summary}\n\nPreisantwort abgeben:\n{price_request.url}\n\nAblehnen:\n{price_request.reject_url}\n\nAndere Empfänger können unabhängig davon ebenfalls antworten oder ablehnen.\n\nFreundliche Grüße\n{user.name}";
-        $subjectTemplate = offer_setting_value('spot_price_request_mail_subject', $defaultSubject);
-        $bodyTemplate = offer_setting_value('spot_price_request_mail_body', $defaultBody);
+        $subjectTemplate = \App\Services\SettingsReader::offer($pdo, 'spot_price_request_mail_subject', $defaultSubject);
+        $bodyTemplate = \App\Services\SettingsReader::offer($pdo, 'spot_price_request_mail_body', $defaultBody);
         $subject = trim(strtr(\App\Services\MailEditorService::plain($subjectTemplate), \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: [])));
         if ($subject === '') { $subject = trim(strtr($defaultSubject, \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: []))); }
         $body = \App\Services\MailBadgeService::withBadge(\App\Services\SpotPriceRequestRenderer::mailTemplateHtml($bodyTemplate, $r, $payload, Auth::user() ?: []), \App\Services\MailBadgeService::value('spot_price_request_mail_eyebrow'));

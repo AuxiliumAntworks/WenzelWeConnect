@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../app/bootstrap.php';
+require_once __DIR__.'/support/settings_reader_stub.php';
 use App\Views\IntermodalTransportDiagramRenderer as Diagram;
 use App\Services\IntermodalDiagramAssetService as Icons;
 function diagramAssert(bool $value,string $message): void { if (!$value) { throw new RuntimeException($message); } }
@@ -20,7 +21,7 @@ $long['sender_stops'][0]['name']='Müller & Söhne Internationale Logistik- und 
 $long['sender_stops'][]=['name'=>'Weitere Ladestelle'];
 $long['recipient_stops'][]=['name'=>'Letzte Entladestelle','street'=>'Donaudampfschifffahrtsgesellschaftsstraße 123','city'=>'Wien','country'=>'AT'];
 $long['from_terminal']['name']='Güterverkehrszentrum Österreich Süd – Cargo Center Werndorf';
-$html=Diagram::html([$relation,$long]);
+$html=Diagram::html([$relation,$long],App\Services\IntermodalDiagramPresentationService::data($pdo));
 diagramAssert(substr_count($html,'class="intermodal-transport-diagram"')===2,'One diagram for each relation');
 diagramAssert(substr_count($html,'alt="LKW"')===4 && substr_count($html,'alt="Lok"')===2,'Truck – train – truck on each relation');
 diagramAssert(substr_count($html,'r="9"')===8,'Exactly four station circles on each relation');
@@ -34,10 +35,10 @@ foreach (['https://example.invalid/icon.svg','../../../../etc/passwd','public/as
  diagramAssert(Icons::icons($pdo)['truck']['path']===Icons::defaultPath('truck'),'Invalid or non-branding path falls back safely');
 }
 $GLOBALS['diagramTheme']=['color_primary'=>'#123456','color_background_dark'=>'<script>'];
-$themed=Diagram::html([$relation]);
+$themed=Diagram::html([$relation],App\Services\IntermodalDiagramPresentationService::data($pdo));
 diagramAssert(str_contains($themed,'#123456') && !str_contains($themed,'<script>'),'Central colors used and invalid values rejected');
 $GLOBALS['diagramTheme']=[];
-$empty=Diagram::html([[]]);diagramAssert(str_contains($empty,'Keine Adresse angegeben'),'Missing address is explicit');
+$empty=Diagram::html([[]],App\Services\IntermodalDiagramPresentationService::data($pdo));diagramAssert(str_contains($empty,'Keine Adresse angegeben'),'Missing address is explicit');
 $pdf=new \Mpdf\Mpdf(['tempDir'=>sys_get_temp_dir().'/weconnect-intermodal-test','fontDir'=>[dirname(__DIR__).'/storage/fonts/montserrat'],'fontdata'=>['montserrat'=>['R'=>'Montserrat-Regular.ttf','B'=>'Montserrat-Bold.ttf']],'default_font'=>'montserrat','margin_left'=>15,'margin_right'=>15]);
 $pdf->showImageErrors=true;
 $pdf->WriteHTML('<h1>Intermodal – Transportablauf</h1><p>PDF-Prüfmuster · Beispieldaten</p>'.$html);

@@ -597,3 +597,17 @@ Die Angebotsdetailseite zeigt den zuletzt gespeicherten Änderungswunsch aus dem
 ### Untermenüs öffnen, ohne die aktuelle Maske zu verlassen
 
 Am rechten Rand jedes Navigationseintrags in den Untermenüs steht ein **Extern-öffnen-Icon (↗)**. Ein Klick auf den Menütext öffnet die Seite im aktuellen Tab. Das Icon mit Tooltip **In neuem Tab öffnen** öffnet dasselbe Ziel separat; die aktuelle Maske und ungespeicherte Eingaben bleiben erhalten. Ob ein neuer Tab oder ein Fenster erscheint, bestimmt der Browser. Beide Links sind per Tastatur erreichbar. Die Funktion gilt auch für das Benutzermenü und die mobile Navigation; Abmelden bleibt eine einzelne Aktion. Vorhandene Berechtigungen gelten unverändert.
+
+
+## Monolith-Abschluss: technischer Frontcontroller und Modulgrenzen (16.09.2026)
+
+`public/index.php` umfasst 123 Zeilen mit Bootstrap, Sicherheit, Zeitzone/Sitzung, CSRF, Pfadnormalisierung, Filter-Middleware, Request-Audit, deklarativem Router und Fehlerantworten. Die einzige benannte Funktion ist der technische Fallback für Fehler 500. Fachliche globale Helfer, die neun letzten Übergangs-Handler und `RouteHandlerService` sind entfernt. Die ältere Beschreibung der Übergangsphase oben ist historisch.
+
+- `SettingsReader` liest aktive Einstellungen mit verbindungsbezogenem Cache; `SettingsSnapshot` liefert unveränderliche Werte für Einstellungsviews. `DatabaseSchema` kapselt Metadaten; SQLite-Tests berücksichtigen Schemaänderungen, fehlende Tabellen können nach Initialisierung erneut erkannt werden.
+- `AdminFilterMemoryService` berechnet Filter-/Rücksprungentscheidungen mit expliziten Eingaben und Sitzung; `AdminFilterMiddleware` setzt die HTTP-Antwort um. Pagination und Darstellung sind getrennt.
+- `CronAccessService` erhält PDO, Query und Header ausdrücklich; Schlüssel, CLI-Wrapper und bestehende Berechtigungen bleiben unverändert. `CronStatusService` speichert/liest Status. Dateipfade und Branding liegen in `StoredAssetService`, Anfrage-URLs in `ApplicationUrlService`.
+- `RevenueController` besitzt benannte Aktionen. `RevenuePageService` und `RevenueFileComparisonService` beschaffen Daten; Umsatzviews und `RevenueRenderer` stellen sie dar. Bestehende Import-/Zuordnungsdienste werden weiterverwendet.
+- Hilfesystem und Prozess-/Diagnoseaktionen laufen direkt über Controller und benannte Dienste. Der Build-Check zeigt Dateizeit, SHA-256 und OPcache-Status der Einstiegspunkte/Module; historische Zeilennummern aus dem alten Monolith entfallen.
+- Ausschreibungsansichten erhalten Daten von `TenderPageService`; öffentliche Antworten/Ablehnungen laufen über `TenderPublicRequestActionService`. Angebote, Matrixvorschau, Mail-/UID-/MSSQL-Einstellungen und Kontakt-/Destinations-/Intermodal-PDFs erhalten vorbereitete Darstellungsdaten.
+
+Die 17 verbleibenden technischen/UI-Helfer werden aus `app/Helpers/admin.php` ausschließlich am HTTP-Einstieg geladen. Dienste und Tests laden den Frontcontroller nicht als Funktionsbibliothek. Die bestehenden Verschlüsselungsschlüssel, Fachdaten und Mandantenzuordnungen werden durch diesen Schnitt nicht verändert.

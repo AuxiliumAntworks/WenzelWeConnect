@@ -11,17 +11,7 @@ foreach (['load_securing_mode TEXT', 'load_securing_requirements TEXT', 'show_lo
 }
 $contactPdo->exec('CREATE TABLE customer_load_securing_images (id INTEGER PRIMARY KEY,customer_id INTEGER,original_name TEXT,storage_path TEXT,mime_type TEXT,size_bytes INTEGER,sort_order INTEGER,created_at TEXT)');
 
-// Remaining recipient helpers use their original rules. Grouping, page flow
-// and structured block output run through the real autoloaded classes.
-(static function(): void {
-    $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
-    foreach (['customer_logo_path'] as $name) {
-        if (!preg_match('/^function '.preg_quote($name, '/').'\([^\n]*\n.*?^}\n/ms', $source, $match)) {
-            throw new RuntimeException('Shared generation dependency missing: '.$name);
-        }
-        eval('use App\\Core\\Database; '.str_replace('__DIR__', var_export(dirname(__DIR__,2).'/public',true), $match[0]));
-    }
-})();
+// Recipient assets and PDF components use their real autoloaded classes.
 
 function pdfGenerationTestOffer(array $overrides = []): array {
     return $overrides + pdfDocumentTestOffer() + [

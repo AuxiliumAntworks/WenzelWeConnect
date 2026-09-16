@@ -157,6 +157,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
             </section>
 
             <?= (new \App\Views\ViewRenderer())->render('leads/sales-potential-fields',['salesPotential'=>$leadSalesPotential??[],'prefix'=>'leadMasterSales']) ?>
+            <?= (new \App\Views\ViewRenderer())->render('leads/report-options',['reportOptions'=>$leadReportOptions??[],'prefix'=>'leadMasterReport']) ?>
             <section class="w-lead-master-section">
                 <div class="w-lead-master-section-head"><span uk-icon="clock"></span><div><h3>Planung</h3><p>Zeit, Wiedervorlage und Terminort.</p></div></div>
                 <div class="w-lead-master-grid">

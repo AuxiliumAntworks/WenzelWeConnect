@@ -10,6 +10,7 @@ final class OfferPdfGenerationService
 {
     public static function render(PDO $pdo, array $offer, array $rows, array $settings, ?string $letterheadPath, ?int $userId): string {
         $offer = OfferPdfDataService::recipientOffer($pdo, $offer);
+        $rows = OfferPdfPresentationService::prepareRows($pdo, $rows, (int)($offer['id'] ?? 0));
         $renderStartedAt = microtime(true);
         self::debugLog('PDF render start offer '.(int)($offer['id'] ?? 0).'; blocks='.count((array)($rows['blocks'] ?? [])).'; freight='.count((array)($rows['freight'] ?? [])));
         $marginLeft = (float)($settings['margin_left'] ?? 15);

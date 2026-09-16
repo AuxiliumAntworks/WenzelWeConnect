@@ -3,7 +3,7 @@
             $html = '<div class="uk-width-1-1" data-transit-time-service-editor><label class="uk-flex uk-flex-middle"><span>Enthaltene Leistung</span><span class="uk-margin-small-left" data-transit-time-info role="img" tabindex="0" aria-label="Hinweis zu Laufzeiten" title="'.htmlspecialchars($transitTimeHint, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" uk-icon="info" uk-tooltip></span></label><select class="uk-select" name="selected_service_id" data-transit-time-service-select>';
             foreach ($services as $service) {
                 $label = trim((string)($service['title'] ?? '')) ?: ('Leistung #'.(int)($service['id'] ?? 0));
-                $countries = \App\Views\OfferServiceOptionsRenderer::countriesLabel($service);
+                $countries = \App\Views\OfferServiceOptionsRenderer::countriesLabel($service, $countryOptions);
                 $html .= '<option value="'.(int)$service['id'].'"'.selected((string)$selectedId, (string)(int)$service['id']).'>'.htmlspecialchars($label.' · '.$countries, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</option>';
             }
             $html .= '</select><div class="uk-margin-top" data-transit-time-service-previews>';

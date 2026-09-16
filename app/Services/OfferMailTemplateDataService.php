@@ -18,10 +18,10 @@ final class OfferMailTemplateDataService
         $globalCompanyContact = \App\Services\OfferContactDataService::companyData();
         $globalCompanyCentral = is_array($globalCompanyContact['central'] ?? null) ? $globalCompanyContact['central'] : [];
         $companySignatureValues = \App\Services\OfferCompanySignatureService::values(\App\Core\Database::pdo(), $offer, [
-            'company'=>offer_setting_value('signature_company_name', offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')),
+            'company'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_company_name', \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name', 'Wenzel Logistics')),
             'website'=>$signatureWebsite['website'],
             'url'=>$signatureWebsite['url'],
-            'logo_url'=>offer_setting_value('signature_logo_url', ''),
+            'logo_url'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_logo_url', ''),
             'office'=>'',
             'extra'=>'',
             'company_phone'=>(string)($globalCompanyCentral['phone'] ?? ''),
@@ -30,17 +30,17 @@ final class OfferMailTemplateDataService
             'company_court'=>(string)($globalCompanyCentral['court'] ?? ''),
             'company_legal_notes'=>(string)($globalCompanyCentral['legal_notes'] ?? ''),
             'company_certifications'=>(string)($globalCompanyCentral['certifications'] ?? ''),
-        ]);
+        ], $_SERVER);
         $userId = (int)($user['id'] ?? 0);
         if ($offerId > 0 && $userId > 0) {
             try {
                 $signatureValues = \App\Services\UserSignatureService::effectiveValues(Database::pdo(), $userId);
-                $userSignature = \App\Views\UserSignatureRenderer::plain(\App\Services\OfferCompanySignatureService::values(\App\Core\Database::pdo(), $offer, $signatureValues));
+                $userSignature = \App\Views\UserSignatureRenderer::plain(\App\Services\OfferCompanySignatureService::values(\App\Core\Database::pdo(), $offer, $signatureValues, $_SERVER));
             } catch (Throwable $e) {
                 error_log('Offer company signature values failed for offer '.$offerId.': '.$e->getMessage());
             }
         }
-        $portalUrl = ($offerId > 0 && is_callable([\App\Services\OfferPortalTokenService::class, 'url'])) ? \App\Services\OfferPortalTokenService::url(\App\Core\Database::pdo(), $offerId) : '';
+        $portalUrl = ($offerId > 0 && is_callable([\App\Services\OfferPortalTokenService::class, 'url'])) ? \App\Services\OfferPortalTokenService::url(\App\Core\Database::pdo(), $offerId, $_SERVER) : '';
         $processorContact = $offerId > 0 ? \App\Services\OfferSignatureService::contactForRole($offerId, 'processor', \current_user_id()) : null;
         $salesContact = $offerId > 0 ? \App\Services\OfferSignatureService::contactForRole($offerId, 'sales', \current_user_id()) : null;
         $processorSignature = $offerId > 0 ? \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'processor', false, \current_user_id()) : '';
@@ -54,10 +54,10 @@ final class OfferMailTemplateDataService
             '{{offer.title}}' => (string)($offer['title'] ?? ''),
             '{{offer_portal_url}}' => $portalUrl,
             '{{offer.portal_url}}' => $portalUrl,
-            '{{offer_admin_url}}' => wenzel_offer_admin_url($offerId),
-            '{{offer.admin_url}}' => wenzel_offer_admin_url($offerId),
-            '{{offer_url}}' => $portalUrl !== '' ? $portalUrl : wenzel_offer_admin_url($offerId),
-            '{{offer.url}}' => $portalUrl !== '' ? $portalUrl : wenzel_offer_admin_url($offerId),
+            '{{offer_admin_url}}' => \App\Services\ApplicationUrlService::offer(\App\Core\Database::optionalPdo(), $_SERVER, $offerId),
+            '{{offer.admin_url}}' => \App\Services\ApplicationUrlService::offer(\App\Core\Database::optionalPdo(), $_SERVER, $offerId),
+            '{{offer_url}}' => $portalUrl !== '' ? $portalUrl : \App\Services\ApplicationUrlService::offer(\App\Core\Database::optionalPdo(), $_SERVER, $offerId),
+            '{{offer.url}}' => $portalUrl !== '' ? $portalUrl : \App\Services\ApplicationUrlService::offer(\App\Core\Database::optionalPdo(), $_SERVER, $offerId),
             '{{user_name}}' => $userName,
             '{{user.name}}' => $userName,
             '{{user_email}}' => $userEmail,
@@ -83,8 +83,8 @@ final class OfferMailTemplateDataService
             '{offer.number}' => (string)($offer['offer_number'] ?? ''),
             '{offer.title}' => (string)($offer['title'] ?? ''),
             '{offer.valid_until}' => (string)($offer['valid_until'] ?? ''),
-            '{offer.url}' => $portalUrl !== '' ? $portalUrl : wenzel_offer_admin_url($offerId),
-            '{offer.admin_url}' => wenzel_offer_admin_url($offerId),
+            '{offer.url}' => $portalUrl !== '' ? $portalUrl : \App\Services\ApplicationUrlService::offer(\App\Core\Database::optionalPdo(), $_SERVER, $offerId),
+            '{offer.admin_url}' => \App\Services\ApplicationUrlService::offer(\App\Core\Database::optionalPdo(), $_SERVER, $offerId),
             '{offer.portal_url}' => $portalUrl,
             '{customer.name}' => (string)($offer['customer_name'] ?? ''),
             '{customer.email}' => (string)(($offer['contact_email'] ?? '') ?: ($offer['customer_email'] ?? '')),

@@ -50,12 +50,12 @@ final class LeadExternalMailService
 
         $subjectDefault = trim((string)($_POST['subject'] ?? ($draft['subject'] ?? '')));
         if ($subjectDefault === '' && $parentLead) {
-            $subjectTemplate = offer_setting_value('lead_mail_external_subject', 'Nachricht zu {lead.subject}');
+            $subjectTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_external_subject', 'Nachricht zu {lead.subject}');
             $subjectDefault = strtr($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($parentLead, $user, ''));
         }
         $bodyDefault = (string)($_POST['body'] ?? ($draft['description'] ?? ''));
         if ($bodyDefault === '') {
-            $bodyDefault = offer_setting_value('lead_mail_external_body', "Guten Tag,\n\nanbei erhalten Sie meine Nachricht zu {lead.subject}.");
+            $bodyDefault = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_external_body', "Guten Tag,\n\nanbei erhalten Sie meine Nachricht zu {lead.subject}.");
         }
         $bodyDefault = \App\Services\MailEditorService::html($bodyDefault);
         $signaturePreview = $this->personalSignatureHtml($pdo, (int)current_user_id());
@@ -144,6 +144,7 @@ final class LeadExternalMailService
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
         $userId = (int)(current_user_id() ?: ($user['id'] ?? 0));
 
+        $notificationBefore = $mailLeadId > 0 ? LeadChangeSnapshotService::snapshot($pdo, $mailLeadId) : null;
         if ($mailLeadId > 0) {
             $statement = $pdo->prepare('UPDATE leads SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:responsible_user_id,updated_by=:updated_by,subject=:subject,description=:description,result_text="Mailentwurf – noch nicht versendet.",metadata_json=:metadata_json,parent_lead_id=:parent_lead_id,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="open"');
             $statement->execute([
@@ -191,7 +192,9 @@ final class LeadExternalMailService
         }
 
         Audit::log('lead.mail.customer.draft_saved', $userId ?: null, 'lead', (string)$mailLeadId, ['customer_id' => $customerId, 'contact_id' => $contactId, 'cc' => $cc, 'bcc' => $bcc, 'parent_lead_id' => $sameCustomerParentId ?: null]);
-        CustomerActivityNotificationService::notify($pdo,!empty($newCustomerLead)?'customer_lead_created':'customer_lead_changed',$mailLeadId,$userId);
+        if ($notificationBefore === null || LeadChangeSnapshotService::changed($pdo, $mailLeadId, $notificationBefore)) {
+            CustomerActivityNotificationService::notify($pdo,!empty($newCustomerLead)?'customer_lead_created':'customer_lead_changed',$mailLeadId,$userId);
+        }
         return $mailLeadId;
     }
 
@@ -207,7 +210,7 @@ final class LeadExternalMailService
         $metadata = $this->metadata($draft['metadata_json'] ?? null);
         $cc = $this->recipientList((string)($metadata['cc_email'] ?? ''), 'CC');
         $manualBcc = $this->recipientList((string)($metadata['bcc_email'] ?? ''), 'BCC');
-        $bcc = \App\Services\MailAddressService::merge($manualBcc, trim((string)offer_setting_value('offer_mail_archive_bcc', '')));
+        $bcc = \App\Services\MailAddressService::merge($manualBcc, trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc', '')));
         $documents = \App\Services\LeadDocumentStorageService::rows($pdo, $mailLeadId);
         [$attachments, $attachmentNames] = $this->storedAttachments($documents);
 
@@ -350,7 +353,7 @@ final class LeadExternalMailService
         }
         \App\Services\UserSignatureSchemaService::ensure($pdo);
         $values = \App\Services\UserSignatureService::effectiveValues($pdo, $userId);
-        $html = trim((string)\App\Services\SignatureTemplateService::renderHtml(\App\Core\Database::pdo(), $values));
+        $html = trim((string)\App\Services\SignatureTemplateService::renderHtml($pdo, $values));
         if ($html === '') {
             return '';
         }
@@ -391,11 +394,11 @@ final class LeadExternalMailService
         if (in_array((string)(parse_url($path, PHP_URL_PATH) ?? ''), ['/asset/public-logo', '/asset/public-logo-dark'], true)) {
             $path = '/assets/branding/wenzel-logo-mail-v2.png';
         }
-        $baseUrl = rtrim(trim((string)offer_setting_value('app_base_url', 'https://weconnect.wenzel-logistics.com')), '/');
+        $baseUrl = rtrim(trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'app_base_url', 'https://weconnect.wenzel-logistics.com')), '/');
         if (filter_var($baseUrl, FILTER_VALIDATE_URL) && str_starts_with(strtolower($baseUrl), 'https://')) {
             return $baseUrl.'/'.ltrim($path, '/');
         }
-        return wenzel_absolute_admin_url('/'.ltrim($path, '/'));
+        return \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/'.ltrim($path, '/'));
     }
 
     /** @return array{customer_id:int,customer_name:string,contact_id:int,contact_name:string,email:string} */
@@ -461,7 +464,7 @@ final class LeadExternalMailService
     private function logMail(PDO $pdo, int $leadId, string $to, string $cc, string $bcc, string $subject, string $bodyRaw, array $names, string $status, string $error, ?string $fromEmail, array $m365Sender): void
     {
         try {
-            $hasBcc = db_column_exists('lead_mail_log', 'bcc_email');
+            $hasBcc = \App\Core\DatabaseSchema::hasColumn($pdo, 'lead_mail_log', 'bcc_email');
             $statement = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email'.($hasBcc ? ',bcc_email' : '').',subject,body,attachment_names,status,error_message,sender_connection_id,sender_mailbox_id,from_email,created_at) VALUES (:lead_id,:sent_by,:to_email,:cc_email'.($hasBcc ? ',:bcc_email' : '').',:subject,:body,:attachments,:status,:error,:sender_connection_id,:sender_mailbox_id,:from_email,NOW())');
             $params = [':lead_id' => $leadId, ':sent_by' => current_user_id() ?: null, ':to_email' => $to, ':cc_email' => $cc, ':subject' => $subject, ':body' => $bodyRaw, ':attachments' => implode(', ', $names), ':status' => $status, ':error' => $error, ':sender_connection_id' => (int)($m365Sender['connection_id'] ?? 0) ?: null, ':sender_mailbox_id' => (int)($m365Sender['id'] ?? 0) ?: null, ':from_email' => $fromEmail];
             if ($hasBcc) {

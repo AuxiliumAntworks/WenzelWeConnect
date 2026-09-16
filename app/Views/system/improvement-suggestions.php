@@ -13,27 +13,16 @@ use App\Services\MssqlAddressJobService;
 use App\Services\TrustedNetworkService;
 
 page_start('Verbesserungsvorschläge', 'Gesendete Formulare, Screenshots, Zustellung und Bearbeitungsstatus zentral verwalten.');
-    if (!db_table_exists($pdo, 'improvement_suggestions')) {
+    if (!$ready) {
         echo '<div class="uk-alert-warning" uk-alert>Migration <code>215_improvement_suggestions.sql</code> wurde noch nicht ausgeführt.</div>';
-        page_end();
+        page_end(); return;
     }
-    if (!db_column_exists('improvement_suggestions', 'referrer_url')) {
+    if (!$hasReferrer) {
         echo '<div class="uk-alert-warning" uk-alert>Migration <code>218_improvement_suggestion_referrer.sql</code> fehlt. Die vorherige Seite kann noch nicht gespeichert werden.</div>';
     }
-    if (!db_column_exists('improvement_suggestions', 'confirmation_sent_at')) {
+    if (!$hasConfirmation) {
         echo '<div class="uk-alert-warning" uk-alert>Migration <code>223_improvement_suggestion_submitter_confirmation.sql</code> fehlt. Eingangsbestätigungen können versendet, aber noch nicht protokolliert werden.</div>';
     }
-    $status = trim((string)($_GET['status'] ?? ''));
-    $category = trim((string)($_GET['category'] ?? ''));
-    $q = trim((string)($_GET['q'] ?? ''));
-    $where = []; $params = [];
-    if (in_array($status, ['new','in_progress','done','rejected'], true)) { $where[] = 'status=:status'; $params[':status']=$status; }
-    if (in_array($category, ['improvement','bug','usability','other'], true)) { $where[] = 'category=:category'; $params[':category']=$category; }
-    if ($q !== '') { $where[] = '(subject LIKE :q OR description LIKE :q OR user_name LIKE :q OR user_email LIKE :q OR page_url LIKE :q)'; $params[':q']='%'.$q.'%'; }
-    $sql = 'SELECT * FROM improvement_suggestions'.($where ? ' WHERE '.implode(' AND ',$where) : '').' ORDER BY created_at DESC LIMIT 250';
-    $stmt = $pdo->prepare($sql); $stmt->execute($params); $suggestions = $stmt->fetchAll() ?: [];
-    $counts = ['new'=>0,'in_progress'=>0,'done'=>0,'rejected'=>0];
-    foreach (($pdo->query('SELECT status, COUNT(*) AS total FROM improvement_suggestions GROUP BY status')->fetchAll() ?: []) as $countRow) { $counts[(string)$countRow['status']] = (int)$countRow['total']; }
     $categoryLabels = ['improvement'=>'Verbesserung','bug'=>'Fehler','usability'=>'Bedienung','other'=>'Sonstiges'];
     $statusLabels = ['new'=>'Neu','in_progress'=>'In Bearbeitung','done'=>'Erledigt','rejected'=>'Abgelehnt'];
     $statusClasses = ['new'=>'uk-label-warning','in_progress'=>'uk-label-primary','done'=>'uk-label-success','rejected'=>'uk-label-danger'];

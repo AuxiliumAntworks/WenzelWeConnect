@@ -15,7 +15,7 @@ final class CustomerContactIntroductionService
         Auth::requirePermission('customers.view');
         Auth::requirePermission('newsletters.manage');
         $pdo = Database::pdo();
-        if (!db_table_exists($pdo, 'customers') || !db_table_exists($pdo, 'customer_contacts')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contacts')) {
             return $this->render(['tablesUnavailable' => true]);
         }
 

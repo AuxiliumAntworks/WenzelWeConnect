@@ -37,7 +37,7 @@ final class OfferContactPdfService
     {
         $stored=self::stored($pdo, $offerId);
         if ($stored !== null) { return $stored; }
-        if ($offerId > 0 && \db_table_exists($pdo, 'offer_block_instances')) {
+        if ($offerId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
             $stmt=$pdo->prepare('SELECT * FROM offer_block_instances WHERE offer_id=:id AND COALESCE(is_enabled,1)=1 ORDER BY sort_order,id');
             $stmt->execute([':id'=>$offerId]);
             $roles=null;

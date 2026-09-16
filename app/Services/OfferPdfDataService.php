@@ -20,7 +20,7 @@ final class OfferPdfDataService
     }
 
     public static function coverData(array $offer, ?array $processorContact, ?array $salesContact): array {
-        $customerLogoPath = customer_logo_path(['customer_logo_path' => (string)($offer['customer_logo_path'] ?? '')]);
+        $customerLogoPath = \App\Services\StoredAssetService::customerLogo(['customer_logo_path' => (string)($offer['customer_logo_path'] ?? '')]);
         $customerLines = OfferPdfDocumentService::coverCustomerLines($offer);
         $countryName = OfferPdfDocumentService::coverCountryName($offer['country_code'] ?? '');
         $addressParts = array_filter([
@@ -62,10 +62,10 @@ final class OfferPdfDataService
             // display_number vertrauen. Seit die Hauptnummer aus der früheren Kategorienlogik
             // kommt, muss auch im PDF die Nummerierung aus offer_block_groups
             // abgeleitet werden. Sonst stimmen Ansicht/Admin und PDF auseinander.
-            $order = function_exists('db_column_exists') && db_column_exists('offer_block_instances','document_sort_order')
+            $order = is_callable('App\\Core\\DatabaseSchema::hasColumn') && \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances','document_sort_order')
                 ? 'obi.document_sort_order, obi.sort_order, obi.id'
                 : 'obi.sort_order, obi.id';
-            $defaultTextAlignSelect = (function_exists('db_column_exists') && db_column_exists('offer_blocks', 'default_text_align'))
+            $defaultTextAlignSelect = (is_callable('App\\Core\\DatabaseSchema::hasColumn') && \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'default_text_align'))
                 ? ', ob.default_text_align AS default_text_align'
                 : ', NULL AS default_text_align';
             $stmt = $pdo->prepare('SELECT
@@ -127,6 +127,6 @@ final class OfferPdfDataService
             }
         } catch (Throwable) {}
 
-        return $result;
+        return OfferPdfPresentationService::prepareRows($pdo, $result, $offerId);
     }
 }

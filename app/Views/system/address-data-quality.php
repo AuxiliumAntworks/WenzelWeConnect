@@ -27,11 +27,11 @@ page_start('Adressdaten & UID', 'Adressimport, Adressprüfung und UID-Prüfung z
     $bmdDbCountLabel = $bmdRunCount === null ? 'Tabelle/Count nicht verfügbar' : ((int)$bmdRunCount.' Lauf/Läufe in DB');
     echo '<div class="uk-alert-primary w-dashboard-cron-panel" uk-alert>';
     echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><strong>Hintergrundstatus</strong><span class="w-small">UID-Fenster: '.e($vatCronWindowStart).' bis '.e($vatCronWindowEnd).' Uhr</span></div>';
-    echo '<div class="w-small"><strong>UID-Cron:</strong> '.e(wenzel_cron_status_line($cronStatuses['monthly_vat_check'] ?? [])).'</div>';
+    echo '<div class="w-small"><strong>UID-Cron:</strong> '.e(\App\Services\CronStatusService::line($cronStatuses['monthly_vat_check'] ?? [])).'</div>';
     echo '<div class="w-small"><strong>UID-Prüfung:</strong> '.e($vatDbCountLabel).' · '.e($vatRunSummary).($vatStatusMessage !== '' ? ' · '.e($vatStatusMessage) : '').'</div>';
-    echo '<div class="w-small"><strong>BMD-Cron:</strong> '.e(wenzel_cron_status_line($cronStatuses['address0_bmd_import'] ?? [])).'</div>';
+    echo '<div class="w-small"><strong>BMD-Cron:</strong> '.e(\App\Services\CronStatusService::line($cronStatuses['address0_bmd_import'] ?? [])).'</div>';
     echo '<div class="w-small"><strong>BMD-Import:</strong> '.e($bmdDbCountLabel).' · '.e($bmdRunSummary).($bmdStatusMessage !== '' ? ' · '.e($bmdStatusMessage) : '').'</div>';
-    echo '<div class="w-small"><strong>Kontaktdaten-Cron:</strong> '.e(wenzel_cron_status_line($cronStatuses['contact_data_completion'] ?? [])).'</div>';
+    echo '<div class="w-small"><strong>Kontaktdaten-Cron:</strong> '.e(\App\Services\CronStatusService::line($cronStatuses['contact_data_completion'] ?? [])).'</div>';
     echo '<div class="uk-margin-small-top uk-flex uk-flex-wrap" style="gap:6px">';
     echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/system/cron-jobs"><span uk-icon="clock"></span> Cronjobs verwalten</a>';
     echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contact-data-completion"><span uk-icon="receiver"></span> Adressprüfung konfigurieren</a>';
@@ -52,7 +52,7 @@ page_start('Adressdaten & UID', 'Adressimport, Adressprüfung und UID-Prüfung z
     echo '<div id="address-data-quality-status" class="uk-grid-medium uk-child-width-1-2@l w-dashboard-job-grid uk-margin-top" uk-grid>';
     echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">UID-Prüfung</h2><div class="w-muted">Letzte Prüfläufe und Fortschritt</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/monthly-vat-check">Öffnen</a></div>';
     echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
-    echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($cronStatuses['monthly_vat_check'] ?? [])).'</div></div>';
+    echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(\App\Services\CronStatusService::line($cronStatuses['monthly_vat_check'] ?? [])).'</div></div>';
     if ($vatRuns) {
         echo '<div class="w-dashboard-list">';
         foreach ($vatRuns as $run) {
@@ -77,7 +77,7 @@ page_start('Adressdaten & UID', 'Adressimport, Adressprüfung und UID-Prüfung z
 
     echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">BMD-Import</h2><div class="w-muted">BMD-Adressen mit UID</div></div><span class="uk-label w-badge-disabled">deaktiviert</span></div>';
     echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
-    echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($cronStatuses['address0_bmd_import'] ?? [])).'</div></div>';
+    echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(\App\Services\CronStatusService::line($cronStatuses['address0_bmd_import'] ?? [])).'</div></div>';
     if ($bmdRuns) {
         echo '<div class="w-dashboard-list">';
         foreach ($bmdRuns as $run) {

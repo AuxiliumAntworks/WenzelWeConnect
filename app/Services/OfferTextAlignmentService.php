@@ -34,7 +34,7 @@ final class OfferTextAlignmentService
     public static function applyToDefaultBlocks(?int $blockId, string $align, ?int $userId): int {
         $align = self::normalize($align);
         try { $pdo = Database::pdo(); } catch (Throwable) { return 0; }
-        if (!db_table_exists($pdo, 'offer_blocks')) { return 0; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) { return 0; }
         $where = $blockId ? ' WHERE id=:id' : '';
         $stmt = $pdo->prepare('SELECT id, default_data_json FROM offer_blocks'.$where);
         $stmt->execute($blockId ? [':id'=>(int)$blockId] : []);
@@ -49,7 +49,7 @@ final class OfferTextAlignmentService
             $data['text_align'] = $align;
             $set = ['default_data_json=:data', 'updated_by=:updated_by', 'updated_at=NOW()'];
             $params = [':data'=>json_encode($data, JSON_UNESCAPED_UNICODE), ':updated_by'=>$userId, ':id'=>(int)$row['id']];
-            if (db_column_exists('offer_blocks', 'default_text_align')) {
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_text_align')) {
                 $set[] = 'default_text_align=:align';
                 $params[':align'] = $align;
             }
@@ -63,7 +63,7 @@ final class OfferTextAlignmentService
     public static function applyToExistingInstances(?int $blockId, string $align, ?int $userId): int {
         $align = self::normalize($align);
         try { $pdo = Database::pdo(); } catch (Throwable) { return 0; }
-        if (!db_table_exists($pdo, 'offer_block_instances')) { return 0; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return 0; }
         $where = $blockId ? ' WHERE block_id=:block_id' : '';
         $stmt = $pdo->prepare('SELECT id, data_json FROM offer_block_instances'.$where);
         $stmt->execute($blockId ? [':block_id'=>(int)$blockId] : []);

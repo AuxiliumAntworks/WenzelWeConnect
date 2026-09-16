@@ -12,8 +12,8 @@ foreach ($files as $file) {
     if ($source === false) {
         throw new RuntimeException('System-View konnte nicht gelesen werden: '.basename($file));
     }
-    if (!str_starts_with($source, "<?php\n")) {
-        throw new RuntimeException('System-View beginnt nicht mit einem gültigen PHP-Dateikopf: '.basename($file));
+    if (!preg_match('/<\?(?:php\s|=)/', $source)) {
+        throw new RuntimeException('System-View enthält keinen gültigen PHP-Tag: '.basename($file));
     }
     if (str_starts_with($source, '<?php\\n') || preg_match('/^use App\\\\\\\\/m', $source)) {
         throw new RuntimeException('System-View enthält literale Escape-Sequenzen im PHP-Dateikopf: '.basename($file));

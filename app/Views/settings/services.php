@@ -71,7 +71,7 @@ if ($rows) {
         $scalePreview = \App\Views\OfferServiceOptionsRenderer::scalePreview($service);
         $runtimeLabel = \App\Views\OfferServiceOptionsRenderer::runtimeLabel($service);
         $priceLabel = \App\Views\OfferServiceOptionsRenderer::priceLabel($service);
-        $countriesLabel = \App\Views\OfferServiceOptionsRenderer::countriesLabel($service);
+        $countriesLabel = \App\Views\OfferServiceOptionsRenderer::countriesLabel($service, $countries);
         $statusBadge = ((int)$row['is_active'] ? '<span class="w-services-badge is-active">aktiv</span>' : '<span class="w-services-badge is-disabled">inaktiv</span>');
         $rowClass = ((int)$row['is_active'] ? '' : ' class="is-inactive"');
         $editUrl = $servicesReturnPath.'?'.http_build_query(array_merge($activeFilterParams, ['edit'=>(int)$row['id']]));
@@ -94,7 +94,7 @@ if ($rows) {
         else { foreach ($categoryCodes as $categoryCode) { $categoryBadge .= '<span class="w-services-badge is-category">'.e(\App\Services\OfferServiceCatalogService::categoryLabel($categoryCode)).'</span>'; } }
         $statusBadge = ((int)$row['is_active'] ? '<span class="w-services-badge is-active">aktiv</span>' : '<span class="w-services-badge is-disabled">inaktiv</span>');
         $editUrl = $servicesReturnPath.'?'.http_build_query(array_merge($activeFilterParams, ['edit'=>(int)$row['id']]));
-        echo '<div class="w-service-mobile-card"><div class="w-service-mobile-top"><div><div class="w-services-title">'.e((string)$row['title']).'</div>'.$statusBadge.'</div><a class="uk-button uk-button-default uk-button-small" href="'.e($editUrl).'"><span uk-icon="pencil"></span></a></div>'.($description !== '' ? '<div class="w-services-description">'.e($description).'</div>' : '').'<div class="w-services-badges uk-margin-small-top">'.$serviceTypeBadge.$categoryBadge.$sectorBadges.'</div><div class="w-services-small"><strong>Aufpreis:</strong> '.e(\App\Views\OfferServiceOptionsRenderer::priceLabel($service)).'<br><strong>Laufzeit:</strong> '.e(\App\Views\OfferServiceOptionsRenderer::runtimeLabel($service)).'<br><strong>Länder:</strong> '.e(\App\Views\OfferServiceOptionsRenderer::countriesLabel($service)).'</div></div>';
+        echo '<div class="w-service-mobile-card"><div class="w-service-mobile-top"><div><div class="w-services-title">'.e((string)$row['title']).'</div>'.$statusBadge.'</div><a class="uk-button uk-button-default uk-button-small" href="'.e($editUrl).'"><span uk-icon="pencil"></span></a></div>'.($description !== '' ? '<div class="w-services-description">'.e($description).'</div>' : '').'<div class="w-services-badges uk-margin-small-top">'.$serviceTypeBadge.$categoryBadge.$sectorBadges.'</div><div class="w-services-small"><strong>Aufpreis:</strong> '.e(\App\Views\OfferServiceOptionsRenderer::priceLabel($service)).'<br><strong>Laufzeit:</strong> '.e(\App\Views\OfferServiceOptionsRenderer::runtimeLabel($service)).'<br><strong>Länder:</strong> '.e(\App\Views\OfferServiceOptionsRenderer::countriesLabel($service, $countries)).'</div></div>';
     }
 } else {
     echo '<div class="w-services-empty">'.($allRows ? 'Keine Leistungen entsprechen den gewählten Filtern.' : 'Noch keine Leistungen vorhanden.').'</div>';

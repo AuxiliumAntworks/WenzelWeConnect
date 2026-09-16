@@ -73,7 +73,7 @@ final class OfferBlockCatalogDataService
                 $params[':sector_code'] = $filterSector;
             }
         }
-        $hasDeletedColumnForBlocks = db_column_exists('offer_blocks', 'deleted_at');
+        $hasDeletedColumnForBlocks = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_at');
         if ($filterStatus === 'deleted' && $hasDeletedColumnForBlocks) {
             $where[] = 'b.deleted_at IS NOT NULL';
         } else {
@@ -106,7 +106,7 @@ final class OfferBlockCatalogDataService
         $stmt->execute($params);
         $blocks = \App\Services\OfferBlockOrderingService::sortTemplates($stmt->fetchAll());
 
-        $allBlocksWhere = (db_column_exists('offer_blocks', 'deleted_at') && $filterStatus !== 'deleted') ? ' WHERE b.deleted_at IS NULL' : '';
+        $allBlocksWhere = (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_at') && $filterStatus !== 'deleted') ? ' WHERE b.deleted_at IS NULL' : '';
         $allBlocks=$pdo->query('SELECT b.*, c.name AS category_name'.$sectorSqlSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id'.$sectorSqlJoin.$allBlocksWhere.' ORDER BY b.default_display_number,b.sort_order,c.sort_order,b.name')->fetchAll();
         $allBlocks=\App\Services\OfferBlockOrderingService::sortTemplates($allBlocks);
         $totalBlocks = count($allBlocks);

@@ -6,7 +6,7 @@ if (isset($_GET['deleted'])) {
 }
 echo '<div class="w-actionbar"><div><h2 class="w-card-title">Kooperationsvereinbarungen</h2><p class="w-card-subtitle">'.(int)$total.' Vereinbarung(en) im System.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers"><span uk-icon="list"></span> Angebote</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering"><span uk-icon="settings"></span> Nummernkreis</a></div></div>';
 echo '<form method="get" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand@m"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="KV-Nummer, Angebot, Kunde"></div><div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Suchen</button></div><div class="uk-width-auto@m"><a class="uk-button uk-button-default" href="/admin/offers/cooperations?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></div></form>';
-echo wenzel_admin_pagination_controls($pagination);
+echo \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination);
 echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Kooperationsvereinbarung</th><th>Kunde</th><th>Referenzangebot</th><th>Unterschriften</th><th>Erstellt</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
 foreach ($agreements as $row) {
     $agreementNumber = (string)($row['agreement_number'] ?? '');
@@ -25,5 +25,5 @@ foreach ($agreements as $row) {
     echo '</div></td></tr>';
 }
 if (!$agreements) { echo '<tr><td colspan="6"><div class="w-empty">Noch keine Kooperationsvereinbarungen gefunden.</div></td></tr>'; }
-echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination);
+echo '</tbody></table></div>'.\App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination);
 \page_end();

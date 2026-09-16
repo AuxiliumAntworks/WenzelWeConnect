@@ -8,7 +8,7 @@ use Throwable;
 
 final class OfferCompanySignatureService
 {
-    public static function values(PDO $pdo, array $offer, array $fallbackValues = []): array {
+    public static function values(PDO $pdo, array $offer, array $fallbackValues = [], array $server = []): array {
         $values = $fallbackValues;
         $offerId = (int)($offer['id'] ?? $offer['offer_id'] ?? 0);
         $companyId = (int)($offer['offer_company_id'] ?? 0);
@@ -40,7 +40,7 @@ final class OfferCompanySignatureService
             $logoUrl = trim((string)($company['signature_logo_url'] ?? ''));
             if ($logoUrl !== '') {
                 if (str_starts_with($logoUrl, '/')) {
-                    $logoUrl = rtrim(wenzel_public_base_url(), '/').'/'.ltrim($logoUrl, '/');
+                    $logoUrl = rtrim(\App\Services\ApplicationUrlService::publicBase($server), '/').'/'.ltrim($logoUrl, '/');
                 }
                 $values['logo_url'] = $logoUrl;
             }

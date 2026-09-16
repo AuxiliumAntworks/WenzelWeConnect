@@ -129,9 +129,9 @@ if (isset($_GET['queue_process_error'])) {
 
         <dl class="uk-description-list uk-margin-top">
             <dt>Queue-Cron</dt>
-            <dd><?= e(wenzel_cron_status_line($queueCron)) ?></dd>
+            <dd><?= e(\App\Services\CronStatusService::line($queueCron)) ?></dd>
             <dt>Automatischer Komplettabgleich</dt>
-            <dd><?= e(wenzel_cron_status_line($reconciliationCron)) ?></dd>
+            <dd><?= e(\App\Services\CronStatusService::line($reconciliationCron)) ?></dd>
             <?php if ($reconciliationCron !== []): ?>
                 <dd class="w-small w-muted">
                     <?= (int)($reconciliationCron['contacts'] ?? 0) ?> Kontakte geprüft ·

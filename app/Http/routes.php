@@ -159,6 +159,9 @@ $router->get('/public/cron/address0-bmd-import/index.php', [SystemCronController
 $router->get('/cron/contact-data-completion', [SystemCronController::class, 'contactDataCompletion'], Router::PUBLIC);
 $router->get('/cron/contact-data-completion/index.php', [SystemCronController::class, 'contactDataCompletion'], Router::PUBLIC);
 $router->get('/public/cron/contact-data-completion/index.php', [SystemCronController::class, 'contactDataCompletion'], Router::PUBLIC);
+$router->get('/cron/lead-notifications', [SystemCronController::class, 'leadNotifications'], Router::PUBLIC);
+$router->get('/cron/lead-notifications/index.php', [SystemCronController::class, 'leadNotifications'], Router::PUBLIC);
+$router->get('/public/cron/lead-notifications/index.php', [SystemCronController::class, 'leadNotifications'], Router::PUBLIC);
 $router->get('/cron/sales-reminders', [SystemCronController::class, 'salesReminders'], Router::PUBLIC);
 $router->get('/cron/sales-reminders/index.php', [SystemCronController::class, 'salesReminders'], Router::PUBLIC);
 $router->get('/public/cron/sales-reminders/index.php', [SystemCronController::class, 'salesReminders'], Router::PUBLIC);
@@ -278,6 +281,7 @@ $router->get('/admin/settings/monthly-vat-check/run', [MonthlyVatCheckActionCont
 $router->post('/admin/settings/monthly-vat-check/run', [MonthlyVatCheckActionController::class, 'run'], Router::SUPERADMIN);
 $router->get('/admin/settings/monthly-vat-check/process', [MonthlyVatCheckActionController::class, 'process'], Router::SUPERADMIN);
 $router->post('/admin/settings/monthly-vat-check/process', [MonthlyVatCheckActionController::class, 'process'], Router::SUPERADMIN);
+$router->post('/admin/settings/monthly-vat-check/cancel', [MonthlyVatCheckActionController::class, 'cancel'], Router::SUPERADMIN);
 $router->get('/admin/settings/monthly-vat-check/resend', [MonthlyVatCheckActionController::class, 'resend'], Router::SUPERADMIN);
 $router->post('/admin/settings/monthly-vat-check/resend', [MonthlyVatCheckActionController::class, 'resend'], Router::SUPERADMIN);
 $router->get('/admin/vat-checks/resend', [MonthlyVatCheckActionController::class, 'resend'], Router::SUPERADMIN);
@@ -750,37 +754,20 @@ foreach ($tenderPostRoutes as $routePath => $method) {
     $router->post($routePath, [TenderController::class, $method], $tenderPostAccess[$routePath]);
 }
 
-$revenueGetRoutes = [
-    '/admin/revenue',
-    '/admin/revenue/overview',
-    '/admin/revenue/bookings',
-    '/admin/revenue/bookings/show',
-    '/admin/revenue/mappings',
-    '/admin/revenue/mapping-edit',
-    '/admin/revenue/mapping-save',
-    '/admin/revenue/customer-mappings',
-    '/admin/revenue/customer-mapping-save',
-    '/admin/revenue/customer-mapping-disable',
-    '/admin/revenue/customer-search',
-    '/admin/revenue/customer-addresses',
-];
-$revenueImportRoutes = [];
-$revenueManageRoutes = ['/admin/revenue/mappings','/admin/revenue/mapping-edit','/admin/revenue/mapping-save','/admin/revenue/customer-mappings','/admin/revenue/customer-mapping-save','/admin/revenue/customer-mapping-disable'];
-foreach ($revenueGetRoutes as $routePath) {
-    $access = in_array($routePath, $revenueImportRoutes, true) ? 'revenue.import'
-        : (in_array($routePath, $revenueManageRoutes, true) ? 'revenue.manage' : 'revenue.view');
-    $router->get($routePath, [RevenueController::class, 'handle'], $access);
-}
-
-$revenuePostRoutes = [
-    '/admin/revenue/mapping-save',
-    '/admin/revenue/customer-mapping-save',
-    '/admin/revenue/customer-mapping-disable',
-];
-foreach ($revenuePostRoutes as $routePath) {
-    $access = in_array($routePath, ['/admin/revenue/mapping-save','/admin/revenue/customer-mapping-save','/admin/revenue/customer-mapping-disable'], true)
-        ? 'revenue.manage' : 'revenue.import';
-    $router->post($routePath, [RevenueController::class, 'handle'], $access);
-}
+$router->get('/admin/revenue', [RevenueController::class, 'overview'], 'revenue.view');
+$router->get('/admin/revenue/overview', [RevenueController::class, 'overview'], 'revenue.view');
+$router->get('/admin/revenue/bookings', [RevenueController::class, 'bookings'], 'revenue.view');
+$router->get('/admin/revenue/bookings/show', [RevenueController::class, 'bookingShow'], 'revenue.view');
+$router->get('/admin/revenue/mappings', [RevenueController::class, 'mappings'], 'revenue.manage');
+$router->get('/admin/revenue/mapping-edit', [RevenueController::class, 'mappingEdit'], 'revenue.manage');
+$router->get('/admin/revenue/mapping-save', [RevenueController::class, 'mappingSave'], 'revenue.manage');
+$router->post('/admin/revenue/mapping-save', [RevenueController::class, 'mappingSave'], 'revenue.manage');
+$router->get('/admin/revenue/customer-mappings', [RevenueController::class, 'customerMappings'], 'revenue.manage');
+$router->get('/admin/revenue/customer-mapping-save', [RevenueController::class, 'customerMappingSave'], 'revenue.manage');
+$router->post('/admin/revenue/customer-mapping-save', [RevenueController::class, 'customerMappingSave'], 'revenue.manage');
+$router->get('/admin/revenue/customer-mapping-disable', [RevenueController::class, 'customerMappingDisable'], 'revenue.manage');
+$router->post('/admin/revenue/customer-mapping-disable', [RevenueController::class, 'customerMappingDisable'], 'revenue.manage');
+$router->get('/admin/revenue/customer-search', [RevenueController::class, 'customerSearch'], 'revenue.view');
+$router->get('/admin/revenue/customer-addresses', [RevenueController::class, 'customerAddresses'], 'revenue.view');
 
 return $router;

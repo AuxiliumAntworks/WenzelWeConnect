@@ -13,14 +13,14 @@ final class OfferStructureService
     public static function schemaEnsure(PDO $pdo): void {
         self::mappingSchemaEnsure($pdo);
         try {
-            if (!db_table_exists($pdo, 'offer_block_instances')) { return; }
-            if (!db_column_exists('offer_block_instances', 'structure_area')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return; }
+            if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'structure_area')) {
                 $pdo->exec('ALTER TABLE offer_block_instances ADD COLUMN structure_area VARCHAR(80) NULL AFTER group_code');
             }
-            if (!db_column_exists('offer_block_instances', 'structure_parent_id')) {
+            if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'structure_parent_id')) {
                 $pdo->exec('ALTER TABLE offer_block_instances ADD COLUMN structure_parent_id INT NULL AFTER structure_area');
             }
-            if (!db_column_exists('offer_block_instances', 'structure_manual_order')) {
+            if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'structure_manual_order')) {
                 $pdo->exec('ALTER TABLE offer_block_instances ADD COLUMN structure_manual_order INT NULL AFTER structure_parent_id');
             }
         } catch (Throwable $e) {
@@ -75,7 +75,7 @@ final class OfferStructureService
     
     public static function rulesSchemaEnsure(PDO $pdo): void {
         try {
-            if (!db_table_exists($pdo, 'offer_structure_rules')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_structure_rules')) {
                 $pdo->exec('CREATE TABLE offer_structure_rules (
                     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                     area_key VARCHAR(80) NOT NULL UNIQUE,
@@ -879,7 +879,7 @@ final class OfferStructureService
     }
     
     public static function applyAuto(PDO $pdo, int $offerId, bool $resetManualRanks = false): void {
-        if ($offerId <= 0 || !db_table_exists($pdo, 'offer_block_instances')) { return; }
+        if ($offerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return; }
         self::schemaEnsure($pdo);
     
         $blocks = self::fetchBlocks($pdo, $offerId);
@@ -1010,10 +1010,10 @@ final class OfferStructureService
             }
         }
     
-        $hasDisplayNumber = db_column_exists('offer_block_instances', 'display_number');
-        $hasDocumentSort = db_column_exists('offer_block_instances', 'document_sort_order');
-        $hasSortOrder = db_column_exists('offer_block_instances', 'sort_order');
-        $hasGroupCode = db_column_exists('offer_block_instances', 'group_code');
+        $hasDisplayNumber = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'display_number');
+        $hasDocumentSort = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'document_sort_order');
+        $hasSortOrder = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'sort_order');
+        $hasGroupCode = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'group_code');
     
         $pdo->beginTransaction();
         try {
@@ -1046,7 +1046,7 @@ final class OfferStructureService
                         $set[]='structure_manual_order=:structure_manual_order';
                         $params[':structure_manual_order']=$position*10;
                     }
-                    if (db_column_exists('offer_block_instances', 'updated_by')) { $set[]='updated_by=:uid'; $params[':uid']=current_user_id(); }
+                    if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'updated_by')) { $set[]='updated_by=:uid'; $params[':uid']=current_user_id(); }
                     if ($hasGroupCode) { $set[]='group_code=:group_code'; $params[':group_code']=trim((string)($block['resolved_group_code'] ?? $block['group_code'] ?? '')) ?: null; }
                     if ($hasDisplayNumber) { $set[]='display_number=:display_number'; $params[':display_number']=(string)($numbers[$id] ?? ''); }
                     if ($hasDocumentSort) { $set[]='document_sort_order=:document_sort_order'; $params[':document_sort_order']=$position*10; }
@@ -1110,9 +1110,9 @@ final class OfferStructureService
         $pdo->beginTransaction();
         try {
             $set = ['structure_manual_order=:manual_order', 'structure_parent_id=:parent_id', 'updated_at=NOW()'];
-            if (db_column_exists('offer_block_instances', 'document_sort_order')) { $set[] = 'document_sort_order=:doc_order'; }
-            if (db_column_exists('offer_block_instances', 'sort_order')) { $set[] = 'sort_order=:sort_order'; }
-            if (db_column_exists('offer_block_instances', 'updated_by')) { $set[] = 'updated_by=:uid'; }
+            if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'document_sort_order')) { $set[] = 'document_sort_order=:doc_order'; }
+            if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'sort_order')) { $set[] = 'sort_order=:sort_order'; }
+            if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'updated_by')) { $set[] = 'updated_by=:uid'; }
             $upd = $pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $set).' WHERE offer_id=:offer_id AND id=:id');
             $pos = 10;
             foreach ($units as $unit) {
@@ -1127,9 +1127,9 @@ final class OfferStructureService
                         ':offer_id'=>$offerId,
                         ':id'=>$id,
                     ];
-                    if (db_column_exists('offer_block_instances', 'document_sort_order')) { $params[':doc_order'] = $pos; }
-                    if (db_column_exists('offer_block_instances', 'sort_order')) { $params[':sort_order'] = $pos; }
-                    if (db_column_exists('offer_block_instances', 'updated_by')) { $params[':uid'] = current_user_id(); }
+                    if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'document_sort_order')) { $params[':doc_order'] = $pos; }
+                    if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'sort_order')) { $params[':sort_order'] = $pos; }
+                    if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'updated_by')) { $params[':uid'] = current_user_id(); }
                     $upd->execute($params);
                     $pos += 10;
                 }
@@ -1221,7 +1221,7 @@ final class OfferStructureService
             }
     
             $blocks = true ? self::fetchBlocks($pdo, $offerId) : [];
-            if (!$blocks && db_table_exists($pdo, 'offer_block_instances')) {
+            if (!$blocks && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
                 $stmt = $pdo->prepare('SELECT * FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1 ORDER BY COALESCE(document_sort_order, sort_order, id), id');
                 $stmt->execute([':offer_id'=>$offerId]);
                 $blocks = $stmt->fetchAll() ?: [];
@@ -1387,8 +1387,8 @@ final class OfferStructureService
     
     public static function mappingSchemaEnsure(PDO $pdo): void {
         try {
-            if (!db_table_exists($pdo, 'offer_blocks')) { return; }
-            if (!db_column_exists('offer_blocks', 'structure_area_key')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) { return; }
+            if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'structure_area_key')) {
                 $pdo->exec("ALTER TABLE offer_blocks ADD COLUMN structure_area_key VARCHAR(80) NULL AFTER group_code");
             }
         } catch (Throwable $e) {

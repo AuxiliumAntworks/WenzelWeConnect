@@ -14,7 +14,8 @@ namespace App\Services {
 namespace {
     require __DIR__.'/support/portal_reminder_lead_bootstrap.php';
     function require_login(): void {}
-    function require_offers_ready(): void {}
+    require_once __DIR__.'/support/offer_module_access_stub.php';
+function require_offers_ready(): void {}
     $mode=$argv[1]??'';
     if($mode!=='') {
         $pdo=domainFixture();$_GET=['id'=>21,'token'=>App\Services\OfferPortalTokenService::token($pdo,21)];

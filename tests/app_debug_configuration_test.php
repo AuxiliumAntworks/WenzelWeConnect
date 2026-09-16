@@ -65,8 +65,8 @@ $directBootstrap = (string)file_get_contents($root . '/public/admin/_direct_boot
 if (!str_contains($frontController, 'ErrorDisplay::configureFromEnvironment();')) {
     $fail('Frontcontroller wertet APP_DEBUG nicht zentral aus');
 }
-if (!str_contains($directBootstrap, 'ErrorDisplay::configureFromEnvironment();')) {
-    $fail('Direkter Admin-Bootstrap verwendet nicht dieselbe Debug-Konfiguration');
+if (!str_contains($directBootstrap, 'ErrorDisplay::configure(false);')) {
+    $fail('Authentifizierungsendpunkte müssen Diagnoseausgaben unabhängig von APP_DEBUG abschalten');
 }
 
 ErrorDisplay::configure('false');

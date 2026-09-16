@@ -39,7 +39,7 @@ final class NewsletterService
 
     public function dashboard(): array
     {
-        $activeListWhere=\db_column_exists('newsletter_recipient_lists','archived_at') ? ' WHERE l.archived_at IS NULL' : '';
+        $activeListWhere=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_recipient_lists','archived_at') ? ' WHERE l.archived_at IS NULL' : '';
         $lists = $this->pdo->query('SELECT l.*,COUNT(DISTINCT c.id) campaign_count FROM newsletter_recipient_lists l LEFT JOIN newsletter_campaigns c ON c.list_id=l.id'.$activeListWhere.' GROUP BY l.id ORDER BY l.id DESC LIMIT 50')->fetchAll() ?: [];
         $campaignDeleteWhere=$this->campaignDeletionSchemaReady() ? ' WHERE c.deleted_at IS NULL' : '';
         $campaigns = $this->pdo->query('SELECT c.*,l.name list_name FROM newsletter_campaigns c LEFT JOIN newsletter_recipient_lists l ON l.id=c.list_id'.$campaignDeleteWhere.' ORDER BY c.id DESC LIMIT 50')->fetchAll() ?: [];
@@ -48,36 +48,36 @@ final class NewsletterService
 
     public function settings(): array
     {
-        $twoColumnBackgroundColor=strtoupper((string)\offer_setting_value('newsletter_two_column_background_color','#F2F4F6'));
+        $twoColumnBackgroundColor=strtoupper((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_two_column_background_color','#F2F4F6'));
         if (!preg_match('/^#[0-9A-F]{6}$/',$twoColumnBackgroundColor)) { $twoColumnBackgroundColor='#F2F4F6'; }
-        $twoColumnRatioOptions=$this->twoColumnRatioOptionsFromString((string)\offer_setting_value('newsletter_two_column_ratios','30/70, 40/60, 50/50, 60/40, 70/30'));
+        $twoColumnRatioOptions=$this->twoColumnRatioOptionsFromString((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_two_column_ratios','30/70, 40/60, 50/50, 60/40, 70/30'));
         if ($twoColumnRatioOptions===[]) { $twoColumnRatioOptions=$this->twoColumnRatioOptionsFromString('30/70, 40/60, 50/50, 60/40, 70/30'); }
         return [
-            'hourly_limit' => max(1, min(10000, (int)\offer_setting_value('newsletter_send_limit_per_hour', '100'))),
-            'batch_size' => max(1, min(100, (int)\offer_setting_value('newsletter_send_batch_size', '10'))),
-            'mail_width' => max(480, min(800, (int)\offer_setting_value('newsletter_mail_width', '640'))),
-            'column_gap' => max(0, min(60, (int)\offer_setting_value('newsletter_column_gap', '20'))),
+            'hourly_limit' => max(1, min(10000, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_send_limit_per_hour', '100'))),
+            'batch_size' => max(1, min(100, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_send_batch_size', '10'))),
+            'mail_width' => max(480, min(800, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_mail_width', '640'))),
+            'column_gap' => max(0, min(60, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_column_gap', '20'))),
             'two_column_background_color' => $twoColumnBackgroundColor,
             'two_column_ratios' => implode(', ',array_column($twoColumnRatioOptions,'label')),
             'two_column_ratio_options' => $twoColumnRatioOptions,
-            'two_column_text_padding_top' => max(0,min(80,(int)\offer_setting_value('newsletter_two_column_text_padding_top','20'))),
-            'two_column_text_padding_bottom' => max(0,min(80,(int)\offer_setting_value('newsletter_two_column_text_padding_bottom','20'))),
-            'two_column_text_padding_outer' => max(0,min(80,(int)\offer_setting_value('newsletter_two_column_text_padding_outer','20'))),
-            'status_recipient_email' => $this->normalizeEmail(\offer_setting_value('newsletter_queue_status_recipient_email','weconnect@wenzel-logistics.com')) ?: 'weconnect@wenzel-logistics.com',
-            'show_logo' => \offer_setting_value('newsletter_show_logo', '1') === '1',
-            'header_title' => \offer_setting_value('newsletter_header_title', 'Wenzel Logistics'),
-            'header_text' => \offer_setting_value('newsletter_header_text', ''),
-            'footer_text' => \offer_setting_value('newsletter_footer_text', 'Wenzel Logistics · Transport und Logistik'),
-            'info_header_text' => \offer_setting_value('newsletter_info_header_text', ''),
-            'info_footer_text' => \offer_setting_value('newsletter_info_footer_text', ''),
-            'company_presentation_subject' => \offer_setting_value('newsletter_company_presentation_subject', 'Unternehmensvorstellung Wenzel Logistics'),
-            'company_presentation_body' => \offer_setting_value('newsletter_company_presentation_body', '<p>Guten Tag {vorname} {nachname},</p><p>gerne möchten wir Ihnen Wenzel Logistics kurz vorstellen.</p><p>Wenzel Logistics unterstützt Unternehmen mit professionellen Logistiklösungen in den Bereichen Stückgut, Teil- und Komplettladungen sowie individuellen Transportkonzepten. Unser Ziel ist eine verlässliche, transparente und praxisnahe Betreuung Ihrer Transportanforderungen.</p><p>Wir freuen uns, wenn wir bei Gelegenheit über mögliche Anforderungen und Optimierungspotenziale in Ihrer Logistik sprechen.</p>'),
+            'two_column_text_padding_top' => max(0,min(80,(int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_two_column_text_padding_top','20'))),
+            'two_column_text_padding_bottom' => max(0,min(80,(int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_two_column_text_padding_bottom','20'))),
+            'two_column_text_padding_outer' => max(0,min(80,(int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_two_column_text_padding_outer','20'))),
+            'status_recipient_email' => $this->normalizeEmail(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_queue_status_recipient_email','weconnect@wenzel-logistics.com')) ?: 'weconnect@wenzel-logistics.com',
+            'show_logo' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_show_logo', '1') === '1',
+            'header_title' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_header_title', 'Wenzel Logistics'),
+            'header_text' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_header_text', ''),
+            'footer_text' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_footer_text', 'Wenzel Logistics · Transport und Logistik'),
+            'info_header_text' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_info_header_text', ''),
+            'info_footer_text' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_info_footer_text', ''),
+            'company_presentation_subject' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_company_presentation_subject', 'Unternehmensvorstellung Wenzel Logistics'),
+            'company_presentation_body' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_company_presentation_body', '<p>Guten Tag {vorname} {nachname},</p><p>gerne möchten wir Ihnen Wenzel Logistics kurz vorstellen.</p><p>Wenzel Logistics unterstützt Unternehmen mit professionellen Logistiklösungen in den Bereichen Stückgut, Teil- und Komplettladungen sowie individuellen Transportkonzepten. Unser Ziel ist eine verlässliche, transparente und praxisnahe Betreuung Ihrer Transportanforderungen.</p><p>Wir freuen uns, wenn wir bei Gelegenheit über mögliche Anforderungen und Optimierungspotenziale in Ihrer Logistik sprechen.</p>'),
         ];
     }
 
     public static function infoMailFrameHtml(string $contentHtml, string $preview = '', ?int $mailWidth = null): string
     {
-        $mailWidth ??= (int)\offer_setting_value('newsletter_mail_width', '640');
+        $mailWidth ??= (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_mail_width', '640');
         $mailWidth = max(480, min(800, $mailWidth));
 
         return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 8px!important}.wc-newsletter-column:last-child{padding-bottom:0!important}}</style></head><body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background:#fff"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="'.$mailWidth.'" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:'.$mailWidth.'px;background:#fff"><tr><td style="padding:8px 0;font-family:Arial,sans-serif;font-size:16px;line-height:1.65;color:#252a35;text-align:left">'.$contentHtml.'</td></tr></table></td></tr></table></body></html>';
@@ -180,7 +180,7 @@ final class NewsletterService
         $languages = $this->pdo->query("SELECT DISTINCT language_code FROM customers WHERE TRIM(COALESCE(language_code,''))<>'' ORDER BY language_code")->fetchAll(PDO::FETCH_COLUMN) ?: [];
         $departments = $this->pdo->query("SELECT DISTINCT department FROM customer_contacts WHERE TRIM(COALESCE(department,''))<>'' ORDER BY department")->fetchAll(PDO::FETCH_COLUMN) ?: [];
         $tags = [];
-        if (\db_table_exists($this->pdo, 'customer_tags')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($this->pdo, 'customer_tags')) {
             $tags = $this->pdo->query('SELECT id,name FROM customer_tags WHERE is_active=1 ORDER BY sort_order,name')->fetchAll() ?: [];
         }
         return compact('countries', 'languages', 'departments', 'tags');
@@ -257,7 +257,7 @@ final class NewsletterService
 
     public function lists(?int $includeArchivedId = null): array
     {
-        if (\db_column_exists('newsletter_recipient_lists','archived_at')) {
+        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_recipient_lists','archived_at')) {
             $statement=$this->pdo->prepare('SELECT * FROM newsletter_recipient_lists WHERE archived_at IS NULL'.($includeArchivedId ? ' OR id=:include_id' : '').' ORDER BY name,id');
             $statement->execute($includeArchivedId ? [':include_id'=>$includeArchivedId] : []);
             $lists=$statement->fetchAll() ?: [];
@@ -266,7 +266,7 @@ final class NewsletterService
         }
         $supported=['email','first_name','last_name','company_name','country_code','language_code','department'];
         $samples=[];
-        if (\db_column_exists('newsletter_recipients','custom_fields_json')) {
+        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_recipients','custom_fields_json')) {
             $sampleRows=$this->pdo->query('SELECT r.list_id,r.email,r.first_name,r.last_name,r.company_name,r.country_code,r.language_code,r.department,r.custom_fields_json FROM newsletter_recipients r INNER JOIN (SELECT list_id,MIN(id) id FROM newsletter_recipients WHERE status<>"invalid" GROUP BY list_id) first_recipient ON first_recipient.id=r.id')->fetchAll() ?: [];
             foreach ($sampleRows as $sample) {
                 $sample['custom_fields']=json_decode((string)($sample['custom_fields_json'] ?? ''),true) ?: [];
@@ -456,7 +456,7 @@ final class NewsletterService
 
     public function images(bool $activeOnly = true): array
     {
-        if (!\db_table_exists($this->pdo,'newsletter_images')) { return []; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_images')) { return []; }
         $sql = 'SELECT * FROM newsletter_images'.($activeOnly ? ' WHERE is_active=1' : '').' ORDER BY created_at DESC,id DESC';
         $images = $this->pdo->query($sql)->fetchAll() ?: [];
         foreach ($images as &$image) { $image['url'] = $this->imageUrl((string)$image['public_token']); }
@@ -466,7 +466,7 @@ final class NewsletterService
 
     public function saveImage(array $file, string $altText, int $userId): array
     {
-        if (!\db_table_exists($this->pdo,'newsletter_images')) { throw new RuntimeException('Die Newsletter-Bildverwaltung ist noch nicht installiert. Bitte Migration 277 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_images')) { throw new RuntimeException('Die Newsletter-Bildverwaltung ist noch nicht installiert. Bitte Migration 277 ausführen.'); }
         if ((int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_file((string)($file['tmp_name'] ?? ''))) {
             throw new RuntimeException('Das Bild konnte nicht hochgeladen werden.');
         }
@@ -505,7 +505,7 @@ final class NewsletterService
         foreach ($this->globalAttachments() as $attachment) {
             if (!in_array((string)($attachment['mime_type'] ?? ''),['image/jpeg','image/png'],true)) { continue; }
             if ((int)($attachment['size_bytes'] ?? 0)<1 || (int)$attachment['size_bytes']>8*1024*1024) { continue; }
-            $attachment['preview_url']=\wenzel_absolute_admin_url('/newsletter/attachment-image?token='.rawurlencode((string)$attachment['public_token']));
+            $attachment['preview_url']=\App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/newsletter/attachment-image?token='.rawurlencode((string)$attachment['public_token']));
             $images[]=$attachment;
         }
         return $images;
@@ -513,7 +513,7 @@ final class NewsletterService
 
     public function importGlobalAttachmentImage(int $attachmentId, int $userId): array
     {
-        if (!\db_table_exists($this->pdo,'newsletter_images')) { throw new RuntimeException('Die Newsletter-Bildverwaltung ist noch nicht installiert. Bitte Migration 277 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_images')) { throw new RuntimeException('Die Newsletter-Bildverwaltung ist noch nicht installiert. Bitte Migration 277 ausführen.'); }
         if (!$this->globalAttachmentSchemaReady() || $attachmentId<1) { throw new RuntimeException('Der globale Anhang wurde nicht gefunden.'); }
         $statement=$this->pdo->prepare('SELECT * FROM newsletter_global_attachments WHERE id=:id AND archived_at IS NULL LIMIT 1');
         $statement->execute([':id'=>$attachmentId]);
@@ -559,7 +559,7 @@ final class NewsletterService
 
     public function archiveImage(int $id): void
     {
-        if (!\db_table_exists($this->pdo,'newsletter_images')) { throw new RuntimeException('Die Newsletter-Bildverwaltung ist noch nicht installiert.'); }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_images')) { throw new RuntimeException('Die Newsletter-Bildverwaltung ist noch nicht installiert.'); }
         if ($id < 1) { throw new RuntimeException('Das Bild wurde nicht gefunden.'); }
         $statement = $this->pdo->prepare('UPDATE newsletter_images SET is_active=0,updated_at=NOW() WHERE id=:id AND is_active=1');
         $statement->execute([':id'=>$id]);
@@ -568,7 +568,7 @@ final class NewsletterService
 
     public function publicImage(string $token): ?array
     {
-        if (!\db_table_exists($this->pdo,'newsletter_images')) { return null; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_images')) { return null; }
         if (!preg_match('/^[a-f0-9]{64}$/',$token)) { return null; }
         $statement = $this->pdo->prepare('SELECT * FROM newsletter_images WHERE public_token=:token LIMIT 1');
         $statement->execute([':token'=>$token]);
@@ -761,7 +761,7 @@ final class NewsletterService
 
     private function campaignTemplateCategory(array $template): string
     {
-        if (\db_column_exists('newsletter_campaign_templates','category')) {
+        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaign_templates','category')) {
             return $this->normalizeCampaignTemplateCategory($template['category'] ?? 'general');
         }
         return (string)($template['name'] ?? '') === 'Firmenvorstellung' ? 'presentation' : 'general';
@@ -770,7 +770,7 @@ final class NewsletterService
     public function campaignTemplateFilterForCampaign(array $campaign): ?string
     {
         $leadId=(int)($campaign['system_lead_id'] ?? 0);
-        if ($leadId < 1 || !\db_table_exists($this->pdo,'leads')) { return null; }
+        if ($leadId < 1 || !\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'leads')) { return null; }
         $statement=$this->pdo->prepare('SELECT source FROM leads WHERE id=:id LIMIT 1');
         $statement->execute([':id'=>$leadId]);
         return (string)($statement->fetchColumn() ?: '') === 'company_presentation' ? 'presentation' : null;
@@ -781,7 +781,7 @@ final class NewsletterService
         if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
         if ($category !== null) {
             $category=$this->normalizeCampaignTemplateCategory($category);
-            if (\db_column_exists('newsletter_campaign_templates','category')) {
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaign_templates','category')) {
                 $statement=$this->pdo->prepare('SELECT * FROM newsletter_campaign_templates WHERE category=:category ORDER BY is_system DESC,name,id');
                 $statement->execute([':category'=>$category]);
                 return $statement->fetchAll() ?: [];
@@ -861,7 +861,7 @@ final class NewsletterService
     public function saveCampaignAsTemplate(int $campaignId, string $name, string $description, string $category, int $userId): array
     {
         if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
-        if (!\db_column_exists('newsletter_campaign_templates','category')) { throw new RuntimeException('Vorlagenkategorien sind noch nicht installiert. Bitte Migration 297 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaign_templates','category')) { throw new RuntimeException('Vorlagenkategorien sind noch nicht installiert. Bitte Migration 297 ausführen.'); }
         $campaign=$this->findCampaign($campaignId) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
         $name=$this->required($name,'Bitte einen Namen für die Vorlage eingeben.',190);
         $description=mb_substr(trim($description),0,500);
@@ -877,7 +877,7 @@ final class NewsletterService
     public function createCampaignTemplate(array $input, int $userId): array
     {
         if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
-        if (!\db_column_exists('newsletter_campaign_templates','category')) { throw new RuntimeException('Vorlagenkategorien sind noch nicht installiert. Bitte Migration 297 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaign_templates','category')) { throw new RuntimeException('Vorlagenkategorien sind noch nicht installiert. Bitte Migration 297 ausführen.'); }
         $name=$this->required($input['name'] ?? '','Bitte einen Namen für die Vorlage eingeben.',190);
         $description=mb_substr(trim((string)($input['description'] ?? '')),0,500);
         $category=$this->normalizeCampaignTemplateCategory($input['category'] ?? 'general');
@@ -896,7 +896,7 @@ final class NewsletterService
     public function updateCampaignTemplate(int $id, array $input, int $userId): array
     {
         if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
-        if (!\db_column_exists('newsletter_campaign_templates','category')) { throw new RuntimeException('Vorlagenkategorien sind noch nicht installiert. Bitte Migration 297 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaign_templates','category')) { throw new RuntimeException('Vorlagenkategorien sind noch nicht installiert. Bitte Migration 297 ausführen.'); }
         if (!$this->findCampaignTemplate($id)) { throw new RuntimeException('Die Newsletter-Vorlage wurde nicht gefunden.'); }
         $name=$this->required($input['name'] ?? '','Bitte einen Namen für die Vorlage eingeben.',190);
         $description=mb_substr(trim((string)($input['description'] ?? '')),0,500);
@@ -1281,7 +1281,7 @@ final class NewsletterService
     {
         if (!$this->campaignSenderSchemaReady()) { throw new RuntimeException('Die Newsletter-Absendersteuerung ist noch nicht installiert. Bitte Migration 278 ausführen.'); }
         if (!$this->campaignScheduleSchemaReady()) { throw new RuntimeException('Die zeitgesteuerte Newsletter-Queue ist noch nicht installiert. Bitte Migration 279 ausführen.'); }
-        if (!\db_column_exists('newsletter_deliveries','custom_fields_json')) { throw new RuntimeException('Die vollständigen Newsletter-Datenquellen sind noch nicht installiert. Bitte Migration 282 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_deliveries','custom_fields_json')) { throw new RuntimeException('Die vollständigen Newsletter-Datenquellen sind noch nicht installiert. Bitte Migration 282 ausführen.'); }
         $this->assertListManagementSchema();
         $scheduledAt=$this->normalizeScheduledAt($scheduledAtInput);
         $campaign = $this->findCampaign($id) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
@@ -1325,7 +1325,7 @@ final class NewsletterService
 
     public function cancelCampaignQueue(int $id, int $userId): array
     {
-        if (!\db_column_exists('newsletter_campaigns','cancelled_at') || !\db_column_exists('newsletter_campaigns','cancelled_by')) { throw new RuntimeException('Das Abbrechen der Newsletter-Queue ist noch nicht installiert. Bitte Migration 284 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','cancelled_at') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','cancelled_by')) { throw new RuntimeException('Das Abbrechen der Newsletter-Queue ist noch nicht installiert. Bitte Migration 284 ausführen.'); }
         $this->pdo->beginTransaction();
         try {
             $lock=$this->pdo->prepare('SELECT status FROM newsletter_campaigns WHERE id=:id FOR UPDATE');
@@ -1527,9 +1527,9 @@ final class NewsletterService
 
     private function completionNotificationSchemaReady(): bool
     {
-        return \db_column_exists('newsletter_campaigns','completion_notification_claimed_at')
-            && \db_column_exists('newsletter_campaigns','completion_notified_at')
-            && \db_column_exists('newsletter_campaigns','completion_notification_error');
+        return \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','completion_notification_claimed_at')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','completion_notified_at')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','completion_notification_error');
     }
 
     public function previewHtml(array $campaign, ?array $recipient = null): string
@@ -1727,7 +1727,7 @@ final class NewsletterService
 
     private function storeList(string $name, string $sourceType, array $filters, ?string $filename, array $recipients, int $userId): array
     {
-        if (!\db_column_exists('newsletter_recipients','custom_fields_json')) { throw new RuntimeException('Die vollständigen Newsletter-Datenquellen sind noch nicht installiert. Bitte Migration 282 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_recipients','custom_fields_json')) { throw new RuntimeException('Die vollständigen Newsletter-Datenquellen sind noch nicht installiert. Bitte Migration 282 ausführen.'); }
         $deduplicated=$this->deduplicateRecipients($recipients);
         $this->pdo->beginTransaction();
         try {
@@ -1788,7 +1788,7 @@ final class NewsletterService
 
     private function campaignSenderSchemaReady(): bool
     {
-        if (!\db_table_exists($this->pdo,'newsletter_campaigns')) { return false; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_campaigns')) { return false; }
         $required=['sender_mode','sender_user_id','sender_contact_id','sender_snapshot_json'];
         $columns=[];
         try { foreach ($this->pdo->query('SHOW COLUMNS FROM newsletter_campaigns')->fetchAll() ?: [] as $column) { $columns[(string)$column['Field']]=true; } }
@@ -1798,7 +1798,7 @@ final class NewsletterService
 
     private function campaignScheduleSchemaReady(): bool
     {
-        if (!\db_table_exists($this->pdo,'newsletter_campaigns')) { return false; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_campaigns')) { return false; }
         try {
             foreach ($this->pdo->query('SHOW COLUMNS FROM newsletter_campaigns')->fetchAll() ?: [] as $column) {
                 if ((string)($column['Field'] ?? '') === 'scheduled_at') { return true; }
@@ -1828,11 +1828,11 @@ final class NewsletterService
     {
         $identity=$this->senderIdentity($campaign);
         $mailContext=$this->deliveryMailSenderContext($campaign,$identity);
-        $centralEmail=trim((string)\offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com'));
+        $centralEmail=trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_email','angebote@wenzel-logistics.com'));
         $identityEmail=$this->normalizeEmail($identity['email'] ?? '');
         $fromEmail=$this->normalizeEmail($mailContext['mail_from_email'] ?? '') ?: $centralEmail;
         $fromName=trim((string)($campaign['sender_name'] ?? '')) ?: (trim((string)($mailContext['mail_from_name'] ?? '')) ?: (string)$identity['name']);
-        $replyTo=trim((string)($campaign['reply_to'] ?? '')) ?: ($this->normalizeEmail($mailContext['mail_reply_to'] ?? '') ?: ($identityEmail ?: trim((string)\offer_setting_value('offer_mail_reply_to_email',$fromEmail))));
+        $replyTo=trim((string)($campaign['reply_to'] ?? '')) ?: ($this->normalizeEmail($mailContext['mail_reply_to'] ?? '') ?: ($identityEmail ?: trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_reply_to_email',$fromEmail))));
         $m365Sender=is_array($mailContext['m365_sender'] ?? null) ? $mailContext['m365_sender'] : null;
         $variables = $recipient + ['sender_name'=>$fromName,'sender_email'=>$identity['email'],'sender_phone'=>$identity['phone'],'sender_signature'=>$identity['signature'],'sender_signature_html'=>$identity['signature_html'] ?? '','signature_values'=>$identity['signature_values'] ?? []];
         $subject = $this->replaceVariables((string)$campaign['subject'], $variables);
@@ -1938,7 +1938,7 @@ final class NewsletterService
             $identity=$statement->fetch() ?: null;
         }
         if (!$identity) {
-            $identity=['name'=>trim((string)\offer_setting_value('offer_mail_from_name','WeConnect')) ?: 'WeConnect','email'=>trim((string)\offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com')),'phone'=>'','mobile'=>'','role_title'=>'','signature_text'=>trim((string)\offer_setting_value('offer_mail_signature_text',''))];
+            $identity=['name'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name','WeConnect')) ?: 'WeConnect','email'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_email','angebote@wenzel-logistics.com')),'phone'=>'','mobile'=>'','role_title'=>'','signature_text'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_signature_text',''))];
         }
         $signatureValues=$this->signatureValues($identity,$signatureUserId);
         $signatureHtml=$this->centralSignatureHtml($signatureValues);
@@ -1956,9 +1956,9 @@ final class NewsletterService
     private function configuredMailSenderContext(array $identity, int $userId): array
     {
         $user=$identity;
-        if ($userId > 0 && \db_table_exists($this->pdo,'users')) {
+        if ($userId > 0 && \App\Core\DatabaseSchema::cachedTableExists($this->pdo,'users')) {
             try {
-                $columns=\db_table_columns($this->pdo,'users');
+                $columns=\App\Core\DatabaseSchema::cachedColumns($this->pdo,'users');
                 $select=array_values(array_filter(['id','name','email','send_as_email','send_as_name','reply_to_email'],static fn(string $column): bool => isset($columns[$column])));
                 if ($select) {
                     $statement=$this->pdo->prepare('SELECT '.implode(',',$select).' FROM users WHERE id=:id LIMIT 1');
@@ -1973,8 +1973,8 @@ final class NewsletterService
                 return ['mail_from_email'=>$this->normalizeEmail($email),'mail_from_name'=>trim((string)$name),'mail_reply_to'=>$this->normalizeEmail($replyTo)];
             } catch (Throwable $exception) { error_log('Newsletter shared mail sender context failed: '.$exception->getMessage()); }
         }
-        $email=$this->normalizeEmail(\offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com'));
-        return ['mail_from_email'=>$email,'mail_from_name'=>trim((string)\offer_setting_value('offer_mail_from_name','Wenzel Logistics')),'mail_reply_to'=>$this->normalizeEmail($identity['email'] ?? '')];
+        $email=$this->normalizeEmail(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_email','angebote@wenzel-logistics.com'));
+        return ['mail_from_email'=>$email,'mail_from_name'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name','Wenzel Logistics')),'mail_reply_to'=>$this->normalizeEmail($identity['email'] ?? '')];
     }
 
     private function deliveryMailSenderContext(array $campaign, array $identity): array
@@ -2012,7 +2012,7 @@ final class NewsletterService
 
     private function linkedUserIdForContact(int $contactId): int
     {
-        if ($contactId < 1 || !\db_table_exists($this->pdo,'users') || !\db_column_exists('users','wenzel_contact_id')) { return 0; }
+        if ($contactId < 1 || !\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'users') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users','wenzel_contact_id')) { return 0; }
         try {
             $statement=$this->pdo->prepare("SELECT id FROM users WHERE wenzel_contact_id=:contact_id ORDER BY FIELD(status,'active','invited','locked','disabled'),id LIMIT 1");
             $statement->execute([':contact_id'=>$contactId]);
@@ -2040,12 +2040,12 @@ final class NewsletterService
             'phone'=>trim((string)($identity['phone'] ?? '')),
             'mobile'=>trim((string)($identity['mobile'] ?? '')),
             'office'=>'',
-            'company'=>trim((string)\offer_setting_value('signature_company_name',\offer_setting_value('offer_mail_from_name','Wenzel Logistics'))),
+            'company'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_company_name',\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name','Wenzel Logistics'))),
             'website'=>trim((string)($websiteValues['website'] ?? 'wenzel-logistics.com')),
             'url'=>trim((string)($websiteValues['url'] ?? 'https://wenzel-logistics.com')),
-            'logo_url'=>trim((string)\offer_setting_value('signature_logo_url','/asset/public-logo')),
+            'logo_url'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_logo_url','/asset/public-logo')),
             'extra'=>'',
-            'photo_url'=>trim((string)\offer_setting_value('signature_default_photo_url','')),
+            'photo_url'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_default_photo_url','')),
         ];
         foreach (self::SIGNATURE_VARIABLES as $key) {
             if (!isset($values[$key]) || trim((string)$values[$key]) === '') { $values[$key]=$fallback[$key] ?? ''; }
@@ -2090,7 +2090,7 @@ final class NewsletterService
         if (in_array((string)(parse_url($path,PHP_URL_PATH) ?? ''),['/asset/public-logo','/asset/public-logo-dark'],true)) {
             $path='/assets/branding/wenzel-logo-mail-v2.png';
         }
-        $baseUrl=rtrim(trim((string)\offer_setting_value('app_base_url','https://weconnect.wenzel-logistics.com')),'/');
+        $baseUrl=rtrim(trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'app_base_url','https://weconnect.wenzel-logistics.com')),'/');
         if (!filter_var($baseUrl,FILTER_VALIDATE_URL) || !str_starts_with(strtolower($baseUrl),'https://')) { $baseUrl='https://weconnect.wenzel-logistics.com'; }
         return $baseUrl.'/'.ltrim($path,'/');
     }
@@ -2159,59 +2159,59 @@ final class NewsletterService
 
     private function attachmentLinkSchemaReady(): bool
     {
-        return $this->attachmentLinkSchemaAvailable ??= \db_column_exists('newsletter_campaigns','attachments_as_links')
-            && \db_column_exists('newsletter_campaign_attachments','public_token');
+        return $this->attachmentLinkSchemaAvailable ??= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','attachments_as_links')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaign_attachments','public_token');
     }
 
     private function globalAttachmentSchemaReady(): bool
     {
-        return $this->globalAttachmentSchemaAvailable ??= \db_table_exists($this->pdo,'newsletter_global_attachments')
-            && \db_table_exists($this->pdo,'newsletter_campaign_global_attachments');
+        return $this->globalAttachmentSchemaAvailable ??= \App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_global_attachments')
+            && \App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_campaign_global_attachments');
     }
 
     private function attachmentCategorySchemaReady(): bool
     {
-        return $this->attachmentCategorySchemaAvailable ??= \db_table_exists($this->pdo,'newsletter_attachment_categories')
-            && \db_column_exists('newsletter_global_attachments','category_id');
+        return $this->attachmentCategorySchemaAvailable ??= \App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_attachment_categories')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_global_attachments','category_id');
     }
 
     private function campaignFeedbackSchemaReady(): bool
     {
-        return $this->campaignFeedbackSchemaAvailable ??= \db_column_exists('newsletter_deliveries','feedback_status')
-            && \db_column_exists('newsletter_deliveries','feedback_note')
-            && \db_column_exists('newsletter_deliveries','feedback_updated_at')
-            && \db_column_exists('newsletter_deliveries','feedback_updated_by');
+        return $this->campaignFeedbackSchemaAvailable ??= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_deliveries','feedback_status')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_deliveries','feedback_note')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_deliveries','feedback_updated_at')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_deliveries','feedback_updated_by');
     }
 
     private function campaignTemplateSchemaReady(): bool
     {
-        return $this->campaignTemplateSchemaAvailable ??= \db_table_exists($this->pdo,'newsletter_campaign_templates');
+        return $this->campaignTemplateSchemaAvailable ??= \App\Core\DatabaseSchema::cachedTableExists($this->pdo,'newsletter_campaign_templates');
     }
 
     private function feedbackCustomerSchemaReady(): bool
     {
-        return $this->feedbackCustomerSchemaAvailable ??= \db_column_exists('newsletter_deliveries','customer_id')
-            && \db_column_exists('newsletter_deliveries','customer_linked_at')
-            && \db_column_exists('newsletter_deliveries','customer_linked_by');
+        return $this->feedbackCustomerSchemaAvailable ??= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_deliveries','customer_id')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_deliveries','customer_linked_at')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_deliveries','customer_linked_by');
     }
 
     private function systemRecipientLinkSchemaReady(): bool
     {
-        return $this->systemRecipientLinkSchemaAvailable ??= \db_column_exists('newsletter_campaigns','system_customer_id')
-            && \db_column_exists('newsletter_campaigns','system_customer_contact_id')
-            && \db_column_exists('newsletter_campaigns','system_lead_id');
+        return $this->systemRecipientLinkSchemaAvailable ??= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','system_customer_id')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','system_customer_contact_id')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','system_lead_id');
     }
 
     private function campaignCopyRecipientSchemaReady(): bool
     {
-        return $this->campaignCopyRecipientSchemaAvailable ??= \db_column_exists('newsletter_campaigns','cc_recipients')
-            && \db_column_exists('newsletter_campaigns','bcc_recipients');
+        return $this->campaignCopyRecipientSchemaAvailable ??= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','cc_recipients')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','bcc_recipients');
     }
 
     private function campaignDeletionSchemaReady(): bool
     {
-        return $this->campaignDeletionSchemaAvailable ??= \db_column_exists('newsletter_campaigns','deleted_at')
-            && \db_column_exists('newsletter_campaigns','deleted_by');
+        return $this->campaignDeletionSchemaAvailable ??= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','deleted_at')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','deleted_by');
     }
 
     private function attachmentAbsolutePath(string $relative): string
@@ -2415,7 +2415,7 @@ final class NewsletterService
 
     private function excelImport(array $file): array
     {
-        if (!\db_column_exists('newsletter_recipients','custom_fields_json')) { throw new RuntimeException('Die freien Excel-Personalisierungsfelder sind noch nicht installiert. Bitte Migration 282 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_recipients','custom_fields_json')) { throw new RuntimeException('Die freien Excel-Personalisierungsfelder sind noch nicht installiert. Bitte Migration 282 ausführen.'); }
         $error=(int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
         $size=(int)($file['size'] ?? 0);
         $filename=mb_substr(basename((string)($file['name'] ?? 'Import.xlsx')),0,255);
@@ -2451,9 +2451,9 @@ final class NewsletterService
 
     private function assertListManagementSchema(): void
     {
-        if (!\db_column_exists('newsletter_recipient_lists','archived_at')) { throw new RuntimeException('Die Bearbeitung von Newsletter-Empfängerlisten ist noch nicht installiert. Bitte Migration 283 ausführen.'); }
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_recipient_lists','archived_at')) { throw new RuntimeException('Die Bearbeitung von Newsletter-Empfängerlisten ist noch nicht installiert. Bitte Migration 283 ausführen.'); }
         foreach (['country_code','language_code','department'] as $column) {
-            if (!\db_column_exists('newsletter_deliveries',$column)) { throw new RuntimeException('Die Bearbeitung von Newsletter-Empfängerlisten ist noch nicht installiert. Bitte Migration 283 ausführen.'); }
+            if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_deliveries',$column)) { throw new RuntimeException('Die Bearbeitung von Newsletter-Empfängerlisten ist noch nicht installiert. Bitte Migration 283 ausführen.'); }
         }
     }
 

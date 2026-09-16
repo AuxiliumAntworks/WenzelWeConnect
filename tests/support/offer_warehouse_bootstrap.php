@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 namespace App\Core {
-    final class Database { public static function pdo(): \PDO { return new class extends \PDO { public function __construct() {} }; } }
+    final class Database { public static function optionalPdo(): ?\PDO { try { return self::pdo(); } catch (\Throwable) { return null; } } public static function pdo(): \PDO { return new class extends \PDO { public function __construct() {} }; } }
 }
 namespace App\Services {
     final class OfferSettingStore {
@@ -14,6 +14,7 @@ namespace App\Services {
 }
 namespace {
 require_once __DIR__.'/../../app/bootstrap.php';
+require_once __DIR__.'/settings_reader_stub.php';
 
 // Isolate the existing shared settings store from the production database.
 $GLOBALS['warehouseTestSettings'] = [];

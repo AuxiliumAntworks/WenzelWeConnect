@@ -17,7 +17,7 @@ final class BackupReportController
         header('Content-Type: application/json; charset=utf-8');
 
         $appKey = trim((string) Env::get('APP_KEY', ''));
-        $provided = \wenzel_cron_provided_key();
+        $provided = \App\Services\CronAccessService::provided($_GET, $_SERVER);
         $expected = $appKey !== '' ? hash('sha256', $appKey.self::TOKEN_CONTEXT) : '';
         if ($expected === '' || $provided === '' || !hash_equals($expected, $provided)) {
             $this->respond(403, ['ok'=>false, 'error'=>'forbidden']);
@@ -37,7 +37,7 @@ final class BackupReportController
             $this->respond(422, ['ok'=>false, 'error'=>'invalid_report']);
         }
 
-        $previous = \wenzel_cron_status_read('backup_report');
+        $previous = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'backup_report');
         if (($previous['run'] ?? '') === $run && ($previous['backup_status'] ?? '') === $status && !empty($previous['mail_sent'])) {
             $this->respond(200, ['ok'=>true, 'duplicate'=>true]);
         }
@@ -59,22 +59,22 @@ final class BackupReportController
             $body .= '<p><strong>Exit-Code:</strong> '.$exitCode.'<br><strong>Skriptzeile:</strong> '.$line.'</p>';
         }
 
-        $fromEmail = trim((string) \offer_setting_value('offer_mail_from_email', 'weconnect@wenzel-logistics.com'));
-        $fromName = trim((string) \offer_setting_value('offer_mail_from_name', 'Wenzel WeConnect Backup'));
-        $replyTo = trim((string) \offer_setting_value('offer_mail_reply_to', ''));
+        $fromEmail = trim((string) \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_email', 'weconnect@wenzel-logistics.com'));
+        $fromName = trim((string) \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name', 'Wenzel WeConnect Backup'));
+        $replyTo = trim((string) \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_reply_to', ''));
 
         try {
             $sent = \App\Services\MailDeliveryService::text(self::RECIPIENT, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', true);
             if (!$sent) {
                 throw new \RuntimeException('Der konfigurierte Mailtransport hat die Nachricht nicht angenommen.');
             }
-            \wenzel_cron_status_record('backup_report', [
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'backup_report', [
                 'status'=>'ok', 'backup_status'=>$status, 'run'=>$run, 'mode'=>$mode,
                 'mail_sent'=>true, 'recipient'=>self::RECIPIENT,
             ]);
             $this->respond(200, ['ok'=>true, 'mail_sent'=>true]);
         } catch (Throwable $exception) {
-            \wenzel_cron_status_record('backup_report', [
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'backup_report', [
                 'status'=>'error', 'backup_status'=>$status, 'run'=>$run, 'mode'=>$mode,
                 'mail_sent'=>false, 'error'=>$exception->getMessage(),
             ]);

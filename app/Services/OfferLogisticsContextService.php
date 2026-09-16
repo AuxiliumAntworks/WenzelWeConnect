@@ -12,7 +12,7 @@ final class OfferLogisticsContextService
         if ($offerId <= 0) { return ''; }
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_block_instances')) { return ''; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return ''; }
             $stmt = $pdo->prepare('SELECT * FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1 ORDER BY document_sort_order, sort_order, id');
             $stmt->execute([':offer_id' => $offerId]);
             foreach ($stmt->fetchAll() as $block) {
@@ -215,7 +215,7 @@ final class OfferLogisticsContextService
         if ($offerId <= 0) { return []; }
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_block_instances')) { return []; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return []; }
             $stmt = $pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.code AS library_code, ob.block_type, ob.config_json, ob.default_title AS library_default_title, ob.default_data_json, ob.default_text_align, ob.structure_area_key AS library_structure_area_key FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:offer_id AND obi.is_enabled=1 ORDER BY COALESCE(obi.document_sort_order, obi.sort_order), obi.sort_order, obi.id');
             $stmt->execute([':offer_id'=>$offerId]);
             return \App\Services\OfferBlockOrderingService::prepareInstances($stmt->fetchAll() ?: []);

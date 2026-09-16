@@ -45,7 +45,7 @@ final class OfferServiceCatalogService
     public static function categoriesSchemaEnsure(): void {
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_service_categories')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_service_categories')) {
                 $pdo->exec("CREATE TABLE offer_service_categories (
                     code VARCHAR(80) NOT NULL PRIMARY KEY,
                     name VARCHAR(160) NOT NULL,
@@ -87,7 +87,7 @@ final class OfferServiceCatalogService
         try {
             self::categoriesSchemaEnsure();
             $pdo = Database::pdo();
-            if (db_table_exists($pdo, 'offer_service_categories')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_service_categories')) {
                 $where = $activeOnly ? ' WHERE is_active=1' : '';
                 $stmt = $pdo->query('SELECT code, name, sort_order FROM offer_service_categories'.$where.' ORDER BY sort_order, name');
                 $rows = $stmt ? $stmt->fetchAll() : [];
@@ -140,14 +140,14 @@ final class OfferServiceCatalogService
     public static function tableReady(): bool {
         try {
             $pdo = Database::pdo();
-            return db_table_exists($pdo, 'offer_service_options');
+            return \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_service_options');
         } catch (Throwable) { return false; }
     }
 
     public static function schemaEnsure(): void {
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_service_options')) { return; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_service_options')) { return; }
             self::categoriesSchemaEnsure();
             // v512: Die neue Aufpreisart muss auch im bestehenden ENUM erlaubt sein,
             // sonst wird `percent_freight` beim Speichern verworfen/zu einem alten Wert.
@@ -156,22 +156,22 @@ final class OfferServiceCatalogService
             } catch (Throwable $enumError) {
                 error_log('offer services price_mode enum ensure failed: '.$enumError->getMessage());
             }
-            if (!db_column_exists('offer_service_options', 'minimum_value')) {
+            if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_service_options', 'minimum_value')) {
                 $pdo->exec('ALTER TABLE offer_service_options ADD COLUMN minimum_value DECIMAL(12,2) NULL AFTER price_value');
             }
-            if (!db_column_exists('offer_service_options', 'sector_codes_json')) {
+            if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_service_options', 'sector_codes_json')) {
                 $pdo->exec('ALTER TABLE offer_service_options ADD COLUMN sector_codes_json TEXT NULL AFTER countries_json');
             }
-            if (!db_column_exists('offer_service_options', 'category_code')) {
+            if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_service_options', 'category_code')) {
                 $pdo->exec("ALTER TABLE offer_service_options ADD COLUMN category_code VARCHAR(80) NULL AFTER transit_time");
             }
-            if (!db_column_exists('offer_service_options', 'category_codes_json')) {
+            if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_service_options', 'category_codes_json')) {
                 $pdo->exec("ALTER TABLE offer_service_options ADD COLUMN category_codes_json TEXT NULL AFTER category_code");
-                if (db_column_exists('offer_service_options', 'category_code')) {
+                if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_service_options', 'category_code')) {
                     $pdo->exec('UPDATE offer_service_options SET category_codes_json=JSON_ARRAY(category_code) WHERE category_code IS NOT NULL AND category_code<>"" AND (category_codes_json IS NULL OR category_codes_json="")');
                 }
             }
-            if (!db_column_exists('offer_service_options', 'service_type')) {
+            if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_service_options', 'service_type')) {
                 $pdo->exec("ALTER TABLE offer_service_options ADD COLUMN service_type VARCHAR(32) NOT NULL DEFAULT 'additional_service' AFTER transit_time");
                 $pdo->exec("UPDATE offer_service_options SET service_type='transit_time' WHERE transit_time IS NOT NULL AND TRIM(transit_time)<>'' AND (price_value IS NULL OR price_value=0)");
             }
@@ -247,7 +247,7 @@ final class OfferServiceCatalogService
         ]];
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_service_options')) { return $fallback; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_service_options')) { return $fallback; }
             self::schemaEnsure();
             $where = $activeOnly ? ' WHERE is_active=1' : '';
             $stmt = $pdo->query('SELECT * FROM offer_service_options'.$where.' ORDER BY sort_order, title, id');
@@ -291,7 +291,7 @@ final class OfferServiceCatalogService
         if ($offerId <= 0) { return 0; }
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_block_instances')) { return 0; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return 0; }
             $stmt = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1 AND (block_code IN ("surcharge.transit_time","transit_time") OR block_code LIKE "%transit_time%") ORDER BY document_sort_order, sort_order, id LIMIT 1');
             $stmt->execute([':offer_id' => $offerId]);
             $raw = $stmt->fetchColumn();

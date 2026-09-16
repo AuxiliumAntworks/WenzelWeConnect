@@ -50,37 +50,39 @@ final class MonthlyVatCountryPolicyService
     }
 
     /** Ordered candidate SQL is supplied by the monthly-run service, never by a request. */
-    public static function firstAllowed(PDO $pdo, string $sql, array $params): ?array
+    public static function firstAllowed(PDO $pdo, string $sql, array $params, ?array $countries = null): ?array
     {
         $excluded = self::excluded($pdo);
-        $limit = $excluded ? 200 : 1;
+        $limit = $excluded || $countries !== null ? 200 : 1;
         $offset = 0;
         do {
             $stmt = $pdo->prepare($sql.' LIMIT '.$limit.' OFFSET '.$offset);
             $stmt->execute($params);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($rows as $customer) {
-                if (!in_array(self::country($customer), $excluded, true)) { return $customer; }
+                if (!in_array(self::country($customer), $excluded, true) && ($countries === null || in_array(self::country($customer), $countries, true))) { return $customer; }
             }
             $offset += $limit;
         } while (count($rows) === $limit);
         return null;
     }
 
-    public static function candidateCount(PDO $pdo, ?int $runId = null): int
+    public static function candidateCount(PDO $pdo, ?int $runId = null, ?array $countries = null): int
     {
         $excluded = self::excluded($pdo);
+        if ($runId !== null) $countries = MonthlyVatScopeService::forRun($pdo, $runId);
+        $filtered = $excluded || $countries !== null;
         $where = "c.uid_number IS NOT NULL AND TRIM(c.uid_number)<>''";
         if ($runId !== null) {
             $where .= ' AND NOT EXISTS (SELECT 1 FROM monthly_vat_check_rows r WHERE r.run_id=:run_id AND r.customer_id=c.id)';
         }
-        $select = $excluded ? 'c.uid_number,c.country_code' : 'COUNT(*)';
+        $select = $filtered ? 'c.uid_number,c.country_code' : 'COUNT(*)';
         $stmt = $pdo->prepare('SELECT '.$select.' FROM customers c WHERE '.$where);
         $stmt->execute($runId !== null ? [':run_id'=>$runId] : []);
-        if (!$excluded) { return (int)$stmt->fetchColumn(); }
+        if (!$filtered) { return (int)$stmt->fetchColumn(); }
         $count = 0;
         while ($customer = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            if (!in_array(self::country($customer), $excluded, true)) { $count++; }
+            if (!in_array(self::country($customer), $excluded, true) && ($countries === null || in_array(self::country($customer), $countries, true))) { $count++; }
         }
         return $count;
     }

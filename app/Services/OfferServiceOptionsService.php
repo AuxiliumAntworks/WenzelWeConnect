@@ -386,6 +386,10 @@ final class OfferServiceOptionsService
     }
 
     public static function formData(array $items, string $prefix = 'service', array $contextBlock = [], array $contextData = []): array {
+        return self::formDataValues($items,$prefix,$contextBlock,$contextData) + ['countryOptions'=>OfferCountryChoiceService::options(\App\Core\Database::pdo())];
+    }
+
+    private static function formDataValues(array $items, string $prefix = 'service', array $contextBlock = [], array $contextData = []): array {
         $isAdditionalServicesContext = self::isAdditionalServicesBlock($contextBlock);
         $isTransitTimeContext = self::isTransitTimeBlock($contextBlock);
         $additionalServicesOfferSnapshot = $isAdditionalServicesContext && self::additionalServicesUseOfferSnapshot($contextData);

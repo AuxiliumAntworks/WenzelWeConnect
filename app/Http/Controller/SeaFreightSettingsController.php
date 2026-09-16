@@ -16,7 +16,7 @@ final class SeaFreightSettingsController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.blocks');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         OfferBlockPrerequisites::requireBlocks();
         $pdo = Database::pdo();
         $service = new SeaFreightSettingsService();

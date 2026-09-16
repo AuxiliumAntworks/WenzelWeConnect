@@ -41,13 +41,13 @@ final class CustomerLookupService
         Auth::requirePermission('customers.view');
         header('Content-Type: application/json; charset=utf-8');
         $pdo = Database::pdo();
-        if (!db_table_exists($pdo, 'customers')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) {
             return $this->json(['ok' => false, 'items' => []]);
         }
 
         $q = trim((string)($_GET['q'] ?? ''));
         $excludeId = max(0, (int)($_GET['exclude_id'] ?? 0));
-        $columns = db_table_columns($pdo, 'customers');
+        $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customers');
         $numberSelect = isset($columns['main_customer_number']) ? 'main_customer_number' : "'' AS main_customer_number";
         $citySelect = isset($columns['city']) ? 'city' : "'' AS city";
         $where = [];
@@ -61,7 +61,7 @@ final class CustomerLookupService
                     $params[':q_'.$parameter] = '%'.$q.'%';
                 }
             }
-            if (db_table_exists($pdo, 'customer_external_ids')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_external_ids')) {
                 $searchParts[] = 'EXISTS (SELECT 1 FROM customer_external_ids cei WHERE cei.customer_id=customers.id AND cei.source="shippingnet" AND cei.is_active=1 AND (cei.source_customer_number LIKE :q_sn_customer OR cei.external_address_id LIKE :q_sn_address))';
                 $params[':q_sn_customer'] = '%'.$q.'%';
                 $params[':q_sn_address'] = '%'.$q.'%';

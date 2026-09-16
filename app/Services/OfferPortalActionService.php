@@ -38,7 +38,7 @@ final class OfferPortalActionService
                 try{Audit::log('offer.pdf.archive.failed',null,'offer',(string)$offer['id'],['event'=>'accepted','error'=>$error->getMessage()]);}catch(Throwable){}
             }
         }
-        try {($notify??static fn()=>OfferPortalNotificationService::notify($pdo,$offer,$action,$reason,$name,$email))();}
+        try {($notify??static fn()=>OfferPortalNotificationService::notify($pdo,$offer,$action,$reason,$name,$email,null,$server))();}
         catch(Throwable $error){error_log('Offer portal notification failed after decision: '.$error->getMessage());}
         return ['done'=>$action];
     }

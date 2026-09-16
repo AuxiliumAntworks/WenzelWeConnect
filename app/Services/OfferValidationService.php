@@ -39,7 +39,7 @@ final class OfferValidationService
     
     public static function groupCandidateBlocks(PDO $pdo, string $groupCode): array {
         $groupCode = trim($groupCode);
-        if ($groupCode === '' || !db_table_exists($pdo, 'offer_blocks')) { return []; }
+        if ($groupCode === '' || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) { return []; }
         try {
             $preferredByGroup = [
                 'contact' => 'wenzel.contact_placeholder',
@@ -73,7 +73,7 @@ final class OfferValidationService
     }
     
     public static function requiredGroups(PDO $pdo): array {
-        if (!db_table_exists($pdo, 'offer_block_groups') || !db_column_exists('offer_block_groups','is_required_offer') || !db_column_exists('offer_block_groups','is_required_pdf') || !db_column_exists('offer_block_groups','is_validation_relevant')) { return []; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_groups') || !\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_groups','is_required_offer') || !\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_groups','is_required_pdf') || !\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_groups','is_validation_relevant')) { return []; }
         $stmt = $pdo->query('SELECT code,name,COALESCE(is_required_offer,0) AS is_required_offer,COALESCE(is_required_pdf,0) AS is_required_pdf,COALESCE(is_validation_relevant,1) AS is_validation_relevant FROM offer_block_groups WHERE is_active=1 AND code<>"corporate_contact" AND (COALESCE(is_required_offer,0)=1 OR COALESCE(is_required_pdf,0)=1 OR COALESCE(is_validation_relevant,1)=1) ORDER BY sort_order,name');
         return $stmt ? $stmt->fetchAll() : [];
     }
@@ -165,7 +165,7 @@ final class OfferValidationService
     {
         // Maßgeblich ist ausschließlich die Staffel im Treibstoff-Baustein.
         try {
-            if (db_table_exists($pdo, 'offer_blocks')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) {
                 $stmt = $pdo->query("SELECT default_data_json FROM offer_blocks WHERE code='surcharge.fuel' LIMIT 1");
                 $raw = $stmt ? (string)$stmt->fetchColumn() : '';
                 $data = $raw !== '' ? json_decode($raw, true) : null;
@@ -180,7 +180,7 @@ final class OfferValidationService
     
         // Bereits eingefügte Angebotsinstanzen behalten ihre eigene Staffel.
         try {
-            if (db_table_exists($pdo, 'offer_block_instances') && db_table_exists($pdo, 'offer_blocks')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) {
                 $stmt = $pdo->prepare("SELECT obi.data_json FROM offer_block_instances obi JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:offer_id AND obi.is_enabled=1 AND ob.code='surcharge.fuel' LIMIT 20");
                 $stmt->execute([':offer_id'=>$offerId]);
                 foreach ($stmt->fetchAll() as $r) {
@@ -209,7 +209,7 @@ final class OfferValidationService
     
         try {
             $pdo = Database::pdo();
-            if (db_table_exists($pdo, 'freight_countries') && db_has_column($pdo, 'freight_countries', 'is_eu')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_countries') && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'freight_countries', 'is_eu')) {
                 $stmt = $pdo->prepare('SELECT is_eu FROM freight_countries WHERE country_code=:code LIMIT 1');
                 $stmt->execute([':code'=>$code]);
                 $value = $stmt->fetchColumn();
@@ -243,7 +243,7 @@ final class OfferValidationService
         if ($countryMap === null) {
             $countryMap = [];
             try {
-                if (db_table_exists($pdo, 'freight_countries')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_countries')) {
                     $rows = $pdo->query('SELECT country_code,name FROM freight_countries')->fetchAll();
                     foreach ($rows as $row) {
                         $code = strtoupper(trim((string)($row['country_code'] ?? '')));
@@ -282,7 +282,7 @@ final class OfferValidationService
     public static function destinationCountryCodes(PDO $pdo, int $offerId): array {
         $codes = [];
         try {
-            if (db_table_exists($pdo, 'offer_block_instances')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
                 $stmt = $pdo->prepare('SELECT obi.data_json FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 AND (COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") IN ("destinationen","destinations","route_destinations") OR COALESCE(NULLIF(obi.block_code,""),NULLIF(ob.code,""),"") LIKE "%destination%")');
                 $stmt->execute([':id'=>$offerId]);
                 foreach ($stmt->fetchAll() as $row) {
@@ -297,7 +297,7 @@ final class OfferValidationService
             }
         } catch (Throwable) {}
         try {
-            if (db_table_exists($pdo, 'offer_locations') && db_column_exists('offer_locations','country_code')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_locations') && \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_locations','country_code')) {
                 $stmt = $pdo->prepare('SELECT DISTINCT country_code FROM offer_locations WHERE offer_id=:id AND COALESCE(country_code,"")<>""');
                 $stmt->execute([':id'=>$offerId]);
                 foreach ($stmt->fetchAll() as $row) {
@@ -447,7 +447,7 @@ final class OfferValidationService
     
         $defaults = self::baseRuleDefaults();
         $saved = [];
-        $raw = trim((string)offer_setting_value('offer_validation_base_rules_json', ''));
+        $raw = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_validation_base_rules_json', ''));
         if ($raw !== '') {
             $decoded = json_decode($raw, true);
             if (is_array($decoded)) { $saved = $decoded; }
@@ -890,7 +890,7 @@ final class OfferValidationService
         }
     
         $freightCountsByBlock=[];
-        if(db_table_exists($pdo,'offer_freight_tariff_lines')){
+        if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_freight_tariff_lines')){
             $stmt=$pdo->prepare('SELECT COALESCE(block_instance_id,0) AS block_instance_id, COUNT(*) AS cnt FROM offer_freight_tariff_lines WHERE offer_id=:id GROUP BY COALESCE(block_instance_id,0)');
             $stmt->execute([':id'=>$offerId]);
             foreach($stmt->fetchAll() as $row){ $freightCountsByBlock[(int)$row['block_instance_id']]=(int)$row['cnt']; }

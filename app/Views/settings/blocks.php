@@ -23,7 +23,7 @@
     foreach($groups as $g) echo '<option value="'.e($g['code']).'"'.selected($filterGroup,$g['code']).'>'.e($g['name']).'</option>';
     echo '</select></div><div class="uk-width-1-6@m"><label>Sparte</label><select class="uk-select" name="sector_code"><option value="">Alle Sparten</option>';
     foreach($sectors as $sector) echo '<option value="'.e($sector['code']).'"'.selected($filterSector,(string)$sector['code']).'>'.e($sector['name']).'</option>';
-    echo '</select></div><div class="uk-width-1-6@m"><label>Status</label><select class="uk-select" name="status"><option value="">Alle</option><option value="active"'.selected($filterStatus,'active').'>Aktiv</option><option value="inactive"'.selected($filterStatus,'inactive').'>Inaktiv</option>'.(db_column_exists('offer_blocks','deleted_at') && current_user_is_admin()?'<option value="deleted"'.selected($filterStatus,'deleted').'>Gelöscht</option>':'').'<option value="required"'.selected($filterStatus,'required').'>Pflicht</option><option value="repeatable"'.selected($filterStatus,'repeatable').'>Wiederholbar</option></select></div><div class="uk-width-1-6@m"><label>Standard</label><select class="uk-select" name="standard"><option value="">Alle</option><option value="with"'.selected($filterStandard,'with').'>mit Standard</option><option value="without"'.selected($filterStandard,'without').'>ohne Standard</option></select></div><div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Filtern</button></div><div class="uk-width-auto@m"><a class="uk-button uk-button-default" href="/admin/offers/blocks"><span uk-icon="refresh"></span> Zurücksetzen</a></div></div><div class="w-small w-muted uk-margin-small-top">Angezeigt: '.count($blocks).' von '.$totalBlocks.' Bausteinen. Die Reihenfolge folgt Hauptnummer, Nummerierung und Sortierung.</div></form>';
+    echo '</select></div><div class="uk-width-1-6@m"><label>Status</label><select class="uk-select" name="status"><option value="">Alle</option><option value="active"'.selected($filterStatus,'active').'>Aktiv</option><option value="inactive"'.selected($filterStatus,'inactive').'>Inaktiv</option>'.($blocksSupportDeletion && current_user_is_admin()?'<option value="deleted"'.selected($filterStatus,'deleted').'>Gelöscht</option>':'').'<option value="required"'.selected($filterStatus,'required').'>Pflicht</option><option value="repeatable"'.selected($filterStatus,'repeatable').'>Wiederholbar</option></select></div><div class="uk-width-1-6@m"><label>Standard</label><select class="uk-select" name="standard"><option value="">Alle</option><option value="with"'.selected($filterStandard,'with').'>mit Standard</option><option value="without"'.selected($filterStandard,'without').'>ohne Standard</option></select></div><div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Filtern</button></div><div class="uk-width-auto@m"><a class="uk-button uk-button-default" href="/admin/offers/blocks"><span uk-icon="refresh"></span> Zurücksetzen</a></div></div><div class="w-small w-muted uk-margin-small-top">Angezeigt: '.count($blocks).' von '.$totalBlocks.' Bausteinen. Die Reihenfolge folgt Hauptnummer, Nummerierung und Sortierung.</div></form>';
     echo '<form method="post" class="w-form-panel uk-margin-bottom">'.csrf_field().'<input type="hidden" name="action" value="create_block"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-1-4@m"><label>Neuer Baustein</label><input class="uk-input" name="new_block_name" placeholder="Name des Bausteins"></div><div class="uk-width-1-4@m"><label>Kategorie</label><select class="uk-select" name="new_block_group_code">';
     foreach($groups as $g) echo '<option value="'.e($g['code']).'">'.e($g['name']).'</option>';
     echo '</select></div><div class="uk-width-1-3@m"><label>Sparten</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
@@ -46,14 +46,14 @@
         echo '<form method="post" action="/admin/settings/blocks" class="w-form-panel uk-margin-bottom">'.csrf_field().'<input type="hidden" name="action" value="save_block"><input type="hidden" name="id" value="'.(int)$editBlock['id'].'">';
         $deleteRestoreButton = '';
         if (true) {
-            if (offer_block_is_deleted($editBlock)) {
+            if (\App\Services\OfferModuleReadinessService::isBlockDeleted($editBlock)) {
                 $deleteRestoreButton = '<button class="uk-button uk-button-default" type="submit" name="action" value="restore_block" formnovalidate onclick="return confirm(&quot;Baustein wiederherstellen? Er ist danach wieder in der Bausteinbibliothek auswählbar.&quot;);"><span uk-icon="refresh"></span> Wiederherstellen</button>';
             } else {
                 $deleteRestoreButton = '<button class="uk-button uk-button-danger" type="submit" name="action" value="soft_delete_block" formnovalidate onclick="return confirm(&quot;Baustein wirklich löschen/deaktivieren? Bestehende Angebote behalten ihre eingefügten Bausteine und PDF-Struktur. Der Baustein ist danach nicht mehr neu auswählbar.&quot;);"><span uk-icon="trash"></span> Baustein löschen</button>';
             }
         }
-        echo '<div class="w-actionbar"><div><h2 class="w-card-title">Baustein bearbeiten</h2><p class="w-card-subtitle">Stammdaten, Struktur und Standard-Werte bearbeiten: '.e($editBlock['name']).' · '.e($editBlock['code']).(offer_block_is_deleted($editBlock)?' · gelöscht':'').'</p></div><div class="w-actions"><button class="uk-button w-primary" type="submit" name="action" value="save_block"><span uk-icon="check"></span> Änderungen speichern</button>'.$deleteRestoreButton.'<a class="uk-button uk-button-default" href="/admin/offers/blocks/">Schließen</a></div></div>';
-        if (offer_block_is_deleted($editBlock)) { echo '<div class="uk-alert-warning" uk-alert><strong>Dieser Baustein ist gelöscht/deaktiviert.</strong><br>Bestehende Angebote bleiben unverändert. Der Baustein kann nicht mehr neu hinzugefügt werden, bis er wiederhergestellt wird.</div>'; }
+        echo '<div class="w-actionbar"><div><h2 class="w-card-title">Baustein bearbeiten</h2><p class="w-card-subtitle">Stammdaten, Struktur und Standard-Werte bearbeiten: '.e($editBlock['name']).' · '.e($editBlock['code']).(\App\Services\OfferModuleReadinessService::isBlockDeleted($editBlock)?' · gelöscht':'').'</p></div><div class="w-actions"><button class="uk-button w-primary" type="submit" name="action" value="save_block"><span uk-icon="check"></span> Änderungen speichern</button>'.$deleteRestoreButton.'<a class="uk-button uk-button-default" href="/admin/offers/blocks/">Schließen</a></div></div>';
+        if (\App\Services\OfferModuleReadinessService::isBlockDeleted($editBlock)) { echo '<div class="uk-alert-warning" uk-alert><strong>Dieser Baustein ist gelöscht/deaktiviert.</strong><br>Bestehende Angebote bleiben unverändert. Der Baustein kann nicht mehr neu hinzugefügt werden, bis er wiederhergestellt wird.</div>'; }
         echo '<div class="w-form-section"><h3 class="w-section-title">Baustein bearbeiten</h3><div class="uk-grid-small" uk-grid>';
         echo '<div class="uk-width-1-2@m"><label>Bausteinname</label><input class="uk-input" name="block_name" value="'.e($editBlock['name']).'" placeholder="Name des Bausteins"></div>';
         echo '<div class="uk-width-1-2@m"><label>Code</label><input class="uk-input" name="block_code" value="'.e($editBlock['code']).'" placeholder="z.B. surcharge.svs"><div class="w-small w-muted">Der Code wird technisch zur Erkennung im Angebot und PDF verwendet und muss eindeutig sein.</div></div>';
@@ -140,8 +140,7 @@
         }
         echo '<div class="uk-width-1-1"><label>Ausleitender Standardtext / Inhalt nach der Struktur</label><textarea class="uk-textarea" rows="5" name="default_post_content">'.e((string)($defaults['post_content'] ?? '')).'</textarea><div class="w-small w-muted">Dieser Text erscheint im Angebotsbaustein nach Matrix, Tabelle, Staffel oder anderen strukturierten Daten. Damit passt die Bausteinvorlage zur Angebotsmaske mit einleitendem und ausleitendem Text.</div></div>';
         $defaultEditorKind = \App\Services\OfferBlockEditorRegistry::kind($editBlock);
-        if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($editBlock) && \App\Services\FreightMatrixCatalogService::tariffReady()) {
-            $matrixOptions = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.country_code, zm.sort_order, zm.name, s.pallet_type_code, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
+        if ($freightMatrixEditorReady) {
             echo '<div class="uk-width-1-1"><label>Standard-Matrix für Frachtbaustein</label><select class="uk-select" name="default_freight_tariff_set_id"><option value="0">Keine Standardmatrix</option>';
             foreach ($matrixOptions as $matrixOption) {
                 $label = \App\Services\FreightMatrixCatalogService::classificationLabel($matrixOption).' · '.$matrixOption['name'];
@@ -169,7 +168,7 @@
             echo '<div class="uk-width-1-1">'.\App\Views\OfferDestinationRenderer::formHtml('default_delivery', $defaultDestinations['delivery'], 'Standard-Lieferadresse', 0, $countryOptions).'</div>';
         }
         if ($defaultEditorKind === 'service_options') {
-            echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($defaults['service_options'] ?? [], 'default_service', $editBlock ?? [], $defaults ?? []);
+            echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($serviceOptionsForm);
         }
         echo '</div></div>';
         echo '<div class="w-form-section"><h3 class="w-section-title">Zusatz-Standardwerte</h3><div class="uk-grid-small" uk-grid>';
@@ -197,12 +196,12 @@
         $hasStandard = trim((string)($b['default_title'] ?? '')) !== '' || trim((string)($b['default_content'] ?? '')) !== '' || trim((string)($b['default_data_json'] ?? '')) !== '';
         $desc = trim(editorjs_plain_text((string)($b['description'] ?? '')));
         if (mb_strlen($desc) > 160) { $desc = mb_substr($desc, 0, 157) . '...'; }
-        $statusDot = offer_block_is_deleted($b) ? '<span class="w-status-dot off"></span>gelöscht' : (!empty($b['is_active']) ? '<span class="w-status-dot"></span>aktiv' : '<span class="w-status-dot off"></span>inaktiv');
+        $statusDot = \App\Services\OfferModuleReadinessService::isBlockDeleted($b) ? '<span class="w-status-dot off"></span>gelöscht' : (!empty($b['is_active']) ? '<span class="w-status-dot"></span>aktiv' : '<span class="w-status-dot off"></span>inaktiv');
         $number = trim((string)($b['default_display_number'] ?? '')) !== '' ? (string)$b['default_display_number'] : '—';
         $editorKindForRow = \App\Services\OfferBlockEditorRegistry::kind($b);
         $editUrl = '/admin/offers/blocks/?edit='.(int)$b['id'];
         $rowDeleteAction = '';
-        if (offer_block_is_deleted($b)) {
+        if (\App\Services\OfferModuleReadinessService::isBlockDeleted($b)) {
             $rowDeleteAction = '<form method="post" action="/admin/settings/blocks" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$b['id'].'"><button class="uk-button uk-button-default uk-button-small" type="submit" name="action" value="restore_block" formnovalidate onclick="return confirm(&quot;Baustein wiederherstellen?&quot;);"><span uk-icon="refresh"></span></button></form>';
         } else {
             $rowDeleteAction = '<form method="post" action="/admin/settings/blocks" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$b['id'].'"><button class="uk-button uk-button-danger uk-button-small" type="submit" name="action" value="soft_delete_block" formnovalidate onclick="return confirm(&quot;Baustein wirklich löschen/deaktivieren? Bestehende Angebote bleiben unverändert.&quot;);"><span uk-icon="trash"></span></button></form>';

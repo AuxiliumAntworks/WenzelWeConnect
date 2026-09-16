@@ -51,13 +51,6 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
         page_end();
     }
 
-    $rowsStmt = $pdo->prepare('SELECT * FROM freight_tariff_price_rows WHERE tariff_set_id=:id ORDER BY sort_order, pallet_count');
-    $rowsStmt->execute([':id'=>$setId]); $rows=$rowsStmt->fetchAll();
-
-    $pricesStmt = $pdo->prepare('SELECT * FROM freight_tariff_prices WHERE tariff_set_id=:id');
-    $pricesStmt->execute([':id'=>$setId]); $priceMap=[];
-    foreach($pricesStmt->fetchAll() as $pr) $priceMap[$pr['price_row_id'].'_'.$pr['zone_id']] = $pr;
-
     $matrixLoadingLabel = trim((string)($set['pallet_type_name'] ?: ($set['loading_equipment_name'] ?: ($set['pallet_type_code'] ?: ($set['loading_equipment_code'] ?: $set['tariff_basis'])))));
     $matrixZoneLabel = \App\Services\FreightMatrixCatalogService::zoneModelLabel($set);
     $matrixValidLabel = trim((string)(($set['valid_from'] ?: 'ohne Start').' bis '.($set['valid_to'] ?: 'offen')));
@@ -108,7 +101,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '<div class="uk-width-1-2@m"><label>Name der Matrix</label><input class="uk-input" name="name" value="'.e($set['name']).'" required></div>';
     echo '<div class="uk-width-1-4@m"><label>Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'country_code', (string)$set['country_code'], true).'</div>';
     echo '<div class="uk-width-1-4@m"><label>Währung</label><input class="uk-input" name="currency" maxlength="3" value="'.e($set['currency']).'" required></div>';
-    $zoneModelOptionsForSet = \App\Services\FreightMatrixCatalogService::zoneModelOptions($pdo, (string)($set['country_code'] ?? 'AT'));
+
     echo '<div class="uk-width-1-2@m"><label>Zonenmodell</label><select class="uk-select" name="zone_model_id"><option value="0">Neues/individuelles Zonenmodell über Name unten</option>';
     foreach ($zoneModelOptionsForSet as $zm) { echo '<option value="'.(int)$zm['id'].'"'.selected((int)($set['zone_model_id'] ?? 0), (int)$zm['id']).'>'.e($zm['name']).($zm['sender_location_label'] ? ' · '.e($zm['sender_location_label']) : '').'</option>'; }
     echo '</select></div>';

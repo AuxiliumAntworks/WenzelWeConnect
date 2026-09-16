@@ -50,7 +50,7 @@ final class OfferBlockOrderingService
         try {
             $pdo = Database::pdo();
             OfferStructureService::rulesSchemaEnsure($pdo);
-            if (db_table_exists($pdo, 'offer_structure_rules')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_structure_rules')) {
                 $stmt = $pdo->query('SELECT area_key,label,COALESCE(parent_key,"") AS parent_key,sort_order,numbering_enabled,is_superblock,is_active FROM offer_structure_rules ORDER BY sort_order,id');
                 $rules = $stmt ? ($stmt->fetchAll() ?: []) : [];
                 if ($rules) { return $rules; }
@@ -112,11 +112,11 @@ final class OfferBlockOrderingService
     }
 
     public static function normalizeTemplateItems(PDO $pdo, int $templateId): void {
-        if ($templateId <= 0 || !db_table_exists($pdo, 'offer_block_template_items')) { return; }
+        if ($templateId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_template_items')) { return; }
         $stmt = $pdo->prepare('SELECT b.* FROM offer_block_template_items i JOIN offer_blocks b ON b.id=i.block_id WHERE i.template_id=:id AND b.is_active=1');
         $stmt->execute([':id'=>$templateId]);
         $blocks = self::sortTemplates($stmt->fetchAll() ?: []);
-        if (!$blocks || !db_column_exists('offer_block_template_items', 'sort_order')) { return; }
+        if (!$blocks || !\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_template_items', 'sort_order')) { return; }
         $upd = $pdo->prepare('UPDATE offer_block_template_items SET sort_order=:sort_order WHERE template_id=:template_id AND block_id=:block_id');
         $sort = 10;
         foreach ($blocks as $block) {
@@ -126,7 +126,7 @@ final class OfferBlockOrderingService
     }
 
     public static function normalizeAllTemplates(PDO $pdo): void {
-        if (!db_table_exists($pdo, 'offer_block_template_sets') || !db_table_exists($pdo, 'offer_block_template_items')) { return; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_template_sets') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_template_items')) { return; }
         try {
             $ids = $pdo->query('SELECT id FROM offer_block_template_sets')->fetchAll(PDO::FETCH_COLUMN) ?: [];
             foreach ($ids as $id) { self::normalizeTemplateItems($pdo, (int)$id); }

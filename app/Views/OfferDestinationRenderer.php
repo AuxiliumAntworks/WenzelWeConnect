@@ -13,18 +13,9 @@ final class OfferDestinationRenderer
         return $role === 'pickup' ? '↗' : ($role === 'delivery' ? '↘' : '•');
     }
 
-    public static function iconPath(string $role): ?string {
-        static $cache = [];
-        $key = self::iconAssetKey($role);
-        if (array_key_exists($key, $cache)) {
-            return $cache[$key];
-        }
-        return $cache[$key] = branding_asset_path($key);
-    }
-
-    public static function pdfIconHtml(string $role, int $size = 15): string {
+    public static function pdfIconHtml(string $role, int $size = 15, array $icons = []): string {
         $size = max(8, min(28, $size));
-        $path = self::iconPath($role);
+        $path = ($icons[$role] ?? null);
         if ($path && is_file($path)) {
             $safe = htmlspecialchars($path, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             return '<img src="'.$safe.'" style="width:'.$size.'pt;height:'.$size.'pt;object-fit:contain;display:block;border:0;" alt="">';
@@ -38,13 +29,13 @@ final class OfferDestinationRenderer
         return $value ? 'Ja' : 'Nein';
     }
 
-    public static function countryLabel(?string $code): string {
+    public static function countryLabel(?string $code, array $countries = []): string {
         $code = strtoupper(trim((string)$code));
         if ($code === '') { return ''; }
 
-        $label = is_callable([\App\Services\CountryCatalogService::class, 'name']) ? trim((string)\App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), $code)) : $code;
+        $label = trim((string)($countries[$code] ?? $code));
         if ($label !== '') {
-            // \App\Services\CountryCatalogService::name(\App\Core\Database::pdo()) liefert für Selects oft "Österreich (AT)".
+            // Der vorbereitete Katalog liefert für Selects oft "Österreich (AT)".
             // In der Ausgabe soll das Land ausgeschrieben erscheinen, ohne reines Kürzel.
             $label = trim((string)preg_replace('/\s*\([A-Z]{2}\)\s*$/', '', $label));
         }
@@ -64,10 +55,10 @@ final class OfferDestinationRenderer
         return $label;
     }
 
-    public static function placeCountryLine(array $row): string {
+    public static function placeCountryLine(array $row, array $countries = []): string {
         $zip = trim((string)($row['zip'] ?? ''));
         $city = trim((string)($row['city'] ?? ''));
-        $country = self::countryLabel((string)($row['country'] ?? ''));
+        $country = self::countryLabel((string)($row['country'] ?? ''), $countries);
 
         $place = trim($zip . ' ' . $city);
         $parts = [];
@@ -76,11 +67,11 @@ final class OfferDestinationRenderer
         return implode(', ', $parts);
     }
 
-    public static function addressLine(array $row): string {
+    public static function addressLine(array $row, array $countries = []): string {
         $parts = [];
         $street = trim((string)($row['street'] ?? ''));
         if ($street !== '') { $parts[] = $street; }
-        $placeCountry = self::placeCountryLine($row);
+        $placeCountry = self::placeCountryLine($row, $countries);
         if ($placeCountry !== '') { $parts[] = $placeCountry; }
         return implode(', ', $parts);
     }
@@ -96,13 +87,13 @@ final class OfferDestinationRenderer
         return (new ViewRenderer())->render('offers/destination/address-form', compact('prefix', 'row', 'headline', 'offerCustomerId', 'safePrefix', 'countryOptions'));
     }
 
-    public static function plain(array $data): string {
+    public static function plain(array $data, array $countries = []): string {
         $out = [];
         foreach (self::rowsForOutput($data) as $row) {
             $typeLabel = ($row['type'] ?? '') === 'pickup' ? 'Abholung' : 'Lieferung';
             $name = trim((string)($row['name'] ?? ''));
             $label = trim((string)($row['label'] ?? ''));
-            $address = self::addressLine($row);
+            $address = self::addressLine($row, $countries);
             $lines = [$typeLabel];
             if ($label !== '') { $lines[] = 'Bezeichnung: '.$label; }
             if ($name !== '') { $lines[] = 'Name/Firma: '.$name; }
@@ -112,19 +103,19 @@ final class OfferDestinationRenderer
         return implode("\n\n", $out);
     }
 
-    public static function pdfHtml(array $data): string {
+    public static function pdfHtml(array $data, array $presentation = []): string {
         $destinations = \App\Services\OfferDestinationService::normalize($data);
-        $pickupHtml = self::addressPdfHtml($destinations['pickup'], 'Abholung / ausgehend', 'pickup');
-        $deliveryHtml = self::addressPdfHtml($destinations['delivery'], 'Lieferung / eintreffend', 'delivery');
+        $pickupHtml = self::addressPdfHtml($destinations['pickup'], 'Abholung / ausgehend', 'pickup', $presentation);
+        $deliveryHtml = self::addressPdfHtml($destinations['delivery'], 'Lieferung / eintreffend', 'delivery', $presentation);
         return (new ViewRenderer())->render('offers/destination/pdf', compact('pickupHtml', 'deliveryHtml'));
     }
 
-    private static function addressPdfHtml(array $row, string $roleLabel, string $role): string {
+    private static function addressPdfHtml(array $row, string $roleLabel, string $role, array $presentation): string {
         $label = trim((string)($row['label'] ?? ''));
         $name = trim((string)($row['name'] ?? ''));
         $street = trim((string)($row['street'] ?? ''));
-        $placeCountry = self::placeCountryLine($row);
-        $iconHtml = self::pdfIconHtml($role, 15);
+        $placeCountry = self::placeCountryLine($row, $presentation['countries'] ?? []);
+        $iconHtml = self::pdfIconHtml($role, 15, $presentation['icons'] ?? []);
         return (new ViewRenderer())->render('offers/destination/address-pdf', compact('roleLabel', 'label', 'name', 'street', 'placeCountry', 'iconHtml'));
     }
 

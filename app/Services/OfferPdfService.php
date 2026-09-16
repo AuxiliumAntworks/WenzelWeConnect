@@ -12,7 +12,7 @@ final class OfferPdfService
 {
     public function streamFromRequest(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
         $id = (int)($_GET['id'] ?? 0);
     
         $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.name_addition AS customer_name_addition, c.main_customer_number, c.street, c.street_addition, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
@@ -29,16 +29,16 @@ final class OfferPdfService
         }
         OfferCompanyService::assertOfferBlocksAllowed($pdo, $id);
     
-        $marginLeft = (float)offer_setting_value('pdf_margin_left_mm', '15');
-        $marginRight = (float)offer_setting_value('pdf_margin_right_mm', '15');
-        $marginTop = (float)offer_setting_value('pdf_margin_top_mm', '20');
-        $marginBottom = (float)offer_setting_value('pdf_margin_bottom_mm', '20');
+        $marginLeft = (float)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_margin_left_mm', '15');
+        $marginRight = (float)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_margin_right_mm', '15');
+        $marginTop = (float)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_margin_top_mm', '20');
+        $marginBottom = (float)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_margin_bottom_mm', '20');
     
-        $pdfFontFamily = offer_setting_value('pdf_font_family', 'Helvetica');
-        $pdfFontSizeBase = (float)offer_setting_value('pdf_font_size_base', '10');
-        $pdfFontSizeHeading = (float)offer_setting_value('pdf_font_size_heading', '16');
-        $pdfEngine = offer_setting_value('pdf_engine', 'auto');
-        $useLetterhead = offer_setting_value('pdf_use_letterhead', '1') === '1';
+        $pdfFontFamily = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_font_family', 'Helvetica');
+        $pdfFontSizeBase = (float)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_font_size_base', '10');
+        $pdfFontSizeHeading = (float)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_font_size_heading', '16');
+        $pdfEngine = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_engine', 'auto');
+        $useLetterhead = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_use_letterhead', '1') === '1';
         $letterheadPath = $useLetterhead ? OfferCompanyService::letterheadPath($pdo, $offer) : null;
         $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
     
@@ -206,7 +206,7 @@ final class OfferPdfService
                                 foreach ($group['zones'] as $zoneId => $zone) {
                                     $value = $group['cells'][$rowId][$zoneId] ?? null;
                                     $priceValue = is_array($value) ? ($value['price'] ?? null) : $value;
-                                    $tr[] = $priceValue === null ? '-' : format_price_number((float)$priceValue);
+                                    $tr[] = $priceValue === null ? '-' : \App\Views\TextDisplay::price((float)$priceValue);
                                 }
                                 $tableRows[] = $tr;
                             }
@@ -284,7 +284,7 @@ final class OfferPdfService
                             foreach ($group['zones'] as $zoneId => $zone) {
                                 $value = $group['cells'][$rowId][$zoneId] ?? null;
                                 $priceValue = is_array($value) ? ($value['price'] ?? null) : $value;
-                                $tr[] = $priceValue === null ? '-' : format_price_number((float)$priceValue);
+                                $tr[] = $priceValue === null ? '-' : \App\Views\TextDisplay::price((float)$priceValue);
                             }
                             $tableRows[] = $tr;
                         }

@@ -135,8 +135,8 @@ final class OfferSignatureService
 
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'users')) { return ''; }
-            if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'signature_text')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users')) { return ''; }
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') && !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'signature_text')) {
                 try { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); } catch (Throwable) {}
             }
 
@@ -146,13 +146,13 @@ final class OfferSignatureService
 
             $row = [];
             if ($userId > 0) {
-                $cols = db_column_exists('users', 'wenzel_contact_id') ? 'id, name, email, signature_text, wenzel_contact_id' : 'id, name, email, signature_text, NULL AS wenzel_contact_id';
+                $cols = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'wenzel_contact_id') ? 'id, name, email, signature_text, wenzel_contact_id' : 'id, name, email, signature_text, NULL AS wenzel_contact_id';
                 $stmt = $pdo->prepare('SELECT '.$cols.' FROM users WHERE id=:id LIMIT 1');
                 $stmt->execute([':id' => $userId]);
                 $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
             }
             if (!$row && $userEmail !== '') {
-                $cols = db_column_exists('users', 'wenzel_contact_id') ? 'id, name, email, signature_text, wenzel_contact_id' : 'id, name, email, signature_text, NULL AS wenzel_contact_id';
+                $cols = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'wenzel_contact_id') ? 'id, name, email, signature_text, wenzel_contact_id' : 'id, name, email, signature_text, NULL AS wenzel_contact_id';
                 $stmt = $pdo->prepare('SELECT '.$cols.' FROM users WHERE LOWER(TRIM(email))=LOWER(TRIM(:email)) LIMIT 1');
                 $stmt->execute([':email' => $userEmail]);
                 $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
@@ -164,7 +164,7 @@ final class OfferSignatureService
                 $userEmail = trim((string)($row['email'] ?? $userEmail));
 
                 $contactId = (int)($row['wenzel_contact_id'] ?? 0);
-                if ($contactId > 0 && db_table_exists($pdo, 'wenzel_contacts') && db_column_exists('wenzel_contacts', 'signature_text')) {
+                if ($contactId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'signature_text')) {
                     $stmt = $pdo->prepare("SELECT signature_text FROM wenzel_contacts WHERE id=:id AND signature_text IS NOT NULL AND TRIM(signature_text)<>'' LIMIT 1");
                     $stmt->execute([':id' => $contactId]);
                     $sig = self::userPlain(['signature_text' => (string)($stmt->fetchColumn() ?: '')]);
@@ -172,7 +172,7 @@ final class OfferSignatureService
                 }
             }
 
-            if ($userEmail !== '' && db_table_exists($pdo, 'wenzel_contacts') && db_column_exists('wenzel_contacts', 'signature_text')) {
+            if ($userEmail !== '' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'signature_text')) {
                 $stmt = $pdo->prepare("SELECT signature_text FROM wenzel_contacts WHERE LOWER(TRIM(email))=LOWER(TRIM(:email)) AND signature_text IS NOT NULL AND TRIM(signature_text)<>'' ORDER BY name LIMIT 1");
                 $stmt->execute([':email' => $userEmail]);
                 $sig = self::userPlain(['signature_text' => (string)($stmt->fetchColumn() ?: '')]);
@@ -191,7 +191,7 @@ final class OfferSignatureService
         if ($contactId <= 0) { return ''; }
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'users') || !db_column_exists('users', 'wenzel_contact_id') || !db_column_exists('users', 'signature_text')) { return ''; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'wenzel_contact_id') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'signature_text')) { return ''; }
             static $cache = [];
             if (array_key_exists($contactId, $cache)) { return $cache[$contactId]; }
             $stmt = $pdo->prepare("SELECT id, name, email, signature_text, status FROM users WHERE wenzel_contact_id=:contact_id AND signature_text IS NOT NULL AND TRIM(signature_text)<>'' ORDER BY FIELD(status,'active','invited','locked','disabled'), name LIMIT 1");

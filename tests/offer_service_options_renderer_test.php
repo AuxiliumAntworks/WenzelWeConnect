@@ -9,10 +9,11 @@ $assert = static function (bool $ok, string $message): void { if (!$ok) { throw 
 $block = ['id'=>10,'offer_id'=>1,'block_code'=>'surcharge.additional_services'];
 $item = Options::normalizeItem(['title'=>'Ladehilfe <Vertrag>', 'description'=>"Hinweis <Kunde>\nZweite Zeile", 'price_mode'=>'percent_freight', 'price_value'=>'8,5','minimum_value'=>'25','countries'=>['AT'],'category_codes'=>['ltl']]);
 $data = ['service_options_source'=>'offer_snapshot','service_options'=>[$item]];
-$pdf = Renderer::pdfHtml($block, $data);
+$countryOptions=App\Services\OfferCountryChoiceService::options(App\Core\Database::pdo());
+$pdf = Renderer::pdfHtml($block, Options::outputItems($block, $data), $countryOptions);
 $assert(str_contains($pdf, 'service-options-compact') && str_contains($pdf, 'Ladehilfe &lt;Vertrag&gt;') && str_contains($pdf, 'Hinweis &lt;Kunde&gt;'), 'PDF escaping or layout changed.');
 $assert(str_contains($pdf, '8,50 % der Frachtkostentabelle, mind. € 25,00') && str_contains($pdf, 'Gültig für: Österreich'), 'Additional-service PDF omitted price or country restrictions.');
-$plain = Renderer::plain($block, $data);
+$plain = Renderer::plain($block, Options::outputItems($block, $data), $countryOptions);
 $assert(str_contains($plain, "Hinweis <Kunde>\nZweite Zeile") && str_contains($plain, 'Gültig für Länder: Österreich'), 'Plain-text output lost content.');
 $scale = Renderer::scaleRowsPdfHtml(['scale_rows'=>[
     ['label'=>'A < 2','runtime'=>'24h','price'=>'€ 5','note'=>'Hinweis & Test'],
@@ -26,14 +27,14 @@ $assert(Renderer::scaleRowsPdfHtml(['scale_rows'=>[]], 10, 8) === '', 'Empty sca
 $assert(Renderer::descriptionHtml('Zeile <A>') === 'Zeile &lt;A&gt;', 'Plain description escaping changed.');
 
 $transitBlock = ['id'=>11,'offer_id'=>1,'block_code'=>'surcharge.transit_time'];
-$transitForm = Renderer::optionsFormHtml([], 'service', $transitBlock, ['selected_service_id'=>2]);
+$transitForm = Renderer::optionsFormHtml(App\Services\OfferServiceOptionsService::formData([], 'service', $transitBlock, ['selected_service_id'=>2]));
 $dom = new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$transitForm, LIBXML_NOERROR|LIBXML_NOWARNING);$xpath = new DOMXPath($dom);
 $assert($xpath->query('//select[@name="selected_service_id"]/option')->length === 1 && $xpath->query('//option[@selected]')->item(0)->getAttribute('value') === '1', 'Transit editor exposed invalid services.');
 $assert(str_contains($transitForm,'data-transit-time-service-preview="1"') && !str_contains($transitForm,'data-transit-time-service-preview="2"'), 'Transit preview bypassed country filter.');
-$central = Renderer::optionsFormHtml([], 'service', $block, []);
+$central = Renderer::optionsFormHtml(App\Services\OfferServiceOptionsService::formData([], 'service', $block, []));
 $assert(str_contains($central, 'Leistungen übernehmen und bearbeiten') && str_contains($central, 'Ladehilfe') && !str_contains($central,'FTL Extra'), 'Central takeover view changed.');
-$assert(str_contains(Renderer::optionsFormHtml([], 'default_service'), 'Zentrale Leistungsdatenbasis'), 'Default-block settings notice missing.');
-$form = Renderer::optionsFormHtml([$item], 'service', $block, $data);
+$assert(str_contains(Renderer::optionsFormHtml(App\Services\OfferServiceOptionsService::formData([], 'default_service')), 'Zentrale Leistungsdatenbasis'), 'Default-block settings notice missing.');
+$form = Renderer::optionsFormHtml(App\Services\OfferServiceOptionsService::formData([$item], 'service', $block, $data));
 $dom = new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$form, LIBXML_NOERROR|LIBXML_NOWARNING);$xpath = new DOMXPath($dom);
 $assert($xpath->query('//input[@name="service_price_value[0]"]')->item(0)->getAttribute('value') === '8.50', 'Snapshot editor lost saved price.');
 $assert($xpath->query('//input[@name="service_minimum_value[0]"]')->item(0)->getAttribute('value') === '25.00', 'Snapshot editor lost minimum price.');

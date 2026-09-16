@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace App\Http\Controller {
     // Replace only offer readiness, CSRF and redirect boundaries. The actual
     // controller, services and database writes execute without modification.
-    function require_offers_ready(): void {}
+    require_once __DIR__.'/support/offer_module_access_stub.php';
+function require_offers_ready(): void {}
     function current_user_id(): ?int { return $_SESSION['user_id'] ?? null; }
     function csrf_check(): void {
         $GLOBALS['templateControllerCsrfCalls']++;

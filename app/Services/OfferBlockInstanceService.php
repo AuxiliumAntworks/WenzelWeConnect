@@ -103,7 +103,7 @@ final class OfferBlockInstanceService
             ':updated_by' => $actorId,
         ];
 
-        $instanceColumns = db_table_columns($pdo, 'offer_block_instances');
+        $instanceColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_instances');
         if (isset($instanceColumns['structure_area'])) {
             $baseColumns['structure_area'] = ':structure_area';
             $params[':structure_area'] = \App\Services\OfferStructureService::area($block);

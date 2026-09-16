@@ -21,12 +21,12 @@ final class M365SystemConnectionService
     }
 
     public static function tenant(?PDO $pdo = null): string {
-        $tenant = trim((string)($pdo ? OfferSettingStore::get($pdo,'offer_mail_m365_tenant_hint','common') : offer_setting_value('offer_mail_m365_tenant_hint', 'common')));
+        $tenant = trim((string)($pdo ? OfferSettingStore::get($pdo,'offer_mail_m365_tenant_hint','common') : \App\Services\SettingsReader::offer($pdo, 'offer_mail_m365_tenant_hint', 'common')));
         return $tenant !== '' ? rawurlencode($tenant) : 'common';
     }
 
     public static function redirectUri(array $server): string {
-        $base = trim((string)offer_setting_value('app_url', ''));
+        $base = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'app_url', ''));
         if ($base === '') {
             $scheme = (!empty($server['HTTPS']) && $server['HTTPS'] !== 'off') ? 'https' : 'http';
             $host = (string)($server['HTTP_HOST'] ?? 'localhost');

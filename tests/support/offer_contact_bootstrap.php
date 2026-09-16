@@ -6,6 +6,7 @@ require_once __DIR__.'/offer_block_ordering_bootstrap.php';
 // FIELD(), joined UPDATEs and upsert syntax; keep all selection predicates intact.
 final class ContactTestPdo extends \Pdo\Sqlite
 {
+    public int $queryCount = 0;
     public string $assignmentRoleType = 'varchar(40)';
     public bool $schemaDdlEnabled = true;
     public array $freightSchemaStatements = [];
@@ -48,6 +49,7 @@ final class ContactTestPdo extends \Pdo\Sqlite
         return parent::exec(str_replace('INSERT IGNORE INTO', 'INSERT OR IGNORE INTO', $statement));
     }
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false {
+        $this->queryCount++;
         if (preg_match('/^SHOW TABLES LIKE (.+)$/', $query, $match)) {
             $query = "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE ".$match[1];
         } elseif (str_starts_with($query, 'SHOW COLUMNS FROM offer_contact_assignments')) {
@@ -63,6 +65,7 @@ final class ContactTestPdo extends \Pdo\Sqlite
         return $fetchMode === null ? parent::query($query) : parent::query($query, $fetchMode, ...$fetchModeArgs);
     }
     public function prepare(string $query, array $options = []): PDOStatement|false {
+        $this->queryCount++;
         $query=preg_replace('/ FOR UPDATE\b/', '', $query);
         // SQLite expresses MySQL's joined UPDATE as an ID subquery. Preserve the
         // original LEFT JOIN and every offer/enabled/status/classification filter.
@@ -118,14 +121,6 @@ foreach (['wenzel_contact_departments'=>['is_active INTEGER DEFAULT 1','order_ma
 $contactPdo->exec('UPDATE wenzel_contacts SET is_processor=1 WHERE role_id=1');
 $contactPdo->exec('UPDATE wenzel_contacts SET is_sales=1 WHERE role_id=2');
 
-// Shared formatting helpers run unchanged; all contact role/assignment logic is real.
-(static function(): void {
-    $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
-    foreach (['wenzel_qr_svg_data_uri'] as $name) {
-        if (!preg_match('/^function '.preg_quote($name, '/').'\([^\n]*\n.*?^}\n/ms', $source, $match)) { throw new RuntimeException('Shared contact dependency missing: '.$name); }
-        eval($match[0]);
-    }
-})();
 // Role policy, area expansion and assignment visibility now use real services.
 function db_table_columns(PDO $pdo, string $table, bool $refresh = false): array {
     $columns = [];
@@ -133,5 +128,11 @@ function db_table_columns(PDO $pdo, string $table, bool $refresh = false): array
     return $columns;
 }
 
-function contactTestSettings(array $settings): void { $GLOBALS['blockDataTestSettings'] = $settings; }
+function contactTestSettings(array $settings): void {
+    $GLOBALS['blockDataTestSettings'] = $settings;
+    $pdo = App\Core\Database::pdo();
+    $pdo->exec('DELETE FROM offer_settings');
+    $stmt = $pdo->prepare('INSERT INTO offer_settings(setting_key,setting_value,is_active) VALUES(?,?,1)');
+    foreach ($settings as $key=>$value) { $stmt->execute([$key,$value]); }
+}
 function contactTestRefreshSettings(): void { contactTestSettings(App\Core\Database::pdo()->query('SELECT setting_key,setting_value FROM offer_settings')->fetchAll(PDO::FETCH_KEY_PAIR)); }

@@ -45,7 +45,7 @@ final class BackupSettingsController extends AbstractController
         unset($_SESSION['backup_settings_error']);
         $configPath = $service->configPath();
         $configWritable = is_file($configPath) && is_writable($configPath) && !is_link($configPath);
-        $lastReport = \wenzel_cron_status_read('backup_report');
+        $lastReport = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'backup_report');
 
         return $this->render('settings/backups', get_defined_vars());
     }

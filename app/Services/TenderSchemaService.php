@@ -25,7 +25,7 @@ final class TenderSchemaService
     }
 
     public static function addColumnIfMissing(PDO $pdo, string $table, string $column, string $definition): void {
-        if (!db_table_exists($pdo, $table) || \App\Services\TenderSchemaService::columnExistsRaw($pdo, $table, $column)) { return; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, $table) || \App\Services\TenderSchemaService::columnExistsRaw($pdo, $table, $column)) { return; }
         try { $pdo->exec('ALTER TABLE `'.str_replace('`','``',$table).'` ADD COLUMN `'.str_replace('`','``',$column).'` '.$definition); }
         catch (Throwable $e) { error_log('Tender schema repair failed for '.$table.'.'.$column.': '.$e->getMessage()); }
     }

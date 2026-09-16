@@ -63,7 +63,7 @@ final class OfferPortalNotificationService
         };
     }
 
-    public static function notify(PDO $pdo, array $offer, string $action, string $reason, string $customerName, string $customerEmail, ?MailTransport $transport = null): void {
+    public static function notify(PDO $pdo, array $offer, string $action, string $reason, string $customerName, string $customerEmail, ?MailTransport $transport = null, array $server = []): void {
         $recipients = self::recipients($pdo, (int)$offer['id'], $action);
         if (!$recipients) { return; }
         $fromEmail = OfferSettingStore::get($pdo, 'offer_mail_from_email', 'angebote@wenzel-logistics.com');
@@ -85,10 +85,10 @@ final class OfferPortalNotificationService
         $body .= "E-Mail: " . ($customerEmail !== '' ? $customerEmail : '—') . "\n\n";
         if ($reason !== '') { $body .= "Nachricht / Grund:\n" . $reason . "\n\n"; }
         if ($action === 'accepted') {
-            $pdfUrl = OfferPortalTokenService::downloadUrl($pdo, (int)$offer['id']);
+            $pdfUrl = OfferPortalTokenService::downloadUrl($pdo, (int)$offer['id'], $server);
             if ($pdfUrl !== '') { $body .= "Angebots-PDF (ohne WeConnect-Anmeldung):\n" . $pdfUrl . "\n\n"; }
         }
-        $body .= "Direkt zum Angebot: " . wenzel_public_base_url() . '/admin/offers/show?id=' . (int)$offer['id'] . "\n";
+        $body .= "Direkt zum Angebot: " . \App\Services\ApplicationUrlService::publicBase($server) . '/admin/offers/show?id=' . (int)$offer['id'] . "\n";
         foreach ($recipients as $to) {
             if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'offer_customer_response')) { continue; }
             try { \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport); } catch (Throwable $e) { error_log('Offer portal notification failed: '.$e->getMessage()); }

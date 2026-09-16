@@ -107,9 +107,9 @@ final class DesignSettingsController extends AbstractController
             $customerDocumentLetterheadPath = '';
         }
         $customerDocumentFollowingLetterheadPath = CustomerDocumentService::followingPageLetterheadPath();
-        $customerDocumentPdfPasswordConfigured = trim((string)\offer_setting_value('customer_document_pdf_owner_password_encrypted', '')) !== '';
+        $customerDocumentPdfPasswordConfigured = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_pdf_owner_password_encrypted', '')) !== '';
         $customerDocumentPdfPasswordHistory = [];
-        if (\db_table_exists($pdo, 'customer_document_pdf_password_history')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_pdf_password_history')) {
             $passwordHistoryStmt = $pdo->query('SELECT h.id,h.changed_at,u.name changed_by_name
                 FROM customer_document_pdf_password_history h
                 LEFT JOIN users u ON u.id=h.changed_by
@@ -119,6 +119,7 @@ final class DesignSettingsController extends AbstractController
 
         return $this->render('settings/design', [
             'settings' => $this->loadSettings($pdo, 'design_settings', self::DESIGN_KEYS),
+            'leadReportDesign' => \App\Services\LeadPdfDesignService::load($pdo),
             'offerSettings' => $this->loadSettings($pdo, 'offer_settings', self::OFFER_KEYS),
             'assets' => $this->loadAssets($pdo),
             'errors' => is_array($errors) ? $errors : [],
@@ -143,7 +144,7 @@ final class DesignSettingsController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.templates');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
@@ -182,6 +183,7 @@ final class DesignSettingsController extends AbstractController
             $this->saveCustomerDocumentPdfPassword($pdo);
             $this->saveDesignSettings($pdo);
             $this->saveOfferSettings($pdo);
+            \App\Services\LeadPdfDesignService::save($pdo,$_POST);
             $this->saveBrandingUploads($pdo, $errors);
             $this->savePdfIcons($pdo, $errors);
             $this->saveLetterheads($pdo, $errors);
@@ -232,7 +234,7 @@ final class DesignSettingsController extends AbstractController
                 throw new \RuntimeException('Dieses PDF-Schutzkennwort wurde bereits verwendet. Bitte ein neues Kennwort wählen.');
             }
         }
-        $currentEncrypted = trim((string)\offer_setting_value('customer_document_pdf_owner_password_encrypted', ''));
+        $currentEncrypted = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_pdf_owner_password_encrypted', ''));
         if ($currentEncrypted !== '' && hash_equals(CustomerDocumentPasswordCrypto::decrypt($currentEncrypted), $password)) {
             throw new \RuntimeException('Dieses PDF-Schutzkennwort ist bereits aktiv.');
         }

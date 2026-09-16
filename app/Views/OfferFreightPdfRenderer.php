@@ -18,7 +18,7 @@ final class OfferFreightPdfRenderer
     }
 
     public static function price(float $value, string $currency = 'EUR'): string {
-        return format_price_number($value);
+        return \App\Views\TextDisplay::price($value);
     }
 
     public static function metaLines(array $meta): array {

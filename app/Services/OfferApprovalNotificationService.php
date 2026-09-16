@@ -10,11 +10,11 @@ use RuntimeException;
 
 final class OfferApprovalNotificationService
 {
-    public static function url(int $offerId): string {
-        return str_replace('/admin/offers/show?id=', '/admin/offers/approval?id=', wenzel_offer_admin_url($offerId));
+    public static function url(PDO $pdo, int $offerId, array $server = []): string {
+        return str_replace('/admin/offers/show?id=', '/admin/offers/approval?id=', \App\Services\ApplicationUrlService::offer($pdo, $server, $offerId));
     }
 
-    public static function request(PDO $pdo, int $offerId, int $responsibleContactId, string $note = '', array $actor = [], ?MailTransport $transport = null): array {
+    public static function request(PDO $pdo, int $offerId, int $responsibleContactId, string $note = '', array $actor = [], ?MailTransport $transport = null, array $server = []): array {
         $result = ['ok'=>false, 'to'=>'', 'error'=>''];
         try {
             if ($offerId <= 0 || $responsibleContactId <= 0) { throw new RuntimeException('Angebot oder Freigabeverantwortlicher fehlt.'); }
@@ -37,7 +37,7 @@ final class OfferApprovalNotificationService
             $fromName = trim((string)OfferSettingStore::get($pdo, 'offer_mail_from_name','Wenzel Logistics'));
             $replyTo = \App\Services\MailSenderService::replyTo($user);
             // Wichtig: Absender und Empfänger dürfen gleich sein. Kein Self-Send-Block.
-            $approvalUrl = \App\Services\OfferApprovalNotificationService::url($offerId);
+            $approvalUrl = \App\Services\OfferApprovalNotificationService::url($pdo, $offerId, $server);
             $subjectTpl = OfferSettingStore::get($pdo, 'offer_approval_request_subject', 'Freigabe erforderlich: Angebot {offer.number}');
             $bodyTpl = OfferSettingStore::get($pdo, 'offer_approval_request_body', "Hallo,\n\nfür das Angebot {offer.number} ist eine Freigabe erforderlich.\n\nKunde: {customer.name}\nAngebot: {offer.title}\n\nFreigabeseite: {approval.url}\n\nNachricht:\n{approval.note}\n\nFreundliche Grüße\n{user.name}");
             $map = [
@@ -73,7 +73,7 @@ final class OfferApprovalNotificationService
         }
     }
 
-    public static function granted(PDO $pdo, int $offerId, string $note = '', array $actor = [], ?MailTransport $transport = null): array {
+    public static function granted(PDO $pdo, int $offerId, string $note = '', array $actor = [], ?MailTransport $transport = null, array $server = []): array {
         $result = ['ok'=>false, 'to'=>'', 'cc'=>'', 'recipients'=>[], 'error'=>''];
         try {
             if ($offerId <= 0) { throw new RuntimeException('Angebot fehlt.'); }
@@ -128,7 +128,7 @@ final class OfferApprovalNotificationService
                 throw new RuntimeException('Technische Absenderadresse ist nicht korrekt gesetzt.');
             }
             $bcc = trim((string)OfferSettingStore::get($pdo, 'offer_mail_archive_bcc', ''));
-            $approvalUrl = \App\Services\OfferApprovalNotificationService::url($offerId);
+            $approvalUrl = \App\Services\OfferApprovalNotificationService::url($pdo, $offerId, $server);
             $subjectTpl = OfferSettingStore::get($pdo, 'offer_approval_granted_subject', 'Freigabe erteilt: Angebot {offer.number}');
             $bodyTpl = OfferSettingStore::get($pdo, 'offer_approval_granted_body', "Hallo,\n\ndas Angebot {offer.number} wurde freigegeben und kann nun an den Kunden versendet werden.\n\nKunde: {customer.name}\nAngebot: {offer.title}\nFreigegeben von: {approval.approved_by.name}\n\nFreigabekommentar:\n{approval.note}\n\nAngebot und Freigabe öffnen:\n{approval.url}\n\nFreundliche Grüße\nWenzel WeConnect");
             $map = [

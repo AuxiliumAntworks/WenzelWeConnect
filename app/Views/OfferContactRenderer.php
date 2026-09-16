@@ -3,33 +3,24 @@ declare(strict_types=1);
 
 namespace App\Views;
 
-use App\Core\Database;
-use PDO;
 
 final class OfferContactRenderer
 {
-    public static function companyPdfHtml(): string {
-        $data = \App\Services\OfferContactDataService::companyData();
-        $pdfSettings = \App\Services\OfferContactDataService::companyPdfSettings();
-        $central = $data['central'];
-        $branches = $data['branches'];
-        $baseFontSize = \App\Services\OfferPdfSettingsService::baseFontSize();
-        $baseFont = rtrim(rtrim(number_format($baseFontSize, 2, '.', ''), '0'), '.').'pt';
-
-        return (new ViewRenderer())->render('offers/contact/company-pdf', compact('central', 'branches', 'baseFont'));
+    public static function companyPdfHtml(array $data): string {
+        $central=$data['central'];$branches=$data['branches'];
+        $baseFont=rtrim(rtrim(number_format((float)$data['baseFontSize'],2,'.',''),'0'),'.').'pt';
+        return (new ViewRenderer())->render('offers/contact/company-pdf',compact('central','branches','baseFont'));
     }
 
-    public static function personsPdfHtml(?int $offerId = null, array $outputData = []): string {
-        $rows = \App\Services\OfferContactAssignmentService::personsForPdf(Database::pdo(), $offerId, $outputData);
+    public static function personsPdfHtml(array $rows): string {
         if (!$rows) { return ''; }
-        $groups = \App\Services\OfferContactDataService::groupPersons($rows);
-        return (new ViewRenderer())->render('offers/contact/persons-pdf', compact('groups'));
+        $groups=\App\Services\OfferContactDataService::groupPersons($rows);
+        return (new ViewRenderer())->render('offers/contact/persons-pdf',compact('groups'));
     }
 
-    public static function bookingPdfHtml(?int $offerId = null, array $blockData = []): string {
-        $rows = \App\Services\OfferContactDataService::bookingRowsForPdf($offerId);
+    public static function bookingPdfHtml(array $rows, array $blockData = []): string {
         if (!$rows) { return ''; }
-        return (new ViewRenderer())->render('offers/contact/booking-pdf', compact('rows', 'blockData'));
+        return (new ViewRenderer())->render('offers/contact/booking-pdf',compact('rows','blockData'));
     }
 
     public static function bookingQrValue(array $row): string {
@@ -92,9 +83,9 @@ final class OfferContactRenderer
     public static function childPdfHtml(array $b, array $blockData, array $offer, array $rows): string {
         if (!\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($b)) { return ''; }
         $source = \App\Services\OfferContactBlockService::placeholderSource($b, $blockData);
-        if ($source === 'contact_persons') { return self::personsPdfHtml((int)($offer['id'] ?? 0), $blockData); }
-        if ($source === 'booking_contact') { return self::bookingPdfHtml((int)($offer['id'] ?? 0), $blockData); }
-        return self::companyPdfHtml();
+        if ($source === 'contact_persons') { return self::personsPdfHtml($b['_contactPresentation']['persons'] ?? []); }
+        if ($source === 'booking_contact') { return self::bookingPdfHtml($b['_contactPresentation']['booking'] ?? [], $blockData); }
+        return self::companyPdfHtml($b['_contactPresentation']['company']);
     }
 
     public static function groupPdfHtml(array $blocks, array $offer, array $rows, array $contactBlock = []): string {
@@ -124,14 +115,14 @@ final class OfferContactRenderer
             // PDF-Sicherung den Abschnitt nicht erneut andrucken oder neu erzeugen.
             if (trim(strip_tags($inner)) === '' && !str_contains($inner, '<table')) {
                 $offerIdForContact = (int)($offer['id'] ?? 0);
-                $suppressed = \App\Services\OfferContactBlockService::childDeletedOrSuppressed(Database::pdo(), $offerIdForContact, (string)$key);
+                $suppressed = !empty($rows['_contactPresentation']['suppressed'][$key]);
                 if (!$suppressed) {
                     if ($key === 'company') {
-                        $inner = self::companyPdfHtml();
+                        $inner = self::companyPdfHtml($rows['_contactPresentation']['company']);
                     } elseif ($key === 'persons') {
-                        $inner = self::personsPdfHtml($offerIdForContact);
+                        $inner = self::personsPdfHtml($rows['_contactPresentation']['persons'] ?? []);
                     } elseif ($key === 'booking') {
-                        $inner = self::bookingPdfHtml($offerIdForContact, []);
+                        $inner = self::bookingPdfHtml($rows['_contactPresentation']['booking'] ?? [], []);
                     }
                 }
             }
@@ -145,24 +136,11 @@ final class OfferContactRenderer
         return (new ViewRenderer())->render('offers/contact/group-pdf', compact('renderedSections'));
     }
 
-    public static function assignmentEditorHtml(PDO $pdo, int $offerId, array $offer, ?int $userId): string {
-        $roles = \App\Services\OfferContactRoleService::config($pdo, $offer);
-        $isPureDailyPriceOffer = $offerId > 0 && \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId);
-        // Bereichsleiter werden nicht mehr manuell gewählt, sondern ausschließlich
-        // aus den gewählten Disponenten abgeleitet.
-        unset($roles['area_lead']);
-        $state = \App\Services\OfferContactAssignmentService::state($pdo, $offerId, $offer, $userId);
-        $selected = $state['contacts'];
-        $pdf = $state['pdf'];
-        $derivedAreaLeadContexts = $isPureDailyPriceOffer
-            ? []
-            : \App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, (array)($selected['dispatcher'] ?? []));
-        $canManageSales=\App\Services\SalesAssignmentPolicy::canManage();
-        return (new ViewRenderer())->render('offers/contact/assignment-editor', compact('canManageSales','roles','isPureDailyPriceOffer','selected','pdf','derivedAreaLeadContexts'));
+    public static function assignmentEditorHtml(array $data): string {
+        return (new ViewRenderer())->render('offers/contact/assignment-editor',$data);
     }
 
-    public static function customerDefaultCards(PDO $pdo, array $customer): string {
-        $labels = \App\Services\OfferContactDefaultService::customerDefaultLabels($pdo, $customer);
-        return (new ViewRenderer())->render('offers/contact/customer-default-cards', compact('labels'));
+    public static function customerDefaultCards(array $labels): string {
+        return (new ViewRenderer())->render('offers/contact/customer-default-cards',compact('labels'));
     }
 }

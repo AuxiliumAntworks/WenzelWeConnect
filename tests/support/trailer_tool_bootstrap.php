@@ -13,7 +13,7 @@ namespace App\Auth {
 }
 namespace App\Core {
     final class Database
-    {
+    { public static function optionalPdo(): ?\PDO { try { return self::pdo(); } catch (\Throwable) { return null; } }
         public static \PDO $connection;
         public static function pdo(): \PDO { return self::$connection; }
     }

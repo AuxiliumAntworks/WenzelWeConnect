@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/support/tender_portal_bootstrap.php';
+require_once __DIR__.'/support/settings_reader_stub.php';
 use App\Services\AddressMapService;
 use App\Services\AddressMapSnapshotService as Storage;
 use App\Services\AddressMapImageService as Image;

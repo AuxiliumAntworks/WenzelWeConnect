@@ -40,7 +40,7 @@ final class OfferFreightMatrixService
     public static function syncSnapshot(PDO $pdo, int $offerId, int $tariffSetId, int $blockInstanceId, ?int $actorId): int {
         if ($offerId <= 0 || $tariffSetId <= 0) { return 0; }
         \App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
-        if (!db_table_exists($pdo, 'offer_freight_matrices')) { return 0; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrices')) { return 0; }
         try {
             $setStmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
             $setStmt->execute([':id'=>$tariffSetId]);
@@ -214,7 +214,7 @@ final class OfferFreightMatrixService
             // ausschließlich diese Angebotsdaten und keine später veränderten Stammdaten.
             $zoneModelId = (int)($matrixSet['zone_model_id'] ?? 0);
             $zoneModelName = '';
-            if ($zoneModelId > 0 && db_table_exists($pdo, 'freight_zone_models')) {
+            if ($zoneModelId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
                 $zmStmt = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
                 $zmStmt->execute([':id'=>$zoneModelId]);
                 $zoneModelName = trim((string)($zmStmt->fetchColumn() ?: ''));

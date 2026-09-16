@@ -13,7 +13,7 @@ foreach (['Angebote &amp; Ausschreibungen', 'Ausschreibungen dieses Unternehmens
 }
 
 $controller = (string)file_get_contents(__DIR__.'/../app/Http/Controller/TenderController.php');
-foreach (["t.customer_id=:customer_id", "\App\Views\TenderRenderer::renderForm(\$pdo, \$tender)"] as $needle) {
+foreach (["t.customer_id=:customer_id", "\App\Views\TenderRenderer::renderForm(\App\Services\TenderPageService::form(\$pdo, \$tender, \current_user_id()))"] as $needle) {
     if (!str_contains($controller, $needle)) throw new RuntimeException('Unternehmensbezug in der Ausschreibungssteuerung fehlt: '.$needle);
 }
 

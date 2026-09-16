@@ -102,7 +102,7 @@ final class ZoneModelService
 
     public static function requiredTablesReady(PDO $pdo): bool {
         foreach (['freight_zone_models','freight_zone_model_zones','freight_zone_model_plz_ranges','freight_tariff_zone_plz_ranges','freight_pallet_types'] as $table) {
-            if (!db_table_exists($pdo, $table)) { return false; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, $table)) { return false; }
         }
         return true;
     }
@@ -124,7 +124,7 @@ final class ZoneModelService
             'freight_tariff_price_rows',
             'freight_tariff_prices'
         ] as $table) {
-            if (!db_table_exists($pdo, $table)) { $missing[] = $table; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, $table)) { $missing[] = $table; }
         }
         return $missing;
     }

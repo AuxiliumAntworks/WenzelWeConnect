@@ -58,7 +58,7 @@ final class OfferBlockEditStatusService
 
     public static function applyDefaultToInstances(PDO $pdo, int $blockId, string $status, ?int $actorId): int {
         $status = self::normalize($status);
-        if ($blockId <= 0 || !db_table_exists($pdo, 'offer_block_instances') || !isset(db_table_columns($pdo, 'offer_block_instances')['edit_status'])) {
+        if ($blockId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances') || !isset(\App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_instances')['edit_status'])) {
             return 0;
         }
         $params = [':status' => $status, ':block_id' => $blockId, ':updated_by' => $actorId];

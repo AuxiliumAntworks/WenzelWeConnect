@@ -12,7 +12,7 @@ final class MailTemplateSettingsController extends AbstractController
 {
     public function index(): string
     {
-        \require_login(); Auth::requirePermission('settings.mail'); \require_offers_ready();
+        \require_login(); Auth::requirePermission('settings.mail'); \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();

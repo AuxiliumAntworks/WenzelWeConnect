@@ -12,11 +12,11 @@ final class OfferApprovalActionService
     private Closure $archive;
     private Closure $requestMail;
     private Closure $grantedMail;
-    public function __construct(?Closure $archive = null, ?Closure $requestMail = null, ?Closure $grantedMail = null)
+    public function __construct(?Closure $archive = null, ?Closure $requestMail = null, ?Closure $grantedMail = null, array $server = [])
     {
         $this->archive = $archive ?? OfferPdfArchiveService::snapshot(...);
-        $this->requestMail = $requestMail ?? static fn(PDO $pdo, int $id, int $contactId, string $note, array $user): array => OfferApprovalNotificationService::request($pdo, $id, $contactId, $note, $user);
-        $this->grantedMail = $grantedMail ?? static fn(PDO $pdo, int $id, string $note, array $user): array => OfferApprovalNotificationService::granted($pdo, $id, $note, $user);
+        $this->requestMail = $requestMail ?? static fn(PDO $pdo, int $id, int $contactId, string $note, array $user): array => OfferApprovalNotificationService::request($pdo, $id, $contactId, $note, $user, null, $server);
+        $this->grantedMail = $grantedMail ?? static fn(PDO $pdo, int $id, string $note, array $user): array => OfferApprovalNotificationService::granted($pdo, $id, $note, $user, null, $server);
     }
     public function execute(PDO $pdo, int $offerId, string $action, array $input, array $user, bool $isSuperadmin): array
     {

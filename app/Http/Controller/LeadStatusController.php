@@ -14,7 +14,7 @@ final class LeadStatusController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.templates');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
 
         $pdo = Database::pdo();
         $schemaReady = \App\Services\LeadSchemaService::ensure($pdo);

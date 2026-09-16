@@ -10,28 +10,29 @@ $layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
 $leadService = (string)file_get_contents($root.'/app/Http/Controller/LeadCalendarIntegrationController.php');
 $contactController = (string)file_get_contents($root.'/app/Http/Controller/CustomerContactController.php');
 $cronController = (string)file_get_contents($root.'/app/Http/Controller/SystemCronController.php');
+$cronAccess = file_get_contents($root.'/app/Services/CronAccessService.php');
 $migration = (string)file_get_contents($root.'/_database/migrations/258_system_cron_key.sql');
 
 foreach ([
-    'function wenzel_system_cron_key(bool $create = false): string' => $frontController,
-    'function wenzel_cron_provided_key(): string' => $frontController,
-    "\$_SERVER['HTTP_X_CRON_KEY']" => $frontController,
-    'HTTP_AUTHORIZATION' => $frontController,
-    "->get('/admin/system/cron-jobs', [SystemAdministrationController::class, 'cronJobs'], Router::SUPERADMIN)" => $routes,
-    "->post('/admin/system/cron-jobs', [SystemAdministrationController::class, 'cronJobs'], Router::SUPERADMIN)" => $routes,
+    'function key(PDO $pdo, bool $create = false): string' => $cronAccess,
+    'function provided(array $query, array $server): string' => $cronAccess,
+    'HTTP_X_CRON_KEY' => $cronAccess,
+    'HTTP_AUTHORIZATION' => $cronAccess,
+    '->get(\'/admin/system/cron-jobs\', [SystemAdministrationController::class, \'cronJobs\'], Router::SUPERADMIN)' => $routes,
+    '->post(\'/admin/system/cron-jobs\', [SystemAdministrationController::class, \'cronJobs\'], Router::SUPERADMIN)' => $routes,
     'function cronJobs(): void' => $controller,
-    "Audit::log('system.cron_key_rotated'" => $controller,
+    'Audit::log(\'system.cron_key_rotated\'' => $controller,
     'Gemeinsamer System-Cron-Schlüssel' => $view,
     'Aufgabentyp „PHP-Skript ausführen“ verwenden.' => $view,
     'Bestehende Aufgaben vom Typ „URL abrufen“' => $view,
     '$projectRoot = dirname(__DIR__, 3)' => $view,
-    "\$projectRoot.'/public/cron/mssql-address-jobs/index.php'" => $view,
-    "\$projectRoot.'/public/cron/contact-data-completion/index.php'" => $view,
-    "\$projectRoot.'/public/cron/address0-bmd-import/index.php'" => $view,
+    '$projectRoot.\'/public/cron/mssql-address-jobs/index.php\'' => $view,
+    '$projectRoot.\'/public/cron/contact-data-completion/index.php\'' => $view,
+    '$projectRoot.\'/public/cron/address0-bmd-import/index.php\'' => $view,
     '/admin/system/cron-jobs' => $layout,
-    'wenzel_system_cron_key()' => $leadService,
-    '\\wenzel_system_cron_key()' => $contactController,
-    "'system_cron_key'" => $migration,
+    'App\\Services\\CronAccessService::key(\\App\\Core\\Database::pdo())' => $leadService,
+    '\\App\\Services\\CronAccessService::key(\\App\\Core\\Database::pdo())' => $contactController,
+    '\'system_cron_key\'' => $migration,
 ] as $needle => $source) {
     if (!str_contains($source, $needle)) {
         throw new RuntimeException('System-Cron-Invariante fehlt: '.$needle);
@@ -47,7 +48,7 @@ foreach ([
     '/cron/sales-reminders',
 ] as $cronPath) {
     if (!str_contains($routes,"'{$cronPath}'")) { throw new RuntimeException('Deklarativer Cron-Endpunkt fehlt: '.$cronPath); }
-    if (!str_contains($cronController,'wenzel_system_cron_key()') || !str_contains($cronController,'wenzel_cron_provided_key()')) {
+    if (!str_contains($cronController,'App\\Services\\CronAccessService::key(\\App\\Core\\Database::pdo())') || !str_contains($cronController,'App\\Services\\CronAccessService::provided($_GET, $_SERVER)')) {
         throw new RuntimeException('Cron-Endpunkt verwendet nicht den Systemschlüssel: '.$cronPath);
     }
     if (str_contains($frontController,"if (\$path === '{$cronPath}')")) { throw new RuntimeException('Cron-Endpunkt liegt noch im Frontcontroller: '.$cronPath); }
@@ -76,4 +77,5 @@ foreach ([
     }
 }
 
-echo "system cron key test passed\n";
+echo 'system cron key test passed
+';

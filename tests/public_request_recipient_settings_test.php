@@ -5,16 +5,18 @@ namespace App\Auth {
     final class Auth { public static function requirePermission(string $permission): void { if ($permission !== 'settings.mail') { throw new \RuntimeException('Wrong permission'); } } }
 }
 namespace App\Core {
-    final class Database { public static function pdo(): \PDO { return $GLOBALS['pdo']; } }
+    final class Database { public static function optionalPdo(): ?\PDO { try { return self::pdo(); } catch (\Throwable) { return null; } } public static function pdo(): \PDO { return $GLOBALS['pdo']; } }
     final class Audit { public static function log(...$args): void {} }
 }
 namespace App\Services {
     final class TenderMailService { public static function finalDocumentsMailDefaults(): array { return []; } }
 }
 namespace {
+    require_once __DIR__.'/support/settings_reader_stub.php';
     require dirname(__DIR__).'/vendor/autoload.php';
     function require_login(): void {}
-    function require_offers_ready(): void {}
+    require_once __DIR__.'/support/offer_module_access_stub.php';
+function require_offers_ready(): void {}
     function csrf_check(): void { $GLOBALS['csrf_checked'] = true; }
     function csrf_field(): string { return '<input name="csrf" value="test">'; }
     function db_table_exists(...$args): bool { return true; }

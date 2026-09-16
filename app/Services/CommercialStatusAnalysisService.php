@@ -53,7 +53,7 @@ final class CommercialStatusAnalysisService
         $selection = self::selection($kind, $selection);
         $date = $selection['date_basis'];
         $statusColumn = $kind === 'offers' ? 'status' : 'status_code';
-        $visible = $kind === 'offers' && \db_column_exists('offers', 'hidden_at') ? 't.hidden_at IS NULL' : '1=1';
+        $visible = $kind === 'offers' && \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'hidden_at') ? 't.hidden_at IS NULL' : '1=1';
         $scopeParams = [];
         if ($selection['sales_contact_id'] !== '') {
             $salesId = (int)$selection['sales_contact_id'];
@@ -107,7 +107,7 @@ final class CommercialStatusAnalysisService
             $table = 'tender_statuses'; $key = 'code'; $label = 'name';
         }
         // Include inactive statuses so historical records remain legible. No schema writes on reporting requests.
-        if (\db_table_exists($pdo, $table)) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, $table)) {
             foreach ($pdo->query("SELECT $key AS code,$label AS label FROM $table ORDER BY sort_order,$label")->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $code = $kind === 'offers' ? OfferStatusService::key((string)$row['code']) : TenderCatalogService::statusKey((string)$row['code']);
                 if ($code !== '' && trim((string)$row['label']) !== '') { $labels[$code] = $code === 'review' ? 'In Prüfung' : (string)$row['label']; }

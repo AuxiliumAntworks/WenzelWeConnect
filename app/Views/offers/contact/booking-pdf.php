@@ -38,7 +38,7 @@
         $phone = trim((string)($row['phone'] ?? ''));
         $email = trim((string)($row['email'] ?? ''));
         $note = trim((string)($row['note'] ?? ''));
-        $qrUri = wenzel_qr_svg_data_uri(\App\Views\OfferContactRenderer::bookingQrValue($row), $qrSvgPixelSize);
+        $qrUri = \App\Views\QrCodeRenderer::dataUri(\App\Views\OfferContactRenderer::bookingQrValue($row), $qrSvgPixelSize);
         $space = $index > 0 ? 'margin-top:5mm;padding-top:4mm;border-top:0.18mm solid #e7ebf2;' : '';
 
         $html .= '<div style="'.$space.'page-break-inside:avoid;">';

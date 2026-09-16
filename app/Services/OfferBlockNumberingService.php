@@ -567,10 +567,10 @@ final class OfferBlockNumberingService
         $blocks = $stmt->fetchAll();
         if (!$blocks) { return 0; }
 
-        $hasDisplayNumber = db_column_exists('offer_block_instances', 'display_number');
-        $hasDocumentSort = db_column_exists('offer_block_instances', 'document_sort_order');
-        $hasSortOrder = db_column_exists('offer_block_instances', 'sort_order');
-        $hasGroupCode = db_column_exists('offer_block_instances', 'group_code');
+        $hasDisplayNumber = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'display_number');
+        $hasDocumentSort = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'document_sort_order');
+        $hasSortOrder = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'sort_order');
+        $hasGroupCode = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'group_code');
 
         $newDisplayNumbers = self::visibleNumbers($blocks);
         $orderedBlocks = OfferBlockOrderingService::sortInstances(array_map(static function(array $block) use ($newDisplayNumbers): array {

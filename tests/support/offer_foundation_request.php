@@ -23,6 +23,7 @@ namespace App\Http\Controller {
 namespace {
 require __DIR__.'/offer_foundation_bootstrap.php';
 function require_login():void{App\Auth\Auth::requireLogin();}
+require_once __DIR__.'/offer_module_access_stub.php';
 function require_offers_ready():void{}
 function csrf_check():void{verify_csrf();}
 function current_user_id():int{return 7;}

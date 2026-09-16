@@ -483,7 +483,7 @@ final class ContactDataCompletionService
 
     private static function setting(string $key, string $default): string
     {
-        return function_exists('offer_setting_value') ? (string)offer_setting_value($key, $default) : $default;
+        return is_callable('App\\Services\\SettingsReader::offer') ? (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, $default) : $default;
     }
 
     private static function sendMail(string $to, string $subject, string $bodyText): void
@@ -776,8 +776,8 @@ final class ContactDataCompletionService
 
     private static function tableExists(PDO $pdo, string $table): bool
     {
-        if (function_exists('db_table_exists')) {
-            return db_table_exists($pdo, $table);
+        if (is_callable('App\\Core\\DatabaseSchema::cachedTableExists')) {
+            return \App\Core\DatabaseSchema::cachedTableExists($pdo, $table);
         }
         try {
             $stmt = $pdo->prepare('SHOW TABLES LIKE ?');

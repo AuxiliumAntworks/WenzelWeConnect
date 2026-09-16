@@ -208,7 +208,7 @@ HTML;
         if (!$relations && !$blockCosts) {
             return '';
         }
-        $baseFontSize = function_exists('offer_setting_value') ? \App\Services\OfferPdfSettingsService::baseFontSize() : 10.0;
+        $baseFontSize = is_callable('App\\Services\\SettingsReader::offer') ? \App\Services\OfferPdfSettingsService::baseFontSize() : 10.0;
         $baseFontSizeCss = number_format($baseFontSize, 2, '.', '').'pt';
         $html = '';
         foreach ($relations as $index => $relation) {

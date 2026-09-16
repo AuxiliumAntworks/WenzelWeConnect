@@ -1,5 +1,16 @@
 # Betrieb, Cronjobs und Backups
 
+## Zusammengefasste Lead-Benachrichtigungen
+
+- Vor Auslieferung des Codes Migration `329_lead_notification_queue.sql` ausführen. Die persistente Tabelle `lead_notification_queue` gehört in die Datenbanksicherung.
+- In Plesk eine Aufgabe **PHP-Skript ausführen** für `public/cron/lead-notifications/index.php` einrichten, Argument `--key=<System-Cron-Schlüssel>`, Zeitplan `* * * * *`. Den tatsächlichen absoluten Pfad zeigt `/admin/system/cron-jobs`. Den Schlüssel nicht in HTTP-URLs verwenden.
+- Änderungen werden pro Lead und Empfänger gesammelt. Jede weitere relevante Änderung verschiebt den Versand auf fünf Minuten danach. Beim minütlichen Cron erfolgt die Zustellung üblicherweise nach fünf bis sechs Minuten. Ohne Cron bleiben die Nachrichten in der Warteschlange; das Speichern funktioniert weiterhin.
+- Dies gilt für automatische Lead-Mitteilungen ausschließlich an interne Verantwortliche und interne Standard-Außendienstkontakte, einschließlich neuer Leads und Outlook-Aktualisierungen. Externe Kunden und Kundenansprechpartner erhalten keine automatischen Lead-Änderungsmails. Outlook-Einladungen werden ausschließlich für die Leadart `appointment` an ausdrücklich gespeicherte Teilnehmer übertragen. Andere Leadarten und Wiedervorlagen sind interne Kalendereinträge ohne Teilnehmer-Einladungen. Bewusst versendete Kundenmails und Outlook-Termineinladungen werden weiterhin unmittelbar versendet.
+- Speichern ohne fachliche Änderung erzeugt keine Benachrichtigung und verschiebt auch keine bereits wartende Nachricht. Speicherdatum, Bearbeiter, Editor-Metadaten und neu erzeugte Teilnehmer-Zeilen-IDs zählen nicht als Änderung. Teilnehmer, Verlauf, Umsatzpotenzial und Berichtsoptionen werden berücksichtigt. Reines Lesen erzeugt keinen Queue-Eintrag.
+- Der Versand prüft erneut Empfängerstatus, Zuständigkeit und Benachrichtigungseinstellung. Erfolgreiche Zustellungen werden entfernt und im Lead-Mailprotokoll sowie als `lead.notification_digest.sent` protokolliert. Fehlgeschlagene Zustellungen bleiben mit `attempts` und `last_error` erhalten und werden frühestens fünf Minuten später erneut versucht.
+- Kontrolle: Cronstatus `lead_notifications` und überfällige Zeilen (`due_at < NOW()`) in `lead_notification_queue` prüfen. Wiederholte Fehler anhand von `last_error` beheben; Queue-Einträge nicht pauschal löschen. Fehlt die Migration, melden PHP-Fehlerprotokoll und Cron den Datenbankfehler; es gibt keinen Rückfall auf Einzelmails.
+- Wie bei gewöhnlichem SMTP-Versand kann ein Prozessabbruch nach Mailannahme, aber vor Datenbank-Commit einen erneuten Versand bewirken. Regulär parallele Worker und Speichervorgänge werden durch eine Datenbanksperre pro Lead serialisiert.
+
 ## Tägliche und wöchentliche Kontrollen
 
 Täglich beziehungsweise automatisiert:
@@ -247,3 +258,43 @@ Der bestehende System-Mailtransport versendet eine Erinnerung je fälligem Termi
 Cron-Endpunkt: `/cron/tender-portal-reminders`, alle 15 Minuten, Authentisierung mit dem vorhandenen System-Cron-Schlüssel im Header. Statusdatei über die bestehende Cron-Statusverwaltung unter Schlüssel `tender_portal_reminders`. Dashboard-Erinnerungen werden direkt aus den Fälligkeiten berechnet und sind unabhängig vom Cron sichtbar. Benutzer benötigen `tenders.view`, Pflege/Bestätigung zusätzlich `tenders.edit`, Passwortanzeige zusätzlich `tenders.credentials.reveal`. Es erfolgt kein automatischer Login beim Fremdportal.
 
 Passwörter sind mit AES-256-GCM verschlüsselt. Der bereits vorhandene Schlüssel `customer_request_access_crypto_secret` in `offer_settings` darf nicht neu erzeugt oder gelöscht werden. Datenbank und Schlüssel konsistent sichern/wiederherstellen. Neue Portal-Daten liegen in `tender_portals`; Anzeige und Änderung werden ohne Passwortinhalt auditiert. Leeres Passwortfeld beim Bearbeiten behält den bisherigen Wert, „Hinterlegtes Passwort entfernen“ entfernt ihn ausdrücklich. Bei paralleler Bearbeitung verhindert eine Revisionsprüfung das Überschreiben einer neueren Fassung.
+
+## Einmalige Bereinigung unverknüpfter Kunden (Migration 328)
+
+Migration `328_deactivate_unlinked_customers.sql` deaktiviert bestehende aktive Kunden, wenn in keiner der Tabellen `offers`, `leads`, `tenders` und `customer_contacts` ein Datensatz mit ihrer `customer_id` existiert. Archivierte Ansprechpartner, ausgeblendete Angebote und logisch gelöschte Leads zählen weiterhin als Verknüpfung. Kunden mit anderen Statuswerten bleiben unverändert. Die Regel hat keine Altersgrenze; auch neu angelegte aktive Kunden ohne diese Verknüpfungen sind betroffen. Umsätze und andere Verknüpfungsarten sind entsprechend dem Bereinigungsauftrag kein Ausschlusskriterium. Es werden keine Daten gelöscht und keine Kunden reaktiviert. Die Migration ist keine laufende automatische Deaktivierung.
+
+Vor der produktiven Ausführung Schreibzugriffe/Importjobs im Wartungsfenster pausieren, ein Datenbankbackup erstellen und die betroffenen IDs samt bisherigem Status und `updated_at` geschützt exportieren. Vorschau:
+
+```sql
+SELECT c.id, c.status, c.updated_at
+FROM customers c
+WHERE c.status = 'active'
+  AND NOT EXISTS (SELECT 1 FROM offers o WHERE o.customer_id = c.id)
+  AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.customer_id = c.id)
+  AND NOT EXISTS (SELECT 1 FROM tenders t WHERE t.customer_id = c.id)
+  AND NOT EXISTS (SELECT 1 FROM customer_contacts cc WHERE cc.customer_id = c.id);
+```
+
+Anschließend den regulären Migrationslauf nach Prüfung aller ausstehenden Migrationen ausführen (siehe Deploymentkapitel). Dieselbe Vorschau muss danach null Zeilen liefern. Die Zahl der zuvor exportierten IDs ist die erwartete Anzahl deaktivierter Kunden. Für eine Rücknahme ausschließlich diese IDs anhand des gesicherten Status/Zeitstempels wiederherstellen, bevor Schreibzugriffe wieder freigegeben werden; niemals pauschal alle inaktiven Kunden aktivieren. Nach späteren Fachänderungen Rücknahme je Kunde prüfen.
+
+Lokale Prüfung: `php tests/customer_unlinked_deactivation_test.php` (SQLite; ersetzt keine MySQL-Abnahme). Am 15.09.2026 war die konfigurierte Datenbank aus der Entwicklungsumgebung nicht erreichbar; die Migration wurde hier nicht produktiv ausgeführt.
+
+## Frei konfigurierbare UID-Prüfpläne
+
+Voraussetzung ist Migration `330_monthly_vat_country_scopes.sql`. Unter `/admin/settings/monthly-vat-check` können beliebig viele benannte Prüfpläne angelegt werden. Ein Plan enthält ein oder mehrere EU-Länder, einen Prüftag (1–28), eine eigene Aktivierung und eigene Berichtsempfänger (Benutzer und optional zusätzliche E-Mail-Adressen). Mehrere eigene Pläne dürfen dieselben Länder prüfen, beispielsweise an verschiedenen Tagen oder für unterschiedliche Empfänger. Der globale Aktivierungsschalter, das Nachtfenster und die Begrenzung pro Cron-Aufruf gelten weiterhin für alle Pläne.
+
+Die Vorbelegung enthält Österreich, Deutschland und Rest EU. Ohne bereits gespeicherte Pläne übernehmen diese Vorlagen den bisherigen Prüftag und die bisherigen Berichtsempfänger. Konfigurationen stehen als JSON im Schlüssel `monthly_vat_check_plans`; keine Änderung an `.env` und kein neuer Cron sind erforderlich. Der bestehende Cron `public/cron/monthly-vat-check/index.php` legt jeden fälligen Plan separat an und verarbeitet gespeicherte Läufe weiter. Ein erfolgreicher Italien-Lauf verhindert nicht den Österreich-Lauf desselben Monats. Starts desselben Plans werden über eine Datenbanksperre gegen parallele Cron-/Browser-Aufrufe geschützt.
+
+Genau ein Plan ist vom Typ **Rest EU**. Seine Länder werden aus allen EU-Ländern abzüglich der Länder sämtlicher eigener Pläne ermittelt. Auch deaktivierte eigene Pläne behalten ihre Zuordnung: Eine pausierte Italien-Prüfung wird daher nicht unerwartet im Rest-EU-Lauf ausgeführt. Wird ein eigener Plan entfernt, fallen dessen Länder in künftigen Rest-EU-Läufen wieder in die Restmenge, sofern kein anderer eigener Plan sie abdeckt. Die bestehende Länder-Blacklist hat weiterhin Vorrang. Zuordnung nach normalisiertem UID-Präfix, ersatzweise Unternehmensland; `EL` gehört zu Griechenland. Großbritannien, Nordirland und andere Nicht-EU-Länder gehören nicht zu Rest EU.
+
+Beim Start speichert jeder Lauf Plan-ID, Planname, die tatsächlich zugeordneten Länder und Berichtsempfänger. Spätere Planänderungen oder Löschungen verändern weder laufende Prüfungen noch historische Berichte. Eine leere Restmenge beendet den Lauf ohne externe UID-Anfrage. Ein Lauf ohne gültige Empfänger bleibt als Bericht abrufbar, sendet aber keine Mail. Benutzer müssen beim Versand weiterhin aktiv sein; ihre bestehenden Einstellungen für Betriebsberichte bleiben wirksam. Globale Berichtsempfänger sind ausschließlich für alte Läufe und manuelle Gesamtprüfungen vorgesehen und werden nicht zusätzlich an eigene Planberichte angehängt. Der konfigurierte allgemeine Mailarchiv-BCC bleibt unverändert.
+
+Manuelle Starts bieten eine Auswahl der gespeicherten Pläne; ein bereits laufender Plan wird fortgesetzt. Die zusätzliche Gesamtprüfung „Alle Länder“ bleibt einschließlich HMRC/GB verfügbar. Nach Migration 330 werden automatisch die EU-Prüfpläne ausgeführt, keine neue länderübergreifende Gesamtprüfung; bereits laufende alte Gesamtprüfungen behalten ihren bisherigen Umfang. Berichtsübersicht, Bericht und Mailbetreff zeigen den Plannamen. Der Betreff unterstützt zusätzlich `{scope}`.
+
+### UID-Queue oder einzelnen Prüflauf abbrechen
+
+In den UID-Einstellungen und der Berichtsübersicht steht **Gesamte UID-Queue abbrechen** zur Verfügung. Laufende Prüfläufe lassen sich außerdem einzeln über **Prüflauf abbrechen** in der Fortschrittsanzeige, Laufübersicht oder im Bericht stoppen. Beide Aktionen sind ausschließlich für Superadmins per CSRF-geschütztem POST zugänglich.
+
+Der Status wechselt auf `cancelled` / **Abgebrochen**. Der Zeitpunkt steht in `finished_at`, die Aktion wird als `monthly_vat_check.cancelled` bzw. `monthly_vat_check.queue_cancelled` mit Benutzer protokolliert. Bereits geprüfte Unternehmen und ihre Ergebnisse bleiben erhalten. Eine bereits gestartete VIES-/HMRC-Anfrage kann noch abgeschlossen und als letztes Ergebnis gespeichert werden; vor der nächsten Anfrage prüft der Worker den Abbruchstatus. Abschluss und Fehlerbehandlung überschreiben einen Abbruch nicht. Es wird keine automatische Abschlussmail versendet; der Teilbericht bleibt abrufbar und kann bei Bedarf ausdrücklich manuell versendet werden.
+
+Der Cron startet einen abgebrochenen Plan im selben Monat nicht erneut. Über die manuelle Planauswahl kann bewusst ein neuer Lauf gestartet werden; der abgebrochene Lauf bleibt als eigener Bericht erhalten. Die Planaktivierung für Folgemonate bleibt bestehen. **Gesamte UID-Queue abbrechen** betrifft alle zum Zeitpunkt der Aktion wartenden/laufenden Läufe, nicht erst später fällige Pläne. Für eine dauerhafte Pause zusätzlich die automatische Prüfung bzw. den betreffenden Prüfplan deaktivieren. Es ist keine zusätzliche Datenbankmigration für den Abbruch erforderlich.

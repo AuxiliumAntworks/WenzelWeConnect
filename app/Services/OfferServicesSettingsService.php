@@ -10,7 +10,7 @@ final class OfferServicesSettingsService
 {
     public function handle(string $path): void
     {
-    require_login(); Auth::requirePermission('offers.services'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.services'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
     \App\Services\OfferBlockSectorSchemaService::ensure($pdo);
     \App\Services\OfferServiceCatalogService::categoriesSchemaEnsure();
     \App\Services\OfferServiceCatalogService::schemaEnsure();
@@ -27,7 +27,7 @@ final class OfferServicesSettingsService
         $query = http_build_query(array_merge($filterParams, $extra));
         return $servicesReturnPath.($query !== '' ? '?'.$query : '');
     };
-    if (!db_table_exists($pdo, 'offer_service_options')) {
+    if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_service_options')) {
         page_start('Leistungen', 'Gemeinsame Datenbasis für Laufzeiten und Zusatzleistungen.');
         echo '<div class="uk-alert-warning" uk-alert>Die Migration <code>041_central_service_options.sql</code> wurde noch nicht ausgeführt.</div>';
         page_end(); return;
@@ -113,7 +113,7 @@ final class OfferServicesSettingsService
         if ($row) { $edit = $row; }
     }
     $allRows = $pdo->query('SELECT * FROM offer_service_options ORDER BY is_active DESC, sort_order, title, id')->fetchAll();
-    $countries = offer_country_options_for_checkboxes();
+    $countries = \App\Services\OfferCountryChoiceService::options(\App\Core\Database::pdo());
     $selectedCountries = array_flip(\App\Services\OfferServiceCatalogService::countriesFromDb($edit['countries_json'] ?? ''));
     $serviceSectors = \App\Services\OfferBlockSectorService::options($pdo);
     $selectedServiceSectors = array_flip(\App\Services\OfferServiceCatalogService::sectorCodesFromDb($pdo, $edit['sector_codes_json'] ?? ''));

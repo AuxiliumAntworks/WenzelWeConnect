@@ -18,19 +18,19 @@ final class LoadSecuringService
 
     public static function ensureSchema(PDO $pdo): void
     {
-        if (!\db_column_exists('customers', 'load_securing_requirements')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'load_securing_requirements')) {
             $pdo->exec('ALTER TABLE customers ADD COLUMN load_securing_requirements MEDIUMTEXT NULL');
         }
-        if (!\db_column_exists('offers', 'load_securing_mode')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'load_securing_mode')) {
             $pdo->exec('ALTER TABLE offers ADD COLUMN load_securing_mode VARCHAR(20) NOT NULL DEFAULT "customer"');
         }
-        if (!\db_column_exists('offers', 'load_securing_requirements')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'load_securing_requirements')) {
             $pdo->exec('ALTER TABLE offers ADD COLUMN load_securing_requirements MEDIUMTEXT NULL');
         }
-        if (!\db_column_exists('offers', 'show_load_securing')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'show_load_securing')) {
             $pdo->exec('ALTER TABLE offers ADD COLUMN show_load_securing TINYINT(1) NOT NULL DEFAULT 0');
         }
-        if (!\db_table_exists($pdo, 'customer_load_securing_images')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_load_securing_images')) {
             $pdo->exec('CREATE TABLE customer_load_securing_images (
                 id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 customer_id BIGINT UNSIGNED NOT NULL,

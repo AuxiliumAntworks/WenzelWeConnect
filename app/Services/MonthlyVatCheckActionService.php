@@ -18,12 +18,39 @@ final class MonthlyVatCheckActionService
         }
         csrf_check();
         try {
-            $result = MonthlyVatCheckService::startManualRun(Database::pdo(), (int) (current_user_id() ?: 0));
+            $planKey = $_POST['plan_key'] ?? '';
+            if (!is_string($planKey)) throw new RuntimeException('Ungültiger Prüfplan.');
+            $result = MonthlyVatCheckService::startManualRun(Database::pdo(), (int) (current_user_id() ?: 0), $planKey !== '' ? $planKey : null);
             $runId = (int) ($result['run_id'] ?? 0);
             $query = $runId > 0 ? '?run='.$runId.'&started=1'.(!empty($result['resumed']) ? '&resumed=1' : '') : '?error='.urlencode('Prüflauf konnte nicht angelegt werden.');
             redirect('/admin/settings/monthly-vat-check'.$query);
         } catch (Throwable $exception) {
             redirect('/admin/settings/monthly-vat-check?error='.urlencode($exception->getMessage()));
+        }
+    }
+
+    public function cancel(): void
+    {
+        require_login();
+        $this->requireSuperadmin('abbrechen');
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            http_response_code(405);
+            exit('Method Not Allowed');
+        }
+        csrf_check();
+        try {
+            $pdo = Database::pdo();
+            $userId = current_user_id();
+            if (($_POST['scope'] ?? '') === 'all') {
+                $count = MonthlyVatCancellationService::cancelAll($pdo, $userId);
+                redirect('/admin/settings/monthly-vat-check?queue_cancelled='.$count);
+            }
+            $runId = filter_var($_POST['run_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+            if ($runId === false) throw new RuntimeException('Prüflauf-ID fehlt.');
+            MonthlyVatCancellationService::cancel($pdo, $runId, $userId);
+            redirect('/admin/vat-checks/report?id='.$runId);
+        } catch (Throwable $exception) {
+            redirect('/admin/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage()));
         }
     }
 

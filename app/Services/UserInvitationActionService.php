@@ -30,7 +30,7 @@ final class UserInvitationActionService
         return ['redirect'=>'/admin/users?status=deleted&invite_failed='.urlencode('Gelöschte oder deaktivierte Benutzer können nicht eingeladen werden.')];
     }
     try {
-        \App\Services\UserInvitationService::send($actorId, $actor, $pdo, $id);
+        \App\Services\UserInvitationService::send($actorId, $actor, $pdo, $id, $server);
         return ['redirect'=>'/admin/users?invite_sent=1'];
     } catch (Throwable $e) {
         Audit::log('user.invitation.failed', $actorId, 'user', (string)$id, ['error'=>$e->getMessage()]);

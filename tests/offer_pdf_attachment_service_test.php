@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace Mpdf { class Mpdf {} }
 namespace App\Services {
+    final class StoredAssetService { public static function branding(\PDO $pdo,string $key):?string {return $key==='cooperation_letterhead_pdf'?'/fixture/cooperation.pdf':null;} }
     final class OfferCompanyService {
         public static array $calls=[];
         public static function assertOfferBlocksAllowed(\PDO $pdo,int $id):void{self::$calls[]=['validate',$pdo,$id];}
@@ -21,6 +22,7 @@ namespace App\Views {
 }
 namespace {
 require __DIR__.'/support/offer_foundation_bootstrap.php';
+require_once __DIR__.'/support/settings_reader_stub.php';
 function offer_setting_value(string $key,string $default=''):string{return ['pdf_margin_left_mm'=>'18','pdf_font_family'=>'DejaVuSans'][$key]??$default;}
 function branding_asset_path(string $key):?string{return $key==='cooperation_letterhead_pdf'?'/fixture/cooperation.pdf':null;}
 $p=foundationFixture();foreach(['name_addition','street','street_addition','zip','city','country_code','email','phone','customer_logo_path']as$c)$p->exec('ALTER TABLE customers ADD COLUMN '.$c.' TEXT');foreach(['salutation','phone','mobile']as$c)$p->exec('ALTER TABLE customer_contacts ADD COLUMN '.$c.' TEXT');

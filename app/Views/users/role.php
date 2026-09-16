@@ -6,7 +6,7 @@
     echo '<div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" name="description" rows="3">'.e($role['description']).'</textarea></div>';
     echo '<div class="uk-width-1-1"><h3 class="w-card-title">Berechtigungen</h3><p class="w-card-subtitle">Nur aktivierte Rechte werden dieser Rolle zugeordnet. Sysadmin und Superadmin haben unabhängig davon Vollzugriff; technische Systembereiche bleiben dem Sysadmin vorbehalten.</p></div>';
     foreach($byCat as $cat=>$items){
-        echo '<div class="uk-width-1-2@m"><div class="uk-card uk-card-default w-card"><h4 class="uk-margin-small-bottom">'.e(permission_category_label($cat)).'</h4>';
+        echo '<div class="uk-width-1-2@m"><div class="uk-card uk-card-default w-card"><h4 class="uk-margin-small-bottom">'.e(\App\Auth\PermissionCategory::label($cat)).'</h4>';
         foreach($items as $perm){ echo '<label class="w-permission-row"><input class="uk-checkbox" type="checkbox" name="permissions[]" value="'.(int)$perm['id'].'"'.checked(in_array((int)$perm['id'],$rolePerms,true)).'> <span><strong>'.e($perm['name']).'</strong><small>'.e($perm['code']).'</small></span></label>'; }
         echo '</div></div>';
     }

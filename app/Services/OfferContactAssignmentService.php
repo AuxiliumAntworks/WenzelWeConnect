@@ -23,10 +23,10 @@ final class OfferContactAssignmentService
         foreach(['processor','dispatcher'] as $role){$ids=$posted[$role]??[];if(!is_array($ids))$ids=[$ids];$ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn(int $id): bool=>$id>0)));foreach($ids as $contactId){if(\App\Services\OfferContactRoleService::isValid($pdo, $contactId, $role))$assignments[]=['contact_id'=>$contactId,'role'=>$role,'show_on_pdf'=>1];}}
         // Manuelle Mailbox-Zuordnungen aus Altangeboten bleiben als enger Fallback
         // erhalten, bis für die Abteilung des Disponenten eine Auftragsmail gepflegt ist.
-        if($offerId>0&&\db_table_exists($pdo,'offer_contact_assignments')){try{$legacyMailboxStmt=$pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role="mailbox"');$legacyMailboxStmt->execute([':offer_id'=>$offerId]);foreach($legacyMailboxStmt->fetchAll(PDO::FETCH_COLUMN)?:[] as $legacyMailboxId){$legacyMailboxId=(int)$legacyMailboxId;if($legacyMailboxId>0&&\App\Services\OfferContactRoleService::isValid($pdo, $legacyMailboxId, 'mailbox'))$assignments[]=['contact_id'=>$legacyMailboxId,'role'=>'mailbox','show_on_pdf'=>1];}}catch(Throwable){}}
+        if($offerId>0&&\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_contact_assignments')){try{$legacyMailboxStmt=$pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role="mailbox"');$legacyMailboxStmt->execute([':offer_id'=>$offerId]);foreach($legacyMailboxStmt->fetchAll(PDO::FETCH_COLUMN)?:[] as $legacyMailboxId){$legacyMailboxId=(int)$legacyMailboxId;if($legacyMailboxId>0&&\App\Services\OfferContactRoleService::isValid($pdo, $legacyMailboxId, 'mailbox'))$assignments[]=['contact_id'=>$legacyMailboxId,'role'=>'mailbox','show_on_pdf'=>1];}}catch(Throwable){}}
         if(!array_filter($assignments,static fn(array $row): bool=>$row['role']==='processor')&&!$this->isPureDailyPriceOffer($pdo,$offerId)){try{$fallback=\App\Services\OfferContactDefaultService::authorContact($offerId);if($fallback&&(int)($fallback['id']??0)>0&&\App\Services\OfferContactRoleService::isValid($pdo, (int)$fallback['id'], 'processor'))$assignments[]=['contact_id'=>(int)$fallback['id'],'role'=>'processor','show_on_pdf'=>1];}catch(Throwable){}}
         $assignments=\App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $assignments, !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId));
-        if(\db_table_exists($pdo,'offer_contact_assignments'))self::saveAssignments($pdo, $offerId, $assignments, applyUserDefaults:true);
+        if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_contact_assignments'))self::saveAssignments($pdo, $offerId, $assignments, applyUserDefaults:true);
         OfferContactPdfService::save($pdo,$offerId,$post);
     }
 
@@ -39,16 +39,16 @@ final class OfferContactAssignmentService
         if ($offerId <= 0) { return []; }
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_contact_assignments') || !db_table_exists($pdo, 'wenzel_contacts')) { return []; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) { return []; }
             $visibleSql = self::visibleSql($pdo, 'oca');
-            $hasArea = db_table_exists($pdo, 'wenzel_contact_areas') && db_column_exists('wenzel_contacts', 'area_id');
-            $hasRole = db_table_exists($pdo, 'wenzel_contact_roles') && db_column_exists('wenzel_contacts', 'role_id');
+            $hasArea = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'area_id');
+            $hasRole = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'role_id');
             $areaSelect = $hasArea ? ', ca.name AS area_name, ca.sort_order AS area_sort' : ', NULL AS area_name, 999 AS area_sort';
             $roleSelect = $hasRole ? ', cr.name AS contact_role_name, cr.sort_order AS contact_role_sort' : ', NULL AS contact_role_name, 999 AS contact_role_sort';
             $orderParts = [];
             $orderParts[] = $hasArea ? 'COALESCE(ca.sort_order,999)' : '999';
             $orderParts[] = $hasRole ? 'COALESCE(cr.sort_order,999)' : '999';
-            if (db_column_exists('wenzel_contacts', 'sort_order')) { $orderParts[] = 'COALESCE(wc.sort_order,100)'; }
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'sort_order')) { $orderParts[] = 'COALESCE(wc.sort_order,100)'; }
             $orderParts[] = 'wc.name';
             $sql = 'SELECT wc.*, oca.assignment_role'.$areaSelect.$roleSelect.'
                 FROM offer_contact_assignments oca
@@ -143,17 +143,17 @@ final class OfferContactAssignmentService
     }
 
     public static function personsForPdf(PDO $pdo, ?int $offerId = null, array $outputData = []): array {
-        if (!db_table_exists($pdo, 'wenzel_contacts')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
             return [];
         }
 
         // Ansprechpartner im Angebot kommen aus der expliziten Baustein-Auswahl.
         // Der globale Fallback auf alle Stammdaten ist nur noch fuer kontextlose
         // Vorschau-/Altdarstellungen ohne Angebots-ID erlaubt.
-        $hasPdfDefaultFlag = db_column_exists('wenzel_contacts', 'show_on_pdf_default');
-        $hasArea = db_table_exists($pdo, 'wenzel_contact_areas') && db_column_exists('wenzel_contacts', 'area_id');
-        $hasRole = db_table_exists($pdo, 'wenzel_contact_roles') && db_column_exists('wenzel_contacts', 'role_id');
-        $hasFunctionTitle = db_column_exists('wenzel_contacts', 'function_title');
+        $hasPdfDefaultFlag = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'show_on_pdf_default');
+        $hasArea = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas') && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'area_id');
+        $hasRole = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles') && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'role_id');
+        $hasFunctionTitle = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'function_title');
         $pdfOverrides = OfferContactPdfService::forPdf($pdo, (int)$offerId, $outputData);
         $contactOutputRoles = array_replace(array_fill_keys(array_keys(OfferContactPdfService::LABELS), 1), $pdfOverrides);
 
@@ -177,19 +177,19 @@ final class OfferContactAssignmentService
 
         $rows = [];
         $assignmentRowsLoaded = false;
-        if ($offerId !== null && $offerId > 0 && db_table_exists($pdo, 'offer_contact_assignments')) {
+        if ($offerId !== null && $offerId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')) {
             try {
                 if (method_exists(\App\Services\OfferContactSchemaService::class, 'ensureAssignments')) {
                     \App\Services\OfferContactSchemaService::ensureAssignments($pdo);
                 }
-                $pdfExpr = db_column_exists('offer_contact_assignments', 'show_on_pdf')
+                $pdfExpr = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')
                     ? 'COALESCE(oca.show_on_pdf,1)'
-                    : (db_column_exists('offer_contact_assignments', 'show_on_offer') ? 'COALESCE(oca.show_on_offer,1)' : '1');
+                    : (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer') ? 'COALESCE(oca.show_on_offer,1)' : '1');
                 $assignmentCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox")');
                 $assignmentCountStmt->execute([':offer_id'=>(int)$offerId]);
                 $assignmentRowsLoaded = (int)$assignmentCountStmt->fetchColumn() > 0;
                 $assignmentOrderParts = ['FIELD(oca.assignment_role,"sales","processor","area_lead","dispatcher")'];
-                if (db_column_exists('offer_contact_assignments', 'sort_order')) { $assignmentOrderParts[] = 'oca.sort_order'; }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order')) { $assignmentOrderParts[] = 'oca.sort_order'; }
                 $assignmentOrderParts[] = $hasArea ? 'COALESCE(ca.sort_order, d.sort_order, 999)' : 'COALESCE(d.sort_order, 999)';
                 $assignmentOrderParts[] = $hasRole ? 'COALESCE(cr.sort_order, 999)' : '999';
                 $assignmentOrderParts[] = 'wc.name';
@@ -346,8 +346,8 @@ final class OfferContactAssignmentService
 
     public static function visibleSql(PDO $pdo, string $alias = ''): string {
         $prefix = $alias !== '' ? rtrim($alias, '.').'.' : '';
-        $hasShowOnPdf = db_column_exists('offer_contact_assignments', 'show_on_pdf');
-        $hasShowOnOffer = db_column_exists('offer_contact_assignments', 'show_on_offer');
+        $hasShowOnPdf = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf');
+        $hasShowOnOffer = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer');
         if ($hasShowOnPdf && $hasShowOnOffer) { return 'COALESCE('.$prefix.'show_on_pdf, '.$prefix.'show_on_offer, 1)'; }
         if ($hasShowOnPdf) { return 'COALESCE('.$prefix.'show_on_pdf, 1)'; }
         if ($hasShowOnOffer) { return 'COALESCE('.$prefix.'show_on_offer, 1)'; }
@@ -359,14 +359,14 @@ final class OfferContactAssignmentService
         $isPureDailyPriceOffer = $offerId > 0 && \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId);
         $contacts = ['processor'=>[],'sales'=>[],'dispatcher'=>[],'area_lead'=>[],'mailbox'=>[]];
         $pdf = ['processor'=>1,'sales'=>1,'dispatcher'=>1,'area_lead'=>1,'mailbox'=>1];
-        if ($offerId > 0 && db_table_exists($pdo, 'offer_contact_assignments')) {
+        if ($offerId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')) {
             try {
                 $cols = ['assignment_role', 'contact_id'];
-                if (db_column_exists('offer_contact_assignments', 'show_on_offer')) { $cols[] = 'show_on_offer'; }
-                if (db_column_exists('offer_contact_assignments', 'show_on_pdf')) { $cols[] = 'show_on_pdf'; }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer')) { $cols[] = 'show_on_offer'; }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')) { $cols[] = 'show_on_pdf'; }
                 $orderParts = [];
-                if (db_column_exists('offer_contact_assignments', 'sort_order')) { $orderParts[] = 'sort_order'; }
-                if (db_column_exists('offer_contact_assignments', 'id')) { $orderParts[] = 'id'; }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order')) { $orderParts[] = 'sort_order'; }
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'id')) { $orderParts[] = 'id'; }
                 $orderSql = $orderParts ? (' ORDER BY '.implode(', ', $orderParts)) : '';
                 $stmt = $pdo->prepare('SELECT '.implode(', ', $cols).' FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox")'.$orderSql);
                 $stmt->execute([':offer_id'=>$offerId]);
@@ -444,16 +444,16 @@ final class OfferContactAssignmentService
     }
 
     public static function initializeDailyPriceProcessor(PDO $pdo, int $offerId, ?int $userId): bool {
-        if ($offerId <= 0 || !db_table_exists($pdo, 'offer_contact_assignments') || !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)) {
+        if ($offerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments') || !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)) {
             return false;
         }
         $processorId = \App\Services\OfferContactDefaultService::userProcessorId($pdo, $userId);
         if ($processorId <= 0) { return false; }
         try {
             \App\Services\OfferContactSchemaService::ensureAssignments($pdo);
-            $pdfExpr = db_column_exists('offer_contact_assignments', 'show_on_pdf')
+            $pdfExpr = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')
                 ? 'show_on_pdf'
-                : (db_column_exists('offer_contact_assignments', 'show_on_offer') ? 'show_on_offer' : '1');
+                : (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer') ? 'show_on_offer' : '1');
             $stmt = $pdo->prepare('SELECT contact_id, assignment_role AS role, '.$pdfExpr.' AS show_on_pdf
                 FROM offer_contact_assignments
                 WHERE offer_id=:offer_id
@@ -473,7 +473,7 @@ final class OfferContactAssignmentService
     }
 
     public static function saveAssignments(PDO $pdo, int $offerId, array $assignments, bool $canManageSales = false, bool $applyUserDefaults = false): void {
-        if ($offerId <= 0 || !db_table_exists($pdo, 'offer_contact_assignments')) { return; }
+        if ($offerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')) { return; }
         \App\Services\OfferContactSchemaService::ensureAssignments($pdo);
         $assignments = \App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $assignments, !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId));
         $supportedRoles = \App\Services\OfferContactSchemaService::supportedAssignmentRoles($pdo);
@@ -493,10 +493,10 @@ final class OfferContactAssignmentService
         $pdo->prepare('DELETE FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ('.$rolesSql.')')->execute([':offer_id'=>$offerId]);
         $columns = ['offer_id','contact_id','assignment_role'];
         $values = [':offer_id',':contact_id',':assignment_role'];
-        $hasSortOrder = db_column_exists('offer_contact_assignments', 'sort_order');
-        $hasShowOnOffer = db_column_exists('offer_contact_assignments', 'show_on_offer');
-        $hasShowOnPdf = db_column_exists('offer_contact_assignments', 'show_on_pdf');
-        $hasCreatedAt = db_column_exists('offer_contact_assignments', 'created_at');
+        $hasSortOrder = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order');
+        $hasShowOnOffer = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer');
+        $hasShowOnPdf = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf');
+        $hasCreatedAt = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'created_at');
         if ($hasSortOrder) { $columns[] = 'sort_order'; $values[] = ':sort_order'; }
         if ($hasShowOnOffer) { $columns[] = 'show_on_offer'; $values[] = ':show_on_offer'; }
         if ($hasShowOnPdf) { $columns[] = 'show_on_pdf'; $values[] = ':show_on_pdf'; }
@@ -607,7 +607,7 @@ final class OfferContactAssignmentService
 
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'offer_contact_assignments')
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')
                 || !\App\Services\OfferContactRoleService::isValid($pdo, $contactId, 'processor')) {
                 return $authorContact;
             }
@@ -620,19 +620,19 @@ final class OfferContactAssignmentService
                 ':contact_id' => $contactId,
                 ':assignment_role' => 'processor',
             ];
-            if (db_column_exists('offer_contact_assignments', 'show_on_offer')) {
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_contact_assignments', 'show_on_offer')) {
                 $columns[] = 'show_on_offer';
                 $values[] = (string)(int)UserNotificationPreferenceService::pdfVisible($pdo,$contactId);
             }
-            if (db_column_exists('offer_contact_assignments', 'sort_order')) {
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_contact_assignments', 'sort_order')) {
                 $columns[] = 'sort_order';
                 $values[] = '10';
             }
-            if (db_column_exists('offer_contact_assignments', 'show_on_pdf')) {
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_contact_assignments', 'show_on_pdf')) {
                 $columns[] = 'show_on_pdf';
                 $values[] = (string)(int)UserNotificationPreferenceService::pdfVisible($pdo,$contactId);
             }
-            if (db_column_exists('offer_contact_assignments', 'created_at')) {
+            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_contact_assignments', 'created_at')) {
                 $columns[] = 'created_at';
                 $values[] = 'NOW()';
             }

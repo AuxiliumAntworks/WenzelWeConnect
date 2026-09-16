@@ -14,7 +14,7 @@ final class DashboardGreetingController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('settings.dashboard');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
 
         $pdo = Database::pdo();
         $error = '';

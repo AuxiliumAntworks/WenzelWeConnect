@@ -215,7 +215,7 @@ final class OfferTextVariableService
     public static function globalVariablesReady(): bool {
         try {
             $pdo = Database::pdo();
-            return db_table_exists($pdo, 'global_text_variables');
+            return \App\Core\DatabaseSchema::cachedTableExists($pdo, 'global_text_variables');
         } catch (Throwable) { return false; }
     }
 
@@ -232,7 +232,7 @@ final class OfferTextVariableService
         $map = [];
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'global_text_variables')) { return $map; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'global_text_variables')) { return $map; }
             $rows = $pdo->query('SELECT variable_key, variable_value FROM global_text_variables WHERE is_active=1 ORDER BY sort_order, variable_key')->fetchAll();
             foreach ($rows as $row) {
                 $key = trim((string)($row['variable_key'] ?? ''));

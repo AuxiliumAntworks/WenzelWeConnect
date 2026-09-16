@@ -115,7 +115,7 @@ final class LeadController extends AbstractController
                 $responsible=(int)($_GET['responsible_user_id'] ?? 0);
                 $where=['((l.start_at >= :from_start AND l.start_at < :to_start) OR (l.follow_up_at >= :from_follow AND l.follow_up_at < :to_follow) OR (l.start_at IS NULL AND l.follow_up_at IS NULL AND l.created_at >= :from_created AND l.created_at < :to_created))'];
                 $params=[':from_start'=>$gridStart->format('Y-m-d H:i:s'),':to_start'=>$gridEnd->format('Y-m-d H:i:s'),':from_follow'=>$gridStart->format('Y-m-d H:i:s'),':to_follow'=>$gridEnd->format('Y-m-d H:i:s'),':from_created'=>$gridStart->format('Y-m-d H:i:s'),':to_created'=>$gridEnd->format('Y-m-d H:i:s')];
-                if(db_column_exists('leads','deleted_at')){ $where[]='l.deleted_at IS NULL'; }
+                if(\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','deleted_at')){ $where[]='l.deleted_at IS NULL'; }
                 if($type==='offer_sent'){
                     $where[]='l.source="offer_mail"';
                 }elseif($type==='mail'){
@@ -154,7 +154,7 @@ final class LeadController extends AbstractController
             if ($path === '/admin/leads') {
                 $q=trim((string)($_GET['q'] ?? '')); $type=trim((string)($_GET['type'] ?? '')); $status=trim((string)($_GET['status'] ?? '')); $completion=trim((string)($_GET['completion'] ?? 'active')); $customerId=(int)($_GET['customer_id'] ?? 0); $offerId=(int)($_GET['offer_id'] ?? 0); $scope=trim((string)($_GET['scope'] ?? '')); $responsibleUserFilter=trim((string)($_GET['responsible_user_id'] ?? ''));
                 if(!in_array($completion,['active','all','closed'],true)){$completion='active';}
-                $leadSoftDeleteEnabled=db_column_exists('leads','deleted_at');
+                $leadSoftDeleteEnabled=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','deleted_at');
                 $showDeleted=$leadSoftDeleteEnabled && $status==='deleted';
                 if($status!=='' && $status!=='deleted'){$completion=\App\Services\LeadCatalogService::isClosed(\App\Core\Database::pdo(), $status)?'closed':'active';}
                 $where=['1=1']; $params=[];
@@ -184,14 +184,14 @@ final class LeadController extends AbstractController
                 if($offerId>0){ $where[]='l.offer_id=:offer_id'; $params[':offer_id']=$offerId; }
                 $countSql='SELECT COUNT(*) FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id WHERE '.implode(' AND ',$where);
                 $countSt=$pdo->prepare($countSql); $countSt->execute($params); $leadTotal=(int)($countSt->fetchColumn() ?: 0);
-                $pagination=wenzel_admin_pagination_state($leadTotal,25);
+                $pagination=\App\Services\PaginationService::state($_GET, $leadTotal,25);
                 $entryFollowUpJoin=' LEFT JOIN (SELECT lead_id,MIN(follow_up_at) entry_follow_up_at,COUNT(*) entry_follow_up_count FROM lead_entries WHERE follow_up_at IS NOT NULL GROUP BY lead_id) lfu ON lfu.lead_id=l.id';
                 $effectiveFollowUpSql='CASE WHEN l.follow_up_at IS NULL THEN lfu.entry_follow_up_at WHEN lfu.entry_follow_up_at IS NULL THEN l.follow_up_at ELSE LEAST(l.follow_up_at,lfu.entry_follow_up_at) END';
                 $listDateSql='COALESCE('.$effectiveFollowUpSql.',l.start_at,l.created_at)';
                 $sql='SELECT l.*,c.name customer_name,o.offer_number,u.name user_name,CONCAT_WS(" ",cc.first_name,cc.last_name) contact_name,'.$effectiveFollowUpSql.' list_follow_up_at,(COALESCE(lfu.entry_follow_up_count,0)+CASE WHEN l.follow_up_at IS NULL THEN 0 ELSE 1 END) follow_up_count,'.$listDateSql.' list_display_at,CASE WHEN '.$effectiveFollowUpSql.' IS NOT NULL THEN "follow_up" ELSE "activity" END list_date_kind FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id'.$entryFollowUpJoin.' WHERE '.implode(' AND ',$where).' ORDER BY list_display_at DESC,l.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
                 $st=$pdo->prepare($sql); $st->execute($params); $rows=$st->fetchAll();
-                $leadFilterFirstNameSelect=db_column_exists('users','first_name')?'first_name':'NULL AS first_name';
-                $leadFilterLastNameSelect=db_column_exists('users','last_name')?'last_name':'NULL AS last_name';
+                $leadFilterFirstNameSelect=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users','first_name')?'first_name':'NULL AS first_name';
+                $leadFilterLastNameSelect=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users','last_name')?'last_name':'NULL AS last_name';
                 $leadFilterUsers=$pdo->query('SELECT id,name,'.$leadFilterFirstNameSelect.','.$leadFilterLastNameSelect.' FROM users')->fetchAll() ?: [];
                 foreach($leadFilterUsers as &$leadFilterUser){$leadFilterUser['display_name']=wenzel_user_last_first_label($leadFilterUser);}unset($leadFilterUser);
                 usort($leadFilterUsers,static fn(array $a,array $b):int=>strnatcasecmp((string)$a['display_name'],(string)$b['display_name']));
@@ -219,18 +219,18 @@ final class LeadController extends AbstractController
                 exit;
             }
             $leadId=(int)($_GET['id'] ?? $_POST['id'] ?? 0);
-            $leadReturnTo=wenzel_admin_list_return_url($_POST['return_to'] ?? $_GET['return_to'] ?? '', ['/admin/leads'], '/admin/leads');
+            $leadReturnTo=\App\Services\AdminFilterMemoryService::returnUrl($_SESSION, $_POST['return_to'] ?? $_GET['return_to'] ?? '', ['/admin/leads'], '/admin/leads');
             $lead=null; if($leadId){
-                $leadAddressJoinEnabled=db_column_exists('leads','customer_address_id')&&db_table_exists($pdo,'customer_addresses');
+                $leadAddressJoinEnabled=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','customer_address_id')&&\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_addresses');
                 $leadAddressSelect=$leadAddressJoinEnabled?',ca.label lead_address_label,ca.name lead_address_name,ca.street lead_address_street,ca.zip lead_address_zip,ca.city lead_address_city,ca.country_code lead_address_country_code':'';
                 $leadAddressJoin=$leadAddressJoinEnabled?' LEFT JOIN customer_addresses ca ON ca.id=l.customer_address_id AND ca.customer_id=l.customer_id':'';
-                $leadTenderColumnEnabled=db_column_exists('leads','tender_id')&&db_table_exists($pdo,'tenders');
+                $leadTenderColumnEnabled=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','tender_id')&&\App\Core\DatabaseSchema::cachedTableExists($pdo,'tenders');
                 $leadTenderSelect=$leadTenderColumnEnabled?',t.title tender_title,t.status_code tender_status_code,t.submission_deadline tender_submission_deadline':',NULL tender_title,NULL tender_status_code,NULL tender_submission_deadline';
                 $leadTenderJoin=$leadTenderColumnEnabled?' LEFT JOIN tenders t ON t.id=l.tender_id':'';
                 $st=$pdo->prepare('SELECT l.*,COALESCE(c.name,"Öffentliche Anfrage / Kunde fehlt") customer_name,c.main_customer_number,c.street customer_street,c.zip customer_zip,c.city customer_city,c.country_code customer_country_code,c.email customer_email,c.phone customer_phone,o.offer_number'.$leadTenderSelect.',u.name user_name,u.email user_email,cc.id contact_id,cc.salutation contact_salutation,cc.title contact_title,cc.first_name contact_first_name,cc.last_name contact_last_name,cc.position contact_position,cc.department contact_department,TRIM(CONCAT_WS(" ",NULLIF(cc.title,""),NULLIF(cc.first_name,""),NULLIF(cc.last_name,""))) contact_name,cc.email contact_email,cc.phone contact_phone,cc.mobile contact_mobile'.$leadAddressSelect.' FROM leads l LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id'.$leadTenderJoin.' LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id'.$leadAddressJoin.' WHERE l.id=:id LIMIT 1');$st->execute([':id'=>$leadId]);$lead=$st->fetch(); if(!$lead){
                 // Reparatur für alte Outlook-Übernahmen: Durch lastInsertId()/Audit-Wrapper konnte converted_lead_id auf eine Nicht-Lead-ID zeigen.
                 try{
-                    if(db_table_exists($pdo,'lead_outlook_inbox')){
+                    if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'lead_outlook_inbox')){
                         $inboxFix=$pdo->prepare('SELECT id,outlook_event_id FROM lead_outlook_inbox WHERE converted_lead_id=:bad_id LIMIT 1');
                         $inboxFix->execute([':bad_id'=>$leadId]);
                         $inboxRow=$inboxFix->fetch();
@@ -251,6 +251,8 @@ final class LeadController extends AbstractController
             // v589: Verlaufseinträge werden bevorzugt direkt über die bestehende
             // Lead-Detailroute gespeichert. Dadurch kann kein Webserver-Rewrite einen
             // POST auf einen separaten Endpunkt umleiten oder verwerfen.
+            $notificationBefore = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $leadId > 0)
+                ? \App\Services\LeadChangeSnapshotService::snapshot($pdo, $leadId) : null;
             $postedLeadAction=(string)($_POST['lead_action'] ?? '');
             $isMasterDataUpdateRequest =
                 (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') &&
@@ -262,11 +264,11 @@ final class LeadController extends AbstractController
                 if($leadId<1 || !$lead){http_response_code(404);exit('Lead nicht gefunden.');}
                 if(!empty($lead['deleted_at']) || (string)($lead['source']??'')==='offer_mail'){http_response_code(403);exit('Diese Lead-Stammdaten dürfen nicht bearbeitet werden.');}
                 $failMaster=static function(string $message) use($leadId):void{redirect('/admin/leads/show?id='.$leadId.'&master_error='.urlencode($message).'#lead-tab-details');};
-                try { $salesPotentialValues=\App\Services\LeadSalesPotentialService::fromPost($pdo,$_POST); }
+                try { $salesPotentialValues=\App\Services\LeadSalesPotentialService::fromPost($pdo,$_POST); $reportOptions=\App\Services\LeadReportOptionsService::fromPost($pdo,$_POST); }
                 catch(\DomainException $error){http_response_code(422);echo $this->render('leads/sales-potential-error',['message'=>$error->getMessage()]);return;}
 
                 $dt=static function($value):?string{$value=trim((string)$value);if($value==='')return null;$normalized=str_replace('T',' ',$value);return $normalized.(strlen($normalized)===16?':00':'');};
-                $customerId=max(0,(int)($_POST['customer_id']??0));$customerAddressColumnEnabled=db_column_exists('leads','customer_address_id');$customerAddressId=$customerAddressColumnEnabled?max(0,(int)($_POST['customer_address_id']??0)):0;$contactId=max(0,(int)($_POST['customer_contact_id']??0));$offerId=max(0,(int)($_POST['offer_id']??0));$tenderId=$leadTenderColumnEnabled?max(0,(int)($_POST['tender_id']??0)):0;$responsibleUserId=max(0,(int)($_POST['responsible_user_id']??0));
+                $customerId=max(0,(int)($_POST['customer_id']??0));$customerAddressColumnEnabled=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','customer_address_id');$customerAddressId=$customerAddressColumnEnabled?max(0,(int)($_POST['customer_address_id']??0)):0;$contactId=max(0,(int)($_POST['customer_contact_id']??0));$offerId=max(0,(int)($_POST['offer_id']??0));$tenderId=$leadTenderColumnEnabled?max(0,(int)($_POST['tender_id']??0)):0;$responsibleUserId=max(0,(int)($_POST['responsible_user_id']??0));
                 $type=trim((string)($_POST['lead_type_code']??'phone'));$status=trim((string)($_POST['status_code']??'open'));$subject=trim((string)($_POST['subject']??''));$description=trim((string)($_POST['description']??''));$resultText=trim((string)($_POST['result_text']??''));
                 $startAt=$dt($_POST['start_at']??'');$endAt=$dt($_POST['end_at']??'');$followUpAt=$dt($_POST['follow_up_at']??'');$isTeamsMeeting=($type==='appointment'&&!empty($_POST['is_teams_meeting']))?1:0;$location=trim((string)($_POST['location']??''));if($isTeamsMeeting)$location='Microsoft Teams';
                 if($customerId<1)$failMaster('Bitte ein Unternehmen auswählen.');
@@ -280,7 +282,7 @@ final class LeadController extends AbstractController
                 $customerCheck=$pdo->prepare('SELECT id FROM customers WHERE id=:id LIMIT 1');$customerCheck->execute([':id'=>$customerId]);if(!$customerCheck->fetchColumn())$failMaster('Das ausgewählte Unternehmen wurde nicht gefunden.');
                 if($customerAddressId>0){$addressStmt=$pdo->prepare('SELECT id FROM customer_addresses WHERE id=:id AND customer_id=:customer_id LIMIT 1');$addressStmt->execute([':id'=>$customerAddressId,':customer_id'=>$customerId]);if(!$addressStmt->fetchColumn())$failMaster('Die ausgewählte Adresse gehört nicht zum Unternehmen.');}
                 $oldCustomerId=(int)($lead['customer_id']??0);
-                if($customerId!==$oldCustomerId&&db_column_exists('leads','parent_lead_id')){
+                if($customerId!==$oldCustomerId&&\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','parent_lead_id')){
                     $chainStmt=$pdo->prepare('SELECT (CASE WHEN parent_lead_id IS NOT NULL THEN 1 ELSE 0 END)+(SELECT COUNT(*) FROM leads child WHERE child.parent_lead_id=leads.id) FROM leads WHERE id=:id');$chainStmt->execute([':id'=>$leadId]);
                     if((int)($chainStmt->fetchColumn()?:0)>0)$failMaster('Das Unternehmen kann bei einem verknüpften Lead nicht geändert werden. Bitte zuerst die Lead-Kette lösen.');
                 }
@@ -304,8 +306,9 @@ final class LeadController extends AbstractController
                     if($leadTenderColumnEnabled){$masterUpdateData[':tender_id']=$tenderId?:null;}
                     $pdo->prepare('UPDATE leads SET customer_id=:customer_id'.$masterAddressUpdateSql.',customer_contact_id=:contact_id,offer_id=:offer_id'.$masterTenderUpdateSql.',responsible_user_id=:responsible_user_id,lead_type_code=:lead_type_code,status_code=:status_code,subject=:subject,description=:description,result_text=:result_text,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :keep_teams_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :keep_teams_id=1 THEN teams_online_meeting_id ELSE NULL END,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($masterUpdateData);
                     \App\Services\LeadSalesPotentialService::save($pdo,$leadId,$salesPotentialValues);
+                    \App\Services\LeadReportOptionsService::save($pdo,$leadId,$reportOptions);
                     \App\Services\LeadAttendeeService::save(\current_user_id(), $pdo,$leadId,$_POST);
-                    Audit::log('lead.master_data.updated',$currentUid?:null,'lead',(string)$leadId,['before'=>$before,'after'=>$after,'sales_potential'=>$salesPotentialValues]);
+                    Audit::log('lead.master_data.updated',$currentUid?:null,'lead',(string)$leadId,['before'=>$before,'after'=>$after,'report_options'=>$reportOptions,'sales_potential'=>$salesPotentialValues]);
                     $pdo->commit();
                 }catch(Throwable $masterSaveError){
                     if($pdo->inTransaction()){$pdo->rollBack();}
@@ -314,7 +317,7 @@ final class LeadController extends AbstractController
                 $snapshotAfter=\App\Services\LeadAppointmentSnapshotService::snapshot($pdo,$leadId);$appointmentRelevant=($type==='appointment'||(($snapshotBefore['lead_type_code']??'')==='appointment'));$appointmentChanged=$appointmentRelevant&&!hash_equals(\App\Services\LeadAppointmentSnapshotService::hash($snapshotBefore),\App\Services\LeadAppointmentSnapshotService::hash($snapshotAfter));
                 try{\App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, $pdo,$leadId,false,$appointmentChanged);}catch(Throwable $calendarError){Audit::log('lead.master_data.outlook_sync_failed',$currentUid?:null,'lead',(string)$leadId,['error'=>$calendarError->getMessage()]);}
                 try{\App\Services\LeadFollowUpCalendarService::sync(\current_user_id(), $_SERVER, $pdo,$leadId,$followUpAt!==null);}catch(Throwable $followupError){Audit::log('lead.master_data.followup_sync_failed',$currentUid?:null,'lead',(string)$leadId,['error'=>$followupError->getMessage()]);}
-                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,$currentUid,'Lead-Stammdaten wurden aktualisiert.');
+                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,$currentUid,'Lead-Stammdaten wurden aktualisiert.', before:$notificationBefore);
                 redirect('/admin/leads/show?id='.$leadId.'&master_saved=1#lead-tab-details');
             }
 
@@ -346,7 +349,7 @@ final class LeadController extends AbstractController
                     'before'=>['status_code'=>$oldStatus,'follow_up_at'=>$oldFollowUp],
                     'after'=>['status_code'=>$newStatus,'follow_up_at'=>$newFollowUp],
                 ]);
-                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,$currentUid,'Status geändert: '.\App\Services\LeadCatalogService::statusLabel(\App\Core\Database::pdo(), $newStatus).($newFollowUp!==null?' · Wiedervorlage '.date('d.m.Y H:i',strtotime($newFollowUp)):''));
+                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,$currentUid,'Status geändert: '.\App\Services\LeadCatalogService::statusLabel(\App\Core\Database::pdo(), $newStatus).($newFollowUp!==null?' · Wiedervorlage '.date('d.m.Y H:i',strtotime($newFollowUp)):''), before:$notificationBefore);
                 $calendarQuery='';
                 try{
                     if($newStatus==='cancelled'){
@@ -370,12 +373,12 @@ final class LeadController extends AbstractController
                 Auth::requirePermission('customers.edit');
                 csrf_check();
                 if ($leadId < 1 || !$lead) { http_response_code(404); exit('Lead nicht gefunden.'); }
-                if (!db_column_exists('leads', 'parent_lead_id')) {
+                if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads', 'parent_lead_id')) {
                     redirect('/admin/leads/show?id='.$leadId.'&lead_link_error='.urlencode('Die Lead-Verknüpfung ist auf diesem System noch nicht installiert.').'#lead-chain');
                 }
                 $currentUid = (int)(current_user_id() ?: 0);
                 $relatedLeadId = (int)($_POST['related_lead_id'] ?? 0);
-                $activeLeadSql = db_column_exists('leads', 'deleted_at') ? ' AND deleted_at IS NULL' : '';
+                $activeLeadSql = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads', 'deleted_at') ? ' AND deleted_at IS NULL' : '';
                 $loadLinkLead = static function(int $id) use ($pdo, $activeLeadSql): ?array {
                     if ($id < 1) { return null; }
                     $stmt = $pdo->prepare('SELECT id,customer_id,parent_lead_id,subject,lead_type_code,status_code,responsible_user_id FROM leads WHERE id=:id'.$activeLeadSql.' LIMIT 1');
@@ -655,7 +658,7 @@ final class LeadController extends AbstractController
                 }
                 $existingEntry=$entryData['existingEntry'];
                 $entryFollowUpAt=$entryData['entryFollowUpAt'];
-                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,$currentUid,'Verlaufseintrag bearbeitet.');
+                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,$currentUid,'Verlaufseintrag bearbeitet.', before:$notificationBefore);
                 $calendarQuery='';
                 $followUpChanged=(string)($existingEntry['follow_up_at']??'')!==(string)($entryFollowUpAt??'');
                 if($followUpChanged){
@@ -697,6 +700,7 @@ final class LeadController extends AbstractController
                 $leadDocuments=\App\Services\LeadDocumentStorageService::rows($pdo,$leadId);
                 $leadAddressMapData=(new \App\Services\LeadAddressMapService())->pageData($pdo,$lead,\App\Auth\Auth::can('customers.edit'));
                 $leadSalesPotential=\App\Services\LeadSalesPotentialService::formData($pdo,$lead);
+                $leadReportOptions=\App\Services\LeadReportOptionsService::formData($pdo,$lead);
                 $followupUsers=$pdo->query('SELECT id,name,email,'.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
                 $followupAddressGroups=[];
                 $followupAddressOptions=[];
@@ -705,7 +709,7 @@ final class LeadController extends AbstractController
                 $followupAddressGroups[]=['label'=>'Kundenadressen','items'=>$customerAddressOptions];
                 $followupAddressOptions=$customerAddressOptions;
                 $wenzelCustomer=null;
-                if(db_table_exists($pdo,'customers')){
+                if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customers')){
                     $wenzelStmt=$pdo->prepare('SELECT id,name,street,zip,city,country_code FROM customers WHERE id=:id LIMIT 1');
                     $wenzelStmt->execute([':id'=>1424]);
                     $wenzelCustomer=$wenzelStmt->fetch() ?: null;
@@ -719,7 +723,7 @@ final class LeadController extends AbstractController
                 }
                 $leadParent=null;
                 $leadChildren=[];
-                if(db_column_exists('leads','parent_lead_id')){
+                if(\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','parent_lead_id')){
                     $parentLeadId=(int)($lead['parent_lead_id'] ?? 0);
                     if($parentLeadId>0){
                         $parentStmt=$pdo->prepare('SELECT l.id,l.subject,l.lead_type_code,l.status_code,l.start_at,l.created_at,c.name customer_name,u.name user_name FROM leads l LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE l.id=:parent_id LIMIT 1');
@@ -727,16 +731,16 @@ final class LeadController extends AbstractController
                         $leadParent=$parentStmt->fetch() ?: null;
                     }
                     $childWhere='l.parent_lead_id=:lead_id';
-                    if(db_column_exists('leads','deleted_at')){$childWhere.=' AND l.deleted_at IS NULL';}
+                    if(\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','deleted_at')){$childWhere.=' AND l.deleted_at IS NULL';}
                     $childStmt=$pdo->prepare('SELECT l.id,l.subject,l.lead_type_code,l.status_code,l.start_at,l.created_at,c.name customer_name,u.name user_name FROM leads l LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.$childWhere.' ORDER BY COALESCE(l.start_at,l.created_at) ASC,l.id ASC');
                     $childStmt->execute([':lead_id'=>$leadId]);
                     $leadChildren=$childStmt->fetchAll() ?: [];
                 }
                 $leadEditUsers=$followupUsers;
                 $leadEditContacts=[];
-                if(db_table_exists($pdo,'customer_contacts')){
+                if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')){
                     try{
-                        $contactCols=db_table_columns($pdo,'customer_contacts');
+                        $contactCols=\App\Core\DatabaseSchema::cachedColumns($pdo,'customer_contacts');
                         $contactStatusSql=isset($contactCols['status'])?' WHERE (status IS NULL OR status="" OR status="active")':'';
                         $leadEditContactStmt=$pdo->query('SELECT id,customer_id,first_name,last_name,email FROM customer_contacts'.$contactStatusSql.' ORDER BY last_name,first_name,email LIMIT 1000');
                         $leadEditContacts=$leadEditContactStmt?$leadEditContactStmt->fetchAll():[];
@@ -745,8 +749,8 @@ final class LeadController extends AbstractController
                     }
                 }
                 $leadEditOffers=[];
-                if((int)($lead['customer_id']??0)>0 && db_table_exists($pdo,'offers')){
-                    $offerColumns=db_table_columns($pdo,'offers',true);
+                if((int)($lead['customer_id']??0)>0 && \App\Core\DatabaseSchema::cachedTableExists($pdo,'offers')){
+                    $offerColumns=\App\Core\DatabaseSchema::cachedColumns($pdo,'offers',true);
                     $offerNumberExpr=isset($offerColumns['offer_number'])?'offer_number':"'' AS offer_number";
                     $offerTitleExpr=isset($offerColumns['title'])?'title':"'' AS title";
                     $offerOrder=isset($offerColumns['created_at'])?'created_at DESC':'id DESC';
@@ -764,7 +768,7 @@ final class LeadController extends AbstractController
                 $leadEditAddressGroups=$followupAddressGroups;
                 $leadChainLocked=(bool)$leadParent || !empty($leadChildren);
                 $leadCompanyPresentationCampaign=null;
-                if(db_table_exists($pdo,'newsletter_campaigns') && db_column_exists('newsletter_campaigns','system_lead_id')){
+                if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'newsletter_campaigns') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','system_lead_id')){
                     $leadCompanyPresentationCampaign=(new NewsletterService($pdo))->campaignForSystemLead($leadId);
                 }
                 page_back_action('/admin/leads','Zur Übersicht');
@@ -779,7 +783,7 @@ final class LeadController extends AbstractController
             }
             if($_SERVER['REQUEST_METHOD']==='POST'){
                 csrf_check();
-                try { $salesPotentialValues=\App\Services\LeadSalesPotentialService::fromPost($pdo,$_POST); }
+                try { $salesPotentialValues=\App\Services\LeadSalesPotentialService::fromPost($pdo,$_POST); $reportOptions=\App\Services\LeadReportOptionsService::fromPost($pdo,$_POST); }
                 catch(\DomainException $error){http_response_code(422);echo $this->render('leads/sales-potential-error',['message'=>$error->getMessage()]);return;}
                 $customer=(int)($_POST['customer_id']??0);
                 $contactId=(int)($_POST['customer_contact_id']??0);
@@ -787,9 +791,9 @@ final class LeadController extends AbstractController
                 // der versteckte Select-Wert gesetzt ist (z. B. Enter/Tab statt Klick).
                 // Deshalb serverseitig aus dem Suchtext eine eindeutige Kontakt-ID auflösen.
                 $contactLookup=trim((string)($_POST['customer_contact_lookup'] ?? ''));
-                if($contactId<1 && $contactLookup!=='' && db_table_exists($pdo,'customer_contacts')){
+                if($contactId<1 && $contactLookup!=='' && \App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')){
                     try{
-                        $contactColsForLookup=db_table_columns($pdo,'customer_contacts');
+                        $contactColsForLookup=\App\Core\DatabaseSchema::cachedColumns($pdo,'customer_contacts');
                         $whereLookup=[];$paramsLookup=[];
                         $lookupNeedle=trim(preg_split('/\s+·\s+/u',$contactLookup)[0] ?? $contactLookup);
                         $emailNeedle='';
@@ -820,12 +824,12 @@ final class LeadController extends AbstractController
                 // Ein eingetippter Kontaktname ist noch keine belastbare Zuordnung. Ohne
                 // eindeutige ID darf der Create-Pfad den Ansprechpartner nicht still verlieren.
                 if($contactLookup!=='' && $contactId<1){
-                    redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'contact_selection','return_to'=>$leadReturnTo]));
+                    redirect(\App\Services\AdminFilterMemoryService::withQuery($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'contact_selection','return_to'=>$leadReturnTo]));
                 }
                 // v588: Ein direkt gewählter Ansprechpartner bestimmt sein Unternehmen verbindlich.
                 // Dadurch kann die Beziehung Unternehmen ↔ Ansprechpartner weder durch fehlendes
                 // JavaScript noch durch widersprüchliche POST-Daten aufgelöst werden.
-                if($contactId>0 && db_table_exists($pdo,'customer_contacts')){
+                if($contactId>0 && \App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')){
                     $contactCustomerStmt=$pdo->prepare('SELECT customer_id FROM customer_contacts WHERE id=:lead_contact_id LIMIT 1');
                     $contactCustomerStmt->execute([':lead_contact_id'=>$contactId]);
                     $contactCustomerId=(int)($contactCustomerStmt->fetchColumn() ?: 0);
@@ -835,7 +839,7 @@ final class LeadController extends AbstractController
                 $parentLeadId=(int)($_POST['parent_lead_id'] ?? 0);
                 if($leadId>0 && $parentLeadId===$leadId){$parentLeadId=0;}
                 $parentLead=null;
-                if($parentLeadId>0 && db_column_exists('leads','parent_lead_id')){
+                if($parentLeadId>0 && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','parent_lead_id')){
                     $parentStmt=$pdo->prepare('SELECT id,customer_id,customer_contact_id,offer_id,responsible_user_id,subject,status_code,follow_up_at FROM leads WHERE id=:parent_id LIMIT 1');
                     $parentStmt->execute([':parent_id'=>$parentLeadId]);
                     $parentLead=$parentStmt->fetch() ?: null;
@@ -855,18 +859,18 @@ final class LeadController extends AbstractController
                     }
                 }
                 $completeParentLead=$leadId<1 && $parentLeadId>0 && (string)($_POST['complete_parent_lead'] ?? '0')==='1';
-                $leadAddressColumnEnabled=db_column_exists('leads','customer_address_id');
+                $leadAddressColumnEnabled=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','customer_address_id');
                 $customerAddressId=$leadAddressColumnEnabled ? max(0,(int)($_POST['customer_address_id']??0)) : 0;
                 if($customerAddressId>0){
                     $leadAddressCheck=$pdo->prepare('SELECT id FROM customer_addresses WHERE id=:address_id AND customer_id=:customer_id LIMIT 1');
                     $leadAddressCheck->execute([':address_id'=>$customerAddressId,':customer_id'=>$customer]);
                     if(!$leadAddressCheck->fetchColumn()){
-                        redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'address_selection','return_to'=>$leadReturnTo]));
+                        redirect(\App\Services\AdminFilterMemoryService::withQuery($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'address_selection','return_to'=>$leadReturnTo]));
                     }
                 }
                 $type=trim((string)($_POST['lead_type_code']??'phone')); $statusCode=trim((string)($_POST['status_code']??'open')); if(!array_key_exists($statusCode,\App\Services\LeadCatalogService::statuses(\App\Core\Database::pdo()))){$statusCode='open';} $subject=trim((string)($_POST['subject']??''));
                 $postedTeamsMeeting=($type==='appointment' && !empty($_POST['is_teams_meeting']));
-                if($customer<1||$subject===''||($type==='appointment' && !$postedTeamsMeeting && trim((string)($_POST['location']??''))==='')){ redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'validation','return_to'=>$leadReturnTo])); }
+                if($customer<1||$subject===''||($type==='appointment' && !$postedTeamsMeeting && trim((string)($_POST['location']??''))==='')){ redirect(\App\Services\AdminFilterMemoryService::withQuery($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'validation','return_to'=>$leadReturnTo])); }
                 $dt=function($value): ?string {
                     $value=trim((string)$value);
                     if($value===''){ return null; }
@@ -888,13 +892,13 @@ final class LeadController extends AbstractController
                 $startWasEntered=trim((string)($_POST['start_at']??''))!=='';
                 $endWasEntered=trim((string)($_POST['end_at']??''))!=='';
                 if(($startWasEntered && $data[':start_at']===null) || ($endWasEntered && $data[':end_at']===null) || ($data[':start_at']!==null && $data[':end_at']!==null && $data[':end_at']<=$data[':start_at'])){
-                    redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'appointment_time','return_to'=>$leadReturnTo]));
+                    redirect(\App\Services\AdminFilterMemoryService::withQuery($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'appointment_time','return_to'=>$leadReturnTo]));
                 }
                 if(\App\Services\LeadCatalogService::isClosed(\App\Core\Database::pdo(), $statusCode)){$data[':follow_up_at']=null;}
                 // v618: Ergebnis ist ein definiertes Auswahlfeld. Bei 'Neuen Termin vereinbaren'
                 // ist eine Wiedervorlage fachlich erforderlich, damit der nächste Schritt nicht verloren geht.
                 if($data[':result']==='Neuen Termin vereinbaren' && empty($data[':follow_up_at'])){
-                    redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'followup_required','return_to'=>$leadReturnTo]));
+                    redirect(\App\Services\AdminFilterMemoryService::withQuery($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'followup_required','return_to'=>$leadReturnTo]));
                 }
                 $wasExistingLead = $leadId > 0;
                 $appointmentSnapshotBefore=$wasExistingLead?\App\Services\LeadAppointmentSnapshotService::snapshot($pdo,$leadId):[];
@@ -955,6 +959,7 @@ final class LeadController extends AbstractController
                     }
                 }
                 \App\Services\LeadSalesPotentialService::save($pdo,$leadId,$salesPotentialValues);
+                \App\Services\LeadReportOptionsService::save($pdo,$leadId,$reportOptions);
                 $pdo->commit();
                 } catch(Throwable $salesSaveError) {
                     if($pdo->inTransaction())$pdo->rollBack();
@@ -1023,10 +1028,10 @@ final class LeadController extends AbstractController
                     \App\Services\LeadAppointmentSnapshotService::hash($appointmentSnapshotAfter)
                 ));
                 \App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, $pdo,$leadId,false,$appointmentChanged);
-                Audit::log('lead.saved',current_user_id(),'lead',(string)$leadId,['customer_id'=>$customer,'customer_address_id'=>$customerAddressId?:null,'type'=>$type,'status'=>$statusCode,'parent_lead_id'=>$parentLeadId?:null,'sales_potential'=>$salesPotentialValues]);
-                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,current_user_id(),($wasExistingLead ? 'Lead-Stammdaten gespeichert bzw. aktualisiert.' : ($parentLeadId>0?'Folgelead angelegt und zugewiesen.':'Lead angelegt und zugewiesen.')), created:!$wasExistingLead);
+                Audit::log('lead.saved',current_user_id(),'lead',(string)$leadId,['customer_id'=>$customer,'customer_address_id'=>$customerAddressId?:null,'type'=>$type,'status'=>$statusCode,'parent_lead_id'=>$parentLeadId?:null,'report_options'=>$reportOptions,'sales_potential'=>$salesPotentialValues]);
+                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,current_user_id(),($wasExistingLead ? 'Lead-Stammdaten gespeichert bzw. aktualisiert.' : ($parentLeadId>0?'Folgelead angelegt und zugewiesen.':'Lead angelegt und zugewiesen.')), created:!$wasExistingLead, before:$notificationBefore);
                 if((string)($_POST['save_action']??'save')==='save_close'){
-                    redirect(wenzel_admin_url_with_query($leadReturnTo,['saved'=>'1']).'#lead-'.$leadId);
+                    redirect(\App\Services\AdminFilterMemoryService::withQuery($leadReturnTo,['saved'=>'1']).'#lead-'.$leadId);
                 }
                 $redirectUrl='/admin/leads/show?id='.$leadId.'&saved=1'.(!$wasExistingLead && $parentLeadId>0?'&followup_lead_created=1':'').(!empty($parentLeadCompleted)?'&parent_lead_completed=1':'');
                 if($createUploadResult['count']>0)$redirectUrl.='&documents_uploaded='.(int)$createUploadResult['count'];
@@ -1035,7 +1040,7 @@ final class LeadController extends AbstractController
             }
             // v580: Formular-Daten schema-tolerant laden. Installationen mit älteren
             // Tabellenständen dürfen nicht durch optionale Filter-/Anzeigespalten mit HTTP 500 abbrechen.
-            // v581: db_table_columns() liefert ein assoziatives Set [spaltenname => true].
+            // v581: \App\Core\DatabaseSchema::cachedColumns() liefert ein assoziatives Set [spaltenname => true].
             // Deshalb immer isset() verwenden. in_array() führte dazu, dass vorhandene
             // Spalten als fehlend galten und ungültige Fallback-SQLs erzeugt wurden.
             $leadFormErrors=[];
@@ -1050,7 +1055,7 @@ final class LeadController extends AbstractController
                 }
             };
 
-            $customerCols=db_table_columns($pdo,'customers');
+            $customerCols=\App\Core\DatabaseSchema::cachedColumns($pdo,'customers');
             $customerNumberExpr=isset($customerCols['main_customer_number'])?'`main_customer_number`':'NULL AS `main_customer_number`';
             $customerStreetExpr=isset($customerCols['street'])?'`street`':'NULL AS `street`';
             $customerZipExpr=isset($customerCols['zip'])?'`zip`':'NULL AS `zip`';
@@ -1060,21 +1065,21 @@ final class LeadController extends AbstractController
             $customerOrder=isset($customerCols['name'])?'`name` ASC':'`id` ASC';
             $customers=[];
 
-            $offerCols=db_table_columns($pdo,'offers');
+            $offerCols=\App\Core\DatabaseSchema::cachedColumns($pdo,'offers');
             $offerTitleExpr=isset($offerCols['title'])?'`title`':'NULL AS `title`';
             $offerNumberExpr=isset($offerCols['offer_number'])?'`offer_number`':'NULL AS `offer_number`';
             $offerOrder=isset($offerCols['created_at'])?'`created_at` DESC':'`id` DESC';
             $offers=$safeFetchAll('SELECT `id`,`customer_id`,'.$offerNumberExpr.','.$offerTitleExpr.' FROM `offers` ORDER BY '.$offerOrder.' LIMIT 1000','Angebote laden');
 
-            $userCols=db_table_columns($pdo,'users');
+            $userCols=\App\Core\DatabaseSchema::cachedColumns($pdo,'users');
             $userNameExpr=isset($userCols['name'])?'`name`':(isset($userCols['username'])?'`username` AS `name`':"CONCAT('User #',`id`) AS `name`");
             $userEmailExpr=isset($userCols['email'])?'`email`':'NULL AS `email`';
             $userWhere=isset($userCols['status'])?" WHERE `status`='active'":'';
             $users=$safeFetchAll('SELECT `id`,'.$userNameExpr.','.$userEmailExpr.','.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM `users`'.$userWhere.' ORDER BY `name` ASC','Benutzer laden');
 
             $contacts=[];
-            if(db_table_exists($pdo,'customer_contacts')){
-                $contactCols=db_table_columns($pdo,'customer_contacts');
+            if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')){
+                $contactCols=\App\Core\DatabaseSchema::cachedColumns($pdo,'customer_contacts');
                 $contactFirst=isset($contactCols['first_name'])?'`first_name`':'NULL AS `first_name`';
                 $contactLast=isset($contactCols['last_name'])?'`last_name`':'NULL AS `last_name`';
                 $contactEmail=isset($contactCols['email'])?'`email`':'NULL AS `email`';
@@ -1086,8 +1091,8 @@ final class LeadController extends AbstractController
                 $contacts=[];
             }
             $customerAddresses=[];
-            if(db_table_exists($pdo,'customer_addresses')){
-                $addressCols=db_table_columns($pdo,'customer_addresses');
+            if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_addresses')){
+                $addressCols=\App\Core\DatabaseSchema::cachedColumns($pdo,'customer_addresses');
                 $addressLabel=isset($addressCols['label'])?'`label`':'NULL AS `label`';
                 $addressName=isset($addressCols['name'])?'`name`':'NULL AS `name`';
                 $addressStreet=isset($addressCols['street'])?'`street`':'NULL AS `street`';
@@ -1133,10 +1138,10 @@ final class LeadController extends AbstractController
             };
             $formParentLead=null;
             $formParentLeadId=0;
-            if(!$leadId && db_column_exists('leads','parent_lead_id')){
+            if(!$leadId && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','parent_lead_id')){
                 $formParentLeadId=(int)($_GET['parent_lead_id'] ?? 0);
                 if($formParentLeadId>0){
-                    $formParentAddressSelect=db_column_exists('leads','customer_address_id')?',l.customer_address_id':'';
+                    $formParentAddressSelect=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','customer_address_id')?',l.customer_address_id':'';
                     $formParentStmt=$pdo->prepare('SELECT l.id,l.customer_id'.$formParentAddressSelect.',l.customer_contact_id,l.offer_id,l.responsible_user_id,l.subject,l.lead_type_code,l.status_code,c.name customer_name FROM leads l LEFT JOIN customers c ON c.id=l.customer_id WHERE l.id=:parent_id LIMIT 1');
                     $formParentStmt->execute([':parent_id'=>$formParentLeadId]);
                     $formParentLead=$formParentStmt->fetch() ?: null;
@@ -1163,7 +1168,7 @@ final class LeadController extends AbstractController
             if($initialCustomerIds){
                 $customers=$safeFetchAll('SELECT `id`,`name`,'.$customerNumberExpr.','.$customerStreetExpr.','.$customerZipExpr.','.$customerCityExpr.','.$customerCountryExpr.' FROM `customers` WHERE `id` IN ('.implode(',',array_map('intval',$initialCustomerIds)).') ORDER BY '.$customerOrder,'Ausgewählten Kunden laden');
             }
-            if(db_table_exists($pdo,'customer_contacts')){
+            if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')){
                 $initialContactWhere=[];
                 $initialContactIds=array_values(array_unique(array_filter([(int)($r['customer_contact_id']??0)], static fn(int $id): bool => $id>0)));
                 if($initialContactIds){$initialContactWhere[]='`id` IN ('.implode(',',array_map('intval',$initialContactIds)).')';}
@@ -1172,7 +1177,7 @@ final class LeadController extends AbstractController
                     $contacts=$safeFetchAll('SELECT `id`,`customer_id`,'.$contactFirst.','.$contactLast.','.$contactEmail.','.$contactPosition.','.$contactPhone.','.$contactMobile.' FROM `customer_contacts` WHERE ('.implode(' OR ',$initialContactWhere).') ORDER BY '.$contactOrder.' LIMIT 200','Ausgewählte Ansprechpartner laden');
                 }
             }
-            if(db_table_exists($pdo,'customer_addresses') && (int)($r['customer_id']??0)>0){
+            if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_addresses') && (int)($r['customer_id']??0)>0){
                 $customerAddresses=$safeFetchAll('SELECT `id`,`customer_id`,'.$addressLabel.','.$addressName.','.$addressStreet.','.$addressZip.','.$addressCity.','.$addressCountry.','.$addressType.','.$addressDefault.' FROM `customer_addresses` WHERE `customer_id`='.(int)$r['customer_id'].' ORDER BY `customer_id`, `is_default` DESC, `address_type`, `city`, `label`','Kundenadressen laden');
             }
             $leadAddressPayload=$buildLeadAddressPayload($customers,$customerAddresses);
@@ -1251,6 +1256,7 @@ final class LeadController extends AbstractController
             echo '</div></div><div class="w-lead-core-grid uk-margin-top"><div class="w-lead-field w-lead-field--full"><label for="leadSubject">Betreff *</label><input class="uk-input" id="leadSubject" name="subject" value="'.e($r['subject']).'" autocomplete="off" autocorrect="off" aria-required="true" placeholder="z. B. Angebotsnachfassung Stückgut Österreich"></div><div class="w-lead-field w-lead-field--full"><label for="leadDescription">Beschreibung / Gesprächsnotiz</label><textarea class="uk-textarea" id="leadDescription" name="description" rows="6" data-editorjs="off" data-plain-text="1" placeholder="Gespräch, Bedarf, Vereinbarung und nächste Schritte festhalten …">'.e(\App\Services\LeadContentService::text($r['description']??'')).'</textarea></div></div></div></section>';
 
             echo $this->render('leads/sales-potential-fields',['salesPotential'=>\App\Services\LeadSalesPotentialService::formData($pdo,$r),'prefix'=>'leadSales']);
+            echo $this->render('leads/report-options',['reportOptions'=>\App\Services\LeadReportOptionsService::formData($pdo,$r),'prefix'=>'leadReport']);
             echo '<section class="wc-section w-lead-stage" data-stage="planning" aria-labelledby="leadPlanningSectionTitle"><header class="wc-section__header"><span class="wc-section__icon" aria-hidden="true" uk-icon="clock"></span><div class="wc-section__heading"><h3 class="wc-section__title" id="leadPlanningSectionTitle">Zeit, Status und nächster Schritt</h3><p class="wc-section__subtitle">Planung und Wiedervorlage bilden die Grundlage für den verbindlichen Vertriebsprozess.</p></div></header><div class="wc-section__body"><div class="w-lead-core-grid">';
             foreach(['start_at'=>'Beginn','end_at'=>'Ende'] as $k=>$v){$val=!empty($r[$k])?date('Y-m-d\TH:i',strtotime($r[$k])):'';echo '<div class="w-lead-field--third"><div class="w-lead-field"><label for="lead'.ucfirst($k).'">'.e($v).'</label><input class="uk-input" id="lead'.ucfirst($k).'" type="datetime-local" name="'.e($k).'" value="'.e($val).'"></div></div>';}
             echo '<div class="w-lead-field--third"><div class="w-lead-field"><label for="leadStatusSelect">Status *</label><select class="uk-select" name="status_code" id="leadStatusSelect">';foreach(\App\Services\LeadCatalogService::statuses(\App\Core\Database::pdo()) as $k=>$v){echo '<option value="'.e($k).'"'.selected($r['status_code'],$k).'>'.e($v).'</option>';}echo '</select></div></div>';

@@ -52,7 +52,7 @@
     }
 
     echo '<div class="uk-alert-primary" uk-alert data-w-toast-ignore="1"><strong>Ablauf:</strong> 1. Frachtdaten mit Excel-Tabelle einfügen · 2. Werte bearbeiten und Matrix speichern. Die zonenweise Preisänderung bleibt am Ende der Matrixbearbeitung.</div>';
-    if (!empty($recipientCountry)) { echo '<div class="uk-alert-primary" uk-alert><strong>Empfängerland aus Destinationen:</strong> '.e(\App\Views\OfferDestinationRenderer::countryLabel($recipientCountry)).'. Es werden nur passende Frachtmatrizen angezeigt.</div>'; }
+    if (!empty($recipientCountry)) { echo '<div class="uk-alert-primary" uk-alert><strong>Empfängerland aus Destinationen:</strong> '.e(\App\Views\OfferDestinationRenderer::countryLabel($recipientCountry, $countryOptions)).'. Es werden nur passende Frachtmatrizen angezeigt.</div>'; }
 
     if (!$sets) {
         echo '<div class="uk-alert-warning" uk-alert><h3>Keine aktive Tarifmatrix vorhanden</h3><p>Bitte zuerst unter „Tarifmatrix verwalten“ einen aktiven Tarif anlegen.</p></div>';
@@ -228,7 +228,7 @@
             echo '<tr><td class="w-matrix-preview-row-label"><strong>'.e($r['row_label']).'</strong></td>';
             foreach ($zones as $z) {
                 $key = (int)$r['id'].'_'.(int)$z['id'];
-                $val = array_key_exists($key, $prices) ? format_eur((float)$prices[$key]) : '—';
+                $val = array_key_exists($key, $prices) ? \App\Views\TextDisplay::euro((float)$prices[$key]) : '—';
                 echo '<td class="uk-text-right w-matrix-preview-price">'.$val.'</td>';
             }
             echo '</tr>';
@@ -288,12 +288,7 @@
             if (array_key_exists('freight_matrix_basis_valid_from', $basisBlockData)) { $basisValidFrom = (string)$basisBlockData['freight_matrix_basis_valid_from']; }
             if (array_key_exists('freight_matrix_basis_valid_to', $basisBlockData)) { $basisValidTo = (string)$basisBlockData['freight_matrix_basis_valid_to']; }
         }
-        $basisZoneModels = [];
-        if (db_table_exists($pdo, 'freight_zone_models')) {
-            $zmBasisStmt = $pdo->prepare('SELECT id,country_code,name,sender_location_label FROM freight_zone_models WHERE is_active=1 AND country_code=:country ORDER BY sort_order,name,id');
-            $zmBasisStmt->execute([':country'=>$basisCountry ?: 'AT']);
-            $basisZoneModels = $zmBasisStmt->fetchAll();
-        }
+        $basisZoneModels = $zoneModelsByCountry[strtoupper($basisCountry ?: 'AT')] ?? [];
         $basisFreightType = $assistantFreightBlockType ?? \App\Services\OfferLogisticsContextService::normalizeFreightType(
             $basisBlockData['freight_type'] ?? \App\Services\OfferLogisticsContextService::freightTypeForChild((int)$offerId, (int)$blockInstanceId),
             'piece_goods'
@@ -358,7 +353,7 @@
             echo '</tr>';
         }
         echo '</tbody></table></div></form>';
-        $legendShort = $selectedSet ? \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $selectedSet) : '';
+
         $legendLong = $selectedSet ? \App\Services\FreightMatrixCatalogService::loadingUnitLabel($selectedSet) : '';
         if ($legendShort !== '' && $legendLong !== '' && mb_strtolower($legendShort, 'UTF-8') !== mb_strtolower($legendLong, 'UTF-8')) {
             echo '<div class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small"><strong>Legende</strong><div class="w-small w-muted">'.e($legendShort).' = '.e($legendLong).'</div></div></div>';

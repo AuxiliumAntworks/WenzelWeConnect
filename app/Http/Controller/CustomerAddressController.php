@@ -44,7 +44,7 @@ final class CustomerAddressController extends AbstractController
         $pdo = Database::pdo();
         \App\Services\CustomerAddressSchemaService::ensure($pdo);
 
-        if (!\db_table_exists($pdo, 'customers') || !\db_table_exists($pdo, 'customer_addresses')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_addresses')) {
             return $this->render('customer-addresses/index', [
                 'addresses' => [],
                 'customers' => [],
@@ -85,7 +85,7 @@ final class CustomerAddressController extends AbstractController
         $pdo = Database::pdo();
         \App\Services\CustomerAddressSchemaService::ensure($pdo);
 
-        if (!\db_table_exists($pdo, 'customers') || !\db_table_exists($pdo, 'customer_addresses')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_addresses')) {
             return $this->json(['ok' => false, 'items' => []]);
         }
 

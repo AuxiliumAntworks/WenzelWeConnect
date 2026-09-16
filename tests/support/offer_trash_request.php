@@ -15,9 +15,11 @@ namespace App\Auth {
 namespace App\Services {
     function redirect(string $path): never { $GLOBALS['trashRequestOutput']['redirect'] = $path; \redirect($path); }
 }
+namespace App\Views { final class PaginationRenderer { public static function render(array $query,string $uri,array $state):string { $GLOBALS['trashRequestOutput']['pagination']=$state; return '<nav></nav>'; } } }
 namespace {
 require __DIR__.'/offer_trash_bootstrap.php';
 function require_login(): void { App\Auth\Auth::requireLogin(); }
+require_once __DIR__.'/offer_module_access_stub.php';
 function require_offers_ready(): void {}
 function csrf_check(): void { verify_csrf(); }
 function current_user_id(): int { return (int)($_SESSION['user_id'] ?? 0); }
@@ -27,12 +29,6 @@ function wenzel_admin_pagination_controls(array $state): string {
     $GLOBALS['trashRequestOutput']['pagination'] = $state;
     return '<nav data-page="'.(int)$state['page'].'"></nav>';
 }
-// Use the actual shared pagination helper. No offer business logic or route block
-// is extracted from the frontcontroller; requests dispatch the registered routes.
-$front = file_get_contents(dirname(__DIR__, 2).'/public/index.php');
-if (!preg_match('/function wenzel_admin_pagination_state\(.*?\n\}/s', $front, $match)) { throw new RuntimeException('Shared pagination helper missing'); }
-eval($match[0]);
-
 $request = json_decode((string)file_get_contents('php://stdin'), true, 512, JSON_THROW_ON_ERROR);
 $pdo = trashFixture();
 if ($request['hidden'] ?? false) { $pdo->exec("UPDATE offers SET hidden_at='2026-09-01 10:00:00',hidden_by=9,hidden_reason='Prüfung Süd' WHERE id=11"); }

@@ -16,15 +16,13 @@ final class LeadPdfService
         if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar.'); }
         $lead=\App\Services\LeadDataService::find($pdo,$leadId); $entries=\App\Services\LeadDataService::entries($pdo,$leadId); $entryComments=\App\Services\LeadDataService::comments($pdo,$leadId); $documents=\App\Services\LeadDocumentStorageService::rows($pdo,$leadId); $attendees=\App\Services\LeadAttendeeService::load($pdo,$leadId);
 
-        // Leadberichte verwenden dieselben zentralen PDF-Grundeinstellungen und dasselbe
-        // Briefpapier wie die Angebots-PDFs. Dadurch bleibt die gesamte externe und
-        // interne PDF-Kommunikation im Wenzel-Corporate-Design.
-        $marginLeft=(float)OfferSettingStore::get($pdo, 'pdf_margin_left_mm','15');
-        $marginRight=(float)OfferSettingStore::get($pdo, 'pdf_margin_right_mm','15');
-        $marginTop=(float)OfferSettingStore::get($pdo, 'pdf_margin_top_mm','20');
-        $marginBottom=(float)OfferSettingStore::get($pdo, 'pdf_margin_bottom_mm','20');
-        $fontFamily=trim((string)OfferSettingStore::get($pdo, 'pdf_font_family','Montserrat')) ?: 'Montserrat';
-        $fontSizeBase=(float)OfferSettingStore::get($pdo, 'pdf_font_size_base','10');
+        $layout=LeadPdfDesignService::load($pdo);
+        $marginLeft=$layout['margin_left_mm'];
+        $marginRight=$layout['margin_right_mm'];
+        $marginTop=$layout['margin_top_mm'];
+        $marginBottom=$layout['margin_bottom_mm'];
+        $fontFamily=$layout['font_family'] ?: (trim((string)OfferSettingStore::get($pdo, 'pdf_font_family','Montserrat')) ?: 'Montserrat');
+        $fontSizeBase=$layout['font_size_base'];
 
         $mpdf=new \Mpdf\Mpdf([
             'mode'=>'utf-8',
@@ -33,6 +31,9 @@ final class LeadPdfService
             'margin_right'=>$marginRight,
             'margin_top'=>$marginTop,
             'margin_bottom'=>$marginBottom,
+            'margin_footer'=>8,
+            'setAutoBottomMargin'=>'stretch',
+            'autoMarginPadding'=>3,
             'default_font'=>$fontFamily,
             'default_font_size'=>$fontSizeBase,
         ]);
@@ -41,7 +42,7 @@ final class LeadPdfService
         // Es gibt bewusst keinen Fallback auf das Angebotsbriefpapier, damit beide
         // Dokumentarten unabhängig gestaltet und gewartet werden können.
         $useLetterhead=OfferSettingStore::get($pdo, 'report_pdf_use_letterhead','1') === '1';
-        $letterheadPath=$useLetterhead ? branding_asset_path('report_letterhead_pdf') : null;
+        $letterheadPath=$useLetterhead ? \App\Services\StoredAssetService::branding($pdo, 'report_letterhead_pdf') : null;
         if($letterheadPath && is_file($letterheadPath)){
             try{
                 $mpdf->SetDocTemplate($letterheadPath,true);
@@ -53,18 +54,21 @@ final class LeadPdfService
             $lead, $entries, $entryComments, $documents, $attendees,
             LeadCatalogService::statuses($pdo, false), $fontFamily, $fontSizeBase,
             ['unordered_list_icon_src' => (OfferPdfSettingsService::listIconSource() ?: ''), 'unordered_list_icon_size_mm' => OfferPdfSettingsService::listIconSizeMm()],
-            LeadSalesPotentialService::pdfSummary($lead)
+            LeadSalesPotentialService::pdfSummary($lead), $layout
         );
         $mpdf->WriteHTML($css, \Mpdf\HTMLParserMode::HEADER_CSS);
+        $mpdf->SetHTMLFooter(\App\Views\LeadPdfRenderer::footer(date('d.m.Y H:i')));
         $mpdf->WriteHTML($html, \Mpdf\HTMLParserMode::HTML_BODY);
-        $filename='leadbericht-'.preg_replace('/[^A-Za-z0-9_-]+/','-',(string)$lead['customer_name'].'-'.$lead['subject']).'.pdf';
+        $filename=LeadPdfFilenameService::create($lead);
+        $mpdf->SetTitle($filename);
+        $mpdf->SetDisplayPreferences('DisplayDocTitle');
         return [$filename,$mpdf->Output('',\Mpdf\Output\Destination::STRING_RETURN),$lead];
     }
 
     public static function withDocuments(\PDO $pdo, int $leadId, ?int $actorId=null, ?string $projectRoot=null): array
     {
         if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar.'); }
-        [$reportFilename, $reportBinary, $lead] = self::create($pdo, $leadId);
+        [, $reportBinary, $lead] = self::create($pdo, $leadId);
         $documents = \App\Services\LeadDocumentStorageService::rows($pdo, $leadId);
         $reportPath = tempnam(sys_get_temp_dir(), 'wenzel-lead-report-');
         if ($reportPath === false || file_put_contents($reportPath, $reportBinary) !== strlen($reportBinary)) {
@@ -82,7 +86,9 @@ final class LeadPdfService
                 'margin_top' => 0,
                 'margin_bottom' => 0,
             ]);
-            $merged->SetTitle('Leadbericht mit Dokumenten');
+            $filename = LeadPdfFilenameService::create($lead,true);
+            $merged->SetTitle($filename);
+            $merged->SetDisplayPreferences('DisplayDocTitle');
             $merged->SetAuthor('Wenzel WeConnect / WeLead');
             \App\Services\PdfPageAppendService::append($merged, $reportPath);
 
@@ -145,7 +151,6 @@ final class LeadPdfService
             if ($binary === '' || !str_starts_with($binary, '%PDF-')) {
                 throw new RuntimeException('Die zusammengeführte Lead-PDF ist ungültig.');
             }
-            $base = preg_replace('/\.pdf$/i', '', $reportFilename) ?: 'leadbericht';
             try {
                 Audit::log('lead.pdf_with_documents.created', $actorId, 'lead', (string)$leadId, [
                     'document_count' => count($documents),
@@ -156,7 +161,7 @@ final class LeadPdfService
             } catch (Throwable $auditError) {
                 error_log('Lead PDF with documents audit failed: '.$auditError->getMessage());
             }
-            return [$base.'-mit-dokumenten.pdf', $binary, $lead];
+            return [$filename, $binary, $lead];
         } finally {
             @unlink($reportPath);
             foreach ($mapPaths as $mapPath) @unlink($mapPath);

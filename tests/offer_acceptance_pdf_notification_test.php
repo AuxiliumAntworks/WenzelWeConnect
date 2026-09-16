@@ -40,7 +40,7 @@ namespace {
     $pdo = domainFixture();
     $pdo->exec('CREATE TABLE wenzel_contact_departments (id INTEGER PRIMARY KEY,name TEXT)');
     $_SESSION = [];
-    $_SERVER = ['REQUEST_METHOD'=>'GET', 'REMOTE_ADDR'=>'192.0.2.1'];
+    $_SERVER = ['REQUEST_METHOD'=>'GET', 'REMOTE_ADDR'=>'192.0.2.1', 'HTTP_HOST'=>'example.test', 'HTTPS'=>'on'];
     // The sales contact deliberately has no corresponding WeConnect user.
     $pdo->exec("INSERT INTO wenzel_contacts (id,name,email,is_active,sort_order) VALUES (14,'Externer Außendienst','extern@example.test',1,4)");
     $pdo->exec("UPDATE offer_contact_assignments SET contact_id=14 WHERE offer_id=21 AND assignment_role='sales'");
@@ -52,7 +52,7 @@ namespace {
     $transport = new RecordingOfferTransport();
     $notify = static function () use ($pdo, $token, $transport): void {
         mailSame(false, $pdo->inTransaction(), 'Acceptance notification follows commit');
-        Notices::notify($pdo, Tokens::find($pdo, $token), 'accepted', '', 'Müller', 'kunde@example.test', $transport);
+        Notices::notify($pdo, Tokens::find($pdo, $token), 'accepted', '', 'Müller', 'kunde@example.test', $transport, $_SERVER);
     };
     mailSame(['done'=>'accepted'], Actions::apply($pdo, $token, ['customer_action'=>'accepted'], [], null, static function (): void {}, $notify), 'Customer accepts offer');
     mailSame(['joerg@example.test', 'extern@example.test'], array_map(static fn($mail) => $mail->to, $transport->messages), 'Inside and outside sales receive acceptance, including recipients without an account');
@@ -71,7 +71,7 @@ namespace {
     parse_str((string)parse_url($match[0], PHP_URL_QUERY), $_GET);
     if ($mode === 'revoked') {
         $pdo->exec('UPDATE offers SET public_access_enabled=0 WHERE id=21');
-        mailSame($pdfUrl, Tokens::downloadUrl($pdo, 21), 'Generating the link never re-enables disabled access');
+        mailSame($pdfUrl, Tokens::downloadUrl($pdo, 21, $_SERVER), 'Generating the link never re-enables disabled access');
     } elseif ($mode === 'invalid') {
         $_GET['token'] = str_repeat('z', 48);
     } elseif ($mode === 'missing') {

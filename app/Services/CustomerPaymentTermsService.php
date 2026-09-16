@@ -10,7 +10,7 @@ final class CustomerPaymentTermsService
 {
     /** Stellt die frei staffelbaren Skontostufen je Unternehmen bereit. */
     public static function ensureSchema(PDO $pdo): void {
-        if (!db_table_exists($pdo, 'customers')) { return; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) { return; }
         $pdo->exec("CREATE TABLE IF NOT EXISTS customer_payment_discount_tiers (
         id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         customer_id INT UNSIGNED NOT NULL,
@@ -26,7 +26,7 @@ final class CustomerPaymentTermsService
 
     /** @return list<array{days:int,discount_percent:float}> */
     public static function discountTiers(PDO $pdo, int $customerId): array {
-        if ($customerId <= 0 || !db_table_exists($pdo, 'customer_payment_discount_tiers')) { return []; }
+        if ($customerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_payment_discount_tiers')) { return []; }
         $stmt = $pdo->prepare('SELECT days, discount_percent FROM customer_payment_discount_tiers WHERE customer_id=:customer_id ORDER BY sort_order, days, id');
         $stmt->execute([':customer_id'=>$customerId]);
         return array_map(static fn(array $row): array => [
@@ -100,7 +100,7 @@ final class CustomerPaymentTermsService
 
     /** Legt die zentral wartbaren Vorbelegungen für neue Unternehmen an. */
     public static function ensureDefaults(PDO $pdo): void {
-        if (!db_table_exists($pdo, 'offer_settings')) { return; }
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_settings')) { return; }
         foreach ([
             ['customer_default_payment_terms_days', '30', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.'],
             ['customer_default_invoice_cycle_days', '30', 'Standard-Fakturenlauf in Tagen', 'Vorbelegung des Fakturenlaufs bei neuen Unternehmen.'],
@@ -110,7 +110,7 @@ final class CustomerPaymentTermsService
     }
 
     public static function defaultDays(string $key, int $fallback = 30): int {
-        $value = offer_setting($key, (string)$fallback);
+        $value = \App\Services\OfferSettingStore::get(\App\Core\Database::pdo(), $key, (string)$fallback);
         if (!preg_match('/^\d+$/', $value)) { return $fallback; }
         return max(0, min(3650, (int)$value));
     }

@@ -4,7 +4,7 @@ require __DIR__.'/support/offer_service_options_fixture.php';
 
 $html = App\Views\OfferServiceOptionsRenderer::pdfHtml(
     ['id'=>11, 'offer_id'=>1, 'block_code'=>'surcharge.transit_time'],
-    ['selected_service_id'=>1]
+    App\Services\OfferServiceOptionsService::outputItems(['id'=>11, 'offer_id'=>1, 'block_code'=>'surcharge.transit_time'], ['selected_service_id'=>1])
 );
 if (!str_contains($html, 'service-options-transit-clean') || !str_contains($html, 'Standard AT') || !str_contains($html, '24/48h')) {
     throw new RuntimeException('Transit PDF is incomplete.');

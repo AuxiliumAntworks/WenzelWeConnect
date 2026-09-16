@@ -22,13 +22,13 @@ final class CustomerContactAddressBookService
         $eligible = $this->isEligible($pdo, $contactId, $userId);
 
         $mapping = null;
-        if ($contactId > 0 && \db_table_exists($pdo, 'customer_contact_address_book_sync')) {
+        if ($contactId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contact_address_book_sync')) {
             $stmt = $pdo->prepare('SELECT * FROM customer_contact_address_book_sync WHERE customer_contact_id=:contact_id AND user_id=:user_id ORDER BY synced_at DESC, id DESC LIMIT 1');
             $stmt->execute([':contact_id' => $contactId, ':user_id' => $userId]);
             $mapping = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
         }
         $queue = null;
-        if ($contactId > 0 && \db_table_exists($pdo, 'customer_contact_address_book_queue')) {
+        if ($contactId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contact_address_book_queue')) {
             $stmt = $pdo->prepare('SELECT * FROM customer_contact_address_book_queue WHERE customer_contact_id=:contact_id AND user_id=:user_id LIMIT 1');
             $stmt->execute([':contact_id' => $contactId, ':user_id' => $userId]);
             $queue = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
@@ -257,7 +257,7 @@ final class CustomerContactAddressBookService
                     : 'Es ist noch kein Microsoft-Konto verbunden.'
             );
         }
-        if (!\db_column_exists('customers', 'default_sales_contact_id')) {
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'default_sales_contact_id')) {
             return ['total' => 0, 'queued' => 0, 'failed' => 0];
         }
         $fieldSalesContactId = $this->fieldSalesContactId($pdo, $userId);
@@ -265,7 +265,7 @@ final class CustomerContactAddressBookService
             return ['total' => 0, 'queued' => 0, 'failed' => 0];
         }
 
-        $statusFilter = \db_column_exists('customer_contacts', 'status')
+        $statusFilter = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customer_contacts', 'status')
             ? ' AND cc.status="active"'
             : '';
         $stmt = $pdo->prepare('SELECT DISTINCT cc.id
@@ -427,12 +427,12 @@ final class CustomerContactAddressBookService
             'has_more' => false,
             'next_contact_id' => 0,
         ];
-        if (!\db_column_exists('customers', 'default_sales_contact_id')) {
+        if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'default_sales_contact_id')) {
             return $result;
         }
 
         $conditions = ['cc.id>:after_contact_id'];
-        if (\db_column_exists('customer_contacts', 'status')) {
+        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customer_contacts', 'status')) {
             $conditions[] = 'cc.status="active"';
         }
         $stmt = $pdo->prepare('SELECT cc.id
@@ -510,7 +510,7 @@ final class CustomerContactAddressBookService
             LIMIT '.(int)$limit);
 
         $lastSync = null;
-        if (\db_table_exists($pdo, 'customer_contact_address_book_sync')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contact_address_book_sync')) {
             $lastSyncStmt = $pdo->query('SELECT s.synced_at,
                     CONCAT_WS(" ",cc.first_name,cc.last_name) AS contact_name,
                     c.name AS customer_name,
@@ -539,7 +539,7 @@ final class CustomerContactAddressBookService
         $eligibleCustomerIds = [];
         if (
             $isFieldSales
-            && \db_column_exists('customers', 'default_sales_contact_id')
+            && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'default_sales_contact_id')
         ) {
             $fieldSalesContactId = $this->fieldSalesContactId($pdo, $userId);
             $stmt = $pdo->prepare('SELECT c.id
@@ -565,7 +565,7 @@ final class CustomerContactAddressBookService
 
         $statuses = [];
         $contactIds = array_values(array_unique(array_filter(array_map('intval', $contactIds), static fn(int $id): bool => $id > 0)));
-        if ($contactIds && \db_table_exists($pdo, 'customer_contact_address_book_sync')) {
+        if ($contactIds && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contact_address_book_sync')) {
             $placeholders = implode(',', array_fill(0, count($contactIds), '?'));
             $stmt = $pdo->prepare('SELECT customer_contact_id,last_status,synced_at,last_attempt_at FROM customer_contact_address_book_sync WHERE user_id=? AND customer_contact_id IN ('.$placeholders.') ORDER BY id');
             $stmt->execute(array_merge([$userId], $contactIds));
@@ -573,7 +573,7 @@ final class CustomerContactAddressBookService
                 $statuses[(int)$row['customer_contact_id']] = $row;
             }
         }
-        if ($contactIds && \db_table_exists($pdo, 'customer_contact_address_book_queue')) {
+        if ($contactIds && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contact_address_book_queue')) {
             $placeholders = implode(',', array_fill(0, count($contactIds), '?'));
             $stmt = $pdo->prepare('SELECT customer_contact_id,status AS queue_status,attempts,last_error AS queue_error,updated_at AS queue_updated_at
                 FROM customer_contact_address_book_queue
@@ -586,7 +586,7 @@ final class CustomerContactAddressBookService
         }
 
         $queueSummary = ['pending' => 0, 'failed' => 0];
-        if ($userId > 0 && \db_table_exists($pdo, 'customer_contact_address_book_queue')) {
+        if ($userId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contact_address_book_queue')) {
             $stmt = $pdo->prepare("SELECT
                     SUM(CASE WHEN status IN ('queued','running') THEN 1 ELSE 0 END) AS pending,
                     SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed
@@ -694,7 +694,7 @@ final class CustomerContactAddressBookService
             KEY idx_contact_address_book_user (user_id,synced_at),
             KEY idx_contact_address_book_connection (connection_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        $columns = \db_table_columns($pdo, 'customer_contact_address_book_sync', true);
+        $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contact_address_book_sync', true);
         foreach ([
             'payload_hash' => "CHAR(64) NOT NULL DEFAULT ''",
             'last_status' => "VARCHAR(30) NOT NULL DEFAULT 'never'",
@@ -731,7 +731,7 @@ final class CustomerContactAddressBookService
         if ($contactId <= 0 || $userId <= 0 || !$this->isFieldSalesUser($pdo, $userId)) {
             return false;
         }
-        if (!\db_column_exists('customers', 'default_sales_contact_id')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'default_sales_contact_id')) {
             return false;
         }
         $fieldSalesContactId = $this->fieldSalesContactId($pdo, $userId);
@@ -766,7 +766,7 @@ final class CustomerContactAddressBookService
             } catch (Throwable) {
             }
         }
-        if (\db_table_exists($pdo, 'user_roles') && \db_table_exists($pdo, 'roles')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'user_roles') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'roles')) {
             $stmt = $pdo->prepare('SELECT 1
                 FROM user_roles ur
                 INNER JOIN roles r ON r.id=ur.role_id
@@ -782,7 +782,7 @@ final class CustomerContactAddressBookService
             }
         }
         $fieldSalesContactId = $this->fieldSalesContactId($pdo, $userId);
-        if ($fieldSalesContactId > 0 && \db_column_exists('wenzel_contacts', 'is_sales')) {
+        if ($fieldSalesContactId > 0 && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'is_sales')) {
             $stmt = $pdo->prepare('SELECT 1 FROM wenzel_contacts WHERE id=:id AND is_sales=1 LIMIT 1');
             $stmt->execute([':id' => $fieldSalesContactId]);
             if ($stmt->fetchColumn()) {
@@ -795,10 +795,10 @@ final class CustomerContactAddressBookService
 
     private function fieldSalesContactId(PDO $pdo, int $userId): int
     {
-        if ($userId <= 0 || !\db_table_exists($pdo, 'users') || !\db_table_exists($pdo, 'wenzel_contacts')) {
+        if ($userId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
             return 0;
         }
-        if (\db_column_exists('users', 'wenzel_contact_id')) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'users', 'wenzel_contact_id')) {
             $stmt = $pdo->prepare('SELECT wenzel_contact_id FROM users WHERE id=:user_id LIMIT 1');
             $stmt->execute([':user_id' => $userId]);
             $linkedContactId = (int)($stmt->fetchColumn() ?: 0);
@@ -806,11 +806,11 @@ final class CustomerContactAddressBookService
                 return $linkedContactId;
             }
         }
-        if (!\db_column_exists('users', 'email') || !\db_column_exists('wenzel_contacts', 'email')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'users', 'email') || !\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'email')) {
             return 0;
         }
 
-        $contactOrder = \db_column_exists('wenzel_contacts', 'is_sales') ? 'wc.is_sales DESC, ' : '';
+        $contactOrder = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'is_sales') ? 'wc.is_sales DESC, ' : '';
         $stmt = $pdo->prepare('SELECT wc.id
             FROM users u
             INNER JOIN wenzel_contacts wc ON LOWER(TRIM(wc.email))=LOWER(TRIM(u.email))
@@ -824,17 +824,17 @@ final class CustomerContactAddressBookService
     /** @return list<int> */
     private function assignedFieldSalesUserIds(PDO $pdo, int $contactId): array
     {
-        if ($contactId <= 0 || !\db_column_exists('customers', 'default_sales_contact_id')) {
+        if ($contactId <= 0 || !\App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'default_sales_contact_id')) {
             return [];
         }
         $userLinks = [];
-        if (\db_column_exists('users', 'wenzel_contact_id')) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'users', 'wenzel_contact_id')) {
             $userLinks[] = 'u.wenzel_contact_id=c.default_sales_contact_id';
         }
         if (
-            \db_table_exists($pdo, 'wenzel_contacts')
-            && \db_column_exists('users', 'email')
-            && \db_column_exists('wenzel_contacts', 'email')
+            \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')
+            && \App\Core\DatabaseSchema::hasColumn($pdo, 'users', 'email')
+            && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'email')
         ) {
             $userLinks[] = 'EXISTS (
                 SELECT 1 FROM wenzel_contacts wc
@@ -863,10 +863,10 @@ final class CustomerContactAddressBookService
     private function loadContact(PDO $pdo, int $contactId): array
     {
         $optionalCustomerFields = [];
-        if (\db_column_exists('customers', 'website')) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'website')) {
             $optionalCustomerFields[] = 'c.website AS customer_website';
         }
-        if (\db_column_exists('customers', 'region_id')) {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'region_id')) {
             $optionalCustomerFields[] = 'c.region_id AS customer_region_id';
         }
         $optionalSelect = $optionalCustomerFields === [] ? '' : ', '.implode(', ', $optionalCustomerFields);
@@ -1002,7 +1002,7 @@ final class CustomerContactAddressBookService
         if ($customerId <= 0) {
             return '';
         }
-        $base = trim((string)\offer_setting_value('app_url', ''));
+        $base = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'app_url', ''));
         if ($base === '') {
             $host = trim((string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
             $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';

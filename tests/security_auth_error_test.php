@@ -5,7 +5,7 @@ try{
  foreach(['login','2fa','device-verify'] as $page){
   $source=file_get_contents($root.'/public/admin/'.$page.'/index.php');
   $source=str_replace(['<?php','declare(strict_types=1);',"require __DIR__ . '/../_direct_bootstrap.php';"],'',$source);
-  $prefix='<?php declare(strict_types=1); namespace App\\Core { final class Database { public static function pdo(): never { throw new \\RuntimeException("PRIVATE_DATABASE_ERROR /srv/private/config.php credential-sentinel"); } } } namespace {';
+  $prefix='<?php declare(strict_types=1); namespace App\\Core { final class Database { public static function optionalPdo(): ?\PDO { try { return self::pdo(); } catch (\Throwable) { return null; } } public static function pdo(): never { throw new \\RuntimeException("PRIVATE_DATABASE_ERROR /srv/private/config.php credential-sentinel"); } } } namespace {';
   $prefix.='require '.var_export($root.'/app/bootstrap.php',true).'; ini_set("display_errors","0"); ini_set("log_errors","1"); ini_set("error_log",'.var_export($tmp.'/errors.log',true).');';
   $prefix.='$_SERVER["REQUEST_METHOD"]="GET"; $_SESSION=["pre_2fa_user_id"=>7,"pre_device_user_id"=>7]; function direct_verify_csrf():void {} function direct_csrf_field():string{return "";} function direct_admin_html_start(string $title):void {echo "<h1>".e($title)."</h1>";} function direct_admin_html_end():void {} function direct_auth_brand():void {}';
   $file=$tmp.'/'.$page.'.php';file_put_contents($file,$prefix.$source.'}');

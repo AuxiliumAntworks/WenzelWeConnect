@@ -15,6 +15,7 @@ require __DIR__.'/support/mail_communication_bootstrap.php';
 use App\Auth\Auth;
 use App\Http\Controller\{OfferMailController,OfferController,SignatureSettingsController,UserSignatureController};
 function require_login(): void {Auth::requireLogin();}
+require_once __DIR__.'/support/offer_module_access_stub.php';
 function require_offers_ready(): void {}
 function csrf_check(): void {throw new RuntimeException('csrf-required');}
 function current_user_id(): int {return 7;}

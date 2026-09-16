@@ -15,22 +15,22 @@ $newsletterService = (string) file_get_contents($root.'/app/Services/NewsletterS
 $migration = (string) file_get_contents($root.'/_database/migrations/300_lead_customer_mail_drafts.sql');
 
 foreach ([
-    "->get('/admin/leads/send-external', [LeadExternalMailController::class, 'show'], 'offers.mail')" => $routes,
-    "->post('/admin/leads/send-external', [LeadExternalMailController::class, 'send'], 'offers.mail')" => $routes,
+    '->get(\'/admin/leads/send-external\', [LeadExternalMailController::class, \'show\'], \'offers.mail\')' => $routes,
+    '->post(\'/admin/leads/send-external\', [LeadExternalMailController::class, \'send\'], \'offers.mail\')' => $routes,
     'function show(): void' => $controller,
     'function send(): void' => $controller,
-    "Auth::requirePermission('offers.mail')" => $service,
-    "Auth::requirePermission('customers.edit')" => $service,
+    'Auth::requirePermission(\'offers.mail\')' => $service,
+    'Auth::requirePermission(\'customers.edit\')' => $service,
     'csrf_check()' => $service,
-    '\App\Services\MailAddressService::validOrEmpty' => $service,
+    '\\App\\Services\\MailAddressService::validOrEmpty' => $service,
     'customer_contact_id' => $service,
-    '\App\Services\MailDeliveryService::attachments' => $service,
-    'App\Services\UserSignatureService::effectiveValues' => $service,
-    'App\Services\SignatureTemplateService::renderHtml' => $service,
+    '\\App\\Services\\MailDeliveryService::attachments' => $service,
+    'App\\Services\\UserSignatureService::effectiveValues' => $service,
+    'App\\Services\\SignatureTemplateService::renderHtml' => $service,
     'w-user-mail-signature' => $service,
     'absoluteSignatureUrl' => $service,
-    '\App\Services\MailBadgeService::withoutBadge' => $service,
-    '\App\Services\LeadMailTemplateService::contentHtml' => $service,
+    '\\App\\Services\\MailBadgeService::withoutBadge' => $service,
+    '\\App\\Services\\LeadMailTemplateService::contentHtml' => $service,
     'NewsletterService::infoMailFrameHtml' => $service,
     'public static function infoMailFrameHtml' => $newsletterService,
     '<!doctype html><html>' => $newsletterService,
@@ -38,8 +38,8 @@ foreach ([
     'lead.mail.customer.sent' => $service,
     'lead.mail.customer.draft_saved' => $service,
     'lead.mail.customer.test_sent' => $service,
-    "\App\Services\MailDeliveryService::attachments(\$testRecipient, \$subject, \$body, \$fromEmail, \$fromName, \$reply, \$attachments, '', ''" => $service,
-    "'[TEST] '" => $service,
+    '\\App\\Services\\MailDeliveryService::attachments($testRecipient, $subject, $body, $fromEmail, $fromName, $reply, $attachments, \'\', \'\'' => $service,
+    '\'[TEST] \'' => $service,
     'INSERT INTO leads' => $service,
     '"mail","open"' => $service,
     '"weconnect_mail_draft"' => $service,
@@ -47,7 +47,7 @@ foreach ([
     'parent_lead_id' => $service,
     'LeadDocumentStorageService::upload' => $service,
     'INSERT INTO lead_mail_log' => $service,
-    "db_column_exists('lead_mail_log', 'bcc_email')" => $service,
+    'App\\Core\\DatabaseSchema::hasColumn($pdo, \'lead_mail_log\', \'bcc_email\')' => $service,
     'enctype="multipart/form-data"' => $view,
     'name="customer_id"' => $view,
     'name="customer_contact_id"' => $view,
@@ -67,9 +67,9 @@ foreach ([
     '/admin/leads/send-external?mail_lead_id=' => $detail,
     'Mail an Kunde' => $detail,
     'Mail-Entwurf öffnen' => $detail,
-    "\$canWriteCustomerMail = \$canSendLeadMail && \\App\\Auth\\Auth::can('customers.edit')" => $detail,
-    "Ui::button('Mail an Kunde', '/admin/leads/send-external'" => $list,
-    "\$canSendLeadMail = \\App\\Auth\\Auth::can('offers.mail')" => $detail,
+    '$canWriteCustomerMail = $canSendLeadMail && \\App\\Auth\\Auth::can(\'customers.edit\')' => $detail,
+    'Ui::button(\'Mail an Kunde\', \'/admin/leads/send-external\'' => $list,
+    '$canSendLeadMail = \\App\\Auth\\Auth::can(\'offers.mail\')' => $detail,
     'customer_mail_sent' => $detail,
     '/admin/leads/customer-search' => $composeScript,
     '/admin/leads/contact-search' => $composeScript,
@@ -78,7 +78,7 @@ foreach ([
     'lead_mail_external_body' => $settings,
     'lead_mail_external_eyebrow' => file_get_contents($root.'/app/Services/MailBadgeService.php'),
     'function sanitize' => file_get_contents($root.'/app/Services/LeadContentService.php'),
-    "return '<div class=\"w-editor-content\">'.self::sanitize(\$value).'</div>';" => file_get_contents($root.'/app/Services/LeadContentService.php'),
+    'return \'<div class="w-editor-content">\'.self::sanitize($value).\'</div>\';' => file_get_contents($root.'/app/Services/LeadContentService.php'),
     'public static function contentHtml' => file_get_contents($root.'/app/Services/LeadMailTemplateService.php'),
     'ADD COLUMN IF NOT EXISTS bcc_email' => $migration,
 ] as $needle => $source) {
@@ -89,18 +89,22 @@ foreach ([
 }
 
 if (str_contains($view, 'name="to_email"') || str_contains($view, 'name="document_ids[]"')) {
-    fwrite(STDERR, "Customer mail must derive its recipient from the selected contact and use uploaded attachments.\n");
+    fwrite(STDERR, 'Customer mail must derive its recipient from the selected contact and use uploaded attachments.
+');
     exit(1);
 }
 
 if (str_contains($service, 'TESTMAIL · Kundenmail an')) {
-    fwrite(STDERR, "Test recipient details must not be rendered into the mail body.\n");
+    fwrite(STDERR, 'Test recipient details must not be rendered into the mail body.
+');
     exit(1);
 }
 
-if (str_contains($service, "\App\Services\MailBadgeService::value('lead_mail_external_eyebrow'")) {
-    fwrite(STDERR, "Customer lead mail must not render the KUNDENMAIL badge.\n");
+if (str_contains($service, '\\App\\Services\\MailBadgeService::value(\'lead_mail_external_eyebrow\'')) {
+    fwrite(STDERR, 'Customer lead mail must not render the KUNDENMAIL badge.
+');
     exit(1);
 }
 
-echo "lead_external_mail_new_structure_test: ok\n";
+echo 'lead_external_mail_new_structure_test: ok
+';

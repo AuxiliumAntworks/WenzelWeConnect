@@ -52,7 +52,7 @@ final class CooperationAgreementService
         if ($id <= 0) { return ''; }
         foreach ($rows as $row) {
             if ((int)($row['id'] ?? 0) === $id) {
-                return wenzel_contact_display_name($row);
+                return \App\Services\OfferContactLabelService::displayName($row);
             }
         }
         return '';

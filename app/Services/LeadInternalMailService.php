@@ -36,8 +36,8 @@ final class LeadInternalMailService
         foreach ($contactRecipients as $recipient) {
             $contactRecipientMap[(int) $recipient['id']] = $recipient;
         }
-        $subjectTemplate = offer_setting_value('lead_mail_internal_subject', 'Lead intern: {customer.name} · {lead.subject}');
-        $bodyTemplate = offer_setting_value('lead_mail_internal_body', "Hallo,\n\nbitte den folgenden Lead prüfen bzw. bearbeiten.\n\nKunde: {customer.name}\nLead: {lead.subject}\nTyp: {lead.type}\nStatus: {lead.status}\n\nLead im System: {lead.url}\n\nFreundliche Grüße\n{user.name}");
+        $subjectTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_internal_subject', 'Lead intern: {customer.name} · {lead.subject}');
+        $bodyTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_internal_body', "Hallo,\n\nbitte den folgenden Lead prüfen bzw. bearbeiten.\n\nKunde: {customer.name}\nLead: {lead.subject}\nTyp: {lead.type}\nStatus: {lead.status}\n\nLead im System: {lead.url}\n\nFreundliche Grüße\n{user.name}");
         $subjectDefault = strtr($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($lead, $user, ''));
         $bodyDefault = \App\Services\MailEditorService::textareaValue($bodyTemplate);
 
@@ -99,7 +99,7 @@ final class LeadInternalMailService
                 }
             }
             [$fromEmail, $fromName, $reply, $m365Sender] = \App\Services\M365SenderService::context($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), $user);
-            $bcc = trim((string) offer_setting_value('offer_mail_archive_bcc', ''));
+            $bcc = trim((string) \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_archive_bcc', ''));
             if (!\App\Services\MailDeliveryService::attachments($to, $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender)) {
                 throw new RuntimeException('Mail konnte nicht übergeben werden.');
             }

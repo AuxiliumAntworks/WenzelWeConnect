@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Core {
     // Replace only connection acquisition; the readiness service and views are real.
-    final class Database {
+    final class Database { public static function optionalPdo(): ?\PDO { try { return self::pdo(); } catch (\Throwable) { return null; } }
         public static ?\PDO $connection = null;
         public static int $calls = 0;
         public static function pdo(): \PDO {

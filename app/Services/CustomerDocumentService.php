@@ -15,11 +15,11 @@ final class CustomerDocumentService
 {
     public static function ready(PDO $pdo): bool
     {
-        return db_table_exists($pdo, 'customer_documents')
-            && db_table_exists($pdo, 'customer_document_attachments')
-            && db_table_exists($pdo, 'customer_document_approvals')
-            && db_table_exists($pdo, 'customer_document_access_log')
-            && db_table_exists($pdo, 'customer_document_events');
+        return \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_documents')
+            && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_attachments')
+            && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_approvals')
+            && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_access_log')
+            && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_events');
     }
 
     public static function requireReady(PDO $pdo): void
@@ -27,10 +27,10 @@ final class CustomerDocumentService
         if (!self::ready($pdo)) {
             throw new RuntimeException('Die Migration 242_customer_documents.sql wurde noch nicht ausgeführt.');
         }
-        if (!db_has_column($pdo, 'customer_documents', 'document_date')) {
+        if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'customer_documents', 'document_date')) {
             throw new RuntimeException('Die Migration 243_customer_document_date.sql wurde noch nicht ausgeführt.');
         }
-        if (!db_has_column($pdo, 'customer_documents', 'offer_id')) {
+        if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'customer_documents', 'offer_id')) {
             throw new RuntimeException('Die Migration 244_customer_document_offer.sql wurde noch nicht ausgeführt.');
         }
         self::ensureCompanySchema($pdo);
@@ -40,7 +40,7 @@ final class CustomerDocumentService
     {
         OfferCompanyService::ensureSchema($pdo);
         if (!self::ready($pdo)) return;
-        if (!\db_column_exists('customer_documents', 'offer_company_id')) {
+        if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'customer_documents', 'offer_company_id')) {
             $pdo->exec('ALTER TABLE customer_documents ADD COLUMN offer_company_id INT UNSIGNED NULL AFTER offer_id, ADD INDEX idx_customer_documents_offer_company (offer_company_id)');
         }
         $defaultId=OfferCompanyService::defaultId($pdo);
@@ -53,7 +53,7 @@ final class CustomerDocumentService
     public static function requireApprovalWorkflowReady(PDO $pdo): void
     {
         self::requireReady($pdo);
-        if (!db_has_column($pdo, 'customer_documents', 'approval_mode')) {
+        if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'customer_documents', 'approval_mode')) {
             throw new RuntimeException('Die Migration 245_customer_document_approval_mode.sql wurde noch nicht ausgeführt.');
         }
     }
@@ -61,14 +61,14 @@ final class CustomerDocumentService
     public static function requireDocumentVersionsReady(PDO $pdo): void
     {
         self::requireReady($pdo);
-        if (!db_table_exists($pdo, 'customer_document_versions')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_versions')) {
             throw new RuntimeException('Die Migration 246_customer_document_versions.sql wurde noch nicht ausgeführt.');
         }
     }
 
     public static function requirePdfPasswordHistoryReady(PDO $pdo): void
     {
-        if (!db_table_exists($pdo, 'customer_document_pdf_password_history')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_pdf_password_history')) {
             throw new RuntimeException('Die Migration 247_customer_document_pdf_password.sql wurde noch nicht ausgeführt.');
         }
     }
@@ -156,7 +156,7 @@ final class CustomerDocumentService
     public static function letterheadPath(?PDO $pdo = null, array $document = []): string
     {
         if($pdo){$companyPath=OfferCompanyService::documentLetterheadPath($pdo,$document,false);if($companyPath!==null)return $companyPath;}
-        $configured = trim((string)offer_setting_value('customer_document_letterhead_path', ''));
+        $configured = trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_letterhead_path', ''));
         $fallback = self::templateRoot().'/Wenzel_Briefpapier.pdf';
         $candidate = $configured !== '' ? $configured : $fallback;
         if (!str_starts_with($candidate, '/')) {
@@ -177,7 +177,7 @@ final class CustomerDocumentService
             if($companyFollowing!==null)return $companyFollowing;
             if($companyFirst!==null)return null;
         }
-        $configured = trim((string)offer_setting_value('customer_document_following_letterhead_path', ''));
+        $configured = trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_following_letterhead_path', ''));
         $candidate = $configured !== '' ? $configured : self::templateRoot().'/Wenzel_Briefpapier_Folgeseite.pdf';
         if (!str_starts_with($candidate, '/')) {
             $candidate = dirname(__DIR__, 2).'/'.ltrim($candidate, '/');
@@ -809,20 +809,20 @@ final class CustomerDocumentService
 
     private static function documentSettingNumber(string $key, float $fallback, float $minimum, float $maximum): float
     {
-        $raw = str_replace(',', '.', trim((string)offer_setting_value($key, (string)$fallback)));
+        $raw = str_replace(',', '.', trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, (string)$fallback)));
         $value = is_numeric($raw) ? (float)$raw : $fallback;
         return max($minimum, min($maximum, $value));
     }
 
     private static function documentFont(string $key, string $fallback = 'Montserrat'): string
     {
-        $font = trim((string)offer_setting_value($key, $fallback));
+        $font = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, $fallback));
         return in_array($font, ['Montserrat', 'Helvetica', 'Times', 'Courier'], true) ? $font : $fallback;
     }
 
     private static function documentFontCut(string $key, string $fallback): string
     {
-        $cut = trim((string)offer_setting_value($key, $fallback));
+        $cut = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, $fallback));
         return in_array($cut, ['regular', 'semibold', 'bold'], true) ? $cut : $fallback;
     }
 
@@ -897,10 +897,10 @@ final class CustomerDocumentService
             'sender_font_cut' => self::documentFontCut('customer_document_sender_font_cut', 'regular'),
             'meta_label_font_cut' => self::documentFontCut('customer_document_meta_label_font_cut', 'semibold'),
             'meta_value_font_cut' => self::documentFontCut('customer_document_meta_value_font_cut', 'regular'),
-            'heading_alignment' => in_array(($alignment = trim((string)offer_setting_value('customer_document_heading_alignment', 'left'))), ['left', 'center', 'right'], true) ? $alignment : 'left',
-            'body_alignment' => in_array(($bodyAlignment = trim((string)offer_setting_value('customer_document_body_alignment', 'left'))), ['left', 'justify'], true) ? $bodyAlignment : 'left',
-            'heading_italic' => (string)offer_setting_value('customer_document_heading_italic', '0') === '1',
-            'heading_underline' => (string)offer_setting_value('customer_document_heading_underline', '0') === '1',
+            'heading_alignment' => in_array(($alignment = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_heading_alignment', 'left'))), ['left', 'center', 'right'], true) ? $alignment : 'left',
+            'body_alignment' => in_array(($bodyAlignment = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_body_alignment', 'left'))), ['left', 'justify'], true) ? $bodyAlignment : 'left',
+            'heading_italic' => (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_heading_italic', '0') === '1',
+            'heading_underline' => (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_heading_underline', '0') === '1',
             'font_size' => self::documentSettingNumber('customer_document_font_size_pt', 9, 6, 16),
             'heading_size' => self::documentSettingNumber('customer_document_heading_size_pt', 11, 8, 24),
             'line_height' => self::documentSettingNumber('customer_document_line_height', 1.45, 1, 2.5),
@@ -909,7 +909,7 @@ final class CustomerDocumentService
             'address_line_height' => self::documentSettingNumber('customer_document_address_line_height_mm', 4.5, 2, 10),
             'sender_font_size' => self::documentSettingNumber('customer_document_sender_font_size_pt', 5.5, 4, 12),
             'sender_margin_bottom' => self::documentSettingNumber('customer_document_sender_margin_bottom_mm', 5, 0, 15),
-            'sender_line' => trim((string)offer_setting_value(
+            'sender_line' => trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(),
                 'customer_document_sender_line',
                 'Wenzel Logistics GmbH - Am Terminal 5A - 8402 Werndorf'
             )),
@@ -928,7 +928,7 @@ final class CustomerDocumentService
             'meta_font_size' => self::documentSettingNumber('customer_document_meta_font_size_pt', 7, 5, 12),
             'meta_line_height' => self::documentSettingNumber('customer_document_meta_line_height_mm', 4, 2, 10),
             'meta_date_gap' => self::documentSettingNumber('customer_document_meta_date_gap_mm', 3, 0, 30),
-            'meta_rows' => trim((string)offer_setting_value(
+            'meta_rows' => trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(),
                 'customer_document_meta_rows',
                 "Kundennummer|{customer.number}\nDokumentnummer|{document.number}"
             )),
@@ -1058,7 +1058,7 @@ final class CustomerDocumentService
         $attachments = $withAttachments ? self::attachmentRows($pdo, $documentId) : [];
         $attachmentNames = array_map(static fn(array $row): string => (string)($row['original_name'] ?: $row['title']), $attachments);
         $place = trim((string)($offerCompany['document_place']??''));
-        if($place==='')$place=trim((string)offer_setting_value('customer_document_place', 'Werndorf')) ?: 'Werndorf';
+        if($place==='')$place=trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_place', 'Werndorf')) ?: 'Werndorf';
         $css = 'body{font-family:'.$bodyFontCss.';font-size:'.$layout['font_size'].'pt;font-weight:'.$bodyWeight.';color:#111}
             strong,b{font-family:'.$boldFontCss.';font-weight:'.$boldWeight.'}
             .address{font-family:'.$addressFontCss.';font-size:'.$layout['address_font_size'].'pt;font-weight:'.$addressWeight.';line-height:'.$layout['address_line_height'].'mm}
@@ -1154,7 +1154,7 @@ final class CustomerDocumentService
 
     public static function pdfOwnerPassword(): string
     {
-        $encrypted = trim((string)offer_setting_value('customer_document_pdf_owner_password_encrypted', ''));
+        $encrypted = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_pdf_owner_password_encrypted', ''));
         if ($encrypted === '') {
             throw new RuntimeException('In den Dokumenteinstellungen ist noch kein PDF-Schutzkennwort hinterlegt.');
         }
@@ -1207,9 +1207,9 @@ final class CustomerDocumentService
 
     public static function systemUrl(string $path): string
     {
-        $base = trim((string)offer_setting_value(
+        $base = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(),
             'app_url',
-            offer_setting_value('app_base_url', 'https://weconnect.wenzel-logistics.com')
+            \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'app_base_url', 'https://weconnect.wenzel-logistics.com')
         ));
         if ($base === '') {
             $host = trim((string)($_SERVER['HTTP_HOST'] ?? ''));

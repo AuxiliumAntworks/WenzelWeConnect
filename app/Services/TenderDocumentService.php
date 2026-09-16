@@ -78,8 +78,8 @@ final class TenderDocumentService
         $requestId=(int)($attachment['request_id'] ?? 0);
         if($attachmentId<1||$tenderId<1||$requestId<1){ return 0; }
         if(!array_key_exists('response_contact_name',$attachment)){
-            $contactFirst=db_column_exists('wenzel_contacts','first_name')?'wc.first_name':'NULL';
-            $contactLast=db_column_exists('wenzel_contacts','last_name')?'wc.last_name':'NULL';
+            $contactFirst=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','first_name')?'wc.first_name':'NULL';
+            $contactLast=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','last_name')?'wc.last_name':'NULL';
             $contact=$pdo->prepare('SELECT wc.name AS response_contact_name,'.$contactFirst.' AS response_contact_first_name,'.$contactLast.' AS response_contact_last_name FROM tender_price_requests r LEFT JOIN wenzel_contacts wc ON wc.id=r.assigned_contact_id WHERE r.id=:request_id LIMIT 1');
             $contact->execute([':request_id'=>$requestId]);
             $attachment=array_merge($attachment,$contact->fetch() ?: []);
@@ -152,8 +152,8 @@ final class TenderDocumentService
             try{ \App\Services\TenderDocumentService::promoteMessageAttachment($pdo,$attachment); }
             catch(Throwable $e){ error_log('Tender response document sync failed for attachment '.(int)($attachment['id'] ?? 0).': '.$e->getMessage()); }
         }
-        $contactFirst=db_column_exists('wenzel_contacts','first_name')?'wc.first_name':'NULL';
-        $contactLast=db_column_exists('wenzel_contacts','last_name')?'wc.last_name':'NULL';
+        $contactFirst=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','first_name')?'wc.first_name':'NULL';
+        $contactLast=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','last_name')?'wc.last_name':'NULL';
         $linked=$pdo->prepare('SELECT a.*,wc.name AS response_contact_name,'.$contactFirst.' AS response_contact_first_name,'.$contactLast.' AS response_contact_last_name FROM tender_price_request_message_attachments a LEFT JOIN tender_price_requests r ON r.id=a.request_id LEFT JOIN wenzel_contacts wc ON wc.id=r.assigned_contact_id WHERE a.tender_id=:tender_id AND a.tender_document_id IS NOT NULL AND COALESCE(a.document_promotion_suppressed,0)=0');
         $linked->execute([':tender_id'=>$tenderId]);
         $rename=$pdo->prepare('UPDATE tender_documents SET original_name=:new_name WHERE tender_id=:tender_id AND (id=:document_id OR (document_group="request" AND original_name=:old_name AND size_bytes=:size AND created_at <=> :created_at))');

@@ -12,7 +12,7 @@ final class OfferDiagnosticService
 {
     public function freightPdfCheck(): void
     {
-        require_login();Auth::requirePermission('offers.view');require_offers_ready();$pdo=Database::pdo();
+        require_login();Auth::requirePermission('offers.view');\App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();
         $offerId=(int)($_GET['offer_id']??$_POST['offer_id']??0);
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action']??'');
@@ -26,7 +26,7 @@ final class OfferDiagnosticService
 
     public function loadBlockCheck(): void
     {
-        require_login();Auth::requirePermission('offers.edit');require_offers_ready();\App\Http\OfferBlockPrerequisites::requireBlocks();
+        require_login();Auth::requirePermission('offers.edit');\App\Http\OfferModuleAccess::requireReady();\App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo = Database::pdo();
         $blocksReady = OfferBlockReadinessService::blocks($pdo);
         $blockEditorReady = OfferBlockReadinessService::editor($pdo);

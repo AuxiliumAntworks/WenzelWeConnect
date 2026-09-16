@@ -13,7 +13,7 @@ final class OfferPriceRequestService
 {
     public function customerMasterAddress(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo = Database::pdo();
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo = Database::pdo();
         header('Content-Type: application/json; charset=utf-8');
         try {
             $customerId = (int)($_GET['customer_id'] ?? 0);
@@ -32,11 +32,11 @@ final class OfferPriceRequestService
 
     public function createPage(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $customers = [];
         try {
-            $customerNumberExpr = db_column_exists('customers', 'customer_number') ? 'customer_number' : (db_column_exists('customers', 'main_customer_number') ? 'main_customer_number' : '""');
-            $cityExpr = db_column_exists('customers', 'city') ? 'city' : '""';
+            $customerNumberExpr = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'customer_number') ? 'customer_number' : (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'main_customer_number') ? 'main_customer_number' : '""');
+            $cityExpr = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'city') ? 'city' : '""';
             $customers = $pdo->query('SELECT id, name, '.$customerNumberExpr.' AS customer_number, '.$cityExpr.' AS city FROM customers ORDER BY name LIMIT 2500')->fetchAll() ?: [];
         } catch (Throwable) {}
         $customerContacts = [];
@@ -69,7 +69,7 @@ final class OfferPriceRequestService
 
     public function create(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         try {
             $payload = \App\Services\SpotPriceRequestService::payloadFromPost([]);
             $dispatchers = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['spot_dispatcher_user_ids'] ?? [])), static fn($v)=>$v>0)));
@@ -97,7 +97,7 @@ final class OfferPriceRequestService
 
     public function edit(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $id=(int)($_GET['id'] ?? 0);
         $r=\App\Services\SpotPriceRequestService::full($pdo,$id);
         if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
@@ -110,8 +110,8 @@ final class OfferPriceRequestService
         $selectedContactId=(int)($r['customer_contact_id'] ?? 0);
         $customers=[];
         try {
-            $customerNumberExpr = db_column_exists('customers', 'customer_number') ? 'customer_number' : (db_column_exists('customers', 'main_customer_number') ? 'main_customer_number' : '""');
-            $cityExpr = db_column_exists('customers', 'city') ? 'city' : '""';
+            $customerNumberExpr = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'customer_number') ? 'customer_number' : (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'main_customer_number') ? 'main_customer_number' : '""');
+            $cityExpr = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'city') ? 'city' : '""';
             $customers = $pdo->query('SELECT id, name, '.$customerNumberExpr.' AS customer_number, '.$cityExpr.' AS city FROM customers ORDER BY name LIMIT 2500')->fetchAll() ?: [];
         } catch (Throwable) {}
         $customerContacts=[];
@@ -152,7 +152,7 @@ final class OfferPriceRequestService
 
     public function update(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $id=(int)($_POST['id'] ?? 0); $r=\App\Services\SpotPriceRequestService::full($pdo,$id); if(!$r){redirect('/admin/offers/price-requests');}
         try {
             $payload=\App\Services\SpotPriceRequestService::payloadFromPost((array)($r['payload'] ?? []));
@@ -184,7 +184,7 @@ final class OfferPriceRequestService
 
     public function delete(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         if (!current_user_is_superadmin()) {
             http_response_code(403);
             page_start('Zugriff verweigert', 'Nur Superadmins dürfen Preisanfragen löschen.');
@@ -205,7 +205,7 @@ final class OfferPriceRequestService
 
     public function reject(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $id=(int)(($_POST['id'] ?? $_GET['id'] ?? 0));
         $r=\App\Services\SpotPriceRequestService::full($pdo,$id);
         if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
@@ -226,7 +226,7 @@ final class OfferPriceRequestService
 
     public function show(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $id=(int)($_GET['id'] ?? 0); $r=\App\Services\SpotPriceRequestService::full($pdo,$id); if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
         $payload = is_array($r['payload'] ?? null) ? $r['payload'] : [];
         $loadSecuringHtml = LoadSecuringService::snapshotHtml((array)($payload['load_securing'] ?? []));
@@ -250,7 +250,7 @@ final class OfferPriceRequestService
 
     public function respond(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $id=(int)($_POST['id'] ?? 0); $r=\App\Services\SpotPriceRequestService::full($pdo,$id); if(!$r){redirect('/admin/offers/price-requests');}
         $uid=(int)(current_user_id() ?: 0);
         $status=trim((string)($_POST['response_status'] ?? 'pending')); if(!isset(\App\Services\SpotPriceRequestService::responseStatuses()[$status])){$status='pending';}
@@ -262,21 +262,21 @@ final class OfferPriceRequestService
 
     public function searchForSpot(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor();
         $pdo = Database::pdo();
         \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $offerId = (int)($_GET['offer_id'] ?? 0);
         $blockInstanceId = (int)($_GET['block_instance_id'] ?? $_GET['id'] ?? 0);
         if ($offerId <= 0 || $blockInstanceId <= 0) { redirect('/admin/offers'); }
     
-        $defaultTextAlignSelect = db_column_exists('offer_blocks', 'default_text_align') ? ', ob.default_text_align, ob.default_text_align AS library_default_text_align' : ', NULL AS default_text_align, NULL AS library_default_text_align';
-        $defaultDataSelect = db_column_exists('offer_blocks', 'default_data_json') ? ', ob.default_data_json AS library_default_data_json' : ', NULL AS library_default_data_json';
+        $defaultTextAlignSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_text_align') ? ', ob.default_text_align, ob.default_text_align AS library_default_text_align' : ', NULL AS default_text_align, NULL AS library_default_text_align';
+        $defaultDataSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_data_json') ? ', ob.default_data_json AS library_default_data_json' : ', NULL AS library_default_data_json';
         $defaultPageSelect = '';
-        $defaultPageSelect .= db_column_exists('offer_blocks', 'default_page_break_before') ? ', ob.default_page_break_before AS library_default_page_break_before' : ', 0 AS library_default_page_break_before';
-        $defaultPageSelect .= db_column_exists('offer_blocks', 'default_page_break_after') ? ', ob.default_page_break_after AS library_default_page_break_after' : ', 0 AS library_default_page_break_after';
-        $libraryGroupSelect = db_column_exists('offer_blocks', 'group_code') ? ', ob.group_code AS library_group_code' : ', NULL AS library_group_code';
-        $libraryDisplaySelect = db_column_exists('offer_blocks', 'default_display_number') ? ', ob.default_display_number AS library_default_display_number' : ', NULL AS library_default_display_number';
-        $libraryStructureSelect = db_column_exists('offer_blocks', 'structure_area_key') ? ', ob.structure_area_key AS library_structure_area_key' : ', NULL AS library_structure_area_key';
+        $defaultPageSelect .= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_page_break_before') ? ', ob.default_page_break_before AS library_default_page_break_before' : ', 0 AS library_default_page_break_before';
+        $defaultPageSelect .= \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_page_break_after') ? ', ob.default_page_break_after AS library_default_page_break_after' : ', 0 AS library_default_page_break_after';
+        $libraryGroupSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'group_code') ? ', ob.group_code AS library_group_code' : ', NULL AS library_group_code';
+        $libraryDisplaySelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_display_number') ? ', ob.default_display_number AS library_default_display_number' : ', NULL AS library_default_display_number';
+        $libraryStructureSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'structure_area_key') ? ', ob.structure_area_key AS library_structure_area_key' : ', NULL AS library_structure_area_key';
         $stmt = $pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.code AS library_code, ob.block_type, ob.description AS library_description, ob.config_json, ob.default_content AS library_default_content, ob.default_title AS library_default_title, ob.sort_order AS library_sort_order, ob.is_required'.$defaultTextAlignSelect.$defaultDataSelect.$defaultPageSelect.$libraryGroupSelect.$libraryDisplaySelect.$libraryStructureSelect.', g.name AS group_name FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id LEFT JOIN offer_block_groups g ON g.code=obi.group_code WHERE obi.id=:id AND obi.offer_id=:offer_id AND obi.is_enabled=1 LIMIT 1');
         $stmt->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
         $block = $stmt->fetch();
@@ -299,7 +299,7 @@ final class OfferPriceRequestService
 
     public function applyToSpotBlock(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireEditor(); csrf_check();
+        require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireEditor(); csrf_check();
         $pdo = Database::pdo();
         $offerId = (int)($_POST['offer_id'] ?? 0);
         $blockInstanceId = (int)($_POST['block_instance_id'] ?? $_POST['id'] ?? 0);

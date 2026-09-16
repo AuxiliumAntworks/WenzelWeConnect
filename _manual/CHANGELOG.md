@@ -1,5 +1,71 @@
 # Änderungsprotokoll Betriebshandbuch
 
+
+## 16.09.2026 – Monolith-Kernzerlegung 22b–25 abgeschlossen
+
+Frontcontroller von 1.481 auf 123 Zeilen und von 85 auf eine technische Funktion reduziert. Neun Übergangs-Handler, `RouteHandlerService` und `RevenueModule` entfernt. Hilfe, Diagnose/Importprozesse und Umsatz erhalten benannte HTTP-/Service-/View-Grenzen. Globale Fachhelfer durch verbindungsbezogene Einstellungs-/Metadaten-, Filter-/Pagination-, Cron-/Asset-/URL- und Formatklassen ersetzt; alle produktiven Aufrufer umgestellt und entfernte APIs durch Tokenprüfung abgesichert.
+
+Datenabfragen aus Ausschreibungsrenderern, Angebots-/Matrixansichten und Adminseiten ausgelagert; öffentliche Ausschreibungsaktionen mit Transaktions-/Wiederholungsregression geprüft. Kontakt-/Destinations- und Intermodal-PDFs erhalten vorbereitete Darstellungswerte. Build-Check auf tatsächliche Moduldateien und SHA-256 umgestellt. Bestehende SQL-Suchparameter für Verbesserungsvorschläge eindeutig benannt; Metadaten-/Einstellungscaches nach PDO-Verbindung getrennt.
+
+**Begründete technische Bootstrap-Ausnahme:** Der vorhandene Request-Audit-Aufruf stand hinter dem beendenden Routerdispatch und war für Controllerpfade unerreichbar. Der Kompatibilitätsaufruf steht jetzt vor dem Dispatch; die Methode ist derzeit bewusst ohne Wirkung. Die bestehende Auditierung durch den DB-Mutationslayer bleibt unverändert. Dies ist technische Bootstrap-Bereinigung ohne neue Fachroute oder Geschäftslogik; Fehler bleiben abgefangen. Architekturtest sichert die Reihenfolge. Die statische 500-Fehlerantwort bleibt als technischer Fallback erhalten.
+
+Validierung: PHP-Regressionen einschließlich neuer Hilfe-, Infrastruktur-, Umsatz-, Ausschreibungs- und Architekturtests; reale PDF-Erzeugung, Unicode, Rechte/CSRF, Rollback, Filter und öffentliche Downloads. Veraltete Strukturtests auf die benannten Klassen und vorhandenen Teilviews angepasst; bestehende Lead-Queue im Präferenztest mit isolierter Queue-Tabelle berücksichtigt. Der lokale cURL-Testserver benötigt Ausführung außerhalb der Sandbox. Syntax-/Klassenimportprüfung und Auslieferungsanleitung aktualisiert. Keine produktiven Mails/Datenänderungen, kein Deployment; keine eigene Migration oder Schlüsseländerung für die Zerlegung.
+
+## 16.09.2026 – UID-Prüfläufe und Queue abbrechen
+
+Superadmins können einzelne UID-Prüfläufe oder die gesamte aktuelle UID-Queue abbrechen. CSRF-geschützter POST-Endpunkt im deklarativen Router, Abbruchlogik in `MonthlyVatCancellationService`, wiederverwendbare Formular-View. Der Worker beachtet den Abbruch zwischen Registeranfragen; bereits gestartete Anfragen dürfen ihre Ergebnisse sichern, weitere Prüfungen und automatische Abschlussmails entfallen. Nebenläufige Abschluss-/Fehlerpfade können den Abbruchstatus nicht überschreiben. Ergebnisse bleiben abrufbar, der Cron startet abgebrochene Pläne im selben Monat nicht neu; ein manueller Neustart ist möglich. Keine zusätzliche Migration. Regressionen prüfen Abbruch vor und während der Verarbeitung, Fortschritt, Sammelabbruch und Neustartverhalten.
+
+
+## 16.09.2026 – Frei konfigurierbare UID-Prüfpläne mit eigenen Berichten
+
+Beliebig viele benannte EU-Prüfpläne mit Länderlisten, monatlichem Prüftag, Aktivierung und eigenen Berichtsempfängern. Vorlagen: Österreich, Deutschland, Rest EU; weitere Pläne wie Italien frei ergänzbar. Rest EU wird automatisch als EU-Ländermenge ohne die Länder eigener (auch pausierter) Pläne berechnet. Überschneidungen zwischen eigenen Plänen sind erlaubt. Die Länder-Blacklist bleibt zusätzlich wirksam.
+
+Migration `330_monthly_vat_country_scopes.sql` speichert Planname, Länder und Empfänger je Lauf dauerhaft. Cron startet Pläne unabhängig voneinander und gegen parallele Starts gesperrt; manuelle Starts setzen nur den gewählten laufenden Plan fort. Berichte zeigen den Plannamen und senden ausschließlich an dessen gespeicherte Empfänger. Umsetzung in Services, benanntem Controller und Views/Frontend-Asset; keine Erweiterung des Frontcontrollers oder der Übergangs-Handler. PHP-Regressionen und Browserprüfung decken Planverwaltung, Rest-EU-Zuordnung, Länderfilter, Berichte und Persistenz ab.
+
+
+## 16.09.2026 – Lead-Mails bündeln und unverändertes Speichern erkennen
+
+Automatische Lead-Benachrichtigungen werden pro Lead und Empfänger bis fünf Minuten nach der letzten Änderung gesammelt. Es werden ausschließlich interne Benutzer benachrichtigt, niemals Kundenadressen. Outlook-Teilnehmereinladungen sind auf ausdrücklich eingetragene Teilnehmer der Leadart Termin beschränkt. Überlappende Empfängerrollen erhalten eine Zusammenfassung; unverändertes Speichern von Stammdaten, Status, Verlauf und Mailentwürfen löst keine Nachricht aus. Fachlicher Vorher-/Nachher-Vergleich liegt in `LeadChangeSnapshotService`, Queue und Versand in `LeadNotificationQueueService`, Cronzugang im benannten Controller und deklarativen Router. Keine Erweiterung des Frontcontrollers oder der Übergangs-Handler.
+
+Betrieb: Migration `329_lead_notification_queue.sql` und minütlichen Cron `public/cron/lead-notifications/index.php` vorsehen; Anleitung in `04-betrieb-und-backup.md`. Versandfehler bleiben mit Fehlertext in der Queue. Regressionstests decken Wartezeit, Zusammenfassung, Empfänger-Deduplizierung, unveränderte Inhalte, Präferenzen, Zuständigkeitswechsel und erneute Zustellung ab.
+
+
+## 15.09.2026 – Kunden ohne Verknüpfungen deaktivieren
+
+- Einmalige Datenmigration `328_deactivate_unlinked_customers.sql`: ausschließlich aktive Kunden ohne Angebote, Leads, Ausschreibungen und Ansprechpartner auf `inactive` setzen; Änderungszeit aktualisieren. Jede vorhandene Verknüpfung zählt, auch archivierte oder ausgeblendete Datensätze. Keine Reaktivierung und keine automatische Dauerregel.
+- Regression prüft alle 64 Kombinationen aus Kundenstatus und den vier Verknüpfungen, NULL-Zuordnungen sowie wiederholte Ausführung. Hinweise für Vorschau, Backup und Rücknahme im Betriebshandbuch.
+- Lokal vorbereitet; konfigurierte lokale und entfernte Datenbank nicht erreichbar. Keine produktive Ausführung und keine bestätigte Anzahl geänderter Kunden.
+
+
+## 15.09.2026 – Projektauftrag Mandantenfähigkeit (Planungsentwurf)
+
+- Navigation und Funktionsfreischaltungen je Mandant ergänzt. Sichtbarkeit folgt Freischaltung und Benutzerrechten; direkte Aufrufe, Abhängigkeiten und Auswirkungen auf Bestandsabläufe sind zu berücksichtigen. Keine automatische Deaktivierung bestehender Wenzel-Funktionen. Nur Planungsdokumentation.
+- Kundenstatus, Konditionen und Potential verbindlich je Kunde/Mandant festgelegt; betroffene Ansichten und Auswertungen berücksichtigen den Firmenbezug. Vorhandene Werte bleiben Wenzel zugeordnet, keine automatische Kopie an neue Mandanten. Nur Planungsdokumentation.
+- Benutzerkontaktprofile je Mandant ergänzt: getrennte geschäftliche Kontaktangaben und Signaturen bei gemeinsamem Login. Vorgangsmandant bestimmt das verwendete Profil; Kontaktadresse und Sendeberechtigung bleiben getrennt. Informationsmails verwenden die Adresse des Empfänger-Firmenprofils (Wenzel-Betreuer über Global-Mind-Angebot: Wenzel-Adresse). Nur Planung.
+- Portalliste als mandantenbezogenen Bereich ergänzt: eigene Portalzugänge, Kundenverknüpfungen, Zuständigkeiten und Login-Erinnerungen. Dokumentfreigaben erweitern keine Portalrechte; bestehende Einträge bleiben Wenzel zugeordnet. Nur Planungsdokumentation.
+- Rollenstandards und individuelle Übersteuerungen ergänzt: Vererbung, ausdrücklicher Entzug, wirksame Rechte, Wiederherstellung des Standards und administrative Grenzen. Schreibrechte umfassen automatisch Info/Lesen. Konkrete Rollenwerte werden vor Umsetzung abgestimmt; bisherige Wenzel-Rechte stehen unter Bestandsschutz.
+- Informationsmails ergänzt: Ereignisse, Ursprungs-/Empfängermandant, dynamische Kundenbetreuer oder ausgewählte Benutzer, gerichtete Regeln, Rechteprüfung und Bestandsverhalten. Festgelegt sind die Benutzerstufen nur Info, Leserecht und Schreibrecht. Schreibberechtigte erhalten automatisch alle Informationen ihres berechtigten Umfangs; keine zusätzlichen Lösch-/Administrationsrechte. Nur Planung, kein Mailversand oder Implementierung.
+- Anforderungen für Wenzel Logistics GmbH, Global Mind und WeCombi in `_docs/projektauftrag-mandantenfaehigkeit.md` zusammengefasst. Gemeinsamer Kundenstamm, getrennte Betreuung und Vorgänge, gerichtete Dokumentrechte, Design-/Textkonzept, Bestandsschutz, Phasen und Abnahmekriterien beschrieben.
+- Klärungen eingearbeitet: historische Ausschreibungen nur ausdrücklich freigeben; Ansprechpartner gemeinsam; Länderbeschränkungen nur für Transportländer; Fremdrechte durch Sysadmin und ausdrücklich berechtigte Administratoren. Verbleibende Planungsdetails und zusätzliche Ideen ausdrücklich getrennt. Nur Dokumentation erstellt; keine Freigabe oder Durchführung der Mandantenimplementierung, Datenmigration oder Produktivumstellung.
+
+## 15.09.2026 – WeMail: Graph-Parallelitätslimit bei eingebetteten Bildern
+
+- `GraphClient::multiGet` lädt höchstens zwei URLs gleichzeitig pro Aufruf, mit unveränderten Ergebnisschlüsseln. Dies begrenzt sowohl Nachricht/Anhangliste als auch Bilddetails in WeMail und der Lead-Mailvorschau. Bei fortbestehendem HTTP 429 bleiben erfolgreiche Antworten verfügbar; weitere Abrufgruppen werden mit einem verständlichen Hinweis ausgelassen.
+- cURL erfasst `Retry-After` getrennt pro Antwort, auch bei parallelen Abrufen; zurückgesetzte Handles übernehmen keine alten Header. `GraphReadRetryService` wiederholt ausschließlich JSON-GETs bei 429/503, höchstens zweimal, unter Beachtung von Sekunden/HTTP-Datum, Zeitbudget und Cron-Deadline. Ohne Header Wartezeit 1/2 Sekunden. Zu lange Wartezeiten werden nicht verkürzt. POST/PATCH/DELETE und unklare Transportfehler werden nicht wiederholt.
+- Lokale Tests für neun Inline-Bilder in Inbox und Vorschau, Teilerfolg, dauerhafte Drosselung, Deadline und unveränderte Schreibaktionen bestanden. Echter lokaler HTTP-/cURL-Test bestätigt maximal zwei parallele Abrufe und getrennte Retry-Header. Graph-, WeMail-Oberflächen-/Versand-/Ansprechpartner- und Architekturregressionen bestanden. Der bestehende Firmenzuordnungstest scheitert bereits mit dem bisherigen GraphClient an der erwarteten Namensdarstellung; unabhängig von dieser Änderung.
+- Keine Migration, neuen Berechtigungen oder externen Runtime-Adressen. `GraphClient`, `GraphHttpTransport`, `CurlGraphHttpTransport` und neuer Retry-Service gemeinsam ausliefern. Lokal umgesetzt; nicht deployt, keine produktiven Mailaktionen ausgelöst.
+
+## 15.09.2026 – Leadbericht: kompakter Kopf und eigenes Designlayout
+
+- Umlaute und weitere Unicode-Buchstaben im erzeugten PDF-Dateinamen und Titel erhalten. Beide Lead-PDF-Endpunkte senden `filename*` in UTF-8 sowie einen portablen ASCII-Ersatznamen (ä/ö/ü → ae/oe/ue, ß → ss). Dateinamen auf 200 Bytes begrenzen, Endung und Dokument-Suffix erhalten.
+- PDF-Metadatentitel auf den tatsächlichen Ausgabedateinamen setzen, einschließlich „-mit-dokumenten.pdf“ beim kombinierten Export. Viewer-Präferenz `DisplayDocTitle` aktivieren; beide Varianten mit `pdfinfo` geprüft.
+- Leeren Dokumentbereich im Lead-PDF vollständig ausblenden. Erstellungszeit und Absender als echte Fußzeile auf jeder Berichtsseite ausgeben; automatischer Mindestabstand verhindert Überschneidungen mit dem Inhalt. Angehängte Dokumentseiten behalten ihr eigenes Layout.
+- Grüne senkrechte Linie links neben Verlaufstexten entfernt; der Text steht ohne den bisherigen zusätzlichen linken Einzug.
+- Berichtskopf mit „Leadbericht“, darunter nur die Leadbezeichnung und Leadstatus oben rechts. Stammdaten ohne doppelten Status; Wiedervorlage in der Feldtabelle. Oberer Standardrand 15 mm; der bisherige feste Umbruch vor dem Bearbeitungsverlauf entfällt.
+- Teilnehmer erst bei mehr als einer unterschiedlichen Person ausgeben; Organisator und Einladungen über E-Mail bzw. interne Referenz deduplizieren. Pro Lead „Seitenumbruch nach den Teilnehmern“ in Anlage/Bearbeitung und Stammdateneditor, nur bei sichtbarer Teilnehmerliste wirksam. Migration `327_lead_report_options.sql`, Standard aus; Speicherung in der bestehenden Leadtransaktion und im Audit.
+- Eigener Bereich „Leadbericht“ unter Einstellungen → Design & PDF: vier Seitenränder, Schriftart, fünf Schriftgrößen sowie Bereichs-/Tabellenabstände. `LeadPdfDesignService` speichert begrenzte Werte unter `lead_pdf_*` in `offer_settings`; vorhandenes Berichtsbriefpapier bleibt im Bereich Dokumente wartbar. Beide Leadexporte verwenden das Layout, Anhänge behalten ihre eigene Gestaltung.
+- Regressionen für Migration, Speicherung, alte Formulare, Teilnehmerzählung, Sonderzeichen, Seitenumbrüche und echte PDF-Koordinaten. Beispiel-PDFs mit langen Bezeichnungen und geänderten Einstellungen gerendert und visuell geprüft; bestehende Dokument-/Adresskartenexporte geprüft. Browserprüfung für Eingabe/Speichern, Checkbox und ausgerichtete Formularfelder auf Desktop und Mobil bestanden. Keine neue Route oder Fachlogik im Monolith. Lokal umgesetzt; Migration und Deployment stehen noch aus.
+
 ## 15.09.2026 – Kundenanlage: UID-Pflicht mit Ausnahmen und Adresssperre
 
 - Bei manueller Neuanlage UID verlangen oder einen expliziten Ausnahmegrund (Kleinunternehmer, Verwaltungsorganisation, Verein) speichern. Neue nullable Spalte über Migration 326, Anzeige/Pflege in Kundenstammdaten, Löschen des Grundes beim Ergänzen einer UID. Bestehende Kunden ohne UID bleiben bearbeitbar; Entfernen einer vorhandenen UID benötigt einen Grund.

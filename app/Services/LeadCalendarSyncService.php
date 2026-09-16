@@ -84,7 +84,9 @@ final class LeadCalendarSyncService
                     $payload['location']=['displayName'=>trim((string)$lead['location'])];
                 }
             }
-            if(!$isOfferSent){$organizerEmail='';$mailStmt=$pdo->prepare('SELECT microsoft_email FROM user_m365_calendar_connections WHERE user_id=:uid LIMIT 1');$mailStmt->execute([':uid'=>$userId]);$organizerEmail=(string)($mailStmt->fetchColumn()?:'');$payload['attendees']=\App\Services\LeadAttendeeService::graphPayload($pdo,$leadId,$organizerEmail);}
+            // Only explicit appointment participants receive Outlook invitations.
+            // Other lead types are internal calendar notes, even with stored attendees.
+            if(!$isOfferSent && $leadType==='appointment'){$organizerEmail='';$mailStmt=$pdo->prepare('SELECT microsoft_email FROM user_m365_calendar_connections WHERE user_id=:uid LIMIT 1');$mailStmt->execute([':uid'=>$userId]);$organizerEmail=(string)($mailStmt->fetchColumn()?:'');$payload['attendees']=\App\Services\LeadAttendeeService::graphPayload($pdo,$leadId,$organizerEmail);}
             $category=\App\Services\LeadCalendarCategoryService::config($pdo, $leadType,$isOfferSent);
             if(trim((string)$category['name'])!==''){
                 \App\Services\LeadCalendarCategoryService::ensure($actorId, $access,(string)$category['name'],(string)$category['color']);

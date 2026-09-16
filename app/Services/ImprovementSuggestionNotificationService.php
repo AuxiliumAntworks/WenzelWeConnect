@@ -44,7 +44,7 @@ final class ImprovementSuggestionNotificationService
             $senderEmail = trim((string)($suggestion['user_email'] ?? ''));
             $pageUrl = ImprovementSuggestionUrlService::page((string)($suggestion['page_url'] ?? ''), (string)($context['host'] ?? ''));
             $referrerUrl = ImprovementSuggestionUrlService::referrer((string)($suggestion['referrer_url'] ?? ''));
-            $detailUrl = wenzel_absolute_admin_url('/admin/settings/improvement-suggestions/show?id='.$suggestionId);
+            $detailUrl = \App\Services\ApplicationUrlService::absoluteAdmin((array)($context['server'] ?? ['HTTP_HOST'=>$context['host'] ?? 'weconnect.wenzel-logistics.com']), '/admin/settings/improvement-suggestions/show?id='.$suggestionId);
             $mailSubject = '[WeConnect #'.$suggestionId.'] '.$categoryLabel.': '.$subjectText;
             $mailBody = '<div style="'.\App\Services\MailStyleService::base('1.55').';max-width:760px">'
                 .'<h2 style="margin-top:0">Neuer Verbesserungsvorschlag</h2>'
@@ -53,11 +53,11 @@ final class ImprovementSuggestionNotificationService
                 .'<p><strong>Screenshot:</strong> '.(!empty($suggestion['screenshot_path']) ? 'vorhanden' : 'nicht vorhanden').'</p>'
                 .'<p><a href="'.e($detailUrl).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:800;padding:11px 16px;border-radius:9px">Vorschlag in WeConnect öffnen</a></p>'
                 .'</div>';
-            $fromEmail = trim((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
-            $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
+            $fromEmail = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_from_email', 'angebote@wenzel-logistics.com'));
+            $fromName = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
             $replyTo = filter_var($senderEmail, FILTER_VALIDATE_EMAIL)
                 ? $senderEmail
-                : trim((string)offer_setting_value('offer_mail_reply_to', $fromEmail));
+                : trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_reply_to', $fromEmail));
             if (!\App\Services\MailDeliveryService::text($recipientText, $mailSubject, $mailBody, $fromEmail, $fromName, $replyTo, '', '', true, transportAdapter:$transport)) {
                 throw new RuntimeException('Der konfigurierte Mailversand hat die Nachricht nicht angenommen.');
             }
@@ -115,9 +115,9 @@ final class ImprovementSuggestionNotificationService
                 .'<div style="padding:14px 16px;background:#f5f7f9;border-radius:12px"><strong>'.e($subjectText).'</strong><div style="margin-top:8px">'.nl2br(e((string)($suggestion['description'] ?? ''))).'</div></div>'
                 .'<p style="color:#667085">Bitte verwenden Sie die Referenz #'.$suggestionId.' bei Rückfragen.</p>'
                 .'</div>';
-            $fromEmail = trim((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
-            $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
-            $replyTo = trim((string)offer_setting_value('offer_mail_reply_to', $fromEmail));
+            $fromEmail = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_from_email', 'angebote@wenzel-logistics.com'));
+            $fromName = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
+            $replyTo = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_reply_to', $fromEmail));
             if (!\App\Services\MailDeliveryService::text($recipient, $mailSubject, $mailBody, $fromEmail, $fromName, $replyTo, '', '', true, transportAdapter:$transport)) {
                 throw new RuntimeException('Der konfigurierte Mailversand hat die Eingangsbestätigung nicht angenommen.');
             }

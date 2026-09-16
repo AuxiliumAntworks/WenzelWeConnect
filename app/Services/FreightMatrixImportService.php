@@ -49,7 +49,7 @@ final class FreightMatrixImportService
         }
         $zoneModelImport = \App\Services\ZoneModelService::detectOrCreate($pdo, $setId, $validation, $createMissingZones, $senderLocation);
         $isParcelShipping = !empty($validation['metadata']['is_parcel_shipping']);
-        if ($isParcelShipping && db_has_column($pdo, 'freight_zone_models', 'is_parcel_shipping')) {
+        if ($isParcelShipping && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'freight_zone_models', 'is_parcel_shipping')) {
             $parcelZoneModelId = (int)($zoneModelImport['zone_model_id'] ?? 0);
             if ($parcelZoneModelId <= 0) { $parcelZoneModelId = (int)($set['zone_model_id'] ?? 0); }
             if ($parcelZoneModelId > 0) {
@@ -335,7 +335,7 @@ final class FreightMatrixImportService
                 $newZoneId = (int)$pdo->lastInsertId();
                 $zoneMap[(int)$z['id']] = $newZoneId;
     
-                if (db_table_exists($pdo, 'freight_tariff_zone_plz_ranges')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_zone_plz_ranges')) {
                     $plz = $pdo->prepare('SELECT * FROM freight_tariff_zone_plz_ranges WHERE zone_id=:id ORDER BY sort_order, plz_from, plz_to');
                     $plz->execute([':id' => (int)$z['id']]);
                     foreach ($plz->fetchAll() as $pr) {

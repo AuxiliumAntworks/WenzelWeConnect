@@ -486,7 +486,7 @@ final class IntermodalMapService
     public static bool $overpassUnreachable = false;
 
     public static function overpassUrl(): string {
-        $url = trim((string)offer_setting_value('intermodal_overpass_url', 'https://overpass-api.de/api/interpreter'));
+        $url = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'intermodal_overpass_url', 'https://overpass-api.de/api/interpreter'));
         return $url !== '' ? $url : 'https://overpass-api.de/api/interpreter';
     }
 

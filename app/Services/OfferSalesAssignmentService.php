@@ -11,11 +11,11 @@ final class OfferSalesAssignmentService
     /** @return array{missing:int,assigned:int,without_default:int} */
     public function assignCustomerDefaultsToOffersWithoutSales(PDO $pdo): array
     {
-        if (!\db_table_exists($pdo, 'offers')
-            || !\db_table_exists($pdo, 'customers')
-            || !\db_table_exists($pdo, 'wenzel_contacts')
-            || !\db_table_exists($pdo, 'offer_contact_assignments')
-            || !\db_column_exists('customers', 'default_sales_contact_id')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers')
+            || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')
+            || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')
+            || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')
+            || !\App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'default_sales_contact_id')) {
             throw new RuntimeException('Die benötigten Angebots- und Unternehmensstammdaten sind noch nicht vollständig eingerichtet.');
         }
 
@@ -34,10 +34,10 @@ final class OfferSalesAssignmentService
 
         $columns = ['offer_id','contact_id','assignment_role'];
         $values = [':offer_id',':contact_id','"sales"'];
-        if (\db_column_exists('offer_contact_assignments', 'sort_order')) { $columns[]='sort_order'; $values[]='20'; }
-        if (\db_column_exists('offer_contact_assignments', 'show_on_offer')) { $columns[]='show_on_offer'; $values[]='1'; }
-        if (\db_column_exists('offer_contact_assignments', 'show_on_pdf')) { $columns[]='show_on_pdf'; $values[]='1'; }
-        if (\db_column_exists('offer_contact_assignments', 'created_at')) { $columns[]='created_at'; $values[]='CURRENT_TIMESTAMP'; }
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order')) { $columns[]='sort_order'; $values[]='20'; }
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer')) { $columns[]='show_on_offer'; $values[]='1'; }
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')) { $columns[]='show_on_pdf'; $values[]='1'; }
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'created_at')) { $columns[]='created_at'; $values[]='CURRENT_TIMESTAMP'; }
         $insert = $pdo->prepare('INSERT INTO offer_contact_assignments ('.implode(',', $columns).') VALUES ('.implode(',', $values).')');
 
         $ownsTransaction = !$pdo->inTransaction();

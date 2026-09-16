@@ -98,12 +98,12 @@ public static function send(PDO $pdo, array $suggestion, string $subject, string
             .($originalSubject !== '' ? ' · '.e($originalSubject) : '').'</p>'
             .'<p style="color:#667085">Freundliche Grüße<br>'.e($senderName).'<br>Wenzel WeConnect Systemadministration</p>'
             .'</div>';
-        $fromEmail = trim((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
-        $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
+        $fromEmail = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_from_email', 'angebote@wenzel-logistics.com'));
+        $fromName = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
         $replyTo = filter_var($senderEmail, FILTER_VALIDATE_EMAIL)
             ? $senderEmail
-            : trim((string)offer_setting_value('offer_mail_reply_to', $fromEmail));
-        $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc', ''));
+            : trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_reply_to', $fromEmail));
+        $bcc = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc', ''));
         $attachments = $imageService->mailAttachments($images);
         if (!MailDeliveryService::attachments($recipient, $subject, $mailBody, $fromEmail, $fromName, $replyTo, $attachments, '', $bcc, true, null, $transport)) {
             throw new RuntimeException('Der konfigurierte Mailversand hat die Antwort nicht angenommen.');

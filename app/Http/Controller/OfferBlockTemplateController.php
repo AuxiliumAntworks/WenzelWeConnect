@@ -15,7 +15,7 @@ final class OfferBlockTemplateController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.edit');
-        \require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         \App\Http\OfferBlockPrerequisites::requireBlocks();
 
         $pdo = Database::pdo();
@@ -43,7 +43,7 @@ final class OfferBlockTemplateController extends AbstractController
         }
 
         $form = $edit ?: ['id' => 0, 'name' => '', 'code' => '', 'description' => '', 'sort_order' => 100, 'is_active' => 1];
-        $setColumns = \db_table_columns($pdo, 'offer_block_template_sets');
+        $setColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_template_sets');
         $where = isset($setColumns['is_active']) ? ' WHERE COALESCE(t.is_active,1)=1' : '';
         $templates = $pdo->query(
             'SELECT t.*, (SELECT COUNT(*) FROM offer_block_template_items i WHERE i.template_id=t.id) AS item_count '
@@ -53,7 +53,7 @@ final class OfferBlockTemplateController extends AbstractController
         $hasSector = \App\Services\OfferBlockSectorSchemaService::hasLegacyColumn($pdo) && \App\Services\OfferBlockSectorSchemaService::tableExists($pdo, 'offer_block_sectors');
         $sectorSelect = $hasSector ? ', b.sector_code, s.name AS sector_name' : ', \'general\' AS sector_code, \'Allgemein\' AS sector_name';
         $sectorJoin = $hasSector ? ' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code' : '';
-        $structureSelect = \db_column_exists('offer_blocks', 'structure_area_key')
+        $structureSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'structure_area_key')
             ? ', b.structure_area_key'
             : ', \'\' AS structure_area_key';
         $order = $hasSector ? 'COALESCE(s.sort_order,10), g.sort_order,b.sort_order,b.name' : 'g.sort_order,b.sort_order,b.name';
@@ -96,7 +96,7 @@ final class OfferBlockTemplateController extends AbstractController
             static fn(int $value): bool => $value > 0
         )));
 
-        if (\db_table_exists($pdo, 'offer_blocks')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) {
             $mandatoryCodes = \App\Services\OfferBlockTemplateService::mandatoryCodes();
             $placeholders = implode(',', array_fill(0, count($mandatoryCodes), '?'));
             $statement = $pdo->prepare('SELECT id FROM offer_blocks WHERE code IN ('.$placeholders.') AND is_active=1');
@@ -112,8 +112,8 @@ final class OfferBlockTemplateController extends AbstractController
             $existing = $this->existingTemplate($pdo, $id);
             $this->assertUniqueName($pdo, $name, $id);
             $code = $this->templateCode($pdo, $existing, $postedCode, $name, $id);
-            $setColumns = \db_table_columns($pdo, 'offer_block_template_sets');
-            $itemColumns = \db_table_columns($pdo, 'offer_block_template_items');
+            $setColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_template_sets');
+            $itemColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_template_items');
 
             $id = $this->saveTemplateSet($pdo, $setColumns, $id, [
                 'name' => $name,
@@ -146,7 +146,7 @@ final class OfferBlockTemplateController extends AbstractController
         }
 
         try {
-            $setColumns = \db_table_columns($pdo, 'offer_block_template_sets');
+            $setColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_template_sets');
             if (isset($setColumns['is_active'])) {
                 $assignments = ['is_active=0'];
                 $parameters = [':id' => $id];
@@ -198,7 +198,7 @@ final class OfferBlockTemplateController extends AbstractController
     private function assertUniqueName(PDO $pdo, string $name, int $id): void
     {
         $sql = 'SELECT id FROM offer_block_template_sets WHERE name=:name AND id<>:id';
-        if (\db_column_exists('offer_block_template_sets', 'is_active')) {
+        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_template_sets', 'is_active')) {
             $sql .= ' AND COALESCE(is_active,1)=1';
         }
         $statement = $pdo->prepare($sql.' LIMIT 1');

@@ -457,7 +457,7 @@ final class SpotPriceRequestRenderer
             foreach ($relations as $rel) {
                 if (!is_array($rel)) { continue; }
                 $opts = [];
-                foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
+                foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (\App\Views\TextDisplay::yesNo($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
                 $loadingType = \App\Services\FreightLoadingTypeService::label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
                 $relPrice = trim((string)($rel['price'] ?? ''));
                 $html .= '<tr><td>'.e(\App\Services\SpotPriceRequestService::relationRouteLabel($rel)).'</td><td>'.e((string)($rel['trailer'] ?? 'Standard-Planentrailer')).'</td><td>'.e($loadingType).'</td><td>'.($relPrice !== '' ? e($relPrice) : '—').'</td><td>'.($opts ? e(implode(', ', $opts)) : '—').'</td></tr>';
@@ -467,7 +467,7 @@ final class SpotPriceRequestRenderer
             foreach ($relations as $rel) {
                 if (!is_array($rel)) { continue; }
                 $opts = [];
-                foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','tail_lift'=>'Ladebordwand'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
+                foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','tail_lift'=>'Ladebordwand'] as $key=>$label) { if (\App\Views\TextDisplay::yesNo($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
                 $positions = (array)($rel['positions'] ?? []);
                 $posHtml = '—';
                 if ($positions) {
@@ -536,11 +536,11 @@ final class SpotPriceRequestRenderer
                 if ($type === 'ftl') {
                     $loadingType = \App\Services\FreightLoadingTypeService::label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
                     $opts = [];
-                    foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
+                    foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (\App\Views\TextDisplay::yesNo($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
                     $html .= '<div style="color:#344054;font-size:14px">Trailer: <strong>'.e((string)($rel['trailer'] ?? 'Standard-Planentrailer')).'</strong> · Beladung: <strong>'.e($loadingType).'</strong>'.($opts ? ' · Optionen: <strong>'.e(implode(', ', $opts)).'</strong>' : '').'</div>';
                 } else {
                     $opts = [];
-                    foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','tail_lift'=>'Ladebordwand'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
+                    foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','tail_lift'=>'Ladebordwand'] as $key=>$label) { if (\App\Views\TextDisplay::yesNo($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
                     if ($opts) { $html .= '<div style="color:#344054;font-size:14px;margin-bottom:8px">Optionen: <strong>'.e(implode(', ', $opts)).'</strong></div>'; }
                     $positions = (array)($rel['positions'] ?? []);
                     if ($positions) {

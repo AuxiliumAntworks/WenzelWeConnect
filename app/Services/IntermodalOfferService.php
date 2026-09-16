@@ -21,7 +21,7 @@ final class IntermodalOfferService
     
     public static function schemaEnsure(PDO $pdo): void {
         try {
-            if (!db_table_exists($pdo, 'offer_intermodal_terminals')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_intermodal_terminals')) {
                 $pdo->exec("CREATE TABLE offer_intermodal_terminals (
                     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                     code VARCHAR(80) NULL UNIQUE,
@@ -42,7 +42,7 @@ final class IntermodalOfferService
                     INDEX idx_intermodal_terminals_active (is_active, sort_order)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             } else {
-                $cols = db_table_columns($pdo, 'offer_intermodal_terminals');
+                $cols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_intermodal_terminals');
                 $add = static function(string $sql) use ($pdo): void { try { $pdo->exec($sql); } catch (Throwable) {} };
                 if (!isset($cols['code'])) { $add("ALTER TABLE offer_intermodal_terminals ADD COLUMN code VARCHAR(80) NULL UNIQUE AFTER id"); }
                 if (!isset($cols['direction'])) { $add("ALTER TABLE offer_intermodal_terminals ADD COLUMN direction VARCHAR(40) NOT NULL DEFAULT 'both' AFTER name"); }
@@ -58,12 +58,12 @@ final class IntermodalOfferService
                 if (!isset($cols['created_at'])) { $add("ALTER TABLE offer_intermodal_terminals ADD COLUMN created_at DATETIME NULL AFTER is_active"); }
                 if (!isset($cols['updated_at'])) { $add("ALTER TABLE offer_intermodal_terminals ADD COLUMN updated_at DATETIME NULL AFTER created_at"); }
             }
-            if (db_table_exists($pdo, 'offer_structure_rules')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_structure_rules')) {
                 $pdo->exec("INSERT INTO offer_structure_rules (area_key,label,parent_key,sort_order,numbering_enabled,is_superblock,is_active,created_at,updated_at)
                     VALUES ('intermodal_delivery','Intermodale Zustellung','logistics_container',155,1,0,1,NOW(),NOW())
                     ON DUPLICATE KEY UPDATE label=VALUES(label), parent_key=VALUES(parent_key), sort_order=VALUES(sort_order), numbering_enabled=1, is_superblock=0, is_active=1, updated_at=NOW()");
             }
-            if (db_table_exists($pdo, 'offer_blocks')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) {
                 IntermodalOfferService::routeBlockSeed($pdo);
             }
         } catch (Throwable $e) {
@@ -73,14 +73,14 @@ final class IntermodalOfferService
     
     public static function routeBlockSeed(PDO $pdo): void {
         try {
-            if (!db_table_exists($pdo, 'offer_blocks')) { return; }
-            $cols = db_table_columns($pdo, 'offer_blocks');
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) { return; }
+            $cols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_blocks');
             $stmt = $pdo->prepare('SELECT id FROM offer_blocks WHERE code=:code LIMIT 1');
             $stmt->execute([':code'=>'intermodal.delivery']);
             $id = (int)$stmt->fetchColumn();
             $cat = 0;
             try {
-                if (db_table_exists($pdo, 'offer_block_categories')) {
+                if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_categories')) {
                     $cat = (int)($pdo->query('SELECT id FROM offer_block_categories ORDER BY sort_order,id LIMIT 1')->fetchColumn() ?: 0);
                 }
             } catch (Throwable) {}

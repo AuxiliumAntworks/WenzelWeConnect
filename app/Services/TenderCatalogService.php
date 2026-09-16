@@ -49,7 +49,7 @@ final class TenderCatalogService
         foreach (\App\Services\TenderCatalogService::statusDefaults() as $code=>$status) { $fallback[$code] = $status['name']; }
         try {
             $pdo = Database::pdo();
-            if (!db_table_exists($pdo, 'tender_statuses')) { return $fallback; }
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'tender_statuses')) { return $fallback; }
             $rows = $pdo->query('SELECT code,name,sort_order,is_active FROM tender_statuses ORDER BY sort_order,name')->fetchAll() ?: [];
             $configured = [];
             foreach ($rows as $row) {
@@ -94,7 +94,7 @@ final class TenderCatalogService
         if (is_array($cache)) { return $cache; }
         try {
             $pdo = Database::pdo();
-            if (db_table_exists($pdo, 'tender_statuses')) {
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'tender_statuses')) {
                 $rows = $pdo->query('SELECT code FROM tender_statuses WHERE is_final=1 ORDER BY sort_order,name')->fetchAll(PDO::FETCH_COLUMN) ?: [];
                 return $cache = array_values(array_map('strval', $rows));
             }

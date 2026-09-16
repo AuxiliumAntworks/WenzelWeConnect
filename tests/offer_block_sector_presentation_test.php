@@ -9,6 +9,7 @@ namespace {
 require __DIR__.'/support/offer_block_catalog_category_bootstrap.php';
 require __DIR__.'/support/offer_block_sector_bootstrap.php';
 function require_login(): void {}
+require_once __DIR__.'/support/offer_module_access_stub.php';
 function require_offers_ready(): void {}
 
 use App\Services\OfferBlockCatalogDataService;

@@ -39,7 +39,7 @@ final class OfferLogisticsReuseService
             return [];
         }
 
-        $columns = db_table_columns($pdo, 'offers');
+        $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offers');
         // Vollständigen Datensatz laden, damit neben dem Status auch eine bereits
         // erfolgte Kundenzustellung durch OfferEditLockService::isLocked erkannt wird.
         $sql = 'SELECT o.* FROM offers o WHERE o.customer_id=:customer_id AND o.id<>:source_id';
@@ -177,7 +177,7 @@ final class OfferLogisticsReuseService
             $map[$oldId] = $newId;
         }
 
-        $columns = db_table_columns($pdo, 'offer_block_instances');
+        $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_instances');
         $updateParent = isset($columns['structure_parent_id'])
             ? $pdo->prepare('UPDATE offer_block_instances SET structure_parent_id=:parent_id WHERE id=:id AND offer_id=:offer_id')
             : null;
@@ -239,7 +239,7 @@ final class OfferLogisticsReuseService
         $matrixMap = [];
         $rowMap = [];
 
-        if (db_table_exists($pdo, 'offer_freight_tariff_lines')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_tariff_lines')) {
             foreach ($this->offerRows($pdo, 'offer_freight_tariff_lines', $sourceOfferId, $sourceBlockIds, $legacyTargetBlockId > 0) as $row) {
                 $oldId = (int)$row['id'];
                 $oldBlockId = (int)($row['block_instance_id'] ?? 0);
@@ -253,7 +253,7 @@ final class OfferLogisticsReuseService
             }
         }
 
-        if (db_table_exists($pdo, 'offer_freight_matrices')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrices')) {
             foreach ($this->offerRows($pdo, 'offer_freight_matrices', $sourceOfferId, $sourceBlockIds, $legacyTargetBlockId > 0) as $row) {
                 $oldId = (int)$row['id'];
                 $oldBlockId = (int)($row['block_instance_id'] ?? 0);
@@ -267,7 +267,7 @@ final class OfferLogisticsReuseService
             }
         }
 
-        if ($matrixMap && db_table_exists($pdo, 'offer_freight_matrix_rows')) {
+        if ($matrixMap && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrix_rows')) {
             $rows = $this->rowsByIds($pdo, 'offer_freight_matrix_rows', 'offer_matrix_id', array_keys($matrixMap));
             foreach ($rows as $row) {
                 $oldId = (int)$row['id'];
@@ -278,7 +278,7 @@ final class OfferLogisticsReuseService
             }
         }
 
-        if ($matrixMap && $rowMap && db_table_exists($pdo, 'offer_freight_matrix_cells')) {
+        if ($matrixMap && $rowMap && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrix_cells')) {
             foreach ($this->rowsByIds($pdo, 'offer_freight_matrix_cells', 'offer_matrix_id', array_keys($matrixMap)) as $row) {
                 $row['offer_matrix_id'] = $matrixMap[(int)$row['offer_matrix_id']];
                 $row['offer_matrix_row_id'] = $rowMap[(int)$row['offer_matrix_row_id']];
@@ -290,7 +290,7 @@ final class OfferLogisticsReuseService
             }
         }
 
-        if (db_table_exists($pdo, 'offer_freight_price_adjustments')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_price_adjustments')) {
             foreach ($this->offerRows($pdo, 'offer_freight_price_adjustments', $sourceOfferId, $sourceBlockIds, $legacyTargetBlockId > 0) as $row) {
                 $oldBlockId = (int)($row['block_instance_id'] ?? 0);
                 $oldMatrixId = (int)($row['offer_matrix_id'] ?? 0);
@@ -331,7 +331,7 @@ final class OfferLogisticsReuseService
 
     private function countOfferRows(PDO $pdo, string $table, int $offerId, array $blockIds): int
     {
-        if (!db_table_exists($pdo, $table) || !$blockIds) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, $table) || !$blockIds) {
             return 0;
         }
         $placeholders = implode(',', array_fill(0, count($blockIds), '?'));
@@ -343,7 +343,7 @@ final class OfferLogisticsReuseService
     private function insertRow(PDO $pdo, string $table, array $row, bool $returnId = false): int
     {
         unset($row['id']);
-        $columns = db_table_columns($pdo, $table);
+        $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, $table);
         $row = array_intersect_key($row, $columns);
         if (!$row) {
             throw new RuntimeException('Für '.$table.' konnten keine kompatiblen Daten übernommen werden.');

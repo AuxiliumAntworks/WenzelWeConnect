@@ -172,12 +172,12 @@ final class LoadEquipmentCatalogService
 
     private static function tableReady(PDO $pdo): bool
     {
-        return function_exists('db_table_exists') && \db_table_exists($pdo, 'freight_pallet_types');
+        return is_callable('App\\Core\\DatabaseSchema::cachedTableExists') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types');
     }
 
     private static function categoryColumnReady(PDO $pdo): bool
     {
-        return self::tableReady($pdo) && function_exists('db_has_column') && \db_has_column($pdo, 'freight_pallet_types', 'category_codes_json');
+        return self::tableReady($pdo) && is_callable('App\\Core\\DatabaseSchema::cachedHasColumn') && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'freight_pallet_types', 'category_codes_json');
     }
 
     private static function ensureLegacyColumns(PDO $pdo): void

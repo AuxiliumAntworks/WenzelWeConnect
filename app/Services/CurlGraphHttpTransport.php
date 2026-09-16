@@ -21,15 +21,17 @@ final class CurlGraphHttpTransport implements GraphHttpTransport
             $this->handle = null;
             throw new RuntimeException('Microsoft Graph konnte keine HTTP-Verbindung initialisieren.');
         }
+        $responseHeaders = [];
         curl_setopt_array($this->handle, [
             CURLOPT_URL => $url, CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HEADERFUNCTION => static function ($handle,string $line) use (&$responseHeaders): int { return self::captureHeader($responseHeaders,$line); },
             CURLOPT_CUSTOMREQUEST => strtoupper($method), CURLOPT_HTTPHEADER => $headers,
             CURLOPT_CONNECTTIMEOUT => min($connectTimeout, $timeout), CURLOPT_TIMEOUT => $timeout,
         ]);
         if ($body !== null) { curl_setopt($this->handle, CURLOPT_POSTFIELDS, $body); }
         $result = curl_exec($this->handle);
         if ($result === false) { throw new RuntimeException('Graph-HTTP-Fehler: '.curl_error($this->handle)); }
-        return self::response($this->handle, (string)$result);
+        return self::response($this->handle, (string)$result, $responseHeaders);
     }
 
     public function multiGet(array $urls, array $headers): array
@@ -45,11 +47,14 @@ final class CurlGraphHttpTransport implements GraphHttpTransport
             return $out;
         }
         $handles = [];
+        $responseHeaders = [];
         try {
             foreach ($urls as $key => $url) {
                 $handle = curl_init($url);
                 if ($handle === false) { $handles[$key] = null; continue; }
+                $responseHeaders[$key] = [];
                 curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_HTTPGET=>true,
+                    CURLOPT_HEADERFUNCTION=>static function ($handle,string $line) use (&$responseHeaders,$key): int { return self::captureHeader($responseHeaders[$key],$line); },
                     CURLOPT_CONNECTTIMEOUT=>8, CURLOPT_TIMEOUT=>30, CURLOPT_HTTPHEADER=>$headers]);
                 curl_multi_add_handle($multi, $handle);
                 $handles[$key] = $handle;
@@ -65,9 +70,9 @@ final class CurlGraphHttpTransport implements GraphHttpTransport
                     continue;
                 }
                 $body = curl_multi_getcontent($handle);
-                $out[$key] = $body === false || $body === null
+                $out[$key] = curl_errno($handle) !== 0 || $body === false || $body === null
                     ? ['ok'=>false, 'error'=>'Graph-HTTP-Fehler: '.curl_error($handle)]
-                    : ['ok'=>true, 'response'=>self::response($handle, (string)$body)];
+                    : ['ok'=>true, 'response'=>self::response($handle, (string)$body, $responseHeaders[$key])];
             }
             return $out;
         } finally {
@@ -78,9 +83,17 @@ final class CurlGraphHttpTransport implements GraphHttpTransport
         }
     }
 
-    private static function response(mixed $handle, string $body): array
+    /** Capture only retry metadata, never cookies or authentication headers. */
+    private static function captureHeader(array &$headers, string $line): int
     {
-        return ['body'=>$body, 'status'=>(int)curl_getinfo($handle, CURLINFO_HTTP_CODE),
+        if (str_starts_with($line,'HTTP/')) $headers = [];
+        if (stripos($line,'Retry-After:') === 0) $headers['retry-after'] = trim(substr($line,12));
+        return strlen($line);
+    }
+
+    private static function response(mixed $handle, string $body, array $headers = []): array
+    {
+        return ['headers'=>$headers, 'body'=>$body, 'status'=>(int)curl_getinfo($handle, CURLINFO_HTTP_CODE),
             'content_type'=>(string)(curl_getinfo($handle, CURLINFO_CONTENT_TYPE) ?: '')];
     }
 }

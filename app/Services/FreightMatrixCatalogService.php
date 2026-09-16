@@ -100,14 +100,14 @@ final class FreightMatrixCatalogService
     public static function countryZonesReady(): bool {
         try {
             $pdo = Database::pdo();
-            return db_table_exists($pdo, 'freight_country_zones') && db_table_exists($pdo, 'freight_country_zone_plz_ranges');
+            return \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_country_zones') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_country_zone_plz_ranges');
         } catch (Throwable) { return false; }
     }
 
     public static function zoneModelsReady(): bool {
         try {
             $pdo = Database::pdo();
-            return db_table_exists($pdo, 'freight_zone_models') && db_has_column($pdo, 'freight_tariff_sets', 'zone_model_id');
+            return \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models') && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'freight_tariff_sets', 'zone_model_id');
         } catch (Throwable) { return false; }
     }
 
@@ -144,7 +144,7 @@ final class FreightMatrixCatalogService
     }
 
     public static function deletedZoneGuardReady(PDO $pdo): bool {
-        // v425: db_table_exists() cached previously returned false values. When the guard table
+        // v425: \App\Core\DatabaseSchema::cachedTableExists() cached previously returned false values. When the guard table
         // was created lazily in the same request, the cached false caused the delete guard not
         // to be written. Result: the zone was deleted, then self::syncCountryZonesToSet()
         // recreated it immediately from the zone model/country source. Therefore this function
@@ -188,7 +188,7 @@ final class FreightMatrixCatalogService
     
         // v422: Zuerst das konkrete Zonenmodell verwenden. Sonst werden gelöschte Matrix-Zonen
         // beim nächsten Öffnen aus den alten Länder-Zonen wieder automatisch angelegt.
-        if ($zoneModelId > 0 && db_table_exists($pdo, 'freight_zone_model_zones')) {
+        if ($zoneModelId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_zones')) {
             $modelZones = $pdo->prepare('SELECT * FROM freight_zone_model_zones WHERE zone_model_id=:model_id ORDER BY CAST(zone_number AS UNSIGNED) ASC, sort_order ASC, id ASC');
             $modelZones->execute([':model_id'=>$zoneModelId]);
             $zones = $modelZones->fetchAll();
@@ -239,7 +239,7 @@ final class FreightMatrixCatalogService
                 $updateZone->execute([':id'=>$zoneId, ':zone_name'=>$zoneName, ':description'=>$description, ':sort_order'=>$sortOrder]);
             }
     
-            if ($zoneSource === 'model' && db_table_exists($pdo, 'freight_zone_model_plz_ranges')) {
+            if ($zoneSource === 'model' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_plz_ranges')) {
                 $ranges = $pdo->prepare('SELECT * FROM freight_zone_model_plz_ranges WHERE zone_id=:id ORDER BY sort_order, plz_from, plz_to');
                 $ranges->execute([':id'=>(int)$cz['id']]);
             } else {
@@ -292,7 +292,7 @@ final class FreightMatrixCatalogService
         $short = trim((string)($set['short_label'] ?? $set['loading_equipment_short_label'] ?? $set['pallet_type_short_label'] ?? ''));
         if ($short !== '') { return $short; }
         $code = self::loadingUnitCode($set);
-        if ($code !== '' && $code !== 'default' && db_table_exists($pdo, 'freight_pallet_types')) {
+        if ($code !== '' && $code !== 'default' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) {
             try {
                 \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo);
                 $stmt = $pdo->prepare('SELECT short_label, code FROM freight_pallet_types WHERE code=:code LIMIT 1');
@@ -354,7 +354,7 @@ final class FreightMatrixCatalogService
 
     public static function templateRows(PDO $pdo, int $zoneModelId, string $loadUnitCode, int $priceRowCount, bool $includeWeightTiers = false): array {
         if ($zoneModelId <= 0) { throw new RuntimeException('Bitte ein Zonenmodell auswählen.'); }
-        if (!db_table_exists($pdo, 'freight_zone_models') || !db_table_exists($pdo, 'freight_zone_model_zones') || !db_table_exists($pdo, 'freight_zone_model_plz_ranges')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_zones') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_plz_ranges')) {
             throw new RuntimeException('Die Zonenmodell-Tabellen sind für den Excel-Download nicht vollständig vorhanden.');
         }
         $modelStmt = $pdo->prepare('SELECT * FROM freight_zone_models WHERE id=:id LIMIT 1');
@@ -416,7 +416,7 @@ final class FreightMatrixCatalogService
         $loadUnitCode = trim($loadUnitCode) !== '' ? trim($loadUnitCode) : 'EUP';
         $loadUnitName = $loadUnitCode;
         $loadUnitShortLabel = $loadUnitCode;
-        if (db_table_exists($pdo, 'freight_pallet_types')) {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) {
             try {
                 \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo);
                 $loadUnitNameStmt = $pdo->prepare('SELECT name, short_label FROM freight_pallet_types WHERE code=:code LIMIT 1');

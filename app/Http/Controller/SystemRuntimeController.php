@@ -2,14 +2,40 @@
 
 namespace App\Http\Controller;
 
-use App\Services\RouteHandlerService;
+use App\Core\Audit;
+use App\Services\BuildInspectionService;
 
 final class SystemRuntimeController extends AbstractController
 {
-    private RouteHandlerService $service;
-    public function __construct() { $this->service = new RouteHandlerService(); }
-    public function debugMode(): void { $this->service->handle('debug-mode'); }
-    public function buildCheck(): void { $this->service->handle('build-check'); }
+    public function debugMode(): void
+    {
+    require_login();
+    if (!current_user_is_sysadmin()) { http_response_code(403); exit('Der Debug-Modus ist nur für Sysadmins verfügbar.'); }
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { http_response_code(405); exit('Methode nicht erlaubt.'); }
+    csrf_check();
+    $enabled = (string)($_POST['enabled'] ?? '0') === '1';
+    $_SESSION['sysadmin_debug_mode'] = $enabled;
+    Audit::log($enabled ? 'system.debug_mode.enabled' : 'system.debug_mode.disabled', current_user_id(), 'system', 'debug_mode');
+    $returnPath = trim((string)($_POST['return_path'] ?? '/admin'));
+    $returnParts = parse_url($returnPath);
+    $safePath = is_array($returnParts) ? (string)($returnParts['path'] ?? '') : '';
+    if ($safePath !== '/admin' && !str_starts_with($safePath, '/admin/')) { $safePath = '/admin'; }
+    $safeQuery = is_array($returnParts) ? (string)($returnParts['query'] ?? '') : '';
+    redirect($safePath.($safeQuery !== '' ? '?'.$safeQuery : '').'#sysadmin-debug');
+
+    }
+    public function buildCheck(): void
+    {
+        \require_login();
+        if (!\current_user_is_sysadmin()) { http_response_code(403); echo 'Nur Sysadmins dürfen den Build-Check öffnen.'; return; }
+        $root = dirname(__DIR__, 3);
+        $opcacheMessage = '';
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && (string)($_POST['action'] ?? '') === 'invalidate_opcache') {
+            \csrf_check();
+            $opcacheMessage = BuildInspectionService::invalidate($root);
+        }
+        echo $this->render('system/build-check', BuildInspectionService::inspect($root) + compact('opcacheMessage'));
+    }
     public function impersonate(): void
     {
         \App\Auth\Auth::requireLogin();

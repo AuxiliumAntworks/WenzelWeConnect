@@ -8,15 +8,15 @@ $controller = (string) file_get_contents($root.'/app/Http/Controller/BackupRepor
 $script = (string) file_get_contents($root.'/tools/backup-to-onedrive.sh');
 
 foreach ([
-    [$routes, "'/cron/backup-report'"],
+    [$routes, '\'/cron/backup-report\''],
     [$routes, 'BackupReportController::class'],
     [$routes, 'Router::PUBLIC'],
-    [$controller, "private const RECIPIENT = 'weconnect@wenzel-logistics.com'"],
-    [$controller, "hash('sha256', \$appKey.self::TOKEN_CONTEXT)"],
-    [$controller, "['success', 'failure']"],
-    [$controller, "preg_match('/^\\d{6}_\\d{8}$/', \$backupPrefix)"],
-    [$controller, '\App\Services\MailDeliveryService::text'],
-    [$controller, "wenzel_cron_status_record('backup_report'"],
+    [$controller, 'private const RECIPIENT = \'weconnect@wenzel-logistics.com\''],
+    [$controller, 'hash(\'sha256\', $appKey.self::TOKEN_CONTEXT)'],
+    [$controller, '[\'success\', \'failure\']'],
+    [$controller, 'preg_match(\'/^\\d{6}_\\d{8}$/\', $backupPrefix)'],
+    [$controller, '\\App\\Services\\MailDeliveryService::text'],
+    [$controller, 'App\\Services\\CronStatusService::record(\\App\\Core\\Database::pdo(), \'backup_report\''],
     [$script, 'BACKUP_REPORT_URL'],
     [$script, 'notify_backup "$report_status"'],
     [$script, 'prefix=${BACKUP_PREFIX}'],
@@ -30,4 +30,5 @@ foreach ([
     }
 }
 
-echo "backup reporting integration test passed\n";
+echo 'backup reporting integration test passed
+';

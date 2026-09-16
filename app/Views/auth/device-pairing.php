@@ -2,7 +2,7 @@
     view_header('Gerät registrieren');
     echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rgba(17,20,41,.38)),url(/asset/login-background);background-size:cover;background-position:center;background-repeat:no-repeat;min-height:100vh">';
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-auth-card" style="max-width:520px;width:100%">';
-    echo '<div class="w-auth-brand"><img src="/asset/login-logo?v=337" alt="Wenzel" class="w-login-logo" style="'.login_logo_style().'"><div><strong class="w-auth-brand-title">'.e(admin_brand_title()).'</strong><span class="w-auth-brand-subtitle">'.e(login_brand_subtitle()).'</span></div></div>';
+    echo '<div class="w-auth-brand"><img src="/asset/login-logo?v=337" alt="Wenzel" class="w-login-logo" style="'.\App\Services\BrandingService::loginLogoStyle().'"><div><strong class="w-auth-brand-title">'.e($brandTitle).'</strong><span class="w-auth-brand-subtitle">'.e($brandSubtitle).'</span></div></div>';
     echo '<h2 class="uk-margin-remove-bottom">Gerät registrieren</h2>';
     if (!$validInvite) {
         echo '<div class="uk-alert-danger" uk-alert>Dieser Registrierungslink ist ungültig, bereits verwendet oder abgelaufen. Bitte einen Administrator um einen neuen Link bitten.</div>';

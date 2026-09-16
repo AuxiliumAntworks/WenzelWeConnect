@@ -26,7 +26,7 @@ final class SignatureSettingsController extends AbstractController
         $rules = \App\Services\SignatureFieldService::rules(\App\Core\Database::pdo());
         $defs = \App\Services\SignatureFieldService::definitions();
         $logoOptions = \App\Services\SignatureFieldService::logoOptions(\App\Core\Database::pdo());
-        $selectedLogoUrl = \offer_setting_value('signature_logo_url', '/admin/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo');
+        $selectedLogoUrl = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_logo_url', '/admin/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo');
         $selectedLogoChoice = array_key_exists($selectedLogoUrl, $logoOptions) ? $selectedLogoUrl : '__custom__';
         $pending = \App\Services\SignatureSettingsService::pending($pdo);
         $websiteValues = \App\Services\SignatureTemplateService::websiteValues(\App\Core\Database::pdo());
@@ -37,17 +37,17 @@ final class SignatureSettingsController extends AbstractController
             'phone' => '+43 316 000000',
             'mobile' => '+43 664 000000',
             'office' => 'Werndorf',
-            'company' => \offer_setting_value('signature_company_name', \offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')),
+            'company' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_company_name', \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name', 'Wenzel Logistics')),
             'website' => $websiteValues['website'],
             'url' => $websiteValues['url'],
             'logo_url' => $selectedLogoUrl,
             'extra' => 'Your logistics partner.',
-            'photo_url' => \offer_setting_value('signature_default_photo_url', ''),
+            'photo_url' => \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_default_photo_url', ''),
         ], $template);
 
-        $companyName = \offer_setting_value('signature_company_name', \offer_setting_value('offer_mail_from_name', 'Wenzel Logistics'));
-        $websiteUrl = \offer_setting_value('signature_website_url', 'https://wenzel-logistics.com');
-        $defaultPhotoUrl = \offer_setting_value('signature_default_photo_url', '');
+        $companyName = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_company_name', \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name', 'Wenzel Logistics'));
+        $websiteUrl = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_website_url', 'https://wenzel-logistics.com');
+        $defaultPhotoUrl = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_default_photo_url', '');
         return (new \App\Views\ViewRenderer())->render('settings/signatures', get_defined_vars());
     }
 }

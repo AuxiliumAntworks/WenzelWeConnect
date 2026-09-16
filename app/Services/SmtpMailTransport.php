@@ -100,13 +100,13 @@ final class SmtpMailTransport implements MailTransport
     public static function settings(): array
     {
         return [
-            'host'=>trim((string)offer_setting_value('offer_mail_smtp_host', '')),
-            'port'=>(int)offer_setting_value('offer_mail_smtp_port', '587'),
-            'encryption'=>trim((string)offer_setting_value('offer_mail_smtp_encryption', 'tls')),
-            'username'=>trim((string)offer_setting_value('offer_mail_smtp_username', '')),
-            'password'=>(string)offer_setting_value('offer_mail_smtp_password', ''),
-            'timeout'=>max(5, (int)offer_setting_value('offer_mail_smtp_timeout', '20')),
-            'helo'=>trim((string)offer_setting_value('offer_mail_smtp_helo', 'wenzel.auxilium.at')) ?: 'localhost',
+            'host'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_host', '')),
+            'port'=>(int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_port', '587'),
+            'encryption'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_encryption', 'tls')),
+            'username'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_username', '')),
+            'password'=>(string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_password', ''),
+            'timeout'=>max(5, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_timeout', '20')),
+            'helo'=>trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_helo', 'wenzel.auxilium.at')) ?: 'localhost',
         ];
     }
 }

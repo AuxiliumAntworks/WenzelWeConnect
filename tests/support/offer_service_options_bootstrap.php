@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/../../app/bootstrap.php';
+require_once __DIR__.'/settings_reader_stub.php';
 
 // Exercise catalog reads against an isolated database. MySQL-only schema
 // compatibility DDL is outside this test; all data queries use real PDO.

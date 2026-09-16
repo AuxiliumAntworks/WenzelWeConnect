@@ -39,8 +39,8 @@ final class CustomerContactController extends AbstractController
             $addressBook = $service->listContext([], (int)\current_user_id());
             if (\current_user_is_superadmin()) {
                 $adminQueue = $service->queueOverview(50);
-                $adminQueue['cron'] = \wenzel_cron_status_read('customer_contact_address_book_queue');
-                $adminQueue['reconciliation_cron'] = \wenzel_cron_status_read('customer_contact_address_book_reconciliation');
+                $adminQueue['cron'] = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'customer_contact_address_book_queue');
+                $adminQueue['reconciliation_cron'] = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'customer_contact_address_book_reconciliation');
             }
         } catch (Throwable $e) {
             $loadErrorReference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-STATUS');
@@ -58,8 +58,8 @@ final class CustomerContactController extends AbstractController
     {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
-        $expected = \wenzel_system_cron_key();
-        $provided = \wenzel_cron_provided_key();
+        $expected = \App\Services\CronAccessService::key(\App\Core\Database::pdo());
+        $provided = \App\Services\CronAccessService::provided($_GET, $_SERVER);
         if ($expected === '') {
             http_response_code(503);
             echo $this->json(['ok' => false, 'error' => 'cron_key_not_configured'], 503);
@@ -75,16 +75,16 @@ final class CustomerContactController extends AbstractController
             $limit = max(1, min(100, (int)($_GET['limit'] ?? 25)));
             $service = new CustomerContactAddressBookService();
             $reconciliation = null;
-            $lastReconciliation = \wenzel_cron_status_read('customer_contact_address_book_reconciliation');
+            $lastReconciliation = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'customer_contact_address_book_reconciliation');
             $lastReconciliationAt = strtotime((string)($lastReconciliation['recorded_at'] ?? '')) ?: 0;
             $continueReconciliation = !empty($lastReconciliation['has_more']);
             if ($continueReconciliation || $lastReconciliationAt <= time() - 900) {
                 try {
                     $afterContactId = $continueReconciliation ? (int)($lastReconciliation['next_contact_id'] ?? 0) : 0;
                     $reconciliation = $service->reconcileAssignedContacts(250, $afterContactId);
-                    \wenzel_cron_status_record('customer_contact_address_book_reconciliation', ['status' => 'ok'] + $reconciliation);
+                    \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'customer_contact_address_book_reconciliation', ['status' => 'ok'] + $reconciliation);
                 } catch (Throwable $e) {
-                    \wenzel_cron_status_record('customer_contact_address_book_reconciliation', [
+                    \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'customer_contact_address_book_reconciliation', [
                         'status' => 'error',
                         'error' => mb_substr($e->getMessage(), 0, 500, 'UTF-8'),
                     ]);
@@ -92,12 +92,12 @@ final class CustomerContactController extends AbstractController
                 }
             }
             $result = $service->processQueue($limit);
-            \wenzel_cron_status_record('customer_contact_address_book_queue', ['status' => 'ok'] + $result);
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'customer_contact_address_book_queue', ['status' => 'ok'] + $result);
             echo $this->json(['ok' => true, 'result' => $result, 'reconciliation' => $reconciliation, 'time' => date('c')]);
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-QUEUE');
             error_log('['.$reference.'] Customer contact address book queue failed: '.$e->getMessage());
-            \wenzel_cron_status_record('customer_contact_address_book_queue', [
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'customer_contact_address_book_queue', [
                 'status' => 'error',
                 'error' => mb_substr($e->getMessage(), 0, 500, 'UTF-8'),
                 'reference' => $reference,
@@ -114,7 +114,7 @@ final class CustomerContactController extends AbstractController
         $pdo = Database::pdo();
         \App\Services\CustomerContactSchemaService::ensure($pdo);
 
-        if (!\db_table_exists($pdo, 'customers') || !\db_table_exists($pdo, 'customer_contacts')) {
+        if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contacts')) {
             return $this->render('customer-contacts/index', $this->viewData([
                 'tablesUnavailable' => true,
             ]));
@@ -125,10 +125,10 @@ final class CustomerContactController extends AbstractController
         }
 
         try {
-            $contactColumns = \db_table_columns($pdo, 'customer_contacts', true);
-            $customerColumns = \db_table_columns($pdo, 'customers');
+            $contactColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts', true);
+            $customerColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customers');
             $contactTotal = (int)($pdo->query('SELECT COUNT(*) FROM customer_contacts')->fetchColumn() ?: 0);
-            $pagination = \wenzel_admin_pagination_state($contactTotal, 25);
+            $pagination = \App\Services\PaginationService::state($_GET, $contactTotal, 25);
 
             $customerNumberSelect = isset($customerColumns['main_customer_number']) ? 'c.main_customer_number' : "''";
             $customerCitySelect = isset($customerColumns['city']) ? 'c.city' : "''";
@@ -389,7 +389,7 @@ final class CustomerContactController extends AbstractController
 
         try {
             $result = (new CustomerContactAddressBookService())->processQueue(100);
-            \wenzel_cron_status_record('customer_contact_address_book_queue', ['status' => 'manual'] + $result);
+            \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'customer_contact_address_book_queue', ['status' => 'manual'] + $result);
             $this->redirect('/admin/address-book-sync?queue_processed=1'
                 .'&processed='.(int)$result['processed']
                 .'&synced='.(int)$result['synced']
@@ -418,7 +418,7 @@ final class CustomerContactController extends AbstractController
             $this->redirect('/admin/customer-contacts?delete_error=missing_contact');
         }
 
-        $columns = \db_table_columns($pdo, 'customer_contacts', true);
+        $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts', true);
         $contactSelect = ['id', 'customer_id'];
         foreach (['title', 'first_name', 'last_name', 'status'] as $optionalColumn) {
             $contactSelect[] = isset($columns[$optionalColumn]) ? '`'.$optionalColumn.'`' : "'' AS `{$optionalColumn}`";
@@ -472,12 +472,12 @@ final class CustomerContactController extends AbstractController
         try {
             $pdo = Database::pdo();
             \App\Services\CustomerContactSchemaService::ensure($pdo);
-            if (!\db_table_exists($pdo, 'customers') || !\db_table_exists($pdo, 'customer_contacts')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contacts')) {
                 throw new RuntimeException('Die Kunden- oder Ansprechpartner-Tabelle ist nicht verfügbar.');
             }
 
-            $contactColumns = \db_table_columns($pdo, 'customer_contacts', true);
-            $customerColumns = \db_table_columns($pdo, 'customers', true);
+            $contactColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts', true);
+            $customerColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customers', true);
             $q = trim((string)($_GET['q'] ?? ''));
             $status = strtolower(trim((string)($_GET['status'] ?? 'all')));
             if (!in_array($status, ['all', 'active', 'inactive', 'archived'], true)) { $status = 'all'; }
@@ -591,7 +591,7 @@ final class CustomerContactController extends AbstractController
                 $this->redirect('/admin/customer-contacts?error=customer');
             }
 
-            $contactColumns = \db_table_columns($pdo, 'customer_contacts', true);
+            $contactColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts', true);
             $salutation = (string)($_POST['salutation'] ?? '');
             $status = (string)($_POST['status'] ?? 'active');
             $birthdayInput = trim((string)($_POST['birthday'] ?? ''));
@@ -666,7 +666,7 @@ final class CustomerContactController extends AbstractController
     {
         return array_replace([
             'contactTotal' => 0,
-            'pagination' => \wenzel_admin_pagination_state(0, 25),
+            'pagination' => \App\Services\PaginationService::state($_GET, 0, 25),
             'contacts' => [],
             'error' => (string)($_GET['error'] ?? ''),
             'tablesUnavailable' => false,

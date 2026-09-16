@@ -9,11 +9,11 @@ $controller = (string)file_get_contents($root.'/app/Http/Controller/SystemAdmini
 $view = (string)file_get_contents($root.'/app/Views/system/mssql-contacts.php');
 
 foreach ([
-    "str_starts_with(\$arg, '--key=')" => $wrapper,
-    "\$_SERVER['REQUEST_URI'] = '/cron/mssql-address-jobs';" => $wrapper,
-    'wenzel_system_cron_key()' => $cronController,
-    'wenzel_cron_provided_key()' => $cronController,
-    "dirname(__DIR__, 3).'/public/cron/mssql-address-jobs/index.php'" => $view,
+    'str_starts_with($arg, \'--key=\')' => $wrapper,
+    '$_SERVER[\'REQUEST_URI\'] = \'/cron/mssql-address-jobs\';' => $wrapper,
+    'App\\Services\\CronAccessService::key(\\App\\Core\\Database::pdo())' => $cronController,
+    'App\\Services\\CronAccessService::provided($_GET, $_SERVER)' => $cronController,
+    'dirname(__DIR__, 3).\'/public/cron/mssql-address-jobs/index.php\'' => $view,
     '--key=&lt;System-Cron-Schlüssel&gt;' => $view,
     '/admin/system/cron-jobs' => $view,
 ] as $needle => $source) {
@@ -22,10 +22,11 @@ foreach ([
     }
 }
 
-if (str_contains($frontController,"if (\$path === '/cron/mssql-address-jobs')")) { throw new RuntimeException('MSSQL-Cron liegt noch im Frontcontroller.'); }
+if (str_contains($frontController,'if ($path === \'/cron/mssql-address-jobs\')')) { throw new RuntimeException('MSSQL-Cron liegt noch im Frontcontroller.'); }
 
 if (str_contains($view, '/cron/mssql-address-jobs?key=')) {
     throw new RuntimeException('Der MSSQL-Cron-Schlüssel darf nicht mehr als URL-Parameter empfohlen werden.');
 }
 
-echo "MSSQL address jobs cron test passed\n";
+echo 'MSSQL address jobs cron test passed
+';

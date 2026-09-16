@@ -12,7 +12,7 @@ final class OfferTariffCountrySettingsService
     {
         require_login();
         Auth::requirePermission('offers.tariffs');
-        require_offers_ready();
+        \App\Http\OfferModuleAccess::requireReady();
         \App\Http\OfferBlockPrerequisites::requireBlocks();
         \App\Services\FreightMatrixCatalogService::requireReady();
         $pdo = Database::pdo();
@@ -34,7 +34,7 @@ final class OfferTariffCountrySettingsService
                     ':is_active' => isset($_POST['is_active']) ? 1 : 0,
                     ':sort_order' => (int)($_POST['sort_order'] ?? 100),
                 ];
-                $hasEuFlag = db_has_column($pdo, 'freight_countries', 'is_eu');
+                $hasEuFlag = \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'freight_countries', 'is_eu');
                 if ($hasEuFlag) {
                     $data[':is_eu'] = isset($_POST['is_eu']) ? 1 : 0;
                 }
@@ -61,7 +61,7 @@ final class OfferTariffCountrySettingsService
             $statement->execute([':id' => $editId]);
             $edit = $statement->fetch() ?: null;
         }
-        $hasCountryEuFlag = db_has_column($pdo, 'freight_countries', 'is_eu');
+        $hasCountryEuFlag = \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'freight_countries', 'is_eu');
         $form = $edit ?: ['id'=>0,'country_code'=>'','name'=>'','description'=>'','is_eu'=>1,'is_active'=>1,'sort_order'=>100];
         $countries = $pdo->query('SELECT * FROM freight_countries ORDER BY is_active DESC, sort_order, name')->fetchAll();
 
