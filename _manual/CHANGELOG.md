@@ -1,5 +1,9 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 16.09.2026 – Mandantenplanung: Weiterbetrieb verbindlich
+
+Projektauftrag Mandantenfähigkeit auf Entwurf 2.0 ergänzt: Wenzel muss während der Einführung weiterarbeiten können. Geplant sind kompatible Erweiterungen, fortsetzbare Bestandszuordnung bei laufenden Schreibvorgängen, Schutz offener Formulare/Sitzungen, abgestimmte Worker-Übergänge und kontrollierte Mandantenaktivierung. Rückwege müssen zwischenzeitliche Daten und Mandantentrennung erhalten; ein altes Datenbankbackup oder eine ungetrennte Altanwendung sind dafür kein regulärer Rückfallweg. Last-/Sperrprüfungen, Überwachung und Abnahmekriterien ergänzt. Unvermeidbare Unterbrechungen bedürfen gesonderter Abstimmung. Ausschließlich Planungsdokumentation geändert, keine Umsetzung oder Produktivumstellung.
+
 
 ## 16.09.2026 – Monolith-Kernzerlegung 22b–25 abgeschlossen
 

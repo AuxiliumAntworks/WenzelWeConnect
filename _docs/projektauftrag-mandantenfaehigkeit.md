@@ -1,6 +1,6 @@
 # Projektauftrag: Mandantenfähigkeit von WeConnect
 
-**Stand:** 15.09.2026 · Entwurf 1.9  
+**Stand:** 16.09.2026 · Entwurf 2.0
 **Status:** Anforderung und Planung; keine Freigabe zur technischen Umsetzung oder Produktivumstellung.  
 **Mandanten:** Wenzel Logistics GmbH, Global Mind und WeCombi.  
 **Auftraggeber, Projektleitung, Budget und Termine:** noch zu benennen bzw. nach Bestandsanalyse festzulegen.
@@ -26,6 +26,20 @@ Das gemeinsame Grundlayout und einheitliche Bedienregeln sollen produktives, feh
 Jede unvermeidbare Auswirkung wird vor Umsetzung in einem Auswirkungsregister beschrieben: betroffene Funktion/Daten, bisheriges Verhalten, zukünftiges Verhalten, Bereinigung, Prüfung und Rückweg. Auswirkungen müssen abgestimmt und notwendige Bereinigungen kontrolliert durchgeführt werden. Ungeklärte Abweichungen verhindern die Freigabe.
 
 Gespeicherte PDFs und versendete Dokumentstände werden nicht überschrieben. Neue Vorlagen, Variablenwerte oder Firmendesigns ändern bestehende Vorgänge nicht automatisch. Für erneute PDF-Erzeugung ist der verfügbare historische Stand zu berücksichtigen. Wo historische Layout-/Textstände fehlen, ist diese Grenze im Auswirkungsregister auszuweisen; nicht rekonstruierbare Angaben dürfen nicht als wiederhergestellt gelten.
+
+### 2.1 Verbindlicher Weiterbetrieb während der Einführung
+
+**Die Kolleginnen und Kollegen müssen während der Einführung weiterarbeiten können.** Ein allgemeiner Wartungsmodus, eine reine Lesephase oder ein planmäßiger Stopp der Wenzel-Bearbeitung sind nicht als regulärer Umstellungsweg vorgesehen. Entwicklung und Probeläufe erfolgen getrennt vom Produktivbetrieb. Die technische Machbarkeit der unterbrechungsfreien Einführung muss vor der Produktivfreigabe auf der tatsächlichen Betriebsumgebung nachgewiesen werden.
+
+- **Schrittweise Erweiterung:** Datenbank und Anwendung zunächst kompatibel erweitern. Bestehende Felder oder Tabellen erst entfernen, wenn kein produktiver Anwendungspfad oder Worker sie mehr benötigt und der vereinbarte Rückweg gesichert ist. Datenbankänderungen werden auf Sperrzeiten und Last geprüft; eine als „online“ bezeichnete Migration gilt nicht automatisch als unterbrechungsfrei.
+- **Weiterlaufende Schreibvorgänge:** Neue und geänderte Wenzel-Daten müssen auch während der Bestandszuordnung korrekt gespeichert werden. Die Schreibpfade erhalten zuerst die notwendige Mandantenzuordnung; anschließend erfolgt die Bestandsübernahme in kleinen, fortsetzbaren und wiederholbaren Schritten. Zeitgleich geänderte Datensätze dürfen nicht durch einen älteren Migrationsstand überschrieben werden. Falls alte und neue Datenstrukturen zeitweise parallel gepflegt werden, sind Konsistenz, Fehlerbehandlung und Abschaltung dieser Übergangsphase ausdrücklich zu planen.
+- **Laufende Bearbeitungen schützen:** Bereits geöffnete Formulare, Sitzungen und mehrere Browserfenster behalten ihren Wenzel-Bezug. Speichern, Uploads, PDF-Erzeugung, Kundenreaktionen und öffentliche Links müssen über einen Versionswechsel hinweg funktionieren. Ein erzwungenes Neuladen oder Abmelden darf keine ungespeicherten Eingaben vernichten. Alte Formulare werden nur innerhalb einer geprüften Übergangsregel akzeptiert; fehlende Mandantenangaben sind keine allgemeine Zugriffsausnahme.
+- **Hintergrundverarbeitung erhalten:** Cronjobs, Queues, Importe und externe Rückmeldungen werden in die Umstellung einbezogen. Bereits laufende und wartende Aufträge behalten ihren eindeutigen Mandanten und werden weder verloren noch doppelt ausgeführt oder versendet. Anwendung und Worker müssen zu den jeweiligen Daten- und Auftragsformaten passen.
+- **Kontrollierte Aktivierung:** Wenzel arbeitet zunächst unverändert weiter. Neue Mandanten bleiben bis zur vollständigen Prüfung aller Zugänge, Dokumente, Suche, Exporte und Hintergrundjobs gesperrt. Funktionsschalter dienen der schrittweisen Aktivierung; sie dürfen nach Aktivierung weiterer Mandanten niemals die Zugriffstrennung abschalten. Ein Pilotbetrieb ist erst mit vollständig wirksamer Trennung zulässig.
+- **Rückweg ohne Datenverlust:** Zurückgeschaltet wird nur auf eine zuvor geprüfte, mit dem aktuellen Datenbestand kompatible Anwendungsversion. Zwischenzeitlich gespeicherte Vorgänge bleiben erhalten. Ein altes Datenbankbackup zurückzuspielen ist kein regulärer Rückfallweg, weil dadurch neue Arbeit verloren ginge. Nach Anlage von Daten weiterer Mandanten ist ein Rückfall auf die alte Anwendung ohne Mandantentrennung ausgeschlossen; gegebenenfalls werden nur die neuen Funktionen oder betroffenen Mandanten vorübergehend gesperrt.
+- **Überwachung und Abbruchkriterien:** Fehlerquote, Antwortzeiten, Datenbanksperren, Queue-Rückstand, Zuordnungsvollständigkeit und Rechteverletzungen werden während jeder Stufe überwacht. Grenzwerte, Verantwortliche und der geprüfte Rückweg werden vorab festgelegt. Bei Abweichungen wird die Einführung angehalten, ohne den bestehenden Wenzel-Betrieb ungeprüft zurückzusetzen.
+
+Falls ein einzelner Schritt auf der vorhandenen Infrastruktur nachweislich eine Unterbrechung erfordert, ist dies eine Abweichung von dieser Anforderung: Betroffene Funktionen, Dauer, Schutz offener Eingaben, Ausweichweg und Zeitpunkt müssen vorab gesondert abgestimmt werden. Eine Unterbrechung ist durch diesen Projektauftrag nicht pauschal genehmigt.
 
 ## 3. Fachlicher Projektumfang
 
@@ -261,6 +275,7 @@ Verbindliche Rahmenbedingungen für das Konzept:
 - Konzept für Textversionen, Variablen und historische Dokumentstände.
 - Ereignis-/Empfängermatrix für Informationsmails einschließlich bestehender Benachrichtigungen, firmenübergreifender Regeln und zulässigem Informationsumfang.
 - Migrations-, Bereinigungs-, Test-, Betriebs- und Rückfallplan.
+- Stufenplan für die Einführung bei laufender Bearbeitung, einschließlich Versionskompatibilität, Schutz offener Formulare, Hintergrundjobs, Last-/Sperrprüfung und datenerhaltendem Rückweg.
 - Nach gesonderter Freigabe: Umsetzung, dokumentierte Migration und Abnahmeprotokoll.
 
 Die bestehende Architekturvorgabe gilt weiter: keine neue Fachlogik im Monolith; Weiterentwicklungen erfolgen in benannten Controllern, Services und Views. Bestehende Übergangsabläufe sind vor ihrer fachlichen Erweiterung auszulagern.
@@ -274,8 +289,8 @@ Die bestehende Architekturvorgabe gilt weiter: keine neue Fachlogik im Monolith;
 | 3. Technisches Fundament | Mandantenzuordnung und Zugriffstrennung einschließlich gemeinsamer Daten geprüft |
 | 4. Fachmodule und Einstellungen | Kundenbetreuung, Leads, Angebote, Texte, Gestaltung und Integrationen umgesetzt |
 | 5. Ausschreibungen | Gemeinsame Originale, getrennte Teilnahme und Dokumentausnahmen geprüft |
-| 6. Probelauf und Abnahme | Migration auf Testbestand, Vorher-/Nachher-Vergleich, Bereinigungen und Rückweg geprüft |
-| 7. Produktivumstellung | Gesondert freigegebene Umstellung mit Kontrolle und Übergabe |
+| 6. Probelauf und Abnahme | Migration auf Testbestand unter gleichzeitiger Bearbeitung, Vorher-/Nachher-Vergleich, Last-/Sperrprüfung, offene Formulare, Worker und datenerhaltender Rückweg geprüft |
+| 7. Produktive Einführung in Stufen | Gesondert freigegebene Erweiterung und Bestandszuordnung bei weiterlaufendem Wenzel-Betrieb; anschließend kontrollierte Mandantenaktivierung mit Überwachung und Übergabe |
 
 Termin- und Aufwandsplanung erfolgen nach Phase 1. Dieser Entwurf ist kein Auftrag zur sofortigen Implementierung oder Produktivmigration.
 
@@ -283,6 +298,9 @@ Termin- und Aufwandsplanung erfolgen nach Phase 1. Dieser Entwurf ist kein Auftr
 
 - Alle Bestandsvorgänge sind eindeutig Wenzel Logistics GmbH zugeordnet; keine unbeabsichtigte Freigabe an neue Mandanten.
 - Bestehende Wenzel-Arbeitsabläufe und Berechtigungen funktionieren nachweislich weiter; vereinbarte Abweichungen sind dokumentiert und bereinigt.
+- Wenzel kann während der Einführung weiter anlegen, bearbeiten, speichern und versenden. Versionswechsel werden mit offenen Formularen, parallelen Sitzungen, Uploads, PDFs und Kundenreaktionen geprüft; keine verlorenen Eingaben oder falschen Mandantenzuordnungen.
+- Die Bestandszuordnung berücksichtigt gleichzeitig neu angelegte und geänderte Daten, ist fortsetzbar und verursacht keine unvertretbaren Datenbanksperren oder Antwortzeiten. Konkrete Betriebsgrenzen sind vor Produktivfreigabe festgelegt und im Probelauf eingehalten.
+- Cronjobs und Queues verarbeiten bestehende und neue Aufträge mit korrektem Mandanten, ohne Verlust oder Doppelversand. Der Rückweg erhält alle seit Beginn der Einführung gespeicherten Änderungen sowie die Zugriffstrennung; dies ist im Probelauf einschließlich Daten neuer Mandanten nachgewiesen.
 - Ein Benutzer mit mehreren Firmenmitgliedschaften erhält ausschließlich die im jeweiligen Kontext erlaubten Rechte.
 - Rollenstandards, Vererbung und individuelle Erweiterung/Einschränkung bis „kein Zugriff“ werden korrekt ausgewertet und nachvollziehbar angezeigt. Das Wiederherstellen des Standards, Änderungen am Standard und mehrere Rollen sind geprüft. Benutzer können ihre Rechte nicht selbst erhöhen.
 - Innen-/Außendienstzuordnungen desselben Kunden können je Firma unabhängig gepflegt und korrekt übernommen werden.
@@ -322,12 +340,15 @@ Die im Zuge der Zusammenfassung gestellten Fragen wurden wie folgt entschieden:
 
 **E10 festgelegt:** Navigation und zugehörige Funktionen werden je Mandant freigeschaltet; sichtbare Bereiche hängen zusätzlich von den wirksamen Benutzerrechten ab. Einheitliches Grundlayout bleibt erhalten.
 
+**E11 festgelegt:** Die Einführung erfolgt bei weiterlaufender Arbeit der Kolleginnen und Kollegen. Schutz laufender Bearbeitungen, kompatible Zwischenstände und ein datenerhaltender Rückweg sind verbindlich. Etwaige unvermeidbare Unterbrechungen benötigen eine gesonderte Abstimmung und sind nicht pauschal freigegeben.
+
 Folgende Details werden in der Anforderungs-/Bestandsanalyse konkretisiert und sind noch keine festgelegten Automatismen:
 
 - Änderungs-, Lösch-, Zusammenführungs- und Versionsrechte für gemeinsame Stammdaten und Originalunterlagen; Zuständigkeit für ausdrückliche historische Ausschreibungsfreigaben.
 - Externe Kundennummern, Umsatzimport-Zuordnung und verbleibende Kundenbeziehungsfelder anhand des Inventars konkretisieren. Kundenstatus, Konditionen und Potential sind bereits verbindlich mandantenbezogen festgelegt.
 - Nummernkreise, firmenspezifische Absender und verbindliche Firmendaten.
 - Projektverantwortlichkeiten, Budget, Termin und Priorisierung des Zusatzumfangs.
+- Technische Bereitstellungsstrategie, unterstützte Versionsübergänge, Messgrenzen für Antwortzeiten/Sperren/Queues und Verantwortliche für die überwachte Einführung auf der vorhandenen Infrastruktur.
 
 ## 8. Ergänzende Ideen – noch nicht verbindlich beauftragt
 
