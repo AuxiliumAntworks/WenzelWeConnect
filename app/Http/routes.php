@@ -3,6 +3,7 @@
 use App\Http\Controller\StructureCheckController;
 use App\Http\Controller\BackupReportController;
 use App\Http\Controller\BackupSettingsController;
+use App\Http\Controller\BackupHistoryController;
 use App\Http\Controller\BrandAssetController;
 use App\Http\Controller\AuthenticationController;
 use App\Http\Controller\DataMaintenanceController;
@@ -63,6 +64,21 @@ use App\Http\Controller\UserSignatureController;
 use App\Http\Router;
 
 $router = new Router();
+
+// Dedicated document root public/signatur: never register the admin application here.
+if (($routeSurface ?? '') === 'signature-contact') {
+    $router->get('/logo', [BrandAssetController::class, 'loginLogo'], Router::PUBLIC);
+    $router->get('/robots.txt', [\App\Http\Controller\SignatureContactController::class, 'robots'], Router::PUBLIC);
+    $router->get('/', [\App\Http\Controller\SignatureContactController::class, 'show'], Router::PUBLIC);
+    $router->get('/*', [\App\Http\Controller\SignatureContactController::class, 'show'], Router::PUBLIC);
+    return $router;
+}
+
+// Fallback when the host forwards nested signature URLs to public/index.php.
+$router->get('/signatur/logo', [BrandAssetController::class, 'loginLogo'], Router::PUBLIC);
+$router->get('/signatur/robots.txt', [\App\Http\Controller\SignatureContactController::class, 'robots'], Router::PUBLIC);
+$router->get('/signatur', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
+$router->get('/signatur/*', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
 
 $router->post('/admin/users/notification-preferences', [\App\Http\Controller\UserNotificationSettingsController::class, 'save'], 'users.manage');
 $router->post('/admin/users/sales-assignment-access', [\App\Http\Controller\SalesAssignmentController::class, 'userSettings'], [Router::SUPERADMIN, 'users.manage']);
@@ -171,6 +187,7 @@ $router->get('/newsletter/image', [NewsletterController::class, 'image'], Router
 $router->get('/newsletter/attachment', [NewsletterController::class, 'attachment'], Router::PUBLIC);
 $router->get('/newsletter/attachment-image', [NewsletterController::class, 'attachmentImage'], Router::PUBLIC);
 $router->get('/admin/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN);
+$router->get('/admin/settings/backups/logs', [BackupHistoryController::class, 'index'], Router::SUPERADMIN);
 $router->post('/admin/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN);
 
 $router->get('/admin/intermodal/place-search', [IntermodalController::class, 'placeSearch'], 'offers.edit');

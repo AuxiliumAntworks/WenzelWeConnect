@@ -30,6 +30,13 @@ ENV
 
 try {
     $service = new BackupSettingsService($root);
+    foreach ([0600, 0644, 0640, 0666, 0400, 0700, 0600] as $mode) {
+        chmod($path, $mode);
+        $permissions = $service->configPermissions();
+        if ($permissions !== ['mode'=>sprintf('%03o', $mode), 'secure'=>$mode === 0600]) {
+            $fail('Nur exakt Modus 600 darf grün angezeigt werden; Stat-Cache muss aktualisiert werden.');
+        }
+    }
     $loaded = $service->load();
     if (($loaded['RCLONE_REMOTE'] ?? '') !== 'Onedrive' || ($loaded['YEARLY_RETENTION_DAYS'] ?? '') !== '3650') {
         $fail('Backup-Konfiguration wird nicht korrekt gelesen.');
@@ -89,6 +96,18 @@ try {
             $fail('Backup-Einstellungsintegration fehlt: '.$needle);
         }
     }
+    unlink($path);
+    if ($service->configPermissions() !== ['mode'=>null, 'secure'=>false]) {
+        $fail('Fehlende Konfiguration muss rot angezeigt werden.');
+    }
+    mkdir($path, 0600);
+    if ($service->configPermissions()['secure']) { $fail('Verzeichnisse dürfen nicht grün erscheinen.'); }
+    rmdir($path);
+    $target = $root.'/target';
+    file_put_contents($target, ''); chmod($target, 0600); symlink($target, $path);
+    try {
+        if ($service->configPermissions()['secure']) { $fail('Symlinks dürfen nicht grün erscheinen.'); }
+    } finally { unlink($path); unlink($target); }
 } finally {
     @unlink($path);
     @rmdir($root);

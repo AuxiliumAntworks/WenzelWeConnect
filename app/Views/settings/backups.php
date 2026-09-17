@@ -18,7 +18,7 @@ $disabled = $configWritable && $configError === '' ? '' : ' disabled';
 <div class="uk-grid-small uk-child-width-1-3@m" uk-grid>
     <div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">OneDrive-Ziel</div><div class="w-card-title"><?= e($remoteTarget) ?></div><div class="w-small w-muted">Struktur nach Kategorie, Jahr und Monat</div></div></div>
     <div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">Mailbericht</div><div class="w-card-title">weconnect@wenzel-logistics.com</div><div class="w-small w-muted"><?= e(\App\Services\CronStatusService::line(is_array($lastReport ?? null) ? $lastReport : [])) ?></div></div></div>
-    <div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">Konfigurationsdatei</div><div class="w-card-title"><?= $configWritable ? 'Schreibbar' : 'Nur lesbar' ?></div><div class="w-small w-muted"><?= e($configPath) ?> · Modus 600 empfohlen</div></div></div>
+    <div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">Konfigurationsdatei</div><div class="w-card-title <?= $configPermissions['secure'] ? 'uk-text-success' : 'uk-text-danger' ?>"><?= $configWritable ? 'Schreibbar' : 'Nur lesbar' ?> · <?= $configPermissions['mode'] !== null ? 'Modus '.e($configPermissions['mode']) : 'Modus nicht ermittelbar' ?></div><div class="w-small w-muted"><?= e($configPath) ?> · Modus 600 empfohlen</div></div></div>
 </div>
 
 <form method="post" action="/admin/settings/backups" class="w-form-panel uk-margin-large-top">
@@ -101,5 +101,11 @@ JJJJMM_TTHHMMSS_backup-sha.txt</code></pre>
 </section>
 
 <div class="uk-alert-warning uk-margin-large-top" uk-alert><strong>Sicherheit:</strong> Die ZIP-Dateien sind bewusst nicht mit einem zusätzlichen Passwort verschlüsselt und enthalten die <code>.env</code>. Der Schutz erfolgt über Host-Berechtigungen, HTTPS beim Upload und die Zugriffskontrollen von Microsoft 365/OneDrive.</div>
+
+<section class="w-form-panel uk-margin-large-top">
+    <h2 class="w-card-title">Backup-Protokolle</h2>
+    <p>Alle gespeicherten Backup-Läufe mit Ergebnis, Ziel und Fehlerdetails dauerhaft einsehen.</p>
+    <a class="uk-button w-primary" href="/admin/settings/backups/logs"><span uk-icon="history"></span> Backup-Protokolle öffnen</a>
+</section>
 
 <?php page_end(); ?>

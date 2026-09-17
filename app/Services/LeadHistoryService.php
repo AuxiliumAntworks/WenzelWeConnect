@@ -55,11 +55,19 @@ final class LeadHistoryService
             throw new DomainException('Dieser Verlaufseintrag darf nur vom Ersteller oder von einem Administrator bearbeitet werden.', 403);
         }
         $data = self::input($input);
-        self::atomic($pdo, static function() use ($pdo, $leadId, $entryId, $actorId, $data): void {
+        // Text-only history edits retain existing result and follow-up metadata.
+        if (!array_key_exists('entry_result_code', $input)) {
+            $data['entryResultCode'] = (string)($existingEntry['result_code'] ?? '');
+        }
+        if (!array_key_exists('entry_follow_up_at', $input)) {
+            $data['entryFollowUpAt'] = $existingEntry['follow_up_at'] ?? null;
+        }
+        $reopen = array_key_exists('entry_follow_up_at', $input) && $data['entryFollowUpAt'] !== null;
+        self::atomic($pdo, static function() use ($pdo, $leadId, $entryId, $actorId, $data, $reopen): void {
             $pdo->prepare('UPDATE lead_entries SET entry_text=:entry_text,result_code=:result_code,follow_up_at=:follow_up_at,updated_at=NOW() WHERE id=:entry_id AND lead_id=:lead_id')->execute([
                 ':entry_text'=>$data['entryText'], ':result_code'=>$data['entryResultCode'] ?: null, ':follow_up_at'=>$data['entryFollowUpAt'], ':entry_id'=>$entryId, ':lead_id'=>$leadId,
             ]);
-            self::touch($pdo, $leadId, $actorId, $data['entryFollowUpAt'] !== null);
+            self::touch($pdo, $leadId, $actorId, $reopen);
         });
         Audit::log('lead.entry.updated', $actorId ?: null, 'lead', (string)$leadId, ['entry_id'=>$entryId,
             'before'=>['text'=>(string)$existingEntry['entry_text'], 'result_code'=>(string)($existingEntry['result_code'] ?? ''), 'follow_up_at'=>$existingEntry['follow_up_at'] ?? null],

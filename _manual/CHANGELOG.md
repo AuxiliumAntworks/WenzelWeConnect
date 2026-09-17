@@ -1,5 +1,61 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 17.09.2026 – Direkter PHP-Einstieg für vCard-Downloads
+
+Downloadbuttons verwenden `index.php?contact=<email>&download=1`, damit die Datei auch ohne funktionierende Kontaktpfad-Rewrites erreichbar ist. Validierung und aktive Kontaktfilter bleiben identisch. Anlass: Die Signatur-Domain `.eu` lieferte beim Kontaktpfad HTTP 403 mit HTML statt vCard, während `index.php` erreichbar war. Lokale Regressionen für direkte Downloads und ungültige Parameter ergänzt; serverseitige 403-Ursache bleibt separat zu prüfen.
+
+## 16.09.2026 – Feldanordnung der Signatur-Kontaktseite
+
+Profilfelder in festen Zeilen angeordnet: Anrede; Vorname/Nachname; Funktion/Position; Unternehmen/Adresse; Webseite. Fehlende Werte verschieben die übrigen Felder nicht in andere Gruppen. CSS-Version aktualisiert; Regression prüft die Reihenfolge der gerenderten Feldbeschriftungen.
+
+## 16.09.2026 – Anrede auf der Kontaktseite
+
+Kleingeschriebene Anreden werden für die öffentliche Ansicht und den vCard-Export mit großem Anfangsbuchstaben ausgegeben (z. B. `herr` → `Herr`). Keine Änderung gespeicherter Stammdaten; Regressionen für Darstellung und Export ergänzt.
+
+## 16.09.2026 – Personenbezogener vCard-Dateiname
+
+Kontaktdateien heißen `NachnameVorname.vcf`; beide Downloadlinks und der HTTP-Header verwenden dieselbe Namensbildung. UTF-8-Dateinamen mit ASCII-Fallback sowie Entfernung von Pfad-/Steuerzeichen. Regressionen für Namen, Umlaute, fehlende Namensfelder und HTTP-Download angepasst.
+
+## 16.09.2026 – Öffentliche Kontaktfelder reduziert
+
+Abteilung, Bereich und organisatorische Rolle aus Signaturseite und vCard entfernt. Der öffentliche Kontaktservice lädt diese Zuordnungen nicht mehr. Bestehende interne Daten sowie Position/Funktion bleiben erhalten. Regressionen prüfen die fehlende Ausgabe auch bei befüllten Zuordnungen.
+
+## 16.09.2026 – Kontaktpfade über den Haupt-Frontcontroller
+
+Öffentliche `/signatur`-Routen auch im Hauptrouter registriert. Damit funktionieren Kontaktlinks und Downloads, wenn das Hosting verschachtelte Pfade an `public/index.php` statt an den separaten Signatur-Einstieg weiterleitet. Der Controller setzt den Basispfad für diese Routen explizit und liefert dieselben Datenschutzheader. HTTP-Regressionen prüfen zusätzlich den Hauptrouter mit `SCRIPT_NAME=/index.php`. Keine Fachlogik im Frontcontroller ergänzt.
+
+## 16.09.2026 – Wenzel-Grün auf der Signaturseite
+
+Rote Akzente durch das Wenzel-Grün `#82bb26` aus der vorhandenen Logo-SVG ersetzt. Downloadbuttons verwenden dunkle Schrift für guten Kontrast, Textlinks einen dunkleren Grünton. CSS-Version im Seitenlink aktualisiert, damit Browser die neue Gestaltung nach Deployment laden.
+
+## 16.09.2026 – Signatur-Logo ohne dynamische Rewrite-Abhängigkeit
+
+Die Kontaktseite lädt das zugeschnittene Wenzel-Logo aus `public/signatur/logo.svg`. Damit funktioniert die Logoanzeige auch, wenn dynamische Unterpfade auf dem Hosting noch nicht korrekt geroutet werden. Apache-Freigabe, Nginx-Beispiele und HTTP-Regressionen für beide Mountpfade angepasst. Die neue SVG-Datei muss mit deployt werden; Kontaktpfade benötigen weiterhin funktionierende Rewrites.
+
+## 16.09.2026 – Signaturseite auch unter der WeConnect-Hauptdomain
+
+Zusätzlicher Betrieb unter `https://weconnect.wenzel-logistics.com/signatur/`: mountabhängige Pfadverarbeitung sowie Logo-, CSS-, Startseiten- und Downloadlinks. Relative Apache-Rewrites ohne feste RewriteBase; Nginx-Ergänzung in Kapitel 25. Beide URL-Varianten durch HTTP-Regressionen mit isolierter Datenbank und simuliertem serverseitigem SCRIPT_NAME geprüft. Kein Eingriff in den Haupt-Frontcontroller und keine Migration.
+
+## 16.09.2026 – Öffentliche digitale Visitenkarte auf der Signatur-Subdomain
+
+Neuer eigenständiger Einstieg `public/signatur/` für `signatur.wenzel-logistics.com`, mit deklarativ isolierten öffentlichen Routen, benanntem Controller, lesendem Kontaktservice und eigener responsiver View. Aktive, nicht gelöschte Wenzel-Ansprechpartner werden über ihre E-Mail im Pfad angezeigt, einschließlich vorhandener Portraits, Kontaktdaten und zentraler Firmenadresse. vCard-3.0-Download mit kompatiblen Portraits, UTF-8 und sicherer Maskierung. Logo/Hinweis ohne Parameter, neutrale 404/503-Zustände, kein Login und keine Migration. Regressionen für Datenabgrenzung, Portraitpfade, Sonderzeichen, Download, Header und Routentrennung. Einrichtung von DNS/TLS, Document Root und Apache/Nginx sowie Importgrenzen in Kapitel 25. `public/index.php` bleibt unverändert; keine Monolith-Ausnahme notwendig. Produktive Domain-Konfiguration und echter Kontaktimport sind separat am Zielsystem zu prüfen.
+
+## 16.09.2026 – Dauerhafte Backup-Protokolle auf eigener Seite
+
+Eigene Superadmin-Seite `/admin/settings/backups/logs`, verlinkt am Ende der Backup-Einstellungen: dauerhaft gespeicherte Läufe ohne Altersbegrenzung, 50 je Seite, neueste zuerst, Ergebnis, Ziel, Mailversand und aufklappbare Fehler-/Dateidetails. Der Reporting-Endpunkt speichert Meldungen vor dem Mailversand und aktualisiert danach dessen Status, unabhängig vom Backup-Ergebnis. Automatische Tabelle `backup_report_history`, eindeutiger Lauf je Ziel und Übernahme der letzten bisherigen Cron-Rückmeldung ohne Überschreiben vorhandener Details. Ältere nicht gespeicherte Läufe sind nicht rekonstruierbar. Regressionen zu dauerhafter Speicherung älterer Läufe, Seitennavigation, Wiederholungen, Mailfehlern, Fallback, Zugriff und gerenderter Anzeige; Betriebsdetails in Kapitel 04. Kein Backup oder Mailversand zur Prüfung ausgelöst.
+
+## 16.09.2026 – Backup-Konfiguration: Dateimodus farblich prüfen
+
+Die Statusanzeige für `.backup.env` ist bei exakt Modus `600` grün und sonst rot. Der tatsächliche Modus beziehungsweise ein Hinweis bei nicht ermittelbaren Rechten wird angezeigt; Schreibbarkeit und Speicherfreigabe bleiben unabhängig davon. Fehlende Dateien und Symlinks erhalten keinen grünen Status. Regressionen prüfen Rechteänderungen einschließlich Stat-Cache und fehlende Dateien. Keine Änderung produktiver Dateirechte.
+
+## 16.09.2026 – Importierte Lead-Mails als HTML
+
+Gespeicherte HTML-Mails erscheinen bei unveränderten Import-Einträgen im Bearbeitungsverlauf und bei passender Originalbeschreibung in den Lead-Details mit Mailkopf, Formatierung, Tabellen und Links. Isolierte Darstellung ohne Skriptausführung, Text-Fallback bei fehlendem HTML oder bearbeiteten Inhalten. Neue Importe betten verfügbare CID-Bilder ein; spätere EML-/Anhangimporte erhalten den vorhandenen Mailinhalt. Betriebsdetails in Kapitel 03. Regressionen zu Zuordnung, Lead-Abgrenzung, bearbeiteten Texten, HTML-Sicherheit, Bildern und mobiler Darstellung; keine Migration oder produktiver Import.
+
+## 16.09.2026 – Lead-Verlaufsmarkierungen und Aktionsfläche
+
+Ergebnis-Markierungen werden im Bearbeitungsverlauf nicht mehr angezeigt. Ergebnisauswahl und Schnellwahl entfallen auch beim Anlegen und Bearbeiten von Verlaufseinträgen. Auch die Wiedervorlage-Eingabe entfällt in beiden Verlaufsformularen. Der Button „Folgetermin anlegen“ wird im Bearbeitungsverlauf nicht mehr angezeigt. Vorhandene Ergebniswerte und Wiedervorlagen bleiben bei reinen Textänderungen gespeichert; abgeschlossene Leads werden dabei nicht erneut geöffnet. Bestehende Wiedervorlagen bleiben im Verlauf sichtbar; das Ergebnisfeld in den Lead-Stammdaten bleibt unverändert. „Stammdaten bearbeiten“ steht jetzt direkt in der Aktionsfläche und öffnet wie bisher die Bearbeitung im Details-Reiter; Berechtigungen und Sperren gelten unverändert. Keine Datenmigration erforderlich.
+
 ## 16.09.2026 – Freigegebene Bereinigung inaktiver Unternehmen
 
 Produktiv 15.019 inaktive Unternehmen ohne fachliche Nutzung entfernt, einschließlich ausdrücklich freigegebener UID-Prüfhistorie, 2.817 Umsatzdatensätzen und technischer Adressimport-/Systemnummernbezüge. 420 verknüpfte inaktive, 265 aktive und ein gesperrtes Unternehmen bleiben erhalten. Schutzprüfung anhand produktiver Referenzen, vollständige Sicherung in `zz_cleanup_20260916_*`, erfolgreicher Transaktionstest mit Rollback und anschließender Commit; Fremdschlüssel blieben aktiviert. Acht UID-Läufe gesichert und Ergebniszähler neu berechnet, Lauf-/Versandstatus unverändert. Nachkontrolle bestätigt Sicherungsmengen, fehlende Restverweise und korrekte Ergebniszähler. Auftrag, SQL, Mengen und Rücknahme im [Bereinigungsprotokoll](../_docs/bereinigung-inaktive-unternehmen-2026-09-16.md), Betriebshinweis in Kapitel 24. Keine Anwendungsänderung, kein Deployment und kein erneuter Berichtsversand.

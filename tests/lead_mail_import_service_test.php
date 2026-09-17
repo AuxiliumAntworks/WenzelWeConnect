@@ -29,6 +29,7 @@ try {
  $result=GraphClient::usingTransport($graph,fn()=>Import::import(8,$pdo,31,'graph-message-ä',true,0,0,'inbox','attachments_only',$root));
  mailSame(1,$result['attachments'],'File attachments imported; inline files excluded');
  mailSame(2,(int)$pdo->query('SELECT COUNT(*) FROM lead_documents')->fetchColumn(),'EML and selected attachment stored');
+ mailSame($message['body']['content'],$pdo->query('SELECT body_html FROM lead_email_imports')->fetchColumn(),'EML and attachment imports retain saved HTML mail');
 } finally {
  foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $entry){$entry->isDir()?rmdir($entry->getPathname()):unlink($entry->getPathname());}rmdir($root);
 }

@@ -2,6 +2,12 @@
 
 Stand: 2026-09-10
 
+## Signatur-Kontaktseite, 16.09.2026
+
+- `https://signatur.wenzel-logistics.com`: eigene öffentliche Subdomain derselben WeConnect-Installation, Document Root `public/signatur`. Keine externe API und keine Weitergabe an Drittanbieter; direkte Nutzung der lokalen Datenbank und Portraitdateien. Auslöser ist das Öffnen eines Signatur-Kontaktlinks.
+- CSS, Logo und Portraits werden lokal ausgeliefert. Die Website aus den zentralen Firmenkontaktdaten ist nur ein anklickbarer Link, kein serverseitiger Abruf. Keine externen Schrift-, Bild- oder Skriptressourcen.
+- Einmalige Format-/Importrecherche: https://www.rfc-editor.org/rfc/rfc2426, https://support.apple.com/en-euro/guide/contacts/adrbk1457/mac, https://support.microsoft.com/de-de/outlook/import-vcards-to-outlook-contacts. Keine Runtime-Abhängigkeit.
+
 ## Intermodal Wels–Wiencont, 10.09.2026
 
 - Terminaladresse und GPS: https://www.wiencont.com/downloads/SEB_DE.pdf sowie https://www.wiencont.com/kontakt (Betreiber). Einmalige Recherche, keine neue Runtime-Abhängigkeit.
@@ -113,3 +119,5 @@ Die vorhandenen Bahn-Router- und Overpass-Endpunkte werden durch „Strecke auto
 
 - Runtime: `https://download.geonames.org/export/zip/{ISO2}.zip`, ausschließlich serverseitig für zweistellige normalisierte Ländercodes. Download einmal je Land, lokaler Cache, keine Adressübermittlung. Übersicht: https://download.geonames.org/export/zip/ ; Format, Abdeckung und Attribution: https://download.geonames.org/export/zip/readme.txt . GeoNames bezeichnet die Koordinaten als geschätzt; nicht alle Länder/PLZ sind enthalten. GB/CA/NL-Standarddumps enthalten nur Teil-PLZ. UI-Attribution: https://www.geonames.org/ (CC BY 4.0 gemäß aktueller Readme).
 - Kartenkacheln nutzen die vorhandene Einstellung `intermodal_tile_url` (Standard `https://tile.openstreetmap.org/{z}/{x}/{y}.png`) mit OpenStreetMap-Attribution. Leaflet ist lokal gebündelt. Kein Nominatim-Aufruf für das neue Tool.
+
+- Ergänzung 17.09.2026: `https://signatur.wenzel-logistics.eu` wird ebenfalls als eigene Signatur-Domain verwendet (gleicher öffentlicher PHP-Einstieg, keine Drittanbieter-API).

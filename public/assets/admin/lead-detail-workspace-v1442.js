@@ -30,13 +30,10 @@
     function syncStatus(){if(!status||!followWrap)return;var closed=status.value==='completed'||status.value==='cancelled';followWrap.hidden=closed;if(followInput)followInput.disabled=closed;}
     if(status){status.addEventListener('change',syncStatus);syncStatus();}
 
-    var entryForm=document.getElementById('leadEntryForm'),entryText=document.getElementById('leadEntryText'),entryResult=document.getElementById('leadEntryResult'),entryFollowWrap=document.getElementById('leadEntryFollowUpWrap'),entryFollow=document.getElementById('leadEntryFollowUp'),entrySubmit=document.getElementById('leadEntrySubmit'),entryFeedback=document.getElementById('leadEntryFeedback');
+    var entryForm=document.getElementById('leadEntryForm'),entryText=document.getElementById('leadEntryText'),entrySubmit=document.getElementById('leadEntrySubmit'),entryFeedback=document.getElementById('leadEntryFeedback');
     function entryEditorField(){if(!entryText)return null;if(entryText._wenzelEditorJS&&entryText.nextElementSibling){return entryText.nextElementSibling.querySelector('[contenteditable="true"]')||entryText;}return entryText;}
     function entryHasVisibleText(){if(((entryText&&entryText.value)||'').trim())return true;var field=entryEditorField();return !!(field&&field!==entryText&&((field.textContent||'').trim()));}
-    function syncEntryResult(){if(!entryResult)return;var on=entryResult.value==='new_appointment';if(entryFollowWrap)entryFollowWrap.hidden=!on;if(entryFollow)entryFollow.required=on;document.querySelectorAll('.w-lead-result-shortcut').forEach(function(btn){btn.classList.toggle('is-active',btn.getAttribute('data-result-code')===entryResult.value);});}
-    document.querySelectorAll('.w-lead-result-shortcut').forEach(function(btn){btn.addEventListener('click',function(){if(entryResult){entryResult.value=btn.getAttribute('data-result-code')||'';syncEntryResult();}var field=entryEditorField();if(field)field.focus();});});
-    if(entryResult){entryResult.addEventListener('change',syncEntryResult);syncEntryResult();}
-    if(entryForm){entryForm.addEventListener('submit',function(ev){var hasText=entryHasVisibleText();if(!hasText||(entryResult&&entryResult.value==='new_appointment'&&(!entryFollow||!entryFollow.value))){ev.preventDefault();if(entryFeedback){entryFeedback.hidden=false;entryFeedback.className='uk-alert-danger uk-padding-small uk-margin-small-top';entryFeedback.textContent=!hasText?'Bitte zuerst einen Verlaufstext eingeben.':'Bitte eine Wiedervorlage festlegen.';}var invalidField=!hasText?entryEditorField():entryFollow;if(invalidField)invalidField.focus();return;}if(entrySubmit){entrySubmit.disabled=true;entrySubmit.innerHTML='Speichert …';}});}
+    if(entryForm){entryForm.addEventListener('submit',function(ev){var hasText=entryHasVisibleText();if(!hasText){ev.preventDefault();if(entryFeedback){entryFeedback.hidden=false;entryFeedback.className='uk-alert-danger uk-padding-small uk-margin-small-top';entryFeedback.textContent='Bitte zuerst einen Verlaufstext eingeben.';}var invalidField=entryEditorField();if(invalidField)invalidField.focus();return;}if(entrySubmit){entrySubmit.disabled=true;entrySubmit.innerHTML='Speichert …';}});}
 
     document.addEventListener('click',function(ev){
         var comment=ev.target.closest('.js-lead-entry-comment');
@@ -47,8 +44,6 @@
         var appointment=ev.target.closest('.js-lead-followup-appointment');if(appointment){var entry=document.getElementById('leadFollowupEntryId'),modal=document.getElementById('lead-followup-appointment-modal');if(entry)entry.value=appointment.getAttribute('data-entry-id')||'';if(window.UIkit&&modal)UIkit.modal(modal).show();}
     });
 
-    function syncEditResult(select){var form=select.closest('form'),wrap=form&&form.querySelector('.js-entry-followup-wrap'),input=form&&form.querySelector('.js-entry-followup'),on=select.value==='new_appointment';if(wrap)wrap.hidden=!on;if(input)input.required=on;}
-    document.addEventListener('change',function(ev){if(ev.target.matches('.js-entry-result'))syncEditResult(ev.target);});document.querySelectorAll('.js-entry-result').forEach(syncEditResult);
 
     var historySearch=document.getElementById('leadHistorySearch'),historyEmpty=document.getElementById('leadHistoryEmpty');
     if(historySearch){historySearch.addEventListener('input',function(){var needle=(historySearch.value||'').toLocaleLowerCase('de-DE').trim(),visible=0;document.querySelectorAll('#leadTimeline .w-lead-entry').forEach(function(row){var hay=(row.getAttribute('data-history-search')||row.textContent||'').toLocaleLowerCase('de-DE'),show=!needle||hay.indexOf(needle)!==-1;row.hidden=!show;if(show)visible++;});if(historyEmpty)historyEmpty.hidden=visible!==0;});}

@@ -49,13 +49,30 @@ $expect(
     'Anlage und Bearbeitung müssen leere EditorJS-Dokumente serverseitig ablehnen.'
 );
 $expect(
-    str_contains($view, 'lead-detail-workspace-v1442.js?v=1449'),
+    str_contains($view, 'lead-detail-workspace-v1442.js?v=1450'),
     'Das geänderte Lead-JavaScript benötigt eine neue Cache-Version.'
 );
 $expect(
     str_contains($layout, 'editorjs-init.js?v=1266'),
     'Die geänderte Editor-Initialisierung benötigt eine neue Cache-Version.'
 );
+
+$expect(!str_contains($view, "resultLabel((string)\$entry['result_code'])"), 'Ergebnis-Markierungen dürfen im Verlauf nicht angezeigt werden.');
+$expect(!str_contains($view, 'name="entry_result_code"') && !str_contains($view, 'w-lead-result-shortcut'), 'Ergebnisauswahl und Schnellwahl müssen aus Verlaufseinträgen entfernt sein.');
+$expect(!str_contains($leadWorkspace, 'entryResult') && !str_contains($leadWorkspace, 'syncEditResult'), 'Verlauf darf keine Ergebnis-Auswahl voraussetzen.');
+$expect(!str_contains($view, 'name="entry_follow_up_at"'), 'Wiedervorlage darf bei Anlage und Bearbeitung von Verlaufseinträgen nicht angeboten werden.');
+$expect(str_contains($view, 'w-lead-entry-tag followup'), 'Bestehende Wiedervorlagen bleiben im Verlauf sichtbar.');
+
+$expect(!str_contains($view, 'js-lead-followup-appointment'), 'Folgetermin-Button darf im Bearbeitungsverlauf nicht angezeigt werden.');
+
+$masterView = (string)file_get_contents($root.'/app/Admin/lead_master_details.php');
+$expect(str_contains($masterView, 'id="leadMasterResult"'), 'Das Ergebnisfeld in den Stammdaten bleibt erhalten.');
+$actionStart = strpos($view, 'wc-focus-surface__actions w-lead-action-surface__actions');
+$editButton = strpos($view, '> Stammdaten bearbeiten</button>');
+$moreMenu = strpos($view, 'w-lead-more-menu');
+$expect($actionStart !== false && $editButton > $actionStart && $editButton < $moreMenu, 'Stammdaten bearbeiten muss direkt in der Aktionsfläche stehen.');
+$expect(!str_contains($masterView, 'js-lead-master-edit') && !str_contains($view, '> Details bearbeiten</a>'), 'Der verschobene Button darf nicht zusätzlich im Details-Bereich oder Mehr-Menü stehen.');
+$expect(str_contains($leadWorkspace, "function openEditor(){showDetailsTab();"), 'Der Aktionsbutton muss den Details-Reiter mit dem Editor öffnen.');
 
 if ($failures !== []) {
     fwrite(STDERR, implode("\n", $failures)."\n");

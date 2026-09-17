@@ -219,6 +219,7 @@ if ($leadIsDeleted) {
 }
 ?>
 <link rel="stylesheet" href="/assets/admin/lead-detail-workspace-v1442.css?v=1444">
+<link rel="stylesheet" href="/assets/admin/lead-imported-mail.css?v=1">
 <link rel="stylesheet" href="/assets/admin/leads.css?v=11">
 <link rel="stylesheet" href="/assets/admin/lead-detail-design-system.css?v=4">
 <style>.wc-lead-presentation-choice{display:inline-flex;align-items:center;gap:6px;margin:0}.wc-lead-presentation-choice .wc-select{width:auto;min-width:190px;max-width:260px;min-height:40px}@media(max-width:760px){.wc-lead-presentation-choice{display:flex;width:100%;flex-wrap:wrap}.wc-lead-presentation-choice .wc-select,.wc-lead-presentation-choice .wc-button{width:100%;max-width:none}}</style>
@@ -241,6 +242,9 @@ if ($leadIsDeleted) {
                 </div>
             </div>
             <div class="wc-focus-surface__actions w-lead-action-surface__actions">
+                <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
+                    <button class="wc-button wc-button--secondary js-lead-open-master-edit" type="button"><span uk-icon="pencil"></span> Stammdaten bearbeiten</button>
+                <?php endif; ?>
                 <?php if (!$leadIsDeleted): ?>
                     <button class="wc-button wc-button--primary js-lead-open-activity" type="button"><span uk-icon="plus-circle"></span> Aktivität erfassen</button>
                 <?php endif; ?>
@@ -259,7 +263,6 @@ if ($leadIsDeleted) {
                             <li><a href="/admin/leads/pdf-with-documents?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="copy"></span> PDF mit Dokumenten öffnen</a></li>
                             <?php if ($canSendCompanyPresentation && $companyPresentationCampaignId>0): ?><li><a href="<?= e($companyPresentationHref) ?>"><span uk-icon="album"></span> Verknüpfte Kampagne öffnen</a></li><?php endif; ?>
                             <?php if ($companyPresentationCampaignId>0 && !$leadIsDeleted && $canSendCompanyPresentation && $customerId>0 && $contactId>0 && $contactEmailAddress!=='' && $companyPresentationTemplates): ?><li><a href="/admin/customers/show?id=<?= $customerId ?>#customer-tab-leads"><span uk-icon="plus-circle"></span> Neue Leadkampagne anlegen</a></li><?php endif; ?>
-                            <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-tab-details" class="js-lead-open-master-edit"><span uk-icon="pencil"></span> Details bearbeiten</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="/admin/leads/create?parent_lead_id=<?= (int)$leadId ?>&type=appointment"><span uk-icon="link"></span> Folgelead erstellen</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-link-modal" uk-toggle><span uk-icon="git-branch"></span> Lead-Verknüpfung bearbeiten</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('offers.edit') && $customerId > 0): ?><li><a href="/admin/offers/create?customer_id=<?= $customerId ?>&customer_contact_id=<?= $contactId ?>"><span uk-icon="file-edit"></span> Angebot anlegen</a></li><?php endif; ?>
@@ -332,18 +335,8 @@ if ($leadIsDeleted) {
                             <input type="hidden" name="id" value="<?= (int)$leadId ?>">
                             <input type="hidden" name="lead_action" value="create_entry">
                             <textarea class="uk-textarea" name="entry_text" id="leadEntryText" data-editorjs="on" placeholder="Was wurde besprochen oder vereinbart?"></textarea>
-                            <div class="w-lead-result-shortcuts" aria-label="Ergebnis-Schnellauswahl">
-                                <?php foreach (\App\Services\LeadCatalogService::results() as $resultCode => $resultLabel): if ($resultCode === '') continue; ?>
-                                    <button class="w-lead-result-shortcut" type="button" data-result-code="<?= e($resultCode) ?>"><?= e($resultLabel) ?></button>
-                                <?php endforeach; ?>
-                            </div>
-                            <div class="w-lead-form-grid">
-                                <div><label>Ergebnis</label><select class="uk-select" name="entry_result_code" id="leadEntryResult"><?php foreach (\App\Services\LeadCatalogService::results() as $code => $label): ?><option value="<?= e($code) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
-                                <div id="leadEntryFollowUpWrap" hidden><label>Wiedervorlage *</label><input class="uk-input" type="datetime-local" name="entry_follow_up_at" id="leadEntryFollowUp"></div>
-                            </div>
                             <div id="leadEntryFeedback" class="w-small uk-margin-small-top" hidden></div>
                             <div class="w-lead-form-actions">
-                                <span class="w-small w-muted">Bei „Neuen Termin vereinbaren“ ist eine Wiedervorlage erforderlich.</span>
                                 <button class="uk-button w-primary" type="submit" id="leadEntrySubmit"><span uk-icon="check"></span> Eintrag speichern</button>
                             </div>
                         </form>
@@ -370,6 +363,9 @@ if ($leadIsDeleted) {
                                     $entryEditorValue = $entryPlain;
                                 }
                                 $entryId = (int)$entry['id'];
+                                if (isset($leadImportedMails[$entryId])) {
+                                    $entryDisplayHtml = \App\Views\LeadImportedMailRenderer::render($leadImportedMails[$entryId]);
+                                }
                                 $currentUid = (int)(current_user_id() ?: 0);
                                 $canEditEntry = current_user_is_admin() || (int)($entry['user_id'] ?? 0) === $currentUid;
                                 $canDeleteEntry = current_user_is_admin();
@@ -382,18 +378,17 @@ if ($leadIsDeleted) {
                                     <div class="w-lead-entry-head">
                                         <div class="w-lead-entry-meta"><strong><?= e((string)($entry['user_name'] ?: 'System')) ?></strong> · <?= e(date('d.m.Y H:i', strtotime((string)$entry['created_at']))) ?><?= $wasEdited ? ' · bearbeitet' : '' ?></div>
                                         <div class="w-lead-entry-actions">
-                                            <button type="button" class="wc-button wc-button--secondary wc-button--icon js-lead-followup-appointment" data-entry-id="<?= $entryId ?>" aria-label="Folgetermin anlegen" title="Folgetermin anlegen"><span uk-icon="calendar"></span></button>
                                             <button type="button" class="wc-button wc-button--secondary wc-button--icon js-lead-entry-comment" aria-label="Kommentar hinzufügen" title="Kommentar hinzufügen"><span uk-icon="comment"></span></button>
                                             <?php if ($canEditEntry): ?><button type="button" class="wc-button wc-button--secondary wc-button--icon js-lead-entry-edit" aria-label="Eintrag bearbeiten" title="Eintrag bearbeiten"><span uk-icon="pencil"></span></button><?php endif; ?>
                                             <?php if ($canDeleteEntry): ?><form class="w-lead-entry-delete" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Verlaufseintrag wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="delete_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><button type="submit" class="wc-button wc-button--danger wc-button--icon" aria-label="Eintrag löschen" title="Eintrag löschen"><span uk-icon="trash"></span></button></form><?php endif; ?>
                                         </div>
                                     </div>
-                                    <?php if (!empty($entry['result_code']) || !empty($entry['follow_up_at'])): ?><div class="w-lead-entry-tags"><?php if (!empty($entry['result_code'])): ?><span class="w-lead-entry-tag"><span uk-icon="check"></span><?= e(\App\Services\LeadCatalogService::resultLabel((string)$entry['result_code'])) ?></span><?php endif; ?><?php if (!empty($entry['follow_up_at'])): ?><span class="w-lead-entry-tag followup"><span uk-icon="clock"></span><?= e(date('d.m.Y H:i', strtotime((string)$entry['follow_up_at']))) ?></span><?php endif; ?></div><?php endif; ?>
+                                    <?php if (!empty($entry['follow_up_at'])): ?><div class="w-lead-entry-tags"><span class="w-lead-entry-tag followup"><span uk-icon="clock"></span><?= e(date('d.m.Y H:i', strtotime((string)$entry['follow_up_at']))) ?></span></div><?php endif; ?>
                                     <div class="w-lead-entry-text"><?= $entryDisplayHtml ?></div>
                                     <?php if ($commentsForEntry): ?><div class="w-lead-entry-comments"><strong>Kommentare</strong><?php foreach ($commentsForEntry as $commentRow): ?><div class="w-lead-entry-comment"><div class="w-lead-entry-comment-meta"><?= e((string)($commentRow['user_name'] ?: 'System')) ?> · <?= e(date('d.m.Y H:i', strtotime((string)$commentRow['created_at']))) ?></div><div><?= nl2br(e((string)$commentRow['comment_text'])) ?></div></div><?php endforeach; ?></div><?php endif; ?>
                                     <form class="w-lead-entry-comment-form" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="add_entry_comment"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><label>Kommentar</label><textarea class="uk-textarea" name="comment_text" rows="3" placeholder="Kommentar, Rückfrage oder Ergänzung" required></textarea><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-comment-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Kommentar speichern</button></div></div></form>
                                     <?php if ($canEditEntry): ?>
-                                        <form class="w-lead-entry-edit" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="update_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><textarea class="uk-textarea" name="entry_text" data-editorjs="on" required><?= e($entryEditorValue) ?></textarea><div class="w-lead-form-grid uk-margin-small-top"><div><label>Ergebnis</label><select class="uk-select js-entry-result" name="entry_result_code"><?php foreach (\App\Services\LeadCatalogService::results() as $resultCode => $resultLabel): ?><option value="<?= e($resultCode) ?>"<?= (string)($entry['result_code'] ?? '') === $resultCode ? ' selected' : '' ?>><?= e($resultLabel) ?></option><?php endforeach; ?></select></div><?php $entryNeedsFollowUp = (string)($entry['result_code'] ?? '') === 'new_appointment'; ?><div class="js-entry-followup-wrap"<?= $entryNeedsFollowUp ? '' : ' hidden' ?>><label>Wiedervorlage</label><input class="uk-input js-entry-followup" type="datetime-local" name="entry_follow_up_at" value="<?= e(!empty($entry['follow_up_at']) ? date('Y-m-d\TH:i', strtotime((string)$entry['follow_up_at'])) : '') ?>"<?= $entryNeedsFollowUp ? ' required' : '' ?>></div></div><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-entry-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Änderung speichern</button></div></div></form>
+                                        <form class="w-lead-entry-edit" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="update_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><textarea class="uk-textarea" name="entry_text" data-editorjs="on" required><?= e($entryEditorValue) ?></textarea><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-entry-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Änderung speichern</button></div></div></form>
                                     <?php endif; ?>
                                 </article>
                             <?php endforeach; ?>
@@ -603,4 +598,4 @@ if ($leadIsDeleted) {
 </div>
 <?php endif; ?>
 
-<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1449" defer></script>
+<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1450" defer></script>

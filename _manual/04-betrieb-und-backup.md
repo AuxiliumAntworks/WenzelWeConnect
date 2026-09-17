@@ -167,7 +167,7 @@ Voraussetzungen:
 
 - `bash`, `mariadb-dump`/`mysqldump`, `zip`, `unzip`, SHA-256-Werkzeug
 - `rclone` und OneDrive-Remote
-- `.backup.env` Modus 600
+- `.backup.env` Modus 600. Die Konfigurationsanzeige unter Einstellungen → Backups ist nur bei exakt `600` grün; abweichende oder nicht ermittelbare Dateirechte werden rot angezeigt. Der tatsächliche Modus wird neben „Schreibbar“/„Nur lesbar“ ausgegeben. Die Schreibbarkeit steuert weiterhin unabhängig davon die Bearbeitung.
 - `rclone.conf` möglichst außerhalb von `httpdocs`, Modus 600
 - Arbeits- und lokales Backupverzeichnis außerhalb des Projekts
 
@@ -298,3 +298,12 @@ In den UID-Einstellungen und der Berichtsübersicht steht **Gesamte UID-Queue ab
 Der Status wechselt auf `cancelled` / **Abgebrochen**. Der Zeitpunkt steht in `finished_at`, die Aktion wird als `monthly_vat_check.cancelled` bzw. `monthly_vat_check.queue_cancelled` mit Benutzer protokolliert. Bereits geprüfte Unternehmen und ihre Ergebnisse bleiben erhalten. Eine bereits gestartete VIES-/HMRC-Anfrage kann noch abgeschlossen und als letztes Ergebnis gespeichert werden; vor der nächsten Anfrage prüft der Worker den Abbruchstatus. Abschluss und Fehlerbehandlung überschreiben einen Abbruch nicht. Es wird keine automatische Abschlussmail versendet; der Teilbericht bleibt abrufbar und kann bei Bedarf ausdrücklich manuell versendet werden.
 
 Der Cron startet einen abgebrochenen Plan im selben Monat nicht erneut. Über die manuelle Planauswahl kann bewusst ein neuer Lauf gestartet werden; der abgebrochene Lauf bleibt als eigener Bericht erhalten. Die Planaktivierung für Folgemonate bleibt bestehen. **Gesamte UID-Queue abbrechen** betrifft alle zum Zeitpunkt der Aktion wartenden/laufenden Läufe, nicht erst später fällige Pläne. Für eine dauerhafte Pause zusätzlich die automatische Prüfung bzw. den betreffenden Prüfplan deaktivieren. Es ist keine zusätzliche Datenbankmigration für den Abbruch erforderlich.
+
+
+### Backup-Protokolle in der Administration
+
+Die eigene Seite `/admin/settings/backups/logs` zeigt alle dauerhaft gespeicherten Läufe, neueste zuerst, mit 50 Einträgen pro Seite und Navigation zu älteren Berichten. Der Link steht am Ende der Backup-Einstellungen. Es gibt keine Begrenzung auf 20 Tage und keine automatische Löschung. Maßgeblich ist die Laufkennung des Backup-Skripts in dessen konfigurierter Zeitzone. Pro Lauf sind Ergebnis, Ziel, Mailversand sowie aufklappbar Exit-Code, Fehlerzeile und Archiv-/Protokolldateinamen sichtbar. Die Ansicht lädt keine Archive oder Dateien aus OneDrive und zeigt keine Zugangsdaten.
+
+Der authentifizierte Reporting-Endpunkt schreibt die Rückmeldung vor dem Mailversand und aktualisiert anschließend dessen Ergebnis. Die Tabelle `backup_report_history` wird beim ersten Bericht automatisch erstellt; der Datenbankbenutzer benötigt dafür `CREATE TABLE`. Laufkennung und Ziel bilden den eindeutigen Schlüssel, Wiederholungen aktualisieren denselben Datensatz. Die bisherige letzte Cron-Rückmeldung bleibt als Fallback sichtbar und wird vor dem nächsten Lauf übernommen. Frühere, nicht gespeicherte Läufe können nicht nachträglich rekonstruiert werden. Scheitert bereits der Aufruf des Reporting-Endpunkts, entsteht kein Historieneintrag; dann das Plesk-/Shell-Protokoll prüfen.
+
+`BackupReportHistoryService`, `BackupHistoryController`, beide bestehenden Backup-Controller, Routentabelle sowie die Backup-Views gemeinsam ausliefern. Die neue lesende Route ist explizit auf Superadmins beschränkt; es gibt keine neue Einstellung. Die Cron-Authentifizierung bleibt bestehen. Die bestehende Berichts-E-Mail wird weiterhin ausschließlich vom tatsächlichen Backup-Lauf ausgelöst.

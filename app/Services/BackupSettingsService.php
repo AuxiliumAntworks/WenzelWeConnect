@@ -104,6 +104,16 @@ final class BackupSettingsService
         return ['before'=>$before, 'after'=>$this->load(), 'changed'=>$changed];
     }
 
+    /** @return array{mode:?string,secure:bool} */
+    public function configPermissions(): array
+    {
+        $path = $this->configPath();
+        clearstatcache(true, $path);
+        $permissions = !is_link($path) && is_file($path) ? @fileperms($path) : false;
+        $mode = $permissions === false ? null : ($permissions & 07777);
+        return ['mode'=>$mode === null ? null : sprintf('%03o', $mode), 'secure'=>$mode === 0600];
+    }
+
     public function configPath(): string
     {
         return rtrim($this->projectRoot, '/').'/.backup.env';

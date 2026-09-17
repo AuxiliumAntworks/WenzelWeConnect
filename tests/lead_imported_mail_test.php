@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/mail_calendar_customer_bootstrap.php';
+use App\Services\GraphClient;
+use App\Services\LeadMailImportService;
+use App\Services\LeadImportedMailService as Mails;
+use App\Services\LeadDataService;
+use App\Views\LeadImportedMailRenderer as Renderer;
+$pdo=packageFixture();packageCalendarConnection($pdo);
+$message=['id'=>'html-mail','subject'=>'Angebot <Süd>','from'=>['emailAddress'=>['name'=>'Müller','address'=>'sender@example.test']],'receivedDateTime'=>'2026-09-08T10:00:00Z','body'=>['contentType'=>'html','content'=>'<html><head><style>td{padding:12px}</style></head><body><p>Guten Tag <strong>Müller</strong></p><table><tr><td>Preis</td><td>120 €</td></tr></table><a href="https://example.test/offer">Angebot</a><script>parent.alert(1)</script><img src="x" onerror="alert(1)"><meta http-equiv="refresh" content="0;url=https://example.test"><form action="https://example.test"><input></form></body></html>'],'hasAttachments'=>false];
+$graph=new MailGraphAdapter();$graph->responses=[['body'=>json_encode($message)]];
+GraphClient::usingTransport($graph,fn()=>LeadMailImportService::import(8,$pdo,31,'html-mail',false,0,0,'inbox','mail_only',notify:false));
+$entries=LeadDataService::entries($pdo,31);$entryId=(int)$entries[0]['id'];
+$mails=Mails::forEntries($pdo,31,$entries);
+mailSame(1,count($mails),'Existing plain import resolves to saved HTML');
+mailSame($entries[0]['entry_text'],Mails::entryText($mails[$entryId]),'Exact import fingerprint matches');
+mailSame([],Mails::forEntries($pdo,32,$entries),'Cannot expose another lead mail');
+$edited=$entries;$edited[0]['entry_text'].=' geändert';
+mailSame([],Mails::forEntries($pdo,31,$edited),'Edited entries are not replaced with old mail');
+$lead=['source'=>'outlook_mail','description'=>$mails[$entryId]['body_text'],'metadata_json'=>'{"graph_message_id":"html-mail"}'];
+mailSame($mails[$entryId],Mails::sourceMail($lead,$mails),'Original description gets HTML');
+$lead['description']='Neue Beschreibung';mailSame(null,Mails::sourceMail($lead,$mails),'Edited description remains visible');
+$html=Renderer::render($mails[$entryId]);
+mailCheck(str_contains($html,'Angebot &lt;Süd&gt;'),'Header is escaped');
+mailCheck(str_contains($html,'sandbox="allow-popups allow-popups-to-escape-sandbox"'),'Frame cannot execute scripts or access parent');
+$doc=Renderer::document($message['body']['content']);
+foreach (['<table>','<strong>Müller</strong>','padding:12px','href="https://example.test/offer"','120 €'] as $expected) { mailCheck(str_contains($doc,$expected),'HTML preserved: '.$expected); }
+foreach (['<script','onerror','http-equiv="refresh"','<form','<input'] as $forbidden) { mailCheck(!str_contains($doc,$forbidden),'Unsafe content removed: '.$forbidden); }
+mailCheck(str_contains($doc,"script-src 'none'"),'Document blocks scripts with CSP');
+$hostile=Renderer::document('<a href="java&#10;script:alert(1)">bad</a><img src="data:image/svg+xml;base64,PHN2Zz4="><iframe srcdoc="bad"></iframe>');
+mailCheck(!str_contains($hostile,'href=')&&!str_contains($hostile,'<iframe')&&!str_contains($hostile,'svg+xml'),'Unsafe URLs and nested frames removed');
+$inlineMessage=$message;
+$inlineMessage['id']='inline-mail';
+$inlineMessage['body']['content']='<p>Logo</p><img src="cid:logo@example.test">';
+$png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+$graph->responses=[['body'=>json_encode($inlineMessage)],['body'=>json_encode(['value'=>[['id'=>'image-1','name'=>'logo.png','contentType'=>'image/png','isInline'=>true]]])],['body'=>json_encode(['contentId'=>'logo@example.test','contentType'=>'image/png','contentBytes'=>$png])]];
+GraphClient::usingTransport($graph,fn()=>LeadMailImportService::import(8,$pdo,31,'inline-mail',false,0,0,'inbox','mail_only',notify:false));
+$inlineHtml=$pdo->query("SELECT body_html FROM lead_email_imports WHERE graph_message_id='inline-mail'")->fetchColumn();
+mailCheck(str_contains($inlineHtml,'data:image/png;base64,'.$png),'CID image saved with mail even in mail-only mode');
+$mailboxMail=$mails[$entryId];$mailboxMail['source_mailbox_address']='team@example.test';
+mailCheck(str_starts_with(Mails::entryText($mailboxMail), "Postfach: team@example.test\n"),'Shared mailbox prefix retained for matching');
+$plainMessage=$message;$plainMessage['id']='plain-mail';$plainMessage['body']=['contentType'=>'text','content'=>'Nur Text'];
+$graph->responses=[['body'=>json_encode($plainMessage)]];
+GraphClient::usingTransport($graph,fn()=>LeadMailImportService::import(8,$pdo,31,'plain-mail',false,0,0,'inbox','mail_only',notify:false));
+$plainEntry=$pdo->query('SELECT * FROM lead_entries ORDER BY id DESC LIMIT 1')->fetch();
+mailSame([],Mails::forEntries($pdo,31,[$plainEntry]),'Plain mail retains normal text presentation');
+$pdo->exec('DELETE FROM lead_email_imports');mailSame([],Mails::forEntries($pdo,31,$entries),'Missing HTML falls back to stored text');
+echo "lead imported mail tests passed\n";

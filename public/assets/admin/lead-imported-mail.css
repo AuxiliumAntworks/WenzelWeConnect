@@ -1,0 +1,6 @@
+.w-lead-imported-mail{margin-top:12px;border:1px solid #dfe4e8;border-radius:10px;overflow:hidden;background:#fff}
+.w-lead-imported-mail__headers{margin:0;padding:12px 16px;background:#f7f9fa;border-bottom:1px solid #dfe4e8;font-size:.8rem}
+.w-lead-imported-mail__headers>div{display:grid;grid-template-columns:65px minmax(0,1fr);gap:10px;padding:2px 0}
+.w-lead-imported-mail__headers dt{font-weight:600;color:#697384}
+.w-lead-imported-mail__headers dd{margin:0;overflow-wrap:anywhere}
+.w-lead-imported-mail__body{display:block;width:100%;height:440px;min-height:220px;max-height:85vh;resize:vertical;border:0;background:#fff}

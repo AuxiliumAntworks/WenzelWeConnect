@@ -44,6 +44,7 @@ final class BackupSettingsController extends AbstractController
         $saveError = trim((string)($_SESSION['backup_settings_error'] ?? ''));
         unset($_SESSION['backup_settings_error']);
         $configPath = $service->configPath();
+        $configPermissions = $service->configPermissions();
         $configWritable = is_file($configPath) && is_writable($configPath) && !is_link($configPath);
         $lastReport = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'backup_report');
 

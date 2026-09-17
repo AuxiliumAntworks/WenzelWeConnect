@@ -695,6 +695,8 @@ final class LeadController extends AbstractController
             }
             if($path==='/admin/leads/show'){
                 $leadEntries=\App\Services\LeadDataService::entries($pdo,$leadId,true);
+                $leadImportedMails=\App\Services\LeadImportedMailService::forEntries($pdo,$leadId,$leadEntries);
+                $leadSourceMail=\App\Services\LeadImportedMailService::sourceMail($lead,$leadImportedMails);
                 $leadEntryComments=\App\Services\LeadDataService::comments($pdo,$leadId);
                 \App\Services\LeadSchemaService::ensureDocuments($pdo);
                 $leadDocuments=\App\Services\LeadDocumentStorageService::rows($pdo,$leadId);

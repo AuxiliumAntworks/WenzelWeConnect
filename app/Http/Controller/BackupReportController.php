@@ -37,9 +37,19 @@ final class BackupReportController
             $this->respond(422, ['ok'=>false, 'error'=>'invalid_report']);
         }
 
+        $historyPdo = \App\Core\Database::optionalPdo();
+        $report = ['run'=>$run, 'mode'=>$mode, 'backup_status'=>$status, 'prefix'=>$backupPrefix, 'exit_code'=>$exitCode, 'error_line'=>$line];
         $previous = \App\Services\CronStatusService::read(\App\Core\Database::optionalPdo(), 'backup_report');
         if (($previous['run'] ?? '') === $run && ($previous['backup_status'] ?? '') === $status && !empty($previous['mail_sent'])) {
             $this->respond(200, ['ok'=>true, 'duplicate'=>true]);
+        }
+
+        if ($historyPdo) {
+            $previousHistory = $previous;
+            if (!empty($previousHistory['run']) && $previousHistory['run'] !== $run) {
+                \App\Services\BackupReportHistoryService::record($historyPdo, $previousHistory + ['mode'=>'onedrive'], true);
+            }
+            \App\Services\BackupReportHistoryService::record($historyPdo, $report);
         }
 
         $success = $status === 'success';
@@ -72,12 +82,14 @@ final class BackupReportController
                 'status'=>'ok', 'backup_status'=>$status, 'run'=>$run, 'mode'=>$mode,
                 'mail_sent'=>true, 'recipient'=>self::RECIPIENT,
             ]);
+            if ($historyPdo) { \App\Services\BackupReportHistoryService::record($historyPdo, $report + ['mail_sent'=>true]); }
             $this->respond(200, ['ok'=>true, 'mail_sent'=>true]);
         } catch (Throwable $exception) {
             \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'backup_report', [
                 'status'=>'error', 'backup_status'=>$status, 'run'=>$run, 'mode'=>$mode,
                 'mail_sent'=>false, 'error'=>$exception->getMessage(),
             ]);
+            if ($historyPdo) { \App\Services\BackupReportHistoryService::record($historyPdo, $report + ['mail_sent'=>false]); }
             $this->respond(502, ['ok'=>false, 'error'=>'mail_failed']);
         }
     }

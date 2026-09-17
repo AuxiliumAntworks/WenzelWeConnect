@@ -53,17 +53,12 @@ $contactMetaLine = trim(implode(' · ', array_filter([
             <h2>Lead-Details</h2>
             <p>Zuordnung, Aktivität, Planung und Beschreibung zentral bearbeiten.</p>
         </div>
-        <?php if ($canEditLeadMaster): ?>
-            <button class="uk-button w-lead-master-edit-button js-lead-master-edit" type="button">
-                <span uk-icon="pencil"></span> Stammdaten bearbeiten
-            </button>
-        <?php endif; ?>
     </div>
 
     <div class="w-lead-master-view" data-lead-master-view>
         <div class="w-lead-master-subhead">Beschreibung und Kontext</div>
-        <?php if (trim($currentDescriptionText) !== ''): ?>
-            <div class="w-lead-content w-lead-master-description"><?= \App\Services\LeadContentService::html($lead['description'] ?? '') ?></div>
+        <?php if (isset($leadSourceMail) || trim($currentDescriptionText) !== ''): ?>
+            <div class="w-lead-content w-lead-master-description"><?= isset($leadSourceMail) ? \App\Views\LeadImportedMailRenderer::render($leadSourceMail) : \App\Services\LeadContentService::html($lead['description'] ?? '') ?></div>
         <?php else: ?>
             <div class="w-lead-empty w-lead-empty--compact">Für diesen Lead wurde keine zusätzliche Beschreibung hinterlegt.</div>
         <?php endif; ?>
