@@ -1,0 +1,21 @@
+{
+  "name": "Gezielte Prüfung 085/289/303",
+  "status": "synthetic_mariadb_test_passed_not_production_approved",
+  "migrations": [
+    {
+      "file": "085_offer_downloaded_at.sql",
+      "sha256": "32bd436021841a321e3e3b2d1d02972588f493f97a379b7fd5214ed72e277a83"
+    },
+    {
+      "file": "289_newsletter_feedback_customer.sql",
+      "sha256": "3a9ca1abc81bcf834e748bd07d6eca386efa3ae614ebeed4085f9c88be3f32fa"
+    },
+    {
+      "file": "303_offer_shippingnet_order_number.sql",
+      "sha256": "7c00e22dd16ba31dc7d78e0bd882bbd0c61649d0b46dc3c92e16fc621f64be46"
+    }
+  ],
+  "ddl_evidence": "_docs/mandantenfaehigkeit/reparatur-tabellen-ddl-2026-09-17.json",
+  "ddl_sha256": "b2beb64e06de326434b94eafea621e79b17209abbb069400e39a5202224a1e2b",
+  "production_writes_performed": false
+}

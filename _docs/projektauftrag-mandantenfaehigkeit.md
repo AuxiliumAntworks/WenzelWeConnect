@@ -1,11 +1,15 @@
 # Projektauftrag: Mandantenfähigkeit von WeConnect
 
 **Stand:** 16.09.2026 · Entwurf 2.7
-**Status:** Anforderung und Planung; keine Freigabe zur technischen Umsetzung oder Produktivumstellung.  
+**Status:** Anforderungen und lokale Umsetzung mit synthetischen Testdaten; keine Produktivumstellung.  
 **Mandanten:** Wenzel Logistics GmbH, Global Mind und WeCombi.  
 **Auftraggeber, Projektleitung, Budget und Termine:** noch zu benennen bzw. nach Bestandsanalyse festzulegen.
 
+**Arbeitsstand 17.09.2026:** Die statische [Bestandsmatrix mit Codebereichen](mandantenfaehigkeit-bestandsmatrix.md) und das [Auswirkungsregister](mandantenfaehigkeit-auswirkungsregister.md) liegen vor. Sie unterscheiden belegten Quellcodebestand, geplante G/M/F-Zuordnung und offene Betriebs-/Fachnachweise. Der Produktivabgleich und die technische Umsetzung sind damit nicht abgeschlossen. Hinweise zur Betriebsübergabe stehen in [Handbuch Kapitel 28](../_manual/28-mandantenfaehigkeit-bestandsaufnahme.md).
+
 ## 1. Projektziel
+
+**Lokaler Umsetzungsstand 17.09.2026:** Mandantenregister und Benutzerzugehörigkeiten sind als isolierter Prototyp installiert und mit MariaDB getestet. Alle Mandanten bleiben für die neue Zugriffsschicht deaktiviert. Die HTTP-Anbindung, mandantenbezogene Fachrechte und die operative Datenzuordnung stehen aus. Betrieb und Prüfungen: [Handbuch Kapitel 29](../_manual/29-lokaler-testserver.md).
 
 WeConnect soll mehrere Firmen in einer gemeinsamen Anwendung betreiben können. Die Firmen nutzen denselben Kundenstamm, bearbeiten ihre Geschäftsbeziehungen und operativen Vorgänge jedoch getrennt. Jede Firma erhält eigene Mitarbeiterzuordnungen, Berechtigungen, Gestaltung, Texte und Einstellungen.
 

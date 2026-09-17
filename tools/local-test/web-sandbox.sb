@@ -1,0 +1,19 @@
+(version 1)
+(allow default)
+; Independent of PHP extensions: outbound IP traffic is denied.
+(deny network-outbound)
+(allow network-outbound (literal (param "DB_SOCKET")))
+(deny network-inbound)
+(allow network-inbound (local ip "localhost:8088"))
+; No reads of the original checkout, home secrets, or business files.
+(deny file-read-data)
+(allow file-read-data
+    (subpath (param "WEB_ROOT"))
+    (subpath "/opt/homebrew")
+    (subpath "/usr")
+    (subpath "/System")
+    (literal "/")
+    (subpath "/private/var/db/timezone")
+    (literal "/dev/null") (literal "/dev/random") (literal "/dev/urandom"))
+(deny file-write*)
+(allow file-write* (subpath (param "WEB_ROOT")))

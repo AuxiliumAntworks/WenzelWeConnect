@@ -19,6 +19,7 @@ Dieses Verzeichnis ist die erste Anlaufstelle für eine technische Übernahme oh
 11. [Neuer Shipping.net-Umsatzimport – Format noch offen](22-shippingnet-umsaetze.md)
 12. [Unternehmensadressen verwalten und löschen](24-unternehmensadressen.md)
 13. [Öffentliche Signatur-Kontaktseite](25-signatur-kontaktseite.md)
+14. [Mandantenfähigkeit – Bestandsaufnahme und Übergabe](28-mandantenfaehigkeit-bestandsaufnahme.md)
 
 ## Übernahme-Checkliste
 
@@ -68,3 +69,5 @@ Dabei sind die betroffenen Kapitel und [CHANGELOG.md](CHANGELOG.md) zu aktualisi
 - [26 – Angebote nach Typ und Erfolgsbilanz](26-angebote-nach-typ.md)
 
 - [Ausschreibungskategorien und Excel-Auswertung](27-ausschreibungskategorien.md)
+
+- [29 – Lokaler WeConnect-Testserver](29-lokaler-testserver.md): MariaDB-Socket, isolierte Webkopie, Aufbau/Refresh, synthetische Daten und Prüfgrenzen.

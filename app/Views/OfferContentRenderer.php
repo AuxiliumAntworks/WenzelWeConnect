@@ -195,6 +195,14 @@ final class OfferContentRenderer
             return '';
         }
 
+        // Legacy plain text has no paragraph wrapper; use the same mini-table
+        // conversion as Editor.js paragraphs while leaving other text unchanged.
+        if (!editorjs_is_json($content) && str_contains($html, '|')) {
+            $html = '<p>'.$html.'</p>';
+        }
+        $html = self::applyPageBreakTokensToHtml($html);
+        $html = OfferMiniTableRenderer::html($html);
+
         $signatureHtmlByToken = [
             '__WENZEL_SIGNATURE_HTML__' => \App\Views\OfferSignatureRenderer::html($offerId),
             '__WENZEL_SIGNATURE_PROCESSOR_HTML__' => \App\Views\OfferSignatureRenderer::htmlForRole($offerId, 'processor', false, $userId),

@@ -1,0 +1,52 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Tenancy;
+
+use DomainException;
+use PDO;
+
+/**
+ * Membership gate only; does not replace authentication, module permissions or
+ * tenant-scoped queries. Not wired into HTTP until those boundaries are ready.
+ */
+final class TenantAccess
+{
+    public function __construct(private readonly PDO $pdo) {}
+
+    /** @return list<array{id:int,code:string,name:string}> */
+    public function availableForUser(int $userId): array
+    {
+        if ($userId <= 0) {
+            return [];
+        }
+        $statement = $this->pdo->prepare(
+            "SELECT t.id,t.code,t.name FROM app_tenants t
+             JOIN user_tenant_memberships m ON m.tenant_id=t.id
+             JOIN users u ON u.id=m.user_id
+             WHERE u.id=:user_id AND u.status='active'
+               AND m.status='active' AND t.access_enabled=1 ORDER BY t.code"
+        );
+        $statement->execute(['user_id' => $userId]);
+        return array_map(static fn(array $row): array => [
+            'id' => (int)$row['id'], 'code' => $row['code'], 'name' => $row['name'],
+        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * Explicit request/form tenant; no session/default/provider inference.
+     * Re-queries membership on every call so revocation is immediately observed.
+     * @return array{id:int,code:string,name:string}
+     */
+    public function requireForUser(int $userId, int $tenantId): array
+    {
+        if ($tenantId > 0) {
+            foreach ($this->availableForUser($userId) as $tenant) {
+                if ($tenant['id'] === $tenantId) {
+                    return $tenant;
+                }
+            }
+        }
+        throw new DomainException('Kein Zugriff auf diesen Mandanten.');
+    }
+}

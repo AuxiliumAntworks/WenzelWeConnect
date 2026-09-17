@@ -1,5 +1,49 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 17.09.2026 – Freigabedetails im Status-Tooltip der Angebotsliste
+
+Beim Angebotsstatus „Warte auf Freigabe“ zeigt der Tooltip die einzelnen Freigebenden mit „Freigegeben“, „Noch offen“ beziehungsweise „Abgelehnt“. Gilt auch für „Meine Angebote“, „Meine Freigaben“ und die mobile Statusdarstellung; der Status ist für Tastaturfokus erreichbar. `OfferListApprovalService` lädt ausschließlich die wartenden Angebote der aktuellen Ergebnisseite gesammelt, `OfferStatusRenderer` erzeugt den HTML-sicher maskierten Tooltip. Controller, neuer Service und Renderer gemeinsam ausliefern. Keine Migration, neuen Rechte oder Konfiguration. Regression für gemischte Entscheidungen, fremde Angebote, fehlende Kontakte, leere Auswahl, Status-Aliase und HTML-Escaping ergänzt.
+
+## 17.09.2026 – PDF übernimmt aktuelle Strukturzuordnung der Bausteinbibliothek
+
+`OfferPdfDataService` lädt `offer_blocks.structure_area_key` als `library_structure_area_key` mit. Damit verwendet die PDF-Aufbereitung dieselbe aktuelle Bibliothekszuordnung wie die Angebotsansicht; zugeordnete Seefracht-Subbausteine mit veralteter Instanz-Area bleiben im Logistik-Überbaustein und erhalten dessen Unterpunktnummer. Ohne die optionale Spalte bleibt die bisherige Ableitung verfügbar. Keine Datenkorrektur oder Migration erforderlich; Service ausliefern. Regression für eine alte `general`-Instanz mit aktueller Bibliothekszuordnung `sea`, Parent-Zuordnung und PDF-Unterpunkt sowie bestehende Legacy-Schema- und Logistik-PDF-Tests bestanden.
+
+## 17.09.2026 – Einheitliche Spaltenbreiten für Minitabellen
+
+Angebots-Minitabellen verwenden zentral feste Breiten: zwei Spalten mit 25 % / 75 %, bei mehr Spalten gleichmäßige Aufteilung. Explizite Zellbreiten verhindern in mPDF die bisherige inhaltsabhängige Verschiebung zwischen getrennten Tabellen. Längere Texte umbrechen innerhalb ihrer Spalte. Keine Benutzereinstellung oder Migration erforderlich; `app/Views/OfferMiniTableRenderer.php` ausliefern. Regression mit drei Tabellen unterschiedlicher Textlänge ergänzt. Tatsächliche mPDF-Ausgabe visuell und anhand identischer X-Koordinaten der zweiten Spalte geprüft.
+
+## 17.09.2026 – Minitabellen in Angebotstexten
+
+Freie Angebotstexte einschließlich Einleit- und Ausleittext wandeln `Bezeichnung | Wert` in der PDF-HTML-Ausgabe wieder in rahmenlose Minitabellen um. Aufeinanderfolgende Pipe-Zeilen werden zusammengefasst; Klartext und Editor.js-Absätze mit Zeilenumbrüchen werden unterstützt. Leere Zellen, Nullwerte, Inline-Formatierung und angrenzender Fließtext bleiben erhalten; Seitenumbrüche trennen Tabellen. Die Eingabe bleibt Text. Umsetzung in `OfferMiniTableRenderer`, angebunden über `OfferContentRenderer`; beide Klassen gemeinsam ausliefern. Seefracht-Teilansicht enthält einen Eingabehinweis. Keine Migration, Konfiguration oder externe Abhängigkeit. Regressionen für beide Textformate, Formatierung, HTML-Escaping und Seitenumbrüche ergänzt.
+
+## 17.09.2026 – Seefracht: Einleit- und Ausleittext wieder bearbeitbar
+
+Im Angebotsbaustein Seefracht stehen Einleit- und Ausleittext wieder mit Rich-Text-Editor zur Verfügung, zusammengefasst im zunächst eingeklappten Bereich „Zusatzinformationen“. Im Angebot erscheinen sie weiterhin vor beziehungsweise nach den Seefrachtdaten. Die bisherige Sonderbehandlung als unsichtbare Formularfelder entfällt. Gespeicherte Inhalte werden übernommen; Speicherformat und PDF-Ausgabe bleiben unverändert. Bei Auslieferung `app/Views/offers/block-edit.php` und die neue Teilansicht `app/Views/offers/sea-freight-additional-texts.php` gemeinsam aktualisieren; keine Migration oder Konfigurationsänderung erforderlich. Render-Regression prüft beide Editorfelder, Inhaltserhalt und den gemeinsamen eingeklappten Bereich.
+
+## 17.09.2026 – Lokaler Prototyp der Mandantenbasis
+
+Mandantenregister und Benutzerzugehörigkeiten als additive lokale SQL-Struktur ergänzt. Separater TenantAccess prüft aktiven Benutzer, explizite aktive Zugehörigkeit und aktivierten Mandanten bei jedem Aufruf; keine Session-/Provider-Ableitung und kein Sysadmin-Bypass. Alle drei Mandanten bleiben standardmäßig gesperrt. Nur synthetischer Testadministrator erhält Wenzel-Zugehörigkeit. SQL liegt bewusst außerhalb produktiver Migrationen; kein HTTP-Anschluss, keine operative Datenmigration. MariaDB-Regressionen einschließlich Widerruf, Sperren, FK und Bestandserhalt bestanden; lokale Installation und protokollierte Wiederholung geprüft. Kapitel 29 beschreibt Aufbau und nächste Integrationsgrenzen.
+
+## 17.09.2026 – Getrennte lokale WeConnect-Webinstallation
+
+Private Codekopie und frische lokale `.env` unter `/private/tmp/weconnect-web-<UID>` eingerichtet; 208 Tabellen aus Strukturmetadaten einschließlich ergänzter Defaults/CHECKs mit synthetischen Kunden, Angebot und Testadministrator aufgebaut. Eigener DB-Benutzer nur für diese Datenbank. Start auf 127.0.0.1:8088 unter macOS-Sandbox mit gesperrtem ausgehendem IP-Verkehr und begrenzten Dateirechten; lokaler Hilfsrouter, eigene Sessions, CSP und Testbanner. Kein Produktiv-Bootstrap geändert. Reproduzierbare Aufbau-/Refresh-Skripte, echte HTTP-Login-/Schreib-/CSRF-Tests und Isolationstest ergänzt und bestanden; Browseransicht geprüft. Dashboard-Weiterleitung bei fehlendem Microsoft-Konto als Grenze dokumentiert. Kapitel 29 aktualisiert; keine Produktionsdaten, Secrets oder Verbindungen übernommen und kein produktiver Schreibzugriff.
+
+## 17.09.2026 – Isolierter lokaler MariaDB-Testserver und Reparaturprobelauf
+
+MariaDB 10.11.18 per Homebrew installiert; separate Socket-Instanz ohne TCP, Events oder Autostart unter `/private/tmp/weconnect-mariadb-<UID>` eingerichtet. `tools/local-test/mariadb.sh` startet, prüft und stoppt diese Instanz ohne Produktivkonfiguration. Vollständige DDL der drei Reparatur-Zieltabellen und leeren zugehörigen Triggerbestand lesend erhoben. Neuer MariaDB-Integrationstest wendet ausschließlich 085/289/303 auf synthetische Daten an und prüft Bestandserhalt, NULL-Initialisierung, Indizes, FK-Verhalten, echten Auftragsnummer-Service und Wiederholung. Test bestanden, Fixture mit `--keep` lokal erhalten; Prüfmanifest und JSON-Beleg abgelegt. Kapitel 29 dokumentiert Betrieb und Grenzen (macOS, Patchstand, kleine Datenmenge, keine vollständige Webanwendung). Keine produktive Änderung oder Baseline-Buchung.
+
+## 17.09.2026 – Mandantenfähigkeit: Schema-Metadaten gesichert und Offline-Migrationsprüfung
+
+Kernmetadaten erneut lesend über phpMyAdmin erhoben und als JSON samt reproduzierbarer SELECT-Abfrage gesichert. Neues CLI `tools/migration-inventory.php` mit eigener Klasse `App\Database\MigrationInventory` prüft lokale Protokoll-Checksummen und direkte Tabellen-/Spaltennamen ohne Bootstrap oder Datenbankzugriff. Prüfliste für alle 342 SQL-Dateien erzeugt: vier passende Protokolleinträge, 338 unprotokollierte Dateien; vier Namensabweichungen fachlich eingeordnet. Bericht und Kapitel 28 ergänzen Grenzen, konkrete Reparatur-Prüfpunkte und Betriebsablauf. Regressionen für dynamisches SQL, Datenänderungen, unvollständige Belege, Prüfsummenabweichungen und fehlende Dateien bestanden. Keine produktive Schemaänderung, Migration oder Baseline-Buchung.
+
+## 17.09.2026 – Mandantenfähigkeit: lesender Live-Abgleich
+
+Produktivmetadaten über phpMyAdmin und aggregierten Dateibestand über Deployment-FTP erhoben. 222 Tabellen einschließlich aller 204 statisch inventarisierten Namen; 18 Ergänzungen klassifiziert. 415 Einstellungsschlüssel und vier protokollierte Migrationen gegenüber 342 lokalen SQL-Dateien festgestellt. Dateibestand als JSON-Beleg abgelegt, vier Deployment-Dateien per Hash verglichen. Live-Bericht, Bestandsmatrix, Auswirkungsregister und Kapitel 28 ergänzt. Vollständiger Schemaexport nicht dauerhaft gesichert; Referenzintegrität, Cronpläne und effektive Serverregeln bleiben offen. Keine Schema-/Datenänderung, Migration, Cronausführung oder Freischaltung.
+
+## 17.09.2026 – Mandantenfähigkeit: Bestandsmatrix und Auswirkungsregister
+
+Statische Bestandsaufnahme auf Quellcodebasis `21a351f`: 204 Tabellennamen mit G/M/F-Zuordnung und Codebelegen, 657 HTTP-Registrierungen der Hauptanwendung plus 4 des Kontakttools, 80 physische PHP-Dateien unter `public/` und 2 Root-Fallbacks sowie 236 statische Einstellungsschlüssel/-präfixe. Dateiablagen, Suche, Exporte, öffentliche Tokenlinks, Microsoft-Anbindungen und Hintergrundjobs eingeordnet. Auswirkungsregister mit 24 offenen Einträgen, Prüfkriterien und datenerhaltenden Rückwegen angelegt. Kapitel 28 dokumentiert Übergabe und noch erforderlichen Abgleich mit realem Schema, Dateibestand, Serverregeln und Cronplänen. Der Schemaauszug vom 30.06.2026 ist ausdrücklich kein aktueller Produktionsnachweis. Ausschließlich Dokumentation; keine fachlichen Änderungen, Migration, Produktivabfragen oder Freischaltung weiterer Mandanten.
+
 ## 17.09.2026 – Ausschreibungsnummer ohne Beschriftung
 
 Die erste Spalte der Ausschreibungsliste zeigt nur die verlinkte Zahl; die sichtbare Beschriftung „Nummer“ entfällt. Der beschreibende Linktext für Screenreader bleibt erhalten. Browserregression angepasst.

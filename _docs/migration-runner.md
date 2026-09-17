@@ -15,9 +15,8 @@ php tools/migrate.php baseline --yes
 php tools/migrate.php status --check
 ```
 
-`baseline` führt kein SQL aus. Es erzeugt `schema_migrations` und erfasst jede
-vorhandene Datei mit SHA-256-Checksumme, Batch `0` und Zeitstempel. Aktuell
-werden 247 Dateien erfasst; der frühere Planungsstand nannte 239.
+`baseline` führt die SQL-Migrationsdateien nicht aus. Es schreibt aber in das Migrationsprotokoll, erzeugt `schema_migrations` und erfasst jede
+vorhandene Datei mit SHA-256-Checksumme, Batch `0` und Zeitstempel. Am 17.09.2026 liegen 342 SQL-Dateien vor. Der Umfang richtet sich immer nach dem aktuellen Verzeichnisbestand.
 
 ## Regulärer Betrieb
 
@@ -39,3 +38,9 @@ Ausgeführte Dateien dürfen weder umbenannt noch verändert werden. Eine
 Checksum-Abweichung oder eine fehlende bereits protokollierte Datei stoppt den
 Runner. Neue Migrationen erhalten einen eindeutigen Dateinamen und dürfen keine
 Schemaänderungen im HTTP-Request-Pfad voraussetzen.
+
+## Bestehender Produktivbestand am 17.09.2026
+
+Der lesende Live-Abgleich hat nur vier protokollierte Migrationen festgestellt. Eine pauschale Baseline ist deshalb noch nicht begründet. Siehe [Schema-Baseline und Migrationsabgleich](mandantenfaehigkeit/schema-baseline-und-migrationsabgleich.md) für die Prüfliste aller Dateien und konkrete Schemaabweichungen.
+
+Auch `status` ist nicht garantiert rein lesend: `applied()` ruft `ensureTable()` auf. Für die Bestandsaufnahme das lokale Werkzeug `tools/migration-inventory.php` mit gesichertem Metadatenbeleg verwenden. Dieses führt kein SQL aus und bestätigt niemals automatisch die vollständige Wirkung einer Migration.

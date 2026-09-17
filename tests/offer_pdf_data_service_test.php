@@ -52,6 +52,25 @@ $pdo->exec('DROP TABLE freight_tariff_prices');
 orderingAssertSame([],Data::rows($pdo,10,104)['freight'],'Incomplete tariff schema still produced freight rows.');
 orderingAssertSame(2,count(Data::rows($pdo,10,104)['blocks']),'Tariff schema failure removed document blocks.');
 
+// Current library structure must override an old instance area in PDF reads,
+// just as it does on the offer detail page (e.g. an assigned sea-freight child).
+$pdo->exec('ALTER TABLE offer_blocks ADD COLUMN structure_area_key TEXT');
+$instanceColumns = array_column($pdo->query('PRAGMA table_info(offer_block_instances)')->fetchAll(), 'name');
+foreach (['structure_area'=>'TEXT', 'structure_parent_id'=>'INTEGER'] as $column=>$type) {
+    if (!in_array($column, $instanceColumns, true)) { $pdo->exec('ALTER TABLE offer_block_instances ADD COLUMN '.$column.' '.$type); }
+}
+$pdo->exec("INSERT INTO offer_blocks (id,name,code,block_type,default_data_json,group_code,structure_area_key) VALUES
+    (211,'Logistik','logistics.services','text','{}','logistics_services','logistics_container'),
+    (212,'Seefracht','sea.freight','text','{}','logistics_services','sea')");
+$pdo->exec("INSERT INTO offer_block_instances (id,offer_id,block_id,block_code,title,is_enabled,sort_order,display_number,group_code,data_json,structure_area,structure_parent_id) VALUES
+    (411,533,211,'logistics.services','Logistik',1,10,'1','logistics_services','{}','logistics_container',NULL),
+    (412,533,212,'sea.freight','Seefracht',1,20,'1.1','logistics_services','{}','general',411)");
+$seaRows = Data::rows($pdo,533,104)['blocks'];
+orderingAssertSame([411,412], array_column($seaRows,'id'), 'PDF lost sea-freight blocks.');
+orderingAssertSame('sea', $seaRows[1]['library_structure_area_key'] ?? null, 'PDF query lost authoritative library structure.');
+orderingAssertSame('1.1', $seaRows[1]['display_number'], 'PDF sea-freight numbering differs from the offer view.');
+orderingAssertSame([412], array_column(App\Services\OfferLogisticsContextService::pdfChildren($seaRows,$seaRows[0]),'id'), 'Assigned sea freight produced an empty logistics group.');
+
 $pdo->exec('CREATE TABLE customer_addresses (id INTEGER PRIMARY KEY,customer_id INTEGER,address_type TEXT,label TEXT,name TEXT,street TEXT,zip TEXT,city TEXT,country_code TEXT)');
 $pdo->exec("INSERT INTO customer_addresses VALUES (901,10,'branch','Zweigstelle','Åland Depot','Teststraße 2','22100','Mariehamn','AX'),(902,11,'branch','Fremd','Other','X','1','Y','DE'),(903,10,'billing','Rechnung','Billing','X','1','Y','AT')");
 $offer=pdfGenerationTestOffer();

@@ -1,0 +1,34 @@
+{
+  "status": "passed",
+  "executed_at": "2026-09-17T10:46:08+00:00",
+  "server": {
+    "version": "10.11.18-MariaDB",
+    "datadir": "/private/tmp/weconnect-mariadb-501/data/",
+    "socket_only": 1,
+    "events": "OFF",
+    "sql_mode": "STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION"
+  },
+  "database": "weconnect_repair_test_a4cb02bfbd3a",
+  "retained": true,
+  "ddl_sha256": "b2beb64e06de326434b94eafea621e79b17209abbb069400e39a5202224a1e2b",
+  "migration_sha256": {
+    "085_offer_downloaded_at.sql": "32bd436021841a321e3e3b2d1d02972588f493f97a379b7fd5214ed72e277a83",
+    "289_newsletter_feedback_customer.sql": "3a9ca1abc81bcf834e748bd07d6eca386efa3ae614ebeed4085f9c88be3f32fa",
+    "303_offer_shippingnet_order_number.sql": "7c00e22dd16ba31dc7d78e0bd882bbd0c61649d0b46dc3c92e16fc621f64be46"
+  },
+  "checks": [
+    "Three exact original migrations applied successfully",
+    "Synthetic existing rows preserved; five new fields NULL",
+    "All three indexes have expected column order",
+    "Shipping.net service save/clear and download timestamp round trip",
+    "Customer FK rejects orphan and sets NULL on deletion",
+    "Second selected runner execution performs no migration",
+    "Raw repeat of migration 289 rejected; no blanket rerun authorized"
+  ],
+  "limitations": [
+    "Synthetic small dataset; no concurrency, production volume or lock-duration proof",
+    "Only three full target DDLs; three referenced parents are minimal stubs",
+    "No complete WeConnect application, mail, cron or Microsoft integration executed",
+    "macOS case-insensitive filesystem; production Linux differs"
+  ]
+}

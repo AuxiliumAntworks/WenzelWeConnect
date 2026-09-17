@@ -1128,6 +1128,7 @@ final class OfferController extends AbstractController
         $stmt = $pdo->prepare('SELECT o.*,c.name customer_name,c.main_customer_number,oc.name offer_company_name,oc.number_prefix offer_company_prefix'.$ownerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$ownerJoin.$whereSql.' ORDER BY o.created_at DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
         $stmt->execute($params);
         $offers = (new OfferListContactService())->enrich($pdo, $stmt->fetchAll() ?: []);
+        $offers = (new \App\Services\OfferListApprovalService())->enrich($pdo, $offers);
 
         $title = 'Angebote';
         $subtitle = 'Vorbereitung für Angebots- und Kalkulationsprozesse mit Kundenverknüpfung, Status und Angebotsnummern.';

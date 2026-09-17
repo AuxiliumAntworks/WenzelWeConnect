@@ -68,6 +68,9 @@ final class OfferPdfDataService
             $defaultTextAlignSelect = (is_callable('App\\Core\\DatabaseSchema::hasColumn') && \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'default_text_align'))
                 ? ', ob.default_text_align AS default_text_align'
                 : ', NULL AS default_text_align';
+            $structureAreaSelect = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'structure_area_key')
+                ? ', ob.structure_area_key AS library_structure_area_key'
+                : ', NULL AS library_structure_area_key';
             $stmt = $pdo->prepare('SELECT
                     obi.*,
                     ob.name AS library_name,
@@ -76,7 +79,7 @@ final class OfferPdfDataService
                     ob.config_json,
                     ob.default_data_json AS library_default_data_json,
                     ob.default_content AS library_default_content
-                    '.$defaultTextAlignSelect.',
+                    '.$defaultTextAlignSelect.$structureAreaSelect.',
                     ob.group_code AS library_group_code,
                     ob.default_display_number AS library_default_display_number,
                     COALESCE(gi.default_number_prefix, gb.default_number_prefix) AS group_default_number_prefix,

@@ -628,9 +628,6 @@ HTML;
         }
         echo '<input type="hidden" name="content" value="'.e((string)($block['content'] ?? '')).'">';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
-    } elseif ($editorKind === 'sea_freight') {
-        echo '<input type="hidden" name="content" value="'.e((string)($block['content'] ?? '')).'">';
-        echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Dynamischer Systeminhalt</strong><br>Die Zahlungsbedingungen werden aus dem Kundenstamm ermittelt und über die Variable <code>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</code> innerhalb der Offert- und Übernahmebedingungen ausgegeben. Dieser Systembaustein erscheint nicht eigenständig im PDF.</div></div>';
         echo '<div class="uk-width-1-1"><label>Inhaltsvariable</label><textarea class="uk-textarea" rows="2" name="content" readonly>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</textarea><div class="w-small w-muted">Die Variable wird in den Offertbedingungen durch die aktuell gültigen Kundenwerte ersetzt.</div></div>';
@@ -638,7 +635,7 @@ HTML;
     } elseif ($isPlainTextEditor) {
         echo '<div class="uk-width-1-1"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockContent">Text / Inhalt</label></h3></div></header><div class="wc-section__body"><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="8" name="content">'.e($block['content']).'</textarea></div></section></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
-    } else {
+    } elseif ($editorKind !== 'sea_freight') {
         $introLabel = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block) ? 'Einleittext vor der Treibstoffzuschlags-Tabelle' : 'Einleittext';
         echo '<div class="uk-width-1-1" data-priority-step="2"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockContent">'.e($introLabel).'</label></h3></div></header><div class="wc-section__body"><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="5" name="content">'.e($block['content']).'</textarea></div></section></div>';
         $deferStructuredPostContent = true;
@@ -683,6 +680,7 @@ HTML;
         $seaCostDefinitions = \App\Services\SeaFreightOfferService::definitionsForBlockInstance($block);
         $seaEditorData['extra_definitions'] = $seaCostDefinitions;
         echo \App\Services\SeaFreightRenderer::formHtml($seaEditorData, $seaOfferValidUntil, $seaCostDefinitions, $seaCustomerAddresses ?? []);
+        require __DIR__.'/sea-freight-additional-texts.php';
     }
     if ($editorKind === 'service_options') {
         echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($serviceOptionsForm);

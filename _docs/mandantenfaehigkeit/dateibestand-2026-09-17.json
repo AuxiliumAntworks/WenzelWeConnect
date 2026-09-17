@@ -1,0 +1,176 @@
+{
+  "captured_date": "2026-09-17",
+  "source": "configured_deployment_ftp",
+  "directories": {
+    "storage": {
+      "files": 0,
+      "bytes": 0,
+      "directories": 1,
+      "symlinks": 0
+    },
+    "storage/offer_pdf_archive": {
+      "files": 945,
+      "bytes": 525042352,
+      "directories": 463,
+      "symlinks": 0
+    },
+    "storage/customer_document_templates": {
+      "files": 3,
+      "bytes": 2155212,
+      "directories": 1,
+      "symlinks": 0
+    },
+    "storage/shippingnet-companies-queue": {
+      "files": 463,
+      "bytes": 43443682,
+      "directories": 6,
+      "symlinks": 0
+    },
+    "storage/customer_documents": {
+      "files": 14,
+      "bytes": 25061858,
+      "directories": 11,
+      "symlinks": 0
+    },
+    "storage/improvement_suggestions": {
+      "files": 24,
+      "bytes": 32926680,
+      "directories": 6,
+      "symlinks": 0
+    },
+    "storage/lead_documents": {
+      "files": 51,
+      "bytes": 29190841,
+      "directories": 163,
+      "symlinks": 0
+    },
+    "storage/contacts": {
+      "files": 6,
+      "bytes": 344715,
+      "directories": 3,
+      "symlinks": 0
+    },
+    "storage/public_requests": {
+      "files": 0,
+      "bytes": 0,
+      "directories": 32,
+      "symlinks": 0
+    },
+    "storage/customer-load-securing": {
+      "files": 1,
+      "bytes": 5863452,
+      "directories": 2,
+      "symlinks": 0
+    },
+    "storage/newsletters": {
+      "files": 6,
+      "bytes": 6604646,
+      "directories": 3,
+      "symlinks": 0
+    },
+    "storage/customer_address_maps": {
+      "files": 2,
+      "bytes": 3650066,
+      "directories": 1,
+      "symlinks": 0
+    },
+    "storage/branding": {
+      "files": 16,
+      "bytes": 2335475,
+      "directories": 8,
+      "symlinks": 0
+    },
+    "storage/customer_reconciliation": {
+      "files": 2,
+      "bytes": 154940,
+      "directories": 2,
+      "symlinks": 0
+    },
+    "storage/tender_documents": {
+      "files": 78,
+      "bytes": 26579341,
+      "directories": 42,
+      "symlinks": 0
+    },
+    "storage/tender_message_attachments": {
+      "files": 2,
+      "bytes": 30814,
+      "directories": 4,
+      "symlinks": 0
+    },
+    "storage/offer-company-letterheads": {
+      "files": 1,
+      "bytes": 505029,
+      "directories": 1,
+      "symlinks": 0
+    },
+    "storage/offer_mail_originals": {
+      "files": 7,
+      "bytes": 1411029,
+      "directories": 11,
+      "symlinks": 0
+    },
+    "storage/generated": {
+      "files": 192,
+      "bytes": 6923042,
+      "directories": 6,
+      "symlinks": 0
+    },
+    "storage/fonts": {
+      "files": 9,
+      "bytes": 2709356,
+      "directories": 2,
+      "symlinks": 0
+    },
+    "storage/system-error-reports": {
+      "files": 15,
+      "bytes": 7893,
+      "directories": 1,
+      "symlinks": 0
+    },
+    "storage/cache": {
+      "files": 4,
+      "bytes": 4374958,
+      "directories": 2,
+      "symlinks": 0
+    },
+    "storage/customers": {
+      "files": 32,
+      "bytes": 1494580,
+      "directories": 2,
+      "symlinks": 0
+    },
+    "import": {
+      "files": 26,
+      "bytes": 115152210,
+      "directories": 13,
+      "symlinks": 0
+    },
+    "public/cron": {
+      "files": 11,
+      "bytes": 10381,
+      "directories": 13,
+      "symlinks": 0
+    }
+  },
+  "code_hashes": {
+    "public/index.php": {
+      "sha256": "4fb9f19f9f2be141f6c271829f471a81fb4a06cc741672854b490046e415286e",
+      "matches_local": true
+    },
+    "app/Http/routes.php": {
+      "sha256": "363814ae5f661aee3cb9ad13273273130bfdcba0e51ba2c15656e762ee5699f8",
+      "matches_local": true
+    },
+    "public/.htaccess": {
+      "sha256": "3d41a277ae33df0dc6d5ad29705ac87fb813222a2ebe3e55d3ab54ec99f8e3b2",
+      "matches_local": true
+    },
+    ".htaccess": {
+      "sha256": "44a3916febee1c6713dc6f1d384c1946e79f2479085ba005bb277d6e5a0dedc2",
+      "matches_local": true
+    }
+  },
+  "errors": [],
+  "connected": true
+}

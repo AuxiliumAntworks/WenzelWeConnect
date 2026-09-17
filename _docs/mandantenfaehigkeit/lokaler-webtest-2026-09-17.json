@@ -1,0 +1,73 @@
+{
+  "checked_at": "2026-09-17T11:15:11.785553+00:00",
+  "http": {
+    "status": "passed",
+    "checks": [
+      {
+        "path": "/admin/",
+        "status": 200,
+        "final_path": "/admin/leads/mail-accounts",
+        "title": "Microsoft-Mailkonten"
+      },
+      {
+        "path": "/admin/customers",
+        "status": 200,
+        "final_path": "/admin/customers",
+        "title": "Kunden"
+      },
+      {
+        "path": "/admin/offers",
+        "status": 200,
+        "final_path": "/admin/offers",
+        "title": "Angebote"
+      },
+      {
+        "path": "/admin/leads",
+        "status": 200,
+        "final_path": "/admin/leads",
+        "title": "Alle Leads"
+      },
+      {
+        "path": "/admin/tenders",
+        "status": 200,
+        "final_path": "/admin/tenders",
+        "title": "Ausschreibungen"
+      },
+      {
+        "boundaries": "private files, jobs, OAuth, foreign Host and Origin denied"
+      },
+      {
+        "write": "Synthetic offer Shipping.net number saved through real HTTP controller"
+      },
+      {
+        "csrf": "Invalid token did not change the synthetic offer"
+      }
+    ]
+  },
+  "isolation": {
+    "status": "passed",
+    "checks": [
+      "Original .env read denied",
+      "Original checkout write denied",
+      "Outbound TCP denied with EPERM",
+      "Local database connection allowed",
+      "Database account cannot read mysql.user"
+    ]
+  },
+  "fixture": {
+    "database": "weconnect_web_604e7f3c3220",
+    "db_user": "wc_web_604e7f3c3220",
+    "created_at": "2026-09-17T11:04:19+00:00",
+    "tables": 208,
+    "synthetic_only": true,
+    "source_snapshot_sha256": "da0c7712b670dfa7938dcd6fd27f78d6d75afa61f8521a17b2a73c5e89499eb7",
+    "supplement_sha256": "7c3dca30313e5c609f5ce61f82c6934c6d1d2227ac7ca279a2b9f8f8c209b11f",
+    "limits": [
+      "No triggers, routines or events copied",
+      "No production records or settings values",
+      "No historical migration baseline recorded"
+    ]
+  },
+  "browser": "Login and synthetic customers list visually verified in Chrome; local tab left open",
+  "refresh": "Local .env, ACCESS.txt and ready.json hashes unchanged by --refresh"
+}

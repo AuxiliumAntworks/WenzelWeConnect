@@ -1,0 +1,37 @@
+<?php
+declare(strict_types=1);
+
+// Local-only installer. Never loads application/bootstrap or a production .env.
+require dirname(__DIR__,2).'/app/Database/MigrationRunner.php';
+$uid=posix_geteuid();
+$runtime='/private/tmp/weconnect-web-'.$uid;
+$dbRuntime='/private/tmp/weconnect-mariadb-'.$uid;
+foreach ([$runtime=>'weconnect-local-web-synthetic-only-v1',$dbRuntime=>'weconnect-local-synthetic-only-v1'] as $path=>$marker) {
+    if (is_link($path) || !is_dir($path) || fileowner($path)!==$uid || trim((string)file_get_contents($path.'/instance-marker'))!==$marker) {
+        throw new RuntimeException('Isolated local runtime required');
+    }
+}
+$ready=json_decode((string)file_get_contents($runtime.'/ready.json'),true,512,JSON_THROW_ON_ERROR);
+$db=$ready['database'] ?? '';
+if (($ready['synthetic_only'] ?? false)!==true || !preg_match('/^weconnect_web_[a-f0-9]{12}$/D',$db)) { throw new RuntimeException('Synthetic database manifest required'); }
+$pdo=new PDO('mysql:unix_socket='.$dbRuntime.'/mysql.sock;charset=utf8mb4',posix_getpwuid($uid)['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+$server=$pdo->query('SELECT @@datadir datadir,@@skip_networking socket_only,@@event_scheduler events')->fetch();
+if (realpath($server['datadir'])!==realpath($dbRuntime.'/data') || (int)$server['socket_only']!==1 || $server['events']!=='OFF') { throw new RuntimeException('Wrong database instance'); }
+$pdo->exec('USE `'.$db.'`');
+if ($pdo->query('SELECT username FROM users WHERE id=1')->fetchColumn()!=='local-admin') { throw new RuntimeException('Synthetic admin fixture missing'); }
+$directory=$dbRuntime.'/tenant-migrations-'.bin2hex(random_bytes(6));
+mkdir($directory,0700);
+try {
+    copy(__DIR__.'/tenant-foundation.sql',$directory.'/001_local_tenant_foundation.sql');
+    $runner=new App\Database\MigrationRunner($pdo,$directory);
+    $executed=$runner->migrate();
+    // Registry remains disabled until HTTP data isolation is implemented.
+    // Only the synthetic admin receives a membership; no automatic user mapping.
+    $pdo->exec("INSERT INTO user_tenant_memberships (user_id,tenant_id,status)
+        SELECT 1,t.id,'active' FROM app_tenants t WHERE t.code='wenzel'
+        AND NOT EXISTS (SELECT 1 FROM user_tenant_memberships m WHERE m.user_id=1 AND m.tenant_id=t.id)");
+    echo json_encode(['status'=>'ready','migrations_executed'=>count($executed),'registry'=>$pdo->query('SELECT code,access_enabled FROM app_tenants ORDER BY code')->fetchAll(),'http_activation'=>false],JSON_PRETTY_PRINT)."\n";
+} finally {
+    unlink($directory.'/001_local_tenant_foundation.sql');
+    rmdir($directory);
+}
