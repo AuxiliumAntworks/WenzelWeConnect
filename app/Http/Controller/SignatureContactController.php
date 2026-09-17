@@ -73,6 +73,8 @@ final class SignatureContactController
         return (new ViewRenderer())->render('signature-contact/page', [
             'contact'=>$contact, 'portrait'=>$portrait, 'message'=>$message, 'detail'=>$detail,
             'basePath'=>$basePath,
+            'footerWebsite'=>SignatureContactService::companyWebsite($this->pdo ?? Database::optionalPdo()),
+            'branding'=>\App\Services\SignatureBrandingService::values($this->pdo ?? Database::optionalPdo()),
         ]);
     }
 

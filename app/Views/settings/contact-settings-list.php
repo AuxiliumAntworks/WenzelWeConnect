@@ -25,7 +25,7 @@ $contactCount = count($contacts);
         $areaLabel = trim((string)($c['area_name'] ?: $c['department_name'] ?: ''));
         $roleLabel = trim((string)($c['contact_role_name'] ?? ''));
         $functionLabel = trim((string)($c['function_title'] ?? ($c['role_title'] ?? '')));
-        $searchText = mb_strtolower(trim($contactAdminName.' '.($c['name'] ?? '').' '.$areaLabel.' '.$roleLabel.' '.$functionLabel.' '.($c['email'] ?? '').' '.($c['phone'] ?? '').' '.($c['mobile'] ?? '')));
+        $searchText = mb_strtolower(trim($contactAdminName.' '.($c['name'] ?? '').' '.$areaLabel.' '.$roleLabel.' '.$functionLabel.' '.($c['email'] ?? '').' '.($c['email_secondary'] ?? '').' '.($c['phone'] ?? '').' '.($c['mobile'] ?? '')));
         $linkedUsers = $linkedUsersByContact[(int)$c['id']] ?? [];
         $linkedUserLabel = '—';
         if ($linkedUsers) {
@@ -41,7 +41,7 @@ $contactCount = count($contacts);
         echo '<tr class="w-contact-row" data-search="'.e($searchText).'" data-area="'.e(mb_strtolower($areaLabel)).'" data-role="'.e(mb_strtolower($roleLabel)).'" data-status="'.e($statusKey).'" data-pdf="'.e($pdfKey).'" data-sort-name="'.e(mb_strtolower($contactAdminName)).'" data-sort-area="'.e(mb_strtolower(trim($areaLabel.' '.$roleLabel))).'" data-sort-contact="'.e(mb_strtolower($contactSortLine)).'" data-sort-pdf="'.e($pdfKey).'" data-sort-user="'.e(mb_strtolower($linkedUserLabel)).'">';
         echo '<td><div class="w-contact-person">'.$photoMini.'<div><strong>'.e($contactAdminName).'</strong><div class="w-contact-row-meta">'.($isDeletedContact?'<span class="uk-label uk-label-danger">gelöscht</span>':(!empty($c['is_active'])?'<span class="uk-label w-badge-active">aktiv</span>':'<span class="uk-label w-badge-inactive">inaktiv</span>')).($functionLabel !== '' ? '<span>'.e($functionLabel).'</span>' : '').'</div></div></div></td>';
         echo '<td><div class="w-contact-taxonomy"><span class="w-pill">'.($areaLabel !== '' ? e($areaLabel) : 'ohne Bereich').'</span><span class="w-pill w-pill-soft">'.($roleLabel !== '' ? e($roleLabel) : 'ohne Rolle').'</span></div></td>';
-        echo '<td><div class="w-contact-contactline">'.(!empty($c['email']) ? '<a href="mailto:'.e($c['email']).'">'.e($c['email']).'</a>' : '<span class="w-muted">keine E-Mail</span>').'</div><div class="w-small w-muted">'.($phoneLine !== '' ? e($phoneLine) : 'keine Telefonnummer').'</div></td>';
+        echo '<td><div class="w-contact-contactline">'.(!empty($c['email']) ? '<a href="mailto:'.e($c['email']).'">'.e($c['email']).'</a>' : '<span class="w-muted">keine E-Mail</span>').'</div>'.(!empty($c['email_secondary']) ? '<div class="w-contact-contactline"><a href="mailto:'.e($c['email_secondary']).'">'.e($c['email_secondary']).'</a></div>' : '').'<div class="w-small w-muted">'.($phoneLine !== '' ? e($phoneLine) : 'keine Telefonnummer').'</div></td>';
         echo '<td>'.(!empty($c['show_on_pdf_default']) ? '<span class="uk-label w-badge-active">PDF an</span>' : '<span class="uk-label w-badge-inactive">PDF aus</span>').'</td>';
         echo '<td><span class="w-small">'.e($linkedUserLabel).'</span></td>';
         echo '<td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/settings/contacts?'.($isDeletedContact?'status=deleted&':'').'edit=contact&id='.(int)$c['id'].'#contact-editor" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil"></span></a></td>';

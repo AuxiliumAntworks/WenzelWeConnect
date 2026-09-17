@@ -110,12 +110,24 @@ $_SERVER['REQUEST_URI'] = '/';
 $_GET = [];
 $html = $controller->show();
 signatureCheck(http_response_code() === 200 && str_contains($html,'Der Pfad ist nicht vollständig.') && str_contains($html,'src="/logo.svg"'), 'Landing page with logo and missing-path notice');
+signatureCheck(str_contains($html, 'https://www.example.test') && str_contains($html, 'Kontakttool v1.2.1'), 'Footer website and version also available without contact');
 $_SERVER['REQUEST_URI'] = '/j.weiss@example.test';
 $html = $controller->show();
 signatureCheck(substr_count($html, 'download="WeißJörg.vcf"') === 2, 'Both buttons use contact filename');
 $profile = new DOMDocument();
 @$profile->loadHTML('<?xml encoding="UTF-8">'.$html);
 $profileXPath = new DOMXPath($profile);
+signatureCheck($profileXPath->query('//footer//a[@href="https://www.example.test"]')->length === 1, 'Footer links configured tenant website');
+signatureCheck(str_contains($profileXPath->query('//footer')->item(0)->textContent, 'Kontakttool v'.SignatureContactService::TOOL_VERSION), 'Footer shows tool version');
+$qrImages = $profileXPath->query('//section[@class="identity"]//figure[@class="contact-qr"]//img');
+signatureCheck($qrImages->length === 1, 'QR code appears in first column');
+$expectedUrl = 'https://signatur.wenzel-logistics.eu/j.weiss@example.test';
+signatureCheck(SignatureContactService::publicUrl('j.weiss@example.test') === $expectedUrl, 'Canonical contact URL');
+signatureCheck(SignatureContactService::publicUrl('a+b@example.test') === 'https://signatur.wenzel-logistics.eu/a%2Bb@example.test', 'QR target safely encodes special characters');
+signatureCheck($qrImages->item(0)->getAttribute('src') === App\Views\QrCodeRenderer::dataUri($expectedUrl, 200), 'SVG QR encodes this contact URL');
+$svg = new DOMDocument();
+signatureCheck($svg->loadXML(base64_decode(substr($qrImages->item(0)->getAttribute('src'), strlen('data:image/svg+xml;base64,')))) && $svg->documentElement->localName === 'svg', 'Actual SVG output');
+
 $labels = [];
 foreach ($profileXPath->query('//dl[@class="profile-fields"]/div/dt') as $label) { $labels[] = $label->textContent; }
 signatureCheck($labels === ['Anrede','Vorname','Nachname','Funktion','Position','Unternehmen','Adresse','Webseite'], 'Profile field order matches requested rows');

@@ -18,6 +18,7 @@ final class ContactSettingsController extends AbstractController
             // wenn Migration 094 auf einem MySQL/MariaDB-Server mit eingeschraenkter IF-NOT-EXISTS-Syntax
             // nur teilweise ausgefuehrt wurde.
             try {
+                \App\Services\WenzelContactEmailService::ensureSchema($pdo);
                 if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) {
                     $pdo->exec("CREATE TABLE IF NOT EXISTS wenzel_contact_areas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, sort_order INT UNSIGNED NOT NULL DEFAULT 100, is_active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, UNIQUE KEY uq_wenzel_contact_areas_name (name)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 }
@@ -266,7 +267,7 @@ final class ContactSettingsController extends AbstractController
                         ':role_title' => trim((string)($_POST['role_title'] ?? '')),
                         ':function_title' => trim((string)($_POST['function_title'] ?? '')),
                         ':show_on_pdf_default' => isset($_POST['show_on_pdf_default']) ? 1 : 0,
-                        ':email' => trim((string)($_POST['email'] ?? '')),
+                        ':email' => '', // Validated together with the second address below.
                         ':phone' => trim((string)($_POST['phone'] ?? '')),
                         ':mobile' => trim((string)($_POST['mobile'] ?? '')),
                         ':signature_text' => trim((string)($_POST['signature_text'] ?? '')),
@@ -291,11 +292,15 @@ final class ContactSettingsController extends AbstractController
                             if ($roleCode === 'sales') { $data[':is_sales'] = 1; }
                         } catch (Throwable) {}
                     }
-                    if ($data[':email'] !== '') {
-                        if (!filter_var($data[':email'], FILTER_VALIDATE_EMAIL)) {
-                            $_SESSION['contact_save_error'] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
-                            redirect('/admin/settings/contacts?'.$deletedContactReturn.($id>0?'edit=contact&id='.$id.'&':'open=contact&').'error=email_invalid#contact-editor');
-                        }
+                    try {
+                        $emails = \App\Services\WenzelContactEmailService::normalize($_POST);
+                        \App\Services\WenzelContactEmailService::ensureSchema($pdo);
+                        $data[':email'] = $emails['email'];
+                        $data[':email_secondary'] = $emails['email_secondary'];
+                    } catch (Throwable $emailError) {
+                        $_SESSION['contact_save_error'] = $emailError instanceof \InvalidArgumentException
+                            ? $emailError->getMessage() : 'Die E-Mail-Felder konnten nicht vorbereitet werden. Bitte Datenbankmigration 331 prüfen.';
+                        redirect('/admin/settings/contacts?'.$deletedContactReturn.($id>0?'edit=contact&id='.$id.'&':'open=contact&').'error=email_invalid#contact-editor');
                     }
                     try {
                         if (isset($_FILES['photo_file'])) {
@@ -317,7 +322,7 @@ final class ContactSettingsController extends AbstractController
                             $map = [
                                 ':department_id'=>'department_id', ':area_id'=>'area_id', ':role_id'=>'role_id', ':name'=>'name', ':first_name'=>'first_name', ':last_name'=>'last_name',
                                 ':salutation'=>'salutation', ':role_title'=>'role_title',
-                                ':function_title'=>'function_title', ':show_on_pdf_default'=>'show_on_pdf_default', ':email'=>'email', ':phone'=>'phone', ':mobile'=>'mobile',
+                                ':function_title'=>'function_title', ':show_on_pdf_default'=>'show_on_pdf_default', ':email'=>'email', ':email_secondary'=>'email_secondary', ':phone'=>'phone', ':mobile'=>'mobile',
                                 ':signature_text'=>'signature_text', ':photo_path'=>'photo_path', ':signature_svg_path'=>'signature_svg_path',
                                 ':signature_height_mm'=>'signature_height_mm', ':signature_offset_y_mm'=>'signature_offset_y_mm', ':is_sales'=>'is_sales', ':is_processor'=>'is_processor',
                                 ':is_active'=>'is_active', ':sort_order'=>'sort_order'
@@ -516,7 +521,7 @@ final class ContactSettingsController extends AbstractController
             }
 
             $departmentForm = $editDepartment ?: ['id'=>0,'name'=>'','sort_order'=>100,'is_active'=>1];
-            $contactForm = $editContact ?: ['id'=>0,'department_id'=>'','name'=>'','first_name'=>'','last_name'=>'','salutation'=>'','role_title'=>'','email'=>'','phone'=>'','mobile'=>'','signature_text'=>'','photo_path'=>'','signature_svg_path'=>'','signature_height_mm'=>8,'signature_offset_y_mm'=>0,'is_sales'=>0,'is_processor'=>1,'is_active'=>1,'sort_order'=>100];
+            $contactForm = $editContact ?: ['id'=>0,'department_id'=>'','name'=>'','first_name'=>'','last_name'=>'','salutation'=>'','role_title'=>'','email'=>'','email_secondary'=>'','phone'=>'','mobile'=>'','signature_text'=>'','photo_path'=>'','signature_svg_path'=>'','signature_height_mm'=>8,'signature_offset_y_mm'=>0,'is_sales'=>0,'is_processor'=>1,'is_active'=>1,'sort_order'=>100];
             if (trim((string)($contactForm['first_name'] ?? '')) === '' && trim((string)($contactForm['last_name'] ?? '')) === '' && trim((string)($contactForm['name'] ?? '')) !== '') {
                 $contactNameParts = \App\Services\PersonNameService::parts((string)$contactForm['name']);
                 $contactForm['first_name'] = $contactNameParts['first_name'];

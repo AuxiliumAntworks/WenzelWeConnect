@@ -9,7 +9,26 @@ use PDO;
 /** Read-only projection of public business contact data; no user or customer data. */
 final class SignatureContactService
 {
+    public const TOOL_VERSION = '1.2.1';
+
     public function __construct(private readonly PDO $pdo) {}
+
+    public static function companyWebsite(?PDO $pdo): string
+    {
+        $company = json_decode(SettingsReader::offer($pdo, 'wenzel_company_contact_central_json', '{}'), true);
+        $website = is_array($company) ? ($company['website'] ?? '') : '';
+        return is_string($website) ? self::website(trim($website)) : '';
+    }
+
+    public static function linkEmail(array $contact): string
+    {
+        return trim((string)($contact['email_secondary'] ?? '')) ?: trim((string)($contact['email'] ?? ''));
+    }
+
+    public static function publicUrl(string $email): string
+    {
+        return 'https://signatur.wenzel-logistics.eu/'.str_replace('%40', '@', rawurlencode($email));
+    }
 
     public static function emailFromPath(string $uri): ?string
     {
@@ -26,12 +45,18 @@ final class SignatureContactService
     {
         $columns = DatabaseSchema::columns($this->pdo, 'wenzel_contacts');
         $allowed = ['id','name','first_name','last_name','salutation','role_title','function_title',
-            'email','phone','mobile','photo_path'];
+            'email','email_secondary','phone','mobile','photo_path'];
         $select = array_values(array_intersect($allowed, array_keys($columns)));
-        $sql = 'SELECT '.implode(',', $select).' FROM wenzel_contacts WHERE LOWER(email)=LOWER(:email) AND is_active=1';
+        $match = 'LOWER(email)=LOWER(:email)';
+        $params = [':email'=>$email];
+        if (isset($columns['email_secondary'])) {
+            $match .= ' OR LOWER(email_secondary)=LOWER(:email_secondary)';
+            $params[':email_secondary'] = $email;
+        }
+        $sql = 'SELECT '.implode(',', $select).' FROM wenzel_contacts WHERE ('.$match.') AND is_active=1';
         if (isset($columns['deleted_at'])) { $sql .= ' AND deleted_at IS NULL'; }
         $stmt = $this->pdo->prepare($sql.' LIMIT 2');
-        $stmt->execute([':email'=>$email]);
+        $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         // Ambiguous addresses must not silently export another person's data.
         if (count($rows) !== 1) { return null; }

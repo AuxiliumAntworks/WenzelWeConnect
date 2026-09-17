@@ -1,5 +1,33 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 17.09.2026 – Gleiche Ausrichtung kurzer und langer Kontaktseiten
+
+Live-Vergleich bei 1800 Pixel Viewport: beide Karten 1120 Pixel breit, Kontaktseite wegen vertikaler Scrollleiste jedoch um 7,5 Pixel versetzt. Die Signaturseite reserviert den Scrollbereich dauerhaft (`overflow-y: scroll`, `scrollbar-gutter: stable`). Dadurch bleibt die verfügbare Seitenbreite unabhängig von der Inhaltshöhe gleich. CSS-Version für Browseraktualisierung erhöht.
+
+## 17.09.2026 – Hinweismeldungen in normaler Seitenbreite
+
+Hinweis- und Fehlerkarten der Signaturseite nutzen die volle Breite des gemeinsamen Seitencontainers statt einer separaten 820-Pixel-Begrenzung. Kopfzeile, Meldung und Fußzeile schließen bündig ab. Mobile Innenabstände bleiben erhalten; CSS-Version aktualisiert.
+
+## 17.09.2026 – Zweite E-Mail-Adresse für Ansprechpartner (Kontakttool 1.2.1)
+
+Optionales Feld `email_secondary` in der Ansprechpartnerverwaltung einschließlich Validierung, Speichern, Listenanzeige und Suche. Migration 331 sowie schemaergänzender Adminservice; keine Schemaänderung durch öffentliche Requests. Kontaktauflösung über erste ODER zweite E-Mail-Adresse, Mehrdeutigkeit bleibt gesperrt. QR-Code und Download bevorzugen die zweite Adresse; beide Adressen werden angezeigt/exportiert. ID-Link-Vorschlag zurückgenommen, Links bleiben reine E-Mail-Pfade. Regressionen prüfen persönliche Adressen bei gemeinsamem Postfach, feldübergreifende Kollisionen, Aktiv-/Löschstatus, Eingabe, Darstellung und Download.
+
+## 17.09.2026 – Downloadhinweis linksbündig
+
+Den Hinweis „vCard herunterladen · Apple Kontakte & Outlook“ unter dem Downloadbutton links ausgerichtet. CSS-Version für die Aktualisierung im Browser angepasst.
+
+## 17.09.2026 – Mandantenbranding im Kontakttool 1.1.0
+
+Logo aus aktivem `branding_assets.main_logo` sicher als Daten-URI eingebettet; bestehende statische Logo-Datei nur noch Fallback. Mandantenfarben, Schriftfamilie, primäre Buttonfarben inklusive Hover/Fokus aus `design_settings` übernommen. Firmenname aus zentralen Firmenkontaktdaten ersetzt feste Wenzel-Beschriftungen. Neuer `SignatureBrandingService` prüft CSS-Werte, erlaubte Dateipfade und Bildformate; SVG wird bereinigt. Regressionen prüfen Logo, Farbübergabe, Mandantentrennung und unsichere Eingaben. Versionsanzeige auf 1.1.0 erhöht.
+
+## 17.09.2026 – Mandantenwebseite und Kontakttool-Version im Footer
+
+Die Fußzeile verlinkt die Website aus den zentralen Firmenkontaktdaten, auch auf Start-/Hinweisseiten. Nur gültige HTTP(S)-Ziele werden ausgegeben. Ohne hinterlegte Website entfällt der Link. Eigene Kontakttool-Version `1.0.0`, zentral in `SignatureContactService::TOOL_VERSION`. Regressionen zu Footer-Link und Versionsanzeige ergänzt.
+
+## 17.09.2026 – SVG-QR-Code auf der Kontaktseite
+
+Die erste Spalte enthält unter den Personendaten einen lokal erzeugten SVG-QR-Code zur jeweiligen Kontaktseite auf `https://signatur.wenzel-logistics.eu/<email>`. Verwendet den vorhandenen QR-Code-Renderer und die bestehende Composer-Bibliothek; keine externen QR-Dienste. Weißer Rand für die Lesbarkeit, klickbarer Kontaktlink und Alternativtext. Regressionen prüfen Zieladresse, SVG-Format und Position. CSS-Version aktualisiert.
+
 ## 17.09.2026 – Direkter PHP-Einstieg für vCard-Downloads
 
 Downloadbuttons verwenden `index.php?contact=<email>&download=1`, damit die Datei auch ohne funktionierende Kontaktpfad-Rewrites erreichbar ist. Validierung und aktive Kontaktfilter bleiben identisch. Anlass: Die Signatur-Domain `.eu` lieferte beim Kontaktpfad HTTP 403 mit HTML statt vCard, während `index.php` erreichbar war. Lokale Regressionen für direkte Downloads und ungültige Parameter ergänzt; serverseitige 403-Ursache bleibt separat zu prüfen.

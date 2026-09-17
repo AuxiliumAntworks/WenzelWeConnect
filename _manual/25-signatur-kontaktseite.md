@@ -79,7 +79,7 @@ Die vCard verwendet Version 3.0, UTF-8, CRLF, sichere Zeichenmaskierung und UTF-
 
 Herstellerhinweise: [Apple Kontakte](https://support.apple.com/en-euro/guide/contacts/adrbk1457/mac), [Outlook vCard-Import](https://support.microsoft.com/de-de/outlook/import-vcards-to-outlook-contacts), [vCard 3.0](https://www.rfc-editor.org/rfc/rfc2426).
 
-Die Startseite und das Logo benötigen keine Datenbankverbindung. Ein Datenbankfehler beim Kontaktabruf liefert eine neutrale 503-Seite, ohne Zugangsdaten oder SQL auszugeben. Fehlerklasse wird im PHP-Fehlerprotokoll erfasst. Die Abfragen sind nur lesend; der öffentliche Aufruf führt keine Schema-Reparaturen oder Microsoft-Abfragen aus.
+Das Logo benötigt keine Datenbankverbindung. Die Startseite versucht für den Website-Link im Footer die Firmeneinstellungen zu lesen, bleibt aber bei fehlender Datenbank verfügbar. Ein Datenbankfehler beim Kontaktabruf liefert eine neutrale 503-Seite, ohne Zugangsdaten oder SQL auszugeben. Fehlerklasse wird im PHP-Fehlerprotokoll erfasst. Die Abfragen sind nur lesend; der öffentliche Aufruf führt keine Schema-Reparaturen oder Microsoft-Abfragen aus.
 
 Nach Deployment Startseite, echten aktiven Kontakt, Portrait und Download über HTTPS prüfen, zusätzlich einen unbekannten Kontakt (404) und POST (405). Lokal:
 
@@ -101,3 +101,28 @@ Abteilung, Bereich und organisatorische Rolle werden weder auf der öffentlichen
 ### Direkter Download ohne Rewrite (17.09.2026)
 
 Die Buttons rufen `<Basispfad>/index.php?contact=<URL-kodierte E-Mail>&download=1` auf. Derselbe PHP-Link ohne `download=1` zeigt den Kontakt an. Damit benötigen diese Aufrufe keine Umschreibung sprechender Kontaktpfade. Dies gilt auch für `https://signatur.wenzel-logistics.eu` mit Document Root `public/signatur`. Wenn Kontaktpfade HTTP 403 mit Kontakt-HTML liefern, muss zusätzlich die Fehlerseiten-/Rewrite-Konfiguration im Hosting geprüft werden; der direkte Einstieg behebt nicht diese Serverkonfiguration.
+
+### SVG-QR-Code
+
+In der ersten Spalte wird der Kontaktlink `https://signatur.wenzel-logistics.eu/<email>` als SVG-QR-Code angezeigt. Er wird lokal mit dem bestehenden `QrCodeRenderer` erzeugt und als SVG-Daten-URI eingebettet; keine weitere Route oder externe QR-API. Das Ziel bleibt auch bei Aufruf über die Hauptdomain die Signatur-Domain `.eu`. Voraussetzung sind die vorhandene Composer-Abhängigkeit `endroid/qr-code` und PHP-SimpleXML. Fehlt die QR-Unterstützung, bleiben Kontaktanzeige und Download nutzbar.
+
+### Fußzeile und Version
+
+Die Mandantenwebseite stammt aus `wenzel_company_contact_central_json.website` (Firmenkontakt-Einstellungen). Der Footer zeigt sie auch ohne ausgewählten Kontakt; fehlt eine gültige Website oder ist die Datenbank nicht verfügbar, entfällt der Link. Die separate Kontakttool-Version steht zentral in `SignatureContactService::TOOL_VERSION` (aktuell `1.2.1`) und wird als `Kontakttool v1.2.1` ausgegeben. Bei zukünftigen Kontakttool-Releases diese Konstante aktualisieren.
+
+### Mandantenbranding ab 1.1.0
+
+Das aktive Standardlogo (`branding_assets`, Schlüssel `main_logo`) wird aus `storage/branding/` gelesen und direkt eingebettet, ohne eigene Bildroute. Erlaubt: bereinigtes SVG sowie PNG/JPEG/WebP/GIF bis 5 MiB; außerhalb dieses Verzeichnisses liegende Dateien bleiben gesperrt. Fehlt ein gültiges Logo, greift `/logo.svg` im jeweiligen Basispfad. Einstellungen unter Administration → Design/Branding pflegen.
+
+Übernommen werden `color_primary`, `color_background_dark`, `color_background_light`, `color_text`, `color_surface`, `font_family`, `button_primary_*` (Hintergrund, Text, Rahmen, Hover) und `button_focus_color`. Farben müssen sechsstellige Hexwerte sein; ungültige Werte erhalten Standardwerte. Die Schriftfamilie wird als CSS-Schriftliste übernommen, ohne externe Fonts nachzuladen. Firmenname aus zentralen Firmenkontaktdaten erscheint in Titel, Logo-Alternativtext und Footer. Tests: `php tests/signature_branding_test.php`.
+
+
+### Zweite E-Mail-Adresse ab 1.2.1
+
+Unter Administration → Ansprechpartner (`/admin/settings/contacts`) steht das optionale Feld **Zweite E-Mail-Adresse** zur Verfügung. Bei einer gemeinsam genutzten ersten Adresse hier die persönliche Adresse pflegen. Beide Felder werden beim Anlegen/Ändern validiert und in der Liste angezeigt sowie durch die Listensuche berücksichtigt. Migration `331_wenzel_contact_secondary_email.sql` ergänzt `wenzel_contacts.email_secondary` (VARCHAR(180), NULL erlaubt). Zusätzlich ergänzt die Ansprechpartnerverwaltung die Spalte bei Bedarf; öffentliche Seiten führen keine Schemaänderung aus. Vor Deployment Migration ausführen, wenn der Web-Datenbankbenutzer keine ALTER-Rechte hat.
+
+Kontaktlinks bleiben `https://signatur.wenzel-logistics.eu/<email>` **ohne ID**. Die Adresse wird gegen `email` **oder** `email_secondary` geprüft, unabhängig von Groß-/Kleinschreibung. Ein einzelner aktiver, nicht gelöschter Treffer wird angezeigt. Bei mehreren Treffern (auch über beide Felder hinweg) bleibt die neutrale Nicht-verfügbar-Seite bestehen. Zwei gleiche Felder beim selben Ansprechpartner zählen nur als ein Treffer.
+
+Beispiel: Anja und Justyna haben beide `sales@example.test` als erste Adresse; zweite Adressen sind `anja@example.test` bzw. `justyna@example.test`. Die persönlichen Links zeigen jeweils die richtige Person; `sales@example.test` bleibt mehrdeutig. QR-Code und Downloadlink bevorzugen die zweite Adresse, sonst die erste. Beide Adressen stehen auf der Kontaktseite und in der vCard (identische Adressen werden beim Export nur einmal ausgegeben). Der Download bleibt `index.php?contact=<email>&download=1` ohne `contact_id`. Die bisherige erste Adresse bleibt für bestehende Versand- und Angebotsabläufe unverändert.
+
+Die kurzzeitig vorgeschlagene ID-Ergänzung ist zurückgenommen; entsprechende ID-Pfade werden nicht mehr ausgewertet. Bestehende eindeutige E-Mail-Links bleiben nutzbar. Tests: `php tests/contact_secondary_email_test.php`, `php tests/signature_contact_test.php`, `python3 tests/signature_contact_http_test.py`.

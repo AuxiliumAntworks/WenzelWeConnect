@@ -42,6 +42,10 @@ final class ContactVCardService
             'phone'=>'TEL;TYPE=WORK,VOICE','mobile'=>'TEL;TYPE=CELL,VOICE','website'=>'URL'] as $key=>$property) {
             if (trim((string)($contact[$key] ?? '')) !== '') { $lines[] = $property.':'.$escape((string)$contact[$key]); }
         }
+        $secondaryEmail = trim((string)($contact['email_secondary'] ?? ''));
+        if ($secondaryEmail !== '' && strcasecmp($secondaryEmail, trim((string)($contact['email'] ?? ''))) !== 0) {
+            $lines[] = 'EMAIL;TYPE=INTERNET,WORK:'.$escape($secondaryEmail);
+        }
         if (!empty($contact['street']) || !empty($contact['city']) || !empty($contact['zip']) || !empty($contact['country'])) {
             $lines[] = 'ADR;TYPE=WORK:;;'.$escape($contact['street'] ?? '').';'.$escape($contact['city'] ?? '')
                 .';;'.$escape($contact['zip'] ?? '').';'.$escape($contact['country'] ?? '');

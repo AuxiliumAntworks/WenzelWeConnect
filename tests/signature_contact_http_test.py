@@ -32,6 +32,8 @@ require ROOT.'/app/bootstrap.php';
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('CREATE TABLE wenzel_contacts (id INTEGER PRIMARY KEY, name TEXT, email TEXT, is_active INTEGER, deleted_at TEXT)');
 $pdo->exec("INSERT INTO wenzel_contacts VALUES (1,'Jörg Test','j.test@example.test',1,NULL)");
+$pdo->exec('ALTER TABLE wenzel_contacts ADD COLUMN email_secondary TEXT');
+$pdo->exec("INSERT INTO wenzel_contacts VALUES (2,'Anja Test','sales@example.test',1,NULL,'anja@example.test'),(3,'Justyna Test','sales@example.test',1,NULL,'justyna@example.test')");
 $reflection = new ReflectionClass(App\\Core\\Database::class);
 $reflection->getProperty('pdo')->setValue(null, $pdo);
 if (($_SERVER['HTTP_X_TEST_FRONT_CONTROLLER'] ?? '') === 'main') {
@@ -76,7 +78,7 @@ require ROOT.'/public/signatur/index.php';
                 assert 'noindex' in headers['x-robots-tag']
                 assert headers['referrer-policy'] == 'no-referrer'
                 assert 'set-cookie' not in headers
-                assert f'href="{mount}/contact.css?v=20260916-fields"'.encode() in body
+                assert f'href="{mount}/contact.css?v=20260917-stable-width"'.encode() in body
                 assert f'src="{mount}/logo.svg"'.encode() in body
                 if mount:
                     assert request('')[0] == 200
@@ -98,6 +100,16 @@ require ROOT.'/public/signatur/index.php';
                     status, headers, body = request(path)
                     assert status == 404, (path, status)
                     assert 'content-disposition' not in headers
+                status, headers, body = request('/anja@example.test')
+                assert status == 200 and b'Anja Test' in body and b'Justyna Test' not in body
+                assert b'contact=anja%40example.test&amp;download=1' in body and b'contact_id' not in body
+                status, headers, body = request('/index.php?contact=justyna%40example.test&download=1')
+                assert status == 200 and b'FN:Justyna Test' in body and b'anja@example.test' not in body
+                assert b'EMAIL;TYPE=INTERNET,WORK:sales@example.test' in body
+                assert b'EMAIL;TYPE=INTERNET,WORK:justyna@example.test' in body
+                assert request('/sales@example.test')[0] == 404
+                assert request('/index.php?contact=sales%40example.test&download=1')[0] == 404
+                assert request('/sales@example.test/2')[0] == 404
                 for method in ['POST', 'PUT', 'DELETE']:
                     status, headers, body = request('/j.test@example.test', method)
                     assert status == 405 and headers['allow'] == 'GET, HEAD'
