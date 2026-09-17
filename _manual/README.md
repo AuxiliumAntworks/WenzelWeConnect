@@ -64,3 +64,5 @@ Dieses Handbuch gehört zum System. Eine Änderung muss im selben Arbeitspaket d
 Dabei sind die betroffenen Kapitel und [CHANGELOG.md](CHANGELOG.md) zu aktualisieren. Keine echten Secrets, Tokens, personenbezogenen Zugangsdaten oder produktiven Kennwörter dokumentieren.
 
 - [Transportverwaltung und Trailerauslastung](18-transportverwaltung-trailerauslastung.md)
+
+- [26 – Angebote nach Typ und Erfolgsbilanz](26-angebote-nach-typ.md)

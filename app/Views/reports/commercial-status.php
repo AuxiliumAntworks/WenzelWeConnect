@@ -11,7 +11,7 @@ $path = '/admin/'.$kind.'/analysis';
 <link rel="stylesheet" href="/assets/admin/commercial-status-analysis.css?v=4">
 <div class="w-actionbar">
     <div><h2 class="w-card-title"><?= \e($config['title']) ?></h2><p class="w-card-subtitle"><?= \e($scopeLabel) ?> · aktueller Status</p></div>
-    <div class="w-actions"><a class="uk-button uk-button-default" href="<?= $kind === 'offers' ? '/admin/offers?scope=all' : '/admin/tenders?status=_all' ?>"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
+    <div class="w-actions"><?php if ($kind === 'offers'): ?><a class="uk-button uk-button-default" href="/admin/offers/statistik">Angebote nach Typ</a><?php endif; ?><a class="uk-button uk-button-default" href="<?= $kind === 'offers' ? '/admin/offers?scope=all' : '/admin/tenders?status=_all' ?>"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
 </div>
 <?php if ($error !== ''): ?><div class="uk-alert uk-alert-danger" role="alert"><?= \e($error) ?></div><?php endif; ?>
 <form method="get" action="<?= $path ?>" class="uk-card uk-card-default uk-card-body w-card wc-status-analysis-filter">

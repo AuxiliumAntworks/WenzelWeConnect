@@ -21,7 +21,7 @@ if ($approvalScopeActive) {
     }
 }
 $scopeButtons = '';
-if (\App\Auth\Auth::can('offers.analytics')) { $scopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers/analysis"><span uk-icon="table"></span> Auswertung</a>'; }
+if (\App\Auth\Auth::can('offers.analytics')) { $scopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers/analysis"><span uk-icon="table"></span> Auswertung</a><a class="uk-button uk-button-default" href="/admin/offers/statistik"><span uk-icon="ratio"></span> Angebote nach Typ</a>'; }
 if ($scope !== '') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=all"><span uk-icon="list"></span> Alle Angebote</a>'; }
 if ($scope !== 'mine') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=mine"><span uk-icon="user"></span> Meine Angebote</a>'; }
 if ($scope !== 'approvals') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=approvals"><span uk-icon="check"></span> Meine Freigaben</a>'; }

@@ -1,5 +1,33 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 17.09.2026 – Zeitraumvergleich für Angebote nach Typ
+
+Optionaler Vergleich mit dem gleichen Vorjahreszeitraum oder freien Datumsgrenzen. Gesamt- und Kategoriezahlen einschließlich Status und beider Erfolgsquoten werden gegenübergestellt; Mengenänderungen absolut/relativ, Quotenänderungen in Prozentpunkten. Gleiche Personen-/Kundenfilter, kalendergerechte Monatsenden, klare Nullnenner und Validierung. Eigenständiger Vergleichsservice und View-Teil; Tests für Q1/2026 gegen Q1/2025, Schaltjahre, Filter und Darstellung.
+
+## 17.09.2026 – Jahr und Teilzeitraum kombinierbar
+
+Die Schnellwahl trennt Jahr und Teilzeitraum. Quartale/Halbjahre beziehen sich auf das gewählte Jahr; ein Jahreswechsel erhält den gewählten Teilzeitraum. „Ganzes Jahr“ hebt die Einschränkung auf. Separate aktive Markierungen und Regressionen für Vorjahr + Q1/Halbjahr sowie Jahreswechsel ergänzt.
+
+## 17.09.2026 – Schnellwahl für Angebotsstatistik
+
+Buttons für Vorjahr, aktuelles Jahr, Q1–Q4 sowie erstes/zweites Halbjahr wenden den Zeitraum direkt an. Quartale und Halbjahre gelten für das aktuelle Jahr; Sachbearbeiter und Kunde bleiben ausgewählt. Aktiver Zeitraum markiert, Datumsgrenzen und Eingabevalidierung durch Regressionen abgesichert.
+
+## 17.09.2026 – Ganzes Kalenderjahr als Standardzeitraum
+
+„Angebote nach Typ“ startet ohne Datumsfilter mit Zeitraum „Jahr“ und dem vollständigen aktuellen Kalenderjahr (01.01.–31.12., Europe/Vienna). Zurücksetzen stellt dieselbe Voreinstellung her. Explizite Datumsfilter bleiben erhalten; Regressionen prüfen Standardauswahl und gerenderte Formularwerte.
+
+## 17.09.2026 – Monatsverlauf immer über ein vollständiges Jahr
+
+„Erfolgsquote im Monatsverlauf“ und die zugehörige Monatstabelle zeigen stets Januar bis Dezember des Jahres des Von-Datums, mit vollständigen Jahresdaten und weiterhin wirksamen Sachbearbeiter-/Kundenfiltern. Die übrigen Kennzahlen behalten ihren Zeitraumfilter. Regressionen prüfen zwölf Monate, Daten außerhalb des gewählten Zeitraums und jahresübergreifende Auswahl.
+
+## 17.09.2026 – Vertikale Überschriften der Kategoriekennzahlen
+
+Die Kennzahlenspalten unter „Angebote nach Typ“ verwenden dieselbe vertikale Leserichtung wie die Statusauswertung. Kategoriebezeichnungen bleiben horizontal; CSS-Version und Browserregression aktualisiert.
+
+## 17.09.2026 – Angebote nach Typ mit Erfolgsbilanz
+
+Neue Auswertung `/admin/offers/statistik` mit expliziten Rechten `offers.view` und `offers.analytics`, eigenem Controller, Service und View. Aktivierte Angebotsbausteine bestimmen die Kategorien über die zentrale Typ-Erkennung. Eindeutige Gesamtzahlen, Mehrfachzuordnungen, Status, Versand, beide Erfolgsquoten und historische Ablehnungsgründe werden getrennt ausgewiesen. Kalender-/freie Zeiträume sowie Sachbearbeiter- und Kundenfilter; vier lokale HTML/CSS/SVG-Diagramme ohne externe Abhängigkeiten. Keine Schemaänderungen beim Abruf. Regressionstests und Betriebsbeschreibung unter [26-angebote-nach-typ.md](26-angebote-nach-typ.md).
+
 ## 17.09.2026 – Gleiche Ausrichtung kurzer und langer Kontaktseiten
 
 Live-Vergleich bei 1800 Pixel Viewport: beide Karten 1120 Pixel breit, Kontaktseite wegen vertikaler Scrollleiste jedoch um 7,5 Pixel versetzt. Die Signaturseite reserviert den Scrollbereich dauerhaft (`overflow-y: scroll`, `scrollbar-gutter: stable`). Dadurch bleibt die verfügbare Seitenbreite unabhängig von der Inhaltshöhe gleich. CSS-Version für Browseraktualisierung erhöht.
