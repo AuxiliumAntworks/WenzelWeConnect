@@ -13,6 +13,33 @@ final class CommercialStatusAnalysisController extends AbstractController
     public function offers(): string { return $this->show('offers'); }
     public function tenders(): string { return $this->show('tenders'); }
 
+    public function exportTenderCustomers(): void { $this->exportTenders(true); }
+    public function exportTenderCategories(): void { $this->exportTenders(false); }
+
+    private function exportTenders(bool $customers): void
+    {
+        \require_login();
+        Auth::requirePermission('tenders.view');
+        Auth::requirePermission('tenders.analytics');
+        try {
+            $path = \App\Services\TenderCategoryExportService::create(Database::pdo(), $_GET, $customers);
+        } catch (InvalidArgumentException $error) {
+            http_response_code(422);
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Cache-Control: private, no-store');
+            echo $error->getMessage();
+            return;
+        }
+        try {
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header('Content-Disposition: attachment; filename="ausschreibungen-'.($customers ? 'kunden' : 'kategorien').'.xlsx"');
+            header('Content-Length: '.filesize($path));
+            header('Cache-Control: private, no-store');
+            header('X-Content-Type-Options: nosniff');
+            readfile($path);
+        } finally { unlink($path); }
+    }
+
     private function show(string $kind): string
     {
         \require_login();

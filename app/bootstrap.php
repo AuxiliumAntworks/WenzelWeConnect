@@ -20,3 +20,10 @@ if (is_file($vendorAutoload)) {
 }
 
 require_once __DIR__ . '/Helpers/helpers.php';
+
+// The early monitor owns capture; register delivery only after the autoloader is ready.
+if (class_exists(\App\Core\ServerErrorMonitor::class, false) && method_exists(\App\Core\ServerErrorMonitor::class, 'setNotifier')) {
+    \App\Core\ServerErrorMonitor::setNotifier(static function(): void {
+        \App\Services\SystemErrorNotificationService::process(\App\Core\Database::optionalPdo());
+    });
+}

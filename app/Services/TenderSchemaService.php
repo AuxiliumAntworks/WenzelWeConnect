@@ -41,6 +41,7 @@ final class TenderSchemaService
             portal_password_encrypted TEXT NULL,
             price_request_mail_text MEDIUMTEXT NULL,
             status_code VARCHAR(40) NOT NULL DEFAULT 'draft',
+            category_code VARCHAR(30) NULL,
             priority_code VARCHAR(30) NOT NULL DEFAULT 'normal',
             submission_deadline DATETIME NULL,
             reminder_days_before INT UNSIGNED NOT NULL DEFAULT 3,

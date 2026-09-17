@@ -3,7 +3,9 @@ declare(strict_types=1);
 require __DIR__.'/commercial_status_analysis_bootstrap.php';
 $pdo->exec('PRAGMA query_only=OFF');
 $pdo->exec("DELETE FROM offers;
+    UPDATE customers SET zip='01234',city='Graz & Umgebung' WHERE id=1;
     ALTER TABLE offers ADD COLUMN sent_at TEXT;
+    ALTER TABLE offers ADD COLUMN valid_until TEXT;
     ALTER TABLE offers ADD COLUMN offer_number TEXT;
     ALTER TABLE offers ADD COLUMN title TEXT;
     ALTER TABLE offers ADD COLUMN created_by INTEGER;
@@ -38,4 +40,5 @@ $pdo->exec("DELETE FROM offers;
     (11,9,NULL,'freight.spot',NULL,NULL,1),(12,10,NULL,'freight.spot',NULL,NULL,1),
     (13,11,NULL,'freight.spot',NULL,NULL,1),(14,12,NULL,'freight.spot',NULL,NULL,0),
     (15,13,NULL,'freight.spot',NULL,NULL,1),(16,1,NULL,'scale',NULL,NULL,1);");
+$pdo->exec("UPDATE offers SET valid_until='2026-12-31' WHERE id=1; UPDATE offers SET valid_until='0000-00-00' WHERE id=7;");
 $pdo->exec('PRAGMA query_only=ON');

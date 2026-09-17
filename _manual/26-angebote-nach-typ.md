@@ -54,11 +54,25 @@ Veränderung = Hauptzeitraum A minus Vergleichszeitraum B. Relative Mengenänder
 
 Die bestehenden Diagramme bleiben auf Hauptzeitraum A bezogen; dessen Monatsverlauf zeigt weiterhin das vollständige Kalenderjahr. Der Vergleich kann über „Kein Vergleich“ deaktiviert werden. Ungültige Vergleichsdaten führen zu einer Validierungsmeldung statt einer Teilauswertung. Die Berechnung liegt im separaten `OfferTypeComparisonService`, die Darstellung in `reports/offer-type-comparison.php`; keine neuen Zugriffsrechte, externen Dienste oder Schemaänderungen.
 
+## Excel-Downloads
+
+„Excel exportieren“ an der Kundentabelle lädt den Hauptzeitraum als echte `.xlsx`-Datei herunter (`/admin/offers/statistik/kunden.xlsx`). Enthalten sind die angezeigten Kunden und Kategoriespalten mit eindeutigen Gesamtzahlen sowie eine Summenzeile mit Excel-SUM-Formeln und vorberechneten Werten.
+
+„Excel exportieren (alle Treffer)“ in der Angebotsliste verwendet `/admin/offers/statistik/angebote.xlsx`. Exportiert werden **sämtliche** Angebote der Kategorie/Kennzahl, unabhängig von der aktuellen 50er-Seite, in derselben Reihenfolge und ohne doppelte Angebote. Enthalten sind Angebotsnummer, Titel, Kunde, Angebotsdatum, Gültig-bis-Datum, Status, Ablehnungsgrund, Sachbearbeiter und Kategorien.
+
+Beide Downloads enthalten direkt nach dem Kunden die eigenen Spalten **PLZ** und **Ort** aus den aktuellen Kundenstammdaten. Fehlende Adressdaten bleiben leer; PLZ werden als Text ausgegeben, damit führende Nullen erhalten bleiben.
+
+Beide Downloads übernehmen den Zeitraum, auch nicht zusammenhängende Quartale, alle gewählten Sachbearbeiter und den Kundenfilter. Zeitraum, Filter und Erstellungszeitpunkt (Europe/Vienna) stehen im Tabellenkopf. Zahlen sind numerisch, Angebotsdaten Excel-Datumswerte, Angebotsnummern und Freitext explizite Textzellen. Dadurch bleiben führende Nullen erhalten; fremde Inhalte werden nicht als Formeln ausgeführt. Die Überschriften sind fixiert und die Datenspalten filterbar. Die Dateien enthalten einen aktuellen Datenstand, keine Live-Verbindung zur Anwendung. Leere Ergebnisse erzeugen gültige Dateien mit Überschriften, bei der Kundentabelle zusätzlich Nullsummen.
+
+Beide Routen verlangen Anmeldung sowie `offers.view` und `offers.analytics`. Ungültige Filter liefern 422 statt eines ungefilterten Downloads. Downloads werden mit `private, no-store` ausgeliefert. Benötigt wird die bereits für Office-Dateien vorgesehene PHP-Erweiterung `zip` / `ZipArchive` sowie Schreibzugriff auf das PHP-Tempverzeichnis. Temporäre Tabellen- und Archivdateien werden nach Fertigstellung, Fehlern und Auslieferung entfernt; es werden keine öffentlichen Exportdateien abgelegt. Die Excel-Zeilengrenze wird geprüft; bei Überschreitung müssen die Filter eingeschränkt werden.
+
+Deployment umfasst `TabularXlsxExportService`, `OfferTypeExcelExportService`, den aktualisierten Statistikservice, Controller, beide Downloadrouten und die Kunden-/Detailviews. Die Angebotsliste und ihr Export teilen dieselbe Klassifizierung und Filterlogik. Keine Migration, neue Rolle, neue externe URL oder Node-Abhängigkeit im Serverbetrieb.
+
 ## Betrieb und Prüfung
 
 Neue Klassen: `OfferTypeStatisticsController`, `OfferTypeStatisticsService`; View `reports/offer-types.php`; lokales CSS `offer-type-statistics.css`. Vier Diagrammtypen werden ohne JavaScript-Bibliothek oder externe Runtime-URLs als HTML/CSS/SVG ausgegeben. Tabellen liefern die exakten Werte auch ohne Diagramme. Auf kleinen Geräten sind die breiten Tabellen und das Zeitdiagramm innerhalb ihrer Container scrollbar.
 
-Keine neue Migration, Cronaufgabe, Umgebungsvariable oder Rolle. Vorausgesetzt wird das aktuelle Anwendungsschema mit Angebotsbausteinen, Editor-Gruppen, `created_by`, `sent_at` und Ablehnungsgründen (unter anderem Migrationen 014 und 178). Berichtsanfragen lesen ausschließlich; fehlende Schemateile werden nicht während des Aufrufs angelegt. Deployment umfasst Controller, Service, View, Route, Navigation und CSS zusammen. Ein PDF-/Excel-Export ist nicht Bestandteil dieser Version.
+Keine neue Migration, Cronaufgabe, Umgebungsvariable oder Rolle. Vorausgesetzt wird das aktuelle Anwendungsschema mit Angebotsbausteinen, Editor-Gruppen, `created_by`, `sent_at` und Ablehnungsgründen (unter anderem Migrationen 014 und 178). Berichtsanfragen lesen ausschließlich; fehlende Schemateile werden nicht während des Aufrufs angelegt. Deployment umfasst Controller, Service, View, Route, Navigation und CSS zusammen. Excel-Exporte für Kundentabelle und Angebotsliste sind enthalten; ein PDF-Export ist nicht Bestandteil dieser Version.
 
 Regressionen:
 
@@ -68,11 +82,19 @@ php tests/offer_type_comparison_test.php
 php tests/offer_type_multi_selection_test.php
 php tests/offer_type_customers_test.php
 php tests/offer_type_details_test.php
+php tests/offer_type_excel_export_test.php
 php tests/commercial_status_analysis_test.php
 php tests/router_declarative_permissions_test.php
 php tests/monolith_growth_guard_test.php
 php tools/check-class-imports.php
 node tests/offer_type_statistics_browser_test.js
+node tests/offer_type_excel_export_browser_test.js
 ```
 
 Der Browsertest benötigt Playwright mit Chromium wie die bestehenden Browsertests. Er arbeitet ausschließlich mit einer lesegeschützten SQLite-Testdatenbank und lokal abgefangenen HTTP-Aufrufen, ohne Zugriff auf produktive Daten. Die Tests prüfen Mehrfachkategorien, deaktivierte/doppelte Blöcke, Quotennenner, Gründe, Datumsgrenzen, Filter, Berechtigungen, Escaping und mobile Darstellung.
+
+Der Excel-Browsertest startet einen kurzlebigen PHP-Testserver auf Loopback mit isolierten SQLite-Daten. Er prüft echte Downloads einschließlich MIME-Typ, Dateiname, Cache-Header, Dateilänge, Zugriffsschutz und Vollständigkeit jenseits der ersten Ergebnisseite.
+
+### Gültigkeitsdatum in der Angebotsliste
+
+Die Detailansicht `/admin/offers/statistik/angebote` zeigt „Gültig bis“ aus `offers.valid_until` als eigene Spalte (TT.MM.JJJJ). Der Listenexport enthält den Wert als echte Excel-Datumszelle. Fehlende oder ungültige Altwerte, insbesondere `0000-00-00`, erscheinen als „–“ in der Webansicht und als leere Excel-Zelle. Die Zeitraumfilter beziehen sich weiterhin auf `offer_date`; Gültigkeitsdaten verändern keine Kennzahlen. Keine Migration erforderlich.

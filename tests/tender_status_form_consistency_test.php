@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$controller=(string)file_get_contents(__DIR__.'/../app/Http/Controller/TenderController.php');
+$controller=(string)file_get_contents(__DIR__.'/../app/Http/Controller/TenderController.php').file_get_contents(__DIR__.'/../app/Services/TenderWriteService.php');
 $schema=(string)file_get_contents(__DIR__.'/../app/Services/TenderSchemaService.php');
 $catalog=(string)file_get_contents(__DIR__.'/../app/Services/TenderCatalogService.php');
 $renderer=(string)file_get_contents(__DIR__.'/../app/Views/TenderRenderer.php');

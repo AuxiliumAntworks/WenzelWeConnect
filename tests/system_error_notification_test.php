@@ -21,6 +21,9 @@ try {
     mailSame(PDOException::class,$wrapped['causes'][0]['type'],'Root cause retained for wrapped exceptions');
     mailCheck(!str_contains(ServerErrorMonitor::redact('SMTP-Fehler bei "cGFzc3dvcmQ="'),'cGFzc3dvcmQ='),'SMTP authentication commands are masked');
     foreach (['Authorization: Bearer abcdef-token','client_secret=abcdef-token'] as $message) mailCheck(!str_contains(ServerErrorMonitor::redact($message),'abcdef-token'),'Compound secret names and bearer credentials are masked');
+    $postReport=ServerErrorMonitor::report(new RuntimeException('Save failed'),null,['REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/admin/tenders/edit'],[],['id'=>'42','tender_id'=>'42','title'=>'Private title','password'=>'Private password']);
+    mailSame(['id'=>'42','tender_id'=>'42'],$postReport['identifiers'],'POST object identifiers identify save failures without form data');
+    mailCheck(!str_contains(json_encode($postReport),'Private'),'POST content never copied');
     $report['reference']='ERR-fixture-1';ServerErrorMonitor::spool($report,$root.'/outbox');
     $report['reference']='ERR-fixture-2';ServerErrorMonitor::spool($report,$root.'/outbox');
     $files=glob($root.'/outbox/*.json');mailSame(1,count($files),'Repeated incident grouped');
@@ -50,8 +53,25 @@ try {
         $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
         $files=glob($directory.'/*.json') ?: [];
         mailSame($mode==='normal' ? 0 : 1,count($files),'Global capture for '.$mode);
+        mailSame($mode==='normal' ? false : 'attempt', is_file($directory.'/dispatch.txt') ? file_get_contents($directory.'/dispatch.txt') : false,'Delivery attempted exactly once after capture for '.$mode);
         if (in_array($mode,['exception','fatal'],true)) mailCheck($exit!==0,'CLI errors have unsuccessful exit status');
         if ($files) { $data=json_decode(file_get_contents($files[0]),true);mailCheck(!str_contains(json_encode($data),'hidden-value'),'Global hook sanitizes data');mailCheck(str_starts_with($data['report']['reference'],'ERR-'),'Diagnostic reference'); }
+    }
+    foreach (['exception','fatal','handled','normal','retry'] as $mode) {
+        $directory=$root.'/delivery-'.$mode;
+        if ($mode==='retry') putenv('TEST_ERROR_NOTIFIER_FAIL=1');
+        $process=proc_open([PHP_BINARY,__DIR__.'/support/server_error_delivery_worker.php',$mode==='retry'?'exception':$mode,$directory],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
+        stream_get_contents($pipes[1]);stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);proc_close($process);
+        putenv('TEST_ERROR_NOTIFIER_FAIL');
+        if ($mode==='normal') { mailCheck(!is_file($directory.'/mail.txt'),'Successful requests do not send mail'); continue; }
+        $mail=json_decode(file_get_contents($directory.'/mail.txt'),true,512,JSON_THROW_ON_ERROR);
+        mailSame(['sys@example.test'],$mail['recipients'],'Bootstrap delivers only to Sysadmin');
+        mailCheck(str_contains($mail['body'],'"id": "42"') && str_contains($mail['body'],'/admin/tenders/edit'),'Mail includes POST record and route');
+        mailCheck(!str_contains($mail['body'],'test-secret-never-send'),'Automatic mail excludes secrets');
+        $files=glob($directory.'/*.json');mailSame(1,count($files),'No recursive error report');
+        $entry=json_decode(file_get_contents($files[0]),true);
+        mailSame($mode==='retry'?'pending':'sent',$entry['status'],'Immediate delivery or queued retry');
+        if ($mode==='retry') mailCheck($entry['next_attempt']>time(),'Failed immediate delivery scheduled for retry');
     }
     $front=file_get_contents(dirname(__DIR__).'/public/index.php');
     mailCheck(strpos($front,'ServerErrorMonitor::register')<strpos($front,"require __DIR__ . '/../app/bootstrap.php'"),'Monitor installed before bootstrap');

@@ -51,5 +51,6 @@ namespace {
         UPDATE customers SET default_sales_contact_id=12 WHERE id=2;
         CREATE TABLE wenzel_contacts(id INTEGER PRIMARY KEY,name TEXT,first_name TEXT,last_name TEXT,is_active INTEGER,is_sales INTEGER);
         INSERT INTO wenzel_contacts VALUES(11,'Jörg Müller','Jörg','Müller',1,1),(12,'Özlem Adler','Özlem','Adler',0,1),(13,'Eva Berger','Eva','Berger',1,1);");
+    $pdo->exec("ALTER TABLE tenders ADD COLUMN category_code TEXT; ALTER TABLE customers ADD COLUMN zip TEXT; ALTER TABLE customers ADD COLUMN city TEXT;");
     $pdo->exec('PRAGMA query_only=ON');
 }

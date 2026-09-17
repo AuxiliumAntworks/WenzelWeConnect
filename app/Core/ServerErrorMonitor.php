@@ -12,6 +12,7 @@ final class ServerErrorMonitor
     private static string $reference='';
     private static string $reserve='';
     private static float $started=0;
+    private static ?\Closure $notifier=null;
 
     public static function register(string $projectRoot): void
     {
@@ -21,14 +22,29 @@ final class ServerErrorMonitor
         });
         register_shutdown_function(static function():void {
             self::$reserve='';
-            if (self::$captured) return;
-            $error=error_get_last();
-            $fatal=$error && in_array($error['type'],[E_ERROR,E_PARSE,E_CORE_ERROR,E_COMPILE_ERROR,E_USER_ERROR,E_RECOVERABLE_ERROR],true);
-            if (!$fatal && (int)http_response_code()<500) return;
-            self::capture(null,$fatal ? $error : null);
-            if ($fatal) self::render();
+            if (!self::$captured) {
+                $error=error_get_last();
+                $fatal=$error && in_array($error['type'],[E_ERROR,E_PARSE,E_CORE_ERROR,E_COMPILE_ERROR,E_USER_ERROR,E_RECOVERABLE_ERROR],true);
+                if (!$fatal && (int)http_response_code()<500) return;
+                self::capture(null,$fatal ? $error : null);
+                if ($fatal) self::render();
+            }
+            // Persist first, then deliver after finishing the response when PHP-FPM supports it.
+            if (self::$notifier !== null) {
+                try {
+                    if (function_exists('fastcgi_finish_request')) { fastcgi_finish_request(); }
+                    (self::$notifier)();
+                } catch (Throwable $failure) {
+                    error_log('Fehlerbericht-Sofortversand: '.self::redact($failure->getMessage()));
+                }
+            }
         });
     }
+    public static function setNotifier(callable $notifier): void
+    {
+        self::$notifier = \Closure::fromCallable($notifier);
+    }
+
     public static function directory(?string $root = null): string
     {
         return trim((string)($_ENV['SYSTEM_ERROR_REPORT_DIR'] ?? getenv('SYSTEM_ERROR_REPORT_DIR') ?: '')) ?: ($root ?? self::$root ?: dirname(__DIR__,2)).'/storage/system-error-reports';
@@ -39,7 +55,7 @@ final class ServerErrorMonitor
         if (self::$captured) return self::$reference;
         self::$captured=true;
         self::$reference='ERR-'.gmdate('Ymd-His').'-'.substr(hash('sha256',uniqid('',true)),0,8);
-        $report=self::report($exception,$fatal,$_SERVER,$_SESSION ?? []);
+        $report=self::report($exception,$fatal,$_SERVER,$_SESSION ?? [],$_POST);
         $report['reference']=self::$reference;
         error_log(self::$reference.' HTTP 500 '.$report['type'].': '.$report['message'].' in '.$report['file'].':'.$report['line']);
         try { self::spool($report,self::directory()); }
@@ -47,14 +63,14 @@ final class ServerErrorMonitor
         if (!headers_sent()) header('X-Wenzel-Error-Reference: '.self::$reference);
         return self::$reference;
     }
-    public static function report(?Throwable $exception, ?array $fatal, array $server, array $session): array
+    public static function report(?Throwable $exception, ?array $fatal, array $server, array $session, array $post = []): array
     {
         $uri=(string)($server['REQUEST_URI'] ?? '/');$path=(string)(parse_url($uri,PHP_URL_PATH) ?: '/');
         $path=preg_replace('/(?<=\/)[a-f0-9]{24,}(?=\/|$)/i','[redacted]',$path);
         parse_str((string)(parse_url($uri,PHP_URL_QUERY) ?? ''),$query);
         $identifiers=[];
-        foreach (['id','customer_id','offer_id','lead_id','run','job','page'] as $key) {
-            $value=$query[$key] ?? null;
+        foreach (['id','customer_id','offer_id','lead_id','tender_id','request_id','document_id','run','job','page'] as $key) {
+            $value=($server['REQUEST_METHOD'] ?? '') === 'POST' ? ($post[$key] ?? $query[$key] ?? null) : ($query[$key] ?? null);
             if (is_scalar($value) && preg_match('/^[a-z0-9-]{1,64}$/i',(string)$value)) $identifiers[$key]=(string)$value;
         }
         $trace=[];

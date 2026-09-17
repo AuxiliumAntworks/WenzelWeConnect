@@ -19,6 +19,7 @@ $path = '/admin/'.$kind.'/analysis';
     <div><label for="analysisFrom">Von</label><input class="uk-input" id="analysisFrom" name="from" type="date" value="<?= \e($selection['from']) ?>" required></div>
     <div><label for="analysisTo">Bis einschließlich</label><input class="uk-input" id="analysisTo" name="to" type="date" value="<?= \e($selection['to']) ?>" required></div>
     <div><label for="analysisBasis">Datumsgrundlage</label><select class="uk-select" id="analysisBasis" name="date_basis"><?php foreach ($config['dates'] as $key=>$label): ?><option value="<?= \e($key) ?>"<?= $selection['date_basis'] === $key ? ' selected' : '' ?>><?= \e($label) ?></option><?php endforeach; ?></select></div>
+    <?php if ($kind === 'tenders'): ?><div><label for="analysisCategory">Kategorie</label><select class="uk-select" id="analysisCategory" name="category_code"><?php foreach ([''=>'Alle Kategorien'] + \App\Services\TenderCategoryService::labels() + ['_none'=>'Ohne Kategorie'] as $key=>$label): ?><option value="<?= \e($key) ?>"<?= $selection['category_code'] === $key ? ' selected' : '' ?>><?= \e($label) ?></option><?php endforeach; ?></select></div><?php endif; ?>
     <div class="w-actions"><button class="uk-button w-primary" type="submit">Auswerten</button><a class="uk-button uk-button-default" href="<?= $path ?>">Zurücksetzen</a></div>
 </form>
 <p class="w-muted">Die Außendienst-Auswahl bezieht sich auf die aktuelle Zuordnung im Kundenstamm. Gezählt werden alle <?= \e($config['noun']) ?> der zugehörigen Kunden im Zeitraum.</p>
@@ -46,5 +47,7 @@ $path = '/admin/'.$kind.'/analysis';
     <?php foreach ($report[$group] as $row): ?><tr><th scope="row"><?php if ($group === 'customers' && $row['id'] > 0 && \App\Auth\Auth::can('customers.view')): ?><a href="/admin/customers/show?id=<?= (int)$row['id'] ?>"><?= \e($row['label']) ?></a><?php else: ?><?= \e($row['label']) ?><?php endif; ?></th><td class="uk-text-right"><span class="wc-status-analysis-cell-label" aria-hidden="true">Gesamt</span><strong><?= $number($row['total']) ?></strong></td><?php foreach ($activeLabels as $key=>$label): ?><td class="uk-text-right"><span class="wc-status-analysis-cell-label" aria-hidden="true"><?= \e($label) ?></span><span><?= $number($row['counts'][$key] ?? 0) ?></span></td><?php endforeach; ?></tr><?php endforeach; ?>
     </tbody></table></div>
 </section>
-<?php endforeach; endif; endif;
+<?php endforeach; endif;
+if ($kind === 'tenders') { require __DIR__.'/tender-categories.php'; }
+endif;
 \page_end();

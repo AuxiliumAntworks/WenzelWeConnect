@@ -38,6 +38,7 @@ final class OfferSettingsController extends AbstractController
                 ['/admin/settings/global-variables','Zentrale Variablen','Variablen für Textbausteine, PDF und Mailvorlagen verwalten.','code'],
                 ['/admin/settings/offer-statuses','Angebotsstati','Statuswerte und Reminder-Freigaben pflegen.','tag'],
                 ['/admin/settings/tender-statuses','Ausschreibungsstati','Statuswerte für Ausschreibungen pflegen.','tag'],
+                ['/admin/settings/tender-categories','Ausschreibungskategorien','Kategorien für Ausschreibungen und Auswertungen verwalten.','tag'],
                 ['/admin/settings/lead-statuses','Leadstati','Statuswerte für Leads pflegen.','tag'],
             ],
             'Design' => [

@@ -525,6 +525,7 @@ final class Layout
                 ['/admin/settings/global-variables', 'Zentrale Variablen', 'code'],
                 ['/admin/settings/offer-statuses', 'Angebotsstati', 'tag'],
                 ['/admin/settings/tender-statuses', 'Ausschreibungsstati', 'tag'],
+                ['/admin/settings/tender-categories', 'Ausschreibungskategorien', 'tag'],
                 ['/admin/settings/lead-statuses', 'Leadstati', 'tag'],
             ],
             'Bausteine & Kalkulation' => [

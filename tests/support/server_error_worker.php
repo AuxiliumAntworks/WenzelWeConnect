@@ -6,6 +6,11 @@ $_SERVER['REQUEST_URI']='/admin/settings/shippingnet-companies?id=7&token=hidden
 $_SERVER['REQUEST_METHOD']='GET';
 ini_set('display_errors','0');
 App\Core\ServerErrorMonitor::register(dirname(__DIR__,2));
+App\Core\ServerErrorMonitor::setNotifier(static function():void {
+    $directory=App\Core\ServerErrorMonitor::directory();
+    file_put_contents($directory.'/dispatch.txt', 'attempt', FILE_APPEND);
+    if (getenv('TEST_ERROR_NOTIFIER_FAIL')==='1') { throw new RuntimeException('Delivery unavailable'); }
+});
 switch ($argv[1] ?? $_GET['mode'] ?? 'normal') {
     case 'exception': throw new TypeError('Failure with token=hidden-value');
     case 'fatal': trigger_error('Fatal fixture',E_USER_ERROR); break;

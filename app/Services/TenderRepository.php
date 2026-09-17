@@ -88,7 +88,7 @@ final class TenderRepository
         $st=$pdo->prepare($sql);
         $st->execute([':id'=>$id]);
         $row=$st->fetch();
-        if(!$row){ throw new RuntimeException('Ausschreibung nicht gefunden. ID: '.$id); }
+        if(!$row){ throw new \OutOfBoundsException('Ausschreibung nicht gefunden. ID: '.$id); }
         $row['customer_name'] = trim((string)($row['customer_name'] ?? '')) ?: ('Kunde #'.(int)($row['customer_id'] ?? 0));
         return $row;
     }

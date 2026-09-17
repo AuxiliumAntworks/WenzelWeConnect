@@ -216,9 +216,9 @@ final class OfferTypeStatisticsService
         // Select only classification metadata; never fetch large block contents or data_json.
         // The library aliases and group fallback match OfferShowDataService.
         $order = $includeDetails ? 'o.offer_date DESC,o.id DESC,b.id' : 'o.id,b.id';
-        $detailSelect = $includeDetails ? ',o.offer_number,o.title AS offer_title,owner.name AS creator_name' : '';
+        $detailSelect = $includeDetails ? ',o.offer_number,o.valid_until,o.title AS offer_title,owner.name AS creator_name' : '';
         $detailJoin = $includeDetails ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
-        $query = $pdo->prepare("SELECT o.id,o.offer_date,o.status,o.sent_at,o.customer_id,c.name AS customer_name,
+        $query = $pdo->prepare("SELECT o.id,o.offer_date,o.status,o.sent_at,o.customer_id,c.name AS customer_name,c.zip AS customer_zip,c.city AS customer_city,
             COALESCE(NULLIF(o.rejection_reason_label,''),r.label,'Ohne Angabe') AS reason,
             b.block_code,b.title,COALESCE(NULLIF(b.group_code,''),NULLIF(l.group_code,'')) AS group_code,
             l.code AS library_code,l.name AS library_name,l.block_type,l.config_json,l.group_code AS library_group_code $detailSelect
@@ -265,6 +265,21 @@ final class OfferTypeStatisticsService
         $detail = self::detailSelection($input);
         $result = ['offers'=>[], 'total'=>0, 'page'=>$detail['page'], 'page_size'=>50];
         $offset = ($detail['page'] - 1) * $result['page_size'];
+        foreach (self::matchingOffers($pdo, $input) as $offer) {
+            if ($result['total'] >= $offset && count($result['offers']) < $result['page_size']) {
+                $result['offers'][] = $offer;
+            }
+            ++$result['total'];
+        }
+        $result['pages'] = max(1, (int)ceil($result['total'] / $result['page_size']));
+        return $result;
+    }
+
+    /** All matching offers, in list order; exports deliberately ignore pagination. */
+    public static function matchingOffers(PDO $pdo, array $input): iterable
+    {
+        $selection = self::selection($input);
+        $detail = self::detailSelection(array_replace($input, ['page'=>1]));
         foreach (self::classifiedOffers($pdo, $selection, true) as $classified) {
             $offer = $classified['offer'];
             $bucket = self::statusBucket((string)$offer['status']);
@@ -274,15 +289,13 @@ final class OfferTypeStatisticsService
                 || (!in_array($detail['metric'], ['total','sent'], true) && $bucket !== $detail['metric'])) {
                 continue;
             }
-            if ($result['total'] >= $offset && count($result['offers']) < $result['page_size']) {
-                $offer['category_labels'] = array_map(static fn(string $kind): string => self::CATEGORIES[$kind], array_keys($classified['kinds']));
-                $offer['status_label'] = self::STATUSES[$bucket];
-                $result['offers'][] = $offer;
-            }
-            ++$result['total'];
+            $offer['category_labels'] = array_map(static fn(string $kind): string => self::CATEGORIES[$kind], array_keys($classified['kinds']));
+            $offer['status_label'] = self::STATUSES[$bucket];
+            $validUntil = substr((string)($offer['valid_until'] ?? ''), 0, 10);
+            $date = preg_match('/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/D', $validUntil) ? DateTimeImmutable::createFromFormat('!Y-m-d', $validUntil) : false;
+            $offer['valid_until'] = $date && $date->format('Y-m-d') === $validUntil ? $validUntil : null;
+            yield $offer;
         }
-        $result['pages'] = max(1, (int)ceil($result['total'] / $result['page_size']));
-        return $result;
     }
 
     public static function filterQuery(array $selection, array $comparison): array
@@ -336,6 +349,7 @@ final class OfferTypeStatisticsService
         $report['customers'][$customerId] ??= [
             'id'=>$customerId,
             'label'=>trim((string)$offer['customer_name']) ?: ($customerId > 0 ? 'Kunde #'.$customerId.' (nicht verfügbar)' : 'Ohne Kunde'),
+            'zip'=>(string)($offer['customer_zip'] ?? ''), 'city'=>(string)($offer['customer_city'] ?? ''),
             'total'=>0, 'categories'=>array_fill_keys(array_keys(self::CATEGORIES), 0),
         ];
         ++$report['customers'][$customerId]['total'];

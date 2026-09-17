@@ -25,6 +25,13 @@ final class TenderController extends AbstractController
         if ($status !== '' && $status !== '_all' && !isset($statusOptions[$status])) {
             $status = '';
         }
+        try {
+            $categoryFilter = \App\Services\TenderCategoryService::filter($_GET['category_code'] ?? '');
+        } catch (\InvalidArgumentException $error) {
+            http_response_code(422);
+            return $this->render('tenders/unavailable', ['title'=>'Ausschreibungen', 'message'=>$error->getMessage()]);
+        }
+        $category = $categoryFilter['value'];
         $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
         $sortOptions = [
             'created_desc' => 'Erstellt – neueste zuerst',
@@ -66,6 +73,7 @@ final class TenderController extends AbstractController
             $where[] = 't.customer_id=:customer_id';
             $params[':customer_id'] = $customerId;
         }
+        if ($categoryFilter['sql'] !== '') { $where[] = $categoryFilter['sql']; $params += $categoryFilter['params']; }
         $whereSql = $where ? ' WHERE '.implode(' AND ', $where) : '';
         $countStmt = $pdo->prepare('SELECT COUNT(*) FROM tenders t JOIN customers c ON c.id=t.customer_id'.$whereSql);
         $countStmt->execute($params);
@@ -88,6 +96,7 @@ final class TenderController extends AbstractController
         return $this->render('tenders/index', [
             'rows' => $stmt->fetchAll() ?: [],
             'query' => $query,
+            'category' => $category,
             'status' => $status,
             'customerId' => $customerId,
             'sort' => $sort,
@@ -119,27 +128,17 @@ final class TenderController extends AbstractController
         \App\Services\TenderSchemaService::schemaEnsure($pdo);
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
-            $customerId = (int)($_POST['customer_id'] ?? 0);
-            $contactId = \App\Services\TenderRepository::customerContactForPost($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
-            $statusOptions = \App\Services\TenderCatalogService::statuses(false);
-            $status = trim((string)($_POST['status_code'] ?? ''));
-            if (!isset($statusOptions[$status])) {
-                $status = isset($statusOptions['draft']) ? 'draft' : (string)(array_key_first($statusOptions) ?? '');
+            try {
+                $id = \App\Services\TenderWriteService::create($pdo, $_POST, $uid);
+            } catch (\InvalidArgumentException $error) {
+                http_response_code(422);
+                \page_start('Ausschreibung speichern', 'Bitte die Eingabe prüfen.');
+                $form = \App\Services\TenderPageService::form($pdo, array_replace([], $_POST), \current_user_id());
+                $form['error'] = $error->getMessage();
+                \App\Views\TenderRenderer::renderForm($form);
+                \page_end();
+                return;
             }
-            $deadline = trim((string)($_POST['submission_deadline'] ?? ''));
-            $portalPassword=(string)($_POST['portal_password'] ?? '');
-            $portalPasswordEncrypted=$portalPassword!=='' ? \App\Services\TenderCredentialService::portalPasswordEncrypt($portalPassword) : null;
-            $stmt = $pdo->prepare('INSERT INTO tenders (customer_id,customer_contact_id,title,tender_link,portal_username,portal_password_encrypted,price_request_mail_text,status_code,priority_code,submission_deadline,reminder_days_before,owner_user_id,processor_contact_id,sales_contact_id,description,created_by,updated_by,created_at,updated_at) VALUES (:customer,:contact,:title,:link,:portal_username,:portal_password,:price_request_mail_text,:status,:priority,:deadline,:reminder,:owner,:processor,:sales,:description,:created_by,:updated_by,NOW(),NOW())');
-            $stmt->execute([
-                ':customer'=>$customerId, ':contact'=>$contactId, ':title'=>trim((string)($_POST['title'] ?? '')), ':link'=>trim((string)($_POST['tender_link'] ?? '')),
-                ':portal_username'=>trim((string)($_POST['portal_username'] ?? '')) ?: null, ':portal_password'=>$portalPasswordEncrypted,
-                ':price_request_mail_text'=>trim((string)($_POST['price_request_mail_text'] ?? '')) ?: null,
-                ':status'=>$status, ':priority'=>(string)($_POST['priority_code'] ?? 'normal'),
-                ':deadline'=>$deadline !== '' ? str_replace('T', ' ', $deadline).':00' : null, ':reminder'=>max(0, (int)($_POST['reminder_days_before'] ?? 3)),
-                ':owner'=>$uid, ':processor'=>(int)($_POST['processor_contact_id'] ?? 0) ?: null, ':sales'=>(int)($_POST['sales_contact_id'] ?? 0) ?: null,
-                ':description'=>trim((string)($_POST['description'] ?? '')), ':created_by'=>$uid, ':updated_by'=>$uid,
-            ]);
-            $id = (int)$pdo->lastInsertIdForTable('tenders');
             \App\Services\TenderRepository::activity($pdo, $id, 'tender.created', 'Ausschreibung angelegt');
             $this->redirect('/admin/tenders/show?id='.$id.'&saved=1');
         }
@@ -164,34 +163,37 @@ final class TenderController extends AbstractController
 
     public function edit(): void
     {
+        \require_login();
+        Auth::requirePermission('tenders.view');
+        Auth::requirePermission('tenders.edit');
+        $rawId = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? ($_POST['id'] ?? null) : ($_GET['id'] ?? null);
+        $id = is_string($rawId) || is_int($rawId) ? filter_var($rawId, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) : false;
+        if ($id === false || $id === null) {
+            http_response_code(400);
+            echo $this->render('tenders/unavailable', ['message'=>'Bitte zuerst eine Ausschreibung in der Übersicht zum Bearbeiten auswählen.']);
+            return;
+        }
         [$pdo, $uid] = $this->adminContext(true);
-        \App\Services\TenderSchemaService::schemaEnsure($pdo);
-        $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
-        $tender = \App\Services\TenderRepository::full($pdo, $id);
+        try {
+            $tender = \App\Services\TenderRepository::full($pdo, $id);
+        } catch (\OutOfBoundsException $error) {
+            http_response_code(404);
+            echo $this->render('tenders/unavailable', ['message'=>'Diese Ausschreibung wurde nicht gefunden.']);
+            return;
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
-            $customerId = (int)($_POST['customer_id'] ?? 0);
-            $contactId = \App\Services\TenderRepository::customerContactForPost($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
-            $statusOptions = \App\Services\TenderCatalogService::statuses(false);
-            $currentStatus = trim((string)($tender['status_code'] ?? ''));
-            $status = trim((string)($_POST['status_code'] ?? ''));
-            if (!isset($statusOptions[$status]) && $status !== $currentStatus) {
-                $status = isset($statusOptions[$currentStatus]) ? $currentStatus : (isset($statusOptions['draft']) ? 'draft' : (string)(array_key_first($statusOptions) ?? ''));
+            try {
+                \App\Services\TenderWriteService::update($pdo, $_POST, $uid, $tender);
+            } catch (\InvalidArgumentException $error) {
+                http_response_code(422);
+                \page_start('Ausschreibung speichern', 'Bitte die Eingabe prüfen.');
+                $form = \App\Services\TenderPageService::form($pdo, array_replace($tender, $_POST), \current_user_id());
+                $form['error'] = $error->getMessage();
+                \App\Views\TenderRenderer::renderForm($form);
+                \page_end();
+                return;
             }
-            $deadline = trim((string)($_POST['submission_deadline'] ?? ''));
-            $portalPasswordEncrypted=(string)($tender['portal_password_encrypted'] ?? '');
-            if(!empty($_POST['clear_portal_password'])){ $portalPasswordEncrypted=''; }
-            elseif((string)($_POST['portal_password'] ?? '')!==''){ $portalPasswordEncrypted=\App\Services\TenderCredentialService::portalPasswordEncrypt((string)$_POST['portal_password']); }
-            $stmt = $pdo->prepare('UPDATE tenders SET customer_id=:customer,customer_contact_id=:contact,title=:title,tender_link=:link,portal_username=:portal_username,portal_password_encrypted=:portal_password,price_request_mail_text=:price_request_mail_text,status_code=:status,priority_code=:priority,submission_deadline=:deadline,reminder_days_before=:reminder,owner_user_id=:owner,processor_contact_id=:processor,sales_contact_id=:sales,description=:description,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
-            $stmt->execute([
-                ':customer'=>$customerId, ':contact'=>$contactId, ':title'=>trim((string)($_POST['title'] ?? '')), ':link'=>trim((string)($_POST['tender_link'] ?? '')),
-                ':portal_username'=>trim((string)($_POST['portal_username'] ?? '')) ?: null, ':portal_password'=>$portalPasswordEncrypted!==''?$portalPasswordEncrypted:null,
-                ':price_request_mail_text'=>trim((string)($_POST['price_request_mail_text'] ?? '')) ?: null,
-                ':status'=>$status, ':priority'=>(string)($_POST['priority_code'] ?? 'normal'),
-                ':deadline'=>$deadline !== '' ? str_replace('T', ' ', $deadline).':00' : null, ':reminder'=>max(0, (int)($_POST['reminder_days_before'] ?? 3)),
-                ':owner'=>(int)($tender['owner_user_id'] ?? 0) ?: $uid, ':processor'=>(int)($_POST['processor_contact_id'] ?? 0) ?: null,
-                ':sales'=>(int)($_POST['sales_contact_id'] ?? 0) ?: null, ':description'=>trim((string)($_POST['description'] ?? '')), ':updated_by'=>$uid, ':id'=>$id,
-            ]);
             \App\Services\TenderRepository::activity($pdo, $id, 'tender.updated', 'Ausschreibung aktualisiert');
             $this->redirect('/admin/tenders/show?id='.$id.'&saved=1');
         }

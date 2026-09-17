@@ -6,7 +6,9 @@
 
 Empfänger sind **alle aktiven Benutzer mit Rolle Sysadmin**, erkannt über Rollencode oder bisherigen Rollennamen. Die Rolle Superadmin allein genügt nicht. Benutzer-E-Mail und Aktivstatus müssen gepflegt sein. Optional können über `SYSTEM_ERROR_NOTIFICATION_EMAILS` zusätzliche, administrierte Notfalladressen gesetzt werden (Komma, Semikolon oder Leerraum getrennt). Es gibt keine fest eingebaute Empfängeradresse und keine Kopplung an Shipping.net-Berichtsempfänger.
 
-Plesk-Aufgabe **„PHP-Skript ausführen“**, minütlich (`* * * * *`), ohne Argument:
+Nach dem Anwendungsbootstrap wird ein Versand-Callback am Monitor registriert. Nach einer erfassten Fehlerantwort versucht die Anwendung den Versand direkt; unter PHP-FPM wird die Antwort vorher mit `fastcgi_finish_request()` abgeschlossen. Erfolgreiche Requests lösen keinen Versand aus. Die vorhandenen Dateisperren, Bündelung und Wiederholungsfristen gelten auch hier. Fehler vor abgeschlossenem Bootstrap bleiben in der Queue. Versandprobleme erzeugen keine neue Fehler-Mail. Ohne PHP-FPM kann der Versand die Beendigung des Requests verzögern.
+
+Zusätzlich weiterhin die Plesk-Aufgabe **„PHP-Skript ausführen“**, minütlich (`* * * * *`), ohne Argument:
 
 ```text
 httpdocs/tools/process-system-errors.php
@@ -20,7 +22,7 @@ Der reguläre Versand nutzt die bestehende Systemmail-Konfiguration (`offer_mail
 
 Ein Bericht enthält Referenz `ERR-…`, UTC-Zeitpunkt, HTTP-Methode und Pfad, freigegebene Objekt-IDs, angemeldete Benutzer-ID, Fehlertyp, bereinigte Meldung, Datei/Zeile, bis zu 40 Stackframes ohne Argumente, bis zu fünf verkettete Fehlerursachen, PHP-Version/SAPI, Build, Laufzeit und maximal belegten Speicher. Für bereits abgefangene 500-Antworten ohne weitergereichte Exception ist nur der Request-Kontext verfügbar; der Bericht verweist dann auf das PHP-Log. Fatale Fehler liefern Datei, Zeile und bereinigte Meldung; ihr argumenthaltiger Text-Stack wird nicht übernommen.
 
-Querywerte werden ausschließlich für `id`, `customer_id`, `offer_id`, `lead_id`, `run`, `job` und `page` mit begrenztem Zeichenformat aufgenommen. Lange Hex-Pfadsegmente werden maskiert. Keine Kopie von Request-Body, Uploads, Session, Cookies, Authorization-Headern oder Umgebung. Bekannte Secretwerte, Formular-/Cookiewerte ab vier Zeichen, URLs und typische Kennwort-/Tokenangaben werden aus Fehlermeldungen entfernt. Freitext-Exceptions dürfen grundsätzlich keine Nutzdaten oder Secrets enthalten; automatische Maskierung ersetzt diese Entwicklungsregel nicht.
+Objektwerte aus der Query und bei POST aus dem Formular werden ausschließlich für `id`, `customer_id`, `offer_id`, `lead_id`, `tender_id`, `request_id`, `document_id`, `run`, `job` und `page` mit begrenztem Zeichenformat aufgenommen. Lange Hex-Pfadsegmente werden maskiert. Keine Kopie von Request-Body, Uploads, Session, Cookies, Authorization-Headern oder Umgebung. Bekannte Secretwerte, Formular-/Cookiewerte ab vier Zeichen, URLs und typische Kennwort-/Tokenangaben werden aus Fehlermeldungen entfernt. Freitext-Exceptions dürfen grundsätzlich keine Nutzdaten oder Secrets enthalten; automatische Maskierung ersetzt diese Entwicklungsregel nicht.
 
 Unbehandelte Fehler zeigen eine generische HTML-/JSON-Antwort mit Fehlerreferenz; die Referenz steht außerdem im PHP-Log und, solange Header noch möglich sind, in `X-Wenzel-Error-Reference`. Bereits bestehende fachliche Fehlerseiten behalten ihre Ausgabe. Es werden keine kompletten Serverlogs per Mail versendet.
 
@@ -36,6 +38,8 @@ Die Anwendung kann keine Fehler melden, bei denen PHP gar nicht startet (Webserv
 
 ## Auslieferung und Prüfung
 
-Monitor, Versandservices, M365-Serviceanpassung, Controller, `public/index.php` und CLI-Werkzeug gemeinsam ausliefern. Keine zusätzliche Migration für Fehlerberichte. Cron und Absender/Empfänger vor Aktivierung prüfen. Die Bootstrapänderung ist eine technische Ausnahme gemäß Repository-Regel und enthält keine Fachlogik.
+Monitor, `app/bootstrap.php`, Versandservices, M365-Serviceanpassung, Controller, `public/index.php` und CLI-Werkzeug gemeinsam ausliefern. Keine zusätzliche Migration für Fehlerberichte. Cron und Absender/Empfänger vor Aktivierung prüfen. Die Bootstrapänderung ist eine technische Ausnahme gemäß Repository-Regel und enthält keine Fachlogik.
 
 Regressionen prüfen Empfängerrechte, Maskierung, Gruppierung, Versandfehler/Retry, CLI-Fehlercodes, echten lokalen HTTP-500 inklusive JSON, Datenbankausfall mit Testtransport sowie Versand ohne Frontcontroller-Helfer. Tests versenden keine echten Mails.
+
+Die Sofortversand-Erweiterung benötigt keine neue Migration. `php tests/system_error_notification_test.php` prüft zusätzlich den echten Bootstrap-/Shutdown-Ablauf mit Testtransport: Exceptions, Fatals und HTTP 500 werden an aktive Sysadmins geschickt, erfolgreiche Requests bleiben still, POST-IDs werden aufgenommen und Secrets maskiert. Fehlgeschlagener Versand bleibt ohne Rekursion zur Wiederholung eingereiht. Produktive Empfänger, Mailtransport und Cron müssen nach Deployment auf dem Server geprüft werden.

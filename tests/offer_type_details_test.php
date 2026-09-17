@@ -17,6 +17,7 @@ foreach ($r['categories'] as $category=>$counts) {
 }
 $list=Statistics::offers($pdo,$input+['category'=>'sea_freight']);
 $assert(array_map('intval',array_column($list['offers'],'id'))===[7,1],'Two sea freight offers, newest first, duplicate blocks collapsed');
+$assert($list['offers'][0]['valid_until']===null && $list['offers'][1]['valid_until']==='2026-12-31','Valid-until retained and legacy zero date treated as missing');
 $assert(Statistics::offers($pdo,$input+['category'=>'sea_freight','created_by'=>['2']])['total']===0,'Creator filter retained');
 $assert(Statistics::offers($pdo,$input+['category'=>'general','customer_id'=>'2'])['total']===1,'Customer filter retained');
 $pdo->exec('PRAGMA query_only=OFF');
@@ -47,6 +48,7 @@ $html=(new OfferTypeStatisticsController())->offers();
 $assert(str_contains($html,'data-offer-detail-total>3') && str_contains($html,'/admin/offers/show?id=301') && !str_contains($html,'/admin/offers/show?id=304'),'Details render filtered links');
 $_GET=$input+['category'=>'sea_freight'];
 $html=(new OfferTypeStatisticsController())->offers();
+$assert(str_contains($html,'Gültig bis') && str_contains($html,'31.12.2026'),'Validity column rendered');
 $assert(str_contains($html,'SEE-&lt;2026&gt;') && str_contains($html,'Transport &lt;Test&gt;'),'Offer titles and numbers escaped');
 $_GET=['category'=>'bad'];
 $html=(new OfferTypeStatisticsController())->offers();

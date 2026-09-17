@@ -66,3 +66,5 @@ Dabei sind die betroffenen Kapitel und [CHANGELOG.md](CHANGELOG.md) zu aktualisi
 - [Transportverwaltung und Trailerauslastung](18-transportverwaltung-trailerauslastung.md)
 
 - [26 – Angebote nach Typ und Erfolgsbilanz](26-angebote-nach-typ.md)
+
+- [Ausschreibungskategorien und Excel-Auswertung](27-ausschreibungskategorien.md)

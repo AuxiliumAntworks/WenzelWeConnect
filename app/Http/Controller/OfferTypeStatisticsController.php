@@ -7,6 +7,7 @@ use App\Auth\Auth;
 use App\Core\Database;
 use App\Services\OfferTypeStatisticsService;
 use App\Services\OfferTypeComparisonService;
+use App\Services\OfferTypeExcelExportService;
 use InvalidArgumentException;
 
 final class OfferTypeStatisticsController extends AbstractController
@@ -62,6 +63,44 @@ final class OfferTypeStatisticsController extends AbstractController
         }
         $filterQuery = OfferTypeStatisticsService::filterQuery($selection, $comparison);
         return $this->render('reports/offer-type-details', compact('selection','filterQuery','detail','result','error'));
+    }
+
+    public function exportCustomers(): void { $this->exportExcel(false); }
+    public function exportOffers(): void { $this->exportExcel(true); }
+
+    private function exportExcel(bool $offers): void
+    {
+        \require_login();
+        Auth::requirePermission('offers.view');
+        Auth::requirePermission('offers.analytics');
+        try {
+            $pdo = Database::pdo();
+            $options = OfferTypeStatisticsService::options($pdo);
+            $selection = OfferTypeStatisticsService::selection($_GET);
+            $this->validateFilters($selection, $options);
+            if ($offers) {
+                $detail = OfferTypeStatisticsService::detailSelection(array_replace($_GET, ['page'=>1]));
+                $path = OfferTypeExcelExportService::offers($pdo, $selection, $detail, $options);
+                $name = 'angebote-'.$detail['category'].'-'.$detail['metric'];
+            } else {
+                $path = OfferTypeExcelExportService::customers($pdo, $selection, $options);
+                $name = 'angebote-nach-kunde';
+            }
+        } catch (InvalidArgumentException $e) {
+            http_response_code(422);
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Cache-Control: private, no-store');
+            echo $e->getMessage();
+            return;
+        }
+        try {
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header('Content-Disposition: attachment; filename="'.$name.'-'.$selection['from'].'_'.$selection['to'].'.xlsx"');
+            header('Content-Length: '.filesize($path));
+            header('Cache-Control: private, no-store');
+            header('X-Content-Type-Options: nosniff');
+            readfile($path);
+        } finally { unlink($path); }
     }
 
     private function validateFilters(array $selection, array $options): void

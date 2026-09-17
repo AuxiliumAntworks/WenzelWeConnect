@@ -1,5 +1,51 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 17.09.2026 – Ausschreibungsnummer ohne Beschriftung
+
+Die erste Spalte der Ausschreibungsliste zeigt nur die verlinkte Zahl; die sichtbare Beschriftung „Nummer“ entfällt. Der beschreibende Linktext für Screenreader bleibt erhalten. Browserregression angepasst.
+
+## 17.09.2026 – Verwaltung der Ausschreibungskategorien
+
+Einstellungen → Ausschreibungskategorien mit Anlegen, Umbenennen, Sortierung und Aktivierung. Migration 333 speichert den zentralen Katalog mit bisherigen stabilen Schlüsseln; zusätzliche Kategorien erscheinen automatisch in Formularen, Listenfiltern, Auswertungen und Excel. Inaktive Kategorien bleiben für bestehende Zuordnungen und Auswertungen erhalten. Eigener Controller, deklarative Rechte analog zur Statusverwaltung, CSRF und Validierung; keine Fachlogik im Frontcontroller. Ohne Migration ist die Verwaltung gesperrt, bisherige Standardkategorien bleiben lesbar. Tests für Katalogänderungen, inaktive Zuordnungen, dynamische Exporte, Rechte und Browserdarstellung ergänzt.
+
+## 17.09.2026 – Spot-Ausschreibung
+
+Neue Ausschreibungskategorie `spot` mit Bezeichnung „Spot-Ausschreibung“ in Erfassung, Übersicht, Filtern und Auswertung einschließlich Excel. „Ohne Kategorie“ leitet bekannte Kategorien zentral aus dem Katalog ab; Excel-Spaltenbreiten passen sich der Kategorieanzahl an. Speicherung, Filterabgrenzung und Export regressionsgeprüft. Keine zusätzliche Migration über 332 hinaus.
+
+## 17.09.2026 – Kategoriefilter und Nummer in der Ausschreibungsliste
+
+Kategorieanzeige ohne Präfix, zusätzlicher validierter Kategoriefilter einschließlich „Ohne Kategorie“, in Livesuche und Pagination integriert. Bestehende Ausschreibungs-ID als verlinkte erste Spalte „Nummer“, nicht mehr neben dem Erstellungsdatum. Keine neue Migration oder Nummernvergabe. SQL- und Browserregressionen ergänzt.
+
+## 17.09.2026 – Ausschreibungsart in der Übersicht
+
+Die Ausschreibungsliste zeigt unter jedem Titel die gespeicherte Ausschreibungsart (Jahres-/Projektausschreibungen beziehungsweise Ohne Kategorie). Vorhandene Listendaten reichen aus; keine zusätzliche Abfrage oder Migration. Browserregression für alle drei Anzeigen, Livesuche und mobile Breite ergänzt.
+
+## 17.09.2026 – Direkte Sysadmin-Mail bei HTTP 500
+
+Nach Fehlererfassung und Fehlerantwort startet der globale Monitor nun einen Versandversuch über die bestehende Sysadmin-Queue. Technische Bootstrap-Erweiterung in `app/bootstrap.php`: Registrierung eines Shutdown-Callbacks, keine neue Route oder Fachlogik im Frontcontroller. PHP-FPM schließt die HTTP-Antwort vor dem Versand ab. Cron bleibt für frühe Bootstrapfehler und Wiederholungen erforderlich. Freigegebene POST-Objekt-IDs ergänzen die Diagnose bei Speicherfehlern; Nutzdaten und Secrets werden weiterhin maskiert. Tests für den tatsächlichen Bootstrap-/Shutdown-Pfad mit Exception, Fatal, HTTP 500, erfolgreichem Request und Versandfehler bestanden, ohne echte Testmails.
+
+## 17.09.2026 – Fehlerbehandlung beim Speichern von Ausschreibungen
+
+Als Reaktion auf gemeldeten Speicherfehler `ERR-20260917-082400-161ebf40` den fehlenden Migrationsstand lokal reproduziert und abgesichert: TenderWriteService prüft die Kategoriespalte vor SQL-Schreibzugriffen; fehlende Migration 332 liefert einen verständlichen Formularhinweis (422) mit erhaltenen Eingaben. Aufrufe ohne ID beziehungsweise mit gelöschtem Datensatz liefern 400/404 statt einer unbehandelten Exception. Regressionen mit echtem PDO für fehlende Spalte, unveränderte Daten, Formularrückgabe und Rechte. Die konkrete Produktionsreferenz konnte ohne Serverbericht nicht abschließend zugeordnet werden.
+
+## 17.09.2026 – Ausschreibungskategorien und Gültigkeitsdatum
+
+Migration 332 ergänzt die freiwillige Ausschreibungskategorie (Jahres-/Projektausschreibung); Bestandsdaten bleiben unzugeordnet. Validierte Speicherung im neuen TenderWriteService, Auswahl im Formular und Anzeige in den Basisdaten. Ausschreibungsauswertung mit Kategoriefilter, Status-/Erfolgsbilanz, Kundentabelle sowie geschützten XLSX-Downloads einschließlich PLZ/Ort. Details und Deploymentreihenfolge in Kapitel 27.
+
+Die Angebots-Detailauswertung und ihr Excel-Export zeigen zusätzlich `offers.valid_until` als „Gültig bis“. Fehlende/ungültige Daten bleiben leer beziehungsweise „–“. Regressionsprüfungen für Speicherung, Filter, Rechte, Excel-Daten und Browserdarstellung ergänzt.
+
+## 17.09.2026 – PLZ und Ort in Statistik-Excel-Exporten
+
+Kundenauswertung und Angebotsliste exportieren PLZ und Ort als separate Spalten nach dem Kunden. Quelle sind die aktuellen Kundenstammdaten; fehlende Werte bleiben leer. PLZ behalten führende Nullen. Summen, Filterbereiche und Regressionstests an die zusätzlichen Spalten angepasst.
+
+## 17.09.2026 – Tooltips für gedrehte Statistiküberschriften
+
+Die vertikalen Spaltenüberschriften in Kategoriekennzahlen, Zeitraumvergleich und Kundentabelle zeigen ihre vollständige Bezeichnung als horizontalen UIkit-Tooltip bei Mauszeiger oder Tastaturfokus. Native Titel dienen als Fallback. Browserregression prüft Darstellung und Tastaturbedienung.
+
+## 17.09.2026 – Excel-Exporte der Angebotsauswertung
+
+Kundentabelle und gefilterte Angebotsliste erhalten eigene XLSX-Downloads. Alle aktiven Filter bleiben erhalten; der Listenexport umfasst alle Treffer über Seitengrenzen hinweg. Typisierte Zahlen/Datumswerte, Textschutz für Angebotsnummern und Freitext, Summenformeln der Kundentabelle, fixierte Überschriften und Spaltenfilter. Eigenständige Exportservices verwenden die vorhandene PHP-ZipArchive-Konvention; temporäre Dateien werden entfernt. Explizite Berechtigungen und Regressionen für Filter, vollständige Downloads, Datentypen, Formeltextschutz und HTTP-Header.
+
 ## 17.09.2026 – Kundenliste am Seitenende
 
 „Angebote nach Kunde und Kategorie“ steht nun am Ende der Angebotsauswertung, nach Diagrammen und Ablehnungsgründen.

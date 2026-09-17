@@ -540,9 +540,15 @@ $router->get('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::cla
 $router->post('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::class, 'edit'], 'customers.edit');
 $router->post('/admin/leads/outlook-inbox/ignore', [LeadOutlookInboxController::class, 'ignore'], 'customers.edit');
 $router->post('/admin/leads/outlook-inbox/refresh', [LeadOutlookInboxController::class, 'refresh'], 'customers.edit');
+$router->get('/admin/offers/statistik/kunden.xlsx', [\App\Http\Controller\OfferTypeStatisticsController::class, 'exportCustomers'], ['offers.view','offers.analytics']);
+$router->get('/admin/offers/statistik/angebote.xlsx', [\App\Http\Controller\OfferTypeStatisticsController::class, 'exportOffers'], ['offers.view','offers.analytics']);
 $router->get('/admin/offers/statistik/angebote', [\App\Http\Controller\OfferTypeStatisticsController::class, 'offers'], ['offers.view','offers.analytics']);
 $router->get('/admin/offers/statistik', [\App\Http\Controller\OfferTypeStatisticsController::class, 'index'], ['offers.view','offers.analytics']);
 $router->get('/admin/offers/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'offers'], ['offers.view','offers.analytics']);
+$router->get('/admin/tenders/analysis/kunden.xlsx', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'exportTenderCustomers'], ['tenders.view','tenders.analytics']);
+$router->get('/admin/tenders/analysis/kategorien.xlsx', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'exportTenderCategories'], ['tenders.view','tenders.analytics']);
+$router->get('/admin/settings/tender-categories', [\App\Http\Controller\TenderCategorySettingsController::class, 'index'], ['tenders.view','offers.templates']);
+$router->post('/admin/settings/tender-categories', [\App\Http\Controller\TenderCategorySettingsController::class, 'index'], ['tenders.view','tenders.edit','offers.templates']);
 $router->get('/admin/tenders/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'tenders'], ['tenders.view','tenders.analytics']);
 $router->get('/admin/offers', [OfferController::class, 'index'], 'offers.view');
 $router->post('/admin/offers/assign-default-sales', [OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit');

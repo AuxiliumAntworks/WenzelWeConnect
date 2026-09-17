@@ -33,6 +33,12 @@ foreach ([
 ] as $method) {
     $start = strpos($controller, 'public function '.$method.'(');
     $block = $start === false ? '' : substr($controller, $start, 280);
+    if ($method === 'edit') {
+        foreach (['\\require_login();', "Auth::requirePermission('tenders.view');", "Auth::requirePermission('tenders.edit');"] as $guard) {
+            if (!str_contains($block, $guard)) { $fail('edit must authorize before validating the request ID: '.$guard); }
+        }
+        continue;
+    }
     if (!str_contains($block, '$this->adminContext(true)')) {
         $fail('write action lacks tenders.edit context: '.$method);
     }
