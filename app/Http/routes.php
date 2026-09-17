@@ -540,6 +540,7 @@ $router->get('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::cla
 $router->post('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::class, 'edit'], 'customers.edit');
 $router->post('/admin/leads/outlook-inbox/ignore', [LeadOutlookInboxController::class, 'ignore'], 'customers.edit');
 $router->post('/admin/leads/outlook-inbox/refresh', [LeadOutlookInboxController::class, 'refresh'], 'customers.edit');
+$router->get('/admin/offers/statistik/angebote', [\App\Http\Controller\OfferTypeStatisticsController::class, 'offers'], ['offers.view','offers.analytics']);
 $router->get('/admin/offers/statistik', [\App\Http\Controller\OfferTypeStatisticsController::class, 'index'], ['offers.view','offers.analytics']);
 $router->get('/admin/offers/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'offers'], ['offers.view','offers.analytics']);
 $router->get('/admin/tenders/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'tenders'], ['tenders.view','tenders.analytics']);

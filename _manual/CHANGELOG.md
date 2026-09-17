@@ -1,5 +1,25 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 17.09.2026 – Kundenliste am Seitenende
+
+„Angebote nach Kunde und Kategorie“ steht nun am Ende der Angebotsauswertung, nach Diagrammen und Ablehnungsgründen.
+
+## 17.09.2026 – Angebote aus Kategoriekennzahlen öffnen
+
+Positive Kategorie-, Versand- und Statuszahlen führen zur gefilterten Angebotsliste unter `/admin/offers/statistik/angebote`. Dieselbe Abfrage und Typ-/Statuslogik sichern die Übereinstimmung mit den Kennzahlen einschließlich Mehrfachquartalen und Sachbearbeitern. Liste mit Links zur Angebotsansicht, 50 Einträgen je Seite und Rückkehr zu den gewählten Filtern. Explizite Rechte `offers.view` und `offers.analytics`; Regressionen für zwei Seefrachtangebote, drei stornierte Tagespreise, Kategorien/Status, Doppelblöcke, Pagination und Berechtigungen.
+
+## 17.09.2026 – HTTP-500 der Microsoft-Login-Einstellungen behoben
+
+`SystemAdministrationController::oauthLogin()` initialisiert `$pdo` vor Kalenderabfrage, Webhook-URL und Einstellungssnapshot. Regression reproduzierte zuvor die undefinierte Variable beim GET-Aufruf; danach erfolgreiche Ausgabe mit/ohne Kalenderverbindung, unveränderte Berechtigung `system.view` und kein Client-Secret im HTML. Keine Migration oder Entra-Konfigurationsänderung erforderlich.
+
+## 17.09.2026 – Angebotskategorien je Kunde
+
+Neue Kundenliste mit eindeutiger Gesamtzahl und Anzahl je Angebotskategorie sowie Summenzeile. Gültig für alle aktiven Zeitraum-, Quartals-, Sachbearbeiter- und Kundenfilter des Hauptzeitraums. Mehrfachtypen werden je Kategorie einmal gezählt, fehlende Kunden nicht verworfen und gleichnamige Kunden nicht zusammengeführt. Alphabetische Darstellung mit vertikalen Kennzahlüberschriften; Regressionen zu Summen, Filtern und sicherer Darstellung.
+
+## 17.09.2026 – Mehrere Quartale und Sachbearbeiter auswerten
+
+Quartalsbuttons schalten einzelne Quartale hinzu/ab; nicht ausgewählte Zwischenquartale bleiben ausgeschlossen. Jahreswechsel und Vorjahresvergleich behalten die Quartalsmenge bei, Halbjahre setzen zwei Quartale, „Ganzes Jahr“ löscht die Einschränkung. Sachbearbeiter unterstützt mehrere Personen mit gebundenen SQL-Parametern und ohne Doppelzählung. Berichts- und Vergleichsüberschriften benennen die Quartale explizit. Regressionen prüfen Lücken, Grenzen, Mehrfachpersonen, Filterkombinationen und den weiterhin vollständigen Jahresverlauf.
+
 ## 17.09.2026 – Zeitraumvergleich für Angebote nach Typ
 
 Optionaler Vergleich mit dem gleichen Vorjahreszeitraum oder freien Datumsgrenzen. Gesamt- und Kategoriezahlen einschließlich Status und beider Erfolgsquoten werden gegenübergestellt; Mengenänderungen absolut/relativ, Quotenänderungen in Prozentpunkten. Gleiche Personen-/Kundenfilter, kalendergerechte Monatsenden, klare Nullnenner und Validierung. Eigenständiger Vergleichsservice und View-Teil; Tests für Q1/2026 gegen Q1/2025, Schaltjahre, Filter und Darstellung.

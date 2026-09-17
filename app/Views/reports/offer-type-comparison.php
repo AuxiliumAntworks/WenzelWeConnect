@@ -8,7 +8,7 @@ foreach ($report['categories'] as $key=>$category) { $groups[$key] = ['label'=>$
 ?>
 <section class="uk-card uk-card-default uk-card-body w-card uk-margin-top ots-comparison" data-offer-comparison>
 <h2 class="w-card-title">Zeitraumvergleich</h2>
-<p><strong>A: <?= \e($selection['from'].' – '.$selection['to']) ?></strong><br><strong>B: <?= \e($comparison['selection']['from'].' – '.$comparison['selection']['to']) ?></strong></p>
+<p><strong>A: <?= \e(TypeStatistics::periodLabel($selection)) ?></strong><br><strong>B: <?= \e(TypeStatistics::periodLabel($comparison['selection'])) ?></strong></p>
 <p class="w-muted">Gleiche Sachbearbeiter- und Kundenfilter für beide Zeiträume. Veränderungen = A minus B; Quotenänderungen in Prozentpunkten (PP). „–“ bedeutet: nicht berechenbar. Verglichen wird der heutige Status der Angebote beider Zeiträume, keine historische Momentaufnahme. Unterschiedlich lange Zeiträume werden nicht auf Tageswerte umgerechnet.</p>
 <div class="ots-table" role="region" aria-label="Zeitraumvergleich je Kategorie" tabindex="0">
 <table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Kategorie</th><?php foreach (['Erstellt A','Erstellt B','Veränderung Anzahl','Erfolgsquote A','Erfolgsquote B','Veränderung PP'] as $label): ?><th scope="col"><span class="ots-column-label"><?= $label ?></span></th><?php endforeach; ?></tr></thead><tbody>

@@ -4,6 +4,8 @@ require __DIR__.'/commercial_status_analysis_bootstrap.php';
 $pdo->exec('PRAGMA query_only=OFF');
 $pdo->exec("DELETE FROM offers;
     ALTER TABLE offers ADD COLUMN sent_at TEXT;
+    ALTER TABLE offers ADD COLUMN offer_number TEXT;
+    ALTER TABLE offers ADD COLUMN title TEXT;
     ALTER TABLE offers ADD COLUMN created_by INTEGER;
     ALTER TABLE offers ADD COLUMN rejection_reason_id INTEGER;
     ALTER TABLE offers ADD COLUMN rejection_reason_label TEXT;

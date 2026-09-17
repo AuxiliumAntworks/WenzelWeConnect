@@ -21,7 +21,8 @@ final class OfferTypeComparisonService
             $to = $input['compare_to'] ?? $to;
         }
         $selection = OfferTypeStatisticsService::selection([
-            'period'=>'custom', 'from'=>$from, 'to'=>$to,
+            'period'=>$mode !== 'custom' && $primary['quarters'] ? 'quarters' : 'custom',
+            'quarters'=>$mode !== 'custom' ? $primary['quarters'] : [], 'from'=>$from, 'to'=>$to,
             'created_by'=>$primary['created_by'], 'customer_id'=>$primary['customer_id'],
         ]);
         return ['mode'=>$mode, 'selection'=>$selection];

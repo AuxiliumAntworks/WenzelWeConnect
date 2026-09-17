@@ -11,7 +11,8 @@ const { chromium } = require('playwright');
         page.on('pageerror', error => errors.push(error.message));
         await page.route('**/*', route => {
             const url = new URL(route.request().url());
-            if (url.pathname === '/admin/offers/statistik') {
+            if (url.pathname === '/admin/offers/statistik' || url.pathname === '/admin/offers/statistik/angebote') {
+                if (url.pathname.endsWith('/angebote')) { url.searchParams.set('detail_page','1'); }
                 return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[path.join(__dirname,'support/offer_type_statistics_page.php'),url.searchParams.toString()])});
             }
             const file = path.join(__dirname,'../public',url.pathname);
@@ -20,7 +21,10 @@ const { chromium } = require('playwright');
         await page.goto('http://offer-types.test/admin/offers/statistik');
         assert.equal(await page.locator('[data-offer-type-total]').innerText(),'10');
         assert.equal(await page.locator('.ots-line circle').count(),6);
-        assert.equal(await page.locator('.ots-column-label').count(),11);
+        assert.equal(await page.locator('.ots-customers tbody tr').count(),3);
+        assert.deepEqual(await page.locator('[data-offer-customer="1"] td').allTextContents(),['6','3','2','1','0','1']);
+        assert.deepEqual(await page.locator('.ots-customers tfoot td').allTextContents(),['10','3','2','2','1','3']);
+        assert.equal(await page.getByRole('region',{name:'Kennzahlen je Kategorie',exact:true}).locator('.ots-column-label').count(),11);
         assert(await page.locator('.ots-column-label').evaluateAll(labels => labels.every(label => getComputedStyle(label).writingMode === 'vertical-rl' && getComputedStyle(label).whiteSpace === 'nowrap')), 'Category metric headings are vertical and unbroken');
         for (const width of [1440,900,390]) {
             await page.setViewportSize({width,height:1000});
@@ -31,9 +35,21 @@ const { chromium } = require('playwright');
             assert(await page.locator('.ots-table th').evaluateAll(cells => cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1)), 'Table headings fit their cells at '+width);
             await page.screenshot({path:'/private/tmp/offer-types-'+width+'.png',fullPage:true});
         }
+        const seaCount = page.getByRole('link',{name:'Seefracht · Erstellt: 2 Angebote anzeigen',exact:true});
+        await Promise.all([page.waitForNavigation(), seaCount.click()]);
+        assert.equal(await page.locator('[data-offer-detail-total]').innerText(),'2');
+        assert.deepEqual(await page.locator('[data-detail-offer]').evaluateAll(rows => rows.map(row => row.dataset.detailOffer)),['7','1']);
+        assert.equal(await page.locator('[data-detail-offer="1"] a').getAttribute('href'),'/admin/offers/show?id=1');
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),'Detail list fits mobile viewport');
+        await Promise.all([page.waitForNavigation(), page.getByRole('link',{name:'Zurück zur Auswertung',exact:true}).click()]);
+        await Promise.all([page.waitForNavigation(), page.getByRole('link',{name:'Intermodal · Storniert: 1 Angebote anzeigen',exact:true}).click()]);
+        assert.equal(await page.locator('[data-detail-offer]').getAttribute('data-detail-offer'),'5');
+        await Promise.all([page.waitForNavigation(), page.getByRole('link',{name:'Zurück zur Auswertung',exact:true}).click()]);
         await page.locator('#ots-created_by').selectOption('2');
         await Promise.all([page.waitForNavigation(), page.getByRole('button',{name:'Auswerten',exact:true}).click()]);
         assert.equal(await page.locator('[data-offer-type-total]').innerText(),'3');
+        assert.equal(await page.locator('.ots-customers tbody tr').count(),1);
+        assert.equal(await page.locator('.ots-customers tbody tr').getAttribute('data-offer-customer'),'2');
         assert.equal(await page.locator('#ots-created_by').inputValue(),'2');
         await page.locator('#ots-customer_id').selectOption('1');
         await Promise.all([page.waitForNavigation(), page.getByRole('button',{name:'Auswerten',exact:true}).click()]);
@@ -57,8 +73,8 @@ const { chromium } = require('playwright');
         const year = Number(new Intl.DateTimeFormat('en', {year:'numeric',timeZone:'Europe/Vienna'}).format(new Date()));
         const presets = [
             ['previous_year', year-1, '01-01', '12-31'], ['current_year', year, '01-01', '12-31'],
-            ['q1', year, '01-01', '03-31'], ['q2', year, '04-01', '06-30'],
-            ['q3', year, '07-01', '09-30'], ['q4', year, '10-01', '12-31'],
+            ['q1', year, '01-01', '03-31'], ['q2', year, '01-01', '06-30'],
+            ['q3', year, '01-01', '09-30'], ['q4', year, '01-01', '12-31'],
             ['h1', year, '01-01', '06-30'], ['h2', year, '07-01', '12-31'],
         ];
         assert.equal(await page.locator('.ots-presets button').count(),9);
@@ -73,20 +89,41 @@ const { chromium } = require('playwright');
         }
         for (const [preset, rangeYear, from, to] of [
             ['previous_year',year-1,'07-01','12-31'],
-            ['q1',year-1,'01-01','03-31'],
-            ['current_year',year,'01-01','03-31'],
-            ['previous_year',year-1,'01-01','03-31'],
+            ['q1',year-1,'01-01','12-31'],
+            ['current_year',year,'01-01','12-31'],
+            ['previous_year',year-1,'01-01','12-31'],
             ['h1',year-1,'01-01','06-30'],
             ['full_year',year-1,'01-01','12-31'],
         ]) {
             await Promise.all([page.waitForNavigation(), page.locator('.ots-presets button[value="'+preset+'"]').click()]);
             assert.equal(await page.locator('#ots-from').inputValue(),rangeYear+'-'+from);
             assert.equal(await page.locator('#ots-to').inputValue(),rangeYear+'-'+to);
-            assert.equal(await page.locator('.ots-presets button[aria-pressed="true"]').count(),2);
+            assert.equal(await page.locator('.ots-presets[aria-label="Jahr-Vorauswahl"] button[aria-pressed="true"]').count(),1);
             assert.equal(await page.locator('#ots-created_by').inputValue(),'2');
             assert.equal(await page.locator('#ots-customer_id').inputValue(),'2');
             assert.equal(await page.locator('.ots-line text[y="280"]').first().textContent(),'01.'+rangeYear);
         }
+        await page.goto('http://offer-types.test/admin/offers/statistik?from=2026-01-01&to=2026-12-31&period=year');
+        await page.locator('#ots-created_by').selectOption(['1','2']);
+        for (const quarter of ['q1','q3']) {
+            await Promise.all([page.waitForNavigation(), page.locator('.ots-presets button[value="'+quarter+'"]').click()]);
+        }
+        assert.equal(await page.locator('[data-offer-type-total]').innerText(),'10','Q2 offer excluded between Q1 and Q3');
+        assert.deepEqual(await page.locator('#ots-created_by').evaluate(el => Array.from(el.selectedOptions, o => o.value).sort()),['1','2']);
+        assert.deepEqual(await page.locator('input[name="quarters[]"]').evaluateAll(inputs => inputs.map(input => input.value)),['1','3']);
+        assert.equal(await page.locator('.ots-presets button[value="q1"]').getAttribute('aria-pressed'),'true');
+        assert.equal(await page.locator('.ots-presets button[value="q3"]').getAttribute('aria-pressed'),'true');
+        await page.locator('#ots-compare').selectOption('previous_year');
+        await Promise.all([page.waitForNavigation(), page.getByRole('button',{name:'Auswerten',exact:true}).click()]);
+        assert(await page.getByText('B: Q1 + Q3 / 2025',{exact:true}).isVisible());
+        await page.locator('#ots-created_by').selectOption(['2']);
+        await Promise.all([page.waitForNavigation(), page.getByRole('button',{name:'Auswerten',exact:true}).click()]);
+        assert.equal(await page.locator('[data-offer-type-total]').innerText(),'3');
+        await page.locator('#ots-created_by').selectOption([]);
+        await Promise.all([page.waitForNavigation(), page.getByRole('button',{name:'Auswerten',exact:true}).click()]);
+        assert.equal(await page.locator('[data-offer-type-total]').innerText(),'10');
+        await Promise.all([page.waitForNavigation(), page.locator('.ots-presets button[value="q1"]').click()]);
+        assert.deepEqual(await page.locator('input[name="quarters[]"]').evaluateAll(inputs => inputs.map(input => input.value)),['3']);
         await page.goto('http://offer-types.test/admin/offers/statistik?from=2026-01-01&to=2026-03-31');
         await page.locator('#ots-compare').selectOption('previous_year');
         await Promise.all([page.waitForNavigation(), page.getByRole('button',{name:'Auswerten',exact:true}).click()]);

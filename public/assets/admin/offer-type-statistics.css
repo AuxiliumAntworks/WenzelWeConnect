@@ -8,3 +8,7 @@
 
 .ots-presets{grid-column:1/-1}.ots-presets>span{display:block;margin-bottom:8px}.ots-presets .w-actions{gap:8px}
 .ots-comparison details{margin-top:14px}.ots-comparison summary{cursor:pointer}.ots-comparison .ots-table table{min-width:760px}.ots-comparison .ots-comparison-details table{min-width:650px}.ots-comparison .ots-table th:first-child{width:180px}
+
+.ots-filter #ots-created_by{height:auto;min-height:110px;padding:6px}.ots-filter #ots-creator-help{display:block;margin-top:5px}
+.ots-customers table{min-width:760px}.ots-customers .uk-table th:first-child{width:240px}.ots-customers .uk-table tbody th{white-space:normal;overflow-wrap:anywhere}.ots-customers .uk-table td{text-align:right;font-variant-numeric:tabular-nums}.ots-customers thead th:not(:first-child){text-align:right}
+.ots-table .ots-count-link{font-weight:700;text-decoration:underline;text-underline-offset:3px}.ots-detail-table table{min-width:760px}.wc-design-system .ots-detail-table .uk-table td{white-space:normal;overflow-wrap:anywhere}.ots-detail-table .uk-table th:first-child{width:210px}

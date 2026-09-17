@@ -6,8 +6,16 @@ $number = static fn(int $n): string => number_format($n, 0, ',', '.');
 $percent = static fn(?float $n): string => $n === null ? '–' : number_format($n, 1, ',', '.').' %';
 $colors = ['freight_spot'=>'#3075b6','sea_freight'=>'#128278','intermodal_route'=>'#8056ae','warehouse_logistics'=>'#b66b12','general'=>'#697586'];
 $statusColors = ['accepted'=>'#39843c','rejected'=>'#c34848','open'=>'#4688bf','expired'=>'#b88219','cancelled'=>'#8056ae','other'=>'#697586'];
+$detailFilters = Statistics::filterQuery($selection, $comparison);
+$countLink = static function(string $category, string $metric, int $count) use ($detailFilters, $number): string {
+    if ($count === 0) { return $number($count); }
+    $label = (['total'=>'Erstellt','sent'=>'Versendet'] + Statistics::STATUSES)[$metric];
+    $url = '/admin/offers/statistik/angebote?'.http_build_query($detailFilters + ['category'=>$category, 'metric'=>$metric]);
+    return '<a class="ots-count-link" href="'.\e($url).'" aria-label="'.\e(Statistics::CATEGORIES[$category].' · '.$label.': '.$count.' Angebote anzeigen').'">'.$number($count).'</a>';
+};
+
 ?>
-<link rel="stylesheet" href="/assets/admin/offer-type-statistics.css?v=5">
+<link rel="stylesheet" href="/assets/admin/offer-type-statistics.css?v=8">
 <div class="w-actionbar"><div><h2 class="w-card-title">Angebote nach Typ</h2><p class="w-card-subtitle">Erstellung, Versand und Abschluss im Vergleich</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/analysis">Statusauswertung</a><a class="uk-button uk-button-default" href="/admin/offers?scope=all">Angebote</a></div></div>
 <?php if ($error !== ''): ?><div class="uk-alert uk-alert-danger" role="alert"><?= \e($error) ?></div><?php endif; ?>
 <form method="get" action="/admin/offers/statistik" class="uk-card uk-card-default uk-card-body w-card ots-filter">
@@ -19,22 +27,29 @@ $statusColors = ['accepted'=>'#39843c','rejected'=>'#c34848','open'=>'#4688bf','
             if (($group === 'year') !== $yearButton) { continue; }
             $active = $yearButton
                 ? substr($selection['from'], 0, 4) === substr($preset['from'], 0, 4)
-                : $selection['from'] === $preset['from'] && $selection['to'] === $preset['to'];
+                : (preg_match('/^q([1-4])$/D', $key, $quarterMatch)
+                    ? in_array((int)$quarterMatch[1], $selection['quarters'], true)
+                    : ($key === 'h1' ? $selection['quarters'] === [1,2]
+                        : ($key === 'h2' ? $selection['quarters'] === [3,4]
+                            : !$selection['quarters'] && $selection['from'] === $preset['from'] && $selection['to'] === $preset['to'])));
         ?><button type="submit" name="preset" value="<?= \e($key) ?>" class="uk-button <?= $active ? 'w-primary' : 'uk-button-default' ?>" aria-pressed="<?= $active ? 'true' : 'false' ?>" formnovalidate><?= \e($preset['label']) ?></button><?php endforeach; ?></div>
     </div>
     <?php endforeach; ?>
-    <div><label for="ots-period">Zeitraum</label><select id="ots-period" name="period" class="uk-select"><?php foreach (['custom'=>'Freie Auswahl','month'=>'Monat','quarter'=>'Quartal','year'=>'Jahr'] as $key=>$label): ?><option value="<?= $key ?>"<?= $selection['period'] === $key ? ' selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div>
+    <?php foreach ($selection['quarters'] as $quarter): ?><input type="hidden" name="quarters[]" value="<?= $quarter ?>"><?php endforeach; ?>
+    <div><label for="ots-period">Zeitraum</label><select id="ots-period" name="period" class="uk-select"><?php foreach (['custom'=>'Freie Auswahl','month'=>'Monat','quarter'=>'Quartal','quarters'=>'Quartale (Mehrfachauswahl)','year'=>'Jahr'] as $key=>$label): ?><option value="<?= $key ?>"<?= $selection['period'] === $key ? ' selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div>
     <div><label for="ots-from">Von / Datum im Zeitraum</label><input id="ots-from" class="uk-input" type="date" name="from" required value="<?= \e($selection['from']) ?>"></div>
     <div><label for="ots-to">Bis (nur freie Auswahl)</label><input id="ots-to" class="uk-input" type="date" name="to" required value="<?= \e($selection['to']) ?>"></div>
-    <?php foreach (['created_by'=>'Sachbearbeiter','customer_id'=>'Kunde'] as $field=>$label): ?><div><label for="ots-<?= $field ?>"><?= $label ?></label><select id="ots-<?= $field ?>" name="<?= $field ?>" class="uk-select"><option value="">Alle</option><?php foreach ($options[$field] as $option): ?><option value="<?= (int)$option['id'] ?>"<?= (string)$option['id'] === $selection[$field] ? ' selected' : '' ?>><?= \e($option['name']) ?></option><?php endforeach; ?></select></div><?php endforeach; ?>
+    <div><label for="ots-created_by">Sachbearbeiter (Mehrfachauswahl)</label><select id="ots-created_by" name="created_by[]" class="uk-select" multiple size="5" aria-describedby="ots-creator-help"><?php foreach ($options['created_by'] as $option): ?><option value="<?= (int)$option['id'] ?>"<?= in_array((string)$option['id'], $selection['created_by'], true) ? ' selected' : '' ?>><?= \e($option['name']) ?></option><?php endforeach; ?></select><small id="ots-creator-help" class="w-muted">Mehrere mit Strg / ⌘ wählen. Ohne Auswahl: alle Sachbearbeiter.</small></div>
+    <div><label for="ots-customer_id">Kunde</label><select id="ots-customer_id" name="customer_id" class="uk-select"><option value="">Alle</option><?php foreach ($options['customer_id'] as $option): ?><option value="<?= (int)$option['id'] ?>"<?= (string)$option['id'] === $selection['customer_id'] ? ' selected' : '' ?>><?= \e($option['name']) ?></option><?php endforeach; ?></select></div>
     <div><label for="ots-compare">Vergleichen mit</label><select id="ots-compare" name="compare" class="uk-select"><?php foreach (['none'=>'Kein Vergleich','previous_year'=>'Gleicher Zeitraum im Vorjahr','custom'=>'Freier Vergleichszeitraum'] as $key=>$label): ?><option value="<?= $key ?>"<?= $comparison['mode'] === $key ? ' selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div>
     <div><label for="ots-compare-from">Vergleich von (freie Auswahl)</label><input id="ots-compare-from" class="uk-input" type="date" name="compare_from" value="<?= \e($comparison['selection']['from']) ?>"></div>
     <div><label for="ots-compare-to">Vergleich bis (freie Auswahl)</label><input id="ots-compare-to" class="uk-input" type="date" name="compare_to" value="<?= \e($comparison['selection']['to']) ?>"></div>
     <div class="w-actions"><button type="submit" class="uk-button w-primary">Auswerten</button><a class="uk-button uk-button-default" href="/admin/offers/statistik">Zurücksetzen</a></div>
 </form>
+<p class="w-muted">Q1–Q4 lassen sich einzeln ein- und ausschalten. Halbjahr wählt zwei Quartale; „Ganzes Jahr“ setzt die Quartalsauswahl zurück. Nur ausgewählte Quartale werden gezählt, auch wenn zwischen Von und Bis weitere Quartale liegen.</p>
 <p class="w-muted">Monat, Quartal und Jahr verwenden den vollständigen Zeitraum, in dem das Von-Datum liegt. Freie Auswahl: beide Grenzen einschließlich; maximal zehn Jahre.</p>
 <?php if ($report !== null): ?>
-<p><strong><?= \e($selection['from']) ?> – <?= \e($selection['to']) ?></strong> · Grundlage: Angebotsdatum, jeweils aktueller Status. Annahme- und Ablehnungsdatum begrenzen die Auswahl nicht. Angebote ohne Angebotsdatum und im Papierkorb sind ausgeschlossen.</p>
+<p><strong><?= \e(Statistics::periodLabel($selection)) ?></strong> · Grundlage: Angebotsdatum, jeweils aktueller Status. Annahme- und Ablehnungsdatum begrenzen die Auswahl nicht. Angebote ohne Angebotsdatum und im Papierkorb sind ausgeschlossen.</p>
 <div class="ots-kpis">
 <?php foreach (['Angebote (eindeutig)'=>$report['total'],'Kategoriezuordnungen'=>$report['assignments'],'Angebote mit mehreren Typen'=>$report['multiple'],'Versendet'=>$report['totals']['sent'],'Angenommen'=>$report['totals']['accepted'],'Abgelehnt'=>$report['totals']['rejected']] as $label=>$value): ?><div class="uk-card uk-card-default uk-card-body w-card"><span><?= \e($label) ?></span><strong<?= $label === 'Angebote (eindeutig)' ? ' data-offer-type-total' : '' ?>><?= $number($value) ?></strong></div><?php endforeach; ?>
 </div>
@@ -42,9 +57,10 @@ $statusColors = ['accepted'=>'#39843c','rejected'=>'#c34848','open'=>'#4688bf','
 <?php if (!$report['total']): ?><div class="uk-alert" role="status">Keine Angebote im gewählten Zeitraum.</div><?php endif; ?>
 <section class="uk-card uk-card-default uk-card-body w-card uk-margin-top">
 <h2 class="w-card-title">Kennzahlen je Kategorie</h2>
+<p class="w-muted">Anzahl anklicken, um die zugehörigen Angebote zu öffnen – je Kategorie oder Status.</p>
 <p class="w-muted">Erfolgsquote: angenommen / (angenommen + abgelehnt). Versandquote: angenommen / versendet (Versanddatum gesetzt). „–“ bedeutet: kein Nenner. Annahmen ohne Versanddatum können eine Versandquote über 100 % verursachen.</p>
 <div class="ots-table" role="region" aria-label="Kennzahlen je Kategorie" tabindex="0"><table class="uk-table uk-table-small uk-table-divider"><caption class="uk-hidden-visually">Angebotszahlen und beide Erfolgsquoten</caption><thead><tr><th>Kategorie</th><th scope="col"><span class="ots-column-label">Erstellt</span></th><th scope="col"><span class="ots-column-label">Anteil aller Angebote</span></th><th scope="col"><span class="ots-column-label">Versendet</span></th><?php foreach (Statistics::STATUSES as $label): ?><th scope="col"><span class="ots-column-label"><?= \e($label) ?></span></th><?php endforeach; ?><th scope="col"><span class="ots-column-label">Erfolgsquote</span></th><th scope="col"><span class="ots-column-label">Versandquote</span></th></tr></thead><tbody>
-<?php foreach ($report['categories'] as $row): ?><tr><th scope="row"><?= \e($row['label']) ?></th><td><?= $number($row['total']) ?></td><td><?= $percent($report['total'] ? 100 * $row['total'] / $report['total'] : null) ?></td><td><?= $number($row['sent']) ?></td><?php foreach (Statistics::STATUSES as $key=>$label): ?><td><?= $number($row[$key]) ?></td><?php endforeach; ?><td><?= $percent(Statistics::rate($row)) ?></td><td><?= $percent(Statistics::rate($row, true)) ?></td></tr><?php endforeach; ?>
+<?php foreach ($report['categories'] as $categoryKey=>$row): ?><tr><th scope="row"><?= \e($row['label']) ?></th><td><?= $countLink($categoryKey, 'total', $row['total']) ?></td><td><?= $percent($report['total'] ? 100 * $row['total'] / $report['total'] : null) ?></td><td><?= $countLink($categoryKey, 'sent', $row['sent']) ?></td><?php foreach (Statistics::STATUSES as $key=>$label): ?><td><?= $countLink($categoryKey, $key, $row[$key]) ?></td><?php endforeach; ?><td><?= $percent(Statistics::rate($row)) ?></td><td><?= $percent(Statistics::rate($row, true)) ?></td></tr><?php endforeach; ?>
 </tbody></table></div>
 </section>
 <?php if ($comparisonReport !== null) { require __DIR__.'/offer-type-comparison.php'; } ?>
@@ -73,4 +89,5 @@ $statusColors = ['accepted'=>'#39843c','rejected'=>'#c34848','open'=>'#4688bf','
 </section>
 </div>
 <section class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h2 class="w-card-title">Ablehnungsgründe je Kategorie</h2><div class="ots-reasons"><?php foreach ($report['categories'] as $row): ?><article><h3><?= \e($row['label']) ?></h3><?php if (!$row['reasons']): ?><p class="w-muted">Keine Ablehnungen.</p><?php else: ?><ul><?php foreach ($row['reasons'] as $reason=>$count): ?><li><?= \e((string)$reason) ?>: <strong><?= $number($count) ?></strong></li><?php endforeach; ?></ul><?php endif; ?></article><?php endforeach; ?></div></section>
+<?php require __DIR__.'/offer-type-customers.php'; ?>
 <?php endif; \page_end(); ?>

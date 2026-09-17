@@ -35,7 +35,7 @@ foreach ([['2024-02-01','2024-02-29','2023-02-01','2023-02-28'],['2025-02-01','2
 }
 $filtered = Statistics::selection(['from'=>'2026-01-01','to'=>'2026-03-31','created_by'=>'1','customer_id'=>'1']);
 $c=Comparison::selection(['compare'=>'custom','compare_from'=>'2025-01-01','compare_to'=>'2025-12-31'],$filtered);
-$assert($c['selection']['created_by']==='1' && $c['selection']['customer_id']==='1' && Statistics::report($pdo,$c['selection'])['total']===2,'Both scopes preserved on custom comparison');
+$assert($c['selection']['created_by']===['1'] && $c['selection']['customer_id']==='1' && Statistics::report($pdo,$c['selection'])['total']===2,'Both scopes preserved on custom comparison');
 foreach ([['compare'=>[]],['compare'=>'invalid'],['compare'=>'custom','compare_from'=>'2025-02-30'],['compare'=>'custom','compare_to'=>[]],['compare'=>'custom','compare_from'=>'2027-01-01','compare_to'=>'2020-01-01']] as $bad) {
     try { Comparison::selection($bad,$primary); throw new RuntimeException('Bad comparison accepted'); } catch (InvalidArgumentException) {}
 }

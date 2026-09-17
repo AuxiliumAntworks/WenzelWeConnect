@@ -18,7 +18,7 @@ $expectedPresets = [
 foreach ($expectedPresets as $preset=>[$year,$from,$to]) {
     $chosen = Statistics::selection(['preset'=>$preset,'from'=>$currentYear.'-01-01','to'=>$currentYear.'-12-31','period'=>'custom','created_by'=>'1','customer_id'=>'2']);
     $assert($chosen['from']===$year.'-'.$from && $chosen['to']===$year.'-'.$to,'Preset boundaries: '.$preset);
-    $assert($chosen['created_by']==='1' && $chosen['customer_id']==='2','Presets preserve other filters');
+    $assert($chosen['created_by']===['1'] && $chosen['customer_id']==='2','Presets preserve other filters');
     $assert(Statistics::selection($chosen)===$chosen,'Preset remains stable at query boundary');
 }
 $previous = Statistics::selection(['preset'=>'previous_year']);

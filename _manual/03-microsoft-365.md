@@ -30,6 +30,14 @@ Die Verbindungen dürfen bei Fehlersuche nicht verwechselt werden. Ein funktioni
 
 ## A. Microsoft Login und persönliche Verbindungen
 
+### Fehler 500 beim Öffnen der Microsoft-Login-Einstellungen
+
+Bei `/admin/system/oauth-login` wurde eine fehlende lokale PDO-Initialisierung in `SystemAdministrationController::oauthLogin()` behoben. Vor dem Aufbau von Kalenderverbindung, Webhook-URL und Einstellungssnapshot wird nun dieselbe Datenbankverbindung initialisiert und übergeben. Der frühere Fehler ließ sich als `Undefined variable $pdo` reproduzieren und konnte anschließend beim typisierten Serviceaufruf zum HTTP-500 führen.
+
+Zur Bereitstellung genügt der aktualisierte Controller; keine Migration und keine Änderung an Entra, Secrets oder bestehenden Verbindungen erforderlich. Prüfung: `php tests/oauth_login_page_test.php` rendert die echte View mit lokalen Testdaten für Benutzer mit/ohne Kalenderverbindung und prüft Zugriffsrechte sowie die Geheimhaltung des Client-Secrets. Nach Deployment die Seite mit `system.view` öffnen. Bei weiterem 500 die neue Fehlerreferenz im geschützten Serverbericht prüfen.
+
+
+
 ### Entra-App
 
 Unter Microsoft Entra ID eine App-Registrierung als Web-Anwendung verwenden. In WeConnect werden Client ID, Client Secret **Value**, Tenant ID und erlaubte Maildomains unter:

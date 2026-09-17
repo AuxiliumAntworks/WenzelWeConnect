@@ -234,7 +234,8 @@ final class SystemAdministrationController extends AbstractController
                 Audit::log('system.oauth_login_settings_saved', current_user_id(), 'offer_settings', 'auth_m365');
                 redirect('/admin/system/oauth-login?saved=1');
             }
-        $calendarConnection = \App\Services\M365LegacyCalendarConnectionService::find(Database::pdo(), (int)\current_user_id());
+        $pdo = Database::pdo();
+        $calendarConnection = \App\Services\M365LegacyCalendarConnectionService::find($pdo, (int)\current_user_id());
         $leadCalendarRedirectUri = \App\Services\M365UserOAuthConfig::redirectUri($_SERVER);
         $calendarWebhookUrl = \App\Services\LeadCalendarSubscriptionService::webhookUrl($pdo, $_SERVER);
         $settingsSnapshot = \App\Services\SettingsSnapshot::offer($pdo);
