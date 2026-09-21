@@ -7,18 +7,34 @@ use PDO;
 /** Session preference only. Never replaces action/object authorization or explicit tenant queries. */
 final class TenantWorkspace
 {
-    public function __construct(private PDO $pdo){}
+    public function __construct(private PDO $pdo, private ?string $authority=null){}
+    private function domainContext():array
+    {
+        $host=$this->authority??($_SERVER['HTTP_HOST']??'');
+        // Only the synthetic local host and hostless CLI tests are neutral.
+        $neutral=($host===''&&PHP_SAPI==='cli') || (Env::get('APP_ENV')==='local'&&in_array($host,['127.0.0.1:8088','localhost:8088'],true));
+        $code=$neutral?null:TenantDomain::tenant($host,false,$this->pdo);
+        return ['neutral'=>$neutral,'code'=>$code,'key'=>hash('sha256',$host.'|'.($neutral?'local-neutral':($code??'unassigned')))];
+    }
     public static function enabled():bool{return Env::get('APP_ENV')==='local'&&Env::get('TENANT_WORKSPACE_UI')==='1';}
     public function available(int $actor):array
     {
+        return $this->availableInDomain($actor,$this->domainContext());
+    }
+    private function availableInDomain(int $actor,array $domain):array
+    {
+        if(!$domain['neutral']&&$domain['code']===null)return [];
         $s=$this->pdo->prepare("SELECT t.id,t.code,t.name FROM app_tenants t JOIN tenant_workspace_releases r ON r.tenant_id=t.id JOIN user_tenant_memberships m ON m.tenant_id=t.id JOIN users u ON u.id=m.user_id WHERE u.id=? AND u.status='active' AND m.status='active' AND t.access_enabled=1 AND r.is_ready=1 ORDER BY t.id");
-        $s->execute([$actor]);return $s->fetchAll(PDO::FETCH_ASSOC);
+        $s->execute([$actor]);$rows=$s->fetchAll(PDO::FETCH_ASSOC);
+        return $domain['neutral']?$rows:array_values(array_filter($rows,static fn($t)=>$t['code']===$domain['code']));
     }
     public function state(int $actor,array &$session):array
     {
-        $available=$this->available($actor);$stored=$session['tenant_workspace']??null;
+        $domain=$this->domainContext();$available=$this->availableInDomain($actor,$domain);$stored=$session['tenant_workspace']??null;
         if(!is_array($stored)||($stored['actor']??null)!==$actor) {
-            $stored=['actor'=>$actor,'tenant'=>count($available)===1?(int)$available[0]['id']:0,'revision'=>bin2hex(random_bytes(16))];
+            $stored=['actor'=>$actor,'tenant'=>count($available)===1?(int)$available[0]['id']:0,'revision'=>bin2hex(random_bytes(16)),'domain'=>$domain['key']];
+        } elseif(($stored['domain']??null)!==$domain['key']) {
+            $stored=['actor'=>$actor,'tenant'=>0,'revision'=>bin2hex(random_bytes(16)),'domain'=>$domain['key']];
         }
         $current=null;
         foreach($available as $tenant)if((int)$tenant['id']===$stored['tenant'])$current=$tenant;
@@ -34,9 +50,10 @@ final class TenantWorkspace
             $s=$this->pdo->prepare("SELECT t.id FROM app_tenants t JOIN tenant_workspace_releases r ON r.tenant_id=t.id JOIN user_tenant_memberships m ON m.tenant_id=t.id JOIN users u ON u.id=m.user_id WHERE u.id=? AND t.id=? AND u.status='active' AND m.status='active' AND t.access_enabled=1 AND r.is_ready=1 FOR UPDATE");
             $s->execute([$actor,$tenant]);if(!$s->fetchColumn())throw new DomainException('Dieser Arbeitsmandant ist nicht freigegeben.');
             $state=$this->state($actor,$session);
+            if(!in_array($tenant,array_map(static fn($t)=>(int)$t['id'],$state['available']),true))throw new DomainException('Dieser Arbeitsmandant gehört nicht zur aufgerufenen Domain.');
             if(!hash_equals($state['revision'],$expected))throw new PermissionConflict('Der Arbeitsmandant wurde in einem anderen Tab geändert. Bitte neu laden.');
             $this->pdo->commit();
-            $session['tenant_workspace']=['actor'=>$actor,'tenant'=>$tenant,'revision'=>bin2hex(random_bytes(16))];
+            $session['tenant_workspace']=['actor'=>$actor,'tenant'=>$tenant,'revision'=>bin2hex(random_bytes(16)),'domain'=>$session['tenant_workspace']['domain']];
         }catch(\Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}
     }
     public function requireCurrent(int $actor,int $tenant,array &$session):void

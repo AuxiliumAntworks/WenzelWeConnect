@@ -19,17 +19,17 @@ $registryFields=($registryAddress['fields'] ?? ['country_code'=>$registryAddress
 <thead><tr><th scope="col">Feld</th><th scope="col">Shipping.net</th><th scope="col">WeConnect</th><th scope="col">VIES</th></tr></thead>
 <tbody>
 <?php foreach (ShippingnetAddressComparisonService::FIELDS as $key=>$label):
-    $different=$key!=='legal_name' && $target && ShippingnetAddressComparisonService::differs($sourceDisplay[$key],$localDisplay[$key] ?? '',$key);
+    $different=$target && ShippingnetAddressComparisonService::differs($sourceDisplay[$key],$localDisplay[$key] ?? '',$key);
     $prepared=$csvSource!==null && $csvSource[$key]!==$sourceDisplay[$key];
 ?>
 <tr data-field="<?= e($key) ?>" data-current="<?= e($target['fields'][$key] ?? '') ?>" data-source="<?= e($source[$key]) ?>" class="<?= $different ? 'is-different' : '' ?>">
 <th scope="row"><?= e($label) ?><span class="sn-difference w-small"<?= $different ? '' : ' hidden' ?>>Abweichend</span></th>
 <td data-label="Shipping.net"><span class="sn-source-value"><?= e($key==='country_code' ? (ShippingnetAddressFormatService::countryName($sourceDisplay[$key]) ?: '—') : ($sourceDisplay[$key]!=='' ? $sourceDisplay[$key] : '—')) ?></span>
 <?php if ($prepared): ?><details class="w-small"><summary>CSV-Original</summary><span class="sn-csv-value"><?= e($csvSource[$key]!=='' ? $csvSource[$key] : '—') ?></span></details><?php endif; ?>
-<?php if ($canAdopt && $key!=='legal_name'): ?><div class="uk-margin-small-top"><button type="button" class="uk-button uk-button-default uk-button-small sn-adopt-field" data-adopt-field="<?= e($key) ?>" data-label="<?= e($label) ?>"<?= $different && $source[$key]!=='' ? '' : ' hidden' ?>><?= $key==='shippingnet_number' ? 'Shipping.net-Nummer übernehmen' : ($key==='uid_number' ? 'UID des Unternehmens übernehmen' : 'Wert übernehmen') ?></button></div><?php endif; ?>
+<?php if ($canAdopt): ?><div class="uk-margin-small-top"><button type="button" class="uk-button uk-button-default uk-button-small sn-adopt-field" data-adopt-field="<?= e($key) ?>" data-label="<?= e($label) ?>"<?= $different && $source[$key]!=='' ? '' : ' hidden' ?>><?= $key==='shippingnet_number' ? 'Shipping.net-Nummer übernehmen' : ($key==='uid_number' ? 'UID des Unternehmens übernehmen' : 'Wert übernehmen') ?></button></div><?php endif; ?>
 </td>
 <td class="sn-local-value" data-label="WeConnect"><?= e($key==='country_code' ? (ShippingnetAddressFormatService::countryName($localDisplay[$key] ?? '') ?: '—') : (($localDisplay[$key] ?? '')!=='' ? $localDisplay[$key] : '—')) ?></td>
-<td data-label="VIES" data-vies-result="<?= e($key) ?>"><?= e($canAdopt ? '—' : (($key==='country_code' ? ShippingnetAddressFormatService::countryName($registryFields[$key] ?? '') : ($registryFields[$key] ?? '')) ?: 'Nicht bereitgestellt')) ?></td>
+<td data-label="VIES"<?php if (!in_array($key,['shippingnet_number','name_addition'],true)): ?> data-vies-result="<?= e($key) ?>"<?php endif; ?>><?= in_array($key,['shippingnet_number','name_addition'],true) ? 'Nicht zutreffend' : e($canAdopt ? '—' : (($key==='country_code' ? ShippingnetAddressFormatService::countryName($registryFields[$key] ?? '') : ($registryFields[$key] ?? '')) ?: 'Nicht bereitgestellt')) ?></td>
 </tr>
 <?php endforeach; ?>
 <tr class="sn-formatted-address"><th scope="row">Adresse</th><td data-label="Shipping.net"><?= e(ShippingnetAddressFormatService::format($source) ?: '—') ?></td><td data-label="WeConnect" class="sn-formatted-local"><?= e($target ? (ShippingnetAddressFormatService::format($target['fields']) ?: '—') : '—') ?></td><td data-label="VIES" data-vies-result="address"><?= e($canAdopt ? '—' : ($registryAddress['text'] ?: 'Nicht bereitgestellt')) ?></td></tr>

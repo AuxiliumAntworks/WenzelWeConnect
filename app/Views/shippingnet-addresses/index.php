@@ -80,7 +80,7 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <?php $countryAliases=[];foreach (\App\Support\CountryNormalizer::definitions() as $code=>$aliases) foreach ($aliases as $alias) $countryAliases[mb_strtolower($alias,'UTF-8')]=$code;foreach (\App\Services\ShippingnetAddressFormatService::COUNTRY_NAMES as $code=>$name) $countryAliases[mb_strtolower($name,'UTF-8')]=$code; ?>
 <script type="application/json" id="snCountryConfig"><?= json_encode(['names'=>\App\Services\ShippingnetAddressFormatService::COUNTRY_NAMES,'aliases'=>$countryAliases],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
 <script src="/assets/admin/shippingnet-normalize.js?v=1" defer></script>
-<script src="/assets/admin/shippingnet-addresses.js?v=10" defer></script>
+<script src="/assets/admin/shippingnet-addresses.js?v=12" defer></script>
 <script src="/assets/admin/shippingnet-address-fields.js?v=3" defer></script>
 <script src="/assets/admin/shippingnet-vies.js?v=3" defer></script>
 <script src="/assets/admin/shippingnet-decisions.js?v=1" defer></script>

@@ -6,6 +6,7 @@ $tenantSuffix = $tenantId ? '&tenant='.(int)$tenantId : '';
 if ($tenantId) {
     echo \App\Admin\Ui::alert('Übersicht, Suche und Grunddaten berücksichtigen den Mandanten und Ihre Angebotsrechte. Weitere Angebotsaktionen werden schrittweise angeschlossen.', 'info', 'Lokaler Mandantenmodus');
     echo \App\Admin\Ui::badge($tenant['name'], 'neutral', 'world');
+    if(!empty($canViewTenantTrash))echo \App\Admin\Ui::button('Papierkorb','/admin/offers/trash?tenant='.(int)$tenantId,'secondary','trash');
 }
 echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=9">';
 \alert_saved();

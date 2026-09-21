@@ -85,7 +85,7 @@ final class ShippingnetDecisionService
             $main=array_intersect_key($source,array_flip(['name','street','zip','city','country_code','uid_number']));
             foreach (['street','zip','city','country_code'] as $key) if (trim((string)($vies['address_fields'][$key] ?? ''))!=='') $main[$key]=$vies['address_fields'][$key];
             $main['name']=trim((string)($customer['name'] ?? ''))!=='' ? $customer['name'] : $source['name'];
-            $main['legal_name']=trim((string)($vies['name'] ?? ''))!=='' ? $vies['name'] : ($customer['legal_name'] ?? '');
+            $main['legal_name']=trim((string)($vies['name'] ?? ''))!=='' ? $vies['name'] : (trim((string)($customer['legal_name'] ?? ''))!=='' ? $customer['legal_name'] : $source['legal_name']);
             $main['uid_number']=$uid;self::addressKey($main);
             if ($customer && ShippingnetAddressFormatService::format($customer)!==ShippingnetAddressFormatService::format($main)) {
                 if (array_key_exists('street_addition',$customer)) $main['street_addition']=null;

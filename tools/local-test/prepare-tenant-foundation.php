@@ -37,6 +37,9 @@ try {
     copy(__DIR__.'/tenant-membership-administration.sql',$directory.'/013_local_tenant_membership_administration.sql');
     copy(__DIR__.'/tenant-offer-status.sql',$directory.'/014_local_tenant_offer_status.sql');
     copy(__DIR__.'/tenant-offer-comments.sql',$directory.'/015_local_tenant_offer_comments.sql');
+    copy(__DIR__.'/tenant-offer-trash.sql',$directory.'/016_local_tenant_offer_trash.sql');
+    copy(__DIR__.'/tenant-offer-public-links.sql',$directory.'/017_local_tenant_offer_public_links.sql');
+    copy(__DIR__.'/tenant-domains.sql',$directory.'/018_local_tenant_domains.sql');
     $runner=new App\Database\MigrationRunner($pdo,$directory);
     $executed=$runner->migrate();
     // Registry remains disabled until HTTP data isolation is implemented.
@@ -61,5 +64,8 @@ try {
     unlink($directory.'/013_local_tenant_membership_administration.sql');
     unlink($directory.'/014_local_tenant_offer_status.sql');
     unlink($directory.'/015_local_tenant_offer_comments.sql');
+    unlink($directory.'/016_local_tenant_offer_trash.sql');
+    unlink($directory.'/017_local_tenant_offer_public_links.sql');
+    unlink($directory.'/018_local_tenant_domains.sql');
     rmdir($directory);
 }

@@ -23,16 +23,16 @@ final class TenantRegistryController extends AbstractController
             if($id===false || $id<0)throw new InvalidArgumentException('Ungültiger Mandantenbezug.');
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                 \csrf_check();
-                foreach(['context','signature','code','name'] as $key)if(!is_string($_POST[$key]??null))throw new InvalidArgumentException('Ungültiges Formular.');
+                foreach(['context','signature','code','name','entry_domain'] as $key)if(!is_string($_POST[$key]??null))throw new InvalidArgumentException('Ungültiges Formular.');
                 $c=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$secret,$actor);
                 if(($c['type']??null)!=='tenant_master'||($c['scope']??null)!=='registry'||!is_int($c['subject']??null)||!is_int($c['expected']??null))throw new DomainException('Falscher Formularbezug.');
                 $id=$c['subject'];
                 // Reject privilege and identity changes, even if injected into the form.
-                if(array_diff(array_keys($_POST),['_csrf','context','signature','code','name']))throw new InvalidArgumentException('Nicht unterstützte Formularfelder.');
+                if(array_diff(array_keys($_POST),['_csrf','context','signature','code','name','entry_domain']))throw new InvalidArgumentException('Nicht unterstützte Formularfelder.');
                 try {
-                    $id=$service->save($actor,$id,$c['expected'],$_POST['code'],$_POST['name']);
+                    $id=$service->save($actor,$id,$c['expected'],$_POST['code'],$_POST['name'],$_POST['entry_domain']);
                     $this->redirect('/admin/settings/tenants?id='.$id.'&saved=1',303);
-                } catch(InvalidArgumentException $e){http_response_code(422);$error=$e->getMessage();$submitted=['code'=>$_POST['code'],'name'=>$_POST['name']];}
+                } catch(InvalidArgumentException $e){http_response_code(422);$error=$e->getMessage();$submitted=['code'=>$_POST['code'],'name'=>$_POST['name'],'entry_domain'=>$_POST['entry_domain']];}
                 catch(PermissionConflict $e){http_response_code(409);$error=$e->getMessage();}
             }
             $panel=$service->load($actor,$id);

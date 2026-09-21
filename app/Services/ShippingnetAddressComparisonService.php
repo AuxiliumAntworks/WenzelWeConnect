@@ -23,6 +23,7 @@ final class ShippingnetAddressComparisonService
             $id=(int)($row['customer_id'] ?: ($row['suggestions'][0]['customer_id'] ?? 0));
             $addressId=(int)($row['customer_address_id'] ?? 0);
             $customer=$customers[$id] ?? null;$address=$addresses[$addressId] ?? null;
+            $row['comparison_customer_name']=(string)($customer['name'] ?? '');
             $row['comparison_source']=self::source($row['data']);
             $row['comparison_target']=$customer && (!$addressId || ($address && (int)$address['customer_id']===$id)) ? self::target($customer,$address) : null;
             $row['comparison_suggestion']=!$row['customer_id'] && $id>0;
@@ -39,7 +40,7 @@ final class ShippingnetAddressComparisonService
     {
         $values=[];
         foreach (['shippingnet_number'=>'BusinessPartnerNumber','name'=>'AddressName1','street'=>'AddressLine1','zip'=>'AddressPostalCode','city'=>'AddressCity','country_code'=>'AddressCountryID','uid_number'=>'_uid'] as $key=>$column) $values[$key]=(string)($data[$column] ?? '');
-        $values['legal_name']=''; // CSV does not identify a separately verified legal name.
+        $values['legal_name']=(string)($data['AddressName1'] ?? '');
         $values['name_addition']=trim(implode(' ',array_filter(array_map(static fn($column)=>(string)($data[$column] ?? ''),['AddressName2','AddressName3','AddressName4']),static fn($value)=>$value!=='')));
         return $values;
     }
@@ -72,7 +73,8 @@ final class ShippingnetAddressComparisonService
         $result=['status'=>empty($check['check_ok']) ? 'failed' : (empty($check['is_valid']) ? 'invalid' : 'valid'),
             'uid'=>(string)(($check['uid_checked'] ?? '') ?: ($check['uid_input'] ?? ''))];
         foreach (['checked_at','message','vies_name','vies_address','system_name','system_address','comparison_summary'] as $key) $result[$key]=(string)($check[$key] ?? '');
-        foreach (['vies_address','system_address'] as $key) $result[$key]=ShippingnetAddressFormatService::text($result[$key])['text'];
+        $registryCountry=VatNumberService::normalize($result['uid'])['country_code'];
+        foreach (['vies_address','system_address'] as $key) $result[$key]=ShippingnetAddressFormatService::text($result[$key],$key==='vies_address' ? $registryCountry : '')['text'];
         foreach (['name','address'] as $field) {
             $score=$check[$field.'_match_score'] ?? null;
             $available=$result['status']==='valid' && in_array($check[$field.'_match_status'] ?? '',['ok','warning','critical'],true);

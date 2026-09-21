@@ -51,7 +51,6 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | Bearbeiten<br>`action.offers.edit` | `GET/POST /admin/offers/edit` (main): `offers.edit` | [OfferController.edit](../../app/Http/Controller/OfferController.php#L584)<br>Benutzeraktion / Funktion |
 | Standardbausteine ergänzen<br>`action.offer.ensure_default_blocks` | `GET /admin/offers/ensure-default-blocks` (main): `offers.edit` | [OfferController.ensureDefaultBlocks](../../app/Http/Controller/OfferController.php#L410)<br>Benutzeraktion / Funktion |
 | Fracht-PDF prüfen / Baustein aktivieren<br>`action.offer.freight_pdf_check` | `GET/POST /admin/offers/freight-pdf-check` (main): `offers.view` | [OfferController.freightPdfCheck](../../app/Http/Controller/OfferController.php#L227)<br>Benutzeraktion / Funktion |
-| In den Papierkorb legen<br>`action.offers.trash.move` | `POST /admin/offers/hide` (main): `offers.view` | [OfferController.hide](../../app/Http/Controller/OfferController.php#L404)<br>Benutzeraktion / Funktion |
 | Verknüpftes Lead-Dokument herunterladen<br>`action.offers.documents.download` | `GET /admin/offers/lead-document-download` (main): `offers.view` | [OfferController.leadDocumentDownload](../../app/Http/Controller/OfferController.php#L418)<br>Benutzeraktion / Funktion |
 | Baustein hinzufügen<br>`action.offer.load_block` | `GET/POST /admin/offers/load-block` (main): `offers.edit` | [OfferController.loadBlock](../../app/Http/Controller/OfferController.php#L409)<br>Benutzeraktion / Funktion |
 | Bausteinübernahme prüfen<br>`action.offer.load_block_check` | `GET /admin/offers/load-block-check` (main): `offers.edit` | [OfferController.loadBlockCheck](../../app/Http/Controller/OfferController.php#L232)<br>Benutzeraktion / Funktion |
@@ -80,7 +79,6 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | Verknüpftes Dokument entfernen<br>`action.offers.documents.remove` | `POST /admin/offers/related-document-delete` (main): `offers.edit` | [OfferController.relatedDocumentDelete](../../app/Http/Controller/OfferController.php#L419)<br>Benutzeraktion / Funktion |
 | Baustein entfernen<br>`action.offer.remove_block` | `GET /admin/offers/remove-block` (main): `offers.edit` | [OfferController.removeBlock](../../app/Http/Controller/OfferController.php#L411)<br>Benutzeraktion / Funktion |
 | Bausteine neu nummerieren<br>`action.offer.renumber_blocks` | `GET/POST /admin/offers/renumber-blocks` (main): `offers.edit` | [OfferController.renumberBlocks](../../app/Http/Controller/OfferController.php#L413)<br>Benutzeraktion / Funktion |
-| Aus dem Papierkorb wiederherstellen<br>`action.offers.trash.restore` | `POST /admin/offers/restore` (main): `offers.view` | [OfferController.restore](../../app/Http/Controller/OfferController.php#L405)<br>Benutzeraktion / Funktion |
 | Logistikdaten übernehmen<br>`action.offers.logistics.reuse` | `GET/POST /admin/offers/reuse-logistics` (main): `offers.edit` | [OfferController.reuseLogistics](../../app/Http/Controller/OfferController.php#L351)<br>Benutzeraktion / Funktion |
 | Zielangebote für Logistikübernahme suchen<br>`action.offer.reuse_logistics_targets` | `GET /admin/offers/reuse-logistics-targets` (main): `offers.edit` | [OfferController.reuseLogisticsTargets](../../app/Http/Controller/OfferController.php#L384)<br>Benutzeraktion / Funktion |
 | Intern senden<br>`action.offers.internal.send` | `GET/POST /admin/offers/send-internal-mail` (main): `offers.mail` | [OfferController.sendInternalMail](../../app/Http/Controller/OfferController.php#L569)<br>Benutzeraktion / Funktion |
@@ -88,7 +86,6 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | PDF per E-Mail senden<br>`action.offers.pdf.send` | `GET/POST /admin/offers/send-mail` (main): `offers.mail` | [OfferController.sendMail](../../app/Http/Controller/OfferController.php#L217)<br>Benutzeraktion / Funktion |
 | Ursprungsmail zuordnen<br>`action.offers.source_mail.attach` | `GET /admin/offers/source-mail-attach` (main): `offers.edit` | [OfferController.sourceMailAttach](../../app/Http/Controller/OfferController.php#L416)<br>Benutzeraktion / Funktion |
 | Ursprungsmail herunterladen<br>`action.offers.documents.download` | `GET /admin/offers/source-mail-download` (main): `offers.view` | [OfferController.sourceMailDownload](../../app/Http/Controller/OfferController.php#L417)<br>Benutzeraktion / Funktion |
-| Papierkorb anzeigen<br>`action.offers.trash.view` | `GET /admin/offers/trash` (main): `offers.view` | [OfferController.trash](../../app/Http/Controller/OfferController.php#L958)<br>Benutzeraktion / Funktion |
 
 ## Angebots- und Ausschreibungsauswertungen
 
@@ -157,7 +154,7 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
 | --- | --- | --- |
 | Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.offer_read.index` | `GET /admin/offers` (main): `@login` | [OfferReadController.index](../../app/Http/Controller/OfferReadController.php#L20)<br>Benutzeraktion / Funktion |
-| Detailansicht öffnen<br>`action.offer_read.show` | `GET /admin/offers/show` (main): `@login` | [OfferReadController.show](../../app/Http/Controller/OfferReadController.php#L47)<br>Benutzeraktion / Funktion |
+| Detailansicht öffnen<br>`action.offer_read.show` | `GET /admin/offers/show` (main): `@login` | [OfferReadController.show](../../app/Http/Controller/OfferReadController.php#L48)<br>Benutzeraktion / Funktion |
 
 ## Anmeldung und Geräte
 
@@ -648,6 +645,14 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | --- | --- | --- |
 | Änderungen speichern<br>`action.offers.status.change` | `POST /admin/offers/status-update` (main): `@login` | [TenantOfferStatusController.update](../../app/Http/Controller/TenantOfferStatusController.php#L11)<br>Benutzeraktion / Funktion |
 
+## Mandantenbezogener Angebotspapierkorb
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| In den Papierkorb legen<br>`action.offers.trash.move` | `POST /admin/offers/hide` (main): `@login` | [TenantOfferTrashController.hide](../../app/Http/Controller/TenantOfferTrashController.php#L32)<br>Benutzeraktion / Funktion |
+| Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.offers.trash.view` | `GET /admin/offers/trash` (main): `@login` | [TenantOfferTrashController.index](../../app/Http/Controller/TenantOfferTrashController.php#L16)<br>Benutzeraktion / Funktion |
+| Aus dem Papierkorb wiederherstellen<br>`action.offers.trash.restore` | `POST /admin/offers/restore` (main): `@login` | [TenantOfferTrashController.restore](../../app/Http/Controller/TenantOfferTrashController.php#L33)<br>Benutzeraktion / Funktion |
+
 ## Mandantendesign
 
 | Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
@@ -912,7 +917,7 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
 | --- | --- | --- |
 | Kontaktfoto abrufen<br>`action.public_offer_asset.contact_photo` | `GET /angebot/contact-photo` (main): `@public` | [PublicOfferAssetController.contactPhoto](../../app/Http/Controller/PublicOfferAssetController.php#L9)<br>Öffentlich/Authentifizierung |
-| Datei herunterladen<br>`action.public_offer_asset.download` | `GET /angebot/download` (main): `@public` | [PublicOfferAssetController.download](../../app/Http/Controller/PublicOfferAssetController.php#L15)<br>Öffentlich/Authentifizierung |
+| Datei herunterladen<br>`action.public_offer_asset.download` | `GET /angebot/download` (main): `@public` | [PublicOfferAssetController.download](../../app/Http/Controller/PublicOfferAssetController.php#L16)<br>Öffentlich/Authentifizierung |
 
 ## Öffentliche Basisdateien
 

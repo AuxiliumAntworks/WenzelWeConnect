@@ -24,6 +24,9 @@ final class ApplicationUrlService
 }
 
     public static function offer(?PDO $pdo, array $server, int $offerId): string {
+    if (\App\Tenancy\OfferReadMode::enabled()) {
+        return $pdo ? \App\Tenancy\TenantOfferUrl::internal($pdo,$offerId) : '';
+    }
     $base = trim((string)\App\Services\SettingsReader::offer($pdo, 'app_url', ''));
     if ($base === '') {
         $scheme = (!empty($server['HTTPS']) && $server['HTTPS'] !== 'off') ? 'https' : 'http';

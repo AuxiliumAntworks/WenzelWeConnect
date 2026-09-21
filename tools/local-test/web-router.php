@@ -9,7 +9,8 @@ $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if (($origin !== '' && !in_array($origin,['http://127.0.0.1:8088','http://localhost:8088'],true)) || (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site' && !(($_SERVER['HTTP_SEC_FETCH_MODE'] ?? '') === 'navigate' && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)))) { error_log('Local request rejected: '.json_encode(['origin'=>$origin,'site'=>$_SERVER['HTTP_SEC_FETCH_SITE'] ?? '', 'mode'=>$_SERVER['HTTP_SEC_FETCH_MODE'] ?? '', 'method'=>$_SERVER['REQUEST_METHOD'] ?? ''])); http_response_code(403); exit('Externer Ursprung gesperrt.'); }
 header_register_callback(static function(): void {
     header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'");
-    header('Referrer-Policy: same-origin');
+    $publicOffer = preg_match('~^/angebot(?:/|$)~', (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
+    header('Referrer-Policy: '.($publicOffer ? 'no-referrer' : 'same-origin'));
     header('X-WeConnect-Environment: local-synthetic');
     header('Cache-Control: no-store');
     foreach (headers_list() as $header) {

@@ -1,3 +1,41 @@
+## 21.09.2026 – Interne Angebotslinks mit Mandantenbezug
+
+`ApplicationUrlService::offer` verwendet im lokalen Mandantenpilot den neuen `TenantOfferUrl`-Service: Angebots-/Kundenmandant, gespeicherte Domain, aktive Freigaben und Papierkorbausschluss; explizite Mandantenkennung im Ziel. Fehlende Zuordnung liefert keinen Link. Lokale synthetische Links bleiben auf Loopback, ungeprüfte Host-/APP_URL-Werte beeinflussen sie nicht. URL-, Vorlagen-, Erinnerungs- und Freigabebenachrichtigungsregressionen bestanden. Keine Versandfreigabe oder produktive Umstellung; Details in Handbuch 32.
+
+## 21.09.2026 – Arbeitsmandant an gespeicherte Einstiegsdomain gebunden
+
+Lokaler `TenantWorkspace` filtert verfügbare Arbeitsmandanten anhand der konfigurierten Domain. Fremde Wechsel und unbekannte Hosts werden abgewiesen; Mitgliedschaft und Freigaben bleiben erforderlich. Sitzungs-/Formularrevision an Host und aufgelöste Zuordnung gebunden. Domainänderungen entziehen den bisherigen Kontext, ohne stillen Mandantenwechsel. Neutrale Loopback-Testhosts bleiben erhalten. Datenbank- und lokale HTTP-Regressionen geprüft; kein Deployment und keine Aufhebung der GlobalMind-Sperre. Details in Handbuch 32.
+
+## 21.09.2026 – Einstiegsdomain in der Mandantenpflege
+
+Auf Nutzerwunsch ist die Domain je Mandant unter Einstellungen → Mandanten & Rechte → Mandantenpflege editierbar. Migration 018 speichert `entry_domain` eindeutig und belegt Wenzel/GlobalMind vor. Hostauflösung und kanonische Basisadressen verwenden diese Einstellung statt einer festen Zuordnung im PHP-Code. Validierung, Versionsschutz und atomare Historie einschließlich Domainänderungen; neue Mandanten-ID nach Insert unabhängig von AuditedPDO ermittelt. UI folgt den bestehenden Designkomponenten. Lokale Datenbank-, HTTP-, Domain-, öffentliche-Link- und Designprüfungen bestanden; Teständerungen zurückgesetzt. GlobalMind-Einrichtungssperre bleibt bestehen; keine Produktivbereitstellung. Details in Handbuch 32.
+
+## 21.09.2026 – GlobalMind-Domain und lokale öffentliche Angebotslinks
+
+`weconnect.global-mind.at` fest GlobalMind zugeordnet; Betreiber bestätigt gemeinsamen Server und Document Root `public`. Einrichtungssperre vor Anmeldung/DB-Zugriff und Apache-Dateiauslieferung vorbereitet. Technisch notwendiger früher Hostschutz im gemeinsamen Bootstrap; keine neue Fachlogik im Frontcontroller. Kanonische URL-Auflösung ergänzt, globale URL-Erzeugung noch nicht migriert. Betrieb, nginx-Grenze und Freigabekriterien in [Handbuch 32](32-mandantendomains.md).
+
+Migration 017 und explizite Token-/Mandanten-/Angebotsbindung für eine lokale Wenzel-Lesevorschau. Falsche Domain, deaktivierte Bindung und Papierkorb sperren den Zugriff; alte öffentliche Schreib-/Download-/Fotowege und Token-Erzeugung im Pilot blockiert. Domain-, MariaDB-, HTTP-, Legacy- und Designprüfungen bestanden. Keine produktive Bereitstellung oder Infrastrukturänderung.
+
+## 21.09.2026 – Angebotspapierkorb je Mandant
+
+Lokales Verschieben, mandantengefilterte Papierkorbliste/Suche und Wiederherstellen mit getrennten Aktionsrechten, Objektumfang, signierter Aktions-/Arbeitsmandantenbindung und Versionsschutz. Migration 016 und atomare Papierkorbhistorie. Keine physische Löschung, keine automatische Absicherung öffentlicher Links oder weiterer Folgewege. Datenbank-/HTTP-/Legacy-/Designregression bestanden; Beispielangebot wiederhergestellt. Betriebsdetails in Handbuch 29. Keine produktive Bereitstellung.
+
+## 21.09.2026 – Rumänische VIES-Adressen erkennen
+
+Rumänische Ortsname–PLZ–Straße-Anordnung ergänzt. Gemeindepräfix und Straßenkennzeichnung entfernt, sechsstellige PLZ sowie Gebäude-/Wohnungszusätze erhalten. VIES-UID liefert den Länderkontext; Widersprüche bleiben prüfpflichtig. Live- und gespeicherte Vergleiche berücksichtigen das Format. Format- und VIES-Regressionen mit dem gemeldeten Beispiel ergänzt; Kapitel 21 aktualisiert.
+
+## 21.09.2026 – Globale Lupe und rechtlicher SN-Firmenname
+
+Unternehmenssuche blendet die Lupe bei befülltem Feld global aus. Shipping.net AddressName1 dem rechtlichen Namen zugeordnet: Vergleich, Einzelübernahme am Unternehmen, Neuanlage und Auffüllen fehlender Werte angepasst; VIES-Korrekturen behalten Vorrang. Regressionen und Handbuch aktualisiert.
+
+## 21.09.2026 – Richtiger Firmenname in der SN-Unternehmensauswahl
+
+ID-Platzhalter durch tatsächlichen WeConnect-Namen ersetzt. Vorauswahl, Vergleichswechsel und Übernahmen aktualisieren Suchfeld und Auswahlkarte; doppelte Optionen desselben Unternehmens entfernt. Regressionen und Kapitel 21 ergänzt.
+
+## 21.09.2026 – Nicht zutreffende VIES-Felder
+
+Shipping.net-Kundennummer und ergänzender Firmenname sind keine VIES-Felder. Anzeige auf „Nicht zutreffend“ gesetzt und von dynamischer VIES-Befüllung/Fehleranzeige ausgenommen. Darstellungsregression und Kapitel 21 angepasst.
+
 ## 21.09.2026 – Mandantenbezogene Angebotskommentare
 
 Lokales Kommentieren mit Aktions-/Objektprüfung, signiertem Arbeitsmandantenbezug, Schutz vor doppelter Übermittlung und atomarem Audit. Separate mandantengebundene Speicherung (Migration 015, Flag `TENANT_OFFER_COMMENTS`), gemeinsame Anzeige mit bestehenden Angebotskommentaren. Keine Lead-/Kalender-/Benachrichtigungsfolge im Pilot. Echte lokale Audit-Anbindung, Datenbank-, HTTP-, bestehende Kommentar- und Designregression geprüft; Grenzen in Handbuch 29. Keine produktive Bereitstellung.

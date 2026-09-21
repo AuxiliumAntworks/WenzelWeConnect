@@ -121,3 +121,8 @@ Die vorhandenen Bahn-Router- und Overpass-Endpunkte werden durch „Strecke auto
 - Kartenkacheln nutzen die vorhandene Einstellung `intermodal_tile_url` (Standard `https://tile.openstreetmap.org/{z}/{x}/{y}.png`) mit OpenStreetMap-Attribution. Leaflet ist lokal gebündelt. Kein Nominatim-Aufruf für das neue Tool.
 
 - Ergänzung 17.09.2026: `https://signatur.wenzel-logistics.eu` wird ebenfalls als eigene Signatur-Domain verwendet (gleicher öffentlicher PHP-Einstieg, keine Drittanbieter-API).
+
+
+## GlobalMind-Mandantendomain, 21.09.2026
+
+`https://weconnect.global-mind.at` ist die eigene GlobalMind-Zugangsadresse derselben WeConnect-Installation. Auslöser sind spätere Benutzer- und Kundenlinkaufrufe; keine neue externe API oder eingebettete Drittanbieterressource. Cloudflare-DNS besteht bereits, gemeinsamer Server/Document Root vom Betreiber bestätigt. Lokal dient ausschließlich `http://127.0.0.1:8088` der synthetischen Wenzel-Vorschau. Domainzuordnung mit Einrichtungssperre vorbereitet; keine produktive Freigabe und keine Infrastrukturänderung durch Codex. Details in `_manual/32-mandantendomains.md`.

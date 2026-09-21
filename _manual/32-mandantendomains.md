@@ -1,0 +1,76 @@
+# Mandantendomains
+
+Stand: 21.09.2026. Lokal vorbereitet, nicht produktiv bereitgestellt.
+
+## Zuordnung und Hosting
+
+| Mandant | Kanonische Adresse | Status |
+|---|---|---|
+| Wenzel | https://weconnect.wenzel-logistics.com | Bestehender Betrieb |
+| GlobalMind | https://weconnect.global-mind.at | Eigene Domain, operative Freigabe ausstehend |
+
+Der Betreiber bestätigt denselben Server und dasselbe `public`-Verzeichnis. Keine zweite Codekopie oder Datenbank allein wegen der Domain anlegen. Die DNS-Abfrage am 21.09.2026 lieferte Cloudflare-Adressen; die Nameserver von `global-mind.at` liegen bei Cloudflare. Das bestätigt keine vollständige TLS-/Origin-Konfiguration.
+
+`Einstellungen → Mandanten & Rechte → Mandantenpflege → Einstiegsdomain` ist die maßgebliche Zuordnung. Migration 018 ergänzt `app_tenants.entry_domain` mit eindeutigem Datenbankindex und belegt Wenzel sowie GlobalMind vor; WeCombi bleibt leer. `App\Tenancy\TenantDomain` liest diese Einstellung und liefert kanonische HTTPS-Basisadressen ohne Rückgriff auf `APP_URL`, Request-Parameter oder Forwarded-Header. Der lokale Testhost `127.0.0.1:8088` bzw. `localhost:8088` gehört ausschließlich im lokalen Pilot zu Wenzel. Unbekannte Hosts erhalten in der neuen öffentlichen Linkprüfung keine Mandantenzuordnung. Die bisherige globale URL-Erzeugung ist noch nicht vollständig auf diese Klasse umgestellt.
+
+Eine Domain ist keine Berechtigung. Die operative Freigabe muss zusätzlich Benutzerstatus, Mitgliedschaft, Rollen, Objektumfang und aktiven Mandanten prüfen. Ein bloßer Domainalias würde derzeit auch globale Wenzel-Abläufe erreichbar machen.
+
+## Einstiegsdomain bearbeiten
+
+Lokal: `/admin/settings/tenants`, beim Mandanten „Bearbeiten“ wählen. Nur berechtigte zentrale Mandantenadministratoren dürfen speichern. Das Feld akzeptiert einen Hostnamen ohne Schema, Port, Pfad oder Wildcard; Großbuchstaben und ein abschließender Punkt werden vereinheitlicht. Für internationale Namen die ASCII-/Punycode-Schreibweise verwenden. Eine leere Eingabe entfernt die Zuordnung, doppelt vergebene Domains werden auch bei parallelen Änderungen durch den Datenbankindex abgewiesen.
+
+Änderungen sind an Benutzer, Mandant und Formularversion gebunden und werden atomar mit alter/neuer Domain protokolliert. Nach einer Änderung erkennt die neue Domainauflösung den alten Host nicht mehr; es wird keine automatische Weiterleitung eingerichtet. Ohne Domain gibt es keine kanonische URL und keinen Wenzel-Fallback. Der lokale Testhost bleibt unabhängig von dieser Einstellung für die synthetische Wenzel-Vorschau reserviert.
+
+Das Feld konfiguriert die Anwendungszuordnung, weder DNS noch Plesk/TLS. Es aktiviert keine Benutzer, Rollen oder Arbeitsbereiche. Der Arbeitsmandantenwechsel im lokalen Pilot verwendet jetzt diese Zuordnung. Die durchgängige Verwendung für Anmeldung und alle Mail-/Joblinks ist noch offen. Die anfängliche Sperre für die bereits aufgeschaltete GlobalMind-Domain bleibt als Übergangsschutz bestehen und wird durch eine Stammdatenänderung nicht entfernt oder auf weitere Webserver-Hosts ausgerollt. Weitere Domains erst nach separater Absicherung am Webserver aufschalten.
+
+Installation ausschließlich im abgeschotteten lokalen Testbestand: `php tools/local-test/prepare-tenant-foundation.php`, danach `python3 tools/local-test/prepare-web-copy.py --refresh`. Keine manuelle Bearbeitung bereits angewendeter Migrationen. Migration 018 muss vor der aktualisierten Mandantenpflege/Domainauflösung installiert sein. Es gibt weiterhin keinen produktiven Migrations-/Freigabeschritt in diesem Arbeitspaket.
+
+## Einrichtungssperre bis zur Freigabe
+
+Die neue GlobalMind-Domain erhält im vorbereiteten Code HTTP 503, ohne Datenbankzugriff oder Anmeldung. Der gemeinsame Bootstrap schützt auch direkte PHP-Einstiege; die Apache-Regel in `public/.htaccess` greift vor der Auslieferung realer Dateien. Es gibt bewusst keinen Schalter zum Umgehen dieser Sperre. Bestehende Wenzel-Aufrufe bleiben unverändert.
+
+Bei Bereitstellung in Plesk zusätzlich beachten:
+
+1. GlobalMind als eigenen Host mit dem bestätigten Document Root führen, keine Umleitung zur Wenzel-Domain einrichten.
+2. Gültiges Zertifikat für `weconnect.global-mind.at` am Origin und HTTPS prüfen; Cloudflare darf keine dynamischen oder tokenhaltigen Anwendungsantworten cachen.
+3. Falls nginx statische Dateien selbst ausliefert, die Einrichtungssperre **auch im dedizierten GlobalMind-vHost** setzen (z. B. `return 503;`). `.htaccess` und PHP können diese Auslieferung nicht schützen. Diese Regel niemals im gemeinsamen Wenzel-vHost setzen. Vorherige öffentliche Cacheinhalte gegebenenfalls entfernen.
+4. Vor Freigabe beide Domains über den tatsächlichen Proxy-/Originweg testen: Hauptseite, physische Anmeldung, Angebote, Kundenlinks, Downloads und vorhandene Dateien. Keine Wenzel-Daten auf GlobalMind.
+5. Session-Cookies hostgebunden belassen, keine gemeinsame Cookie-Domain ergänzen. Microsoft-Redirect-URIs und mandantenbezogene Mail-/Linkadressen gesondert prüfen. `APP_URL` nicht global auf GlobalMind ändern.
+
+Erst nach durchgängiger Daten-/Datei-/Jobtrennung wird die Sperre durch eine geprüfte Domain-/Arbeitsmandantenbindung ersetzt. Dann müssen auch Anmeldung, Benutzer mit mehreren Mitgliedschaften, URL-Erzeugung, Hintergrundjobs und öffentliche Links ohne Wenzel-Fallback getestet sein. Die Aktivierung im Mandantenregister allein genügt nicht.
+
+Keine DNS-, Plesk-, nginx-, Zertifikats- oder Cloudflare-Konfiguration wurde durch dieses Arbeitspaket verändert.
+
+## Öffentliche Angebote im lokalen Pilot
+
+Migration 017 legt `tenant_offer_public_links` an. Ein Link benötigt eine ausdrücklich aktivierte Bindung aus SHA-256 des Tokens, Mandant und Angebot. Der Token muss zusätzlich dem aktuellen aktivierten Angebotstoken entsprechen. Keine automatische Übernahme, Erzeugung oder Reaktivierung alter Links.
+
+`php tools/local-test/prepare-tenant-offer-public-links.php` prüft die isolierte synthetische Umgebung, installiert die Migration und setzt `TENANT_PUBLIC_OFFER_LINKS=1`. Es werden keine Linkfreigaben angelegt. Die Leseansicht prüft Domain, freigegebenen Wenzel-Mandanten, Arbeitsbereichsfreigabe, Kundenzuordnung und Papierkorbstatus. GlobalMind bleibt gesperrt. Ohne Flag gibt es im Mandantenpilot keinen Rückfall auf das alte Portal.
+
+Die Vorschau zeigt ausschließlich Angebotsnummer, Titel, Kunde und Datumsangaben. PDF-Download, Kontaktfotos und Kundenrückmeldungen bleiben gesperrt; die alte Token-Erzeugung und der alte Aktionsservice sind im Pilot ebenfalls blockiert. Antworten sind nicht cachebar und geben keinen Referrer weiter. Bestehende produktive Wenzel-Abläufe außerhalb des Piloten bleiben unverändert und gelten damit noch nicht als mandantenisoliert.
+
+Wiederherstellen eines Angebots macht einen weiterhin aktivierten, unveränderten Link erneut lesbar. Soll er dauerhaft ungültig bleiben, muss die Linkbindung deaktiviert bleiben oder der Angebotstoken geändert werden. Das Leeren des Papierkorbs ist hier nicht implementiert.
+
+Regression: Domainauflösung einschließlich Host-Spoofing, früher Bootstrap-Abbruch, isolierte MariaDB-Prüfungen sowie lokale HTTP-Zugriffe mit anonymem Kundenlink und gültiger CSRF-Sitzung. HTTP-Fixture einschließlich Token und Papierkorbstatus wird im `finally` wiederhergestellt; es verbleibt kein aktivierter Testlink. Apache/nginx/Plesk und Live-TLS wurden nicht getestet.
+
+
+## Domainbindung des Arbeitsmandanten (lokaler Pilot)
+
+`TenantWorkspace` berücksichtigt bei jeder Anzeige und jedem Wechsel die gespeicherte Einstiegsdomain. Auf einer zugeordneten Domain ist nur deren Mandant verfügbar, sofern Benutzer, Mitgliedschaft, Mandant und Arbeitsbereich freigegeben sind. Unbekannte Hosts liefern keine verfügbaren Arbeitsmandanten; es gibt keinen Wenzel-Fallback. Forwarded-Header und URL-Parameter wählen keinen Mandanten.
+
+Die Sitzung bindet sich zusätzlich an Host und aufgelöste Zuordnung. Ein Domainwechsel oder eine geänderte Zuordnung leert den bisherigen Arbeitsmandanten und erneuert die Formularrevision. Alte signierte Wechselformulare sind damit ungültig. Nach dem Update müssen bestehende Sitzungen den Mandanten einmal erneut über die Kopfzeile wählen. Eine neue Sitzung kann den einzigen zulässigen Mandanten automatisch übernehmen.
+
+Ausnahme ausschließlich für Tests: `127.0.0.1:8088` und `localhost:8088` bleiben bei `APP_ENV=local` neutrale Hosts zum Testen mehrerer freigegebener Mitgliedschaften. Hostlose CLI-Tests sind ebenfalls neutral. Dies ändert nicht die Wenzel-Bindung der öffentlichen lokalen Angebotsvorschau. Kein automatischer domainübergreifender Login, keine Weiterleitung und keine GlobalMind-Freigabe. Die bestehende Einrichtungssperre bleibt aktiv.
+
+Geprüft mit isolierter MariaDB: Mehrfachmitgliedschaft, fremder Mandantenwechsel, kopierte Sitzung/veraltetes Formular, neue/entfernte Domain, fehlende bzw. entzogene Mitgliedschaft und unbekannte Hosts. Bestehende lokale HTTP-Prüfungen für Arbeitsbereich und Angebote ergänzen diese Serviceprüfungen; produktive Proxy-/Domainpfade wurden nicht getestet.
+
+
+## Interne Angebotslinks, 21.09.2026
+
+Im lokalen Mandantenpilot delegiert `ApplicationUrlService::offer()` an `TenantOfferUrl`. Die Angebots-ID bestimmt den Mandanten, dessen gespeicherte Einstiegsdomain und die explizite `tenant`-Kennung im Link. Voraussetzung sind gleicher Kundenmandant, aktive Mandanten-/Arbeitsbereichsfreigabe und ein Angebot außerhalb des Papierkorbs. Fehlende Datenbank, ungültige/fehlende Domain oder nicht zulässige Zuordnung liefern einen leeren Link; kein Rückfall auf `APP_URL` oder den Request-Host. Die aufgerufene Detailseite prüft weiterhin Benutzer- und Objektrechte.
+
+Die zentrale Methode wird unter anderem von Angebots-Mailvorlagen und Erinnerungsvorlagen benutzt. Die neue URL-Klasse kann kanonische HTTPS-Links aus der gespeicherten Domain bilden. Bei `APP_ENV=local` erzeugt sie ausschließlich `http://127.0.0.1:8088/admin/offers/show?id=…&tenant=…`, damit synthetische IDs niemals ins Livesystem führen. Die Domain muss auch hierfür hinterlegt sein. Die produktive Altimplementierung außerhalb des Mandantenpiloten bleibt unverändert.
+
+Dies stellt nicht sämtliche Benachrichtigungen um und gibt keinen Versand frei. Direkt zusammengesetzte Links über `absoluteAdmin`/`publicBase`, Freigabe-Workflows, öffentliche Kundenlinks und andere Module benötigen weiterhin eigene Umstellung bzw. Freigabe. Domainbindung der Anmeldung, produktives Deployment und GlobalMind-Aktivierung bleiben offen.
+
+Geprüft: Domainwechsel, Wenzel/GlobalMind-Zuordnung, fehlende/falsche Kundenzuordnung, Papierkorb/Freigaben, ungültige Domain, manipulierter Request-Host, globale URL-Überschreibungsversuche und lokales Ziel. Bestehende Vorlagen-, Erinnerungs- und Freigabebenachrichtigungstests bleiben unverändert erfolgreich.

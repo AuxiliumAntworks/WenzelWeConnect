@@ -44,6 +44,7 @@ final class ShippingnetAddressIdentityMatcher
     private function add(array $customer,?array $address): void
     {
         $values=$address ?? $customer;$values['uid_number']=$customer['uid_number'] ?? '';
+        if (trim((string)($customer['legal_name'] ?? ''))!=='') $values['name']=$customer['legal_name'];
         $key=self::key($values);
         if ($key!==null) $this->identities[$key][]=['customer_id'=>(int)$customer['id'],'customer_address_id'=>$address ? (int)$address['id'] : null,'id'=>null];
     }

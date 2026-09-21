@@ -20,11 +20,11 @@ final class TenantWorkspaceRenderer
     }
     public static function offersUrl(string $href,array $user):string
     {
-        if(!TenantWorkspace::enabled()||!\App\Tenancy\OfferReadMode::enabled()||parse_url($href,PHP_URL_PATH)!=='/admin/offers')return $href;
+        if(!TenantWorkspace::enabled()||!\App\Tenancy\OfferReadMode::enabled()||!in_array(parse_url($href,PHP_URL_PATH),['/admin/offers','/admin/offers/trash'],true))return $href;
         if(Auth::isViewAsActive()||Auth::isImpersonating())return '/admin/tenant-home';
         $state=(new TenantWorkspace(Database::pdo()))->state((int)$user['id'],$_SESSION);
         if(!$state['current'])return '/admin/tenant-home';
         parse_str((string)parse_url($href,PHP_URL_QUERY),$query);$query['tenant']=(int)$state['current']['id'];
-        return '/admin/offers?'.http_build_query($query);
+        return parse_url($href,PHP_URL_PATH).'?'.http_build_query($query);
     }
 }

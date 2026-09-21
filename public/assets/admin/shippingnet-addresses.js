@@ -43,14 +43,23 @@
     var feedback = box.querySelector('.sn-choice-feedback');
     var timer, sequence = 0, addressSequence = 0, controller, addressController;
     function option(label, value) { return new Option(label, value); }
+    function companyOption(item) { var parts=item.textContent.split(' · ');return {id:item.value,name:parts.shift(),subline:item.dataset.companyMeta || parts.join(' · ')}; }
     customers.dataset.companyPickerReady='1'; customers.hidden=true; customers.parentElement.hidden=true;
-    const companyPicker=WenzelCompanyPicker.mount({input:search,value:customers,label:'Unternehmen / Vorschläge',minLength:0,
+    const companyPicker=WenzelCompanyPicker.mount({input:search,value:customers,label:'Unternehmen / Vorschläge',minLength:0,optionItem:companyOption,
       search:async function(q,signal){
-        if(q.length<2)return Array.from(customers.options).filter(o=>o.value).map(o=>({id:o.value,name:o.textContent}));
+        if(q.length<2)return Array.from(customers.options).filter(o=>o.value).map(companyOption);
         const response=await fetch('/admin/settings/shippingnet-companies/search?q='+encodeURIComponent(q),{signal:signal,headers:{Accept:'application/json'}});
         if(!response.ok)throw Error();return (await response.json()).results||[];
       }
     });
+    function updateCompanyOption(customer) {
+      var id=String(customer.customer_id);
+      var item=Array.from(customers.options).find(function (entry) {return entry.value===id;});
+      if (!item) {item=option(customer.customer_name,id);customers.add(item);}
+      item.textContent=customer.customer_name;
+      item.dataset.companyMeta=[customer.number,[customer.fields.zip,customer.fields.city].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+      companyPicker.refresh();
+    }
     var comparison = box.closest('article').querySelector('.sn-comparison');
     var comparisonData = null;
     function showVatCheck(target) {
@@ -84,7 +93,7 @@
         var value = target ? String(target.fields[row.dataset.field] || '') : '';
         var normalize = function (text) { return ShippingnetFormat.key(text,row.dataset.field); };
         var displayed = target && target.display_fields ? target.display_fields[row.dataset.field] || '' : value;
-        var different = row.dataset.field!=='legal_name' && !!target && normalize(row.querySelector('.sn-source-value').textContent.replace(/^—$/, '')) !== normalize(displayed);
+        var different = !!target && normalize(row.querySelector('.sn-source-value').textContent.replace(/^—$/, '')) !== normalize(displayed);
         row.querySelector('.sn-local-value').textContent = (row.dataset.field==='country_code' ? ShippingnetFormat.country(displayed) : displayed) || '—';
         row.classList.toggle('is-different', different);
         row.querySelector('.sn-difference').hidden = !different;
@@ -100,7 +109,7 @@
       comparisonData=event.detail.comparison;
       if (!Array.from(customers.options).some(function(item) {return item.value===String(event.detail.customerId);})) customers.add(option(comparisonData.customer.customer_name,event.detail.customerId));
       customers.value=String(event.detail.customerId);
-      companyPicker.sync();
+      updateCompanyOption(comparisonData.customer);
       addresses.replaceChildren(option('Hauptadresse',''));
       comparisonData.addresses.forEach(function(row) {addresses.add(option(row.label,row.address_id));});
       addresses.value=event.detail.addressId ? String(event.detail.addressId) : '';
@@ -120,6 +129,7 @@
         .then(function (data) {
           if (current !== addressSequence) return;
           comparisonData = data;
+          updateCompanyOption(data.customer);
           data.addresses.forEach(function (row) { addresses.add(option(row.label + ' · ' + row.fields.street + ' · ' + row.fields.zip + ' ' + row.fields.city, row.address_id)); });
           if (addressId && !data.addresses.some(function (row) { return String(row.address_id) === String(addressId); })) addresses.add(option('Adresse nicht mehr verfügbar', addressId));
           addresses.value = addressId || '';

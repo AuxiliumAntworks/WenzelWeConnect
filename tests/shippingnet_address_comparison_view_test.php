@@ -18,6 +18,11 @@ foreach ([true,false] as $simulation) {
         mailCheck(str_contains($xpath->query('//tr[@data-field="uid_number"]/td[1]')->item(0)->textContent,'CHE123456789'),'Normalized import UID shown separately');
         mailCheck(str_contains($html,' Straße 1 '),'Original whitespace retained in detail');
         mailSame(1,$xpath->query('//table')->length,'One shared comparison table');
+        foreach (['shippingnet_number','name_addition'] as $field) {
+            $cell=$xpath->query('//tr[@data-field="'.$field.'"]/td[@data-label="VIES"]')->item(0);
+            mailSame('Nicht zutreffend',$cell->textContent,'Field does not exist in VIES');
+            mailCheck(!$cell->hasAttribute('data-vies-result'),'VIES refresh and errors cannot overwrite the not-applicable label');
+        }
         mailCheck(!str_contains($html,'<script>bad()'),'CSV field HTML escaped');
         mailCheck(str_contains($html,'CSV-Original'),'Normalization visibly marked even without a local target');
     }

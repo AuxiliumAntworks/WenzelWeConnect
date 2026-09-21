@@ -87,5 +87,6 @@ page_start('Angebot '.$offer['offer_number'], $offer['title']);
 <?php endif; ?>
 <p class="wc-field__help">Angezeigt werden zugängliche Angebotskommentare. Interne Notizen und weitere Lead-Aktivitäten sind nicht enthalten.</p>
 </div></section>
+<?php if(!empty($trashFields)): require __DIR__.'/offer-trash-form.php'; endif; ?>
 </div>
 <?php page_end(); ?>

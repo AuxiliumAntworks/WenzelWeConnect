@@ -42,7 +42,7 @@ final class ShippingnetViesService
             return $result+['message'=>'Für dieses UID-Land ist keine VIES-Prüfung verfügbar.'];
         }
         $result=array_replace($result,ViesVatService::check($uid,$source['country_code'],$http));
-        $address=ShippingnetAddressFormatService::text((string)($result['address'] ?? ''));
+        $address=ShippingnetAddressFormatService::text((string)($result['address'] ?? ''),$country);
         return $result+['address_display'=>$address['text'],'address_country'=>$address['country_code'],'address_format_error'=>$address['error'],'address_fields'=>$address['fields'] ?? ['country_code'=>$address['country_code']]];
     }
 }

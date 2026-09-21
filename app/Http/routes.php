@@ -608,8 +608,8 @@ $router->post('/admin/offers/reuse-logistics', [OfferController::class, 'reuseLo
 $router->get('/admin/offers/reuse-logistics-targets', [OfferController::class, 'reuseLogisticsTargets'], 'offers.edit');
 $router->get('/admin/offers/create-version', [OfferController::class, 'createVersion'], 'offers.edit');
 $router->post('/admin/offers/create-version', [OfferController::class, 'createVersion'], 'offers.edit');
-$router->post('/admin/offers/hide', [OfferController::class, 'hide'], 'offers.view');
-$router->post('/admin/offers/restore', [OfferController::class, 'restore'], 'offers.view');
+$router->post('/admin/offers/hide', [\App\Http\Controller\TenantOfferTrashController::class, 'hide'], Router::LOGIN);
+$router->post('/admin/offers/restore', [\App\Http\Controller\TenantOfferTrashController::class, 'restore'], Router::LOGIN);
 $router->post('/admin/offers/blocks-finish-all', [OfferController::class, 'blocksFinishAll'], 'offers.edit');
 $router->get('/admin/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
 $router->post('/admin/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
@@ -641,7 +641,7 @@ $router->get('/admin/offers/send-internal-mail', [OfferController::class, 'sendI
 $router->post('/admin/offers/send-internal-mail', [OfferController::class, 'sendInternalMail'], 'offers.mail');
 $router->get('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC);
 $router->post('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC);
-$router->get('/admin/offers/trash', [OfferController::class, 'trash'], 'offers.view');
+$router->get('/admin/offers/trash', [\App\Http\Controller\TenantOfferTrashController::class, 'index'], Router::LOGIN);
 $router->get('/admin/offers/price-requests', [OfferController::class, 'priceRequests'], 'offers.view');
 $router->get('/admin/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit');
 $router->get('/admin/offers/price-requests/edit', [OfferController::class, 'priceRequestEdit'], 'offers.edit');

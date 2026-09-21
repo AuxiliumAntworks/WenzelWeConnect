@@ -7,7 +7,7 @@ $pdo=shippingnetAddressFixture();
 $pdo->exec('CREATE TABLE customer_vat_checks(id INTEGER PRIMARY KEY,customer_id INTEGER,uid_input TEXT,uid_checked TEXT,checked_at TEXT,check_ok INTEGER,is_valid INTEGER,message TEXT,name_match_score INTEGER,address_match_score INTEGER,name_match_status TEXT,address_match_status TEXT,vies_name TEXT,vies_address TEXT,system_name TEXT,system_address TEXT,comparison_summary TEXT)');
 $insert=$pdo->prepare('INSERT INTO customer_vat_checks VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
 $insert->execute([1,1,'ATU12345678','ATU12345678','2026-09-08 10:00:00',1,1,'Valid',100,100,'ok','ok','Old company','Old address','Local old company','Local old address','Old result']);
-$insert->execute([2,1,'ATU12345678','ATU12345678','2026-09-09 10:00:00',1,1,'Aktuelle Prüfung',98,72,'ok','warning','Müller GmbH',"Amtliche Straße 1\n8010 Graz",'Müller Logistik GmbH','WeConnect Straße 1','Adressabweichung']);
+$insert->execute([2,1,'ATU12345678','ATU12345678','2026-09-09 10:00:00',1,1,'Aktuelle Prüfung',98,72,'ok','warning','Müller GmbH',"Amtliche Straße 1\n8010 Graz,\nÖsterreich",'Müller Logistik GmbH','WeConnect Straße 1','Adressabweichung']);
 // A higher ID with an earlier date must not win.
 $insert->execute([3,1,'ATU12345678','ATU12345678','2026-09-07 10:00:00',1,1,'Older import',100,100,'ok','ok','Old','Old','Old','Old','']);
 $insert->execute([4,2,'ATU87654321','ATU87654321','2026-09-09 11:00:00',0,0,'Service nicht erreichbar',0,0,'unknown','unknown',null,null,'Alpen GmbH','Straße 2','']);
@@ -19,7 +19,7 @@ $rows=$service->prepare([$row,$row,array_replace($row,['customer_id'=>2])]);
 $check=$rows[0]['comparison_target']['vat_check'];
 mailSame('2026-09-09 10:00:00',$check['checked_at'],'Latest check uses date before ID');
 mailSame(98,$check['name_score'],'Stored name score returned');mailSame(72,$check['address_score'],'Stored address score returned');
-mailSame("Amtliche Straße 1\n8010 Graz",$check['vies_address'],'Registry address available for decision');
+mailSame("Amtliche Straße 1\n8010 Graz,\nÖsterreich",$check['vies_address'],'Registry address available for decision');
 mailSame('WeConnect Straße 1',$check['system_address'],'Historical compared address available');
 mailSame(4,count($pdo->queries),'VAT checks batched, independent of row count');
 mailSame('failed',$rows[2]['comparison_target']['vat_check']['status'],'Failed check remains failed');
@@ -51,3 +51,6 @@ mailCheck(str_contains($html,'Prüfung nicht erfolgreich') && str_contains($html
 $html=$render($service->customer(3)['customer'],$source);
 mailCheck(str_contains($html,'Keine gespeicherte UID-Prüfung vorhanden.'),'Empty history clear');
 echo "shippingnet address VAT tests passed\n";
+
+$pdo->exec("UPDATE customer_vat_checks SET uid_checked='RO31306604',vies_address='MUN. CRAIOVA 200010 Straße MIHAIL STRAJAN Nr. 5 Bl. A5 Sc. 2 Et. 2 Ap. 8' WHERE id=5");
+mailSame("MIHAIL STRAJAN Nr. 5 Bl. A5 Sc. 2 Et. 2 Ap. 8\n200010 Craiova,\nRumänien",$service->customer(1)['customer']['vat_check']['vies_address'],'Stored Romanian registry address uses checked UID country');

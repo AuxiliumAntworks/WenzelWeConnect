@@ -56,6 +56,8 @@
             results.replaceChildren(node('div', 'wc-company-picker__empty', text)); results.hidden = false; input.setAttribute('aria-expanded', 'true');
         }
         function renderSelected(item) {
+            icon.hidden = input.value !== '';
+            control.classList.toggle('has-value', input.value !== '');
             selected.replaceChildren(); selected.hidden = !item; clear.hidden = config.canClear === false || (!item && !input.value);
             if (!item) return;
             const copy = node('span', 'wc-company-picker__copy'); copy.append(node('strong', '', item.name), node('span', '', itemMeta(item) || entity + ' ausgewählt'));

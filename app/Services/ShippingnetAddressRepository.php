@@ -13,7 +13,7 @@ final class ShippingnetAddressRepository
     {
         $suffix=$lock && $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
         return [
-            'customers'=>$this->pdo->query('SELECT id,main_customer_number,external_customer_id,name,zip,city,country_code,street,uid_number FROM customers'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
+            'customers'=>$this->pdo->query('SELECT id,main_customer_number,external_customer_id,name,legal_name,zip,city,country_code,street,uid_number FROM customers'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
             'addresses'=>$this->pdo->query('SELECT id,customer_id,label,name,street,zip,city,country_code FROM customer_addresses'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
             'mappings'=>$this->pdo->query("SELECT * FROM customer_external_ids WHERE source='shippingnet' AND is_active=1".$suffix)->fetchAll(PDO::FETCH_ASSOC),
         ];
@@ -48,7 +48,7 @@ final class ShippingnetAddressRepository
             $values=['name'=>$data['AddressName1'],'street'=>$data['AddressLine1'],'zip'=>$data['AddressPostalCode'],'city'=>$data['AddressCity'],'country_code'=>$data['AddressCountryID'],'updated_by'=>$actor ?: null,'updated_at'=>$now];
             if ($row['action'] === 'new_customer') {
                 $number=CustomerNumberService::reserveUnique($this->pdo);
-                $customerId=$this->insert('customers', $values + ['main_customer_number'=>$number,'external_customer_id'=>$row['number'],'uid_number'=>($data['_uid'] ?? '') ?: null,'name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail'],'source'=>'import','created_by'=>$actor ?: null,'created_at'=>$now]);
+                $customerId=$this->insert('customers', $values + ['legal_name'=>$data['AddressName1'],'main_customer_number'=>$number,'external_customer_id'=>$row['number'],'uid_number'=>($data['_uid'] ?? '') ?: null,'name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail'],'source'=>'import','created_by'=>$actor ?: null,'created_at'=>$now]);
             } elseif ($row['action'] === 'new_branch') {
                 $addressId=$this->insert('customer_addresses', $values + ['customer_id'=>$customerId,'address_type'=>'branch','label'=>mb_substr($data['AddressName1'].' · '.$row['number'],0,150),'created_by'=>$actor ?: null,'created_at'=>$now]);
             } elseif ($row['action'] === 'sync') {
@@ -56,7 +56,7 @@ final class ShippingnetAddressRepository
                 else {
                     if (($data['_uid'] ?? '') !== '') $values['uid_number']=$data['_uid'];
                     $current=$this->comparisonCustomers([$customerId])[$customerId];
-                    $updates=$values + ['name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail']];
+                    $updates=$values + ['legal_name'=>$data['AddressName1'],'name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail']];
                     foreach (array_keys($updates) as $field) if (!in_array($field,['updated_by','updated_at'],true) && trim((string)($current[$field] ?? ''))!=='') unset($updates[$field]);
                     $this->update('customers', $customerId, $updates);
                 }

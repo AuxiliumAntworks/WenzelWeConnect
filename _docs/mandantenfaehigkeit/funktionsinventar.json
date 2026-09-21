@@ -422,12 +422,12 @@
     },
     {
       "source": "app/Services/OfferPortalActionService.php",
-      "line": 31,
+      "line": 32,
       "value": "change_requested"
     },
     {
       "source": "app/Services/OfferPortalActionService.php",
-      "line": 34,
+      "line": 35,
       "value": "accepted"
     },
     {
@@ -447,32 +447,32 @@
     },
     {
       "source": "app/Services/ShippingnetAddressMatcher.php",
-      "line": 81,
+      "line": 82,
       "value": "assign"
     },
     {
       "source": "app/Services/ShippingnetAddressMatcher.php",
-      "line": 82,
+      "line": 83,
       "value": "new_customer"
     },
     {
       "source": "app/Services/ShippingnetDecisionService.php",
-      "line": 67,
+      "line": 71,
       "value": "new_vies"
     },
     {
       "source": "app/Services/ShippingnetDecisionService.php",
-      "line": 114,
+      "line": 118,
       "value": "preserve_vies"
     },
     {
       "source": "app/Services/ShippingnetDecisionService.php",
-      "line": 119,
+      "line": 123,
       "value": "assign"
     },
     {
       "source": "app/Services/ShippingnetDecisionService.php",
-      "line": 124,
+      "line": 128,
       "value": "new_branch"
     },
     {
@@ -498,7 +498,7 @@
   ],
   "schema_version": 1,
   "captured_date": "2026-09-17",
-  "route_source_sha256": "144f6592d70944ad2449eb63b053bf15205571337224c1deecd3c081077cecf0",
+  "route_source_sha256": "a6936bc7dabf958acd13fe2bb40ed824fcb6f868d4b07134b1a05e2a8c9d8222",
   "route_registrations": 686,
   "handler_count": 474,
   "literal_form_actions": 128,
@@ -5526,23 +5526,6 @@
       ]
     },
     {
-      "id": "OfferController.hide",
-      "source": "app/Http/Controller/OfferController.php",
-      "line": 404,
-      "routes": [
-        {
-          "surface": "main",
-          "method": "POST",
-          "path": "/admin/offers/hide",
-          "controller": "App\\Http\\Controller\\OfferController",
-          "handler": "hide",
-          "access": [
-            "offers.view"
-          ]
-        }
-      ]
-    },
-    {
       "id": "OfferController.leadDocumentDownload",
       "source": "app/Http/Controller/OfferController.php",
       "line": 418,
@@ -6059,23 +6042,6 @@
       ]
     },
     {
-      "id": "OfferController.restore",
-      "source": "app/Http/Controller/OfferController.php",
-      "line": 405,
-      "routes": [
-        {
-          "surface": "main",
-          "method": "POST",
-          "path": "/admin/offers/restore",
-          "controller": "App\\Http\\Controller\\OfferController",
-          "handler": "restore",
-          "access": [
-            "offers.view"
-          ]
-        }
-      ]
-    },
-    {
       "id": "OfferController.reuseLogistics",
       "source": "app/Http/Controller/OfferController.php",
       "line": 351,
@@ -6235,23 +6201,6 @@
       ]
     },
     {
-      "id": "OfferController.trash",
-      "source": "app/Http/Controller/OfferController.php",
-      "line": 958,
-      "routes": [
-        {
-          "surface": "main",
-          "method": "GET",
-          "path": "/admin/offers/trash",
-          "controller": "App\\Http\\Controller\\OfferController",
-          "handler": "trash",
-          "access": [
-            "offers.view"
-          ]
-        }
-      ]
-    },
-    {
       "id": "OfferPortalController.index",
       "source": "app/Http/Controller/OfferPortalController.php",
       "line": 10,
@@ -6298,7 +6247,7 @@
     {
       "id": "OfferReadController.show",
       "source": "app/Http/Controller/OfferReadController.php",
-      "line": 47,
+      "line": 48,
       "routes": [
         {
           "surface": "main",
@@ -7441,7 +7390,7 @@
     {
       "id": "PublicOfferAssetController.download",
       "source": "app/Http/Controller/PublicOfferAssetController.php",
-      "line": 15,
+      "line": 16,
       "routes": [
         {
           "surface": "main",
@@ -9438,6 +9387,57 @@
           "path": "/admin/offers/status-update",
           "controller": "App\\Http\\Controller\\TenantOfferStatusController",
           "handler": "update",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantOfferTrashController.hide",
+      "source": "app/Http/Controller/TenantOfferTrashController.php",
+      "line": 32,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/offers/hide",
+          "controller": "App\\Http\\Controller\\TenantOfferTrashController",
+          "handler": "hide",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantOfferTrashController.index",
+      "source": "app/Http/Controller/TenantOfferTrashController.php",
+      "line": 16,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/offers/trash",
+          "controller": "App\\Http\\Controller\\TenantOfferTrashController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantOfferTrashController.restore",
+      "source": "app/Http/Controller/TenantOfferTrashController.php",
+      "line": 33,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/offers/restore",
+          "controller": "App\\Http\\Controller\\TenantOfferTrashController",
+          "handler": "restore",
           "access": [
             "@login"
           ]

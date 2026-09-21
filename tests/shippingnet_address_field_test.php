@@ -39,6 +39,9 @@ try {
     $service->apply(array_replace($input,['field'=>'uid_number','address_id'=>5,'expected'=>'ATU12345678']),7);
     mailSame('ATU87654321',$pdo->query('SELECT uid_number FROM customers WHERE id=1')->fetchColumn(),'Company UID explicitly adopted for branch comparison');
     mailSame($branchBefore['name'],$pdo->query('SELECT name FROM customer_addresses WHERE id=5')->fetchColumn(),'UID action does not modify branch name');
+    $service->apply(array_replace($input,['field'=>'legal_name','address_id'=>5,'expected'=>'']),7);
+    mailSame($data['AddressName1'],$pdo->query('SELECT legal_name FROM customers WHERE id=1')->fetchColumn(),'SN legal name updates parent even when branch selected');
+    mailSame($branchBefore['name'],$pdo->query('SELECT name FROM customer_addresses WHERE id=5')->fetchColumn(),'Legal name does not overwrite branch label');
     $pdo->exec("CREATE TRIGGER reject_field BEFORE UPDATE ON customers BEGIN SELECT RAISE(ABORT,'rollback field'); END");
     mailThrows(fn()=>$service->apply(array_replace($input,['field'=>'city','expected'=>'Graz']),7),'rollback field');mailCheck(!$pdo->inTransaction(),'Field error rolls back');$pdo->exec('DROP TRIGGER reject_field');
     $lock=fopen($root.'/.companies.lock','c');flock($lock,LOCK_EX);mailThrows(fn()=>$service->apply($input,7),'Abgleich läuft');flock($lock,LOCK_UN);fclose($lock);

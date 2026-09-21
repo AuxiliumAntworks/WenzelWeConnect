@@ -51,6 +51,7 @@ final class ShippingnetAddressMatcher
                     $row['status']='matched'; $row['action']='sync'; $row['message']='Automatisch über exakte BusinessPartnerNumber zugeordnet.';
                     if (!$row['customer_address_id']) {
                         $source=ShippingnetAddressComparisonService::source($data);$current=$customers[$row['customer_id']];
+                        if (trim((string)($current['legal_name'] ?? ''))!=='') $current['name']=$current['legal_name'];
                         foreach (['name','street','zip','city','country_code','uid_number'] as $field) {
                             if (!empty($current[$field]) && $source[$field]!=='' && ShippingnetAddressComparisonService::differs($source[$field],(string)$current[$field],$field)) {
                                 $row['status']='manual';$row['action']='';$row['message']='Shipping.net weicht von der bestehenden Hauptadresse ab. VIES-Hauptadresse und Niederlassung bewusst prüfen.';break;
@@ -133,7 +134,7 @@ final class ShippingnetAddressMatcher
     {
         $suggestions=[];
         foreach ($customers as $customer) {
-            $name=self::score(ShippingnetTextNormalizer::key($data['AddressName1'],'name'), ShippingnetTextNormalizer::key($customer['name'],'name'));
+            $name=self::score(ShippingnetTextNormalizer::key($data['AddressName1'],'name'), ShippingnetTextNormalizer::key(trim((string)($customer['legal_name'] ?? ''))!=='' ? $customer['legal_name'] : $customer['name'],'name'));
             if ($name < $config['name_threshold']) continue;
             $postal=self::score($data['AddressPostalCode'], (string)$customer['zip']);
             $city=self::score($data['AddressCity'], (string)$customer['city']);

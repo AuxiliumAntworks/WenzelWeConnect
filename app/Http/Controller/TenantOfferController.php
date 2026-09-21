@@ -46,7 +46,16 @@ final class TenantOfferController extends AbstractController
                     $workspace=(new \App\Tenancy\TenantWorkspace($pdo))->state($user,$_SESSION);
                     $commentFields=\App\Tenancy\PermissionFormContext::sign(['actor'=>$user,'tenant'=>$tenantId,'scope'=>'offers','type'=>'offer_comment','subject'=>$id,'request'=>bin2hex(random_bytes(16)),'workspace'=>$workspace['revision']],$_SESSION['tenant_permission_form_key']);
                 }
-                return $this->render('tenancy/offer-detail',compact('tenant','tenantId','offer','items','blocks','freight','comments','listPath','statusFields','statusOptions','commentFields'));
+                $trashFields=[];
+                if(\App\Tenancy\TenantOfferTrash::enabled()){
+                    $expected=(new \App\Tenancy\TenantOfferTrash($pdo))->context($user,$tenantId,$id,false);
+                    if($expected!==null){
+                        $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+                        $workspace=(new \App\Tenancy\TenantWorkspace($pdo))->state($user,$_SESSION);
+                        $trashFields=\App\Tenancy\PermissionFormContext::sign(['actor'=>$user,'tenant'=>$tenantId,'scope'=>'offers','type'=>'offer_trash_hide','subject'=>$id,'expected'=>$expected,'workspace'=>$workspace['revision']],$_SESSION['tenant_permission_form_key']);
+                    }
+                }
+                return $this->render('tenancy/offer-detail',compact('tenant','tenantId','offer','items','blocks','freight','comments','listPath','statusFields','statusOptions','commentFields','trashFields'));
             } else {$page=$reader->page($user,$tenantId,$query,$after);}
             return $this->render('tenancy/offers',compact('tenant','tenantId','query','offer','page','listPath'));
         } catch(\App\Tenancy\PermissionConflict $e){http_response_code(409);return \e($e->getMessage());}

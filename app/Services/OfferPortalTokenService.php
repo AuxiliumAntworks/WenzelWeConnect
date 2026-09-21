@@ -14,6 +14,8 @@ final class OfferPortalTokenService
     }
 
     public static function token(PDO $pdo, int $offerId): string {
+        // No implicit token creation or reactivation from legacy callers in the tenant pilot.
+        if(\App\Tenancy\OfferReadMode::enabled())return '';
         if ($offerId <= 0 || !DatabaseSchema::hasColumn($pdo, 'offers', 'public_access_token')) { return ''; }
         $stmt = $pdo->prepare('SELECT public_access_token FROM offers WHERE id=:id LIMIT 1');
         $stmt->execute([':id'=>$offerId]);
@@ -43,6 +45,8 @@ final class OfferPortalTokenService
     }
 
     public static function find(PDO $pdo, string $token, bool $lock=false): ?array {
+        // Legacy side-effect services must not consume the new public read grant.
+        if(\App\Tenancy\OfferReadMode::enabled())return null;
         $token = trim($token);
         if ($token === '' || strlen($token) < 32) { return null; }
         if (!DatabaseSchema::hasColumn($pdo, 'offers', 'public_access_token')) { return null; }

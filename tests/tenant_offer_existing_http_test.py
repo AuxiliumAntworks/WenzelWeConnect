@@ -32,7 +32,7 @@ try:
     assert all(label in page for label in ['Angebotspositionen','Währung','Angebotsbausteine','Frachtpositionen','Kommentare'])
     # The contextual help URL may retain request parameters; no unlock input/form may be rendered.
     assert 'name="confirm_sent_block_edit"' not in page
-    assert all(action in ['/admin/offers/status-update', '/admin/offers/comment-create'] for action in re.findall(r'action="(/admin/offers/[^"]*)"', page))
+    assert all(action in ['/admin/offers/status-update', '/admin/offers/comment-create', '/admin/offers/hide'] for action in re.findall(r'action="(/admin/offers/[^"]*)"', page))
     config(False)
     status,_,page,_=get('/admin/offers?scope=all&_filter_reset=1');assert status==200 and 'Lokaler Mandantenmodus' not in page
     print('PASS: existing list/search/filters/detail routes, tenant retention, stale filter memory, invalid/foreign context, no legacy action links and legacy-mode regression')

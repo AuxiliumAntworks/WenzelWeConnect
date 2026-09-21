@@ -18,6 +18,7 @@ mailSame(null,$rows[0]['customer_id'],'Displaying suggestion does not assign it'
 mailSame('Lagerstraße 5',$rows[1]['comparison_target']['fields']['street'],'Assigned branch compared instead of main address');
 mailSame('ATU12345678',$rows[1]['comparison_target']['fields']['uid_number'],'Company UID is explicit comparison context');
 mailSame(null,$rows[2]['comparison_target'],'Foreign branch cannot be shown as selected company address');
+mailSame('Müller Logistik GmbH',$rows[2]['comparison_customer_name'],'Real company name remains available even when branch is invalid');
 mailSame(4,count($pdo->queries),'Initial comparisons batch customers, mappings, optional VAT history check and selected addresses');
 mailSame('001',$rows[0]['comparison_source']['shippingnet_number'],'Import number displayed');
 mailSame('001',$rows[0]['comparison_target']['fields']['shippingnet_number'],'Main address uses active Shipping.net number');
@@ -36,6 +37,6 @@ mailSame('Aktualisierte Straße',$service->prepare([$row])[0]['comparison_target
 $names=ShippingnetAddressComparisonService::source(['AddressName1'=>'Firma GmbH','AddressName2'=>'Logistik','AddressName3'=>'West']);
 mailSame('Firma GmbH',$names['name'],'SN first name is customer/display name');
 mailSame('Logistik West',$names['name_addition'],'SN continuation fields retained as supplementary name');
-mailSame('',$names['legal_name'],'SN does not claim a separate verified legal name');
+mailSame('Firma GmbH',$names['legal_name'],'SN AddressName1 is the legal name');
 mailSame('Amtlicher Firmenname',ShippingnetAddressComparisonService::target(['id'=>1,'name'=>'Anzeige','legal_name'=>'Amtlicher Firmenname','name_addition'=>'Zusatz'],['id'=>5,'name'=>'Lager'])['fields']['legal_name'],'Branch comparison retains company legal name');
 echo "shippingnet address comparison tests passed\n";

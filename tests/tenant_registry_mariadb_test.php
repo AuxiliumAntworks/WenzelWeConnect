@@ -39,7 +39,7 @@ try {
     $pdo->exec('USE `'.$database.'`');
     $pdo->exec("CREATE TABLE users (id INT UNSIGNED PRIMARY KEY,status VARCHAR(20) NOT NULL) ENGINE=InnoDB");
     $pdo->exec("INSERT INTO users VALUES (1,'active'),(2,'active'),(3,'locked')");
-    foreach(['tenant-foundation.sql','tenant-registry-administration.sql'] as $file) {
+    foreach(['tenant-foundation.sql','tenant-registry-administration.sql','tenant-domains.sql'] as $file) {
         foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     }
     $pdo->exec('INSERT INTO tenant_registry_administrators VALUES (1),(3)');
@@ -73,8 +73,20 @@ try {
     repairAssert($service->load(1,$id)['target']['name']==='Renamed <script>','Failed audit did not rollback edit');
     repairAssert((int)$pdo->query("SELECT COUNT(*) FROM app_tenants WHERE code='rollback'")->fetchColumn()===0,'Failed audit did not rollback create');
     $pdo->exec('DROP TRIGGER registry_audit_failure');
+    $service->save(1,$id,1,'registry-test','Renamed <script>','Portal.Example.test.');
+    $panel=$service->load(1,$id);repairAssert($panel['target']['entry_domain']==='portal.example.test','Domain normalization failed');
+    repairAssert(App\Tenancy\TenantDomain::tenant('PORTAL.EXAMPLE.TEST:443',false,$pdo)==='registry-test','Configured host not resolved');
+    repairAssert(App\Tenancy\TenantDomain::baseUrl('registry-test',$pdo)==='https://portal.example.test','Configured canonical URL wrong');
+    $fails(fn()=>$service->save(1,0,0,'other-test','Duplicate domain','portal.example.test'),InvalidArgumentException::class);
+    $fails(fn()=>$service->save(1,$id,1,'registry-test','Stale domain','new.example.test'),App\Tenancy\PermissionConflict::class);
+    foreach(['https://example.test','example.test/path','*.example.test','localhost','127.0.0.1','example.test:443',"bad\n.test",'foo@bar.test'] as $bad)$fails(fn()=>$service->save(1,$id,2,'registry-test','Bad domain',$bad),InvalidArgumentException::class);
+    $service->save(1,$id,2,'registry-test','Renamed <script>','replacement.example.test');
+    repairAssert(App\Tenancy\TenantDomain::tenant('portal.example.test',false,$pdo)===null,'Old domain still resolves');
+    $service->save(1,$id,3,'registry-test','Renamed <script>','');
+    repairAssert($service->load(1,$id)['target']['entry_domain']===null,'Clearing domain failed');
+    $fails(fn()=>App\Tenancy\TenantDomain::baseUrl('registry-test',$pdo),DomainException::class);
     $pdo->exec('DELETE FROM tenant_registry_administrators WHERE user_id=1');
-    $fails(fn()=>$service->save(1,$id,1,'registry-test','Revoked'),DomainException::class);
+    $fails(fn()=>$service->save(1,$id,4,'registry-test','Revoked','unauthorized.example.test'),DomainException::class);
     echo "Tenant registry: authorization, creation, immutable code, validation, conflict, audit rollback and revocation passed.\n";
 } finally {
     if($pdo->inTransaction())$pdo->rollBack();

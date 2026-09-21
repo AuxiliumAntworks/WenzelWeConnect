@@ -20,7 +20,7 @@ foreach (['hide','restore'] as $action) {
     trashSame(7, $result['offer'][$action === 'hide' ? 'hidden_by' : 'restored_by'], 'HTTP actor supplied to service');
     trashSame($action === 'hide' ? 'Größe & Süd' : null, $result['offer']['hidden_reason'], 'Reason through HTTP boundary');
     trashSame(1, count($result['audit']), 'One successful audit event');
-    trashSame(['offers.view','offers.view'], $result['permissions'], 'Route and action retain offers.view access');
+    trashSame(['offers.view'], $result['permissions'], 'Legacy handler retains offers.view behind the login-only tenant dispatcher');
     trashSame($related, $result['related'], 'HTTP action preserves related data');
 
     $noop = $base; $noop['hidden'] = $action !== 'restore'; $result = trashRequest($noop);

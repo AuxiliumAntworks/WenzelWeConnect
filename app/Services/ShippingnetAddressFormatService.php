@@ -65,8 +65,8 @@ final class ShippingnetAddressFormatService
         return implode("\n",array_filter([$fields['street'],trim($fields['zip'].' '.$fields['city']).($fields['country_code']!=='' && ($fields['zip']!=='' || $fields['city']!=='') ? ',' : ''),self::countryName($fields['country_code'])],static fn($v)=>$v!==''));
     }
 
-    /** Parse only an unambiguous street + numeric postcode + city layout. */
-    public static function text(string $text): array
+    /** Parse supported numeric postcode layouts; a registry country can disambiguate them. */
+    public static function text(string $text, string $countryHint = ''): array
     {
         $original=self::clean($text);
         $value=self::clean(str_replace(["\r","\n"],', ',$text));
@@ -76,6 +76,17 @@ final class ShippingnetAddressFormatService
             // A final standalone country is safe; never scan arbitrary street/city words.
             $candidate=self::country($last[2]);
             if ($candidate!=='') {$country=$candidate;$value=trim($last[1]);}
+        }
+        $hint=self::country($countryHint);
+        if ($country!=='' && $hint!=='' && $country!==$hint) {
+            return ['text'=>$original,'country_code'=>'','error'=>'Widersprüchliche Länderangaben.'];
+        }
+        $country=$country ?: $hint;
+        // Romanian VIES: locality before postcode, followed by a labelled street.
+        // Require RO evidence; postcode/city alone must never infer the country.
+        if ($country==='RO' && preg_match('/^(?:MUN\.?\s+)?([\p{L}][\p{L}\p{M} .\x{2019}\x{0027}-]*?)\s*,?\s+(\d{6})\s*,?\s+(?:Straße|Strasse|Strada|Str\.)\s+(.+)$/iuD',$value,$parts)) {
+            $fields=self::fields(['street'=>$parts[3],'zip'=>$parts[2],'city'=>rtrim($parts[1],', '),'country_code'=>'RO']);
+            return ['text'=>self::format($fields),'country_code'=>'RO','error'=>$fields['error'],'fields'=>$fields];
         }
         if (!preg_match('/^(.+?)(?:,\s*|\s+)(?:([\p{L}]{1,3})\s*-\s*)?(\d{3,6}(?:[- ]\d{2,4})?)\s+([^,\d]+)$/uD',$value,$parts)) {
             return ['text'=>$original,'country_code'=>$country,'error'=>$original==='' ? '' : 'Adressformat nicht eindeutig erkannt.'];

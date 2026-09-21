@@ -32,4 +32,12 @@ mailThrows(fn()=>$service->check(['run_id'=>1,'job_id'=>'fake','line'=>2],$http)
 $formatted=ShippingnetViesService::checkRow(array_replace($row,['status'=>'matched']),static fn()=>['ok'=>true,'http_code'=>200,'body'=>'<valid>true</valid><address>Auer-Welsbach-Gasse 36 AT-8055 Graz</address>']);
 mailSame("Auer-Welsbach-Gasse 36\n8055 Graz,\nÖsterreich",$formatted['address_display'],'Live registry address formatted');
 mailSame('AT',$formatted['address_fields']['country_code'],'Detected country available as a table field');
+$romanian='MUN. CRAIOVA 200010 Straße MIHAIL STRAJAN Nr. 5 Bl. A5 Sc. 2 Et. 2 Ap. 8';
+$ro=ShippingnetViesService::checkRow(['status'=>'manual','data'=>['_uid'=>'RO31306604','AddressCountryID'=>'RO']],static fn()=>['ok'=>true,'http_code'=>200,'body'=>'<valid>true</valid><name>OSVAR ALIMENT SRL</name><address>'.$romanian.'</address>']);
+mailSame('OSVAR ALIMENT SRL',$ro['name'],'Registry legal name preserved');
+mailSame($romanian,$ro['address'],'Original registry response preserved');
+mailSame('',$ro['address_format_error'],'RO UID supplies country for address parsing');
+mailSame('Craiova',$ro['address_fields']['city'],'Live registry returns structured Romanian city');
+mailSame('200010',$ro['address_fields']['zip'],'Live registry returns Romanian postcode');
+mailSame('MIHAIL STRAJAN Nr. 5 Bl. A5 Sc. 2 Et. 2 Ap. 8'."\n200010 Craiova,\nRumänien",$ro['address_display'],'Live registry formats full Romanian address');
 echo "shippingnet VIES tests passed\n";

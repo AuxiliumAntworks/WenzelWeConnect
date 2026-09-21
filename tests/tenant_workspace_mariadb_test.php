@@ -37,7 +37,7 @@ $database = 'weconnect_workspace_test_'.bin2hex(random_bytes(6));
 $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');$pdo->exec("CREATE TABLE users(id INT UNSIGNED PRIMARY KEY,status VARCHAR(20)) ENGINE=InnoDB");$pdo->exec("INSERT INTO users VALUES(1,'active'),(2,'active'),(3,'locked')");
-    foreach(['tenant-foundation.sql','tenant-workspace.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
+    foreach(['tenant-foundation.sql','tenant-workspace.sql','tenant-domains.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     $pdo->exec('UPDATE app_tenants SET access_enabled=1');
     $pdo->exec("INSERT INTO user_tenant_memberships(user_id,tenant_id,status) VALUES(1,1,'active'),(1,2,'active'),(1,3,'active'),(2,1,'active'),(3,1,'active')");
     $pdo->exec('INSERT INTO tenant_workspace_releases VALUES(1,1),(2,0),(3,0)');
@@ -61,6 +61,23 @@ try {
     $newState=$service->state(1,$empty);$service->select(1,2,$newState['revision'],$empty);
     $pdo->exec('UPDATE tenant_workspace_releases SET is_ready=0 WHERE tenant_id=2');repairAssert($service->state(1,$empty)['current']===null,'Revoked readiness retained');
     $reuse=$session;$forUser2=$service->state(2,$reuse);repairAssert($reuse['tenant_workspace']['actor']===2&&$forUser2['revision']!==$session['tenant_workspace']['revision'],'Actor context reused');
+    $pdo->exec('UPDATE tenant_workspace_releases SET is_ready=1 WHERE tenant_id=2');
+    $wenzel=new App\Tenancy\TenantWorkspace($pdo,'weconnect.wenzel-logistics.com');
+    $global=new App\Tenancy\TenantWorkspace($pdo,'weconnect.global-mind.at');
+    $bound=[];$ws=$wenzel->state(1,$bound);
+    repairAssert(count($ws['available'])===1&&(int)$ws['current']['id']===1,'Domain filter failed');
+    $fails(function()use($wenzel,&$bound,$ws){$wenzel->select(1,2,$ws['revision'],$bound);},DomainException::class);
+    $freshGlobal=[];$gs=$global->state(1,$freshGlobal);repairAssert((int)$gs['current']['id']===2,'Configured GlobalMind domain ignored');
+    $noMembership=[];repairAssert($global->state(2,$noMembership)['current']===null,'Domain granted membership');
+    $cross=$global->state(1,$bound);repairAssert($cross['current']===null&&$cross['revision']!==$ws['revision'],'Cross-domain session reused');
+    $fails(function()use($global,&$bound,$ws){$global->select(1,2,$ws['revision'],$bound);},App\Tenancy\PermissionConflict::class);
+    $pdo->exec("UPDATE app_tenants SET entry_domain='new.example.test' WHERE id=2");
+    repairAssert($global->state(1,$freshGlobal)['current']===null,'Removed domain retained workspace');
+    $freshNew=[];$newHost=new App\Tenancy\TenantWorkspace($pdo,'new.example.test');
+    repairAssert((int)$newHost->state(1,$freshNew)['current']['id']===2,'New configured domain not recognized');
+    $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=2");
+    repairAssert($newHost->state(1,$freshNew)['current']===null,'Domain bypassed membership revocation');
+    foreach(['unknown.example.test','weconnect.wenzel-logistics.com.evil.test'] as $host){$bad=[];repairAssert(!(new App\Tenancy\TenantWorkspace($pdo,$host))->state(1,$bad)['available'],'Unknown host fallback');}
     function csrf_field():string{return '<input type="hidden" name="_csrf" value="test">';}
     $view=new App\Views\ViewRenderer();$actor=1;$forms=[];
     $one=['available'=>[['id'=>1,'name'=>'Wenzel <test>']],'current'=>['id'=>1,'name'=>'Wenzel <test>'],'revision'=>'r'];

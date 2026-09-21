@@ -9,6 +9,7 @@ final class OfferPortalController extends AbstractController
 {
     public function index(): void
     {
+        if(\App\Tenancy\OfferReadMode::enabled()){echo (new TenantPublicOfferController())->index();return;}
         $pdo=Database::pdo();$token=(string)($_GET['token']??$_POST['token']??'');
         $offer=OfferPortalTokenService::find($pdo,$token);
         $portalNoindexNofollow=(bool)($GLOBALS['seoNoindexNofollow']??true);

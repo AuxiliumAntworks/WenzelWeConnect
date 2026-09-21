@@ -12,6 +12,7 @@ final class OfferPortalActionService
 {
     public static function apply(PDO $pdo,string $token,array $input,array $server,?int $actorId=null,?callable $archive=null,?callable $notify=null): array
     {
+        if(\App\Tenancy\OfferReadMode::enabled())return ['error'=>'tenant_workflow_unavailable'];
         $pdo->beginTransaction();
         try {
             $offer=OfferPortalTokenService::find($pdo,$token,true);

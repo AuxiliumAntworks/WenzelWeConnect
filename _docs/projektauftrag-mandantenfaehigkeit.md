@@ -518,3 +518,32 @@ Vorbereitende Status Entwurf/Angelegt/In Prüfung lokal mandantenbezogen änderb
 ### 21.09.2026 – Angebotskommentare lokal schreiben
 
 `action.offers.comment.create` im lokalen Angebotsdetail angeschlossen, zusätzlich Leserecht und eigener/freigegebener Objektumfang. Neue mandantenbezogene Tabellen `tenant_offer_comments` und `tenant_offer_comment_audit` (Migration 015). Signierter Formular-/Arbeitsmandantenbezug, Wiederholungsschutz und atomare Speicherung mit erneuter Rechteprüfung. Klartext wird maskiert angezeigt. Bestehende Lead-Kommentare bleiben über den gefilterten Reader lesbar; neue Kommentare erzeugen keine Leads, Kalenderaktivitäten oder Benachrichtigungen. Diese Folgewege bleiben ausdrücklich offen. Controller/Service/View außerhalb des Monolithen, Flag `TENANT_OFFER_COMMENTS`, bestehender Kommentar-POST ohne globalen Rückfall im Pilot. Datenbank-/HTTP-/Kommentarregression und Design geprüft; Betriebsdetails in Handbuch 29. Keine operative Aktivierung weiterer Mandanten.
+
+### 21.09.2026 – Angebotspapierkorb lokal angeschlossen
+
+Verschieben, Anzeigen/Suchen und Wiederherstellen prüfen nun separate Mandantenaktionen und Objektumfang. Controller/Service/Views am vorhandenen Papierkorbpfad; Migration 016 ergänzt Angebotsrevision und mandantenbezogenes Aktionsaudit. Signierter Angebots-/Aktions-/Arbeitsmandantenbezug, Versionskonflikte und atomare Speicherung. Keine physische Löschung; öffentliche Links, PDFs und übrige Folgewege bleiben gesondert abzusichern. Flag `TENANT_OFFER_TRASH`, lokale Installation und Prüfnachweise in Handbuch 29. Keine operative Aktivierung weiterer Mandanten.
+
+
+## Ergänzung 21.09.2026: GlobalMind-Domain und öffentliche Angebote
+
+- Eigene GlobalMind-Adresse: `https://weconnect.global-mind.at`, vom Betreiber auf denselben Server und dasselbe `public`-Verzeichnis gelegt. Feste Hostzuordnung und kanonische URL-Basis in `TenantDomain`; keine automatische Berechtigung oder Änderung des globalen `APP_URL`.
+- Einrichtungssperre für GlobalMind im Bootstrap und vor der Apache-Dateiauslieferung. nginx-Direktauslieferung benötigt zusätzlich eine vHost-Sperre. Keine Livebereitstellung; operative GlobalMind-Freigabe weiterhin offen.
+- Öffentliche Angebotslinks: Migration 017, explizite aktivierte Token-Hash-/Mandanten-/Angebotsbindung, Hostprüfung, aktueller Token, aktive Mandanten-/Arbeitsbereichsfreigabe, gleicher Kundenmandant und Papierkorbausschluss. Lokal nur Wenzel, keine automatische Freigabe alter Links.
+- Lokale reine Zuordnungsvorschau unter `/angebot`; öffentliche PDF-/Foto-/Antwortwege und implizite Token-Erzeugung im Pilot gesperrt. Außerhalb des Piloten bleibt der alte Wenzel-Ablauf unverändert und weiter zu isolieren. Wiederherstellen kann einen weiterhin aktiven Kundenlink erneut lesbar machen.
+- Betroffen: `TenantDomain`, gemeinsamer Bootstrap, `.htaccess`, `TenantPublicOfferAccess`, `TenantPublicOfferController`, Portal-/Asset-Controller, Token-/Aktionsservice und lokale Installationswerkzeuge. Regressionen mit synthetischen Daten bestanden; HTTP-Fixture wiederhergestellt.
+- Betriebsdetails und noch offene Domain-/Session-/Microsoft-/Datei-/Cacheprüfungen: `_manual/32-mandantendomains.md`.
+
+
+## Ergänzung 21.09.2026: Einstiegsdomain ist Mandanteneinstellung
+
+Die zuvor feste Hostzuordnung wird durch `app_tenants.entry_domain` (Migration 018) ersetzt. Verwaltung unter Einstellungen → Mandanten & Rechte → Mandantenpflege, Feld **Einstiegsdomain**, Anzeige auch in Übersicht und Historie. Vorbelegt: Wenzel und GlobalMind; andere Mandanten ohne Wenzel-Fallback. Eindeutigkeit, Hostvalidierung, zentrale Verwaltungsberechtigung, signierter Formularbezug, Versionsschutz und atomare Auditierung geprüft. Der neue Domainresolver und die öffentliche Pilot-Linkprüfung lesen den gespeicherten Wert. Keine DNS-/Webserveränderung oder automatische Mandantenaktivierung; Anmeldung, Arbeitsmandantenwechsel und weitere URL-Erzeuger bleiben noch umzustellen. Die bisherige GlobalMind-Einrichtungssperre bleibt als Übergangsschutz bestehen. Installation/Betrieb: `_manual/32-mandantendomains.md`.
+
+
+### Arbeitsmandant und Einstiegsdomain, 21.09.2026
+
+Im lokalen Pilot liest `TenantWorkspace` die gespeicherte Domainzuordnung. Auswahl und Wechsel sind auf deren freigegebenen Mandanten beschränkt; unbekannte Hosts und fehlende Mitgliedschaften gewähren keinen Arbeitsbereich. Host-/Zuordnungswechsel invalidieren den Sitzungs- und Formularkontext. MariaDB-Regressionen mit Mehrfachmitgliedschaften und widerrufener/änderbarer Domain ergänzt; Loopback-Tests bleiben neutral. Anmeldung, Mail-/Joblinks und produktive Freigabe weiterhin offen. Betriebsdetails: `_manual/32-mandantendomains.md`.
+
+
+### Interne Angebotslinks, 21.09.2026
+
+Neue `TenantOfferUrl`-Klasse und Anbindung von `ApplicationUrlService::offer` im lokalen Pilot. Mandant/Domain aus dem Angebot, explizite Mandantenkennung, gleiche Kundenzuordnung, aktive Freigaben und Papierkorbausschluss. Ohne gültige Domain/Zuordnung kein globaler Fallback. Synthetische Links bleiben lokal. Vorlagen-Aufrufer profitieren von der zentralen Methode; direkt zusammengesetzte URLs, Anmeldung, weitere Module und produktive Aktivierung bleiben offen. Keine E-Mails verschickt. Prüfungen und Betrieb: `_manual/32-mandantendomains.md`.

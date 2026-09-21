@@ -7,6 +7,7 @@
 .wc-company-picker__control { position:relative; }
 .wc-company-picker .wc-company-picker__input { box-sizing:border-box; width:100%; height:var(--wc-control-height); padding-left:2.625rem; padding-right:2.625rem; }
 .wc-company-picker__search-icon { position:absolute; left:var(--wc-space-3); top:50%; transform:translateY(-50%); color:var(--wc-color-text-muted); font-size:1.6rem; pointer-events:none; }
+.wc-company-picker .has-value .wc-company-picker__input { padding-left:var(--wc-space-3); }
 .wc-company-picker__clear { position:absolute; right:var(--wc-space-2); top:50%; display:inline-flex; align-items:center; justify-content:center; width:1.875rem; height:1.875rem; padding:0; transform:translateY(-50%); border:0; border-radius:var(--wc-radius-sm); background:var(--wc-color-neutral-surface); color:var(--wc-color-text-muted); cursor:pointer; font-size:1.3rem; }
 .wc-company-picker__results { position:absolute; z-index:var(--wc-z-dropdown); left:0; right:0; top:calc(100% + .25rem); overflow:auto; max-height:19rem; border:1px solid var(--wc-color-border); border-radius:var(--wc-radius-sm); background:var(--wc-color-surface); box-shadow:var(--wc-shadow-md); }
 .wc-company-picker__result { display:flex; align-items:center; gap:var(--wc-space-3); width:100%; padding:var(--wc-space-3); border:0; border-bottom:1px solid var(--wc-color-border); background:var(--wc-color-surface); color:var(--wc-color-dark); text-align:left; cursor:pointer; font:inherit; }
@@ -40,3 +41,9 @@ body .w-offer-selected-card__icon { width:2.125rem; height:2.125rem; flex:0 0 au
 body .w-offer-selected-card__content { flex:1; }
 body .w-offer-selected-card__title { font-size:inherit; font-weight:var(--wc-font-weight-bold); }
 body .w-offer-selected-card__meta { font-size:var(--wc-font-size-xs); }
+
+/* Specialised company searches also hide their input icon once populated. */
+body .w-offer-search-control:has(> input[placeholder]:not(:placeholder-shown)) > .w-offer-search-control__icon,
+body .uk-inline:has(> input[placeholder]:not(:placeholder-shown)) > .uk-form-icon[uk-icon="search"] { display:none; }
+body .w-offer-search-control:has(> input[placeholder]:not(:placeholder-shown)) > input,
+body .uk-inline:has(> .uk-form-icon[uk-icon="search"]) > input[placeholder]:not(:placeholder-shown) { padding-left:var(--wc-space-3) !important; }

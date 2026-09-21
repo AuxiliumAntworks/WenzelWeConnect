@@ -13,7 +13,7 @@ final class ShippingnetAddressFieldService
     public function apply(array $input,int $actor): array
     {
         $field=(string)($input['field'] ?? '');
-        if ($field==='legal_name' || !array_key_exists($field,ShippingnetAddressComparisonService::FIELDS)) throw new RuntimeException('Dieses Feld kann nicht übernommen werden.');
+        if (!array_key_exists($field,ShippingnetAddressComparisonService::FIELDS)) throw new RuntimeException('Dieses Feld kann nicht übernommen werden.');
         $customerId=(int)($input['customer_id'] ?? 0);$addressId=(int)($input['address_id'] ?? 0);$line=(int)($input['line'] ?? 0);
         if ($customerId<1 || $addressId<0 || $line<2 || !array_key_exists('expected',$input)) throw new RuntimeException('Unternehmen, Adresse oder Vergleichswert fehlt.');
         $root=(new ShippingnetAddressImportService($this->pdo,$this->sourceDirectory))->root();
@@ -56,7 +56,7 @@ final class ShippingnetAddressFieldService
                     $linked=$repo->applyRows(['rows'=>[array_replace($row,['action'=>'assign','customer_id'=>$customerId,'customer_address_id'=>$addressId ?: null,'mapping_id'=>$mappingId])]],$actor);
                     $before=['shippingnet_number'=>$current['fields'][$field]];$after=['shippingnet_number'=>$value];$table='customer_external_ids';$recordId=$linked['rows'][0]['mapping_id'];
                 } else {
-                    $table=$addressId && !in_array($field,['uid_number','name_addition'],true) ? 'customer_addresses' : 'customers';$recordId=$table==='customers' ? $customerId : $addressId;
+                    $table=$addressId && !in_array($field,['uid_number','legal_name','name_addition'],true) ? 'customer_addresses' : 'customers';$recordId=$table==='customers' ? $customerId : $addressId;
                     $stmt=$this->pdo->prepare('SELECT * FROM '.$table.' WHERE id=?');$stmt->execute([$recordId]);$before=$stmt->fetch(PDO::FETCH_ASSOC);
                     $sql='UPDATE '.$table.' SET '.$field.'=?,updated_by=?,updated_at=NOW()';
                     if ($field==='country_code' && $before[$field]!==$value && array_key_exists('region_id',$before)) $sql.=',region_id=NULL';
