@@ -20,27 +20,11 @@
     for(const field of [input('list'),input('country')])field.addEventListener('input',tableChanged);
     function tableChanged(){dirty=true;savedContentCurrent=false;actions();if(rows.length)status.textContent='Tabelle geändert. Bitte „Auf Karte anzeigen“ ausführen, bevor die Karte gespeichert oder exportiert wird.';}
     function closeSearch(){clearTimeout(searchTimer);searchVersion++;if(searchAbort)searchAbort.abort();customerResults.replaceChildren();customerResults.classList.remove('is-open');}
-    search.addEventListener('input',()=>{
-        input('customer_id').value='';if(input('source').value==='customer')tableChanged();refreshSaved();source();closeSearch();const version=searchVersion;
-        searchTimer=setTimeout(async()=>{
-            searchAbort=new AbortController();
-            try{
-                const response=await fetch('/admin/tools/address-map/customers?q='+encodeURIComponent(search.value.trim()),{signal:searchAbort.signal,headers:{Accept:'application/json'}});
-                if(!response.ok)throw Error();const data=await response.json();if(version!==searchVersion)return;
-                customerResults.replaceChildren();
-                for(const item of data.items){const button=document.createElement('button');button.type='button';button.className='w-offer-live-result';
-                    const main=document.createElement('span');main.className='w-offer-live-result__main';
-                    const title=document.createElement('span');title.className='w-offer-live-result__title';title.textContent=item.name;
-                    const meta=document.createElement('span');meta.className='w-offer-live-result__meta';meta.textContent=item.subline;
-                    main.append(title,meta);button.append(main);button.addEventListener('click',()=>{if(savedCustomerId!==Number(item.id)){savedMapId=0;savedCustomerId=0;savedContentCurrent=false;mapUrl();}input('customer_id').value=item.id;search.value=item.name;closeSearch();source();refreshSaved();});customerResults.append(button);
-                }
-                if(!data.items.length)customerResults.textContent='Keine passenden Kunden gefunden.';
-                customerResults.classList.add('is-open');
-            }catch(error){if(error.name!=='AbortError'){customerResults.textContent='Die Kundensuche konnte nicht geladen werden.';customerResults.classList.add('is-open');}}
-        },180);
+    WenzelCompanyPicker.mount({input:search,value:input('customer_id'),label:'Unternehmen',
+        search:async(q,signal)=>{const response=await fetch('/admin/tools/address-map/customers?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+        onClear:()=>{if(input('source').value==='customer')tableChanged();refreshSaved();source();},
+        onSelect:item=>{if(savedCustomerId!==Number(item.id)){savedMapId=0;savedCustomerId=0;savedContentCurrent=false;mapUrl();}source();refreshSaved();}
     });
-    search.addEventListener('keydown',event=>{if(event.key==='ArrowDown' && customerResults.querySelector('button')){event.preventDefault();customerResults.querySelector('button').focus();}if(event.key==='Escape')closeSearch();});
-    customerResults.addEventListener('keydown',event=>{const target=event.key==='ArrowDown'?event.target.nextElementSibling:event.key==='ArrowUp'?event.target.previousElementSibling:null;if(target){event.preventDefault();target.focus();}if(event.key==='Escape'){closeSearch();search.focus();}});
     async function post(path,data,pdf=false){
         const body=new FormData();for(const [key,value]of Object.entries(data))body.append(key,value);
         for(const token of form.querySelectorAll('input[type=hidden]'))if(token.name!=='customer_id')body.append(token.name,token.value);
@@ -144,7 +128,7 @@
             const response=await fetch('/admin/tools/address-map/saved?id='+encodeURIComponent(id),{headers:{Accept:'application/json'}}),result=await response.json();
             if(!response.ok || result.error)throw Error(result.error||'Karte konnte nicht geladen werden.');
             const saved=result.map;rows=saved.rows;savedMapId=Number(saved.id);savedCustomerId=Number(saved.customer_id);savedContentCurrent=true;mapUrl();savedTitle=saved.title;page=0;
-            input('customer_id').value=saved.customer_id;search.value=saved.customer_name;preparedSource=saved.source;dirty=false;input('source').value='list';input('list').value=saved.source.text;input('country').value=saved.source.default_country;source();$('[data-map-title]').value=saved.title;
+            input('customer_id').value=saved.customer_id;search.value=saved.customer_name;search.companyPicker.sync();preparedSource=saved.source;dirty=false;input('source').value='list';input('list').value=saved.source.text;input('country').value=saved.source.default_country;source();$('[data-map-title]').value=saved.title;
             const select=$('[data-country-filter]');select.replaceChildren(new Option('Alle Länder',''));for(const country of Array.from(new Set(rows.map(r=>r.country_code))).sort())select.add(new Option(country,country));
             $('[data-result-filter]').value='';render();fit();progress('Gespeicherte Karte. ');
             savedNotice('Gespeichert bei '+saved.customer_name+' · '+saved.created_at+'. Beim Speichern wird diese Karte aktualisiert.',saved.customer_id);

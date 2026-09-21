@@ -29,7 +29,7 @@
 
     var cardIcon = document.createElement('span');
     cardIcon.className = 'w-offer-selected-card__icon';
-    cardIcon.appendChild(icon(type === 'customer' ? 'database' : 'user'));
+    if (type === 'customer') cardIcon.textContent = WenzelCompanyPicker.initials(title); else cardIcon.appendChild(icon('user'));
     card.appendChild(cardIcon);
 
     var content = document.createElement('div');
@@ -77,7 +77,7 @@
 
     var itemIcon = document.createElement('span');
     itemIcon.className = 'w-offer-live-result__icon';
-    itemIcon.appendChild(icon(type === 'customer' ? 'database' : 'user'));
+    if (type === 'customer') itemIcon.textContent = WenzelCompanyPicker.initials(item.name || item.display); else itemIcon.appendChild(icon('user'));
     button.appendChild(itemIcon);
 
     var main = document.createElement('span');

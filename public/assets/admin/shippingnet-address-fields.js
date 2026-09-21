@@ -13,7 +13,8 @@
       target=next;
       rows.forEach(function(row) {
         var button=row.querySelector('.sn-adopt-field');
-        button.hidden=!target || !row.dataset.source || normalize(row.dataset.source)===normalize(target.fields[row.dataset.field]);
+        if (!button) return;
+        button.hidden=!target || !row.dataset.source || ShippingnetFormat.key(row.dataset.source,row.dataset.field)===ShippingnetFormat.key((target.display_fields || target.fields)[row.dataset.field],row.dataset.field);
       });
     }
     comparison.addEventListener('sn:comparison-changed',function(event) {update(event.detail.target);});
@@ -37,8 +38,9 @@
             if (uidWarning) uidWarning.hidden=!(next && next.vat_check && [comparison.querySelector('tr[data-field="uid_number"]').dataset.source,next.fields.uid_number].some(function(uid) {return !!uid && normUid(uid)!==normUid(next.vat_check.uid);}));
             rows.forEach(function(item) {
               var value=next ? next.fields[item.dataset.field] || '' : '';
-              var different=!!next && normalize(item.dataset.source)!==normalize(value);
-              item.querySelector('.sn-local-value').textContent=value || '—';item.classList.toggle('is-different',different);item.querySelector('.sn-difference').hidden=!different;
+              var different=item.dataset.field!=='legal_name' && !!next && ShippingnetFormat.key(item.dataset.source,item.dataset.field)!==ShippingnetFormat.key((next.display_fields || next.fields)[item.dataset.field],item.dataset.field);
+              var display=next && next.display_fields ? next.display_fields[item.dataset.field] : value;
+              item.querySelector('.sn-local-value').textContent=(item.dataset.field==='country_code' ? ShippingnetFormat.country(display) : display) || '—';item.classList.toggle('is-different',different);item.querySelector('.sn-difference').hidden=!different;
             });
             comparison.dispatchEvent(new CustomEvent('sn:field-adopted',{detail:{comparison:result.comparison,customerId:chosen.customer_id,addressId:chosen.address_id}}));
           }

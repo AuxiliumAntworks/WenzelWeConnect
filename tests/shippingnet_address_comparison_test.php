@@ -33,4 +33,9 @@ mailCheck(ShippingnetAddressComparisonService::differs('Straße 1','Straße 2'),
 mailCheck(!ShippingnetAddressComparisonService::differs(' Straße  1 ','Straße 1'),'Whitespace alone is not an address difference');
 $pdo->exec('PRAGMA query_only=OFF');$pdo->exec("UPDATE customers SET street='Aktualisierte Straße' WHERE id=1");
 mailSame('Aktualisierte Straße',$service->prepare([$row])[0]['comparison_target']['fields']['street'],'Comparison reflects current WeConnect data');
+$names=ShippingnetAddressComparisonService::source(['AddressName1'=>'Firma GmbH','AddressName2'=>'Logistik','AddressName3'=>'West']);
+mailSame('Firma GmbH',$names['name'],'SN first name is customer/display name');
+mailSame('Logistik West',$names['name_addition'],'SN continuation fields retained as supplementary name');
+mailSame('',$names['legal_name'],'SN does not claim a separate verified legal name');
+mailSame('Amtlicher Firmenname',ShippingnetAddressComparisonService::target(['id'=>1,'name'=>'Anzeige','legal_name'=>'Amtlicher Firmenname','name_addition'=>'Zusatz'],['id'=>5,'name'=>'Lager'])['fields']['legal_name'],'Branch comparison retains company legal name');
 echo "shippingnet address comparison tests passed\n";

@@ -55,7 +55,10 @@ final class ShippingnetAddressRepository
                 if ($addressId) $this->update('customer_addresses', $addressId, $values);
                 else {
                     if (($data['_uid'] ?? '') !== '') $values['uid_number']=$data['_uid'];
-                    $this->update('customers', $customerId, $values + ['name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail']]);
+                    $current=$this->comparisonCustomers([$customerId])[$customerId];
+                    $updates=$values + ['name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail']];
+                    foreach (array_keys($updates) as $field) if (!in_array($field,['updated_by','updated_at'],true) && trim((string)($current[$field] ?? ''))!=='') unset($updates[$field]);
+                    $this->update('customers', $customerId, $updates);
                 }
             }
             // Manual and identity-based assignments only link; existing data syncs on the next run.
@@ -132,7 +135,7 @@ final class ShippingnetAddressRepository
     {
         $ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn($id)=>$id>0)));
         if (!$ids) return [];
-        $stmt=$this->pdo->prepare('SELECT id,main_customer_number,external_customer_id,name,name_addition,street,zip,city,country_code,uid_number,phone,email FROM customers WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+        $stmt=$this->pdo->prepare('SELECT id,main_customer_number,external_customer_id,name,legal_name,name_addition,street,zip,city,country_code,uid_number,phone,email FROM customers WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
         $stmt->execute($ids);$customers=array_column($stmt->fetchAll(PDO::FETCH_ASSOC),null,'id');
         $stmt=$this->pdo->prepare("SELECT customer_id,customer_address_id,source_customer_number FROM customer_external_ids WHERE source='shippingnet' AND is_active=1 AND customer_id IN (".implode(',',array_fill(0,count($ids),'?')).') ORDER BY id');
         $stmt->execute($ids);

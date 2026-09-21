@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\{Database,Env};
-use App\Tenancy\{TenantAccess,OfferActionPermissionResolver,TenantOfferReader};
+use App\Tenancy\{TenantAccess,OfferActionPermissionResolver,TenantOfferReader,TenantOfferDetailReader};
 use DomainException;
 use InvalidArgumentException;
 
@@ -19,17 +19,38 @@ final class TenantOfferController extends AbstractController
         $tenantId=filter_var($_GET['tenant']??null,FILTER_VALIDATE_INT)?:0;
         try {
             $tenant=(new TenantAccess($pdo))->requireForUser($user,$tenantId);
+            if (\App\Tenancy\TenantWorkspace::enabled()) { (new \App\Tenancy\TenantWorkspace($pdo))->requireCurrent($user,$tenantId,$_SESSION); }
             if(!(new OfferActionPermissionResolver($pdo))->resolve($user,$tenantId,'action.offers.view')->permissionGranted)throw new DomainException('Kein Angebotsleserecht.');
             $query=$_GET['q']??'';$after=filter_var($_GET['after']??0,FILTER_VALIDATE_INT);
             if(!is_string($query)||$after===false)throw new InvalidArgumentException('Ungültige Suchanfrage.');
             $reader=new TenantOfferReader($pdo);$offer=null;$page=null;
             if(isset($_GET['id'])) {
                 $id=filter_var($_GET['id'],FILTER_VALIDATE_INT)?:0;
-                $offer=$reader->find($user,$tenantId,$id);
-                if(!$offer){http_response_code(404);return 'Angebot nicht gefunden.';}
+                $detail=(new TenantOfferDetailReader($pdo))->find($user,$tenantId,$id);
+                if(!$detail){http_response_code(404);return 'Angebot nicht gefunden.';}
+                $comments=(new \App\Tenancy\TenantOfferCommentReader($pdo))->read($user,$tenantId,$id);
+                $offer=$detail['offer'];$items=$detail['items'];$blocks=$detail['blocks'];$freight=$detail['freight'];
+                $statusFields=[];$statusOptions=[];
+                if(\App\Tenancy\TenantOfferStatus::enabled()) {
+                    $context=(new \App\Tenancy\TenantOfferStatus($pdo))->context($user,$tenantId,$id);
+                    if($context){
+                        $statusOptions=$context['options'];
+                        $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+                        $workspace=(new \App\Tenancy\TenantWorkspace($pdo))->state($user,$_SESSION);
+                        $statusFields=\App\Tenancy\PermissionFormContext::sign(['actor'=>$user,'tenant'=>$tenantId,'scope'=>'offers','type'=>'offer_status','subject'=>$id,'expected'=>$context['expected'],'workspace'=>$workspace['revision']],$_SESSION['tenant_permission_form_key']);
+                    }
+                }
+                $commentFields=[];
+                if(\App\Tenancy\TenantOfferComment::enabled()&&(new \App\Tenancy\TenantOfferComment($pdo))->allowed($user,$tenantId,$id)){
+                    $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+                    $workspace=(new \App\Tenancy\TenantWorkspace($pdo))->state($user,$_SESSION);
+                    $commentFields=\App\Tenancy\PermissionFormContext::sign(['actor'=>$user,'tenant'=>$tenantId,'scope'=>'offers','type'=>'offer_comment','subject'=>$id,'request'=>bin2hex(random_bytes(16)),'workspace'=>$workspace['revision']],$_SESSION['tenant_permission_form_key']);
+                }
+                return $this->render('tenancy/offer-detail',compact('tenant','tenantId','offer','items','blocks','freight','comments','listPath','statusFields','statusOptions','commentFields'));
             } else {$page=$reader->page($user,$tenantId,$query,$after);}
             return $this->render('tenancy/offers',compact('tenant','tenantId','query','offer','page','listPath'));
-        } catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
+        } catch(\App\Tenancy\PermissionConflict $e){http_response_code(409);return \e($e->getMessage());}
+        catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
         catch(InvalidArgumentException $e){http_response_code(422);return \e($e->getMessage());}
     }
 }

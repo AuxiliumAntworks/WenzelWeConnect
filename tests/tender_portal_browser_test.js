@@ -10,7 +10,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const file=path.join(__dirname,'../public',url.pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
  });
  await page.goto('http://portal.test/admin/tenders/portals');
- assert.equal(credentialRequests,0);assert.equal(await page.locator('[data-password-output]').innerText(),'');
+ const entry=page.locator('[data-portal-list] details'),summary=entry.locator('summary');
+ assert.equal(await entry.getAttribute('open'),null,'Portal details start collapsed');
+ assert.ok((await summary.innerText()).includes('Portal Ä') && (await summary.innerText()).includes('Müller & Söhne'),'Summary shows portal and customer');
+ assert.equal(await entry.locator('.wc-section__body').isVisible(),false,'Credentials, status and actions start hidden');
+ assert.equal(credentialRequests,0);assert.equal(await page.locator('[data-password-output]').textContent(),'');
+ await summary.focus();await page.keyboard.press('Enter');
+ assert.equal(await entry.locator('.wc-section__body').isVisible(),true,'Keyboard opens details');
+ assert.equal(credentialRequests,0,'Expanding does not reveal password');
+ await page.keyboard.press('Space');assert.equal(await entry.getAttribute('open'),null,'Keyboard closes details');
+ await summary.click();
  await page.locator('[data-portal-password-form] button').click();await page.waitForFunction(()=>document.querySelector('[data-password-output]').textContent.includes('test <img'));
  assert.equal(await page.locator('[data-password-output] img').count(),0,'Password treated as text');await page.locator('[data-portal-password-form] button').click();assert.equal(await page.locator('[data-password-output]').innerText(),'');
  const form=page.locator('#portal-editor');await page.evaluate(()=>{window.saved=[];document.querySelector('#portal-editor').addEventListener('submit',e=>{e.preventDefault();window.saved.push(Object.fromEntries(new FormData(e.target)));});});
@@ -44,7 +53,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await page.locator('#portal-customer-search').fill('K00130');await page.locator('[data-customer-results] button').first().waitFor();
  await page.locator('#portal-customer-search').press('Escape');assert.equal(await page.locator('[data-customer-results]').isVisible(),false);
  await page.locator('#portal-customer-search').fill('Anderer');assert.equal(await form.locator('[name=customer_id]').inputValue(),'','Changing search clears stale customer');
- for(const width of [1440,390]){await page.setViewportSize({width,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:'/private/tmp/tender-portals-'+width+'.png',fullPage:true});}
+ for(const width of [1440,390]){await page.setViewportSize({width,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:'/private/tmp/tender-portals-'+width+'.png',fullPage:true});await summary.click();assert.equal(await entry.locator('.wc-section__body').isVisible(),false);await page.screenshot({path:'/private/tmp/tender-portals-collapsed-'+width+'.png',fullPage:true});await summary.click();}
  await page.goto('http://portal.test/contacts');await page.locator('a[href="#customer-contact-create-form"]').click();assert.equal(await page.evaluate(()=>location.hash),'#customer-contact-create-form');
  assert.ok((await page.locator('#customer-contact-create-form').boundingBox()).y<1000,'Create form reached from button');
  assert.deepEqual(errors,[]);console.log('tender portals and customer contact button browser tests passed');

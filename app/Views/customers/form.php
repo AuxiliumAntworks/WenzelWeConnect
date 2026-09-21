@@ -125,17 +125,13 @@ echo '<script id="w-customer-company-hierarchy-v1332">
 (function(){
   var input=document.getElementById("customerParentCompanySearch"), hidden=document.getElementById("customerParentCompanyId"), results=document.getElementById("customerParentCompanyResults"), clear=document.getElementById("customerParentCompanyClear"), hint=document.getElementById("customerParentCompanyHint");
   if(!input||!hidden||!results){return;}
-  var timer=null, controller=null, selectedLabel=input.value;
-  function esc(v){return String(v||"").replace(/[&<>"]/g,function(c){if(c==="&"){return "&amp;";}if(c==="<"){return "&lt;";}if(c===">"){return "&gt;";}return "&quot;";});}
-  function close(){results.style.display="none";results.innerHTML="";}
-  function choose(item){hidden.value=String(item.id||"");input.value=item.display||item.name||"";selectedLabel=input.value;close();if(hint){hint.innerHTML="Ausgewählt: <strong>"+esc(item.name||"")+"</strong>"+(item.subline?" · "+esc(item.subline):"");}input.dispatchEvent(new Event("change",{bubbles:true}));}
-  function search(){var q=input.value.trim();if(q===selectedLabel&&hidden.value){close();return;}hidden.value="";if(hint){hint.textContent="Noch keine Muttergesellschaft ausgewählt.";}if(q.length<2){close();return;}if(controller){controller.abort();}controller=new AbortController();results.style.display="block";results.innerHTML="<div class=\"w-small w-muted\">Gesellschaften werden gesucht …</div>";var url="/admin/customers/search?q="+encodeURIComponent(q)+"&exclude_id='.(int)$id.'";fetch(url,{credentials:"same-origin",headers:{Accept:"application/json"},signal:controller.signal}).then(function(r){if(!r.ok){throw new Error("HTTP "+r.status);}return r.json();}).then(function(data){var items=data&&data.ok&&Array.isArray(data.items)?data.items:[];if(!items.length){results.innerHTML="<div class=\"w-small w-muted\">Keine passende Gesellschaft gefunden.</div>";return;}results.innerHTML="";items.forEach(function(item){var btn=document.createElement("button");btn.type="button";btn.className="uk-button uk-button-text uk-width-1-1 uk-text-left";btn.style.cssText="display:block;padding:9px 4px;border-bottom:1px solid #eef0f3;text-transform:none";btn.innerHTML="<strong>"+esc(item.name||"")+"</strong><div class=\"w-small w-muted\">"+esc(item.subline||"Unternehmen")+"</div>";btn.addEventListener("click",function(){choose(item);});results.appendChild(btn);});}).catch(function(err){if(err.name==="AbortError"){return;}results.innerHTML="<div class=\"uk-text-danger w-small\">Gesellschaftssuche fehlgeschlagen.</div>";});}
-  input.addEventListener("input",function(){if(input.value!==selectedLabel){hidden.value="";}if(timer){clearTimeout(timer);}timer=setTimeout(search,220);});
-  input.addEventListener("focus",function(){if(input.value.trim().length>=2&&input.value!==selectedLabel){search();}});
-  if(clear){clear.addEventListener("click",function(){hidden.value="";input.value="";selectedLabel="";close();if(hint){hint.textContent="Keine Muttergesellschaft zugeordnet.";}input.focus();});}
-  document.addEventListener("click",function(ev){if(!results.contains(ev.target)&&ev.target!==input){close();}});
-  var form=input.closest("form");
-  if(form){form.addEventListener("submit",function(ev){if(input.value.trim()!==""&&!hidden.value){ev.preventDefault();input.setCustomValidity("Bitte die Muttergesellschaft aus dem Suchergebnis auswählen oder das Feld vollständig leeren.");input.reportValidity();input.focus();}else{input.setCustomValidity("");}});}
+  results.hidden=true; clear.hidden=true;
+  input.parentElement.querySelector(".uk-form-icon:not(button)")?.remove();
+  WenzelCompanyPicker.mount({input:input,value:hidden,label:"Übergeordnete Gesellschaft / Muttergesellschaft",
+    search:async function(q,signal){const response=await fetch("/admin/customers/search?q="+encodeURIComponent(q)+"&exclude_id='.(int)$id.'",{signal:signal,headers:{Accept:"application/json"}});if(!response.ok)throw Error();const data=await response.json();return data.items||[];},
+    onSelect:function(){hint.textContent="Muttergesellschaft ausgewählt.";},
+    onClear:function(){hint.textContent="Keine Muttergesellschaft zugeordnet.";}
+  });
 })();
 </script>';
 

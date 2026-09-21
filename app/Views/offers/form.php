@@ -300,7 +300,7 @@
 })();
 </script>';
 
-    echo '<script src="/assets/admin/offer-create-livesearch.js?v=1432" defer></script>';
+    echo '<script src="/assets/admin/offer-create-livesearch.js?v=1433" defer></script>';
 
 
 page_end();

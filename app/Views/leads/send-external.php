@@ -74,5 +74,5 @@ $backUrl = $parentLeadId > 0 ? '/admin/leads/show?id='.(int)$parentLeadId : '/ad
     </div>
 </form>
 <script src="/vendor/jodit/jodit.min.js"></script>
-<script src="/assets/admin/lead-mail-compose.js?v=2"></script>
+<script src="/assets/admin/lead-mail-compose.js?v=3"></script>
 <?php page_end(); ?>

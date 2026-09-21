@@ -1,0 +1,19 @@
+[
+ ["street","Grazerstr. 110","Grazerstraße 110",true],
+ ["street","Grazer Str. 110","Grazer Straße 110",true],
+ ["street","Hauptg. 8","Hauptgasse 8",true],
+ ["street","St. Peter Str. 8","Sankt Peter Straße 8",true],
+ ["city","St. Pölten","Sankt Pölten",true],
+ ["name","Firma Gesellschaft m.b.H.","Firma GmbH",true],
+ ["name","Firma G.m.b.H","Firma GmbH",true],
+ ["name","Firma Gesellschaft mit beschränkter Haftung","Firma GmbH",true],
+ ["name","Firma Ges.m.b.H.","Firma GmbH",true],
+ ["name","Firma AG","Firma Aktiengesellschaft",true],
+ ["name","Firma KG","Firma Kommanditgesellschaft",true],
+ ["name","Firma GmbH & Co. KG","Firma G.m.b.H. und Co. Kommanditgesellschaft",true],
+ ["street","St. Peter 8","Straße Peter 8",false],
+ ["street","Hauptg. 8","Hauptgasse 9",false],
+ ["street","Hauptstraße 1/2","Hauptstraße 12",false],
+ ["name","Firma AG","Firma GmbH",false],
+ ["country_code","AT","Österreich",true]
+]

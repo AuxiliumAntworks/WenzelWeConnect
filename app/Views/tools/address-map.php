@@ -47,5 +47,5 @@ page_start('Adresskarte','Kundenadressen oder eine aus Excel kopierte Liste geme
 <div class="wc-actions"><button type="button" class="wc-button wc-button--secondary" data-previous>Zurück</button><span data-page></span><button type="button" class="wc-button wc-button--secondary" data-next>Weiter</button></div>
 </div></section>
 <script src="/vendor/leaflet/leaflet.js" defer></script>
-<script src="/assets/admin/address-map.js?v=5" defer></script>
+<script src="/assets/admin/address-map.js?v=6" defer></script>
 <?php page_end(); ?>

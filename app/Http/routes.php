@@ -81,6 +81,19 @@ $router->get('/signatur', [\App\Http\Controller\SignatureContactController::clas
 $router->get('/signatur/*', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
 
 $router->post('/admin/users/notification-preferences', [\App\Http\Controller\UserNotificationSettingsController::class, 'save'], 'users.manage');
+$router->get('/admin/settings/tenant-rights', [\App\Http\Controller\TenantAdministrationController::class, 'index'], Router::LOGIN);
+$router->get('/admin/tenant-home', [\App\Http\Controller\TenantWorkspaceController::class, 'index'], Router::LOGIN);
+$router->post('/admin/tenant-switch', [\App\Http\Controller\TenantWorkspaceController::class, 'index'], Router::LOGIN);
+$router->get('/admin/settings/tenant-operations', [\App\Http\Controller\TenantOperationSettingsController::class, 'index'], Router::LOGIN);
+$router->post('/admin/settings/tenant-operations', [\App\Http\Controller\TenantOperationSettingsController::class, 'index'], Router::LOGIN);
+$router->get('/admin/settings/tenant-design', [\App\Http\Controller\TenantDesignController::class, 'index'], Router::LOGIN);
+$router->post('/admin/settings/tenant-design', [\App\Http\Controller\TenantDesignController::class, 'index'], Router::LOGIN);
+$router->get('/admin/settings/tenant-memberships', [\App\Http\Controller\TenantMembershipController::class, 'index'], Router::LOGIN);
+$router->post('/admin/settings/tenant-memberships', [\App\Http\Controller\TenantMembershipController::class, 'index'], Router::LOGIN);
+$router->get('/admin/settings/tenants', [\App\Http\Controller\TenantRegistryController::class, 'index'], Router::LOGIN);
+$router->post('/admin/settings/tenants', [\App\Http\Controller\TenantRegistryController::class, 'index'], Router::LOGIN);
+$router->get('/admin/tenant-actions', [\App\Http\Controller\TenantActionController::class, 'index'], Router::LOGIN);
+$router->post('/admin/tenant-actions', [\App\Http\Controller\TenantActionController::class, 'index'], Router::LOGIN);
 $router->get('/admin/tenant-offer-settings', [\App\Http\Controller\OfferScopeSettingsController::class, 'index'], Router::LOGIN);
 $router->post('/admin/tenant-offer-settings', [\App\Http\Controller\OfferScopeSettingsController::class, 'index'], Router::LOGIN);
 $router->get('/admin/tenant-offers', [\App\Http\Controller\TenantOfferController::class, 'index'], Router::LOGIN);
@@ -100,6 +113,9 @@ $router->get('/robots.txt', [PublicAssetController::class, 'robots'], Router::PU
 $router->get('/storage/fonts/*', [PublicAssetController::class, 'font'], Router::PUBLIC);
 
 $router->get('/anfrage', [PublicRequestController::class, 'form'], Router::PUBLIC);
+$router->get('/admin/transport-requests/create', [\App\Http\Controller\InternalTransportRequestController::class, 'create'], ['customers.view','customers.edit','offers.mail']);
+$router->post('/admin/transport-requests/create', [\App\Http\Controller\InternalTransportRequestController::class, 'create'], ['customers.view','customers.edit','offers.mail']);
+$router->get('/admin/transport-requests/customers', [\App\Http\Controller\InternalTransportRequestController::class, 'customers'], ['customers.view','customers.edit','offers.mail']);
 $router->post('/anfrage', [PublicRequestController::class, 'form'], Router::PUBLIC);
 $router->get('/request', [PublicRequestController::class, 'form'], Router::PUBLIC);
 $router->post('/request', [PublicRequestController::class, 'form'], Router::PUBLIC);
@@ -165,7 +181,9 @@ $router->get('/admin/settings/shippingnet-companies', [ShippingnetAddressControl
 $router->post('/admin/settings/shippingnet-companies', [ShippingnetAddressController::class, 'index'], Router::SUPERADMIN);
 $router->get('/admin/settings/shippingnet-companies/search', [ShippingnetAddressController::class, 'search'], Router::SUPERADMIN);
 $router->get('/admin/settings/shippingnet-companies/comparison', [ShippingnetAddressController::class, 'comparison'], Router::SUPERADMIN);
+$router->post('/admin/settings/shippingnet-companies/vies', [ShippingnetAddressController::class, 'vies'], Router::SUPERADMIN);
 $router->post('/admin/settings/shippingnet-companies/adopt-field', [ShippingnetAddressController::class, 'adoptField'], Router::SUPERADMIN);
+$router->post('/admin/settings/shippingnet-companies/decision', [\App\Http\Controller\ShippingnetDecisionController::class, 'handle'], Router::SUPERADMIN);
 $router->get('/admin/settings/shippingnet-companies/status', [ShippingnetAddressController::class, 'status'], Router::SUPERADMIN);
 $router->get('/cron/shippingnet-companies-worker', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
 $router->get('/cron/shippingnet-companies-worker/index.php', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
@@ -578,7 +596,7 @@ $router->get('/admin/offers/contact-asset', [OfferController::class, 'contactAss
 $router->get('/admin/offers/customer-search', [OfferController::class, 'customerSearch'], 'offers.edit');
 $router->get('/admin/offers/contact-search', [OfferController::class, 'contactSearch'], 'offers.edit');
 $router->get('/admin/offers/address-search', [OfferController::class, 'addressSearch'], 'offers.edit');
-$router->post('/admin/offers/status-update', [OfferController::class, 'statusUpdate'], 'offers.edit');
+$router->post('/admin/offers/status-update', [\App\Http\Controller\TenantOfferStatusController::class, 'update'], Router::LOGIN);
 $router->post('/admin/offers/operational-data', [OfferController::class, 'operationalDataUpdate'], 'offers.edit');
 $router->post('/admin/offers/approval/request', [OfferController::class, 'approvalRequest'], 'offers.edit');
 $router->post('/admin/offers/approval/approve', [OfferController::class, 'approvalApprove'], 'offers.edit');
@@ -596,7 +614,7 @@ $router->post('/admin/offers/blocks-finish-all', [OfferController::class, 'block
 $router->get('/admin/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
 $router->post('/admin/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
 $router->get('/admin/offers/customer-internal-note', [OfferController::class, 'customerInternalNote'], 'customers.view');
-$router->post('/admin/offers/comment-create', [OfferController::class, 'commentCreate'], 'offers.edit');
+$router->post('/admin/offers/comment-create', [\App\Http\Controller\TenantOfferCommentController::class, 'create'], Router::LOGIN);
 $router->post('/admin/offers/note-create', [OfferController::class, 'noteCreate'], 'offers.edit');
 $router->post('/admin/offers/load-block-group', [OfferController::class, 'loadBlockGroup'], 'offers.edit');
 $router->get('/admin/offers/load-block', [OfferController::class, 'loadBlock'], 'offers.edit');

@@ -58,7 +58,9 @@ final class PublicRequestRepository
         string $requestKindLabel,
         int $accessCustomerId,
         int $accessContactId,
-        ?array $attachments
+        ?array $attachments,
+        ?int $internalActorId = null,
+        ?int $internalResponsibleId = null
     ): array {
         $token = ($requestKind === 'order' ? 'ORD-' : 'REQ-').date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
         $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'public_lead_requests');
@@ -81,7 +83,8 @@ final class PublicRequestRepository
             self::storeSelectedServices($pdo, $requestId, (array)($data['selected_services'] ?? []));
 
             $customerId = $accessCustomerId > 0 ? $accessCustomerId : self::inboxCustomerId($pdo);
-            $userId = self::defaultUserId($pdo);
+            $userId = $internalActorId !== null ? ($internalResponsibleId ?: $internalActorId) : self::defaultUserId($pdo);
+            $actorId = $internalActorId ?? $userId;
             try {
                 $pdo->prepare("INSERT INTO lead_types (code,name,icon,sort_order,is_active,created_at,updated_at) VALUES ('request','Anfrage','file-edit',15,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE name=VALUES(name), icon=VALUES(icon), is_active=1, updated_at=NOW()")
                     ->execute();
@@ -107,8 +110,11 @@ final class PublicRequestRepository
                 'request_kind' => $requestKind,
                 'service_type' => $data['service_type'],
                 'customer_email' => $data['email'],
-                'customer_access_used' => $accessCustomerId > 0,
+                'customer_access_used' => $internalActorId === null && $accessCustomerId > 0,
                 'customer_contact_id' => $accessContactId ?: null,
+                'request_origin' => $internalActorId !== null ? 'internal' : 'public',
+                'internal_recipient' => $internalActorId !== null ? ($data['internal_recipient'] ?? null) : null,
+                'transport_details' => $internalActorId !== null ? ($data['transport_details'] ?? []) : [],
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $leadDescription = PublicRequestFormatter::summary($data);
             if (!empty($data['load_items'])) { $leadDescription .= "\n\nLadungspositionen\n".PublicRequestFormatter::loadItemsText((array)$data['load_items']); }
@@ -117,10 +123,10 @@ final class PublicRequestRepository
                 ':customer_id' => $customerId,
                 ':customer_contact_id' => $accessContactId ?: null,
                 ':user_id' => $userId ?: 1,
-                ':created_by' => $userId ?: null,
-                ':updated_by' => $userId ?: null,
+                ':created_by' => $actorId ?: null,
+                ':updated_by' => $actorId ?: null,
                 ':status_code' => $leadStatusCode,
-                ':subject' => $requestKindLabel.' über Website – '.$data['company_name'],
+                ':subject' => ($internalActorId !== null ? 'Interne Anfrage – ' : $requestKindLabel.' über Website – ').$data['company_name'],
                 ':description' => $leadDescription,
                 ':metadata_json' => $metadata,
                 ':source_reference' => $token,
@@ -131,13 +137,13 @@ final class PublicRequestRepository
             if ($leadId < 1) { throw new RuntimeException('Lead konnte nicht ermittelt werden.'); }
 
             $pdo->prepare('UPDATE public_lead_requests SET lead_id=:lead_id WHERE id=:request_id')->execute([':lead_id' => $leadId, ':request_id' => $requestId]);
-            $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NOW(),NOW())')->execute([':lead_id' => $leadId, ':user_id' => $userId ?: null, ':entry_text' => $requestKindLabel.' über öffentliches Formular eingegangen.']);
+            $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NOW(),NOW())')->execute([':lead_id' => $leadId, ':user_id' => $actorId ?: null, ':entry_text' => $internalActorId !== null ? 'Interne Transportanfrage erfasst.' : $requestKindLabel.' über öffentliches Formular eingegangen.']);
             $files = self::storeFiles($pdo, $requestId, $leadId, $attachments);
             if ($files) {
                 $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NOW(),NOW())')->execute([':lead_id' => $leadId, ':user_id' => $userId ?: null, ':entry_text' => 'Angehängte Dateien: '.implode(', ', $files)]);
             }
             $pdo->commit();
-            CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId);
+            if ($internalActorId === null) { CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId); }
             return ['token' => $token, 'request_id' => $requestId, 'lead_id' => $leadId];
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }

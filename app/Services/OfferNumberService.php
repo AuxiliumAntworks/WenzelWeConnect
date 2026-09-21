@@ -91,7 +91,8 @@ final class OfferNumberService
         return \App\Services\OfferNumberService::preview($pdo, $format, $next, $date, $prefixOverride);
     }
 
-    public static function reserve(PDO $pdo, ?string $companyPrefix = null): string {
+    public static function reserve(PDO $pdo, ?string $companyPrefix = null, ?int $tenantId = null): string {
+        if ($tenantId !== null) { return \App\Tenancy\TenantNumberService::reserve($pdo, $tenantId, 'offers'); }
         \App\Services\OfferNumberService::ensureDefaults($pdo);
         if (!DatabaseSchema::tableExists($pdo, 'offer_settings')) {
             // Sicherheitsfallback, falls die Einstellungen noch nicht migriert sind.

@@ -52,7 +52,7 @@ final class ShippingnetAddressIdentityMatcher
         $parts=[];
         foreach (['uid_number','name','street','zip','city','country_code'] as $field) {
             $value=(string)($values[$field] ?? '');
-            $value=$field==='uid_number' ? (string)VatNumberService::normalize($value)['display'] : mb_strtolower(trim(preg_replace('/\s+/u',' ',$value)),'UTF-8');
+            $value=$field==='uid_number' ? (string)VatNumberService::normalize($value)['display'] : ShippingnetTextNormalizer::key($value,$field);
             if ($value==='') return null;
             $parts[]=$value;
         }

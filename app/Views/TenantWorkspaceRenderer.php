@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+namespace App\Views;
+use App\Auth\Auth;
+use App\Core\Database;
+use App\Tenancy\{TenantWorkspace,PermissionFormContext};
+final class TenantWorkspaceRenderer
+{
+    public static function render(array $user):string
+    {
+        if(!TenantWorkspace::enabled())return '';
+        if(Auth::isViewAsActive()||Auth::isImpersonating())return '<span class="wc-tenant-label">Mandantenwechsel gesperrt</span>';
+        $actor=(int)$user['id'];
+        try{$state=(new TenantWorkspace(Database::pdo()))->state($actor,$_SESSION);}
+        catch(\Throwable){return '<span class="wc-tenant-label">Arbeitsmandant nicht verfügbar</span>';}
+        $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+        $forms=[];
+        foreach($state['available'] as $tenant)$forms[(int)$tenant['id']]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>(int)$tenant['id'],'scope'=>'workspace','type'=>'workspace_switch','subject'=>(int)$tenant['id'],'expected'=>$state['revision']],$_SESSION['tenant_permission_form_key']);
+        return (new ViewRenderer())->render('tenancy/workspace-switch',compact('state','forms','actor'));
+    }
+    public static function offersUrl(string $href,array $user):string
+    {
+        if(!TenantWorkspace::enabled()||!\App\Tenancy\OfferReadMode::enabled()||parse_url($href,PHP_URL_PATH)!=='/admin/offers')return $href;
+        if(Auth::isViewAsActive()||Auth::isImpersonating())return '/admin/tenant-home';
+        $state=(new TenantWorkspace(Database::pdo()))->state((int)$user['id'],$_SESSION);
+        if(!$state['current'])return '/admin/tenant-home';
+        parse_str((string)parse_url($href,PHP_URL_QUERY),$query);$query['tenant']=(int)$state['current']['id'];
+        return '/admin/offers?'.http_build_query($query);
+    }
+}

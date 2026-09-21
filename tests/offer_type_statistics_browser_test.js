@@ -18,6 +18,11 @@ const { chromium } = require('playwright');
             const file = path.join(__dirname,'../public',url.pathname);
             return fs.existsSync(file) && fs.statSync(file).isFile() ? route.fulfill({path:file}) : route.abort();
         });
+        async function selectCustomer(id) {
+            const label=await page.locator('#ots-customer_id option[value="'+id+'"]').innerText();
+            await page.locator('#ots-customer_id-search').fill(label);
+            await page.locator('.wc-company-picker__result').filter({hasText:label}).click();
+        }
         await page.goto('http://offer-types.test/admin/offers/statistik');
         assert.equal(await page.locator('[data-offer-type-total]').innerText(),'10');
         assert.equal(await page.locator('.ots-line circle').count(),6);
@@ -68,7 +73,7 @@ const { chromium } = require('playwright');
         assert.equal(await page.locator('.ots-customers tbody tr').count(),1);
         assert.equal(await page.locator('.ots-customers tbody tr').getAttribute('data-offer-customer'),'2');
         assert.equal(await page.locator('#ots-created_by').inputValue(),'2');
-        await page.locator('#ots-customer_id').selectOption('1');
+        await selectCustomer('1');
         await Promise.all([page.waitForNavigation(), page.getByRole('button',{name:'Auswerten',exact:true}).click()]);
         assert(await page.getByText('Keine Angebote im gewählten Zeitraum.').isVisible());
         await page.goto('http://offer-types.test/admin/offers/statistik');
@@ -86,7 +91,7 @@ const { chromium } = require('playwright');
         await page.getByText('Monatswerte und beide Quoten anzeigen').click();
         assert(await page.getByRole('region',{name:'Monatliche Quoten',exact:true}).isVisible());
         await page.locator('#ots-created_by').selectOption('2');
-        await page.locator('#ots-customer_id').selectOption('2');
+        await selectCustomer('2');
         const year = Number(new Intl.DateTimeFormat('en', {year:'numeric',timeZone:'Europe/Vienna'}).format(new Date()));
         const presets = [
             ['previous_year', year-1, '01-01', '12-31'], ['current_year', year, '01-01', '12-31'],

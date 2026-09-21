@@ -81,34 +81,13 @@
         });
     }
 
-    function renderCustomers() {
-        var query = customerSearch.value.trim();
-        if (query.length < 2) {
-            state(customerResults, 'Mindestens zwei Zeichen eingeben.');
-            return;
-        }
-        state(customerResults, 'Unternehmen werden gesucht …');
-        request('/admin/leads/customer-search?q=' + encodeURIComponent(query)).then(function (data) {
-            var items = data && data.items ? data.items : [];
-            customerResults.innerHTML = '';
-            if (!items.length) {
-                state(customerResults, 'Keine passenden Unternehmen gefunden.');
-                return;
-            }
-            items.forEach(function (item) {
-                customerResults.appendChild(resultButton(item, 'customer', function (selected) {
-                    customerId.value = String(selected.id || '');
-                    customerSearch.value = selected.name || '';
-                    contactId.value = '';
-                    contactSearch.value = '';
-                    contactSearch.disabled = !customerId.value;
-                    close(customerResults);
-                    contactSearch.focus();
-                }));
-            });
-            customerResults.classList.add('is-open');
-        }).catch(function () { state(customerResults, 'Unternehmenssuche derzeit nicht verfügbar.'); });
-    }
+    customerResults.hidden=true;customerSearch.required=true;
+    customerSearch.parentElement.querySelector('.uk-form-icon')?.remove();
+    function resetCustomerContact(){clearTimeout(contactTimer);contactId.value='';contactSearch.value='';contactSearch.disabled=!customerId.value;close(contactResults);}
+    WenzelCompanyPicker.mount({input:customerSearch,value:customerId,label:'Unternehmen *',
+        search:async(q,signal)=>{const response=await fetch('/admin/leads/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+        onSelect:()=>{resetCustomerContact();contactSearch.focus();},onClear:resetCustomerContact
+    });
 
     function renderContacts() {
         if (!customerId.value) {
@@ -116,7 +95,9 @@
             return;
         }
         state(contactResults, 'Ansprechpartner werden gesucht …');
+        const requestedCustomer=customerId.value;
         request('/admin/leads/contact-search?customer_id=' + encodeURIComponent(customerId.value) + '&q=' + encodeURIComponent(contactSearch.value.trim())).then(function (data) {
+            if(requestedCustomer!==customerId.value)return;
             var items = data && data.items ? data.items : [];
             contactResults.innerHTML = '';
             if (!items.length) {
@@ -135,18 +116,6 @@
         }).catch(function () { state(contactResults, 'Kontaktsuche derzeit nicht verfügbar.'); });
     }
 
-    customerSearch.addEventListener('input', function () {
-        customerId.value = '';
-        contactId.value = '';
-        contactSearch.value = '';
-        contactSearch.disabled = true;
-        window.clearTimeout(customerTimer);
-        customerTimer = window.setTimeout(renderCustomers, 180);
-    });
-    customerSearch.addEventListener('focus', function () {
-        window.clearTimeout(customerTimer);
-        customerTimer = window.setTimeout(renderCustomers, 80);
-    });
     contactSearch.addEventListener('input', function () {
         contactId.value = '';
         window.clearTimeout(contactTimer);

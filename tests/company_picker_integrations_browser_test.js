@@ -1,0 +1,44 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
+const root=path.join(__dirname,'..'),read=file=>fs.readFileSync(path.join(root,file),'utf8');
+// Run the actual legacy inline assets in small DOM fixtures, without their database-backed pages.
+function inlineTail(file,marker){const source=read(file),start=source.indexOf(marker),end=source.indexOf('\n})();',start);assert.ok(start>=0&&end>start);return '(function(){'+source.slice(start,end)+'})();';}
+function phpScript(code){const html=execFileSync('php',['-r',code],{encoding:'utf8'});return html.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];}
+const parentSource=read('app/Views/customers/form.php'),parentStart=parentSource.indexOf('echo \'<script id="w-customer-company-hierarchy'),parentEnd=parentSource.indexOf("</script>';",parentStart)+11;
+const cases=[
+ {name:'parent',input:'customerParentCompanySearch',value:'customerParentCompanyId',body:'<div><input id="customerParentCompanySearch"><input type="hidden" id="customerParentCompanyId"><div id="customerParentCompanyResults"></div><button id="customerParentCompanyClear"></button><div id="customerParentCompanyHint"></div></div>',script:phpScript('$id=7;'+parentSource.slice(parentStart,parentEnd))},
+ {name:'addresses',input:'customerAddressCustomerSearch',value:'customerAddressCustomerId',body:'<input id="customerAddressCustomerSearch" required><select class="w-lead-hidden-select" id="customerAddressCustomerId"><option value=""></option></select><div id="customerAddressCustomerResults"></div><div id="customerAddressCustomerSelected"></div>',script:inlineTail('app/Views/customer-addresses/index.php',"  var customerInput = document.getElementById('customerAddressCustomerSearch')")},
+ {name:'contacts',input:'customerContactCustomerSearch',value:'customerContactCustomerId',body:'<input id="customerContactCustomerSearch" required><input type="hidden" id="customerContactCustomerId"><div id="customerContactCustomerResults"></div><div id="customerContactCustomerSelected"></div>',script:inlineTail('app/Views/customer-contacts/index.php',"  var customerInput=document.getElementById('customerContactCustomerSearch')")},
+ {name:'revenue',input:'revenueCustomerSearch',value:'revenueCustomerId',body:'<input id="revenueCustomerSearch"><input type="hidden" id="revenueCustomerId"><div id="revenueCustomerResults"></div><select id="revenueAddressId"></select><input id="revenueGroupCustomerId" type="hidden"><select name="scope"><option value="group">Konzern</option></select>',script:phpScript('require '+JSON.stringify(path.join(root,'vendor/autoload.php'))+';echo App\\Views\\RevenueRenderer::customerSearchScript();')},
+ {name:'documents',input:'documentCustomerSearch',value:'documentCustomerId',body:'<div data-document-live-context><div data-document-live-picker data-kind="customer"><input id="documentCustomerSearch" data-search-input required><input type="hidden" id="documentCustomerId" data-value-input><div data-search-results></div></div><div data-document-live-picker data-kind="contact"><input data-search-input value="Alter Kontakt"><input data-value-input type="hidden" value="88"><div data-search-results></div></div><div data-document-live-picker data-kind="offer"><input data-search-input value="Altes Angebot"><input data-value-input type="hidden" value="99"><div data-search-results></div></div></div>',script:read('public/assets/admin/customer-document-livesearch.js')}
+];
+function formScript(file,marker){const source=read(file),at=source.indexOf(marker),start=source.lastIndexOf('(function(){',at),end=source.indexOf('</script>',at);return source.slice(start,end);}
+cases.push(
+ {name:'tender',formId:'tenderForm',input:'tenderCustomerSearch',value:'tenderCustomerId',body:'<div><input id="tenderCustomerSearch"></div><input id="tenderCustomerId" type="hidden"><div id="tenderCustomerResults"></div><div id="tenderCustomerSelected"></div><input id="tenderContactSearch" value="Alt"><input id="tenderContactId" value="11"><div id="tenderContactResults"></div><div id="tenderContactSelected"></div>',script:formScript('app/Views/TenderRenderer.php','const form=document.getElementById("tenderForm")')},
+ {name:'outlook',formId:'outlookLeadForm',input:'outlookCustomerSearch',value:'outlookCustomerId',body:'<div><input id="outlookCustomerSearch"></div><input id="outlookCustomerId" type="hidden"><div id="outlookCustomerResults"></div><div id="outlookCustomerSelected"></div><select id="outlookAddressPicker"></select><input id="outlookLocation">',script:formScript('app/Http/Controller/LeadOutlookInboxController.php','const form=document.getElementById("outlookLeadForm")')},
+ {name:'external-mail',input:'leadMailCustomerSearch',value:'leadMailCustomerId',body:'<div><input id="leadMailCustomerSearch"></div><input id="leadMailCustomerId" type="hidden"><div id="leadMailCustomerResults"></div><input id="leadMailContactSearch"><input id="leadMailContactId" type="hidden"><div id="leadMailContactResults"></div>',script:read('public/assets/admin/lead-mail-compose.js')}
+);
+const spotLines=read('app/Services/OfferPriceRequestService.php').split('\n').filter(line=>line.includes("echo '<script>(function(){function norm"));
+for(const [index,line] of spotLines.entries())cases.push({name:'spot'+index,input:'spotQuickCustomerSearch',value:'spotQuickCustomer',body:'<div class="w-spot-live-wrap" id="spotQuickCustomerLiveWrap"><input id="spotQuickCustomerSearch"><select class="w-lead-hidden-select" id="spotQuickCustomer"><option value=""></option><option value="1">Muster · K001</option></select><div id="spotQuickCustomerResults"></div><div id="spotQuickCustomerSelected"></div><button id="spotQuickCustomerClear"></button></div><select id="spotQuickContact"><option value=""></option><option value="11" data-customer-id="1">Alex</option></select><div id="spotQuickContactHint"></div>',script:phpScript(line)});
+(async()=>{const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));let current;
+ await page.route('**/*',route=>{const url=new URL(route.request().url());
+  if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><link rel="stylesheet" href="/assets/admin/company-picker.css"><script src="/assets/admin/company-picker.js"></script></head><body><form data-lead-mail-compose id="'+(current.formId||'fixture')+'">'+current.body+'</form><script>'+current.script+'</script></body></html>'});
+  if(url.pathname.endsWith('customer-context'))return route.fulfill({json:{addresses:[{label:'Zentrale',value:'Wien'}]}});
+  if(url.pathname.endsWith('customer-addresses'))return route.fulfill({json:[{id:0,label:'Hauptadresse'},{id:5,label:'Lager'}]});
+  if(url.pathname.includes('search')){if(current.name==='parent')assert.equal(url.searchParams.get('exclude_id'),'7');const rows=[{id:1,name:'Muster',number:'K001',subline:'K001 · Wien'}];return route.fulfill({json:current.name==='revenue'?rows:{ok:true,items:rows}});}
+  const file=path.join(root,'public',url.pathname);return fs.existsSync(file)?route.fulfill({path:file}):route.abort();
+ });
+ for(current of cases){
+  await page.goto('http://integrations.test/');assert.deepEqual(errors,[],current.name);const input=page.locator('#'+current.input),value=page.locator('#'+current.value);
+  await input.fill('Muster');await page.locator('.wc-company-picker__result').click();assert.equal(await value.inputValue(),'1',current.name);
+  assert.equal(await page.locator('.wc-company-picker__selected').isVisible(),true,current.name);
+  if(current.name==='revenue'){await page.locator('#revenueAddressId option[value="5"]').waitFor({state:'attached'});assert.equal(await page.locator('#revenueGroupCustomerId').inputValue(),'1');}
+  if(current.name==='documents'){assert.deepEqual(await page.locator('[data-kind=contact] [data-value-input], [data-kind=offer] [data-value-input]').evaluateAll(nodes=>nodes.map(n=>n.value)),['','']);}
+  if(current.name.startsWith('spot')){assert.equal(await page.locator('#spotQuickContact').isDisabled(),false);await page.locator('#spotQuickContact').selectOption('11');}
+  await page.getByRole('button',{name:'Unternehmen entfernen'}).click();assert.equal(await value.inputValue(),'');
+  if(current.name==='revenue')assert.equal(await page.locator('#revenueGroupCustomerId').inputValue(),'');
+  if(current.name.startsWith('spot'))assert.equal(await page.locator('#spotQuickContact').isDisabled(),true);
+ }
+ assert.deepEqual(errors,[]);console.log('company picker inline integrations passed: '+cases.map(c=>c.name).join(', '));
+}finally{await browser.close();}})().catch(error=>{console.error(error);process.exitCode=1;});

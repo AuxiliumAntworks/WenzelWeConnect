@@ -350,5 +350,8 @@
   "shippingnetCompaniesWorker": "Shipping.net-Warteschlange verarbeiten",
   "tenderPortalReminders": "Portal-Erinnerungen verarbeiten",
   "uidCheck": "UID im öffentlichen Formular prüfen",
-  "showMounted": "Signaturkontaktseite über Alias öffnen"
+  "showMounted": "Signaturkontaktseite über Alias öffnen",
+  "vies": "UID über VIES prüfen",
+  "handle": "Zuordnungsentscheidung prüfen und anwenden",
+  "update": "Änderungen speichern"
 }

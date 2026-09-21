@@ -29,6 +29,14 @@ try {
     copy(__DIR__.'/tenant-action-permissions.sql',$directory.'/005_local_tenant_action_permissions.sql');
     copy(__DIR__.'/tenant-offer-ownership.sql',$directory.'/006_local_tenant_offer_ownership.sql');
     copy(__DIR__.'/tenant-offer-scopes.sql',$directory.'/007_local_tenant_offer_scopes.sql');
+    copy(__DIR__.'/tenant-action-administration.sql',$directory.'/008_local_tenant_action_administration.sql');
+    copy(__DIR__.'/tenant-registry-administration.sql',$directory.'/009_local_tenant_registry_administration.sql');
+    copy(__DIR__.'/tenant-design.sql',$directory.'/010_local_tenant_design.sql');
+    copy(__DIR__.'/tenant-operation-settings.sql',$directory.'/011_local_tenant_operation_settings.sql');
+    copy(__DIR__.'/tenant-workspace.sql',$directory.'/012_local_tenant_workspace.sql');
+    copy(__DIR__.'/tenant-membership-administration.sql',$directory.'/013_local_tenant_membership_administration.sql');
+    copy(__DIR__.'/tenant-offer-status.sql',$directory.'/014_local_tenant_offer_status.sql');
+    copy(__DIR__.'/tenant-offer-comments.sql',$directory.'/015_local_tenant_offer_comments.sql');
     $runner=new App\Database\MigrationRunner($pdo,$directory);
     $executed=$runner->migrate();
     // Registry remains disabled until HTTP data isolation is implemented.
@@ -45,5 +53,13 @@ try {
     unlink($directory.'/005_local_tenant_action_permissions.sql');
     unlink($directory.'/006_local_tenant_offer_ownership.sql');
     unlink($directory.'/007_local_tenant_offer_scopes.sql');
+    unlink($directory.'/008_local_tenant_action_administration.sql');
+    unlink($directory.'/009_local_tenant_registry_administration.sql');
+    unlink($directory.'/010_local_tenant_design.sql');
+    unlink($directory.'/011_local_tenant_operation_settings.sql');
+    unlink($directory.'/012_local_tenant_workspace.sql');
+    unlink($directory.'/013_local_tenant_membership_administration.sql');
+    unlink($directory.'/014_local_tenant_offer_status.sql');
+    unlink($directory.'/015_local_tenant_offer_comments.sql');
     rmdir($directory);
 }

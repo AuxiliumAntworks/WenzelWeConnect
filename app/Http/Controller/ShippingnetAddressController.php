@@ -82,7 +82,7 @@ final class ShippingnetAddressController extends AbstractController
             if ($plan) { $visibleRows=(new ShippingnetAddressComparisonService($pdo))->prepare($plan['rows']);$page=$plan['page'];$pages=$plan['pages']; }
             $runs=$repo->runs();$latestRunId=$repo->latestRunId();
             $jobs=$queue->recent();
-            $files=$service->files();
+            $files=$service->files(newestFirst: true);
         } catch (Throwable $e) {
             $reference='SNADDR-'.date('Ymd-His').'-'.bin2hex(random_bytes(3));
             if ($e instanceof \PDOException || $e instanceof \Error || $e instanceof \UnexpectedValueException) {
@@ -109,6 +109,18 @@ final class ShippingnetAddressController extends AbstractController
         header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
         try { $data=(new ShippingnetAddressComparisonService(Database::pdo()))->customer((int)($_GET['customer_id'] ?? 0)); }
         catch (RuntimeException $error) { http_response_code(404);$data=['error'=>'Unternehmen nicht verfügbar.']; }
+        return json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    }
+    public function vies(): string
+    {
+        $this->authorize();\csrf_check();
+        header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        try {
+            $data=(new \App\Services\ShippingnetViesService(Database::pdo()))->check($_POST);
+        } catch (RuntimeException $e) {
+            http_response_code(422);$data=['ok'=>false,'message'=>'Importzeile konnte nicht geprüft werden. Bitte die Seite neu laden.'];
+        }
         return json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
     }
     public function adoptField(): string

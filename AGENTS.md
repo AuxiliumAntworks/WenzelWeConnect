@@ -1,5 +1,13 @@
 # Repository-Anweisungen
 
+## Globale Firmenauswahl
+
+- Die Livesuche gilt ebenso für Kunden-Ansprechpartner und interne Wenzel-Ansprechpartner/Verantwortliche. Namen und verfügbare Kontaktangaben müssen durchsuchbar sein; Kundenkontakte bleiben auf den gewählten Kunden und interne Empfänger auf die jeweils zulässigen Personen beschränkt.
+
+- Jede Auswahl eines Kunden oder Unternehmens erfolgt als Livesuche im Stil der Lead-Erfassung: Suchfeld, Livesuche-Kennzeichnung, Treffer mit Firmenkürzel und Metadaten sowie markierte Auswahl mit Entfernen-Funktion.
+- Für neue oder überarbeitete Auswahlen die gemeinsame Komponente `public/assets/admin/company-picker.js` und `.css` verwenden. Keine separaten Suchbuttons oder einfachen Firmendropdowns ergänzen.
+- Fachliche Suchendpunkte, Berechtigungen, zulässige Kandidaten und abhängige Ansprechpartner-/Adressauswahlen beibehalten; eine visuelle Vereinheitlichung darf den auswählbaren Datenumfang nicht erweitern.
+
 ## Verbindliche Architekturregel: Monolith nicht erweitern
 
 Diese Regel gilt repositoryweit und für jede neue Funktion, Weiterentwicklung sowie fachliche Fehlerbehebung:
@@ -27,3 +35,7 @@ Das gilt insbesondere für:
 - neue Adminbereiche, Rollen oder Notfallabläufe
 
 Immer auch `_manual/CHANGELOG.md` ergänzen. Keine echten Secrets, Tokens, Kennwörter oder personenbezogenen Zugangsdaten dokumentieren. Bei neuen externen Runtime-URLs zusätzlich `_docs/externe-quellen.md` aktualisieren.
+
+## Globale Länderauswahl
+
+Länderauswahlen als Livesuche mit `country-select.js` umsetzen. Fachlich erlaubte Länderoptionen beibehalten; abweichende Feldnamen mit `data-country-select="1"` markieren. Programmatische Änderungen am Länderwert müssen ein `change`-Ereignis auslösen.

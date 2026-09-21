@@ -7,16 +7,27 @@ final class OfferReadFilter
 {
     public static function forUser(int $user, int $tenant): array
     {
-        return [
+        return self::forAction($user, $tenant, 'action.offers.view');
+    }
+
+    /** Prefix separates bound parameters when multiple action gates share one query. */
+    public static function forAction(int $user, int $tenant, string $action, string $prefix = ''): array
+    {
+        if (!preg_match('/^[a-z_]*$/D', $prefix)) { throw new \InvalidArgumentException('Invalid parameter prefix'); }
+        $level = OfferActionCatalog::requiredLevel($action)->value;
+        $filter = [
             'where'=>[
                 'o.tenant_id=:object_tenant',
                 'EXISTS (SELECT 1 FROM customers scope_customer WHERE scope_customer.id=o.customer_id AND scope_customer.tenant_id=o.tenant_id)',
-                'EXISTS (SELECT 1 FROM ('.OfferActionPermissionResolver::DECISION_SQL.') permission_rows HAVING COALESCE(MAX(data_override),MAX(data_level),0)>=2 AND COALESCE(MAX(action_override),MAX(action_allowed),0)=1)',
+                'EXISTS (SELECT 1 FROM ('.OfferActionPermissionResolver::DECISION_SQL.') permission_rows HAVING COALESCE(MAX(data_override),MAX(data_level),0)>=:required_level AND COALESCE(MAX(action_override),MAX(action_allowed),0)=1)',
                 OfferObjectScope::SQL,
             ],
             'params'=>[':user_id'=>$user, ':tenant_id'=>$tenant, ':object_tenant'=>$tenant,
-                ':role_action'=>'action.offers.view', ':user_action'=>'action.offers.view', ':scope_user'=>$user, ':scope_level'=>2],
+                ':role_action'=>$action, ':user_action'=>$action, ':scope_user'=>$user, ':scope_level'=>$level, ':required_level'=>$level],
         ];
+        $mapping=[];$params=[];
+        foreach($filter['params'] as $key=>$value) { $mapping[$key]=':'.$prefix.substr($key,1);$params[$mapping[$key]]=$value; }
+        return ['where'=>array_map(static fn(string $sql):string=>strtr($sql,$mapping),$filter['where']),'params'=>$params];
     }
 
     public static function own(int $user): string

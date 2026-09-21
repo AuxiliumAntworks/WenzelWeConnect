@@ -8,3 +8,27 @@
 [data-portal-customer] .w-offer-live-result__meta {
     display: block;
 }
+[data-portal-list] .w-portal-entry__summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 20px;
+    padding: 16px 20px;
+    cursor: pointer;
+    list-style: none;
+}
+[data-portal-list] .w-portal-entry__summary::-webkit-details-marker { display: none; }
+[data-portal-list] .w-portal-entry__summary:focus-visible {
+    outline: 2px solid var(--wc-color-primary, #82bc21);
+    outline-offset: -3px;
+}
+[data-portal-list] .w-portal-entry__name { font-weight: 700; overflow-wrap: anywhere; }
+[data-portal-list] .w-portal-entry__customer { color: var(--wc-color-text-muted, #667085); overflow-wrap: anywhere; }
+[data-portal-list] .w-portal-entry__toggle { font-size: 1.3rem; line-height: 1; }
+[data-portal-list] .w-portal-entry[open] > summary { border-bottom: 1px solid var(--wc-color-border, #dfe4ea); }
+[data-portal-list] .w-portal-entry[open] .w-portal-entry__toggle { transform: rotate(180deg); }
+@media (max-width: 640px) {
+    [data-portal-list] .w-portal-entry__summary { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+    [data-portal-list] .w-portal-entry__customer { grid-column: 1; }
+    [data-portal-list] .w-portal-entry__toggle { grid-column: 2; grid-row: 1 / 3; }
+}

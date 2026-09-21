@@ -135,6 +135,7 @@ foreach ($rows as $periodRow) {
         <?= Ui::button('E-Mail einlesen', '/admin/leads/mail-inbox', 'secondary', 'mail') ?>
         <?php if (\App\Auth\Auth::can('offers.mail') && \App\Auth\Auth::can('customers.edit')): ?><?= Ui::button('Mail an Kunde', '/admin/leads/send-external', 'main-action', 'mail') ?><?php endif; ?>
         <?= Ui::button('Neuer Lead', '/admin/leads/create?return_to='.$leadListReturnParam, 'primary', 'plus') ?>
+        <?php if (\App\Auth\Auth::can('customers.view') && \App\Auth\Auth::can('customers.edit') && \App\Auth\Auth::can('offers.mail')): ?><?= Ui::button('Interne Transportanfrage', '/admin/transport-requests/create', 'secondary', 'file-edit') ?><?php endif; ?>
     </div>
 </div>
 

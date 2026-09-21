@@ -27,6 +27,7 @@ DesignSettings|Gestaltung und Aktionsfarben
 DesignSystem|Designsystem und Abstände
 Help|Hilfe
 ImprovementSuggestion|Verbesserungsvorschläge
+InternalTransportRequest|Interne Transportanfragen
 Intermodal|Intermodal-Suche und Karten
 IntermodalSettings|Intermodal-Einstellungen
 LeadAddressMap|Lead-Adresskarten
@@ -54,6 +55,8 @@ Offer|Angebote
 OfferRead|Angebotsübersicht und lesende Detailansicht
 OfferRoleDraft|Lokale Angebotsrollen-Entwürfe
 TenantOffer|Lokale mandantenbezogene Angebotsprüfung
+TenantOfferStatus|Mandantenbezogene Angebotsstatusänderung
+TenantOfferComment|Mandantenbezogene Angebotskommentare
 OfferScopeSettings|Lokale Außendienst-Zugriffseinstellungen
 OfferPortal|Öffentliches Angebotsportal
 OfferSettings|Angebots-, Tarif- und Kalkulationseinstellungen
@@ -66,6 +69,7 @@ Revenue|Umsätze und Buchungszuordnungen
 RouteDistance|Routen und Entfernungen
 SalesAssignment|Außendienst-Zuordnungen und Anträge
 SeaFreightSettings|Seefracht-Einstellungen
+ShippingnetDecision|Shipping.net-Zuordnungsentscheidungen
 ShippingnetAddress|Shipping.net-Adressabgleich
 SignatureContact|Öffentliche Signaturkontaktseiten
 SignatureSettings|Signaturen und Werbeinhalte
@@ -73,6 +77,13 @@ StructureCheck|Strukturprüfung
 SystemAdministration|Systemverwaltung
 SystemCron|Hintergrundjobs
 SystemRuntime|Diagnose und Benutzeransicht
+TenantAdministration|Mandanten- und Rechteverwaltung
+TenantRegistry|Mandantenpflege
+TenantDesign|Mandantendesign
+TenantOperationSettings|Mailversand und Nummernkreise je Mandant
+TenantWorkspace|Arbeitsmandant und Mandantenwechsel
+TenantMembership|Benutzerzuordnung je Mandant
+TenantAction|Wirksame Angebotsaktionsrechte
 TenantPermission|Lokale Mandantenrechte-Verwaltung
 TenderCategorySettings|Ausschreibungskategorien
 Tender|Ausschreibungen
@@ -93,7 +104,7 @@ def kind(f):
  return 'Benutzeraktion / Funktion'
 # Explicit functional action identities independent of current bundled permission names.
 keyover={'OfferController.edit':'offers.edit','OfferController.sendLinkMail':'offers.link.send','OfferController.sendMail':'offers.pdf.send','OfferController.pdf':'offers.pdf.open','OfferController.pdfDownload':'offers.pdf.download','OfferController.commentCreate':'offers.comment.create','OfferController.sendInternalMail':'offers.internal.send','OfferController.createVersion':'offers.version.create','OfferController.duplicate':'offers.duplicate','OfferController.hide':'offers.trash.move','OfferController.statusUpdate':'offers.status.change'}
-keyover.update({'OfferController.index': 'offers.view', 'OfferController.show': 'offers.view', 'OfferController.create': 'offers.create', 'OfferController.trash': 'offers.trash.view', 'OfferController.restore': 'offers.trash.restore', 'OfferController.approval': 'offers.approval.view', 'OfferController.approvalRequest': 'offers.approval.request', 'OfferController.approvalApprove': 'offers.approval.approve', 'OfferController.approvalReject': 'offers.approval.reject', 'OfferController.operationalDataUpdate': 'offers.operational_data.edit', 'OfferController.noteCreate': 'offers.notes.create', 'OfferController.customerInternalNote': 'offers.customer_note.view', 'OfferController.documents': 'offers.documents.view', 'OfferController.leadDocumentDownload': 'offers.documents.download', 'OfferController.sourceMailDownload': 'offers.documents.download', 'OfferController.relatedDocumentDelete': 'offers.documents.remove', 'OfferController.sourceMailAttach': 'offers.source_mail.attach', 'OfferController.downloadLog': 'offers.download_log.view', 'OfferController.pdfArchives': 'offers.archives.view', 'OfferController.pdfArchiveDownload': 'offers.archives.download', 'OfferController.reuseLogistics': 'offers.logistics.reuse', 'OfferController.assignDefaultSalesContacts': 'offers.sales_defaults.apply', 'OfferController.cooperationCreate': 'offers.cooperation.create', 'OfferController.cooperationPdf': 'offers.cooperation.open', 'OfferController.cooperationDelete': 'offers.cooperation.delete'})
+keyover.update({'TenantOfferCommentController.create':'offers.comment.create','TenantOfferStatusController.update':'offers.status.change','OfferController.index': 'offers.view', 'OfferController.show': 'offers.view', 'OfferController.create': 'offers.create', 'OfferController.trash': 'offers.trash.view', 'OfferController.restore': 'offers.trash.restore', 'OfferController.approval': 'offers.approval.view', 'OfferController.approvalRequest': 'offers.approval.request', 'OfferController.approvalApprove': 'offers.approval.approve', 'OfferController.approvalReject': 'offers.approval.reject', 'OfferController.operationalDataUpdate': 'offers.operational_data.edit', 'OfferController.noteCreate': 'offers.notes.create', 'OfferController.customerInternalNote': 'offers.customer_note.view', 'OfferController.documents': 'offers.documents.view', 'OfferController.leadDocumentDownload': 'offers.documents.download', 'OfferController.sourceMailDownload': 'offers.documents.download', 'OfferController.relatedDocumentDelete': 'offers.documents.remove', 'OfferController.sourceMailAttach': 'offers.source_mail.attach', 'OfferController.downloadLog': 'offers.download_log.view', 'OfferController.pdfArchives': 'offers.archives.view', 'OfferController.pdfArchiveDownload': 'offers.archives.download', 'OfferController.reuseLogistics': 'offers.logistics.reuse', 'OfferController.assignDefaultSalesContacts': 'offers.sales_defaults.apply', 'OfferController.cooperationCreate': 'offers.cooperation.create', 'OfferController.cooperationPdf': 'offers.cooperation.open', 'OfferController.cooperationDelete': 'offers.cooperation.delete'})
 for f in inv['functions']:
  c,m=f['id'].split('.');f['area']=names[c];f['label']=labels[m];f['category']=kind(f);f['proposed_action']='action.'+keyover.get(f['id'],snake(c.removesuffix('Controller'))+'.'+snake(m));f['enforcement']='Nur erfasst; neues Aktionsrecht noch nicht verdrahtet'
 inv['ui_only_actions']=[{'proposed_action':'action.offers.customer_link.open','label':'Kundenlink öffnen','source':'app/Views/offers/show.php','line':279,'note':'UI-Verweis auf tokengebundenes Portal; separates internes Recht für Offenlegung/Öffnen des Links vorsehen. Externer Tokenzugriff bleibt eigener Schutzbereich.'},{'proposed_action':'action.offers.sent_edit.unlock','label':'Bearbeitung eines bereits versendeten Angebots entsperren','source':'app/Http/OfferEditAccess.php','note':'Zusätzliche Bestätigung/Sonderfreigabe; nicht durch normales Bearbeiten ersetzen.'}]

@@ -105,8 +105,8 @@ final class OfferBlockOrderingService
         return (int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0);
     }
 
-    public static function sortTemplates(array $blocks): array {
-        $orderMap = self::templateStructureOrderMap();
+    public static function sortTemplates(array $blocks, ?array $rules = null): array {
+        $orderMap = self::templateStructureOrderMap($rules);
         usort($blocks, static fn(array $a,array $b): int => self::compareTemplates($a,$b,$orderMap));
         return $blocks;
     }

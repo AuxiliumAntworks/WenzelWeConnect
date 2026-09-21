@@ -13,6 +13,16 @@ use Throwable;
 final class Layout
 {
     private static bool $htmlBufferActive = false;
+    private static ?array $designPreview = null;
+
+    /** Request-local preview only; never changes the operational tenant or global cache. */
+    public static function withDesignPreview(array $values, callable $render): string
+    {
+        $previous = self::$designPreview;
+        self::$designPreview = \App\Tenancy\TenantDesignCatalog::validate($values, true);
+        try { return $render(); } finally { self::$designPreview = $previous; }
+    }
+
 
     private static function formatHtmlSource(string $html): string
     {
@@ -68,7 +78,7 @@ final class Layout
     {
         static $settings = null;
         if ($settings !== null) {
-            return $settings;
+            return array_replace($settings, self::$designPreview ?? []);
         }
 
         $settings = [
@@ -169,11 +179,14 @@ final class Layout
             // Defaults bleiben aktiv, wenn offer_settings noch nicht verfügbar ist.
         }
 
-        return $settings;
+        return array_replace($settings, self::$designPreview ?? []);
     }
 
     public static function assetUrl(string $key, string $fallback = '/asset/public-logo'): string
     {
+        if (self::$designPreview !== null && in_array($key, ['main_logo', 'main_logo_dark'], true)) {
+            return self::$designPreview['logo'] ?: 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+        }
         return '/admin/asset?key=' . rawurlencode($key) . '&fallback=' . rawurlencode($fallback);
     }
 
@@ -389,7 +402,11 @@ final class Layout
             . '}</style>';
         echo '<style>:root{--w-primary:' . $primary . ';--w-color-main-action-light:' . $mainActionLight . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
         echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=' . self::staticAssetVersion('assets/admin/admin-pro.css', '1456') . '">';
+        if (\App\Tenancy\TenantWorkspace::enabled()) {
+            echo '<link rel="stylesheet" href="/assets/admin/tenant-workspace.css"><script src="/assets/admin/tenant-workspace.js" defer></script>';
+        }
         echo '<link rel="stylesheet" href="/assets/admin/helpdesk.css?v=' . self::staticAssetVersion('assets/admin/helpdesk.css', '1') . '">';
+        echo '<link rel="stylesheet" href="/assets/admin/company-picker.css?v=' . self::staticAssetVersion('assets/admin/company-picker.css', '1') . '"><script src="/assets/admin/company-picker.js?v=' . self::staticAssetVersion('assets/admin/company-picker.js', '1') . '"></script>';
         echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=' . self::staticAssetVersion('assets/design-system/wc-design-system.css', '1390') . '">';
         echo '<style>.uk-navbar-container.w-top,.w-top{background:' . $dark . ' !important;background-color:' . $dark . ' !important}.w-top .w-logo{height:' . $headerLogoHeight . 'px !important;width:auto !important;max-height:none !important;max-width:none !important}</style>';
         if (self::sysadminDebugModeActive()) {
@@ -407,7 +424,7 @@ final class Layout
         echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
         echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
-        echo '<script src="/assets/admin/country-select.js?v=2"></script><script src="/assets/admin/editorjs-init.js?v=1460"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=' . self::staticAssetVersion('assets/admin/file-picker.js', '3') . '"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/tag-picker.js?v=' . self::staticAssetVersion('assets/admin/tag-picker.js', '1') . '"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=1"></script>';
+        echo '<script src="/assets/admin/country-select.js?v=3"></script><script src="/assets/admin/editorjs-init.js?v=1460"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=' . self::staticAssetVersion('assets/admin/file-picker.js', '3') . '"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/tag-picker.js?v=' . self::staticAssetVersion('assets/admin/tag-picker.js', '1') . '"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=1"></script>';
         if (self::sysadminDebugModeActive()) {
             echo '<script src="/assets/admin/debug-mode.js?v=' . self::staticAssetVersion('assets/admin/debug-mode.js', '1') . '"></script>';
         }
@@ -464,6 +481,9 @@ final class Layout
             $toolItems[] = ['/admin/tools/customer-data-compare', 'MSSQL-Firmenkontrolle', 'database'];
         }
         $toolItems[] = ['/anfrage', 'Anfrageformular', 'file-edit'];
+        if (Auth::can('customers.view') && Auth::can('customers.edit') && Auth::can('offers.mail')) {
+            $toolItems[] = ['/admin/transport-requests/create', 'Interne Transportanfrage', 'file-edit'];
+        }
 
         $leadSections = [
             'Leads' => [
@@ -610,10 +630,28 @@ final class Layout
             ));
         }
         $settingsItems = [];
+        if (\App\Core\Env::get('APP_ENV')==='local' && \App\Core\Env::get('TENANT_PERMISSION_UI')==='1') {
+            $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenant-rights', 'Mandanten & Rechte', 'users'];
+            $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenants', 'Mandantenpflege', 'world'];
+            if (\App\Http\Controller\TenantOperationSettingsController::enabled()) {
+                $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenant-operations?area=mail', 'Mailversand je Mandant', 'mail'];
+                $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenant-operations?area=numbering', 'Nummernkreise je Mandant', 'list'];
+            }
+            if (\App\Http\Controller\TenantDesignController::enabled()) {
+                $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenant-design', 'Mandantendesign', 'paint-bucket'];
+            }
+        }
         foreach ($settingsSections as $sectionItems) {
             foreach ($sectionItems as $item) { $settingsItems[] = $item; }
         }
 
+        if ($user && \App\Tenancy\TenantWorkspace::enabled()) {
+            foreach ($offerSections as &$items) {
+                foreach ($items as &$item) { $item[0] = \App\Views\TenantWorkspaceRenderer::offersUrl($item[0], $user); }
+                unset($item);
+            }
+            unset($items);
+        }
         $currentScope = trim((string)($_GET['scope'] ?? ''));
         $isActive = static function (string $href) use ($activePath, $currentScope): bool {
             $hrefPath = (string)(parse_url($href, PHP_URL_PATH) ?: $href);
@@ -710,7 +748,7 @@ final class Layout
         }
         echo '</ul></div></li>';
 
-        $offersMainHref = '/admin/offers?scope=mine';
+        $offersMainHref = $user ? \App\Views\TenantWorkspaceRenderer::offersUrl('/admin/offers?scope=mine', $user) : '/admin/offers?scope=mine';
         echo '<li' . ($offerActive ? ' class="uk-active"' : '') . '>';
         echo '<a href="' . e($offersMainHref) . '"><span class="w-nav-icon" uk-icon="file-text"></span><span>Angebote</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
         echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-mega wc-nav-mega--offers">';
@@ -753,10 +791,12 @@ final class Layout
 
         if ($user) {
             $name = trim((string)($user['name'] ?? $user['username'] ?? 'A'));
-            $initial = mb_strtoupper(mb_substr($name !== '' ? $name : 'A', 0, 1));
+            $nameParts = preg_split('/\s+/u', $name !== '' ? $name : 'A');
+            $initial = mb_strtoupper(mb_substr($nameParts[0], 0, 1) . (count($nameParts) > 1 ? mb_substr($nameParts[count($nameParts) - 1], 0, 1) : ''));
+            echo \App\Views\TenantWorkspaceRenderer::render($user);
             echo '<details class="w-user-menu">';
-            echo '<summary class="w-user-pill" aria-label="Benutzermenü öffnen">';
-            echo '<span class="w-user-avatar">' . e($initial) . '</span><span class="w-user-name">' . e($name) . '</span><span class="w-user-menu-chevron" uk-icon="chevron-down"></span>';
+            echo '<summary class="w-user-pill w-user-pill--initials" title="' . e($name) . '" aria-label="Benutzermenü öffnen: ' . e($name) . '">';
+            echo '<span class="w-user-avatar" aria-hidden="true">' . e($initial) . '</span>';
             echo '</summary>';
             echo '<div class="w-user-dropdown">';
             echo '<div class="w-user-dropdown-head"><span class="w-user-avatar">' . e($initial) . '</span><div><strong>' . e($name) . '</strong><span>Angemeldeter Benutzer</span></div></div>';

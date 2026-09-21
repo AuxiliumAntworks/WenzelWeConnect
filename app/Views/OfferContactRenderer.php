@@ -98,7 +98,7 @@ final class OfferContactRenderer
          * rendert der Kontakt-Gesamtbaustein den jeweiligen Systeminhalt direkt.
          */
         $sections = \App\Services\OfferContactBlockService::sectionsForOutput($blocks, $contactBlock);
-        $labels = ['company'=>'Unternehmen', 'persons'=>'Ansprechpartner', 'booking'=>'Auftragskontakt'];
+        $labels = \App\Services\OfferContactBlockService::orderedSectionLabels();
         $parentNumber = trim((string)($contactBlock['display_number'] ?? ''));
         $childNo = 1;
         $renderedSections = [];

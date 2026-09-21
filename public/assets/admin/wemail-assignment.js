@@ -91,47 +91,11 @@
     closeResults(); if (target) { target.value = String(item.id); }
     loadLeads(false); loadContacts(); company.focus();
   }
-  function searchCompanies(sequence) {
-    var query = company.value.trim();
-    if (query.length < 2) { status.textContent = 'Mindestens zwei Zeichen eingeben.'; return; }
-    status.textContent = 'Unternehmen werden gesucht …';
-    request('customer', query).then(function (data) {
-      if (sequence !== companySequence) { return; }
-      closeResults();
-      data.items.forEach(function (item) {
-        var button = document.createElement('button');
-        button.type = 'button'; button.className = 'uk-button uk-button-default uk-width-1-1 uk-text-left';
-        button.setAttribute('role', 'option');
-        button.textContent = item.name + (item.subline ? ' · ' + item.subline : '');
-        button.addEventListener('click', function () { choose(item); });
-        results.appendChild(button);
-      });
-      results.hidden = data.items.length === 0; company.setAttribute('aria-expanded', String(!results.hidden));
-      status.textContent = data.items.length ? (data.more ? 'Weitere Firmen vorhanden. Bitte Suche eingrenzen.' : 'Firma aus den Treffern auswählen.') : 'Keine passende Firma gefunden.';
-    }).catch(function () { if (sequence === companySequence) { closeResults(); status.textContent = 'Firmensuche derzeit nicht verfügbar. Bitte erneut suchen.'; } });
-  }
-  company.addEventListener('input', function () {
-    invalidateCompany(); window.clearTimeout(companyTimer);
-    var sequence = companySequence;
-    companyTimer = window.setTimeout(function () { searchCompanies(sequence); }, 200);
+  document.getElementById('assignCompanyClear').hidden=true;
+  WenzelCompanyPicker.mount({input:company,value:companyId,label:'Unternehmen *',
+    search:async query=>(await request('customer',query)).items,
+    onSelect:choose,onClear:invalidateCompany
   });
-  document.getElementById('assignCompanyClear').addEventListener('click', function () {
-    invalidateCompany(); window.clearTimeout(companyTimer); company.value = ''; status.textContent = 'Bitte Unternehmen suchen.'; company.focus();
-  });
-  company.addEventListener('keydown', function (event) {
-    if (event.key === 'ArrowDown' && results.firstElementChild) { event.preventDefault(); results.firstElementChild.focus(); }
-    if (event.key === 'Escape') { companySequence++; closeResults(); }
-    if (event.key === 'Enter' && !companyId.value) { event.preventDefault(); }
-  });
-  results.addEventListener('keydown', function (event) {
-    var buttons = Array.from(results.children), index = buttons.indexOf(document.activeElement);
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault(); var next = index + (event.key === 'ArrowDown' ? 1 : -1);
-      if (buttons[next]) { buttons[next].focus(); } else { company.focus(); }
-    }
-    if (event.key === 'Escape') { closeResults(); company.focus(); }
-  });
-  document.addEventListener('click', function (event) { if (!root.contains(event.target)) { companySequence++; closeResults(); } });
   if (leadSearch) {
     leadSearch.addEventListener('input', function () {
       initialLead = null; resetLeads();

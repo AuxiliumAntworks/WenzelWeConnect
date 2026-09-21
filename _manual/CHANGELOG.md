@@ -1,4 +1,108 @@
+## 21.09.2026 – Mandantenbezogene Angebotskommentare
+
+Lokales Kommentieren mit Aktions-/Objektprüfung, signiertem Arbeitsmandantenbezug, Schutz vor doppelter Übermittlung und atomarem Audit. Separate mandantengebundene Speicherung (Migration 015, Flag `TENANT_OFFER_COMMENTS`), gemeinsame Anzeige mit bestehenden Angebotskommentaren. Keine Lead-/Kalender-/Benachrichtigungsfolge im Pilot. Echte lokale Audit-Anbindung, Datenbank-, HTTP-, bestehende Kommentar- und Designregression geprüft; Grenzen in Handbuch 29. Keine produktive Bereitstellung.
+
+## 21.09.2026 – VIES-Entscheidungen, Adresserhalt und getrennte Namensfelder
+
+Explizite Änderungsvorschau und sofortiges transaktionales Speichern für Neuanlage, VIES-Korrektur, Erhalt der bisherigen Hauptadresse als Niederlassung, SN-Niederlassung und bestehende Adresszuordnung. Vorhandene Niederlassungen wiederverwenden, Shipping.net-Zuordnungen mitführen, gültige serverseitige VIES-Prüfung sowie Schutz vor veralteten/replayten Vorschauen. Neuer geschützter POST-Endpunkt, Audit und Importsperre; keine Migration. Folgeimporte überschreiben befüllte abweichende Hauptdaten nicht automatisch.
+
+Schreibweisen-/Rechtsform-Erkennung und mehrzeilige Adresse mit ausgeschriebenem Land ergänzt. Kundenname (SN AddressName1), rechtlicher Name (VIES) und ergänzender Firmenname (SN AddressName2–4) getrennt. Service-, Controller-, Rollback-, Import- und Browsertests ergänzt; Kapitel 21 aktualisiert. Lokal umgesetzt, nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Vorbereitende Angebotsstatus mandantenbezogen ändern
+
+Lokaler Schreibbaustein für Entwurf/Angelegt/In Prüfung mit Arbeitsmandantenbindung, Aktions-/Objektprüfung, Versionsschutz und atomarem Audit. Migration 014 und Flag `TENANT_OFFER_STATUS_WRITES`; Versand-/Freigabe-/Abschlussstatus weiterhin gesperrt. Bestehender Ablauf außerhalb des Mandantenpiloten bleibt erhalten. Datenbank-/HTTP-/Workflow-/Designregression; Details und Grenzen in Handbuch 29. Keine produktive Aktivierung.
+
+## 21.09.2026 – Benutzerzuordnung je Mandant
+
+Lokale Mitgliedschaftspflege mit Aktiv-/Sperrstatus und vorhandenen Mandantenrollen, Einstieg aus Mandantenpflege und Benutzer. Separate Registry-Berechtigung, Selbstschutz, CSRF, signierter Versionsbezug, fremde Rollen gesperrt und atomare Änderungshistorie. Migration 013, Datenbank-/HTTP-Regression und Designprüfung. Mitgliedschaft aktiviert keinen Mandanten; persönliche Rechteausnahmen bleiben erhalten. Details in Handbuch 29. Keine produktive Bereitstellung.
+
+## 21.09.2026 – Gemeinsamer Adressvergleich und Ländererkennung
+
+Shipping.net, WeConnect und VIES in einer Tabelle zusammengeführt; CSV-Originalwerte bei Abweichungen in derselben Zelle. Einheitliche Adressdarstellung, Länder-Aliase/PLZ-Präfixe und Konflikterkennung ergänzt. Aktuelle VIES-Prüfung für alle zuordenbaren Ergebnistypen, Originalantwort bei nicht eindeutig zerlegbaren Adressen erhalten. Regressionen und Kapitel 21 angepasst. Keine Migration; lokal umgesetzt.
+
+## 21.09.2026 – Drei Spalten beim SN-Importvergleich
+
+Shipping.net-CSV-Originalwerte, aufbereitete Importdaten und aktuelle WeConnect-Stammdaten in jeder Ergebniszeile gegenübergestellt. Aufbereitung separat markiert; Originalfelder werden in neuen Berichten erhalten. Fehlende Originalfelder alter Berichte ausdrücklich gekennzeichnet. Mobile Darstellung und Regressionen ergänzt; Kapitel 21 aktualisiert. Keine Migration, lokal umgesetzt.
+
+## 21.09.2026 – Neueste SN-CSV zuerst
+
+Dateiauswahl im SN-Unternehmensabgleich nach Änderungszeit absteigend sortiert; bei Zeitgleichheit Dateiname natürlich absteigend. Chronologische Worker-Verarbeitung bleibt erhalten. Regressionstest ergänzt, Kapitel 21 aktualisiert.
+
+## 21.09.2026 – VIES-Vergleich bei manueller SN-Zuordnung
+
+Aktuelle Prüfung der Import-UID für sichtbare manuelle Fälle ergänzt: Gegenüberstellung von Import, WeConnect und VIES mit Status, Abfragezeit und Wiederholung. Geschützter POST-Endpunkt, serverseitige Importquelle und keine automatische Änderung oder Zuordnung. Bestehender VIES-Dienst, keine Migration. Betriebsablauf in Kapitel 21 dokumentiert. Lokal umgesetzt; keine produktive Bereitstellung.
+
+## 21.09.2026 – Kompakte Benutzer- und Mandantenanzeige
+
+Benutzerknopf auf Initialen reduziert, Mandantenanzeige auf WZ/GM/WC. Vollständige Namen weiterhin als Tooltip, barrierefreie Beschriftung und im Menü. Keine Änderung der Freigaben oder Mitgliedschaften. Lokale HTTP-Regression um die kompakte Darstellung ergänzt.
+
+## 21.09.2026 – Arbeitsmandant in der Kopfzeile
+
+Lokale Kopfzeilenanzeige und Umschalter mit aktiven Mitgliedschaften und separater operativer Freigabe, Mandantenstartseite, signiertem POST-/Revisionsschutz, Warnung bei ungespeicherten Änderungen und alten Tabs. Angebotslesewege prüfen den Arbeitsmandanten zusätzlich. Migration 012 und Flag `TENANT_WORKSPACE_UI`; nur Wenzel freigegeben. Datenbank-, HTTP-, Browser- und Navigationsregression geprüft. Keine produktive Bereitstellung; Grenzen und Installation in Handbuch 29.
+
+## 2026-09-21 – Globale Länder-Livesuche und FTL-Anfragen
+
+## 21.09.2026 – Mailversand und Nummernkreise je Mandant
+
+Lokale Mandantenprofile für Mailversand mit Vorschauübernahme vom primären Mandanten Wenzel, ohne Übernahme von Kennwörtern/OAuth-Verbindungen. Separate Präfixe/Formate/Zähler für Angebote, Kunden und Kooperationen; transaktionale Reservierung mit Kollisionsprüfung und expliziten Mandanten-APIs. Rechte, CSRF, signierter Kontext, Revisionsprüfung, verschlüsselte mandantengebundene SMTP-Kennwörter und atomare Historie. Migration 011, Flag `TENANT_OPERATION_UI`, lokaler Schlüssel `TENANT_MAIL_KEY`. Datenbank-/HTTP-/Parallelitätsprüfungen, bestehende Versand-/Nummernregression und Designprüfung bestanden. Keine externen Nachrichten, kein produktives Deployment; OAuth und bestehende Fachaufrufer noch anzubinden. Kapitel 29 aktualisiert.
+
+- Länder-Einzelauswahlen automatisch mit Livesuche, Tastaturbedienung, dynamischen Optionen und Pflichtfeld-/Reset-Unterstützung erweitert.
+- Interne FTL-Anfragen erfassen Warenbeschreibung, Warenwert und Transportdetails ohne Colli-/Positionsdaten. Prüfung, Speicherung, Lead, Mail und Detaildarstellung angepasst; keine Migration erforderlich.
+- Formular- und Browserregressionen ergänzt. Lokale Änderungen; keine produktive Bereitstellung durchgeführt. Details in Handbuch 30 und 31.
+
 # Änderungsprotokoll Betriebshandbuch
+
+## 21.09.2026 – Mandantenbezogene Designverwaltung
+
+Lokale Grunddesign-/Mandantenprofile mit Reitern, eigenen/geerbten Werten, Logo-Upload, Gruppenkopie, Vorschauvergleich und wiederherstellbaren Ständen ergänzt. Eigene profilbezogene Designrechte; CSRF, Kontextbindung, Quellen-/Zielprüfung, Revisionsschutz und atomare Historie. Synthetischen Wenzel-Ausgangsstand gesichert; Migration 010 und Flag `TENANT_DESIGN_UI`. Bestehende globale Werte unverändert, Vorschau isoliert pro Request. Datenbank-, HTTP-, Browser- und Designregression geprüft. Muster-/PDF-Bildschirmvorschau lokal verfügbar; operative/PDF-Laufzeitintegration und produktives Deployment noch offen. Kapitel 29 aktualisiert.
+
+## 21.09.2026 – Livesuche für Kunden- und interne Ansprechpartner
+
+Gemeinsame Auswahlkomponente um Kontakte erweitert und native Einzelauswahlen für Kunden-Ansprechpartner, interne Wenzel-Ansprechpartner, Empfänger und Verantwortliche zentral angeschlossen. Suchbare Namen und vorhandene Kontaktangaben, gleiche Darstellung wie Firmenauswahl, Aktualisierung bei Firmenwechsel und dynamischen Kontaktlisten. Interne Transportanfrage übernimmt weiter den gewählten Empfänger als Lead-Bearbeiter; Kontakt entfernen stellt die allgemeinen Kundendaten wieder her. Pflichtfelder, deaktivierte Einträge und vorhandene ID-/Leerwertsemantik bleiben erhalten. Globale Vorgabe und Kapitel 31 ergänzt. Keine Migration; lokal umgesetzt, nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Globale Firmen-Livesuche im Lead-Stil
+
+Gemeinsame Firmenauswahl zentral im Admin-Layout ergänzt: automatische Treffer, Firmenkürzel und Metadaten, markierte Auswahl, Entfernen, Tastaturbedienung und Schutz vor überholten Antworten. Interne Transportanfrage sowie bestehende Sonderlösungen für Muttergesellschaft, Umsatz, Logistikübernahme, Adresskarte, WeMail, Ausschreibungen, Spot und Shippingnet angeschlossen. Native Firmenlisten werden innerhalb ihrer zulässigen Kandidaten durchsuchbar; Angebots-/Portalgestaltung vereinheitlicht. Globale Vorgabe in AGENTS.md, Betrieb und gemeinsame Auslieferung in Kapitel 31 dokumentiert. Keine Migration oder neue Berechtigung; lokal umgesetzt, nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Bausteinreihung aus der Angebotsstruktur
+
+Bausteinverwaltung zeigt zentrale Strukturnummern. Gemeinsame Sortierung für Angebotsansicht und neue PDFs priorisiert die Angebotsstruktur vor historischen/manuellen Positionen; individuelle Reihung bleibt innerhalb desselben Bereichs erhalten. Kontaktabschnitte im PDF folgen ebenfalls der Konfiguration. Regression für geänderte Haupt-/Unterbereiche, Filter, alte Nummern und PDF-Aufbereitung ergänzt. Kapitel 01 aktualisiert. Keine Migration; lokal umgesetzt, noch nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Mandantenpflege in den Einstellungen
+
+Lokale Übersicht, Anlage deaktivierter Mandanten und Namensänderung unter `/admin/settings/tenants` ergänzt. Kürzel nach Anlage unveränderlich; keine Aktivierung, Löschung, Mitgliedschafts- oder Rechtevergabe. Eigene explizite Registry-Administratorenberechtigung, CSRF, signierter Formularbezug, Revisionsprüfung und transaktionales Audit. Lokale Migration 009; Installer vergibt nur dem geprüften synthetischen `local-admin` den Registry-Zugriff. MariaDB- und HTTP-Regression sowie Designprüfung bestanden. Kein produktives Deployment.
+
+## 21.09.2026 – Zentrale Oberflächenadministration für Mandantenrechte
+
+Einstellungen → Mandanten & Rechte und zusätzlicher Einstieg beim Benutzer ergänzt. Übersicht verbindet Rollen, Benutzer-Ausnahmen, Datenstufen und Außendienstumfang. Neue wirksame Aktionsverwaltung für alle 39 Angebotsfunktionen, getrennt vom Entwurfseditor; Rollenwerte und persönliche Ausnahmen mit Berechtigungsvorschau, Selbstschutz, CSRF, signiertem Kontext, Konfliktschutz und atomarem Audit. Lokale Migration 008 und isolierte Codekopie aktualisiert. Datenbank-/HTTP-Regression sowie Design-/Klassenprüfung bestanden. Nur lokale Angebotsrechte; Mandanten-/Mitgliedschaftsanlage und produktive Umstellung weiterhin offen.
+
+## 21.09.2026 – Internes Anfrageformular im Tools-Menü
+
+Menüeintrag „Interne Transportanfrage“ von Leads nach Tools verschoben, für Desktop und mobile Navigation. Berechtigungen und Direktpfad bleiben erhalten; der zusätzliche Button in der Leadübersicht bleibt verfügbar. Kapitel 30 aktualisiert, Navigationsregression geprüft. Lokal umgesetzt, noch nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Internes Transportanfrageformular mit Lead-Zuordnung
+
+Neues internes Formular unter Leads mit Kundensuche, Kunden-Ansprechpartnern und Empfängerauswahl aus Wenzel-Ansprechpartnern. Stückgut, LTL, FTL, See-, Luftfracht, Schiene/Intermodal, Lager und Sonstiges mit mehreren Ladungspositionen und passenden Zusatzdaten. Ausgewählter Bearbeiter wird verantwortlicher Benutzer des offenen Anfrage-Leads; Ersteller bleibt protokolliert. Ausschließlich interner Versand, keine Kundenbestätigung. Bestehende Anfrageablage wiederverwendet, interne Herkunft in Metadaten und Ansicht gekennzeichnet. Eigenständiger Controller/Services/View/Assets, deklarative Rechte und CSRF, Wiederholungsschutz. Service-/Controller-/Browserregression und bestehende öffentliche Formularregression bestanden. Keine neue Migration oder externe Runtime-URL. Kapitel 30 ergänzt; lokal umgesetzt, noch nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Angebotskommentare lokal mit eigenem Leserecht
+
+Separater TenantOfferCommentReader verbindet Angebotsleserecht, Kommentare-Leserecht und Objektumfang direkt in SQL. Nur ursprüngliche Angebotskommentar-Leads mit passender Kunden-/Angebotszuordnung; gelöschte Einträge und allgemeine Leads ausgeschlossen. Keine internen Notizen, Metadaten oder Folgeaktivitäten. Bis zu 50 Einträge mit Hinweis auf weitere, sichere Klartextausgabe. Gemeinsamer Filter unterstützt getrennt gebundene Aktionsprüfungen. Datenbank-/View-Regression und Design-Audit bestanden; Projektunterlagen und Kapitel 29 ergänzt. Keine neue Migration oder Produktivänderung.
+
+## 21.09.2026 – Mandantenbezogene Bausteinübersicht und Frachtpositionen
+
+Lokale Angebotsdetails um aktive Bausteinbezeichnungen in Dokumentreihenfolge und gespeicherte Frachtpositionen ergänzt. Beide Abfragen verwenden erneut den vollständigen Mandanten-/Objekt-/Aktionsfilter. Bausteinverweise von Frachtpositionen müssen aktiv und demselben Angebot zugeordnet sein. Keine internen JSON-/Kalkulationsdaten, Tarifbibliothek, Notizen oder Neuberechnung. Vollständige Bausteininhalte und operative Aktionen bleiben offen. Regression und Betriebs-/Projektunterlagen erweitert; keine Migration und keine Produktivänderung.
+
+## 21.09.2026 – Mandantenbezogene Angebotsdetails um Positionen erweitert
+
+Separater lesender Detaildienst und Designsystem-View zeigen Projekt, Kundennummer, Datumsangaben, Währung und gespeicherte Angebotspositionen. Kopf und Positionen jeweils direkt durch Mandant, Objektumfang und Aktionsrecht gefiltert; keine alten Wartungs-/Entsperraktionen, internen Kalkulationsfelder oder Token. Keine Neuberechnung oder unvollständige Gesamtsumme. MariaDB-/HTTP-/View-Regression und Design-Audit bestanden. Keine neue Migration, Aktivierung weiterhin nur lokal; Bausteine, Frachttarife und weitere Aktionsbereiche bleiben offen. Projektunterlagen und Kapitel 29 ergänzt.
+
+## 21.09.2026 – Kompakte Portalübersicht mit aufklappbaren Details
+
+Portalzeilen zeigen im geschlossenen Zustand ausschließlich Portalbezeichnung und Kunde. Native Details-/Summary-Elemente öffnen alle bisherigen Informationen und Aktionen per Maus oder Tastatur, auch ohne JavaScript. Responsive Darstellung und sichtbarer Tastaturfokus; Passwortabruf weiterhin ausschließlich über die eigene Aktion. Portalview und `tender-portals.css?v=2` gemeinsam ausliefern, keine Migration. Browserregression um geschlossene Startansicht, Tastaturbedienung und Desktop-/Mobilansicht erweitert. Lokal umgesetzt, noch nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Portalpasswort in Ausschreibungen wieder anzeigen
+
+TypeError beim POST auf `/admin/tenders/credentials` behoben: Der Controller übergibt die bestehende PDO-Verbindung beim Entschlüsseln; der Credential-Service verwendet bei ausgelassenem PDO-Parameter wieder `Database::pdo()` statt des wirkungslosen `$pdo ?? $pdo`. Gleichen Fallback beim Verschlüsseln korrigiert. Keine Änderung am Verschlüsselungsformat oder Schlüssel, keine Neueingabe bestehender Passwörter nötig. Regression für Anzeigen, Kopieren, unlesbare/fehlende Passwörter, Berechtigung und CSRF sowie Service-Aufrufe ohne explizites PDO. Lokal umgesetzt, noch nicht produktiv bereitgestellt.
 
 ## 21.09.2026 – Ausschreibungsportale automatisch aufnehmen
 

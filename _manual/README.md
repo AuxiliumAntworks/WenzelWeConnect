@@ -69,5 +69,7 @@ Dabei sind die betroffenen Kapitel und [CHANGELOG.md](CHANGELOG.md) zu aktualisi
 - [26 – Angebote nach Typ und Erfolgsbilanz](26-angebote-nach-typ.md)
 
 - [Ausschreibungskategorien und Excel-Auswertung](27-ausschreibungskategorien.md)
+- [Interne Transportanfragen und Bearbeiterzuordnung](30-interne-transportanfragen.md)
+- [Globale Firmenauswahl](31-globale-firmenauswahl.md)
 
 - [29 – Lokaler WeConnect-Testserver](29-lokaler-testserver.md): MariaDB-Socket, isolierte Webkopie, Aufbau/Refresh, synthetische Daten und Prüfgrenzen.

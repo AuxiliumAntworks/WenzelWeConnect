@@ -212,7 +212,7 @@ final class TenderController extends AbstractController
         $stmt=$pdo->prepare('SELECT portal_password_encrypted FROM tenders WHERE id=:id LIMIT 1');
         $stmt->execute([':id'=>$id]);
         $encrypted=(string)($stmt->fetchColumn() ?: '');
-        $password=$encrypted!=='' ? \App\Services\TenderCredentialService::portalPasswordDecrypt($encrypted) : '';
+        $password=$encrypted!=='' ? \App\Services\TenderCredentialService::portalPasswordDecrypt($encrypted, $pdo) : '';
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, no-cache, must-revalidate, private');
         header('Pragma: no-cache');

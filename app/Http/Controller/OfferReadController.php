@@ -30,6 +30,7 @@ final class OfferReadController extends AbstractController
             $actor = Auth::user(); $user = (int)$actor['id'];
             $tenantId = filter_var($_GET['tenant'] ?? null, FILTER_VALIDATE_INT) ?: 0;
             $tenant = (new TenantAccess($pdo))->requireForUser($user, $tenantId);
+            if (\App\Tenancy\TenantWorkspace::enabled()) { (new \App\Tenancy\TenantWorkspace($pdo))->requireCurrent($user,$tenantId,$_SESSION); }
             if (!(new OfferActionPermissionResolver($pdo))->resolve($user, $tenantId, 'action.offers.view')->permissionGranted) {
                 throw new DomainException('Kein Angebotsleserecht.');
             }
@@ -38,7 +39,8 @@ final class OfferReadController extends AbstractController
             }
             if (mb_strlen((string)($_GET['q'] ?? '')) > 200) { throw new InvalidArgumentException('Suchtext ist zu lang.'); }
             return $this->render('offers/index', (new OfferListPageService())->data($pdo, $_GET, $user, $actor, $tenantId) + compact('tenant','tenantId'));
-        } catch (DomainException $e) { http_response_code(403); return \e($e->getMessage()); }
+        } catch (\App\Tenancy\PermissionConflict $e) { http_response_code(409); return \e($e->getMessage()); }
+        catch (DomainException $e) { http_response_code(403); return \e($e->getMessage()); }
         catch (InvalidArgumentException $e) { http_response_code(422); return \e($e->getMessage()); }
     }
 

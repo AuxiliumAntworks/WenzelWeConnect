@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/mail_communication_bootstrap.php';
 use App\Services\ShippingnetAddressMatcher;
-function page_start(string $title,string $subtitle=''):void {echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><script src="/vendor/uikit/uikit.min.js"></script><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"></head><body class="wc-design-system"><main class="uk-container w-container"><h1>'.e($title).'</h1>';}
+function page_start(string $title,string $subtitle=''):void {echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><script src="/vendor/uikit/uikit.min.js"></script><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><link rel="stylesheet" href="/assets/admin/company-picker.css"><script src="/assets/admin/company-picker.js"></script></head><body class="wc-design-system"><main class="uk-container w-container"><h1>'.e($title).'</h1>';}
 function page_end():void {echo '</main></body></html>';}
 $_SESSION['_csrf']='fixture-csrf';
 parse_str($argv[1]??'',$_GET);parse_str($argv[2]??'',$_POST);$_REQUEST=array_replace($_GET,$_POST);
@@ -14,7 +14,7 @@ $records=[];
 for($i=2;$i<=56;$i++) {
  $data=array_fill_keys(App\Services\ShippingnetAddressCsv::HEADERS,'');
  $data=array_replace($data,['ID'=>'A'.$i,'BusinessPartnerNumber'=>'SN'.$i,'AddressName1'=>'Müller Logistik GmbH','AddressLine1'=>'Musterstraße 5','AddressCountryID'=>'AT','AddressPostalCode'=>'8010','AddressCity'=>'Graz','IsCustomer'=>'false','IsSubCarrier'=>'true']);
- $records[]=['line'=>$i,'raw'=>'<script>window.sourceExecuted=true</script>; Rohdaten','raw_base64'=>'','data'=>$data,'error'=>$i===5?'Zeile fehlerhaft':''];
+ $records[]=['line'=>$i,'raw'=>'<script>window.sourceExecuted=true</script>; Rohdaten','raw_base64'=>'','csv_data'=>$data,'data'=>$data,'error'=>$i===5?'Zeile fehlerhaft':''];
 }
 if (isset($_GET['identity'])) {
  $records[0]['data']['_uid']=$customers[0]['uid_number'];$records[0]['data']['AddressLine1']=$customers[0]['street'];

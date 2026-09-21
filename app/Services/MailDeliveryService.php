@@ -5,6 +5,12 @@ namespace App\Services;
 
 final class MailDeliveryService
 {
+    /** Tenant-scoped entry point. Caller authorizes business action and recipient access. */
+    public static function forTenant(\PDO $pdo, int $tenantId, MailMessage $message): bool
+    {
+        return \App\Tenancy\TenantMailDelivery::send($pdo, $tenantId, $message);
+    }
+
     public static function text(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $cc = '', string $bcc = '', bool $html = false, ?array $m365Sender = null, ?MailTransport $transportAdapter = null): bool
     {
         [$body, $html] = SystemMailTemplateService::prepare($subject, $body, $html);

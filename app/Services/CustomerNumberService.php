@@ -124,7 +124,8 @@ final class CustomerNumberService
         }
     }
 
-    public static function reserveUnique(PDO $pdo): string {
+    public static function reserveUnique(PDO $pdo, ?int $tenantId = null): string {
+        if ($tenantId !== null) { return self::reserve($pdo, $tenantId); }
         $candidate = \App\Services\CustomerNumberService::reserve($pdo);
         if ($candidate !== '' && !\App\Services\CustomerNumberService::exists($pdo, $candidate)) { return $candidate; }
         for ($i = 0; $i < 50; $i++) {
@@ -134,7 +135,8 @@ final class CustomerNumberService
         return 'K' . bin2hex(random_bytes(5));
     }
 
-    public static function reserve(PDO $pdo): string {
+    public static function reserve(PDO $pdo, ?int $tenantId = null): string {
+        if ($tenantId !== null) { return \App\Tenancy\TenantNumberService::reserve($pdo, $tenantId, 'customers'); }
         try { \App\Services\CustomerNumberService::ensureDefaults($pdo); } catch (Throwable $e) { error_log('Customer numbering defaults failed: '.$e->getMessage()); }
         if (!DatabaseSchema::tableExists($pdo, 'offer_settings')) {
             return 'K' . date('ymdHis');

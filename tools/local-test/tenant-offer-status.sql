@@ -1,0 +1,14 @@
+ALTER TABLE offers ADD tenant_status_revision INT UNSIGNED NOT NULL DEFAULT 0;
+CREATE TABLE tenant_offer_status_audit (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ tenant_id INT UNSIGNED NOT NULL,
+ offer_id INT UNSIGNED NOT NULL,
+ actor_id INT UNSIGNED NOT NULL,
+ old_status VARCHAR(100) NOT NULL,
+ new_status VARCHAR(100) NOT NULL,
+ revision INT UNSIGNED NOT NULL,
+ occurred_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ INDEX(tenant_id,offer_id,id),
+ FOREIGN KEY(tenant_id,offer_id) REFERENCES offers(tenant_id,id) ON DELETE RESTRICT,
+ FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE RESTRICT
+) ENGINE=InnoDB;

@@ -114,6 +114,7 @@
                             customerSearchInput.value = item.customer_name || ('Kunde #' + item.customer_id);
                             customerSearchInput.dataset.selectedLabel = customerSearchInput.value;
                             customerSearchInput.setCustomValidity('');
+                            customerSearchInput.companyPicker?.sync();
                         }
                     }
                 } else {
@@ -127,6 +128,20 @@
                 close();
                 if (kind === 'offer') syncOfferOpenButton();
                 searchInput.dispatchEvent(new CustomEvent('document-live-selection', {bubbles: true, detail: item}));
+            }
+
+            if (kind === 'customer') {
+                results.hidden = true;
+                valueInput.dataset.previousValue = valueInput.value;
+                searchInput.dataset.selectedLabel = selectedLabel;
+                const api = WenzelCompanyPicker.mount({input:searchInput, value:valueInput,
+                    initial:{id:valueInput.value,name:searchInput.dataset.initialName || searchInput.value,number:searchInput.dataset.initialNumber,place:searchInput.dataset.initialPlace},
+                    search:async(q,signal)=>{const response=await fetch('/admin/leads/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+                    onSelect:selectItem,
+                    onClear:()=>{clearContact();clearOffer();searchInput.dataset.selectedLabel='';valueInput.dataset.previousValue='';searchInput.dispatchEvent(new CustomEvent('document-live-selection',{bubbles:true}));}
+                });
+                picker._documentLive = {search:api.search, clear:()=>api.clear.click()};
+                return;
             }
 
             function render(items) {

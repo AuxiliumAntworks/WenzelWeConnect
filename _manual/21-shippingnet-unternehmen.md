@@ -80,7 +80,7 @@ Beispiel: Die Importnummer übernehmen, während WeConnect die bessere Straße e
 
 Die Aktion verwendet serverseitig gespeicherte Zeilendaten aus dem abgeschlossenen Testlauf beziehungsweise neuesten Importbericht. Veränderte Quelldateien, leere Importwerte und fehlerhafte/ausgeschlossene Zeilen sind nicht übernehmbar. Wenn sich der angezeigte WeConnect-Wert inzwischen geändert hat, muss der Vergleich neu geladen werden. Parallel zu einem laufenden Import wird die Einzelübernahme zurückgewiesen. Die Berechtigung entspricht der Superadmin-/Sysadmin-Verwaltung des Abgleichs; die POST-Route prüft zusätzlich CSRF.
 
-Nach Erfolg aktualisiert sich die rechte Tabellenspalte. Die ursprünglichen Kategorie-Zahlen des Testlaufs sind ein gespeicherter Stand: Für eine neue Zuordnungseinstufung einen neuen Testlauf starten. **Ein späterer vollständiger Import führt weiterhin den normalen Stammdatenabgleich aus; die Einzelübernahme erzeugt keine dauerhaften Feldsperren.** Änderungen werden mit `shippingnet.field_adopted` protokolliert. Kein Schema- oder Cronwechsel erforderlich.
+Nach Erfolg aktualisiert sich die rechte Tabellenspalte. Die ursprünglichen Kategorie-Zahlen des Testlaufs sind ein gespeicherter Stand: Für eine neue Zuordnungseinstufung einen neuen Testlauf starten. **Ein späterer Import ergänzt leere Hauptdaten; widersprüchliche befüllte Hauptdaten benötigen eine explizite Entscheidung. Niederlassungen behalten ihren SN-Abgleich.** Änderungen werden mit `shippingnet.field_adopted` protokolliert. Kein Schema- oder Cronwechsel erforderlich.
 
 ### Automatische Erstzuordnung über UID und vollständige Adresse
 
@@ -139,3 +139,51 @@ Fehlt eine bekannte Nummer im vollständigen Export, wird am Kunden ein Hinweis 
 `RevenueService` und `ShippingnetCompanyImportService` sind entfernt. Bestehende lesende Auswertungen verwenden `RevenueReportingService`. Bereits anderweitig benötigte Kunden-/Adressformulare verwenden `CustomerExternalMappingService`; dessen Änderungen schreiben keine `revenue_facts`. Der neue Unternehmensabgleich verwendet eine eigene Repository-Persistenz.
 
 Alte Tabellen werden in dieser Migration nicht gelöscht. Die Buchungsdetailansicht liest historische Importdatei-/Profilinformationen noch; daher ist `revenue_import_profiles` derzeit keine isoliert löschbare Tabelle. Die neue Umsatzfunktion ist separat in [Kapitel 22](22-shippingnet-umsaetze.md) beschrieben und benötigt noch die reale Umsatzdatei.
+
+### Aktuelle VIES-Prüfung bei manueller Zuordnung
+
+Bei zuordenbaren Ergebnissen (Zugeordnet, Niederlassungsvorschlag, manuelle Zuordnung) startet für sichtbare Vergleichsbereiche automatisch eine VIES-Prüfung der UID aus der serverseitigen Importzeile. Shipping.net-Importdaten, aktuell ausgewählte WeConnect-Adresse und VIES werden in einer gemeinsamen Tabelle gegenübergestellt. Weitere Zeilen werden beim Scrollen geprüft; die Abfragen laufen nacheinander. „UID erneut prüfen“ wiederholt die Abfrage. Technische Fehler, ungültige UID, fehlende UID, nicht unterstützte Länder und nicht bereitgestellte Registerdaten werden getrennt angezeigt.
+
+Die Abfrage verwendet den bestehenden VIES-Dienst; keine neue Konfiguration oder Migration. Der neue POST-Endpunkt `/admin/settings/shippingnet-companies/vies` ist auf Superadmins/Sysadmins beschränkt und CSRF-geschützt. Die Prüfung ändert weder Zuordnung noch Stammdaten oder Kunden-Prüfhistorie. Sie bleibt im geöffneten Seitenvergleich sichtbar und wird nach Neuladen erneut ausgeführt. Gespeicherte Kundenprüfungen bleiben separat erkennbar. VIES bestätigt die Unternehmens-UID, nicht die Identität einer Niederlassung. Ein VIES-Ausfall verhindert die manuelle Bearbeitung nicht.
+
+Die Auswahl „CSV-Datei aus dem Importeingang“ zeigt die Dateien nach Änderungszeit absteigend (neueste zuerst), bei gleicher Zeit nach Dateiname natürlich absteigend. Automatische Importläufe verarbeiten Dateien weiterhin chronologisch.
+
+### Gemeinsamer Vergleich Shipping.net / WeConnect / VIES
+
+Der aktuelle Importvergleich verwendet genau eine Tabelle pro Adresse mit den Spalten **Shipping.net | WeConnect | VIES**. Die separate Importdaten-Spalte und zweite VIES-Adresstabelle entfallen. Shipping.net zeigt aufbereitete CSV-Werte; abweichende Originalfelder sind direkt in derselben Zelle unter „CSV-Original“ abrufbar. Kundennummer, Firma, Straße, PLZ, Ort, Land, UID und vollständige Adresse stehen gemeinsam gegenüber. VIES liefert keine Shipping.net-Kundennummer; nicht gelieferte Felder werden entsprechend bezeichnet. Gespeicherte Prüfzeit und Prozentwerte bleiben als aufklappbare historische Zusatzinformationen unter derselben Tabelle erhalten.
+
+Aktuelle VIES-Abfragen sind für zugeordnete Zeilen, Niederlassungsvorschläge und manuelle Fälle verfügbar; fehlerhafte/ausgeschlossene Zeilen werden nicht abgefragt. Sichtbare Vergleiche werden nacheinander geprüft. Die Datenquelle bleibt die serverseitige Import-UID. Keine automatische Zuordnung durch VIES.
+
+Die Adressdarstellung erfolgt mehrzeilig mit ausgeschriebenem Land (siehe unten). Ländernamen und bekannte Kürzel werden mit dem zentralen Länder-Aliaskatalog erkannt; explizite zweistellige Codes bleiben unterstützt. Präfixe wie `AT-8055` werden in Land und PLZ getrennt. Rein großgeschriebene Orte erhalten für Import/Darstellung normale Wortschreibung. Widersprüche zwischen Länderfeld und PLZ-Präfix bleiben Fehler, CSV-Originale bleiben gespeichert. Aus PLZ oder Ort allein wird kein Land abgeleitet.
+
+Freie VIES-Adressen mit eindeutigem numerischem PLZ-/Ort-Format werden ebenfalls aufbereitet; nicht eindeutig zerlegbare Formate bleiben vollständig sichtbar und erhalten einen Hinweis. Bestehende WeConnect-Stammdaten werden beim Anzeigen nicht geändert. Keine Migration, keine zusätzliche externe Quelle.
+
+### Explizite Entscheidungen mit Änderungsvorschau
+
+Alle zuordenbaren Ergebniszeilen bieten folgende Entscheidungen: neuen Kunden aus VIES anlegen und aus Shipping.net ergänzen; bestehenden Kunden mit VIES korrigieren; zusätzlich die bisherige WeConnect-Hauptadresse als Niederlassung erhalten; WeConnect beibehalten und Shipping.net als Niederlassung übernehmen; einer vorhandenen Adresse zuordnen; offen lassen.
+
+„Änderungen prüfen“ berechnet eine reine Vorschau aus der serverseitigen Importzeile, dem aktuellen Datenbankstand und bei VIES-Varianten einer gültigen Prüfung der Import-UID. Browserwerte liefern keine Firmen-/Adressdaten. „Geprüfte Entscheidung jetzt speichern“ speichert sofort, auch bei einem Testlauf. Diese Einzelentscheidungen werden nicht mehr als versteckte Entscheidungen in den gesamten Import eingereiht. Nach dem Speichern den Testlauf aktualisieren, um Kategorien neu zu berechnen.
+
+VIES bestimmt die Hauptadresse. Abweichende SN-Adressen werden Niederlassungen; die frühere WeConnect-Adresse wird nur bei Wahl der Erhalt-Variante zusätzlich gesichert. Identische vorhandene Niederlassungen werden wiederverwendet. Entsprechen alte WeConnect-Adresse und SN-Adresse einander, entsteht nur eine Niederlassung. Bei drei verschiedenen Adressen bleiben beide abweichenden Standorte erhalten. Mehrdeutige Dubletten und widersprüchliche Kunden-UIDs/Nummern blockieren die Übernahme. Bei neuer Kundenanlage wird eine schon vorhandene UID zurückgewiesen. Nicht auswertbare VIES-Adressen bleiben manuell zu prüfen.
+
+Beim Erhalt der bisherigen Hauptadresse ziehen ihre aktiven Shipping.net-Zuordnungen mit zur Niederlassung. Die bisherige externe Hauptkundennummer wird als Adresszuordnung erhalten und von der neuen Hauptadresse entfernt, wenn sie zur Niederlassung gehört. Weitere bestehende Hauptadress-Zuordnungen verhindern eine Korrektur ohne Erhalt. Neue Kunden-/Niederlassungsanlage, Korrektur und Nummernzuordnung laufen in einer Transaktion unter derselben Importsperre wie der Worker; Fehler rollen alle Änderungen zurück. Region und Adresszusatz werden bei veränderter Hauptadresse zurückgesetzt; alte Adresszusätze bleiben bei der erhaltenen Niederlassung als Notiz.
+
+Vorschauen liegen höchstens 15 Minuten in der angemeldeten Sitzung und sind einmalig verwendbar. Geänderte Importquellen oder Stammdaten erfordern eine neue Vorschau; die aktuelle Prüfung erfasst den Kunden-/Adress-/Zuordnungsbestand insgesamt, sodass auch Änderungen anderer Kunden eine erneute Vorschau verlangen können. Der neue POST-Endpunkt `/admin/settings/shippingnet-companies/decision` ist Superadmin-/Sysadmin- und CSRF-geschützt. Audit-Ereignis: `shippingnet.decision_applied`. Keine Migration erforderlich.
+
+Folgeimporte überschreiben befüllte Unternehmenshauptdaten nicht mehr automatisch: Abweichungen bei Name, Hauptadresse oder UID bleiben manuell zu entscheiden. Übereinstimmende bzw. fehlende Hauptdaten erlauben den Abgleich; hierbei werden nur leere Hauptdaten-/Kontaktfelder ergänzt. Niederlassungen behalten den bisherigen SN-Abgleich.
+
+### Schreibweisen, Ländernamen und Namensfelder
+
+Vergleichsschlüssel erkennen `Str.`/`Straße`/`Strasse`, `G.`/`Gasse`, `St.`/`Sankt` sowie `Gesellschaft m.b.H.`, `G.m.b.H.`, `GesmbH` und `Gesellschaft mit beschränkter Haftung` als GmbH; AG/Aktiengesellschaft und KG/Kommanditgesellschaft ebenfalls. Hausnummern, Zusätze und Rechtsformunterschiede bleiben unterscheidbar. Diese Schlüssel dienen Vergleich, Kandidatensuche und Niederlassungs-Dublettenprüfung; Originalnamen bleiben erhalten. `St.` bedeutet hier Sankt, nicht Straße.
+
+Adressen werden mehrzeilig dargestellt:
+
+```text
+Grazer Vorstadt 110
+8570 Voitsberg,
+Österreich
+```
+
+Intern bleiben Ländercodes gespeichert. In den sichtbaren Vergleichen und Änderungsvorschauen stehen deutsche Ländernamen. CSV-Originalfelder bleiben aufklappbar.
+
+Die Namensfelder sind ausdrücklich getrennt: **AddressName1 → Kundenname/Adressname (`name`)**, **VIES-Name → Rechtlicher Name (`legal_name`)**, **AddressName2–4 → Ergänzender Firmenname (`name_addition`)**. Ein vorhandener interner Kundenname wird bei VIES-Korrektur beibehalten. Vorhandene Ergänzungen sowie Telefon/E-Mail werden nicht überschrieben; leere Werte werden aus SN ergänzt. Die CSV bestätigt keinen separat geprüften rechtlichen Namen. Niederlassungen haben kein eigenes Zusatznamensfeld; zusätzliche Namenszeilen werden beim Anlegen als Adressnotiz erhalten. UID, rechtlicher Name und Firmenzusatz bleiben in der Vergleichstabelle als Unternehmensdaten sichtbar, auch bei einer ausgewählten Niederlassung.

@@ -276,6 +276,7 @@ $deadline = \App\Services\TenderReminderService::submissionDeadlineAt($tender);
       function close(box){if(box){box.innerHTML="";box.classList.remove("is-open");}}
       function state(box,text){if(!box)return;box.innerHTML='<div class="w-live-result-empty">'+esc(text)+'</div>';box.classList.add("is-open");}
       function resetContact(){
+        clearTimeout(contactTimer);if(contactController)contactController.abort();
         contactId.value="0";
         contactSearch.value="";
         contactSelected.innerHTML="";
@@ -307,19 +308,12 @@ $deadline = \App\Services\TenderReminderService::submissionDeadlineAt($tender);
           box.appendChild(btn);
         });
       }
-      function searchCustomers(){
-        const q=customerSearch.value.trim();
-        customerId.value="";
-        resetContact();
-        if(q.length<2){state(customerResults,"Mindestens zwei Zeichen eingeben.");return;}
-        if(customerController){customerController.abort();}
-        customerController=new AbortController();
-        state(customerResults,"Unternehmen werden gesucht ...");
-        fetch("/admin/leads/customer-search?q="+encodeURIComponent(q),{credentials:"same-origin",headers:{"Accept":"application/json"},signal:customerController.signal})
-          .then(function(response){return response.json();})
-          .then(function(data){render(customerResults,data&&data.items?data.items:[],"Kein passender Kunde gefunden.",chooseCustomer);})
-          .catch(function(error){if(error&&error.name==="AbortError"){return;}state(customerResults,"Unternehmenssuche derzeit nicht verfügbar.");});
-      }
+      customerResults.hidden=true;customerSelected.hidden=true;customerSearch.required=true;
+      customerSearch.parentElement.querySelector(".uk-form-icon")?.remove();
+      WenzelCompanyPicker.mount({input:customerSearch,value:customerId,label:"Unternehmen *",
+        search:async(q,signal)=>{const response=await fetch("/admin/leads/customer-search?q="+encodeURIComponent(q),{signal:signal,headers:{Accept:"application/json"}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+        onSelect:chooseCustomer,onClear:resetContact
+      });
       function searchContacts(){
         const cid=customerId.value;
         const q=contactSearch.value.trim();
@@ -334,7 +328,7 @@ $deadline = \App\Services\TenderReminderService::submissionDeadlineAt($tender);
           .then(function(data){render(contactResults,data&&data.items?data.items:[],cid?"Kein passender Ansprechpartner bei diesem Kunden gefunden.":"Kein passender Ansprechpartner gefunden.",chooseContact);})
           .catch(function(error){if(error&&error.name==="AbortError"){return;}state(contactResults,"Kontaktsuche derzeit nicht verfügbar.");});
       }
-      if(customerSearch){customerSearch.addEventListener("input",function(){clearTimeout(customerTimer);customerTimer=setTimeout(searchCustomers,220);});customerSearch.addEventListener("focus",function(){if(customerSearch.value.trim().length>=2&&!customerId.value){searchCustomers();}});}
+
       if(contactSearch){contactSearch.addEventListener("input",function(){clearTimeout(contactTimer);contactTimer=setTimeout(searchContacts,220);});contactSearch.addEventListener("focus",function(){searchContacts();});}
       document.addEventListener("click",function(event){
         const customerBox=document.getElementById("tenderCustomerPicker"), contactBox=document.getElementById("tenderContactPicker");

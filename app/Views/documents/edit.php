@@ -175,7 +175,7 @@ $selectedOfferLabel = $selectedOffer
     </section>
 <?php endif; ?>
 <script src="/vendor/jodit/jodit.min.js"></script>
-<script src="/assets/admin/customer-document-livesearch.js"></script>
+<script src="/assets/admin/customer-document-livesearch.js?v=2"></script>
 <script>
 (function(){
     var textarea=document.getElementById('customerDocumentBody');

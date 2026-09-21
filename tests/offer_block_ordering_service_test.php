@@ -37,8 +37,8 @@ orderingAssertSame([], Ordering::filterSectionsByParentNumber($sections, $parent
 orderingAssertSame(false, Ordering::childNumberBelongsToParent(['display_number'=>'10.1'], ['display_number'=>'1']), 'Number prefix crossed parent boundary.');
 orderingAssertSame($candidates, Ordering::filterChildrenByParentNumber($candidates, ['display_number'=>'']), 'Legacy PDF without numbers lost children.');
 
-// Moving a contact main point and reordering same-area children must survive
-// old display_number values, document order and shuffled query results.
+// Global areas take precedence over historical manual ranks; repeated
+// instances within an area retain their manual order.
 $moved = $blocks;
 foreach ($moved as &$block) {
     if ($block['id'] === 500) { $block['structure_manual_order'] = 50; }
@@ -46,8 +46,8 @@ foreach ($moved as &$block) {
 }
 unset($block);
 $movedPrepared = Ordering::prepareInstances(array_reverse($moved));
-orderingAssertSame([1,2,500,510,100,120,110,130,200,210,220,300,400,410,420], array_column($movedPrepared, 'id'), 'Manual main/child ordering was lost.');
-orderingAssertSame('2.1', array_column($movedPrepared, 'display_number', 'id')[120], 'Manual child move did not renumber.');
+orderingAssertSame([1,2,100,110,120,130,200,210,220,300,500,510,400,410,420], array_column($movedPrepared, 'id'), 'Global structure or same-area manual ordering was lost.');
+orderingAssertSame('1.2', array_column($movedPrepared, 'display_number', 'id')[120], 'Child number does not follow global structure.');
 
 // Explicit parent wins over conflicting historical selections; without it the
 // historical lists win over row position for both logistics and contact groups.

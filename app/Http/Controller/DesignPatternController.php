@@ -12,9 +12,16 @@ final class DesignPatternController extends AbstractController
         \require_login();
         Auth::requirePermission('settings.design');
 
+        if (TenantDesignController::enabled()) { $this->redirect('/admin/settings/tenant-design?scope=0&mode=patterns',303); }
+        return $this->preview();
+    }
+
+    public function preview(array $tenantDesign = []): string
+    {
         $settings = Layout::settings();
 
         return $this->render('settings/design-patterns', [
+            'tenantDesign' => $tenantDesign,
             'settings' => $settings,
             'tokens' => $this->tokens($settings),
             'actionColors' => [

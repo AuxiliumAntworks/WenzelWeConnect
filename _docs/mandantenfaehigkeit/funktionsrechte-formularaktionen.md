@@ -8,8 +8,8 @@ Gleiche Speicherfunktion mit anderer anschließender Navigation (Speichern, Spei
 
 | Formular / Codebeleg | Funktion | Aktionsfeld und Wert |
 | --- | --- | --- |
-| [app/Views/TenderRenderer.php:605](../../app/Views/TenderRenderer.php#L605) | Öffentliche Anfrage beantworten | `action=answer` |
-| [app/Views/TenderRenderer.php:606](../../app/Views/TenderRenderer.php#L606) | Öffentliche Anfrage ablehnen | `action=decline` |
+| [app/Views/TenderRenderer.php:599](../../app/Views/TenderRenderer.php#L599) | Öffentliche Anfrage beantworten | `action=answer` |
+| [app/Views/TenderRenderer.php:600](../../app/Views/TenderRenderer.php#L600) | Öffentliche Anfrage ablehnen | `action=decline` |
 | [app/Views/documents/edit.php:141](../../app/Views/documents/edit.php#L141) | Dokumentversion wiederherstellen | `document_action=restore_version` |
 | [app/Views/documents/show.php:132](../../app/Views/documents/show.php#L132) | Interne Dokumentprüfung anfordern | `document_action=request_review` |
 | [app/Views/documents/show.php:140](../../app/Views/documents/show.php#L140) | Dokument öffentlich freigeben | `document_action=release` |
@@ -23,10 +23,10 @@ Gleiche Speicherfunktion mit anderer anschließender Navigation (Speichern, Spei
 | [app/Views/offers/block-edit.php:20](../../app/Views/offers/block-edit.php#L20) | Aktuelle Bausteinvorlage laden | `w_save_action=load_current_block_template` |
 | [app/Views/offers/block-edit.php:120](../../app/Views/offers/block-edit.php#L120) | Matrix einsetzen | `action=insert_matrix` |
 | [app/Views/offers/block-edit.php:126](../../app/Views/offers/block-edit.php#L126) | Speichern | `w_save_action=save` |
-| [app/Views/offers/block-edit.php:721](../../app/Views/offers/block-edit.php#L721) | Speichern | `save_action=save` |
-| [app/Views/offers/block-edit.php:722](../../app/Views/offers/block-edit.php#L722) | Speichern und zur Übersicht | `save_action=save_overview` |
-| [app/Views/offers/block-edit.php:723](../../app/Views/offers/block-edit.php#L723) | Speichern und weiter | `save_action=save_next` |
-| [app/Views/offers/block-edit.php:724](../../app/Views/offers/block-edit.php#L724) | Baustein abschließen, speichern und weiter | `save_action=finish_save_next` |
+| [app/Views/offers/block-edit.php:706](../../app/Views/offers/block-edit.php#L706) | Speichern | `save_action=save` |
+| [app/Views/offers/block-edit.php:707](../../app/Views/offers/block-edit.php#L707) | Speichern und zur Übersicht | `save_action=save_overview` |
+| [app/Views/offers/block-edit.php:708](../../app/Views/offers/block-edit.php#L708) | Speichern und weiter | `save_action=save_next` |
+| [app/Views/offers/block-edit.php:709](../../app/Views/offers/block-edit.php#L709) | Baustein abschließen, speichern und weiter | `save_action=finish_save_next` |
 | [app/Views/offers/form.php:41](../../app/Views/offers/form.php#L41) | Speichern | `save_action=save` |
 | [app/Views/offers/form.php:41](../../app/Views/offers/form.php#L41) | Speichern und schließen | `save_action=save_close` |
 | [app/Views/offers/freight-pdf-check.php:7](../../app/Views/offers/freight-pdf-check.php#L7) | Bausteininstanz aktivieren | `action=enable_block_instance` |
@@ -104,9 +104,8 @@ Gleiche Speicherfunktion mit anderer anschließender Navigation (Speichern, Spei
 | [app/Views/shippingnet-addresses/index.php:16](../../app/Views/shippingnet-addresses/index.php#L16) | Verarbeitung erneut versuchen | `action=retry` |
 | [app/Views/shippingnet-addresses/index.php:22](../../app/Views/shippingnet-addresses/index.php#L22) | Einstellungen speichern | `action=settings` |
 | [app/Views/shippingnet-addresses/index.php:33](../../app/Views/shippingnet-addresses/index.php#L33) | Vorschau anzeigen | `action=preview` |
-| [app/Views/shippingnet-addresses/index.php:59](../../app/Views/shippingnet-addresses/index.php#L59) | Verarbeitung starten | `action=run` |
-| [app/Views/shippingnet-addresses/index.php:64](../../app/Views/shippingnet-addresses/index.php#L64) | Ergebnisseite abrufen | `action=page` |
-| [app/Views/shippingnet-addresses/index.php:78](../../app/Views/shippingnet-addresses/index.php#L78) | Abgleichkonflikt auflösen | `action=resolve` |
+| [app/Views/shippingnet-addresses/index.php:56](../../app/Views/shippingnet-addresses/index.php#L56) | Verarbeitung starten | `action=run` |
+| [app/Views/shippingnet-addresses/index.php:61](../../app/Views/shippingnet-addresses/index.php#L61) | Ergebnisseite abrufen | `action=page` |
 | [app/Views/shippingnet-addresses/missing.php:16](../../app/Views/shippingnet-addresses/missing.php#L16) | Fehlenden Datensatz bestätigen | `action=acknowledge` |
 | [app/Views/system/build-check.php:17](../../app/Views/system/build-check.php#L17) | Opcode-Cache zurücksetzen | `action=invalidate_opcache` |
 | [app/Views/system/cron-jobs.php:20](../../app/Views/system/cron-jobs.php#L20) | Cron-Zugangsschlüssel rotieren | `action=rotate` |
@@ -128,9 +127,10 @@ Gleiche Speicherfunktion mit anderer anschließender Navigation (Speichern, Spei
 | [app/Views/system/trusted-networks.php:68](../../app/Views/system/trusted-networks.php#L68) | Browser-Testzugang erstellen | `action=create_browser_test_access` |
 | [app/Views/system/trusted-networks.php:81](../../app/Views/system/trusted-networks.php#L81) | Browser-Testzugang widerrufen | `action=revoke_browser_test_access` |
 | [app/Views/system/trusted-networks.php:100](../../app/Views/system/trusted-networks.php#L100) | Löschen | `action=delete` |
-| [app/Views/users/edit.php:118](../../app/Views/users/edit.php#L118) | Alle Geräte widerrufen | `action=revoke_all_devices` |
-| [app/Views/users/edit.php:136](../../app/Views/users/edit.php#L136) | Einzelnes Gerät widerrufen | `action=revoke_device` |
-| [app/Views/users/edit.php:145](../../app/Views/users/edit.php#L145) | Geräteeinladung erstellen | `action=create_device_invite` |
+| [app/Views/tools/transport-vehicles.php:16](../../app/Views/tools/transport-vehicles.php#L16) | Standardanhänger speichern | `action=save_default_trailer` |
+| [app/Views/users/edit.php:122](../../app/Views/users/edit.php#L122) | Alle Geräte widerrufen | `action=revoke_all_devices` |
+| [app/Views/users/edit.php:140](../../app/Views/users/edit.php#L140) | Einzelnes Gerät widerrufen | `action=revoke_device` |
+| [app/Views/users/edit.php:149](../../app/Views/users/edit.php#L149) | Geräteeinladung erstellen | `action=create_device_invite` |
 | [app/Views/users/profile.php:22](../../app/Views/users/profile.php#L22) | Eigene Benutzereinstellungen speichern | `action=save_user_preferences` |
 | [app/Views/users/reassign.php:22](../../app/Views/users/reassign.php#L22) | Vorschau anzeigen | `reassign_action=preview` |
 | [app/Views/users/reassign.php:37](../../app/Views/users/reassign.php#L37) | Änderungen übernehmen | `reassign_action=apply` |
@@ -139,7 +139,7 @@ Gleiche Speicherfunktion mit anderer anschließender Navigation (Speichern, Spei
 
 ## Zusätzliche Backend-Verzweigungen
 
-**95 Fundstellen** für direkte Vergleiche von `$action`. Diese ergänzen unter anderem dynamisch erzeugte Freigabeentscheidungen. Technische Werte sind keine automatisch freizugebenden Rechte; der jeweilige Controller-/Servicekontext ist maßgeblich. Die Prüfung erkennt keine beliebige dynamische PHP-/JavaScript-Auswertung.
+**99 Fundstellen** für direkte Vergleiche von `$action`. Diese ergänzen unter anderem dynamisch erzeugte Freigabeentscheidungen. Technische Werte sind keine automatisch freizugebenden Rechte; der jeweilige Controller-/Servicekontext ist maßgeblich. Die Prüfung erkennt keine beliebige dynamische PHP-/JavaScript-Auswertung.
 
 | Codebeleg | Aktionswert |
 | --- | --- |
@@ -232,8 +232,12 @@ Gleiche Speicherfunktion mit anderer anschließender Navigation (Speichern, Spei
 | [app/Services/OfferPortalNotificationService.php:40](../../app/Services/OfferPortalNotificationService.php#L40) | `accepted` |
 | [app/Services/OfferServicesSettingsService.php:39](../../app/Services/OfferServicesSettingsService.php#L39) | `delete` |
 | [app/Services/OfferTariffCountrySettingsService.php:23](../../app/Services/OfferTariffCountrySettingsService.php#L23) | `save_country` |
-| [app/Services/ShippingnetAddressMatcher.php:71](../../app/Services/ShippingnetAddressMatcher.php#L71) | `assign` |
-| [app/Services/ShippingnetAddressMatcher.php:72](../../app/Services/ShippingnetAddressMatcher.php#L72) | `new_customer` |
+| [app/Services/ShippingnetAddressMatcher.php:81](../../app/Services/ShippingnetAddressMatcher.php#L81) | `assign` |
+| [app/Services/ShippingnetAddressMatcher.php:82](../../app/Services/ShippingnetAddressMatcher.php#L82) | `new_customer` |
+| [app/Services/ShippingnetDecisionService.php:67](../../app/Services/ShippingnetDecisionService.php#L67) | `new_vies` |
+| [app/Services/ShippingnetDecisionService.php:114](../../app/Services/ShippingnetDecisionService.php#L114) | `preserve_vies` |
+| [app/Services/ShippingnetDecisionService.php:119](../../app/Services/ShippingnetDecisionService.php#L119) | `assign` |
+| [app/Services/ShippingnetDecisionService.php:124](../../app/Services/ShippingnetDecisionService.php#L124) | `new_branch` |
 | [app/Services/TenderPublicRequestActionService.php:13](../../app/Services/TenderPublicRequestActionService.php#L13) | `decline` |
 | [app/Services/WeMailComposeService.php:82](../../app/Services/WeMailComposeService.php#L82) | `reply` |
 | [app/Services/WeMailComposeService.php:84](../../app/Services/WeMailComposeService.php#L84) | `reply_all` |

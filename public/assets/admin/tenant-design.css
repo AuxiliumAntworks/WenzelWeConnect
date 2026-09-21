@@ -1,0 +1,8 @@
+.tenant-design-logo { max-width: 16rem; max-height: 6rem; object-fit: contain; display: block; margin-bottom: var(--wc-space-3, 12px); }
+.tenant-design-paper { background: var(--w-surface, white); padding: clamp(1rem, 4vw, 3rem); max-width: 210mm; width: 100%; box-sizing: border-box; margin-inline: auto; }
+.tenant-design-paper header { border-bottom-width: 2px; border-bottom-style: solid; padding-bottom: 1rem; }
+.tenant-design-paper footer { border-top-width: 2px; border-top-style: solid; margin-top: 4rem; padding-top: 1rem; }
+.tenant-design-paper img { max-width: 100%; object-fit: contain; }
+.w-tab-button[aria-current="page"] { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.tenant-design-paper :is(h2, table, th, td) { font-family: inherit; }

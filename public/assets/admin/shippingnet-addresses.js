@@ -43,28 +43,13 @@
     var feedback = box.querySelector('.sn-choice-feedback');
     var timer, sequence = 0, addressSequence = 0, controller, addressController;
     function option(label, value) { return new Option(label, value); }
-    search.addEventListener('input', function () {
-      clearTimeout(timer);
-      if (controller) controller.abort();
-      var current = ++sequence;
-      timer = setTimeout(function () {
-        controller = new AbortController();
-        feedback.textContent = 'Unternehmen werden gesucht …';
-        fetch('/admin/settings/shippingnet-companies/search?q=' + encodeURIComponent(search.value), {credentials:'same-origin', signal:controller.signal})
-          .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
-          .then(function (data) {
-            if (current !== sequence) return;
-            var selected = customers.selectedOptions[0];
-            var selectedValue = customers.value;
-            customers.replaceChildren(option('Bitte auswählen', ''));
-            if (selectedValue) customers.add(option(selected.textContent, selectedValue));
-            data.results.forEach(function (row) {
-              if (String(row.id) !== selectedValue) customers.add(option(row.name + ' · ' + row.main_customer_number + ' · ' + row.zip + ' ' + row.city, row.id));
-            });
-            customers.value = selectedValue;
-            feedback.textContent = data.results.length + ' Unternehmen gefunden. Bitte auswählen.';
-          }).catch(function (error) { if (current === sequence && error.name !== 'AbortError') feedback.textContent = 'Suche fehlgeschlagen. Bitte erneut versuchen.'; });
-      }, 250);
+    customers.dataset.companyPickerReady='1'; customers.hidden=true; customers.parentElement.hidden=true;
+    const companyPicker=WenzelCompanyPicker.mount({input:search,value:customers,label:'Unternehmen / Vorschläge',minLength:0,
+      search:async function(q,signal){
+        if(q.length<2)return Array.from(customers.options).filter(o=>o.value).map(o=>({id:o.value,name:o.textContent}));
+        const response=await fetch('/admin/settings/shippingnet-companies/search?q='+encodeURIComponent(q),{signal:signal,headers:{Accept:'application/json'}});
+        if(!response.ok)throw Error();return (await response.json()).results||[];
+      }
     });
     var comparison = box.closest('article').querySelector('.sn-comparison');
     var comparisonData = null;
@@ -97,9 +82,10 @@
       else link.removeAttribute('href');
       comparison.querySelectorAll('tr[data-field]').forEach(function (row) {
         var value = target ? String(target.fields[row.dataset.field] || '') : '';
-        var normalize = function (text) { return text.trim().replace(/\s+/g, ' ').toLowerCase(); };
-        var different = !!target && normalize(row.dataset.source) !== normalize(value);
-        row.querySelector('.sn-local-value').textContent = value || '—';
+        var normalize = function (text) { return ShippingnetFormat.key(text,row.dataset.field); };
+        var displayed = target && target.display_fields ? target.display_fields[row.dataset.field] || '' : value;
+        var different = row.dataset.field!=='legal_name' && !!target && normalize(row.querySelector('.sn-source-value').textContent.replace(/^—$/, '')) !== normalize(displayed);
+        row.querySelector('.sn-local-value').textContent = (row.dataset.field==='country_code' ? ShippingnetFormat.country(displayed) : displayed) || '—';
         row.classList.toggle('is-different', different);
         row.querySelector('.sn-difference').hidden = !different;
       });
@@ -114,6 +100,7 @@
       comparisonData=event.detail.comparison;
       if (!Array.from(customers.options).some(function(item) {return item.value===String(event.detail.customerId);})) customers.add(option(comparisonData.customer.customer_name,event.detail.customerId));
       customers.value=String(event.detail.customerId);
+      companyPicker.sync();
       addresses.replaceChildren(option('Hauptadresse',''));
       comparisonData.addresses.forEach(function(row) {addresses.add(option(row.label,row.address_id));});
       addresses.value=event.detail.addressId ? String(event.detail.addressId) : '';

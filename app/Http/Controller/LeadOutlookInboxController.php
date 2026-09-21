@@ -186,8 +186,8 @@ final class LeadOutlookInboxController extends AbstractController
     addressPicker.innerHTML='<option value="">Adressen werden geladen ...</option>';
     fetch("/admin/leads/customer-context?customer_id="+encodeURIComponent(id),{credentials:"same-origin",headers:{"Accept":"application/json"}})
       .then(function(response){return response.json();})
-      .then(function(data){fillAddresses(data&&data.addresses?data.addresses:[],data&&data.address_groups?data.address_groups:[]);})
-      .catch(function(){addressPicker.innerHTML='<option value="">Freitext verwenden</option>';addressPicker.disabled=false;});
+      .then(function(data){if(String(id)===customerId.value)fillAddresses(data&&data.addresses?data.addresses:[],data&&data.address_groups?data.address_groups:[]);})
+      .catch(function(){if(String(id)!==customerId.value)return;addressPicker.innerHTML='<option value="">Freitext verwenden</option>';addressPicker.disabled=false;});
   }
   function chooseCustomer(item){
     customerId.value=String(item.id||"");
@@ -196,36 +196,13 @@ final class LeadOutlookInboxController extends AbstractController
     closeResults();
     loadContext(item.id);
   }
-  function render(items){
-    customerResults.innerHTML="";
-    customerResults.classList.add("is-open");
-    if(!items||!items.length){state("Kein passender Kunde gefunden.");return;}
-    items.forEach(function(item){
-      const btn=document.createElement("button");
-      btn.type="button";
-      btn.className="w-lead-live-result";
-      btn.innerHTML='<strong>'+esc(item.name||item.display||"Kunde")+'</strong>'+(item.subline?'<br><span class="w-small w-muted">'+esc(item.subline)+'</span>':'');
-      btn.addEventListener("click",function(){chooseCustomer(item);});
-      customerResults.appendChild(btn);
-    });
-  }
-  function search(){
-    const q=customerInput.value.trim();
-    customerId.value="";
-    customerSelected.innerHTML="";
-    addressPicker.innerHTML='<option value="">Freitext verwenden</option>';
-    addressPicker.disabled=true;
-    if(q.length<2){state("Mindestens zwei Zeichen eingeben.");return;}
-    if(controller){controller.abort();}
-    controller=new AbortController();
-    state("Unternehmen werden gesucht ...");
-    fetch("/admin/leads/customer-search?q="+encodeURIComponent(q),{credentials:"same-origin",headers:{"Accept":"application/json"},signal:controller.signal})
-      .then(function(response){return response.json();})
-      .then(function(data){render(data&&data.items?data.items:[]);})
-      .catch(function(error){if(error&&error.name==="AbortError"){return;}state("Unternehmenssuche derzeit nicht verfügbar.");});
-  }
-  customerInput.addEventListener("input",function(){clearTimeout(timer);timer=setTimeout(search,220);});
-  customerInput.addEventListener("focus",function(){if(customerInput.value.trim().length>=2){search();}});
+  customerResults.hidden=true;customerSelected.hidden=true;customerInput.required=true;
+  customerInput.parentElement.querySelector(".uk-form-icon")?.remove();
+  WenzelCompanyPicker.mount({input:customerInput,value:customerId,label:"Unternehmen *",
+    search:async(q,signal)=>{const response=await fetch("/admin/leads/customer-search?q="+encodeURIComponent(q),{signal:signal,headers:{Accept:"application/json"}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+    onSelect:chooseCustomer,
+    onClear:()=>{addressPicker.replaceChildren(new Option("Freitext verwenden",""));addressPicker.disabled=true;}
+  });
   addressPicker.addEventListener("change",function(){if(addressPicker.value){locationInput.value=addressPicker.value;}});
   document.addEventListener("click",function(event){const box=document.getElementById("outlookCustomerPicker");if(box&&!box.contains(event.target)){closeResults();}});
   form.addEventListener("submit",function(event){

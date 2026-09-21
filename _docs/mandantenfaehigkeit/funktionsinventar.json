@@ -447,13 +447,33 @@
     },
     {
       "source": "app/Services/ShippingnetAddressMatcher.php",
-      "line": 71,
+      "line": 81,
       "value": "assign"
     },
     {
       "source": "app/Services/ShippingnetAddressMatcher.php",
-      "line": 72,
+      "line": 82,
       "value": "new_customer"
+    },
+    {
+      "source": "app/Services/ShippingnetDecisionService.php",
+      "line": 67,
+      "value": "new_vies"
+    },
+    {
+      "source": "app/Services/ShippingnetDecisionService.php",
+      "line": 114,
+      "value": "preserve_vies"
+    },
+    {
+      "source": "app/Services/ShippingnetDecisionService.php",
+      "line": 119,
+      "value": "assign"
+    },
+    {
+      "source": "app/Services/ShippingnetDecisionService.php",
+      "line": 124,
+      "value": "new_branch"
     },
     {
       "source": "app/Services/TenderPublicRequestActionService.php",
@@ -478,9 +498,9 @@
   ],
   "schema_version": 1,
   "captured_date": "2026-09-17",
-  "route_source_sha256": "48b58efbc054ea0fa4a0c93bd08a4706a0f4b9f09d4ea466715dc68f5f5bc7ca",
-  "route_registrations": 668,
-  "handler_count": 463,
+  "route_source_sha256": "144f6592d70944ad2449eb63b053bf15205571337224c1deecd3c081077cecf0",
+  "route_registrations": 686,
+  "handler_count": 474,
   "literal_form_actions": 128,
   "functions": [
     {
@@ -2355,7 +2375,7 @@
     {
       "id": "DesignSettingsController.documentsRedirect",
       "source": "app/Http/Controller/DesignSettingsController.php",
-      "line": 136,
+      "line": 137,
       "routes": [
         {
           "surface": "main",
@@ -2409,7 +2429,7 @@
     {
       "id": "DesignSettingsController.projectColors",
       "source": "app/Http/Controller/DesignSettingsController.php",
-      "line": 143,
+      "line": 144,
       "routes": [
         {
           "surface": "main",
@@ -2711,6 +2731,56 @@
           "handler": "template",
           "access": [
             "offers.templates"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "InternalTransportRequestController.create",
+      "source": "app/Http/Controller/InternalTransportRequestController.php",
+      "line": 31,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/transport-requests/create",
+          "controller": "App\\Http\\Controller\\InternalTransportRequestController",
+          "handler": "create",
+          "access": [
+            "customers.view",
+            "customers.edit",
+            "offers.mail"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/transport-requests/create",
+          "controller": "App\\Http\\Controller\\InternalTransportRequestController",
+          "handler": "create",
+          "access": [
+            "customers.view",
+            "customers.edit",
+            "offers.mail"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "InternalTransportRequestController.customers",
+      "source": "app/Http/Controller/InternalTransportRequestController.php",
+      "line": 18,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/transport-requests/customers",
+          "controller": "App\\Http\\Controller\\InternalTransportRequestController",
+          "handler": "customers",
+          "access": [
+            "customers.view",
+            "customers.edit",
+            "offers.mail"
           ]
         }
       ]
@@ -5097,23 +5167,6 @@
       ]
     },
     {
-      "id": "OfferController.commentCreate",
-      "source": "app/Http/Controller/OfferController.php",
-      "line": 406,
-      "routes": [
-        {
-          "surface": "main",
-          "method": "POST",
-          "path": "/admin/offers/comment-create",
-          "controller": "App\\Http\\Controller\\OfferController",
-          "handler": "commentCreate",
-          "access": [
-            "offers.edit"
-          ]
-        }
-      ]
-    },
-    {
       "id": "OfferController.contactAsset",
       "source": "app/Http/Controller/OfferController.php",
       "line": 237,
@@ -5211,7 +5264,7 @@
     {
       "id": "OfferController.cooperations",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1071,
+      "line": 1072,
       "routes": [
         {
           "surface": "main",
@@ -5733,7 +5786,7 @@
     {
       "id": "OfferController.priceRequestCreate",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1036,
+      "line": 1037,
       "routes": [
         {
           "surface": "main",
@@ -5801,7 +5854,7 @@
     {
       "id": "OfferController.priceRequestEdit",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1041,
+      "line": 1042,
       "routes": [
         {
           "surface": "main",
@@ -5818,7 +5871,7 @@
     {
       "id": "OfferController.priceRequestReject",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1051,
+      "line": 1052,
       "routes": [
         {
           "surface": "main",
@@ -5862,7 +5915,7 @@
     {
       "id": "OfferController.priceRequestSearchForSpot",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1056,
+      "line": 1057,
       "routes": [
         {
           "surface": "main",
@@ -5879,7 +5932,7 @@
     {
       "id": "OfferController.priceRequestShow",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1046,
+      "line": 1047,
       "routes": [
         {
           "surface": "main",
@@ -5930,7 +5983,7 @@
     {
       "id": "OfferController.priceRequests",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 990,
+      "line": 991,
       "routes": [
         {
           "surface": "main",
@@ -6182,26 +6235,9 @@
       ]
     },
     {
-      "id": "OfferController.statusUpdate",
-      "source": "app/Http/Controller/OfferController.php",
-      "line": 316,
-      "routes": [
-        {
-          "surface": "main",
-          "method": "POST",
-          "path": "/admin/offers/status-update",
-          "controller": "App\\Http\\Controller\\OfferController",
-          "handler": "statusUpdate",
-          "access": [
-            "offers.edit"
-          ]
-        }
-      ]
-    },
-    {
       "id": "OfferController.trash",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 957,
+      "line": 958,
       "routes": [
         {
           "surface": "main",
@@ -6262,7 +6298,7 @@
     {
       "id": "OfferReadController.show",
       "source": "app/Http/Controller/OfferReadController.php",
-      "line": 45,
+      "line": 47,
       "routes": [
         {
           "surface": "main",
@@ -7968,7 +8004,7 @@
     {
       "id": "ShippingnetAddressController.adoptField",
       "source": "app/Http/Controller/ShippingnetAddressController.php",
-      "line": 114,
+      "line": 126,
       "routes": [
         {
           "surface": "main",
@@ -8029,7 +8065,7 @@
     {
       "id": "ShippingnetAddressController.search",
       "source": "app/Http/Controller/ShippingnetAddressController.php",
-      "line": 129,
+      "line": 141,
       "routes": [
         {
           "surface": "main",
@@ -8054,6 +8090,40 @@
           "path": "/admin/settings/shippingnet-companies/status",
           "controller": "App\\Http\\Controller\\ShippingnetAddressController",
           "handler": "status",
+          "access": [
+            "@superadmin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ShippingnetAddressController.vies",
+      "source": "app/Http/Controller/ShippingnetAddressController.php",
+      "line": 114,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/settings/shippingnet-companies/vies",
+          "controller": "App\\Http\\Controller\\ShippingnetAddressController",
+          "handler": "vies",
+          "access": [
+            "@superadmin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ShippingnetDecisionController.handle",
+      "source": "app/Http/Controller/ShippingnetDecisionController.php",
+      "line": 13,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/settings/shippingnet-companies/decision",
+          "controller": "App\\Http\\Controller\\ShippingnetDecisionController",
+          "handler": "handle",
           "access": [
             "@superadmin"
           ]
@@ -9226,6 +9296,121 @@
       ]
     },
     {
+      "id": "TenantActionController.index",
+      "source": "app/Http/Controller/TenantActionController.php",
+      "line": 11,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/tenant-actions",
+          "controller": "App\\Http\\Controller\\TenantActionController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/tenant-actions",
+          "controller": "App\\Http\\Controller\\TenantActionController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantAdministrationController.index",
+      "source": "app/Http/Controller/TenantAdministrationController.php",
+      "line": 10,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/settings/tenant-rights",
+          "controller": "App\\Http\\Controller\\TenantAdministrationController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantDesignController.index",
+      "source": "app/Http/Controller/TenantDesignController.php",
+      "line": 14,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/settings/tenant-design",
+          "controller": "App\\Http\\Controller\\TenantDesignController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/settings/tenant-design",
+          "controller": "App\\Http\\Controller\\TenantDesignController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantMembershipController.index",
+      "source": "app/Http/Controller/TenantMembershipController.php",
+      "line": 11,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/settings/tenant-memberships",
+          "controller": "App\\Http\\Controller\\TenantMembershipController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/settings/tenant-memberships",
+          "controller": "App\\Http\\Controller\\TenantMembershipController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantOfferCommentController.create",
+      "source": "app/Http/Controller/TenantOfferCommentController.php",
+      "line": 11,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/offers/comment-create",
+          "controller": "App\\Http\\Controller\\TenantOfferCommentController",
+          "handler": "create",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
       "id": "TenantOfferController.index",
       "source": "app/Http/Controller/TenantOfferController.php",
       "line": 13,
@@ -9235,6 +9420,50 @@
           "method": "GET",
           "path": "/admin/tenant-offers",
           "controller": "App\\Http\\Controller\\TenantOfferController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantOfferStatusController.update",
+      "source": "app/Http/Controller/TenantOfferStatusController.php",
+      "line": 11,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/offers/status-update",
+          "controller": "App\\Http\\Controller\\TenantOfferStatusController",
+          "handler": "update",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantOperationSettingsController.index",
+      "source": "app/Http/Controller/TenantOperationSettingsController.php",
+      "line": 12,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/settings/tenant-operations",
+          "controller": "App\\Http\\Controller\\TenantOperationSettingsController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/settings/tenant-operations",
+          "controller": "App\\Http\\Controller\\TenantOperationSettingsController",
           "handler": "index",
           "access": [
             "@login"
@@ -9262,6 +9491,60 @@
           "method": "POST",
           "path": "/admin/tenant-permissions",
           "controller": "App\\Http\\Controller\\TenantPermissionController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantRegistryController.index",
+      "source": "app/Http/Controller/TenantRegistryController.php",
+      "line": 13,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/settings/tenants",
+          "controller": "App\\Http\\Controller\\TenantRegistryController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/settings/tenants",
+          "controller": "App\\Http\\Controller\\TenantRegistryController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantWorkspaceController.index",
+      "source": "app/Http/Controller/TenantWorkspaceController.php",
+      "line": 11,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/tenant-home",
+          "controller": "App\\Http\\Controller\\TenantWorkspaceController",
+          "handler": "index",
+          "access": [
+            "@login"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/tenant-switch",
+          "controller": "App\\Http\\Controller\\TenantWorkspaceController",
           "handler": "index",
           "access": [
             "@login"
@@ -10429,13 +10712,13 @@
   "form_actions": [
     {
       "source": "app/Views/TenderRenderer.php",
-      "line": 605,
+      "line": 599,
       "field": "action",
       "value": "answer"
     },
     {
       "source": "app/Views/TenderRenderer.php",
-      "line": 606,
+      "line": 600,
       "field": "action",
       "value": "decline"
     },
@@ -10519,25 +10802,25 @@
     },
     {
       "source": "app/Views/offers/block-edit.php",
-      "line": 721,
+      "line": 706,
       "field": "save_action",
       "value": "save"
     },
     {
       "source": "app/Views/offers/block-edit.php",
-      "line": 722,
+      "line": 707,
       "field": "save_action",
       "value": "save_overview"
     },
     {
       "source": "app/Views/offers/block-edit.php",
-      "line": 723,
+      "line": 708,
       "field": "save_action",
       "value": "save_next"
     },
     {
       "source": "app/Views/offers/block-edit.php",
-      "line": 724,
+      "line": 709,
       "field": "save_action",
       "value": "finish_save_next"
     },
@@ -11005,21 +11288,15 @@
     },
     {
       "source": "app/Views/shippingnet-addresses/index.php",
-      "line": 59,
+      "line": 56,
       "field": "action",
       "value": "run"
     },
     {
       "source": "app/Views/shippingnet-addresses/index.php",
-      "line": 64,
+      "line": 61,
       "field": "action",
       "value": "page"
-    },
-    {
-      "source": "app/Views/shippingnet-addresses/index.php",
-      "line": 78,
-      "field": "action",
-      "value": "resolve"
     },
     {
       "source": "app/Views/shippingnet-addresses/missing.php",
@@ -11148,20 +11425,26 @@
       "value": "delete"
     },
     {
+      "source": "app/Views/tools/transport-vehicles.php",
+      "line": 16,
+      "field": "action",
+      "value": "save_default_trailer"
+    },
+    {
       "source": "app/Views/users/edit.php",
-      "line": 118,
+      "line": 122,
       "field": "action",
       "value": "revoke_all_devices"
     },
     {
       "source": "app/Views/users/edit.php",
-      "line": 136,
+      "line": 140,
       "field": "action",
       "value": "revoke_device"
     },
     {
       "source": "app/Views/users/edit.php",
-      "line": 145,
+      "line": 149,
       "field": "action",
       "value": "create_device_invite"
     },

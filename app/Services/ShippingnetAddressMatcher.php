@@ -47,7 +47,17 @@ final class ShippingnetAddressMatcher
                 $row['customer_id']=(int)$match['customer_id']; $row['customer_address_id']=$match['customer_address_id']; $row['mapping_id']=$match['id'];
                 if (!isset($customers[$row['customer_id']]) || ($row['customer_address_id'] && (!isset($addresses[$row['customer_address_id']]) || (int)$addresses[$row['customer_address_id']]['customer_id'] !== $row['customer_id']))) {
                     $row['status']='error'; $row['message']='Zugeordnetes Unternehmen oder Adresse fehlt.';
-                } else { $row['status']='matched'; $row['action']='sync'; $row['message']='Automatisch über exakte BusinessPartnerNumber zugeordnet.'; }
+                } else {
+                    $row['status']='matched'; $row['action']='sync'; $row['message']='Automatisch über exakte BusinessPartnerNumber zugeordnet.';
+                    if (!$row['customer_address_id']) {
+                        $source=ShippingnetAddressComparisonService::source($data);$current=$customers[$row['customer_id']];
+                        foreach (['name','street','zip','city','country_code','uid_number'] as $field) {
+                            if (!empty($current[$field]) && $source[$field]!=='' && ShippingnetAddressComparisonService::differs($source[$field],(string)$current[$field],$field)) {
+                                $row['status']='manual';$row['action']='';$row['message']='Shipping.net weicht von der bestehenden Hauptadresse ab. VIES-Hauptadresse und Niederlassung bewusst prüfen.';break;
+                            }
+                        }
+                    }
+                }
             } else {
                 $identity=$identities->find($data);
                 if ($identity['match']) {
@@ -123,14 +133,14 @@ final class ShippingnetAddressMatcher
     {
         $suggestions=[];
         foreach ($customers as $customer) {
-            $name=self::score($data['AddressName1'], $customer['name']);
+            $name=self::score(ShippingnetTextNormalizer::key($data['AddressName1'],'name'), ShippingnetTextNormalizer::key($customer['name'],'name'));
             if ($name < $config['name_threshold']) continue;
             $postal=self::score($data['AddressPostalCode'], (string)$customer['zip']);
             $city=self::score($data['AddressCity'], (string)$customer['city']);
             $country=$data['AddressCountryID'] === $customer['country_code'] ? 100 : 0;
             // A branch in another city must still be proposed for an identical company name.
             $score=(int)round($name * .85 + $postal * .05 + $city * .07 + $country * .03);
-            if ($score >= $config['score_threshold']) $suggestions[]=['customer_id'=>(int)$customer['id'],'name'=>$customer['name'],'name_score'=>$name,'score'=>$score,'location'=>trim($customer['zip'].' '.$customer['city'].' '.$customer['country_code'])];
+            if ($score >= $config['score_threshold']) $suggestions[]=['customer_id'=>(int)$customer['id'],'name'=>$customer['name'],'name_score'=>$name,'score'=>$score,'location'=>trim($customer['zip'].' '.$customer['city'].' '.ShippingnetAddressFormatService::countryName((string)$customer['country_code']))];
         }
         usort($suggestions, static fn($a,$b) => $b['score'] <=> $a['score'] ?: $a['customer_id'] <=> $b['customer_id']);
         return array_slice($suggestions,0,5);

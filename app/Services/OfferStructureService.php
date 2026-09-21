@@ -536,20 +536,12 @@ final class OfferStructureService
             $frontB = $areaB === 'front';
             if ($frontA !== $frontB) { return $frontA ? -1 : 1; }
     
-            // Wichtig: Auf der Angebotsdetailseite muss die per Pfeil gespeicherte
-            // Reihenfolge Vorrang vor dem globalen Modulgewicht haben.
-            $ma = (int)($a['_manual_rank'] ?? 0);
-            $mb = (int)($b['_manual_rank'] ?? 0);
-            if ($ma > 0 || $mb > 0) {
-                if ($ma <= 0) { $ma = (int)($a['document_sort_order'] ?? $a['sort_order'] ?? 999999); }
-                if ($mb <= 0) { $mb = (int)($b['document_sort_order'] ?? $b['sort_order'] ?? 999999); }
-                if ($ma !== $mb) { return $ma <=> $mb; }
-            }
-    
+            // Die zentrale Angebotsstruktur führt; manuelle Positionen ordnen
+            // nur mehrere Bausteine desselben Strukturbereichs.
             $wa = (int)($a['_structure_weight'] ?? 8500);
             $wb = (int)($b['_structure_weight'] ?? 8500);
             if ($wa !== $wb) { return $wa <=> $wb; }
-    
+
             $ra = (int)($a['_structure_rank'] ?? 999999);
             $rb = (int)($b['_structure_rank'] ?? 999999);
             if ($ra !== $rb) { return $ra <=> $rb; }
@@ -765,9 +757,8 @@ final class OfferStructureService
             }
         }
     
-        // Kontakt ist eine fachliche Abschlussgruppe und muss unabhängig von alter/manueller Reihenfolge
-        // immer als letzte sichtbare Haupt-Unit stehen. Andere gleichartige Haupt-Units bleiben in ihrer
-        // konkreten manuellen Reihenfolge erhalten.
+        // Hauptbereiche folgen derselben globalen Struktur wie die Bibliothek.
+        // Wiederholungen eines Bereichs behalten ihre individuelle Reihenfolge.
         usort($units, static function(array $a, array $b): int {
             $areaA = self::area($a['parent'] ?? []);
             $areaB = self::area($b['parent'] ?? []);
@@ -776,25 +767,13 @@ final class OfferStructureService
             $frontB = $areaB === 'front';
             if ($frontA !== $frontB) { return $frontA ? -1 : 1; }
     
-            // Alle nummerierten Hauptbausteine müssen über die Pfeile frei verschiebbar sein.
-            // Eine frühere Sonderregel zwang den Kontakt-Überbaustein nach jedem Speichern wieder
-            // ans Ende. Dadurch meldete der Move-Handler zwar teilweise Erfolg, die sichtbare
-            // Reihenfolge blieb aber unverändert. Nur Frontmatter bleibt fest an erster Stelle.
-            $manualA = (int)(($a['parent']['structure_manual_order'] ?? 0));
-            $manualB = (int)(($b['parent']['structure_manual_order'] ?? 0));
-            if ($manualA > 0 || $manualB > 0) {
-                if ($manualA <= 0) { $manualA = (int)(($a['parent']['document_sort_order'] ?? $a['parent']['sort_order'] ?? 999999)); }
-                if ($manualB <= 0) { $manualB = (int)(($b['parent']['document_sort_order'] ?? $b['parent']['sort_order'] ?? 999999)); }
-                if ($manualA !== $manualB) { return $manualA <=> $manualB; }
-            }
-    
-            $rankA = self::effectiveRank($a['parent'] ?? []);
-            $rankB = self::effectiveRank($b['parent'] ?? []);
-            if ($rankA !== $rankB) { return $rankA <=> $rankB; }
-    
             $weightA = self::areaWeight($areaA);
             $weightB = self::areaWeight($areaB);
             if ($weightA !== $weightB) { return $weightA <=> $weightB; }
+
+            $rankA = self::effectiveRank($a['parent'] ?? []);
+            $rankB = self::effectiveRank($b['parent'] ?? []);
+            if ($rankA !== $rankB) { return $rankA <=> $rankB; }
     
             return (int)(($a['parent']['id'] ?? 0)) <=> (int)(($b['parent']['id'] ?? 0));
         });

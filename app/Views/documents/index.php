@@ -95,5 +95,5 @@ $selectedCustomerLabel = $selectedCustomer
         </tbody></table></div>
     </section>
 <?php endif; ?>
-<script src="/assets/admin/customer-document-livesearch.js"></script>
+<script src="/assets/admin/customer-document-livesearch.js?v=2"></script>
 <?php page_end(); ?>

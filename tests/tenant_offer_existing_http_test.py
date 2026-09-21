@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Exercise legacy mode, then both existing read routes in local tenant mode; restore configuration."""
-import os, runpy
+import os, runpy, re
 from pathlib import Path
 root=Path('/private/tmp')/f'weconnect-web-{os.getuid()}'
 assert not root.is_symlink() and root.stat().st_uid==os.getuid()
@@ -29,6 +29,10 @@ try:
     status,_,page,_=get('/admin/offers?tenant=1&q=UNMATCHED-SYNTHETIC-987');assert status==200 and 'id="offer-1"' not in page
     status,_,page,_=get('/admin/offers/show?tenant=1&id=1&confirm_sent_block_edit=1');assert status==200 and 'Angebotsgrunddaten' in page
     assert '/admin/offers?tenant=1' in page and '/admin/offers/pdf?id=' not in page
+    assert all(label in page for label in ['Angebotspositionen','Währung','Angebotsbausteine','Frachtpositionen','Kommentare'])
+    # The contextual help URL may retain request parameters; no unlock input/form may be rendered.
+    assert 'name="confirm_sent_block_edit"' not in page
+    assert all(action in ['/admin/offers/status-update', '/admin/offers/comment-create'] for action in re.findall(r'action="(/admin/offers/[^"]*)"', page))
     config(False)
     status,_,page,_=get('/admin/offers?scope=all&_filter_reset=1');assert status==200 and 'Lokaler Mandantenmodus' not in page
     print('PASS: existing list/search/filters/detail routes, tenant retention, stale filter memory, invalid/foreign context, no legacy action links and legacy-mode regression')

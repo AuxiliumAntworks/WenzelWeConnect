@@ -307,63 +307,11 @@ filterButtons.forEach(function(btn){
   var customerId=document.getElementById('customerContactCustomerId');
   var customerResults=document.getElementById('customerContactCustomerResults');
   var customerSelected=document.getElementById('customerContactCustomerSelected');
-  var timer=null, controller=null;
-  function closeResults(){if(customerResults){customerResults.innerHTML='';customerResults.classList.remove('is-open');}}
-  function chooseCustomer(item){
-customerId.value=String(item.id||'');
-customerInput.value=String(item.display||item.name||'');
-customerSelected.textContent=String(item.display||item.name||'Kein Unternehmen ausgewählt');
-customerInput.setCustomValidity('');
-closeResults();
-  }
-  function renderHint(text){
-if(!customerResults){return;}
-customerResults.innerHTML='';
-var div=document.createElement('div');
-div.className='w-live-result-empty';
-div.textContent=text;
-customerResults.appendChild(div);
-customerResults.classList.add('is-open');
-  }
-  function loadCustomers(){
-var q=String(customerInput.value||'').trim();
-if(q.length<2){renderHint('Mindestens 2 Zeichen eingeben.');return;}
-if(controller){controller.abort();}
-controller=new AbortController();
-renderHint('Unternehmen werden gesucht …');
-fetch('/admin/customers/search?q='+encodeURIComponent(q),{headers:{'Accept':'application/json'},signal:controller.signal})
-  .then(function(response){if(!response.ok){throw new Error('HTTP '+response.status);}return response.json();})
-  .then(function(data){
-    customerResults.innerHTML='';
-    var items=data&&data.ok&&Array.isArray(data.items)?data.items:[];
-    if(!items.length){renderHint('Kein passendes Unternehmen gefunden.');return;}
-    items.forEach(function(item){
-      var button=document.createElement('button');
-      button.type='button';
-      button.className='w-lead-live-result';
-      var strong=document.createElement('strong');
-      strong.textContent=String(item.name||item.display||'Unternehmen');
-      button.appendChild(strong);
-      if(item.subline){var span=document.createElement('span');span.textContent=String(item.subline);button.appendChild(span);}
-      button.addEventListener('click',function(){chooseCustomer(item);});
-      customerResults.appendChild(button);
+  if(customerInput&&customerId){
+    customerResults.hidden=true;customerSelected.hidden=true;
+    WenzelCompanyPicker.mount({input:customerInput,value:customerId,label:'Unternehmen *',
+      search:async(q,signal)=>{const response=await fetch('/admin/customers/search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];}
     });
-    customerResults.classList.add('is-open');
-  })
-  .catch(function(error){if(error&&error.name==='AbortError'){return;}renderHint('Unternehmenssuche konnte nicht geladen werden.');});
-  }
-  if(customerInput&&customerId&&customerResults){
-customerInput.addEventListener('input',function(){
-  customerId.value='';
-  if(customerSelected){customerSelected.textContent='Kein Unternehmen ausgewählt';}
-  customerInput.setCustomValidity('');
-  window.clearTimeout(timer);
-  timer=window.setTimeout(loadCustomers,250);
-});
-customerInput.addEventListener('focus',function(){if(String(customerInput.value||'').trim().length>=2){loadCustomers();}});
-document.addEventListener('click',function(event){var box=customerInput.closest('.w-customer-contact-customer-select');if(box&&!box.contains(event.target)){closeResults();}});
-var form=customerInput.closest('form');
-if(form){form.addEventListener('submit',function(event){if(!customerId.value){event.preventDefault();customerInput.setCustomValidity('Bitte ein Unternehmen aus der Livesuche auswählen.');customerInput.reportValidity();}});}
   }
 })();
 </script>

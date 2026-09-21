@@ -14,6 +14,7 @@ $nameTag = static function (string $name, string $code = ''): string {
 \page_start('Design-Musterseite', 'Referenzseite fuer benannte UI-Bereiche und Komponenten.');
 ?>
 <link rel="stylesheet" href="/assets/admin/design-patterns.css?v=3">
+<?php if(!empty($tenantDesign)): extract($tenantDesign, EXTR_SKIP); require dirname(__DIR__).'/tenancy/design-nav.php'; endif; ?>
 <div class="w-design-patterns">
     <div class="w-actionbar w-design-patterns__top">
         <div>
@@ -21,7 +22,7 @@ $nameTag = static function (string $name, string $code = ''): string {
             <p class="w-card-subtitle">Diese Musterseite schreibt die Begriffe und die visuelle Referenz fuer neue und migrierte Oberflaechen fest.</p>
         </div>
         <div class="w-actions">
-            <?= Ui::button('Designwerte', '/admin/settings/design', 'secondary', 'paint-bucket') ?>
+            <?= Ui::button('Designwerte', !empty($tenantDesign)?'/admin/settings/tenant-design?'.http_build_query(['scope'=>$scope]+($draftId?['draft'=>$draftId]:[])):'/admin/settings/design', 'secondary', 'paint-bucket') ?>
             <?= Ui::button('Design-System', '/admin/settings/design-system', 'secondary', 'thumbnails') ?>
             <?= Ui::button('Aktionsfarben', '/admin/settings/project-colors', 'secondary', 'paint-bucket') ?>
         </div>
@@ -62,7 +63,7 @@ $nameTag = static function (string $name, string $code = ''): string {
         <div class="wc-card__header">
             <div>
                 <h2 class="wc-card__title">Design-Definitionen</h2>
-                <p class="wc-card__subtitle">Quelle ist `Layout::settings()` mit Werten aus `design_settings` und den globalen Aktionsfarben.</p>
+                <p class="wc-card__subtitle"><?= !empty($tenantDesign)?'Vorschau des ausgewählten Mandantendesigns; Status- und Aktionsfarben bleiben gemeinsam definiert.':'Quelle ist Layout::settings() mit Designwerten und globalen Aktionsfarben.' ?></p>
             </div>
             <div class="wc-actions">
                 <?= Ui::badge('SOLL: /admin/offers/', 'primary', 'check') ?>

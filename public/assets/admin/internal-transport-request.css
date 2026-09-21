@@ -1,0 +1,8 @@
+.itr-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.itr-grid > * { min-width:0; }
+.itr-grid .wc-textarea { min-height:90px; }
+.itr-item { margin:0; min-width:0; }
+.itr-item legend { margin-left:16px; padding:0 8px; font-weight:700; font-size:.9rem; }
+#internal-transport-request [hidden] { display:none!important; }
+#itr-totals { font-weight:700; }
+@media(max-width:700px) { .itr-grid { grid-template-columns:1fr; } .itr-customer-picker .wc-actions { flex-wrap:wrap; } }

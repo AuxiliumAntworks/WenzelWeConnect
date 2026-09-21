@@ -142,6 +142,16 @@ final class OfferContactBlockService
         return $sections;
     }
 
+    /** Contact PDF sections, including legacy fallbacks, follow global structure order. */
+    public static function orderedSectionLabels(): array {
+        $labels = ['company'=>'Unternehmen', 'persons'=>'Ansprechpartner', 'booking'=>'Auftragskontakt'];
+        $areas = ['company'=>'contact_company', 'persons'=>'contact_persons', 'booking'=>'contact_booking'];
+        $order = OfferBlockOrderingService::templateStructureOrderMap();
+        uksort($labels, static fn(string $a, string $b): int =>
+            ($order[$areas[$a]] ?? 999999) <=> ($order[$areas[$b]] ?? 999999));
+        return $labels;
+    }
+
     public static function sectionsForOutput(array $blocks, array $contactBlock = []): array {
         $rawSections = self::groupSections($blocks, $contactBlock);
         $filteredSections = \App\Services\OfferBlockOrderingService::filterSectionsByParentNumber($rawSections, $contactBlock);

@@ -20,6 +20,12 @@ $write=static function(string $name,array $rows,array $extraHeaders=[]) use($roo
 };
 $dump=static function()use($pdo):array{$out=[];foreach(['customers','customer_addresses','customer_external_ids','shippingnet_address_runs','offer_settings']as$t)$out[$t]=$pdo->query('SELECT * FROM '.$t)->fetchAll();return $out;};
 try {
+    foreach (['older.csv'=>100,'newer-2.csv'=>200,'newer-10.csv'=>200] as $name=>$mtime) {
+        file_put_contents($root.'/'.$name,'');touch($root.'/'.$name,$mtime);
+    }
+    mailSame(['newer-10.csv','newer-2.csv','older.csv'],array_column($service->files(newestFirst: true),'name'),'Picker lists newest files first, with descending natural filename tie-break');
+    mailSame(['older.csv','newer-2.csv','newer-10.csv'],array_column($service->files(),'name'),'Automatic import preserves chronological processing');
+    foreach (['older.csv','newer-2.csv','newer-10.csv'] as $name) unlink($root.'/'.$name);
     mailSame('Straße',ShippingnetAddressCsv::cleanCsvValue(mb_convert_encoding('Straße','Windows-1252','UTF-8')),'Windows-1252');
     mailSame('Müller Straße',ShippingnetAddressCsv::cleanCsvValue('MÃ¼ller StraÃŸe'),'Reversible mojibake');
     $file=$write('any-name.CSV',[
@@ -46,6 +52,8 @@ try {
     mailSame(2,$distant[0]['customer_id'],'A branch in another city is still proposed instead of an apparent new customer');
     mailCheck(!$preview['missing_deferred'],'Readable key in malformed line still allows absence check');mailSame(1,count($preview['missing']),'Absent address reported');
     $result=$service->run('any-name.CSV',7,$original,[3=>['action'=>'new_branch','customer_id'=>2],4=>['action'=>'new_customer']]);
+    $savedComparison=json_decode($repo->run($result['id'])['result_json'],true,512,JSON_THROW_ON_ERROR);
+    mailSame($result['rows'][0]['csv_data'],$savedComparison['rows'][0]['csv_data'],'Original CSV fields survive persistent import report');
     mailCheck(is_file($root.'/success/'.$result['id'].'-any-name.CSV'),'Individual row errors still go to success');
     mailSame(4,(int)$pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn(),'Only explicitly approved company created');
     mailSame('branch',$pdo->query('SELECT address_type FROM customer_addresses')->fetchColumn(),'Explicit branch type');
@@ -58,9 +66,9 @@ try {
     mailSame(null,$pdo->query('SELECT shippingnet_missing_since FROM customer_external_ids WHERE id=1')->fetchColumn(),'Returning number clears absence');
     mailSame(null,$pdo->query('SELECT shippingnet_missing_ack_at FROM customer_external_ids WHERE id=1')->fetchColumn(),'Returning number resets acknowledgment');
     $uid=$write('uid.csv',[$row(['UID'=>'at u87654321'])],['UID']);$service->run('uid.csv',7);
-    mailSame('ATU87654321',$pdo->query('SELECT uid_number FROM customers WHERE id=1')->fetchColumn(),'Optional UID is imported, never a matching key');
+    mailSame('ATU12345678',$pdo->query('SELECT uid_number FROM customers WHERE id=1')->fetchColumn(),'Conflicting UID requires deliberate decision and cannot replace the main identity');
     $emptyUid=$write('empty-uid.csv',[$row()],['UID']);$service->run('empty-uid.csv',7);
-    mailSame('ATU87654321',$pdo->query('SELECT uid_number FROM customers WHERE id=1')->fetchColumn(),'Empty UID does not erase existing UID');
+    mailSame('ATU12345678',$pdo->query('SELECT uid_number FROM customers WHERE id=1')->fetchColumn(),'Empty UID does not erase existing UID');
     $case=$write('keys.csv',[$row(['BusinessPartnerNumber'=>'1']),$row(['BusinessPartnerNumber'=>'abc']),$row(['BusinessPartnerNumber'=>'ABC'])]);
     $p=$service->preview('keys.csv');mailCheck(!in_array('matched',array_column($p['rows'],'status'),true),'Keys retain leading zeros and case');
     $open=$write('manual.csv',[$row(['ID'=>'MANUAL','BusinessPartnerNumber'=>'MANUAL','AddressName1'=>'Alpen Transporte GmbH','AddressPostalCode'=>'6020','AddressCity'=>'Innsbruck'])]);$run=$service->run('manual.csv',7);

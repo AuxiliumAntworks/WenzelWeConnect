@@ -40,7 +40,7 @@ mailSame(null,$service->customer(1)['customer']['vat_check']['name_score'],'Inva
 
 $target=$rows[0]['comparison_target'];$source=['uid_number'=>'ATU87654321'];
 $target['vat_check']['vies_name']='<script>unsafe</script>';
-$render=static function(?array $target,array $source):string {ob_start();require dirname(__DIR__).'/app/Views/shippingnet-addresses/vat-check.php';return ob_get_clean();};
+$render=static function(?array $target,array $source):string {$row=['line'=>2,'data'=>[],'status'=>'error','comparison_target'=>$target,'comparison_source'=>array_replace(ShippingnetAddressComparisonService::source([]),$source)];$plan=['simulation'=>true];$job=null;ob_start();require dirname(__DIR__).'/app/Views/shippingnet-addresses/comparison.php';return ob_get_clean();};
 $html=$render($target,$source);
 mailCheck(str_contains($html,'98 %') && str_contains($html,'72 %'),'Both stored percentages rendered');
 mailCheck(str_contains($html,'&lt;script&gt;unsafe&lt;/script&gt;') && !str_contains($html,'<script>unsafe'),'Registry response escaped');

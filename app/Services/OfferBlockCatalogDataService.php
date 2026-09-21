@@ -104,11 +104,20 @@ final class OfferBlockCatalogDataService
         $sql .= ' ORDER BY '.($hasSectorJoin ? 'COALESCE(s.sort_order,10),' : '').' COALESCE(g.sort_order,999999), b.default_display_number, b.sort_order, c.sort_order, b.name';
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
-        $blocks = \App\Services\OfferBlockOrderingService::sortTemplates($stmt->fetchAll());
+        $catalogStructureRules = OfferBlockOrderingService::templateStructureRules();
+        $blocks = OfferBlockOrderingService::sortTemplates($stmt->fetchAll(), $catalogStructureRules);
+        $structureNumbers = [];
+        foreach ($catalogStructureRules as $rule) {
+            $structureNumbers[(string)$rule['area_key']] = (string)$rule['sort_order'];
+        }
+        $blockStructureNumbers = [];
+        foreach ($blocks as $block) {
+            $blockStructureNumbers[(int)$block['id']] = $structureNumbers[OfferStructureService::area($block)] ?? '—';
+        }
 
         $allBlocksWhere = (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_at') && $filterStatus !== 'deleted') ? ' WHERE b.deleted_at IS NULL' : '';
         $allBlocks=$pdo->query('SELECT b.*, c.name AS category_name'.$sectorSqlSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id'.$sectorSqlJoin.$allBlocksWhere.' ORDER BY b.default_display_number,b.sort_order,c.sort_order,b.name')->fetchAll();
-        $allBlocks=\App\Services\OfferBlockOrderingService::sortTemplates($allBlocks);
+        $allBlocks=OfferBlockOrderingService::sortTemplates($allBlocks, $catalogStructureRules);
         $totalBlocks = count($allBlocks);
         $activeBlocks = 0; $requiredBlocks = 0; $repeatableBlocks = 0; $standardBlocks = 0;
         foreach ($allBlocks as $metricBlock) {

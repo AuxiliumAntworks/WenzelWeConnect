@@ -666,7 +666,7 @@ html body .uk-offcanvas-bar{
 .w-country-combobox:after{content:'⌕';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#7b8191;font-size:14px;pointer-events:none;}
 .w-country-combobox-list{position:absolute;z-index:10020;left:0;right:0;top:calc(100% + 4px);max-height:280px;overflow:auto;background:#fff;border:1px solid #dfe3ea;border-radius:12px;box-shadow:0 16px 40px rgba(17,20,41,.14);padding:6px;}
 .w-country-combobox-option{display:block;width:100%;border:0;background:transparent;text-align:left;border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.25;color:#1f2533;cursor:pointer;}
-.w-country-combobox-option:hover,.w-country-combobox-option.is-selected{background:#f2f6ed;color:#111429;}
+.w-country-combobox-option:hover,.w-country-combobox-option.is-selected,.w-country-combobox-option.is-active{background:#f2f6ed;color:#111429;}
 .w-country-combobox-option.is-selected{font-weight:700;}
 .w-country-combobox-empty{padding:10px;color:#7b8191;font-size:13px;}
 .w-country-checkbox-filter{margin-top:8px;border:1px solid #e4e7ee;border-radius:14px;background:#fbfcfd;padding:10px;}
@@ -4645,3 +4645,6 @@ tbody tr.w-row-link-enabled label{cursor:auto}
 .w-top .w-user-dropdown{width:330px;min-width:0;max-width:calc(100vw - 24px)}
 @media(min-width:1181px){.w-top .w-settings-dropdown{width:min(1560px,calc(100vw - 32px));max-width:calc(100vw - 32px)}.w-top .w-settings-dropdown-grid{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:row}}
 @media(max-width:1100px){.uk-offcanvas-bar .uk-nav > .w-submenu-item{grid-template-columns:minmax(0,1fr) 44px}.uk-offcanvas-bar .uk-nav > .w-submenu-item > a{min-height:44px}}
+
+/* Compact account control; full identity remains in tooltip and menu. */
+.w-user-menu .w-user-pill--initials { min-width:44px; min-height:44px; padding:0; justify-content:center; }

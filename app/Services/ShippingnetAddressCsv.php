@@ -44,7 +44,18 @@ final class ShippingnetAddressCsv
                 if (trim($raw) === '') continue;
                 $values = str_getcsv($raw, ';', '"', '');
                 $valid = self::validQuotes($raw) && count($values) === count($headers);
+                // Keep original field values for comparison; only decode their character encoding.
+                $csvData = $valid ? array_combine($headers, array_map(static function ($value): string {
+                    $value = (string)$value;
+                    return mb_check_encoding($value, 'UTF-8') ? $value : mb_convert_encoding($value, 'UTF-8', 'Windows-1252');
+                }, $values)) : null;
                 $record = $valid ? array_combine($headers, array_map(static fn($v) => self::cleanCsvValue((string)$v), $values)) : [];
+                $addressError='';
+                if ($valid) {
+                    $address=ShippingnetAddressFormatService::fields(['street'=>$record['AddressLine1'],'zip'=>$record['AddressPostalCode'],'city'=>$record['AddressCity'],'country_code'=>$record['AddressCountryID']]);
+                    $addressError=$address['error'];
+                    if ($addressError==='') foreach (['zip'=>'AddressPostalCode','city'=>'AddressCity','country_code'=>'AddressCountryID'] as $key=>$column) $record[$column]=$address[$key];
+                }
                 $uidValues=[];
                 if ($valid) foreach ($record as $column=>$value) {
                     if (in_array(strtoupper(str_replace('_','',$column)),['UID','VATID','UIDNUMBER','UIDNUMMER'],true) && $value !== '') $uidValues[]=self::normalizeUid($value);
@@ -53,8 +64,8 @@ final class ShippingnetAddressCsv
                 $uidConflict=count(array_unique($uidValues)) > 1;
                 $keyHint = '';
                 if (!$valid && preg_match('/^[^;"\r\n]*;([^;"\r\n]+);/', $raw, $keyParts)) $keyHint = self::cleanCsvValue($keyParts[1]);
-                yield ['line'=>$line, 'raw'=>self::cleanCsvValue($raw), 'raw_base64'=>base64_encode($raw), 'data'=>$record, 'key_hint'=>$keyHint,
-                    'error'=>!$valid ? 'Zeile fehlerhaft: Anführungszeichen oder Spaltenzahl. Bei Shipping.net melden.' : ($uidConflict ? 'Widersprüchliche UID-Spalten.' : '')];
+                yield ['line'=>$line, 'raw'=>self::cleanCsvValue($raw), 'raw_base64'=>base64_encode($raw), 'csv_data'=>$csvData, 'data'=>$record, 'key_hint'=>$keyHint,
+                    'error'=>!$valid ? 'Zeile fehlerhaft: Anführungszeichen oder Spaltenzahl. Bei Shipping.net melden.' : ($uidConflict ? 'Widersprüchliche UID-Spalten.' : $addressError)];
             }
             if (!feof($stream)) throw new RuntimeException('Adressdatei konnte nicht vollständig gelesen werden.');
         } finally { fclose($stream); }

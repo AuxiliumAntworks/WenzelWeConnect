@@ -2,7 +2,7 @@
 
 Stand: 17.09.2026 · [Fachliche Festlegungen und Angebotsbeispiel](funktionsrechte.md) · [Formular-Unteraktionen](funktionsrechte-formularaktionen.md).
 
-**668 Routenregistrierungen, 463 unterschiedliche Controller-Funktionen.** GET/POST und Aliasse sind je Handler zusammengefasst; dadurch werden Anzeige und Ausführung nicht als zufällige Doppelrechte angelegt. Enthält ein Handler mehrere Fachaktionen, sind diese zusätzlich im Unteraktionsregister aufzuführen und bei der Umsetzung zu trennen.
+**686 Routenregistrierungen, 474 unterschiedliche Controller-Funktionen.** GET/POST und Aliasse sind je Handler zusammengefasst; dadurch werden Anzeige und Ausführung nicht als zufällige Doppelrechte angelegt. Enthält ein Handler mehrere Fachaktionen, sind diese zusätzlich im Unteraktionsregister aufzuführen und bei der Umsetzung zu trennen.
 
 Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbaren Zweck. Bei „verwalten“ oder „Formularaktionen“ ist dies ausdrücklich ein Sammel-Endpunkt und **kein fertiges einzelnes Vergaberecht**. Die Tabellen sind das vollständige technische Gegenprüfregister, keine pauschal zu aktivierenden Rechte. Such-/Vorschau-/Hilfsrouten gehören zu den jeweils berechtigten Vorgängen.
 
@@ -34,13 +34,12 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | Angebotsbaustein bearbeiten<br>`action.offer.block_edit` | `GET/POST /admin/offers/block-edit` (main): `offers.edit` | [OfferController.blockEdit](../../app/Http/Controller/OfferController.php#L629)<br>Benutzeraktion / Funktion |
 | Alle Bausteine abschließen<br>`action.offer.blocks_finish_all` | `POST /admin/offers/blocks-finish-all` (main): `offers.edit` | [OfferController.blocksFinishAll](../../app/Http/Controller/OfferController.php#L264)<br>Benutzeraktion / Funktion |
 | Alle Angebotsbausteine entfernen<br>`action.offer.clear_blocks` | `POST /admin/offers/clear-blocks` (main): `offers.edit` | [OfferController.clearBlocks](../../app/Http/Controller/OfferController.php#L412)<br>Benutzeraktion / Funktion |
-| Kommentar schreiben<br>`action.offers.comment.create` | `POST /admin/offers/comment-create` (main): `offers.edit` | [OfferController.commentCreate](../../app/Http/Controller/OfferController.php#L406)<br>Benutzeraktion / Funktion |
 | Ansprechpartner-Datei abrufen<br>`action.offer.contact_asset` | `GET /admin/offers/contact-asset` (main): `offers.view` | [OfferController.contactAsset](../../app/Http/Controller/OfferController.php#L237)<br>Benutzeraktion / Funktion |
 | Kontakte suchen<br>`action.offer.contact_search` | `GET /admin/offers/contact-search` (main): `offers.edit` | [OfferController.contactSearch](../../app/Http/Controller/OfferController.php#L314)<br>Benutzeraktion / Funktion |
 | Kooperationsvereinbarung erstellen<br>`action.offers.cooperation.create` | `GET/POST /admin/offers/cooperation-create` (main): `offers.edit` | [OfferController.cooperationCreate](../../app/Http/Controller/OfferController.php#L456)<br>Benutzeraktion / Funktion |
 | Kooperationsvereinbarung löschen<br>`action.offers.cooperation.delete` | `POST /admin/offers/cooperation-delete` (main): `offers.edit` | [OfferController.cooperationDelete](../../app/Http/Controller/OfferController.php#L529)<br>Benutzeraktion / Funktion |
 | Kooperationsvereinbarung als PDF öffnen<br>`action.offers.cooperation.open` | `GET /admin/offers/cooperation-pdf` (main): `offers.view` | [OfferController.cooperationPdf](../../app/Http/Controller/OfferController.php#L508)<br>Benutzeraktion / Funktion |
-| Kooperationsvereinbarungen anzeigen<br>`action.offer.cooperations` | `GET /admin/offers/cooperations` (main): `offers.view` | [OfferController.cooperations](../../app/Http/Controller/OfferController.php#L1071)<br>Benutzeraktion / Funktion |
+| Kooperationsvereinbarungen anzeigen<br>`action.offer.cooperations` | `GET /admin/offers/cooperations` (main): `offers.view` | [OfferController.cooperations](../../app/Http/Controller/OfferController.php#L1072)<br>Benutzeraktion / Funktion |
 | Neu anlegen<br>`action.offers.create` | `GET/POST /admin/offers/create` (main): `offers.edit` | [OfferController.create](../../app/Http/Controller/OfferController.php#L579)<br>Benutzeraktion / Funktion |
 | Neue Angebotsversion anlegen<br>`action.offers.version.create` | `GET/POST /admin/offers/create-version` (main): `offers.edit` | [OfferController.createVersion](../../app/Http/Controller/OfferController.php#L350)<br>Benutzeraktion / Funktion |
 | Kundenkontakt aus Angebot anlegen<br>`action.offer.customer_contact_create` | `GET/POST /admin/offers/customer-contact/create` (main): `offers.edit` | [OfferController.customerContactCreate](../../app/Http/Controller/OfferController.php#L545)<br>Benutzeraktion / Funktion |
@@ -66,18 +65,18 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | Archivierte PDF-Stände anzeigen<br>`action.offers.archives.view` | `GET /admin/offers/pdf-archives` (main): `offers.view` | [OfferController.pdfArchives](../../app/Http/Controller/OfferController.php#L160)<br>Benutzeraktion / Funktion |
 | PDF herunterladen<br>`action.offers.pdf.download` | `GET /admin/offers/pdf-download` (main): `offers.view` | [OfferController.pdfDownload](../../app/Http/Controller/OfferController.php#L420)<br>Benutzeraktion / Funktion |
 | Preisanfrage in Tagespreisbaustein übernehmen<br>`action.offer.price_request_apply_to_spot_block` | `POST /admin/offers/price-requests/apply-to-spot-block` (main): `offers.edit` | [OfferController.priceRequestApplyToSpotBlock](../../app/Http/Controller/OfferController.php#L454)<br>Benutzeraktion / Funktion |
-| Preisanfrage anlegen (Formular)<br>`action.offer.price_request_create` | `GET /admin/offers/price-requests/create` (main): `offers.edit` | [OfferController.priceRequestCreate](../../app/Http/Controller/OfferController.php#L1036)<br>Benutzeraktion / Funktion |
+| Preisanfrage anlegen (Formular)<br>`action.offer.price_request_create` | `GET /admin/offers/price-requests/create` (main): `offers.edit` | [OfferController.priceRequestCreate](../../app/Http/Controller/OfferController.php#L1037)<br>Benutzeraktion / Funktion |
 | Neue Preisanfrage speichern<br>`action.offer.price_request_create_save` | `POST /admin/offers/price-requests/create-save` (main): `offers.edit` | [OfferController.priceRequestCreateSave](../../app/Http/Controller/OfferController.php#L449)<br>Benutzeraktion / Funktion |
 | Kundenadresse zur Preisanfrage abrufen<br>`action.offer.price_request_customer_master_address` | `GET /admin/offers/price-requests/customer-master-address` (main): `offers.view` | [OfferController.priceRequestCustomerMasterAddress](../../app/Http/Controller/OfferController.php#L450)<br>Benutzeraktion / Funktion |
 | Preisanfrage löschen<br>`action.offer.price_request_delete` | `POST /admin/offers/price-requests/delete` (main): `offers.edit` | [OfferController.priceRequestDelete](../../app/Http/Controller/OfferController.php#L453)<br>Benutzeraktion / Funktion |
-| Preisanfrage bearbeiten (Formular)<br>`action.offer.price_request_edit` | `GET /admin/offers/price-requests/edit` (main): `offers.edit` | [OfferController.priceRequestEdit](../../app/Http/Controller/OfferController.php#L1041)<br>Benutzeraktion / Funktion |
-| Preisanfrage ablehnen<br>`action.offer.price_request_reject` | `GET/POST /admin/offers/price-requests/reject` (main): `offers.edit` | [OfferController.priceRequestReject](../../app/Http/Controller/OfferController.php#L1051)<br>Benutzeraktion / Funktion |
+| Preisanfrage bearbeiten (Formular)<br>`action.offer.price_request_edit` | `GET /admin/offers/price-requests/edit` (main): `offers.edit` | [OfferController.priceRequestEdit](../../app/Http/Controller/OfferController.php#L1042)<br>Benutzeraktion / Funktion |
+| Preisanfrage ablehnen<br>`action.offer.price_request_reject` | `GET/POST /admin/offers/price-requests/reject` (main): `offers.edit` | [OfferController.priceRequestReject](../../app/Http/Controller/OfferController.php#L1052)<br>Benutzeraktion / Funktion |
 | Preisanfrage beantworten<br>`action.offer.price_request_respond` | `POST /admin/offers/price-requests/respond` (main): `offers.edit` | [OfferController.priceRequestRespond](../../app/Http/Controller/OfferController.php#L452)<br>Benutzeraktion / Funktion |
-| Preisanfrage für Tagespreis suchen<br>`action.offer.price_request_search_for_spot` | `GET /admin/offers/price-requests/search-for-spot` (main): `offers.edit` | [OfferController.priceRequestSearchForSpot](../../app/Http/Controller/OfferController.php#L1056)<br>Benutzeraktion / Funktion |
-| Preisanfrage ansehen<br>`action.offer.price_request_show` | `GET /admin/offers/price-requests/show` (main): `offers.view` | [OfferController.priceRequestShow](../../app/Http/Controller/OfferController.php#L1046)<br>Benutzeraktion / Funktion |
+| Preisanfrage für Tagespreis suchen<br>`action.offer.price_request_search_for_spot` | `GET /admin/offers/price-requests/search-for-spot` (main): `offers.edit` | [OfferController.priceRequestSearchForSpot](../../app/Http/Controller/OfferController.php#L1057)<br>Benutzeraktion / Funktion |
+| Preisanfrage ansehen<br>`action.offer.price_request_show` | `GET /admin/offers/price-requests/show` (main): `offers.view` | [OfferController.priceRequestShow](../../app/Http/Controller/OfferController.php#L1047)<br>Benutzeraktion / Funktion |
 | Preisanfrage entsperren<br>`action.offer.price_request_unlock` | `POST /admin/offers/price-requests/unlock` (main): `offers.edit` | [OfferController.priceRequestUnlock](../../app/Http/Controller/OfferController.php#L304)<br>Benutzeraktion / Funktion |
 | Preisanfrage ändern<br>`action.offer.price_request_update` | `POST /admin/offers/price-requests/update` (main): `offers.edit` | [OfferController.priceRequestUpdate](../../app/Http/Controller/OfferController.php#L451)<br>Benutzeraktion / Funktion |
-| Preisanfragen anzeigen<br>`action.offer.price_requests` | `GET /admin/offers/price-requests` (main): `offers.view` | [OfferController.priceRequests](../../app/Http/Controller/OfferController.php#L990)<br>Benutzeraktion / Funktion |
+| Preisanfragen anzeigen<br>`action.offer.price_requests` | `GET /admin/offers/price-requests` (main): `offers.view` | [OfferController.priceRequests](../../app/Http/Controller/OfferController.php#L991)<br>Benutzeraktion / Funktion |
 | Verknüpftes Dokument entfernen<br>`action.offers.documents.remove` | `POST /admin/offers/related-document-delete` (main): `offers.edit` | [OfferController.relatedDocumentDelete](../../app/Http/Controller/OfferController.php#L419)<br>Benutzeraktion / Funktion |
 | Baustein entfernen<br>`action.offer.remove_block` | `GET /admin/offers/remove-block` (main): `offers.edit` | [OfferController.removeBlock](../../app/Http/Controller/OfferController.php#L411)<br>Benutzeraktion / Funktion |
 | Bausteine neu nummerieren<br>`action.offer.renumber_blocks` | `GET/POST /admin/offers/renumber-blocks` (main): `offers.edit` | [OfferController.renumberBlocks](../../app/Http/Controller/OfferController.php#L413)<br>Benutzeraktion / Funktion |
@@ -89,8 +88,7 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | PDF per E-Mail senden<br>`action.offers.pdf.send` | `GET/POST /admin/offers/send-mail` (main): `offers.mail` | [OfferController.sendMail](../../app/Http/Controller/OfferController.php#L217)<br>Benutzeraktion / Funktion |
 | Ursprungsmail zuordnen<br>`action.offers.source_mail.attach` | `GET /admin/offers/source-mail-attach` (main): `offers.edit` | [OfferController.sourceMailAttach](../../app/Http/Controller/OfferController.php#L416)<br>Benutzeraktion / Funktion |
 | Ursprungsmail herunterladen<br>`action.offers.documents.download` | `GET /admin/offers/source-mail-download` (main): `offers.view` | [OfferController.sourceMailDownload](../../app/Http/Controller/OfferController.php#L417)<br>Benutzeraktion / Funktion |
-| Status ändern<br>`action.offers.status.change` | `POST /admin/offers/status-update` (main): `offers.edit` | [OfferController.statusUpdate](../../app/Http/Controller/OfferController.php#L316)<br>Benutzeraktion / Funktion |
-| Papierkorb anzeigen<br>`action.offers.trash.view` | `GET /admin/offers/trash` (main): `offers.view` | [OfferController.trash](../../app/Http/Controller/OfferController.php#L957)<br>Benutzeraktion / Funktion |
+| Papierkorb anzeigen<br>`action.offers.trash.view` | `GET /admin/offers/trash` (main): `offers.view` | [OfferController.trash](../../app/Http/Controller/OfferController.php#L958)<br>Benutzeraktion / Funktion |
 
 ## Angebots- und Ausschreibungsauswertungen
 
@@ -159,7 +157,7 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
 | --- | --- | --- |
 | Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.offer_read.index` | `GET /admin/offers` (main): `@login` | [OfferReadController.index](../../app/Http/Controller/OfferReadController.php#L20)<br>Benutzeraktion / Funktion |
-| Detailansicht öffnen<br>`action.offer_read.show` | `GET /admin/offers/show` (main): `@login` | [OfferReadController.show](../../app/Http/Controller/OfferReadController.php#L45)<br>Benutzeraktion / Funktion |
+| Detailansicht öffnen<br>`action.offer_read.show` | `GET /admin/offers/show` (main): `@login` | [OfferReadController.show](../../app/Http/Controller/OfferReadController.php#L47)<br>Benutzeraktion / Funktion |
 
 ## Anmeldung und Geräte
 
@@ -171,6 +169,12 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | Microsoft-Anmeldung zurücknehmen<br>`action.authentication.microsoft_callback` | `GET /admin/login/microsoft/callback` (main): `@public` | [AuthenticationController.microsoftCallback](../../app/Http/Controller/AuthenticationController.php#L19)<br>Öffentlich/Authentifizierung |
 | Microsoft-Anmeldung starten<br>`action.authentication.microsoft_start` | `GET /admin/login/microsoft/start` (main): `@public` | [AuthenticationController.microsoftStart](../../app/Http/Controller/AuthenticationController.php#L15)<br>Öffentlich/Authentifizierung |
 | Zweiten Anmeldefaktor prüfen<br>`action.authentication.two_factor` | `GET /admin/2fa` (main): `@public` | [AuthenticationController.twoFactor](../../app/Http/Controller/AuthenticationController.php#L26)<br>Öffentlich/Authentifizierung |
+
+## Arbeitsmandant und Mandantenwechsel
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.tenant_workspace.index` | `GET /admin/tenant-home` (main): `@login`<br>`POST /admin/tenant-switch` (main): `@login` | [TenantWorkspaceController.index](../../app/Http/Controller/TenantWorkspaceController.php#L11)<br>Benutzeraktion / Funktion |
 
 ## Ausschreibungen
 
@@ -282,6 +286,12 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | Eigenes Profil anzeigen / bearbeiten<br>`action.user_administration.profile` | `GET/POST /admin/profile` (main): `@login` | [UserAdministrationController.profile](../../app/Http/Controller/UserAdministrationController.php#L37)<br>Benutzeraktion / Funktion |
 | Vorgänge einem anderen Benutzer zuordnen<br>`action.user_administration.reassign_records` | `GET/POST /admin/users/reassign-records` (main): `users.manage` | [UserAdministrationController.reassignRecords](../../app/Http/Controller/UserAdministrationController.php#L66)<br>Benutzeraktion / Funktion |
 
+## Benutzerzuordnung je Mandant
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.tenant_membership.index` | `GET/POST /admin/settings/tenant-memberships` (main): `@login` | [TenantMembershipController.index](../../app/Http/Controller/TenantMembershipController.php#L11)<br>Benutzeraktion / Funktion |
+
 ## Dashboard
 
 | Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
@@ -355,9 +365,9 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 
 | Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
 | --- | --- | --- |
-| Zur Dokumentgestaltung wechseln<br>`action.design_settings.documents_redirect` | `GET/POST /admin/settings/documents` (main): `settings.design` | [DesignSettingsController.documentsRedirect](../../app/Http/Controller/DesignSettingsController.php#L136)<br>Benutzeraktion / Funktion |
+| Zur Dokumentgestaltung wechseln<br>`action.design_settings.documents_redirect` | `GET/POST /admin/settings/documents` (main): `settings.design` | [DesignSettingsController.documentsRedirect](../../app/Http/Controller/DesignSettingsController.php#L137)<br>Benutzeraktion / Funktion |
 | Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.design_settings.index` | `GET/POST /admin/settings/design` (main): `settings.design` | [DesignSettingsController.index](../../app/Http/Controller/DesignSettingsController.php#L87)<br>Benutzeraktion / Funktion |
-| Aktionsfarben verwalten<br>`action.design_settings.project_colors` | `GET/POST /admin/settings/project-colors` (main): `offers.templates` | [DesignSettingsController.projectColors](../../app/Http/Controller/DesignSettingsController.php#L143)<br>Benutzeraktion / Funktion |
+| Aktionsfarben verwalten<br>`action.design_settings.project_colors` | `GET/POST /admin/settings/project-colors` (main): `offers.templates` | [DesignSettingsController.projectColors](../../app/Http/Controller/DesignSettingsController.php#L144)<br>Benutzeraktion / Funktion |
 
 ## Hilfe
 
@@ -399,6 +409,13 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | PDF-Kartendiagnose ausführen<br>`action.intermodal.pdf_map_diagnostics` | `GET /admin/intermodal/pdf-map-diagnostics` (main): `offers.edit` | [IntermodalController.pdfMapDiagnostics](../../app/Http/Controller/IntermodalController.php#L53)<br>Benutzeraktion / Funktion |
 | Orte suchen<br>`action.intermodal.place_search` | `GET /admin/intermodal/place-search` (main): `offers.edit` | [IntermodalController.placeSearch](../../app/Http/Controller/IntermodalController.php#L10)<br>Benutzeraktion / Funktion |
 | Straßenroute berechnen<br>`action.intermodal.road_route` | `GET /admin/intermodal/road-route` (main): `offers.edit` | [IntermodalController.roadRoute](../../app/Http/Controller/IntermodalController.php#L24)<br>Benutzeraktion / Funktion |
+
+## Interne Transportanfragen
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Neu anlegen<br>`action.internal_transport_request.create` | `GET/POST /admin/transport-requests/create` (main): `customers.view, customers.edit, offers.mail` | [InternalTransportRequestController.create](../../app/Http/Controller/InternalTransportRequestController.php#L31)<br>Benutzeraktion / Funktion |
+| Kunden auswählen<br>`action.internal_transport_request.customers` | `GET /admin/transport-requests/customers` (main): `customers.view, customers.edit, offers.mail` | [InternalTransportRequestController.customers](../../app/Http/Controller/InternalTransportRequestController.php#L18)<br>Benutzeraktion / Funktion |
 
 ## Interner Lead-Versand
 
@@ -601,11 +618,47 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | --- | --- | --- |
 | Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.tenant_offer.index` | `GET /admin/tenant-offers` (main): `@login` | [TenantOfferController.index](../../app/Http/Controller/TenantOfferController.php#L13)<br>Benutzeraktion / Funktion |
 
+## Mailversand und Nummernkreise je Mandant
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.tenant_operation_settings.index` | `GET/POST /admin/settings/tenant-operations` (main): `@login` | [TenantOperationSettingsController.index](../../app/Http/Controller/TenantOperationSettingsController.php#L12)<br>Benutzeraktion / Funktion |
+
 ## Mailvorlagen
 
 | Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
 | --- | --- | --- |
 | Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.mail_template_settings.index` | `GET/POST /admin/settings/mail-templates` (main): `settings.mail` | [MailTemplateSettingsController.index](../../app/Http/Controller/MailTemplateSettingsController.php#L13)<br>Benutzeraktion / Funktion |
+
+## Mandanten- und Rechteverwaltung
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.tenant_administration.index` | `GET /admin/settings/tenant-rights` (main): `@login` | [TenantAdministrationController.index](../../app/Http/Controller/TenantAdministrationController.php#L10)<br>Benutzeraktion / Funktion |
+
+## Mandantenbezogene Angebotskommentare
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Neu anlegen<br>`action.offers.comment.create` | `POST /admin/offers/comment-create` (main): `@login` | [TenantOfferCommentController.create](../../app/Http/Controller/TenantOfferCommentController.php#L11)<br>Benutzeraktion / Funktion |
+
+## Mandantenbezogene Angebotsstatusänderung
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Änderungen speichern<br>`action.offers.status.change` | `POST /admin/offers/status-update` (main): `@login` | [TenantOfferStatusController.update](../../app/Http/Controller/TenantOfferStatusController.php#L11)<br>Benutzeraktion / Funktion |
+
+## Mandantendesign
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.tenant_design.index` | `GET/POST /admin/settings/tenant-design` (main): `@login` | [TenantDesignController.index](../../app/Http/Controller/TenantDesignController.php#L14)<br>Benutzeraktion / Funktion |
+
+## Mandantenpflege
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.tenant_registry.index` | `GET/POST /admin/settings/tenants` (main): `@login` | [TenantRegistryController.index](../../app/Http/Controller/TenantRegistryController.php#L13)<br>Benutzeraktion / Funktion |
 
 ## Microsoft-Postfachverbindung
 
@@ -721,11 +774,18 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 
 | Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
 | --- | --- | --- |
-| Vergleichswert übernehmen<br>`action.shippingnet_address.adopt_field` | `POST /admin/settings/shippingnet-companies/adopt-field` (main): `@superadmin` | [ShippingnetAddressController.adoptField](../../app/Http/Controller/ShippingnetAddressController.php#L114)<br>Benutzeraktion / Funktion |
+| Vergleichswert übernehmen<br>`action.shippingnet_address.adopt_field` | `POST /admin/settings/shippingnet-companies/adopt-field` (main): `@superadmin` | [ShippingnetAddressController.adoptField](../../app/Http/Controller/ShippingnetAddressController.php#L126)<br>Benutzeraktion / Funktion |
 | Adressvergleich anzeigen<br>`action.shippingnet_address.comparison` | `GET /admin/settings/shippingnet-companies/comparison` (main): `@superadmin` | [ShippingnetAddressController.comparison](../../app/Http/Controller/ShippingnetAddressController.php#L106)<br>Benutzeraktion / Funktion |
 | Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.shippingnet_address.index` | `GET/POST /admin/settings/shippingnet-companies` (main): `@superadmin` | [ShippingnetAddressController.index](../../app/Http/Controller/ShippingnetAddressController.php#L17)<br>Benutzeraktion / Funktion |
-| Suchen / Datensatz auswählen<br>`action.shippingnet_address.search` | `GET /admin/settings/shippingnet-companies/search` (main): `@superadmin` | [ShippingnetAddressController.search](../../app/Http/Controller/ShippingnetAddressController.php#L129)<br>Benutzeraktion / Funktion |
+| Suchen / Datensatz auswählen<br>`action.shippingnet_address.search` | `GET /admin/settings/shippingnet-companies/search` (main): `@superadmin` | [ShippingnetAddressController.search](../../app/Http/Controller/ShippingnetAddressController.php#L141)<br>Benutzeraktion / Funktion |
 | Status abfragen<br>`action.shippingnet_address.status` | `GET /admin/settings/shippingnet-companies/status` (main): `@superadmin` | [ShippingnetAddressController.status](../../app/Http/Controller/ShippingnetAddressController.php#L98)<br>Benutzeraktion / Funktion |
+| UID über VIES prüfen<br>`action.shippingnet_address.vies` | `POST /admin/settings/shippingnet-companies/vies` (main): `@superadmin` | [ShippingnetAddressController.vies](../../app/Http/Controller/ShippingnetAddressController.php#L114)<br>Benutzeraktion / Funktion |
+
+## Shipping.net-Zuordnungsentscheidungen
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Zuordnungsentscheidung prüfen und anwenden<br>`action.shippingnet_decision.handle` | `POST /admin/settings/shippingnet-companies/decision` (main): `@superadmin` | [ShippingnetDecisionController.handle](../../app/Http/Controller/ShippingnetDecisionController.php#L13)<br>Benutzeraktion / Funktion |
 
 ## Signaturen und Werbeinhalte
 
@@ -840,6 +900,12 @@ Die Bezeichnungen beschreiben den aus Handler, Routen und Oberfläche erkennbare
 | --- | --- | --- |
 | Wechselkurse anzeigen / pflegen<br>`action.reference_data_tools.exchange_rates` | `GET /admin/tools/exchange-rates` (main): `@login` | [ReferenceDataToolsController.exchangeRates](../../app/Http/Controller/ReferenceDataToolsController.php#L26)<br>Benutzeraktion / Funktion |
 | Treibstofftabelle anzeigen / pflegen<br>`action.reference_data_tools.fuel_table` | `GET /admin/tools/fuel-table` (main): `@login` | [ReferenceDataToolsController.fuelTable](../../app/Http/Controller/ReferenceDataToolsController.php#L10)<br>Benutzeraktion / Funktion |
+
+## Wirksame Angebotsaktionsrechte
+
+| Funktion / vorgeschlagenes Aktionsrecht | Zugriffswege und Ist-Routerregel | Codebeleg / Typ |
+| --- | --- | --- |
+| Übersicht öffnen / enthaltene Formularaktionen (siehe Unteraktionen)<br>`action.tenant_action.index` | `GET/POST /admin/tenant-actions` (main): `@login` | [TenantActionController.index](../../app/Http/Controller/TenantActionController.php#L11)<br>Benutzeraktion / Funktion |
 
 ## Öffentliche Angebotsdateien
 

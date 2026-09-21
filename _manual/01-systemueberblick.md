@@ -611,3 +611,9 @@ Am rechten Rand jedes Navigationseintrags in den Untermenüs steht ein **Extern-
 - Ausschreibungsansichten erhalten Daten von `TenderPageService`; öffentliche Antworten/Ablehnungen laufen über `TenderPublicRequestActionService`. Angebote, Matrixvorschau, Mail-/UID-/MSSQL-Einstellungen und Kontakt-/Destinations-/Intermodal-PDFs erhalten vorbereitete Darstellungsdaten.
 
 Die 17 verbleibenden technischen/UI-Helfer werden aus `app/Helpers/admin.php` ausschließlich am HTTP-Einstieg geladen. Dienste und Tests laden den Frontcontroller nicht als Funktionsbibliothek. Die bestehenden Verschlüsselungsschlüssel, Fachdaten und Mandantenzuordnungen werden durch diesen Schnitt nicht verändert.
+
+## Reihung der Angebotsbausteine
+
+Unter `/admin/settings/offer-structure` wird die gemeinsame Reihenfolge für Bausteinverwaltung, Angebotsansicht und neu erzeugte Angebots-PDFs gepflegt. Hauptbereiche und deren Unterbausteine folgen dieser Struktur. Historische oder manuelle Positionen übersteuern die Strukturbereiche nicht; mehrere Bausteine desselben Bereichs behalten ihre individuelle Reihenfolge. Dies gilt auch für die Kontaktabschnitte im PDF einschließlich der Ersatzdarstellung für Altangebote.
+
+Die Bausteinverwaltung zeigt die Strukturnummer statt der alten Vorlagennummer. Filter ändern diese Nummer nicht. Im PDF bleibt die fortlaufende Dokumentnummerierung mit Unterpunkten bestehen. Bereits archivierte PDF-Dateien werden nicht rückwirkend verändert. Keine Migration erforderlich.

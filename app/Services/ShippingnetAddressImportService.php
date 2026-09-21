@@ -17,7 +17,7 @@ final class ShippingnetAddressImportService
     {
         return $this->directory ?? (trim((string)($_ENV['SHIPPINGNET_COMPANIES_DIR'] ?? getenv('SHIPPINGNET_COMPANIES_DIR') ?: '')) ?: dirname(__DIR__,2).'/import/import_sn/adresses');
     }
-    public function files(): array
+    public function files(bool $newestFirst = false): array
     {
         $files=[];
         if (!is_dir($this->root())) return [];
@@ -26,7 +26,9 @@ final class ShippingnetAddressImportService
             if (!$entry->isFile() || $entry->isLink() || strtolower($entry->getExtension()) !== 'csv') continue;
             $files[]=['name'=>$entry->getFilename(),'mtime'=>$entry->getMTime(),'size'=>$entry->getSize()];
         }
-        usort($files,static fn($a,$b) => $a['mtime'] <=> $b['mtime'] ?: strnatcmp($a['name'],$b['name']));
+        usort($files,static fn($a,$b) => $newestFirst
+            ? ($b['mtime'] <=> $a['mtime'] ?: strnatcmp($b['name'],$a['name']))
+            : ($a['mtime'] <=> $b['mtime'] ?: strnatcmp($a['name'],$b['name'])));
         return $files;
     }
     public function source(string $filename): array

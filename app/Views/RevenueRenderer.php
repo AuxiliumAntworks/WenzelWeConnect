@@ -79,7 +79,23 @@ final class RevenueRenderer
 
     public static function customerSearchScript(int $selectedCustomerId=0,int $selectedAddressId=0,bool $withScope=false): string
     {
-        return '<script>(function(){const search=document.getElementById("revenueCustomerSearch"),id=document.getElementById("revenueCustomerId"),box=document.getElementById("revenueCustomerResults"),address=document.getElementById("revenueAddressId"),group=document.getElementById("revenueGroupCustomerId"),scope=document.querySelector("select[name=scope]");if(!search||!id||!box)return;let timer=null;function esc(v){return String(v||"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));}function loadAddresses(cid,selected){if(!address)return;fetch("/admin/revenue/customer-addresses?customer_id="+encodeURIComponent(cid),{credentials:"same-origin"}).then(r=>r.json()).then(rows=>{address.innerHTML="";rows.forEach(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=r.label;if(String(r.id)===String(selected))o.selected=true;address.appendChild(o);});});}search.addEventListener("input",()=>{id.value="";if(group)group.value="";clearTimeout(timer);const q=search.value.trim();if(q.length<2){box.innerHTML="";box.classList.remove("is-open");return;}timer=setTimeout(()=>fetch("/admin/revenue/customer-search?q="+encodeURIComponent(q),{credentials:"same-origin"}).then(r=>r.json()).then(rows=>{box.innerHTML=rows.map(r=>`<button type="button" data-id="${r.id}" data-name="${esc(r.name)}"><strong>${esc(r.name)}</strong><span>${esc(r.main_customer_number)} · ${esc(r.zip)} ${esc(r.city)}</span></button>`).join("");box.classList.toggle("is-open",rows.length>0);}),220);});box.addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;id.value=b.dataset.id;search.value=b.dataset.name;box.classList.remove("is-open");if(group)group.value=(scope&&scope.value==="group")?b.dataset.id:"";loadAddresses(b.dataset.id,'.(int)$selectedAddressId.');});if(scope&&group){scope.addEventListener("change",()=>{group.value=scope.value==="group"?id.value:"";});}if('.(int)$selectedCustomerId.'>0)loadAddresses('.(int)$selectedCustomerId.','.(int)$selectedAddressId.');document.addEventListener("click",e=>{if(!box.contains(e.target)&&e.target!==search)box.classList.remove("is-open");});})();</script>';
+        return '<script>(function(){
+            const input=document.getElementById("revenueCustomerSearch"),value=document.getElementById("revenueCustomerId"),box=document.getElementById("revenueCustomerResults"),address=document.getElementById("revenueAddressId"),group=document.getElementById("revenueGroupCustomerId"),scope=document.querySelector("select[name=scope]");
+            if(!input||!value)return;box.hidden=true;let addressVersion=0;
+            async function loadAddresses(cid,selected){
+                const version=++addressVersion;if(!address)return;
+                address.replaceChildren(new Option("Hauptadresse aus Kundenstamm","0"));if(!cid)return;
+                try{const response=await fetch("/admin/revenue/customer-addresses?customer_id="+encodeURIComponent(cid),{headers:{Accept:"application/json"}});if(!response.ok)throw Error();const rows=await response.json();if(version!==addressVersion)return;
+                address.replaceChildren();rows.forEach(row=>address.add(new Option(row.label,row.id,false,String(row.id)===String(selected))));}catch(error){if(version===addressVersion)address.replaceChildren(new Option("Adressen konnten nicht geladen werden","0"));}
+            }
+            WenzelCompanyPicker.mount({input:input,value:value,label:"Unternehmen / Konzern",
+                search:async(q,signal)=>{const response=await fetch("/admin/revenue/customer-search?q="+encodeURIComponent(q),{signal:signal,headers:{Accept:"application/json"}});if(!response.ok)throw Error();return response.json();},
+                onSelect:item=>{if(group)group.value=scope&&scope.value==="group"?item.id:"";loadAddresses(item.id,0);},
+                onClear:()=>{if(group)group.value="";loadAddresses("",0);}
+            });
+            if(scope&&group)scope.addEventListener("change",()=>{group.value=scope.value==="group"?value.value:"";});
+            if('.(int)$selectedCustomerId.'>0)loadAddresses('.(int)$selectedCustomerId.','.(int)$selectedAddressId.');
+        })();</script>';
     }
 
     public static function overviewCharts(array $byMonth, array $byTeam, array $range, string $scopeTitle, int $bookingCount): void

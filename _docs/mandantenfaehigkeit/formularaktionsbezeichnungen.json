@@ -111,5 +111,6 @@
   "sort_offer_matrix_rows_by_label": "Matrixzeilen sortieren",
   "status": "Status ändern",
   "test": "Testversand ausführen",
-  "toggle_zone_model": "Zonenmodell aktivieren / deaktivieren"
+  "toggle_zone_model": "Zonenmodell aktivieren / deaktivieren",
+  "save_default_trailer": "Standardanhänger speichern"
 }

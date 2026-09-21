@@ -7,6 +7,7 @@ $editor=static function(string $type,int $subject,?int $current,bool $disabled,s
     if ($disabled) { echo Ui::badge('Nicht bearbeitbar', 'neutral', 'lock');return; }
     $fields=$form($type,$subject,$current);
     ?>
+<?= Ui::button('Mandanten & Rechte','/admin/settings/tenant-rights','secondary','arrow-left') ?>
     <form method="post" action="/admin/tenant-permissions" class="wc-stack wc-stack--vertical">
     <?= csrf_field() ?>
     <input type="hidden" name="context" value="<?= e($fields['context']) ?>">

@@ -180,7 +180,7 @@
         echo '</div></div><div class="uk-margin-top"><button class="uk-button w-primary" type="submit" name="action" value="save_block"><span uk-icon="check"></span> Standard-Werte speichern</button></div></form>';
     }
 
-    echo '<div class="w-block-library-header uk-margin-top"><div><h3 class="w-card-title uk-margin-remove">Bausteine</h3><div class="w-card-subtitle">Kompakte Arbeitsliste. Die Bearbeiten-Aktion steht bewusst links und bleibt sichtbar.</div></div><div class="w-block-chip dark">'.count($blocks).' Treffer</div></div>';
+    echo '<div class="w-block-library-header uk-margin-top"><div><h3 class="w-card-title uk-margin-remove">Bausteine</h3><div class="w-card-subtitle">Reihung und Strukturnummern aus der <a href="/admin/settings/offer-structure">Angebotsstruktur</a>. Unterbausteine stehen direkt nach ihrem Hauptbereich.</div></div><div class="w-block-chip dark">'.count($blocks).' Treffer</div></div>';
     echo '<div class="w-block-category-strip"><a class="w-block-category-pill'.($filterCategory===0?' is-active':'').'" href="/admin/offers/blocks"><strong>Alle</strong><span class="uk-badge">'.(int)$totalBlocks.'</span></a>';
     foreach($cats as $c) {
         $catCount = 0;
@@ -197,7 +197,7 @@
         $desc = trim(editorjs_plain_text((string)($b['description'] ?? '')));
         if (mb_strlen($desc) > 160) { $desc = mb_substr($desc, 0, 157) . '...'; }
         $statusDot = \App\Services\OfferModuleReadinessService::isBlockDeleted($b) ? '<span class="w-status-dot off"></span>gelöscht' : (!empty($b['is_active']) ? '<span class="w-status-dot"></span>aktiv' : '<span class="w-status-dot off"></span>inaktiv');
-        $number = trim((string)($b['default_display_number'] ?? '')) !== '' ? (string)$b['default_display_number'] : '—';
+        $number = (string)($blockStructureNumbers[(int)$b['id']] ?? '—');
         $editorKindForRow = \App\Services\OfferBlockEditorRegistry::kind($b);
         $editUrl = '/admin/offers/blocks/?edit='.(int)$b['id'];
         $rowDeleteAction = '';
@@ -209,7 +209,7 @@
         echo '<article class="w-block-list-item">';
         echo '<div class="w-block-main"><div class="w-block-meta-line"><span class="w-block-chip green">'.e($number).'</span><div class="w-block-title"><a href="'.$editUrl.'">'.e($b['name']).'</a></div></div><div class="w-block-code uk-margin-small-top">'.e($b['code']).'</div>'.($desc!==''?'<div class="w-block-row-description">'.e($desc).'</div>':'').'</div>';
         $rowDefaultEditStatus = \App\Services\OfferBlockEditStatusService::defaultForBlock($b);
-        echo '<div class="w-block-meta"><div class="w-block-stack"><span class="w-block-chip">'.$statusDot.'</span>'.(!empty($b['is_required'])?'<span class="w-block-chip green">Pflicht</span>':'').(!empty($b['is_repeatable'])?'<span class="w-block-chip">wiederholbar</span>':'').'</div><div>'.($hasStandard ? '<span class="uk-label w-badge-active">Standard vorhanden</span>' : '<span class="uk-label w-badge-disabled">Standard leer</span>').'</div><div>Vorgabe Angebot: '.\App\Views\OfferBlockRenderer::editStatusBadge($rowDefaultEditStatus).'</div><div class="w-block-sort">Sortierung: '.e((string)$b['sort_order']).'</div></div>';
+        echo '<div class="w-block-meta"><div class="w-block-stack"><span class="w-block-chip">'.$statusDot.'</span>'.(!empty($b['is_required'])?'<span class="w-block-chip green">Pflicht</span>':'').(!empty($b['is_repeatable'])?'<span class="w-block-chip">wiederholbar</span>':'').'</div><div>'.($hasStandard ? '<span class="uk-label w-badge-active">Standard vorhanden</span>' : '<span class="uk-label w-badge-disabled">Standard leer</span>').'</div><div>Vorgabe Angebot: '.\App\Views\OfferBlockRenderer::editStatusBadge($rowDefaultEditStatus).'</div><div class="w-block-sort">Reihung im Strukturbereich: '.e((string)$b['sort_order']).'</div></div>';
         $rowAreaKey = trim((string)($b['structure_area_key'] ?? ''));
         $rowDetectedArea = $rowAreaKey !== '' ? $rowAreaKey : \App\Services\OfferStructureService::area(array_merge($b, ['structure_area_key'=>'']));
         $rowStructureRule = \App\Services\OfferStructureService::rule($rowDetectedArea);

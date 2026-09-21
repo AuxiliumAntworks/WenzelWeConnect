@@ -1,6 +1,10 @@
 <?php
 use App\Auth\Auth;
     page_start($id > 0 ? 'Benutzer bearbeiten' : 'Benutzer anlegen');
+    if ($id > 0 && \App\Core\Env::get('APP_ENV')==='local' && \App\Core\Env::get('TENANT_PERMISSION_UI')==='1') {
+        echo \App\Admin\Ui::button('Mandantenzuordnung','/admin/settings/tenant-memberships?user='.(int)$id,'secondary','users');
+        echo \App\Admin\Ui::button('Mandantenrechte verwalten','/admin/settings/tenant-rights?user='.(int)$id,'secondary','users');
+    }
     foreach (array_values(array_unique($formErrors)) as $message) {
         echo '<div class="uk-alert-danger" uk-alert>'.e($message).'</div>';
     }

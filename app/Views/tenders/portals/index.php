@@ -4,7 +4,7 @@ $value=static fn(string $key,string $default=''): string=>is_scalar($record[$key
 $date=static fn(?string $v): string=>$v?date('d.m.Y',strtotime($v)):'—';
 ?>
 <link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css?v=2">
-<link rel="stylesheet" href="/assets/admin/tender-portals.css?v=1">
+<link rel="stylesheet" href="/assets/admin/tender-portals.css?v=2">
 <div class="w-actionbar"><h2 class="w-card-title">Portalliste</h2><div class="w-actions">
 <a class="uk-button uk-button-default" href="/admin/tenders"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a>
 <?php if ($canEdit): ?><a class="uk-button w-primary" href="/admin/tenders/portals#portal-editor"><span uk-icon="plus"></span> Portal anlegen</a><?php endif; ?>
@@ -20,9 +20,10 @@ $date=static fn(?string $v): string=>$v?date('d.m.Y',strtotime($v)):'—';
 <p><?= (int)$listing['total'] ?> Portale · Seite <?= (int)$listing['page'] ?> von <?= (int)$listing['pages'] ?></p>
 <div class="wc-stack wc-stack--vertical" data-portal-list>
 <?php foreach ($listing['rows'] as $row): $due=$row['is_active'] && $row['next_login_due'] && $row['next_login_due']<=date('Y-m-d'); ?>
-<article class="wc-section" id="portal-<?= (int)$row['id'] ?>">
-    <div class="wc-section__header"><h2 class="wc-section__heading"><?= e($row['name']) ?></h2><span class="uk-label <?= !$row['is_active']?'w-badge-inactive':($due?'uk-label-warning':'w-badge-active') ?>"><?= !$row['is_active']?'Inaktiv':($due?'Login fällig':'Aktiv') ?></span></div>
+<details class="wc-section w-portal-entry" id="portal-<?= (int)$row['id'] ?>">
+    <summary class="w-portal-entry__summary"><span class="w-portal-entry__name"><?= e($row['name']) ?></span><span class="w-portal-entry__customer"><?= e($row['customer_name']) ?></span><span class="w-portal-entry__toggle" aria-hidden="true">⌄</span></summary>
     <div class="wc-section__body">
+    <p><span class="uk-label <?= !$row['is_active']?'w-badge-inactive':($due?'uk-label-warning':'w-badge-active') ?>"><?= !$row['is_active']?'Inaktiv':($due?'Login fällig':'Aktiv') ?></span></p>
     <div class="wc-form-grid wc-form-grid--2">
         <div><strong>Kunde</strong><p><a href="/admin/customers/show?id=<?= (int)$row['customer_id'] ?>"><?= e($row['customer_name']) ?></a></p>
         <a class="wc-button wc-button--secondary" href="<?= e($row['url']) ?>" target="_blank" rel="noopener noreferrer">Portal öffnen <span uk-icon="push" aria-hidden="true"></span></a></div>
@@ -37,7 +38,7 @@ $date=static fn(?string $v): string=>$v?date('d.m.Y',strtotime($v)):'—';
     <?php if ($row['is_active']): ?><form method="post" action="/admin/tenders/portals/login"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><input type="hidden" name="revision" value="<?= (int)$row['revision'] ?>"><button class="wc-button wc-button--primary" type="submit">Login durchgeführt</button></form><?php endif; ?>
     </div><?php endif; ?>
     </div>
-</article>
+</details>
 <?php endforeach; ?>
 </div>
 <?php if (!$listing['rows']): ?><div class="uk-alert-primary">Keine Portale zur aktuellen Auswahl vorhanden.</div><?php endif; ?>
@@ -82,5 +83,5 @@ $date=static fn(?string $v): string=>$v?date('d.m.Y',strtotime($v)):'—';
 <div class="wc-actions uk-margin-top"><button class="wc-button wc-button--primary" type="submit">Portal speichern</button><a class="wc-button wc-button--secondary" href="/admin/tenders/portals">Abbrechen</a></div>
 </div></form>
 <?php endif; ?>
-<script src="/assets/admin/tender-portals.js?v=2" defer></script>
+<script src="/assets/admin/tender-portals.js?v=3" defer></script>
 <?php page_end(); ?>

@@ -29,7 +29,8 @@ final class CooperationNumberService
         return trim($out, '-_.') ?: ('KV' . $date->format('y') . '-' . str_pad((string)$next, 5, '0', STR_PAD_LEFT));
     }
 
-    public static function reserve(PDO $pdo): string {
+    public static function reserve(PDO $pdo, ?int $tenantId = null): string {
+        if ($tenantId !== null) { return \App\Tenancy\TenantNumberService::reserve($pdo, $tenantId, 'cooperations'); }
         \App\Services\CooperationSchemaService::ensure($pdo);
         $startedTransaction = false;
         if (!$pdo->inTransaction()) { $pdo->beginTransaction(); $startedTransaction = true; }
