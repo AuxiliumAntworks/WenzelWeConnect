@@ -74,3 +74,19 @@ Der [Live-Abgleich](mandantenfaehigkeit/live-abgleich-2026-09-17.md) konkretisie
 ### Konkretisierung A07: Offline-Migrationsabgleich
 
 [Gesicherte Kernmetadaten und Prüfliste](mandantenfaehigkeit/schema-baseline-und-migrationsabgleich.md) liegen vor. Vier Prüfsummen stimmen; 338 Dateien sind unprotokolliert. Direkte Namensprüfungen zeigen Lücken bei Migration 085, 289 und 303; die Pixelspalte aus 032 ist gegenüber der vorhandenen Millimeterspalte aus 034 historisch einzuordnen. A07 bleibt offen: vollständige Definitionen, Datenwirkungen und Probelauf sind nicht abgenommen. Kein pauschales Nachholen oder Baseline-Buchen.
+
+## 6. Konkretisierung A01: einzelne Funktionsrechte
+
+Der [Funktionskatalog](mandantenfaehigkeit/funktionsrechte.md) ist die Grundlage für den weiteren Rechteschnitt. Die vorhandene lokale Stufenauswertung allein erfüllt die Anforderung noch nicht. Beispiel Angebote: PDF öffnen/herunterladen teilen heute `offers.view`; PDF-/Link-/interner Versand teilen `offers.mail`; Version, Duplizieren und Statusänderung teilen `offers.edit`. Verstecken/Wiederherstellen deklarieren ebenfalls `offers.view` im Router; tatsächliche nachgelagerte Prüfungen sind gesondert zu beachten.
+
+**Auswirkung:** Aktionskatalog und boolean Rollen-/Benutzerausnahmen zusätzlich zu den Datenstufen modellieren; je Aktion sämtliche UI-, Direkt-, Datei-, Export- und Jobpfade zuordnen. Sammel-Endpunkte anhand des Formular-/Backendregisters auflösen. Keine automatische Aktionsfreigabe durch „Schreiben“. Bestehende Objekt-/Status-/Prüfer-/Tokenbedingungen bleiben erhalten.
+
+**Abnahme:** Jede Aktion muss trotz lesbarer Daten einzeln verweigert werden können. Fremde Mandanten/Objekte, Quell-/Zielübernahmen, offene Formulare, Entzug vor Jobausführung und öffentliche Freigaben gesondert prüfen. A01 bleibt bis zur implementierten Durchsetzung und zum dokumentierten Wenzel-Rollenabgleich offen.
+
+### Wenzel-Rollenmatrix Angebote
+
+Die [Rollenmatrix Angebote](mandantenfaehigkeit/rollenmatrix-angebote-wenzel.md) konkretisiert A01 mit 39 Aktionen und acht Codebefunden R01–R08. Besonders zu berücksichtigen: Papierkorb und Entsperren erreichen Schreibvorgänge aus `offers.view`, Versandkennungen `offers.send`/`offers.mail` unterscheiden sich, Kundennotizen hängen am allgemeinen Kundenleserecht. Sieben Rollen und 80 relevante Rechtezuweisungen sind live abgeglichen. Alle fünf Fachrollen einschließlich Disponent haben bestätigte Aktionsstandards. Der lokale Resolver prüft 195 Rollen-/Aktionskombinationen zusätzlich zu den Datenstufen. Objektzuordnung, effektiver Benutzerabgleich und operative Durchsetzung bleiben offen; A01 ist nicht abgeschlossen.
+
+Ergänzung 17.09.2026: [Angebotsumfang](mandantenfaehigkeit/angebots-datenumfang.md) mit drei Außendienst-Modi lokal umgesetzt. Lokale Migrationen 006/007 ergänzen Angebots-/Kundenzuordnung sowie mandantenbezogene Rollenumfänge, Ersteller, Außendienstzuordnungen und Einstellungs-Audit. Neue lesende Prüfansicht verbindet Objektfilter und Aktionsrechte in der Abfrage. A01/A02 und die operative Absicherung bleiben offen; produktive Bestandszahlen unverändert.
+
+Fortschritt 17.09.2026: Die bestehenden Angebots-Lesewege sind im explizit aktivierten lokalen Modus angeschlossen: Übersicht mit Suche, Zählern und Auswahlwerten sowie reine Grunddatenansicht. Übrige Aktions-/Datei-/Token-/Jobwege bleiben offen. Details und Grenzen im Dokument „Angebots-Datenumfang“ und Betriebshandbuch Kapitel 29. Keine produktive Aktivierung.

@@ -104,12 +104,12 @@ final class TenderRepository
     }
 
     public static function progress(array $tender, array $counts): int {
+        if (in_array((string)($tender['status_code'] ?? ''), TenderCatalogService::finalStatuses(), true)) { return 100; }
         $p=0;
         if ((int)($tender['customer_id'] ?? 0)>0 && trim((string)($tender['title'] ?? ''))!=='' && !empty($tender['submission_deadline'])) { $p+=20; }
         if ($counts['docs']>0) { $p+=20; }
         if ($counts['requests']>0) { $p+=20; }
         if ($counts['requests']>0 && $counts['open_requests']<1) { $p+=20; }
-        if (in_array((string)($tender['status_code'] ?? ''), \App\Services\TenderCatalogService::finalStatuses(), true)) { $p+=20; }
         return min(100,$p);
     }
 

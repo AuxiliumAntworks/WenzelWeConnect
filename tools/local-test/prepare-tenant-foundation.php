@@ -23,6 +23,12 @@ $directory=$dbRuntime.'/tenant-migrations-'.bin2hex(random_bytes(6));
 mkdir($directory,0700);
 try {
     copy(__DIR__.'/tenant-foundation.sql',$directory.'/001_local_tenant_foundation.sql');
+    copy(__DIR__.'/tenant-permissions.sql',$directory.'/002_local_tenant_permissions.sql');
+    copy(__DIR__.'/tenant-permission-administration.sql',$directory.'/003_local_tenant_permission_administration.sql');
+    copy(__DIR__.'/tenant-role-action-drafts.sql',$directory.'/004_local_tenant_role_action_drafts.sql');
+    copy(__DIR__.'/tenant-action-permissions.sql',$directory.'/005_local_tenant_action_permissions.sql');
+    copy(__DIR__.'/tenant-offer-ownership.sql',$directory.'/006_local_tenant_offer_ownership.sql');
+    copy(__DIR__.'/tenant-offer-scopes.sql',$directory.'/007_local_tenant_offer_scopes.sql');
     $runner=new App\Database\MigrationRunner($pdo,$directory);
     $executed=$runner->migrate();
     // Registry remains disabled until HTTP data isolation is implemented.
@@ -33,5 +39,11 @@ try {
     echo json_encode(['status'=>'ready','migrations_executed'=>count($executed),'registry'=>$pdo->query('SELECT code,access_enabled FROM app_tenants ORDER BY code')->fetchAll(),'http_activation'=>false],JSON_PRETTY_PRINT)."\n";
 } finally {
     unlink($directory.'/001_local_tenant_foundation.sql');
+    unlink($directory.'/002_local_tenant_permissions.sql');
+    unlink($directory.'/003_local_tenant_permission_administration.sql');
+    unlink($directory.'/004_local_tenant_role_action_drafts.sql');
+    unlink($directory.'/005_local_tenant_action_permissions.sql');
+    unlink($directory.'/006_local_tenant_offer_ownership.sql');
+    unlink($directory.'/007_local_tenant_offer_scopes.sql');
     rmdir($directory);
 }

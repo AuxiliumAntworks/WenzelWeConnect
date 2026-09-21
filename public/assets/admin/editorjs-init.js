@@ -53,6 +53,17 @@
         if (form.dataset.editorjsSubmitting === '1') return;
         if (ev.defaultPrevented) return;
         ev.preventDefault();
+        // Native submit() does not include the clicked button or its form overrides.
+        // Capture them before waiting for the editors (other handlers may disable it).
+        var submitter = ev.submitter;
+        var buttonName = submitter ? submitter.name : '';
+        var buttonValue = submitter ? submitter.value : '';
+        var overrides = {};
+        ['action', 'method', 'enctype', 'target'].forEach(function (attribute) {
+          if (submitter && submitter.hasAttribute('form' + attribute)) {
+            overrides[attribute] = submitter.getAttribute('form' + attribute);
+          }
+        });
         Promise.all(items.map(function (item) {
           return item.editor.save().then(function (data) {
             item.textarea.value = JSON.stringify(data);
@@ -61,7 +72,29 @@
           });
         })).then(function () {
           form.dataset.editorjsSubmitting = '1';
-          HTMLFormElement.prototype.submit.call(form);
+          var buttonField = null;
+          var originalAttributes = {};
+          if (buttonName) {
+            buttonField = document.createElement('input');
+            buttonField.type = 'hidden';
+            buttonField.name = buttonName;
+            buttonField.value = buttonValue;
+            form.appendChild(buttonField);
+          }
+          Object.keys(overrides).forEach(function (attribute) {
+            originalAttributes[attribute] = form.getAttribute(attribute);
+            form.setAttribute(attribute, overrides[attribute]);
+          });
+          try {
+            HTMLFormElement.prototype.submit.call(form);
+          } finally {
+            if (buttonField) buttonField.remove();
+            Object.keys(originalAttributes).forEach(function (attribute) {
+              if (originalAttributes[attribute] === null) form.removeAttribute(attribute);
+              else form.setAttribute(attribute, originalAttributes[attribute]);
+            });
+            delete form.dataset.editorjsSubmitting;
+          }
         });
       });
     });

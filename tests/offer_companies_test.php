@@ -9,6 +9,7 @@ $files=[
     'controller'=>$root.'/app/Http/Controller/OfferController.php',
     'form'=>$root.'/app/Views/offers/form.php',
     'list'=>$root.'/app/Views/offers/index.php',
+    'list_service'=>$root.'/app/Services/OfferListPageService.php',
     'settings'=>$root.'/app/Views/settings/offer-numbering.php',
     'pdf'=>$root.'/app/Services/OfferPdfService.php',
     'block_save'=>$root.'/app/Services/OfferBlockEditSaveService.php',
@@ -33,7 +34,7 @@ foreach(["(int)(\$post['offer_company_id']??0)",'offer_company_id=:offer_company
 if(!str_contains($files['form'],'name="offer_company_id"')||!str_contains($files['form'],'Anbietendes Unternehmen wählen')||!str_contains($files['form'],'Abteilung: Intermodal verwendet WeCombi'))throw new RuntimeException('Erster Pflichtschritt im Angebotsformular fehlt.');
 if(str_contains($files['form'],"offer-company-select\"'.(\$id>0?' disabled':'')"))throw new RuntimeException('Firmenauswahl ist bei bestehenden Angeboten weiterhin gesperrt.');
 if(strpos($files['form'],'w-offer-company-first')>=strpos($files['form'],'w-offer-party-section'))throw new RuntimeException('Die anbietende Gesellschaft steht nicht vor dem Angebotsempfänger.');
-if(!str_contains($files['controller'],'offer_company_id=:offer_company_id')||!str_contains($files['list'],'Alle Unternehmen'))throw new RuntimeException('Firmenfilter in Angebotsliste fehlt.');
+if(!str_contains($files['list_service'],'offer_company_id=:offer_company_id')||!str_contains($files['list'],'Alle Unternehmen'))throw new RuntimeException('Firmenfilter in Angebotsliste fehlt.');
 if(!str_contains($files['settings'],'new_company_name')||!str_contains($files['settings'],'new_company_letterhead'))throw new RuntimeException('Erweiterbarer Firmenstamm fehlt.');
 if(!str_contains($files['pdf'],'OfferCompanyService::letterheadPath')||!str_contains($files['attachment'],'OfferCompanyService::letterheadPath'))throw new RuntimeException('Firmenbriefpapier ist nicht in allen PDF-Pfaden aktiv.');
 if(!str_contains($files['block_save'],'OfferCompanyService::assertOfferBlocksAllowed'))throw new RuntimeException('Intermodal-Regel fehlt beim Speichern von Bausteinen.');

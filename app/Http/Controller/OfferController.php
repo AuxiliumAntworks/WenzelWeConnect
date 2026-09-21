@@ -911,6 +911,7 @@ final class OfferController extends AbstractController
         }
 
         if ($editorKind === 'freight_spot') {
+            $defaultTrailerName = (new \App\Services\TransportVehicleService($pdo))->defaultTrailerName();
             $loadingUnits = \App\Services\LoadEquipmentCatalogService::labels($pdo);
             $spotDispatcherUsers = \App\Services\SpotPriceRequestService::dispatcherUsers($pdo);
             $selectedSpotDispatcherUserId = (int)($blockData['spot_dispatcher_user_id'] ?? 0);
@@ -1063,94 +1064,9 @@ final class OfferController extends AbstractController
         \require_login();
         Auth::requirePermission('offers.view');
         \App\Http\OfferModuleAccess::requireReady();
-        $pdo = Database::pdo();
-        OfferCompanyService::ensureSchema($pdo);
-        OfferVisibilitySchemaService::ensure($pdo);
-        \App\Services\OfferApprovalSchemaService::ensure($pdo);
-
-        $q = trim((string)($_GET['q'] ?? ''));
-        $status = trim((string)($_GET['status'] ?? ''));
-        $personFilters = \App\Services\OfferListPersonFilterService::input($_GET);
-        $personPredicates = \App\Services\OfferListPersonFilterService::predicates($pdo, $personFilters, $q);
-        $offerCompanyId = max(0, (int)($_GET['offer_company_id'] ?? 0));
-        $scope = trim((string)($_GET['scope'] ?? ''));
-        if ($scope === 'all') { $scope = ''; }
-        if (!in_array($scope, ['', 'mine', 'approvals'], true)) { $scope = ''; }
-
-        $statusOptions = \App\Services\OfferStatusService::options($pdo);
-        $approvalScopeActive = $scope === 'approvals';
-        $approvalSchemaReady = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'approval_status') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_approvals');
-        $approvalContactIds = [];
-        $approvalContactLabels = [];
-        $offerListScope = null;
-        $where = [];
-        $params = [];
-
-        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'hidden_at')) { $where[] = 'o.hidden_at IS NULL'; }
-        if ($scope === 'mine') {
-            $offerListScope = \App\Services\DashboardOfferScopeService::scope(\current_user_id(), $pdo, Auth::user() ?: [], 'o');
-            $where[] = '('.implode(' OR ', $offerListScope['where']).')';
-            $params = array_merge($params, $offerListScope['params']);
-        } elseif ($approvalScopeActive) {
-            $approvalContactIds = \App\Services\OfferApprovalDataService::userContactIds($pdo, Auth::user() ?: []);
-            $approvalContactLabels = \App\Services\OfferContactLabelService::labels($pdo, $approvalContactIds);
-            if ($approvalSchemaReady && $approvalContactIds) {
-                $placeholders = [];
-                foreach ($approvalContactIds as $index => $contactId) {
-                    $key = ':approval_contact_'.$index;
-                    $placeholders[] = $key;
-                    $params[$key] = $contactId;
-                }
-                $where[] = "COALESCE(o.approval_status,'not_requested') = 'requested'";
-                $where[] = 'EXISTS (SELECT 1 FROM offer_approvals oa WHERE oa.offer_id=o.id AND oa.status="pending" AND oa.approver_contact_id IN ('.implode(',', $placeholders).'))';
-            } else {
-                $where[] = '1=0';
-            }
-        }
-        $personFilterOptions = \App\Services\OfferListPersonFilterService::options($pdo, $where, $params);
-        $where = array_merge($where, $personPredicates['where']);
-        $params = array_merge($params, $personPredicates['params']);
-        if ($q !== '') {
-            $where[] = '(o.offer_number LIKE :q_offer OR o.title LIKE :q_title OR o.project_name LIKE :q_project OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number OR oc.name LIKE :q_company OR '.$personPredicates['search'].')';
-            $like = '%'.$q.'%';
-            foreach ([':q_offer', ':q_title', ':q_project', ':q_customer', ':q_number', ':q_company'] as $key) { $params[$key] = $like; }
-        }
-        if ($status !== '') { $where[] = 'o.status=:status'; $params[':status'] = $status; }
-        if ($offerCompanyId > 0) { $where[] = 'o.offer_company_id=:offer_company_id'; $params[':offer_company_id'] = $offerCompanyId; }
-
-        $whereSql = $where ? ' WHERE '.implode(' AND ', $where) : '';
-        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$whereSql);
-        $countStmt->execute($params);
-        $total = (int)($countStmt->fetchColumn() ?: 0);
-        $pagination = \App\Services\PaginationService::state($_GET, $total, 25);
-        $ownerSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'created_by') ? ',owner.name owner_name,owner.email owner_email' : ',NULL owner_name,NULL owner_email';
-        $ownerJoin = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
-        $stmt = $pdo->prepare('SELECT o.*,c.name customer_name,c.main_customer_number,oc.name offer_company_name,oc.number_prefix offer_company_prefix'.$ownerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$ownerJoin.$whereSql.' ORDER BY o.created_at DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
-        $stmt->execute($params);
-        $offers = (new OfferListContactService())->enrich($pdo, $stmt->fetchAll() ?: []);
-        $offers = (new \App\Services\OfferListApprovalService())->enrich($pdo, $offers);
-
-        $title = 'Angebote';
-        $subtitle = 'Vorbereitung für Angebots- und Kalkulationsprozesse mit Kundenverknüpfung, Status und Angebotsnummern.';
-        if ($scope === 'mine' && $offerListScope) {
-            $title = 'Meine Angebote';
-            $subtitle = 'Vorgefiltert auf den angemeldeten Benutzer: '.(string)($offerListScope['label'] ?? 'Benutzerbezug').'.';
-        } elseif ($approvalScopeActive) {
-            $title = 'Meine Freigaben';
-            $subtitle = 'Alle Angebote, die vom angemeldeten Benutzer freigegeben werden sollen.';
-        }
-
-        $offers = \App\Views\OfferStatusRenderer::rows($offers, $statusOptions);
-
-        return $this->render('offers/index', [
-            'personFilters'=>$personFilters,
-            'personFilterOptions'=>$personFilterOptions,
-            'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>OfferCompanyService::all($pdo,true), 'statusOptions'=>$statusOptions,
-            'approvalScopeActive'=>$approvalScopeActive, 'approvalSchemaReady'=>$approvalSchemaReady,
-            'approvalContactIds'=>$approvalContactIds, 'approvalContactLabels'=>$approvalContactLabels,
-            'offerListScope'=>$offerListScope, 'offers'=>$offers, 'total'=>$total,
-            'pagination'=>$pagination, 'title'=>$title, 'subtitle'=>$subtitle,
-        ]);
+        return $this->render('offers/index', (new \App\Services\OfferListPageService())->data(
+            Database::pdo(), $_GET, \current_user_id(), Auth::user() ?: []
+        ));
     }
 
     public function cooperations(): string

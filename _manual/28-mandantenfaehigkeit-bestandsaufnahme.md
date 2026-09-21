@@ -4,6 +4,8 @@ Stand: 17.09.2026. Dieses Arbeitspaket ergänzt Dokumentation und ein lokales Of
 
 ## Erstellte Unterlagen
 
+- [Funktionsrechte für die Mandantenfähigkeit](../_docs/mandantenfaehigkeit/funktionsrechte.md): konkrete Aktionen aller Bereiche, Angebotsmatrix, vollständiger aktueller Routenkatalog und Formular-Unteraktionen. Offline erneuern mit `python3 tools/permissions/build-inventory.py` und `python3 tools/permissions/build-catalog.py`; weder Bootstrap noch Datenbankzugriff oder Rechtevergabe.
+
 - [Schema-Baseline und Migrationsabgleich](../_docs/mandantenfaehigkeit/schema-baseline-und-migrationsabgleich.md): gesicherte Kernmetadaten, Offline-Prüfliste aller 342 Dateien, vier konkrete Namensabweichungen und Grenzen. Das CLI `tools/migration-inventory.php` arbeitet ohne Datenbankverbindung; Anwendung und Beispiele stehen im Bericht.
 
 - [Live-Abgleich vom 17.09.2026](../_docs/mandantenfaehigkeit/live-abgleich-2026-09-17.md): 222 Tabellen, Migrationsprotokoll, zusätzliche Zuordnungen und aggregierter FTP-Dateibestand; verbleibende Beleggrenzen.
@@ -38,3 +40,9 @@ Der Rückweg muss zwischenzeitliche Arbeit und Mandantentrennung erhalten. Ein a
 ## Lokaler Probelauf
 
 Der [lokale MariaDB-Testserver](29-lokaler-testserver.md) ist eingerichtet. Das begrenzte Paket 085/289/303 wurde auf synthetischen Daten geprüft; vollständige Produktionsfreigabe, Gesamtbaseline und Mandantentrennung bleiben offen.
+
+## Rollenstandards Angebote für Wenzel
+
+Die [Rollen-Funktions-Matrix](../_docs/mandantenfaehigkeit/rollenmatrix-angebote-wenzel.md) enthält 39 Angebotsaktionen und bestätigte Standards für Administrator, Innendienst, Außendienst, lesenden Zugriff und Disponent. Standards sind lokal auswertbar, aber noch nicht operativ angeschlossen. Produktiver Rollenbestand am 17.09.2026 mit der verlinkten SELECT-Abfrage erhoben: sieben Rollen, 80 relevante Rechtezuweisungen, alle Ergebniszeilen erfasst. Disponent zusätzlich aufgenommen, Aktionsstandard im Dialog festgelegt; Benutzerzuweisungen nicht erhoben. Der JSON-Beleg und die Ist-Matrix sind verlinkt. Vor Umsetzung insbesondere Papierkorb, Entsperren, Versandkennungen, Kundennotizen und Freigabe-Override anhand der dokumentierten Codebefunde prüfen. Zusätzlich zur Stufenoberfläche steht nun ein lokaler Rollenentwurfseditor für die 39 Angebotsaktionen bereit; operative Aktionsrechte werden noch nicht durchgesetzt. Siehe Kapitel 29.
+
+Fortschritt 17.09.2026: Die bestehenden Angebots-Lesewege sind im explizit aktivierten lokalen Modus angeschlossen: Übersicht mit Suche, Zählern und Auswahlwerten sowie reine Grunddatenansicht. Übrige Aktions-/Datei-/Token-/Jobwege bleiben offen. Details und Grenzen im Dokument „Angebots-Datenumfang“ und Betriebshandbuch Kapitel 29. Keine produktive Aktivierung.

@@ -81,6 +81,13 @@ $router->get('/signatur', [\App\Http\Controller\SignatureContactController::clas
 $router->get('/signatur/*', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
 
 $router->post('/admin/users/notification-preferences', [\App\Http\Controller\UserNotificationSettingsController::class, 'save'], 'users.manage');
+$router->get('/admin/tenant-offer-settings', [\App\Http\Controller\OfferScopeSettingsController::class, 'index'], Router::LOGIN);
+$router->post('/admin/tenant-offer-settings', [\App\Http\Controller\OfferScopeSettingsController::class, 'index'], Router::LOGIN);
+$router->get('/admin/tenant-offers', [\App\Http\Controller\TenantOfferController::class, 'index'], Router::LOGIN);
+$router->get('/admin/tenant-role-actions', [\App\Http\Controller\OfferRoleDraftController::class, 'index'], Router::LOGIN);
+$router->post('/admin/tenant-role-actions', [\App\Http\Controller\OfferRoleDraftController::class, 'index'], Router::LOGIN);
+$router->get('/admin/tenant-permissions', [\App\Http\Controller\TenantPermissionController::class, 'index'], Router::LOGIN);
+$router->post('/admin/tenant-permissions', [\App\Http\Controller\TenantPermissionController::class, 'index'], Router::LOGIN);
 $router->post('/admin/users/sales-assignment-access', [\App\Http\Controller\SalesAssignmentController::class, 'userSettings'], [Router::SUPERADMIN, 'users.manage']);
 $router->get('/admin/sales-assignment-requests', [\App\Http\Controller\SalesAssignmentController::class, 'review'], Router::LOGIN);
 $router->post('/admin/sales-assignment-requests', [\App\Http\Controller\SalesAssignmentController::class, 'review'], Router::LOGIN);
@@ -550,11 +557,11 @@ $router->get('/admin/tenders/analysis/kategorien.xlsx', [\App\Http\Controller\Co
 $router->get('/admin/settings/tender-categories', [\App\Http\Controller\TenderCategorySettingsController::class, 'index'], ['tenders.view','offers.templates']);
 $router->post('/admin/settings/tender-categories', [\App\Http\Controller\TenderCategorySettingsController::class, 'index'], ['tenders.view','tenders.edit','offers.templates']);
 $router->get('/admin/tenders/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'tenders'], ['tenders.view','tenders.analytics']);
-$router->get('/admin/offers', [OfferController::class, 'index'], 'offers.view');
+$router->get('/admin/offers', [\App\Http\Controller\OfferReadController::class, 'index'], Router::LOGIN);
 $router->post('/admin/offers/assign-default-sales', [OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit');
 $router->get('/angebot/contact-photo', [PublicOfferAssetController::class, 'contactPhoto'], Router::PUBLIC);
 $router->get('/angebot/download', [PublicOfferAssetController::class, 'download'], Router::PUBLIC);
-$router->get('/admin/offers/show', [OfferController::class, 'show'], 'offers.view');
+$router->get('/admin/offers/show', [\App\Http\Controller\OfferReadController::class, 'show'], Router::LOGIN);
 $router->get('/admin/offers/approval', [OfferController::class, 'approval'], 'offers.edit');
 $router->get('/admin/offers/pdf', [OfferController::class, 'pdf'], 'offers.view');
 $router->get('/admin/offers/pdf-archives', [OfferController::class, 'pdfArchives'], 'offers.view');

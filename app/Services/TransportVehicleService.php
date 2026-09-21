@@ -8,7 +8,42 @@ use InvalidArgumentException;
 
 final class TransportVehicleService
 {
+    private const DEFAULT_FTL_KEY = 'transport_default_ftl_vehicle_id';
+
     public function __construct(private readonly PDO $pdo) {}
+
+    public function defaultTrailer(): ?array
+    {
+        $id = (int)OfferSettingStore::get($this->pdo, self::DEFAULT_FTL_KEY, '0');
+        if ($id <= 0) { return null; }
+        try {
+            $row = $this->find($id);
+        } catch (\PDOException) {
+            return null;
+        }
+        return $row && (int)$row['is_active'] === 1 && $row['vehicle_type'] === 'trailer' ? $row : null;
+    }
+
+    public function defaultTrailerName(): string
+    {
+        return (string)($this->defaultTrailer()['name'] ?? 'Standard-Planentrailer');
+    }
+
+    public function saveDefaultTrailer(mixed $value): void
+    {
+        $id = (int)TrailerInputService::number($value, 'Standard-Trailer', 0, 2147483647, true);
+        if ($id > 0) {
+            $row = $this->find($id);
+            if (!$row || (int)$row['is_active'] !== 1 || $row['vehicle_type'] !== 'trailer') {
+                throw new InvalidArgumentException('Bitte einen aktiven Trailer als Standard auswählen.');
+            }
+        }
+        if (!\App\Core\DatabaseSchema::tableExists($this->pdo, 'offer_settings')) {
+            throw new InvalidArgumentException('Die Einstellungstabelle offer_settings ist nicht verfügbar.');
+        }
+        OfferSettingStore::save($this->pdo, self::DEFAULT_FTL_KEY, (string)$id, 'number',
+            'Standard-Trailer für FTL', 'Vorbelegung für neue FTL-Frachtpositionen in Angebotsbausteinen.');
+    }
 
     public function all(bool $activeOnly = false): array
     {

@@ -61,3 +61,9 @@ Browserprüfung auf isoliertem lokalen Testserver: Fahrzeug anlegen und erneut l
 Hinweise und Lastbereiche sind vom globalen Editor.js ausgenommen. Ältere als Editor-JSON gespeicherte Inhalte werden beim Laden in Klartext umgewandelt und beim nächsten Speichern als Klartext abgelegt. Leere Editor-Dokumente werden als leere Eingabe behandelt; eine manuelle Datenbereinigung ist nicht erforderlich.
 
 Lastbereiche akzeptieren Zahlen ohne Einheiten mit Dezimalkomma oder Dezimalpunkt. Tausendergruppen können mit Punkten (deutsche Schreibweise, etwa `24.000,50`) oder Leerzeichen (`24 000,50`) getrennt werden. Ein Punkt vor genau drei Ziffern wird als Tausendertrennzeichen gelesen. Ungültige Zahlen werden mit Zeile und Feld bezeichnet.
+
+## Standard-Trailer für FTL-Angebotspositionen
+
+Unter Fahrzeuge & Laderäume lässt sich im Bereich „Standard-Trailer für FTL“ ein aktiver Trailer als Vorbelegung auswählen. „Standard-Trailer speichern“ speichert die Auswahl unabhängig vom Fahrzeugformular. Neue Relationen und weitere Frachtpositionen im LTL/FTL-Angebotsbaustein übernehmen die Bezeichnung. Bereits gespeicherte Trailer bleiben bestehen und können weiterhin manuell angepasst werden.
+
+„Keine Auswahl“ setzt die Vorbelegung auf „Standard-Planentrailer“ zurück. Dieser Ersatzwert gilt auch, wenn das gewählte Fahrzeug deaktiviert, gelöscht oder in einen Anhänger umgewandelt wird. Die Auswahl erfordert transport.manage und wird unter transport_default_ftl_vehicle_id in offer_settings gespeichert.

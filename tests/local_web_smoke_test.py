@@ -25,8 +25,10 @@ csrf=re.search(r'name="_csrf"[^>]*value="([^"]+)"',page).group(1)
 password=re.search(r'^Passwort: (.+)$',(root/'ACCESS.txt').read_text(),re.M).group(1)
 status,_,page,url=get('/admin/login/',{'_csrf':csrf,'login':'local-admin','password':password})
 assert status==200 and '/admin/login' not in url, f'Login failed ({status})'
+tenant_reads=b'TENANT_OFFER_READS=1' in (root/'site/.env').read_bytes().splitlines()
 results=[]
 for path in ['/admin/','/admin/customers','/admin/offers','/admin/leads','/admin/tenders']:
+    if path=='/admin/offers' and tenant_reads:path+='?tenant=1'
     status,headers,page,url=get(path)
     (root/'logs'/('smoke-'+path.strip('/').replace('/','-')+'.html')).write_text(page)
     assert status==200 and '/admin/login' not in url, (path,status)
@@ -37,14 +39,19 @@ for path,headers,expected in [('/.env',{},404),('/storage/../../site/.env',{},40
     status,_,_,_=get(path,headers=headers)
     assert status==expected,(path,status,expected)
 results.append({'boundaries':'private files, jobs, OAuth, foreign Host and Origin denied'})
-status,_,page,_=get('/admin/offers/show?id=1')
-assert status==200
-csrf=re.search(r'name="_csrf"[^>]*value="([^"]+)"',page).group(1)
-status,_,page,url=get('/admin/offers/operational-data',{'_csrf':csrf,'offer_id':1,'shippingnet_order_number':'LOCAL-SMOKE-001'})
-assert status==200 and 'LOCAL-SMOKE-001' in page, 'Operational form round trip failed'
-results.append({'write':'Synthetic offer Shipping.net number saved through real HTTP controller'})
-get('/admin/offers/operational-data',{'_csrf':'invalid-token','offer_id':1,'shippingnet_order_number':'LOCAL-CSRF-MUST-NOT-SAVE'})
-status,_,page,_=get('/admin/offers/show?id=1')
-assert status==200 and 'LOCAL-SMOKE-001' in page and 'LOCAL-CSRF-MUST-NOT-SAVE' not in page
-results.append({'csrf':'Invalid token did not change the synthetic offer'})
+if tenant_reads:
+    status,_,page,_=get('/admin/offers/show?tenant=1&id=1')
+    assert status==200 and 'Angebotsgrunddaten' in page
+    results.append({'read':'Scoped offer detail; legacy write regression runs with TENANT_OFFER_READS=0'})
+else:
+    status,_,page,_=get('/admin/offers/show?id=1')
+    assert status==200
+    csrf=re.search(r'name="_csrf"[^>]*value="([^"]+)"',page).group(1)
+    status,_,page,url=get('/admin/offers/operational-data',{'_csrf':csrf,'offer_id':1,'shippingnet_order_number':'LOCAL-SMOKE-001'})
+    assert status==200 and 'LOCAL-SMOKE-001' in page, 'Operational form round trip failed'
+    results.append({'write':'Synthetic offer Shipping.net number saved through real HTTP controller'})
+    get('/admin/offers/operational-data',{'_csrf':'invalid-token','offer_id':1,'shippingnet_order_number':'LOCAL-CSRF-MUST-NOT-SAVE'})
+    status,_,page,_=get('/admin/offers/show?id=1')
+    assert status==200 and 'LOCAL-SMOKE-001' in page and 'LOCAL-CSRF-MUST-NOT-SAVE' not in page
+    results.append({'csrf':'Invalid token did not change the synthetic offer'})
 print(json.dumps({'status':'passed','checks':results},ensure_ascii=False,indent=2))

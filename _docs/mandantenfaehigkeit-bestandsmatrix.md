@@ -17,6 +17,8 @@ Code-Discovery begann über den vorhandenen Wissensgraphen; Auth, Router und Set
 
 **Abgrenzung der statischen Erhebung:** Der vorhandene [Schemaauszug](datenbankstruktur.md) stammt vom **30.06.2026** und enthält 129 Tabellen. Die 204 Namen wurden zunächst aus Code und historischem Schema zusammengestellt. Im anschließenden [Live-Abgleich vom 17.09.2026](mandantenfaehigkeit/live-abgleich-2026-09-17.md) wurden alle 204 Namen bestätigt und 18 zusätzliche Tabellen eingeordnet (insgesamt 222). Der Bericht ergänzt Einstellungsschlüssel, Migrationsprotokoll und FTP-Dateibestand. Kernmetadaten sind im [Schemaabgleich](mandantenfaehigkeit/schema-baseline-und-migrationsabgleich.md) dauerhaft gesichert. Vollständige DDL-Definitionen, exakte Referenzsummen, verwaiste Verknüpfungen, tatsächliche Cronpläne und effektive Serverregeln bleiben offen. Keine Secretwerte oder fachlichen Dokumentinhalte wurden übernommen.
 
+**Fortschreibung Funktionsrechte:** Der [Funktionskatalog](mandantenfaehigkeit/funktionsrechte.md) ergänzt diese Bestandsaufnahme um konkrete Aktionen für die Rechtevergabe. Aktueller lokaler Routenstand: 659 Hauptanwendungs- und 4 Kontakttool-Registrierungen (einschließlich der zwei neuen lokalen Rechteverwaltungsrouten). Die ursprünglichen 657/4 oben bleiben als damaliger Erhebungsstand dokumentiert.
+
 ## 2. Verbindliche Klassifikation
 
 | Kürzel | Bedeutung | Zugriffsregel |
@@ -188,3 +190,9 @@ Die statische Bestandsaufnahme ist dokumentiert. Für ein migrationsreifes Inven
 | O08 | Historische Dokumentstände, Mengen, Online-DDL-/Lastgrenzen, offene Sessions/Jobs, unterstützte Versionsübergänge und datenerhaltender Rückweg | Entwicklung + Betrieb | Produktive Umstellung |
 
 Die Rollen in dieser Tabelle sind Arbeitszuständigkeiten; konkrete Personen und Abnahmetermine sind noch nicht benannt. Vor Freischaltung eines weiteren Mandanten müssen die betreffenden offenen Punkte und alle P0-Einträge des Auswirkungsregisters abgeschlossen sein. Ein offener Punkt darf nicht durch pauschale Freigabe oder einen stillen Wenzel-/Global-Fallback ersetzt werden.
+
+Ergänzung 17.09.2026: Lokaler Angebotsrollen-Entwurfseditor bringt zwei weitere Routen mit. Der aktuelle [Funktionskatalog](mandantenfaehigkeit/funktionsrechte.md) umfasst 668 Registrierungen und 463 Controller-Funktionen. Die zwei lokalen Entwurfs-/Audittabellen sind mandantenbezogen; keine produktiven Tabellen oder operativen Grants.
+
+Ergänzung 17.09.2026: [Angebotsumfang](mandantenfaehigkeit/angebots-datenumfang.md) mit drei Außendienst-Modi lokal umgesetzt. Lokale Migrationen 006/007 ergänzen Angebots-/Kundenzuordnung sowie mandantenbezogene Rollenumfänge, Ersteller, Außendienstzuordnungen und Einstellungs-Audit. Neue lesende Prüfansicht verbindet Objektfilter und Aktionsrechte in der Abfrage. A01/A02 und die operative Absicherung bleiben offen; produktive Bestandszahlen unverändert.
+
+Fortschritt 17.09.2026: Die bestehenden Angebots-Lesewege sind im explizit aktivierten lokalen Modus angeschlossen: Übersicht mit Suche, Zählern und Auswahlwerten sowie reine Grunddatenansicht. Übrige Aktions-/Datei-/Token-/Jobwege bleiben offen. Details und Grenzen im Dokument „Angebots-Datenumfang“ und Betriebshandbuch Kapitel 29. Keine produktive Aktivierung.

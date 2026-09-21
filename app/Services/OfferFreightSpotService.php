@@ -257,56 +257,63 @@ final class OfferFreightSpotService
             }
             foreach ((array)($post['spot_ftl_relations'] ?? []) as $relIndex => $rel) {
                 if (!is_array($rel)) { continue; }
-                $senderStops = \App\Services\SpotPriceRequestService::relationStops($rel, 'sender');
-                $recipientStops = \App\Services\SpotPriceRequestService::relationStops($rel, 'recipient');
-                $firstSender = \App\Services\SpotPriceRequestService::relationFirstStop($senderStops);
-                $firstRecipient = \App\Services\SpotPriceRequestService::relationFirstStop($recipientStops);
-                $senderCountry = $firstSender['country'];
-                $senderZip = $firstSender['zip'];
-                $recipientCountry = $firstRecipient['country'];
-                $recipientZip = $firstRecipient['zip'];
-                $trailer = trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer';
-                $loadingTypeCode = \App\Services\FreightLoadingTypeService::normalize((string)($rel['loading_type'] ?? 'side'));
-                $loadingTypeOther = trim((string)($rel['loading_type_other'] ?? ''));
-                $loadingType = \App\Services\FreightLoadingTypeService::label($loadingTypeCode, $loadingTypeOther);
-                $relFlags = [
-                    'spot_type' => 'ftl',
-                    'adr' => !empty($rel['adr']) ? '1' : '0',
-                    'b2c' => !empty($rel['b2c']) ? '1' : '0',
-                    'aviso' => !empty($rel['aviso']) ? '1' : '0',
-                    'pallet_exchange' => !empty($rel['pallet_exchange']) ? '1' : '0',
-                ];
-                // Optionsangaben nicht in die Beschreibung schreiben. Sie werden aus den strukturierten Feldern gerendert.
-                $flags = ['Beladung: '.$loadingType];
-                $lineDesc = trim((string)($rel['description'] ?? ''));
-                if ($lineDesc !== '') { $flags[] = $lineDesc; }
-                $row = [
-                    'spot_type' => 'ftl',
-                    'relation_uid' => 'ftl-'.(string)$relIndex,
-                    'sender_stops' => $senderStops,
-                    'recipient_stops' => $recipientStops,
-                    'sender_country' => $senderCountry,
-                    'sender_zip' => $senderZip,
-                    'recipient_country' => $recipientCountry,
-                    'recipient_zip' => $recipientZip,
-                    'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
-                    'loading_unit_code' => '',
-                    'loading_unit_label' => $trailer,
-                    'loading_type' => $loadingTypeCode,
-                    'loading_type_other' => $loadingTypeCode === 'other' ? $loadingTypeOther : '',
-                    'dimensions' => '',
-                    'weight_kg' => '',
-                    'pallet_height_cm' => '',
-                    'description' => implode("\n", array_filter($flags)),
-                    'price' => trim((string)($rel['price'] ?? '')),
-                    'adr' => $relFlags['adr'],
-                    'b2c' => $relFlags['b2c'],
-                    'aviso' => $relFlags['aviso'],
-                    'tail_lift' => '0',
-                    'pallet_exchange' => $relFlags['pallet_exchange'],
-                ];
-                $has = trim(implode('', [$row['sender_zip'],$row['recipient_zip'],$row['loading_unit_label'],$row['description'],$row['price']])) !== '';
-                if ($has) { $rows[] = $row; }
+                $relation = $rel;
+                $positions = array_key_exists('positions', $relation) ? (array)$relation['positions'] : [$relation];
+                foreach ($positions as $position) {
+                    if (!is_array($position)) { continue; }
+                    // Only freight fields vary by position; addresses and options belong to the relation.
+                    $rel = array_replace($relation, array_intersect_key($position, array_flip(['quantity', 'trailer', 'loading_type', 'loading_type_other', 'price'])));
+                    $senderStops = \App\Services\SpotPriceRequestService::relationStops($rel, 'sender');
+                    $recipientStops = \App\Services\SpotPriceRequestService::relationStops($rel, 'recipient');
+                    $firstSender = \App\Services\SpotPriceRequestService::relationFirstStop($senderStops);
+                    $firstRecipient = \App\Services\SpotPriceRequestService::relationFirstStop($recipientStops);
+                    $senderCountry = $firstSender['country'];
+                    $senderZip = $firstSender['zip'];
+                    $recipientCountry = $firstRecipient['country'];
+                    $recipientZip = $firstRecipient['zip'];
+                    $trailer = trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer';
+                    $loadingTypeCode = \App\Services\FreightLoadingTypeService::normalize((string)($rel['loading_type'] ?? 'side'));
+                    $loadingTypeOther = trim((string)($rel['loading_type_other'] ?? ''));
+                    $loadingType = \App\Services\FreightLoadingTypeService::label($loadingTypeCode, $loadingTypeOther);
+                    $relFlags = [
+                        'spot_type' => 'ftl',
+                        'adr' => !empty($rel['adr']) ? '1' : '0',
+                        'b2c' => !empty($rel['b2c']) ? '1' : '0',
+                        'aviso' => !empty($rel['aviso']) ? '1' : '0',
+                        'pallet_exchange' => !empty($rel['pallet_exchange']) ? '1' : '0',
+                    ];
+                    // Optionsangaben nicht in die Beschreibung schreiben. Sie werden aus den strukturierten Feldern gerendert.
+                    $flags = ['Beladung: '.$loadingType];
+                    $lineDesc = trim((string)($rel['description'] ?? ''));
+                    if ($lineDesc !== '') { $flags[] = $lineDesc; }
+                    $row = [
+                        'spot_type' => 'ftl',
+                        'relation_uid' => 'ftl-'.(string)$relIndex,
+                        'sender_stops' => $senderStops,
+                        'recipient_stops' => $recipientStops,
+                        'sender_country' => $senderCountry,
+                        'sender_zip' => $senderZip,
+                        'recipient_country' => $recipientCountry,
+                        'recipient_zip' => $recipientZip,
+                        'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
+                        'loading_unit_code' => '',
+                        'loading_unit_label' => $trailer,
+                        'loading_type' => $loadingTypeCode,
+                        'loading_type_other' => $loadingTypeCode === 'other' ? $loadingTypeOther : '',
+                        'dimensions' => '',
+                        'weight_kg' => '',
+                        'pallet_height_cm' => '',
+                        'description' => implode("\n", array_filter($flags)),
+                        'price' => trim((string)($rel['price'] ?? '')),
+                        'adr' => $relFlags['adr'],
+                        'b2c' => $relFlags['b2c'],
+                        'aviso' => $relFlags['aviso'],
+                        'tail_lift' => '0',
+                        'pallet_exchange' => $relFlags['pallet_exchange'],
+                    ];
+                    $has = trim(implode('', [$row['sender_zip'],$row['recipient_zip'],$row['loading_unit_label'],$row['description'],$row['price']])) !== '';
+                    if ($has) { $rows[] = $row; }
+                }
             }
             foreach ((array)($post['spot_other_rows'] ?? []) as $line) {
                 if (!is_array($line)) { continue; }
@@ -422,6 +429,27 @@ final class OfferFreightSpotService
         }
         // Kein künstlicher Fallback: Ohne gespeicherte Geschäftsdaten bleibt der
         // Bereich leer, bis der Benutzer ausdrücklich eine Relation hinzufügt.
+        return array_values($groups);
+    }
+
+    /** Keep legacy FTL rows separate; new positions share their stored relation UID. */
+    public static function ftlGroups(array $rows): array {
+        $groups = [];
+        foreach (self::ftlRows($rows) as $index => $row) {
+            $uid = trim((string)($row['relation_uid'] ?? ''));
+            $key = $uid !== '' ? 'uid:'.$uid : 'legacy:'.$index;
+            if (!isset($groups[$key])) {
+                $groups[$key] = $row;
+                $groups[$key]['positions'] = [];
+            }
+            $groups[$key]['positions'][] = [
+                'quantity' => $row['quantity'] ?? '1',
+                'trailer' => $row['loading_unit_label'] ?? 'Standard-Planentrailer',
+                'loading_type' => $row['loading_type'] ?? 'define',
+                'loading_type_other' => $row['loading_type_other'] ?? '',
+                'price' => $row['price'] ?? '',
+            ];
+        }
         return array_values($groups);
     }
 

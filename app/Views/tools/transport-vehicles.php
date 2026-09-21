@@ -8,6 +8,20 @@ $value = static fn(string $key): string => is_scalar($form[$key] ?? null) ? (str
 <?php if ($error !== ''): ?><div class="uk-alert-danger" role="alert"><?= e($error) ?></div><?php endif; ?>
 <?php if (($_GET['saved'] ?? '') === '1' && $error === ''): ?><div class="uk-alert-success" role="status">Fahrzeug gespeichert.</div><?php endif; ?>
 <?php if (!$unavailable): ?>
+<section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">
+<h3>Standard-Trailer für FTL</h3>
+<p>Vorbelegung für neue Relationen und weitere Frachtpositionen im LTL/FTL-Angebotsbaustein. Bereits gespeicherte Trailer bleiben erhalten.</p>
+<?php if (($_GET['default_saved'] ?? '') === '1' && $error === ''): ?><div class="uk-alert-success" role="status">Standard-Trailer gespeichert.</div><?php endif; ?>
+<form method="post" action="/admin/tools/transport-vehicles">
+<?= \csrf_field() ?><input type="hidden" name="action" value="save_default_trailer">
+<label>Standard-Trailer<select class="uk-select" name="default_trailer_id">
+<option value="0">Keine Auswahl – Standard-Planentrailer</option>
+<?php foreach ($rows as $vehicle): if (!(int)$vehicle['is_active'] || $vehicle['vehicle_type'] !== 'trailer') { continue; } ?>
+<option value="<?= (int)$vehicle['id'] ?>"<?= (int)($defaultTrailerId ?? 0) === (int)$vehicle['id'] ? ' selected' : '' ?>><?= e((string)$vehicle['name']) ?></option>
+<?php endforeach; ?>
+</select></label>
+<div class="tl-actions"><button class="uk-button uk-button-primary" type="submit">Standard-Trailer speichern</button></div>
+</form></section>
 <section class="uk-card uk-card-default uk-card-body w-card">
 <h3><?= (int)$value('id') > 0 ? 'Fahrzeug bearbeiten' : 'Fahrzeug anlegen' ?></h3>
 <form method="post" action="/admin/tools/transport-vehicles">

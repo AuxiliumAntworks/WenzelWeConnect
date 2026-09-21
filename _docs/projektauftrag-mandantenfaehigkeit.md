@@ -9,7 +9,7 @@
 
 ## 1. Projektziel
 
-**Lokaler Umsetzungsstand 17.09.2026:** Mandantenregister und Benutzerzugehörigkeiten sind als isolierter Prototyp installiert und mit MariaDB getestet. Alle Mandanten bleiben für die neue Zugriffsschicht deaktiviert. Die HTTP-Anbindung, mandantenbezogene Fachrechte und die operative Datenzuordnung stehen aus. Betrieb und Prüfungen: [Handbuch Kapitel 29](../_manual/29-lokaler-testserver.md).
+**Lokaler Umsetzungsstand 17.09.2026:** Mandantenregister und Benutzerzugehörigkeiten sind als isolierter Prototyp installiert und mit MariaDB getestet. GlobalMind und WeCombi bleiben deaktiviert; ausschließlich Wenzel ist in der optionalen synthetischen UI-Testfixture freigeschaltet. Rollenstandards und persönliche Ausnahmen werden je Mandant/Datenbereich separat ausgewertet und sind mit MariaDB getestet. Administrative Schreibdienste für Rollenstandards und persönliche Ausnahmen mit Delegationsprüfung und transaktionalem Audit sind ebenfalls lokal getestet. Die lokale Verwaltungsoberfläche für Rollenstandards, persönliche Ausnahmen und Audit ist angebunden und per HTTP geprüft. Delegations-/Rollenzuordnungsabläufe, konkrete produktive Rollenbelegung, gesonderte Aktionsrechte, operative HTTP-Anbindung und Datenzuordnung stehen aus. Betrieb und Prüfungen: [Handbuch Kapitel 29](../_manual/29-lokaler-testserver.md).
 
 WeConnect soll mehrere Firmen in einer gemeinsamen Anwendung betreiben können. Die Firmen nutzen denselben Kundenstamm, bearbeiten ihre Geschäftsbeziehungen und operativen Vorgänge jedoch getrennt. Jede Firma erhält eigene Mitarbeiterzuordnungen, Berechtigungen, Gestaltung, Texte und Einstellungen.
 
@@ -110,6 +110,12 @@ Bestehende geschäftliche Kontaktdaten werden dem Wenzel-Profil zugeordnet und e
 Firmenübergreifende Ausschreibungsdokumentrechte werden in den **Usereinstellungen** gepflegt. Jede Freigabe benennt Benutzer, Zielmandant und Umfang. Beispiel: Ein Wenzel-Benutzer darf Global-Mind-Ausschreibungsdokumente lesen; daraus entsteht kein Gegenrecht für Global Mind. Ein solches Leserecht erlaubt weder Bearbeiten/Löschen noch Zugriff auf fremde Kalkulationen, Notizen, Leads, Angebote oder Kennzahlen.
 
 Firmenübergreifende Rechte dürfen ausschließlich der Sysadmin und ausdrücklich dafür berechtigte Administratoren vergeben. Die Trennung zwischen zentraler Administration und Firmenadministration wird in einer Berechtigungsmatrix festgelegt. Direkte Dateiabrufe, Sammel-PDFs, Anhänge, Suche und Exporte unterliegen denselben Rechten wie die Oberfläche.
+
+#### Funktionsbezogene Aktionsrechte (Ergänzung 17.09.2026)
+
+Für die Rechtevergabe sind die konkreten Systemfunktionen je Bereich einzeln zu erfassen und getrennt zu vergeben. Bei Angeboten umfasst dies insbesondere Bearbeiten, Link senden, PDF senden, Kundenlink öffnen, PDF öffnen, Herunterladen, Kommentieren, intern senden, neue Version, Duplizieren, Papierkorb und Statusänderung. Dies gilt ebenso für Kunden, Leads, Dokumente, Ausschreibungen, Mail, Newsletter, Umsätze, Einstellungen und Administration.
+
+Der [Funktionskatalog mit fachlichen Regeln](mandantenfaehigkeit/funktionsrechte.md) enthält die Gegenprüfung aller 668 Routenregistrierungen, 463 Controller-Funktionen sowie gesonderter Formular-/Backendaktionen. Datenstufen Info/Lesen/Schreiben und konkrete Aktionsrechte bleiben getrennt: Schreiben erteilt insbesondere kein pauschales Versand-, Export-, Download-, Lösch-, Freigabe- oder Administrationsrecht. Die bisherigen Sammelrechte werden vor produktiver Umstellung gezielt auf die einzelnen Funktionen abgebildet; bestehende Wenzel-Arbeitsmöglichkeiten werden dabei nachvollziehbar geprüft.
 
 #### Rollenstandards und individuelle Übersteuerung
 
@@ -463,3 +469,13 @@ Die folgenden Vorschläge sind separat zu priorisieren. Sie gelten nicht automat
 - Stilllegung eines Mandanten mit Erhalt historischer Unterlagen und geregeltem Umgang mit offenen Aufgaben.
 
 Die korrekte Firmenbindung in mehreren Fenstern und die richtige Firma auf externen Angebots-/Download-/Bestätigungsseiten sind bereits Teil des Kernumfangs.
+
+### Konkretisierung Rollenstandards: Angebote / Wenzel (17.09.2026)
+
+[39 Angebotsaktionen mit vorgeschlagenen Rollenstandards und Codebefunden](mandantenfaehigkeit/rollenmatrix-angebote-wenzel.md) dokumentiert. Der Live-Abgleich bestätigt sieben Rollen einschließlich Disponent und 80 relevante Rechtezuweisungen. Alle fünf Fachrollen haben im Dialog bestätigte Aktionsstandards. Lokaler Aktionsresolver und 195 Ausgangswerte sind implementiert; Objektzuordnung und operativer Anschluss bleiben offen. Keine automatische Übernahme globaler Superadmin-/Sysadmin-Freigaben. Erst bestätigte Standards lokal implementieren, danach Benutzerrollen und persönliche Ausnahmen anschließen.
+
+### Ergänzung 17.09.2026: Angebotsumfang Außendienst
+
+[Datenumfang und Umsetzungsstand](mandantenfaehigkeit/angebots-datenumfang.md): drei mandantenbezogene Einstellungen für Außendienst; eigene Angebote sind selbst erstellt oder ausdrücklich zugeordnet. Disponent und Lesend sehen alle Wenzel-Angebote entsprechend ihren Aktionsrechten. Lokale Prüfoberfläche umgesetzt, bestehende operative Wege noch nicht angeschlossen.
+
+Fortschritt 17.09.2026: Die bestehenden Angebots-Lesewege sind im explizit aktivierten lokalen Modus angeschlossen: Übersicht mit Suche, Zählern und Auswahlwerten sowie reine Grunddatenansicht. Übrige Aktions-/Datei-/Token-/Jobwege bleiben offen. Details und Grenzen im Dokument „Angebots-Datenumfang“ und Betriebshandbuch Kapitel 29. Keine produktive Aktivierung.

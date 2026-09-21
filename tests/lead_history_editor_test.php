@@ -53,7 +53,7 @@ $expect(
     'Das geänderte Lead-JavaScript benötigt eine neue Cache-Version.'
 );
 $expect(
-    str_contains($layout, 'editorjs-init.js?v=1266'),
+    str_contains($layout, 'editorjs-init.js?v=1460'),
     'Die geänderte Editor-Initialisierung benötigt eine neue Cache-Version.'
 );
 

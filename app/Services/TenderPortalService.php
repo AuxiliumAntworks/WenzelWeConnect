@@ -9,6 +9,51 @@ use Throwable;
 
 final class TenderPortalService
 {
+    public function registerTender(PDO $pdo, array $tender, int $actor): ?int
+    {
+        $url = trim((string)($tender['tender_link'] ?? ''));
+        if ($url === '') { return null; }
+        if (!self::ready($pdo)) {
+            throw new DomainException('Für die automatische Portalübernahme bitte Migration 318 (tender_portals) ausführen.');
+        }
+        $parts = parse_url($url);
+        if (!filter_var($url, FILTER_VALIDATE_URL) || !in_array(strtolower($parts['scheme'] ?? ''), ['https', 'http'], true)
+            || isset($parts['user']) || isset($parts['pass']) || preg_match('/[\x00-\x20\x7f]/', $url)) {
+            throw new DomainException('Bitte einen gültigen HTTP-/HTTPS-Ausschreibungslink ohne Zugangsdaten eingeben.');
+        }
+        $customer = (int)($tender['customer_id'] ?? 0);
+        $username = trim((string)($tender['portal_username'] ?? ''));
+        // Serialize automatic registrations for a customer in the surrounding write transaction.
+        $lock = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+        $stmt = $pdo->prepare('SELECT id FROM customers WHERE id=:id'.$lock);
+        $stmt->execute([':id'=>$customer]);
+        if (!$stmt->fetchColumn()) { throw new DomainException('Bitte ein vorhandenes Unternehmen auswählen.'); }
+        $identity = static function(string $link): string {
+            $parts = parse_url($link);
+            $port = $parts['port'] ?? null;
+            if (($port === 443 && strtolower($parts['scheme'] ?? '') === 'https') || ($port === 80 && strtolower($parts['scheme'] ?? '') === 'http')) { $port = null; }
+            return strtolower((string)($parts['host'] ?? '')).':'.($port ?? '');
+        };
+        $stmt = $pdo->prepare('SELECT id,url,username FROM tender_portals WHERE customer_id=:customer ORDER BY id'.$lock);
+        $stmt->execute([':customer'=>$customer]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $portal) {
+            if ($identity((string)$portal['url']) === $identity($url) && (string)$portal['username'] === $username) {
+                return (int)$portal['id'];
+            }
+        }
+        $owner = (int)($tender['owner_user_id'] ?? 0);
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE id=:id');
+        $stmt->execute([':id'=>$owner]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$user || !UserNotificationPreferenceService::active($user)) { $owner = $actor; }
+        return $this->save($pdo, [
+            'customer_id'=>$customer, 'name'=>mb_substr(strtolower($parts['host']), 0, 180),
+            'url'=>$url, 'username'=>$username,
+            'password'=>TenderCredentialService::portalPasswordDecrypt((string)($tender['portal_password_encrypted'] ?? ''), $pdo),
+            'responsible_user_id'=>$owner, 'is_active'=>1,
+        ], $actor);
+    }
+
     public static function ready(PDO $pdo): bool
     {
         try { $pdo->query('SELECT id FROM tender_portals LIMIT 0');return true; } catch (Throwable) { return false; }

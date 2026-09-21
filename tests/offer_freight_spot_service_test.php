@@ -82,7 +82,7 @@ $data = [
 ];
 $html = Renderer::html($data);
 $assert(substr_count($html, '>Einzelpreis</th>') === 1, 'LTL/FTL unit-price visibility is not independent.');
-$assert(substr_count($html, 'Fracht FTL') === 2, 'Identical FTL routes must remain separate in PDF.');
+$assert(substr_count($html, 'Fracht FTL') === 1, 'Identical consecutive FTL routes must share their PDF header.');
 $assert(str_contains($html, 'Gesamtpreis FTL') && !str_contains($html, '1.250,50 EUR'), 'Total visibility ignored.');
 $assert(str_contains($html, 'Sonstiges: Mitnahmestapler'), 'FTL custom loading label missing in PDF.');
 $assert(strpos($html, 'Vorher &lt;Text&gt;') < strpos($html, '<!--WENZEL_PDF_PAGEBREAK-->') && strpos($html, '<!--WENZEL_PDF_PAGEBREAK-->') < strpos($html, 'Nachher'), 'PDF pagebreak lost surrounding text.');

@@ -249,9 +249,11 @@ final class OfferFreightSpotRenderer
         $groups = [];
         foreach ($rows as $rowIndex => $row) {
             $rowType = strtolower(trim((string)($row['spot_type'] ?? 'ltl')));
-            // Jede FTL-Zeile ist eine eigenständige Relation, auch wenn Abgang und Ziel identisch sind.
-            // LTL-/Stückgutpositionen bleiben innerhalb derselben gespeicherten Relation gruppiert.
-            $key = $rowType === 'ftl' ? 'ftl-row-'.(int)$rowIndex : \App\Services\OfferFreightSpotService::relationKey($row);
+            // Gespeicherte Relationen für Positions- und Gesamtgewichte getrennt halten.
+            // Identische aufeinanderfolgende Köpfe werden erst bei der Ausgabe unterdrückt.
+            $key = $rowType === 'ftl' && trim((string)($row['relation_uid'] ?? '')) === ''
+                ? 'ftl-row-'.(int)$rowIndex
+                : \App\Services\OfferFreightSpotService::relationKey($row);
             if (!isset($groups[$key])) { $groups[$key] = ['head' => $row, 'rows' => []]; }
             $groups[$key]['rows'][] = $row;
         }
@@ -271,8 +273,8 @@ final class OfferFreightSpotRenderer
         }
 
         $relationNumber = 0;
+        $previousRelationHeader = null;
         foreach ($groups as $group) {
-            $relationNumber++;
             $headRow = (array)($group['head'] ?? []);
             $groupType = strtolower(trim((string)($headRow['spot_type'] ?? 'ltl')));
             if (in_array($groupType, ['stueckgut','stückgut','sg'], true)) { $groupType = 'piecegut'; }
@@ -290,36 +292,43 @@ final class OfferFreightSpotRenderer
             $recipientStops = \App\Services\SpotPriceRequestService::relationStops($headRow, 'recipient');
             $senderFull = \App\Services\SpotPriceRequestService::stopsFullLabel($senderStops);
             $recipientFull = \App\Services\SpotPriceRequestService::stopsFullLabel($recipientStops);
+            $relationHeader = [$groupType, $senderStops, $recipientStops];
+            $showRelationHeader = !in_array($groupType, ['ltl', 'piecegut', 'ftl'], true)
+                || $relationHeader !== $previousRelationHeader;
+            $previousRelationHeader = $relationHeader;
+            if ($showRelationHeader) { $relationNumber++; }
             $relationLabel = 'Relation '.str_pad((string)$relationNumber, 2, '0', STR_PAD_LEFT);
 
-            // Klarer Relationskopf: Nummer, Transportart sowie Abgang und Ziel sind immer sichtbar.
+            // Ein gemeinsamer Kopf für aufeinanderfolgende identische Relationen.
             // Ausschließlich der kleine Kopf aus Titel und Route wird zusammengehalten. Die
             // nachfolgende Positions-/FTL-Tabelle bleibt mehrseitig und frei umbrechbar.
-            $html .= '<div style="margin:14px 0 9px 0;">';
-            $html .= '<div style="page-break-inside:avoid;">';
-            // Die grüne Linie gehört zum kompakten Kopfblock und kann daher nicht allein
-            // am unteren Seitenrand zurückbleiben.
-            $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;background:#f4f7f9;font-size:10pt;border-top:0.9mm solid #82BC21;">';
-            $html .= '<tr>';
-            $html .= '<td style="width:72%;padding:7px 9px;vertical-align:middle;">';
-            $html .= '<span style="font-size:7.6pt;color:#6d7785;text-transform:uppercase;letter-spacing:.45px;font-weight:bold;">'.$ePdf($relationLabel).'</span><br>';
-            $html .= '<span style="font-size:11.2pt;color:#111429;font-weight:700;line-height:1.3;">'.$ePdf($freightTypeLabel).'</span>';
-            $html .= '</td>';
-            $html .= '<td style="width:28%;padding:7px 9px;text-align:right;vertical-align:middle;">';
-            $html .= '<span style="display:inline-block;padding:3px 8px;background:#111429;color:#ffffff;font-size:8pt;font-weight:bold;letter-spacing:.3px;">'.$ePdf($typeLabel).'</span>';
-            $html .= '</td>';
-            $html .= '</tr></table>';
-            $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0 0 7px 0;font-size:8.9pt;line-height:1.38;border-left:0.25mm solid #e1e6ec;border-right:0.25mm solid #e1e6ec;border-bottom:0.25mm solid #e1e6ec;">';
-            $html .= '<tr>';
-            $html .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
-            $html .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Abgang / Abholung</span><br>';
-            $html .= '<span style="color:#111429;font-weight:600;">'.($senderFull !== '' ? nl2br($ePdf($senderFull)) : '—').'</span></td>';
-            $html .= '<td style="width:8%;padding:8px 2px;vertical-align:middle;text-align:center;background:#ffffff;color:#82BC21;font-size:15pt;font-weight:bold;">&#8594;</td>';
-            $html .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
-            $html .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Ziel / Zustellung</span><br>';
-            $html .= '<span style="color:#111429;font-weight:600;">'.($recipientFull !== '' ? nl2br($ePdf($recipientFull)) : '—').'</span></td>';
-            $html .= '</tr></table>';
-            $html .= '</div>';
+            $html .= '<div style="margin:'.($showRelationHeader ? '14' : '4').'px 0 9px 0;">';
+            if ($showRelationHeader) {
+                $html .= '<div style="page-break-inside:avoid;">';
+                // Die grüne Linie gehört zum kompakten Kopfblock und kann daher nicht allein
+                // am unteren Seitenrand zurückbleiben.
+                $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;background:#f4f7f9;font-size:10pt;border-top:0.9mm solid #82BC21;">';
+                $html .= '<tr>';
+                $html .= '<td style="width:72%;padding:7px 9px;vertical-align:middle;">';
+                $html .= '<span style="font-size:7.6pt;color:#6d7785;text-transform:uppercase;letter-spacing:.45px;font-weight:bold;">'.$ePdf($relationLabel).'</span><br>';
+                $html .= '<span style="font-size:11.2pt;color:#111429;font-weight:700;line-height:1.3;">'.$ePdf($freightTypeLabel).'</span>';
+                $html .= '</td>';
+                $html .= '<td style="width:28%;padding:7px 9px;text-align:right;vertical-align:middle;">';
+                $html .= '<span style="display:inline-block;padding:3px 8px;background:#111429;color:#ffffff;font-size:8pt;font-weight:bold;letter-spacing:.3px;">'.$ePdf($typeLabel).'</span>';
+                $html .= '</td>';
+                $html .= '</tr></table>';
+                $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0 0 7px 0;font-size:8.9pt;line-height:1.38;border-left:0.25mm solid #e1e6ec;border-right:0.25mm solid #e1e6ec;border-bottom:0.25mm solid #e1e6ec;">';
+                $html .= '<tr>';
+                $html .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
+                $html .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Abgang / Abholung</span><br>';
+                $html .= '<span style="color:#111429;font-weight:600;">'.($senderFull !== '' ? nl2br($ePdf($senderFull)) : '—').'</span></td>';
+                $html .= '<td style="width:8%;padding:8px 2px;vertical-align:middle;text-align:center;background:#ffffff;color:#82BC21;font-size:15pt;font-weight:bold;">&#8594;</td>';
+                $html .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
+                $html .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Ziel / Zustellung</span><br>';
+                $html .= '<span style="color:#111429;font-weight:600;">'.($recipientFull !== '' ? nl2br($ePdf($recipientFull)) : '—').'</span></td>';
+                $html .= '</tr></table>';
+                $html .= '</div>';
+            }
 
             if ($groupType === 'ftl') {
                 // FTL ist relationsbezogen: kein künstlicher Lademittel-/Gewichtsaufbau.

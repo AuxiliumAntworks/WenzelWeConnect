@@ -1,5 +1,9 @@
 # Ausschreibungskategorien
 
+## Fortschrittsanzeige
+
+Ein als Abschluss konfigurierter Status zeigt stets 100 % Fortschritt; standardmäßig gilt dies für „Fertig“, „Abgegeben“, „Gewonnen“, „Verloren“ und „Abgebrochen“. Die Anzeige beschreibt den abgeschlossenen Bearbeitungsablauf, nicht die Erfolgsquote. Fehlende Dokumente oder noch offene Preisanfragen senken diesen Wert nicht und werden dadurch auch nicht automatisch geändert oder geschlossen. Eigene Stati folgen der Einstellung „Abschlussstatus“ in der Statusverwaltung. Bei Rückkehr zu einem offenen Status wird wieder anhand von Basisdaten, Dokumenten, vorhandenen und erledigten Preisanfragen gerechnet (je 20 Prozentpunkte, maximal 80 %). Die Korrektur gilt beim nächsten Seitenaufruf auch für bestehende Ausschreibungen; keine Datenmigration erforderlich. Regression: `php tests/tender_progress_test.php` und `php tests/tender_progress_test.php configured`.
+
 Im Formular zum Anlegen und Bearbeiten einer Ausschreibung stehen „Jahresausschreibungen“, „Projektausschreibungen“, „Spot-Ausschreibung“ und „Ohne Kategorie“ zur Auswahl. Pro Ausschreibung wird genau eine Kategorie gespeichert. Die Basisdaten und die Ausschreibungsübersicht zeigen die Zuordnung. In der Liste steht die Kategorie ohne Präfix direkt unter dem Titel. Der Filter „Kategorie“ bietet alle Kategorien, Jahres-, Projekt-, Spot- und nicht zugeordnete Ausschreibungen; er wirkt gemeinsam mit Suche und Status und bleibt bei Seitenwechsel erhalten. Die erste Listenspalte „Nummer“ zeigt die bestehende Ausschreibungs-ID mit Link zu den Details. Es wird kein neuer Nummernkreis angelegt. Bestehende Datensätze bleiben ohne Kategorie; es erfolgt keine automatische Ableitung aus Titel oder Laufzeit. Die Auswahl kann später geändert oder entfernt werden.
 
 ## Auswertung und Excel

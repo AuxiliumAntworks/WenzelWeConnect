@@ -1,5 +1,69 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 21.09.2026 – Ausschreibungsportale automatisch aufnehmen
+
+Anlegen und Bearbeiten einer Ausschreibung registriert deren Link samt Kunde und verschlüsseltem Portalzugang in der Portalliste. Wiederverwendung nach Kunde, Host/Port und Benutzername; vorhandene Einstellungen bleiben erhalten. Neue Einträge ohne Login-Erinnerung, Zuständigkeit vom aktiven Ausschreibungseigentümer oder speichernden Benutzer. Gemeinsame Transaktion verhindert teilweise Speicherung; Formularhinweis bei ungültigem Link oder fehlender Migration 318. Datenbankverbindung bei der Passwortverschlüsselung im Schreibservice explizit übergeben. Kein Massenimport, keine neue Migration. Service-/Schreibregressionen bestanden; Kapitel 04/05 aktualisiert. Lokal umgesetzt, noch nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Ausschreibungsfortschritt bei Abschluss korrigiert
+
+Als Abschluss konfigurierte Ausschreibungsstati (standardmäßig Fertig, Abgegeben, Gewonnen, Verloren und Abgebrochen) zeigen jetzt unmittelbar 100 % Fortschritt. Bisher trug der Abschlussstatus lediglich 20 Prozentpunkte zur Checkliste bei, sodass abgegebene Ausschreibungen beispielsweise bei 40 % blieben. Offene Stati behalten die bisherige Berechnung. Regression prüft Standard- und eigene Abschlussstati, fehlende Unterlagen, offene Preisanfragen sowie Wiederöffnung. Keine Migration oder Datenkorrektur nötig; lokal umgesetzt, noch nicht produktiv bereitgestellt. Details in Kapitel 27.
+
+## 18.09.2026 – Standard-Trailer für FTL aus der Transportverwaltung
+
+Transportverwaltung um die Auswahl „Standard-Trailer für FTL“ ergänzt. Nur aktive Trailer sind zulässig; Speicherung über die bestehende POST-Route mit transport.manage und CSRF. Die Einstellung transport_default_ftl_vehicle_id in offer_settings referenziert das Fahrzeug. Neue FTL-Relationen und weitere Frachtpositionen im Angebotsbaustein übernehmen dessen Bezeichnung; gespeicherte oder manuell angepasste Werte bleiben bestehen. Ohne gültige Auswahl gilt Standard-Planentrailer. Keine Migration. Service-/Renderer-Regression und Browserprüfung bestanden; lokal umgesetzt, noch nicht produktiv bereitgestellt.
+
+## 18.09.2026 – Gemeinsamer PDF-Kopf für gleiche LTL-/FTL-Relationen
+
+Aufeinanderfolgende identische LTL-, Stückgut- und FTL-Relationen erhalten im PDF nur einen Relationskopf. Verglichen werden Transportart sowie sämtliche normalisierten Abhol- und Zustelladressen in ihrer Reihenfolge; eine Änderung erzeugt einen neuen, fortlaufend nummerierten Kopf. Positionsdaten, Preise, gespeicherte Relationsidentitäten und Gesamtgewichte bleiben erhalten. Die FTL-Direkteingabe trennt Relationen und Frachtpositionen: „Weitere Frachtposition hinzufügen“ ergänzt innerhalb der aktuellen Relation ausschließlich Anzahl, Trailer, Beladung (einschließlich Sonstiges-Text) und Positionspreis. Adressen, Beschreibung und Merkmale werden einmal je Relation erfasst. „Relation hinzufügen“ legt eine leere Relation mit einer ersten Position an. Die neuen Teilviews unter offers/spot und das Asset offer-ftl-positions.js bilden dieselbe Struktur für vorhandene und neu angelegte Relationen ab. Speicherung unterstützt verschachtelte Positionen und alte flache Formulare; gemeinsamer Relationsschlüssel erhält die Zuordnung beim Wiederöffnen. PDF gruppiert diese Positionen in einer Tabelle. Renderer-Regressionen und isolierter Browsertest ergänzt; lokale PDF-Sichtprüfung mit synthetischen Daten. Keine Migration; noch nicht produktiv bereitgestellt.
+
+## 18.09.2026 – Zusatzleistungen übernehmen und bearbeiten repariert
+
+Die gemeinsame Editor.js-Formularübermittlung erhält jetzt Name/Wert und Formularziel des angeklickten Submit-Buttons auch nach dem asynchronen Speichern. Dadurch geht die Übernahme-Aktion nicht mehr verloren. Der Übernahme-Button verwendet den Verzeichnispfad mit abschließendem Slash, um POST-Verluste durch Webserver-Weiterleitungen zu vermeiden. Asset-Version im Admin-Layout aktualisiert. Isolierter Browsertest mit echtem Editor.js prüft Übernahme, editierbare Preisfelder, anschließendes Speichern und Weiternavigation mit/ohne JavaScript; bestehende Service-, Renderer- und Editor-Regressionen bestanden. Keine Datenmigration; lokal umgesetzt, noch nicht produktiv bereitgestellt. Auslieferungshinweise in Kapitel 05.
+
+## 17.09.2026 – Bestehende Angebots-Lesewege lokal an Mandantenrechte angeschlossen
+
+Vorhandene Listenlogik in OfferListPageService ausgelagert; OfferReadController übernimmt die bestehenden GET-Einstiege für Liste/Detail. Lokaler Schalter TENANT_OFFER_READS, expliziter Mandant, gleiche Rechtefilter für Treffer, Zähler und Auswahlwerte, bestätigte Eigen-Regel sowie mandantentreue Navigation. Kein altes Filtergedächtnis im lokalen Mandantenmodus. Detail zunächst als reine Grunddatenansicht ohne bisherige Wartung/Entsperrung. Aktionslinks im lokalen Listenmodus begrenzt; übrige direkte Wege bleiben unverändert und müssen separat abgesichert werden. MariaDB-/HTTP-Regression, bisheriger Modus und Listenstrukturtests bestanden; Desktop/Mobil geprüft. Betriebshandbuch und Projektregister aktualisiert. Keine Produktivänderung.
+
+## 17.09.2026 – Außendienst-Umfang lokal einstellbar
+
+Drei mandantenbezogene Modi umgesetzt: nur eigene, alle lesen/eigene bearbeiten, alle lesen/bearbeiten. Eigen gemäß Nutzerentscheidung: selbst erstellt oder ausdrücklich als Außendienst zugeordnet. Separate belegte Erstellerzuordnung statt ungeprüfter Übernahme des veränderbaren Alt-Feldes. Neue Controller, Services und Designsystem-Views; lesende Angebotsprüfung verbindet Mandanten-/Objektfilter und Rechte in SQL. Lokale Migrationen 006/007, administrierte Einstellung mit CSRF, Signatur, Version und Audit. MariaDB-/HTTP-Regression, Aktionsresolver-Regression und Designprüfung bestanden. Funktionsinventar: 668 Registrierungen, 463 Funktionen. Projektunterlagen und Kapitel 29 ergänzt. Bestehende operative Angebotswege noch nicht angeschlossen; keine Produktivänderung.
+
+## 17.09.2026 – Bestätigte Angebotsaktionsrechte lokal auswertbar
+
+Nutzer bestätigt die vier weiteren Rollenstandards zusätzlich zu Disponent. Gemeinsamer 39er-Katalog, separater Aktionsresolver und typisiertes Berechtigungsergebnis ergänzt. Eine SQL-Abfrage kombiniert aktuelle Zugangsvoraussetzungen, Datenstufen, Rollenaktionswerte und persönliche Ausnahmen; persönliche Sperren, fehlende Rechte und gesperrte Bereiche bleiben wirksam. Keine globale Admin-Ausnahme. Drei additive lokale Tabellen, geprüfter Installer für 195 bestätigte Ausgangswerte ohne Benutzerzuweisung; Wiederholung ohne neue Werte. Matrix und Kapitel 28/29 aktualisiert. 195 Rollen-/Aktionskombinationen sowie Entzug, Ausnahmen und Schema-Grenzen getestet. Operative Routen, Objektprüfung und administrativer Änderungsweg für wirksame Aktionswerte sind noch nicht angeschlossen. Keine Produktivänderung.
+
+## 17.09.2026 – Angebotsrollen lokal als Funktionsentwürfe einstellbar
+
+Eigener Controller, Service, deklarativer 39er-Katalog und View für Rollenentwürfe ergänzt. Zwei separate lokale Tabellen mit versioniertem Audit; keine operativen Aktionsgrants. Disponentenstandard gemäß Nutzerfestlegung dokumentiert und als Ausgangswert hinterlegt, übrige Rollen bleiben Vorschläge. Eigene Rollen gesperrt, explizite Delegation, aktuelle Zugangsvoraussetzungen, CSRF, Formularsignatur und Konfliktschutz geprüft. Lokale Fixture legt fünf unzugewiesene Fachrollen an. MariaDB-/HTTP-Regression, bestehende Rechte-UI, Design-Audit sowie Desktop-/Mobilprüfung bestanden. Funktionsinventar auf 665 Routen/461 Controller-Funktionen aktualisiert. Kapitel 29 beschreibt Aufbau, Abschaltung und Grenzen. Keine Produktivänderung.
+
+## 17.09.2026 – Produktive Rollen für Angebote lesend abgeglichen
+
+Nach erneuter phpMyAdmin-Anmeldung alle 80 Ergebniszeilen der vorbereiteten SELECT-Abfrage erfasst. Sieben Rollen bestätigt, zusätzliche Fachrolle Disponent ergänzt. JSON-Beleg, Ist-Permission-Matrix und Ableitung für alle 39 Angebotsaktionen dokumentiert; Kennungen offers.mail/offers.send bei allen vier bearbeitenden Fachrollen vorhanden. Zielrechte für Disponent bewusst offen; bestehende Vorschläge bleiben unbestätigt. Projektverweise und Kapitel 28 aktualisiert. Vollständigkeit, Rechteanzahl und Dokumentverweise geprüft. Keine Benutzer-/Zugangsdaten erhoben und keine Datenbank- oder Anwendungsänderung.
+
+## 17.09.2026 – Wenzel-Rollenmatrix für Angebotsaktionen vorbereitet
+
+39 Angebotsaktionen vier vorläufigen Fachrollen als ausdrücklich unbestätigte Vorschläge gegenübergestellt. Heutige Codeprüfungen und acht Abweichungen dokumentiert, darunter Papierkorb/Entsperren mit Leserecht, unterschiedliche Versandkennungen, Kundennotiz- und Freigabeprüfungen. Lesende SQL-Abfrage für tatsächliche Rollen vorbereitet; Live-Abgleich wegen abgelaufener phpMyAdmin-Sitzung offen. Projektauftrag, Funktionskatalog, Auswirkungsregister und Kapitel 28 verknüpft. Ausschließlich Dokumentation; keine Rollen, Datenbanken oder Anwendung verändert.
+
+## 17.09.2026 – Funktionskatalog für granulare Mandantenrechte
+
+Projektunterlagen um konkrete Systemfunktionen für die Rechtevergabe erweitert: 663 Routenregistrierungen, 460 Controller-Funktionen, 128 statische Formular-Aktionswerte und 95 ergänzende Backend-Fundstellen. Angebotsaktionen ausdrücklich einzeln beschrieben; weitere Fachbereiche, Verwaltung, öffentliche Zugänge und Jobs eingeordnet. Datenstufen und Aktionsfreigaben getrennt; heutige Router-Sammelrechte und noch offene Durchsetzung klar benannt. Offline-Erhebung und Dokumentgenerator ergänzt; Projektauftrag, Bestandsmatrix, Auswirkungsregister A01 und Kapitel 28 verknüpft. Keine Änderung der Anwendung, Datenbank oder vergebenen Rechte.
+
+## 17.09.2026 – Mandantenrechte an verbindliches Systemdesign angepasst
+
+Neue Rechteansicht auf zentrale wc-Sections, Ui-Dropdowns, neutrale Ui-Buttons und Status-Badges umgestellt; Inline-Styles und rohe UIkit-Formulare entfernt. Dauerhafter Prototyp-Hinweis bleibt im Inhalt, Speicherbestätigung verwendet die globale Toast-Komponente. Opt-in-Komponente wc-table--responsive ergänzt: beschriftete Zellen wechseln auf kleinen Bildschirmen in eine Einspaltenansicht. Design-Audit, Formular-HTTP-Regression und Desktop-/Mobilprüfung durchgeführt.
+
+## 17.09.2026 – Lokale Oberfläche für Mandantenrechte
+
+GET-/POST-Routen, eigener Controller, Lese-Service und View für Rollenstandards, persönliche Ausnahmen und scoped Änderungshistorie ergänzt. Zugriff nur mit APP_ENV=local, TENANT_PERMISSION_UI=1, Anmeldung und expliziter Verwaltungsdelegation; Ansichtswechsel gesperrt. CSRF und sitzungsgebundene, zeitlich begrenzte Formularsignatur schützen Kontext und Ziel. Erwartungswertkonflikte liefern 409. Optionale synthetische Wenzel-UI-Fixture, Regressionen und echte HTTP-Tests samt Browserprüfung erfolgreich. Kapitel 29 dokumentiert Aktivierung, Grenzen und Abschaltung. Keine operative Mandantentrennung oder Produktivaktivierung.
+
+## 17.09.2026 – Administrative Rechteänderungen mit Audit im lokalen Prototyp
+
+Backend-Dienst für persönliche Ausnahmen und Rollenstandards ergänzt: explizite Delegation je Mandant/Bereich mit Höchststufe, Schutz vor direkten und rollenbasierten Selbständerungen, Prüfung veralteter Eingaben und transaktionales Audit mit Vorher/Nachher und UTC-Zeit. Separate lokale Tabellen für Delegation und Historie; keine automatischen Verwaltungsfreigaben und noch kein HTTP-Anschluss. MariaDB-Tests prüfen Zugriffssperren, Wiederherstellung, Konflikte sowie vollständigen Rollback bei Auditfehler. Kapitel 29 ergänzt Betrieb und offene UI-/Delegationsabläufe.
+
+## 17.09.2026 – Mandantenbezogene Rechteauswertung im lokalen Prototyp
+
+Fünf lokale Tabellen für Bereiche, Rollen, Rollenstandards, Rollenzuordnungen und persönliche Ausnahmen ergänzt. Neuer TenantPermissionResolver ermittelt höchste Rollenstufe und exakt begrenzte persönliche Übersteuerung, mit gemeinsamer Prüfung aller Zugangssperren. Keine globale Rechteübernahme oder HTTP-Aktivierung. Typisierte Stufen und nachvollziehbare Rollenherkunft; MariaDB-Regressionen für Rechtekombinationen, Widerruf und Trennung bestanden. Lokaler Installer erweitert, Wiederholung ohne Migration und bestehende HTTP-Abläufe geprüft. Kapitel 29 dokumentiert Reproduzierbarkeit und offene Verwaltungs-/Audit-/Aktionsrechte. Produktivsystem unverändert.
+
 ## 17.09.2026 – Freigabedetails im Status-Tooltip der Angebotsliste
 
 Beim Angebotsstatus „Warte auf Freigabe“ zeigt der Tooltip die einzelnen Freigebenden mit „Freigegeben“, „Noch offen“ beziehungsweise „Abgelehnt“. Gilt auch für „Meine Angebote“, „Meine Freigaben“ und die mobile Statusdarstellung; der Status ist für Tastaturfokus erreichbar. `OfferListApprovalService` lädt ausschließlich die wartenden Angebote der aktuellen Ergebnisseite gesammelt, `OfferStatusRenderer` erzeugt den HTML-sicher maskierten Tooltip. Controller, neuer Service und Renderer gemeinsam ausliefern. Keine Migration, neuen Rechte oder Konfiguration. Regression für gemischte Entscheidungen, fremde Angebote, fehlende Kontakte, leere Auswahl, Status-Aliase und HTML-Escaping ergänzt.

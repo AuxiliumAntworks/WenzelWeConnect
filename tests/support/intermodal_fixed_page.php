@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/../../app/bootstrap.php';
 require_once __DIR__.'/settings_reader_stub.php';
 function selected(mixed $a,mixed $b): string{return (string)$a===(string)$b?' selected':'';}
+function checked(mixed $value): string{return $value?' checked':'';}
 function offer_setting_value(string $key,mixed $default=null): mixed{return $key==='intermodal_rail_router_url'?'https://rail.test/eu':$default;}
 function page_start(...$args): void { echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script><style>:root{--w-dark:#111429;--w-primary:#82bc21;--w-font:Arial,sans-serif}body{padding:20px}main{max-width:1250px;margin:auto}</style></head><body class="wc-design-system"><main>'; }
 function page_end(): void{echo '</main></body></html>';}
@@ -43,7 +44,7 @@ if (($argv[1] ?? '')==='alternatives') {
  $connections[]=['id'=>4,'name'=>'Mitte → Nord','terminals'=>array_slice($stations,1)];
 }
 if (($argv[1] ?? '')==='new-offer') { $data=App\Services\IntermodalOfferService::emptyData(); }
-if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty'], true)) {
+if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spot'], true)) {
  $automaticIntroTemplateApplied=0;$offerId=486;$blockInstanceId=7340;$prevId=7339;$nextId=7341;
  $isFreightBlock=false;$isCoverCustomerBlock=false;$sentEditOverride=false;$offerCustomerIdForBlock=1;
  $editorKind=($argv[1] ?? '')==='block-text'?'free_text':'intermodal_route';
@@ -51,6 +52,16 @@ if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty'], true)) {
  $blockData=['intermodal'=>$data,'post_content'=>'Ausleittext bleibt erhalten.'];
  $intermodalTerminals=$terminals;$intermodalConnections=$connections;$intermodalCustomerAddresses=$customerAddresses;$countryOptions=['AT'=>'Österreich','DE'=>'Deutschland','BA'=>'Bosnien und Herzegowina'];
  if (($argv[1] ?? '')==='block-empty') {$blockData['intermodal']=App\Services\IntermodalOfferService::emptyData();$intermodalConnections=[];$intermodalCustomerAddresses=[];}
+ if (($argv[1] ?? '')==='block-spot') {
+  $editorKind='freight_spot';$block['block_code']='freight.spot';$block['title']='FTL-Test';
+  $blockData=['spot_rows'=>[['spot_type'=>'ftl','quantity'=>'1','price'=>'150','loading_unit_label'=>'Planentrailer','sender_stops'=>[['country'=>'AT','zip'=>'8401','city'=>'Kalsdorf','name'=>'Absender']],'recipient_stops'=>[['country'=>'DE','zip'=>'80331','city'=>'München','name'=>'Empfänger']]]]];
+  $pdo->exec('CREATE TABLE transport_vehicles (id INTEGER PRIMARY KEY,name TEXT,vehicle_type TEXT,is_active INTEGER)');
+  $pdo->exec("INSERT INTO transport_vehicles VALUES (1,'Katalog-Megatrailer','trailer',1)");
+  $pdo->exec('CREATE TABLE offer_settings (setting_key TEXT PRIMARY KEY,setting_value TEXT,is_active INTEGER)');
+  $pdo->exec("INSERT INTO offer_settings VALUES ('transport_default_ftl_vehicle_id','1',1)");
+  $defaultTrailerName=(new App\Services\TransportVehicleService($pdo))->defaultTrailerName();
+  $positionParts=[];$loadingUnits=['EUR'=>'Europalette'];$spotDispatcherUsers=[];$selectedSpotDispatcherUserId=0;
+ }
  $textTemplates=[];$globalVariables=[];
  require __DIR__.'/../../app/Views/offers/block-edit.php';exit;
 }

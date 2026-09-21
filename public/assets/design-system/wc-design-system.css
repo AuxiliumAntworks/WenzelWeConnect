@@ -3435,3 +3435,26 @@
 @media print {
   .wc-back-to-top { display: none !important; }
 }
+
+/* Opt-in: labeled table cells become a readable one-column list on small screens. */
+.wc-table--responsive { table-layout: fixed; }
+.wc-table--responsive :where(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.wc-table--responsive :where(.wc-field, .wc-dropdown) { min-width: 0; max-width: 100%; }
+@media (max-width: 1000px) {
+  .wc-table--responsive,
+  .wc-table--responsive tbody,
+  .wc-table--responsive tr,
+  .wc-table--responsive td { display: block; width: 100%; box-sizing: border-box; }
+  .wc-table--responsive thead { display: none; }
+  .wc-table--responsive tr + tr { margin-top: var(--wc-gap-section); }
+  .wc-table--responsive td { border-top: 0; padding: var(--wc-gap-inline) var(--wc-gap-block); }
+  .wc-table--responsive td:first-child { background: var(--wc-color-surface-muted); }
+  .wc-table--responsive td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--wc-space-1);
+    color: var(--wc-color-text-muted);
+    font-size: var(--wc-font-size-xs);
+    font-weight: var(--wc-font-weight-heavy);
+  }
+}

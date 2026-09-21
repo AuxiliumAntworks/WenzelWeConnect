@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Exercise legacy mode, then both existing read routes in local tenant mode; restore configuration."""
+import os, runpy
+from pathlib import Path
+root=Path('/private/tmp')/f'weconnect-web-{os.getuid()}'
+assert not root.is_symlink() and root.stat().st_uid==os.getuid()
+assert (root/'instance-marker').read_text().strip()=='weconnect-local-web-synthetic-only-v1'
+env=root/'site/.env';original=env.read_bytes()
+def config(enabled):
+    lines=[l for l in original.splitlines() if not l.startswith(b'TENANT_OFFER_READS=')]
+    env.write_bytes(b'\n'.join(lines)+b'\nTENANT_OFFER_READS='+str(int(enabled)).encode()+b'\n')
+try:
+    config(False)
+    state=runpy.run_path(str(Path(__file__).with_name('tenant_offer_scope_http_test.py')))
+    get=state['get']
+    # Seed legacy remembered filters before activation; they must not choose a tenant or redirect.
+    assert get('/admin/offers?q=OLD-FILTER-SHOULD-NOT-RETURN')[0]==200
+    config(True)
+    for path,expected in [('/admin/offers',403),('/admin/offers?scope=all',403),('/admin/offers?tenant=2',403),('/admin/offers?tenant=1&q[]=bad',422),('/admin/offers?tenant=1&scope=approvals',422),('/admin/offers/show?tenant=1',404),('/admin/offers/show?id=1',403),('/admin/offers/show?tenant=2&id=1',403),('/admin/offers/show?tenant=1&id=999999',404)]:
+        status,_,page,_=get(path);assert status==expected,(path,status,page[:200])
+    for suffix in ['', '&scope=mine', '&scope=all', '&_filter_reset=1']:
+        status,headers,page,url=get('/admin/offers?tenant=1'+suffix)
+        assert status==200 and 'Lokaler Mandantenmodus' in page,(status,page[:300])
+        assert 'no-store' in headers['Cache-Control'] and 'OLD-FILTER-SHOULD-NOT-RETURN' not in url
+        assert 'name="tenant" value="1"' in page
+        assert '/admin/offers/show?id=1&tenant=1' in page
+        assert '/admin/offers/pdf?id=1' not in page and '/admin/offers/edit?id=1' not in page
+        assert '/admin/offers/assign-default-sales' not in page
+    status,_,page,_=get('/admin/offers?tenant=1&q=UNMATCHED-SYNTHETIC-987');assert status==200 and 'id="offer-1"' not in page
+    status,_,page,_=get('/admin/offers/show?tenant=1&id=1&confirm_sent_block_edit=1');assert status==200 and 'Angebotsgrunddaten' in page
+    assert '/admin/offers?tenant=1' in page and '/admin/offers/pdf?id=' not in page
+    config(False)
+    status,_,page,_=get('/admin/offers?scope=all&_filter_reset=1');assert status==200 and 'Lokaler Mandantenmodus' not in page
+    print('PASS: existing list/search/filters/detail routes, tenant retention, stale filter memory, invalid/foreign context, no legacy action links and legacy-mode regression')
+finally:env.write_bytes(original)

@@ -8,6 +8,37 @@ final class TenderWriteService
 {
     public static function create(PDO $pdo, array $input, ?int $uid): int
     {
+        return self::withPortal($pdo, static fn(): int => self::createRecord($pdo, $input, $uid), $uid);
+    }
+
+    public static function update(PDO $pdo, array $input, ?int $uid, array $tender): void
+    {
+        self::withPortal($pdo, static function() use ($pdo, $input, $uid, $tender): int {
+            self::updateRecord($pdo, $input, $uid, $tender);
+            return (int)$tender['id'];
+        }, $uid);
+    }
+
+    private static function withPortal(PDO $pdo, callable $write, ?int $uid): int
+    {
+        $ownsTransaction = !$pdo->inTransaction();
+        if ($ownsTransaction) { $pdo->beginTransaction(); }
+        try {
+            $id = $write();
+            $stmt = $pdo->prepare('SELECT * FROM tenders WHERE id=:id');
+            $stmt->execute([':id'=>$id]);
+            (new TenderPortalService())->registerTender($pdo, $stmt->fetch(PDO::FETCH_ASSOC), (int)$uid);
+            if ($ownsTransaction) { $pdo->commit(); }
+            return $id;
+        } catch (\Throwable $error) {
+            if ($ownsTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
+            if ($error instanceof \DomainException) { throw new \InvalidArgumentException($error->getMessage(), 0, $error); }
+            throw $error;
+        }
+    }
+
+    private static function createRecord(PDO $pdo, array $input, ?int $uid): int
+    {
         $category = TenderCategoryService::assignment($input['category_code'] ?? '', null, $pdo);
         TenderCategoryService::requireSchema($pdo);
         $customerId = (int)($input['customer_id'] ?? 0);
@@ -19,7 +50,7 @@ final class TenderWriteService
         }
         $deadline = trim((string)($input['submission_deadline'] ?? ''));
         $portalPassword=(string)($input['portal_password'] ?? '');
-        $portalPasswordEncrypted=$portalPassword!=='' ? \App\Services\TenderCredentialService::portalPasswordEncrypt($portalPassword) : null;
+        $portalPasswordEncrypted=$portalPassword!=='' ? \App\Services\TenderCredentialService::portalPasswordEncrypt($portalPassword, $pdo) : null;
         $stmt = $pdo->prepare('INSERT INTO tenders (customer_id,customer_contact_id,title,tender_link,portal_username,portal_password_encrypted,price_request_mail_text,category_code,status_code,priority_code,submission_deadline,reminder_days_before,owner_user_id,processor_contact_id,sales_contact_id,description,created_by,updated_by,created_at,updated_at) VALUES (:customer,:contact,:title,:link,:portal_username,:portal_password,:price_request_mail_text,:category,:status,:priority,:deadline,:reminder,:owner,:processor,:sales,:description,:created_by,:updated_by,NOW(),NOW())');
         $stmt->execute([
             ':customer'=>$customerId, ':contact'=>$contactId, ':title'=>trim((string)($input['title'] ?? '')), ':link'=>trim((string)($input['tender_link'] ?? '')),
@@ -33,7 +64,7 @@ final class TenderWriteService
         return (int)$pdo->lastInsertIdForTable('tenders');
     }
 
-    public static function update(PDO $pdo, array $input, ?int $uid, array $tender): void
+    private static function updateRecord(PDO $pdo, array $input, ?int $uid, array $tender): void
     {
         $category = TenderCategoryService::assignment($input['category_code'] ?? ($tender['category_code'] ?? ''), $tender['category_code'] ?? null, $pdo);
         $id = (int)$tender['id'];
@@ -49,7 +80,7 @@ final class TenderWriteService
         $deadline = trim((string)($input['submission_deadline'] ?? ''));
         $portalPasswordEncrypted=(string)($tender['portal_password_encrypted'] ?? '');
         if(!empty($input['clear_portal_password'])){ $portalPasswordEncrypted=''; }
-        elseif((string)($input['portal_password'] ?? '')!==''){ $portalPasswordEncrypted=\App\Services\TenderCredentialService::portalPasswordEncrypt((string)$input['portal_password']); }
+        elseif((string)($input['portal_password'] ?? '')!==''){ $portalPasswordEncrypted=\App\Services\TenderCredentialService::portalPasswordEncrypt((string)$input['portal_password'], $pdo); }
         $stmt = $pdo->prepare('UPDATE tenders SET customer_id=:customer,customer_contact_id=:contact,title=:title,tender_link=:link,portal_username=:portal_username,portal_password_encrypted=:portal_password,price_request_mail_text=:price_request_mail_text,category_code=:category,status_code=:status,priority_code=:priority,submission_deadline=:deadline,reminder_days_before=:reminder,owner_user_id=:owner,processor_contact_id=:processor,sales_contact_id=:sales,description=:description,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
         $stmt->execute([
             ':customer'=>$customerId, ':contact'=>$contactId, ':title'=>trim((string)($input['title'] ?? '')), ':link'=>trim((string)($input['tender_link'] ?? '')),

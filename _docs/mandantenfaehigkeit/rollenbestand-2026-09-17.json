@@ -1,0 +1,146 @@
+{
+  "date": "2026-09-17",
+  "source": "Produktive Datenbank wenzel_db, phpMyAdmin-Ergebnis per Browser gelesen",
+  "query_file": "rollenabgleich-angebote.sql",
+  "result_rows": 80,
+  "displayed_range": "0–79 von 80",
+  "scope": "Alle Rollen; zugewiesene offers.* sowie customers.view, customers.notes, backend.access. Keine Benutzerzuweisungen erhoben.",
+  "roles": [
+    {
+      "id": 1,
+      "code": "superadmin",
+      "name": "Superadmin",
+      "is_system": 1,
+      "permissions": [
+        "backend.access",
+        "customers.notes",
+        "customers.view",
+        "offers.analytics",
+        "offers.blocks",
+        "offers.calculate",
+        "offers.delete",
+        "offers.edit",
+        "offers.mail",
+        "offers.mail_settings",
+        "offers.portal",
+        "offers.price_adjustments",
+        "offers.send",
+        "offers.services",
+        "offers.tariffs",
+        "offers.templates",
+        "offers.view"
+      ]
+    },
+    {
+      "id": 2,
+      "code": "admin",
+      "name": "Administrator",
+      "is_system": 0,
+      "permissions": [
+        "backend.access",
+        "customers.notes",
+        "customers.view",
+        "offers.analytics",
+        "offers.blocks",
+        "offers.calculate",
+        "offers.delete",
+        "offers.edit",
+        "offers.mail",
+        "offers.portal",
+        "offers.send",
+        "offers.services",
+        "offers.tariffs",
+        "offers.templates",
+        "offers.view"
+      ]
+    },
+    {
+      "id": 3,
+      "code": "sales_internal",
+      "name": "Innendienst",
+      "is_system": 0,
+      "permissions": [
+        "backend.access",
+        "customers.notes",
+        "customers.view",
+        "offers.analytics",
+        "offers.calculate",
+        "offers.delete",
+        "offers.edit",
+        "offers.mail",
+        "offers.send",
+        "offers.view"
+      ]
+    },
+    {
+      "id": 4,
+      "code": "sales_external",
+      "name": "Außendienst",
+      "is_system": 0,
+      "permissions": [
+        "backend.access",
+        "customers.notes",
+        "customers.view",
+        "offers.edit",
+        "offers.mail",
+        "offers.portal",
+        "offers.send",
+        "offers.view"
+      ]
+    },
+    {
+      "id": 5,
+      "code": "viewer",
+      "name": "Lesender Zugriff",
+      "is_system": 0,
+      "permissions": [
+        "backend.access",
+        "customers.view",
+        "offers.view"
+      ]
+    },
+    {
+      "id": 11,
+      "code": "disponent",
+      "name": "Disponent",
+      "is_system": 0,
+      "permissions": [
+        "customers.view",
+        "offers.calculate",
+        "offers.delete",
+        "offers.edit",
+        "offers.mail",
+        "offers.portal",
+        "offers.price_adjustments",
+        "offers.send",
+        "offers.tariffs",
+        "offers.view"
+      ]
+    },
+    {
+      "id": 12,
+      "code": "sysadmin",
+      "name": "Sysadmin",
+      "is_system": 1,
+      "permissions": [
+        "backend.access",
+        "customers.notes",
+        "customers.view",
+        "offers.analytics",
+        "offers.blocks",
+        "offers.calculate",
+        "offers.delete",
+        "offers.edit",
+        "offers.mail",
+        "offers.mail_settings",
+        "offers.portal",
+        "offers.price_adjustments",
+        "offers.send",
+        "offers.services",
+        "offers.tariffs",
+        "offers.templates",
+        "offers.view"
+      ]
+    }
+  ]
+}
