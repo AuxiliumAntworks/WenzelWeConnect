@@ -18,8 +18,8 @@ $fail = static function (string $message): never {
     exit(1);
 };
 
-if (!str_contains($routeSource, "\$router->get('/admin/offers/price-requests', [OfferController::class, 'priceRequests'], 'offers.view');")) {
-    $fail('/admin/offers/price-requests must be declaratively protected by offers.view');
+if (!str_contains($routeSource, "\$router->get('/system/offers/price-requests', [OfferController::class, 'priceRequests'], 'offers.view');")) {
+    $fail('/system/offers/price-requests must be declaratively protected by offers.view');
 }
 $methodStart = strpos($controllerSource, 'public function priceRequests(): string');
 $methodEnd = $methodStart === false ? false : strpos($controllerSource, "\n    public function ", $methodStart + 1);
@@ -28,27 +28,27 @@ $login = strpos($methodBlock, '\\require_login();');
 $guard = strpos($methodBlock, "Auth::requirePermission('offers.view');");
 $database = strpos($methodBlock, 'Database::pdo()');
 if ($login === false || $guard === false || $database === false || !($login < $guard && $guard < $database)) {
-    $fail('/admin/offers/price-requests controller must require offers.view before database access');
+    $fail('/system/offers/price-requests controller must require offers.view before database access');
 }
 
-if (!str_contains($routeSource, "\$router->get('/admin/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit');")) {
-    $fail('/admin/offers/price-requests/create must be declaratively protected by offers.edit');
+if (!str_contains($routeSource, "\$router->get('/system/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit');")) {
+    $fail('/system/offers/price-requests/create must be declaratively protected by offers.edit');
 }
 if (!str_contains($controllerSource, 'public function priceRequestCreate(): void') || !str_contains($controllerSource, '->createPage();')) {
-    $fail('/admin/offers/price-requests/create must use the price request service');
+    $fail('/system/offers/price-requests/create must use the price request service');
 }
 
 $declarativeRoutes = [
-    '/admin/offers/price-requests/edit' => ['priceRequestEdit', 'edit', 'offers.edit', ['get']],
-    '/admin/offers/price-requests/reject' => ['priceRequestReject', 'reject', 'offers.edit', ['get', 'post']],
-    '/admin/offers/price-requests/show' => ['priceRequestShow', 'show', 'offers.view', ['get']],
-    '/admin/offers/price-requests/search-for-spot' => ['priceRequestSearchForSpot', 'searchForSpot', 'offers.edit', ['get']],
-    '/admin/offers/price-requests/create-save' => ['priceRequestCreateSave', 'create', 'offers.edit', ['post']],
-    '/admin/offers/price-requests/customer-master-address' => ['priceRequestCustomerMasterAddress', 'customerMasterAddress', 'offers.view', ['get']],
-    '/admin/offers/price-requests/update' => ['priceRequestUpdate', 'update', 'offers.edit', ['post']],
-    '/admin/offers/price-requests/respond' => ['priceRequestRespond', 'respond', 'offers.edit', ['post']],
-    '/admin/offers/price-requests/delete' => ['priceRequestDelete', 'delete', 'offers.edit', ['post']],
-    '/admin/offers/price-requests/apply-to-spot-block' => ['priceRequestApplyToSpotBlock', 'applyToSpotBlock', 'offers.edit', ['post']],
+    '/system/offers/price-requests/edit' => ['priceRequestEdit', 'edit', 'offers.edit', ['get']],
+    '/system/offers/price-requests/reject' => ['priceRequestReject', 'reject', 'offers.edit', ['get', 'post']],
+    '/system/offers/price-requests/show' => ['priceRequestShow', 'show', 'offers.view', ['get']],
+    '/system/offers/price-requests/search-for-spot' => ['priceRequestSearchForSpot', 'searchForSpot', 'offers.edit', ['get']],
+    '/system/offers/price-requests/create-save' => ['priceRequestCreateSave', 'create', 'offers.edit', ['post']],
+    '/system/offers/price-requests/customer-master-address' => ['priceRequestCustomerMasterAddress', 'customerMasterAddress', 'offers.view', ['get']],
+    '/system/offers/price-requests/update' => ['priceRequestUpdate', 'update', 'offers.edit', ['post']],
+    '/system/offers/price-requests/respond' => ['priceRequestRespond', 'respond', 'offers.edit', ['post']],
+    '/system/offers/price-requests/delete' => ['priceRequestDelete', 'delete', 'offers.edit', ['post']],
+    '/system/offers/price-requests/apply-to-spot-block' => ['priceRequestApplyToSpotBlock', 'applyToSpotBlock', 'offers.edit', ['post']],
 ];
 foreach ($declarativeRoutes as $route => [$handler, $serviceMethod, $permission, $methods]) {
     foreach ($methods as $httpMethod) {
@@ -71,9 +71,9 @@ foreach ($declarativeRoutes as $route => [$handler, $serviceMethod, $permission,
     }
 }
 
-$unlockRoute="\$router->post('/admin/offers/price-requests/unlock', [OfferController::class, 'priceRequestUnlock'], 'offers.edit');";
+$unlockRoute="\$router->post('/system/offers/price-requests/unlock', [OfferController::class, 'priceRequestUnlock'], 'offers.edit');";
 if(!str_contains($routeSource,$unlockRoute)||!str_contains($controllerSource,'public function priceRequestUnlock(): void')){$fail('price request unlock must be handled declaratively by OfferController');}
-if(str_contains($source,"if (\$path === '/admin/offers/price-requests/unlock'")){$fail('price request unlock remains in legacy route dispatch');}
+if(str_contains($source,"if (\$path === '/system/offers/price-requests/unlock'")){$fail('price request unlock remains in legacy route dispatch');}
 
 // Fehlende Permission endet zentral mit 403; bei vorhandener Permission kehrt
 // die Methode zurück und die oben geprüften Routen laufen normal weiter.

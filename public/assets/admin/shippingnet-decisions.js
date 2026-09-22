@@ -12,7 +12,7 @@
     function text(tag,value,parent) {var node=document.createElement(tag);node.textContent=value;parent.appendChild(node);return node;}
     async function request(body) {
       comparison.querySelectorAll('.sn-adopt-token input').forEach(function (input) {body.set(input.name,input.value);});
-      var response=await fetch('/admin/settings/shippingnet-companies/decision',{method:'POST',credentials:'same-origin',body:body});
+      var response=await fetch('/system/settings/shippingnet-companies/decision',{method:'POST',credentials:'same-origin',body:body});
       var data=await response.json();if (!response.ok || !data.ok) throw new Error(data.message || 'Entscheidung konnte nicht verarbeitet werden.');return data;
     }
     preview.addEventListener('click',async function () {

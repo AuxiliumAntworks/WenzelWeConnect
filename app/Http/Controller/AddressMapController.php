@@ -18,11 +18,21 @@ final class AddressMapController extends AbstractController
 {
     public function index(): string
     {
+        return \App\Http\CustomerLookupResponse::run(fn(): string => $this->indexResponse(), null);
+    }
+
+    private function indexResponse(): string
+    {
         \require_login();Auth::requirePermission('customers.view');
         $countries=RouteAddressService::countryOptions(Database::pdo())+AddressMapService::countryNames()+['US'=>'Vereinigte Staaten','CA'=>'Kanada'];asort($countries,SORT_NATURAL|SORT_FLAG_CASE);
         return $this->render('tools/address-map',['canSave'=>Auth::can('customers.edit'),'storageReady'=>AddressMapSnapshotService::ready(Database::pdo()),'countries'=>$countries,'tileUrl'=>\App\Services\IntermodalRoutingService::osmTileUrl(),'selectedCustomer'=>(new CustomerLiveSearchService())->selected(Database::pdo(),(int)($_GET['customer_id']??0))]);
     }
     public function customers(): string
+    {
+        return \App\Http\CustomerLookupResponse::run(fn(): string => $this->customersResponse(), ['items'=>[]]);
+    }
+
+    private function customersResponse(): string
     {
         \require_login();Auth::requirePermission('customers.view');
         return $this->json(['items'=>(new CustomerLiveSearchService())->search(Database::pdo(),mb_substr($this->input($_GET,'q'),0,200))]);
@@ -81,12 +91,12 @@ final class AddressMapController extends AbstractController
             (new AddressMapSnapshotService())->deleteForCustomer(Database::pdo(),$mapId,$customerId);
         }catch(Throwable $e){
             if(!$e instanceof DomainException)error_log('Address map deletion failed: '.$e->getMessage());
-            \redirect('/admin/customers/show?id='.$customerId.'&map_delete_error='.rawurlencode($e instanceof DomainException?$e->getMessage():'Die Karte konnte nicht gelöscht werden.').'#customer-tab-documents');
+            \redirect('/system/customers/show?id='.$customerId.'&map_delete_error='.rawurlencode($e instanceof DomainException?$e->getMessage():'Die Karte konnte nicht gelöscht werden.').'#customer-tab-documents');
             return;
         }
         try {\App\Core\Audit::log('customer.address_map.deleted',\current_user_id(),'customer',(string)$customerId,['map_id'=>$mapId]);}
         catch(Throwable $e){error_log('Address map deletion audit failed: '.$e->getMessage());}
-        \redirect('/admin/customers/show?id='.$customerId.'&map_deleted=1#customer-tab-documents');
+        \redirect('/system/customers/show?id='.$customerId.'&map_deleted=1#customer-tab-documents');
     }
     public function pdf(): string
     {

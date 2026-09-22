@@ -46,9 +46,9 @@ $customerOptionText = static function (array $customer): string {
         .(((string)($customer['city'] ?? '')) !== '' ? ' · '.(string)$customer['city'] : ''));
 };
 
-echo '<div class="w-actionbar w-offers-actionbar"><div><h2 class="w-card-title uk-margin-remove">Adressen</h2><p class="w-card-subtitle uk-margin-small-top">Zentrale Suche und Verwaltung von Kundenadressen inklusive Shipping.net-Nummern.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/customers"><span uk-icon="users"></span> Unternehmen</a></div></div>';
+echo '<div class="w-actionbar w-offers-actionbar"><div><h2 class="w-card-title uk-margin-remove">Adressen</h2><p class="w-card-subtitle uk-margin-small-top">Zentrale Suche und Verwaltung von Kundenadressen inklusive Shipping.net-Nummern.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/customers"><span uk-icon="users"></span> Unternehmen</a></div></div>';
 
-echo '<form method="get" action="/admin/customer-address/edit" class="w-form-panel" id="customerAddressCreateForm">';
+echo '<form method="get" action="/system/customer-address/edit" class="w-form-panel" id="customerAddressCreateForm">';
 echo '<div class="w-actionbar"><div><h3 class="w-section-title uk-margin-remove">Adresse anlegen</h3><p class="w-card-subtitle uk-margin-small-top">Unternehmen per Livesuche auswählen und Adresse anlegen.</p></div><div class="w-actions"><button class="uk-button w-primary"><span uk-icon="plus-circle"></span> Adresse anlegen</button></div></div>';
 echo '<div class="w-linked-select w-customer-address-customer-select"><label class="uk-form-label" for="customerAddressCustomerSearch">Unternehmen</label>';
 echo '<input class="uk-input" id="customerAddressCustomerSearch" type="search" autocomplete="off" placeholder="Unternehmen, Kundennummer oder Ort suchen ..." required>';
@@ -73,7 +73,7 @@ foreach ($addresses as $address) {
     $country = strtoupper(trim((string)($address['country_code'] ?? '')));
     $qualityStatus = trim((string)($address['address_quality_status'] ?? ''));
     $qualityReason = trim((string)($address['address_quality_reason'] ?? ''));
-    $editUrl = '/admin/customer-address/edit?customer_id='.(int)$address['customer_id'].'&id='.(int)$address['id'];
+    $editUrl = '/system/customer-address/edit?customer_id='.(int)$address['customer_id'].'&id='.(int)$address['id'];
     $companyName = (string)($address['customer_name'] ?? '');
     $companyHtml = is_callable('App\\Views\\TextDisplay::truncated') ? \App\Views\TextDisplay::truncated($companyName) : e($companyName);
     echo '<tr data-address-search="'.e($addressSearch($address)).'" data-row-link="'.e($editUrl).'">';
@@ -139,7 +139,7 @@ echo <<<'HTML'
   if(customerInput&&customerSelect){
     customerResults.hidden=true;customerSelected.hidden=true;
     WenzelCompanyPicker.mount({input:customerInput,value:customerSelect,label:'Unternehmen *',
-      search:async(q,signal)=>{const response=await fetch('/admin/customers/search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];}
+      search:async(q,signal)=>{const response=await fetch('/system/customers/search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];}
     });
   }
 })();

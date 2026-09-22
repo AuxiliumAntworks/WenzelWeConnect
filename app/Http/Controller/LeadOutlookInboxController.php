@@ -40,13 +40,13 @@ final class LeadOutlookInboxController extends AbstractController
         if (isset($_GET['refreshed'])) {
             echo '<div class="uk-alert-primary" uk-alert><strong>Outlook-Abgleich abgeschlossen.</strong> '.(int)($_GET['imported'] ?? 0).' neue Einträge übernommen, '.(int)($_GET['processed'] ?? 0).' Ereignisse geprüft, '.(int)($_GET['deleted'] ?? 0).' Löschungen erkannt'.((int)($_GET['failed'] ?? 0) > 0 ? ', '.(int)$_GET['failed'].' Fehler' : '').'.</div>';
         }
-        echo '<div class="w-actionbar"><div><h2 class="w-card-title">Meine zu bearbeitenden Outlook-Termine</h2><p class="w-card-subtitle">Es werden ausschließlich Outlook-Einträge Ihres angemeldeten Benutzerkontos angezeigt.</p></div><div class="w-actions"><form method="post" action="/admin/leads/outlook-inbox/refresh" style="display:inline">'.\csrf_field().'<button class="uk-button uk-button-default" type="submit"><span uk-icon="refresh"></span> Jetzt aus meinem Outlook abrufen</button></form><a class="uk-button uk-button-default" href="/admin/leads/calendar">Kalender</a></div></div>';
+        echo '<div class="w-actionbar"><div><h2 class="w-card-title">Meine zu bearbeitenden Outlook-Termine</h2><p class="w-card-subtitle">Es werden ausschließlich Outlook-Einträge Ihres angemeldeten Benutzerkontos angezeigt.</p></div><div class="w-actions"><form method="post" action="/system/leads/outlook-inbox/refresh" style="display:inline">'.\csrf_field().'<button class="uk-button uk-button-default" type="submit"><span uk-icon="refresh"></span> Jetzt aus meinem Outlook abrufen</button></form><a class="uk-button uk-button-default" href="/system/leads/calendar">Kalender</a></div></div>';
         if (!$rows) {
             echo '<div class="uk-alert-success" uk-alert>Keine neuen Outlook-Termine für Ihren Benutzer zu bearbeiten.</div>';
         } else {
             echo '<div class="uk-card uk-card-default uk-card-body w-card"><table class="uk-table uk-table-divider uk-table-middle uk-table-small"><thead><tr><th>Termin</th><th>Datum</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
             foreach ($rows as $row) {
-                echo '<tr><td><strong>'.\e($row['subject']).'</strong><div class="w-small w-muted">Aus Ihrem Outlook übernommen · noch nicht typisiert</div></td><td>'.\e(date('d.m.Y H:i', strtotime($row['start_at']))).'<div class="w-small w-muted">bis '.\e(date('d.m.Y H:i', strtotime($row['end_at']))).'</div></td><td class="uk-text-right"><a class="uk-button w-primary uk-button-small" href="/admin/leads/outlook-inbox/edit?id='.(int)$row['id'].'">Fertig bearbeiten</a> <form method="post" action="/admin/leads/outlook-inbox/ignore" style="display:inline" onsubmit="return confirm(\'Diesen Outlook-Eintrag ignorieren?\');">'.\csrf_field().'<input type="hidden" name="id" value="'.(int)$row['id'].'"><button class="uk-button uk-button-default uk-button-small">Ignorieren</button></form></td></tr>';
+                echo '<tr><td><strong>'.\e($row['subject']).'</strong><div class="w-small w-muted">Aus Ihrem Outlook übernommen · noch nicht typisiert</div></td><td>'.\e(date('d.m.Y H:i', strtotime($row['start_at']))).'<div class="w-small w-muted">bis '.\e(date('d.m.Y H:i', strtotime($row['end_at']))).'</div></td><td class="uk-text-right"><a class="uk-button w-primary uk-button-small" href="/system/leads/outlook-inbox/edit?id='.(int)$row['id'].'">Fertig bearbeiten</a> <form method="post" action="/system/leads/outlook-inbox/ignore" style="display:inline" onsubmit="return confirm(\'Diesen Outlook-Eintrag ignorieren?\');">'.\csrf_field().'<input type="hidden" name="id" value="'.(int)$row['id'].'"><button class="uk-button uk-button-default uk-button-small">Ignorieren</button></form></td></tr>';
             }
             echo '</tbody></table></div>';
         }
@@ -80,7 +80,7 @@ final class LeadOutlookInboxController extends AbstractController
             }
         }
 
-        $this->redirect('/admin/leads/outlook-inbox?refreshed=1&imported='.$imported.'&processed='.$processed.'&deleted='.$deleted.'&failed='.$failed);
+        $this->redirect('/system/leads/outlook-inbox?refreshed=1&imported='.$imported.'&processed='.$processed.'&deleted='.$deleted.'&failed='.$failed);
     }
 
     public function ignore(): never
@@ -89,7 +89,7 @@ final class LeadOutlookInboxController extends AbstractController
         \csrf_check();
         $id = (int)($_POST['id'] ?? 0);
         $context['pdo']->prepare('UPDATE lead_outlook_inbox SET status="ignored",ignored_at=NOW(),updated_at=NOW() WHERE id=:id AND user_id=:uid')->execute([':id' => $id, ':uid' => $context['user_id']]);
-        $this->redirect('/admin/leads/outlook-inbox?ignored=1');
+        $this->redirect('/system/leads/outlook-inbox?ignored=1');
     }
 
     public function edit(): string
@@ -133,7 +133,7 @@ final class LeadOutlookInboxController extends AbstractController
         foreach (\App\Services\PersonNameService::forList($users) as $user) {
             echo '<option value="'.(int)$user['id'].'"'.\selected((string)$item['user_id'], (string)$user['id']).'>'.\e($user['name']).'</option>';
         }
-        echo '</select></div><div class="uk-width-1-4@m"><label>Beginn</label><input class="uk-input" value="'.\e(date('d.m.Y H:i', strtotime($item['start_at']))).'" disabled></div><div class="uk-width-1-4@m"><label>Ende</label><input class="uk-input" value="'.\e(date('d.m.Y H:i', strtotime($item['end_at']))).'" disabled></div><div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" name="description" rows="5" data-editorjs="off">'.\e($item['body_preview']).'</textarea></div><div class="uk-width-1-1"><label>Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at"></div></div><div class="uk-margin-top uk-flex uk-flex-between"><a class="uk-button uk-button-default" href="/admin/leads/outlook-inbox">Zurück</a><button class="uk-button w-primary">Als Lead übernehmen</button></div></form>';
+        echo '</select></div><div class="uk-width-1-4@m"><label>Beginn</label><input class="uk-input" value="'.\e(date('d.m.Y H:i', strtotime($item['start_at']))).'" disabled></div><div class="uk-width-1-4@m"><label>Ende</label><input class="uk-input" value="'.\e(date('d.m.Y H:i', strtotime($item['end_at']))).'" disabled></div><div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" name="description" rows="5" data-editorjs="off">'.\e($item['body_preview']).'</textarea></div><div class="uk-width-1-1"><label>Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at"></div></div><div class="uk-margin-top uk-flex uk-flex-between"><a class="uk-button uk-button-default" href="/system/leads/outlook-inbox">Zurück</a><button class="uk-button w-primary">Als Lead übernehmen</button></div></form>';
         echo <<<'HTML'
 <style>
 .w-outlook-live-field{position:relative}
@@ -184,7 +184,7 @@ final class LeadOutlookInboxController extends AbstractController
   function loadContext(id){
     addressPicker.disabled=true;
     addressPicker.innerHTML='<option value="">Adressen werden geladen ...</option>';
-    fetch("/admin/leads/customer-context?customer_id="+encodeURIComponent(id),{credentials:"same-origin",headers:{"Accept":"application/json"}})
+    fetch("/system/leads/customer-context?customer_id="+encodeURIComponent(id),{credentials:"same-origin",headers:{"Accept":"application/json"}})
       .then(function(response){return response.json();})
       .then(function(data){if(String(id)===customerId.value)fillAddresses(data&&data.addresses?data.addresses:[],data&&data.address_groups?data.address_groups:[]);})
       .catch(function(){if(String(id)!==customerId.value)return;addressPicker.innerHTML='<option value="">Freitext verwenden</option>';addressPicker.disabled=false;});
@@ -199,7 +199,7 @@ final class LeadOutlookInboxController extends AbstractController
   customerResults.hidden=true;customerSelected.hidden=true;customerInput.required=true;
   customerInput.parentElement.querySelector(".uk-form-icon")?.remove();
   WenzelCompanyPicker.mount({input:customerInput,value:customerId,label:"Unternehmen *",
-    search:async(q,signal)=>{const response=await fetch("/admin/leads/customer-search?q="+encodeURIComponent(q),{signal:signal,headers:{Accept:"application/json"}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+    search:async(q,signal)=>{const response=await fetch("/system/leads/customer-search?q="+encodeURIComponent(q),{signal:signal,headers:{Accept:"application/json"}});if(!response.ok)throw Error();return (await response.json()).items||[];},
     onSelect:chooseCustomer,
     onClear:()=>{addressPicker.replaceChildren(new Option("Freitext verwenden",""));addressPicker.disabled=true;}
   });
@@ -233,7 +233,7 @@ HTML;
         $subject = trim((string)($_POST['subject'] ?? ''));
         $responsible = (int)($_POST['responsible_user_id'] ?? $item['user_id']);
         if ($customer < 1 || $subject === '' || ($type === 'appointment' && trim((string)($_POST['location'] ?? '')) === '')) {
-            $this->redirect('/admin/leads/outlook-inbox/edit?id='.$id.'&error=validation');
+            $this->redirect('/system/leads/outlook-inbox/edit?id='.$id.'&error=validation');
         }
 
         $creator = \current_user_id();
@@ -280,7 +280,7 @@ HTML;
         \App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, $pdo, $leadId, false);
         Audit::log('lead.outlook_import.converted', $creator, 'lead', (string)$leadId, ['inbox_id' => $id]);
         if (!empty($newCustomerLead)) { \App\Services\CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId,$creator); }
-        $this->redirect('/admin/leads/show?id='.$leadId.'&saved=1');
+        $this->redirect('/system/leads/show?id='.$leadId.'&saved=1');
     }
 
     private function context(): array

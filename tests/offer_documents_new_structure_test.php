@@ -26,9 +26,9 @@ foreach([
     'name="return_to_offer"',
     'Outlook für Mac:',
     'die Mail zuerst in den Finder ziehen',
-    '/admin/documents/show?id=',
-    '/admin/documents/pdf?id=',
-    '/admin/documents/download?id=',
+    '/system/documents/show?id=',
+    '/system/documents/pdf?id=',
+    '/system/documents/download?id=',
 ] as $relatedDocumentFeature){
     if(!str_contains($view,$relatedDocumentFeature)){throw new RuntimeException('related customer document UI missing: '.$relatedDocumentFeature);}
 }
@@ -37,8 +37,8 @@ if(!str_contains($service,'o.customer_id')||!str_contains($view,'Auth::can(\'cus
 }
 $customerDocumentController=file_get_contents($root.'/app/Http/Controller/CustomerDocumentController.php');
 if(!is_string($customerDocumentController)
-    ||!str_contains($customerDocumentController,'\'/admin/offers/documents?id=\'.$offerId.\'&documents_uploaded=\'')
-    ||!str_contains($customerDocumentController,'\'/admin/offers/documents?id=\'.$offerId.\'&document_upload_error=\'')){
+    ||!str_contains($customerDocumentController,'\'/system/offers/documents?id=\'.$offerId.\'&documents_uploaded=\'')
+    ||!str_contains($customerDocumentController,'\'/system/offers/documents?id=\'.$offerId.\'&document_upload_error=\'')){
     throw new RuntimeException('offer document upload does not return to the offer document page');
 }
 foreach([
@@ -59,19 +59,19 @@ foreach([
     if(!str_contains($service,$mergedDocumentInvariant)){throw new RuntimeException('merged related document lookup missing: '.$mergedDocumentInvariant);}
 }
 foreach([
-    '/admin/offers/lead-document-download?offer_id=',
-    '/admin/leads/show?id=',
-    '/admin/offers/related-document-delete',
+    '/system/offers/lead-document-download?offer_id=',
+    '/system/leads/show?id=',
+    '/system/offers/related-document-delete',
     'document_source',
     'Auth::can(\'offers.edit\')',
 ] as $relatedLeadDocumentFeature){
     if(!str_contains($view,$relatedLeadDocumentFeature)){throw new RuntimeException('related lead document UI missing: '.$relatedLeadDocumentFeature);}
 }
 $routes=file_get_contents($root.'/app/Http/routes.php');
-if(!is_string($routes)||!str_contains($routes,'->get(\'/admin/offers/lead-document-download\', [OfferController::class, \'leadDocumentDownload\'], \'offers.view\')')){
+if(!is_string($routes)||!str_contains($routes,'->get(\'/system/offers/lead-document-download\', [OfferController::class, \'leadDocumentDownload\'], \'offers.view\')')){
     throw new RuntimeException('offer lead document download route missing or insufficiently protected');
 }
-if(!str_contains($routes,'->post(\'/admin/offers/related-document-delete\', [OfferController::class, \'relatedDocumentDelete\'], \'offers.edit\')')){
+if(!str_contains($routes,'->post(\'/system/offers/related-document-delete\', [OfferController::class, \'relatedDocumentDelete\'], \'offers.edit\')')){
     throw new RuntimeException('offer related document delete route missing or insufficiently protected');
 }
 foreach([

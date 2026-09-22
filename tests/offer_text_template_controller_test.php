@@ -48,12 +48,12 @@ namespace {
     };
     $url = $post(['title'=>'Created through controller','is_active'=>1,'content'=>'Stored content']);
     $id = (int)$pdo->query('SELECT MAX(id) FROM offer_text_templates')->fetchColumn();
-    orderingAssertSame('/admin/settings/text-templates?edit='.$id.'&saved=1',$url,'Save redirect changed.');
+    orderingAssertSame('/system/settings/text-templates?edit='.$id.'&saved=1',$url,'Save redirect changed.');
     $row = App\Services\OfferTextTemplateService::settingsData($pdo,$id)['edit'];
     contactRoleAssert($row['content']==='Stored content' && $row['updated_by']===104,'Controller did not pass request/actor to service.');
-    orderingAssertSame('/admin/settings/text-templates?saved=1',$post(['action'=>'delete_template','id'=>$id]),'Deactivate redirect changed.');
+    orderingAssertSame('/system/settings/text-templates?saved=1',$post(['action'=>'delete_template','id'=>$id]),'Deactivate redirect changed.');
     orderingAssertSame(0,App\Services\OfferTextTemplateService::settingsData($pdo,$id)['edit']['is_active'],'Controller did not deactivate template.');
-    orderingAssertSame('/admin/settings/text-templates?saved=1&bulk_justify=1&blocks=4&instances=8',$post(['action'=>'apply_justify_existing_texts']),'Bulk justification response counts changed.');
+    orderingAssertSame('/system/settings/text-templates?saved=1&bulk_justify=1&blocks=4&instances=8',$post(['action'=>'apply_justify_existing_texts']),'Bulk justification response counts changed.');
     orderingAssertSame(6,$GLOBALS['templateControllerCsrfCalls'],'Successful actions skipped CSRF.');
     orderingAssertSame(104,$pdo->query('SELECT user_id FROM audit_logs ORDER BY id DESC LIMIT 1')->fetchColumn(),'Controller lost bulk audit identity.');
     echo "offer text template controller test passed\n";

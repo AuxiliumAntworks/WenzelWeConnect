@@ -32,8 +32,8 @@ foreach ($models as $model) {
         <p class="wc-card__subtitle">PLZ-Bereiche und ihre Zonenzuordnung aus einer kopierten Tabelle prüfen und übernehmen.</p>
     </div>
     <div class="wc-actions">
-        <?= Ui::button('Zonenmodelle', '/admin/settings/zone-models', 'primary', 'location') ?>
-        <?= Ui::button('Lademittel', '/admin/settings/package-sizes', 'secondary', 'grid') ?>
+        <?= Ui::button('Zonenmodelle', '/system/settings/zone-models', 'primary', 'location') ?>
+        <?= Ui::button('Lademittel', '/system/settings/package-sizes', 'secondary', 'grid') ?>
     </div>
 </div>
 

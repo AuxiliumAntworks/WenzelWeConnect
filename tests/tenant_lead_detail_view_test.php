@@ -10,14 +10,14 @@ $lead=['id'=>5,'customer_id'=>1,'offer_id'=>2,'subject'=>'<script>bad()</script>
     'status_code'=>'open','activity_at'=>'2026-09-21 12:00:00'];
 ob_start();require dirname(__DIR__).'/app/Views/tenancy/lead-detail.php';$html=ob_get_clean();
 foreach(['&lt;script&gt;','&lt;img','Offen','Telefonat','21.09.2026 12:00',
-    '/admin/customers/show?id=1&amp;tenant=1#customer-leads-activities',
-    '/admin/offers/show?id=2&amp;tenant=1'] as $expected) {
+    '/system/customers/show?id=1&amp;tenant=1#customer-leads-activities',
+    '/system/offers/show?id=2&amp;tenant=1'] as $expected) {
     if(!str_contains($html,$expected))throw new RuntimeException('Missing detail: '.$expected);
 }
-foreach(['<script>','<img src=x','<form','/admin/leads/edit','/admin/offers/pdf'] as $forbidden) {
+foreach(['<script>','<img src=x','<form','/system/leads/edit','/system/offers/pdf'] as $forbidden) {
     if(str_contains($html,$forbidden))throw new RuntimeException('Unsafe detail: '.$forbidden);
 }
 $lead['offer_id']=null;$lead['description']=null;
 ob_start();require dirname(__DIR__).'/app/Views/tenancy/lead-detail.php';$html=ob_get_clean();
-if(str_contains($html,'/admin/offers/show')||!str_contains($html,'Keine Beschreibung vorhanden.'))throw new RuntimeException('Empty lead detail failed');
+if(str_contains($html,'/system/offers/show')||!str_contains($html,'Keine Beschreibung vorhanden.'))throw new RuntimeException('Empty lead detail failed');
 echo "Tenant lead detail: escaped content, labels, scoped customer/offer links and empty description passed.\n";

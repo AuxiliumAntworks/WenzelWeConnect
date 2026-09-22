@@ -15,7 +15,7 @@ $required = [
     "LEFT(cl.changed_fields, 16384) AS changed_fields",
     "ORDER BY cl.id DESC LIMIT '.(int)(\$perPage + 1)",
     "SELECT entity_type,event_type FROM change_logs ORDER BY id DESC LIMIT 1000",
-    "'/admin/settings/logging' => ['q','action','entity','date_from','date_to','before_id','per_page']",
+    "'/system/settings/logging' => ['q','action','entity','date_from','date_to','before_id','per_page']",
 ];
 
 foreach ($required as $needle) {

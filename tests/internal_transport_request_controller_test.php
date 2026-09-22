@@ -5,7 +5,7 @@ use App\Http\Controller\InternalTransportRequestController as Controller;
 $pdo=internalRequestFixture();$_SESSION=[];$_GET=[];$_POST=[];$_SERVER['REQUEST_METHOD']='GET';
 $router=require __DIR__.'/../app/Http/routes.php';
 $routes=(new ReflectionProperty($router,'routes'))->getValue($router);
-foreach ([['GET','/admin/transport-requests/create','create'],['POST','/admin/transport-requests/create','create'],['GET','/admin/transport-requests/customers','customers']] as [$method,$path,$action]) {
+foreach ([['GET','/system/transport-requests/create','create'],['POST','/system/transport-requests/create','create'],['GET','/system/transport-requests/customers','customers']] as [$method,$path,$action]) {
     internalCheck(($routes[$method][$path]['handler']??null)===[Controller::class,$action],'New route uses named controller');
     internalCheck(($routes[$method][$path]['access']??null)===['customers.view','customers.edit','offers.mail'],'New route declares all access requirements');
 }

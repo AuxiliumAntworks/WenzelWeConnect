@@ -3,22 +3,13 @@ declare(strict_types=1);
 namespace App\Tenancy;
 use PDO;
 
-/** Shared identity lookup; commercial defaults are projected only from the current relation. */
+/** Operational lookup requires a usable tenant relation; shared identity access is explicit. */
 final class TenantCustomerSearch
 {
     public function __construct(private PDO $pdo) {}
-    public function search(int $tenant,string $query,?int $id=null,int $exclude=0,bool $requireRelation=false): array
+    public function search(int $tenant,string $query,?int $id=null,int $exclude=0,bool $requireRelation=true): array
     {
-        if(mb_strlen($query)>200)throw new \InvalidArgumentException('Suchtext zu lang.');
-        $where=['(cr.status IS NULL OR cr.status<>\'archived\')'];$params=[':tenant'=>$tenant];
-        if($id!==null){$where=['c.id=:id'];$params[':id']=$id;}
-        if($requireRelation)$where[]="cr.customer_id IS NOT NULL AND COALESCE(cr.status,'active') NOT IN ('archived','blocked')";
-        if($exclude>0){$where[]='c.id<>:exclude';$params[':exclude']=$exclude;}
-        foreach(preg_split('/[\s,]+/u',trim($query),-1,PREG_SPLIT_NO_EMPTY)?:[] as $i=>$term) {
-            $parts=[];$needle='%'.strtr($term,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
-            foreach(['name','main_customer_number','city','zip','uid_number','email'] as $field){$key=':q_'.$field.'_'.$i;$parts[]="c.$field LIKE $key ESCAPE '!'";$params[$key]=$needle;}
-            $where[]='('.implode(' OR ',$parts).')';
-        }
+        ['where'=>$where,'params'=>$params]=self::criteria($tenant,$query,$id,$exclude,$requireRelation);
         $s=$this->pdo->prepare('SELECT c.id,c.name,c.main_customer_number AS number,c.city,c.zip,c.street,c.country_code,c.address_quality_status,c.address_quality_reason,c.address_quality_source,cr.default_processor_contact_id,cr.default_sales_contact_id FROM customers c LEFT JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=:tenant WHERE '.implode(' AND ',$where).' ORDER BY c.name,c.id LIMIT 20');
         $s->execute($params);$items=$s->fetchAll(PDO::FETCH_ASSOC);
         foreach($items as &$item){
@@ -29,4 +20,20 @@ final class TenantCustomerSearch
         }
         return $items;
     }
+    /** SQL criteria shared by operational pickers; callers add their action filter in the same query. */
+    public static function criteria(int $tenant,string $query,?int $id=null,int $exclude=0,bool $requireRelation=true,bool $excludeBlocked=true,bool $tokenize=true): array
+    {
+        if(mb_strlen($query)>200)throw new \InvalidArgumentException('Suchtext zu lang.');
+        $where=['(cr.status IS NULL OR cr.status<>\'archived\')'];$params=[':tenant'=>$tenant];
+        if($id!==null){$where=['c.id=:id'];$params[':id']=$id;}
+        if($requireRelation)$where[]="cr.customer_id IS NOT NULL AND COALESCE(cr.status,'active') NOT IN ('archived'".($excludeBlocked?",'blocked'":"").")";
+        if($exclude>0){$where[]='c.id<>:exclude';$params[':exclude']=$exclude;}
+        foreach(($tokenize?(preg_split('/[\s,]+/u',trim($query),-1,PREG_SPLIT_NO_EMPTY)?:[]):[trim($query)]) as $i=>$term) {
+            $parts=[];$needle='%'.strtr($term,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
+            foreach(['name','main_customer_number','city','zip','uid_number','email'] as $field){$key=':q_'.$field.'_'.$i;$parts[]="c.$field LIKE $key ESCAPE '!'";$params[$key]=$needle;}
+            $where[]='('.implode(' OR ',$parts).')';
+        }
+        return ['where'=>$where,'params'=>$params];
+    }
+
 }

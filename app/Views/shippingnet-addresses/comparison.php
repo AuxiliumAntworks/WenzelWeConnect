@@ -40,5 +40,5 @@ $registryFields=($registryAddress['fields'] ?? ['country_code'=>$registryAddress
 <?php if ($canAdopt): ?><p class="w-small">Einzelübernahmen speichern den Importwert sofort in WeConnect, auch aus einem Testlauf. Abweichende Hauptdaten bleiben bei Folgeimporten zur Entscheidung offen.</p><p class="sn-adopt-feedback w-small" role="status" aria-live="polite"></p><?php endif; ?>
 <?php require __DIR__.'/vat-check.php'; ?>
 <p class="sn-comparison-hint w-small w-muted" role="status"<?= empty($row['comparison_suggestion']) ? ' hidden' : '' ?>><?= !empty($row['comparison_suggestion']) ? 'Vergleich mit dem ersten Vorschlag. Es wurde noch keine Zuordnung gewählt.' : '' ?></p>
-<a class="sn-comparison-link"<?= $target ? ' href="/admin/customers/show?id='.(int)$target['customer_id'].'"' : ' hidden' ?> target="_blank" rel="noopener noreferrer">Unternehmen in WeConnect öffnen</a>
+<a class="sn-comparison-link"<?= $target ? ' href="/system/customers/show?id='.(int)$target['customer_id'].'"' : ' hidden' ?> target="_blank" rel="noopener noreferrer">Unternehmen in WeConnect öffnen</a>
 </div>

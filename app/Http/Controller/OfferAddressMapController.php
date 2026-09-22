@@ -18,10 +18,10 @@ final class OfferAddressMapController extends AbstractController
         try{
             (new AddressMapSnapshotService())->assign(Database::pdo(),$offerId,$mapId,(int)\current_user_id(),$remove);
             Audit::log($remove?'offer.address_map.removed':'offer.address_map.added',\current_user_id(),'offer',(string)$offerId,['map_id'=>$mapId]);
-            \redirect('/admin/offers/documents?id='.$offerId.'&map_saved=1');
+            \redirect('/system/offers/documents?id='.$offerId.'&map_saved=1');
         }catch(Throwable $e){
             if(!$e instanceof DomainException)error_log('Offer address map assignment failed: '.$e->getMessage());
-            \redirect('/admin/offers/documents?id='.$offerId.'&map_error='.rawurlencode($e instanceof DomainException?$e->getMessage():'Die Karte konnte nicht zugeordnet werden.'));
+            \redirect('/system/offers/documents?id='.$offerId.'&map_error='.rawurlencode($e instanceof DomainException?$e->getMessage():'Die Karte konnte nicht zugeordnet werden.'));
         }
     }
 }

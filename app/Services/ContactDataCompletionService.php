@@ -27,7 +27,7 @@ final class ContactDataCompletionService
 
     public static function defaultUserBody(): string
     {
-        return "Hallo {user.name},\n\nbitte vervollständige die von dir angelegten Ansprechpartner so vollständig wie möglich.\n\nAnrede, Vorname, Nachname und E-Mail sind Pflicht.\n\nOffene Kontakte:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/admin/customer-contacts";
+        return "Hallo {user.name},\n\nbitte vervollständige die von dir angelegten Ansprechpartner so vollständig wie möglich.\n\nAnrede, Vorname, Nachname und E-Mail sind Pflicht.\n\nOffene Kontakte:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/system/customer-contacts";
     }
 
     public static function defaultSuperadminSubject(): string
@@ -37,7 +37,7 @@ final class ContactDataCompletionService
 
     public static function defaultSuperadminBody(): string
     {
-        return "Hallo,\n\nanbei die Zusammenfassung der monatlichen Pflichtfeld-Prüfung für Ansprechpartner.\n\nGeprüfte Kontakte: {total.contacts}\nOffene Kontakte: {incomplete.contacts}\nFehlende Anrede: {missing.salutation}\nFehlender Vorname: {missing.first_name}\nFehlender Nachname: {missing.last_name}\nFehlende oder ungültige E-Mail: {missing.email}\nBetroffene Ersteller: {user.count}\n\nZusammenfassung nach Ersteller:\n{summary.list}\n\nAnsprechpartner:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/admin/customer-contacts";
+        return "Hallo,\n\nanbei die Zusammenfassung der monatlichen Pflichtfeld-Prüfung für Ansprechpartner.\n\nGeprüfte Kontakte: {total.contacts}\nOffene Kontakte: {incomplete.contacts}\nFehlende Anrede: {missing.salutation}\nFehlender Vorname: {missing.first_name}\nFehlender Nachname: {missing.last_name}\nFehlende oder ungültige E-Mail: {missing.email}\nBetroffene Ersteller: {user.count}\n\nZusammenfassung nach Ersteller:\n{summary.list}\n\nAnsprechpartner:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/system/customer-contacts";
     }
 
     public static function run(PDO $pdo, string $source = 'cron', int $userId = 0, bool $force = false): array
@@ -130,7 +130,7 @@ final class ContactDataCompletionService
             '{missing.last_name}' => '1',
             '{user.count}' => '2',
             '{summary.list}' => "- Max Mustermann: 2 offene Kontakte\n- Erika Beispiel: 1 offener Kontakt",
-            '{contact.list}' => "**Max Mustermann**\n[Mustermann, Max](".self::appUrl()."/admin/customer-contact/edit?customer_id=1&id=10) · Anrede fehlt, E-Mail fehlt/ungültig\nUnternehmen: Muster GmbH\n---\n[Beispiel, Erika](".self::appUrl()."/admin/customer-contact/edit?customer_id=2&id=11) · Vorname fehlt, Nachname fehlt\nUnternehmen: Beispiel AG",
+            '{contact.list}' => "**Max Mustermann**\n[Mustermann, Max](".self::appUrl()."/system/customer-contact/edit?customer_id=1&id=10) · Anrede fehlt, E-Mail fehlt/ungültig\nUnternehmen: Muster GmbH\n---\n[Beispiel, Erika](".self::appUrl()."/system/customer-contact/edit?customer_id=2&id=11) · Vorname fehlt, Nachname fehlt\nUnternehmen: Beispiel AG",
             '{app.url}' => self::appUrl(),
         ]);
 
@@ -606,7 +606,7 @@ final class ContactDataCompletionService
         $entries = [];
         foreach ($rows as $row) {
             $parts = self::missingLabels($row);
-            $url = self::appUrl().'/admin/customer-contact/edit?customer_id='.(int)($row['customer_id'] ?? 0).'&id='.(int)($row['id'] ?? 0);
+            $url = self::appUrl().'/system/customer-contact/edit?customer_id='.(int)($row['customer_id'] ?? 0).'&id='.(int)($row['id'] ?? 0);
             $contact = '['.(string)($row['contact_name'] ?? 'Ohne Namen').']('.$url.')';
             $status = $parts ? ' · '.implode(', ', $parts) : '';
             $company = trim((string)($row['customer_name'] ?? '')) ?: 'Ohne Unternehmen';

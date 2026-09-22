@@ -10,8 +10,8 @@ $fields = [
     'country'=>['Land',['land','country']], 'website'=>['Website',['website','webseite','url']], 'email'=>['E-Mail',['e-mail','email']],
 ];
 ?>
-<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove"><?= e((string)$import['original_filename']) ?></h2><p class="w-card-subtitle uk-margin-small-top">Erkannte Kopfzeile: <?= (int)$inspection['header_row'] ?>. Bitte Zuordnung kontrollieren.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/tools/customer-reconciliation">Abbrechen</a></div></div>
-<form method="post" action="/admin/tools/customer-reconciliation/analyze" class="w-form-panel">
+<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove"><?= e((string)$import['original_filename']) ?></h2><p class="w-card-subtitle uk-margin-small-top">Erkannte Kopfzeile: <?= (int)$inspection['header_row'] ?>. Bitte Zuordnung kontrollieren.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/tools/customer-reconciliation">Abbrechen</a></div></div>
+<form method="post" action="/system/tools/customer-reconciliation/analyze" class="w-form-panel">
     <?= \csrf_field() ?><input type="hidden" name="token" value="<?= e((string)$import['import_token']) ?>">
     <div class="uk-grid-small" uk-grid>
         <div class="uk-width-1-3@m"><label class="uk-form-label">Kopfzeile</label><input class="uk-input" type="number" min="1" max="1000" name="header_row" value="<?= (int)$inspection['header_row'] ?>" required></div>

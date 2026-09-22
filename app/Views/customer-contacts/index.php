@@ -19,7 +19,7 @@ if (isset($_GET['address_book_bulk_queued'])) {
     }
 }
 if (!empty($_GET['delete_error'])) { echo '<div class="uk-alert-danger" uk-alert>Ansprechpartner konnte nicht gelöscht werden.</div>'; }
-if (isset($_GET['introduction_sent'])) { echo '<div class="uk-alert-success" uk-alert>Vorstellungsmail wurde gesendet und als Lead protokolliert.'.(!empty($_GET['lead_id']) ? ' <a href="/admin/leads/show?id='.(int)$_GET['lead_id'].'">Lead öffnen</a>' : '').'</div>'; }
+if (isset($_GET['introduction_sent'])) { echo '<div class="uk-alert-success" uk-alert>Vorstellungsmail wurde gesendet und als Lead protokolliert.'.(!empty($_GET['lead_id']) ? ' <a href="/system/leads/show?id='.(int)$_GET['lead_id'].'">Lead öffnen</a>' : '').'</div>'; }
 if (($error ?? '') === 'customer') { echo '<div class="uk-alert-danger" uk-alert>Bitte ein gültiges Unternehmen auswählen.</div>'; }
 if (($error ?? '') === 'save') { echo '<div class="uk-alert-danger" uk-alert><strong>Ansprechpartner konnte nicht gespeichert werden.</strong><br>Fehlerreferenz: <code>'.e((string)($_GET['ref'] ?? '')).'</code></div>'; }
 if (!empty($tablesUnavailable)) {
@@ -40,24 +40,22 @@ $addressBookEligibleCustomers = array_fill_keys(array_map('intval', (array)($add
 $addressBookStatuses = (array)($addressBookContext['statuses'] ?? []);
 $addressBookConnection = is_array($addressBookContext['connection'] ?? null) ? $addressBookContext['connection'] : [];
 $addressBookEmail = trim((string)($addressBookConnection['microsoft_email'] ?? ''));
-$addressBookConnectUrl = '/admin/leads/microsoft/connect?mode=contacts&return='.rawurlencode('/admin/customer-contacts');
+$addressBookConnectUrl = '/system/leads/microsoft/connect?mode=contacts&return='.rawurlencode('/system/customer-contacts');
 if ($addressBookEmail !== '') { $addressBookConnectUrl .= '&login_hint='.rawurlencode($addressBookEmail); }
 
-echo '<div class="wc-actions uk-flex-right uk-margin-bottom"><a class="wc-button wc-button--primary" href="#customer-contact-create-form"><span uk-icon="plus" aria-hidden="true"></span> Ansprechpartner anlegen</a></div>';
+echo '<div class="w-actionbar"><div class="w-contact-toolbar uk-flex-1"><input id="customerContactLiveSearch" class="uk-input" type="search" placeholder="Suche nach Kontakt, Unternehmen, E-Mail, Telefon, Rolle …" autocomplete="off"><div class="w-contact-filterbar" role="group" aria-label="Statusfilter"><button type="button" class="is-active" data-contact-status-filter="all">Alle</button><button type="button" data-contact-status-filter="active">Aktiv</button><button type="button" data-contact-status-filter="inactive">Inaktiv</button><button type="button" data-contact-status-filter="archived">Archiviert</button></div></div><div class="w-actions">';
+if ($addressBookIsFieldSales && $addressBookAvailable) {
+    echo '<form method="post" action="/system/customer-contacts/address-book-sync-all" class="uk-margin-remove" onsubmit="return confirm(&quot;Alle aktiven Ansprechpartner Ihrer zugeordneten Kunden zur Synchronisierung einreihen?&quot;);">'.csrf_field().'<button class="uk-button uk-button-default" type="submit"><span uk-icon="refresh"></span> Alle Kontakte einreihen</button></form>';
+}
+echo '<a class="wc-button wc-button--primary" href="#customer-contact-create-form"><span uk-icon="plus" aria-hidden="true"></span> Ansprechpartner anlegen</a></div></div>';
 
 echo '<div class="uk-grid-large" uk-grid>';
 echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card">';
-if ($addressBookIsFieldSales) {
-    if ($addressBookAvailable) {
-        echo '<div class="uk-alert-primary" uk-alert><strong>Adressbuch-Synchronisierung aktiv.</strong> Zugeordnete Kundenkontakte werden beim Speichern automatisch eingereiht und im Hintergrund synchronisiert. Über das Aktualisieren-Symbol kann die Synchronisierung einzeln erneut vorgemerkt werden.'.($addressBookEmail !== '' ? '<br><span class="w-small">Microsoft-Konto: '.e($addressBookEmail).'</span>' : '')
-            .'<form method="post" action="/admin/customer-contacts/address-book-sync-all" class="uk-margin-small-top" onsubmit="return confirm(&quot;Alle aktiven Ansprechpartner Ihrer zugeordneten Kunden zur Synchronisierung einreihen?&quot;);">'.csrf_field().'<button class="uk-button uk-button-primary uk-button-small" type="submit"><span uk-icon="refresh"></span> Alle Kontakte einreihen</button></form></div>';
-    } else {
-        echo '<div class="uk-alert-warning" uk-alert><strong>Adressbuchzugriff noch nicht freigegeben.</strong> Synchronisiert werden ausschließlich Kontakte von Kunden, bei denen Sie als „Außendienst Standard“ zugeordnet sind.<br><a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="'.e($addressBookConnectUrl).'">Adressbuch-Zugriff freigeben</a></div>';
-    }
+if ($addressBookIsFieldSales && !$addressBookAvailable) {
+    echo '<div class="uk-alert-warning" uk-alert><strong>Adressbuchzugriff noch nicht freigegeben.</strong> Synchronisiert werden ausschließlich Kontakte von Kunden, bei denen Sie als „Außendienst Standard“ zugeordnet sind.<br><a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="'.e($addressBookConnectUrl).'">Adressbuch-Zugriff freigeben</a></div>';
 }
-echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom"><div><h2 class="uk-margin-remove">Ansprechpartner suchen</h2><div class="w-small w-muted">Livesuche über alle Ansprechpartner in der Datenbank. Die aktuell geöffnete Seite begrenzt die Suche nicht. Über das Mail-Icon kann eine Vorstellungsmail an den Kundenkontakt gesendet werden.</div></div><span id="customerContactCount" class="uk-label w-badge-inactive">'.(int)$contactTotal.' Kontakte</span></div>';
+echo '<div class="uk-flex uk-flex-right uk-margin-small-bottom"><span id="customerContactCount" class="uk-label w-badge-inactive" aria-live="polite">'.(int)$contactTotal.' Kontakte</span></div>';
 echo '<div id="customerContactPaginationTop">'.\App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination).'</div>';
-echo '<div class="w-contact-toolbar"><input id="customerContactLiveSearch" class="uk-input" type="search" placeholder="Suche nach Kontakt, Unternehmen, E-Mail, Telefon, Rolle …" autocomplete="off"><div class="w-contact-filterbar" role="group" aria-label="Statusfilter"><button type="button" class="is-active" data-contact-status-filter="all">Alle</button><button type="button" data-contact-status-filter="active">Aktiv</button><button type="button" data-contact-status-filter="inactive">Inaktiv</button><button type="button" data-contact-status-filter="archived">Archiviert</button></div></div>';
 echo '<div id="customerContactEmpty" class="uk-alert-primary" uk-alert hidden>Keine Ansprechpartner zur aktuellen Suche gefunden.</div>';
 if (($error ?? '') === 'email_required') {
     echo '<div class="uk-alert-danger" uk-alert><strong>E-Mail ist Pflicht.</strong><br>Bitte eine gültige E-Mail-Adresse eintragen.</div>';
@@ -106,18 +104,17 @@ foreach ($contacts as $r) {
             ? '<span class="w-contact-role">Adressbuch aktuell</span>'
             : ($lastStatus === 'error' ? '<span class="w-contact-role is-muted">Sync fehlgeschlagen</span>' : '<span class="w-contact-role is-muted">Nicht synchronisiert</span>')));
         if ($addressBookAvailable) {
-            $addressBookButton = '<form method="post" action="/admin/customer-contact/address-book-sync" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="customer_id" value="'.(int)$r['customer_id'].'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--secondary wc-button--small wc-button--icon" type="submit" title="Mit Microsoft-Adressbuch synchronisieren" aria-label="Mit Microsoft-Adressbuch synchronisieren"><span uk-icon="refresh" aria-hidden="true"></span></button></form>';
+            $addressBookButton = '<form method="post" action="/system/customer-contact/address-book-sync" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="customer_id" value="'.(int)$r['customer_id'].'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--secondary wc-button--small wc-button--icon" type="submit" title="Mit Microsoft-Adressbuch synchronisieren" aria-label="Mit Microsoft-Adressbuch synchronisieren"><span uk-icon="refresh" aria-hidden="true"></span></button></form>';
         }
     }
-    $editUrl = '/admin/customer-contact/edit?customer_id='.(int)$r['customer_id'].'&id='.(int)$r['id'];
+    $editUrl = '/system/customer-contact/edit?customer_id='.(int)$r['customer_id'].'&id='.(int)$r['id'];
     echo '<tr data-contact-search="'.e($search).'" data-contact-status="'.e($status).'" data-row-link="'.e($editUrl).'">';
-    $companyInfo = '<div class="w-contact-companyline"><a href="/admin/customers/show?id='.(int)$r['customer_id'].'">'.e((string)$r['customer_name']).'</a></div><div class="w-contact-companymeta">'.(($r['main_customer_number'] ?? '') !== '' ? 'Kundennr. '.e((string)$r['main_customer_number']) : 'Keine Kundennummer').(($r['customer_city'] ?? '') !== '' ? ' · '.e((string)$r['customer_city']) : '').'</div>';
+    $companyInfo = '<div class="w-contact-companyline"><a href="/system/customers/show?id='.(int)$r['customer_id'].'">'.e((string)$r['customer_name']).'</a></div><div class="w-contact-companymeta">'.(($r['main_customer_number'] ?? '') !== '' ? e((string)$r['main_customer_number']) : 'Keine Kundennummer').(($r['customer_city'] ?? '') !== '' ? ' · '.e((string)$r['customer_city']) : '').'</div>';
     echo '<td><div class="w-contact-main"><div class="w-contact-name-row"><span class="w-contact-name">'.e($name).'</span><span class="w-contact-status '.$statusClass.'">'.e($statusLabel).'</span></div>'.($jobLine !== '' ? '<div class="w-contact-sub">'.e($jobLine).'</div>' : '<div class="w-contact-sub">Funktion/Abteilung nicht gepflegt</div>').'</div></td>';
     echo '<td><div class="w-contact-companycell">'.$companyInfo.'</div></td>';
     echo '<td><div class="w-contact-channels">'.implode('', $channels).'</div></td>';
     echo '<td><div class="w-contact-rolepanel"><div class="w-contact-role-badges">'.implode('', $roles).$addressBookStatus.'</div><div class="w-contact-notehint">'.($email !== '' ? 'Vorstellung möglich' : 'Keine E-Mail für Vorstellung').'</div></div></td>';
-    $deleteButton = $status !== 'archived' ? '<form method="post" action="/admin/customer-contact/delete" class="uk-display-inline" onsubmit="return confirm(&quot;Ansprechpartner wirklich löschen? Der Kontakt wird archiviert; historische Verknüpfungen bleiben erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="customer_id" value="'.(int)$r['customer_id'].'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--danger wc-button--small wc-button--icon" type="submit" aria-label="Ansprechpartner löschen" title="Ansprechpartner löschen"><span uk-icon="trash" aria-hidden="true"></span></button></form>' : '';
-    echo '<td><div class="w-contact-actions w-table-actions">'.$introButton.$addressBookButton.'<a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="'.e($editUrl).'" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a>'.$deleteButton.'</div></td>';
+    echo '<td><div class="w-contact-actions w-table-actions">'.$introButton.$addressBookButton.'<a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="'.e($editUrl).'" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a></div></td>';
     echo '</tr>';
 }
 if (!$contacts) { echo '<tr><td colspan="5" class="w-muted">Noch keine Ansprechpartner vorhanden.</td></tr>'; }
@@ -156,7 +153,6 @@ echo '<div class="uk-width-1-1"><label class="uk-form-label" for="customerContac
 echo '<div class="uk-width-1-1"><label class="uk-form-label" for="customerContactCasNotes">Notizen CAS</label><textarea class="uk-textarea" id="customerContactCasNotes" name="cas_notes" rows="3"></textarea></div>';
 echo '</div><div class="uk-margin"><button class="uk-button w-primary">Ansprechpartner speichern</button></div></form></div></div>';
 
-echo '<script type="application/json" id="customerContactCsrfToken">'.json_encode(csrf_token(), JSON_UNESCAPED_SLASHES).'</script>';
 echo <<<'HTML'
 <script id="w-customer-contacts-page-v1345">
 (function(){
@@ -191,13 +187,12 @@ if(Number(item.is_operations_contact)===1){roles.push('<span class="w-contact-ro
 if(!roles.length){roles.push('<span class="w-contact-role is-muted">keine Rolle</span>');}
 var customerId=Number(item.customer_id)||0, contactId=Number(item.id)||0;
 var customerName=String(item.customer_name||'').trim()||'Ohne Unternehmen';
-var customerLink=customerId>0?'<a href="/admin/customers/show?id='+customerId+'">'+escapeHtml(customerName)+'</a>':escapeHtml(customerName);
+var customerLink=customerId>0?'<a href="/system/customers/show?id='+customerId+'">'+escapeHtml(customerName)+'</a>':escapeHtml(customerName);
 var number=String(item.main_customer_number||'').trim(), city=String(item.customer_city||'').trim();
-var companyMeta=(number?'Kundennr. '+escapeHtml(number):'Keine Kundennummer')+(city?' · '+escapeHtml(city):'');
+var companyMeta=(number?escapeHtml(number):'Keine Kundennummer')+(city?' · '+escapeHtml(city):'');
 var intro='';
-var editUrl='/admin/customer-contact/edit?customer_id='+customerId+'&id='+contactId;
+var editUrl='/system/customer-contact/edit?customer_id='+customerId+'&id='+contactId;
 var edit='<a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="'+editUrl+'" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a>';
-var remove=status!=='archived'?'<form method="post" action="/admin/customer-contact/delete" class="uk-display-inline" onsubmit="return confirm(\'Ansprechpartner wirklich löschen? Der Kontakt wird archiviert; historische Verknüpfungen bleiben erhalten.\');"><input type="hidden" name="_csrf" value="'+escapeHtml(customerContactCsrf)+'"><input type="hidden" name="id" value="'+contactId+'"><input type="hidden" name="customer_id" value="'+customerId+'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--danger wc-button--small wc-button--icon" type="submit" aria-label="Ansprechpartner löschen" title="Ansprechpartner löschen"><span uk-icon="trash" aria-hidden="true"></span></button></form>':'';
 return '<tr data-contact-status="'+escapeHtml(status)+'" data-row-link="'+escapeHtml(editUrl)+'">'
   +'<td><div class="w-contact-main"><div class="w-contact-name-row"><span class="w-contact-name">'+escapeHtml(name)+'</span><span class="w-contact-status '+statusClass+'">'+escapeHtml(statusLabels[status]||status)+'</span></div>'
   +(job?'<div class="w-contact-sub">'+escapeHtml(job)+'</div>':'<div class="w-contact-sub">Funktion/Abteilung nicht gepflegt</div>')
@@ -205,12 +200,10 @@ return '<tr data-contact-status="'+escapeHtml(status)+'" data-row-link="'+escape
   +'<td><div class="w-contact-companycell"><div class="w-contact-companyline">'+customerLink+'</div><div class="w-contact-companymeta">'+companyMeta+'</div></div></td>'
   +'<td><div class="w-contact-channels">'+channels.join('')+'</div></td>'
   +'<td><div class="w-contact-rolepanel"><div class="w-contact-role-badges">'+roles.join('')+'</div><div class="w-contact-notehint">'+(email?'Vorstellung möglich':'Keine E-Mail für Vorstellung')+'</div></div></td>'
-  +'<td><div class="w-contact-actions w-table-actions">'+intro+edit+remove+'</div></td></tr>';
+  +'<td><div class="w-contact-actions w-table-actions">'+intro+edit+'</div></td></tr>';
   }
 
   var input=document.getElementById('customerContactLiveSearch');
-  var customerContactCsrfNode=document.getElementById('customerContactCsrfToken');
-  var customerContactCsrf=customerContactCsrfNode?JSON.parse(customerContactCsrfNode.textContent||'""'):'';
   var table=document.getElementById('customerContactsTable');
   var body=document.getElementById('customerContactsBody')||(table?table.querySelector('tbody'):null);
   var count=document.getElementById('customerContactCount');
@@ -236,16 +229,21 @@ refreshUi();
   }
   function paginationHtml(meta){
 var total=Number(meta.total)||0,page=Number(meta.page)||1,pages=Math.max(1,Number(meta.pages)||1),from=Number(meta.from)||0,to=Number(meta.to)||0,perPage=Number(meta.per_page)||25;
-var html='<div class="w-paginationbar"><div class="w-pagination-meta">'+from+'–'+to+' von '+total+'</div>';
-html+='<div class="w-pagination-size"><label>Einträge pro Seite</label><select class="uk-select uk-form-small" data-contact-search-per-page>';
+var html='<div class="w-paginationbar wc-pagination"><div class="w-pagination-meta wc-pagination__meta" aria-live="polite">'+from+'–'+to+' von '+total+'</div>';
+html+='<div class="w-pagination-size wc-pagination__size"><label>Einträge pro Seite <select class="uk-select uk-form-small wc-pagination__select" data-contact-search-per-page>';
 [25,50,100].forEach(function(option){html+='<option value="'+option+'"'+(option===perPage?' selected':'')+'>'+option+'</option>';});
-html+='</select></div><div class="w-pagination-links">';
-html+='<button type="button" class="uk-button uk-button-default uk-button-small" data-contact-search-page="'+(page-1)+'"'+(page<=1?' disabled':'')+'>‹ Zurück</button>';
+html+='</select></label></div><nav class="w-pagination-links wc-pagination__links" aria-label="Seitennavigation">';
+function pageLink(number){
+return number===page
+  ? '<span class="wc-pagination__link is-active" aria-current="page" aria-label="Seite '+number+'">'+number+'</span>'
+  : '<button type="button" class="wc-pagination__link" data-contact-search-page="'+number+'" aria-label="Seite '+number+'">'+number+'</button>';
+}
+html+='<button type="button" class="wc-pagination__link wc-pagination__link--direction'+(page<=1?' is-disabled':'')+'" data-contact-search-page="'+(page-1)+'"'+(page<=1?' disabled aria-disabled="true"':'')+'><span aria-hidden="true">‹</span><span>Zurück</span></button>';
 var start=Math.max(1,page-2),end=Math.min(pages,page+2);
-if(start>1){html+='<button type="button" class="uk-button uk-button-default uk-button-small" data-contact-search-page="1">1</button>';if(start>2){html+='<span class="w-pagination-ellipsis">…</span>';}}
-for(var i=start;i<=end;i++){html+='<button type="button" class="uk-button '+(i===page?'uk-button-primary':'uk-button-default')+' uk-button-small" data-contact-search-page="'+i+'"'+(i===page?' disabled':'')+'>'+i+'</button>';}
-if(end<pages){if(end<pages-1){html+='<span class="w-pagination-ellipsis">…</span>';}html+='<button type="button" class="uk-button uk-button-default uk-button-small" data-contact-search-page="'+pages+'">'+pages+'</button>';}
-html+='<button type="button" class="uk-button uk-button-default uk-button-small" data-contact-search-page="'+(page+1)+'"'+(page>=pages?' disabled':'')+'>Weiter ›</button></div></div>';
+if(start>1){html+=pageLink(1);if(start>2){html+='<span class="w-pagination-ellipsis wc-pagination__ellipsis" aria-hidden="true">…</span>';}}
+for(var i=start;i<=end;i++){html+=pageLink(i);}
+if(end<pages){if(end<pages-1){html+='<span class="w-pagination-ellipsis wc-pagination__ellipsis" aria-hidden="true">…</span>';}html+=pageLink(pages);}
+html+='<button type="button" class="wc-pagination__link wc-pagination__link--direction'+(page>=pages?' is-disabled':'')+'" data-contact-search-page="'+(page+1)+'"'+(page>=pages?' disabled aria-disabled="true"':'')+'><span>Weiter</span><span aria-hidden="true">›</span></button></nav></div>';
 return html;
   }
   function renderSearchResult(data){
@@ -265,7 +263,7 @@ if(searchController){searchController.abort();}
 searchController=new AbortController();
 if(count){count.textContent='Suche …';}
 if(empty){empty.hidden=true;}
-var url='/admin/customer-contacts/search?q='+encodeURIComponent(String(input.value||'').trim())+'&status='+encodeURIComponent(statusFilter)+'&page='+searchPage+'&per_page='+searchPerPage;
+var url='/system/customer-contacts/search?q='+encodeURIComponent(String(input.value||'').trim())+'&status='+encodeURIComponent(statusFilter)+'&page='+searchPage+'&per_page='+searchPerPage;
 fetch(url,{headers:{'Accept':'application/json'},signal:searchController.signal})
   .then(function(response){return response.json().catch(function(){throw new Error('Ungültige Serverantwort');}).then(function(data){if(!response.ok||!data||data.ok!==true){var err=new Error('Suche fehlgeschlagen');err.reference=data&&data.reference?data.reference:'';throw err;}return data;});})
   .then(renderSearchResult)
@@ -310,7 +308,7 @@ filterButtons.forEach(function(btn){
   if(customerInput&&customerId){
     customerResults.hidden=true;customerSelected.hidden=true;
     WenzelCompanyPicker.mount({input:customerInput,value:customerId,label:'Unternehmen *',
-      search:async(q,signal)=>{const response=await fetch('/admin/customers/search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];}
+      search:async(q,signal)=>{const response=await fetch('/system/customers/search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];}
     });
   }
 })();
@@ -447,4 +445,5 @@ readSignatureText(source).then(function(text){
 </script>
 HTML;
 
+echo (new \App\Views\ViewRenderer())->render('shared/detail-pane', ['paneEntity'=>'customer-contacts', 'paneTitle'=>'Ansprechpartner bearbeiten']);
 \page_end();

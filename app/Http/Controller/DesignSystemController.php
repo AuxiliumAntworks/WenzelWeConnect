@@ -66,9 +66,9 @@ final class DesignSystemController extends AbstractController
                 ]);
             }
             Audit::log('design.spacing.updated', \current_user_id(), 'design_settings', 'spacing', $values);
-            $this->redirect('/admin/settings/design-system?spacing_saved=1#abstaende');
+            $this->redirect('/system/settings/design-system?spacing_saved=1#abstaende');
         } catch (Throwable $exception) {
-            $this->redirect('/admin/settings/design-system?spacing_error='.rawurlencode($exception->getMessage()).'#abstaende');
+            $this->redirect('/system/settings/design-system?spacing_error='.rawurlencode($exception->getMessage()).'#abstaende');
         }
     }
 

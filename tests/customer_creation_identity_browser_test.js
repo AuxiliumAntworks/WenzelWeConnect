@@ -34,7 +34,7 @@ const {execFileSync} = require('node:child_process'), {chromium} = require('play
         for (const [field,value] of Object.entries(fields)) await page.locator(`[name="${field}"]`).fill(value);
         await page.getByText('Eindeutige Adressdublette – Neuanlage gesperrt.',{exact:true}).waitFor();
         const link=page.getByRole('link',{name:'Vorhandenes Unternehmen öffnen ↗'});
-        assert.equal(await link.getAttribute('href'),'/admin/customers/show?id=1');
+        assert.equal(await link.getAttribute('href'),'/system/customers/show?id=1');
         assert.equal(await link.getAttribute('target'),'_blank');
         await page.locator('[name="name"]').fill('Anderes Unternehmen');
         await page.getByText('Diese Anschrift ist bereits vorhanden. Bitte die Zuordnung prüfen.',{exact:true}).waitFor();

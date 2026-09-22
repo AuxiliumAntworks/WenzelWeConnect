@@ -9,7 +9,7 @@ if ($offerSalesSummary['compact'] === '' && !$canEditOfferSalesPotential) return
     <div>
         <div id="offer-sales-potential-heading" class="w-offer-action-cluster__title"><span uk-icon="future"></span><span>Umsatzplanung</span></div>
         <?php if ($canEditOfferSalesPotential): ?>
-        <a class="w-offer-action-button" href="/admin/offers/sales-potential?id=<?= (int)$o['id'] ?>"><span uk-icon="pencil"></span><span>Umsatzplanung bearbeiten</span></a>
+        <a class="w-offer-action-button" href="/system/offers/sales-potential?id=<?= (int)$o['id'] ?>"><span uk-icon="pencil"></span><span>Umsatzplanung bearbeiten</span></a>
         <?php endif; ?>
     </div>
     <?php if ($canEditOfferSalesPotential && isset($_GET['sales_potential_saved'])): ?>

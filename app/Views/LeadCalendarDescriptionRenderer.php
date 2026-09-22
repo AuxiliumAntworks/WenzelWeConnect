@@ -21,7 +21,7 @@ final class LeadCalendarDescriptionRenderer
             if ($address !== '') { $lines[] = $address; }
             self::contactLines($lines, $company);
             if (self::value($company, 'website') !== '') { $lines[] = 'Web: '.self::value($company, 'website'); }
-            $lines[] = 'Unternehmen öffnen: '.$base.'/admin/customers/show?id='.(int)$company['id'];
+            $lines[] = 'Unternehmen öffnen: '.$base.'/system/customers/show?id='.(int)$company['id'];
         }
         $lines[] = '';
         $name = self::join([self::value($contact, 'title'), self::value($contact, 'first_name'), self::value($contact, 'last_name')], ' ');
@@ -31,10 +31,10 @@ final class LeadCalendarDescriptionRenderer
             if ($role !== '') { $lines[] = $role; }
             self::contactLines($lines, $contact);
             if (self::value($contact, 'mobile') !== '') { $lines[] = 'Mobil: '.self::value($contact, 'mobile'); }
-            $lines[] = 'Ansprechpartner öffnen: '.$base.'/admin/customer-contact/edit?id='.(int)$contact['id'];
+            $lines[] = 'Ansprechpartner öffnen: '.$base.'/system/customer-contact/edit?id='.(int)$contact['id'];
         }
         $lines[] = '';
-        $lines[] = 'Lead öffnen: '.$base.'/admin/leads/show?id='.$leadId;
+        $lines[] = 'Lead öffnen: '.$base.'/system/leads/show?id='.$leadId;
         return implode("\n", $lines);
     }
 

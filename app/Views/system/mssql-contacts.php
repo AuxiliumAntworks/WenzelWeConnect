@@ -15,7 +15,7 @@ use App\Services\TrustedNetworkService;
 
 page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Referenzen der externen MSSQL-Datenbank prüfen.');
 
-    $mssqlTechnicalActions = current_user_is_sysadmin() ? '<a class="uk-button uk-button-default" href="/admin/system/mssql-drivers"><span uk-icon="cog"></span> Treiber prüfen</a><a class="uk-button uk-button-default" href="/admin/system">Systemstatus</a>' : '';
+    $mssqlTechnicalActions = current_user_is_sysadmin() ? '<a class="uk-button uk-button-default" href="/system/system/mssql-drivers"><span uk-icon="cog"></span> Treiber prüfen</a><a class="uk-button uk-button-default" href="/system/system">Systemstatus</a>' : '';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">MSSQL-Datenbank</h2><p class="w-card-subtitle">Externe Datenbank lesen, Struktur analysieren und Referenzen für Unternehmen, Ansprechpartner und Umsätze prüfen.</p></div><div class="w-actions">'.$mssqlTechnicalActions.'</div></div>';
     echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><h2 class="w-card-title">Verbindungsstatus</h2>';
     echo '<table class="uk-table uk-table-divider uk-table-small"><tbody>';
@@ -30,7 +30,7 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
     echo '<tr><th>HTTP-URL</th><td><code>'.e((string)($cfg['http_url'] ?? '')).'</code></td></tr>';
     echo '<tr><th>HTTP-Token</th><td>'.(!empty($cfg['http_token_set']) ? 'gesetzt' : '<span class="w-muted">nicht gesetzt</span>').'</td></tr>';
     echo '</tbody></table>';
-    echo '<div class="uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/admin/system/mssql-contacts?test=1"><span uk-icon="bolt"></span> Verbindung testen</a><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?address_test=1"><span uk-icon="check"></span> Adress-Abgleich testen</a><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?schema=1"><span uk-icon="database"></span> Datenbank analysieren</a><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?preview=1"><span uk-icon="list"></span> Kontakte anzeigen</a></div>';
+    echo '<div class="uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/system/system/mssql-contacts?test=1"><span uk-icon="bolt"></span> Verbindung testen</a><a class="uk-button uk-button-default" href="/system/system/mssql-contacts?address_test=1"><span uk-icon="check"></span> Adress-Abgleich testen</a><a class="uk-button uk-button-default" href="/system/system/mssql-contacts?schema=1"><span uk-icon="database"></span> Datenbank analysieren</a><a class="uk-button uk-button-default" href="/system/system/mssql-contacts?preview=1"><span uk-icon="list"></span> Kontakte anzeigen</a></div>';
     echo '</div>';
 
     if (isset($_GET['filled'])) {
@@ -99,11 +99,11 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
                 $queueStatusClass = $queueStatus === 'completed' ? 'w-badge-active' : ($queueStatus === 'failed' ? 'w-badge-inactive' : 'uk-label-warning');
                 $progressTotal = (int)($queueJob['progress_total'] ?? 0);
                 $progressText = $progressTotal > 0 ? (int)$queueJob['progress_current'].' / '.$progressTotal : 'wartet';
-                $jobUrl = '/admin/system/mssql-contacts?address_test=1&job_id='.(int)$queueJob['id'];
+                $jobUrl = '/system/system/mssql-contacts?address_test=1&job_id='.(int)$queueJob['id'];
                 echo '<tr><td><a href="'.e($jobUrl).'"><strong>#'.(int)$queueJob['id'].'</strong></a><div class="w-small">'.e(MssqlAddressJobService::typeLabel((string)$queueJob['job_type'])).'</div></td><td><span class="uk-label '.$queueStatusClass.'">'.e($queueStatus).'</span></td><td>'.e($progressText).'</td><td>'.e((string)($queueJob['created_at'] ?? '')).'</td><td>'.e((string)($queueJob['message'] ?? '')).'</td></tr>';
             }
             $mssqlCronScriptPath = dirname(__DIR__, 3).'/public/cron/mssql-address-jobs/index.php';
-            echo '</tbody></table></div><div class="w-small w-muted"><strong>PHP-Skript ausführen</strong><br><code>'.e($mssqlCronScriptPath).'</code><br><strong>Argument:</strong> <code>--key=&lt;System-Cron-Schlüssel&gt;</code><br><strong>Zeitplan:</strong> <code>* * * * *</code><br><a href="/admin/system/cron-jobs">Cronjobs zentral verwalten</a>.</div></details>';
+            echo '</tbody></table></div><div class="w-small w-muted"><strong>PHP-Skript ausführen</strong><br><code>'.e($mssqlCronScriptPath).'</code><br><strong>Argument:</strong> <code>--key=&lt;System-Cron-Schlüssel&gt;</code><br><strong>Zeitplan:</strong> <code>* * * * *</code><br><a href="/system/system/cron-jobs">Cronjobs zentral verwalten</a>.</div></details>';
         }
 
         $openAddressNumberErrors = count(array_filter($addressNumberErrors, static fn(array $row): bool => (string)($row['status'] ?? '') === 'open'));
@@ -116,7 +116,7 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
             echo '<tr><td><span class="uk-label '.($isOpenNumberError ? 'uk-label-warning' : 'w-badge-active').'">'.($isOpenNumberError ? 'offen' : 'gelöst').'</span></td>';
             echo '<td>'.e((string)($numberError['source'] === 'shippingnet' ? 'Shipping.net' : 'Translogica')).'</td>';
             echo '<td><code>'.e((string)($numberError['mssql_customer_number'] ?? '')).'</code></td><td><code>'.e((string)($numberError['weconnect_customer_numbers'] ?? '')).'</code></td>';
-            echo '<td><a href="/admin/customers/show?id='.(int)($numberError['customer_id'] ?? 0).'"><strong>'.e((string)(($numberError['customer_name'] ?? '') ?: ($numberError['source_customer_name'] ?? 'Kunde'))).'</strong></a><div class="w-small w-muted">'.e($addressLabel).'</div></td>';
+            echo '<td><a href="/system/customers/show?id='.(int)($numberError['customer_id'] ?? 0).'"><strong>'.e((string)(($numberError['customer_name'] ?? '') ?: ($numberError['source_customer_name'] ?? 'Kunde'))).'</strong></a><div class="w-small w-muted">'.e($addressLabel).'</div></td>';
             echo '<td>'.e((string)($numberError['last_detected_at'] ?? '')).'</td></tr>';
         }
         if (!$addressNumberErrors) { echo '<tr><td colspan="6"><div class="w-empty">Keine Abweichungen bei SN-/TL-Kundennummern protokolliert.</div></td></tr>'; }
@@ -186,14 +186,14 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
                     }
                     if (!empty($externalComparison['conflicting_customers'])) {
                         foreach ($externalComparison['conflicting_customers'] as $conflictingCustomer) {
-                            echo '<div class="uk-text-danger"><strong>Bereits zugeordnet:</strong> <a href="/admin/customers/show?id='.(int)$conflictingCustomer['id'].'">'.e((string)$conflictingCustomer['name']).'</a></div>';
+                            echo '<div class="uk-text-danger"><strong>Bereits zugeordnet:</strong> <a href="/system/customers/show?id='.(int)$conflictingCustomer['id'].'">'.e((string)$conflictingCustomer['name']).'</a></div>';
                         }
                     }
                     echo '</div>';
                 }
                 echo '</td><td>';
                 if ((int)($comparisonRow['customer_id'] ?? 0) > 0) {
-                    echo '<a href="/admin/customers/show?id='.(int)$comparisonRow['customer_id'].'"><strong>'.e((string)$comparisonRow['customer_name']).'</strong></a>';
+                    echo '<a href="/system/customers/show?id='.(int)$comparisonRow['customer_id'].'"><strong>'.e((string)$comparisonRow['customer_name']).'</strong></a>';
                     if (empty($comparisonRow['name_matches'])) { echo '<div class="w-small uk-text-warning">Firmenname abweichend</div>'; }
                     echo '<div class="w-small">'.e((string)$comparisonRow['target_address_label']).'</div><div class="w-small w-muted">'.e((string)$comparisonRow['target_address']).'</div>';
                 } elseif ((int)($comparisonRow['candidate_count'] ?? 0) > 1) {
@@ -248,7 +248,7 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
         }
         }
         if ($pendingAddressJobs > 0) {
-            echo '<form id="mssqlAddressQueueWorker" method="post" action="/admin/system/mssql-contacts/queue-worker" hidden>'.csrf_field().'<input type="hidden" name="watch_job_id" value="'.(int)($selectedAddressJob['id'] ?? 0).'"></form>';
+            echo '<form id="mssqlAddressQueueWorker" method="post" action="/system/system/mssql-contacts/queue-worker" hidden>'.csrf_field().'<input type="hidden" name="watch_job_id" value="'.(int)($selectedAddressJob['id'] ?? 0).'"></form>';
             echo '<script>(function(){var form=document.getElementById("mssqlAddressQueueWorker");if(!form)return;var attempts=0;function work(){attempts++;fetch(form.action,{method:"POST",body:new FormData(form),headers:{"X-Requested-With":"XMLHttpRequest"}}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(data){var watched=data.watched_job||null;if(watched&&["completed","failed","cancelled"].indexOf(String(watched.status))!==-1){window.location.reload();return;}if(Number(data.pending||0)>0&&attempts<200){window.setTimeout(work,1200);return;}window.location.reload();}).catch(function(){if(attempts<10){window.setTimeout(work,3000);}});}window.setTimeout(work,300);})();</script>';
         }
         echo '</div>';
@@ -282,7 +282,7 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
                 $sourceLabel = ($analysisRow['schema_name'] ?? '') !== ''
                     ? (string)$analysisRow['schema_name'].'.'.(string)$analysisRow['object_name']
                     : (string)$analysisRow['expected_object'];
-                $detailUrl = '/admin/system/mssql-contacts?schema=1&amp;object_schema='.rawurlencode((string)($analysisRow['schema_name'] ?? '')).'&amp;object='.rawurlencode((string)($analysisRow['object_name'] ?? ''));
+                $detailUrl = '/system/system/mssql-contacts?schema=1&amp;object_schema='.rawurlencode((string)($analysisRow['schema_name'] ?? '')).'&amp;object='.rawurlencode((string)($analysisRow['object_name'] ?? ''));
                 echo '<tr><td><strong>'.e((string)$analysisRow['title']).'</strong><div class="uk-margin-small-top">'.(!empty($analysisRow['complete']) ? '<span class="uk-label w-badge-active">vollständig</span>' : '<span class="uk-label w-badge-inactive">prüfen</span>').'</div></td>';
                 echo '<td>'.(($analysisRow['object_name'] ?? '') !== '' ? '<a href="'.$detailUrl.'"><code>'.e($sourceLabel).'</code></a>' : '<code>'.e($sourceLabel).'</code><div class="w-small uk-text-danger">Objekt nicht gefunden</div>').'</td>';
                 echo '<td><code>'.e((string)$analysisRow['target']).'</code></td><td>'.e((string)$analysisRow['key']).'</td><td>';
@@ -295,7 +295,7 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
             if ($selectedSchema !== '' && $selectedObject !== '') {
                 if ($structureError !== '') { throw new RuntimeException($structureError); }
                 $structureMeta = $structure['meta'] ?? [];
-                echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar"><div><h3 class="w-card-title">'.e((string)($structureMeta['schema_name'] ?? $selectedSchema)).'.'.e((string)($structureMeta['object_name'] ?? $selectedObject)).'</h3><p class="w-card-subtitle">'.e((string)($structureMeta['object_type'] ?? '')).' · Spalten und Schlüssel</p></div><div><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?schema=1">Detail schließen</a></div></div>';
+                echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar"><div><h3 class="w-card-title">'.e((string)($structureMeta['schema_name'] ?? $selectedSchema)).'.'.e((string)($structureMeta['object_name'] ?? $selectedObject)).'</h3><p class="w-card-subtitle">'.e((string)($structureMeta['object_type'] ?? '')).' · Spalten und Schlüssel</p></div><div><a class="uk-button uk-button-default" href="/system/system/mssql-contacts?schema=1">Detail schließen</a></div></div>';
                 echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>#</th><th>Spalte</th><th>Datentyp</th><th>NULL</th><th>Schlüssel</th><th>Standard</th></tr></thead><tbody>';
                 foreach (($structure['columns'] ?? []) as $column) {
                     $type = (string)($column['data_type'] ?? '');
@@ -325,7 +325,7 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
             echo '<form method="get" class="uk-margin-bottom"><input type="hidden" name="schema" value="1"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand"><label>Schema oder Objekt suchen</label><input class="uk-input" name="schema_q" value="'.e($schemaSearch).'" placeholder="z. B. ADDRESS, UMSATZ oder dbo"></div><div><button class="uk-button uk-button-default"><span uk-icon="search"></span> Suchen</button></div></div></form>';
             echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Schema</th><th>Objekt</th><th>Typ</th><th>Spalten</th><th>Zeilen, geschätzt</th><th></th></tr></thead><tbody>';
             foreach (($overview['objects'] ?? []) as $objectRow) {
-                $objectUrl = '/admin/system/mssql-contacts?schema=1&amp;schema_q='.rawurlencode($schemaSearch).'&amp;object_schema='.rawurlencode((string)$objectRow['schema_name']).'&amp;object='.rawurlencode((string)$objectRow['object_name']);
+                $objectUrl = '/system/system/mssql-contacts?schema=1&amp;schema_q='.rawurlencode($schemaSearch).'&amp;object_schema='.rawurlencode((string)$objectRow['schema_name']).'&amp;object='.rawurlencode((string)$objectRow['object_name']);
                 echo '<tr><td><code>'.e((string)$objectRow['schema_name']).'</code></td><td><strong>'.e((string)$objectRow['object_name']).'</strong></td><td>'.e((string)$objectRow['object_type']).'</td><td>'.number_format((int)$objectRow['column_count'], 0, ',', '.').'</td><td>'.($objectRow['estimated_rows'] === null ? '—' : number_format((int)$objectRow['estimated_rows'], 0, ',', '.')).'</td><td><a class="uk-button uk-button-small uk-button-default" href="'.$objectUrl.'">Struktur</a></td></tr>';
             }
             if (empty($overview['objects'])) { echo '<tr><td colspan="6"><div class="w-empty">Keine passenden Tabellen oder Views gefunden.</div></td></tr>'; }

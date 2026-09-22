@@ -59,7 +59,7 @@ namespace {
     $pdfUrl = 'https://example.test/angebot/download?token='.$token;
     foreach ($transport->messages as $mail) {
         mailCheck(str_contains($mail->body, $pdfUrl), 'Every acceptance notification contains the public PDF URL');
-        mailCheck(str_contains($mail->body, 'https://example.test/admin/offers/show?id=21'), 'Internal offer link remains available');
+        mailCheck(str_contains($mail->body, 'https://example.test/system/offers/show?id=21'), 'Internal offer link remains available');
         mailSame('kunde@example.test', $mail->replyTo, 'Customer reply-to remains available');
         if ($mode === 'html') {
             mailCheck(str_contains($mail->body, 'href="'.$pdfUrl.'"'), 'PDF link is clickable with the HTML mail template');

@@ -21,7 +21,7 @@ final class TenantOfferLookupController extends AbstractController
             if(Auth::isViewAsActive()||Auth::isImpersonating())throw new \DomainException();
             $pdo=Database::pdo();$ctx=TenantCustomerRelation::context($pdo);$tenant=$ctx['tenant'];$actor=$ctx['actor'];
             $permissions=new OfferActionPermissionResolver($pdo);
-            if(!$permissions->resolve($actor,$tenant,'action.offers.create')->permissionGranted&&!$permissions->resolve($actor,$tenant,'action.offers.edit')->permissionGranted)throw new \DomainException();
+            if($kind!=='note'&&!$permissions->resolve($actor,$tenant,'action.offers.create')->permissionGranted&&!$permissions->resolve($actor,$tenant,'action.offers.edit')->permissionGranted)throw new \DomainException();
             $query=is_string($_GET['q']??null)?trim($_GET['q']):'';
             if(mb_strlen($query)>200)throw new \InvalidArgumentException();
             $items=[];$customer=(int)($_GET['customer_id']??0);

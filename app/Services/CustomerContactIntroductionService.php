@@ -35,7 +35,7 @@ final class CustomerContactIntroductionService
             try {
                 if ($templateId < 1) { throw new \RuntimeException('Bitte eine Vorstellungsvorlage auswählen.'); }
                 $newsletterService->companyPresentationTemplatePreset($contact,$templateId);
-                redirect('/admin/newsletters/campaigns/edit?preset=company_presentation&contact_id='.$contactId.'&template_id='.$templateId);
+                redirect('/system/newsletters/campaigns/edit?preset=company_presentation&contact_id='.$contactId.'&template_id='.$templateId);
             } catch (Throwable $e) {
                 return $this->render(['contact'=>$contact,'contactId'=>$contactId,'templates'=>$templates,'selectionError'=>$e->getMessage()]);
             }

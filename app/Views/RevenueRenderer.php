@@ -10,7 +10,7 @@ final class RevenueRenderer
     public static function moduleNav(string $active, array $flash = []): void
     {
         foreach ($flash as $type => $message) { Ui::toast((string)$message, (string)$type); }
-        $items=['overview'=>['Übersicht','/admin/revenue','database'],'bookings'=>['Buchungen','/admin/revenue/bookings','list'],'mappings'=>['Zuordnungen','/admin/revenue/mappings','link'],'check'=>['Prüfung Datei','/admin/revenue/check-file','search']];echo '<nav class="wc-revenue-nav" aria-label="Umsatzmodul">';foreach($items as $key=>[$label,$href,$icon]){if($key==='mappings'&&!Auth::can('revenue.manage'))continue;echo '<a class="'.($active===$key?'is-active':'').'" href="'.$href.'"><span uk-icon="'.$icon.'"></span><span>'.$label.'</span></a>';}echo '</nav>';
+        $items=['overview'=>['Übersicht','/system/revenue','database'],'bookings'=>['Buchungen','/system/revenue/bookings','list'],'mappings'=>['Zuordnungen','/system/revenue/mappings','link'],'check'=>['Prüfung Datei','/system/revenue/check-file','search']];echo '<nav class="wc-revenue-nav" aria-label="Umsatzmodul">';foreach($items as $key=>[$label,$href,$icon]){if($key==='mappings'&&!Auth::can('revenue.manage'))continue;echo '<a class="'.($active===$key?'is-active':'').'" href="'.$href.'"><span uk-icon="'.$icon.'"></span><span>'.$label.'</span></a>';}echo '</nav>';
     }
 
     public static function filterForm(array $range,string $source,int $customerId,int $groupCustomerId,?array $selectedCustomer,array $availableYears=[]): void
@@ -70,7 +70,7 @@ final class RevenueRenderer
         echo self::select('source','Quelle',[''=>'Kumuliert / alle','shippingnet'=>'Shipping.net','translogica'=>'Translogica'],$source);
         echo '<div class="wc-field"><label class="wc-field__label">Unternehmen / Konzern</label><div class="wc-live-select"><input class="wc-input" id="revenueCustomerSearch" type="search" autocomplete="off" placeholder="Unternehmen suchen" value="'.\e($display).'"><input type="hidden" name="customer_id" id="revenueCustomerId" value="'.($customerId ?: $groupCustomerId).'"><div id="revenueCustomerResults" class="wc-live-select__results"></div></div></div>';
         echo self::select('scope','Auswertungsebene',['company'=>'Unternehmen','group'=>'Konzern'],($groupCustomerId>0?'group':'company'));
-        echo '</div><input type="hidden" name="group_customer_id" id="revenueGroupCustomerId" value="'.$groupCustomerId.'"><div class="wc-revenue-filter__actions"><button class="wc-button wc-button--primary"><span uk-icon="search"></span><span>Auswerten</span></button><a class="wc-button wc-button--ghost" href="/admin/revenue">Zurücksetzen</a></div></form>';
+        echo '</div><input type="hidden" name="group_customer_id" id="revenueGroupCustomerId" value="'.$groupCustomerId.'"><div class="wc-revenue-filter__actions"><button class="wc-button wc-button--primary"><span uk-icon="search"></span><span>Auswerten</span></button><a class="wc-button wc-button--ghost" href="/system/revenue">Zurücksetzen</a></div></form>';
         echo self::periodFilterScript().self::customerSearchScript($customerId?:$groupCustomerId,0,true);
     }
 
@@ -87,11 +87,11 @@ final class RevenueRenderer
             async function loadAddresses(cid,selected){
                 const version=++addressVersion;if(!address)return;
                 address.replaceChildren(new Option("Hauptadresse aus Kundenstamm","0"));if(!cid)return;
-                try{const response=await fetch("/admin/revenue/customer-addresses?customer_id="+encodeURIComponent(cid),{headers:{Accept:"application/json"}});if(!response.ok)throw Error();const rows=await response.json();if(version!==addressVersion)return;
+                try{const response=await fetch("/system/revenue/customer-addresses?customer_id="+encodeURIComponent(cid),{headers:{Accept:"application/json"}});if(!response.ok)throw Error();const rows=await response.json();if(version!==addressVersion)return;
                 address.replaceChildren();rows.forEach(row=>address.add(new Option(row.label,row.id,false,String(row.id)===String(selected))));}catch(error){if(version===addressVersion)address.replaceChildren(new Option("Adressen konnten nicht geladen werden","0"));}
             }
             WenzelCompanyPicker.mount({input:input,value:value,label:"Unternehmen / Konzern",
-                search:async(q,signal)=>{const response=await fetch("/admin/revenue/customer-search?q="+encodeURIComponent(q),{signal:signal,headers:{Accept:"application/json"}});if(!response.ok)throw Error();return response.json();},
+                search:async(q,signal)=>{const response=await fetch("/system/revenue/customer-search?q="+encodeURIComponent(q),{signal:signal,headers:{Accept:"application/json"}});if(!response.ok)throw Error();return response.json();},
                 onSelect:item=>{if(group)group.value=scope&&scope.value==="group"?item.id:"";loadAddresses(item.id,0);},
                 onClear:()=>{if(group)group.value="";loadAddresses("",0);}
             });
@@ -228,7 +228,7 @@ final class RevenueRenderer
 
     public static function pagination(int $total,int $page,int $perPage,array $query): string{$pages=max(1,(int)ceil($total/$perPage));$html='<div class="wc-pagination"><div class="wc-pagination__meta">'.($total?((($page-1)*$perPage)+1):0).'–'.min($total,$page*$perPage).' von '.$total.'</div><nav class="wc-pagination__links">';for($i=max(1,$page-2);$i<=min($pages,$page+2);$i++){$q=$query;$q['page']=$i;$q['per_page']=$perPage;$html.=$i===$page?'<span class="wc-pagination__link is-active">'.$i.'</span>':'<a class="wc-pagination__link" href="?'.\e(http_build_query($q)).'">'.$i.'</a>'; }return $html.'</nav></div>';}
 
-    public static function bookingsUrl(array $filters): string{$q=['period'=>(($filters['granularity']??'')==='week'?'week':'custom'),'from'=>$filters['from']??'','to'=>$filters['to']??'','source'=>$filters['source']??''];if(!empty($filters['customer_id']))$q['customer_id']=$filters['customer_id'];if(!empty($filters['group_customer_id']))$q['group_customer_id']=$filters['group_customer_id'];return '/admin/revenue/bookings?'.http_build_query($q);}
+    public static function bookingsUrl(array $filters): string{$q=['period'=>(($filters['granularity']??'')==='week'?'week':'custom'),'from'=>$filters['from']??'','to'=>$filters['to']??'','source'=>$filters['source']??''];if(!empty($filters['customer_id']))$q['customer_id']=$filters['customer_id'];if(!empty($filters['group_customer_id']))$q['group_customer_id']=$filters['group_customer_id'];return '/system/revenue/bookings?'.http_build_query($q);}
 
     public static function money(float $value): string{return number_format($value,2,',','.').' €';}
 

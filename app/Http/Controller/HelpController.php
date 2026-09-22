@@ -13,9 +13,9 @@ final class HelpController extends AbstractController
         Auth::requireLogin();
         header('Content-Type: application/json; charset=utf-8');
         if (!HelpService::canView()) { http_response_code(404); echo json_encode(['error'=>'not_available']); return; }
-        $article = HelpService::contextArticle(trim((string)($_GET['path'] ?? '/admin')));
+        $article = HelpService::contextArticle(trim((string)($_GET['path'] ?? '/system')));
         if (!$article) { http_response_code(404); echo json_encode(['error'=>'article_missing']); return; }
-        echo json_encode(['title'=>(string)$article['title'], 'html'=>(string)$article['html'], 'article_url'=>'/admin/help/article?slug='.rawurlencode((string)$article['slug'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(['title'=>(string)$article['title'], 'html'=>(string)$article['html'], 'article_url'=>'/system/help/article?slug='.rawurlencode((string)$article['slug'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
     public function asset(): void
     {

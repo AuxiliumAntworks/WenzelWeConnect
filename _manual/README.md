@@ -73,3 +73,11 @@ Dabei sind die betroffenen Kapitel und [CHANGELOG.md](CHANGELOG.md) zu aktualisi
 - [Globale Firmenauswahl](31-globale-firmenauswahl.md)
 
 - [29 – Lokaler WeConnect-Testserver](29-lokaler-testserver.md): MariaDB-Socket, isolierte Webkopie, Aufbau/Refresh, synthetische Daten und Prüfgrenzen.
+
+- [33 – Persönlicher Schreibtisch, Schnellsuche und Heute dran](33-persoenlicher-schreibtisch.md)
+
+### Einstellungen öffnen
+
+Die Einstellungsübersicht befindet sich im Usermenü hinter den Initialen oben rechts unter **Einstellungen**. Mobil steht der Link im persönlichen Benutzerbereich des Menüs. Sichtbar ist er mit dem Administrationsrecht `offers.templates`, das auch die bestehende Übersichtsroute voraussetzt. Die einzelnen Einstellungsseiten behalten ihre jeweiligen Berechtigungen.
+
+- [34 – Anwendungsadressen unter /system](34-system-adressen.md)

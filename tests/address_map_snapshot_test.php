@@ -47,7 +47,7 @@ try{
  $customerMapsHtml=$view->render('customers/address-maps',['id'=>1,'customerAddressMaps'=>$storage->forCustomer($pdo,1)]);
  $dom=new DOMDocument();@$dom->loadHTML($customerMapsHtml);$xpath=new DOMXPath($dom);
  portalCheck($xpath->query('//tr[@id="customer-address-map-'.$id.'"]')->length===1,'Persisted maps visible in customer document list');
- portalCheck($xpath->query('//form[@action="/admin/tools/address-map/pdf"]//input[@name="map_id" and @value="'.$id.'"]')->length===1,'PDF action refers to saved map');
+ portalCheck($xpath->query('//form[@action="/system/tools/address-map/pdf"]//input[@name="map_id" and @value="'.$id.'"]')->length===1,'PDF action refers to saved map');
  portalCheck($xpath->query('//form//input[@type="hidden" and @name!="map_id"]')->length>0,'PDF action carries CSRF protection');
  portalCheck(str_contains($customerMapsHtml,'customer_id=1&amp;map_id='.$id),'Map opens with correct customer and saved version');
  $emptyHtml=$view->render('customers/address-maps',['id'=>2,'customerAddressMaps'=>$storage->forCustomer($pdo,2)]);
@@ -87,8 +87,8 @@ try{
  portalReject(fn()=>$storage->find($pdo,$deleteId));
  portalCheck(!in_array($deleteId,array_column($storage->forCustomer($pdo,1),'id')),'Deleted map and source removed from customer list');
  $editHtml=$view->render('customers/address-maps',['id'=>1,'customerAddressMaps'=>$storage->forCustomer($pdo,1),'permissions'=>['customers.edit'=>true]]);
- portalCheck(str_contains($editHtml,'action="/admin/tools/address-map/delete"') && str_contains($editHtml,'name="customer_id" value="1"'),'Authorized delete control includes customer scope');
- portalCheck(!str_contains($customerMapsHtml,'action="/admin/tools/address-map/delete"'),'Read-only customer view has no delete control');
+ portalCheck(str_contains($editHtml,'action="/system/tools/address-map/delete"') && str_contains($editHtml,'name="customer_id" value="1"'),'Authorized delete control includes customer scope');
+ portalCheck(!str_contains($customerMapsHtml,'action="/system/tools/address-map/delete"'),'Read-only customer view has no delete control');
  $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
  portalCheck(str_contains($routes,"AddressMapController::class, 'delete'], 'customers.edit'"),'Delete route requires customer edit permission');
 

@@ -89,7 +89,7 @@ final class DesignSettingsController extends AbstractController
         \require_login();
         Auth::requirePermission('settings.design');
 
-        if (TenantDesignController::enabled() && !isset($_GET['legacy'])) { $this->redirect('/admin/settings/tenant-design?scope=0',303); }
+        if (TenantDesignController::enabled() && !isset($_GET['legacy'])) { $this->redirect('/system/settings/tenant-design?scope=0',303); }
         $pdo = Database::pdo();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
@@ -138,7 +138,7 @@ final class DesignSettingsController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('settings.design');
-        $this->redirect('/admin/settings/design/#dokumente', 303);
+        $this->redirect('/system/settings/design/#dokumente', 303);
     }
 
     public function projectColors(): string
@@ -162,7 +162,7 @@ final class DesignSettingsController extends AbstractController
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), $key, $value, 'text', $labels[$key][0], $labels[$key][1]);
             }
             Audit::log('design.project_colors.updated', \current_user_id(), 'settings', 'project-colors');
-            $this->redirect('/admin/settings/project-colors?saved=1');
+            $this->redirect('/system/settings/project-colors?saved=1');
         }
 
         return $this->render('settings/project-colors', [
@@ -198,7 +198,7 @@ final class DesignSettingsController extends AbstractController
             ]);
             if ($errors) {
                 $_SESSION['design_save_errors'] = $errors;
-                $this->redirect('/admin/settings/design/?error=upload'.($customerDocumentSectionRequested ? '#dokumente' : ''));
+                $this->redirect('/system/settings/design/?error=upload'.($customerDocumentSectionRequested ? '#dokumente' : ''));
             }
             $confirmed = $this->loadSettings($pdo, 'offer_settings', ['pdf_font_size_offer_terms', 'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm']);
             $_SESSION['design_saved_pdf_values'] = [
@@ -207,10 +207,10 @@ final class DesignSettingsController extends AbstractController
                 'pdf_terms_list_icon_size_mm' => (string)($confirmed['pdf_terms_list_icon_size_mm']['setting_value'] ?? ''),
                 'pdf_freight_matrix_row_padding_mm' => (string)($confirmed['pdf_freight_matrix_row_padding_mm']['setting_value'] ?? ''),
             ];
-            $this->redirect('/admin/settings/design/?saved=1'.($customerDocumentSectionRequested ? '#dokumente' : ''));
+            $this->redirect('/system/settings/design/?saved=1'.($customerDocumentSectionRequested ? '#dokumente' : ''));
         } catch (Throwable $exception) {
             $_SESSION['design_save_errors'] = ['Speichern fehlgeschlagen: '.$exception->getMessage()];
-            $this->redirect('/admin/settings/design/?error=save'.($customerDocumentSectionRequested ? '#dokumente' : ''));
+            $this->redirect('/system/settings/design/?error=save'.($customerDocumentSectionRequested ? '#dokumente' : ''));
         }
     }
 

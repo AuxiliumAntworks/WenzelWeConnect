@@ -49,7 +49,7 @@ try {
     $pdo->exec('GRANT ALL PRIVILEGES ON `'.$db.'`.* TO '.$pdo->quote($dbUser)."@'localhost'");
     $env="APP_ENV=local\nAPP_DEBUG=0\nAPP_URL=http://127.0.0.1:8088\nAPP_TIMEZONE=Europe/Vienna\nAPP_KEY=".bin2hex(random_bytes(32))."\nDB_HOST=localhost\nDB_PORT=3306\nDB_DATABASE=$db\nDB_USERNAME=$dbUser\nDB_PASSWORD=$dbPassword\n";
     file_put_contents($runtime.'/site/.env',$env); chmod($runtime.'/site/.env',0600);
-    file_put_contents($runtime.'/ACCESS.txt',"Nur lokale synthetische Testumgebung\nURL: http://127.0.0.1:8088/admin/customers\nBenutzer: local-admin\nPasswort: $password\n"); chmod($runtime.'/ACCESS.txt',0600);
+    file_put_contents($runtime.'/ACCESS.txt',"Nur lokale synthetische Testumgebung\nURL: http://127.0.0.1:8088/system/customers\nBenutzer: local-admin\nPasswort: $password\n"); chmod($runtime.'/ACCESS.txt',0600);
     $manifest=['database'=>$db,'db_user'=>$dbUser,'created_at'=>gmdate('c'),'tables'=>(int)$pdo->query('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()')->fetchColumn(),'synthetic_only'=>true,'source_snapshot_sha256'=>hash_file('sha256',$source.'/_docs/mandantenfaehigkeit/schema-metadaten-2026-09-17.json'),'supplement_sha256'=>hash_file('sha256',$source.'/_docs/mandantenfaehigkeit/schema-ergaenzungen-2026-09-17.json'),'limits'=>['No triggers, routines or events copied','No production records or settings values','No historical migration baseline recorded']];
     file_put_contents($runtime.'/ready.json',json_encode($manifest,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n");
     echo json_encode($manifest,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n";

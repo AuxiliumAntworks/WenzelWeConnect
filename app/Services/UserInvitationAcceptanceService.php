@@ -33,7 +33,7 @@ final class UserInvitationAcceptanceService
                     $pdo->prepare('UPDATE users SET password_hash=:hash, status="active", force_password_change=0, updated_at=NOW() WHERE id=:uid')->execute([':hash'=>password_hash($password, PASSWORD_DEFAULT), ':uid'=>(int)$invite['user_id']]);
                     $pdo->commit();
                     Audit::log('user.invitation.accepted', null, 'user', (string)$invite['user_id'], ['email'=>(string)$invite['email']]);
-                    return ['redirect'=>'/admin/login?invitation_accepted=1'];
+                    return ['redirect'=>'/system/login?invitation_accepted=1'];
                 } catch (Throwable $e) {
                     if ($pdo->inTransaction()) { $pdo->rollBack(); }
                     $error = 'Der Zugang konnte nicht aktiviert werden: '.$e->getMessage();

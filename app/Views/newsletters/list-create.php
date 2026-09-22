@@ -21,7 +21,7 @@
     </div><div class="wc-newsletter-checks"><?= Ui::checkbox('primary_only','Nur Hauptansprechpartner',false,'1','Reduziert jeden Kunden auf als primär markierte Kontakte.') ?><?= Ui::checkbox('include_company_email','Allgemeine Firmenadresse ergänzen',false,'1','Nimmt zusätzlich die E-Mail-Adresse aus den Unternehmensgrunddaten auf.') ?></div></div></section>
 
     <section class="wc-section" data-source-panel="excel" hidden><div class="wc-section__header"><div><h2 class="wc-section__title">2. Excel-Datei</h2><p class="wc-section__subtitle">Alle Spalten der Excel-Datei werden vollständig übernommen und als Personalisierungsvariablen angeboten. Eine Spalte „E-Mail“ ist verpflichtend.</p></div></div><div class="wc-section__body"><?= Ui::filePicker('workbook','newsletterWorkbook',false,'.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') ?><div class="wc-field__help">Maximal 20 MB und 50.000 gültige Empfänger. Ungültige und doppelte E-Mail-Adressen werden übersprungen. Beispiel: „Ausstellername“ wird zu <code>{ausstellername}</code>, „Datensatz-ID“ zu <code>{datensatz_id}</code>.</div></div></section>
-    <div class="wc-actions wc-newsletter-form-actions"><?= Ui::button('Abbrechen','/admin/newsletters','ghost','close') ?><?= Ui::button('Empfängerliste erstellen','','primary','check',['type'=>'submit']) ?></div>
+    <div class="wc-actions wc-newsletter-form-actions"><?= Ui::button('Abbrechen','/system/newsletters','ghost','close') ?><?= Ui::button('Empfängerliste erstellen','','primary','check',['type'=>'submit']) ?></div>
 </form>
-<script src="/assets/admin/newsletters.js?v=1"></script>
+<script src="/assets/admin/newsletters.js?v=1-system1"></script>
 <?php \page_end(); ?>

@@ -39,7 +39,7 @@ final class TenderNoteService
                 $imageId = 0;
                 if (preg_match('/\bdata-tender-note-image-id\s*=\s*["\']?(\d+)/iu', $attributes, $idMatch) === 1) {
                     $imageId = (int)$idMatch[1];
-                } elseif (preg_match('#\bsrc\s*=\s*["\']/admin/tenders/note-image\?id=(\d+)#iu', $attributes, $idMatch) === 1) {
+                } elseif (preg_match('#\bsrc\s*=\s*["\']/(?:admin|system)/tenders/note-image\?id=(\d+)#iu', $attributes, $idMatch) === 1) {
                     $imageId = (int)$idMatch[1];
                 }
                 if ($imageId < 1 || !isset($allowedImageIds[$imageId])) { return ''; }
@@ -47,7 +47,7 @@ final class TenderNoteService
                 if (preg_match('/\balt\s*=\s*(["\'])(.*?)\1/isu', $attributes, $altMatch) === 1) {
                     $alt = trim(strip_tags((string)$altMatch[2]));
                 }
-                return '<img src="/admin/tenders/note-image?id='.$imageId.'" data-tender-note-image-id="'.$imageId.'" alt="'.e($alt).'" loading="lazy">';
+                return '<img src="/system/tenders/note-image?id='.$imageId.'" data-tender-note-image-id="'.$imageId.'" alt="'.e($alt).'" loading="lazy">';
             }
             if ($tag === 'a') {
                 $href = '';

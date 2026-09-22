@@ -20,34 +20,18 @@ use App\Admin\Ui;
 
 \page_start($pageTitle, $pageSubtitle);
 \alert_saved();
-$leadListReturnTo = \App\Services\AdminFilterMemoryService::returnUrl($_SESSION, $_SERVER['REQUEST_URI'] ?? '/admin/leads', ['/admin/leads'], '/admin/leads');
+$leadListReturnTo = \App\Services\AdminFilterMemoryService::returnUrl($_SESSION, $_SERVER['REQUEST_URI'] ?? '/system/leads', ['/system/leads'], '/system/leads');
 $leadListReturnParam = rawurlencode($leadListReturnTo);
-$leadListTimezone = new \DateTimeZone('Europe/Vienna');
-$leadTodayStart = new \DateTimeImmutable('today', $leadListTimezone);
-$leadTomorrowStart = $leadTodayStart->modify('+1 day');
-$leadPeriodForTimestamp = static function(int $timestamp) use ($leadTodayStart, $leadTomorrowStart): string {
-    if ($timestamp >= $leadTomorrowStart->getTimestamp()) {
-        return 'future';
-    }
-    if ($timestamp >= $leadTodayStart->getTimestamp()) {
-        return 'current';
-    }
-    return 'past';
-};
+$leadPeriods = \App\Services\LeadListPeriodService::prepare($rows);
+$rows = $leadPeriods['rows'];
+$leadPeriodCounts = $leadPeriods['counts'];
+$leadTodayStart = $leadPeriods['today'];
+$leadTomorrowStart = $leadPeriods['tomorrow'];
 $leadPeriodMeta = [
     'future' => ['label' => 'Zukünftig', 'description' => 'Geplante Termine und Wiedervorlagen', 'icon' => 'clock'],
     'current' => ['label' => 'Aktuell / heute', 'description' => 'Aktivitäten des heutigen Tages', 'icon' => 'calendar'],
     'past' => ['label' => 'Vergangen', 'description' => 'Zeitlich zurückliegende Aktivitäten', 'icon' => 'history'],
 ];
-$leadPeriodCounts = ['future' => 0, 'current' => 0, 'past' => 0];
-foreach ($rows as $periodRow) {
-    $periodIsFollowUp = (string)($periodRow['list_date_kind'] ?? '') === 'follow_up';
-    $periodDate = $periodIsFollowUp
-        ? \App\Services\LeadDateService::local($periodRow, 'follow_up_at')
-        : \App\Services\LeadDateService::activity($periodRow);
-    $periodTimestamp = $periodDate ? $periodDate->getTimestamp() : time();
-    $leadPeriodCounts[$leadPeriodForTimestamp($periodTimestamp)]++;
-}
 ?>
 <link rel="stylesheet" href="/assets/admin/leads.css?v=16">
 
@@ -122,20 +106,20 @@ foreach ($rows as $periodRow) {
         </div>
         <div class="wc-actions w-lead-filter-submit">
             <?= Ui::button('Filtern', '', 'secondary', 'search', ['type' => 'submit']) ?>
-            <?= Ui::button('Zurücksetzen', '/admin/leads?_filter_reset=1', 'ghost', 'close', ['id' => 'leadLiveSearchReset', 'data-filter-reset' => 'true']) ?>
+            <?= Ui::button('Zurücksetzen', '/system/leads?_filter_reset=1', 'ghost', 'close', ['id' => 'leadLiveSearchReset', 'data-filter-reset' => 'true']) ?>
         </div>
     </form>
 
     <div class="wc-actions wc-filter-surface__actions w-lead-list-actions-bar">
         <span class="w-small w-muted w-lead-live-meta" id="leadLiveSearchCount"><?= $query !== '' ? $leadTotal.' Treffer im Gesamtbestand' : '' ?></span>
         <?= $scope === 'mine'
-            ? Ui::button('Alle Leads', '/admin/leads?_filter_reset=1', 'secondary', 'list', ['data-filter-reset' => 'true'])
-            : Ui::button('Meine Leads', '/admin/leads?scope=mine', 'secondary', 'user') ?>
-        <?= Ui::button('Kalender', '/admin/leads/calendar', 'secondary', 'calendar') ?>
-        <?= Ui::button('E-Mail einlesen', '/admin/leads/mail-inbox', 'secondary', 'mail') ?>
-        <?php if (\App\Auth\Auth::can('offers.mail') && \App\Auth\Auth::can('customers.edit')): ?><?= Ui::button('Mail an Kunde', '/admin/leads/send-external', 'main-action', 'mail') ?><?php endif; ?>
-        <?= Ui::button('Neuer Lead', '/admin/leads/create?return_to='.$leadListReturnParam, 'primary', 'plus') ?>
-        <?php if (\App\Auth\Auth::can('customers.view') && \App\Auth\Auth::can('customers.edit') && \App\Auth\Auth::can('offers.mail')): ?><?= Ui::button('Interne Transportanfrage', '/admin/transport-requests/create', 'secondary', 'file-edit') ?><?php endif; ?>
+            ? Ui::button('Alle Leads', '/system/leads?_filter_reset=1', 'secondary', 'list', ['data-filter-reset' => 'true'])
+            : Ui::button('Meine Leads', '/system/leads?scope=mine', 'secondary', 'user') ?>
+        <?= Ui::button('Kalender', '/system/leads/calendar', 'secondary', 'calendar') ?>
+        <?= Ui::button('E-Mail einlesen', '/system/leads/mail-inbox', 'secondary', 'mail') ?>
+        <?php if (\App\Auth\Auth::can('offers.mail') && \App\Auth\Auth::can('customers.edit')): ?><?= Ui::button('Mail an Kunde', '/system/leads/send-external', 'main-action', 'mail') ?><?php endif; ?>
+        <?= Ui::button('Neuer Lead', '/system/leads/create?return_to='.$leadListReturnParam, 'primary', 'plus') ?>
+        <?php if (\App\Auth\Auth::can('customers.view') && \App\Auth\Auth::can('customers.edit') && \App\Auth\Auth::can('offers.mail')): ?><?= Ui::button('Interne Transportanfrage', '/system/transport-requests/create', 'secondary', 'file-edit') ?><?php endif; ?>
     </div>
 </div>
 
@@ -179,11 +163,9 @@ foreach ($rows as $periodRow) {
             <?php foreach ($rows as $row): ?>
                 <?php
                 $isFollowUpDate = (string)($row['list_date_kind'] ?? '') === 'follow_up';
-                $leadDate = $isFollowUpDate
-                    ? \App\Services\LeadDateService::local($row, 'follow_up_at')
-                    : \App\Services\LeadDateService::activity($row);
-                $leadDateTimestamp = $leadDate ? $leadDate->getTimestamp() : time();
-                $leadPeriod = $leadPeriodForTimestamp($leadDateTimestamp);
+                $leadDateTimestamp = $row['list_timestamp'];
+                $leadPeriod = $row['list_period'];
+                $leadDisplayDate = (new \DateTimeImmutable('@'.$leadDateTimestamp))->setTimezone($leadTodayStart->getTimezone());
                 $leadPeriodChanged = $leadPeriod !== $previousLeadPeriod;
                 $previousLeadPeriod = $leadPeriod;
                 $periodMeta = $leadPeriodMeta[$leadPeriod];
@@ -202,7 +184,7 @@ foreach ($rows as $periodRow) {
                     (string)($row['offer_number'] ?? ''),
                     (string)($row['user_name'] ?? ''),
                     \App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode),
-                    date('d.m.Y H:i', $leadDateTimestamp),
+                    $leadDisplayDate->format('d.m.Y H:i'),
                 ]));
                 ?>
                 <?php if ($leadPeriodChanged): ?>
@@ -213,26 +195,26 @@ foreach ($rows as $periodRow) {
                         </td>
                     </tr>
                 <?php endif; ?>
-                <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row w-lead-period-row is-<?= e($leadPeriod) ?><?= $isFollowUpDate ? ' has-follow-up is-follow-up-'.e($followUpState) : '' ?>" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/admin/leads/show?id=<?= (int)$row['id'] ?>">
+                <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row w-lead-period-row is-<?= e($leadPeriod) ?><?= $isFollowUpDate ? ' has-follow-up is-follow-up-'.e($followUpState) : '' ?>" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/system/leads/show?id=<?= (int)$row['id'] ?>">
                     <td class="w-lead-type-cell"><span class="w-lead-type-icon" uk-icon="<?= e($typeIcon) ?>" title="<?= e($typeLabel) ?>" aria-label="<?= e($typeLabel) ?>"></span></td>
-                    <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e(date('d.m.Y', $leadDateTimestamp)) ?></div><div class="w-small w-muted w-lead-date-time"><?= e(date('H:i', $leadDateTimestamp)) ?></div><?php if ($isFollowUpDate): ?><span class="w-lead-follow-up-label is-<?= e($followUpState) ?>"><span uk-icon="clock"></span><?= $followUpState==='overdue'?'Überfällige Wiedervorlage':($followUpState==='today'?'Wiedervorlage heute':'Wiedervorlage') ?><?= $followUpCount>1?' · '.$followUpCount:'' ?></span><?php endif; ?></td>
+                    <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e($leadDisplayDate->format('d.m.Y')) ?></div><div class="w-small w-muted w-lead-date-time"><?= e($leadDisplayDate->format('H:i')) ?></div><?php if ($isFollowUpDate): ?><span class="w-lead-follow-up-label is-<?= e($followUpState) ?>"><span uk-icon="clock"></span><?= $followUpState==='overdue'?'Überfällige Wiedervorlage':($followUpState==='today'?'Wiedervorlage heute':'Wiedervorlage') ?><?= $followUpCount>1?' · '.$followUpCount:'' ?></span><?php endif; ?></td>
                     <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e(\App\Services\PersonNameService::admin(['name'=>$row['contact_name']])) : '' ?></div></td>
-                    <td><a href="/admin/customers/show?id=<?= (int)$row['customer_id'] ?>"><?= e((string)$row['customer_name']) ?></a><div class="w-small w-muted"><?= e((string)($row['offer_number'] ?: 'ohne Angebotsbezug')) ?></div></td>
+                    <td><a href="/system/customers/show?id=<?= (int)$row['customer_id'] ?>"><?= e((string)$row['customer_name']) ?></a><div class="w-small w-muted"><?= e((string)($row['offer_number'] ?: 'ohne Angebotsbezug')) ?></div></td>
                     <td><?= e(\App\Services\PersonNameService::admin(['name'=>$row['user_name'] ?? '']) ?: '—') ?></td>
                     <td><?= Ui::badge(\App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode), $statusVariant) ?></td>
                     <td>
                         <div class="w-lead-list-actions">
                             <div class="w-lead-list-actions__primary">
-                                <?= Ui::button('Details', '/admin/leads/show?id='.(int)$row['id'], 'main-action', 'search', ['class' => 'wc-button--small']) ?>
+                                <?= Ui::button('Details', '/system/leads/show?id='.(int)$row['id'], 'main-action', 'search', ['class' => 'wc-button--small']) ?>
                             </div>
                             <?php if (!$showDeleted): ?>
                                 <div class="w-lead-list-actions__secondary">
-                                    <?= Ui::button('', '/admin/leads/edit?id='.(int)$row['id'].'&return_to='.$leadListReturnParam, 'secondary', 'pencil', [
+                                    <?= Ui::button('', '/system/leads/edit?id='.(int)$row['id'].'&return_to='.$leadListReturnParam, 'secondary', 'pencil', [
                                         'class' => 'wc-button--small wc-button--icon',
                                         'aria-label' => 'Lead bearbeiten',
                                         'title' => 'Lead bearbeiten',
                                     ]) ?>
-                                    <form method="post" action="/admin/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead wird aus aktiven Listen entfernt, bleibt aber protokolliert.');">
+                                    <form method="post" action="/system/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead wird aus aktiven Listen entfernt, bleibt aber protokolliert.');">
                                         <?= \csrf_field() ?>
                                         <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                                         <?= Ui::button('', '', 'danger', 'trash', [
@@ -259,4 +241,5 @@ foreach ($rows as $periodRow) {
 <?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 <?= \App\Views\PaginationRenderer::liveSearchScript('leadLiveSearch') ?>
 
+<?= (new \App\Views\ViewRenderer())->render('shared/detail-pane', ['paneEntity'=>'leads', 'paneTitle'=>'Leaddetails']) ?>
 <?php \page_end(); ?>

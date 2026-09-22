@@ -12,7 +12,7 @@ namespace App\Services {
 namespace {
 require __DIR__.'/support/offer_communication_bootstrap.php';
 use App\Services\{OfferApprovalNotificationService,OfferContactAssignmentService};
-function wenzel_offer_admin_url(int $id): string {return 'https://example.test/admin/offers/show?id='.$id;}
+function wenzel_offer_admin_url(int $id): string {return 'https://example.test/system/offers/show?id='.$id;}
 function wenzel_public_base_url(): string {return 'https://example.test';}
 $pdo=communicationFixture();$transport=new RecordingOfferTransport();
 $user=['id'=>7,'name'=>'Jörg Müller','email'=>'joerg@example.test'];

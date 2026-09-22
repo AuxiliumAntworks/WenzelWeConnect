@@ -11,7 +11,7 @@ page_start('Lead intern senden', 'PDF-Bericht und Lead-Dokumente intern weiterle
     <input type="hidden" name="lead_id" value="<?= (int) $leadId ?>">
     <div class="w-actionbar">
         <div><h2 class="w-card-title"><?= e((string) $lead['subject']) ?></h2><p class="w-card-subtitle"><?= e((string) $lead['customer_name']) ?></p></div>
-        <div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/show?id=<?= (int) $leadId ?>">Zurück</a><a class="uk-button uk-button-default" href="/admin/settings/mail-templates#lead-internal-mail-template"><span uk-icon="settings"></span> Mailvorlage</a></div>
+        <div class="w-actions"><a class="uk-button uk-button-default" href="/system/leads/show?id=<?= (int) $leadId ?>">Zurück</a><a class="uk-button uk-button-default" href="/system/settings/mail-templates#lead-internal-mail-template"><span uk-icon="settings"></span> Mailvorlage</a></div>
     </div>
     <div class="uk-grid-small" uk-grid>
         <div class="uk-width-1-1"><?= \App\Views\M365MailboxRenderer::senderSelect($senderOptions, $senderSelected) ?></div>

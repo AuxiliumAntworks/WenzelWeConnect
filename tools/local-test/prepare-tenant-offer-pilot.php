@@ -19,12 +19,12 @@ try {
     $stmt=$pdo->prepare('INSERT INTO tenant_offer_creators (tenant_id,offer_id,user_id) SELECT ?,o.id,1 FROM offers o WHERE o.id=1 AND o.tenant_id=? AND NOT EXISTS (SELECT 1 FROM tenant_offer_creators c WHERE c.tenant_id=o.tenant_id AND c.offer_id=o.id)');$stmt->execute([$w,$w]);
     $pdo->commit();
 }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
-echo "Lesepilot: http://127.0.0.1:8088/admin/tenant-offers?tenant=$w\nAußendienst-Einstellung: http://127.0.0.1:8088/admin/tenant-offer-settings?tenant=$w\n";
+echo "Lesepilot: http://127.0.0.1:8088/system/tenant-offers?tenant=$w\nAußendienst-Einstellung: http://127.0.0.1:8088/system/tenant-offer-settings?tenant=$w\n";
 
 if (in_array('--connect-reads', $argv, true)) {
     $envPath = $runtime.'/site/.env';
     $contents = (string)file_get_contents($envPath);
     $contents = preg_replace('/^TENANT_OFFER_READS=.*\R?/m', '', $contents);
     file_put_contents($envPath, rtrim($contents)."\nTENANT_OFFER_READS=1\n", LOCK_EX);
-    echo "Bestehende Übersicht lokal angeschlossen: http://127.0.0.1:8088/admin/offers?tenant=$w\n";
+    echo "Bestehende Übersicht lokal angeschlossen: http://127.0.0.1:8088/system/offers?tenant=$w\n";
 }

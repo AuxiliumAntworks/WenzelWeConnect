@@ -15,8 +15,8 @@ final class UserNotificationSettingsController extends AbstractController
             UserNotificationSettingsService::save(Database::pdo(),$id,(array)($_POST['preferences']??[]),(int)\current_user_id(),true,Auth::isSysadmin());
         } catch (\Throwable $error) {
             $_SESSION['notification_preferences_error']=$error->getMessage();
-            $this->redirect('/admin/users/edit?id='.$id.'#notification-preferences');
+            $this->redirect('/system/users/edit?id='.$id.'#notification-preferences');
         }
-        $this->redirect('/admin/users/edit?id='.$id.'&notification_preferences_saved=1#notification-preferences');
+        $this->redirect('/system/users/edit?id='.$id.'&notification_preferences_saved=1#notification-preferences');
     }
 }

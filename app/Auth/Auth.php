@@ -64,8 +64,8 @@ final class Auth
             }
         }
         $target = $deviceRevoked
-            ? '/admin/login/?device_error=' . rawurlencode('Dieses Gerät wurde von einem Administrator gesperrt. Bitte erneut anmelden.')
-            : '/admin/login';
+            ? '/system/login/?device_error=' . rawurlencode('Dieses Gerät wurde von einem Administrator gesperrt. Bitte erneut anmelden.')
+            : '/system/login';
         header('Location: ' . $target);
         exit;
     }
@@ -88,13 +88,13 @@ final class Auth
         return $safeUrl ?? self::peekIntendedUrl(null);
     }
 
-    public static function peekIntendedUrl(?string $default = '/admin/'): ?string
+    public static function peekIntendedUrl(?string $default = '/system/'): ?string
     {
         $safeUrl = self::safeIntendedUrl((string)($_SESSION[self::INTENDED_URL_SESSION_KEY] ?? ''));
         return $safeUrl ?? $default;
     }
 
-    public static function consumeIntendedUrl(string $default = '/admin/'): string
+    public static function consumeIntendedUrl(string $default = '/system/'): string
     {
         $safeUrl = self::safeIntendedUrl((string)($_SESSION[self::INTENDED_URL_SESSION_KEY] ?? ''));
         unset($_SESSION[self::INTENDED_URL_SESSION_KEY]);
@@ -103,7 +103,7 @@ final class Auth
 
     private static function safeIntendedUrl(string $candidate): ?string
     {
-        $candidate = trim($candidate);
+        $candidate = \App\Http\SystemUrl::canonical(trim($candidate));
         if ($candidate === ''
             || strlen($candidate) > 4000
             || str_contains($candidate, '\\')
@@ -120,10 +120,10 @@ final class Auth
         }
 
         $path = (string)($parts['path'] ?? '');
-        if ($path !== '/admin' && !str_starts_with($path, '/admin/')) {
+        if ($path !== '/system' && !str_starts_with($path, '/system/')) {
             return null;
         }
-        foreach (['/admin/login', '/admin/2fa', '/admin/device-verify', '/admin/logout'] as $authPath) {
+        foreach (['/system/login', '/system/2fa', '/system/device-verify', '/system/logout'] as $authPath) {
             if ($path === $authPath || $path === $authPath.'/' || str_starts_with($path, $authPath.'/')) {
                 return null;
             }

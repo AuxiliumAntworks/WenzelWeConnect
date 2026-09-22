@@ -8,7 +8,7 @@ final class TenantWorkspaceRenderer
 {
     public static function render(array $user):string
     {
-        if(!TenantWorkspace::enabled())return '';
+        if(!TenantWorkspace::enabled())return (new ViewRenderer())->render('tenancy/workspace-preview');
         if(Auth::isViewAsActive()||Auth::isImpersonating())return '<span class="wc-tenant-label">Mandantenwechsel gesperrt</span>';
         $actor=(int)$user['id'];
         try{$state=(new TenantWorkspace(Database::pdo()))->state($actor,$_SESSION);}
@@ -20,10 +20,10 @@ final class TenantWorkspaceRenderer
     }
     public static function offersUrl(string $href,array $user):string
     {
-        if(!TenantWorkspace::enabled()||!\App\Tenancy\OfferReadMode::enabled()||!in_array(parse_url($href,PHP_URL_PATH),['/admin/offers','/admin/offers/trash'],true))return $href;
-        if(Auth::isViewAsActive()||Auth::isImpersonating())return '/admin/tenant-home';
+        if(!TenantWorkspace::enabled()||!\App\Tenancy\OfferReadMode::enabled()||!in_array(parse_url($href,PHP_URL_PATH),['/system/offers','/system/offers/trash'],true))return $href;
+        if(Auth::isViewAsActive()||Auth::isImpersonating())return '/system/tenant-home';
         $state=(new TenantWorkspace(Database::pdo()))->state((int)$user['id'],$_SESSION);
-        if(!$state['current'])return '/admin/tenant-home';
+        if(!$state['current'])return '/system/tenant-home';
         parse_str((string)parse_url($href,PHP_URL_QUERY),$query);$query['tenant']=(int)$state['current']['id'];
         return parse_url($href,PHP_URL_PATH).'?'.http_build_query($query);
     }

@@ -23,10 +23,10 @@ $queueMigration = (string)file_get_contents($root.'/_database/migrations/251_cus
 $cronWrapper = (string)file_get_contents($root.'/public/cron/customer-contact-address-book-sync/index.php');
 
 $expectations = [
-    '$router->post(\'/admin/customer-contact/address-book-sync\', [CustomerContactController::class, \'syncAddressBook\'], \'customers.view\');' => $routes,
-    '$router->post(\'/admin/customer-contacts/address-book-sync-all\', [CustomerContactController::class, \'syncAllAddressBook\'], \'customers.view\');' => $routes,
-    '$router->post(\'/admin/customer-contacts/address-book-process-queue\', [CustomerContactController::class, \'processAddressBookQueue\'], \'customers.view\');' => $routes,
-    '$router->get(\'/admin/address-book-sync\', [CustomerContactController::class, \'addressBook\'], \'customers.view\');' => $routes,
+    '$router->post(\'/system/customer-contact/address-book-sync\', [CustomerContactController::class, \'syncAddressBook\'], \'customers.view\');' => $routes,
+    '$router->post(\'/system/customer-contacts/address-book-sync-all\', [CustomerContactController::class, \'syncAllAddressBook\'], \'customers.view\');' => $routes,
+    '$router->post(\'/system/customer-contacts/address-book-process-queue\', [CustomerContactController::class, \'processAddressBookQueue\'], \'customers.view\');' => $routes,
+    '$router->get(\'/system/address-book-sync\', [CustomerContactController::class, \'addressBook\'], \'customers.view\');' => $routes,
     '$router->get(\'/cron/customer-contact-address-book-sync\', [CustomerContactController::class, \'addressBookQueueCron\'], Router::PUBLIC);' => $routes,
     'function syncAddressBook(): never' => $controller,
     'function syncAllAddressBook(): never' => $controller,
@@ -51,7 +51,7 @@ $expectations = [
     '$businessAddress[\'state\'] = $region' => $service,
     '$payload[\'businessHomePage\'] = $website' => $service,
     '$payload[\'birthday\'] = $birthday' => $service,
-    '\'/admin/customers/show?id=\'' => $service,
+    '\'/system/customers/show?id=\'' => $service,
     '\'personalNotes\' => $personalNotes' => $service,
     '\'categories\' => [\'WeConnect Kontakt\']' => $service,
     '\'sync_state\' => $syncState' => $service,
@@ -103,7 +103,7 @@ $expectations = [
     'Adressbuch-Zugriff freigeben' => $mailAccountsView,
     'mode=contacts&connection_id=' => $mailAccountsView,
     'Adressbuch-Synchronisierung' => $layout,
-    'SubmenuLinkRenderer::item(\'/admin/address-book-sync\',' => $layout,
+    'SubmenuLinkRenderer::item(\'/system/address-book-sync\',' => $layout,
     'Auth::can(\'customers.view\')' => $layout,
     'customer_contact_address_book_sync' => $migration,
     'payload_hash CHAR(64)' => $migration,
@@ -114,7 +114,7 @@ $expectations = [
     'UNIQUE KEY uq_contact_address_book_queue_target' => $queueMigration,
     '/cron/customer-contact-address-book-sync' => $cronWrapper,
     '$router->get(\'/cron/customer-contact-address-book-sync/index.php\', [CustomerContactController::class, \'addressBookQueueCron\'], Router::PUBLIC);' => $routes,
-    '/admin/system/cron-jobs' => (string)file_get_contents($root.'/app/Views/system/oauth-login.php'),
+    '/system/system/cron-jobs' => (string)file_get_contents($root.'/app/Views/system/oauth-login.php'),
     'ADD COLUMN IF NOT EXISTS birthday DATE NULL' => $birthdayMigration,
     '\'birthday\' => \'DATE NULL\'' => $legacy,
 ];
@@ -170,7 +170,7 @@ if (
     ($payload['businessAddress']['state'] ?? '') !== 'Steiermark'
     || ($payload['businessHomePage'] ?? '') !== 'https://example.test'
     || ($payload['birthday'] ?? '') !== '1985-04-12T00:00:00Z'
-    || !str_contains((string)($payload['personalNotes'] ?? ''), 'https://weconnect.example.test/admin/customers/show?id=42')
+    || !str_contains((string)($payload['personalNotes'] ?? ''), 'https://weconnect.example.test/system/customers/show?id=42')
 ) {
     fwrite(STDERR, 'Address book optional field mapping failed.
 ');
@@ -182,7 +182,7 @@ $emptyEditorPayload = $payloadMethod->invoke($serviceInstance, [
     'note' => '{"time":1784038154085,"blocks":[],"version":"2.31.6"}',
 ]);
 if (
-    ($emptyEditorPayload['personalNotes'] ?? '') !== 'WeConnect Unternehmen: https://weconnect.example.test/admin/customers/show?id=131'
+    ($emptyEditorPayload['personalNotes'] ?? '') !== 'WeConnect Unternehmen: https://weconnect.example.test/system/customers/show?id=131'
     || str_contains((string)($emptyEditorPayload['personalNotes'] ?? ''), '{"time"')
 ) {
     fwrite(STDERR, 'Empty Editor.js notes must not be sent as JSON.

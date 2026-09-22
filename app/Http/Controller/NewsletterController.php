@@ -40,7 +40,7 @@ final class NewsletterController extends AbstractController
                 $template=$service->createCampaignTemplate($_POST,$this->userId());
                 Audit::log('newsletter.campaign_template_created',$this->userId(),'newsletter_campaign_template',(string)$template['id'],['name'=>$template['name'],'source'=>'direct']);
                 $this->setFlash('success','Vorlage „'.(string)$template['name'].'“ wurde angelegt.');
-                $this->redirect('/admin/newsletters/templates/edit?id='.(int)$template['id']);
+                $this->redirect('/system/newsletters/templates/edit?id='.(int)$template['id']);
             } catch (Throwable $exception) {
                 $this->setFlash('danger',$exception->getMessage());
                 $postedBlocks=json_decode((string)($_POST['content_json'] ?? ''),true);
@@ -89,7 +89,7 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.global_attachment_created',$this->userId(),'newsletter_global_attachment',(string)$attachment['id'],['display_name'=>$attachment['display_name'],'category_id'=>(int)$attachment['category_id']]);
             $this->setFlash('success','Der zentrale Anhang „'.(string)$attachment['display_name'].'“ wurde gespeichert.');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/newsletters/attachments');
+        $this->redirect('/system/newsletters/attachments');
     }
 
     public function archiveAttachment(): never
@@ -101,7 +101,7 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.global_attachment_archived',$this->userId(),'newsletter_global_attachment',(string)$id,['display_name'=>$attachment['display_name']]);
             $this->setFlash('success','Der zentrale Anhang wurde für neue Kampagnen ausgeblendet. Bestehende Verknüpfungen bleiben erhalten.');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/newsletters/attachments');
+        $this->redirect('/system/newsletters/attachments');
     }
 
     public function saveAttachmentCategory(): never
@@ -112,7 +112,7 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.attachment_category_saved',$this->userId(),'newsletter_attachment_category',(string)$category['id'],['name'=>$category['name'],'sort_order'=>(int)$category['sort_order']]);
             $this->setFlash('success','Die Anhangskategorie „'.(string)$category['name'].'“ wurde gespeichert.');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/settings/newsletters#attachment-categories');
+        $this->redirect('/system/settings/newsletters#attachment-categories');
     }
 
     public function archiveAttachmentCategory(): never
@@ -124,7 +124,7 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.attachment_category_archived',$this->userId(),'newsletter_attachment_category',(string)$id,['name'=>$category['name']]);
             $this->setFlash('success','Die Anhangskategorie wurde für neue Anhänge ausgeblendet. Bestehende Zuordnungen bleiben erhalten.');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/settings/newsletters#attachment-categories');
+        $this->redirect('/system/settings/newsletters#attachment-categories');
     }
 
     public function restoreAttachmentCategory(): never
@@ -136,7 +136,7 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.attachment_category_restored',$this->userId(),'newsletter_attachment_category',(string)$id,['name'=>$category['name']]);
             $this->setFlash('success','Die Anhangskategorie „'.(string)$category['name'].'“ ist wieder für neue Anhänge verfügbar.');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/settings/newsletters#attachment-categories');
+        $this->redirect('/system/settings/newsletters#attachment-categories');
     }
 
     public function editCampaignTemplate(): string
@@ -151,7 +151,7 @@ final class NewsletterController extends AbstractController
                 Audit::log('newsletter.campaign_template_updated',$this->userId(),'newsletter_campaign_template',(string)$id,['name'=>$template['name']]);
                 $this->setFlash('success','Vorlage „'.(string)$template['name'].'“ wurde gespeichert.');
             } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-            $this->redirect('/admin/newsletters/templates/edit?id='.$id);
+            $this->redirect('/system/newsletters/templates/edit?id='.$id);
         }
         $template=$service->findCampaignTemplate($id);
         if (!$template) { throw new RuntimeException('Die Newsletter-Vorlage wurde nicht gefunden.'); }
@@ -172,7 +172,7 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.campaign_template_created',$this->userId(),'newsletter_campaign_template',(string)$template['id'],['source_campaign_id'=>$campaignId,'name'=>$template['name']]);
             $this->setFlash('success','Vorlage „'.(string)$template['name'].'“ wurde erstellt.');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/newsletters/campaigns/edit?id='.$campaignId.'#kampagnenvorlage');
+        $this->redirect('/system/newsletters/campaigns/edit?id='.$campaignId.'#kampagnenvorlage');
     }
 
     public function deleteCampaignTemplate(): never
@@ -184,7 +184,7 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.campaign_template_deleted',$this->userId(),'newsletter_campaign_template',(string)$id,['name'=>$template['name']]);
             $this->setFlash('success','Vorlage „'.(string)$template['name'].'“ wurde gelöscht.');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/newsletters/templates');
+        $this->redirect('/system/newsletters/templates');
     }
 
     public function createList(): string
@@ -200,10 +200,10 @@ final class NewsletterController extends AbstractController
                     : $service->createCustomerList($_POST, $this->userId());
                 Audit::log('newsletter.list_created', $this->userId(), 'newsletter_recipient_list', (string)$list['id'], ['source_type'=>$source,'recipient_count'=>(int)$list['recipient_count']]);
                 $this->setFlash('success', 'Empfängerliste mit '.number_format((int)$list['recipient_count'], 0, ',', '.').' eindeutigen Adressen erstellt.');
-                $this->redirect('/admin/newsletters/lists/show?id='.(int)$list['id']);
+                $this->redirect('/system/newsletters/lists/show?id='.(int)$list['id']);
             } catch (Throwable $exception) {
                 $this->setFlash('danger', $exception->getMessage());
-                $this->redirect('/admin/newsletters/lists/create');
+                $this->redirect('/system/newsletters/lists/create');
             }
         }
         return $this->render('newsletters/list-create', $service->filterOptions() + ['flash'=>$this->flash()]);
@@ -231,10 +231,10 @@ final class NewsletterController extends AbstractController
                 $updated=$service->updateExcelList($id,(string)($_POST['name'] ?? ''),$_FILES['workbook'] ?? []);
                 Audit::log('newsletter.list_updated',$this->userId(),'newsletter_recipient_list',(string)$id,['recipient_count'=>(int)$updated['recipient_count'],'source_filename'=>(string)($updated['source_filename'] ?? '')]);
                 $this->setFlash('success','Excel-Empfängerliste gespeichert. Sie enthält '.number_format((int)$updated['recipient_count'],0,',','.').' eindeutige Adressen.');
-                $this->redirect('/admin/newsletters/lists/show?id='.$id);
+                $this->redirect('/system/newsletters/lists/show?id='.$id);
             } catch (Throwable $exception) {
                 $this->setFlash('danger',$exception->getMessage());
-                $this->redirect('/admin/newsletters/lists/edit?id='.$id);
+                $this->redirect('/system/newsletters/lists/edit?id='.$id);
             }
         }
         return $this->render('newsletters/list-edit',['list'=>$list,'flash'=>$this->flash()]);
@@ -256,7 +256,7 @@ final class NewsletterController extends AbstractController
         } catch (Throwable $exception) {
             $this->setFlash('danger',$exception->getMessage());
         }
-        $this->redirect('/admin/newsletters');
+        $this->redirect('/system/newsletters');
     }
 
     public function editCampaign(): string
@@ -268,7 +268,7 @@ final class NewsletterController extends AbstractController
         $presetLeadId=preg_match('/^[1-9][0-9]*$/',$leadIdRaw)===1 ? (int)$leadIdRaw : 0;
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET')==='GET' && $id<1 && (string)($_GET['preset'] ?? '')==='company_presentation' && $presetLeadId>0) {
             $linkedCampaign=$service->campaignForSystemLead($presetLeadId);
-            if ($linkedCampaign) { $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$linkedCampaign['id']); }
+            if ($linkedCampaign) { $this->redirect('/system/newsletters/campaigns/edit?id='.(int)$linkedCampaign['id']); }
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \verify_csrf();
@@ -278,10 +278,10 @@ final class NewsletterController extends AbstractController
                 if (!empty($_POST['global_attachments_loaded'])) { $service->syncCampaignGlobalAttachments((int)$campaign['id'],(array)($_POST['global_attachment_ids'] ?? []),$this->userId()); }
                 Audit::log('newsletter.campaign_saved', $this->userId(), 'newsletter_campaign', (string)$campaign['id']);
                 $this->setFlash('success', 'Kampagnenentwurf gespeichert.');
-                $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$campaign['id']);
+                $this->redirect('/system/newsletters/campaigns/edit?id='.(int)$campaign['id']);
             } catch (Throwable $exception) {
                 $this->setFlash('danger', $exception->getMessage());
-                $this->redirect('/admin/newsletters/campaigns/edit'.($id > 0 ? '?id='.$id : ''));
+                $this->redirect('/system/newsletters/campaigns/edit'.($id > 0 ? '?id='.$id : ''));
             }
         }
         $campaign = $id > 0 ? $service->findCampaign($id) : null;
@@ -406,7 +406,7 @@ final class NewsletterController extends AbstractController
         } catch (Throwable $exception) {
             $this->setFlash('danger',$exception->getMessage());
         }
-        $this->redirect('/admin/newsletters/campaigns/edit?id='.$campaignId);
+        $this->redirect('/system/newsletters/campaigns/edit?id='.$campaignId);
     }
 
     public function systemRecipientPreset(): never
@@ -455,10 +455,10 @@ final class NewsletterController extends AbstractController
                 'recipient_email'=>$lead['recipient_email'],
             ]);
             $this->setFlash('success','Die Firmenvorstellung ist vorbereitet und wurde als offener Mail-Lead erfasst.');
-            $this->redirect('/admin/newsletters/campaigns/edit?preset=company_presentation&lead_id='.(int)$lead['lead_id'].'&template_id='.$templateId);
+            $this->redirect('/system/newsletters/campaigns/edit?preset=company_presentation&lead_id='.(int)$lead['lead_id'].'&template_id='.$templateId);
         } catch (Throwable $exception) {
             $_SESSION['customer_presentation_flash']=['type'=>'danger','message'=>$exception->getMessage()];
-            $this->redirect($customerId>0 ? '/admin/customers/show?id='.$customerId.'#customer-tab-leads' : '/admin/customers');
+            $this->redirect($customerId>0 ? '/system/customers/show?id='.$customerId.'#customer-tab-leads' : '/system/customers');
         }
     }
 
@@ -500,7 +500,7 @@ final class NewsletterController extends AbstractController
             $this->setFlash('success','Rückmeldung zu '.(string)$delivery['email'].' gespeichert.');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
         $search=mb_substr(trim((string)($_POST['feedback_q'] ?? '')),0,190);
-        $this->redirect('/admin/newsletters/campaigns/edit?id='.$campaignId.($search !== '' ? '&feedback_q='.rawurlencode($search) : '').'#kampagnen-rueckmeldungen');
+        $this->redirect('/system/newsletters/campaigns/edit?id='.$campaignId.($search !== '' ? '&feedback_q='.rawurlencode($search) : '').'#kampagnen-rueckmeldungen');
     }
 
     public function prepareCustomerFromFeedback(): never
@@ -512,15 +512,15 @@ final class NewsletterController extends AbstractController
             $prefill=$this->service()->customerPrefillForDelivery($campaignId,$deliveryId,$this->userId());
             if ((int)($prefill['customer_id'] ?? 0)>0) {
                 $this->setFlash('success','Das Unternehmen ist bereits als Kundendatensatz vorhanden.');
-                $this->redirect('/admin/customers/show?id='.(int)$prefill['customer_id']);
+                $this->redirect('/system/customers/show?id='.(int)$prefill['customer_id']);
             }
             $_SESSION['customer_form_recovery']=['customer_id'=>0,'customer'=>(array)$prefill['customer']];
             $_SESSION['customer_form_newsletter_delivery_id']=$deliveryId;
             Audit::log('newsletter.delivery_customer_prepare',$this->userId(),'newsletter_delivery',(string)$deliveryId,['campaign_id'=>$campaignId]);
-            $this->redirect('/admin/customers/create?newsletter_delivery_id='.$deliveryId);
+            $this->redirect('/system/customers/create?newsletter_delivery_id='.$deliveryId);
         } catch (Throwable $exception) {
             $this->setFlash('danger',$exception->getMessage());
-            $this->redirect('/admin/newsletters/campaigns/edit?id='.$campaignId.'#kampagnen-rueckmeldungen');
+            $this->redirect('/system/newsletters/campaigns/edit?id='.$campaignId.'#kampagnen-rueckmeldungen');
         }
     }
 
@@ -533,7 +533,7 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.test_sent', $this->userId(), 'newsletter_campaign', (string)$id);
             $this->setFlash('success', 'Testmail wurde versendet.');
         } catch (Throwable $exception) { $this->setFlash('danger', $exception->getMessage()); }
-        $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
+        $this->redirect('/system/newsletters/campaigns/edit?id='.$id);
     }
 
     public function deleteCampaign(): never
@@ -544,9 +544,9 @@ final class NewsletterController extends AbstractController
             $campaign=$this->service()->deleteDraftCampaign($id,$this->userId());
             Audit::log('newsletter.campaign_deleted',$this->userId(),'newsletter_campaign',(string)$id,['title'=>(string)$campaign['title'],'status'=>(string)$campaign['status']]);
             $this->setFlash('success','Die Kampagne „'.(string)$campaign['title'].'“ wurde gelöscht.');
-            $this->redirect('/admin/newsletters');
+            $this->redirect('/system/newsletters');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
+        $this->redirect('/system/newsletters/campaigns/edit?id='.$id);
     }
 
     public function duplicateCancelledCampaign(): never
@@ -560,9 +560,9 @@ final class NewsletterController extends AbstractController
             $this->setFlash('success',$reopened
                 ? 'Die abgebrochene Lead-Kampagne wurde wieder auf Entwurf gestellt und kann bearbeitet werden.'
                 : 'Die abgebrochene Kampagne wurde als neuer, bearbeitbarer Entwurf übernommen. Die Versandhistorie bleibt unverändert erhalten.');
-            $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$draft['id']);
+            $this->redirect('/system/newsletters/campaigns/edit?id='.(int)$draft['id']);
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
+        $this->redirect('/system/newsletters/campaigns/edit?id='.$id);
     }
 
     public function resendCampaignToSystemContact(): never
@@ -574,9 +574,9 @@ final class NewsletterController extends AbstractController
             $draft=$this->service()->duplicateCampaignForAnotherSystemContact($id,$this->userId());
             Audit::log('newsletter.campaign_duplicated_for_system_contact',$this->userId(),'newsletter_campaign',(string)$draft['id'],['source_campaign_id'=>$id]);
             $this->setFlash('success','Ein neuer Kampagnenentwurf wurde erstellt. Bitte jetzt den anderen System-Kontakt auswählen, den Entwurf speichern und den Versand erneut einplanen.');
-            $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$draft['id']);
+            $this->redirect('/system/newsletters/campaigns/edit?id='.(int)$draft['id']);
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
+        $this->redirect('/system/newsletters/campaigns/edit?id='.$id);
     }
 
     public function queueCampaign(): never
@@ -592,7 +592,7 @@ final class NewsletterController extends AbstractController
                 : 'Die Kampagne wurde zur sofortigen Verarbeitung in die Versandwarteschlange gestellt.';
             $this->setFlash('success', $message);
         } catch (Throwable $exception) { $this->setFlash('danger', $exception->getMessage()); }
-        $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
+        $this->redirect('/system/newsletters/campaigns/edit?id='.$id);
     }
 
     public function cancelCampaignQueue(): never
@@ -604,7 +604,7 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.campaign_cancelled',$this->userId(),'newsletter_campaign',(string)$id,['cancelled_deliveries'=>(int)$result['cancelled_deliveries']]);
             $this->setFlash('success','Die Versandqueue wurde abgebrochen. '.number_format((int)$result['cancelled_deliveries'],0,',','.').' offene Zustellungen wurden gestoppt; bereits versendete E-Mails bleiben protokolliert.');
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
-        $this->redirect('/admin/newsletters');
+        $this->redirect('/system/newsletters');
     }
 
     public function processQueue(): never
@@ -728,7 +728,7 @@ final class NewsletterController extends AbstractController
             $settings = $service->saveSettings($_POST);
             Audit::log('newsletter.settings_saved', $this->userId(), 'newsletter_settings', 'delivery', $settings);
             $this->setFlash('success', 'Newsletter-Einstellungen wurden gespeichert.');
-            $this->redirect('/admin/settings/newsletters');
+            $this->redirect('/system/settings/newsletters');
         }
         try { $attachmentCategories=$service->attachmentCategories(true); }
         catch (Throwable $exception) { $attachmentCategories=[]; }

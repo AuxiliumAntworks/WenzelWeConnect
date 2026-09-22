@@ -31,7 +31,7 @@ final class TenantRegistryController extends AbstractController
                 if(array_diff(array_keys($_POST),['_csrf','context','signature','code','name','entry_domain']))throw new InvalidArgumentException('Nicht unterstützte Formularfelder.');
                 try {
                     $id=$service->save($actor,$id,$c['expected'],$_POST['code'],$_POST['name'],$_POST['entry_domain']);
-                    $this->redirect('/admin/settings/tenants?id='.$id.'&saved=1',303);
+                    $this->redirect('/system/settings/tenants?id='.$id.'&saved=1',303);
                 } catch(InvalidArgumentException $e){http_response_code(422);$error=$e->getMessage();$submitted=['code'=>$_POST['code'],'name'=>$_POST['name'],'entry_domain'=>$_POST['entry_domain']];}
                 catch(PermissionConflict $e){http_response_code(409);$error=$e->getMessage();}
             }

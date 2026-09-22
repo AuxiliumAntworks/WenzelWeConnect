@@ -93,5 +93,5 @@ $_GET=['from'=>'2020-01-01','to'=>'2020-03-31'];
 $html=(new OfferTypeStatisticsController())->index();
 $assert(str_contains($html,'Keine Angebote im gewählten Zeitraum.') && !str_contains($html,'NAN') && !str_contains($html,'INF'),'Empty report renders safely');
 $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
-$assert(str_contains($routes,"'/admin/offers/statistik', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, 'index'], ['offers.view','offers.analytics']"),'Declarative route with explicit access rules');
+$assert(str_contains($routes,"'/system/offers/statistik', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, 'index'], ['offers.view','offers.analytics']"),'Declarative route with explicit access rules');
 echo "offer type statistics tests passed\n";

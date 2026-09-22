@@ -69,7 +69,7 @@ if (is_file($handlerDirectory.'/address0-import-test.php')) {
     $fail('Der deaktivierte Address0-Testhandler darf nicht wieder angelegt werden.');
 }
 $routes = (string)file_get_contents($root.'/app/Http/routes.php');
-if (str_contains($routes, '/admin/system/address0-import-test')) {
+if (str_contains($routes, '/system/system/address0-import-test')) {
     $fail('Die dauerhaft deaktivierte Address0-Testroute darf nicht wieder registriert werden.');
 }
 if (str_contains($frontController, 'function wenzel_public_request_')) {

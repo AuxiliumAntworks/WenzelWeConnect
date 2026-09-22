@@ -14,7 +14,7 @@ $errorReference = '';
 try {
     $uid = $_SESSION['pre_device_user_id'] ?? null;
     if (!$uid) {
-        direct_redirect('/admin/login/');
+        direct_redirect('/system/login/');
     }
 
     $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
@@ -22,7 +22,7 @@ try {
     $user = $stmt->fetch();
     if (!$user) {
         unset($_SESSION['pre_device_user_id']);
-        direct_redirect('/admin/login/');
+        direct_redirect('/system/login/');
     }
 
     $credStmt = Database::pdo()->prepare('SELECT * FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL');
@@ -31,7 +31,7 @@ try {
     if (!$credentials) {
         unset($_SESSION['pre_device_user_id']);
         Audit::log('login.device_required_blocked', (int)$uid);
-        direct_redirect('/admin/login/?device_error=' . rawurlencode('Für dieses Konto ist kein Gerät registriert. Bitte einen Administrator um einen Registrierungslink bitten.'));
+        direct_redirect('/system/login/?device_error=' . rawurlencode('Für dieses Konto ist kein Gerät registriert. Bitte einen Administrator um einen Registrierungslink bitten.'));
     }
 
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -69,6 +69,9 @@ try {
             Audit::log('login.device_verify_success', (int)$uid, 'user', (string)$uid, ['credential_id' => (int)$matched['id']]);
             $redirectTarget = direct_grant_session($user, false, (int)$matched['id']);
             echo json_encode(['ok' => true, 'redirect' => $redirectTarget]);
+        } catch (\App\Tenancy\TenantLoginDenied $e) {
+            http_response_code(403);
+            echo json_encode(['ok'=>false,'error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE);
         } catch (Throwable $e) {
             Audit::log('login.device_verify_failed', (int)$uid, 'user', (string)$uid, ['error' => $e->getMessage()]);
             http_response_code(400);
@@ -101,13 +104,13 @@ if (empty($error)) {
     echo '<div id="device-verify-error" class="uk-alert-danger" uk-alert hidden></div>';
     echo '<button id="device-verify-start" class="uk-button w-primary uk-width-1-1" type="button">Gerät bestätigen</button>';
     echo '<script id="device-verify-options" type="application/json">' . (string)($optionsJson ?? '') . '</script>';
-    echo '<script src="/assets/admin/webauthn.js?v=4"></script>';
+    echo '<script src="/assets/admin/webauthn.js?v=4-system1"></script>';
     echo '<script>
         function wenzelStartDeviceVerify(){ wenzelDeviceVerifyStart(document.getElementById("device-verify-options").textContent, window.location.href, ' . json_encode(direct_csrf_token()) . '); }
         document.getElementById("device-verify-start").addEventListener("click", wenzelStartDeviceVerify);
         wenzelStartDeviceVerify();
     </script>';
 }
-echo '<p class="uk-margin-top"><a href="/admin/login/">Zurück zum Login</a></p>';
+echo '<p class="uk-margin-top"><a href="/system/login/">Zurück zum Login</a></p>';
 echo '</div></main>';
 direct_admin_html_end();

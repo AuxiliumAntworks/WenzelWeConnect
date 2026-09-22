@@ -25,7 +25,7 @@ final class OfferSalesPotentialController extends AbstractController
                 try {
                     $service->save($pdo, $id, $_POST);
                     Audit::log('offer.sales_potential.saved', (int)Auth::user()['id'], 'offer', (string)$id);
-                    $this->redirect('/admin/offers/show?id='.$id.'&sales_potential_saved=1#offer-sales-potential', 303);
+                    $this->redirect('/system/offers/show?id='.$id.'&sales_potential_saved=1#offer-sales-potential', 303);
                 } catch (OfferFormValidationException) {
                     http_response_code(422);
                     $error = 'Bitte einen gültigen Umsatz, Zeitraum und eine gültige Abschlusswahrscheinlichkeit eingeben.';

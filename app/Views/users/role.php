@@ -10,6 +10,6 @@
         foreach($items as $perm){ echo '<label class="w-permission-row"><input class="uk-checkbox" type="checkbox" name="permissions[]" value="'.(int)$perm['id'].'"'.checked(in_array((int)$perm['id'],$rolePerms,true)).'> <span><strong>'.e($perm['name']).'</strong><small>'.e($perm['code']).'</small></span></label>'; }
         echo '</div></div>';
     }
-    echo '</div><div class="uk-margin"><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button> <a class="uk-button uk-button-default" href="/admin/roles">Abbrechen</a></div></form>';
+    echo '</div><div class="uk-margin"><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button> <a class="uk-button uk-button-default" href="/system/roles">Abbrechen</a></div></form>';
     page_end();
 

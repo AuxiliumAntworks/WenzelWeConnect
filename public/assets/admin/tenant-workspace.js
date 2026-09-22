@@ -28,7 +28,7 @@
         const notice = document.createElement('div');
         notice.className = 'wc-alert wc-alert--warning'; notice.setAttribute('role', 'alert');
         notice.textContent = 'Arbeitsmandant in einem anderen Tab geändert. Vor weiteren Änderungen diese Seite neu laden.';
-        const link = document.createElement('a');link.href = '/admin/tenant-home';link.textContent = ' Zur Mandantenstartseite';notice.append(link);
+        const link = document.createElement('a');link.href = '/system/tenant-home';link.textContent = ' Zur Mandantenstartseite';notice.append(link);
         root.closest('nav')?.insertAdjacentElement('afterend', notice);
     });
     try { localStorage.setItem(key, revision); } catch (_) { /* Server-side context checks remain authoritative. */ }

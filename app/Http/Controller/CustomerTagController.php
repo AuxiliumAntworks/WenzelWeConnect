@@ -24,7 +24,7 @@ final class CustomerTagController extends AbstractController
                 $id = $service->save($_POST, (int)($_SESSION['user_id'] ?? 0));
                 Audit::log('customer_tag.saved', (int)($_SESSION['user_id'] ?? 0), 'customer_tag', (string)$id, ['name' => trim((string)($_POST['name'] ?? ''))]);
                 $_SESSION['customer_tag_saved'] = true;
-                $this->redirect('/admin/settings/customer-tags');
+                $this->redirect('/system/settings/customer-tags');
             } catch (Throwable $exception) {
                 $error = $exception->getMessage();
             }

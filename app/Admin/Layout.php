@@ -187,7 +187,7 @@ final class Layout
         if (self::$designPreview !== null && in_array($key, ['main_logo', 'main_logo_dark'], true)) {
             return self::$designPreview['logo'] ?: 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
         }
-        return '/admin/asset?key=' . rawurlencode($key) . '&fallback=' . rawurlencode($fallback);
+        return '/system/asset?key=' . rawurlencode($key) . '&fallback=' . rawurlencode($fallback);
     }
 
     private static function staticAssetVersion(string $publicPath, string $fallback): string
@@ -402,6 +402,7 @@ final class Layout
             . '}</style>';
         echo '<style>:root{--w-primary:' . $primary . ';--w-color-main-action-light:' . $mainActionLight . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
         echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=' . self::staticAssetVersion('assets/admin/admin-pro.css', '1456') . '">';
+        echo '<link rel="stylesheet" href="/assets/admin/offer-pane.css?v=' . self::staticAssetVersion('assets/admin/offer-pane.css', '1') . '">';
         if (\App\Tenancy\TenantWorkspace::enabled()) {
             echo '<link rel="stylesheet" href="/assets/admin/tenant-workspace.css"><script src="/assets/admin/tenant-workspace.js" defer></script>';
         }
@@ -420,11 +421,12 @@ final class Layout
     public static function htmlEnd(): void
     {
         echo '<button class="wc-back-to-top" type="button" data-wc-back-to-top aria-label="Zum Seitenanfang" title="Zum Seitenanfang" aria-hidden="true" tabindex="-1"><span aria-hidden="true" uk-icon="icon: chevron-up; ratio: 1.15"></span></button>';
-        echo '<script>(function(){var path=window.location.pathname||"";var isWeMail=path==="/mail"||path==="/admin/wemail";if(isWeMail){window.name="wenzel-wemail";}else if(window.name!=="wenzel-wemail"){window.name="wenzel-weconnect";}})();</script>';
+        echo '<script>(function(){var path=window.location.pathname||"";var isWeMail=path==="/mail"||path==="/system/wemail";if(isWeMail){window.name="wenzel-wemail";}else if(window.name!=="wenzel-wemail"){window.name="wenzel-weconnect";}})();</script>';
         echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
+        echo '<script src="/assets/admin/offer-pane.js?v=' . self::staticAssetVersion('assets/admin/offer-pane.js', '1') . '"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
         echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
-        echo '<script src="/assets/admin/country-select.js?v=3"></script><script src="/assets/admin/editorjs-init.js?v=1460"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=' . self::staticAssetVersion('assets/admin/file-picker.js', '3') . '"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/tag-picker.js?v=' . self::staticAssetVersion('assets/admin/tag-picker.js', '1') . '"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=1"></script>';
+        echo '<script src="/assets/admin/country-select.js?v=3"></script><script src="/assets/admin/editorjs-init.js?v=1460"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=' . self::staticAssetVersion('assets/admin/file-picker.js', '3') . '"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/tag-picker.js?v=' . self::staticAssetVersion('assets/admin/tag-picker.js', '1') . '"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=' . self::staticAssetVersion('assets/admin/row-link.js', '1') . '"></script>';
         if (self::sysadminDebugModeActive()) {
             echo '<script src="/assets/admin/debug-mode.js?v=' . self::staticAssetVersion('assets/admin/debug-mode.js', '1') . '"></script>';
         }
@@ -439,73 +441,71 @@ final class Layout
 
     public static function nav(?array $user = null, string $activePath = ''): void
     {
-        $activePath = $activePath ?: (parse_url($_SERVER['REQUEST_URI'] ?? '/admin', PHP_URL_PATH) ?: '/admin');
+        echo '<link rel="stylesheet" href="/assets/admin/navigation-panel.css?v=' . self::staticAssetVersion('assets/admin/navigation-panel.css', '1') . '"><script src="/assets/admin/navigation-panel.js?v=' . self::staticAssetVersion('assets/admin/navigation-panel.js', '1') . '" defer></script>';
+        $activePath = $activePath ?: (parse_url($_SERVER['REQUEST_URI'] ?? '/system', PHP_URL_PATH) ?: '/system');
         $isSysadmin = $user && Auth::isSysadmin((int)($user['id'] ?? 0));
         $isSuperadmin = $user && Auth::isSuperadmin((int)($user['id'] ?? 0));
 
         $mainItems = [
-            ['/admin', 'Dashboard', 'home'],
+            ['/system', 'Dashboard', 'home'],
         ];
         if (Auth::can('customers.edit')) {
             $mainItems[] = ['/mail', 'WeMail', 'mail'];
         }
         if (Auth::can('revenue.view')) {
-            $mainItems[] = ['/admin/revenue', 'Umsätze', 'database'];
+            $mainItems[] = ['/system/revenue', 'Umsätze', 'database'];
         }
         $customerItems = [
-            ['/admin/customers', 'Unternehmen', 'database'],
-            ['/admin/customer-contacts', 'Ansprechpartner', 'user'],
-            ['/admin/customer-addresses', 'Adressen', 'location'],
+            ['/system/customers', 'Unternehmen', 'database'],
+            ['/system/customer-contacts', 'Ansprechpartner', 'user'],
+            ['/system/customer-addresses', 'Adressen', 'location'],
         ];
 
         $toolItems = [
-            ['/admin/tools/trailer-loading', 'Trailerauslastung', 'grid'],
-            ['/admin/tools/fuel-table', 'Treibstofftabelle', 'bolt'],
-            ['/admin/tools/exchange-rates', 'Währungs-Wechselkurse', 'refresh'],
-            ['/admin/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
-            ['/admin/tools/route-distance', 'Entfernungsberechnung', 'world'],
+            ['/system/tools/trailer-loading', 'Trailerauslastung', 'grid'],
+            ['/system/tools/fuel-table', 'Treibstofftabelle', 'bolt'],
+            ['/system/tools/exchange-rates', 'Währungs-Wechselkurse', 'refresh'],
+            ['/system/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
+            ['/system/tools/route-distance', 'Entfernungsberechnung', 'world'],
         ];
         if (Auth::can('customers.view')) {
-            $toolItems[] = ['/admin/tools/address-map', 'Adresskarte', 'location'];
+            $toolItems[] = ['/system/tools/address-map', 'Adresskarte', 'location'];
         }
         if (Auth::can('transport.manage')) {
-            $toolItems[] = ['/admin/tools/transport-vehicles', 'Transportverwaltung', 'settings'];
+            $toolItems[] = ['/system/tools/transport-vehicles', 'Transportverwaltung', 'settings'];
         }
         if (Auth::can('customer_reconciliation.view')) {
-            $toolItems[] = ['/admin/tools/customer-reconciliation', 'Excel-Abgleich', 'upload'];
+            $toolItems[] = ['/system/tools/customer-reconciliation', 'Excel-Abgleich', 'upload'];
         }
         if (Auth::can('newsletters.manage')) {
-            $toolItems[] = ['/admin/newsletters', 'Newsletter', 'mail'];
-        }
-        if (\current_user_is_superadmin()) {
-            $toolItems[] = ['/admin/tools/customer-data-compare', 'MSSQL-Firmenkontrolle', 'database'];
+            $toolItems[] = ['/system/newsletters', 'Newsletter', 'mail'];
         }
         $toolItems[] = ['/anfrage', 'Anfrageformular', 'file-edit'];
         if (Auth::can('customers.view') && Auth::can('customers.edit') && Auth::can('offers.mail')) {
-            $toolItems[] = ['/admin/transport-requests/create', 'Interne Transportanfrage', 'file-edit'];
+            $toolItems[] = ['/system/transport-requests/create', 'Interne Transportanfrage', 'file-edit'];
         }
 
         $leadSections = [
             'Leads' => [
-                ['/admin/leads', 'Alle Leads', 'comments'],
-                ['/admin/leads?scope=mine', 'Meine Leads', 'user'],
-                ['/admin/leads/calendar', 'Kalender', 'calendar'],
-                ['/admin/documents', 'Dokumente', 'file-text'],
+                ['/system/leads', 'Alle Leads', 'comments'],
+                ['/system/leads?scope=mine', 'Meine Leads', 'user'],
+                ['/system/leads/calendar', 'Kalender', 'calendar'],
             ],
-            'Import & Eingang' => [
-                ['/admin/leads/mail-inbox', 'E-Mail einlesen', 'mail'],
-                ['/admin/leads/outlook-inbox', 'Outlook-Termine', 'calendar'],
+            '' => [
+                ['/system/documents', 'Dokumente', 'file-text'],
+                ['/system/leads/mail-inbox', 'E-Mail einlesen', 'mail'],
+                ['/system/leads/outlook-inbox', 'Outlook-Termine', 'calendar'],
             ],
         ];
         $leadItems = array_merge(...array_values($leadSections));
 
         $tenderStatuses = class_exists(\App\Services\TenderCatalogService::class) ? \App\Services\TenderCatalogService::statuses(false) : [];
         $tenderItems = [
-            ['/admin/tenders', 'Alle Ausschreibungen', 'file-text'],
-            ['/admin/tenders/portals', 'Portalliste', 'link'],
-            ['/admin/tenders?status=price_requests', (string)($tenderStatuses['price_requests'] ?? 'Preisabfrage läuft'), 'comments'],
-            ['/admin/tenders?status=approval', (string)($tenderStatuses['approval'] ?? 'Zur Freigabe gesendet'), 'check'],
-            ['/admin/tenders/create', 'Neue Ausschreibung', 'plus-circle'],
+            ['/system/tenders', 'Alle Ausschreibungen', 'file-text'],
+            ['/system/tenders/portals', 'Portalliste', 'link'],
+            ['/system/tenders?status=price_requests', (string)($tenderStatuses['price_requests'] ?? 'Preisabfrage läuft'), 'comments'],
+            ['/system/tenders?status=approval', (string)($tenderStatuses['approval'] ?? 'Zur Freigabe gesendet'), 'check'],
+            ['/system/tenders/create', 'Neue Ausschreibung', 'plus-circle'],
         ];
 
         // v1372: Angebote, Preisanfragen und Ausschreibungen bilden einen gemeinsamen
@@ -514,16 +514,16 @@ final class Layout
         // als eigene dritte Spalte im Angebots-Mega-Menü geführt.
         $offerSections = [
             'Angebote' => [
-                ['/admin/offers?scope=all', 'Alle Angebote', 'list'],
-                ['/admin/offers?scope=mine', 'Meine Angebote', 'user'],
-                ['/admin/offers/cooperations', 'Kooperationsvereinbarungen', 'file-text'],
-                ['/admin/offers?scope=approvals', 'Meine Freigaben', 'check'],
-                ['/admin/offers/create', 'Neues Angebot', 'plus-circle'],
-                ['/admin/offers/trash', 'Papierkorb', 'trash'],
+                ['/system/offers?scope=all', 'Alle Angebote', 'list'],
+                ['/system/offers?scope=mine', 'Meine Angebote', 'user'],
+                ['/system/offers/cooperations', 'Kooperationsvereinbarungen', 'file-text'],
+                ['/system/offers?scope=approvals', 'Meine Freigaben', 'check'],
+                ['/system/offers/create', 'Neues Angebot', 'plus-circle'],
+                ['/system/offers/trash', 'Papierkorb', 'trash'],
             ],
             'Preisanfragen' => [
-                ['/admin/offers/price-requests', 'Preisanfragen', 'comments'],
-                ['/admin/offers/price-requests/create', 'Neue Anfrage', 'plus-circle'],
+                ['/system/offers/price-requests', 'Preisanfragen', 'comments'],
+                ['/system/offers/price-requests/create', 'Neue Anfrage', 'plus-circle'],
             ],
             'Ausschreibungen' => $tenderItems,
         ];
@@ -532,97 +532,97 @@ final class Layout
         // v569: Navigation nach Arbeitsabläufen statt nach historisch-technischer Struktur.
         $settingsSections = [
             'Grundlagen' => [
-                ['/admin/settings/offers', 'Übersicht', 'settings'],
-                ['/admin/settings/offer-structure', 'Angebotsstruktur', 'git-branch'],
-                ['/admin/settings/offer-validation', 'Angebotsprüfung', 'check'],
-                ['/admin/settings/offer-numbering', 'Nummernkreise', 'hashtag'],
-                ['/admin/settings/tariff-countries', 'Länder', 'world'],
-                ['/admin/settings/country-regions', 'Bundesländer & Regionen', 'location'],
-                ['/admin/settings/zone-models', 'Zonenmodelle', 'location'],
-                ['/admin/settings/zone-model-import', 'Zonenmodelle importieren', 'upload'],
-                ['/admin/settings/package-sizes', 'Lademittel', 'grid'],
-                ['/admin/settings/weight-classes', 'Gewichte', 'database'],
-                ['/admin/settings/global-variables', 'Zentrale Variablen', 'code'],
-                ['/admin/settings/offer-statuses', 'Angebotsstati', 'tag'],
-                ['/admin/settings/tender-statuses', 'Ausschreibungsstati', 'tag'],
-                ['/admin/settings/tender-categories', 'Ausschreibungskategorien', 'tag'],
-                ['/admin/settings/lead-statuses', 'Leadstati', 'tag'],
+                ['/system/settings/offers', 'Übersicht', 'settings'],
+                ['/system/settings/offer-structure', 'Angebotsstruktur', 'git-branch'],
+                ['/system/settings/offer-validation', 'Angebotsprüfung', 'check'],
+                ['/system/settings/offer-numbering', 'Nummernkreise', 'hashtag'],
+                ['/system/settings/tariff-countries', 'Länder', 'world'],
+                ['/system/settings/country-regions', 'Bundesländer & Regionen', 'location'],
+                ['/system/settings/zone-models', 'Zonenmodelle', 'location'],
+                ['/system/settings/zone-model-import', 'Zonenmodelle importieren', 'upload'],
+                ['/system/settings/package-sizes', 'Lademittel', 'grid'],
+                ['/system/settings/weight-classes', 'Gewichte', 'database'],
+                ['/system/settings/global-variables', 'Zentrale Variablen', 'code'],
+                ['/system/settings/offer-statuses', 'Angebotsstati', 'tag'],
+                ['/system/settings/tender-statuses', 'Ausschreibungsstati', 'tag'],
+                ['/system/settings/tender-categories', 'Ausschreibungskategorien', 'tag'],
+                ['/system/settings/lead-statuses', 'Leadstati', 'tag'],
             ],
             'Bausteine & Kalkulation' => [
-                ['/admin/settings/blocks', 'Bausteine', 'grid'],
-                ['/admin/settings/block-groups', 'Kategorien', 'thumbnails'],
-                ['/admin/settings/sectors', 'Sparten', 'thumbnails'],
-                ['/admin/settings/block-templates', 'Vorlagen', 'copy'],
-                ['/admin/settings/text-templates', 'Mustertexte', 'file-edit'],
-                ['/admin/settings/services', 'Leistungen', 'cog'],
-                ['/admin/settings/service-categories', 'Leistungskategorien', 'tag'],
-                ['/admin/settings/sea-freight', 'Seefracht', 'world'],
-                ['/admin/settings/warehouse-logistics', 'Lagerlogistik', 'home'],
-                ['/admin/settings/intermodal', 'Intermodal', 'location'],
-                ['/admin/settings/freight-import', 'Frachtkosten-Import', 'upload'],
-                ['/admin/offers/surcharges/', 'Zuschläge', 'bolt'],
-                ['/admin/settings/price-adjustments', 'Preiswartung', 'refresh'],
+                ['/system/settings/blocks', 'Bausteine', 'grid'],
+                ['/system/settings/block-groups', 'Kategorien', 'thumbnails'],
+                ['/system/settings/sectors', 'Sparten', 'thumbnails'],
+                ['/system/settings/block-templates', 'Vorlagen', 'copy'],
+                ['/system/settings/text-templates', 'Mustertexte', 'file-edit'],
+                ['/system/settings/services', 'Leistungen', 'cog'],
+                ['/system/settings/service-categories', 'Leistungskategorien', 'tag'],
+                ['/system/settings/sea-freight', 'Seefracht', 'world'],
+                ['/system/settings/warehouse-logistics', 'Lagerlogistik', 'home'],
+                ['/system/settings/intermodal', 'Intermodal', 'location'],
+                ['/system/settings/freight-import', 'Frachtkosten-Import', 'upload'],
+                ['/system/offers/surcharges/', 'Zuschläge', 'bolt'],
+                ['/system/settings/price-adjustments', 'Preiswartung', 'refresh'],
             ],
             'Kontakte & Kommunikation' => [
-                ['/admin/settings/company-contact', 'Firmendaten', 'location'],
-                ['/admin/settings/contacts', 'Ansprechpartner', 'user'],
-                ['/admin/settings/mail', 'Mailversand', 'mail'],
-                ['/admin/settings/mail-templates', 'Mailvorlagen', 'comments'],
-                ['/admin/settings/dashboard-greetings', 'Startseiten-Begrüßung', 'happy'],
-                ['/admin/settings/signatures', 'Signaturen', 'pencil'],
-                ['/admin/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'receiver'],
-                ['/admin/settings/customer-portal', 'Kundenportal', 'world'],
+                ['/system/settings/company-contact', 'Firmendaten', 'location'],
+                ['/system/settings/contacts', 'Ansprechpartner', 'user'],
+                ['/system/settings/mail', 'Mailversand', 'mail'],
+                ['/system/settings/mail-templates', 'Mailvorlagen', 'comments'],
+                ['/system/settings/dashboard-greetings', 'Startseiten-Begrüßung', 'happy'],
+                ['/system/settings/signatures', 'Signaturen', 'pencil'],
+                ['/system/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'receiver'],
+                ['/system/settings/customer-portal', 'Kundenportal', 'world'],
             ],
             'Design' => [
-                ['/admin/settings/design-patterns', 'Design-Musterseite', 'thumbnails'],
-                ['/admin/settings/design', 'Design & PDF', 'paint-bucket'],
-                ['/admin/settings/design-system', 'Design-System', 'thumbnails'],
-                ['/admin/settings/project-colors', 'Aktionsfarben', 'paint-bucket'],
+                ['/system/settings/design-patterns', 'Design-Musterseite', 'thumbnails'],
+                ['/system/settings/design', 'Design & PDF', 'paint-bucket'],
+                ['/system/settings/design-system', 'Design-System', 'thumbnails'],
+                ['/system/settings/project-colors', 'Aktionsfarben', 'paint-bucket'],
             ],
             'System & Kontrolle' => [
-                ['/admin/users', 'Benutzer', 'users'],
-                ['/admin/roles', 'Rollen & Berechtigungen', 'lock'],
-                ['/admin/system/oauth-login', 'Microsoft Login', 'sign-in'],
-                ['/admin/system/view-as-role', 'Ansicht als Funktion', 'eye'],
-                ['/admin/system/test-500', '500-Fehlerseite testen', 'bolt'],
-                ['/admin/settings/address-data-quality', 'Adressdaten & UID', 'database'],
-                ['/admin/settings/monthly-vat-check', 'Monatliche UID-Prüfung', 'check'],
-                ['/admin/vat-checks', 'UID-Prüfberichte', 'file-text'],
-                ['/admin/system/mssql-contacts', 'MSSQL-Datenbank', 'database'],
-                ['/admin/system/mssql-drivers', 'MSSQL-Treiberprüfung', 'cog'],
-                ['/admin/networks', 'Sicherheit', 'lock'],
-                ['/admin/settings/trusted-networks#browser-test-access', 'Browser-Testzugang', 'link'],
-                ['/admin/settings/help', 'Hilfesystem', 'question'],
-                ['/admin/settings/logging', 'Änderungsprotokoll', 'history'],
-                ['/admin/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
-                ['/admin/system/cron-jobs', 'Cronjobs', 'clock'],
-                ['/admin/settings/backups', 'Backups', 'cloud-upload'],
-                ['/admin/settings/shippingnet-companies', 'SN-Abgleich', 'database'],
-                ['/admin/system/compatibility', 'Kompatibilitätsprüfung', 'check'],
-                ['/admin/system', 'Systemstatus', 'server'],
+                ['/system/users', 'Benutzer', 'users'],
+                ['/system/roles', 'Rollen & Berechtigungen', 'lock'],
+                ['/system/system/oauth-login', 'Microsoft Login', 'sign-in'],
+                ['/system/system/view-as-role', 'Ansicht als Funktion', 'eye'],
+                ['/system/system/test-500', '500-Fehlerseite testen', 'bolt'],
+                ['/system/settings/address-data-quality', 'Adressdaten & UID', 'database'],
+                ['/system/settings/monthly-vat-check', 'Monatliche UID-Prüfung', 'check'],
+                ['/system/vat-checks', 'UID-Prüfberichte', 'file-text'],
+                ['/system/system/mssql-contacts', 'MSSQL-Datenbank', 'database'],
+                ['/system/system/mssql-drivers', 'MSSQL-Treiberprüfung', 'cog'],
+                ['/system/networks', 'Sicherheit', 'lock'],
+                ['/system/settings/trusted-networks#browser-test-access', 'Browser-Testzugang', 'link'],
+                ['/system/settings/help', 'Hilfesystem', 'question'],
+                ['/system/settings/logging', 'Änderungsprotokoll', 'history'],
+                ['/system/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
+                ['/system/system/cron-jobs', 'Cronjobs', 'clock'],
+                ['/system/settings/backups', 'Backups', 'cloud-upload'],
+                ['/system/settings/shippingnet-companies', 'SN-Abgleich', 'database'],
+                ['/system/system/compatibility', 'Kompatibilitätsprüfung', 'check'],
+                ['/system/system', 'Systemstatus', 'server'],
             ],
         ];
-        if (Auth::isSuperadmin()) { $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/sales-assignments', 'AD-Zuordnungen', 'users']; }
-        if (\App\Services\SalesAssignmentPolicy::canManage()) { $settingsSections['Kontakte & Kommunikation'][] = ['/admin/sales-assignment-requests', 'AD-Änderungen', 'users']; }
+        if (Auth::isSuperadmin()) { $settingsSections['Kontakte & Kommunikation'][] = ['/system/settings/sales-assignments', 'AD-Zuordnungen', 'users']; }
+        if (\App\Services\SalesAssignmentPolicy::canManage()) { $settingsSections['Kontakte & Kommunikation'][] = ['/system/sales-assignment-requests', 'AD-Änderungen', 'users']; }
         if (Auth::can('customer_tags.manage')) {
-            $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/customer-tags', 'Unternehmens-Tags', 'tag'];
+            $settingsSections['Kontakte & Kommunikation'][] = ['/system/settings/customer-tags', 'Unternehmens-Tags', 'tag'];
         }
         if (Auth::can('newsletters.manage')) {
-            $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/newsletters', 'Newsletter-Versand', 'mail'];
+            $settingsSections['Kontakte & Kommunikation'][] = ['/system/settings/newsletters', 'Newsletter-Versand', 'mail'];
         }
         if (!$isSuperadmin && isset($settingsSections['System & Kontrolle'])) {
             $settingsSections['System & Kontrolle'] = array_values(array_filter(
                 $settingsSections['System & Kontrolle'],
-                static fn(array $item): bool => !in_array((string)($item[0] ?? ''), ['/admin/system/compatibility', '/admin/settings/backups', '/admin/settings/shippingnet-companies'], true)
+                static fn(array $item): bool => !in_array((string)($item[0] ?? ''), ['/system/system/compatibility', '/system/settings/backups', '/system/settings/shippingnet-companies'], true)
             ));
         }
         if (!$isSysadmin && isset($settingsSections['System & Kontrolle'])) {
             $sysadminOnlyPaths = [
-                '/admin/system/test-500',
-                '/admin/system/mssql-drivers',
-                '/admin/settings/improvement-suggestions',
-                '/admin/settings/help',
-                '/admin/system',
+                '/system/system/test-500',
+                '/system/system/mssql-drivers',
+                '/system/settings/improvement-suggestions',
+                '/system/settings/help',
+                '/system/system',
             ];
             $settingsSections['System & Kontrolle'] = array_values(array_filter(
                 $settingsSections['System & Kontrolle'],
@@ -631,14 +631,14 @@ final class Layout
         }
         $settingsItems = [];
         if (\App\Core\Env::get('APP_ENV')==='local' && \App\Core\Env::get('TENANT_PERMISSION_UI')==='1') {
-            $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenant-rights', 'Mandanten & Rechte', 'users'];
-            $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenants', 'Mandantenpflege', 'world'];
+            $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenant-rights', 'Mandanten & Rechte', 'users'];
+            $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenants', 'Mandantenpflege', 'world'];
             if (\App\Http\Controller\TenantOperationSettingsController::enabled()) {
-                $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenant-operations?area=mail', 'Mailversand je Mandant', 'mail'];
-                $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenant-operations?area=numbering', 'Nummernkreise je Mandant', 'list'];
+                $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenant-operations?area=mail', 'Mailversand je Mandant', 'mail'];
+                $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenant-operations?area=numbering', 'Nummernkreise je Mandant', 'list'];
             }
             if (\App\Http\Controller\TenantDesignController::enabled()) {
-                $settingsSections['Mandanten & Rechte'][] = ['/admin/settings/tenant-design', 'Mandantendesign', 'paint-bucket'];
+                $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenant-design', 'Mandantendesign', 'paint-bucket'];
             }
         }
         foreach ($settingsSections as $sectionItems) {
@@ -659,30 +659,30 @@ final class Layout
             $queryString = (string)(parse_url($href, PHP_URL_QUERY) ?: '');
             if ($queryString !== '') { parse_str($queryString, $hrefQuery); }
 
-            // Query-basierte Menüpunkte sauber unterscheiden, z. B. /admin/offers?scope=mine.
+            // Query-basierte Menüpunkte sauber unterscheiden, z. B. /system/offers?scope=mine.
             if (isset($hrefQuery['scope'])) {
                 return rtrim($activePath, '/') === rtrim($hrefPath, '/') && $currentScope === (string)$hrefQuery['scope'];
             }
             if (isset($hrefQuery['status'])) {
                 return rtrim($activePath, '/') === rtrim($hrefPath, '/') && trim((string)($_GET['status'] ?? '')) === (string)$hrefQuery['status'];
             }
-            if ($hrefPath === '/admin/offers') {
-                return rtrim($activePath, '/') === '/admin/offers' && $currentScope === '';
+            if ($hrefPath === '/system/offers') {
+                return rtrim($activePath, '/') === '/system/offers' && $currentScope === '';
             }
-            if ($hrefPath === '/admin/leads') {
-                return rtrim($activePath, '/') === '/admin/leads' && $currentScope === '';
+            if ($hrefPath === '/system/leads') {
+                return rtrim($activePath, '/') === '/system/leads' && $currentScope === '';
             }
-            if ($hrefPath === '/admin/tenders') {
-                return rtrim($activePath, '/') === '/admin/tenders' && trim((string)($_GET['status'] ?? '')) === '';
+            if ($hrefPath === '/system/tenders') {
+                return rtrim($activePath, '/') === '/system/tenders' && trim((string)($_GET['status'] ?? '')) === '';
             }
-            return rtrim($activePath, '/') === rtrim($hrefPath, '/') || ($hrefPath !== '/admin' && str_starts_with(rtrim($activePath, '/') . '/', rtrim($hrefPath, '/') . '/'));
+            return rtrim($activePath, '/') === rtrim($hrefPath, '/') || ($hrefPath !== '/system' && str_starts_with(rtrim($activePath, '/') . '/', rtrim($hrefPath, '/') . '/'));
         };
 
         $customerActive = false;
         foreach ($customerItems as [$href]) {
             if ($isActive($href)) { $customerActive = true; break; }
         }
-        if ($isActive('/admin/customer-contact/edit') || $isActive('/admin/customer-address/edit')) { $customerActive = true; }
+        if ($isActive('/system/customer-contact/edit') || $isActive('/system/customer-address/edit')) { $customerActive = true; }
 
         $leadActive = false;
         foreach ($leadItems as [$href]) {
@@ -704,12 +704,12 @@ final class Layout
             if ($isActive($href)) { $settingsActive = true; break; }
         }
         $legacySettingsPaths = [
-            '/admin/offers/blocks',
-            '/admin/offers/services',
-            '/admin/offers/tariffs',
-            '/admin/offers/tariff-matrix',
-            '/admin/offers/matrix-admin',
-            '/admin/offers/price-adjustments',
+            '/system/offers/blocks',
+            '/system/offers/services',
+            '/system/offers/tariffs',
+            '/system/offers/tariff-matrix',
+            '/system/offers/matrix-admin',
+            '/system/offers/price-adjustments',
         ];
         foreach ($legacySettingsPaths as $href) {
             if ($isActive($href)) { $settingsActive = true; $offerActive = false; break; }
@@ -719,39 +719,44 @@ final class Layout
         $brandTitle = trim((string)($brandSettings['admin_brand_title'] ?? 'Wenzel Admin')) ?: 'Wenzel Admin';
         $brandSubtitle = trim((string)($brandSettings['admin_brand_subtitle'] ?? 'Angebots- und Kalkulationstool')) ?: 'Angebots- und Kalkulationstool';
         echo '<nav class="uk-navbar-container w-top uk-light"><div class="uk-container w-container" uk-navbar>';
-        echo '<div class="uk-navbar-left"><a class="uk-navbar-item uk-logo" href="/admin"><div class="w-brand-lockup"><img class="w-logo" src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" alt="Wenzel"><div class="w-brand-copy"><strong>' . e($brandTitle) . '</strong><span>' . e($brandSubtitle) . '</span></div></div></a></div>';
+        echo '<div class="uk-navbar-left"><a class="uk-navbar-item uk-logo" href="/system"><div class="w-brand-lockup"><img class="w-logo" src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" alt="Wenzel"><div class="w-brand-copy"><strong>' . e($brandTitle) . '</strong><span>' . e($brandSubtitle) . '</span></div></div></a></div>';
         echo '<div class="uk-navbar-right"><ul class="uk-navbar-nav">';
 
         foreach ($mainItems as [$href, $label, $icon]) {
+            if ($href === '/mail' && $user) { continue; }
             $newWindow = $href === '/mail' ? ' target="wenzel-wemail"' : '';
             echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"'.$newWindow.'><span class="w-nav-icon" uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
         }
 
         echo '<li' . ($customerActive ? ' class="uk-active"' : '') . '>';
-        echo '<a href="/admin/customers"><span class="w-nav-icon" uk-icon="users"></span><span>Kunden</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
-        echo '<div class="uk-navbar-dropdown w-navbar-dropdown"><ul class="uk-nav uk-navbar-dropdown-nav">';
-        echo '<li class="w-dropdown-intro"><strong>Kunden</strong><span>Unternehmen, Ansprechpartner und Adressen</span></li>';
+        echo '<a href="/system/customers"><span class="w-nav-icon" uk-icon="users"></span><span>Kunden</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-panel--customers">';
+        echo '<div class="w-dropdown-intro"><strong>Kunden</strong><span>Unternehmen, Ansprechpartner und Adressen</span></div><ul class="uk-nav uk-navbar-dropdown-nav">';
         foreach ($customerItems as [$href, $label, $icon]) {
             echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
-        echo '</ul></div></li>';
+        echo '</ul>' . \App\Views\RecentNavigationRenderer::columns() . '</div></li>';
 
         echo '<li' . ($leadActive ? ' class="uk-active"' : '') . '>';
-        echo '<a href="/admin/leads"><span class="w-nav-icon" uk-icon="comments"></span><span>Leads</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
-        echo '<div class="uk-navbar-dropdown w-navbar-dropdown"><ul class="uk-nav uk-navbar-dropdown-nav">';
-        echo '<li class="w-dropdown-intro"><strong>Leads</strong><span>Aktivitäten und Termine</span></li>';
+        echo '<a href="/system/leads"><span class="w-nav-icon" uk-icon="comments"></span><span>Leads</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-panel--leads"><div class="w-dropdown-intro"><strong>Leads</strong><span>Aktivitäten und Termine</span></div>';
         foreach ($leadSections as $sectionLabel => $sectionItems) {
-            echo '<li class="uk-nav-header">' . e($sectionLabel) . '</li>';
+            echo '<ul class="uk-nav uk-navbar-dropdown-nav wc-nav-lead-section">';
+            if ($sectionLabel !== '' && $sectionLabel !== 'Leads') {
+                echo '<li class="wc-nav-lead-heading">' . e($sectionLabel) . '</li>';
+            }
             foreach ($sectionItems as [$href, $label, $icon]) {
                 echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
+            echo '</ul>';
         }
-        echo '</ul></div></li>';
+        echo \App\Views\RecentNavigationRenderer::leadColumn();
+        echo '</div></li>';
 
-        $offersMainHref = $user ? \App\Views\TenantWorkspaceRenderer::offersUrl('/admin/offers?scope=mine', $user) : '/admin/offers?scope=mine';
+        $offersMainHref = $user ? \App\Views\TenantWorkspaceRenderer::offersUrl('/system/offers?scope=mine', $user) : '/system/offers?scope=mine';
         echo '<li' . ($offerActive ? ' class="uk-active"' : '') . '>';
         echo '<a href="' . e($offersMainHref) . '"><span class="w-nav-icon" uk-icon="file-text"></span><span>Angebote</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
-        echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-mega wc-nav-mega--offers">';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-mega wc-nav-mega--offers">';
         echo '<div class="w-dropdown-intro wc-nav-mega__intro"><strong>Angebote</strong><span>Angebote, Preisanfragen und Ausschreibungen zentral bearbeiten</span></div>';
         echo '<div class="wc-nav-mega__grid">';
         foreach ($offerSections as $sectionLabel => $sectionItems) {
@@ -764,25 +769,17 @@ final class Layout
         echo '</div></div></li>';
 
         echo '<li' . ($toolsActive ? ' class="uk-active"' : '') . '>';
-        echo '<a href="/admin/tools/fuel-table"><span class="w-nav-icon" uk-icon="grid"></span><span>Tools</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
-        echo '<div class="uk-navbar-dropdown w-navbar-dropdown w-tools-navbar-dropdown"><ul class="uk-nav uk-navbar-dropdown-nav">';
-        echo '<li class="w-dropdown-intro"><strong>Tools</strong><span>Aktuelle Tabellen und Berechnungen</span></li>';
-        foreach ($toolItems as [$href, $label, $icon]) {
-            echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
-        }
-        echo '</ul></div></li>';
-
-        echo '<li' . ($settingsActive ? ' class="uk-active"' : '') . '>';
-        echo '<a href="/admin/settings/offers"><span class="w-nav-icon" uk-icon="settings"></span><span>Einstellungen</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
-        echo '<div class="uk-navbar-dropdown w-navbar-dropdown w-settings-dropdown"><div class="w-settings-dropdown-grid">';
-        foreach ($settingsSections as $sectionLabel => $sectionItems) {
-            echo '<div class="w-settings-dropdown-section"><div class="w-settings-dropdown-title">' . e($sectionLabel) . '</div><ul class="uk-nav uk-navbar-dropdown-nav">';
-            foreach ($sectionItems as [$href, $label, $icon]) {
+        echo '<a href="/system/tools/fuel-table"><span class="w-nav-icon" uk-icon="grid"></span><span>Tools</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-panel--tools w-tools-navbar-dropdown">';
+        echo '<div class="w-dropdown-intro"><strong>Tools</strong><span>Aktuelle Tabellen und Berechnungen</span></div>';
+        foreach (array_chunk($toolItems, max(1, (int)ceil(count($toolItems) / 3))) as $columnItems) {
+            echo '<ul class="uk-nav uk-navbar-dropdown-nav wc-nav-tool-section">';
+            foreach ($columnItems as [$href, $label, $icon]) {
                 echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
-            echo '</ul></div>';
+            echo '</ul>';
         }
-        echo '</div></div></li>';
+        echo '</div></li>';
 
         echo '</ul>';
 
@@ -793,6 +790,11 @@ final class Layout
             $name = trim((string)($user['name'] ?? $user['username'] ?? 'A'));
             $nameParts = preg_split('/\s+/u', $name !== '' ? $name : 'A');
             $initial = mb_strtoupper(mb_substr($nameParts[0], 0, 1) . (count($nameParts) > 1 ? mb_substr($nameParts[count($nameParts) - 1], 0, 1) : ''));
+            echo '<div class="wc-nav-actions">';
+            echo (new \App\Views\ViewRenderer())->render('workspace/search-trigger');
+            if (Auth::can('customers.edit')) {
+                echo '<a class="wc-nav-control wc-nav-mail" href="/mail" target="wenzel-wemail" title="WeMail öffnen" aria-label="WeMail öffnen"><span uk-icon="mail" aria-hidden="true"></span></a>';
+            }
             echo \App\Views\TenantWorkspaceRenderer::render($user);
             echo '<details class="w-user-menu">';
             echo '<summary class="w-user-pill w-user-pill--initials" title="' . e($name) . '" aria-label="Benutzermenü öffnen: ' . e($name) . '">';
@@ -801,19 +803,20 @@ final class Layout
             echo '<div class="w-user-dropdown">';
             echo '<div class="w-user-dropdown-head"><span class="w-user-avatar">' . e($initial) . '</span><div><strong>' . e($name) . '</strong><span>Angemeldeter Benutzer</span></div></div>';
             echo '<ul class="uk-nav uk-dropdown-nav">';
-            echo SubmenuLinkRenderer::item('/admin/profile', 'Meine Benutzerdaten', 'user', $isActive('/admin/profile'));
-            echo SubmenuLinkRenderer::item('/admin/signature', 'Signaturgenerator', 'pencil', $isActive('/admin/signature'));
-            echo SubmenuLinkRenderer::item('/admin/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/admin/leads/mail-accounts'));
-            if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/admin/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/admin/address-book-sync')); }
-            if ($helpVisible) { echo SubmenuLinkRenderer::item('/admin/help', 'Hilfe & Handbuch', 'question', $isActive('/admin/help')); }
+            if (Auth::can('offers.templates')) { echo SubmenuLinkRenderer::item('/system/settings/offers', 'Einstellungen', 'settings', $settingsActive); }
+            echo SubmenuLinkRenderer::item('/system/profile', 'Meine Benutzerdaten', 'user', $isActive('/system/profile'));
+            echo SubmenuLinkRenderer::item('/system/signature', 'Signaturgenerator', 'pencil', $isActive('/system/signature'));
+            echo SubmenuLinkRenderer::item('/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/system/leads/mail-accounts'));
+            if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/system/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/system/address-book-sync')); }
+            if ($helpVisible) { echo SubmenuLinkRenderer::item('/system/help', 'Hilfe & Handbuch', 'question', $isActive('/system/help')); }
             if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) {
-                echo SubmenuLinkRenderer::item('/admin/system/view-as-role', 'Ansicht als Funktion', 'eye', $isActive('/admin/system/view-as-role'));
-                echo SubmenuLinkRenderer::item('/admin/system/compatibility', 'Kompatibilitätsprüfung', 'check', $isActive('/admin/system/compatibility'));
+                echo SubmenuLinkRenderer::item('/system/system/view-as-role', 'Ansicht als Funktion', 'eye', $isActive('/system/system/view-as-role'));
+                echo SubmenuLinkRenderer::item('/system/system/compatibility', 'Kompatibilitätsprüfung', 'check', $isActive('/system/system/compatibility'));
             }
-            if ($isSysadmin) { echo SubmenuLinkRenderer::item('/admin/system/test-500', '500-Fehlerseite testen', 'bolt', $isActive('/admin/system/test-500')); }
-            echo '<li class="uk-nav-divider"></li><li><a class="w-user-logout" href="/admin/logout"><span uk-icon="sign-out"></span><span>Abmelden</span></a></li>';
+            if ($isSysadmin) { echo SubmenuLinkRenderer::item('/system/system/test-500', '500-Fehlerseite testen', 'bolt', $isActive('/system/system/test-500')); }
+            echo '<li class="uk-nav-divider"></li><li><a class="w-user-logout" href="/system/logout"><span uk-icon="sign-out"></span><span>Abmelden</span></a></li>';
             echo '</ul>';
-            echo '</div></details>';
+            echo '</div></details></div>';
         }
 
         echo '<a class="uk-navbar-toggle w-mobile-btn" uk-navbar-toggle-icon href="#w-offcanvas" uk-toggle></a>';
@@ -823,11 +826,12 @@ final class Layout
         echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="Wenzel">';
         if ($user) {
             echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><ul class="uk-nav uk-nav-default uk-margin-small-top">';
-            echo SubmenuLinkRenderer::item('/admin/profile', 'Meine Benutzerdaten', 'user', $isActive('/admin/profile'));
-            echo SubmenuLinkRenderer::item('/admin/signature', 'Signaturgenerator', 'pencil', $isActive('/admin/signature'));
-            echo SubmenuLinkRenderer::item('/admin/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/admin/leads/mail-accounts'));
-            if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/admin/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/admin/address-book-sync')); }
-            if ($helpVisible) { echo SubmenuLinkRenderer::item('/admin/help', 'Hilfe & Handbuch', 'question', $isActive('/admin/help')); }
+            if (Auth::can('offers.templates')) { echo SubmenuLinkRenderer::item('/system/settings/offers', 'Einstellungen', 'settings', $settingsActive); }
+            echo SubmenuLinkRenderer::item('/system/profile', 'Meine Benutzerdaten', 'user', $isActive('/system/profile'));
+            echo SubmenuLinkRenderer::item('/system/signature', 'Signaturgenerator', 'pencil', $isActive('/system/signature'));
+            echo SubmenuLinkRenderer::item('/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/system/leads/mail-accounts'));
+            if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/system/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/system/address-book-sync')); }
+            if ($helpVisible) { echo SubmenuLinkRenderer::item('/system/help', 'Hilfe & Handbuch', 'question', $isActive('/system/help')); }
             echo '</ul></div>';
         }
         echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
@@ -841,14 +845,18 @@ final class Layout
         }
         echo '<li class="uk-nav-header">Leads</li>';
         foreach ($leadSections as $sectionLabel => $sectionItems) {
-            echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
+            if ($sectionLabel !== '') {
+                echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
+            }
             foreach ($sectionItems as [$href, $label, $icon]) {
                 echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
         }
         echo '<li class="uk-nav-header">Angebote</li>';
         foreach ($offerSections as $sectionLabel => $sectionItems) {
-            echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
+            if ($sectionLabel !== '') {
+                echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
+            }
             foreach ($sectionItems as [$href, $label, $icon]) {
                 echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
@@ -857,18 +865,12 @@ final class Layout
         foreach ($toolItems as [$href, $label, $icon]) {
             echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
-        echo '<li class="uk-nav-header">Einstellungen</li>';
-        foreach ($settingsSections as $sectionLabel => $sectionItems) {
-            echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
-            foreach ($sectionItems as [$href, $label, $icon]) {
-                echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
-            }
-        }
-        echo '<li class="uk-nav-divider"></li><li><a href="/admin/logout">Logout</a></li></ul></div></div>';
+        echo '<li class="uk-nav-divider"></li><li><a href="/system/logout">Logout</a></li></ul></div></div>';
     }
 
-    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, string $kicker = 'Admin-Bereich'): void
+    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null): void
     {
+        $kicker = PageHeaderContext::kicker((string)($_SERVER['REQUEST_URI'] ?? '/system'), $kicker);
         self::htmlStart($title);
         self::nav($user);
         $viewRole = null;
@@ -888,20 +890,20 @@ final class Layout
             $originUser = null;
         }
         if ($viewRole) {
-            echo '<div class="uk-container w-container uk-margin-top"><div class="uk-alert-warning" uk-alert><strong>Prüfansicht aktiv:</strong> System wird angezeigt als <strong>' . e((string)($viewRole['name'] ?? 'Rolle')) . '</strong>. <a href="/admin/system/view-as-role" class="uk-link-reset"><u>ändern/beenden</u></a></div></div>';
+            echo '<div class="uk-container w-container uk-margin-top"><div class="uk-alert-warning" uk-alert><strong>Prüfansicht aktiv:</strong> System wird angezeigt als <strong>' . e((string)($viewRole['name'] ?? 'Rolle')) . '</strong>. <a href="/system/system/view-as-role" class="uk-link-reset"><u>ändern/beenden</u></a></div></div>';
         }
         if ($impersonatedUser) {
             $originLabel = trim((string)($originUser['name'] ?? $originUser['username'] ?? '')) ?: 'Superadmin';
             $targetLabel = trim((string)($impersonatedUser['name'] ?? $impersonatedUser['username'] ?? '')) ?: 'dieser Nutzer';
-            echo '<div class="uk-container w-container uk-margin-top"><div class="uk-alert-warning" uk-alert><strong>Impersonation aktiv:</strong> Sie arbeiten derzeit als <strong>' . e($targetLabel) . '</strong>. <a href="/admin/system/impersonate/stop" class="uk-link-reset"><u>zurück zu ' . e($originLabel) . '</u></a></div></div>';
+            echo '<div class="uk-container w-container uk-margin-top"><div class="uk-alert-warning" uk-alert><strong>Impersonation aktiv:</strong> Sie arbeiten derzeit als <strong>' . e($targetLabel) . '</strong>. <a href="/system/system/impersonate/stop" class="uk-link-reset"><u>zurück zu ' . e($originLabel) . '</u></a></div></div>';
         }
         $headerAsideHtml = trim((string)($GLOBALS['wenzel_page_header_aside_html'] ?? ''));
         unset($GLOBALS['wenzel_page_header_aside_html']);
         $helpVisible = false;
         try { $helpVisible = HelpService::canView($user); } catch (Throwable) { $helpVisible = false; }
         if ($helpVisible) {
-            $helpPath = (string)($_SERVER['REQUEST_URI'] ?? '/admin');
-            $helpButton = '<a class="w-help-context-button" href="/admin/help/context?path=' . rawurlencode($helpPath) . '" data-help-context-open aria-label="Hilfe zu dieser Seite öffnen" title="Hilfe zu dieser Seite"><span class="w-help-context-symbol" aria-hidden="true">?</span></a>';
+            $helpPath = (string)($_SERVER['REQUEST_URI'] ?? '/system');
+            $helpButton = '<a class="w-help-context-button" href="/system/help/context?path=' . rawurlencode($helpPath) . '" data-help-context-open aria-label="Hilfe zu dieser Seite öffnen" title="Hilfe zu dieser Seite"><span class="w-help-context-symbol" aria-hidden="true">?</span></a>';
             $headerAsideHtml = trim($headerAsideHtml . ' ' . $helpButton);
         }
         echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';
@@ -914,6 +916,7 @@ final class Layout
             echo '<div class="wc-page-header__actions w-page-header-aside">'.$headerAsideHtml.'</div>';
         }
         echo '</header>';
+        \App\Views\WorkspaceRenderer::render();
         if (isset($_GET['improvement_saved'])) {
             $sysadminMailFailed = isset($_GET['improvement_mail_failed']);
             $confirmationFailed = isset($_GET['improvement_confirmation_failed']);
@@ -930,8 +933,8 @@ final class Layout
 
     private static function renderSysadminDebugPanel(array $user): void
     {
-        $requestUri = (string)($_SERVER['REQUEST_URI'] ?? '/admin');
-        $route = (string)(parse_url($requestUri, PHP_URL_PATH) ?: '/admin');
+        $requestUri = (string)($_SERVER['REQUEST_URI'] ?? '/system');
+        $route = (string)(parse_url($requestUri, PHP_URL_PATH) ?: '/system');
         $query = (string)(parse_url($requestUri, PHP_URL_QUERY) ?: '');
         $queryKeys = [];
         if ($query !== '') {
@@ -1042,10 +1045,10 @@ final class Layout
         $debugActive = $isSysadmin && self::sysadminDebugModeActive();
         $footerTextHtml = self::adminFooterTextHtml(self::settings(), is_array($user) ? $user : null);
         $csrf = htmlspecialchars(\csrf_token(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $returnPath = htmlspecialchars((string)($_SERVER['REQUEST_URI'] ?? '/admin'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $returnPath = htmlspecialchars((string)($_SERVER['REQUEST_URI'] ?? '/system'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         echo '<div class="uk-margin-large-top w-footer-note"><span>'.$footerTextHtml.$architectureStatus.'</span><div class="w-actions">';
         if ($isSysadmin) {
-            echo '<form method="post" action="/admin/system/debug-mode" class="uk-display-inline"><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="enabled" value="'.($debugActive ? '0' : '1').'"><input type="hidden" name="return_path" value="'.$returnPath.'"><button class="uk-button uk-button-small '.($debugActive ? 'uk-button-danger' : 'uk-button-default').'" type="submit"><span uk-icon="'.($debugActive ? 'close' : 'bug').'"></span> Debug-Modus '.($debugActive ? 'beenden' : 'aktivieren').'</button></form>';
+            echo '<form method="post" action="/system/system/debug-mode" class="uk-display-inline"><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="enabled" value="'.($debugActive ? '0' : '1').'"><input type="hidden" name="return_path" value="'.$returnPath.'"><button class="uk-button uk-button-small '.($debugActive ? 'uk-button-danger' : 'uk-button-default').'" type="submit"><span uk-icon="'.($debugActive ? 'close' : 'bug').'"></span> Debug-Modus '.($debugActive ? 'beenden' : 'aktivieren').'</button></form>';
         }
         echo '<button class="uk-button uk-button-default uk-button-small w-improvement-open" type="button" data-improvement-open><span uk-icon="comment"></span> Verbesserung vorschlagen</button></div></div>';
         if ($debugActive && is_array($user)) { self::renderSysadminDebugPanel($user); }
@@ -1053,9 +1056,9 @@ final class Layout
         $helpVisible = false;
         try { $helpVisible = HelpService::canView(is_array($user) ? $user : null); } catch (Throwable) { $helpVisible = false; }
         if ($helpVisible) {
-            echo '<div class="w-help-drawer-backdrop" data-help-drawer-backdrop hidden></div><aside class="w-help-drawer" data-help-drawer aria-hidden="true" aria-label="Kontextbezogene Hilfe"><div class="w-help-drawer__head"><div><span class="w-help-drawer__eyebrow">Hilfe zu dieser Seite</span><h2 data-help-drawer-title>Hilfe</h2></div><button class="uk-button uk-button-text" type="button" data-help-drawer-close aria-label="Hilfe schließen"><span uk-icon="close"></span></button></div><div class="w-help-drawer__body" data-help-drawer-body><div class="w-help-loading">Hilfe wird geladen …</div></div><div class="w-help-drawer__foot"><a class="uk-button w-primary" href="/admin/help" data-help-full-article>Vollständigen Artikel öffnen</a><button class="uk-button uk-button-text w-improvement-open" type="button" data-improvement-open>Problem melden</button></div></aside><script src="/assets/admin/helpdesk.js?v=' . self::staticAssetVersion('assets/admin/helpdesk.js', '1') . '"></script>';
+            echo '<div class="w-help-drawer-backdrop" data-help-drawer-backdrop hidden></div><aside class="w-help-drawer" data-help-drawer aria-hidden="true" aria-label="Kontextbezogene Hilfe"><div class="w-help-drawer__head"><div><span class="w-help-drawer__eyebrow">Hilfe zu dieser Seite</span><h2 data-help-drawer-title>Hilfe</h2></div><button class="uk-button uk-button-text" type="button" data-help-drawer-close aria-label="Hilfe schließen"><span uk-icon="close"></span></button></div><div class="w-help-drawer__body" data-help-drawer-body><div class="w-help-loading">Hilfe wird geladen …</div></div><div class="w-help-drawer__foot"><a class="uk-button w-primary" href="/system/help" data-help-full-article>Vollständigen Artikel öffnen</a><button class="uk-button uk-button-text w-improvement-open" type="button" data-improvement-open>Problem melden</button></div></aside><script src="/assets/admin/helpdesk.js?v=' . self::staticAssetVersion('assets/admin/helpdesk.js', '1') . '"></script>';
         }
-        echo '<div id="w-improvement-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-margin-auto-vertical w-improvement-dialog"><button class="uk-modal-close-default" type="button" uk-close aria-label="Schließen"></button><form id="w-improvement-form" method="post" action="/admin/improvement-suggestions/create" enctype="multipart/form-data" data-improvement-form><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="page_url" data-improvement-page-url><input type="hidden" name="page_path" data-improvement-page-path><input type="hidden" name="return_path" data-improvement-return-path><input type="hidden" name="client_metadata" data-improvement-metadata><input type="hidden" name="description_payload" data-improvement-description-payload><div class="uk-modal-header"><h2 class="uk-modal-title">Verbesserung vorschlagen</h2><p class="w-card-subtitle uk-margin-remove">Seitenlink und technische Browserdaten werden automatisch ergänzt.</p></div><div class="uk-modal-body" uk-overflow-auto><div class="uk-grid-small" uk-grid><div class="uk-width-1-3@m"><label>Kategorie</label><select class="uk-select" name="category"><option value="improvement">Verbesserung</option><option value="bug">Fehler</option><option value="usability">Bedienung</option><option value="other">Sonstiges</option></select></div><div class="uk-width-2-3@m"><label>Titel *</label><input class="uk-input" name="subject" maxlength="190" required placeholder="Kurze Zusammenfassung"></div><div class="uk-width-1-1"><label>Beschreibung *</label><textarea class="uk-textarea" name="description" rows="7" maxlength="10000" required data-editorjs="off" data-plain-text="1" data-improvement-description placeholder="Was soll verbessert werden? Wie sollte es funktionieren?"></textarea></div><div class="uk-width-1-1"><label>Aufgerufen von</label><input class="uk-input" readonly data-improvement-page-display></div><div class="uk-width-1-1"><div class="w-improvement-screenshot-head"><div><strong>Screenshot der gesamten Seite</strong><div class="w-small w-muted" data-improvement-capture-status>Beim Öffnen wird der aktuelle Tab vollständig von oben bis unten aufgenommen.</div></div><div class="w-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-improvement-recapture><span uk-icon="camera"></span> Neu aufnehmen</button><button class="uk-button uk-button-text uk-button-small" type="button" data-improvement-remove hidden>Entfernen</button></div></div><input class="uk-input uk-margin-small-top" type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" data-improvement-file><div class="w-improvement-preview" data-improvement-preview-wrap hidden><img data-improvement-preview alt="Automatisch erstellter vollständiger Seitenscreenshot"><p class="w-small w-muted uk-margin-small-top">Bitte prüfen: Der Screenshot enthält die gesamte Webseite und damit möglicherweise sichtbare vertrauliche Daten.</p></div></div></div></div><div class="uk-modal-footer uk-text-right"><button class="uk-button uk-button-default uk-modal-close" type="button">Abbrechen</button><button class="uk-button w-primary" type="submit" form="w-improvement-form"><span uk-icon="check"></span> Vorschlag senden</button></div></form></div></div>';
+        echo '<div id="w-improvement-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-margin-auto-vertical w-improvement-dialog"><button class="uk-modal-close-default" type="button" uk-close aria-label="Schließen"></button><form id="w-improvement-form" method="post" action="/system/improvement-suggestions/create" enctype="multipart/form-data" data-improvement-form><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="page_url" data-improvement-page-url><input type="hidden" name="page_path" data-improvement-page-path><input type="hidden" name="return_path" data-improvement-return-path><input type="hidden" name="client_metadata" data-improvement-metadata><input type="hidden" name="description_payload" data-improvement-description-payload><div class="uk-modal-header"><h2 class="uk-modal-title">Verbesserung vorschlagen</h2><p class="w-card-subtitle uk-margin-remove">Seitenlink und technische Browserdaten werden automatisch ergänzt.</p></div><div class="uk-modal-body" uk-overflow-auto><div class="uk-grid-small" uk-grid><div class="uk-width-1-3@m"><label>Kategorie</label><select class="uk-select" name="category"><option value="improvement">Verbesserung</option><option value="bug">Fehler</option><option value="usability">Bedienung</option><option value="other">Sonstiges</option></select></div><div class="uk-width-2-3@m"><label>Titel *</label><input class="uk-input" name="subject" maxlength="190" required placeholder="Kurze Zusammenfassung"></div><div class="uk-width-1-1"><label>Beschreibung *</label><textarea class="uk-textarea" name="description" rows="7" maxlength="10000" required data-editorjs="off" data-plain-text="1" data-improvement-description placeholder="Was soll verbessert werden? Wie sollte es funktionieren?"></textarea></div><div class="uk-width-1-1"><label>Aufgerufen von</label><input class="uk-input" readonly data-improvement-page-display></div><div class="uk-width-1-1"><div class="w-improvement-screenshot-head"><div><strong>Screenshot der gesamten Seite</strong><div class="w-small w-muted" data-improvement-capture-status>Beim Öffnen wird der aktuelle Tab vollständig von oben bis unten aufgenommen.</div></div><div class="w-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-improvement-recapture><span uk-icon="camera"></span> Neu aufnehmen</button><button class="uk-button uk-button-text uk-button-small" type="button" data-improvement-remove hidden>Entfernen</button></div></div><input class="uk-input uk-margin-small-top" type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" data-improvement-file><div class="w-improvement-preview" data-improvement-preview-wrap hidden><img data-improvement-preview alt="Automatisch erstellter vollständiger Seitenscreenshot"><p class="w-small w-muted uk-margin-small-top">Bitte prüfen: Der Screenshot enthält die gesamte Webseite und damit möglicherweise sichtbare vertrauliche Daten.</p></div></div></div></div><div class="uk-modal-footer uk-text-right"><button class="uk-button uk-button-default uk-modal-close" type="button">Abbrechen</button><button class="uk-button w-primary" type="submit" form="w-improvement-form"><span uk-icon="check"></span> Vorschlag senden</button></div></form></div></div>';
         self::htmlEnd();
     }
 

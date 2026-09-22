@@ -53,6 +53,6 @@ $t['expected_revenue'] = '300000'; $t['expected_revenue_period']='year'; $t['clo
 foreach ([false,true] as $allowed) {
     $html = $renderer->render('tenders/sales-potential-summary',['t'=>$t,'canViewTenderSalesPotential'=>$allowed,'canEditTenderSalesPotential'=>$allowed]);
     $assert(str_contains($html,'€ 300T pro Jahr | 25%') === $allowed, 'Summary follows read permission');
-    $assert(str_contains($html,'/admin/tenders/sales-potential?id=') === $allowed, 'Edit link follows permission');
+    $assert(str_contains($html,'/system/tenders/sales-potential?id=') === $allowed, 'Edit link follows permission');
 }
 echo "Tender planning: migration, create/edit, statuses, validation, preservation, permissions and summary passed.\n";

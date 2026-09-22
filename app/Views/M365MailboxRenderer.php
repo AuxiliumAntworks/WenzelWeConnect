@@ -21,7 +21,7 @@ final class M365MailboxRenderer
     }
 
     public static function senderSelect(array $options,?array $selected,string $name='sender_mailbox_id'): string {
-        if(!$options)return '<div class="uk-alert-warning" uk-alert>Kein Microsoft-Absender verfügbar. <a href="/admin/leads/mail-accounts">Microsoft-Mailkonten verwalten</a>.</div>';
+        if(!$options)return '<div class="uk-alert-warning" uk-alert>Kein Microsoft-Absender verfügbar. <a href="/system/leads/mail-accounts">Microsoft-Mailkonten verwalten</a>.</div>';
         $selectedId=(int)($selected['id']??0);$html='<label>Absender / Microsoft-Postfach</label><select class="uk-select" name="'.e($name).'" required>';
         foreach($options as $option){$label=trim((string)($option['display_name']??''))?:((string)$option['mailbox_address']);$kind=(string)$option['mailbox_type']==='shared'?'Shared Mailbox':'Persönliches Postfach';$account=(string)($option['connection_email']??'');$html.='<option value="'.(int)$option['id'].'"'.selected($selectedId,(int)$option['id']).'>'.e($label.' <'.$option['mailbox_address'].'> · '.$kind.' · Konto '.$account).'</option>';}
         return $html.'</select><div class="w-small w-muted uk-margin-small-top">Das gelesene Postfach und der Versandabsender sind unabhängig voneinander.</div>';

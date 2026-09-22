@@ -8,7 +8,7 @@ use Throwable;
 
 final class AfterLoginRedirectService
 {
-    public static function resolve(PDO $pdo, int $userId, bool $canEditCustomers, string $intendedUrl, string $default = '/admin'): string {
+    public static function resolve(PDO $pdo, int $userId, bool $canEditCustomers, string $intendedUrl, string $default = '/system'): string {
         if ($intendedUrl !== '') {
             return $intendedUrl;
         }
@@ -18,10 +18,10 @@ final class AfterLoginRedirectService
         try {
             $mailStatus = \App\Services\M365SelectionService::status($pdo, $userId, true);
             if (empty($mailStatus['ok'])) {
-                return '/admin/leads/mail-accounts?mail_status='.rawurlencode((string)($mailStatus['reason'] ?? 'required'));
+                return '/system/leads/mail-accounts?mail_status='.rawurlencode((string)($mailStatus['reason'] ?? 'required'));
             }
         } catch (Throwable $e) {
-            return '/admin/leads/mail-accounts?mail_status=reconnect';
+            return '/system/leads/mail-accounts?mail_status=reconnect';
         }
         return $default;
     }

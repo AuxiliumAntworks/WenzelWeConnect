@@ -2,8 +2,8 @@
 declare(strict_types=1);
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $methods = [
-    '/admin/offers/statistik'=>'index', '/admin/offers/statistik/angebote'=>'offers',
-    '/admin/offers/statistik/kunden.xlsx'=>'exportCustomers', '/admin/offers/statistik/angebote.xlsx'=>'exportOffers',
+    '/system/offers/statistik'=>'index', '/system/offers/statistik/angebote'=>'offers',
+    '/system/offers/statistik/kunden.xlsx'=>'exportCustomers', '/system/offers/statistik/angebote.xlsx'=>'exportOffers',
 ];
 if (!isset($methods[$path])) {
     if (str_starts_with((string)$path, '/assets/') || str_starts_with((string)$path, '/vendor/')) { return false; }

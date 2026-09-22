@@ -22,7 +22,7 @@ final class TenderCategorySettingsController extends AbstractController
             $input=$_POST;
             try {
                 TenderCategoryService::save($pdo,$input);
-                $this->redirect('/admin/settings/tender-categories?saved=1');
+                $this->redirect('/system/settings/tender-categories?saved=1');
             } catch (InvalidArgumentException $failure) {
                 http_response_code(422);
                 $error=$failure->getMessage();

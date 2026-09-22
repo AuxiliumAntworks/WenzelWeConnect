@@ -82,12 +82,12 @@ foreach (['exportCustomers','exportOffers'] as $method) {
 }
 $_GET=$input;
 $html=(new OfferTypeStatisticsController())->index();
-$assert(str_contains($html,'/admin/offers/statistik/kunden.xlsx?'),'Customer download link');
+$assert(str_contains($html,'/system/offers/statistik/kunden.xlsx?'),'Customer download link');
 $_GET=$input+['category'=>'sea_freight'];
 $html=(new OfferTypeStatisticsController())->offers();
-$assert(str_contains($html,'/admin/offers/statistik/angebote.xlsx?') && str_contains($html,'Excel exportieren (alle Treffer)'),'Detail download link');
+$assert(str_contains($html,'/system/offers/statistik/angebote.xlsx?') && str_contains($html,'Excel exportieren (alle Treffer)'),'Detail download link');
 $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
 foreach (['kunden.xlsx'=>'exportCustomers','angebote.xlsx'=>'exportOffers'] as $path=>$method) {
-    $assert(str_contains($routes,"'/admin/offers/statistik/$path', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, '$method'], ['offers.view','offers.analytics']"),'Explicit export route permissions');
+    $assert(str_contains($routes,"'/system/offers/statistik/$path', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, '$method'], ['offers.view','offers.analytics']"),'Explicit export route permissions');
 }
 echo "offer type excel export tests passed\n";

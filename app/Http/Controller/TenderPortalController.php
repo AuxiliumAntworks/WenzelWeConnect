@@ -13,6 +13,11 @@ final class TenderPortalController extends AbstractController
 {
     public function index(): string
     {
+        return \App\Http\CustomerLookupResponse::run(fn(): string => $this->indexResponse(), null);
+    }
+
+    private function indexResponse(): string
+    {
         \require_login();Auth::requirePermission('tenders.view');
         header('Cache-Control: no-store, private');
         $pdo=Database::pdo();
@@ -25,7 +30,7 @@ final class TenderPortalController extends AbstractController
             try {
                 $id=$service->save($pdo,$_POST,(int)\current_user_id());
                 Audit::log('tender.portal.saved',\current_user_id(),'tender_portal',(string)$id);
-                $this->redirect('/admin/tenders/portals?id='.$id.'&saved=1#portal-editor');
+                $this->redirect('/system/tenders/portals?id='.$id.'&saved=1#portal-editor');
             } catch (DomainException $e) {
                 http_response_code(422);$error=$e->getMessage();
                 // Preserve ordinary input, never echo passwords or ciphertext back into the page.
@@ -44,6 +49,11 @@ final class TenderPortalController extends AbstractController
 
     public function customers(): string
     {
+        return \App\Http\CustomerLookupResponse::run(fn(): string => $this->customersResponse(), ['items'=>[]]);
+    }
+
+    private function customersResponse(): string
+    {
         \require_login();Auth::requirePermission('tenders.view');header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
         $query=is_scalar($_GET['q'] ?? '')?mb_substr((string)($_GET['q'] ?? ''),0,200):'';
         return json_encode(['items'=>(new TenderPortalService())->customers(Database::pdo(),$query)],JSON_THROW_ON_ERROR);
@@ -56,7 +66,7 @@ final class TenderPortalController extends AbstractController
         try {
             (new TenderPortalService())->loggedIn(Database::pdo(),$id,(int)($_POST['revision'] ?? 0),(int)\current_user_id());
             Audit::log('tender.portal.login.confirmed',\current_user_id(),'tender_portal',(string)$id);
-            $this->redirect('/admin/tenders/portals?login_saved=1');
+            $this->redirect('/system/tenders/portals?login_saved=1');
         } catch (DomainException $e) { http_response_code(422);echo $this->render('tenders/portals/error',['message'=>$e->getMessage()]); }
     }
 

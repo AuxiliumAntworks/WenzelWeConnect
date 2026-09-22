@@ -9,14 +9,15 @@ use App\Core\DatabaseSchema;
 
 final class CustomerHierarchyService
 {
-    private static function statusColumn(PDO $pdo): string {
+    private static function source(PDO $pdo): \App\Tenancy\TenantCustomerQuerySource {
         $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
-        return $context!==null?'(SELECT cr.status FROM customer_tenant_relations cr WHERE cr.customer_id=customers.id AND cr.tenant_id='.(int)$context['tenant'].') AS status':'status';
+        return new \App\Tenancy\TenantCustomerQuerySource($context['tenant']??null,'customers');
     }
     public static function find(PDO $pdo, int $customerId): array {
         if ($customerId <= 0 || !DatabaseSchema::tableExists($pdo, 'customers')) { return []; }
         try {
-            $stmt = $pdo->prepare('SELECT id,parent_customer_id,name,main_customer_number,city,country_code,'.self::statusColumn($pdo).' FROM customers WHERE id=:id LIMIT 1');
+            $source=self::source($pdo);
+            $stmt = $pdo->prepare('SELECT id,parent_customer_id,name,main_customer_number,city,country_code,'.$source->field('status').' AS status FROM customers'.$source->join().' WHERE id=:id LIMIT 1');
             $stmt->execute([':id'=>$customerId]);
             return $stmt->fetch() ?: [];
         } catch (Throwable $e) {
@@ -86,7 +87,8 @@ final class CustomerHierarchyService
             if (!$frontier) { break; }
             $placeholders = implode(',', array_fill(0, count($frontier), '?'));
             try {
-                $stmt = $pdo->prepare('SELECT id,parent_customer_id,name,main_customer_number,city,country_code,'.self::statusColumn($pdo).' FROM customers WHERE parent_customer_id IN ('.$placeholders.') ORDER BY name,id');
+                $source=self::source($pdo);
+            $stmt = $pdo->prepare('SELECT id,parent_customer_id,name,main_customer_number,city,country_code,'.$source->field('status').' AS status FROM customers'.$source->join().' WHERE parent_customer_id IN ('.$placeholders.') ORDER BY name,id');
                 $stmt->execute($frontier);
                 $rows = $stmt->fetchAll() ?: [];
             } catch (Throwable $e) {
@@ -121,7 +123,8 @@ final class CustomerHierarchyService
         $parentId = (int)($current['parent_customer_id'] ?? 0);
         if ($parentId > 0) {
             try {
-                $stmt = $pdo->prepare('SELECT id,parent_customer_id,name,main_customer_number,city,country_code,'.self::statusColumn($pdo).' FROM customers WHERE parent_customer_id=:parent_id AND id<>:id ORDER BY name,id');
+                $source=self::source($pdo);
+            $stmt = $pdo->prepare('SELECT id,parent_customer_id,name,main_customer_number,city,country_code,'.$source->field('status').' AS status FROM customers'.$source->join().' WHERE parent_customer_id=:parent_id AND id<>:id ORDER BY name,id');
                 $stmt->execute([':parent_id'=>$parentId, ':id'=>$customerId]);
                 $siblings = $stmt->fetchAll() ?: [];
             } catch (Throwable $e) {

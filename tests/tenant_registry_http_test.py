@@ -4,11 +4,11 @@ import runpy, re, html
 from pathlib import Path
 state=runpy.run_path(str(Path(__file__).with_name('local_web_smoke_test.py')))
 get=state['get']; root=state['root']
-path='/admin/settings/tenants'
+path='/system/settings/tenants'
 def form(url):
     status,headers,page,_=get(url)
     assert status==200 and headers.get('Cache-Control')=='no-store',(status,page[:100])
-    markup=re.search(r'<form[^>]*action="/admin/settings/tenants"[^>]*>(.*?)</form>',page,re.S).group(1)
+    markup=re.search(r'<form[^>]*action="/system/settings/tenants"[^>]*>(.*?)</form>',page,re.S).group(1)
     values={html.unescape(k):html.unescape(v) for k,v in re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"',markup)}
     return values,page
 f,page=form(path+'?id=1')
@@ -40,7 +40,7 @@ assert new['name']=='' and new['code']=='' and new['entry_domain']==''
 gm,_=form(path+'?id=2')
 assert gm['entry_domain']=='weconnect.global-mind.at'
 assert get(path,dict(new,name='Duplicate',code='wenzel'))[0]==422
-assert 'Mandantenpflege' in get('/admin/settings/tenant-rights')[2]
+assert 'Mandantenpflege' in get('/system/settings/tenant-rights')[2]
 original=(root/'site/.env').read_bytes()
 try:
     (root/'site/.env').write_bytes(original.replace(b'TENANT_PERMISSION_UI=1',b'TENANT_PERMISSION_UI=0'))

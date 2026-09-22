@@ -81,7 +81,7 @@ final class OfferBlockGroupSettingsService
                     $id = (int)$pdo->lastInsertIdForTable('offer_block_groups');
                     Audit::log('offer.block_group.created', current_user_id(), 'offer_block_group', (string)$id, ['code'=>$code]);
                 }
-                redirect('/admin/settings/block-groups?edit='.$id.'&saved=1');
+                redirect('/system/settings/block-groups?edit='.$id.'&saved=1');
             }
     
             if ($action === 'delete_group') {
@@ -107,7 +107,7 @@ final class OfferBlockGroupSettingsService
                         }
                     }
                 }
-                redirect('/admin/settings/block-groups?saved=1');
+                redirect('/system/settings/block-groups?saved=1');
             }
         }
     

@@ -12,5 +12,5 @@ if($mode==='review'){
 }else{
     $result=$mode==='success'?['id'=>4,'notification_status'=>'failed']:null;
     $error=$mode==='error'?'Diese Außendienst-Zuordnung besteht bereits.':'';
-    echo $view->render('sales-assignment/request',['type'=>'customer','id'=>1,'target'=>['label'=>'Müller & Söhne'],'options'=>[],'currentLabel'=>'Jörg Müller','back'=>'/admin/customers/show?id=1','error'=>$error,'result'=>$result]);
+    echo $view->render('sales-assignment/request',['type'=>'customer','id'=>1,'target'=>['label'=>'Müller & Söhne'],'options'=>[],'currentLabel'=>'Jörg Müller','back'=>'/system/customers/show?id=1','error'=>$error,'result'=>$result]);
 }

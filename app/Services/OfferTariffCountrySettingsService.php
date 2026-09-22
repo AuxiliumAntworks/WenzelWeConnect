@@ -25,7 +25,7 @@ final class OfferTariffCountrySettingsService
                 $code = strtoupper(trim((string)($_POST['country_code'] ?? '')));
                 $name = trim((string)($_POST['name'] ?? ''));
                 if ($code === '' || $name === '') {
-                    redirect('/admin/settings/tariff-countries?error=missing');
+                    redirect('/system/settings/tariff-countries?error=missing');
                 }
                 $data = [
                     ':country_code' => $code,
@@ -50,7 +50,7 @@ final class OfferTariffCountrySettingsService
                         : 'INSERT INTO freight_countries (country_code,name,description,is_active,sort_order,created_at,updated_at) VALUES (:country_code,:name,:description,:is_active,:sort_order,NOW(),NOW())';
                     $pdo->prepare($sql)->execute($data);
                 }
-                redirect('/admin/settings/tariff-countries?saved=1');
+                redirect('/system/settings/tariff-countries?saved=1');
             }
         }
 

@@ -22,8 +22,8 @@ final class ImprovementSuggestionUrlService
 
     public static function returnUrl(string $candidate, array $flags = []): string
     {
-        $candidate = trim($candidate);
-        if (!preg_match('~^/admin(?:[/?#]|$)~', $candidate) || preg_match('/[\x00-\x20\x7f\\\\]/', $candidate)) { $candidate = '/admin'; }
+        $candidate = \App\Http\SystemUrl::canonical(trim($candidate));
+        if (!preg_match('~^/system(?:[/?#]|$)~', $candidate) || preg_match('/[\x00-\x20\x7f\\\\]/', $candidate)) { $candidate = '/system'; }
         $fragment = '';
         if (($pos = strpos($candidate, '#')) !== false) { $fragment = substr($candidate, $pos); $candidate = substr($candidate, 0, $pos); }
         return $candidate.($flags ? (str_contains($candidate, '?') ? '&' : '?').http_build_query($flags) : '').$fragment;

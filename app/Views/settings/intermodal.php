@@ -6,8 +6,8 @@ $segmentChoices=array_column($segments,null,'id');
 $selectedIds=json_decode((string)($connection['segment_ids_json'] ?? '[]'),true) ?: [''];
 ?>
 <div class="w-actionbar uk-margin-bottom"><h2 class="w-card-title">Intermodal</h2><div class="w-actions">
-<a class="uk-button uk-button-default" href="/admin/settings/intermodal-terminals">Terminals verwalten</a>
-<?php if (\App\Auth\Auth::can('settings.design')): ?><a class="uk-button uk-button-default" href="/admin/settings/design/#intermodal-icons">PDF-Symbole verwalten</a><?php endif; ?>
+<a class="uk-button uk-button-default" href="/system/settings/intermodal-terminals">Terminals verwalten</a>
+<?php if (\App\Auth\Auth::can('settings.design')): ?><a class="uk-button uk-button-default" href="/system/settings/design/#intermodal-icons">PDF-Symbole verwalten</a><?php endif; ?>
 <a class="uk-button uk-button-default" href="https://railsmaps.com/de/europe" target="_blank" rel="noopener">Bahnnetz prüfen <span uk-icon="push"></span></a>
 </div></div>
 <?php if ($error!==''): ?><div class="uk-alert-danger" role="alert"><?= e($error) ?><?php if (($post['action'] ?? '')==='segment'): ?> Bitte eine ausgewählte Datei vor dem erneuten Speichern nochmals auswählen.<?php endif; ?></div><?php endif; ?>
@@ -29,7 +29,7 @@ $selectedIds=json_decode((string)($connection['segment_ids_json'] ?? '[]'),true)
 <h2 class="w-section-title">Streckenabschnitte</h2><p>Ein Abschnitt verbindet zwei feste Terminals in einer Fahrtrichtung. Vorlagen sind ungeprüft. Prüfen Sie den tatsächlich genutzten Verlauf einschließlich Terminalanschlüssen, bevor Sie ihn freigeben.</p>
 <div class="uk-overflow-auto"><table class="uk-table uk-table-divider"><thead><tr><th>Name</th><th>Von → Nach</th><th>Status</th><th></th></tr></thead><tbody>
 <?php foreach ($segments as $row): ?><tr><td><?= e($row['name']) ?></td><td><?= e(($terminalNames[$row['from_terminal_id']] ?? 'Terminal fehlt').' → '.($terminalNames[$row['to_terminal_id']] ?? 'Terminal fehlt')) ?></td><td><?= e(IntermodalSegmentStatus::LABELS[IntermodalSegmentStatus::fromRow($row)] ?? 'Ungeprüft') ?><?= empty($row['is_active'])?' · Inaktiv':'' ?></td><td><a class="uk-button uk-button-default uk-button-small" href="?segment=<?= (int)$row['id'] ?>#segment-editor">Bearbeiten</a></td></tr><?php endforeach; ?>
-</tbody></table></div><a class="uk-button uk-button-default" href="/admin/settings/intermodal#segment-editor">Neuer Abschnitt</a>
+</tbody></table></div><a class="uk-button uk-button-default" href="/system/settings/intermodal#segment-editor">Neuer Abschnitt</a>
 </section>
 <form id="segment-editor" method="post" enctype="multipart/form-data" class="w-form-panel uk-margin-bottom" data-intermodal-segment-form>
 <?= csrf_field() ?><input type="hidden" name="action" value="segment"><input type="hidden" name="id" value="<?= (int)($segment['id'] ?? 0) ?>"><input type="hidden" name="revision" value="<?= (int)($segment['revision'] ?? 0) ?>">
@@ -58,10 +58,10 @@ $selectedIds=json_decode((string)($connection['segment_ids_json'] ?? '[]'),true)
 <section id="connections" class="w-form-panel uk-margin-bottom">
 <div class="wc-stack wc-stack--vertical uk-margin-bottom">
     <h2 class="w-section-title uk-margin-remove">Bahnverbindungen</h2>
-    <form method="post" action="/admin/settings/intermodal" class="wc-actions" data-generate-connections>
+    <form method="post" action="/system/settings/intermodal" class="wc-actions" data-generate-connections>
         <?= csrf_field() ?><input type="hidden" name="action" value="generate_connections">
         <button class="uk-button w-primary" type="submit"><span uk-icon="git-branch" aria-hidden="true"></span> Alle Bahnverbindungen erstellen</button>
-        <a class="uk-button uk-button-default" href="/admin/settings/intermodal#connection-editor">Neue Bahnverbindung</a>
+        <a class="uk-button uk-button-default" href="/system/settings/intermodal#connection-editor">Neue Bahnverbindung</a>
     </form>
     <p class="wc-field__help uk-margin-remove">Aktive, funktionale oder geprüfte Abschnitte · alle durchgehenden Streckenfolgen in Fahrtrichtung · keine Rundfahrten. Vorhandene Verbindungen bleiben erhalten.</p>
     <?php if (is_array($generationResult ?? null)): ?>
@@ -92,5 +92,5 @@ $selectedIds=json_decode((string)($connection['segment_ids_json'] ?? '[]'),true)
 <button class="uk-button w-primary uk-margin-top" type="submit">Bahnverbindung speichern</button>
 </form>
 <script src="/assets/admin/intermodal-rail-geometry.js?v=1" defer></script>
-<script src="/assets/admin/intermodal-settings.js?v=7" defer></script>
+<script src="/assets/admin/intermodal-settings.js?v=7-system1" defer></script>
 <?php page_end(); ?>

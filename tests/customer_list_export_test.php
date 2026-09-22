@@ -37,7 +37,7 @@ try{
 }finally{unlink($path);}
 $path=Export::create(['customers'=>[]]);
 try { $workbook=(new SpreadsheetWorkbookService())->inspect($path);mailSame(1,count($workbook['rows']),'Empty result still exports a valid header-only workbook'); } finally { unlink($path); }
-$filterKeys=App\Services\AdminFilterRouteService::routes()['/admin/customers'];
+$filterKeys=App\Services\AdminFilterRouteService::routes()['/system/customers'];
 foreach(['sales_contact_id','created_since','tag_ids'] as $key){mailCheck(in_array($key,$filterKeys,true),'Filter memory persists '.$key);}
 $html=App\Views\CustomerListPaginationRenderer::render($first['pagination'],['tag_ids'=>[1,2],'sales_contact_id'=>'11','created_since'=>'2026-09-09']);
 $dom=new DOMDocument();@$dom->loadHTML($html);$xp=new DOMXPath($dom);

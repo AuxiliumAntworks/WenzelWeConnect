@@ -29,7 +29,7 @@ $last=$service->pageData($pdo,999);
 mailSame(2,$last['page'],'Excessive page is clamped.');
 mailSame([2,1],array_map('intval',array_column($last['rows'],'id')),'Pagination must not skip older entries.');
 $html=(new App\Views\ViewRenderer())->render('customers/creation-log',$data);
-foreach (['Müller &lt;Alt&gt;', 'Jörg &lt;Admin&gt;', 'Kunde nicht mehr vorhanden', '/admin/customers/show?id=1', 'creation-log?page=2'] as $text) { mailCheck(str_contains($html,$text),'Missing escaped log content: '.$text); }
+foreach (['Müller &lt;Alt&gt;', 'Jörg &lt;Admin&gt;', 'Kunde nicht mehr vorhanden', '/system/customers/show?id=1', 'creation-log?page=2'] as $text) { mailCheck(str_contains($html,$text),'Missing escaped log content: '.$text); }
 $pdo->exec('DELETE FROM audit_logs');
 $empty=$service->pageData($pdo,1);
 mailSame(0,$empty['total'],'Empty log count.');
@@ -38,5 +38,5 @@ $response=(new App\Http\Controller\CustomerCreationLogController())->index();
 mailSame(403,http_response_code(),'Direct controller access must reject non-superadmins before opening the database.');
 mailCheck(str_contains($response,'ausschließlich für Superadmins'),'Access denial missing.');
 $routes=file_get_contents(dirname(__DIR__).'/app/Http/routes.php');
-mailCheck(str_contains($routes,"\$router->get('/admin/customers/creation-log', [\\App\\Http\\Controller\\CustomerCreationLogController::class, 'index'], Router::SUPERADMIN);"),'Route must require superadmin.');
+mailCheck(str_contains($routes,"\$router->get('/system/customers/creation-log', [\\App\\Http\\Controller\\CustomerCreationLogController::class, 'index'], Router::SUPERADMIN);"),'Route must require superadmin.');
 echo "customer creation log test passed\n";

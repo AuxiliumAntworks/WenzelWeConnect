@@ -13,12 +13,12 @@ final class OfferBlockActionService
     public function loadGroup(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/offers'); }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/system/offers'); }
         csrf_check();
         $offerId=(int)($_POST['offer_id'] ?? 0);
         $groupCode=trim((string)($_POST['group_code'] ?? ''));
         $blockId=(int)($_POST['block_id'] ?? 0);
-        if (!$offerId || $groupCode === '') { redirect('/admin/offers'); }
+        if (!$offerId || $groupCode === '') { redirect('/system/offers'); }
         if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
             \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
@@ -59,8 +59,8 @@ final class OfferBlockActionService
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             page_start('Baustein konnte nicht geladen werden', 'Der Baustein-Ladehandler wurde ohne POST-Daten aufgerufen.');
-            echo '<div class="uk-alert-danger" uk-alert><h3>POST-Daten fehlen</h3><p>Das passiert meist durch einen Server-Redirect von <code>/admin/offers/load-block</code> auf <code>/admin/offers/load-block/</code>. In v40 wurden die Formular-Actions auf die Slash-Variante korrigiert.</p></div>';
-            echo '<div class="w-form-panel"><table class="uk-table uk-table-divider"><tr><th>REQUEST_METHOD</th><td><code>'.e($_SERVER['REQUEST_METHOD'] ?? '').'</code></td></tr><tr><th>REQUEST_URI</th><td><code>'.e($_SERVER['REQUEST_URI'] ?? '').'</code></td></tr><tr><th>SCRIPT_FILENAME</th><td><code>'.e($_SERVER['SCRIPT_FILENAME'] ?? '').'</code></td></tr></table><a class="uk-button uk-button-default" href="/admin/offers">Zurück</a></div>';
+            echo '<div class="uk-alert-danger" uk-alert><h3>POST-Daten fehlen</h3><p>Das passiert meist durch einen Server-Redirect von <code>/system/offers/load-block</code> auf <code>/system/offers/load-block/</code>. In v40 wurden die Formular-Actions auf die Slash-Variante korrigiert.</p></div>';
+            echo '<div class="w-form-panel"><table class="uk-table uk-table-divider"><tr><th>REQUEST_METHOD</th><td><code>'.e($_SERVER['REQUEST_METHOD'] ?? '').'</code></td></tr><tr><th>REQUEST_URI</th><td><code>'.e($_SERVER['REQUEST_URI'] ?? '').'</code></td></tr><tr><th>SCRIPT_FILENAME</th><td><code>'.e($_SERVER['SCRIPT_FILENAME'] ?? '').'</code></td></tr></table><a class="uk-button uk-button-default" href="/system/offers">Zurück</a></div>';
             page_end(); exit;
         }
         OfferContactCatalogService::ensureContactGroup($pdo);
@@ -69,9 +69,9 @@ final class OfferBlockActionService
         $stmt=$pdo->prepare('SELECT * FROM offer_blocks WHERE id=:id AND is_active=1');
         $stmt->execute([':id'=>$blockId]);
         $block=$stmt->fetch();
-        if (!$offerId || !$block) { redirect('/admin/offers'); }
+        if (!$offerId || !$block) { redirect('/system/offers'); }
         try { OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId, $block); }
-        catch (OfferCompanyRuleViolation $exception) { redirect('/admin/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception)); }
+        catch (OfferCompanyRuleViolation $exception) { redirect('/system/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception)); }
         if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
             \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
@@ -80,7 +80,7 @@ final class OfferBlockActionService
             $exists=$pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id AND block_code=:code AND is_enabled=1');
             $exists->execute([':offer_id'=>$offerId, ':code'=>$block['code']]);
             if ((int)$exists->fetchColumn() > 0) {
-                redirect('/admin/offers/show?id='.$offerId.'&saved=1');
+                redirect('/system/offers/show?id='.$offerId.'&saved=1');
             }
         }
     
@@ -95,7 +95,7 @@ final class OfferBlockActionService
         if ((string)($block['code'] ?? '') === 'wenzel.contact_group') { OfferContactBlockService::ensureChildren($pdo, $offerId, current_user_id()); }
         \App\Services\OfferStructureService::applyAuto($pdo, $offerId);
         Audit::log('offer.block.loaded', current_user_id(), 'offer', (string)$offerId, ['block'=>$block['code']]);
-        redirect('/admin/offers/show?id='.$offerId.'&saved=1');
+        redirect('/system/offers/show?id='.$offerId.'&saved=1');
     }
 
     public function ensureDefaults(): void
@@ -106,7 +106,7 @@ final class OfferBlockActionService
             \App\Services\OfferBlockInstanceService::ensureDefaults(Database::pdo(), $offerId, current_user_id());
             Audit::log('offer.blocks.default_loaded', current_user_id(), 'offer', (string)$offerId);
         }
-        redirect('/admin/offers/show?id='.$offerId.'&saved=1');
+        redirect('/system/offers/show?id='.$offerId.'&saved=1');
     }
 
     public function remove(): void
@@ -155,23 +155,23 @@ final class OfferBlockActionService
             \App\Services\OfferStructureService::applyAuto($pdo, $offerId, false);
             Audit::log('offer.block.removed', current_user_id(), 'offer', (string)$offerId, ['instance_id'=>$id, 'block_code'=>(string)($removedBlock['block_code'] ?? '')]);
         }
-        redirect('/admin/offers/show?id='.$offerId.'&saved=1');
+        redirect('/system/offers/show?id='.$offerId.'&saved=1');
     }
 
     public function clear(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            redirect('/admin/offers');
+            redirect('/system/offers');
         }
         $offerId=(int)($_POST['offer_id'] ?? 0);
         if (!$offerId) {
-            redirect('/admin/offers');
+            redirect('/system/offers');
         }
         $exists=$pdo->prepare('SELECT COUNT(*) FROM offers WHERE id=:id');
         $exists->execute([':id'=>$offerId]);
         if ((int)$exists->fetchColumn() === 0) {
-            redirect('/admin/offers');
+            redirect('/system/offers');
         }
         if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
             \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
@@ -192,7 +192,7 @@ final class OfferBlockActionService
         $stmt=$pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $set).' WHERE offer_id=:offer_id AND is_enabled=1');
         $stmt->execute($params);
         Audit::log('offer.blocks.cleared', current_user_id(), 'offer', (string)$offerId, ['count'=>$cleared]);
-        redirect('/admin/offers/show?id='.$offerId.'&blocks_cleared='.$cleared);
+        redirect('/system/offers/show?id='.$offerId.'&blocks_cleared='.$cleared);
     }
 
     public function renumber(): void
@@ -200,7 +200,7 @@ final class OfferBlockActionService
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
         $offerId = (int)($_POST['offer_id'] ?? $_GET['offer_id'] ?? 0);
         if ($offerId) { \App\Services\OfferStructureService::applyAuto($pdo, $offerId, false); }
-        redirect('/admin/offers/show?id='.$offerId.'&saved=1');
+        redirect('/system/offers/show?id='.$offerId.'&saved=1');
     }
 
     public function move(): void
@@ -209,11 +209,11 @@ final class OfferBlockActionService
         $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
         $blockId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $direction = strtolower(trim((string)($_GET['direction'] ?? $_POST['direction'] ?? '')));
-        if (!$offerId || !$blockId || !in_array($direction, ['up','down'], true)) { redirect('/admin/offers/show?id='.$offerId); }
+        if (!$offerId || !$blockId || !in_array($direction, ['up','down'], true)) { redirect('/system/offers/show?id='.$offerId); }
         if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) { \App\Http\OfferEditAccess::blockPage($pdo, $offerId); }
         $moved = \App\Services\OfferStructureService::moveBlock($pdo, $offerId, $blockId, $direction);
         Audit::log('offer.block.moved', current_user_id(), 'offer', (string)$offerId, ['block_id'=>$blockId,'direction'=>$direction,'moved'=>$moved]);
-        redirect('/admin/offers/show?id='.$offerId.'&saved=1&moved='.(int)$moved.'#moved-'.$blockId);
+        redirect('/system/offers/show?id='.$offerId.'&saved=1&moved='.(int)$moved.'#moved-'.$blockId);
     }
 
     public function loadTemplate(): void
@@ -223,12 +223,12 @@ final class OfferBlockActionService
         $offerId = (int)($_POST['offer_id'] ?? 0);
         $templateId = (int)($_POST['template_id'] ?? 0);
         if (!$offerId || !$templateId || !\App\Services\OfferBlockReadinessService::templates($pdo)) {
-            redirect('/admin/offers/show?id='.$offerId.'&error=template');
+            redirect('/system/offers/show?id='.$offerId.'&error=template');
         }
     
         $offerStmt = $pdo->prepare('SELECT id FROM offers WHERE id=:id LIMIT 1');
         $offerStmt->execute([':id'=>$offerId]);
-        if (!$offerStmt->fetch()) { redirect('/admin/offers'); }
+        if (!$offerStmt->fetch()) { redirect('/system/offers'); }
         $instanceCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id');
         $instanceCountStmt->execute([':offer_id'=>$offerId]);
         $isInitialOfferSetup = (int)$instanceCountStmt->fetchColumn() === 0;
@@ -239,7 +239,7 @@ final class OfferBlockActionService
         $tplStmt = $pdo->prepare('SELECT * FROM offer_block_template_sets WHERE id=:id AND is_active=1 LIMIT 1');
         $tplStmt->execute([':id'=>$templateId]);
         $tpl = $tplStmt->fetch();
-        if (!$tpl) { redirect('/admin/offers/show?id='.$offerId.'&error=template'); }
+        if (!$tpl) { redirect('/system/offers/show?id='.$offerId.'&error=template'); }
     
         $itemStmt = $pdo->prepare('SELECT b.*
             FROM offer_block_template_items ti
@@ -250,7 +250,7 @@ final class OfferBlockActionService
         $blocks = \App\Services\OfferBlockOrderingService::sortTemplates(\App\Services\OfferBlockTemplateService::withMandatoryBlocks($pdo, $itemStmt->fetchAll() ?: []));
         foreach ($blocks as $candidateBlock) {
             try { OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId, $candidateBlock); }
-            catch (OfferCompanyRuleViolation $exception) { redirect('/admin/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception)); }
+            catch (OfferCompanyRuleViolation $exception) { redirect('/system/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception)); }
         }
 
         // Der Tagespreis-Baustein darf nicht als Rest einer automatischen
@@ -314,7 +314,7 @@ final class OfferBlockActionService
             'daily_price_removed'=>$removedDailyPrice,
             'initial_processor_assigned'=>$processorInitialized,
         ]);
-        redirect('/admin/offers/show?id='.$offerId.'&saved=1&template_loaded='.(int)$inserted.'&template_skipped='.(int)$skipped);
+        redirect('/system/offers/show?id='.$offerId.'&saved=1&template_loaded='.(int)$inserted.'&template_skipped='.(int)$skipped);
     }
 
 }

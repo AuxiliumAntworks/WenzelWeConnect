@@ -24,7 +24,7 @@ final class ShippingnetAddressNotificationService
             $body.='Erstmals in der Importdatei fehlende Kundennummern: '.count($newMissing)."\n";
             if ($newMissing) $body.="Die Zuordnungen sind in WeConnect hinterlegt; ihre BusinessPartnerNumber fehlt in dieser Importdatei. Bitte Exportumfang und Kundennummer prüfen.\n";
             foreach ($newMissing as $missing) $body.=$missing['source_customer_number'].' · '.$missing['source_customer_name']."\n";
-            $body.='Bericht: /admin/settings/shippingnet-companies?run='.$id;
+            $body.='Bericht: /system/settings/shippingnet-companies?run='.$id;
             $from=OfferSettingStore::get($pdo,'offer_mail_from_email');
             if (!filter_var($from,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Absender in den Maileinstellungen fehlt.');
             $sent=MailDeliveryService::attachments(implode(', ',$recipients),'Shipping.net-Unternehmensabgleich #'.$id,nl2br(htmlspecialchars($body,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')),$from,OfferSettingStore::get($pdo,'offer_mail_from_name','WeConnect'),$from,[],'','',true);

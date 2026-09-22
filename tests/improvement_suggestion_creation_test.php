@@ -9,7 +9,7 @@ $root=sys_get_temp_dir().'/weconnect-improvement-'.bin2hex(random_bytes(6));mkdi
 $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=');
 $source=$root.'/input.png';file_put_contents($source,$png);
 $files=new Screenshots($root,static fn(string $path):bool=>is_file($path),static fn(string $from,string $to):bool=>copy($from,$to));
-$input=['subject'=>"Überblick\r\nÄnderung",'suggestion_description'=>'Grüße <Test>','description_payload'=>'fallback','description'=>'legacy','page_url'=>'https://example.test/admin/offers?id=4','page_path'=>'/admin/offers','referrer_url'=>'https://external.test/previous','client_metadata'=>json_encode(['title'=>'Übersicht','viewport_width'=>1400,'password'=>'not retained','platform'=>['bad']])];
+$input=['subject'=>"Überblick\r\nÄnderung",'suggestion_description'=>'Grüße <Test>','description_payload'=>'fallback','description'=>'legacy','page_url'=>'https://example.test/system/offers?id=4','page_path'=>'/system/offers','referrer_url'=>'https://external.test/previous','client_metadata'=>json_encode(['title'=>'Übersicht','viewport_width'=>1400,'password'=>'not retained','platform'=>['bad']])];
 $user=['id'=>7,'name'=>'Jörg Müller','email'=>'joerg@example.test'];$context=['host'=>'EXAMPLE.TEST:443','actor_id'=>7,'client_ip'=>'127.0.0.1'];
 $events=[];
 $notify=static function(string $kind,PDO $db,array $suggestion) use (&$events):array {
@@ -30,7 +30,7 @@ try {
     $badInput=$input;$badInput['suggestion_description']='';
     improvementAssert(Create::prepare($badInput,$user,$context)['description']==='fallback','Mirror description');
     $badInput['description_payload']='';improvementAssert(Create::prepare($badInput,$user,$context)['description']==='legacy','Legacy description');
-    foreach ([['page_url'=>'https://foreign.test/admin'],['subject'=>'a'],['suggestion_description'=>[]],['subject'=>'']] as $bad) {
+    foreach ([['page_url'=>'https://foreign.test/system'],['subject'=>'a'],['suggestion_description'=>[]],['subject'=>'']] as $bad) {
         try {$service->create($pdo,array_replace($input,$bad),[],$user,$context);throw new RuntimeException('Invalid input accepted');}catch(InvalidArgumentException){}
     }
     $failure=new Create($files,static function(string $kind) use(&$events):array {$events[]=$kind;throw new RuntimeException('mail unavailable');},static fn()=>throw new RuntimeException('audit unavailable'));
@@ -62,9 +62,9 @@ try {
     symlink($source,$root.'/storage/improvement_suggestions/escape.png');
     $pdo->exec("UPDATE improvement_suggestions SET screenshot_path='storage/improvement_suggestions/escape.png' WHERE id=1");
     try {$files->find($pdo,1);throw new RuntimeException('Symlink escape accepted');}catch(DomainException){}
-    improvementAssert(Url::returnUrl('/admin/offers?scope=all#details',['improvement_saved'=>1])==='/admin/offers?scope=all&improvement_saved=1#details','Query and fragment preserved');
-    foreach (['//evil.test','https://evil.test','/administrator',"/admin\r\nLocation: evil",'/admin\\evil'] as $bad) { improvementAssert(Url::returnUrl($bad)==='/admin','Unsafe return URL'); }
-    improvementAssert(Url::page('https://example.test.evil/admin','example.test')==='' && Url::referrer('javascript:alert(1)')==='','URL boundaries');
+    improvementAssert(Url::returnUrl('/system/offers?scope=all#details',['improvement_saved'=>1])==='/system/offers?scope=all&improvement_saved=1#details','Query and fragment preserved');
+    foreach (['//evil.test','https://evil.test','/administrator',"/system\r\nLocation: evil",'/system\\evil'] as $bad) { improvementAssert(Url::returnUrl($bad)==='/system','Unsafe return URL'); }
+    improvementAssert(Url::page('https://example.test.evil/system','example.test')==='' && Url::referrer('javascript:alert(1)')==='','URL boundaries');
     foreach (['ImprovementSuggestionCreateService','ImprovementSuggestionRepository','ImprovementSuggestionScreenshotService','ImprovementSuggestionUrlService','ImprovementSuggestionNotificationService'] as $class) {
         $sourceCode=file_get_contents(__DIR__.'/../app/Services/'.$class.'.php');
         improvementAssert(!preg_match('/\$_(?:POST|GET|FILES|SERVER|SESSION)|\bexit\b/',$sourceCode),'Services have explicit request context: '.$class);

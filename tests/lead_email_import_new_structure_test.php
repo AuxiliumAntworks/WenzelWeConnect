@@ -8,8 +8,8 @@ $service .= (string)file_get_contents(__DIR__.'/../app/Http/Controller/LeadEmail
 $view = (string) file_get_contents($root.'/app/Views/leads/email-import.php');
 $legacy = (string) file_get_contents($root.'/public/index.php').(string) file_get_contents($root.'/app/Services/LeadDocumentStorageService.php');
 foreach ([
-    "->get('/admin/leads/email-import', [LeadEmailImportController::class, 'show'], 'customers.edit')" => $routes,
-    "->post('/admin/leads/email-import', [LeadEmailImportController::class, 'import'], 'customers.edit')" => $routes,
+    "->get('/system/leads/email-import', [LeadEmailImportController::class, 'show'], 'customers.edit')" => $routes,
+    "->post('/system/leads/email-import', [LeadEmailImportController::class, 'import'], 'customers.edit')" => $routes,
     "Auth::requirePermission('customers.edit')" => $service,
     'csrf_check()' => $service,
     '\\App\\Services\\LeadMailImportService::import' => $service,
@@ -46,7 +46,7 @@ foreach (['mail_with_attachments', 'mail_only', 'attachments_only', '<select'] a
         exit(1);
     }
 }
-if (str_contains($legacy, "if(\$path==='/admin/leads/email-import')") || str_contains($legacy, "if (\$path === '/admin/leads/email-import')")) {
+if (str_contains($legacy, "if(\$path==='/system/leads/email-import')") || str_contains($legacy, "if (\$path === '/system/leads/email-import')")) {
     fwrite(STDERR, "Legacy lead email-import route remains active.\n");
     exit(1);
 }

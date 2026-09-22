@@ -51,5 +51,5 @@ foreach (['tenders.view','offers.templates','tenders.edit'] as $denied) {
     try { (new Controller())->index();throw new RuntimeException('Unauthorized settings write'); } catch (RuntimeException $error) { $assert($error->getCode()===403,'Settings permission '.$denied); }
 }
 $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
-$assert(str_contains($routes,"'/admin/settings/tender-categories', [\\App\\Http\\Controller\\TenderCategorySettingsController::class, 'index'], ['tenders.view','tenders.edit','offers.templates']"),'Explicit settings write route');
+$assert(str_contains($routes,"'/system/settings/tender-categories', [\\App\\Http\\Controller\\TenderCategorySettingsController::class, 'index'], ['tenders.view','tenders.edit','offers.templates']"),'Explicit settings write route');
 echo "tender category settings tests passed\n";

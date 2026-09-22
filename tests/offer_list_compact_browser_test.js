@@ -7,12 +7,12 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());
-   if(url.pathname==='/admin/offers')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[path.join(__dirname,'support/offer_list_filters_page.php'),url.search.slice(1)])});
+   if(url.pathname==='/system/offers')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[path.join(__dirname,'support/offer_list_filters_page.php'),url.search.slice(1)])});
    const file=path.join(__dirname,'../public',url.pathname);
    return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
   });
   for(const approval of [false,true]) {
-   await page.goto('http://offers.test/admin/offers?layout_rows=1'+(approval?'&approval=1':''));
+   await page.goto('http://offers.test/system/offers?layout_rows=1'+(approval?'&approval=1':''));
    assert.equal(await page.locator('.wc-company-picker__hint').isVisible(),false,'No idle hint in offer filters');
    assert.equal(await page.locator('.w-offer-list-table thead th').count(),7);
    assert.equal(await page.locator('.w-offer-list-table thead th').nth(1).textContent(),'Inh.');
@@ -33,7 +33,7 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
     assert.ok(Math.abs(data.buttons[0].left-data.statusLeft)<1 && Math.abs(data.buttons.at(-1).right-data.statusRight)<1,'Buttons align with badge edges');
     assert.ok(data.buttons.every(b=>Math.abs(b.width-data.buttons[0].width)<1),'Buttons have equal width');
     assert.deepEqual(data.padding,[['5px','5px'],['5px','5px'],['5px','5px']]);
-    assert.equal(data.date,'gültig bis 05.10.26');assert.equal(data.dateLines,1,'Validity stays on one line');
+    assert.equal(data.date,'gültig bis 05.10.2026');assert.equal(data.dateLines,1,'Validity stays on one line');
    }
    await page.setViewportSize({width:1440,height:1000});
    if(!approval)await page.screenshot({path:'/tmp/weconnect-offer-list-compact.png'});
@@ -54,7 +54,7 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
    }
   }
   for(const allowed of [false,true]) {
-   await page.goto('http://offers.test/admin/offers?layout_rows=1'+(allowed?'&sales_access=1':''));
+   await page.goto('http://offers.test/system/offers?layout_rows=1'+(allowed?'&sales_access=1':''));
    assert.equal(await page.locator('.w-offer-list-table thead th').count(),allowed?8:7);
    assert.equal(await page.locator('.w-offer-list-potential').count(),allowed?2:0);
    if(allowed) {
@@ -68,16 +68,16 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
    } else assert.doesNotMatch(await page.content(),/€ 25T|75%/,'No hidden financial values');
   }
   for(const length of [49,50,51,80]) {
-   await page.goto('http://offers.test/admin/offers?layout_rows=1&title_length='+length);
+   await page.goto('http://offers.test/system/offers?layout_rows=1&title_length='+length);
    const expected='Herbstprojekt | '+(length>50?'Ä'.repeat(49)+'…':'Ä'.repeat(length));
    for(const selector of ['.w-offer-list-title','.w-mobile-list-summary__subtitle']) {
     assert.equal(await page.locator(selector).textContent(),expected,'Title limit '+length);
     if(length>50)assert.equal(await page.locator(selector+' [title]').getAttribute('title'),'Ä'.repeat(length),'Full title available in tooltip');
    }
   }
-  await page.goto('http://offers.test/admin/offers?layout_rows=1&no_project=1');
+  await page.goto('http://offers.test/system/offers?layout_rows=1&no_project=1');
   assert.deepEqual(await page.locator('#offer-1 .w-offer-list-description > div').allTextContents(),['Musterkunde Logistik GmbH','Transportangebot']);
-  await page.goto('http://offers.test/admin/offers');
+  await page.goto('http://offers.test/system/offers');
   assert.equal(await page.locator('td[colspan]').getAttribute('colspan'),'7');
   console.log('Compact offer list: team spacing, stacked status, single action row, one-line date, approval/mobile/empty states passed.');
  } finally {await browser.close();}

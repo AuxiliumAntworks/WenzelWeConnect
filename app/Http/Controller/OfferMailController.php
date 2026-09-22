@@ -32,7 +32,7 @@ final class OfferMailController extends AbstractController
             }
             if ($result['log_error'] !== '') { $query['mail_log_error'] = 1; }
             if ($result['errors']) { $query['mail_followup_error'] = 1; }
-            \redirect('/admin/offers/show?'.http_build_query($query));
+            \redirect('/system/offers/show?'.http_build_query($query));
         }
         echo (new ViewRenderer())->render('offers/send-mail', $data);
     }

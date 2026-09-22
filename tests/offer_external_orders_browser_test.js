@@ -8,11 +8,11 @@ const {execFileSync} = require('node:child_process'), {chromium} = require('play
     const page = await browser.newPage();
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
-      if (url.pathname.startsWith('/admin/offers/')) return route.fulfill({contentType:'text/html; charset=utf-8', body:execFileSync('php', [path.join(__dirname,'support/offer_external_orders_page.php'), path.join(dir,'orders.sqlite'), route.request().postData() || '', url.searchParams.has('readonly') ? 'readonly' : ''])});
+      if (url.pathname.startsWith('/system/offers/')) return route.fulfill({contentType:'text/html; charset=utf-8', body:execFileSync('php', [path.join(__dirname,'support/offer_external_orders_page.php'), path.join(dir,'orders.sqlite'), route.request().postData() || '', url.searchParams.has('readonly') ? 'readonly' : ''])});
       const file = path.join(__dirname,'../public',url.pathname);
       return fs.existsSync(file) && fs.statSync(file).isFile() ? route.fulfill({path:file}) : route.abort();
     });
-    await page.goto('http://orders.test/admin/offers/show?id=1');
+    await page.goto('http://orders.test/system/offers/show?id=1');
     assert.match(await page.locator('.w-external-orders').innerText(), /SN-ALT/);
     for (const [system, number] of [['translogica','TL-456'], ['shippingnet','SN-789']]) {
       await page.getByLabel('System',{exact:true}).selectOption(system);
@@ -32,7 +32,7 @@ const {execFileSync} = require('node:child_process'), {chromium} = require('play
     }
     await page.setViewportSize({width:390,height:844});
     await page.screenshot({path:'/tmp/weconnect-external-orders-mobile.png'});
-    await page.goto('http://orders.test/admin/offers/show?id=1&readonly=1');
+    await page.goto('http://orders.test/system/offers/show?id=1&readonly=1');
     assert.equal(await page.locator('form').count(),0);
     assert.equal(await page.locator('.w-external-orders li').count(),2);
     console.log('External orders browser: legacy display, mixed-system additions, individual removal, mobile and read-only passed.');

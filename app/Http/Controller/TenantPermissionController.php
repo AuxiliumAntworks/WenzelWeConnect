@@ -45,7 +45,7 @@ final class TenantPermissionController extends AbstractController
                 if ($context['type']==='user_override') { $admin->setUserOverride($actor,$tenant,$scope,$context['subject'],$value,$expected); }
                 elseif ($context['type']==='role_default') { $admin->setRoleDefault($actor,$tenant,$scope,$context['subject'],$value,$expected); }
                 else { throw new InvalidArgumentException('Ungültige Aktion.'); }
-                $this->redirect('/admin/tenant-permissions?'.http_build_query(['tenant'=>$tenant,'scope'=>$scope,'saved'=>1]),303);
+                $this->redirect('/system/tenant-permissions?'.http_build_query(['tenant'=>$tenant,'scope'=>$scope,'saved'=>1]),303);
             }
             $panel=$tenant>0 && $scope!==''?$page->load($actor,$tenant,$scope):null;
         } catch (PermissionConflict $e) {

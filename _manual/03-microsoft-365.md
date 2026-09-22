@@ -1,5 +1,13 @@
 # Microsoft 365 / Office 365
 
+> Adressumstellung vom 22.09.2026: Anwendungslinks verwenden jetzt `/system`; alte `/admin`-Links bleiben kompatibel. Microsoft-Redirect-URIs bleiben registriert wie bisher. Siehe [Kapitel 34 – Systemadressen](34-system-adressen.md).
+
+## WeMail: HTTP 411 beim Antworten (22.09.2026)
+
+`Length Required` beim Antworten kann durch POST-Aktionen ohne Nutzdaten und ohne Längenangabe entstehen. `CurlGraphHttpTransport` sendet für solche Aufrufe jetzt ausdrücklich `Content-Length: 0`. Das betrifft unter anderem `createReply`, `createReplyAll`, `createForward` und das anschließende `send`. JSON-Nutzdaten werden weiterhin durch cURL mit ihrer tatsächlichen Byte-Länge übertragen.
+
+Für die Bereitstellung die aktualisierte Datei `app/Services/CurlGraphHttpTransport.php` ausliefern. Keine Migration, neue Konfiguration oder erneute Microsoft-Autorisierung erforderlich. Der lokale Regressionstest `php tests/graph_empty_post_test.php` benötigt Python 3, PHP-cURL und Loopback-Sockets; er prüft echte HTTP-Anfragen einschließlich wiederverwendeter Verbindungen ohne Zugriff auf Microsoft. Bei einem bereits gemeldeten unklaren Versandstatus vor erneutem Senden das Outlook-Postfach kontrollieren.
+
 ## WeMail: eingebettete Bilder und Graph-Drosselung (15.09.2026)
 
 `Application is over its MailboxConcurrency limit` bedeutet, dass das Anwendung-/Postfachlimit paralleler Microsoft-Graph-Abrufe erreicht wurde. WeMail startet Bilddetails über `GraphClient::multiGet` in Gruppen von höchstens zwei parallelen Requests. Erfolgreiche Antworten werden nicht erneut angefordert. Die Begrenzung gilt pro Aufruf/PHP-Prozess; weitere Benutzer, Cronläufe oder andere Anwendungen können weiterhin Drosselung auslösen. Es gibt keine globale, prozessübergreifende Postfachsperre.

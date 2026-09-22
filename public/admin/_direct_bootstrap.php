@@ -1,5 +1,5 @@
 <?php
-// Direkter Admin-Bootstrap fuer physische /admin/*-Fallbacks.
+// Direkter Admin-Bootstrap fuer physische /system/*-Fallbacks.
 // Stabilisiert Login/Dashboard unabhaengig vom Frontcontroller und protokolliert Fatal Errors.
 
 declare(strict_types=1);
@@ -82,6 +82,7 @@ function direct_verify_csrf(): void { verify_csrf(); }
 
 function direct_redirect(string $path): void
 {
+    $path = \App\Http\SystemUrl::canonical($path);
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_write_close();
     }
@@ -289,12 +290,12 @@ function direct_finalize_login(array $user): void
         if (!$hasCredential) {
             direct_clear_two_factor();
             Audit::log('login.device_required_blocked', $userId);
-            direct_redirect('/admin/login/?device_error=' . rawurlencode('Für dieses Konto ist eine Geräte-Registrierung erforderlich. Bitte einen Administrator um einen Registrierungslink bitten.'));
+            direct_redirect('/system/login/?device_error=' . rawurlencode('Für dieses Konto ist eine Geräte-Registrierung erforderlich. Bitte einen Administrator um einen Registrierungslink bitten.'));
         }
 
         direct_clear_two_factor();
         $_SESSION['pre_device_user_id'] = $userId;
-        direct_redirect('/admin/device-verify/');
+        direct_redirect('/system/device-verify/');
     }
 
     direct_grant_session($user);
@@ -338,7 +339,7 @@ function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCr
     }
 
     Audit::log('login.session_granted', $userId);
-    $redirectTarget = Auth::consumeIntendedUrl('/admin/');
+    $redirectTarget = Auth::consumeIntendedUrl('/system/');
     if ($redirect) {
         direct_redirect($redirectTarget);
     }

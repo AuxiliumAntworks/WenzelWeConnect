@@ -90,10 +90,20 @@ try {
     $export=App\Services\CustomerListExportService::rows($g);
     repairAssert(!str_contains(json_encode($export),'Wenzel Sales')&&str_contains(json_encode($export),'Second Contact'),'Export used another tenant data');
     $search=new App\Tenancy\TenantCustomerSearch($pdo);
+    repairAssert($search->search(2,'Shared')===[], 'Blocked relation selectable by default');
+    repairAssert($search->search(1,'Unassigned')===[] && $search->search(1,'',2)===[], 'Unrelated identity selectable by query or ID');
+    $pdo->exec("UPDATE customer_tenant_relations SET status='active' WHERE tenant_id=2 AND customer_id=1");
     repairAssert($search->search(2,'Shared')[0]['default_sales_contact_id']===12,'Lookup returned another tenant salesperson');
     repairAssert(!str_contains(json_encode($search->search(2,'')),'SECRET'),'Lookup leaked notes');
     $pdo->exec("UPDATE customer_tenant_relations SET status='archived' WHERE tenant_id=1 AND customer_id=1");
+    repairAssert($search->search(1,'',1)===[], 'Selected ID bypassed archived relation');
     repairAssert($search->search(1,'Shared')===[]&&count($search->search(2,'Shared'))===1,'Archived status crossed tenant');
+    $pdo->exec('ALTER TABLE customers ADD parent_customer_id INT');
+    (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
+    $_ENV['APP_ENV']='local';$_ENV['TENANT_OFFER_READS']='1';$_SESSION=['user_id'=>1];$_GET=[];
+    $workspace=new App\Tenancy\TenantWorkspace($pdo);$state=$workspace->state(1,$_SESSION);$workspace->select(1,2,$state['revision'],$_SESSION);
+    repairAssert(App\Services\CustomerHierarchyService::find($pdo,1)['status']==='active','Hierarchy used legacy or foreign relation status');
+    repairAssert(App\Services\CustomerHierarchyService::find($pdo,2)['status']===null,'Hierarchy fell back to unassigned legacy status');
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=2");
     $pdo->beginTransaction();try{$relation->checkWrite(['actor'=>1,'tenant'=>2,'expected'=>$relation->version(2,1)],1);throw new RuntimeException('Revoked membership accepted');}catch(DomainException){}finally{$pdo->rollBack();}
     echo "Customer relations: migration, shared identity, private values/discounts/contacts, foreign-key ownership, optimistic conflict, atomic audit, list/search/export isolation and revocation passed.\n";

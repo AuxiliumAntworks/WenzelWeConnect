@@ -3,14 +3,14 @@ declare(strict_types=1);
 namespace App\Services { final class SalesAssignmentPolicy { public static function canManage(): bool { return empty($_GET['no_manage']); } } }
 namespace {
 require __DIR__.'/../../app/bootstrap.php';
-function page_start(string $title,string $subtitle=''):void {echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><link rel="stylesheet" href="/assets/admin/company-picker.css"><script src="/assets/admin/company-picker.js" defer></script><script src="/vendor/uikit/uikit.min.js" defer></script><script src="/vendor/uikit/uikit-icons.min.js" defer></script></head><body class="wc-design-system"><main class="uk-container w-container"><h1>'.e($title).'</h1>';}
-function page_end():void {echo '</main><script src="/assets/admin/row-link.js?v=1"></script></body></html>';}
+function page_start(string $title,string $subtitle=''):void {echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><link rel="stylesheet" href="/assets/admin/offer-pane.css"><link rel="stylesheet" href="/assets/admin/company-picker.css"><script src="/assets/admin/company-picker.js" defer></script><script src="/vendor/uikit/uikit.min.js" defer></script><script src="/vendor/uikit/uikit-icons.min.js" defer></script></head><body class="wc-design-system"><main class="uk-container w-container"><h1>'.e($title).'</h1>'; if (!empty($_GET['workspace'])) { $tenant=5; $workspace='pane-test'; $version='test'; require __DIR__.'/../../app/Views/workspace/shell.php'; }}
+function page_end():void {echo '</main><script src="/assets/admin/offer-pane.js"></script><script src="/assets/admin/row-link.js?v=1"></script></body></html>';}
 function alert_saved():void {}
 function selected($a,$b):string {return (string)$a===(string)$b?' selected':'';}
 function wenzel_admin_list_return_url($uri,$allowed,$fallback):string {return $uri;}
 function wenzel_admin_pagination_controls(array $state):string {return '';}
 $_SESSION=[];
-parse_str($argv[1]??'',$_GET);$_SERVER['REQUEST_URI']='/admin/offers?'.http_build_query($_GET);
+parse_str($argv[1]??'',$_GET);$_SERVER['REQUEST_URI']='/system/offers?'.http_build_query($_GET);
 $title='Angebote';$subtitle='';$scope=$_GET['scope']??'all';$offerListScope=null;$approvalScopeActive=false;$approvalSchemaReady=true;$approvalContactIds=[];$approvalContactLabels=[];
 $q=$_GET['q']??'';$status=$_GET['status']??'';$offerCompanyId=(int)($_GET['offer_company_id']??0);$offerCompanies=[['id'=>1,'name'=>'Wenzel Logistics']];$statusOptions=['draft'=>'Entwurf','sent'=>'Versendet'];$total=0;$offers=[];$pagination=['per_page'=>25];
 if (!empty($_GET['layout_rows'])) {

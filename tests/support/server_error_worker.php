@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__,2).'/app/Core/ServerErrorMonitor.php';
 $_ENV['SYSTEM_ERROR_REPORT_DIR']=$argv[2] ?? getenv('SYSTEM_ERROR_REPORT_DIR');
-$_SERVER['REQUEST_URI']='/admin/settings/shippingnet-companies?id=7&token=hidden-value';
+$_SERVER['REQUEST_URI']='/system/settings/shippingnet-companies?id=7&token=hidden-value';
 $_SERVER['REQUEST_METHOD']='GET';
 ini_set('display_errors','0');
 function wenzel_render_static_500_page(): void {

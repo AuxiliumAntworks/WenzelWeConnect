@@ -32,7 +32,7 @@ final class LoginSessionService
             $session['pre_2fa_user_id'] = $userId;
             $session['2fa_attempts'] = 0;
             Audit::log('login.microsoft_2fa_required', $userId, 'users', (string)$userId, ['email'=>$email]);
-            return '/admin/2fa/';
+            return '/system/2fa/';
         }
 
         $deviceRedirect = \App\Services\LoginSessionService::deviceRedirect($pdo, $server, $session, $user);
@@ -66,11 +66,11 @@ final class LoginSessionService
         $stmt->execute([':uid' => (int)$user['id']]);
         if (!$stmt->fetchColumn()) {
             Audit::log('login.device_required_blocked', (int)$user['id']);
-            return '/admin/login/?device_error=' . rawurlencode('Für dieses Konto ist eine Geräte-Registrierung erforderlich. Bitte einen Administrator um einen Registrierungslink bitten.');
+            return '/system/login/?device_error=' . rawurlencode('Für dieses Konto ist eine Geräte-Registrierung erforderlich. Bitte einen Administrator um einen Registrierungslink bitten.');
         }
 
         unset($session['pre_2fa_user_id']);
         $session['pre_device_user_id'] = (int)$user['id'];
-        return '/admin/device-verify/';
+        return '/system/device-verify/';
     }
 }

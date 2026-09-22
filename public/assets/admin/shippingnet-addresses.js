@@ -5,7 +5,7 @@
     var poll = function () {
       var requestController = new AbortController();
       var timeout = window.setTimeout(function () { requestController.abort(); }, 10000);
-      fetch('/admin/settings/shippingnet-companies/status?id=' + encodeURIComponent(queueStatus.dataset.job), {credentials:'same-origin', cache:'no-store', signal:requestController.signal})
+      fetch('/system/settings/shippingnet-companies/status?id=' + encodeURIComponent(queueStatus.dataset.job), {credentials:'same-origin', cache:'no-store', signal:requestController.signal})
         .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
         .then(function (data) {
           queueStatus.dataset.status = data.status;
@@ -48,7 +48,7 @@
     const companyPicker=WenzelCompanyPicker.mount({input:search,value:customers,label:'Unternehmen / Vorschläge',minLength:0,optionItem:companyOption,
       search:async function(q,signal){
         if(q.length<2)return Array.from(customers.options).filter(o=>o.value).map(companyOption);
-        const response=await fetch('/admin/settings/shippingnet-companies/search?q='+encodeURIComponent(q),{signal:signal,headers:{Accept:'application/json'}});
+        const response=await fetch('/system/settings/shippingnet-companies/search?q='+encodeURIComponent(q),{signal:signal,headers:{Accept:'application/json'}});
         if(!response.ok)throw Error();return (await response.json()).results||[];
       }
     });
@@ -87,7 +87,7 @@
       hint.hidden = !message;
       var link = comparison.querySelector('.sn-comparison-link');
       link.hidden = !target;
-      if (target) link.href = '/admin/customers/show?id=' + encodeURIComponent(target.customer_id);
+      if (target) link.href = '/system/customers/show?id=' + encodeURIComponent(target.customer_id);
       else link.removeAttribute('href');
       comparison.querySelectorAll('tr[data-field]').forEach(function (row) {
         var value = target ? String(target.fields[row.dataset.field] || '') : '';
@@ -124,7 +124,7 @@
       addresses.disabled = true;
       showComparison(null, 'WeConnect-Adresse wird geladen …');
       addressController = new AbortController();
-      fetch('/admin/settings/shippingnet-companies/comparison?customer_id=' + encodeURIComponent(customerId), {credentials:'same-origin', signal:addressController.signal})
+      fetch('/system/settings/shippingnet-companies/comparison?customer_id=' + encodeURIComponent(customerId), {credentials:'same-origin', signal:addressController.signal})
         .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
         .then(function (data) {
           if (current !== addressSequence) return;

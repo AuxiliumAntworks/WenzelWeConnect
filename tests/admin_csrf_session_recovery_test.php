@@ -6,7 +6,7 @@ if ($case !== '') {
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_SERVER['REQUEST_URI'] = $case === 'expired_public'
         ? '/anfrage'
-        : '/admin/offers/block-edit/?offer_id=202&id=2839';
+        : '/system/offers/block-edit/?offer_id=202&id=2839';
     $_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';
     $_POST = ['_csrf' => 'form-token'];
     $_SESSION = [];

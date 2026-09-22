@@ -61,7 +61,7 @@ final class IntermodalSettingsController extends AbstractController
                     $result=(new \App\Services\IntermodalConnectionGenerationService())->generate($pdo,(int)\current_user_id());
                     Audit::log('intermodal.connections.generated',\current_user_id(),'offer_intermodal_connections',null,$result);
                     $_SESSION['intermodal_generation_result']=$result;
-                    $this->redirect('/admin/settings/intermodal#connections');
+                    $this->redirect('/system/settings/intermodal#connections');
                 } elseif (($post['action'] ?? '')==='services') {
                     $profile=strtolower(trim((string)($post['intermodal_rail_router_profile'] ?? '')));
                     if ($profile!=='' && !preg_match('/^[a-z_]{1,30}$/',$profile)) { throw new DomainException('Ungültiges Bahn-Router-Profil (nur Kleinbuchstaben und _).'); }
@@ -70,10 +70,10 @@ final class IntermodalSettingsController extends AbstractController
                     OfferSettingStore::save($pdo,'intermodal_rail_router_url',IntermodalRoutingService::normalizeServiceUrl((string)($post['intermodal_rail_router_url'] ?? '')),'text','Intermodal: Bahn-Router-Basis-URL','OSRM-kompatibel; leer = kein Bahn-Router');
                     OfferSettingStore::save($pdo,'intermodal_rail_router_profile',$profile,'text','Intermodal: Bahn-Router-Profil','z. B. train');
                     Audit::log('intermodal.services.saved',\current_user_id(),'offer_settings','intermodal_services');
-                    $this->redirect('/admin/settings/intermodal?saved=1#services');
+                    $this->redirect('/system/settings/intermodal?saved=1#services');
                 } else { throw new DomainException('Unbekannte Aktion.'); }
                 Audit::log('intermodal.'.$kind.'.saved',\current_user_id(),'intermodal_'.$kind,(string)$id);
-                $this->redirect('/admin/settings/intermodal?'.$kind.'='.$id.'&saved=1#'.$kind.'-editor');
+                $this->redirect('/system/settings/intermodal?'.$kind.'='.$id.'&saved=1#'.$kind.'-editor');
             } catch (DomainException $exception) { $error=$exception->getMessage();http_response_code(422); }
         }
         $segments=$service->segments($pdo);$connections=$service->connections($pdo);$terminals=$service->terminals($pdo);

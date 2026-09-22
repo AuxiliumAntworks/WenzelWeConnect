@@ -170,7 +170,7 @@ final class LoadSecuringService
                 foreach ($images as $image) {
                     $id = (int)($image['id'] ?? 0);
                     if ($id > 0) {
-                        $html .= '<div><a href="/admin/load-securing/image?id='.$id.'" target="_blank" rel="noopener"><img src="/admin/load-securing/image?id='.$id.'" alt="'.\e((string)($image['name'] ?? 'Ladungssicherung')).'" style="width:100%;height:130px;object-fit:cover;border-radius:10px"></a></div>';
+                        $html .= '<div><a href="/system/load-securing/image?id='.$id.'" target="_blank" rel="noopener"><img src="/system/load-securing/image?id='.$id.'" alt="'.\e((string)($image['name'] ?? 'Ladungssicherung')).'" style="width:100%;height:130px;object-fit:cover;border-radius:10px"></a></div>';
                     }
                 }
                 $html .= '</div>';

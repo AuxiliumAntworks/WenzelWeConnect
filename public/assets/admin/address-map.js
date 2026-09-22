@@ -21,7 +21,7 @@
     function tableChanged(){dirty=true;savedContentCurrent=false;actions();if(rows.length)status.textContent='Tabelle geändert. Bitte „Auf Karte anzeigen“ ausführen, bevor die Karte gespeichert oder exportiert wird.';}
     function closeSearch(){clearTimeout(searchTimer);searchVersion++;if(searchAbort)searchAbort.abort();customerResults.replaceChildren();customerResults.classList.remove('is-open');}
     WenzelCompanyPicker.mount({input:search,value:input('customer_id'),label:'Unternehmen',
-        search:async(q,signal)=>{const response=await fetch('/admin/tools/address-map/customers?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+        search:async(q,signal)=>{const response=await fetch('/system/tools/address-map/customers?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
         onClear:()=>{if(input('source').value==='customer')tableChanged();refreshSaved();source();},
         onSelect:item=>{if(savedCustomerId!==Number(item.id)){savedMapId=0;savedCustomerId=0;savedContentCurrent=false;mapUrl();}source();refreshSaved();}
     });
@@ -29,7 +29,7 @@
         const body=new FormData();for(const [key,value]of Object.entries(data))body.append(key,value);
         for(const token of form.querySelectorAll('input[type=hidden]'))if(token.name!=='customer_id')body.append(token.name,token.value);
         const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),path==='pdf'?120000:45000);
-        try{const response=await fetch('/admin/tools/address-map/'+path,{method:'POST',body,signal:controller.signal,headers:{Accept:'application/json'}});
+        try{const response=await fetch('/system/tools/address-map/'+path,{method:'POST',body,signal:controller.signal,headers:{Accept:'application/json'}});
             if(pdf && response.ok && (response.headers.get('content-type')||'').includes('application/pdf'))return await response.blob();
             const result=await response.json();if(!response.ok || result.error)throw Error(result.error||'Verarbeitung fehlgeschlagen.');return result;
         }finally{clearTimeout(timeout);}
@@ -98,7 +98,7 @@
         select.replaceChildren(new Option(customerId?'Karten werden geladen …':'Bitte zuerst einen Kunden auswählen',''));actions();
         if(!customerId)return;
         try{
-            const response=await fetch('/admin/tools/address-map/saved?customer_id='+customerId,{headers:{Accept:'application/json'}}),result=await response.json();
+            const response=await fetch('/system/tools/address-map/saved?customer_id='+customerId,{headers:{Accept:'application/json'}}),result=await response.json();
             if(version!==savedListVersion)return;if(!response.ok || result.error)throw Error(result.error||'Karten konnten nicht geladen werden.');
             select.replaceChildren(new Option(result.items.length?'Gespeicherte Karte auswählen':'Noch keine Kundenkarte gespeichert',''));
             for(const item of result.items)select.add(new Option(item.title+' · '+item.created_at,item.id));
@@ -118,14 +118,14 @@
     });
     function savedNotice(message,customerId){
         const info=$('[data-map-saved-info]'),link=document.createElement('a');
-        link.href='/admin/customers/show?id='+Number(customerId)+'#customer-tab-documents';
+        link.href='/system/customers/show?id='+Number(customerId)+'#customer-tab-documents';
         link.target='_blank';link.rel='noopener';link.textContent='Beim Kunden unter Dokumente ansehen';
         info.replaceChildren(document.createTextNode(message+' '),link);
     }
     async function loadMap(id){
         if(running || !id)return;running=true;submit.disabled=true;actions();status.textContent='Gespeicherte Karte wird geladen …';
         try{
-            const response=await fetch('/admin/tools/address-map/saved?id='+encodeURIComponent(id),{headers:{Accept:'application/json'}}),result=await response.json();
+            const response=await fetch('/system/tools/address-map/saved?id='+encodeURIComponent(id),{headers:{Accept:'application/json'}}),result=await response.json();
             if(!response.ok || result.error)throw Error(result.error||'Karte konnte nicht geladen werden.');
             const saved=result.map;rows=saved.rows;savedMapId=Number(saved.id);savedCustomerId=Number(saved.customer_id);savedContentCurrent=true;mapUrl();savedTitle=saved.title;page=0;
             input('customer_id').value=saved.customer_id;search.value=saved.customer_name;search.companyPicker.sync();preparedSource=saved.source;dirty=false;input('source').value='list';input('list').value=saved.source.text;input('country').value=saved.source.default_country;source();$('[data-map-title]').value=saved.title;

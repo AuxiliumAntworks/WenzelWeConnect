@@ -10,7 +10,7 @@ final class DashboardReferenceRenderer
         return number_format($number, 3, ',', '.') . ' EUR';
     }
 
-    public static function fuelTable(array $fuelData, bool $canRefresh = false, string $refreshHref = '/admin?fuel_refresh=1#treibstoffpreise', int $maxRows = 5, bool $showDetailLink = true): void {
+    public static function fuelTable(array $fuelData, bool $canRefresh = false, string $refreshHref = '/system?fuel_refresh=1#treibstoffpreise', int $maxRows = 5, bool $showDetailLink = true): void {
         $rows = is_array($fuelData['rows'] ?? null) ? $fuelData['rows'] : [];
         $sourceUrl = (string)($fuelData['source_url'] ?? 'https://www.bmwet.gv.at/Themen/Energie/kosten.html');
         $fetchedAt = trim((string)($fuelData['fetched_at'] ?? ''));
@@ -23,7 +23,7 @@ final class DashboardReferenceRenderer
             echo '<a class="uk-button uk-button-default uk-button-small" href="'.e($refreshHref).'"><span uk-icon="refresh"></span> Aktualisieren</a>';
         }
         if ($showDetailLink) {
-            echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/tools/fuel-table"><span uk-icon="table"></span> Alle Treibstoffpreise</a>';
+            echo '<a class="uk-button uk-button-default uk-button-small" href="/system/tools/fuel-table"><span uk-icon="table"></span> Alle Treibstoffpreise</a>';
         }
         echo '<a class="uk-button uk-button-default uk-button-small" href="'.e($sourceUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> Quelle</a>';
         echo '</div></div>';
@@ -56,7 +56,7 @@ final class DashboardReferenceRenderer
         return number_format($number, $decimals, ',', '.');
     }
 
-    public static function usdCard(array $rateData, bool $canRefresh = false, string $refreshHref = '/admin?fx_refresh=1#dollarkurs-eur'): void {
+    public static function usdCard(array $rateData, bool $canRefresh = false, string $refreshHref = '/system?fx_refresh=1#dollarkurs-eur'): void {
         $rate = is_array($rateData['rate'] ?? null) ? $rateData['rate'] : [];
         $sourceUrl = (string)($rateData['source_url'] ?? 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml');
         $fetchedAt = trim((string)($rateData['fetched_at'] ?? ''));
@@ -107,7 +107,7 @@ final class DashboardReferenceRenderer
         $fetchedLabel = $fetchedAt !== '' ? date('d.m.Y H:i', strtotime($fetchedAt) ?: time()).' Uhr' : '—';
 
         echo '<div class="w-actionbar"><div><h2 class="w-card-title">EZB-Referenzkurse</h2><p class="w-card-subtitle">Basiswährung EUR · Stichtag '.e($dateLabel).' · serverseitig für sechs Stunden zwischengespeichert.</p></div><div class="w-actions">';
-        if ($canRefresh) { echo '<a class="uk-button uk-button-default" href="/admin/tools/exchange-rates?refresh=1"><span uk-icon="refresh"></span> Aktualisieren</a>'; }
+        if ($canRefresh) { echo '<a class="uk-button uk-button-default" href="/system/tools/exchange-rates?refresh=1"><span uk-icon="refresh"></span> Aktualisieren</a>'; }
         echo '<a class="uk-button uk-button-default" href="'.e($sourceUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> EZB-Quelle</a></div></div>';
         if ($error !== '') { echo '<div class="uk-alert-warning" uk-alert><strong>Hinweis:</strong> '.e($error).($rates ? '<br>Es werden die zuletzt gespeicherten Kurse angezeigt.' : '').'</div>'; }
         if (!$rates) { echo '<div class="w-empty">Noch keine Wechselkurse im Cache vorhanden.</div>'; return; }

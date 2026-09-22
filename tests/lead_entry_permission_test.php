@@ -28,9 +28,9 @@ $assertGuardedBranch = static function (string $source, string $branch, string $
 $assertGuardedBranch($source, '$isEntryCreateRequest', '$isEntryCommentRequest');
 $assertGuardedBranch($source, '$isEntryCommentRequest', '$isEntryUpdateRequest');
 
-$editPathList = "['/admin/leads/create','/admin/leads/edit','/admin/leads/entry-create','/admin/leads/delete']";
+$editPathList = "['/system/leads/create','/system/leads/edit','/system/leads/entry-create','/system/leads/delete']";
 if (!str_contains($source, $editPathList)) {
-    fwrite(STDERR, "/admin/leads/entry-create must remain classified as an edit route\n");
+    fwrite(STDERR, "/system/leads/entry-create must remain classified as an edit route\n");
     exit(1);
 }
 

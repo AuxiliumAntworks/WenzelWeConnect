@@ -1,7 +1,7 @@
 <?php use App\Admin\Ui; \page_start('Excel-Liste bearbeiten','Bezeichnung ändern oder Empfänger durch einen neuen Excel-Import ersetzen',null,'Newsletter · Empfängerliste'); ?>
 <link rel="stylesheet" href="/assets/admin/newsletters.css?v=5">
 <?php if (!empty($flash)): ?><?= Ui::alert((string)$flash['message'],$flash['type']==='danger'?'danger':'success') ?><?php endif; ?>
-<form method="post" action="/admin/newsletters/lists/edit" enctype="multipart/form-data" class="wc-newsletter-list-form">
+<form method="post" action="/system/newsletters/lists/edit" enctype="multipart/form-data" class="wc-newsletter-list-form">
     <?= \csrf_field() ?><input type="hidden" name="id" value="<?= (int)$list['id'] ?>">
     <section class="wc-section">
         <div class="wc-section__header"><div><h2 class="wc-section__title">Listendaten</h2><p class="wc-section__subtitle">Die Bezeichnung kann unabhängig von der importierten Datei geändert werden.</p></div></div>
@@ -17,10 +17,10 @@
             <div class="wc-field__help">Eine neue Datei ersetzt sämtliche aktuellen Empfänger und Personalisierungsfelder dieser Liste. Bereits eingereihte oder versendete E-Mails behalten ihren gespeicherten Empfänger-Snapshot.</div>
         </div>
     </section>
-    <div class="wc-actions wc-newsletter-form-actions"><?= Ui::button('Abbrechen','/admin/newsletters/lists/show?id='.(int)$list['id'],'ghost','close') ?><?= Ui::button('Excel-Liste speichern','','primary','check',['type'=>'submit']) ?></div>
+    <div class="wc-actions wc-newsletter-form-actions"><?= Ui::button('Abbrechen','/system/newsletters/lists/show?id='.(int)$list['id'],'ghost','close') ?><?= Ui::button('Excel-Liste speichern','','primary','check',['type'=>'submit']) ?></div>
 </form>
 <section class="wc-card">
     <div class="wc-card__header"><div><h2 class="wc-card__title">Excel-Liste entfernen</h2><p class="wc-card__subtitle">Verwendete Listen werden lediglich ausgeblendet und bleiben für bestehende Kampagnen vollständig erhalten. Nur unbenutzte Listen werden dauerhaft gelöscht.</p></div></div>
-    <div class="wc-card__body"><form method="post" action="/admin/newsletters/lists/delete" onsubmit="return confirm('Excel-Empfängerliste aus der Verwaltung entfernen? Verwendete Listen werden sicher ausgeblendet; nur unbenutzte Listen werden dauerhaft gelöscht.');"><?= \csrf_field() ?><input type="hidden" name="id" value="<?= (int)$list['id'] ?>"><?= Ui::button('Liste entfernen','','danger','trash',['type'=>'submit']) ?></form></div>
+    <div class="wc-card__body"><form method="post" action="/system/newsletters/lists/delete" onsubmit="return confirm('Excel-Empfängerliste aus der Verwaltung entfernen? Verwendete Listen werden sicher ausgeblendet; nur unbenutzte Listen werden dauerhaft gelöscht.');"><?= \csrf_field() ?><input type="hidden" name="id" value="<?= (int)$list['id'] ?>"><?= Ui::button('Liste entfernen','','danger','trash',['type'=>'submit']) ?></form></div>
 </section>
 <?php \page_end(); ?>

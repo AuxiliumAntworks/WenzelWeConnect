@@ -198,7 +198,7 @@ final class PublicRequestService
             }catch(Throwable $e){$errors[]='Die Anfrage konnte nicht gespeichert werden. Bitte später erneut versuchen.';error_log('public request failed: '.$e->getMessage());}
             if(!$errors){
                 $internalTo=PublicRequestSettingsService::internalRecipient($requestKind);
-                $leadUrl=$baseUrl.'/admin/leads/show?id='.(int)($leadId ?? 0);
+                $leadUrl=$baseUrl.'/system/leads/show?id='.(int)($leadId ?? 0);
                 $map=['{request.token}'=>$token,'{request.kind}'=>$requestKindLabel,'{lead.url}'=>$leadUrl,'{customer.name}'=>$data['company_name'],'{customer.contact_name}'=>$data['contact_name'],'{customer.email}'=>$data['email'],'{customer.phone}'=>$data['phone'],'{request.service}'=>\App\Services\PublicRequestFormatter::serviceLabel($data['service_type'])];
                 $archiveBcc=trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_archive_bcc',''));
                 if($internalTo!==''){

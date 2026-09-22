@@ -29,7 +29,7 @@ final class TenantOperationSettingsController extends AbstractController
                 if($_POST['operation']==='save') {
                     $draftId=is_string($_POST['draft']??null)?$_POST['draft']:'';$draft=$this->draft($draftId,$actor,$tenant,$area);
                     $service->save($actor,$tenant,$area,$draft['expected'],$draft['proposal']);unset($_SESSION['tenant_operation_drafts'][$draftId]);
-                    $this->redirect('/admin/settings/tenant-operations?'.http_build_query(compact('tenant','area')+['saved'=>1]),303);
+                    $this->redirect('/system/settings/tenant-operations?'.http_build_query(compact('tenant','area')+['saved'=>1]),303);
                 }
                 if($_POST['operation']==='copy'&&$area==='mail')$proposal=$service->proposeCopy($actor,$tenant);
                 elseif($_POST['operation']==='preview') {
@@ -41,7 +41,7 @@ final class TenantOperationSettingsController extends AbstractController
                 }else throw new InvalidArgumentException('Unbekannte Aktion.');
                 $draftId=bin2hex(random_bytes(16));$_SESSION['tenant_operation_drafts'][$draftId]=['actor'=>$actor,'tenant'=>$tenant,'area'=>$area,'expected'=>$panel['version'],'proposal'=>$proposal,'expires'=>time()+3600];
                 while(count($_SESSION['tenant_operation_drafts'])>5)array_shift($_SESSION['tenant_operation_drafts']);
-                $this->redirect('/admin/settings/tenant-operations?'.http_build_query(compact('tenant','area')+['draft'=>$draftId]),303);
+                $this->redirect('/system/settings/tenant-operations?'.http_build_query(compact('tenant','area')+['draft'=>$draftId]),303);
             }
             $contexts=$service->contexts($actor,$area);
             if($tenant===0){if(!$contexts)throw new DomainException('Keine Berechtigung für diesen Einstellungsbereich.');$tenant=(int)$contexts[0]['id'];}
@@ -49,7 +49,7 @@ final class TenantOperationSettingsController extends AbstractController
             if(isset($_GET['draft'])){$draftId=is_string($_GET['draft'])?$_GET['draft']:'';$draft=$this->draft($draftId,$actor,$tenant,$area);$service->authorize($actor,$tenant,$area,true);if($draft['proposal']['source'])$service->authorize($actor,$draft['proposal']['source']['tenant'],'mail');}
             $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'scope'=>$area,'type'=>'tenant_operation','subject'=>$tenant,'expected'=>$panel['version']],$secret);
             return $this->render('tenancy/operations',compact('panel','tenant','area','draft','draftId','fields'));
-        }catch(PermissionConflict $e){http_response_code(409);return \e($e->getMessage()).' <a href="/admin/settings/tenant-operations?tenant='.(int)$tenant.'&amp;area='.\e((string)$area).'">Neu laden</a>';}
+        }catch(PermissionConflict $e){http_response_code(409);return \e($e->getMessage()).' <a href="/system/settings/tenant-operations?tenant='.(int)$tenant.'&amp;area='.\e((string)$area).'">Neu laden</a>';}
         catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
         catch(InvalidArgumentException $e){http_response_code(422);return \e($e->getMessage());}
     }

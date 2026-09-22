@@ -23,13 +23,13 @@ final class CustomerAddressEditService
         $shippingnetAddress = ['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
 
         if ($customerId <= 0) {
-            redirect('/admin/customers?address_error=missing_customer');
+            redirect('/system/customers?address_error=missing_customer');
         }
         $customerStatement = $pdo->prepare('SELECT id,name FROM customers WHERE id=:id LIMIT 1');
         $customerStatement->execute([':id' => $customerId]);
         $customerRow = $customerStatement->fetch();
         if (!$customerRow) {
-            redirect('/admin/customers?address_error=customer_not_found');
+            redirect('/system/customers?address_error=customer_not_found');
         }
 
         if ($id > 0) {
@@ -37,7 +37,7 @@ final class CustomerAddressEditService
             $statement->execute([':id' => $id, ':customer_id' => $customerId]);
             $address = $statement->fetch();
             if (!$address) {
-                redirect('/admin/customers/show?id='.$customerId.'&address_error=not_found');
+                redirect('/system/customers/show?id='.$customerId.'&address_error=not_found');
             }
             $addressData = $address;
             $shippingnetAddress = \App\Services\CustomerExternalNumberService::shippingnet($pdo, $customerId, $id);
@@ -75,7 +75,7 @@ final class CustomerAddressEditService
                     CustomerExternalMappingService::assertShippingnetCustomerNumberAvailable($pdo, $shippingnetCustomerNumber, $customerId, $id > 0 ? $id : -1, (int)($shippingnetAddress['id'] ?? 0));
                 } catch (Throwable $e) {
                     $_SESSION['customer_address_error'] = $e->getMessage();
-                    redirect('/admin/customer-address/edit?customer_id='.$customerId.($id > 0 ? '&id='.$id : '').'&error=shippingnet-number');
+                    redirect('/system/customer-address/edit?customer_id='.$customerId.($id > 0 ? '&id='.$id : '').'&error=shippingnet-number');
                 }
             }
 
@@ -106,9 +106,9 @@ final class CustomerAddressEditService
                     $pdo->rollBack();
                 }
                 $_SESSION['customer_address_error'] = $e->getMessage();
-                redirect('/admin/customer-address/edit?customer_id='.$customerId.(!$wasNewAddress && $id > 0 ? '&id='.$id : '').'&error=save');
+                redirect('/system/customer-address/edit?customer_id='.$customerId.(!$wasNewAddress && $id > 0 ? '&id='.$id : '').'&error=save');
             }
-            redirect('/admin/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-addresses');
+            redirect('/system/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-addresses');
         }
 
         $countryOptions = CountryCatalogService::options($pdo);

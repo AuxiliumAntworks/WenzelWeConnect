@@ -36,13 +36,13 @@ page_start('Angebotsauswertung', (string)$customer['name'].' · versendete Angeb
             <span class="w-muted">· <?= e((string)$customer['main_customer_number']) ?></span>
         <?php endif; ?>
     </div>
-    <a class="wc-button wc-button--secondary" href="/admin/customers/show?id=<?= $customerId ?>#customer-tab-offers"><span uk-icon="arrow-left"></span> Zurück zu den Angeboten</a>
+    <a class="wc-button wc-button--secondary" href="/system/customers/show?id=<?= $customerId ?>#customer-tab-offers"><span uk-icon="arrow-left"></span> Zurück zu den Angeboten</a>
 </div>
 
 <?php if (!$offersReady): ?>
     <div class="uk-alert-warning" uk-alert>Das Angebotsmodul ist noch nicht eingerichtet.</div>
 <?php else: ?>
-<form class="wc-card wc-offer-analysis__filters" method="get" action="/admin/customers/offer-analysis">
+<form class="wc-card wc-offer-analysis__filters" method="get" action="/system/customers/offer-analysis">
     <input type="hidden" name="customer_id" value="<?= $customerId ?>">
     <div class="wc-offer-analysis__filter-grid">
         <label class="wc-field"><span class="wc-field__label">Auswertung</span><select class="uk-select" name="mode">

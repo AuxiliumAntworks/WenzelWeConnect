@@ -13,12 +13,12 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <?php require __DIR__.'/progress.php'; ?>
 <?php if ($job['status']==='queued'): ?><p class="w-small sn-queue-waiting">Der Worker startet über den minütlichen Cron. Diese Seite kann geschlossen werden.</p><?php endif; ?>
 <?php if ($job['error']): ?><p class="uk-text-danger"><?= e($job['error']) ?></p><?php endif; ?>
-<?php if ($job['status']==='failed'): ?><form method="post" action="/admin/settings/shippingnet-companies"><?= csrf_field() ?><input type="hidden" name="job_id" value="<?= e($job['id']) ?>"><button type="submit" name="action" value="retry" class="uk-button uk-button-default">Erneut einreihen</button></form><?php endif; ?>
+<?php if ($job['status']==='failed'): ?><form method="post" action="/system/settings/shippingnet-companies"><?= csrf_field() ?><input type="hidden" name="job_id" value="<?= e($job['id']) ?>"><button type="submit" name="action" value="retry" class="uk-button uk-button-default">Erneut einreihen</button></form><?php endif; ?>
 </section>
 <?php endif; ?>
 <?php if (isset($_GET['saved'])): ?><div class="uk-alert-success" role="status" data-w-toast-ignore="1">Gespeichert.</div><?php endif; ?>
 <details class="w-form-panel uk-margin-bottom"><summary>Einstellungen</summary>
-<form method="post" action="/admin/settings/shippingnet-companies" class="uk-form-stacked">
+<form method="post" action="/system/settings/shippingnet-companies" class="uk-form-stacked">
 <?= csrf_field() ?><input type="hidden" name="action" value="settings">
 <div class="uk-grid-small uk-child-width-1-2@m" uk-grid>
 <div><label class="uk-form-label" for="snRecipients">Benachrichtigungsempfänger</label><textarea id="snRecipients" class="uk-textarea" name="recipients" data-editorjs="off" data-plain-text="1" rows="3"><?= e(implode("\n",$config['recipients'])) ?></textarea><p class="w-small w-muted">E-Mail-Adressen, eine je Zeile. Nur für den Unternehmensabgleich.</p></div>
@@ -29,7 +29,7 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <p><label><input class="uk-checkbox" type="checkbox" name="cron_enabled" value="1"<?= $config['cron_enabled'] ? ' checked' : '' ?>> Automatischen Unternehmensabgleich aktivieren</label></p>
 <button type="submit" class="uk-button uk-button-primary">Einstellungen speichern</button>
 </form></details>
-<form method="post" action="/admin/settings/shippingnet-companies" class="w-form-panel uk-margin-bottom uk-form-stacked">
+<form method="post" action="/system/settings/shippingnet-companies" class="w-form-panel uk-margin-bottom uk-form-stacked">
 <?= csrf_field() ?><input type="hidden" name="action" value="preview">
 <div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand"><label class="uk-form-label" for="snFile">CSV-Datei aus dem Importeingang</label><select class="uk-select" id="snFile" name="filename" required><option value="">Datei auswählen</option><?php foreach ($files as $file): ?><option value="<?= e($file['name']) ?>"><?= e($file['name']) ?></option><?php endforeach; ?></select></div><div><button class="uk-button uk-button-primary" type="submit">Testlauf</button></div></div>
 <p class="w-small w-muted">Alle CSV-Dateinamen werden unterstützt. Testläufe laufen im Hintergrund; sie ändern keine Datenbankdaten und verschieben keine Quelldateien.</p></form>
@@ -47,7 +47,7 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <?php endforeach; ?></nav>
 <p role="status"><?= (int)($plan['filtered_rows'] ?? $plan['total_rows'] ?? count($plan['rows'])) ?> Einträge · <?= e($labels[$category] ?? 'Alle Kategorien') ?></p>
 <?php if (!empty($plan['simulation'])): ?>
-<form id="snPreviewDecisions" method="post" action="/admin/settings/shippingnet-companies">
+<form id="snPreviewDecisions" method="post" action="/system/settings/shippingnet-companies">
 <input type="hidden" name="current_category" value="<?= e($category) ?>">
 <?= csrf_field() ?><input type="hidden" name="filename" value="<?= e($plan['filename']) ?>"><input type="hidden" name="sha256" value="<?= e($plan['sha256']) ?>">
 <input type="hidden" name="job_id" value="<?= e($job['id'] ?? '') ?>">
@@ -80,8 +80,8 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <?php $countryAliases=[];foreach (\App\Support\CountryNormalizer::definitions() as $code=>$aliases) foreach ($aliases as $alias) $countryAliases[mb_strtolower($alias,'UTF-8')]=$code;foreach (\App\Services\ShippingnetAddressFormatService::COUNTRY_NAMES as $code=>$name) $countryAliases[mb_strtolower($name,'UTF-8')]=$code; ?>
 <script type="application/json" id="snCountryConfig"><?= json_encode(['names'=>\App\Services\ShippingnetAddressFormatService::COUNTRY_NAMES,'aliases'=>$countryAliases],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
 <script src="/assets/admin/shippingnet-normalize.js?v=1" defer></script>
-<script src="/assets/admin/shippingnet-addresses.js?v=12" defer></script>
-<script src="/assets/admin/shippingnet-address-fields.js?v=3" defer></script>
-<script src="/assets/admin/shippingnet-vies.js?v=3" defer></script>
-<script src="/assets/admin/shippingnet-decisions.js?v=1" defer></script>
+<script src="/assets/admin/shippingnet-addresses.js?v=12-system1" defer></script>
+<script src="/assets/admin/shippingnet-address-fields.js?v=3-system1" defer></script>
+<script src="/assets/admin/shippingnet-vies.js?v=3-system1" defer></script>
+<script src="/assets/admin/shippingnet-decisions.js?v=1-system1" defer></script>
 <?php page_end(); ?>

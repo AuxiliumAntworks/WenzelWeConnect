@@ -14,7 +14,7 @@ final class LeadMailTemplateDataService
         $responsibleEmail = (string)($lead['user_email'] ?? $lead['responsible_user_email'] ?? '');
         $leadId = (int)($lead['id'] ?? 0);
         $baseUrl = rtrim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'app_base_url','https://weconnect.wenzel-logistics.com'), '/');
-        $leadUrl = $leadId > 0 ? $baseUrl.'/admin/leads/show?id='.$leadId : $baseUrl.'/admin/leads';
+        $leadUrl = $leadId > 0 ? $baseUrl.'/system/leads/show?id='.$leadId : $baseUrl.'/system/leads';
         return [
             '{lead.id}' => (string)$leadId,
             '{lead.subject}' => (string)($lead['subject'] ?? ''),

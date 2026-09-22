@@ -27,7 +27,7 @@ final class LeadExternalMailService
         $mailLeadId = max(0, (int)($_GET['mail_lead_id'] ?? $_POST['mail_lead_id'] ?? 0));
         $draft = $mailLeadId > 0 ? \App\Services\LeadDataService::find($pdo, $mailLeadId) : null;
         if ($draft && (string)($draft['source'] ?? '') === 'weconnect_mail' && (string)($draft['status_code'] ?? '') === 'completed') {
-            redirect('/admin/leads/show?id='.$mailLeadId);
+            redirect('/system/leads/show?id='.$mailLeadId);
         }
         if ($draft && (string)($draft['source'] ?? '') !== 'weconnect_mail_draft') {
             throw new RuntimeException('Der ausgewählte Lead ist kein bearbeitbarer Kundenmail-Entwurf.');
@@ -76,7 +76,7 @@ final class LeadExternalMailService
 
                 if ($mailAction === 'test') {
                     $this->sendTestMail($pdo, $mailLeadId, $user);
-                    $url = '/admin/leads/send-external?mail_lead_id='.$mailLeadId.'&test_mail_sent=1';
+                    $url = '/system/leads/send-external?mail_lead_id='.$mailLeadId.'&test_mail_sent=1';
                     if (!empty($uploadResult['errors'])) {
                         $url .= '&document_error='.urlencode(implode(' | ', $uploadResult['errors']));
                     }
@@ -85,14 +85,14 @@ final class LeadExternalMailService
 
                 if ($mailAction === 'send') {
                     $this->sendDraft($pdo, $mailLeadId, $user);
-                    $url = '/admin/leads/show?id='.$mailLeadId.'&customer_mail_sent=1';
+                    $url = '/system/leads/show?id='.$mailLeadId.'&customer_mail_sent=1';
                     if (!empty($uploadResult['errors'])) {
                         $url .= '&document_error='.urlencode(implode(' | ', $uploadResult['errors']));
                     }
                     redirect($url);
                 }
 
-                $url = '/admin/leads/send-external?mail_lead_id='.$mailLeadId.'&draft_saved=1';
+                $url = '/system/leads/send-external?mail_lead_id='.$mailLeadId.'&draft_saved=1';
                 if (!empty($uploadResult['errors'])) {
                     $url .= '&document_error='.urlencode(implode(' | ', $uploadResult['errors']));
                 }
@@ -381,7 +381,8 @@ final class LeadExternalMailService
 
     private function absoluteSignatureUrl(string $path): string
     {
-        if (str_starts_with($path, '/admin/asset')) {
+        $path = \App\Http\SystemUrl::canonical($path);
+        if (str_starts_with($path, '/system/asset')) {
             $query = [];
             parse_str((string)(parse_url($path, PHP_URL_QUERY) ?? ''), $query);
             $fallback = trim((string)($query['fallback'] ?? ''));

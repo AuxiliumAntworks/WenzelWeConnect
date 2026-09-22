@@ -11,7 +11,7 @@ $assignedCustomers = count(array_unique(array_map('intval', (array)($addressBook
 $queueSummary = is_array($addressBook['queue_summary'] ?? null) ? $addressBook['queue_summary'] : [];
 $queuePending = max(0, (int)($queueSummary['pending'] ?? 0));
 $queueFailed = max(0, (int)($queueSummary['failed'] ?? 0));
-$connectUrl = '/admin/leads/microsoft/connect?mode=contacts&return='.rawurlencode('/admin/address-book-sync');
+$connectUrl = '/system/leads/microsoft/connect?mode=contacts&return='.rawurlencode('/system/address-book-sync');
 if ($email !== '') {
     $connectUrl .= '&login_hint='.rawurlencode($email);
 }
@@ -90,11 +90,11 @@ if (isset($_GET['queue_process_error'])) {
             <dt>Queue-Status</dt>
             <dd><?= (int)$queuePending ?> offen<?= $queueFailed > 0 ? ' · '.(int)$queueFailed.' dauerhaft fehlgeschlagen' : '' ?></dd>
         </dl>
-        <form method="post" action="/admin/customer-contacts/address-book-sync-all" onsubmit="return confirm('Alle aktiven Ansprechpartner Ihrer zugeordneten Kunden jetzt synchronisieren?');">
+        <form method="post" action="/system/customer-contacts/address-book-sync-all" onsubmit="return confirm('Alle aktiven Ansprechpartner Ihrer zugeordneten Kunden jetzt synchronisieren?');">
             <?= csrf_field() ?>
             <input type="hidden" name="return_to" value="address_book">
             <button class="uk-button uk-button-primary" type="submit"><span uk-icon="refresh"></span> Alle Kontakte einreihen</button>
-            <a class="uk-button uk-button-default" href="/admin/customer-contacts">Ansprechpartner anzeigen</a>
+            <a class="uk-button uk-button-default" href="/system/customer-contacts">Ansprechpartner anzeigen</a>
         </form>
     <?php endif; ?>
 </div>
@@ -113,7 +113,7 @@ if (isset($_GET['queue_process_error'])) {
                 <h2 class="uk-margin-remove">Administrative Überwachung</h2>
                 <div class="w-small w-muted">Queue, Cron-Lebenszeichen und letzte Verarbeitung für alle Außendienst-Benutzer.</div>
             </div>
-            <form method="post" action="/admin/customer-contacts/address-book-process-queue" onsubmit="return confirm('Alle aktuell fälligen Adressbuch-Aufträge jetzt verarbeiten?');">
+            <form method="post" action="/system/customer-contacts/address-book-process-queue" onsubmit="return confirm('Alle aktuell fälligen Adressbuch-Aufträge jetzt verarbeiten?');">
                 <?= csrf_field() ?>
                 <button class="uk-button uk-button-primary uk-button-small" type="submit"><span uk-icon="play"></span> Queue jetzt verarbeiten</button>
             </form>

@@ -5,7 +5,7 @@ namespace App\Views;
 final class CustomerListPaginationRenderer
 {
     public static function render(array $state, array $query): string {
-    $queryUrl = static fn(array $changes): string => '/admin/customers?'.http_build_query(array_replace($query,$changes));
+    $queryUrl = static fn(array $changes): string => '/system/customers?'.http_build_query(array_replace($query,$changes));
     static $instance = 0;
     $instance++;
     $total = (int)($state['total'] ?? 0);
@@ -22,7 +22,7 @@ final class CustomerListPaginationRenderer
         $hidden .= '<input type="hidden" name="'.e((string)$key).'" value="'.e((string)$value).'">';
     }
     $paginationSelectId = 'wc-pagination-size-' . $instance;
-    $size = '<form method="get" action="/admin/customers" class="w-pagination-size wc-pagination__size">'.$hidden.'<input type="hidden" name="page" value="1"><label for="'.e($paginationSelectId).'">Einträge pro Seite</label><select class="uk-select uk-form-small wc-pagination__select" id="'.e($paginationSelectId).'" name="per_page" onchange="this.form.submit()">';
+    $size = '<form method="get" action="/system/customers" class="w-pagination-size wc-pagination__size">'.$hidden.'<input type="hidden" name="page" value="1"><label for="'.e($paginationSelectId).'">Einträge pro Seite</label><select class="uk-select uk-form-small wc-pagination__select" id="'.e($paginationSelectId).'" name="per_page" onchange="this.form.submit()">';
     foreach (($state['allowed'] ?? [25,50,100]) as $option) {
         $size .= '<option value="'.(int)$option.'"'.selected((string)$perPage,(string)$option).'>'.(int)$option.'</option>';
     }

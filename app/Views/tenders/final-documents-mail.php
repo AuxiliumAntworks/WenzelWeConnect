@@ -20,8 +20,8 @@ $id = (int)($tender['id'] ?? 0);
         <p class="w-card-subtitle uk-margin-small-top"><?= \e((string)($tender['customer_name'] ?? '')) ?> · <?= \e((string)($tender['title'] ?? '')) ?></p>
     </div>
     <div class="w-actions">
-        <a class="uk-button uk-button-default" href="/admin/tenders/show?id=<?= $id ?>"><span uk-icon="arrow-left"></span> Zur Ausschreibung</a>
-        <a class="uk-button uk-button-default" href="/admin/settings/mail-templates#tender-final-documents-template"><span uk-icon="file-text"></span> Vorlage bearbeiten</a>
+        <a class="uk-button uk-button-default" href="/system/tenders/show?id=<?= $id ?>"><span uk-icon="arrow-left"></span> Zur Ausschreibung</a>
+        <a class="uk-button uk-button-default" href="/system/settings/mail-templates#tender-final-documents-template"><span uk-icon="file-text"></span> Vorlage bearbeiten</a>
     </div>
 </div>
 
@@ -29,7 +29,7 @@ $id = (int)($tender['id'] ?? 0);
     <div class="uk-alert-warning" uk-alert>Es sind keine Ergebnisdokumente vorhanden. Der Versand ist erst mit mindestens einem Dokument möglich.</div>
 <?php endif; ?>
 
-<form method="post" action="/admin/tenders/send-final-documents" class="w-form-panel">
+<form method="post" action="/system/tenders/send-final-documents" class="w-form-panel">
     <?= \csrf_field() ?>
     <input type="hidden" name="tender_id" value="<?= $id ?>">
     <input type="hidden" name="mail_form" value="1">
@@ -75,7 +75,7 @@ $id = (int)($tender['id'] ?? 0);
                 <h3 class="w-card-title">Nachricht</h3>
                 <div class="uk-grid-small" uk-grid>
                     <div class="uk-width-1-1"><label>Betreff *</label><input class="uk-input" name="subject" value="<?= \e($subjectDefault) ?>" required></div>
-                    <div class="uk-width-1-1"><label>Mailtext *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="body" rows="12" data-editorjs="on" data-editor-type="mail" required><?= \e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Die Standardvorlage wird unter <a href="/admin/settings/mail-templates#tender-final-documents-template">Einstellungen → Mailvorlagen → Ausschreibungen</a> gepflegt. Der signierte Downloadlink ist gültig bis <?= \e(date('d.m.Y H:i', $expiresAt)) ?>.</div></div>
+                    <div class="uk-width-1-1"><label>Mailtext *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="body" rows="12" data-editorjs="on" data-editor-type="mail" required><?= \e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Die Standardvorlage wird unter <a href="/system/settings/mail-templates#tender-final-documents-template">Einstellungen → Mailvorlagen → Ausschreibungen</a> gepflegt. Der signierte Downloadlink ist gültig bis <?= \e(date('d.m.Y H:i', $expiresAt)) ?>.</div></div>
                 </div>
             </div>
         </div>
@@ -92,7 +92,7 @@ $id = (int)($tender['id'] ?? 0);
         </div>
     </div>
     <div class="uk-margin-top uk-flex uk-flex-right uk-grid-small" uk-grid>
-        <div><a class="uk-button uk-button-default" href="/admin/tenders/show?id=<?= $id ?>">Abbrechen</a></div>
+        <div><a class="uk-button uk-button-default" href="/system/tenders/show?id=<?= $id ?>">Abbrechen</a></div>
         <div><button class="uk-button w-primary" type="submit"<?= !$documents || !$customerRecipients ? ' disabled' : '' ?>><span uk-icon="mail"></span> Ergebnisdokumente senden</button></div>
     </div>
 </form>

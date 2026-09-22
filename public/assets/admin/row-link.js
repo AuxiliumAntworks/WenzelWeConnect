@@ -61,7 +61,7 @@
     });
   }
 
-  function openTarget(target) {
+  function openTarget(target, row) {
     if (!target) {
       return;
     }
@@ -74,6 +74,10 @@
       window.open(href, '_blank', 'noopener');
       return;
     }
+    var navigation = new CustomEvent('wc:row-navigate', {
+      cancelable: true, detail: { href: href, target: linkTarget, opener: row }
+    });
+    if (!document.dispatchEvent(navigation)) return;
     window.location.href = href;
   }
 
@@ -82,7 +86,7 @@
     if (!row || event.target.closest(interactiveSelector)) {
       return;
     }
-    openTarget(rowTarget(row));
+    openTarget(rowTarget(row), row);
   });
 
   document.addEventListener('keydown', function (event) {
@@ -94,7 +98,7 @@
       return;
     }
     event.preventDefault();
-    openTarget(rowTarget(row));
+    openTarget(rowTarget(row), row);
   });
 
   if (document.readyState === 'loading') {

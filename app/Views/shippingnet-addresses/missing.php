@@ -10,9 +10,9 @@ declare(strict_types=1);
 <div class="uk-margin-small-top">
 <p><strong>Shipping.net-Kundennummer <?= e($missing['source_customer_number']) ?></strong> · Hinterlegter Name: <?= e($missing['source_customer_name']) ?><br>
 Kundennummer fehlt in dieser Importdatei. <?= $missing['new_missing'] ? 'Fehlen erstmals festgestellt.' : 'Fehlen bereits aus einem früheren Abgleich bekannt.' ?>
-<?php if (!empty($missing['customer_id'])): ?><a href="/admin/customers/show/?id=<?= (int)$missing['customer_id'] ?>" target="_blank" rel="noopener noreferrer">Zugeordnetes Unternehmen in WeConnect öffnen</a><?php endif; ?></p>
+<?php if (!empty($missing['customer_id'])): ?><a href="/system/customers/show/?id=<?= (int)$missing['customer_id'] ?>" target="_blank" rel="noopener noreferrer">Zugeordnetes Unternehmen in WeConnect öffnen</a><?php endif; ?></p>
 <?php if (empty($plan['simulation'])): ?>
-<form method="post" action="/admin/settings/shippingnet-companies">
+<form method="post" action="/system/settings/shippingnet-companies">
 <?= csrf_field() ?><input type="hidden" name="action" value="acknowledge"><input type="hidden" name="mapping_id" value="<?= (int)$missing['id'] ?>"><input type="hidden" name="run_id" value="<?= (int)$run['id'] ?>">
 <button class="uk-button uk-button-default" type="submit">Hinweis quittieren</button>
 </form>

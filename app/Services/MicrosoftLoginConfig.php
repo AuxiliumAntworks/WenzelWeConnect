@@ -13,6 +13,7 @@ final class MicrosoftLoginConfig
         $scheme = (!empty($server['HTTPS']) && $server['HTTPS'] !== 'off') ? 'https' : 'http';
         $host = $server['HTTP_HOST'] ?? 'localhost';
         $base = Env::get('APP_URL', $scheme . '://' . $host);
+        // Keep the registered Entra redirect_uri stable; bootstrap forwards the callback to /system.
         return rtrim($base, '/') . '/admin/login/microsoft/callback';
     }
 

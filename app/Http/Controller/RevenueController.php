@@ -61,7 +61,7 @@ final class RevenueController extends AbstractController
         Auth::requirePermission('revenue.manage');
         try{CustomerExternalMappingService::saveMapping($pdo,(string)($_POST['source']??''),(string)($_POST['external_address_id']??''),(int)($_POST['customer_id']??0),((int)($_POST['customer_address_id']??0)>0?(int)$_POST['customer_address_id']:null),(string)($_POST['source_customer_number']??''),(string)($_POST['source_customer_name']??''),(int)(Auth::user()['id']??0));$_SESSION['revenue_flash']='Zuordnung gespeichert. ';}
         catch(Throwable $e){$_SESSION['revenue_error']=$e->getMessage();}
-        \redirect('/admin/revenue/mappings');
+        \redirect('/system/revenue/mappings');
         }
     public function customerMappingSave(): void
     {
@@ -92,7 +92,7 @@ final class RevenueController extends AbstractController
             $_SESSION['revenue_error'] = $e->getMessage();
         }
 
-        \redirect('/admin/revenue/customer-mappings?customer_id='.$customerId);
+        \redirect('/system/revenue/customer-mappings?customer_id='.$customerId);
         }
     public function customerMappingDisable(): void
     {
@@ -111,6 +111,6 @@ final class RevenueController extends AbstractController
             $_SESSION['revenue_error'] = $e->getMessage();
         }
 
-        \redirect('/admin/revenue/customer-mappings?customer_id='.$customerId);
+        \redirect('/system/revenue/customer-mappings?customer_id='.$customerId);
         }
 }

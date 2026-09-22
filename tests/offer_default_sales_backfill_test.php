@@ -22,7 +22,7 @@ if (!str_contains($formData, '$default=$customerDefault?:')) {
 foreach (['assignDefaultSalesContacts','OfferSalesAssignmentService','offer.sales_defaults.assigned','csrf_check'] as $needle) {
     if (!str_contains($controller, $needle)) { throw new RuntimeException('superadmin sales action missing: '.$needle); }
 }
-if (!str_contains($routes, "'/admin/offers/assign-default-sales'") || !str_contains($routes, "[OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit'")) {
+if (!str_contains($routes, "'/system/offers/assign-default-sales'") || !str_contains($routes, "[OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit'")) {
     throw new RuntimeException('sales backfill route must be declarative and superadmin-only');
 }
 foreach (['SalesAssignmentPolicy::canManage','Außendienst übernehmen','Bestehende aktive Zuordnungen bleiben unverändert'] as $needle) {

@@ -15,13 +15,13 @@ foreach(['Müller &lt;Söhne&gt;','Bisheriger &lt;Außendienst&gt;','Özlem Gro�
 $request['status']='approved';
 $html=$view->render('sales-assignment/review',['saved'=>true,'error'=>'','requests'=>[$request]]);
 mailCheck(!str_contains($html,'value="approve"')&&!str_contains($html,'value="reject"'),'Decided requests must not offer another decision.');
-$html=$view->render('sales-assignment/request',['type'=>'customer','id'=>1,'target'=>['label'=>'Müller & Söhne'],'options'=>[],'currentLabel'=>'Jörg Müller','back'=>'/admin/customers/show?id=1','error'=>'','result'=>null]);
+$html=$view->render('sales-assignment/request',['type'=>'customer','id'=>1,'target'=>['label'=>'Müller & Söhne'],'options'=>[],'currentLabel'=>'Jörg Müller','back'=>'/system/customers/show?id=1','error'=>'','result'=>null]);
 foreach(['Jörg Müller','Müller &amp; Söhne','name="reason"','name="contact_id"','name="_csrf"']as$text)mailCheck(str_contains($html,$text),'Request form missing: '.$text);
 $root=dirname(__DIR__);
 $routes=file_get_contents($root.'/app/Http/routes.php');
 foreach(['get','post'] as $method){
-    mailCheck(str_contains($routes,"\$router->$method('/admin/settings/sales-assignments', [\\App\\Http\\Controller\\SalesAssignmentController::class, 'settings'], Router::SUPERADMIN);"),'Review/settings routes must require Superadmin.');
-    mailCheck(str_contains($routes,"\$router->$method('/admin/sales-assignment-requests/create', [\\App\\Http\\Controller\\SalesAssignmentController::class, 'request'], Router::LOGIN);"),'Request route must require login and contextual controller permission.');
+    mailCheck(str_contains($routes,"\$router->$method('/system/settings/sales-assignments', [\\App\\Http\\Controller\\SalesAssignmentController::class, 'settings'], Router::SUPERADMIN);"),'Review/settings routes must require Superadmin.');
+    mailCheck(str_contains($routes,"\$router->$method('/system/sales-assignment-requests/create', [\\App\\Http\\Controller\\SalesAssignmentController::class, 'request'], Router::LOGIN);"),'Request route must require login and contextual controller permission.');
 }
 $customerForm=file_get_contents($root.'/app/Services/CustomerFormService.php');
 mailCheck(str_contains($customerForm, '$canManageSales = $id === 0 || $canManageSales;'), 'Customer creation must allow the creator to assign sales without granting edit rights for existing customers.');

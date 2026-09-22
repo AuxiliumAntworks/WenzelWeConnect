@@ -9,7 +9,7 @@ $fieldValue = static fn(string $key): string => e((string)($contactForm[$key] ??
 ?>
 <details id="contact-editor" class="wc-contact-editor"<?= $contactEditorOpen ? ' open' : '' ?>>
     <summary><?= !empty($contactForm['id']) ? 'Ansprechpartner: '.e(\App\Services\PersonNameService::admin($contactForm)) : 'Ansprechpartner anlegen' ?></summary>
-    <form method="post" action="/admin/settings/contacts/" enctype="multipart/form-data" class="wc-contact-editor-form">
+    <form method="post" action="/system/settings/contacts/" enctype="multipart/form-data" class="wc-contact-editor-form">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="save_contact">
         <input type="hidden" name="id" value="<?= (int)$contactForm['id'] ?>">
@@ -64,11 +64,11 @@ $fieldValue = static fn(string $key): string => e((string)($contactForm[$key] ??
                 </div>
                 <div class="wc-field"><label for="contactPhoto">Foto</label><input id="contactPhoto" class="uk-input" type="file" name="photo_file" accept="image/png,image/jpeg,image/webp,image/svg+xml"><p class="wc-field__help">JPG, PNG, WEBP oder SVG.</p>
                     <input type="hidden" name="existing_photo_path" value="<?= $fieldValue('photo_path') ?>">
-                    <?php if (!empty($contactForm['photo_path'])): ?><img class="wc-contact-photo" src="/admin/offers/contact-asset?id=<?= (int)$contactForm['id'] ?>&amp;type=photo" alt="Aktuelles Foto"><?php endif; ?>
+                    <?php if (!empty($contactForm['photo_path'])): ?><img class="wc-contact-photo" src="/system/offers/contact-asset?id=<?= (int)$contactForm['id'] ?>&amp;type=photo" alt="Aktuelles Foto"><?php endif; ?>
                 </div>
                 <div class="wc-field"><label for="contactSignatureFile">Unterschrift als SVG</label><input id="contactSignatureFile" class="uk-input" type="file" name="signature_svg_file" accept="image/svg+xml,.svg"><p class="wc-field__help">Wird im PDF über den Kontaktdaten angezeigt.</p>
                     <input type="hidden" name="existing_signature_svg_path" value="<?= $fieldValue('signature_svg_path') ?>">
-                    <?php if (!empty($contactForm['signature_svg_path'])): ?><img class="wc-contact-signature" src="/admin/offers/contact-asset?id=<?= (int)$contactForm['id'] ?>&amp;type=signature" alt="Aktuelle Unterschrift"><?php endif; ?>
+                    <?php if (!empty($contactForm['signature_svg_path'])): ?><img class="wc-contact-signature" src="/system/offers/contact-asset?id=<?= (int)$contactForm['id'] ?>&amp;type=signature" alt="Aktuelle Unterschrift"><?php endif; ?>
                 </div>
                 <div class="wc-field"><label for="contactSignatureHeight">Höhe im PDF (mm)</label><input id="contactSignatureHeight" class="uk-input" type="number" min="4" max="50" step="0.5" name="signature_height_mm" value="<?= e(number_format(\App\Views\OfferSignatureRenderer::graphicHeightMm($contactForm),1,'.','')) ?>"></div>
                 <div class="wc-field"><label for="contactSignatureOffset">Versatz nach oben (mm)</label><input id="contactSignatureOffset" class="uk-input" type="number" min="0" max="30" step="0.5" name="signature_offset_y_mm" value="<?= e(number_format(\App\Views\OfferSignatureRenderer::graphicOffsetMm($contactForm),1,'.','')) ?>"></div>
@@ -77,7 +77,7 @@ $fieldValue = static fn(string $key): string => e((string)($contactForm[$key] ??
         <div class="w-actions wc-contact-save"><a class="uk-button uk-button-default" href="#contact-list">Zur Ansprechpartnerliste</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Ansprechpartner speichern</button></div>
     </form>
     <?php if ((int)$contactForm['id'] > 0 && current_user_is_superadmin() && !$contactFormIsDeleted): ?>
-        <form method="post" action="/admin/settings/contacts/" class="wc-contact-delete" onsubmit="return confirm(&quot;Ansprechpartner wirklich löschen? Er steht danach für neue Angebote nicht mehr zur Verfügung. Historische Zuordnungen bleiben erhalten.&quot;);">
+        <form method="post" action="/system/settings/contacts/" class="wc-contact-delete" onsubmit="return confirm(&quot;Ansprechpartner wirklich löschen? Er steht danach für neue Angebote nicht mehr zur Verfügung. Historische Zuordnungen bleiben erhalten.&quot;);">
             <?= csrf_field() ?><input type="hidden" name="action" value="delete_contact"><input type="hidden" name="id" value="<?= (int)$contactForm['id'] ?>"><button class="uk-button uk-button-danger uk-button-small" type="submit"><span uk-icon="trash"></span> Ansprechpartner löschen</button>
         </form>
     <?php endif; ?>

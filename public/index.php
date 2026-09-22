@@ -48,12 +48,12 @@ verify_csrf();
 // WENZEL_BUILD:v1414_hmrc_uk_vat_checks
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 // v1433: Admin-Routen werden intern ohne abschließenden Slash verarbeitet.
-// Dadurch funktionieren z. B. /admin/offers/pdf/?id=41 und /admin/offers/pdf?id=41 identisch.
+// Dadurch funktionieren z. B. /system/offers/pdf/?id=41 und /system/offers/pdf?id=41 identisch.
 if ($path !== '/') { $path = rtrim($path, '/'); }
 if (in_array($path, ['/index.php', '/public/index.php'], true)) {
     $path = '/';
-} elseif (in_array($path, ['/admin/index.php', '/public/admin/index.php'], true)) {
-    $path = '/admin';
+} elseif (in_array($path, ['/system/index.php', '/public/admin/index.php'], true)) {
+    $path = '/system';
 }
 
 // v1228: eindeutiger Deploy-/Build-Marker fuer Fehleranalyse auf Plesk/fcgid.
@@ -120,4 +120,4 @@ if (is_file($phase3RoutesFile)) {
     }
 }
 
-http_response_code(404); view_header('Nicht gefunden'); echo '<main class="uk-container uk-margin-large-top"><div class="uk-alert-warning" uk-alert>Seite nicht gefunden.</div><a href="/admin">Zum Admin-Bereich</a></main>'; view_footer();
+http_response_code(404); view_header('Nicht gefunden'); echo '<main class="uk-container uk-margin-large-top"><div class="uk-alert-warning" uk-alert>Seite nicht gefunden.</div><a href="/system">Zum Admin-Bereich</a></main>'; view_footer();

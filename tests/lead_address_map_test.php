@@ -37,7 +37,7 @@ try{
     $leadAddressMapData=$service->pageData($pdo,$lead,true);
     portalCheck(count($leadAddressMapData['assigned'])===1 && !$leadAddressMapData['available'],'Panel shows assigned map once');
     ob_start();require __DIR__.'/../app/Views/leads/address-maps.php';$html=ob_get_clean();
-    portalCheck(str_contains($html,'Standorte &lt;Müller&gt;') && str_contains($html,'Zuordnung entfernen') && str_contains($html,'/admin/tools/address-map/pdf'),'Escaped map with remove/open/PDF actions');
+    portalCheck(str_contains($html,'Standorte &lt;Müller&gt;') && str_contains($html,'Zuordnung entfernen') && str_contains($html,'/system/tools/address-map/pdf'),'Escaped map with remove/open/PDF actions');
     $leadAddressMapData=$service->pageData($pdo,$lead,false);
     ob_start();require __DIR__.'/../app/Views/leads/address-maps.php';$html=ob_get_clean();
     portalCheck(!str_contains($html,'Zuordnung entfernen') && str_contains($html,'Karte öffnen'),'Readonly panel preserves access without mutation');
@@ -57,7 +57,7 @@ try{
     $maps->deleteForCustomer($pdo,1,1);
     portalCheck(!is_file($root.'/'.$name),'Unreferenced map can be deleted');
     $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
-    foreach(["'/admin/tools/address-map/lead'","'/admin/leads/address-map'"] as $route)portalCheck((bool)preg_match('/'.preg_quote($route,'/').'.*customers.edit/',$routes),'Routes require edit permission');
+    foreach(["'/system/tools/address-map/lead'","'/system/leads/address-map'"] as $route)portalCheck((bool)preg_match('/'.preg_quote($route,'/').'.*customers.edit/',$routes),'Routes require edit permission');
     $controller=file_get_contents(__DIR__.'/../app/Http/Controller/LeadAddressMapController.php');
     portalCheck(str_contains($controller,'\\csrf_check()') && substr_count($controller,"Auth::requirePermission('customers.edit')")===2,'POST CSRF and controller permission enforcement');
     echo "Lead address map tests passed.\n";

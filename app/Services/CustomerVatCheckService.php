@@ -41,7 +41,7 @@ final class CustomerVatCheckService
                     'main_customer_number' => $duplicateNumber,
                     'uid_number' => (string)($duplicateCustomer['uid_number'] ?? ''),
                     'uid_normalized' => $duplicateUid,
-                    'url' => $duplicateId > 0 ? '/admin/customers/show?id='.$duplicateId : '',
+                    'url' => $duplicateId > 0 ? '/system/customers/show?id='.$duplicateId : '',
                 ],
             ];
         }

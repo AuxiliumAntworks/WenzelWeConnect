@@ -13,8 +13,8 @@ final class SpotPriceRequestService
 {
     public static function mailTemplateMap(array $request, array $payload, array $user): array {
         $requestId = (int)($request['id'] ?? 0);
-        $url = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/offers/price-requests/show?id='.$requestId);
-        $rejectUrl = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/offers/price-requests/reject?id='.$requestId);
+        $url = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/system/offers/price-requests/show?id='.$requestId);
+        $rejectUrl = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/system/offers/price-requests/reject?id='.$requestId);
         $typeLabel = \App\Services\SpotPriceRequestService::typeLabel((string)($request['request_type'] ?? ($payload['type'] ?? 'ltl')));
         $routeLabel = \App\Services\SpotPriceRequestService::routeLabel($payload);
         $customerLabel = trim((string)($request['customer_name'] ?? '')) !== '' ? (string)$request['customer_name'] : 'ohne Kunde';
@@ -597,7 +597,7 @@ final class SpotPriceRequestService
         if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'spot_price_changed')) { return; }
         $subject = 'Statusänderung Tagespreis-Preisanfrage #'.$requestId.': '.\App\Services\SpotPriceRequestService::statusLabel($newStatus);
         $actor = trim((string)((Auth::user()['name'] ?? '') ?: 'System'));
-        $link = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/offers/price-requests/show?id='.(int)$requestId);
+        $link = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/system/offers/price-requests/show?id='.(int)$requestId);
         $price = \App\Services\SpotPriceRequestService::priceSummary($r);
         $note = trim((string)($r['dispatcher_note'] ?? ''));
         $body = '<div style="'.\App\Services\MailStyleService::base('1.55').';max-width:760px"><div style="background:#111429;color:#fff;padding:18px 20px;border-radius:16px 16px 0 0"><div style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#b9c3d0;font-weight:800">Tagespreis-Preisanfrage</div><h2 style="margin:6px 0 0;font-size:22px;line-height:1.25;color:#fff">Status geändert: '.e(\App\Services\SpotPriceRequestService::statusLabel($newStatus)).'</h2></div><div style="border:1px solid #e4e8ef;border-top:0;border-radius:0 0 16px 16px;padding:18px 20px;background:#fff"><p style="margin-top:0">Die Preisanfrage <strong>#'.(int)$requestId.'</strong> wurde von <strong>'.e($actor).'</strong> geändert.</p><table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:separate;border-spacing:0 8px;margin:12px 0"><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status vorher</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e(\App\Services\SpotPriceRequestService::statusLabel($oldStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status neu</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:800">'.e(\App\Services\SpotPriceRequestService::statusLabel($newStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Kunde</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($customer).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Preisantwort</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($price !== '' ? $price : 'offen').'</td></tr></table>'.($note !== '' ? '<div style="margin:12px 0;padding:12px 13px;background:#f5f7f9;border-radius:12px"><strong>Hinweis / Antwort</strong><br>'.nl2br(e($note)).'</div>' : '').'<p style="margin-bottom:0"><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:800;padding:12px 16px;border-radius:10px">Preisanfrage öffnen</a></p></div></div>';
@@ -1461,7 +1461,7 @@ final class SpotPriceRequestService
     }
 
     public static function applyRedirectUrl(int $offerId, int $blockInstanceId, array $result, int $requestId): string {
-        $base = '/admin/offers/block-edit?offer_id='.$offerId.'&id='.$blockInstanceId;
+        $base = '/system/offers/block-edit?offer_id='.$offerId.'&id='.$blockInstanceId;
         if (!empty($result['ok'])) { return $base.'&spot_request_taken='.$requestId; }
         $err = preg_replace('/[^a-z0-9_\-]/i', '', (string)($result['error'] ?? 'failed')) ?: 'failed';
         return $base.'&spot_takeover_error='.$err;

@@ -21,5 +21,5 @@ mailCheck(!str_contains($html,'<Süd>'),'Names safely escaped');
 mailCheck(str_contains($html,'js-spot-load-customer-address'),'Uses the shared FTL address selection');
 $html=IntermodalRenderer::formHtml(IntermodalOfferService::emptyData(),[],[],[],[], '', [], 7);
 mailCheck(str_contains($html,'id="spotOfferCustomerId" value="7"'),'Server-resolved offer customer feeds the shared FTL lookup');
-mailCheck(str_contains($html,'/admin/offers/price-requests/customer-master-address?'),'Existing authorized FTL customer address endpoint reused');
+mailCheck(str_contains($html,'/system/offers/price-requests/customer-master-address?'),'Existing authorized FTL customer address endpoint reused');
 echo "intermodal customer address tests passed\n";

@@ -21,7 +21,7 @@ abstract class AbstractController
             $status = 302;
         }
 
-        header('Location: '.$url, true, $status);
+        header('Location: '.\App\Http\SystemUrl::canonical($url), true, $status);
         exit;
     }
 

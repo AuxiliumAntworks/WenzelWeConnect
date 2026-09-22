@@ -7,10 +7,10 @@ $fmt = static fn(float|int $number, int $decimals = 0): string => number_format(
 ?>
 <link rel="stylesheet" href="/assets/admin/trailer-loading.css?v=5">
 <div class="tl-tool" data-trailer-tool>
-<div class="w-actionbar"><div><h2 class="w-card-title">Ladung &amp; Ladeplan</h2><p class="w-card-subtitle">Unterschiedliche Lademittel und Höhen auf einem Trailer oder Anhänger.</p></div><?php if ($canManage): ?><a class="uk-button uk-button-default" href="/admin/tools/transport-vehicles">Transportverwaltung</a><?php endif; ?></div>
+<div class="w-actionbar"><div><h2 class="w-card-title">Ladung &amp; Ladeplan</h2><p class="w-card-subtitle">Unterschiedliche Lademittel und Höhen auf einem Trailer oder Anhänger.</p></div><?php if ($canManage): ?><a class="uk-button uk-button-default" href="/system/tools/transport-vehicles">Transportverwaltung</a><?php endif; ?></div>
 <?php if ($catalogError !== ''): ?><div class="uk-alert-warning"><?= e($catalogError) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="uk-alert-danger" role="alert"><?= e($error) ?></div><?php endif; ?>
-<form method="post" action="/admin/tools/trailer-loading#result" data-loading-form>
+<form method="post" action="/system/tools/trailer-loading#result" data-loading-form>
 <?= \csrf_field() ?>
 <section class="uk-card uk-card-default uk-card-body w-card"><h3>1. Fahrzeug &amp; Beladung</h3>
 <div class="tl-grid"><label>Gespeichertes Fahrzeug<select class="uk-select" name="vehicle_id" data-vehicle-select><option value="">Manuelle Maße / Beispielwerte</option><?php foreach ($vehicles as $v): ?><option value="<?= (int)$v['id'] ?>" <?= $value($form, 'vehicle_id') === (string)$v['id'] ? 'selected' : '' ?> data-vehicle="<?= e(json_encode($v, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>"><?= e($v['name'].' · '.($v['vehicle_type'] === 'trailer' ? 'Trailer' : 'Anhänger')) ?></option><?php endforeach; ?></select></label>
@@ -25,7 +25,7 @@ $fmt = static fn(float|int $number, int $decimals = 0): string => number_format(
 <p class="w-small w-muted">Alle Maße und Gewichte einschließlich Lademittel und Überständen. „Darf weitere Ladung tragen“ bezieht sich auf die untere Einheit. Die Auflast umfasst alle darüberliegenden Einheiten. Ohne bestätigte Auflast wird nichts darauf gestapelt.</p>
 <div data-items><?php foreach ($items as $index=>$item): $item = is_array($item) ? $item : []; require __DIR__.'/trailer-loading-item.php'; endforeach; ?></div>
 <template data-item-template><?php $index = 0; $item = ['name'=>'','quantity'=>'1','length_cm'=>'120','width_cm'=>'80','height_cm'=>'120','weight_kg'=>'500','rotate'=>'1','support'=>'0','topload_kg'=>'0']; require __DIR__.'/trailer-loading-item.php'; ?></template>
-<div class="tl-actions"><button class="uk-button uk-button-default" type="button" data-add-item>Position hinzufügen</button><button class="uk-button uk-button-primary" type="submit">Ladeplan berechnen</button><a href="/admin/tools/trailer-loading" class="uk-button uk-button-default">Zurücksetzen</a></div>
+<div class="tl-actions"><button class="uk-button uk-button-default" type="button" data-add-item>Position hinzufügen</button><button class="uk-button uk-button-primary" type="submit">Ladeplan berechnen</button><a href="/system/tools/trailer-loading" class="uk-button uk-button-default">Zurücksetzen</a></div>
 <p class="w-small w-muted">Bis zu 20 Positionen und insgesamt 5.000 Einheiten. Für „Maximale Anzahl“ nur eine Position erfassen; deren Mengenfeld wird ignoriert.</p>
 </section></form>
 <?php if ($result !== null): $best = $result['best']; ?>

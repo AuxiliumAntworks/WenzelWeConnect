@@ -1500,7 +1500,7 @@ final class NewsletterService
             $settings=$this->settings();
             $recipient=(string)$settings['status_recipient_email'];
             [$fromEmail,$fromName,$replyTo]=\App\Services\MailSenderService::context([]);
-            $campaignUrl=$this->absoluteMailUrl('/admin/newsletters/campaigns/edit?id='.$id);
+            $campaignUrl=$this->absoluteMailUrl('/system/newsletters/campaigns/edit?id='.$id);
             $subject='Newsletter-Queue '.$statusLabel.': '.trim((string)$campaign['title']);
             $rows=[
                 'Status'=>$statusLabel,'Kampagne'=>(string)$campaign['title'],'Betreff'=>(string)$campaign['subject'],
@@ -2080,7 +2080,8 @@ final class NewsletterService
 
     private function absoluteMailUrl(string $path): string
     {
-        if (str_starts_with($path,'/admin/asset')) {
+        $path = \App\Http\SystemUrl::canonical($path);
+        if (str_starts_with($path,'/system/asset')) {
             $query=[];
             parse_str((string)(parse_url($path,PHP_URL_QUERY) ?? ''),$query);
             $fallback=trim((string)($query['fallback'] ?? ''));

@@ -12,14 +12,16 @@ direct_verify_csrf();
 $error = '';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $clientIp = TrustedNetworkService::resolveClientIp($_SERVER);
-    $access = BrowserTestAccessService::consume(
-        trim((string)($_POST['token'] ?? '')),
-        $clientIp,
-        (string)($_SERVER['HTTP_USER_AGENT'] ?? '')
-    );
-    if ($access !== null) {
-        try { \App\Tenancy\TenantLoginAccess::guardGrant(Database::pdo(),(int)$access['user']['id'],$_SERVER,$_SESSION); }
-        catch (\DomainException) { $access=null; }
+    try {
+        $access = BrowserTestAccessService::consume(
+            trim((string)($_POST['token'] ?? '')),
+            $clientIp,
+            (string)($_SERVER['HTTP_USER_AGENT'] ?? '')
+        );
+    } catch (\App\Tenancy\TenantLoginDenied $e) {
+        http_response_code(403);
+        $error = $e->getMessage();
+        $access = null;
     }
     if ($access !== null) {
         $user = $access['user'];
@@ -47,10 +49,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             'bound_ip' => $clientIp,
             'session_expires_at' => date('Y-m-d H:i:s', (int)$_SESSION['browser_test_access_session_expires_at']),
         ]);
-        direct_redirect('/admin/');
+        direct_redirect('/system/');
     }
-    Audit::log('login.browser_test_access_failed', null, null, null, ['ip' => $clientIp, 'reason' => 'invalid_expired_used_or_ip_mismatch']);
-    $error = 'Der Testlink ist ungültig, abgelaufen, bereits verwendet oder für eine andere IP-Adresse ausgestellt.';
+    Audit::log('login.browser_test_access_failed', null, null, null, ['ip' => $clientIp, 'reason' => $error !== '' ? 'tenant_admission_denied' : 'invalid_expired_used_or_ip_mismatch']);
+    if ($error === '') $error = 'Der Testlink ist ungültig, abgelaufen, bereits verwendet oder für eine andere IP-Adresse ausgestellt.';
 }
 
 direct_admin_html_start('Sicherer Browser-Testzugang');
@@ -63,8 +65,8 @@ if ($error !== '') {
     echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
 }
 echo '<div id="browser-test-status" class="uk-alert-primary" uk-alert>Testlink wird sicher geprüft …</div>';
-echo '<form id="browser-test-form" method="post" action="/admin/browser-test-access/">' . direct_csrf_field() . '<input id="browser-test-token" type="hidden" name="token"></form>';
-echo '<p class="uk-margin-top"><a href="/admin/login/">Zum normalen Login</a></p>';
+echo '<form id="browser-test-form" method="post" action="/system/browser-test-access/">' . direct_csrf_field() . '<input id="browser-test-token" type="hidden" name="token"></form>';
+echo '<p class="uk-margin-top"><a href="/system/login/">Zum normalen Login</a></p>';
 echo '<script>(function(){
     var status=document.getElementById("browser-test-status");
     if (' . json_encode(($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') . ') {

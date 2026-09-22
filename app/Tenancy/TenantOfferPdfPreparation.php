@@ -35,7 +35,13 @@ final class TenantOfferPdfPreparation
             $parties=(new TenantOfferPdfParties($this->pdo))->capture($tenant,$snapshot);
             $catalogs=(new TenantOfferPdfCatalogs($this->pdo))->capture($tenant,$snapshot);
             $assets=(new TenantOfferPdfAssets($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$offer,$design);
+            $assets['images']=(new TenantOfferPdfImages($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$snapshot);
+            $assets['maps']=(new TenantOfferPdfMaps($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($actor,$tenant,$offerId,$action);
             $result=['tenant_id'=>$tenant,'offer_id'=>$offerId,'content'=>$snapshot,'design'=>$design,'parties'=>$parties,'catalogs'=>$catalogs,'assets'=>$assets];
+            $result['structure_rules']=(new TenantOfferPdfRules($this->pdo))->capture($tenant);
+            $result['structure']=(new TenantOfferPdfStructure())->build($result);
+            $result['layout']=(new TenantOfferPdfLayout())->build($result);
+            $result['cover_html']=(new TenantOfferPdfCover())->render($result);
             $result['sha256']=hash('sha256',json_encode($result,JSON_THROW_ON_ERROR));
             $this->pdo->commit();
             return $result;

@@ -4,7 +4,7 @@
 <p class="wc-field__help">Nur dieses Unternehmen im aktiven Mandanten. Währungen werden getrennt ausgewiesen. <?= (int)$tenantRevenue['count'] ?> Buchungen im gewählten Zeitraum.</p>
 <nav class="wc-stack" aria-label="Umsatzzeitraum">
 <?php foreach(['all'=>'Gesamt']+array_combine(array_map('strval',$tenantRevenue['years']),array_map('strval',$tenantRevenue['years'])) as $year=>$label): ?>
-<?= Ui::button($label,'/admin/customers/show?'.http_build_query(['id'=>$id,'tenant'=>$offerContext['tenant'],'revenue_year'=>$year]).'#customer-tab-revenue',(string)$year===$tenantRevenue['selection']?'primary':'secondary') ?>
+<?= Ui::button($label,'/system/customers/show?'.http_build_query(['id'=>$id,'tenant'=>$offerContext['tenant'],'revenue_year'=>$year]).'#customer-tab-revenue',(string)$year===$tenantRevenue['selection']?'primary':'secondary') ?>
 <?php endforeach; ?>
 </nav>
 <?php if(!$tenantRevenue['currencies']): ?>

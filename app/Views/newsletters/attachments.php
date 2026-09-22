@@ -1,9 +1,9 @@
 <?php use App\Admin\Ui; \page_start('Globale Anhänge', 'Dokumente einmal speichern und in mehreren Kampagnen verwenden', null, 'Newsletter'); ?>
 <link rel="stylesheet" href="/assets/admin/newsletters.css?v=18">
 <?php if (!empty($flash)): ?><?= Ui::alert((string)$flash['message'], $flash['type'] === 'danger' ? 'danger' : 'success') ?><?php endif; ?>
-<div class="wc-actions wc-newsletter-page-actions"><?= Ui::button('Zur Newsletter-Übersicht','/admin/newsletters','ghost','arrow-left') ?><?= Ui::button('Kategorien verwalten','/admin/settings/newsletters#attachment-categories','secondary','settings') ?></div>
+<div class="wc-actions wc-newsletter-page-actions"><?= Ui::button('Zur Newsletter-Übersicht','/system/newsletters','ghost','arrow-left') ?><?= Ui::button('Kategorien verwalten','/system/settings/newsletters#attachment-categories','secondary','settings') ?></div>
 
-<form method="post" action="/admin/newsletters/attachments/upload" enctype="multipart/form-data" class="wc-newsletter-list-form">
+<form method="post" action="/system/newsletters/attachments/upload" enctype="multipart/form-data" class="wc-newsletter-list-form">
     <?= \csrf_field() ?>
     <section class="wc-section"><div class="wc-section__header"><div><h2 class="wc-section__title">Anhang hinzufügen</h2><p class="wc-section__subtitle">Zum Beispiel die aktuelle Firmenvorstellung, ein Produktblatt oder Zertifikate.</p></div></div><div class="wc-section__body">
         <?= Ui::textField('display_name','Bezeichnung','',['maxlength'=>190,'placeholder'=>'z. B. Firmenvorstellung 2026'], 'Leer lassen, um den Dateinamen zu übernehmen.') ?>
@@ -17,7 +17,7 @@
 <section class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Anhangsbibliothek</h2><p class="wc-card__subtitle">Ausgeblendete Dateien bleiben in bestehenden Kampagnen erhalten.</p></div></div>
     <div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Kategorie</th><th>Bezeichnung</th><th>Datei</th><th>Größe</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>
     <?php foreach ((array)$attachments as $attachment): $archived=!empty($attachment['archived_at']); ?>
-        <tr><td><?= Ui::badge((string)$attachment['category_name'],'neutral') ?></td><td><strong><?= e((string)$attachment['display_name']) ?></strong></td><td><?= e((string)$attachment['original_name']) ?></td><td><?= number_format((int)$attachment['size_bytes']/1024,1,',','.') ?> KB</td><td><?= Ui::badge($archived?'Ausgeblendet':'Aktiv',$archived?'neutral':'success') ?></td><td class="uk-text-right"><?php if (!$archived): ?><form method="post" action="/admin/newsletters/attachments/archive" class="uk-display-inline" onsubmit="return confirm('Anhang für neue Kampagnen ausblenden? Bereits verknüpfte Kampagnen bleiben unverändert.');"><?= \csrf_field() ?><input type="hidden" name="id" value="<?= (int)$attachment['id'] ?>"><?= Ui::button('Ausblenden','','danger','close',['type'=>'submit','class'=>'wc-button--small']) ?></form><?php endif; ?></td></tr>
+        <tr><td><?= Ui::badge((string)$attachment['category_name'],'neutral') ?></td><td><strong><?= e((string)$attachment['display_name']) ?></strong></td><td><?= e((string)$attachment['original_name']) ?></td><td><?= number_format((int)$attachment['size_bytes']/1024,1,',','.') ?> KB</td><td><?= Ui::badge($archived?'Ausgeblendet':'Aktiv',$archived?'neutral':'success') ?></td><td class="uk-text-right"><?php if (!$archived): ?><form method="post" action="/system/newsletters/attachments/archive" class="uk-display-inline" onsubmit="return confirm('Anhang für neue Kampagnen ausblenden? Bereits verknüpfte Kampagnen bleiben unverändert.');"><?= \csrf_field() ?><input type="hidden" name="id" value="<?= (int)$attachment['id'] ?>"><?= Ui::button('Ausblenden','','danger','close',['type'=>'submit','class'=>'wc-button--small']) ?></form><?php endif; ?></td></tr>
     <?php endforeach; ?>
     <?php if (empty($attachments)): ?><tr><td colspan="6"><?= Ui::emptyState('Noch keine globalen Anhänge','Laden Sie ein häufig verwendetes Dokument einmal zentral hoch.','album') ?></td></tr><?php endif; ?>
     </tbody></table></div>

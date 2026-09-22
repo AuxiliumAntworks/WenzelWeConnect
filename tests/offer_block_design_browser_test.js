@@ -19,7 +19,7 @@ const {chromium} = require('playwright');
     return route.fulfill({contentType:'text/html',body:'Gespeichert'});
    }
    if (url.pathname === '/fixture') return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/intermodal_fixed_page.php'),url.searchParams.get('mode') || 'block'])});
-   if (url.pathname === '/admin/intermodal/road-route') return route.fulfill({json:{ok:false}});
+   if (url.pathname === '/system/intermodal/road-route') return route.fulfill({json:{ok:false}});
    if (url.hostname !== 'layout.test') return route.abort();
    const asset = path.join(__dirname,'../public',url.pathname);
    return fs.existsSync(asset) && fs.statSync(asset).isFile() ? route.fulfill({path:asset}) : route.abort();
@@ -30,7 +30,7 @@ const {chromium} = require('playwright');
   assert.equal(await form.locator('form').count(),0,'No nested forms');
   assert.equal(await page.locator('.wc-section .wc-section').count(),0,'Sections are not nested');
   assert.deepEqual(await form.locator('.w-block-save-dock__actions :is(a,button)').allTextContents(),['Schließen','Baustein speichern','Speichern und zur Übersicht','Speichern und weiter','Fertig, Speichern und weiter']);
-  assert.equal(await page.getByRole('link',{name:'Zurück zur Übersicht',exact:true}).getAttribute('href'),'/admin/offers/show?id=486');
+  assert.equal(await page.getByRole('link',{name:'Zurück zur Übersicht',exact:true}).getAttribute('href'),'/system/offers/show?id=486');
   assert.equal(await page.locator('[data-block-details][open]').count(),0);
   const colors = await page.locator('.w-block-save-dock__actions :is(a,button)').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
   assert.equal(new Set(colors).size,5,'Five distinct action colors survive the UIkit compatibility layer');
@@ -50,7 +50,7 @@ const {chromium} = require('playwright');
   // Fields remain associated with the actual save form after the layout changes.
   await page.locator('[name="spot_request_ftl_relations[0][sender_stops][0][street]"]').fill('Übergabe-Straße 42');
   await page.getByRole('button',{name:'Speichern und zur Übersicht',exact:true}).click();
-  await page.waitForURL('**/admin/offers/block-edit/');
+  await page.waitForURL('**/system/offers/block-edit/');
   assert.equal(submitted.get('offer_id'),'486');
   assert.equal(submitted.get('id'),'7340');
   assert.equal(submitted.get('save_action'),'save_overview');

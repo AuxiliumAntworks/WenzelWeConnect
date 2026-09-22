@@ -17,8 +17,8 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$assert(str_contains($controller, "(new OfferServicesSettingsService())->handle('/admin/settings/services')"), 'Neue Leistungsroute verwendet den Service nicht.');
-$assert(str_contains($controller, "(new OfferServicesSettingsService())->handle('/admin/offers/services')"), 'Kompatibilitätsroute verwendet den Service nicht.');
+$assert(str_contains($controller, "(new OfferServicesSettingsService())->handle('/system/settings/services')"), 'Neue Leistungsroute verwendet den Service nicht.');
+$assert(str_contains($controller, "(new OfferServicesSettingsService())->handle('/system/offers/services')"), 'Kompatibilitätsroute verwendet den Service nicht.');
 $assert(str_contains($service, "Auth::requirePermission('offers.services')"), 'Berechtigungsprüfung fehlt im Service.');
 $assert(str_contains($service, 'csrf_check();'), 'CSRF-Prüfung fehlt im Service.');
 $assert(str_contains($service, "redirect(\$filteredRedirect(['saved'=>1]))"), 'Routenabhängiger Rücksprung mit Filtererhalt fehlt im Service.');

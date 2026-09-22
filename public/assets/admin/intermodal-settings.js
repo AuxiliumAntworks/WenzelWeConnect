@@ -126,7 +126,7 @@ function clearVariants(){for(const k of Object.keys(variants)){delete variants[k
 function read(data){if(data.type==='FeatureCollection'){if(data.features?.length!==1)throw Error('Genau eine LineString erforderlich.');data=data.features[0];}if(data.type==='Feature')data=data.geometry;if(data.type!=='LineString'||!Array.isArray(data.coordinates))throw Error('GeoJSON-LineString erforderlich.');return data.coordinates.map(p=>[p[1],p[0]]);}
 
 root.querySelector('[data-rail-file]').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;cancelPending();const revision=selectionRevision;try{if(file.size>5000000)throw Error('Datei zu groß (maximal 5 MB).');const parsed=read(JSON.parse(await file.text()));if(revision!==selectionRevision)return;coords=parsed;clearVariants();root.querySelector('[data-rail-template]').value='';generated.value='';statusSelect.value='unreviewed';draw();}catch(err){if(revision===selectionRevision)status.textContent=err.message;}});
-root.querySelector('[data-rail-template]').addEventListener('change',async e=>{cancelPending();const revision=selectionRevision;if(!e.target.value)return;try{const response=await fetch('/admin/settings/intermodal/template?'+new URLSearchParams({key:e.target.value}),{credentials:'same-origin'});if(!response.ok)throw Error('Vorlage nicht verfügbar.');const result=await response.json();if(revision!==selectionRevision)return;coords=result.coords;clearVariants();generated.value='';root.querySelector('[data-rail-file]').value='';statusSelect.value='unreviewed';draw();}catch(err){if(revision===selectionRevision)status.textContent=err.message;}});
+root.querySelector('[data-rail-template]').addEventListener('change',async e=>{cancelPending();const revision=selectionRevision;if(!e.target.value)return;try{const response=await fetch('/system/settings/intermodal/template?'+new URLSearchParams({key:e.target.value}),{credentials:'same-origin'});if(!response.ok)throw Error('Vorlage nicht verfügbar.');const result=await response.json();if(revision!==selectionRevision)return;coords=result.coords;clearVariants();generated.value='';root.querySelector('[data-rail-file]').value='';statusSelect.value='unreviewed';draw();}catch(err){if(revision===selectionRevision)status.textContent=err.message;}});
 
 let pending=null;
 function setBusy(state){proposalButtons.forEach(b=>b.disabled=state);cancelButton.hidden=!state;searchStatus.hidden=!state;canvas.setAttribute('aria-busy',String(state));}
@@ -150,7 +150,7 @@ for(const button of proposalButtons)button.addEventListener('click',async()=>{
  status.textContent='Gleisverlauf wird ermittelt und an die Terminalpositionen angenähert. Die Suche dauert höchstens wenige Sekunden …';
  try{
   const params=new URLSearchParams({from:root.querySelector('[name=from_terminal_id]').value,to:root.querySelector('[name=to_terminal_id]').value,source:src,exclude_id:root.querySelector('[name=id]').value});
-  const response=await fetch('/admin/settings/intermodal/proposal?'+params,{credentials:'same-origin',signal:request.signal});
+  const response=await fetch('/system/settings/intermodal/proposal?'+params,{credentials:'same-origin',signal:request.signal});
   const result=await response.json();if(pending!==request)return;
   if(!response.ok)throw Error(result.error||'Vorschlag nicht verfügbar.');
   if(!Array.isArray(result.coords)||stats(result.coords).gaps)throw Error('Der Vorschlag enthält keinen vollständigen Gleisverlauf. Bitte eine andere Variante wählen.');

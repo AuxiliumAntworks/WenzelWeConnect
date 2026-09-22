@@ -39,7 +39,7 @@ try {
 
             if ($twoFactorEnabled) {
                 direct_begin_two_factor((int)$user['id']);
-                direct_redirect('/admin/2fa/');
+                direct_redirect('/system/2fa/');
             }
 
             direct_finalize_login($user);
@@ -47,6 +47,9 @@ try {
 
         $error = 'Login fehlgeschlagen. Bitte Benutzername/E-Mail und Passwort prüfen.';
     }
+} catch (\App\Tenancy\TenantLoginDenied $e) {
+    http_response_code(403);
+    $error = $e->getMessage();
 } catch (Throwable $e) {
     error_log('Admin login failed: ' . $e->getMessage());
     http_response_code(500);
@@ -78,9 +81,9 @@ if ($errorReference !== '') {
     echo '<div class="w-muted">Fehlerreferenz: ' . e($errorReference) . '</div>';
 }
 if (direct_offer_setting_value('auth_m365_enabled','0') === '1') {
-    echo '<p><a class="uk-button uk-button-default uk-width-1-1" href="/admin/login/microsoft/start">Mit Microsoft 365 anmelden</a></p>';
+    echo '<p><a class="uk-button uk-button-default uk-width-1-1" href="/system/login/microsoft/start">Mit Microsoft 365 anmelden</a></p>';
 } else {
-    echo '<form method="post" action="/admin/login/">' . direct_csrf_field();
+    echo '<form method="post" action="/system/login/">' . direct_csrf_field();
     echo '<div class="uk-margin"><label>Benutzername oder E-Mail</label><input class="uk-input" name="login" required autofocus autocomplete="username"></div>';
     echo '<div class="uk-margin"><label>Passwort</label><input class="uk-input" type="password" name="password" required autocomplete="current-password"></div>';
     echo '<button class="uk-button w-primary uk-width-1-1">Einloggen</button>';

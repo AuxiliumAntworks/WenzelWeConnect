@@ -1,0 +1,1 @@
+<button type="button" class="wc-nav-control" data-nav-search disabled title="Schnellsuche (Strg/Cmd+K)" aria-label="Schnellsuche öffnen" aria-haspopup="dialog"><span uk-icon="search" aria-hidden="true"></span></button>

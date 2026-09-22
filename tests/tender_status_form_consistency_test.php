@@ -40,8 +40,8 @@ foreach([
 }
 
 foreach ([
-    [$layout, "['/admin/settings/tender-statuses', 'Ausschreibungsstati'"],
-    [$settingsController, "['/admin/settings/tender-statuses','Ausschreibungsstati'"],
+    [$layout, "['/system/settings/tender-statuses', 'Ausschreibungsstati'"],
+    [$settingsController, "['/system/settings/tender-statuses','Ausschreibungsstati'"],
 ] as [$settingsNavigation, $needle]) {
     if (!str_contains($settingsNavigation, $needle)) {
         throw new RuntimeException('Ausschreibungsstati fehlen im Einstellungsmenü.');

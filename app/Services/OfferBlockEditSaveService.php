@@ -104,14 +104,14 @@ final class OfferBlockEditSaveService
                     'offer_id' => $offerId,
                     'items' => count($serviceOptionsPayload),
                 ]);
-                redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1&services_snapshot=1');
+                redirect('/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1&services_snapshot=1');
             }
     
             $reloadCurrentBlockTemplateRequested = (string)($_POST['w_save_action'] ?? '') === 'load_current_block_template' || isset($_POST['load_current_block_template']);
             if ($reloadCurrentBlockTemplateRequested) {
                 \App\Services\OfferBlockTemplateService::reloadInstanceFromCurrentLibrary($pdo, (int)$offerId, (int)$blockInstanceId, $block, $_POST, current_user_id());
                 \App\Services\OfferStructureService::applyAuto($pdo, (int)$offerId, false);
-                redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1&template_loaded=1');
+                redirect('/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1&template_loaded=1');
             }
     
             $existingAdditionalServicesSnapshot = $isAdditionalServicesSave && \App\Services\OfferServiceOptionsService::additionalServicesUseOfferSnapshot($existingData);
@@ -464,26 +464,26 @@ final class OfferBlockEditSaveService
                     ':title'=>$block['title']??null, ':content'=>$block['content']??null, ':data_json'=>$block['data_json']??null,
                     ':id'=>$blockInstanceId, ':offer_id'=>$offerId,
                 ]);
-                redirect('/admin/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception));
+                redirect('/system/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception));
             }
             if ($saveEditorKind === 'freight_spot' && isset($_POST['spot_price_request_send'])) {
                 // Fachliche Korrektur v1279: Aus dem Angebotsbaustein heraus dürfen keine neuen Tagespreis-Preisanfragen
                 // mehr an die Disposition gesendet werden. Preisanfragen entstehen ausschließlich als eigenständige
                 // Schnell-Preisanfragen unter Angebote -> Preisanfragen. Im Baustein sind nur Direktwerte oder die
                 // Übernahme aus bestehenden Preisanfragen zulässig.
-                redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&spot_request_disabled=1');
+                redirect('/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&spot_request_disabled=1');
             }
             if (in_array($requestedSaveAction, ['save_next', 'finish_save_next'], true)) {
                 $nextBlockId = \App\Services\OfferStructureService::nextBlockId($pdo, (int)$offerId, (int)$blockInstanceId);
                 if ($nextBlockId > 0) {
                     $finishQuery = $requestedSaveAction === 'finish_save_next' ? '&previous_completed=1' : '';
-                    redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$nextBlockId.'&saved=1&from_previous=1&previous_id='.(int)$blockInstanceId.$finishQuery);
+                    redirect('/system/offers/block-edit/?offer_id='.$offerId.'&id='.$nextBlockId.'&saved=1&from_previous=1&previous_id='.(int)$blockInstanceId.$finishQuery);
                 }
-                redirect('/admin/offers/show?id='.$offerId.'&saved=1&last_block=1'.($requestedSaveAction === 'finish_save_next' ? '&block_completed=1' : ''));
+                redirect('/system/offers/show?id='.$offerId.'&saved=1&last_block=1'.($requestedSaveAction === 'finish_save_next' ? '&block_completed=1' : ''));
             }
             if ($requestedSaveAction === 'save_overview') {
-                redirect('/admin/offers/show?id='.$offerId.'&saved=1&block_saved=1');
+                redirect('/system/offers/show?id='.$offerId.'&saved=1&block_saved=1');
             }
-            redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1');
+            redirect('/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1');
     }
 }

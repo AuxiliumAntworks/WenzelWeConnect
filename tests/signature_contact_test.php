@@ -46,7 +46,7 @@ signatureCheck($service->find('j.weiss@example.test') === null, 'Ambiguous addre
 $pdo->exec('DELETE FROM wenzel_contacts WHERE id=4');
 signatureCheck(SignatureContactService::emailFromPath('/j.weiss%40example.test?download=1') === 'j.weiss@example.test', 'Encoded email resolves');
 signatureCheck(SignatureContactService::emailFromPath('/a+b@example.test') === 'a+b@example.test', 'Plus is not decoded as space');
-foreach (['/','/admin/login','/a%2Fb@example.test','/a%0d%0a@example.test','/j.weiss@example.test/','//example.test','/j\\.weiss\\@example.test'] as $uri) {
+foreach (['/','/system/login','/a%2Fb@example.test','/a%0d%0a@example.test','/j.weiss@example.test/','//example.test','/j\\.weiss\\@example.test'] as $uri) {
     signatureCheck(SignatureContactService::emailFromPath($uri) === null, 'Invalid path rejected: '.$uri);
 }
 foreach (['javascript:alert(1)','data:text/html,x','https://example.test/"'] as $url) {
@@ -166,7 +166,7 @@ foreach ($routes['GET'] as $route) { signatureCheck($route['access'] === App\Htt
 unset($routeSurface);
 $router = require dirname(__DIR__).'/app/Http/routes.php';
 $routes = (new ReflectionClass($router))->getProperty('routes')->getValue($router);
-signatureCheck(!isset($routes['GET']['/*']) && isset($routes['GET']['/admin']), 'Main application remains isolated');
+signatureCheck(!isset($routes['GET']['/*']) && isset($routes['GET']['/system']), 'Main application remains isolated');
 signatureCheck(($routes['GET']['/signatur/*']['access'] ?? '') === App\Http\Router::PUBLIC, 'Main-router signature fallback is explicitly public');
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 $_SERVER['REQUEST_URI'] = '/signatur/j.weiss@example.test';

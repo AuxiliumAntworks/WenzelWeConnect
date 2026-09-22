@@ -11,7 +11,7 @@ use RuntimeException;
 final class OfferApprovalNotificationService
 {
     public static function url(PDO $pdo, int $offerId, array $server = []): string {
-        return str_replace('/admin/offers/show?id=', '/admin/offers/approval?id=', \App\Services\ApplicationUrlService::offer($pdo, $server, $offerId));
+        return str_replace('/system/offers/show?id=', '/system/offers/approval?id=', \App\Services\ApplicationUrlService::offer($pdo, $server, $offerId));
     }
 
     public static function request(PDO $pdo, int $offerId, int $responsibleContactId, string $note = '', array $actor = [], ?MailTransport $transport = null, array $server = []): array {

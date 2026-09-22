@@ -2,8 +2,16 @@
 const assert=require('node:assert/strict');const path=require('node:path');const fs=require('node:fs');const {execFileSync}=require('node:child_process');const {chromium}=require('playwright');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.pathname==='/admin/offers')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/offer_list_filters_page.php'),u.search.slice(1)])});const file=path.join(__dirname,'../public',u.pathname);if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});return route.abort();});
- await page.goto('http://offers.test/admin/offers?scope=mine&status=sent&q=Transport&sales_id=contact%3A2');
+ await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.pathname==='/system/offers')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/offer_list_filters_page.php'),u.search.slice(1)])});const file=path.join(__dirname,'../public',u.pathname);if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});return route.abort();});
+ await page.goto('http://offers.test/system/offers?scope=mine&status=sent&q=Transport&sales_id=contact%3A2');
+ const actionbar=page.locator('.w-offers-actionbar');
+ for (const width of [1440,375]) {
+  await page.setViewportSize({width,height:1000});
+  const background=await actionbar.evaluate(el=>getComputedStyle(el).backgroundImage);
+  assert.ok(background.startsWith('linear-gradient(135deg,'),'Action surface retains its gradient at '+width);
+  assert.ok(background.includes('58%')&&background.includes('185%'),'Action surface retains the defined gradient stops');
+ }
+ await page.setViewportSize({width:1440,height:1000});
  await page.locator('#offersFilterForm [name=dispatcher_id]').selectOption('contact:1');
  await page.waitForURL(u=>u.searchParams.get('dispatcher_id')==='contact:1');
  assert.equal(new URL(page.url()).searchParams.get('sales_id'),'contact:2');assert.equal(new URL(page.url()).searchParams.get('q'),'Transport');assert.equal(new URL(page.url()).searchParams.get('scope'),'mine');assert.equal(new URL(page.url()).searchParams.get('page'),'1');
@@ -47,7 +55,7 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  assert.equal(await page.locator('#offersFilterForm [name=processor_id]').isVisible(),false,'Reset leaves mobile filters collapsed');
  await page.locator('label[for=offersMobileFilterToggle]').click();
  assert.equal(await page.locator('#offersFilterForm [name=processor_id]').isVisible(),true,'Mobile toggle opens filters');
- await page.goto('http://offers.test/admin/offers?no_manage=1');
+ await page.goto('http://offers.test/system/offers?no_manage=1');
  assert.equal(await page.locator('.w-offer-list-admin-actions').count(),0,'Administrative actions stay permission-gated');
  assert.deepEqual(errors,[]);console.log('offer list filters browser tests passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

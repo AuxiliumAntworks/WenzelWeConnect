@@ -117,7 +117,7 @@ final class RouteDistanceController extends AbstractController
             }
         }
 
-        $this->redirect('/admin/customers/show?id='.$customerId.'&saved=1#customer-routes');
+        $this->redirect('/system/customers/show?id='.$customerId.'&saved=1#customer-routes');
     }
 
     private function json(array $payload, int $status = 200): string

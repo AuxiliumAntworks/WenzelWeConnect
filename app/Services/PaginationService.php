@@ -15,7 +15,7 @@ final class PaginationService
 }
 
     public static function url(string $requestUri, array $query, array $overrides = []): string {
-    $base = parse_url($requestUri, PHP_URL_PATH) ?: '/admin';
+    $base = parse_url($requestUri, PHP_URL_PATH) ?: '/system';
     foreach ($overrides as $key => $value) {
         if ($value === null || $value === '') { unset($query[$key]); }
         else { $query[$key] = (string)$value; }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 use App\Services\FreightMatrixParser;
 
 \page_start('Matrix-Import testen / Vorschau', 'CSV-/Excel-Import prüfen, bevor Daten geschrieben werden.');
-echo '<div class="w-actionbar"><div><h2 class="w-card-title">CSV-Test und Import-Vorschau</h2><p class="w-card-subtitle">Die Datei wird geprüft. FP/VP/WP wird nur für die Umrechnung beim Import verwendet; die Vorschau zeigt bereits Palettenpreise.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix?set_id='.(int)$setId.'">Zurück</a></div></div>';
+echo '<div class="w-actionbar"><div><h2 class="w-card-title">CSV-Test und Import-Vorschau</h2><p class="w-card-subtitle">Die Datei wird geprüft. FP/VP/WP wird nur für die Umrechnung beim Import verwendet; die Vorschau zeigt bereits Palettenpreise.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/tariff-matrix?set_id='.(int)$setId.'">Zurück</a></div></div>';
 if (!empty($preview['errors'])) {
     echo '<div class="uk-alert-danger" uk-alert><strong>CSV ist nicht importfähig.</strong><ul class="uk-margin-small-top">';
     foreach ($preview['errors'] as $error) { echo '<li>'.\e((string)$error).'</li>'; }
@@ -59,7 +59,7 @@ if ($preview['ok']) {
     echo '<div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_replace" value="1" '.(isset($_POST['matrix_import_replace']) ? 'checked' : '').'> bestehende Preiszeilen und Preise dieser Matrix ersetzen</label></div>';
     echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_create_zones" value="1" '.(isset($_POST['matrix_import_create_zones']) ? 'checked' : '').'> fehlende Zonen und Zonenmodell zentral anlegen/synchronisieren</label></div>';
-    echo '<div class="uk-width-1-1 uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Import jetzt durchführen</button> <a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix?set_id='.(int)$setId.'">Abbrechen</a></div>';
+    echo '<div class="uk-width-1-1 uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Import jetzt durchführen</button> <a class="uk-button uk-button-default" href="/system/settings/tariff-matrix?set_id='.(int)$setId.'">Abbrechen</a></div>';
     echo '</div></form>';
 } else {
     echo '<div class="uk-alert-primary" uk-alert>Bitte CSV korrigieren und erneut testen. Es wurden keine Daten gespeichert.</div>';

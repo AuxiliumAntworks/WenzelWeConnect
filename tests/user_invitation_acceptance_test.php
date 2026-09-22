@@ -17,7 +17,7 @@ $pdo->exec("CREATE TRIGGER fail_activation BEFORE UPDATE ON users BEGIN SELECT R
 $failed=Acceptance::process($pdo,'test-token',$input);mailCheck(isset($failed['data']['error']),'Storage failure reported');
 mailSame(null,$pdo->query('SELECT used_at FROM user_invitation_tokens')->fetchColumn(),'Failed activation rolls token consumption back');
 $pdo->exec('DROP TRIGGER fail_activation');
-$result=Acceptance::process($pdo,'test-token',$input);mailSame('/admin/login?invitation_accepted=1',$result['redirect'],'Successful activation');
+$result=Acceptance::process($pdo,'test-token',$input);mailSame('/system/login?invitation_accepted=1',$result['redirect'],'Successful activation');
 $hash=$pdo->query('SELECT password_hash FROM users')->fetchColumn();mailCheck(password_verify($input['password'],$hash),'Password hashed');
 mailSame('active',$pdo->query('SELECT status FROM users')->fetchColumn(),'Account activated');
 $again=Acceptance::process($pdo,'test-token',['password'=>'other-password','password2'=>'other-password']);

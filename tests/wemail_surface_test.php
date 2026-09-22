@@ -34,7 +34,7 @@ $customerDocuments = (string)file_get_contents($root.'/app/Services/CustomerDocu
 
 foreach ([
     "->get('/mail', [LeadMailInboxController::class, 'wemail'], 'customers.edit')" => $routes,
-    "->get('/admin/wemail', [LeadMailInboxController::class, 'wemail'], 'customers.edit')" => $routes,
+    "->get('/system/wemail', [LeadMailInboxController::class, 'wemail'], 'customers.edit')" => $routes,
     "->get('/mail/attachment', [LeadMailInboxController::class, 'attachment'], 'customers.edit')" => $routes,
     "->get('/mail/compose', [LeadMailInboxController::class, 'compose'], 'customers.edit')" => $routes,
     "->post('/mail/compose', [LeadMailInboxController::class, 'compose'], 'customers.edit')" => $routes,
@@ -83,7 +83,7 @@ foreach ([
     'embedMessageInlineImagesForPreview($mailbox, $messageId, $bodyContent, $access)' => $controller,
     'id="mailLeadCustomerFilter"' => $controller,
     'id="mailLeadCustomerResults"' => $controller,
-    '/assets/admin/lead-mail-create.js?v=1' => $controller,
+    '/assets/admin/lead-mail-create.js?v=1-system1' => $controller,
     "['image/jpg'=>'image/jpeg', 'image/pjpeg'=>'image/jpeg', 'image/x-png'=>'image/png']" => $controller,
     "explode('@', \$bodyCidKey, 2)[0]" => $controller,
     "'application/octet-stream'" => $controller,
@@ -177,7 +177,7 @@ foreach ([
     'height: 100%' => $resizableCss,
     'max-width: none' => $resizableCss,
     'overflow: hidden' => $resizableCss,
-    '/admin/leads/customer-search?q=' => $leadMailCreateScript,
+    '/system/leads/customer-search?q=' => $leadMailCreateScript,
     'Mindestens zwei Zeichen eingeben.' => $leadMailCreateScript,
     'Bitte ein Unternehmen aus der Trefferliste auswählen.' => $leadMailCreateScript,
     "wemail.folder-pane-collapsed" => $script,

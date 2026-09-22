@@ -27,16 +27,19 @@ final class AddressMapPdfService
     }
 
     /** Also used inside offer generation, with its company letterhead and margins. */
-    public static function write(\Mpdf\Mpdf $pdf,array $map,string $png,bool $newPage=true): void
+    public static function write(\Mpdf\Mpdf $pdf,array $map,string $png,bool $newPage=true,?float $maximumWidth=null,array $colors=[]): void
     {
         if(!str_starts_with($png,"\x89PNG\r\n\x1a\n"))throw new RuntimeException('Kartendatei ist ungültig.');
+        $colors+=['dark'=>'#111429','surface'=>'#ffffff'];
+        foreach($colors as $color)if(!is_string($color)||!preg_match('/^#[0-9a-fA-F]{6}$/D',$color))throw new \DomainException('Ungültige Kartenfarbe.');
+        if($maximumWidth!==null&&(!is_finite($maximumWidth)||$maximumWidth<=0))throw new \DomainException('Ungültige Kartenbreite.');
         if($newPage)$pdf->AddPage();
-        $width=min(180,(float)$pdf->w-(float)$pdf->lMargin-(float)$pdf->rMargin);
+        $width=min($maximumWidth??180,(float)$pdf->w-(float)$pdf->lMargin-(float)$pdf->rMargin);
         $imageKey='addressmap'.sha1($png);$pdf->imageVars[$imageKey]=$png;
         $numbers=[];foreach(AddressMapImageService::groups($map['rows']) as $group)foreach($group['lines'] as $line)$numbers[$line]=$group['number'];
         foreach(array_chunk($map['rows'],100) as $index=>$chunk){
             $part=$map;$part['rows']=$chunk;
-            $html=(new \App\Views\ViewRenderer())->render('tools/address-map-pdf',['map'=>$part,'numbers'=>$numbers,'showMap'=>$index===0,'image'=>'var:'.$imageKey,'width'=>$width]);
+            $html=(new \App\Views\ViewRenderer())->render('tools/address-map-pdf',['map'=>$part,'numbers'=>$numbers,'showMap'=>$index===0,'image'=>'var:'.$imageKey,'width'=>$width,'colors'=>$colors]);
             $pdf->WriteHTML($html);
         }
     }

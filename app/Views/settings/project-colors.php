@@ -14,7 +14,7 @@ $fields = [
 \alert_saved();
 ?>
 
-<form method="post" action="/admin/settings/project-colors" class="w-form-panel">
+<form method="post" action="/system/settings/project-colors" class="w-form-panel">
     <?= \csrf_field() ?>
     <div class="w-actionbar">
         <div>
@@ -22,8 +22,8 @@ $fields = [
             <p class="w-card-subtitle">Diese Farben gelten projektweit und werden aktuell im Kundenportal verwendet. Weitere Bereiche können dieselben Definitionen übernehmen.</p>
         </div>
         <div class="w-actions">
-            <?= Ui::button('Design-Katalog', '/admin/settings/design-system', 'secondary', 'thumbnails') ?>
-            <?= Ui::button('Kundenportal', '/admin/settings/customer-portal', 'secondary') ?>
+            <?= Ui::button('Design-Katalog', '/system/settings/design-system', 'secondary', 'thumbnails') ?>
+            <?= Ui::button('Kundenportal', '/system/settings/customer-portal', 'secondary') ?>
             <button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Speichern</button>
         </div>
     </div>

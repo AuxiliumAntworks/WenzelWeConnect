@@ -14,10 +14,10 @@ $lead=$pdo->query('SELECT * FROM leads WHERE id=31')->fetch();
 $data=Contacts::load($pdo,$lead);$queryCount=count($pdo->queries);
 $text=Description::contacts($data,31,'https://weconnect.example.test/');
 mailSame($queryCount,count($pdo->queries),'Description renderer has no database access');
-$expected=['Müller & Söhne','Hauptstraße 1','8010 Graz','kunde@example.test','+43 316 123456','https://company.example.test','Mag. Jörg Müller','Einkauf · Logistik','joerg@example.test','+43 316 777','+43 699 888','https://weconnect.example.test/admin/customers/show?id=1','https://weconnect.example.test/admin/customer-contact/edit?id=41','https://weconnect.example.test/admin/leads/show?id=31'];
+$expected=['Müller & Söhne','Hauptstraße 1','8010 Graz','kunde@example.test','+43 316 123456','https://company.example.test','Mag. Jörg Müller','Einkauf · Logistik','joerg@example.test','+43 316 777','+43 699 888','https://weconnect.example.test/system/customers/show?id=1','https://weconnect.example.test/system/customer-contact/edit?id=41','https://weconnect.example.test/system/leads/show?id=31'];
 foreach($expected as $value){mailCheck(str_contains($text,$value),'Contact block contains '.$value);}
 $missing=Description::contacts(Contacts::load($pdo,['customer_id'=>999,'customer_contact_id'=>42]),32,'https://weconnect.example.test');
-mailCheck(str_contains($missing,'Keine Ansprechperson zugeordnet') && str_contains($missing,'/admin/leads/show?id=32'),'Missing company/contact leaves lead link');
+mailCheck(str_contains($missing,'Keine Ansprechperson zugeordnet') && str_contains($missing,'/system/leads/show?id=32'),'Missing company/contact leaves lead link');
 mailSame([],Contacts::load($pdo,['customer_id'=>1,'customer_contact_id'=>42])['contact'],'Contact from another company excluded');
 $before=Snapshot::hash(Snapshot::snapshot($pdo,31));
 $pdo->exec('UPDATE leads SET customer_contact_id=NULL WHERE id=31');

@@ -27,10 +27,15 @@ final class InternalTransportRequestService
 
     public function customer(PDO $pdo, int $id): ?array
     {
+        $context = \App\Tenancy\TenantCustomerRelation::context($pdo);
+        if ($context !== null) {
+            $relation = (new \App\Tenancy\TenantCustomerRelation($pdo))->row($context['tenant'], $id);
+            if ($relation === null || in_array($relation['status'] ?? 'active', ['blocked','archived'], true)) return null;
+        }
         $stmt = $pdo->prepare('SELECT * FROM customers WHERE id=:id');
         $stmt->execute([':id'=>$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$row || ($row['status'] ?? '') === 'archived') { return null; }
+        if (!$row || ($context === null && ($row['status'] ?? '') === 'archived')) { return null; }
         $result = [];
         foreach (['id','name','main_customer_number','email','phone','street','zip','city','country_code','uid_number'] as $key) { $result[$key] = $row[$key] ?? ''; }
         $stmt = $pdo->prepare('SELECT * FROM customer_contacts WHERE customer_id=:id ORDER BY id');
@@ -163,7 +168,7 @@ final class InternalTransportRequestService
         $base = rtrim((string)SettingsReader::offer($pdo, 'app_base_url', ''), '/');
         $body = '<h2>Interne Transportanfrage</h2><p>'.e($created['token']).'</p><pre>'.e(PublicRequestFormatter::summary($data)).'</pre>';
         if ($data['load_items']) { $body .= '<h3>Ladungspositionen</h3><pre>'.e(PublicRequestFormatter::loadItemsText($data['load_items'])).'</pre>'; }
-        if ($base !== '') { $body .= '<p><a href="'.e($base.'/admin/leads/show?id='.$created['lead_id']).'">Anfrage bearbeiten</a></p>'; }
+        if ($base !== '') { $body .= '<p><a href="'.e($base.'/system/leads/show?id='.$created['lead_id']).'">Anfrage bearbeiten</a></p>'; }
         // This is an explicit internal send, not a public customer acknowledgement.
         try { $sent = PublicRequestMailService::sendNotification($pdo, $created['lead_id'], 'internal_request', $data['internal_recipient']['email'], 'Interne Anfrage '.$created['token'].' – '.$data['company_name'], $body); }
         catch (\Throwable $error) { error_log('Internal request mail failed for lead '.$created['lead_id'].': '.$error->getMessage()); $sent = false; }

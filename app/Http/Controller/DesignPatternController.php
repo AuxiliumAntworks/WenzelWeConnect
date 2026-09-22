@@ -12,7 +12,7 @@ final class DesignPatternController extends AbstractController
         \require_login();
         Auth::requirePermission('settings.design');
 
-        if (TenantDesignController::enabled()) { $this->redirect('/admin/settings/tenant-design?scope=0&mode=patterns',303); }
+        if (TenantDesignController::enabled()) { $this->redirect('/system/settings/tenant-design?scope=0&mode=patterns',303); }
         return $this->preview();
     }
 

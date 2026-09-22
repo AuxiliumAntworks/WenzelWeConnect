@@ -30,71 +30,71 @@ final class OfferSettingsController extends AbstractController
         \App\Http\OfferModuleAccess::requireReady();
         $groups = [
             'Grundeinstellungen' => [
-                ['/admin/settings/customer-defaults','Unternehmen','Standard-Zahlungsziel und Standard-Fakturenlauf für neue Unternehmen pflegen.','credit-card'],
-                ['/admin/settings/offer-numbering','Nummernkreise','Angebotsnummern und Nummernkreise administrieren.','hashtag'],
-                ['/admin/settings/offer-validation','Angebotsprüfung','Globale Grundprüfungen und modulare Prüfungslogik administrieren.','check'],
-                ['/admin/settings/tariff-countries','Länder','Länder als Basis für Zonenmodelle pflegen.','world'],
-                ['/admin/settings/country-regions','Bundesländer & Regionen','Regionen je europäischem Land verwalten.','location'],
-                ['/admin/settings/global-variables','Zentrale Variablen','Variablen für Textbausteine, PDF und Mailvorlagen verwalten.','code'],
-                ['/admin/settings/offer-statuses','Angebotsstati','Statuswerte und Reminder-Freigaben pflegen.','tag'],
-                ['/admin/settings/tender-statuses','Ausschreibungsstati','Statuswerte für Ausschreibungen pflegen.','tag'],
-                ['/admin/settings/tender-categories','Ausschreibungskategorien','Kategorien für Ausschreibungen und Auswertungen verwalten.','tag'],
-                ['/admin/settings/lead-statuses','Leadstati','Statuswerte für Leads pflegen.','tag'],
+                ['/system/settings/customer-defaults','Unternehmen','Standard-Zahlungsziel und Standard-Fakturenlauf für neue Unternehmen pflegen.','credit-card'],
+                ['/system/settings/offer-numbering','Nummernkreise','Angebotsnummern und Nummernkreise administrieren.','hashtag'],
+                ['/system/settings/offer-validation','Angebotsprüfung','Globale Grundprüfungen und modulare Prüfungslogik administrieren.','check'],
+                ['/system/settings/tariff-countries','Länder','Länder als Basis für Zonenmodelle pflegen.','world'],
+                ['/system/settings/country-regions','Bundesländer & Regionen','Regionen je europäischem Land verwalten.','location'],
+                ['/system/settings/global-variables','Zentrale Variablen','Variablen für Textbausteine, PDF und Mailvorlagen verwalten.','code'],
+                ['/system/settings/offer-statuses','Angebotsstati','Statuswerte und Reminder-Freigaben pflegen.','tag'],
+                ['/system/settings/tender-statuses','Ausschreibungsstati','Statuswerte für Ausschreibungen pflegen.','tag'],
+                ['/system/settings/tender-categories','Ausschreibungskategorien','Kategorien für Ausschreibungen und Auswertungen verwalten.','tag'],
+                ['/system/settings/lead-statuses','Leadstati','Statuswerte für Leads pflegen.','tag'],
             ],
             'Design' => [
-                ['/admin/settings/design-patterns','Design-Musterseite','Musterkomponenten und SOLL-Referenz für neue Oberflächen.','thumbnails'],
-                ['/admin/settings/design','Design & PDF','Gestaltung, PDF-Schriften, Ränder und Briefpapier pflegen.','paint-bucket'],
-                ['/admin/settings/design-system','Design-System','Design-Tokens, Komponenten und Entwicklungsregeln prüfen.','thumbnails'],
-                ['/admin/settings/project-colors','Aktionsfarben','Globale Aktionsfarben projektweit steuern.','paint-bucket'],
-                ['/admin/settings/customer-portal','Kundenportal','Portal-Darstellung und Angebotslink-Funktionen pflegen.','sign-in'],
+                ['/system/settings/design-patterns','Design-Musterseite','Musterkomponenten und SOLL-Referenz für neue Oberflächen.','thumbnails'],
+                ['/system/settings/design','Design & PDF','Gestaltung, PDF-Schriften, Ränder und Briefpapier pflegen.','paint-bucket'],
+                ['/system/settings/design-system','Design-System','Design-Tokens, Komponenten und Entwicklungsregeln prüfen.','thumbnails'],
+                ['/system/settings/project-colors','Aktionsfarben','Globale Aktionsfarben projektweit steuern.','paint-bucket'],
+                ['/system/settings/customer-portal','Kundenportal','Portal-Darstellung und Angebotslink-Funktionen pflegen.','sign-in'],
             ],
             'Kontaktdaten' => [
-                ['/admin/settings/company-contact','Firmendaten','Firmendaten für Angebots-PDFs pflegen.','home'],
-                ['/admin/settings/contacts','Ansprechpartner','Ansprechpartner, Fotos und Signaturen verwalten.','users'],
+                ['/system/settings/company-contact','Firmendaten','Firmendaten für Angebots-PDFs pflegen.','home'],
+                ['/system/settings/contacts','Ansprechpartner','Ansprechpartner, Fotos und Signaturen verwalten.','users'],
             ],
             'Bausteine & Preise' => [
-                ['/admin/settings/blocks','Bausteine','Zentrale Bausteinbibliothek verwalten.','list'],
-                ['/admin/settings/block-groups','Kategorien','Fachliche Bausteinkategorien pflegen.','album'],
-                ['/admin/settings/sectors','Sparten','Sparten und Leistungszuordnungen pflegen.','thumbnails'],
-                ['/admin/settings/block-templates','Vorlagen','Angebots- und Bausteinvorlagen pflegen.','copy'],
-                ['/admin/settings/text-templates','Mustertexte','Wiederverwendbare Textvorlagen pflegen.','file-text'],
-                ['/admin/settings/services','Leistungen','Zentrale Leistungsdatenbasis pflegen.','settings'],
-                ['/admin/settings/package-sizes','Lademittel','Lademittel und ihre Verwendung in mehreren Kategorien pflegen.','grid'],
-                ['/admin/settings/service-categories','Leistungskategorien','Kategorien für zentrale Leistungen pflegen.','tag'],
-                ['/admin/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
-                ['/admin/settings/intermodal-terminals','Intermodal-Umschlagplätze','Intermodal-Terminals zentral pflegen.','location'],
-                ['/admin/settings/zone-model-import','Zonenmodell-Import','Globale Zonenmodelle und PLZ-Zuordnungen importieren.','upload'],
-                ['/admin/settings/fuel-surcharges','Zuschläge','SVS-, Treibstoff- und Zuschlagstabellen pflegen.','tag'],
-                ['/admin/settings/price-adjustments','Preiswartung','Preisänderungen administrieren.','refresh'],
+                ['/system/settings/blocks','Bausteine','Zentrale Bausteinbibliothek verwalten.','list'],
+                ['/system/settings/block-groups','Kategorien','Fachliche Bausteinkategorien pflegen.','album'],
+                ['/system/settings/sectors','Sparten','Sparten und Leistungszuordnungen pflegen.','thumbnails'],
+                ['/system/settings/block-templates','Vorlagen','Angebots- und Bausteinvorlagen pflegen.','copy'],
+                ['/system/settings/text-templates','Mustertexte','Wiederverwendbare Textvorlagen pflegen.','file-text'],
+                ['/system/settings/services','Leistungen','Zentrale Leistungsdatenbasis pflegen.','settings'],
+                ['/system/settings/package-sizes','Lademittel','Lademittel und ihre Verwendung in mehreren Kategorien pflegen.','grid'],
+                ['/system/settings/service-categories','Leistungskategorien','Kategorien für zentrale Leistungen pflegen.','tag'],
+                ['/system/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
+                ['/system/settings/intermodal-terminals','Intermodal-Umschlagplätze','Intermodal-Terminals zentral pflegen.','location'],
+                ['/system/settings/zone-model-import','Zonenmodell-Import','Globale Zonenmodelle und PLZ-Zuordnungen importieren.','upload'],
+                ['/system/settings/fuel-surcharges','Zuschläge','SVS-, Treibstoff- und Zuschlagstabellen pflegen.','tag'],
+                ['/system/settings/price-adjustments','Preiswartung','Preisänderungen administrieren.','refresh'],
             ],
             'Protokollierung' => [[
-                '/admin/settings/logging','Änderungsprotokoll','Änderungen nachvollziehen und unterstützte Änderungen rückgängig machen.','history',
+                '/system/settings/logging','Änderungsprotokoll','Änderungen nachvollziehen und unterstützte Änderungen rückgängig machen.','history',
             ]],
             'System' => [
-                ['/admin/settings/mail','Mail','Technische Maileinstellungen und Versandfunktionen.','mail'],
-                ['/admin/settings/address-data-quality','Adressdaten & UID','Adress- und UID-Prüfungen überwachen.','database'],
-                ['/admin/settings/contact-data-completion','Kontaktdaten-Prüfung','Ansprechpartner auf Pflichtfelder prüfen.','receiver'],
-                ['/admin/settings/monthly-vat-check','Monatliche UID-/VAT-Prüfung','EU- und britische Steuer-IDs prüfen.','check'],
-                ['/admin/vat-checks','UID-/VAT-Prüfberichte','Prüfergebnisse und Korrekturen bearbeiten.','file-text'],
-                ['/admin/settings/mail-templates','Mailvorlagen','Mailtexte und Reminder verwalten.','file-text'],
-                ['/admin/settings/dashboard-greetings','Startseiten-Begrüßung','Begrüßungen und Sprüche pflegen.','happy'],
-                ['/admin/system/oauth-login','Microsoft Login','Microsoft-365-Anmeldung konfigurieren.','sign-in'],
-                ['/admin/system/mssql-contacts','MSSQL-Datenbank','Externe Kontaktdatenbank prüfen.','database'],
-                ['/admin/settings/backups','Backups','OneDrive-Sicherung, Aufbewahrung und Reporting konfigurieren.','cloud-upload'],
-                ['/admin/settings/shippingnet-companies','Shipping.net-Unternehmensabgleich','Adressdateien simulieren, zuordnen und unabhängig abgleichen.','database'],
-                ['/admin/users','Benutzer','Benutzerkonten verwalten.','users'],
-                ['/admin/roles','Rollen & Berechtigungen','Rollen und Rechte administrieren.','lock'],
-                ['/admin/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','shield'],
-                ['/admin/settings/improvement-suggestions','Verbesserungsvorschläge','Vorschläge und Bearbeitungsstatus verwalten.','comments'],
-                ['/admin/system','System','Systemstatus und Wartung.','server'],
-                ['/admin/logout','Logout','Aktuelle Admin-Sitzung beenden.','sign-out'],
+                ['/system/settings/mail','Mail','Technische Maileinstellungen und Versandfunktionen.','mail'],
+                ['/system/settings/address-data-quality','Adressdaten & UID','Adress- und UID-Prüfungen überwachen.','database'],
+                ['/system/settings/contact-data-completion','Kontaktdaten-Prüfung','Ansprechpartner auf Pflichtfelder prüfen.','receiver'],
+                ['/system/settings/monthly-vat-check','Monatliche UID-/VAT-Prüfung','EU- und britische Steuer-IDs prüfen.','check'],
+                ['/system/vat-checks','UID-/VAT-Prüfberichte','Prüfergebnisse und Korrekturen bearbeiten.','file-text'],
+                ['/system/settings/mail-templates','Mailvorlagen','Mailtexte und Reminder verwalten.','file-text'],
+                ['/system/settings/dashboard-greetings','Startseiten-Begrüßung','Begrüßungen und Sprüche pflegen.','happy'],
+                ['/system/system/oauth-login','Microsoft Login','Microsoft-365-Anmeldung konfigurieren.','sign-in'],
+                ['/system/system/mssql-contacts','MSSQL-Datenbank','Externe Kontaktdatenbank prüfen.','database'],
+                ['/system/settings/backups','Backups','OneDrive-Sicherung, Aufbewahrung und Reporting konfigurieren.','cloud-upload'],
+                ['/system/settings/shippingnet-companies','Shipping.net-Unternehmensabgleich','Adressdateien simulieren, zuordnen und unabhängig abgleichen.','database'],
+                ['/system/users','Benutzer','Benutzerkonten verwalten.','users'],
+                ['/system/roles','Rollen & Berechtigungen','Rollen und Rechte administrieren.','lock'],
+                ['/system/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','shield'],
+                ['/system/settings/improvement-suggestions','Verbesserungsvorschläge','Vorschläge und Bearbeitungsstatus verwalten.','comments'],
+                ['/system/system','System','Systemstatus und Wartung.','server'],
+                ['/system/logout','Logout','Aktuelle Admin-Sitzung beenden.','sign-out'],
             ],
         ];
         if (!\current_user_is_superadmin()) {
-            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/admin/settings/backups','/admin/settings/shippingnet-companies'],true)));
+            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/backups','/system/settings/shippingnet-companies'],true)));
         }
         if (!\current_user_is_sysadmin()) {
-            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/admin/settings/improvement-suggestions','/admin/system'],true)));
+            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/improvement-suggestions','/system/system'],true)));
         }
         return $this->render('settings/offers', ['settingsGroups'=>$groups]);
     }
@@ -104,11 +104,11 @@ final class OfferSettingsController extends AbstractController
         \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check(); $id=(int)($_POST['id'] ?? 0); $code=strtoupper(trim((string)($_POST['code'] ?? ''))); $name=trim((string)($_POST['name'] ?? ''));
-            if($code===''||$name===''){redirect('/admin/settings/weight-classes?error=missing');}
+            if($code===''||$name===''){redirect('/system/settings/weight-classes?error=missing');}
             $data=[':code'=>$code,':name'=>$name,':weight_from_kg'=>(float)($_POST['weight_from_kg'] ?? 0),':weight_to_kg'=>(($_POST['weight_to_kg'] ?? '')!==''?(float)$_POST['weight_to_kg']:null),':description'=>trim((string)($_POST['description'] ?? '')),':is_active'=>isset($_POST['is_active'])?1:0,':sort_order'=>(int)($_POST['sort_order'] ?? 100)];
             if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_weight_classes SET code=:code,name=:name,weight_from_kg=:weight_from_kg,weight_to_kg=:weight_to_kg,description=:description,is_active=:is_active,sort_order=:sort_order,updated_at=NOW() WHERE id=:id')->execute($data);}
             else{$pdo->prepare('INSERT INTO freight_weight_classes (code,name,weight_from_kg,weight_to_kg,description,is_active,sort_order,created_at,updated_at) VALUES (:code,:name,:weight_from_kg,:weight_to_kg,:description,:is_active,:sort_order,NOW(),NOW())')->execute($data);}
-            redirect('/admin/settings/weight-classes?saved=1');
+            redirect('/system/settings/weight-classes?saved=1');
         }
         $editId=(int)($_GET['edit'] ?? 0);$edit=null;if($editId>0){$stmt=$pdo->prepare('SELECT * FROM freight_weight_classes WHERE id=:id LIMIT 1');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;}
         $form=$edit ?: ['id'=>0,'code'=>'','name'=>'','weight_from_kg'=>0,'weight_to_kg'=>'','description'=>'','sort_order'=>100,'is_active'=>1];
@@ -131,13 +131,13 @@ final class OfferSettingsController extends AbstractController
         if(!\App\Services\OfferTextVariableService::globalVariablesReady()){echo $this->render('settings/migration-required',['title'=>'Globale Variablen noch nicht installiert','subtitle'=>'Die Variablenverwaltung benötigt ein Datenbankupdate.','migration'=>'047_text_templates_variables_alignment.sql']);return;}
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action'] ?? 'save_variable');$id=(int)($_POST['id'] ?? 0);
-            if($action==='delete_variable'){if($id>0){$pdo->prepare('UPDATE global_text_variables SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute([':user'=>current_user_id(),':id'=>$id]);}redirect('/admin/settings/global-variables?saved=1');}
+            if($action==='delete_variable'){if($id>0){$pdo->prepare('UPDATE global_text_variables SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute([':user'=>current_user_id(),':id'=>$id]);}redirect('/system/settings/global-variables?saved=1');}
             $key=trim(trim((string)($_POST['variable_key'] ?? '')),'{} ');$key=preg_replace('/[^a-zA-Z0-9_.-]+/','.',$key) ?: '';$label=trim((string)($_POST['label'] ?? '')) ?: $key;
-            if($key===''){redirect('/admin/settings/global-variables?error=key');}
+            if($key===''){redirect('/system/settings/global-variables?error=key');}
             $params=[':variable_key'=>$key,':label'=>$label,':variable_value'=>\App\Services\OfferTextVariableService::globalPlainValue($_POST['variable_value'] ?? ''),':description'=>\App\Services\OfferTextVariableService::globalPlainValue($_POST['description'] ?? ''),':is_active'=>isset($_POST['is_active'])?1:0,':sort_order'=>(int)($_POST['sort_order'] ?? 100),':updated_by'=>current_user_id()];
             if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE global_text_variables SET variable_key=:variable_key,label=:label,variable_value=:variable_value,description=:description,is_active=:is_active,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($params);}
             else{$params[':created_by']=current_user_id();$pdo->prepare('INSERT INTO global_text_variables (variable_key,label,variable_value,description,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:variable_key,:label,:variable_value,:description,:is_active,:sort_order,:created_by,:updated_by,NOW(),NOW()) ON DUPLICATE KEY UPDATE label=VALUES(label),variable_value=VALUES(variable_value),description=VALUES(description),is_active=VALUES(is_active),sort_order=VALUES(sort_order),updated_by=VALUES(updated_by),updated_at=NOW()')->execute($params);$id=(int)$pdo->lastInsertIdForTable('global_text_variables');}
-            redirect('/admin/settings/global-variables'.($id?'?edit='.$id.'&saved=1':'?saved=1'));
+            redirect('/system/settings/global-variables'.($id?'?edit='.$id.'&saved=1':'?saved=1'));
         }
         $edit=null;$editId=(int)($_GET['edit'] ?? 0);if($editId>0){$stmt=$pdo->prepare('SELECT * FROM global_text_variables WHERE id=:id');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;}
         $form=$edit ?: ['id'=>0,'variable_key'=>'','label'=>'','variable_value'=>'','description'=>'','is_active'=>1,'sort_order'=>100];
@@ -152,7 +152,7 @@ final class OfferSettingsController extends AbstractController
         OfferWarehouseCatalogService::ensureBlock(Database::pdo(), (int)current_user_id());
         if ($isPost) {
             OfferWarehouseCatalogService::saveSettings($_POST);
-            redirect('/admin/settings/warehouse-logistics?saved=1');
+            redirect('/system/settings/warehouse-logistics?saved=1');
         }
         echo $this->render('settings/warehouse-logistics', OfferWarehouseCatalogService::settingsViewData());
     }
@@ -169,7 +169,7 @@ final class OfferSettingsController extends AbstractController
             }
             \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'offer_validation_base_rules_json',json_encode($save,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),'json','Angebotsprüfung: Grundprüfungen','Aktivierung und Schweregrad der globalen Angebots-Grundprüfungen.');
             Audit::log('settings.offer_validation.updated',current_user_id(),'settings','offer_validation',['action'=>$action,'rules'=>$save]);
-            redirect('/admin/settings/offer-validation?saved=1');
+            redirect('/system/settings/offer-validation?saved=1');
         }
         $grouped=[];foreach(\App\Services\OfferValidationService::baseRules() as $key=>$rule){$grouped[(string)($rule['group'] ?? 'Sonstige')][$key]=$rule;}
         echo $this->render('settings/offer-validation',['groupedRules'=>$grouped]);
@@ -186,10 +186,10 @@ final class OfferSettingsController extends AbstractController
             csrf_check();
             try {
                 $service->save($pdo, $_POST);
-                redirect('/admin/settings/package-sizes?saved=1');
+                redirect('/system/settings/package-sizes?saved=1');
             } catch (RuntimeException $exception) {
                 $error = in_array($exception->getMessage(), ['missing', 'migration'], true) ? $exception->getMessage() : 'save';
-                redirect('/admin/settings/package-sizes?error='.$error);
+                redirect('/system/settings/package-sizes?error='.$error);
             }
         }
         echo $this->render('settings/package-sizes', $service->pageData($pdo, (int)($_GET['edit'] ?? 0)));
@@ -200,20 +200,20 @@ final class OfferSettingsController extends AbstractController
         \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\OfferBlockSectorSchemaService::ensure($pdo);
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action'] ?? 'save_sector');$original=\App\Services\OfferBlockSectorService::codeFromName((string)($_POST['original_code'] ?? ''));
-            if($action==='delete_sector'){if($original!==''){$pdo->prepare('UPDATE offer_block_sectors SET is_active=0,updated_at=NOW() WHERE code=:code')->execute([':code'=>$original]);}redirect('/admin/settings/sectors?saved=1');}
+            if($action==='delete_sector'){if($original!==''){$pdo->prepare('UPDATE offer_block_sectors SET is_active=0,updated_at=NOW() WHERE code=:code')->execute([':code'=>$original]);}redirect('/system/settings/sectors?saved=1');}
             $name=trim((string)($_POST['name'] ?? ''));$code=\App\Services\OfferBlockSectorService::codeFromName((string)(trim((string)($_POST['code'] ?? '')) ?: $name));
-            if($name===''||$code===''){redirect('/admin/settings/sectors?error=required');}
+            if($name===''||$code===''){redirect('/system/settings/sectors?error=required');}
             try{
-                if($original!==''&&$code!==$original){$check=$pdo->prepare('SELECT 1 FROM offer_block_sectors WHERE code=:code LIMIT 1');$check->execute([':code'=>$code]);if($check->fetchColumn()){redirect('/admin/settings/sectors?error=duplicate');}}
+                if($original!==''&&$code!==$original){$check=$pdo->prepare('SELECT 1 FROM offer_block_sectors WHERE code=:code LIMIT 1');$check->execute([':code'=>$code]);if($check->fetchColumn()){redirect('/system/settings/sectors?error=duplicate');}}
                 $data=[':code'=>$code,':name'=>$name,':description'=>trim((string)($_POST['description'] ?? '')),':sort_order'=>(int)($_POST['sort_order'] ?? 100),':is_active'=>isset($_POST['is_active'])?1:0];
                 if($original!==''){$data[':original_code']=$original;$pdo->prepare('UPDATE offer_block_sectors SET code=:code,name=:name,description=:description,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE code=:original_code')->execute($data);}
                 else{$pdo->prepare('INSERT INTO offer_block_sectors (code,name,description,sort_order,is_active,created_at,updated_at) VALUES (:code,:name,:description,:sort_order,:is_active,NOW(),NOW())')->execute($data);}
-            }catch(Throwable $e){error_log('sector save failed: '.$e->getMessage());redirect('/admin/settings/sectors?error=duplicate');}
-            redirect('/admin/settings/sectors?saved=1');
+            }catch(Throwable $e){error_log('sector save failed: '.$e->getMessage());redirect('/system/settings/sectors?error=duplicate');}
+            redirect('/system/settings/sectors?saved=1');
         }
         $edit=['code'=>'','name'=>'','description'=>'','sort_order'=>100,'is_active'=>1];$editCode=\App\Services\OfferBlockSectorService::codeFromName((string)($_GET['edit'] ?? ''));
         if($editCode!==''){$stmt=$pdo->prepare('SELECT * FROM offer_block_sectors WHERE code=:code LIMIT 1');$stmt->execute([':code'=>$editCode]);$edit=$stmt->fetch() ?: $edit;}
-        echo $this->render('settings/code-catalog',['pageTitle'=>'Sparten','subtitle'=>'Zentrale Sparten für Bausteine, Leistungen und Angebotslogik.','description'=>'Diese Liste wird für Bausteine und die Leistungsdatenbasis verwendet.','basePath'=>'/admin/settings/sectors','entityLabel'=>'Sparte','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_block_sectors ORDER BY is_active DESC,sort_order,name,code')->fetchAll(),'deleteAction'=>'delete_sector']);
+        echo $this->render('settings/code-catalog',['pageTitle'=>'Sparten','subtitle'=>'Zentrale Sparten für Bausteine, Leistungen und Angebotslogik.','description'=>'Diese Liste wird für Bausteine und die Leistungsdatenbasis verwendet.','basePath'=>'/system/settings/sectors','entityLabel'=>'Sparte','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_block_sectors ORDER BY is_active DESC,sort_order,name,code')->fetchAll(),'deleteAction'=>'delete_sector']);
     }
 
     public function serviceCategories(): void
@@ -221,12 +221,12 @@ final class OfferSettingsController extends AbstractController
         \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\OfferServiceCatalogService::categoriesSchemaEnsure();
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action'] ?? 'save');$original=trim((string)($_POST['original_code'] ?? ''));
-            if($action==='delete_category'&&$original!==''){$pdo->prepare('UPDATE offer_service_categories SET is_active=0,updated_at=NOW() WHERE code=:code')->execute([':code'=>$original]);redirect('/admin/settings/service-categories?saved=1');}
-            $name=trim((string)($_POST['name'] ?? ''));if($name===''){redirect('/admin/settings/service-categories?error=name');}
+            if($action==='delete_category'&&$original!==''){$pdo->prepare('UPDATE offer_service_categories SET is_active=0,updated_at=NOW() WHERE code=:code')->execute([':code'=>$original]);redirect('/system/settings/service-categories?saved=1');}
+            $name=trim((string)($_POST['name'] ?? ''));if($name===''){redirect('/system/settings/service-categories?error=name');}
             $code=\App\Services\OfferServiceCatalogService::categoryCodeFromName((string)($_POST['code'] ?? $name)) ?: \App\Services\OfferServiceCatalogService::categoryCodeFromName($name);
             $params=[':code'=>$code,':name'=>$name,':description'=>trim((string)($_POST['description'] ?? '')),':sort_order'=>(int)($_POST['sort_order'] ?? 100),':is_active'=>isset($_POST['is_active'])?1:0];
             if($original!==''&&$original!==$code){
-                $check=$pdo->prepare('SELECT 1 FROM offer_service_categories WHERE code=:code LIMIT 1');$check->execute([':code'=>$code]);if($check->fetchColumn()){redirect('/admin/settings/service-categories?edit='.rawurlencode($original).'&error=code');}
+                $check=$pdo->prepare('SELECT 1 FROM offer_service_categories WHERE code=:code LIMIT 1');$check->execute([':code'=>$code]);if($check->fetchColumn()){redirect('/system/settings/service-categories?edit='.rawurlencode($original).'&error=code');}
                 $params[':original_code']=$original;$pdo->prepare('UPDATE offer_service_categories SET code=:code,name=:name,description=:description,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE code=:original_code')->execute($params);
                 $pdo->prepare('UPDATE offer_service_options SET category_code=:code WHERE category_code=:original_code')->execute([':code'=>$code,':original_code'=>$original]);
                 if(\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_service_options','category_codes_json')){
@@ -236,10 +236,10 @@ final class OfferSettingsController extends AbstractController
                 }
             }elseif($original!==''){$params[':original_code']=$original;$pdo->prepare('UPDATE offer_service_categories SET code=:code,name=:name,description=:description,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE code=:original_code')->execute($params);}
             else{$pdo->prepare('INSERT INTO offer_service_categories (code,name,description,sort_order,is_active,created_at,updated_at) VALUES (:code,:name,:description,:sort_order,:is_active,NOW(),NOW()) ON DUPLICATE KEY UPDATE name=VALUES(name),description=VALUES(description),sort_order=VALUES(sort_order),is_active=VALUES(is_active),updated_at=NOW()')->execute($params);}
-            redirect('/admin/settings/service-categories?saved=1');
+            redirect('/system/settings/service-categories?saved=1');
         }
         $edit=['code'=>'','name'=>'','description'=>'','sort_order'=>100,'is_active'=>1];$editCode=trim((string)($_GET['edit'] ?? ''));if($editCode!==''){$stmt=$pdo->prepare('SELECT * FROM offer_service_categories WHERE code=:code LIMIT 1');$stmt->execute([':code'=>$editCode]);$edit=$stmt->fetch() ?: $edit;}
-        echo $this->render('settings/code-catalog',['pageTitle'=>'Leistungskategorien','subtitle'=>'Kategorien für zentrale Leistungen wie Stückgut, LTL und FTL.','description'=>'Kategorien steuern die Sichtbarkeit zentraler Leistungen in speziellen Baustein-Kontexten.','basePath'=>'/admin/settings/service-categories','entityLabel'=>'Kategorie','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_service_categories ORDER BY is_active DESC,sort_order,name')->fetchAll(),'deleteAction'=>'delete_category']);
+        echo $this->render('settings/code-catalog',['pageTitle'=>'Leistungskategorien','subtitle'=>'Kategorien für zentrale Leistungen wie Stückgut, LTL und FTL.','description'=>'Kategorien steuern die Sichtbarkeit zentraler Leistungen in speziellen Baustein-Kontexten.','basePath'=>'/system/settings/service-categories','entityLabel'=>'Kategorie','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_service_categories ORDER BY is_active DESC,sort_order,name')->fetchAll(),'deleteAction'=>'delete_category']);
     }
 
     public function offerStatuses(): void
@@ -253,7 +253,7 @@ final class OfferSettingsController extends AbstractController
             csrf_check();
             \App\Services\OfferStatusService::save($pdo, $_POST);
             \App\Services\OfferRejectionService::save($pdo, $_POST);
-            redirect('/admin/settings/offer-statuses?saved=1');
+            redirect('/system/settings/offer-statuses?saved=1');
         }
         echo $this->render('settings/offer-statuses', [
             'rows'=>\App\Services\OfferStatusService::rows($pdo),
@@ -285,14 +285,14 @@ final class OfferSettingsController extends AbstractController
             $userId = current_user_id();
             if ($action === 'delete_template') {
                 \App\Services\OfferTextTemplateService::deactivate($pdo, $id, $userId);
-                redirect('/admin/settings/text-templates?saved=1');
+                redirect('/system/settings/text-templates?saved=1');
             }
             if ($action === 'apply_justify_existing_texts') {
                 $counts = \App\Services\OfferTextAlignmentService::justifyAll($userId);
-                redirect('/admin/settings/text-templates?saved=1&bulk_justify=1&blocks='.$counts['blocks'].'&instances='.$counts['instances']);
+                redirect('/system/settings/text-templates?saved=1&bulk_justify=1&blocks='.$counts['blocks'].'&instances='.$counts['instances']);
             }
             $id = \App\Services\OfferTextTemplateService::save($pdo, $id, $_POST, $userId);
-            redirect('/admin/settings/text-templates?edit='.$id.'&saved=1');
+            redirect('/system/settings/text-templates?edit='.$id.'&saved=1');
         }
         echo $this->render('settings/text-templates', \App\Services\OfferTextTemplateService::settingsData($pdo, (int)($_GET['edit'] ?? 0)));
     }
@@ -302,11 +302,11 @@ final class OfferSettingsController extends AbstractController
         \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\IntermodalOfferService::schemaEnsure($pdo);
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();$id=(int)($_POST['id']??0);
-            if(($_POST['action']??'')==='delete'){if($id<=0){redirect('/admin/settings/intermodal-terminals?error=delete');}try{$stmt=$pdo->prepare('SELECT name FROM offer_intermodal_terminals WHERE id=:id');$stmt->execute([':id'=>$id]);$name=(string)($stmt->fetchColumn()?:'');$pdo->prepare('DELETE FROM offer_intermodal_terminals WHERE id=:id LIMIT 1')->execute([':id'=>$id]);Audit::log('intermodal_terminal.deleted',current_user_id(),'offer_intermodal_terminals',(string)$id,['name'=>$name]);redirect('/admin/settings/intermodal-terminals?deleted=1');}catch(Throwable $e){error_log('intermodal terminal delete failed: '.$e->getMessage());redirect('/admin/settings/intermodal-terminals?error=delete');}}
-            $name=trim((string)($_POST['name']??''));$code=trim((string)($_POST['code']??''))?:\App\Services\OfferBlockSectorService::codeFromName($name);$direction=trim((string)($_POST['direction']??'both'));if(!isset(\App\Services\IntermodalOfferService::directionOptions()[$direction])){$direction='both';}if($name===''){redirect('/admin/settings/intermodal-terminals?error=required');}
+            if(($_POST['action']??'')==='delete'){if($id<=0){redirect('/system/settings/intermodal-terminals?error=delete');}try{$stmt=$pdo->prepare('SELECT name FROM offer_intermodal_terminals WHERE id=:id');$stmt->execute([':id'=>$id]);$name=(string)($stmt->fetchColumn()?:'');$pdo->prepare('DELETE FROM offer_intermodal_terminals WHERE id=:id LIMIT 1')->execute([':id'=>$id]);Audit::log('intermodal_terminal.deleted',current_user_id(),'offer_intermodal_terminals',(string)$id,['name'=>$name]);redirect('/system/settings/intermodal-terminals?deleted=1');}catch(Throwable $e){error_log('intermodal terminal delete failed: '.$e->getMessage());redirect('/system/settings/intermodal-terminals?error=delete');}}
+            $name=trim((string)($_POST['name']??''));$code=trim((string)($_POST['code']??''))?:\App\Services\OfferBlockSectorService::codeFromName($name);$direction=trim((string)($_POST['direction']??'both'));if(!isset(\App\Services\IntermodalOfferService::directionOptions()[$direction])){$direction='both';}if($name===''){redirect('/system/settings/intermodal-terminals?error=required');}
             $decimal=static fn(string $value): ?float=>is_numeric(str_replace(',','.',$value))?(float)str_replace(',','.',$value):null;
             $params=[':code'=>$code,':name'=>$name,':direction'=>$direction,':street'=>trim((string)($_POST['street']??'')),':zip'=>trim((string)($_POST['zip']??'')),':city'=>trim((string)($_POST['city']??'')),':country_code'=>strtoupper(substr(trim((string)($_POST['country_code']??'')),0,5)),':latitude'=>$decimal(trim((string)($_POST['latitude']??''))),':longitude'=>$decimal(trim((string)($_POST['longitude']??''))),':notes'=>trim((string)($_POST['notes']??'')),':sort_order'=>(int)($_POST['sort_order']??100),':is_active'=>isset($_POST['is_active'])?1:0];
-            try{$check=$pdo->prepare('SELECT 1 FROM offer_intermodal_terminals WHERE code=:code'.($id>0?' AND id<>:id':'').' LIMIT 1');$checkParams=[':code'=>$code];if($id>0){$checkParams[':id']=$id;}$check->execute($checkParams);if($check->fetchColumn()){redirect('/admin/settings/intermodal-terminals?error=duplicate');}if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE offer_intermodal_terminals SET code=:code,name=:name,direction=:direction,street=:street,zip=:zip,city=:city,country_code=:country_code,latitude=:latitude,longitude=:longitude,notes=:notes,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE id=:id')->execute($params);}else{$pdo->prepare('INSERT INTO offer_intermodal_terminals (code,name,direction,street,zip,city,country_code,latitude,longitude,notes,sort_order,is_active,created_at,updated_at) VALUES (:code,:name,:direction,:street,:zip,:city,:country_code,:latitude,:longitude,:notes,:sort_order,:is_active,NOW(),NOW())')->execute($params);}}catch(Throwable $e){error_log('intermodal terminal save failed: '.$e->getMessage());redirect('/admin/settings/intermodal-terminals?error=save');}redirect('/admin/settings/intermodal-terminals?saved=1');
+            try{$check=$pdo->prepare('SELECT 1 FROM offer_intermodal_terminals WHERE code=:code'.($id>0?' AND id<>:id':'').' LIMIT 1');$checkParams=[':code'=>$code];if($id>0){$checkParams[':id']=$id;}$check->execute($checkParams);if($check->fetchColumn()){redirect('/system/settings/intermodal-terminals?error=duplicate');}if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE offer_intermodal_terminals SET code=:code,name=:name,direction=:direction,street=:street,zip=:zip,city=:city,country_code=:country_code,latitude=:latitude,longitude=:longitude,notes=:notes,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE id=:id')->execute($params);}else{$pdo->prepare('INSERT INTO offer_intermodal_terminals (code,name,direction,street,zip,city,country_code,latitude,longitude,notes,sort_order,is_active,created_at,updated_at) VALUES (:code,:name,:direction,:street,:zip,:city,:country_code,:latitude,:longitude,:notes,:sort_order,:is_active,NOW(),NOW())')->execute($params);}}catch(Throwable $e){error_log('intermodal terminal save failed: '.$e->getMessage());redirect('/system/settings/intermodal-terminals?error=save');}redirect('/system/settings/intermodal-terminals?saved=1');
         }
         $edit=null;$editId=(int)($_GET['edit']??0);if($editId>0){$stmt=$pdo->prepare('SELECT * FROM offer_intermodal_terminals WHERE id=:id');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;}
         echo $this->render('settings/intermodal-terminals',['edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_intermodal_terminals ORDER BY is_active DESC,sort_order,name')->fetchAll(),'directions'=>\App\Services\IntermodalOfferService::directionOptions(),'countries'=>\App\Services\IntermodalOfferService::countryOptions()]);
@@ -317,14 +317,14 @@ final class OfferSettingsController extends AbstractController
         \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();
-            if(isset($_POST['move_rule'])){[$id,$direction]=array_pad(explode(':',(string)$_POST['move_rule'],2),2,'');$moved=\App\Services\OfferStructureService::ruleMove($pdo,(int)$id,strtolower(trim($direction)));Audit::log('settings.offer_structure.moved',current_user_id(),'settings','offer_structure',['id'=>(int)$id,'move'=>$direction,'moved'=>$moved]);redirect('/admin/settings/offer-structure?saved=1');}
-            if(($_POST['action']??'')==='reset_defaults'){\App\Services\OfferStructureService::rulesResetDefaults($pdo);Audit::log('settings.offer_structure.reset_defaults',current_user_id(),'settings','offer_structure',[]);redirect('/admin/settings/offer-structure?saved=1');}
+            if(isset($_POST['move_rule'])){[$id,$direction]=array_pad(explode(':',(string)$_POST['move_rule'],2),2,'');$moved=\App\Services\OfferStructureService::ruleMove($pdo,(int)$id,strtolower(trim($direction)));Audit::log('settings.offer_structure.moved',current_user_id(),'settings','offer_structure',['id'=>(int)$id,'move'=>$direction,'moved'=>$moved]);redirect('/system/settings/offer-structure?saved=1');}
+            if(($_POST['action']??'')==='reset_defaults'){\App\Services\OfferStructureService::rulesResetDefaults($pdo);Audit::log('settings.offer_structure.reset_defaults',current_user_id(),'settings','offer_structure',[]);redirect('/system/settings/offer-structure?saved=1');}
             $ids=(array)($_POST['rule_id']??[]);$labels=(array)($_POST['label']??[]);$parents=(array)($_POST['parent_key']??[]);$orders=(array)($_POST['sort_order']??[]);$numbering=(array)($_POST['numbering_enabled']??[]);$super=(array)($_POST['is_superblock']??[]);$active=(array)($_POST['is_active']??[]);
             $update=$pdo->prepare('UPDATE offer_structure_rules SET label=:label,parent_key=:parent,sort_order=:sort,numbering_enabled=:numbering,is_superblock=:super,is_active=:active,updated_at=NOW() WHERE id=:id');
             foreach($ids as $index=>$rawId){$id=(int)$rawId;if($id<=0)continue;$label=trim((string)($labels[$index]??''));$parent=trim((string)($parents[$index]??''));$update->execute([':label'=>$label?:'Bereich '.$id,':parent'=>$parent?:null,':sort'=>(int)($orders[$index]??100),':numbering'=>isset($numbering[$index])?1:0,':super'=>isset($super[$index])?1:0,':active'=>isset($active[$index])?1:0,':id'=>$id]);}
             if(trim((string)($_POST['new_area_key']??''))!==''){$key=trim((string)preg_replace('/[^a-z0-9_]/','_',strtolower(trim((string)$_POST['new_area_key']))),'_');if($key!==''){$label=trim((string)($_POST['new_label']??$key));$parent=trim((string)($_POST['new_parent_key']??''));$pdo->prepare('INSERT INTO offer_structure_rules (area_key,label,parent_key,sort_order,numbering_enabled,is_superblock,is_active,created_at,updated_at) VALUES (:key,:label,:parent,:sort,1,0,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE label=VALUES(label),parent_key=VALUES(parent_key),sort_order=VALUES(sort_order),updated_at=NOW()')->execute([':key'=>$key,':label'=>$label?:$key,':parent'=>$parent?:null,':sort'=>(int)($_POST['new_sort_order']??100)]);}}
             \App\Services\OfferStructureService::rulesNormalizeHierarchy($pdo);
-            \App\Services\OfferStructureService::rules(true);Audit::log('settings.offer_structure.updated',current_user_id(),'settings','offer_structure',[]);redirect('/admin/settings/offer-structure?saved=1');
+            \App\Services\OfferStructureService::rules(true);Audit::log('settings.offer_structure.updated',current_user_id(),'settings','offer_structure',[]);redirect('/system/settings/offer-structure?saved=1');
         }
         \App\Services\OfferStructureService::rulesNormalizeHierarchy($pdo);
         $rules=$pdo->query('SELECT * FROM offer_structure_rules ORDER BY sort_order,id')->fetchAll()?:[];$parents=array_values(array_filter($rules,static fn(array $rule): bool=>(int)($rule['is_superblock']??0)===1));
@@ -336,10 +336,10 @@ final class OfferSettingsController extends AbstractController
         \App\Http\OfferModuleAccess::requireReady();\App\Services\FreightMatrixCatalogService::requireReady();$pdo=Database::pdo();$tablesReady=\App\Core\DatabaseSchema::cachedTableExists($pdo,'freight_zone_model_zones')&&\App\Core\DatabaseSchema::cachedTableExists($pdo,'freight_zone_model_plz_ranges');
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action']??'');
-            if($action==='save_zone_model'){$id=(int)($_POST['id']??0);$country=strtoupper(substr(trim((string)($_POST['country_code']??'AT')),0,2))?:'AT';$name=trim((string)($_POST['name']??''));if($name==='')redirect('/admin/settings/zone-models?error=missing_name');$data=[':country'=>$country,':name'=>$name,':sender'=>trim((string)($_POST['sender_location_label']??''))?:null,':description'=>trim((string)($_POST['description']??''))?:null,':parcel'=>isset($_POST['is_parcel_shipping'])?1:0,':active'=>isset($_POST['is_active'])?1:0,':sort'=>(int)($_POST['sort_order']??100),':user'=>current_user_id()];if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_models SET country_code=:country,name=:name,sender_location_label=:sender,description=:description,is_parcel_shipping=:parcel,is_active=:active,sort_order=:sort,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute($data);}else{$data[':created']=$data[':user'];$pdo->prepare('INSERT INTO freight_zone_models (country_code,name,sender_location_label,description,is_parcel_shipping,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:country,:name,:sender,:description,:parcel,:active,:sort,:created,:user,NOW(),NOW())')->execute($data);}redirect('/admin/settings/zone-models?saved=1&country='.urlencode($country));}
-            if($action==='toggle_zone_model'){$pdo->prepare('UPDATE freight_zone_models SET is_active=IF(is_active=1,0,1),updated_by=:user,updated_at=NOW() WHERE id=:id')->execute([':id'=>(int)($_POST['id']??0),':user'=>current_user_id()]);redirect('/admin/settings/zone-models?saved=1');}
-            if($action==='save_model_zone'&&$tablesReady){$modelId=(int)($_POST['zone_model_id']??0);$id=(int)($_POST['id']??0);$data=[':model'=>$modelId,':number'=>(int)($_POST['zone_number']??1),':name'=>trim((string)($_POST['zone_name']??'')),':description'=>trim((string)($_POST['description']??''))?:null,':sort'=>(int)($_POST['sort_order']??100)];if($modelId<=0||$data[':name']==='')redirect('/admin/settings/zone-models?edit='.$modelId.'&error=zone');if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_model_zones SET zone_model_id=:model,zone_number=:number,zone_name=:name,description=:description,sort_order=:sort,updated_at=NOW() WHERE id=:id')->execute($data);}else{$pdo->prepare('INSERT INTO freight_zone_model_zones (zone_model_id,zone_number,zone_name,description,sort_order,created_at,updated_at) VALUES (:model,:number,:name,:description,:sort,NOW(),NOW())')->execute($data);}redirect('/admin/settings/zone-models?edit='.$modelId.'&saved=1#zones');}
-            if($action==='save_model_range'&&$tablesReady){$modelId=(int)($_POST['zone_model_id']??0);$id=(int)($_POST['id']??0);$data=[':zone'=>(int)($_POST['zone_id']??0),':from'=>trim((string)($_POST['plz_from']??'')),':to'=>trim((string)($_POST['plz_to']??'')),':label'=>trim((string)($_POST['label']??''))?:null,':sort'=>(int)($_POST['sort_order']??100)];if($modelId<=0||$data[':zone']<=0||$data[':from']===''||$data[':to']==='')redirect('/admin/settings/zone-models?edit='.$modelId.'&error=range');if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_model_plz_ranges SET zone_id=:zone,plz_from=:from,plz_to=:to,label=:label,sort_order=:sort,updated_at=NOW() WHERE id=:id')->execute($data);}else{$pdo->prepare('INSERT INTO freight_zone_model_plz_ranges (zone_id,plz_from,plz_to,label,sort_order,created_at,updated_at) VALUES (:zone,:from,:to,:label,:sort,NOW(),NOW())')->execute($data);}redirect('/admin/settings/zone-models?edit='.$modelId.'&saved=1#ranges');}
+            if($action==='save_zone_model'){$id=(int)($_POST['id']??0);$country=strtoupper(substr(trim((string)($_POST['country_code']??'AT')),0,2))?:'AT';$name=trim((string)($_POST['name']??''));if($name==='')redirect('/system/settings/zone-models?error=missing_name');$data=[':country'=>$country,':name'=>$name,':sender'=>trim((string)($_POST['sender_location_label']??''))?:null,':description'=>trim((string)($_POST['description']??''))?:null,':parcel'=>isset($_POST['is_parcel_shipping'])?1:0,':active'=>isset($_POST['is_active'])?1:0,':sort'=>(int)($_POST['sort_order']??100),':user'=>current_user_id()];if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_models SET country_code=:country,name=:name,sender_location_label=:sender,description=:description,is_parcel_shipping=:parcel,is_active=:active,sort_order=:sort,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute($data);}else{$data[':created']=$data[':user'];$pdo->prepare('INSERT INTO freight_zone_models (country_code,name,sender_location_label,description,is_parcel_shipping,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:country,:name,:sender,:description,:parcel,:active,:sort,:created,:user,NOW(),NOW())')->execute($data);}redirect('/system/settings/zone-models?saved=1&country='.urlencode($country));}
+            if($action==='toggle_zone_model'){$pdo->prepare('UPDATE freight_zone_models SET is_active=IF(is_active=1,0,1),updated_by=:user,updated_at=NOW() WHERE id=:id')->execute([':id'=>(int)($_POST['id']??0),':user'=>current_user_id()]);redirect('/system/settings/zone-models?saved=1');}
+            if($action==='save_model_zone'&&$tablesReady){$modelId=(int)($_POST['zone_model_id']??0);$id=(int)($_POST['id']??0);$data=[':model'=>$modelId,':number'=>(int)($_POST['zone_number']??1),':name'=>trim((string)($_POST['zone_name']??'')),':description'=>trim((string)($_POST['description']??''))?:null,':sort'=>(int)($_POST['sort_order']??100)];if($modelId<=0||$data[':name']==='')redirect('/system/settings/zone-models?edit='.$modelId.'&error=zone');if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_model_zones SET zone_model_id=:model,zone_number=:number,zone_name=:name,description=:description,sort_order=:sort,updated_at=NOW() WHERE id=:id')->execute($data);}else{$pdo->prepare('INSERT INTO freight_zone_model_zones (zone_model_id,zone_number,zone_name,description,sort_order,created_at,updated_at) VALUES (:model,:number,:name,:description,:sort,NOW(),NOW())')->execute($data);}redirect('/system/settings/zone-models?edit='.$modelId.'&saved=1#zones');}
+            if($action==='save_model_range'&&$tablesReady){$modelId=(int)($_POST['zone_model_id']??0);$id=(int)($_POST['id']??0);$data=[':zone'=>(int)($_POST['zone_id']??0),':from'=>trim((string)($_POST['plz_from']??'')),':to'=>trim((string)($_POST['plz_to']??'')),':label'=>trim((string)($_POST['label']??''))?:null,':sort'=>(int)($_POST['sort_order']??100)];if($modelId<=0||$data[':zone']<=0||$data[':from']===''||$data[':to']==='')redirect('/system/settings/zone-models?edit='.$modelId.'&error=range');if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_model_plz_ranges SET zone_id=:zone,plz_from=:from,plz_to=:to,label=:label,sort_order=:sort,updated_at=NOW() WHERE id=:id')->execute($data);}else{$pdo->prepare('INSERT INTO freight_zone_model_plz_ranges (zone_id,plz_from,plz_to,label,sort_order,created_at,updated_at) VALUES (:zone,:from,:to,:label,:sort,NOW(),NOW())')->execute($data);}redirect('/system/settings/zone-models?edit='.$modelId.'&saved=1#ranges');}
         }
         $search=trim((string)($_GET['q']??''));$country=strtoupper(substr(trim((string)($_GET['country']??'')),0,2));$editId=(int)($_GET['edit']??0);$modelId=(int)($_GET['model_id']??0);
         if(($_GET['download']??'')==='xlsx'){if(!$tablesReady){http_response_code(409);echo 'Zonenmodell-Export benötigt die erweiterten Tabellen.';return;}\App\Services\FreightMatrixExportService::download('zonenmodelle-'.date('Ymd').'.xlsx',\App\Services\FreightMatrixExportService::zoneModelRows($pdo,$country,$search,$modelId));}
@@ -361,7 +361,7 @@ final class OfferSettingsController extends AbstractController
                 if(!in_array($mode,['new','merge','replace'],true)){$preview['errors'][]='Ungültiger Importmodus.';}
                 if($mode!=='new'&&$existingId<=0){$preview['errors'][]='Bitte ein bestehendes Zonenmodell auswählen.';}
                 if(!$preview['errors']){
-                    try{$modelId=$service->import($pdo,$preview,$name,trim((string)($_POST['sender_location_label']??'')),$mode,$existingId,current_user_id());redirect('/admin/settings/zone-models?edit='.$modelId.'&saved=1');}
+                    try{$modelId=$service->import($pdo,$preview,$name,trim((string)($_POST['sender_location_label']??'')),$mode,$existingId,current_user_id());redirect('/system/settings/zone-models?edit='.$modelId.'&saved=1');}
                     catch(Throwable $e){$preview['errors'][]='Import fehlgeschlagen: '.$e->getMessage();}
                 }
             }
@@ -433,7 +433,7 @@ final class OfferSettingsController extends AbstractController
 
         // v1135: Kontext für die Matrix-Übernahme robust rekonstruieren.
         // In einzelnen Browser-/Markup-Konstellationen kann ein POST aus dem Frachtkosten-Baustein
-        // ohne Hidden-Felder bei /admin/offers/freight landen. Dann darf nicht die globale
+        // ohne Hidden-Felder bei /system/offers/freight landen. Dann darf nicht die globale
         // Frachtkosten-Hinweisseite erscheinen, sondern der Angebotskontext wird aus dem Referrer
         // übernommen. Die spätere Detailprüfung stellt weiterhin sicher, dass Angebot und Baustein
         // tatsächlich zusammengehören.
@@ -444,12 +444,12 @@ final class OfferSettingsController extends AbstractController
                 $refPath = (string)($refParts['path'] ?? '');
                 $refQuery = [];
                 parse_str((string)($refParts['query'] ?? ''), $refQuery);
-                if (in_array(rtrim($refPath, '/'), ['/admin/offers/block-edit', '/admin/offers/freight'], true)) {
+                if (in_array(rtrim($refPath, '/'), ['/system/offers/block-edit', '/system/offers/freight'], true)) {
                     $offerId = (int)($refQuery['offer_id'] ?? 0);
                     if ($blockInstanceId <= 0) {
                         $blockInstanceId = (int)($refQuery['block_instance_id'] ?? ($refQuery['id'] ?? 0));
                     }
-                } elseif (rtrim($refPath, '/') === '/admin/offers/show') {
+                } elseif (rtrim($refPath, '/') === '/system/offers/show') {
                     $offerId = (int)($refQuery['id'] ?? 0);
                 }
             }
@@ -457,14 +457,14 @@ final class OfferSettingsController extends AbstractController
 
         if ($offerId <= 0) {
             page_start('Frachtkosten', 'Bitte zuerst ein Angebot auswählen. Die Frachtkosten-Matrix ist immer einem konkreten Angebot und optional einem Frachtkosten-Baustein zugeordnet.');
-            echo '<div class="w-actionbar"><div><h2 class="w-card-title">Frachtkosten / Matrix laden</h2><p class="w-card-subtitle">Diese Seite benötigt eine Angebots-ID. Öffne zuerst ein Angebot und dort den Baustein „Frachtkosten“.</p></div><div class="w-actions"><a class="uk-button w-primary" href="/admin/offers"><span uk-icon="list"></span> Angebote öffnen</a><a class="uk-button uk-button-default" href="/admin/offers/tariff-matrix"><span uk-icon="table"></span> Tarifmatrix verwalten</a></div></div>';
+            echo '<div class="w-actionbar"><div><h2 class="w-card-title">Frachtkosten / Matrix laden</h2><p class="w-card-subtitle">Diese Seite benötigt eine Angebots-ID. Öffne zuerst ein Angebot und dort den Baustein „Frachtkosten“.</p></div><div class="w-actions"><a class="uk-button w-primary" href="/system/offers"><span uk-icon="list"></span> Angebote öffnen</a><a class="uk-button uk-button-default" href="/system/offers/tariff-matrix"><span uk-icon="table"></span> Tarifmatrix verwalten</a></div></div>';
             echo '<div class="uk-alert-warning" uk-alert><h3>Kein Angebot ausgewählt</h3><p>Die Frachtkosten können nicht global bearbeitet werden, weil jede eingefügte Matrix einem Angebot und bei Bedarf einem Baustein zugeordnet wird.</p></div>';
             try {
                 $recentOffers = $pdo->query('SELECT o.id, o.offer_number, o.offer_date, c.name AS customer_name FROM offers o LEFT JOIN customers c ON c.id=o.customer_id ORDER BY o.id DESC LIMIT 10')->fetchAll();
                 if ($recentOffers) {
                     echo '<div class="uk-card uk-card-default uk-card-body w-card"><h3 class="w-section-title">Letzte Angebote</h3><div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Angebot</th><th>Kunde</th><th>Datum</th><th></th></tr></thead><tbody>';
                     foreach ($recentOffers as $ro) {
-                        echo '<tr><td><strong>'.e((string)($ro['offer_number'] ?: '#'.$ro['id'])).'</strong></td><td>'.e((string)($ro['customer_name'] ?? '')).'</td><td>'.e((string)($ro['offer_date'] ?? '')).'</td><td><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$ro['id'].'">Angebot öffnen</a></td></tr>';
+                        echo '<tr><td><strong>'.e((string)($ro['offer_number'] ?: '#'.$ro['id'])).'</strong></td><td>'.e((string)($ro['customer_name'] ?? '')).'</td><td>'.e((string)($ro['offer_date'] ?? '')).'</td><td><a class="uk-button uk-button-default uk-button-small" href="/system/offers/show?id='.(int)$ro['id'].'">Angebot öffnen</a></td></tr>';
                     }
                     echo '</tbody></table></div></div>';
                 }
@@ -481,7 +481,7 @@ final class OfferSettingsController extends AbstractController
         if (!$offer) {
             page_start('Angebot nicht gefunden', 'Die Frachtkosten-Seite wurde mit einer ungültigen Angebots-ID geöffnet.');
             echo '<div class="uk-alert-warning" uk-alert><h3>Angebot nicht gefunden</h3><p>Für die angegebene Angebots-ID existiert kein Angebot.</p></div>';
-            echo '<p><a class="uk-button w-primary" href="/admin/offers">Angebote öffnen</a> <a class="uk-button uk-button-default" href="/admin/offers/tariff-matrix">Tarifmatrix verwalten</a></p>';
+            echo '<p><a class="uk-button w-primary" href="/system/offers">Angebote öffnen</a> <a class="uk-button uk-button-default" href="/system/offers/tariff-matrix">Tarifmatrix verwalten</a></p>';
             page_end();
             exit;
         }
@@ -704,7 +704,7 @@ final class OfferSettingsController extends AbstractController
             page_start('Frachtkosten konnten nicht geladen werden', 'Die Seite wurde abgefangen, damit der konkrete Fehler sichtbar wird.');
             echo '<div class="uk-alert-danger" uk-alert><h3>Technischer Fehler in der Frachtkosten-Seite</h3><p>Bitte die untenstehende Meldung prüfen. Häufige Ursache: Live-Datenbankstruktur passt noch nicht zum aktuellen Paket.</p></div>';
             echo '<div class="w-form-panel"><h3 class="w-section-title">Fehlerdetails</h3><pre class="w-debug">'.e($e->getMessage().'\n'.$e->getFile().':'.$e->getLine()).'</pre>';
-            echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)($offerId ?? 0).'">Zurück zum Angebot</a> <a class="uk-button uk-button-default" href="/admin/settings/tariffs">Tarifmatrizen prüfen</a></p></div>';
+            echo '<p><a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)($offerId ?? 0).'">Zurück zum Angebot</a> <a class="uk-button uk-button-default" href="/system/settings/tariffs">Tarifmatrizen prüfen</a></p></div>';
             page_end(); exit;
         }
     }
@@ -716,17 +716,17 @@ final class OfferSettingsController extends AbstractController
             csrf_check();
             if (($_POST['settings_action'] ?? '') === 'save_companies') {
                 \App\Services\OfferCompanyService::saveSettings($pdo, $_POST, $_FILES);
-                redirect('/admin/settings/offer-numbering?saved=1#offer-companies');
+                redirect('/system/settings/offer-numbering?saved=1#offer-companies');
             }
             OfferNumberingSettingsService::save($pdo, $_POST);
-            redirect('/admin/settings/offer-numbering?saved=1');
+            redirect('/system/settings/offer-numbering?saved=1');
         }
         echo $this->render('settings/offer-numbering', OfferNumberingSettingsService::pageData($pdo));
         exit;
     }
     public function blockGroups(): void { (new OfferBlockGroupSettingsService())->handle(); }
-    public function services(): void { (new OfferServicesSettingsService())->handle('/admin/settings/services'); }
-    public function legacyServices(): void { (new OfferServicesSettingsService())->handle('/admin/offers/services'); }
+    public function services(): void { (new OfferServicesSettingsService())->handle('/system/settings/services'); }
+    public function legacyServices(): void { (new OfferServicesSettingsService())->handle('/system/offers/services'); }
     public function blocks(): void
     {
         \require_login();
@@ -767,7 +767,7 @@ final class OfferSettingsController extends AbstractController
         require_login(); Auth::requirePermission('offers.blocks'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo=Database::pdo();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            redirect('/admin/offers/surcharges?legacy_fuel_table_removed=1');
+            redirect('/system/offers/surcharges?legacy_fuel_table_removed=1');
         }
         $types=$pdo->query('SELECT * FROM offer_surcharge_types ORDER BY sort_order,name')->fetchAll();
         $fuelBlock=null;
@@ -778,15 +778,15 @@ final class OfferSettingsController extends AbstractController
     public function tariffCountries(): void { (new OfferTariffCountrySettingsService())->handle(); }
     public function tariffMatrix(): void
     {
-        $path = '/admin/settings/tariff-matrix';
+        $path = '/system/settings/tariff-matrix';
             require_login(); Auth::requirePermission('offers.tariffs'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
 
             $setId = (int)($_GET['set_id'] ?? $_POST['set_id'] ?? 0);
-            $matrixBasePath = ($path === '/admin/settings/tariff-matrix') ? '/admin/settings/tariff-matrix' : '/admin/offers/tariff-matrix';
+            $matrixBasePath = ($path === '/system/settings/tariff-matrix') ? '/system/settings/tariff-matrix' : '/system/offers/tariff-matrix';
 
             // v297: Die Einstellungsseite startet nicht mehr automatisch in der großen Bearbeitungsmaske.
             // Zuerst wird eine schlanke Matrix-Auswahl angezeigt; die Preisbearbeitung öffnet erst nach bewusster Auswahl.
-            if ($path === '/admin/settings/tariff-matrix' && $setId <= 0 && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+            if ($path === '/system/settings/tariff-matrix' && $setId <= 0 && $_SERVER['REQUEST_METHOD'] !== 'POST') {
                 $filterCountry = strtoupper(substr(trim((string)($_GET['country'] ?? '')), 0, 2));
                 $filterZoneModel = (int)($_GET['zone_model_id'] ?? 0);
                 $filterLoading = trim((string)($_GET['loading_unit'] ?? ''));
@@ -1168,7 +1168,7 @@ final class OfferSettingsController extends AbstractController
         $zoneModelOptionsForSet = \App\Services\FreightMatrixCatalogService::zoneModelOptions($pdo, (string)($set['country_code'] ?? 'AT'));
         echo $this->render('settings/tariff-matrix', get_defined_vars());
     }
-    public function legacyTariffMatrix(): never { $this->redirect('/admin/settings/tariff-matrix'); }
+    public function legacyTariffMatrix(): never { $this->redirect('/system/settings/tariff-matrix'); }
     public function matrixAdmin(): void
     {
             require_login(); Auth::requirePermission('offers.tariffs'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
@@ -1187,7 +1187,7 @@ final class OfferSettingsController extends AbstractController
                         $ptStmt->execute([':code'=>$palletCode]);
                         $palletType = $ptStmt->fetch() ?: null;
                     }
-                    if (!$palletType) { redirect('/admin/offers/matrix-admin?error=loading_unit_required'); }
+                    if (!$palletType) { redirect('/system/offers/matrix-admin?error=loading_unit_required'); }
                     $palletCode = (string)$palletType['code'];
                     $palletName = (string)$palletType['name'];
                     $weightFrom = ($_POST['max_weight_from_kg'] ?? '') !== '' ? (float)$_POST['max_weight_from_kg'] : 0.0;
@@ -1208,8 +1208,8 @@ final class OfferSettingsController extends AbstractController
                             foreach($rows->fetchAll() as $r){ $pdo->prepare('INSERT INTO freight_tariff_price_rows (tariff_set_id,pallet_count,weight_from_kg,weight_to_kg,row_label,info_text,sort_order,created_at,updated_at) VALUES (:set,:pallet_count,:weight_from_kg,:weight_to_kg,:row_label,:info_text,:sort_order,NOW(),NOW())')->execute([':set'=>$newSetId, ':pallet_count'=>$r['pallet_count'], ':weight_from_kg'=>$r['weight_from_kg'] ?? null, ':weight_to_kg'=>$r['weight_to_kg'] ?? null, ':row_label'=>$r['row_label'], ':info_text'=>$r['info_text'] ?? null, ':sort_order'=>$r['sort_order']]); $rowMap[(int)$r['id']]=(int)$pdo->lastInsertId(); }
                             $prices=$pdo->prepare('SELECT * FROM freight_tariff_prices WHERE tariff_set_id=:id'); $prices->execute([':id'=>$sourceId]);
                             foreach($prices->fetchAll() as $pr){ if(isset($rowMap[(int)$pr['price_row_id']],$zoneMap[(int)$pr['zone_id']])){ $pdo->prepare('INSERT INTO freight_tariff_prices (tariff_set_id,price_row_id,zone_id,net_price,currency,created_at,updated_at) VALUES (:set,:row,:zone,:price,:currency,NOW(),NOW())')->execute([':set'=>$newSetId, ':row'=>$rowMap[(int)$pr['price_row_id']], ':zone'=>$zoneMap[(int)$pr['zone_id']], ':price'=>$pr['net_price'], ':currency'=>$pr['currency']]); } }
-                            $pdo->commit(); redirect('/admin/settings/tariff-matrix?set_id='.$newSetId.'&created=1');
-                        } catch (Throwable $e) { if($pdo->inTransaction()){$pdo->rollBack();} redirect('/admin/offers/matrix-admin?error=clone'); }
+                            $pdo->commit(); redirect('/system/settings/tariff-matrix?set_id='.$newSetId.'&created=1');
+                        } catch (Throwable $e) { if($pdo->inTransaction()){$pdo->rollBack();} redirect('/system/offers/matrix-admin?error=clone'); }
                     }
                 }
             }

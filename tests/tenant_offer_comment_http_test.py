@@ -2,9 +2,9 @@
 import runpy,re,html
 from pathlib import Path
 s=runpy.run_path(str(Path(__file__).with_name('local_web_smoke_test.py')))
-get,root=s['get'],s['root'];path='/admin/offers/comment-create';detail='/admin/offers/show?tenant=1&id=1'
+get,root=s['get'],s['root'];path='/system/offers/comment-create';detail='/system/offers/show?tenant=1&id=1'
 status,_,page,_=get(detail);assert status==200
-markup=re.search(r'<form method="post" action="/admin/offers/comment-create".*?</form>',page,re.S).group(0)
+markup=re.search(r'<form method="post" action="/system/offers/comment-create".*?</form>',page,re.S).group(0)
 data={k:html.unescape(v) for k,v in re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"',markup)}
 data['comment_text']='Synthetischer Testkommentar: Größe & <b>Text</b> bleibt Klartext.'
 assert get(path,dict(data,_csrf='bad'))[0]==419
@@ -22,7 +22,7 @@ assert get(path,dict(data,comment_text='Changed replay'))[0]==409
 env=(root/'site/.env').read_bytes()
 try:
     (root/'site/.env').write_bytes(env.replace(b'TENANT_OFFER_COMMENTS=1',b'TENANT_OFFER_COMMENTS=0'))
-    assert 'action="/admin/offers/comment-create"' not in get(detail)[2]
+    assert 'action="/system/offers/comment-create"' not in get(detail)[2]
     assert get(path,data)[0]==403
 finally:(root/'site/.env').write_bytes(env)
 print('Tenant comments HTTP: create/read, escaped plaintext, replay protection, CSRF, signature, actor/object injection, validation and disabled mode passed.')

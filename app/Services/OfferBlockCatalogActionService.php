@@ -35,7 +35,7 @@ final class OfferBlockCatalogActionService
                     'count' => count($templateBlocks),
                     'mode' => 'automatic_offer_structure',
                 ]);
-                redirect('/admin/offers/blocks/?saved=1');
+                redirect('/system/offers/blocks/?saved=1');
             }
             if ($action === 'renumber_templates_and_offers') {
                 $tplStmt = $pdo->query('SELECT b.id, b.code AS block_code, b.name AS library_name, b.block_type, b.default_display_number AS display_number, b.default_display_number, b.sort_order, b.group_code, g.default_number_prefix AS group_default_number_prefix, g.sort_order AS group_sort_order FROM offer_blocks b LEFT JOIN offer_block_groups g ON g.code=b.group_code WHERE b.is_active=1 ORDER BY b.default_display_number, COALESCE(g.sort_order,999999), b.sort_order, b.id');
@@ -101,7 +101,7 @@ final class OfferBlockCatalogActionService
                     'offer_block_count' => $updatedOfferBlocks,
                     'mode' => 'automatic_offer_structure',
                 ]);
-                redirect('/admin/offers/blocks/?saved=1&renumbered=all');
+                redirect('/system/offers/blocks/?saved=1&renumbered=all');
             }
             if ($action === 'change_block_editor_kind') {
                 if (!current_user_is_admin()) {
@@ -112,13 +112,13 @@ final class OfferBlockCatalogActionService
                 $newEditorKind = trim((string)($_POST['editor_kind'] ?? ''));
                 $allowedEditorKinds = array_keys(\App\Services\OfferBlockEditorRegistry::options());
                 if ($id <= 0 || !in_array($newEditorKind, $allowedEditorKinds, true)) {
-                    redirect('/admin/offers/blocks/?edit='.$id.'&error=editor_kind');
+                    redirect('/system/offers/blocks/?edit='.$id.'&error=editor_kind');
                 }
                 $stmt = $pdo->prepare('SELECT * FROM offer_blocks WHERE id=:id LIMIT 1');
                 $stmt->execute([':id'=>$id]);
                 $blockForTypeChange = $stmt->fetch();
                 if (!$blockForTypeChange) {
-                    redirect('/admin/offers/blocks/?error=notfound');
+                    redirect('/system/offers/blocks/?error=notfound');
                 }
                 $oldEditorKind = \App\Services\OfferBlockEditorRegistry::kind($blockForTypeChange);
                 $config = \App\Services\OfferBlockDataService::configWithEditor($blockForTypeChange, $newEditorKind);
@@ -167,7 +167,7 @@ final class OfferBlockCatalogActionService
                     'new_editor_kind'=>$newEditorKind,
                     'code'=>(string)($blockForTypeChange['code'] ?? ''),
                 ]);
-                redirect('/admin/offers/blocks/?edit='.$id.'&saved=1');
+                redirect('/system/offers/blocks/?edit='.$id.'&saved=1');
             }
     
             if ($action === 'soft_delete_block' || $action === 'delete_block') {
@@ -175,11 +175,11 @@ final class OfferBlockCatalogActionService
                 // normale Admins sahen/bedienten die Bausteinverwaltung, konnten aber nicht löschen.
                 // Route ist bereits mit offers.blocks geschützt. Wer diese Verwaltung bedienen darf, darf Bausteine deaktivieren.
                 $id = (int)($_POST['id'] ?? 0);
-                if ($id <= 0) { redirect('/admin/offers/blocks?error=notfound'); }
+                if ($id <= 0) { redirect('/system/offers/blocks?error=notfound'); }
                 $stmt = $pdo->prepare('SELECT * FROM offer_blocks WHERE id=:id LIMIT 1');
                 $stmt->execute([':id'=>$id]);
                 $deleteBlock = $stmt->fetch();
-                if (!$deleteBlock) { redirect('/admin/offers/blocks?error=notfound'); }
+                if (!$deleteBlock) { redirect('/system/offers/blocks?error=notfound'); }
     
                 $usedCount = 0;
                 if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
@@ -211,19 +211,19 @@ final class OfferBlockCatalogActionService
                     'used_in_offer_blocks'=>$usedCount,
                     'mode'=>'admin_soft_delete_preserve_offer_instances',
                 ]);
-                redirect('/admin/offers/blocks?deleted=1&used='.(int)$usedCount);
+                redirect('/system/offers/blocks?deleted=1&used='.(int)$usedCount);
             }
             if ($action === 'restore_block') {
                 // Route ist bereits mit offers.blocks geschützt. Wer diese Verwaltung bedienen darf, darf Bausteine wiederherstellen.
                 $id = (int)($_POST['id'] ?? 0);
-                if ($id <= 0) { redirect('/admin/offers/blocks/?error=notfound'); }
+                if ($id <= 0) { redirect('/system/offers/blocks/?error=notfound'); }
                 $set = ['is_active=1', 'updated_by=:updated_by', 'updated_at=NOW()'];
                 $params = [':updated_by'=>current_user_id(), ':id'=>$id];
                 if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_at')) { $set[] = 'deleted_at=NULL'; }
                 if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_by')) { $set[] = 'deleted_by=NULL'; }
                 $pdo->prepare('UPDATE offer_blocks SET '.implode(', ', $set).' WHERE id=:id')->execute($params);
                 Audit::log('offer.block.restored', current_user_id(), 'offer_block', (string)$id);
-                redirect('/admin/offers/blocks/?restored=1&edit='.$id);
+                redirect('/system/offers/blocks/?restored=1&edit='.$id);
             }
             if ($action === 'create_block') {
                 $kind = (string)($_POST['new_block_kind'] ?? 'free_text');
@@ -308,10 +308,10 @@ final class OfferBlockCatalogActionService
                 $newId = (int)$pdo->lastInsertIdForTable('offer_blocks');
                 \App\Services\OfferBlockSectorService::saveCodes($pdo, $newId, $sectorCodes, $sectorCode);
                 Audit::log('offer.block.created', current_user_id(), 'offer_block', (string)$newId, ['code'=>$code, 'kind'=>$kind, 'sectors'=>$sectorCodes]);
-                redirect('/admin/offers/blocks/?edit='.$newId.'&saved=1');
+                redirect('/system/offers/blocks/?edit='.$newId.'&saved=1');
             }
             if ($action !== 'save_block') {
-                redirect('/admin/offers/blocks/?error=unknown_action');
+                redirect('/system/offers/blocks/?error=unknown_action');
             }
     
             $id = (int)($_POST['id'] ?? 0);
@@ -328,7 +328,7 @@ final class OfferBlockCatalogActionService
                 $editBlock = $editStmt->fetch() ?: null;
             }
             if ($id <= 0 || !$editBlock) {
-                redirect('/admin/offers/blocks/?error=notfound');
+                redirect('/system/offers/blocks/?error=notfound');
             }
     
             $existingDefaultData = \App\Services\OfferBlockDataService::defaultData($editBlock);
@@ -392,7 +392,7 @@ final class OfferBlockCatalogActionService
                 $codeCheck = $pdo->prepare('SELECT COUNT(*) FROM offer_blocks WHERE code=:code AND id<>:id');
                 $codeCheck->execute([':code'=>$postedBlockCode, ':id'=>$id]);
                 if ((int)$codeCheck->fetchColumn() > 0) {
-                    redirect('/admin/offers/blocks/?edit='.$id.'&error=duplicate_code');
+                    redirect('/system/offers/blocks/?edit='.$id.'&error=duplicate_code');
                 }
                 $postedGroupCode = trim((string)($_POST['group_code'] ?? ''));
                 $postedEditorKind = \App\Services\OfferBlockEditorRegistry::kind($editBlock);
@@ -411,7 +411,7 @@ final class OfferBlockCatalogActionService
                 $postedStructureAreaKey = trim((string)($_POST['structure_area_key'] ?? ''));
                 $validStructureRules = \App\Services\OfferStructureService::rules(true);
                 if ($postedStructureAreaKey !== '' && !isset($validStructureRules[$postedStructureAreaKey])) {
-                    redirect('/admin/offers/blocks/?edit='.$id.'&error=invalid_structure_area');
+                    redirect('/system/offers/blocks/?edit='.$id.'&error=invalid_structure_area');
                 }
                 $postedDefaultNumber = trim((string)($_POST['default_display_number'] ?? ''));
                 // v292: Die Standardnummer ist eine bewusst administrierbare Vorgabe.
@@ -534,7 +534,7 @@ final class OfferBlockCatalogActionService
                     'sea_incoterm_definitions'=>$postedEditorKind === 'sea_freight' ? count($defaultData['sea_freight']['incoterm_definitions'] ?? []) : null,
                 ]);
             }
-            redirect('/admin/offers/blocks/?edit='.$id.'&saved=1'.(((int)($appliedExistingAlignCount ?? 0) > 0) ? '&align_applied='.(int)$appliedExistingAlignCount : '').(((int)($appliedExistingStatusCount ?? 0) > 0) ? '&status_applied='.(int)$appliedExistingStatusCount : ''));
+            redirect('/system/offers/blocks/?edit='.$id.'&saved=1'.(((int)($appliedExistingAlignCount ?? 0) > 0) ? '&align_applied='.(int)$appliedExistingAlignCount : '').(((int)($appliedExistingStatusCount ?? 0) > 0) ? '&status_applied='.(int)$appliedExistingStatusCount : ''));
     
     }
 }

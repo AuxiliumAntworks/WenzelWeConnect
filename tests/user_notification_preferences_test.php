@@ -86,7 +86,7 @@ Settings::save($pdo,1,$input,3,true,true);
 $pdo->exec("UPDATE users SET status='blocked' WHERE id=1");
 mailSame([],Activity::notify($pdo,'customer_offer_created',20,3,transport:$transport),'Blocked users must not receive new notifications.');
 $html=(new App\Views\ViewRenderer())->render('users/notification-preferences',['id'=>1,'definitions'=>Preferences::definitions(),'values'=>UserPreferenceService::storedValues($pdo,1),'error'=>'<Test>','saved'=>true]);
-foreach (['&lt;Test&gt;','/admin/users/notification-preferences','name="_csrf"','notify_customer_offer_created','offer_contact_pdf_visible'] as $needle) { mailCheck(str_contains($html,$needle),'Settings view missing '.$needle); }
+foreach (['&lt;Test&gt;','/system/users/notification-preferences','name="_csrf"','notify_customer_offer_created','offer_contact_pdf_visible'] as $needle) { mailCheck(str_contains($html,$needle),'Settings view missing '.$needle); }
 $routes=file_get_contents(dirname(__DIR__).'/app/Http/routes.php');
 mailCheck(str_contains($routes,"[\\App\\Http\\Controller\\UserNotificationSettingsController::class, 'save'], 'users.manage');"),'Settings route must require user administration.');
 echo "user notification preferences test passed\n";

@@ -14,7 +14,7 @@ foreach(['OfferApprovalNotificationService::request','OfferApprovalNotificationS
     if(!str_contains($service,$operation)){throw new RuntimeException("approval operation missing: {$operation}");}
 }
 if(str_contains($controller,'wenzel_offer_approval_action_dispatch')){throw new RuntimeException('controller still delegates approval mutations to legacy dispatcher');}
-if(str_contains($legacy,"if (\$path === '/admin/offers/approval/request')")){throw new RuntimeException('legacy approval request branch remains');}
+if(str_contains($legacy,"if (\$path === '/system/offers/approval/request')")){throw new RuntimeException('legacy approval request branch remains');}
 if(str_contains($legacy,'function wenzel_offer_approval_action_dispatch')){throw new RuntimeException('legacy approval dispatcher remains');}
-foreach(['/admin/offers/approval/approve','/admin/offers/approval/reject'] as $path){if(str_contains($legacy,$path)){throw new RuntimeException('legacy approval action remains: '.$path);}}
+foreach(['/system/offers/approval/approve','/system/offers/approval/reject'] as $path){if(str_contains($legacy,$path)){throw new RuntimeException('legacy approval action remains: '.$path);}}
 echo "offer approval controller test passed\n";

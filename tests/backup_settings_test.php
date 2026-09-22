@@ -85,9 +85,9 @@ try {
     $layout = (string)file_get_contents(dirname(__DIR__).'/app/Admin/Layout.php');
     $view = (string)file_get_contents(dirname(__DIR__).'/app/Views/settings/backups.php');
     foreach ([
-        [$routes, "get('/admin/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN)"],
-        [$routes, "post('/admin/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN)"],
-        [$layout, "'/admin/settings/backups', 'Backups'"],
+        [$routes, "get('/system/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN)"],
+        [$routes, "post('/system/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN)"],
+        [$layout, "'/system/settings/backups', 'Backups'"],
         [$view, 'So funktioniert das Backup'],
         [$view, 'JJJJMM_TTHHMMSS_backup-database.zip'],
         [$view, 'weconnect@wenzel-logistics.com'],

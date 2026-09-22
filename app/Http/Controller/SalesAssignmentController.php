@@ -27,7 +27,7 @@ final class SalesAssignmentController extends AbstractController
         $current=SalesAssignmentRequestService::current($pdo,$type,$id);
         $names=SalesAssignmentRequestService::contactNames($pdo,$current);
         $currentLabel=implode(', ',array_map(static fn($id): string=>$names[$id]??('Kontakt #'.$id),$current)) ?: 'Keine Zuordnung';
-        $back='/admin/'.($type==='customer'?'customers':'offers').'/show?id='.$id;
+        $back='/system/'.($type==='customer'?'customers':'offers').'/show?id='.$id;
         return (new ViewRenderer())->render('sales-assignment/request',compact('type','id','target','options','currentLabel','back','error','result'));
     }
     public function userSettings(): string
@@ -41,9 +41,9 @@ final class SalesAssignmentController extends AbstractController
             \App\Services\SalesAssignmentUserService::save(Database::pdo(),$id,$_POST,(int)\current_user_id(),true,Auth::isSysadmin());
         }catch(Throwable $error){
             $_SESSION['sales_assignment_user_error']=$error->getMessage();
-            $this->redirect('/admin/users/edit?id='.$id.'#sales-assignment-access');
+            $this->redirect('/system/users/edit?id='.$id.'#sales-assignment-access');
         }
-        $this->redirect('/admin/users/edit?id='.$id.'&sales_assignment_saved=1#sales-assignment-access');
+        $this->redirect('/system/users/edit?id='.$id.'&sales_assignment_saved=1#sales-assignment-access');
     }
     public function settings(): string
     {

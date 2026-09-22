@@ -28,7 +28,7 @@ if ($schemaPreparation === false || $transactionStart === false || $schemaPrepar
 if (str_contains($service, 'reserve_offer_number')) {
     throw new RuntimeException('Der Import darf keine neue Angebotsnummer erzeugen.');
 }
-foreach (["get('/admin/offers/reuse-logistics'", "post('/admin/offers/reuse-logistics'", "get('/admin/offers/reuse-logistics-targets'", "'offers.edit'"] as $needle) {
+foreach (["get('/system/offers/reuse-logistics'", "post('/system/offers/reuse-logistics'", "get('/system/offers/reuse-logistics-targets'", "'offers.edit'"] as $needle) {
     if (!str_contains($routes, $needle)) {
         throw new RuntimeException('Deklarative Route/Berechtigung fehlt: '.$needle);
     }

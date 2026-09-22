@@ -2,7 +2,7 @@
 declare(strict_types=1);
 \page_start('Ausschreibungskategorien', 'Kategorien für Erfassung, Listen und Auswertungen');
 ?>
-<div class="w-actionbar"><h2 class="w-card-title">Ausschreibungskategorien</h2><a class="uk-button uk-button-default" href="/admin/settings">Zurück zu Einstellungen</a></div>
+<div class="w-actionbar"><h2 class="w-card-title">Ausschreibungskategorien</h2><a class="uk-button uk-button-default" href="/system/settings">Zurück zu Einstellungen</a></div>
 <p>Bezeichnungen und Reihenfolge gelten auch für bestehende Ausschreibungen und Excel-Auswertungen. Deaktivierte Kategorien bleiben bei bestehenden Zuordnungen und in Auswertungen sichtbar; für neue Zuordnungen stehen sie nicht mehr zur Auswahl.</p>
 <?php if (!$installed): ?><div class="uk-alert uk-alert-warning" role="alert">Zum Verwalten bitte zuerst Datenbankmigration 333 ausführen.</div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="uk-alert uk-alert-danger" role="alert"><?= \e($error) ?></div><?php elseif (isset($_GET['saved'])): ?><div class="uk-alert uk-alert-success" role="status">Kategorie gespeichert.</div><?php endif; ?>
@@ -17,7 +17,7 @@ foreach ($rows as $row):
     }
     $fieldId=$new ? 'new' : $code;
 ?>
-<form method="post" action="/admin/settings/tender-categories" class="uk-card uk-card-default uk-card-body w-card uk-margin-top">
+<form method="post" action="/system/settings/tender-categories" class="uk-card uk-card-default uk-card-body w-card uk-margin-top">
 <?= \csrf_field() ?><input type="hidden" name="code" value="<?= \e($code) ?>">
 <h3 class="w-card-title"><?= $new ? 'Neue Kategorie' : \e($row['name']) ?></h3>
 <fieldset class="uk-fieldset"<?= !$installed || !$canEdit ? ' disabled' : '' ?>>

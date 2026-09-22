@@ -84,3 +84,5 @@
         .cover-combined-signature{position:absolute;left:'.number_format($marginLeft, 2, '.', '').'mm;right:'.number_format($marginRight, 2, '.', '').'mm;bottom:20mm;box-sizing:border-box;page-break-inside:avoid;}
         .cover-combined-signature .offer-signature{margin:0 !important;page-break-inside:avoid;}
     ';
+
+echo $css;

@@ -38,8 +38,8 @@ final class LeadMailAccountController
         try {
             LeadMailAccountService::$operation(Database::pdo(), (int)\current_user_id(), $_POST);
         } catch (Throwable $error) {
-            \redirect('/admin/leads/mail-accounts?error='.urlencode($error->getMessage()));
+            \redirect('/system/leads/mail-accounts?error='.urlencode($error->getMessage()));
         }
-        \redirect('/admin/leads/mail-accounts'.($success !== '' ? '?'.$success : ''));
+        \redirect('/system/leads/mail-accounts'.($success !== '' ? '?'.$success : ''));
     }
 }

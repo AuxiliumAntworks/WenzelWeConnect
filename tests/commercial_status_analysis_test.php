@@ -54,5 +54,5 @@ $_GET=['from'=>'broken'];
 $html=(new Controller())->offers();
 $assert(http_response_code()===422 && str_contains($html,'role="alert"') && !str_contains($html,'data-analysis-total'),'Invalid input shows no misleading default report');
 $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
-foreach (['offers','tenders'] as $kind) { $assert(str_contains($routes,"'/admin/$kind/analysis'") && str_contains($routes,"['$kind.view','$kind.analytics']"),'Explicit route permissions'); }
+foreach (['offers','tenders'] as $kind) { $assert(str_contains($routes,"'/system/$kind/analysis'") && str_contains($routes,"['$kind.view','$kind.analytics']"),'Explicit route permissions'); }
 echo "commercial status analysis tests passed\n";

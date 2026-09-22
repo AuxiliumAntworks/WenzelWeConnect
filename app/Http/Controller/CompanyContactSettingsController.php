@@ -50,7 +50,7 @@ final class CompanyContactSettingsController extends AbstractController
                     (string)($_POST['page_break_mode'] ?? 'none')
                 );
                 OfferCompanyService::saveSignatureSettings($pdo, $_POST);
-                redirect('/admin/settings/company-contact?saved=1');
+                redirect('/system/settings/company-contact?saved=1');
             }
         
             $data = \App\Services\OfferContactDataService::companyData();

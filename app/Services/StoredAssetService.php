@@ -77,7 +77,7 @@ final class StoredAssetService
 }
 
     public static function customerLogoUrl(int $customerId): string {
-    return '/admin/customers/logo?id=' . $customerId;
+    return '/system/customers/logo?id=' . $customerId;
 }
 
     public static function contactUrl(?array $contact, string $type): string {
@@ -85,7 +85,7 @@ final class StoredAssetService
     if ($id <= 0 || !in_array($type, ['photo','signature'], true)) {
         return '';
     }
-    return '/admin/offers/contact-asset?id=' . $id . '&type=' . $type;
+    return '/system/offers/contact-asset?id=' . $id . '&type=' . $type;
 }
 
 }

@@ -10,7 +10,7 @@ $view = (string)file_get_contents($root.'/app/Views/system/compatibility.php');
 $layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
 
 foreach ([
-    [$routes, "'/admin/system/compatibility'"],
+    [$routes, "'/system/system/compatibility'"],
     [$routes, 'Router::SUPERADMIN'],
     [$controller, 'public function compatibility(): void'],
     [$controller, 'current_user_is_superadmin()'],

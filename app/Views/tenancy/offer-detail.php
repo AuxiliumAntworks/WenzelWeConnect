@@ -10,9 +10,9 @@ page_start('Angebot '.$offer['offer_number'], $offer['title']);
 <div class="wc-stack wc-stack--vertical">
 <?= Ui::alert('Diese lokale Ansicht zeigt Angebotsdaten, Positionen, Bausteinübersicht und gespeicherte Frachtpositionen. Anlage, Grunddatenbearbeitung, Kopieren und Versionieren sind bei entsprechender Berechtigung möglich. Vollständige Kalkulationsbearbeitung, Freigaben, PDFs und Versand werden noch angeschlossen.','info','Lokaler Mandantenpilot') ?>
 <div class="wc-stack"><?= Ui::badge($tenant['name'],'neutral','world') ?><?= Ui::button('Zur Übersicht',$base,'secondary','arrow-left') ?></div>
-<?php if(!empty($canViewTenantArchives)): ?><?= Ui::button('PDF-Archiv','/admin/offers/pdf-archives?id='.(int)$offer['id'].'&tenant='.(int)$tenantId,'secondary','file-text') ?><?php endif; ?>
-<?php if(!empty($canEditTenantOffer)): ?><?= Ui::button('Bearbeiten','/admin/offers/edit?id='.(int)$offer['id'].'&tenant='.(int)$tenantId,'secondary','pencil') ?><?php endif; ?>
-<?php foreach(($tenantCloneActions??[]) as $action=>$label): ?><?= Ui::button($label,'/admin/offers/'.($action==='duplicate'?'duplicate':'create-version').'?source_id='.(int)$offer['id'].'&tenant='.(int)$tenantId,'secondary','copy') ?><?php endforeach; ?>
+<?php if(!empty($canViewTenantArchives)): ?><?= Ui::button('PDF-Archiv','/system/offers/pdf-archives?id='.(int)$offer['id'].'&tenant='.(int)$tenantId,'secondary','file-text') ?><?php endif; ?>
+<?php if(!empty($canEditTenantOffer)): ?><?= Ui::button('Bearbeiten','/system/offers/edit?id='.(int)$offer['id'].'&tenant='.(int)$tenantId,'secondary','pencil') ?><?php endif; ?>
+<?php foreach(($tenantCloneActions??[]) as $action=>$label): ?><?= Ui::button($label,'/system/offers/'.($action==='duplicate'?'duplicate':'create-version').'?source_id='.(int)$offer['id'].'&tenant='.(int)$tenantId,'secondary','copy') ?><?php endforeach; ?>
 <?php if(!empty($statusFields)): require __DIR__.'/offer-status.php'; endif; ?>
 <section class="wc-section">
 <header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Angebotsgrunddaten</h2></div></header>

@@ -2,8 +2,8 @@
 use App\Auth\Auth;
     page_start($id > 0 ? 'Benutzer bearbeiten' : 'Benutzer anlegen');
     if ($id > 0 && \App\Core\Env::get('APP_ENV')==='local' && \App\Core\Env::get('TENANT_PERMISSION_UI')==='1') {
-        echo \App\Admin\Ui::button('Mandantenzuordnung','/admin/settings/tenant-memberships?user='.(int)$id,'secondary','users');
-        echo \App\Admin\Ui::button('Mandantenrechte verwalten','/admin/settings/tenant-rights?user='.(int)$id,'secondary','users');
+        echo \App\Admin\Ui::button('Mandantenzuordnung','/system/settings/tenant-memberships?user='.(int)$id,'secondary','users');
+        echo \App\Admin\Ui::button('Mandantenrechte verwalten','/system/settings/tenant-rights?user='.(int)$id,'secondary','users');
     }
     foreach (array_values(array_unique($formErrors)) as $message) {
         echo '<div class="uk-alert-danger" uk-alert>'.e($message).'</div>';
@@ -33,9 +33,9 @@ use App\Auth\Auth;
     }
     $displayUserName = \App\Services\PersonNameService::display((string)($u['first_name'] ?? ''), (string)($u['last_name'] ?? ''), (string)($u['name'] ?? ''));
     // Der produktive Webserver kanonisiert Verzeichnispfade auf einen
-    // abschließenden Slash. Ein POST auf /admin/users/edit würde dabei als GET
-    // nach /admin/users/edit/ umgeleitet und sämtliche Formulardaten verlieren.
-    $userFormAction = '/admin/users/edit/'.($id > 0 ? '?id='.(int)$id : '');
+    // abschließenden Slash. Ein POST auf /system/users/edit würde dabei als GET
+    // nach /system/users/edit/ umgeleitet und sämtliche Formulardaten verlieren.
+    $userFormAction = '/system/users/edit/'.($id > 0 ? '?id='.(int)$id : '');
     echo '<form method="post" action="'.e($userFormAction).'" class="w-form-panel" autocomplete="off">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="name" value="'.e($displayUserName).'"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Benutzername</label><input class="uk-input" name="username" value="'.e((string)($u['username'] ?? '')).'" required autocomplete="off" autocapitalize="none" spellcheck="false"></div>';
     echo '<div class="uk-width-1-2@m"><label>E-Mail</label><input class="uk-input" type="email" name="email" value="'.e((string)($u['email'] ?? '')).'" required></div>';
@@ -99,7 +99,7 @@ use App\Auth\Auth;
     } else {
         echo '<div class="w-small w-muted">Keine Rollen verfügbar.</div>';
     }
-    echo '</div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/admin/users">Abbrechen</a></div></form>';
+    echo '</div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/system/users">Abbrechen</a></div></form>';
 
     if ($id > 0) {
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h3 class="uk-margin-remove-bottom">Geräte</h3><p class="w-small w-muted uk-margin-small-top">Registrierte Geräte (Passkeys) für die Geräte-Authentifizierung. Neue Geräte können nur über einen hier erzeugten Einladungslink registriert werden, niemals durch den Benutzer selbst.</p>';

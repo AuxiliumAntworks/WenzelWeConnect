@@ -24,7 +24,7 @@ final class TenantActionController extends AbstractController
                 if(!in_array($c['type']??null,['effective_role','effective_user'],true)||($c['scope']??null)!=='offers')throw new DomainException('Falscher Formularbezug.');
                 $tenant=$c['tenant'];$subject=$c['subject'];$type=substr($c['type'],10);
                 $service->save($actor,$tenant,$type,$subject,$c['expected'],$_POST['decisions']);
-                $this->redirect('/admin/tenant-actions?'.http_build_query(compact('tenant','subject','type')+['saved'=>1]),303);
+                $this->redirect('/system/tenant-actions?'.http_build_query(compact('tenant','subject','type')+['saved'=>1]),303);
             }
             $panel=$service->load($actor,$tenant,$type,$subject);
         } catch(PermissionConflict $e){http_response_code(409);$error=$e->getMessage();$panel=$service->load($actor,$tenant,$type,$subject);}

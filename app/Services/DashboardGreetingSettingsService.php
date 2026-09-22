@@ -32,7 +32,7 @@ final class DashboardGreetingSettingsService
                 );
             }
             Audit::log('dashboard.greetings.time_settings_updated', $actorId, 'offer_settings', 'dashboard_greetings_time', $settings);
-            return '/admin/settings/dashboard-greetings?saved=1#time-settings';
+            return '/system/settings/dashboard-greetings?saved=1#time-settings';
         }
 
         if ($action === 'save_ai_settings') {
@@ -43,13 +43,13 @@ final class DashboardGreetingSettingsService
                 \App\Services\OfferSettingStore::save($pdo, 'dashboard_greeting_ai_api_key_encrypted', \App\Services\DashboardGreetingCipher::encrypt($pdo, $apiKey), 'text', 'Startseiten-Begrüßung KI API-Key', 'Verschlüsselter API-Key für die KI-Befüllung.');
             }
             Audit::log('dashboard.greetings.ai_settings_updated', $actorId, 'offer_settings', 'dashboard_greetings_ai');
-            return '/admin/settings/dashboard-greetings?saved=1';
+            return '/system/settings/dashboard-greetings?saved=1';
         }
 
         if ($action === 'ai_generate') {
             $created = \App\Services\DashboardGreetingAiService::generate($actorId, $pdo, (int)($input['ai_count'] ?? 12), (string)($input['ai_tone'] ?? ''));
             Audit::log('dashboard.greetings.ai_generated', $actorId, 'dashboard_greeting_quotes', 'ai', ['created' => $created]);
-            return '/admin/settings/dashboard-greetings?saved=1&created='.$created;
+            return '/system/settings/dashboard-greetings?saved=1&created='.$created;
         }
 
         if ($action === 'deactivate_quote') {
@@ -63,7 +63,7 @@ final class DashboardGreetingSettingsService
                 $statement->execute([':id' => $id]);
                 Audit::log('dashboard.greetings.deactivated', $actorId, 'dashboard_greeting_quotes', (string)$id);
             }
-            return '/admin/settings/dashboard-greetings?saved=1';
+            return '/system/settings/dashboard-greetings?saved=1';
         }
 
         $id = max(0, (int)($input['id'] ?? 0));
@@ -79,7 +79,7 @@ final class DashboardGreetingSettingsService
             isset($input['is_active'])
         );
         Audit::log('dashboard.greetings.saved', $actorId, 'dashboard_greeting_quotes', (string)$id);
-        return '/admin/settings/dashboard-greetings?saved=1';
+        return '/system/settings/dashboard-greetings?saved=1';
     }
     public static function data(PDO $pdo, array $query, string $error): array
     {

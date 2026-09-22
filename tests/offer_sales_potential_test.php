@@ -114,6 +114,16 @@ foreach ([
 ] as [$amount,$period,$probability,$expected]) {
     check(Sales::summary(['expected_revenue'=>$amount,'expected_revenue_period'=>$period,'closing_probability'=>$probability])['compact'] === $expected,'Compact values and separator');
 }
+$_SESSION=['user_id'=>9];
+$_ENV['APP_ENV']='local'; $_ENV['TENANT_OFFER_READS']='1';
+check(!App\Services\OfferSalesPotentialAccess::allowed(), 'Global admin cannot bypass tenant potential gate');
+check(Sales::formData($pdo,$read())===['ready'=>false], 'Tenant form exposes no potential');
+$unchanged=$read();
+try { Sales::fromPost($pdo,$base + ['expected_revenue'=>'999']); throw new RuntimeException('Tenant potential POST accepted'); }
+catch (OfferFormValidationException $e) { check($e->errorCode==='sales_potential_forbidden','Tenant potential POST denied'); }
+check(Sales::fromPost($pdo,$oldForm)===null && $read()===$unchanged,'Normal tenant edits preserve existing potential');
+$_ENV['TENANT_OFFER_READS']='0';
+check(App\Services\OfferSalesPotentialAccess::allowed(),'Legacy permission preserved');
 $_SESSION=[];
 check(!App\Services\OfferSalesPotentialAccess::allowed(),'Anonymous denied');
 echo "Offer sales potential migration, create/edit, validation, atomicity and view tests passed.\n";

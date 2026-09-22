@@ -23,12 +23,12 @@ final class AuthenticationController extends AbstractController
         $result = MicrosoftLoginFlowService::callback($pdo, $_GET, $_SERVER, $_SESSION);
         $this->redirect($result['next'] ?? AfterLoginRedirectService::resolve($pdo, (int)($_SESSION['user_id'] ?? 0), Auth::can('customers.edit'), Auth::consumeIntendedUrl('')));
     }
-    public function twoFactor(): void { $this->redirect('/admin/login'); }
+    public function twoFactor(): void { $this->redirect('/system/login'); }
     public function logout(): void
     {
         Audit::log('logout', \current_user_id());
         session_destroy();
-        $this->redirect('/admin/login');
+        $this->redirect('/system/login');
     }
     public function inviteLogin(): void
     {

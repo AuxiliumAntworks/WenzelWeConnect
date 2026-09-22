@@ -32,7 +32,7 @@ use App\Admin\Ui;
                         : $name;
                     $title = $type === 'customer' ? ' title="'.\e($name).'"' : '';
                     $nameHtml = $type === 'customer' && !empty($row['group_key'])
-                        ? '<a href="/admin/revenue?customer_id='.(int)$row['group_key'].'"'.$title.'>'.\e($displayName).'</a>'
+                        ? '<a href="/system/revenue?customer_id='.(int)$row['group_key'].'"'.$title.'>'.\e($displayName).'</a>'
                         : '<span'.$title.'>'.\e($displayName).'</span>';
                     ?>
                     <tr>

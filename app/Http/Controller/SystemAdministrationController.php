@@ -24,8 +24,8 @@ use Throwable;
 
 final class SystemAdministrationController extends AbstractController
 {
-    public function settings(): never { $this->redirect('/admin/settings/offers'); }
-    public function blockCategories(): never { $this->redirect('/admin/settings/block-groups?merged=1'); }
+    public function settings(): never { $this->redirect('/system/settings/offers'); }
+    public function blockCategories(): never { $this->redirect('/system/settings/block-groups?merged=1'); }
     public function europeanHolidays(): void
     {
         require_login();
@@ -46,7 +46,7 @@ final class SystemAdministrationController extends AbstractController
         }
         echo $this->render('system/european-holidays', get_defined_vars());
     }
-    public function oauthLoginAlias(): never { $this->redirect('/admin/system/oauth-login'); }
+    public function oauthLoginAlias(): never { $this->redirect('/system/system/oauth-login'); }
     public function users(): void
     {
             require_login(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); \App\Services\UserSignatureSchemaService::ensureUserMail($pdo);
@@ -178,7 +178,7 @@ final class SystemAdministrationController extends AbstractController
                     $pdo->prepare('DELETE FROM roles WHERE id=:id')->execute([':id'=>$id]);
                     Audit::log('role.deleted', current_user_id(), 'role', (string)$id);
                 }
-                redirect('/admin/roles?saved=1');
+                redirect('/system/roles?saved=1');
             }
             $roles=$pdo->query('SELECT r.*, COUNT(DISTINCT ur.user_id) AS user_count, COUNT(DISTINCT rp.permission_id) AS permission_count FROM roles r LEFT JOIN user_roles ur ON ur.role_id=r.id LEFT JOIN role_permissions rp ON rp.role_id=r.id GROUP BY r.id ORDER BY r.is_system DESC, r.name')->fetchAll();
         echo $this->render('system/roles', get_defined_vars());
@@ -232,7 +232,7 @@ final class SystemAdministrationController extends AbstractController
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_delta_interval_minutes', (string)max(5,min(1440,(int)($_POST['lead_calendar_delta_interval_minutes']??10))), 'number', 'Outlook Delta-Intervall', 'Automatischer Sicherheitsabgleich in Minuten.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_conflict_minutes', (string)max(0,min(1440,(int)($_POST['lead_calendar_conflict_minutes']??5))), 'number', 'Outlook Konfliktfenster', 'Zeitfenster in Minuten für parallele Änderungen.');
                 Audit::log('system.oauth_login_settings_saved', current_user_id(), 'offer_settings', 'auth_m365');
-                redirect('/admin/system/oauth-login?saved=1');
+                redirect('/system/system/oauth-login?saved=1');
             }
         $pdo = Database::pdo();
         $calendarConnection = \App\Services\M365LegacyCalendarConnectionService::find($pdo, (int)\current_user_id());
@@ -263,12 +263,12 @@ final class SystemAdministrationController extends AbstractController
                     if ($role) {
                         $_SESSION['superadmin_view_role_id'] = (int)$role['id'];
                         Audit::log('superadmin.view_as_role.enabled', current_user_id(), 'role', (string)$role['id'], ['role'=>(string)$role['name'], 'code'=>(string)$role['code']]);
-                        redirect('/admin?view_as_role=1');
+                        redirect('/system?view_as_role=1');
                     }
                 }
                 unset($_SESSION['superadmin_view_role_id']);
                 Audit::log('superadmin.view_as_role.disabled', current_user_id(), 'role', null, []);
-                redirect('/admin/system/view-as-role?saved=1');
+                redirect('/system/system/view-as-role?saved=1');
             }
         echo $this->render('system/view-as-role', get_defined_vars());
     }
@@ -387,7 +387,7 @@ final class SystemAdministrationController extends AbstractController
                     $excludedCountries = isset($_POST['vat_country_blacklist_present'])
                         ? \App\Services\MonthlyVatCountryPolicyService::normalize($_POST['vat_excluded_countries'] ?? []) : null;
                 } catch (\RuntimeException $exception) {
-                    redirect('/admin/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage()));
+                    redirect('/system/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage()));
                 }
                 $postedIds=$_POST['report_user_ids']??[];
                 $postedIds=is_array($postedIds)?array_values(array_unique(array_filter(array_map('intval',$postedIds),static fn(int $id):bool=>$id>0))):[];
@@ -397,7 +397,7 @@ final class SystemAdministrationController extends AbstractController
                 if(function_exists('editorjs_is_json')&&editorjs_is_json($extraRaw))$extraRaw=trim((string)\App\Services\MailEditorService::plain($extraRaw));
                 $extra=[];$invalid=[];foreach(preg_split('/[;,\r
 ]+/',$extraRaw)?:[] as $part){$email=trim((string)$part);if($email==='')continue;if(!filter_var($email,FILTER_VALIDATE_EMAIL)){$invalid[]=$email;continue;}$extra[mb_strtolower($email,'UTF-8')]=$email;}
-                if($invalid)redirect('/admin/settings/monthly-vat-check?error='.urlencode('Ungültige E-Mail-Adresse(n): '.implode(', ',$invalid)));
+                if($invalid)redirect('/system/settings/monthly-vat-check?error='.urlencode('Ungültige E-Mail-Adresse(n): '.implode(', ',$invalid)));
                 $day=max(1,min(28,(int)($_POST['check_day']??1)));
                 $cronBatchLimit=max(1,min(20,(int)($_POST['cron_batch_limit']??2)));
                 $cronWindowStart=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',(string)($_POST['cron_window_start']??''))?(string)$_POST['cron_window_start']:'00:00';
@@ -417,7 +417,7 @@ final class SystemAdministrationController extends AbstractController
 
                 if ($vatPostedPlans !== null) {
                     try { \App\Services\MonthlyVatPlanService::save($pdo, $vatPostedPlans); }
-                    catch (\RuntimeException $exception) { redirect('/admin/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage())); }
+                    catch (\RuntimeException $exception) { redirect('/system/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage())); }
                 }
                 if ($excludedCountries !== null) { \App\Services\MonthlyVatCountryPolicyService::save($pdo, $excludedCountries); }
                 if ($vatActiveOnly !== null) { \App\Services\MonthlyVatCustomerPolicyService::save($pdo, $vatActiveOnly); }
@@ -436,7 +436,7 @@ final class SystemAdministrationController extends AbstractController
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_secret_encrypted',$hmrcSecretPayload,'text','HMRC VAT Client Secret','AES-256-GCM-verschlüsseltes Client Secret der HMRC-Anwendung.');
                 if($oldHmrcEnvironment!==$hmrcEnvironment||$oldHmrcClientId!==$hmrcClientId||$hmrcSecretChanged){\App\Services\HmrcVatTokenService::clearCachedToken(\App\Core\Database::pdo());}
                 Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['plans'=>$vatPostedPlans,'excluded_countries'=>$excludedCountries,'active_only'=>$vatActiveOnly,'enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
-                redirect('/admin/settings/monthly-vat-check?saved=1');
+                redirect('/system/settings/monthly-vat-check?saved=1');
             }
         $vatPlans = \App\Services\MonthlyVatPlanService::resolved(\App\Services\MonthlyVatPlanService::load($pdo));
         $vatPlansReady = \App\Services\MonthlyVatScopeService::ready($pdo);
@@ -580,7 +580,7 @@ final class SystemAdministrationController extends AbstractController
                     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) { $pdo->rollBack(); }
                     $returnParams['relationship_error'] = $e->getMessage();
                 }
-                redirect('/admin/system/mssql-contacts?'.http_build_query($returnParams));
+                redirect('/system/system/mssql-contacts?'.http_build_query($returnParams));
             }
             $mssqlQueueActions = ['queue_address_test','fill_missing_address_data','save_address0_mapping','bulk_save_address0_mappings','bulk_fill_missing_data'];
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($mssqlPostAction, $mssqlQueueActions, true)) {
@@ -622,7 +622,7 @@ final class SystemAdministrationController extends AbstractController
                 } catch (Throwable $e) {
                     $returnParams['fill_error'] = $e->getMessage();
                 }
-                redirect('/admin/system/mssql-contacts?'.http_build_query($returnParams));
+                redirect('/system/system/mssql-contacts?'.http_build_query($returnParams));
             }
         extract(\App\Services\MssqlContactsPageService::data(Database::pdo(), $_GET), EXTR_OVERWRITE);
         echo $this->render('system/mssql-contacts', get_defined_vars());
@@ -651,7 +651,7 @@ final class SystemAdministrationController extends AbstractController
     public function trustedNetworks(): void
     {
             require_login(); Auth::requirePermission('networks.manage'); $pdo=Database::pdo();
-            $networkBasePath = '/admin/settings/trusted-networks';
+            $networkBasePath = '/system/settings/trusted-networks';
             BrowserTestAccessService::ensureSchema($pdo);
             if($_SERVER['REQUEST_METHOD']==='POST'){
                 csrf_check();
@@ -664,7 +664,7 @@ final class SystemAdministrationController extends AbstractController
                     }
                     try {
                         $created=BrowserTestAccessService::create($userId, $userId, $clientIp);
-                        $testUrl=\App\Services\ApplicationUrlService::publicBase($_SERVER).'/admin/browser-test-access/#token='.rawurlencode($created['token']);
+                        $testUrl=\App\Services\ApplicationUrlService::publicBase($_SERVER).'/system/browser-test-access/#token='.rawurlencode($created['token']);
                         $_SESSION['browser_test_access_created']=[
                             'id'=>(int)$created['id'],
                             'url'=>$testUrl,
@@ -751,10 +751,10 @@ final class SystemAdministrationController extends AbstractController
                 try {
                     HelpService::saveMode($mode);
                     Audit::log('settings.help_system.saved', current_user_id(), 'offer_settings', 'help_visibility_mode', ['mode'=>$mode]);
-                    redirect('/admin/settings/help?saved=1');
+                    redirect('/system/settings/help?saved=1');
                 } catch (Throwable $e) {
                     error_log('Hilfesystem-Einstellung konnte nicht gespeichert werden: '.$e->getMessage());
-                    redirect('/admin/settings/help?error=save');
+                    redirect('/system/settings/help?error=save');
                 }
             }
             $helpMode = HelpService::mode();
@@ -767,7 +767,7 @@ final class SystemAdministrationController extends AbstractController
             if (($_POST['action'] ?? '') === 'revert' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 Auth::requirePermission('logging.revert');
                 $ok = Audit::restore((int)($_POST['log_id'] ?? 0), current_user_id());
-                redirect('/admin/settings/logging?' . ($ok ? 'reverted=1' : 'reverted=0'));
+                redirect('/system/settings/logging?' . ($ok ? 'reverted=1' : 'reverted=0'));
             }
 
             $q = trim((string)($_GET['q'] ?? ''));
@@ -833,7 +833,7 @@ final class SystemAdministrationController extends AbstractController
                 foreach ($query as $key => $value) {
                     if ($value === null || $value === '') { unset($query[$key]); }
                 }
-                return '/admin/settings/logging'.($query ? '?'.http_build_query($query) : '');
+                return '/system/settings/logging'.($query ? '?'.http_build_query($query) : '');
             };
 
             $decodeLogJson = static function ($value): array {
@@ -962,7 +962,7 @@ final class SystemAdministrationController extends AbstractController
                 Audit::log('system.pdf_debug_setting_updated', current_user_id(), 'offer_settings', 'pdf_debug_logging_enabled', [
                     'enabled' => $enabled === '1',
                 ]);
-                redirect('/admin/system?pdf_debug_saved=1');
+                redirect('/system/system?pdf_debug_saved=1');
             }
 
             $pdfDebugEnabled = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_debug_logging_enabled', '0') === '1';
@@ -1025,7 +1025,7 @@ final class SystemAdministrationController extends AbstractController
                 $cronKey = bin2hex(random_bytes(32));
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'system_cron_key', $cronKey, 'text', 'System-Cron-Schlüssel', 'Gemeinsamer Schlüssel für alle serverseitigen Cronjobs.');
                 Audit::log('system.cron_key_rotated', current_user_id(), 'offer_settings', 'system_cron_key');
-                redirect('/admin/system/cron-jobs?rotated=1');
+                redirect('/system/system/cron-jobs?rotated=1');
             }
         }
         $cronKey = \App\Services\CronAccessService::key(\App\Core\Database::pdo(), true);
@@ -1052,7 +1052,7 @@ final class SystemAdministrationController extends AbstractController
                 if (!preg_match('/^\d+$/', $invoiceCycleDays) || (int)$invoiceCycleDays > 3650) { $errors[] = 'Der Standard-Fakturenlauf muss zwischen 0 und 3650 Tagen liegen.'; }
                 if ($errors) {
                     $_SESSION['customer_defaults_error'] = implode(' ', $errors);
-                    redirect('/admin/settings/customer-defaults?error=validation');
+                    redirect('/system/settings/customer-defaults?error=validation');
                 }
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'customer_default_payment_terms_days', (string)(int)$paymentTermsDays, 'number', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'customer_default_invoice_cycle_days', (string)(int)$invoiceCycleDays, 'number', 'Standard-Fakturenlauf in Tagen', 'Vorbelegung des Fakturenlaufs bei neuen Unternehmen.');
@@ -1060,7 +1060,7 @@ final class SystemAdministrationController extends AbstractController
                     'payment_terms_days'=>(int)$paymentTermsDays,
                     'invoice_cycle_days'=>(int)$invoiceCycleDays,
                 ]);
-                redirect('/admin/settings/customer-defaults?saved=1');
+                redirect('/system/settings/customer-defaults?saved=1');
             }
         echo $this->render('system/customer-defaults', get_defined_vars());
     }
@@ -1099,22 +1099,22 @@ final class SystemAdministrationController extends AbstractController
                 $action = (string)($_POST['action'] ?? 'status');
                 if ($action === 'resend') {
                     $result = \App\Services\ImprovementSuggestionNotificationService::sysadmins($pdo, $suggestion, context:['host'=>(string)($_SERVER['HTTP_HOST'] ?? ''),'actor_id'=>current_user_id()]);
-                    redirect('/admin/settings/improvement-suggestions/show?id='.$id.($result['sent'] ? '&resent=1' : '&mail_failed=1'));
+                    redirect('/system/settings/improvement-suggestions/show?id='.$id.($result['sent'] ? '&resent=1' : '&mail_failed=1'));
                 }
                 if ($action === 'resend_confirmation') {
                     $result = \App\Services\ImprovementSuggestionNotificationService::submitter($pdo, $suggestion, context:['actor_id'=>current_user_id()]);
-                    redirect('/admin/settings/improvement-suggestions/show?id='.$id.($result['sent'] ? '&confirmation_resent=1' : '&confirmation_failed=1'));
+                    redirect('/system/settings/improvement-suggestions/show?id='.$id.($result['sent'] ? '&confirmation_resent=1' : '&confirmation_failed=1'));
                 }
                 if ($action === 'reply') {
                     $replySubject = trim((string)($_POST['reply_subject'] ?? ''));
                     $replyMessage = trim((string)($_POST['reply_message'] ?? ''));
                     $result = ImprovementSuggestionReplyService::send($pdo, $suggestion, $replySubject, $replyMessage, $_FILES['reply_images'] ?? []);
                     if ($result['sent']) {
-                        redirect('/admin/settings/improvement-suggestions/show?id='.$id.'&reply_sent=1#reply-form');
+                        redirect('/system/settings/improvement-suggestions/show?id='.$id.'&reply_sent=1#reply-form');
                     }
                     $_SESSION['improvement_suggestion_reply_error_'.$id] = (string)($result['error'] ?? 'Die Antwort konnte nicht gesendet werden.');
                     $_SESSION['improvement_suggestion_reply_input_'.$id] = ['subject'=>$replySubject, 'message'=>$replyMessage];
-                    redirect('/admin/settings/improvement-suggestions/show?id='.$id.'&reply_failed=1#reply-form');
+                    redirect('/system/settings/improvement-suggestions/show?id='.$id.'&reply_failed=1#reply-form');
                 }
                 $newStatus = (string)($_POST['status'] ?? 'new');
                 if (!in_array($newStatus, ['new','in_progress','done','rejected'], true)) { $newStatus = 'new'; }
@@ -1137,7 +1137,7 @@ final class SystemAdministrationController extends AbstractController
                         $statusMailQuery = '&status_mail_failed=1';
                     }
                 }
-                redirect('/admin/settings/improvement-suggestions/show?id='.$id.'&saved=1'.$statusMailQuery);
+                redirect('/system/settings/improvement-suggestions/show?id='.$id.'&saved=1'.$statusMailQuery);
             }
             $categoryLabels = ['improvement'=>'Verbesserung','bug'=>'Fehler','usability'=>'Bedienung','other'=>'Sonstiges'];
             $statusLabels = ['new'=>'Neu','in_progress'=>'In Bearbeitung','done'=>'Erledigt','rejected'=>'Abgelehnt'];
@@ -1196,7 +1196,7 @@ final class SystemAdministrationController extends AbstractController
                         $palletType = $ptStmt->fetch() ?: null;
                     }
                     if (!$palletType) {
-                        redirect('/admin/settings/tariffs?error=loading_unit_required'.($id>0 ? '&edit='.$id : ''));
+                        redirect('/system/settings/tariffs?error=loading_unit_required'.($id>0 ? '&edit='.$id : ''));
                     }
                     $palletCode = (string)$palletType['code'];
                     $palletName = (string)$palletType['name'];
@@ -1266,7 +1266,7 @@ final class SystemAdministrationController extends AbstractController
                         }
                     }
                     \App\Services\FreightMatrixCatalogService::syncCountryZonesToSet($pdo, (int)$id);
-                    redirect('/admin/settings/tariffs?saved=1');
+                    redirect('/system/settings/tariffs?saved=1');
                 }
 
                 if ($action === 'delete_tariff_set') {
@@ -1276,9 +1276,9 @@ final class SystemAdministrationController extends AbstractController
                         $usedStmt->execute([':id'=>$id]);
                         if ((int)$usedStmt->fetchColumn() === 0) {
                             $pdo->prepare('DELETE FROM freight_tariff_sets WHERE id=:id')->execute([':id'=>$id]);
-                            redirect('/admin/settings/tariffs?saved=1');
+                            redirect('/system/settings/tariffs?saved=1');
                         }
-                        redirect('/admin/settings/tariffs?error=used');
+                        redirect('/system/settings/tariffs?error=used');
                     }
                 }
             }
@@ -1310,7 +1310,7 @@ final class SystemAdministrationController extends AbstractController
             ];
             if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) { \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo); }
             $palletTypeOptionsForTariffs = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
-            // v418: Auf /admin/settings/tariffs muss die Zonenmodell-Auswahl vollständig sein.
+            // v418: Auf /system/settings/tariffs muss die Zonenmodell-Auswahl vollständig sein.
             // Die bisherige landbezogene Auswahl hat Modelle anderer Länder ausgeblendet und war bei vielen Modellen missverständlich.
             $zoneModelOptionsForTariffs = [];
             if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {

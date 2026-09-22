@@ -90,6 +90,6 @@ final class LeadStatusController extends AbstractController
         $pdo->commit();
 
         Audit::log('lead_statuses.updated', \current_user_id(), 'settings', 'lead_statuses', ['rows' => $savedRows]);
-        $this->redirect('/admin/settings/lead-statuses?saved=1');
+        $this->redirect('/system/settings/lead-statuses?saved=1');
     }
 }

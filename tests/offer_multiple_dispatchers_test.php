@@ -42,7 +42,7 @@ foreach (['Disponenten', 'Max Muster', 'Erika Beispiel', 'nicht im PDF angedruck
     if (!str_contains($multipleHtml, $needle)) { throw new RuntimeException('Disponentenkarte rendert Inhalt nicht: '.$needle); }
 }
 $emptyHtml = \App\Views\OfferContactCardRenderer::multiple('Disponenten', [], 403);
-if (!str_contains($emptyHtml, '/admin/offers/edit?id=403') || !str_contains($emptyHtml, 'Nicht ausgewählt')) {
+if (!str_contains($emptyHtml, '/system/offers/edit?id=403') || !str_contains($emptyHtml, 'Nicht ausgewählt')) {
     throw new RuntimeException('Leere Disponentenkarte enthält keinen Bearbeitungshinweis.');
 }
 

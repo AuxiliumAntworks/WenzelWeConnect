@@ -35,7 +35,7 @@ foreach (['bad',[],null] as $bad) {
     try { Filter::filter($bad); throw new LogicException('Invalid signal accepted'); } catch (InvalidArgumentException) {}
 }
 if (Filter::filter('')['sql']!=='') throw new RuntimeException('Empty filter changes results');
-$returnUrl = \App\Services\AdminFilterMemoryService::returnUrl([], '/admin/tenders?signal=red&category_code=project&q=Transport', ['/admin/tenders'], '/admin/tenders');
+$returnUrl = \App\Services\AdminFilterMemoryService::returnUrl([], '/system/tenders?signal=red&category_code=project&q=Transport', ['/system/tenders'], '/system/tenders');
 parse_str((string)parse_url($returnUrl, PHP_URL_QUERY), $returnFilters);
 if ($returnFilters !== ['signal'=>'red','category_code'=>'project','q'=>'Transport']) throw new RuntimeException('Return navigation loses combined filters');
 echo "Tender signal filter: SQL matches displayed colors, deadlines, open requests, final statuses and counts.\n";

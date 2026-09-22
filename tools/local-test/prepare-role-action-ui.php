@@ -13,4 +13,4 @@ try {
     // No user assignment, action grant or data-level grant is inferred from these draft roles.
     $pdo->commit();
 } catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
-echo "Rollenentwürfe: http://127.0.0.1:8088/admin/tenant-role-actions?tenant=$w\n";
+echo "Rollenentwürfe: http://127.0.0.1:8088/system/tenant-role-actions?tenant=$w\n";

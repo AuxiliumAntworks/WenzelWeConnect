@@ -28,7 +28,7 @@ try {
     mailSame(1,(int)$pdo->query('SELECT COUNT(*) FROM customer_addresses')->fetchColumn(),'Replay cannot duplicate a branch');
     $event=end(App\Core\Audit::$events);mailSame('shippingnet.decision_applied',$event[0],'Decision audited');
     mailSame(7,$event[1][0],'Audit API receives actor as integer');
-    mailCheck(str_contains(file_get_contents(dirname(__DIR__).'/app/Http/routes.php'),"'/admin/settings/shippingnet-companies/decision', [\\App\\Http\\Controller\\ShippingnetDecisionController::class, 'handle'], Router::SUPERADMIN"),'Explicit superadmin route');
+    mailCheck(str_contains(file_get_contents(dirname(__DIR__).'/app/Http/routes.php'),"'/system/settings/shippingnet-companies/decision', [\\App\\Http\\Controller\\ShippingnetDecisionController::class, 'handle'], Router::SUPERADMIN"),'Explicit superadmin route');
     echo "shippingnet decision controller tests passed\n";
 } finally {if(is_file($root.'/.companies.lock'))unlink($root.'/.companies.lock');rmdir($root);}
 }

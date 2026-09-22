@@ -19,13 +19,13 @@ final class LeadDocumentController
         csrf_check();
         $result = \App\Services\LeadDocumentStorageService::upload($pdo, $leadId, $_FILES['documents'] ?? null, current_user_id());
         if ($result['count'] < 1 && !$result['errors']) {
-            redirect('/admin/leads/show?id='.$leadId.'&document_error='.urlencode('Keine Dokumente gewählt.').'#lead-documents');
+            redirect('/system/leads/show?id='.$leadId.'&document_error='.urlencode('Keine Dokumente gewählt.').'#lead-documents');
         }
         Audit::log('lead.documents.uploaded', current_user_id(), 'lead', (string) $leadId, ['count' => $result['count'], 'errors' => $result['errors']]);
         if ($result['count'] > 0) {
             \App\Services\LeadResponsibleNotificationService::notify($pdo, $leadId, current_user_id(), 'Dokumente ergänzt: '.(int) $result['count'].' Datei(en).');
         }
-        $url = '/admin/leads/show?id='.$leadId.'&documents_uploaded='.(int) $result['count'];
+        $url = '/system/leads/show?id='.$leadId.'&documents_uploaded='.(int) $result['count'];
         if ($result['errors']) {
             $url .= '&document_error='.urlencode(implode(' | ', $result['errors']));
         }
@@ -79,7 +79,7 @@ final class LeadDocumentController
         csrf_check();
         $documentId = (int) ($_POST['document_id'] ?? 0);
         LeadDocumentService::delete($pdo,$leadId,$documentId,current_user_id());
-        redirect('/admin/leads/show?id='.$leadId.'&document_deleted=1#lead-documents');
+        redirect('/system/leads/show?id='.$leadId.'&document_deleted=1#lead-documents');
     }
 
     public function pdf(): void

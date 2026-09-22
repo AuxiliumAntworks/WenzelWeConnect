@@ -10,6 +10,7 @@ final class OfferSalesPotentialAccess
 
     public static function allowed(): bool
     {
-        return Auth::can(self::PERMISSION);
+        // The tenant action catalog does not yet authorize sales-potential fields.
+        return !\App\Tenancy\OfferReadMode::enabled() && Auth::can(self::PERMISSION);
     }
 }

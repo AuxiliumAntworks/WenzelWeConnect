@@ -13,7 +13,7 @@ final class MailSettingsController extends AbstractController
     public function runSalesReminders(): never
     {
         $result=\App\Services\OfferReminderProcessor::process(\App\Core\Database::pdo(), 50, server: $_SERVER);
-        $this->redirect('/admin/settings/mail?saved=1&customer_reminders_checked='.(int)$result['customer']['checked'].'&customer_reminders_sent='.(int)$result['customer']['sent'].'&customer_reminders_failed='.(int)$result['customer']['failed'].'&sales_reminders_checked='.(int)$result['sales']['checked'].'&sales_reminders_sent='.(int)$result['sales']['sent'].'&sales_reminders_failed='.(int)$result['sales']['failed']);
+        $this->redirect('/system/settings/mail?saved=1&customer_reminders_checked='.(int)$result['customer']['checked'].'&customer_reminders_sent='.(int)$result['customer']['sent'].'&customer_reminders_failed='.(int)$result['customer']['failed'].'&sales_reminders_checked='.(int)$result['sales']['checked'].'&sales_reminders_sent='.(int)$result['sales']['sent'].'&sales_reminders_failed='.(int)$result['sales']['failed']);
     }
 
     public function oauthStart(): never
@@ -22,7 +22,7 @@ final class MailSettingsController extends AbstractController
         $clientId = trim((string) \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_client_id', ''));
         $clientSecret = \App\Services\M365SystemConnectionService::clientSecret(Database::pdo());
         if ($clientId === '' || $clientSecret === '') {
-            $this->redirect('/admin/settings/mail?oauth_error='.urlencode('Bitte zuerst Client ID und Client Secret speichern.'));
+            $this->redirect('/system/settings/mail?oauth_error='.urlencode('Bitte zuerst Client ID und Client Secret speichern.'));
         }
         $state = bin2hex(random_bytes(16));
         $_SESSION['wenzel_m365_oauth_state'] = $state;
@@ -67,10 +67,10 @@ final class MailSettingsController extends AbstractController
             \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'offer_mail_m365_connected_email', $email, 'email', 'Verbundenes Microsoft-Konto', 'Systemmail-Adresse für Graph-Versand.');
             \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'offer_mail_transport', 'microsoft_graph_system', 'select', 'Mailversand-Art', 'Microsoft Graph OAuth / Systemmail-Adresse.');
             Audit::log('offer.mail_settings.m365_connected', current_user_id(), 'offer_settings', 'mail', ['email' => $email]);
-            $this->redirect('/admin/settings/mail?oauth_connected=1');
+            $this->redirect('/system/settings/mail?oauth_connected=1');
         } catch (Throwable $error) {
             Audit::log('offer.mail_settings.m365_connect_failed', current_user_id(), 'offer_settings', 'mail', ['error' => $error->getMessage()]);
-            $this->redirect('/admin/settings/mail?oauth_error='.urlencode($error->getMessage()));
+            $this->redirect('/system/settings/mail?oauth_error='.urlencode($error->getMessage()));
         }
     }
 
@@ -81,7 +81,7 @@ final class MailSettingsController extends AbstractController
             \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), $key, '', 'text', $key, 'Zurückgesetzt.');
         }
         Audit::log('offer.mail_settings.m365_disconnected', current_user_id(), 'offer_settings', 'mail');
-        $this->redirect('/admin/settings/mail?saved=1&oauth_disconnected=1');
+        $this->redirect('/system/settings/mail?saved=1&oauth_disconnected=1');
     }
 
     private function requireOAuthAdministration(): void
@@ -171,10 +171,10 @@ final class MailSettingsController extends AbstractController
                         }
                         $diag = \App\Services\SmtpMailTransport::connectionTest();
                         Audit::log('offer.mail_settings.smtp_connection_ok', current_user_id(), 'offer_settings', 'mail', $diag);
-                        redirect('/admin/settings/mail?saved=1&smtp_test_ok=1&smtp_ms='.(int)$diag['duration_ms']);
+                        redirect('/system/settings/mail?saved=1&smtp_test_ok=1&smtp_ms='.(int)$diag['duration_ms']);
                     } catch (Throwable $e) {
                         Audit::log('offer.mail_settings.smtp_connection_failed', current_user_id(), 'offer_settings', 'mail', ['error'=>$e->getMessage()]);
-                        redirect('/admin/settings/mail?saved=1&smtp_test_failed='.urlencode($e->getMessage()));
+                        redirect('/system/settings/mail?saved=1&smtp_test_failed='.urlencode($e->getMessage()));
                     }
                 }
 
@@ -199,14 +199,14 @@ final class MailSettingsController extends AbstractController
                         if (!$ok) { throw new RuntimeException('Die Versandfunktion meldete keinen erfolgreichen Versand.'); }
                         \App\Services\MailTestLogService::record(\App\Core\Database::pdo(), current_user_id(), $testTo, $testSubject, $testBodyHtml, $replyTo, 'sent', '');
                         Audit::log('offer.mail_settings.test_sent', current_user_id(), 'offer_settings', 'mail', ['to'=>$testTo, 'transport'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_transport', 'php_mail')]);
-                        redirect('/admin/settings/mail?saved=1&test_sent=1');
+                        redirect('/system/settings/mail?saved=1&test_sent=1');
                     } catch (Throwable $e) {
                         \App\Services\MailTestLogService::record(\App\Core\Database::pdo(), current_user_id(), $testTo ?: '(ungültig)', $testSubject, $testBodyHtml ?? $testBody ?? '', $replyTo, 'failed', $e->getMessage());
                         Audit::log('offer.mail_settings.test_failed', current_user_id(), 'offer_settings', 'mail', ['to'=>$testTo, 'error'=>$e->getMessage()]);
-                        redirect('/admin/settings/mail?saved=1&test_failed='.urlencode($e->getMessage()));
+                        redirect('/system/settings/mail?saved=1&test_failed='.urlencode($e->getMessage()));
                     }
                 }
-                redirect('/admin/settings/mail?saved=1');
+                redirect('/system/settings/mail?saved=1');
             }
         $systemMailRedirectUri = \App\Services\M365SystemConnectionService::redirectUri($_SERVER);
         $systemMailPreview = \App\Services\SystemMailTemplateService::html('Beispielmail aus WeConnect', '<p style="'.\App\Services\MailStyleService::base('1.65').';margin:0;color:#273044;">So werden allgemeine Systemmails künftig formatiert.</p>');

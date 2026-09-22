@@ -8,7 +8,7 @@ $view=file_get_contents($root.'/app/Views/newsletters/campaign-edit.php') ?: '';
 $javascript=file_get_contents($root.'/public/assets/admin/newsletters.js') ?: '';
 
 foreach ([
-    '/admin/newsletters/system-recipient-preset',
+    '/system/newsletters/system-recipient-preset',
     "[NewsletterController::class, 'systemRecipientPreset']",
 ] as $needle) {
     if (!str_contains($routes,$needle)) { throw new RuntimeException('Systemempfänger-Route fehlt: '.$needle); }
@@ -22,7 +22,7 @@ foreach (['data-system-contact-search', 'data-system-contact-results', 'data-sys
 if (str_contains($view,"!\$systemRecipientModeAvailable")) {
     throw new RuntimeException('Die Systemquelle wird weiterhin ohne vorhandenen Preset-Kontext deaktiviert.');
 }
-foreach (['searchSystemRecipients', 'selectSystemRecipient', '/admin/leads/contact-search?q=', '/admin/newsletters/system-recipient-preset?contact_id=', 'Bitte einen Systemkontakt auswählen.'] as $needle) {
+foreach (['searchSystemRecipients', 'selectSystemRecipient', '/system/leads/contact-search?q=', '/system/newsletters/system-recipient-preset?contact_id=', 'Bitte einen Systemkontakt auswählen.'] as $needle) {
     if (!str_contains($javascript,$needle)) { throw new RuntimeException('Systemempfänger-Livesuche fehlt: '.$needle); }
 }
 

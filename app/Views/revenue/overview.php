@@ -17,8 +17,8 @@ Layout::pageStart('Umsätze & Deckungsbeiträge', $scopeTitle . ' · getrennt na
 
         if ((int)$totals['unmatched_count'] > 0 || (int)$totals['warning_count'] > 0) {
             echo '<div class="wc-revenue-quality">';
-            if ((int)$totals['unmatched_count'] > 0) echo '<a href="/admin/revenue/mappings">'.Ui::badge((int)$totals['unmatched_count'].' nicht zugeordnete Buchungen','warning','link').'</a>';
-            if ((int)$totals['warning_count'] > 0) echo '<a href="/admin/revenue/bookings?warnings=1">'.Ui::badge((int)$totals['warning_count'].' Datenwarnungen','danger','warning').'</a>';
+            if ((int)$totals['unmatched_count'] > 0) echo '<a href="/system/revenue/mappings">'.Ui::badge((int)$totals['unmatched_count'].' nicht zugeordnete Buchungen','warning','link').'</a>';
+            if ((int)$totals['warning_count'] > 0) echo '<a href="/system/revenue/bookings?warnings=1">'.Ui::badge((int)$totals['warning_count'].' Datenwarnungen','danger','warning').'</a>';
             echo '</div>';
         }
 

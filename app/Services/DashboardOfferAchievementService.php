@@ -20,7 +20,7 @@ final class DashboardOfferAchievementService
         $scope = DashboardOfferScopeService::scope((int)$user['id'], $pdo, $user);
         $where = '('.implode(' OR ', $scope['where']).')';
         $metrics = [];
-        if (DatabaseSchema::hasColumn($pdo, 'offers', 'sent_at')) $metrics['sent'] = ['o.sent_at', ''];
+        // Versand-Erfolgskarten sind bis zur späteren Wiederaufnahme deaktiviert.
         $accepted = DatabaseSchema::hasColumn($pdo, 'offers', 'accepted_at');
         $response = DatabaseSchema::hasColumn($pdo, 'offers', 'customer_response_at');
         if ($accepted || $response) {

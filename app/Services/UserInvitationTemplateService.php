@@ -24,8 +24,8 @@ final class UserInvitationTemplateService
     public static function templateSanitize(string $template): string {
         $template = trim($template);
         if ($template === '') { return ''; }
-        $template = (string)preg_replace('/\[[^\]]+\]\((https?:\/\/[^)\s]+\/admin\/login\/invite\?token=[A-Za-z0-9_\-=]+)\)/u', '{invite.link}', $template);
-        $template = (string)preg_replace('~https?://[^\s<>()]+/admin/login/invite\?token=[A-Za-z0-9_\-=]+~u', '{invite.link}', $template);
+        $template = (string)preg_replace('/\[[^\]]+\]\((https?:\/\/[^)\s]+\/(?:admin|system)\/login\/invite\?token=[A-Za-z0-9_\-=]+)\)/u', '{invite.link}', $template);
+        $template = (string)preg_replace('~https?://[^\s<>()]+/system/login/invite\?token=[A-Za-z0-9_\-=]+~u', '{invite.link}', $template);
         return trim($template);
     }
 

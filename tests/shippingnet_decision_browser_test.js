@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');const fs=require('node:fs');const pat
    if(url.pathname.endsWith('/search'))return route.fulfill({json:{results:[]}});
    return route.fulfill({body:execFileSync('php',['tests/support/shippingnet_address_page.php','field=1'],{encoding:'utf8'}),contentType:'text/html'});
   });
-  await page.goto('https://fixture.invalid/admin/settings/shippingnet-companies');
+  await page.goto('https://fixture.invalid/system/settings/shippingnet-companies');
   const box=page.locator('.sn-decision').first();
   await box.locator('.sn-decision-preview').click();assert.equal(requests.length,0);assert.ok((await box.locator('.sn-decision-feedback').innerText()).includes('Offen gelassen'));
   await box.locator('.sn-decision-action').selectOption('preserve_vies');await box.locator('.sn-decision-preview').click();await box.locator('.sn-decision-apply').waitFor({state:'visible'});

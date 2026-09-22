@@ -32,6 +32,7 @@ final class M365SystemConnectionService
             $host = (string)($server['HTTP_HOST'] ?? 'localhost');
             $base = $scheme . '://' . $host;
         }
+        // Keep the registered Entra redirect_uri stable; bootstrap forwards the callback to /system.
         return rtrim($base, '/') . '/admin/settings/mail/oauth/callback';
     }
 

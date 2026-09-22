@@ -90,7 +90,7 @@ final class DevicePairingService
             $pdo->commit();
             unset($state['device_pairing_challenge'], $state['device_pairing_token_hash']);
             Audit::log('device.paired', (int)$invite['user_id'], 'user', (string)$invite['user_id'], ['device_type' => $deviceType]);
-            return ['ok'=>true, 'redirect'=>'/admin/login/?device_paired=1'];
+            return ['ok'=>true, 'redirect'=>'/system/login/?device_paired=1'];
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             Audit::log('device.pairing_failed', null, 'user', (string)($invite['user_id'] ?? ''), ['error'=>$e->getMessage()]);

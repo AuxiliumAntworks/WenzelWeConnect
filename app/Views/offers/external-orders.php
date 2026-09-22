@@ -12,7 +12,7 @@ $externalOrders = OfferExternalOrderService::rows($o);
         <li>
             <div><span class="w-small w-muted"><?= e(OfferExternalOrderService::SYSTEMS[$order['system']]) ?></span><strong><?= e($order['number']) ?></strong></div>
             <?php if ($canEditExternalOrders && $externalOrdersReady): ?>
-            <form method="post" action="/admin/offers/operational-data">
+            <form method="post" action="/system/offers/operational-data">
                 <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$o['id'] ?>">
                 <input type="hidden" name="order_action" value="remove"><input type="hidden" name="order_key" value="<?= e(OfferExternalOrderService::key($order)) ?>">
                 <button class="uk-button uk-button-default w-external-order-remove" type="submit" aria-label="<?= e(OfferExternalOrderService::SYSTEMS[$order['system']].' '.$order['number'].' entfernen') ?>" title="Auftragsnummer entfernen"><span aria-hidden="true">×</span></button>
@@ -23,7 +23,7 @@ $externalOrders = OfferExternalOrderService::rows($o);
     </ul>
     <?php else: ?><p class="w-muted w-small w-external-orders-empty">Noch keine Auftragsnummer.</p><?php endif; ?>
     <?php if ($canEditExternalOrders && $externalOrdersReady): ?>
-    <form class="w-external-orders-add" method="post" action="/admin/offers/operational-data">
+    <form class="w-external-orders-add" method="post" action="/system/offers/operational-data">
         <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$o['id'] ?>"><input type="hidden" name="order_action" value="add">
         <div><label class="uk-hidden" for="externalOrderSystem">System</label><select class="uk-select" id="externalOrderSystem" name="order_system"><?php foreach (OfferExternalOrderService::SYSTEMS as $key=>$label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
         <div><label class="uk-hidden" for="externalOrderNumber">Auftragsnummer</label><input class="uk-input" id="externalOrderNumber" name="order_number" maxlength="100" required placeholder="Auftragsnummer" autocomplete="off"></div>

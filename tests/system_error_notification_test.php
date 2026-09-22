@@ -11,7 +11,7 @@ $_ENV['DB_PASSWORD']='private-database-password';
 $_POST=['reason'=>'Private form content'];$_COOKIE=['session'=>'private-cookie'];
 try {
     $exception=(static function(string $secret):Throwable { return new TypeError('UID failure private-database-password token=abc123 Private form content private-cookie https://example.test/?key=abcdef'); })('trace-secret');
-    $report=ServerErrorMonitor::report($exception,null,['REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/admin/leads/show?id=617&token=secret&q=private'],['user_id'=>9]);
+    $report=ServerErrorMonitor::report($exception,null,['REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/system/leads/show?id=617&token=secret&q=private'],['user_id'=>9]);
     $json=json_encode($report);
     foreach (['private-database-password','abc123','Private form content','private-cookie','trace-secret','example.test','?key=','q=private'] as $secret) mailCheck(!str_contains($json,$secret),'Diagnostics redact '.$secret);
     mailSame(['id'=>'617'],$report['identifiers'],'Only safe object identifiers');mailSame(9,$report['user_id'],'Actor ID retained');
@@ -21,7 +21,7 @@ try {
     mailSame(PDOException::class,$wrapped['causes'][0]['type'],'Root cause retained for wrapped exceptions');
     mailCheck(!str_contains(ServerErrorMonitor::redact('SMTP-Fehler bei "cGFzc3dvcmQ="'),'cGFzc3dvcmQ='),'SMTP authentication commands are masked');
     foreach (['Authorization: Bearer abcdef-token','client_secret=abcdef-token'] as $message) mailCheck(!str_contains(ServerErrorMonitor::redact($message),'abcdef-token'),'Compound secret names and bearer credentials are masked');
-    $postReport=ServerErrorMonitor::report(new RuntimeException('Save failed'),null,['REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/admin/tenders/edit'],[],['id'=>'42','tender_id'=>'42','title'=>'Private title','password'=>'Private password']);
+    $postReport=ServerErrorMonitor::report(new RuntimeException('Save failed'),null,['REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/system/tenders/edit'],[],['id'=>'42','tender_id'=>'42','title'=>'Private title','password'=>'Private password']);
     mailSame(['id'=>'42','tender_id'=>'42'],$postReport['identifiers'],'POST object identifiers identify save failures without form data');
     mailCheck(!str_contains(json_encode($postReport),'Private'),'POST content never copied');
     $report['reference']='ERR-fixture-1';ServerErrorMonitor::spool($report,$root.'/outbox');
@@ -66,7 +66,7 @@ try {
         if ($mode==='normal') { mailCheck(!is_file($directory.'/mail.txt'),'Successful requests do not send mail'); continue; }
         $mail=json_decode(file_get_contents($directory.'/mail.txt'),true,512,JSON_THROW_ON_ERROR);
         mailSame(['sys@example.test'],$mail['recipients'],'Bootstrap delivers only to Sysadmin');
-        mailCheck(str_contains($mail['body'],'"id": "42"') && str_contains($mail['body'],'/admin/tenders/edit'),'Mail includes POST record and route');
+        mailCheck(str_contains($mail['body'],'"id": "42"') && str_contains($mail['body'],'/system/tenders/edit'),'Mail includes POST record and route');
         mailCheck(!str_contains($mail['body'],'test-secret-never-send'),'Automatic mail excludes secrets');
         $files=glob($directory.'/*.json');mailSame(1,count($files),'No recursive error report');
         $entry=json_decode(file_get_contents($files[0]),true);

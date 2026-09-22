@@ -15,13 +15,13 @@ $assert = static function (bool $condition, string $message): void {
 };
 
 $actions = [
-    '/admin/customers/check-vat' => 'checkVat',
-    '/admin/customers/default-offer-contacts' => 'saveDefaultOfferContacts',
-    '/admin/customers/request-access/generate' => 'generateRequestAccess',
-    '/admin/customers/request-access/update' => 'updateRequestAccess',
-    '/admin/customers/price-lists/generate' => 'generatePriceList',
-    '/admin/customers/price-lists/activate' => 'activatePriceList',
-    '/admin/customers/price-lists/configure-access' => 'configureFormPriceList',
+    '/system/customers/check-vat' => 'checkVat',
+    '/system/customers/default-offer-contacts' => 'saveDefaultOfferContacts',
+    '/system/customers/request-access/generate' => 'generateRequestAccess',
+    '/system/customers/request-access/update' => 'updateRequestAccess',
+    '/system/customers/price-lists/generate' => 'generatePriceList',
+    '/system/customers/price-lists/activate' => 'activatePriceList',
+    '/system/customers/price-lists/configure-access' => 'configureFormPriceList',
 ];
 foreach ($actions as $path => $method) {
     $assert(str_contains($routes, "\$router->post('".$path."', [CustomerController::class, '".$method."'], 'customers.edit');"), 'Deklarative POST-Route fehlt: '.$path);

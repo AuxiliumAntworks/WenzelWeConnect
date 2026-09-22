@@ -1,7 +1,7 @@
 <?php
 use App\Support\CountryNormalizer;
     page_start('MSSQL-Firmenkontrolle', 'Einzelne Unternehmen in MSSQL und WeConnect suchen und direkt gegenüberstellen.');
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">MSSQL-Firmenkontrolle</h2><p class="w-card-subtitle">Rein lesender Vergleich für einzelne Firmen. Suche nach SN, TL, UID oder Firmenname.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/customers"><span uk-icon="database"></span> Unternehmen</a></div></div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">MSSQL-Firmenkontrolle</h2><p class="w-card-subtitle">Rein lesender Vergleich für einzelne Firmen. Suche nach SN, TL, UID oder Firmenname.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/customers"><span uk-icon="database"></span> Unternehmen</a></div></div>';
     echo '<form method="get" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand@m"><label for="customerDataCompareQuery">SN, TL, UID oder Firmenname</label><input id="customerDataCompareQuery" class="uk-input" type="search" name="q" value="'.e($q).'" placeholder="z. B. 4711, ATU12345678 oder Firmenname" autocomplete="off" autofocus></div><div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Firma kontrollieren</button></div></div><div class="w-small w-muted uk-margin-small-top">Durchsucht SN-/TL-Kunden- und Adressnummern, UID und Firmenname in der MSSQL-Quelle sowie in WeConnect. Es werden keine Daten verändert.</div></form>';
 
     if ($q !== '') {
@@ -46,7 +46,7 @@ use App\Support\CountryNormalizer;
                 if (!$targets) { $targets = [null]; }
                 foreach ($targets as $targetIndex => $target) {
                     if (is_array($target) && count($targets) > 1) {
-                        echo '<h4 class="uk-margin-top uk-margin-small-bottom">WeConnect-Kandidat '.($targetIndex + 1).': <a href="/admin/customers/show?id='.(int)$target['id'].'">'.e((string)$target['name']).'</a></h4>';
+                        echo '<h4 class="uk-margin-top uk-margin-small-bottom">WeConnect-Kandidat '.($targetIndex + 1).': <a href="/system/customers/show?id='.(int)$target['id'].'">'.e((string)$target['name']).'</a></h4>';
                     }
                     $targetName = is_array($target) ? trim((string)$target['name'].(((string)($target['legal_name'] ?? '') !== '' && (string)$target['legal_name'] !== (string)$target['name']) ? ' / '.(string)$target['legal_name'] : '')) : '';
                     $fields = [
@@ -58,7 +58,7 @@ use App\Support\CountryNormalizer;
                         ['TL-Kundennummer',(string)($source['tl_customer'] ?? ''),is_array($target) ? $externalValues($target,'translogica','customer_number') : ''],
                         ['TL-Adressnummer',(string)($source['tl_address'] ?? ''),is_array($target) ? $externalValues($target,'translogica','address_id') : ''],
                     ];
-                    echo '<div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th style="width:20%">Feld</th><th style="width:40%">MSSQL</th><th style="width:40%">WeConnect'.(is_array($target) ? ' · <a href="/admin/customers/show?id='.(int)$target['id'].'">Kunde #'.(int)$target['id'].'</a>' : '').'</th></tr></thead><tbody>';
+                    echo '<div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th style="width:20%">Feld</th><th style="width:40%">MSSQL</th><th style="width:40%">WeConnect'.(is_array($target) ? ' · <a href="/system/customers/show?id='.(int)$target['id'].'">Kunde #'.(int)$target['id'].'</a>' : '').'</th></tr></thead><tbody>';
                     foreach ($fields as $fieldComparison) {
                         [$label,$mssqlValue,$weconnectValue] = $fieldComparison;
                         $normalize = static fn(string $value): string => mb_strtolower(preg_replace('/\s+/u','',trim($value)) ?? trim($value),'UTF-8');

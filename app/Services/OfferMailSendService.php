@@ -24,7 +24,7 @@ final class OfferMailSendService
 
     public function send(PDO $pdo, int $id, array $user, array $offer, string $mailMode, string $replyToDefault, string $archiveBcc, array $input, array $server = []): array
     {
-        if(\App\Tenancy\OfferReadMode::enabled())throw new \DomainException('Dieser PDF-/Versandablauf ist im Mandantenpilot noch nicht freigegeben.');
+        \App\Tenancy\LegacyOfferAccess::requireLegacy();
         $actorId = (int)($user['id'] ?? 0) ?: null;
         $status = 'failed'; $error = ''; $logErrorMessage = ''; $filename = ''; $pdf = ''; $m365Sender = null; $fromEmail = ''; $message = null;
         $followup = ['archive_error'=>'', 'errors'=>[], 'sales_notice'=>['assigned'=>0,'sent'=>0,'failed'=>0,'already_informed'=>0,'missing_email'=>0]];

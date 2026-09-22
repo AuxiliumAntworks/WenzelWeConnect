@@ -110,6 +110,6 @@ final class LeadInternalMailService
         }
         $statement = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email,subject,body,attachment_names,status,error_message,sender_connection_id,sender_mailbox_id,from_email,created_at) VALUES (:lead_id,:sent_by,:to_email,:cc_email,:subject,:body,:attachments,:status,:error,:sender_connection_id,:sender_mailbox_id,:from_email,NOW())');
         $statement->execute([':lead_id' => $leadId, ':sent_by' => current_user_id() ?: null, ':to_email' => $to, ':cc_email' => $cc, ':subject' => $subject, ':body' => $bodyRaw, ':attachments' => implode(', ', $names), ':status' => $status, ':error' => $error, ':sender_connection_id' => (int) ($m365Sender['connection_id'] ?? 0) ?: null, ':sender_mailbox_id' => (int) ($m365Sender['id'] ?? 0) ?: null, ':from_email' => $fromEmail]);
-        redirect('/admin/leads/show?id='.$leadId.($status === 'sent' ? '&lead_mail_sent=1' : '&lead_mail_error='.urlencode($error)));
+        redirect('/system/leads/show?id='.$leadId.($status === 'sent' ? '&lead_mail_sent=1' : '&lead_mail_error='.urlencode($error)));
     }
 }

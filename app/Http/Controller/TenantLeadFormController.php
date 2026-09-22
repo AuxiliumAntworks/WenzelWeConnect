@@ -4,7 +4,7 @@ namespace App\Http\Controller;
 
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{OfferReadMode,TenantLeadWriter,TenantWorkspace,PermissionFormContext,PermissionConflict};
+use App\Tenancy\{OfferReadMode,TenantLeadWriter,PermissionFormContext,PermissionConflict};
 use DomainException;
 use InvalidArgumentException;
 
@@ -18,12 +18,8 @@ final class TenantLeadFormController extends AbstractController
         Auth::requireLogin();Auth::requirePermission('customers.edit');
         header('Cache-Control: no-store');
         if(Auth::isViewAsActive()||Auth::isImpersonating())throw new DomainException('Bearbeitung ist im Ansichtswechsel gesperrt.');
-        $actor=(int)Auth::user()['id'];
-        $state=(new TenantWorkspace(Database::pdo()))->state($actor,$_SESSION);
-        $tenant=(int)($state['current']['id']??0);
-        $requested=isset($_GET['tenant'])?filter_var($_GET['tenant'],FILTER_VALIDATE_INT):$tenant;
-        if(!$tenant||$requested!==$tenant)throw new DomainException('Bitte den passenden Arbeitsmandanten wählen.');
-        return [$actor,$tenant,$state['revision']];
+        $context=\App\Tenancy\TenantCustomerRelation::context(Database::pdo());
+        return [$context['actor'],$context['tenant'],$context['workspace']];
     }
 
     public function customers(): string
@@ -36,6 +32,7 @@ final class TenantLeadFormController extends AbstractController
             if(!is_string($query))throw new InvalidArgumentException('Ungültige Suche.');
             return json_encode(['items'=>(new TenantLeadWriter(Database::pdo()))->customers($actor,$tenant,$query)],JSON_THROW_ON_ERROR);
         }catch(DomainException){http_response_code(403);return '{"items":[]}';}
+        catch(\RuntimeException $error){if($error->getCode()!==403)throw $error;http_response_code(403);return '{"items":[]}';}
         catch(InvalidArgumentException){http_response_code(422);return '{"items":[]}';}
     }
 
@@ -63,7 +60,7 @@ final class TenantLeadFormController extends AbstractController
                 $customer=filter_var($_POST['customer_id']??null,FILTER_VALIDATE_INT)?:0;
                 if($edit&&$customer!==$context['customer'])throw new DomainException('Kundenzuordnung darf nicht geändert werden.');
                 $saved=$writer->save($actor,$tenant,$id,$customer,$context['offer'],$context['expected'],$context['request'],$_POST['subject'],$_POST['description']);
-                $this->redirect('/admin/leads/show?'.http_build_query(['id'=>$saved,'tenant'=>$tenant,'saved'=>1]),303);
+                $this->redirect('/system/leads/show?'.http_build_query(['id'=>$saved,'tenant'=>$tenant,'saved'=>1]),303);
             }
             $lead=['subject'=>'','description'=>'','customer_id'=>0,'offer_id'=>0];$expected='';$customer=null;
             if($edit) {
@@ -82,6 +79,7 @@ final class TenantLeadFormController extends AbstractController
             return $this->render('tenancy/lead-form',compact('edit','id','tenant','lead','customer','fields'));
         }catch(PermissionConflict $error){http_response_code(409);return \e($error->getMessage());}
         catch(DomainException $error){http_response_code(403);return \e($error->getMessage());}
+        catch(\RuntimeException $error){if($error->getCode()!==403)throw $error;http_response_code(403);return \e($error->getMessage());}
         catch(InvalidArgumentException $error){http_response_code(422);return \e($error->getMessage());}
     }
 }

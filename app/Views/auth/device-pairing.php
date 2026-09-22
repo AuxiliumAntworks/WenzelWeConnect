@@ -11,10 +11,10 @@
         echo '<div id="device-pairing-error" class="uk-alert-danger" uk-alert hidden></div>';
         echo '<button id="device-pairing-start" class="uk-button w-primary uk-width-1-1" type="button">Dieses Gerät jetzt registrieren</button>';
         echo '<script id="device-pairing-options" type="application/json">' . $optionsJson . '</script>';
-        echo '<script src="/assets/admin/webauthn.js?v=4"></script>';
+        echo '<script src="/assets/admin/webauthn.js?v=4-system1"></script>';
         echo '<script>document.getElementById("device-pairing-start").addEventListener("click", function(){ wenzelDevicePairingStart(document.getElementById("device-pairing-options").textContent, window.location.href, '.json_encode(csrf_token()).'); });</script>';
     }
-    echo '<div class="uk-text-center uk-margin-top"><a href="/admin/login/">Zum Login</a></div>';
+    echo '<div class="uk-text-center uk-margin-top"><a href="/system/login/">Zum Login</a></div>';
     echo '</div></main>';
     view_footer();
 

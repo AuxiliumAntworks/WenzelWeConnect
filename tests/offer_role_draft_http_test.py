@@ -4,7 +4,7 @@ import base64, html, json, re, runpy
 from pathlib import Path
 state=runpy.run_path(str(Path(__file__).with_name('tenant_permission_ui_http_test.py')))
 get=state['get'];root=state['root']
-status,_,page,_=get('/admin/tenant-role-actions?tenant=1');assert status==200
+status,_,page,_=get('/system/tenant-role-actions?tenant=1');assert status==200
 path=html.unescape(re.search(r'href="([^"]+)">Disponent</a>',page).group(1))
 def form():
     status,_,page,_=get(path);assert status==200
@@ -17,20 +17,20 @@ f,c,page=form();old={k:v for k,v in f.items() if k.startswith('decisions[')}
 assert 'Lokaler Rollenentwurf' in page
 if c['expected']==0:
     assert {k for k,v in old.items() if v=='allow'}=={'decisions[view]','decisions[edit]','decisions[comments.view]','decisions[comment.create]','decisions[pdf.open]','decisions[internal.send]'}
-assert get('/admin/tenant-role-actions',dict(f,_csrf='bad'))[0]==419
+assert get('/system/tenant-role-actions',dict(f,_csrf='bad'))[0]==419
 bad=dict(f);bad['context']=base64.b64encode(json.dumps(dict(c,subject=999999)).encode()).decode()
-assert get('/admin/tenant-role-actions',bad)[0]==403
-assert get('/admin/tenant-role-actions',dict(f,**{'decisions[unknown]':'allow'}))[0]==422
-bad=dict(f);del bad['decisions[edit]'];assert get('/admin/tenant-role-actions',bad)[0]==422
+assert get('/system/tenant-role-actions',bad)[0]==403
+assert get('/system/tenant-role-actions',dict(f,**{'decisions[unknown]':'allow'}))[0]==422
+bad=dict(f);del bad['decisions[edit]'];assert get('/system/tenant-role-actions',bad)[0]==422
 try:
-    assert get('/admin/tenant-role-actions',dict(f,**{'decisions[edit]':'open'}))[0]==200
-    assert get('/admin/tenant-role-actions',f)[0]==409
+    assert get('/system/tenant-role-actions',dict(f,**{'decisions[edit]':'open'}))[0]==200
+    assert get('/system/tenant-role-actions',f)[0]==409
     newer,nc,page=form();assert nc['expected']==c['expected']+1 and newer['decisions[edit]']=='open'
     assert 'Änderungshistorie' in page and 'Angebot bearbeiten' in page
 finally:
-    restore,_,_=form();restore.update(old);assert get('/admin/tenant-role-actions',restore)[0]==200
-assert get('/admin/tenant-role-actions?tenant=2&role=6')[0]==403
-assert get('/admin/tenant-role-actions?tenant=1&role=999999')[0]==403
+    restore,_,_=form();restore.update(old);assert get('/system/tenant-role-actions',restore)[0]==200
+assert get('/system/tenant-role-actions?tenant=2&role=6')[0]==403
+assert get('/system/tenant-role-actions?tenant=1&role=999999')[0]==403
 original=(root/'site/.env').read_bytes()
 try:
     (root/'site/.env').write_bytes(original.replace(b'TENANT_PERMISSION_UI=1',b'TENANT_PERMISSION_UI=0'))

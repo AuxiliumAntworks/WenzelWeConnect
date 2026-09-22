@@ -661,10 +661,11 @@ final class OfferValidationService
     
     public static function returnUrl(int $offerId, string $suffix = 'saved=1'): string {
         $returnUrl = trim((string)($_POST['return_url'] ?? ''));
-        if ($returnUrl !== '' && str_starts_with($returnUrl, '/admin/offers/show')) {
+        $returnUrl = \App\Http\SystemUrl::canonical($returnUrl);
+        if ($returnUrl !== '' && str_starts_with($returnUrl, '/system/offers/show')) {
             return $returnUrl;
         }
-        return '/admin/offers/show/?id=' . $offerId . ($suffix !== '' ? '&' . $suffix : '') . '#validation';
+        return '/system/offers/show/?id=' . $offerId . ($suffix !== '' ? '&' . $suffix : '') . '#validation';
     }
     
     public static function checklist(int $offerId): array {
@@ -672,7 +673,7 @@ final class OfferValidationService
         try { $pdo = Database::pdo(); $blocksReady = \App\Services\OfferBlockReadinessService::blocks($pdo); }
         catch (Throwable) { $blocksReady = false; }
         if (!$blocksReady) {
-            self::addIssue($result,'red','Bausteinsystem fehlt','Die Baustein-Migration ist nicht vollständig installiert.','/admin/offers/blocks','Bausteine öffnen');
+            self::addIssue($result,'red','Bausteinsystem fehlt','Die Baustein-Migration ist nicht vollständig installiert.','/system/offers/blocks','Bausteine öffnen');
             $result['summary']='Bausteinsystem nicht bereit.';
             return $result;
         }
@@ -695,7 +696,7 @@ final class OfferValidationService
 
         $companyIssue = self::companyAssignmentIssue(!empty($context['modules']['intermodal']), (string)($offer['offer_company_scope'] ?? ''));
         if ($companyIssue) {
-            self::addIssue($result,'red',(string)$companyIssue['title'],(string)$companyIssue['message'],'/admin/offers/edit?id='.$offerId,'Unternehmen korrigieren',['module'=>'base']);
+            self::addIssue($result,'red',(string)$companyIssue['title'],(string)$companyIssue['message'],'/system/offers/edit?id='.$offerId,'Unternehmen korrigieren',['module'=>'base']);
         } else {
             self::addIssue($result,'green','Ausstellendes Unternehmen korrekt',!empty($context['modules']['intermodal'])?'Das Intermodal-Angebot wird von WeCombi ausgestellt.':'Das Angebot ist einer Standardgesellschaft zugeordnet.','','',['module'=>'base']);
         }
@@ -703,7 +704,7 @@ final class OfferValidationService
         // Administrierbare Grundprüfungen.
         if (self::ruleActive('customer')) {
             if ((int)($offer['customer_id'] ?? 0) <= 0) {
-                self::addIssue($result,self::ruleLevel('customer','red'),'Kunde fehlt','Dem Angebot ist kein Kunde zugeordnet.','/admin/offers/edit?id='.$offerId,'Angebot bearbeiten',['module'=>'base']);
+                self::addIssue($result,self::ruleLevel('customer','red'),'Kunde fehlt','Dem Angebot ist kein Kunde zugeordnet.','/system/offers/edit?id='.$offerId,'Angebot bearbeiten',['module'=>'base']);
             } else {
                 self::addIssue($result,'green','Kunde vorhanden','Kunde: '.(string)($offer['customer_name'] ?? ''),'','',['module'=>'base']);
             }
@@ -711,8 +712,8 @@ final class OfferValidationService
     
         if (self::ruleActive('customer_contact')) {
             if ((int)($offer['customer_contact_id'] ?? 0) <= 0) {
-                self::addIssue($result,self::ruleLevel('customer_contact','red'),'Kunden-Ansprechpartner fehlt','Für ein sendefähiges Angebot muss ein Ansprechpartner beim Kunden ausgewählt sein.','/admin/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
-                $result['warnings'][]=['Ansprechpartner des Kunden fehlt','/admin/offers/edit?id='.$offerId];
+                self::addIssue($result,self::ruleLevel('customer_contact','red'),'Kunden-Ansprechpartner fehlt','Für ein sendefähiges Angebot muss ein Ansprechpartner beim Kunden ausgewählt sein.','/system/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
+                $result['warnings'][]=['Ansprechpartner des Kunden fehlt','/system/offers/edit?id='.$offerId];
             } else {
                 self::addIssue($result,'green','Kunden-Ansprechpartner vorhanden','Der Kundenkontakt ist zugeordnet.','','',['module'=>'base']);
             }
@@ -720,9 +721,9 @@ final class OfferValidationService
     
         if (self::ruleActive('valid_until')) {
             if (trim((string)($offer['valid_until'] ?? '')) === '') {
-                self::addIssue($result,self::ruleLevel('valid_until','red'),'Gültigkeit fehlt','Das Angebot hat kein Gültig-bis-Datum.','/admin/offers/edit?id='.$offerId,'Datum setzen',['module'=>'base']);
+                self::addIssue($result,self::ruleLevel('valid_until','red'),'Gültigkeit fehlt','Das Angebot hat kein Gültig-bis-Datum.','/system/offers/edit?id='.$offerId,'Datum setzen',['module'=>'base']);
             } elseif (strtotime((string)$offer['valid_until']) < strtotime(date('Y-m-d'))) {
-                self::addIssue($result,'yellow','Gültigkeit abgelaufen','Das Gültig-bis-Datum liegt in der Vergangenheit.','/admin/offers/edit?id='.$offerId,'Datum prüfen',['module'=>'base']);
+                self::addIssue($result,'yellow','Gültigkeit abgelaufen','Das Gültig-bis-Datum liegt in der Vergangenheit.','/system/offers/edit?id='.$offerId,'Datum prüfen',['module'=>'base']);
             } else {
                 self::addIssue($result,'green','Gültigkeit gesetzt','Gültig bis: '.(string)$offer['valid_until'],'','',['module'=>'base']);
             }
@@ -734,8 +735,8 @@ final class OfferValidationService
                 $contactStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:id AND '.$visibleSql.'=1');
                 $contactStmt->execute([':id'=>$offerId]);
                 if((int)$contactStmt->fetchColumn()===0){
-                    self::addIssue($result,self::ruleLevel('internal_contact','yellow'),'Wenzel-Ansprechpartner fehlt','Im Angebot ist noch kein sichtbarer Wenzel-Ansprechpartner ausgewählt.','/admin/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
-                    $result['warnings'][]=['Kein Wenzel-Ansprechpartner ausgewählt','/admin/offers/edit?id='.$offerId];
+                    self::addIssue($result,self::ruleLevel('internal_contact','yellow'),'Wenzel-Ansprechpartner fehlt','Im Angebot ist noch kein sichtbarer Wenzel-Ansprechpartner ausgewählt.','/system/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
+                    $result['warnings'][]=['Kein Wenzel-Ansprechpartner ausgewählt','/system/offers/edit?id='.$offerId];
                 } else {
                     self::addIssue($result,'green','Wenzel-Ansprechpartner vorhanden','Mindestens ein Ansprechpartner wird im Angebot angezeigt.','','',['module'=>'base']);
                 }
@@ -744,7 +745,7 @@ final class OfferValidationService
     
         if (self::ruleActive('cover_customer')) {
             if (empty($context['cover_customer'])) {
-                self::addIssue($result,self::ruleLevel('cover_customer','red'),'Deckblatt „Kundendaten“ fehlt','Die globale Mindeststruktur verlangt ein unnummeriertes Deckblatt mit Kundendaten.','/admin/offers/show/?id='.$offerId.'#offer-blocks','Bausteine öffnen',['module'=>'base']);
+                self::addIssue($result,self::ruleLevel('cover_customer','red'),'Deckblatt „Kundendaten“ fehlt','Die globale Mindeststruktur verlangt ein unnummeriertes Deckblatt mit Kundendaten.','/system/offers/show/?id='.$offerId.'#offer-blocks','Bausteine öffnen',['module'=>'base']);
             } else {
                 self::addIssue($result,'green','Deckblatt vorhanden','Das Deckblatt „Kundendaten“ ist enthalten.','','',['module'=>'base']);
             }
@@ -784,11 +785,11 @@ final class OfferValidationService
                 $blockId = (int)($dailyBlock['id'] ?? 0);
                 $name = trim((string)($dailyBlock['title'] ?? $dailyBlock['library_name'] ?? 'Frachtkosten Tagespreis'));
                 if ($blockId <= 0 || empty($context['daily_price_nested_ids'][$blockId])) {
-                    self::addIssue($result,'red','Frachtkosten Tagespreis falsch eingeordnet','„'.$name.'“ muss als Unterbaustein unter „Logistik-Leistungen“ liegen.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'daily_price']);
+                    self::addIssue($result,'red','Frachtkosten Tagespreis falsch eingeordnet','„'.$name.'“ muss als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'daily_price']);
                 }
                 $rows = self::spotRows($dailyBlock);
                 if (!$rows) {
-                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/LTL- noch eine FTL-Relation mit Angebotswerten erfasst.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
+                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/LTL- noch eine FTL-Relation mit Angebotswerten erfasst.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
                 } else {
                     $rowsByArea = ['ltl' => [], 'ftl' => [], 'other' => []];
                     foreach ($rows as $row) {
@@ -801,7 +802,7 @@ final class OfferValidationService
                     if ($rowsByArea['ltl']) {
                         $completeLtl = array_values(array_filter($rowsByArea['ltl'], [self::class, 'spotRowComplete']));
                         if (!$completeLtl) {
-                            self::addIssue($result,'red','Stückgut-/LTL-Angebot unvollständig','Da Stückgut/LTL angeboten wird, benötigt mindestens eine Stückgut-/LTL-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'LTL-Position vervollständigen',['module'=>'daily_price']);
+                            self::addIssue($result,'red','Stückgut-/LTL-Angebot unvollständig','Da Stückgut/LTL angeboten wird, benötigt mindestens eine Stückgut-/LTL-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'LTL-Position vervollständigen',['module'=>'daily_price']);
                         } else {
                             $completeCount += count($completeLtl);
                             self::addIssue($result,'green','Stückgut-/LTL-Angebot vollständig','Verwertbare Stückgut-/LTL-Positionen: '.count($completeLtl).'.','','',['module'=>'daily_price']);
@@ -810,7 +811,7 @@ final class OfferValidationService
                     if ($rowsByArea['ftl']) {
                         $completeFtl = array_values(array_filter($rowsByArea['ftl'], [self::class, 'spotRowComplete']));
                         if (!$completeFtl) {
-                            self::addIssue($result,'red','FTL-Angebot unvollständig','Da FTL angeboten wird, benötigt mindestens eine FTL-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'FTL-Relation vervollständigen',['module'=>'daily_price']);
+                            self::addIssue($result,'red','FTL-Angebot unvollständig','Da FTL angeboten wird, benötigt mindestens eine FTL-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'FTL-Relation vervollständigen',['module'=>'daily_price']);
                         } else {
                             $completeCount += count($completeFtl);
                             self::addIssue($result,'green','FTL-Angebot vollständig','Verwertbare FTL-Relationen: '.count($completeFtl).'.','','',['module'=>'daily_price']);
@@ -819,7 +820,7 @@ final class OfferValidationService
                     if ($rowsByArea['other']) {
                         $completeOther = array_values(array_filter($rowsByArea['other'], [self::class, 'spotRowComplete']));
                         if (!$completeOther) {
-                            self::addIssue($result,'red','Weitere Tagespreisposition unvollständig','Weitere Tagespreispositionen benötigen eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Position vervollständigen',['module'=>'daily_price']);
+                            self::addIssue($result,'red','Weitere Tagespreisposition unvollständig','Weitere Tagespreispositionen benötigen eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Position vervollständigen',['module'=>'daily_price']);
                         } else {
                             $completeCount += count($completeOther);
                         }
@@ -853,7 +854,7 @@ final class OfferValidationService
             foreach ($context['regular_freight_blocks'] as $freightBlock) {
                 $blockId=(int)($freightBlock['id'] ?? 0);
                 if ($blockId <= 0 || empty($context['regular_freight_nested_ids'][$blockId])) {
-                    self::addIssue($result,'red','Reguläre Frachtkosten falsch eingeordnet','Reguläre Frachtkosten müssen als Unterbaustein unter „Logistik-Leistungen“ liegen.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'regular_freight']);
+                    self::addIssue($result,'red','Reguläre Frachtkosten falsch eingeordnet','Reguläre Frachtkosten müssen als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'regular_freight']);
                 }
             }
     
@@ -912,14 +913,14 @@ final class OfferValidationService
     
                 $status=trim((string)($block['edit_status']??'open'));
                 if($status==='skipped'){
-                    self::addIssue($result,self::ruleLevel('required_block_content','red'),'Pflichtbaustein übersprungen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Ein aktiver Pflichtbaustein darf nicht übersprungen sein.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
+                    self::addIssue($result,self::ruleLevel('required_block_content','red'),'Pflichtbaustein übersprungen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Ein aktiver Pflichtbaustein darf nicht übersprungen sein.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
                     continue;
                 }
                 if(self::ruleActive('required_block_complete') && $status!=='complete'){
-                    self::addIssue($result,self::ruleLevel('required_block_complete','yellow'),'Pflichtbaustein nicht abgeschlossen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Der Baustein ist noch nicht als fertig markiert.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
+                    self::addIssue($result,self::ruleLevel('required_block_complete','yellow'),'Pflichtbaustein nicht abgeschlossen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Der Baustein ist noch nicht als fertig markiert.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
                 }
                 if(self::ruleActive('required_block_content') && !self::blockHasContent($block,$freightCountsByBlock)){
-                    self::addIssue($result,self::ruleLevel('required_block_content','red'),'Baustein ohne verwertbaren Inhalt: '.$name,'Der Pflichtbaustein enthält keine erkennbaren Angebotsdaten oder keine eingefügten Frachtpositionen.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Inhalt ergänzen',['module'=>'quality']);
+                    self::addIssue($result,self::ruleLevel('required_block_content','red'),'Baustein ohne verwertbaren Inhalt: '.$name,'Der Pflichtbaustein enthält keine erkennbaren Angebotsdaten oder keine eingefügten Frachtpositionen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Inhalt ergänzen',['module'=>'quality']);
                 }
             }
         }
@@ -927,8 +928,8 @@ final class OfferValidationService
         if (!empty($context['modules']['regular_freight']) && self::ruleActive('fuel_surcharge')) {
             try {
                 if (!self::fuelSurchargeAvailable($pdo, $offerId)) {
-                    self::addIssue($result, self::ruleLevel('fuel_surcharge','yellow'), 'Treibstoffzuschlags-Staffel fehlt', 'Im Baustein „Treibstoffzuschläge“ ist keine verwertbare Staffel definiert.', '/admin/offers/blocks', 'Baustein pflegen', ['module'=>'regular_freight']);
-                    $result['warnings'][] = ['Treibstoffzuschlags-Staffel im Baustein nicht definiert', '/admin/offers/blocks'];
+                    self::addIssue($result, self::ruleLevel('fuel_surcharge','yellow'), 'Treibstoffzuschlags-Staffel fehlt', 'Im Baustein „Treibstoffzuschläge“ ist keine verwertbare Staffel definiert.', '/system/offers/blocks', 'Baustein pflegen', ['module'=>'regular_freight']);
+                    $result['warnings'][] = ['Treibstoffzuschlags-Staffel im Baustein nicht definiert', '/system/offers/blocks'];
                 }
             } catch (Throwable) {}
         }

@@ -19,14 +19,14 @@ final class SignatureSettingsController extends AbstractController
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
             $result = \App\Services\SignatureSettingsService::save($pdo, $_POST, \current_user_id());
-            $this->redirect('/admin/settings/signatures?'.http_build_query($result['query']).($result['anchor'] !== '' ? '#'.$result['anchor'] : ''));
+            $this->redirect('/system/settings/signatures?'.http_build_query($result['query']).($result['anchor'] !== '' ? '#'.$result['anchor'] : ''));
         }
 
         $template = \App\Services\SignatureTemplateService::templateHtml(\App\Core\Database::pdo());
         $rules = \App\Services\SignatureFieldService::rules(\App\Core\Database::pdo());
         $defs = \App\Services\SignatureFieldService::definitions();
         $logoOptions = \App\Services\SignatureFieldService::logoOptions(\App\Core\Database::pdo());
-        $selectedLogoUrl = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_logo_url', '/admin/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo');
+        $selectedLogoUrl = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_logo_url', '/system/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo');
         $selectedLogoChoice = array_key_exists($selectedLogoUrl, $logoOptions) ? $selectedLogoUrl : '__custom__';
         $pending = \App\Services\SignatureSettingsService::pending($pdo);
         $websiteValues = \App\Services\SignatureTemplateService::websiteValues(\App\Core\Database::pdo());

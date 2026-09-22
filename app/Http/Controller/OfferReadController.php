@@ -51,6 +51,6 @@ final class OfferReadController extends AbstractController
         if (!self::enabled()) { (new OfferController())->show(); return null; }
         if (!isset($_GET['id'])) { http_response_code(404); return 'Angebot nicht gefunden.'; }
         // Never invoke legacy detail maintenance, token creation or GET-based unlock here.
-        return (new TenantOfferController())->index('/admin/offers');
+        return (new TenantOfferController())->index('/system/offers');
     }
 }

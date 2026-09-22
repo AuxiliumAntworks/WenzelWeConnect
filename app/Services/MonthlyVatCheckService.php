@@ -209,7 +209,7 @@ final class MonthlyVatCheckService
             'critical'=>(int)($run['critical_count'] ?? 0),
             'errors'=>(int)($run['error_count'] ?? 0),
             'error_message'=>(string)($run['error_message'] ?? ''),
-            'report_url'=>'/admin/vat-checks/report?id='.$runId,
+            'report_url'=>'/system/vat-checks/report?id='.$runId,
         ];
     }
 
@@ -1042,7 +1042,7 @@ final class MonthlyVatCheckService
             '{errors}'=>(string)((int)$run['unavailable_count']+(int)$run['error_count']),
         ]);
         if (!empty($run['plan_key']) && !str_contains($template, '{scope}')) $subject .= ' · '.MonthlyVatScopeService::label($run);
-        $url = self::absoluteUrl($settings, '/admin/vat-checks/report?id='.$runId);
+        $url = self::absoluteUrl($settings, '/system/vat-checks/report?id='.$runId);
         $body = self::reportHtml($run, $rows, $statusLabel, $url);
         $attachments = [[
             'name'=>'uid-pruefbericht-'.str_replace('-','',(string)$run['run_month']).'-'.$runId.'.csv',

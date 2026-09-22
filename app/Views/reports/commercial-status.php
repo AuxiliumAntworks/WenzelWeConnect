@@ -6,12 +6,12 @@ foreach ($salesOptions as $person) {
 }
 \page_start($config['title'], 'Status und Zeitraum · '.$scopeLabel);
 $number = static fn(int $value): string => number_format($value, 0, ',', '.');
-$path = '/admin/'.$kind.'/analysis';
+$path = '/system/'.$kind.'/analysis';
 ?>
 <link rel="stylesheet" href="/assets/admin/commercial-status-analysis.css?v=4">
 <div class="w-actionbar">
     <div><h2 class="w-card-title"><?= \e($config['title']) ?></h2><p class="w-card-subtitle"><?= \e($scopeLabel) ?> · aktueller Status</p></div>
-    <div class="w-actions"><?php if ($kind === 'offers'): ?><a class="uk-button uk-button-default" href="/admin/offers/statistik">Angebote nach Typ</a><?php endif; ?><a class="uk-button uk-button-default" href="<?= $kind === 'offers' ? '/admin/offers?scope=all' : '/admin/tenders?status=_all' ?>"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
+    <div class="w-actions"><?php if ($kind === 'offers'): ?><a class="uk-button uk-button-default" href="/system/offers/statistik">Angebote nach Typ</a><?php endif; ?><a class="uk-button uk-button-default" href="<?= $kind === 'offers' ? '/system/offers?scope=all' : '/system/tenders?status=_all' ?>"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
 </div>
 <?php if ($error !== ''): ?><div class="uk-alert uk-alert-danger" role="alert"><?= \e($error) ?></div><?php endif; ?>
 <form method="get" action="<?= $path ?>" class="uk-card uk-card-default uk-card-body w-card wc-status-analysis-filter">
@@ -44,7 +44,7 @@ $path = '/admin/'.$kind.'/analysis';
     <?php if ($group === 'months'): ?><p class="w-small w-muted">Monate ohne <?= \e($config['noun']) ?> werden ausgelassen.</p><?php endif; ?>
     <div class="wc-status-analysis-table wc-status-analysis-compact wc-status-analysis-<?= \e($group) ?>" tabindex="0" role="region" aria-label="<?= $heading ?>">
     <table class="uk-table uk-table-small uk-table-divider"><caption class="uk-hidden-visually"><?= $heading ?> und aktuellem Status</caption><thead><tr><th><?= $group === 'months' ? 'Monat' : 'Kunde' ?></th><th scope="col" class="uk-text-right"><span class="wc-status-analysis-column-label">Gesamt</span></th><?php foreach ($activeLabels as $label): ?><th scope="col" class="uk-text-right"><span class="wc-status-analysis-column-label"><?= \e($label) ?></span></th><?php endforeach; ?></tr></thead><tbody>
-    <?php foreach ($report[$group] as $row): ?><tr><th scope="row"><?php if ($group === 'customers' && $row['id'] > 0 && \App\Auth\Auth::can('customers.view')): ?><a href="/admin/customers/show?id=<?= (int)$row['id'] ?>"><?= \e($row['label']) ?></a><?php else: ?><?= \e($row['label']) ?><?php endif; ?></th><td class="uk-text-right"><span class="wc-status-analysis-cell-label" aria-hidden="true">Gesamt</span><strong><?= $number($row['total']) ?></strong></td><?php foreach ($activeLabels as $key=>$label): ?><td class="uk-text-right"><span class="wc-status-analysis-cell-label" aria-hidden="true"><?= \e($label) ?></span><span><?= $number($row['counts'][$key] ?? 0) ?></span></td><?php endforeach; ?></tr><?php endforeach; ?>
+    <?php foreach ($report[$group] as $row): ?><tr><th scope="row"><?php if ($group === 'customers' && $row['id'] > 0 && \App\Auth\Auth::can('customers.view')): ?><a href="/system/customers/show?id=<?= (int)$row['id'] ?>"><?= \e($row['label']) ?></a><?php else: ?><?= \e($row['label']) ?><?php endif; ?></th><td class="uk-text-right"><span class="wc-status-analysis-cell-label" aria-hidden="true">Gesamt</span><strong><?= $number($row['total']) ?></strong></td><?php foreach ($activeLabels as $key=>$label): ?><td class="uk-text-right"><span class="wc-status-analysis-cell-label" aria-hidden="true"><?= \e($label) ?></span><span><?= $number($row['counts'][$key] ?? 0) ?></span></td><?php endforeach; ?></tr><?php endforeach; ?>
     </tbody></table></div>
 </section>
 <?php endforeach; endif;

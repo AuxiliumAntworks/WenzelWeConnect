@@ -41,7 +41,7 @@ $render=static function(array $plan,?array $run):string {
 $html=$render($plan,$run);
 mailCheck(str_contains($html,'Kundennummer fehlt in dieser Importdatei.'),'Report identifies the source file as the location of absence');
 mailCheck(str_contains($html,'nicht, dass das Unternehmen in WeConnect fehlt'),'Report explains that local company existence is separate');
-mailCheck(str_contains($html,'/admin/customers/show/?id=3'),'Report links the already mapped company');
+mailCheck(str_contains($html,'/system/customers/show/?id=3'),'Report links the already mapped company');
 mailCheck(str_contains($html,'export-&lt;sample&gt;.csv') && !str_contains($html,'<script>bad'),'Source labels are escaped');
 mailCheck(!str_contains($html,'Hinweis quittieren'),'Simulation cannot acknowledge a persisted warning');
 mailCheck(!str_contains($html,'Neu erkannt.') && !str_contains($html,date('Y-m-d H:i:s')),'No misleading new-company label or invented report time');

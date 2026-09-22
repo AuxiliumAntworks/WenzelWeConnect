@@ -54,8 +54,8 @@ final class OfferTextVariableService
         return $fullName !== '' ? (($first ? 'Guten Tag ' : 'guten Tag ').$fullName) : '';
     }
 
-    public static function salutationFormal(array $offer, bool $withComma = false): string {
-        $contacts = self::salutationContacts($offer);
+    public static function salutationFormal(array $offer, bool $withComma = false, ?array $capturedContacts = null): string {
+        $contacts = $capturedContacts ?? self::salutationContacts($offer);
         if (count($contacts) > 1) {
             $clauses = [];
             foreach ($contacts as $contact) {

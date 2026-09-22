@@ -1,0 +1,103 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+use App\Tenancy\{LeadReadFilter,OfferReadFilter,TenantCustomerRelation,TenantScopeReadFilter};
+use PDO;
+
+/** Shared, permission-filtered projections for search, pins and the daily agenda. */
+final class WorkspaceEntityService
+{
+    public const TYPES = ['lead'=>'Lead','contact'=>'Kontakt','offer'=>'Angebot','tender'=>'Ausschreibung','customer'=>'Kunde'];
+
+    public function __construct(private PDO $pdo, private array $user, private ?int $tenant, private array $permissions) {}
+
+    public function rows(string $type, string $query = '', ?int $id = null, bool $today = false, ?\DateTimeImmutable $now = null, bool $currentLeads = false): array
+    {
+        if ($currentLeads && ($type !== 'lead' || $today || $id !== null)) throw new \InvalidArgumentException('Ungültige Lead-Auswahl.');
+        if (!isset(self::TYPES[$type])) throw new \InvalidArgumentException('Unbekannter Eintragstyp.');
+        $permission = match ($type) { 'offer'=>'offers.view', 'tender'=>'tenders.view', default=>'customers.view' };
+        if (empty($this->permissions[$permission])) return [];
+        $actor = (int)($this->user['id'] ?? 0);
+        if ($actor <= 0) return [];
+        $params = []; $where = ['1=1']; $due = 'NULL';
+        [$from,$alias,$title,$status,$extra,$fields] = match ($type) {
+            'lead'=>['leads l LEFT JOIN customers c ON c.id=l.customer_id','l','l.subject','l.status_code',"''",['l.subject','c.name','c.main_customer_number']],
+            'offer'=>['offers o JOIN customers c ON c.id=o.customer_id','o',"COALESCE(NULLIF(o.title,''),o.project_name,o.offer_number)",'o.status','o.offer_number',['o.offer_number','o.title','o.project_name','c.name','c.main_customer_number']],
+            'tender'=>['tenders td JOIN customers c ON c.id=td.customer_id','td','td.title','td.status_code',"''",['td.title','c.name','c.main_customer_number']],
+            'contact'=>['customer_contacts cc JOIN customers c ON c.id=cc.customer_id','cc',"TRIM(CONCAT_WS(' ',NULLIF(cc.first_name,''),NULLIF(cc.last_name,'')))",'cc.status',"COALESCE(NULLIF(cc.email,''),NULLIF(cc.phone,''),cc.mobile)",['cc.first_name','cc.last_name','cc.email','cc.phone','cc.mobile','c.name','c.main_customer_number']],
+            'customer'=>['customers c','c','c.name',"''",'c.city',['c.name','c.main_customer_number','c.email','c.phone','c.city']],
+        };
+        if ($type === 'lead') $where[] = 'l.deleted_at IS NULL';
+        if ($type === 'offer') $where[] = 'o.hidden_at IS NULL';
+        if ($type === 'contact') $where[] = "COALESCE(cc.status,'active')<>'archived'";
+        if ($this->tenant !== null) {
+            if ($type === 'lead') { $filter = LeadReadFilter::forUser($actor,$this->tenant); $where[]=$filter['where']; $params += $filter['params']; }
+            elseif ($type === 'offer') { $filter=OfferReadFilter::forUser($actor,$this->tenant); $where=array_merge($where,$filter['where']); $params += $filter['params']; }
+            else {
+                if ($type==='tender') {
+                    $filter=TenantScopeReadFilter::forUser($actor,$this->tenant,'tenders');
+                    $where[]=$filter['where']; $params += $filter['params'];
+                } else {
+                    // Shared customer identities use the existing customers.view grant.
+                    $where[]="EXISTS(SELECT 1 FROM user_tenant_memberships m JOIN users u ON u.id=m.user_id JOIN app_tenants t ON t.id=m.tenant_id JOIN tenant_workspace_releases wr ON wr.tenant_id=t.id AND wr.is_ready=1 WHERE m.user_id=:customer_actor AND m.tenant_id=:customer_tenant AND ".\App\Tenancy\TenantAccess::ACTIVE_MEMBERSHIP_SQL.")";
+                    $params += [':customer_actor'=>$actor,':customer_tenant'=>$this->tenant];
+                }
+                $params[':entity_tenant']=$this->tenant;
+                if ($type==='tender') { $where[]='td.tenant_id=:entity_tenant'; $where[]=TenantCustomerRelation::belongsToRow('td'); }
+                else $where[]="EXISTS(SELECT 1 FROM customer_tenant_relations cr WHERE cr.customer_id=c.id AND cr.tenant_id=:entity_tenant AND COALESCE(cr.status,'active')<>'archived')";
+            }
+        }
+        if ($id !== null) { $where[]="$alias.id=:entity_id"; $params[':entity_id']=$id; }
+        foreach (preg_split('/\s+/u', trim($query), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $index=>$term) {
+            $parts=[];
+            foreach ([...$fields,"CAST($alias.id AS CHAR)"] as $fieldIndex=>$field) {
+                $key=':search_'.$index.'_'.$fieldIndex;
+                $parts[]="$field LIKE $key ESCAPE '!'";
+                $params[$key]='%'.strtr($term,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
+            }
+            $where[]='('.implode(' OR ',$parts).')';
+        }
+        if ($currentLeads) {
+            $where[] = "l.completed_at IS NULL AND l.status_code NOT IN ('completed','cancelled') AND NOT EXISTS(SELECT 1 FROM lead_statuses ls WHERE ls.code=l.status_code AND ls.is_closed=1)";
+        }
+        if ($today) {
+            $now ??= new \DateTimeImmutable('now',new \DateTimeZone('Europe/Vienna'));
+            if ($type==='lead') {
+                $due='COALESCE(l.follow_up_at,l.start_at)';
+                $where[]='l.responsible_user_id=:today_user'; $params[':today_user']=$actor;
+                $where[]="l.completed_at IS NULL AND l.status_code NOT IN ('completed','cancelled') AND NOT EXISTS(SELECT 1 FROM lead_statuses ls WHERE ls.code=l.status_code AND ls.is_closed=1)";
+            } elseif ($type==='tender') {
+                $due='td.submission_deadline';
+                $where[]="td.status_code NOT IN ('done','submitted','won','lost','cancelled')";
+                $where[]='(td.owner_user_id=:today_user OR td.processor_contact_id=:today_processor OR td.sales_contact_id=:today_sales)';
+                $params += [':today_user'=>$actor,':today_processor'=>(int)($this->user['wenzel_contact_id']??0),':today_sales'=>(int)($this->user['wenzel_contact_id']??0)];
+            } elseif ($type==='offer' && $this->tenant===null) {
+                $contacts=OfferApprovalDataService::userContactIds($this->pdo,$this->user);
+                if (!$contacts) return [];
+                $keys=[];foreach($contacts as $i=>$contact){$key=':approver_'.$i;$keys[]=$key;$params[$key]=(int)$contact;}
+                $where[]="o.approval_status='requested' AND EXISTS(SELECT 1 FROM offer_approvals oa WHERE oa.offer_id=o.id AND oa.status='pending' AND oa.approver_contact_id IN (".implode(',',$keys).'))';
+            } else return [];
+            if ($due !== 'NULL') { $where[]="$due < :day_end"; $params[':day_end']=$now->modify('tomorrow')->setTime(0,0)->format('Y-m-d H:i:s'); }
+        }
+        $sql="SELECT $alias.id,c.id customer_id,$title title,$status status,$extra extra,c.name customer_name,c.main_customer_number,$due due_at FROM $from WHERE ".implode(' AND ',$where).' ORDER BY '.($currentLeads?'l.updated_at DESC,':($today?"$due ASC,":''))."$alias.id DESC LIMIT ".($currentLeads?'3':($id!==null?'1':($today?'21':'6')));
+        $statement=$this->pdo->prepare($sql); $statement->execute($params);
+        return array_map(fn(array $row):array=>$this->item($type,$row),$statement->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    private function item(string $type,array $row): array
+    {
+        $id=(int)$row['id']; $customer=(int)$row['customer_id'];
+        $url=match($type){
+            'contact'=>'/system/customers/show?id='.$customer.'&tab=contacts#customer-contact-'.$id,
+            'customer'=>'/system/customers/show?id='.$id,
+            default=>'/system/'.['lead'=>'leads','offer'=>'offers','tender'=>'tenders'][$type].'/show?id='.$id,
+        };
+        // Legacy tender detail is not tenant-aware yet; use its scoped customer summary.
+        if($type==='tender' && $this->tenant!==null) $url='/system/customers/show?id='.$customer.'&tab=offers#customer-tab-offers';
+        if($this->tenant!==null) { [$url,$hash]=array_pad(explode('#',$url,2),2,'');$url.='&tenant='.$this->tenant.($hash!==''?'#'.$hash:''); }
+        return ['type'=>$type,'id'=>$id,'label'=>self::TYPES[$type],'title'=>trim((string)$row['title'])?:self::TYPES[$type].' #'.$id,
+            'meta'=>implode(' · ',array_filter([(string)($row['main_customer_number']??''),(string)$row['customer_name'],(string)($row['extra']??'')])),
+            'status'=>(string)$row['status'],'due_at'=>$row['due_at'],'url'=>$url];
+    }
+}

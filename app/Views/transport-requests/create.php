@@ -33,17 +33,17 @@ $renderItem = static function(string $index, array $item) use ($field, $packages
 };
 ?>
 <link rel="stylesheet" href="/assets/admin/internal-transport-request.css?v=2">
-<div class="wc-actions uk-margin-bottom"><a class="wc-button wc-button--secondary" href="/admin/leads">Zur Leadübersicht</a></div>
+<div class="wc-actions uk-margin-bottom"><a class="wc-button wc-button--secondary" href="/system/leads">Zur Leadübersicht</a></div>
 <?php if (is_array($result)): ?>
 <section class="wc-section"><div class="wc-section__body">
 <h2>Anfrage <?= e($result['token']) ?> gespeichert</h2>
 <?php if ($result['mail_sent']): ?><p role="status">Die Anfrage wurde gespeichert und an den ausgewählten internen Empfänger gesendet.</p>
 <?php else: ?><div role="alert" class="uk-alert-warning">Die Anfrage ist gespeichert, aber die E-Mail konnte nicht versendet werden. Bitte die Anfrage öffnen und den Versand im Mailprotokoll prüfen. Nicht erneut als neue Anfrage erfassen.</div><?php endif; ?>
-<div class="wc-actions"><a class="wc-button wc-button--primary" href="/admin/leads/show?id=<?= (int)$result['lead_id'] ?>">Anfrage bearbeiten</a><a class="wc-button wc-button--secondary" href="/admin/transport-requests/create">Weitere Anfrage</a></div>
+<div class="wc-actions"><a class="wc-button wc-button--primary" href="/system/leads/show?id=<?= (int)$result['lead_id'] ?>">Anfrage bearbeiten</a><a class="wc-button wc-button--secondary" href="/system/transport-requests/create">Weitere Anfrage</a></div>
 </div></section>
 <?php page_end(); return; endif; ?>
 <?php if ($errors): ?><div class="uk-alert-danger" role="alert" tabindex="-1" id="itr-errors"><strong>Bitte die Eingaben prüfen:</strong><ul><?php foreach ($errors as $error): ?><li><?= e($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-<form method="post" action="/admin/transport-requests/create" id="internal-transport-request" class="wc-stack wc-stack--vertical">
+<form method="post" action="/system/transport-requests/create" id="internal-transport-request" class="wc-stack wc-stack--vertical">
 <?= csrf_field() ?><input type="hidden" name="form_token" value="<?= e($formToken) ?>">
 <section class="wc-section"><div class="wc-section__header"><h2 class="wc-section__heading">Kunde und interner Empfänger</h2></div><div class="wc-section__body">
 <div class="itr-grid">
@@ -79,9 +79,9 @@ if ($prefix==='delivery') { $field('delivery_customer_type','Empfängerart','sel
 <?php foreach ($fields as $name=>$definition) { $field($name,$definition[0],$definition[1],$definition[2]??[],!empty($definition[3])); } ?>
 </div></section>
 <?php endforeach; ?>
-<section class="wc-section"><div class="wc-section__body"><?php $field('notes','Weitere Hinweise / interne Bemerkungen','textarea'); ?><div class="wc-actions uk-margin-top"><button class="wc-button wc-button--primary" type="submit">Anfrage speichern und intern senden</button><a class="wc-button wc-button--ghost" href="/admin/leads">Abbrechen</a></div><p class="wc-field__help" id="itr-submit-status" role="status"></p></div></section>
+<section class="wc-section"><div class="wc-section__body"><?php $field('notes','Weitere Hinweise / interne Bemerkungen','textarea'); ?><div class="wc-actions uk-margin-top"><button class="wc-button wc-button--primary" type="submit">Anfrage speichern und intern senden</button><a class="wc-button wc-button--ghost" href="/system/leads">Abbrechen</a></div><p class="wc-field__help" id="itr-submit-status" role="status"></p></div></section>
 </form>
 <template id="itr-item-template"><?php $renderItem('__INDEX__',[]); ?></template>
 <script id="itr-customer-data" type="application/json"><?= json_encode($customer, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
-<script src="/assets/admin/internal-transport-request.js?v=4" defer></script>
+<script src="/assets/admin/internal-transport-request.js?v=4-system1" defer></script>
 <?php page_end(); ?>

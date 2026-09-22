@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 page_start('Kundenmail schreiben', 'Mail-Lead zuerst als Entwurf speichern und anschließend bewusst über WeConnect versenden.');
-$backUrl = $parentLeadId > 0 ? '/admin/leads/show?id='.(int)$parentLeadId : '/admin/leads';
+$backUrl = $parentLeadId > 0 ? '/system/leads/show?id='.(int)$parentLeadId : '/system/leads';
 ?>
 <link rel="stylesheet" href="/assets/admin/leads.css?v=16">
 <link rel="stylesheet" href="/vendor/jodit/jodit.min.css">
@@ -21,7 +21,7 @@ $backUrl = $parentLeadId > 0 ? '/admin/leads/show?id='.(int)$parentLeadId : '/ad
         </div>
         <div class="w-actions">
             <a class="wc-button wc-button--ghost" href="<?= e($backUrl) ?>"><span uk-icon="arrow-left"></span> Zurück</a>
-            <a class="wc-button wc-button--secondary" href="/admin/settings/mail-templates"><span uk-icon="settings"></span> Standardtext</a>
+            <a class="wc-button wc-button--secondary" href="/system/settings/mail-templates"><span uk-icon="settings"></span> Standardtext</a>
         </div>
     </div>
 
@@ -48,7 +48,7 @@ $backUrl = $parentLeadId > 0 ? '/admin/leads/show?id='.(int)$parentLeadId : '/ad
         <div class="uk-width-1-2@m"><label for="leadMailCc">CC</label><textarea class="uk-textarea" id="leadMailCc" name="cc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="cc@firma.at; weitere@firma.at"><?= e($ccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Mehrere Adressen mit Komma, Semikolon oder Zeilenumbruch trennen.</div></div>
         <div class="uk-width-1-2@m"><label for="leadMailBcc">BCC</label><textarea class="uk-textarea" id="leadMailBcc" name="bcc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="bcc@firma.at; weitere@firma.at"><?= e($bccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">BCC bleibt für die übrigen Empfänger unsichtbar. Das zentrale Archiv-BCC wird zusätzlich ergänzt.</div></div>
         <div class="uk-width-1-1"><label for="leadExternalSubject">Betreff *</label><input class="uk-input" id="leadExternalSubject" name="subject" value="<?= e($subjectDefault) ?>" required></div>
-        <div class="uk-width-1-1"><label for="leadExternalBody">Nachricht *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" id="leadExternalBody" name="body" rows="12" data-editorjs="off"><?= e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Rich-Text-Editor wie im Newsletterbereich. Der Standardtext wird unter <a href="/admin/settings/mail-templates">Einstellungen → Mailvorlagen → Benutzer & Leads</a> gepflegt.</div></div>
+        <div class="uk-width-1-1"><label for="leadExternalBody">Nachricht *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" id="leadExternalBody" name="body" rows="12" data-editorjs="off"><?= e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Rich-Text-Editor wie im Newsletterbereich. Der Standardtext wird unter <a href="/system/settings/mail-templates">Einstellungen → Mailvorlagen → Benutzer & Leads</a> gepflegt.</div></div>
 
         <div class="uk-width-1-2@m">
             <label for="leadMailDocuments">Anhänge</label>
@@ -74,5 +74,5 @@ $backUrl = $parentLeadId > 0 ? '/admin/leads/show?id='.(int)$parentLeadId : '/ad
     </div>
 </form>
 <script src="/vendor/jodit/jodit.min.js"></script>
-<script src="/assets/admin/lead-mail-compose.js?v=3"></script>
+<script src="/assets/admin/lead-mail-compose.js?v=3-system1"></script>
 <?php page_end(); ?>

@@ -12,7 +12,7 @@ namespace {
 require dirname(__DIR__,2).'/app/Core/ServerErrorMonitor.php';
 $_ENV['SYSTEM_ERROR_REPORT_DIR']=$argv[2];
 $_ENV['SYSTEM_ERROR_MAIL_FROM']='system@example.test';
-$_SERVER['REQUEST_METHOD']='POST';$_SERVER['REQUEST_URI']='/admin/tenders/edit';
+$_SERVER['REQUEST_METHOD']='POST';$_SERVER['REQUEST_URI']='/system/tenders/edit';
 $_POST=['id'=>'42','password'=>'test-secret-never-send'];
 ini_set('display_errors','0');
 App\Core\ServerErrorMonitor::register(dirname(__DIR__,2));

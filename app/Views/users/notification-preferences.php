@@ -4,7 +4,7 @@
 <p class="w-small w-muted">Mail ein/aus je Ereignis. Diese Einstellungen kann der Benutzer auch in seinem Profil pflegen. Sicherheitsmails und bewusst versendete Kundenmails gehören nicht zu diesen Benachrichtigungen.</p>
 <?php if ($error !== ''): ?><div class="uk-alert-danger" uk-alert><?= e($error) ?></div><?php endif; ?>
 <?php if ($saved): ?><div class="uk-alert-success" uk-alert>Einstellungen gespeichert.</div><?php endif; ?>
-<form method="post" action="/admin/users/notification-preferences">
+<form method="post" action="/system/users/notification-preferences">
 <?= csrf_field() ?><input type="hidden" name="user_id" value="<?= (int)$id ?>">
 <?php $lastGroup=''; foreach ($definitions as $key=>$definition): ?>
 <?php if ($lastGroup!==$definition['group']): $lastGroup=$definition['group']; ?><h4><?= e($lastGroup) ?></h4><?php endif; ?>

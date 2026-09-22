@@ -22,19 +22,19 @@
     drawer.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('w-help-open');
     body.innerHTML = '<div class="w-help-loading">Hilfe wird geladen …</div>';
-    var url = trigger.getAttribute('href') || '/admin/help/context?path=' + encodeURIComponent(location.pathname + location.search);
+    var url = trigger.getAttribute('href') || '/system/help/context?path=' + encodeURIComponent(location.pathname + location.search);
     fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
       .then(function (response) { if (!response.ok) throw new Error('Hilfe nicht verfügbar'); return response.json(); })
       .then(function (data) {
         title.textContent = data.title || 'Hilfe';
         body.innerHTML = data.html || '<p>Für diese Seite ist noch keine Hilfe verfügbar.</p>';
-        full.href = data.article_url || '/admin/help';
+        full.href = data.article_url || '/system/help';
         drawer.querySelector('[data-help-drawer-close]').focus();
       })
       .catch(function () {
         title.textContent = 'Hilfe nicht verfügbar';
         body.innerHTML = '<div class="uk-alert-warning">Die Hilfe konnte nicht geladen werden. Öffnen Sie das Hilfe-Center oder versuchen Sie es erneut.</div>';
-        full.href = '/admin/help';
+        full.href = '/system/help';
       });
   }
   document.addEventListener('click', function (event) {

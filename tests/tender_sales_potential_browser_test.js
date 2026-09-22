@@ -7,11 +7,11 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
   const page=await browser.newPage();
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());
-   if(url.pathname==='/admin/tenders/sales-potential')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[path.join(__dirname,'support/tender_sales_potential_page.php'),route.request().postData()||''])});
+   if(url.pathname==='/system/tenders/sales-potential')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[path.join(__dirname,'support/tender_sales_potential_page.php'),route.request().postData()||''])});
    const file=path.join(__dirname,'../public',url.pathname);
    return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
   });
-  await page.goto('http://tenders.test/admin/tenders/sales-potential?id=1');
+  await page.goto('http://tenders.test/system/tenders/sales-potential?id=1');
   await page.getByLabel('Erwarteter Umsatz (EUR)').fill('25000');
   await page.getByLabel('Zeitraum',{exact:true}).selectOption('month');
   await page.getByLabel('Abschlusswahrscheinlichkeit').selectOption('75');

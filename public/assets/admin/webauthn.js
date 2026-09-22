@@ -82,7 +82,7 @@
 
       var result = await postJson(currentUrl, payload, csrfToken);
       if (result.ok) {
-        window.location.href = result.redirect || '/admin/login/';
+        window.location.href = result.redirect || '/system/login/';
       } else {
         showError('device-pairing-error', result.error || 'Registrierung fehlgeschlagen.');
       }
@@ -114,7 +114,7 @@
 
       var result = await postJson(currentUrl, payload, csrfToken);
       if (result.ok) {
-        window.location.href = result.redirect || '/admin/';
+        window.location.href = result.redirect || '/system/';
       } else {
         showError('device-verify-error', result.error || 'Geräte-Bestätigung fehlgeschlagen.');
       }

@@ -3,10 +3,10 @@ $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTI
 
 ?>
 <style>
-.address-map-title { color:#111429; font-size:18pt; margin:0 0 3mm; }
+.address-map-title { color:<?= $escape($colors['dark']??'#111429') ?>; font-size:18pt; margin:0 0 3mm; }
 .address-map-note { color:#626b80; font-size:8pt; margin:2mm 0 4mm; }
 .address-map-legend { border-collapse:collapse; width:100%; font-size:9pt; line-height:1.15; }
-.address-map-legend th { background:#111429; color:#ffffff; text-align:left; padding:2mm; }
+.address-map-legend th { background:<?= $escape($colors['dark']??'#111429') ?>; color:<?= $escape($colors['surface']??'#ffffff') ?>; text-align:left; padding:2mm; }
 .address-map-legend td { border-bottom:0.2mm solid #dce0e8; padding:0.75mm 2mm; vertical-align:top; word-wrap:break-word; }
 </style>
 <?php if($showMap): ?><h1 class="address-map-title"><?= $escape($map['title']) ?></h1>

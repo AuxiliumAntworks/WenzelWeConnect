@@ -74,7 +74,7 @@ foreach ($findings as $finding) {
     fwrite(STDOUT, '[WARN] '.$finding['rule'].' '.$finding['file'].':'.$finding['line'].' '.$finding['excerpt']."\n");
 }
 
-fwrite(STDOUT, '[INFO] '.count($findings)." Risikosignale gefunden. /admin/offers/ ist die SOLL-Referenz; Treffer sind manuell gegen diese Referenz zu bewerten.\n");
+fwrite(STDOUT, '[INFO] '.count($findings)." Risikosignale gefunden. /system/offers/ ist die SOLL-Referenz; Treffer sind manuell gegen diese Referenz zu bewerten.\n");
 exit(0);
 
 /**

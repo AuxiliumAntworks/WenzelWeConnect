@@ -15,11 +15,11 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$assert(str_contains($routes, "\$router->get('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.view');"), 'GET-Route fehlt.');
-$assert(str_contains($routes, "\$router->post('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.edit');"), 'POST-Route fehlt.');
+$assert(str_contains($routes, "\$router->get('/system/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.view');"), 'GET-Route fehlt.');
+$assert(str_contains($routes, "\$router->post('/system/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.edit');"), 'POST-Route fehlt.');
 $assert(str_contains($controller, '(new CustomerContactIntroductionService())->handle()'), 'Controller verwendet den Service nicht.');
 $assert(str_contains($service, 'csrf_check();'), 'CSRF-Prüfung fehlt.');
-$assert(str_contains($service, '/admin/newsletters/campaigns/edit?preset=company_presentation&contact_id='), 'Weiterleitung in das WeConnect-Mailtool fehlt.');
-$assert(!str_contains($legacy, "if (\$path === '/admin/customer-contact/introduction')"), 'Legacy-Block ist noch vorhanden.');
+$assert(str_contains($service, '/system/newsletters/campaigns/edit?preset=company_presentation&contact_id='), 'Weiterleitung in das WeConnect-Mailtool fehlt.');
+$assert(!str_contains($legacy, "if (\$path === '/system/customer-contact/introduction')"), 'Legacy-Block ist noch vorhanden.');
 
 echo "customer contact introduction new structure test passed\n";

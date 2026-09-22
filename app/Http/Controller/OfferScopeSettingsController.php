@@ -24,7 +24,7 @@ final class OfferScopeSettingsController extends AbstractController
                 $context=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$secret,$actor);
                 if(($context['type']??'')!=='offer_scope'||($context['scope']??'')!=='offers')throw new DomainException('Falscher Formularbezug.');
                 $tenant=$context['tenant'];$service->save($actor,$tenant,$context['expected'],$_POST['mode']);
-                $this->redirect('/admin/tenant-offer-settings?tenant='.$tenant.'&saved=1',303);
+                $this->redirect('/system/tenant-offer-settings?tenant='.$tenant.'&saved=1',303);
             }
             $panel=$service->load($actor,$tenant);
         }catch(PermissionConflict $e){http_response_code(409);$error=$e->getMessage();$panel=$service->load($actor,$tenant);}

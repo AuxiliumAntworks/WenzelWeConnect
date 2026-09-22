@@ -14,14 +14,14 @@ foreach ([
     "\$session['pre_2fa_user_id'] = \$userId",
     "\$session['2fa_attempts'] = 0",
     "unset(\n                \$session['user_id']",
-    "return '/admin/2fa/'",
+    "return '/system/2fa/'",
     'LoginSessionService::deviceRedirect($pdo, $server, $session, $user)',
 ] as $required) {
     if (!str_contains($complete, $required)) { $fail('M365 2FA enforcement missing: '.$required); }
 }
 
 $twoFactorCheck = strpos($complete, '$twoFactorEnabled');
-$twoFactorRedirect = strpos($complete, "return '/admin/2fa/'");
+$twoFactorRedirect = strpos($complete, "return '/system/2fa/'");
 $deviceCheck = strpos($complete, 'LoginSessionService::deviceRedirect($pdo, $server, $session, $user)');
 $sessionGrant = strpos($complete, "\$session['user_id'] = \$userId");
 if (!($twoFactorCheck < $twoFactorRedirect && $twoFactorRedirect < $deviceCheck && $deviceCheck < $sessionGrant)) {

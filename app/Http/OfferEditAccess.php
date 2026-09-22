@@ -17,9 +17,9 @@ final class OfferEditAccess
 
     public static function withParam(string $uri, string $key, string $value): string
     {
-        if ($uri === '') { $uri = '/admin/offers'; }
+        if ($uri === '') { $uri = '/system/offers'; }
         $parts = parse_url($uri);
-        $path = (string)($parts['path'] ?? '/admin/offers');
+        $path = (string)($parts['path'] ?? '/system/offers');
         $query = [];
         if (!empty($parts['query'])) { parse_str((string)$parts['query'], $query); }
         $query[$key] = $value;
@@ -28,9 +28,9 @@ final class OfferEditAccess
 
     public static function withoutConfirmation(string $uri): string
     {
-        if ($uri === '') { return '/admin/offers'; }
+        if ($uri === '') { return '/system/offers'; }
         $parts = parse_url($uri);
-        $path = (string)($parts['path'] ?? '/admin/offers');
+        $path = (string)($parts['path'] ?? '/system/offers');
         $query = [];
         if (!empty($parts['query'])) { parse_str((string)$parts['query'], $query); }
         unset($query['confirm_sent_block_edit'], $query['confirm_sent_edit']);

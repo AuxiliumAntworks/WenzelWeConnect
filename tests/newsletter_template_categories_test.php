@@ -41,11 +41,11 @@ $assert(str_contains($service,'design_style=:design,subject=:subject,preview_tex
 $assert(str_contains($controller,'newsletter.campaign_template_applied'),'Vorlagenübernahme wird nicht auditiert.');
 $assert(str_contains($campaignEdit,'Vorlage übernehmen'),'Vorlagenauswahl fehlt im bestehenden Kampagnenentwurf.');
 $assert(str_contains($campaignEdit,'Empfänger, Absender und Anhänge bleiben erhalten'),'Überschreibungswirkung wird nicht klar kommuniziert.');
-$assert(str_contains($routes,'/admin/newsletters/campaigns/apply-template'),'Route für die Vorlagenübernahme fehlt.');
+$assert(str_contains($routes,'/system/newsletters/campaigns/apply-template'),'Route für die Vorlagenübernahme fehlt.');
 $assert(str_contains($service,'function importGlobalAttachmentImage'),'Globale Bildanhänge können nicht in die Bildverwaltung übernommen werden.');
 $assert(str_contains($templateEdit,'Bilder aus globalen Anhängen'),'Globale Bildanhänge fehlen im Bilddialog des Vorlageneditors.');
 $assert(str_contains($controller,'newsletter.global_attachment_image_imported'),'Übernommene globale Bildanhänge werden nicht auditiert.');
-$assert(str_contains($routes,'/admin/newsletters/images/import-attachment'),'Route für die Übernahme globaler Bildanhänge fehlt.');
+$assert(str_contains($routes,'/system/newsletters/images/import-attachment'),'Route für die Übernahme globaler Bildanhänge fehlt.');
 $assert(str_contains($routes,'/newsletter/attachment-image'),'Öffentliche Vorschau globaler Bildanhänge fehlt.');
 $assert(str_contains($newsletterJs,'data-import-global-attachment-image'),'Der Bilddialog kann globale Bildanhänge nicht auswählen.');
 $assert(str_contains($service,"'two_column'"),'Der 2-Spalten-Baustein wird serverseitig nicht akzeptiert.');

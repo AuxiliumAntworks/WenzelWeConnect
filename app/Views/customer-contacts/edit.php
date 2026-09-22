@@ -3,7 +3,7 @@
 $isEdit = (int)$contactId > 0;
 $pageTitle = $isEdit ? 'Ansprechpartner bearbeiten' : 'Ansprechpartner anlegen';
 $customerNumber = trim((string)($customer['main_customer_number'] ?? ''));
-$customerUrl = '/admin/customers/show?id='.(int)$customerId.'#customer-tab-panel-contacts';
+$customerUrl = '/system/customers/show?id='.(int)$customerId.'#customer-tab-panel-contacts';
 
 \page_start($pageTitle, 'Kontaktdaten, Zuständigkeiten und interne Notizen übersichtlich pflegen');
 ?>
@@ -64,8 +64,8 @@ $customerUrl = '/admin/customers/show?id='.(int)$customerId.'#customer-tab-panel
         'changed' => 'uk-label-warning',
         'error' => 'uk-label-danger',
     ];
-    $addressBookReturn = '/admin/customer-contact/edit?customer_id='.(int)$customerId.'&id='.(int)$contactId;
-    $addressBookConnectUrl = '/admin/leads/microsoft/connect?mode=contacts&return='.rawurlencode($addressBookReturn);
+    $addressBookReturn = '/system/customer-contact/edit?customer_id='.(int)$customerId.'&id='.(int)$contactId;
+    $addressBookConnectUrl = '/system/leads/microsoft/connect?mode=contacts&return='.rawurlencode($addressBookReturn);
     if ($addressBookEmail !== '') {
         $addressBookConnectUrl .= '&login_hint='.rawurlencode($addressBookEmail);
     }
@@ -155,7 +155,7 @@ endif; ?>
 </form>
 
 <?php if ($isEdit): ?>
-    <form id="customerContactDeleteForm" method="post" action="/admin/customer-contact/delete" onsubmit="return confirm('Ansprechpartner wirklich löschen? Der Kontakt wird archiviert und aus der aktiven Kundenansicht entfernt. Historische Verknüpfungen bleiben erhalten.');">
+    <form id="customerContactDeleteForm" method="post" action="/system/customer-contact/delete" onsubmit="return confirm('Ansprechpartner wirklich löschen? Der Kontakt wird archiviert und aus der aktiven Kundenansicht entfernt. Historische Verknüpfungen bleiben erhalten.');">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int)$contactId ?>">
         <input type="hidden" name="customer_id" value="<?= (int)$customerId ?>">
@@ -188,7 +188,7 @@ endif; ?>
             <?php if (empty($addressBook['eligible'])): ?>
                 <div class="uk-alert-primary" uk-alert>Die Kontaktsynchronisierung wird ausschließlich für den Außendienst ausgeführt, dem dieses Unternehmen als „Außendienst Standard“ zugeordnet ist.</div>
             <?php elseif (!empty($addressBook['available'])): ?>
-                <form method="post" action="/admin/customer-contact/address-book-sync">
+                <form method="post" action="/system/customer-contact/address-book-sync">
                     <?= csrf_field() ?>
                     <input type="hidden" name="id" value="<?= (int)$contactId ?>">
                     <input type="hidden" name="customer_id" value="<?= (int)$customerId ?>">

@@ -5,7 +5,7 @@ function page_start(string $title,string $subtitle=''):void {echo '<!doctype htm
 function page_end():void {echo '</main></body></html>';}
 function db_table_exists(PDO $pdo,string $table):bool {return App\Core\DatabaseSchema::tableExists($pdo,$table);}
 // Use the production pagination markup in this isolated view fixture.
-mailFixture();parse_str($argv[1]??'',$_GET);$_SERVER['REQUEST_URI']='/admin/tenders?'.http_build_query($_GET);
+mailFixture();parse_str($argv[1]??'',$_GET);$_SERVER['REQUEST_URI']='/system/tenders?'.http_build_query($_GET);
 $query=(string)($_GET['q']??'');$status=(string)($_GET['status']??'');$sort=(string)($_GET['sort']??'created_desc');$customerId=(int)($_GET['customer_id']??0);
 $categoryFilter=\App\Services\TenderCategoryService::filter($_GET['category_code']??'');$category=$categoryFilter['value'];
 $signal = \App\Services\TenderSignalFilterService::filter($_GET['signal'] ?? '')['value'];

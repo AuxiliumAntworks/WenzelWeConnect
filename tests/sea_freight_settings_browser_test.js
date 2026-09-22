@@ -28,7 +28,7 @@ const fs=require('node:fs');const path=require('node:path');const {execFileSync}
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No mobile horizontal overflow');
  await page.screenshot({path:'/tmp/weconnect-sea-settings-mobile.png',fullPage:true,animations:'disabled'});
  await page.getByRole('button',{name:'Seefracht-Einstellungen speichern'}).click();
- await page.waitForURL('**/admin/settings/sea-freight');
+ await page.waitForURL('**/system/settings/sea-freight');
  assert.equal(submission.get('block_id'),'1');assert.equal(submission.get('revision'),'fixture-revision');assert.ok(submission.get('_csrf'));
  assert.equal(submission.has('sea_default_show_incoterm_legend_pdf'),false);
  assert.ok([...submission.values()].includes('Österreich Carrier'));assert.ok([...submission.values()].includes('Übergabe am Hafen'));assert.ok([...submission.values()].includes('Zollgebühr'));

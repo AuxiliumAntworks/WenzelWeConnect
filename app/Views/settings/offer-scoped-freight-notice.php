@@ -16,8 +16,8 @@ use App\Admin\Ui;
         <p class="wc-card__subtitle">Die frühere zentrale Matrixpflege und der globale Frachtkosten-Import werden nicht mehr verwendet.</p>
     </div>
     <div class="wc-actions">
-        <?= Ui::button('Zu den Angeboten', '/admin/offers', 'primary', 'file-text') ?>
-        <?= Ui::button('Globale Zonenmodelle', '/admin/settings/zone-models', 'secondary', 'location') ?>
+        <?= Ui::button('Zu den Angeboten', '/system/offers', 'primary', 'file-text') ?>
+        <?= Ui::button('Globale Zonenmodelle', '/system/settings/zone-models', 'secondary', 'location') ?>
     </div>
 </div>
 
@@ -36,8 +36,8 @@ use App\Admin\Ui;
         <?= Ui::badge('Angebotsgebunden', 'primary', 'lock') ?>
     </div>
     <div class="wc-actions">
-        <?= Ui::button('Angebot auswählen', '/admin/offers', 'primary', 'arrow-right') ?>
-        <?= Ui::button('Lademittel verwalten', '/admin/settings/package-sizes', 'ghost', 'grid') ?>
+        <?= Ui::button('Angebot auswählen', '/system/offers', 'primary', 'arrow-right') ?>
+        <?= Ui::button('Lademittel verwalten', '/system/settings/package-sizes', 'ghost', 'grid') ?>
     </div>
 </section>
 

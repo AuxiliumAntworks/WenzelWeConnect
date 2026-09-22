@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $view = (string) file_get_contents($root.'/app/Views/leads/index.php');
+$periodService = (string) file_get_contents($root.'/app/Services/LeadListPeriodService.php');
 $css = (string) file_get_contents($root.'/public/assets/admin/leads.css');
 $ui = (string) file_get_contents($root.'/app/Admin/Ui.php');
 
@@ -18,7 +19,7 @@ foreach ([
     'Datum / Wiedervorlage',
     'w-lead-follow-up-label',
     'w-lead-list-actions__primary',
-    "Ui::button('Details', '/admin/leads/show?id='.(int)\$row['id'], 'main-action'",
+    "Ui::button('Details', '/system/leads/show?id='.(int)\$row['id'], 'main-action'",
     'w-lead-list-actions__secondary',
     "'Überfällige Wiedervorlage'",
 ] as $needle) {
@@ -28,9 +29,10 @@ foreach ([
     }
 }
 
-if (!str_contains($view, "new \\DateTimeZone('Europe/Vienna')")
-    || !str_contains($view, "\$leadTomorrowStart = \$leadTodayStart->modify('+1 day')")) {
-    fwrite(STDERR, "Lead periods must use calendar-day boundaries in Europe/Vienna.\n");
+if (!str_contains($periodService, "new DateTimeZone('Europe/Vienna')")
+    || !str_contains($periodService, "->modify('+1 day')")
+    || !str_contains($view, 'LeadListPeriodService::prepare($rows)')) {
+    fwrite(STDERR, "Lead periods must use the shared grouping service and Vienna calendar days.\n");
     exit(1);
 }
 

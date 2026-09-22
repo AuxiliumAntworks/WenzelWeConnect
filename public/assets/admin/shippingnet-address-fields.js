@@ -27,7 +27,7 @@
         controls.forEach(function(pair) {pair[0].disabled=true;});feedback.textContent='Wert wird gespeichert …';
         var body=new URLSearchParams({_csrf:comparison.querySelector('.sn-adopt-token input').value,job_id:comparison.dataset.sourceJob,run_id:comparison.dataset.sourceRun,line:comparison.dataset.sourceLine,customer_id:chosen.customer_id,address_id:chosen.address_id,field:field,expected:chosen.fields[field] || ''});
         try {
-          var response=await fetch('/admin/settings/shippingnet-companies/adopt-field',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:body.toString()});
+          var response=await fetch('/system/settings/shippingnet-companies/adopt-field',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:body.toString()});
           var result=await response.json();
           if (!response.ok || !result.ok) throw new Error(result.message || 'Übernahme fehlgeschlagen.');
           if (target && target.customer_id===chosen.customer_id && target.address_id===chosen.address_id) {

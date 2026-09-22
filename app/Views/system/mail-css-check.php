@@ -19,5 +19,5 @@ page_start('Maileinstellungen CSS-Check', 'Prüft, ob die neue CSS-Version gelad
     echo '<tr><th>Fix</th><td>Das Layout erzeugt die Versionsnummer von <code>/assets/admin/admin-pro.css</code> automatisch aus dem Änderungszeitpunkt der Datei.</td></tr>';
     echo '<tr><th>Maileinstellungen</th><td>Keine seitenbezogenen Regeln für Header/Navbar/Dropdown.</td></tr>';
     echo '</tbody></table></div>';
-    echo '<p><a class="uk-button uk-button-default" href="/admin/settings/mail">Zurück zu Maileinstellungen</a></p>';
+    echo '<p><a class="uk-button uk-button-default" href="/system/settings/mail">Zurück zu Maileinstellungen</a></p>';
     page_end();

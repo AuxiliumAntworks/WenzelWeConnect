@@ -10,15 +10,15 @@ $detailFilters = Statistics::filterQuery($selection, $comparison);
 $countLink = static function(string $category, string $metric, int $count) use ($detailFilters, $number): string {
     if ($count === 0) { return $number($count); }
     $label = (['total'=>'Erstellt','sent'=>'Versendet'] + Statistics::STATUSES)[$metric];
-    $url = '/admin/offers/statistik/angebote?'.http_build_query($detailFilters + ['category'=>$category, 'metric'=>$metric]);
+    $url = '/system/offers/statistik/angebote?'.http_build_query($detailFilters + ['category'=>$category, 'metric'=>$metric]);
     return '<a class="ots-count-link" href="'.\e($url).'" aria-label="'.\e(Statistics::CATEGORIES[$category].' · '.$label.': '.$count.' Angebote anzeigen').'">'.$number($count).'</a>';
 };
 
 ?>
 <link rel="stylesheet" href="/assets/admin/offer-type-statistics.css?v=8">
-<div class="w-actionbar"><div><h2 class="w-card-title">Angebote nach Typ</h2><p class="w-card-subtitle">Erstellung, Versand und Abschluss im Vergleich</p></div><div class="w-actions"><?php if (\App\Auth\Auth::can('tenders.view') && \App\Auth\Auth::can('tenders.analytics')): ?><a class="uk-button uk-button-default" href="/admin/tenders/analysis">Ausschreibungen nach Kategorie</a><?php endif; ?><a class="uk-button uk-button-default" href="/admin/offers/analysis">Statusauswertung</a><a class="uk-button uk-button-default" href="/admin/offers?scope=all">Angebote</a></div></div>
+<div class="w-actionbar"><div><h2 class="w-card-title">Angebote nach Typ</h2><p class="w-card-subtitle">Erstellung, Versand und Abschluss im Vergleich</p></div><div class="w-actions"><?php if (\App\Auth\Auth::can('tenders.view') && \App\Auth\Auth::can('tenders.analytics')): ?><a class="uk-button uk-button-default" href="/system/tenders/analysis">Ausschreibungen nach Kategorie</a><?php endif; ?><a class="uk-button uk-button-default" href="/system/offers/analysis">Statusauswertung</a><a class="uk-button uk-button-default" href="/system/offers?scope=all">Angebote</a></div></div>
 <?php if ($error !== ''): ?><div class="uk-alert uk-alert-danger" role="alert"><?= \e($error) ?></div><?php endif; ?>
-<form method="get" action="/admin/offers/statistik" class="uk-card uk-card-default uk-card-body w-card ots-filter">
+<form method="get" action="/system/offers/statistik" class="uk-card uk-card-default uk-card-body w-card ots-filter">
     <?php foreach (['year'=>'Jahr', 'part'=>'Teilzeitraum'] as $group=>$groupLabel): ?>
     <div class="ots-presets" role="group" aria-label="<?= $groupLabel ?>-Vorauswahl">
         <span class="w-muted"><?= $groupLabel ?><?= $group === 'part' ? ' · '.\e(substr($selection['from'], 0, 4)) : '' ?></span>
@@ -44,7 +44,7 @@ $countLink = static function(string $category, string $metric, int $count) use (
     <div><label for="ots-compare">Vergleichen mit</label><select id="ots-compare" name="compare" class="uk-select"><?php foreach (['none'=>'Kein Vergleich','previous_year'=>'Gleicher Zeitraum im Vorjahr','custom'=>'Freier Vergleichszeitraum'] as $key=>$label): ?><option value="<?= $key ?>"<?= $comparison['mode'] === $key ? ' selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div>
     <div><label for="ots-compare-from">Vergleich von (freie Auswahl)</label><input id="ots-compare-from" class="uk-input" type="date" name="compare_from" value="<?= \e($comparison['selection']['from']) ?>"></div>
     <div><label for="ots-compare-to">Vergleich bis (freie Auswahl)</label><input id="ots-compare-to" class="uk-input" type="date" name="compare_to" value="<?= \e($comparison['selection']['to']) ?>"></div>
-    <div class="w-actions"><button type="submit" class="uk-button w-primary">Auswerten</button><a class="uk-button uk-button-default" href="/admin/offers/statistik">Zurücksetzen</a></div>
+    <div class="w-actions"><button type="submit" class="uk-button w-primary">Auswerten</button><a class="uk-button uk-button-default" href="/system/offers/statistik">Zurücksetzen</a></div>
 </form>
 <p class="w-muted">Q1–Q4 lassen sich einzeln ein- und ausschalten. Halbjahr wählt zwei Quartale; „Ganzes Jahr“ setzt die Quartalsauswahl zurück. Nur ausgewählte Quartale werden gezählt, auch wenn zwischen Von und Bis weitere Quartale liegen.</p>
 <p class="w-muted">Monat, Quartal und Jahr verwenden den vollständigen Zeitraum, in dem das Von-Datum liegt. Freie Auswahl: beide Grenzen einschließlich; maximal zehn Jahre.</p>

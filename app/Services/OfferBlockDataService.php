@@ -263,6 +263,19 @@ final class OfferBlockDataService
         return is_array($decoded) ? $decoded : [];
     }
 
+    /** Only structural child IDs; intentionally avoids unrelated catalog/settings expansion. */
+    public static function structureChildData(array $block): array {
+        $data = json_decode((string)($block['data_json'] ?? ''), true);
+        $data = is_array($data) ? $data : [];
+        $normalize = static fn($ids): array => is_array($ids) ? array_values(array_unique(array_filter(array_map('intval', $ids)))) : [];
+        $logistics = $normalize($data['logistics_child_ids'] ?? []);
+        $contacts = $normalize($data['contact_child_ids'] ?? []);
+        if (!$contacts && OfferBlockEditorRegistry::kind($block) === 'contact_group') {
+            $contacts = $normalize(self::libraryDefaultDataFromJoin($block)['contact_child_ids'] ?? []);
+        }
+        return ['logistics_child_ids'=>$logistics, 'contact_child_ids'=>$contacts];
+    }
+
     public static function effectiveInstanceData(array $block): array {
         $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
         $data = self::instanceData($block);

@@ -6,8 +6,8 @@ $routes = (string) file_get_contents($root.'/app/Http/routes.php');
 $service = (string) file_get_contents($root.'/app/Services/MonthlyVatCheckActionService.php');
 $legacy = (string) file_get_contents($root.'/public/index.php');
 foreach ([
-    "->post('/admin/settings/monthly-vat-check/run', [MonthlyVatCheckActionController::class, 'run'], Router::SUPERADMIN)" => $routes,
-    "->post('/admin/settings/monthly-vat-check/process', [MonthlyVatCheckActionController::class, 'process'], Router::SUPERADMIN)" => $routes,
+    "->post('/system/settings/monthly-vat-check/run', [MonthlyVatCheckActionController::class, 'run'], Router::SUPERADMIN)" => $routes,
+    "->post('/system/settings/monthly-vat-check/process', [MonthlyVatCheckActionController::class, 'process'], Router::SUPERADMIN)" => $routes,
     'MonthlyVatCheckService::startManualRun' => $service,
     'MonthlyVatCheckService::processBatch' => $service,
     'MonthlyVatCheckService::resendReport' => $service,
@@ -27,24 +27,24 @@ foreach ([
     }
 }
 foreach (['run', 'process'] as $action) {
-    if (str_contains($legacy, "if (\$path === '/admin/settings/monthly-vat-check/{$action}')")) {
+    if (str_contains($legacy, "if (\$path === '/system/settings/monthly-vat-check/{$action}')")) {
         fwrite(STDERR, "Legacy monthly VAT action remains: {$action}\n");
         exit(1);
     }
 }
-if (str_contains($legacy, "'/admin/settings/monthly-vat-check/resend', '/admin/vat-checks/resend'")) {
+if (str_contains($legacy, "'/system/settings/monthly-vat-check/resend', '/system/vat-checks/resend'")) {
     fwrite(STDERR, "Legacy monthly VAT resend action remains.\n");
     exit(1);
 }
-if (str_contains($legacy, "if (\$path === '/admin/vat-checks/address-correct')")) {
+if (str_contains($legacy, "if (\$path === '/system/vat-checks/address-correct')")) {
     fwrite(STDERR, "Legacy monthly VAT address correction remains.\n");
     exit(1);
 }
-if (str_contains($legacy, "'/admin/settings/monthly-vat-check/report.csv', '/admin/vat-checks/report.csv'")) {
+if (str_contains($legacy, "'/system/settings/monthly-vat-check/report.csv', '/system/vat-checks/report.csv'")) {
     fwrite(STDERR, "Legacy monthly VAT CSV action remains.\n");
     exit(1);
 }
-if (str_contains($legacy, "if (\$path === '/admin/settings/monthly-vat-check/hmrc-test')")) {
+if (str_contains($legacy, "if (\$path === '/system/settings/monthly-vat-check/hmrc-test')")) {
     fwrite(STDERR, "Legacy HMRC test action remains.\n");
     exit(1);
 }

@@ -29,7 +29,7 @@ final class UserRoleEditorService
         $pdo->prepare('DELETE FROM role_permissions WHERE role_id=:id')->execute([':id'=>$id]);
         foreach(($input['permissions'] ?? []) as $pid){ $pdo->prepare('INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES (:rid,:pid)')->execute([':rid'=>$id,':pid'=>(int)$pid]); }
         Audit::log('role.saved', $actorId, 'role', (string)$id);
-        return ['redirect'=>'/admin/roles?saved=1'];
+        return ['redirect'=>'/system/roles?saved=1'];
     }
 
     return ['data'=>get_defined_vars()];

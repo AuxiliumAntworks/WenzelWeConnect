@@ -40,11 +40,11 @@ RewriteRule (^|/)\.(?!well-known/) - [R=404,L]
 RewriteRule (^|/)(?:\.DS_Store|Thumbs\.db|desktop\.ini)$ - [R=404,L]
 
 # Alte Diagnose-/Installationsendpunkte niemals ausliefern.
-RewriteRule ^(?:debug_500\.php|install_check\.php|admin/rewrite-test\.php)$ - [R=404,L]
+RewriteRule ^(?:debug_500\.php|install_check\.php|(?:admin|system)/rewrite-test\.php)$ - [R=404,L]
 
 # Reale Dateien UND reale Verzeichnisse direkt ausliefern.
-# Wichtig: /admin/login/ ist ein physisches Verzeichnis mit index.php.
-# Ohne -d-Ausnahme wird es an den Frontcontroller /public/index.php umgeleitet.
+# Alte /admin-Verzeichnisse bleiben als Kompatibilitätseinstiege erhalten.
+# /system-Routen einschließlich Anmeldung laufen deklarativ über den Frontcontroller.
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]

@@ -39,8 +39,8 @@ for ($newIndex = 0; $newIndex < 3; $newIndex++) {
             <p class="wc-card__subtitle">Zentrale Statuslogik für Lead-Liste, Kalender, Leadformular und Statuswechsel.</p>
         </div>
         <div class="wc-actions">
-            <?= Ui::button('Einstellungen', '/admin/settings/offers', 'secondary', 'settings') ?>
-            <?= Ui::button('Leads öffnen', '/admin/leads', 'secondary', 'list') ?>
+            <?= Ui::button('Einstellungen', '/system/settings/offers', 'secondary', 'settings') ?>
+            <?= Ui::button('Leads öffnen', '/system/leads', 'secondary', 'list') ?>
             <?= Ui::button('Änderungen speichern', '', 'primary', 'check', [
                 'type' => 'submit',
                 'form' => 'lead-status-form',
@@ -70,7 +70,7 @@ for ($newIndex = 0; $newIndex < 3; $newIndex++) {
         'Wirkung der Statusdefinition'
     ) ?>
 
-    <form method="post" action="/admin/settings/lead-statuses" id="lead-status-form">
+    <form method="post" action="/system/settings/lead-statuses" id="lead-status-form">
         <?= \csrf_field() ?>
         <section class="wc-section" aria-labelledby="lead-status-section-title">
             <header class="wc-section__header">

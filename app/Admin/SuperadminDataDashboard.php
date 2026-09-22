@@ -24,14 +24,14 @@ final class SuperadminDataDashboard
     ];
 
     private const CARDS = [
-        ['addresses', 'Adressen', 'Unternehmen und Hauptadressen', '/admin/customers', 'location'],
-        ['subaddresses', 'Subadressen', 'Projekt-, Liefer- und weitere Kundenadressen', '/admin/customer-addresses', 'copy'],
-        ['contacts', 'Ansprechpartner', 'Ansprechpartner bei Kundenunternehmen', '/admin/customer-contacts', 'user'],
-        ['offers', 'Angebote', 'Alle im System gespeicherten Angebote', '/admin/offers', 'file-text'],
-        ['price_requests', 'Preisanfragen', 'Schnell-, Spot- und Tagespreis-Anfragen', '/admin/offers/price-requests', 'comments'],
-        ['users', 'User', 'Alle angelegten Benutzerkonten', '/admin/users', 'users'],
-        ['wenzel_contacts', 'Ansprechpartner<br>Wenzel', 'Interne Wenzel-Ansprechpartner', '/admin/settings/contacts', 'receiver'],
-        ['revenue_records', 'Umsatz-<br>datensätze', 'Importierte Shipment- und Umsatzzeilen', '/admin/revenue/bookings', 'database'],
+        ['addresses', 'Adressen', 'Unternehmen und Hauptadressen', '/system/customers', 'location'],
+        ['subaddresses', 'Subadressen', 'Projekt-, Liefer- und weitere Kundenadressen', '/system/customer-addresses', 'copy'],
+        ['contacts', 'Ansprechpartner', 'Ansprechpartner bei Kundenunternehmen', '/system/customer-contacts', 'user'],
+        ['offers', 'Angebote', 'Alle im System gespeicherten Angebote', '/system/offers', 'file-text'],
+        ['price_requests', 'Preisanfragen', 'Schnell-, Spot- und Tagespreis-Anfragen', '/system/offers/price-requests', 'comments'],
+        ['users', 'User', 'Alle angelegten Benutzerkonten', '/system/users', 'users'],
+        ['wenzel_contacts', 'Ansprechpartner<br>Wenzel', 'Interne Wenzel-Ansprechpartner', '/system/settings/contacts', 'receiver'],
+        ['revenue_records', 'Umsatz-<br>datensätze', 'Importierte Shipment- und Umsatzzeilen', '/system/revenue/bookings', 'database'],
     ];
 
     /**

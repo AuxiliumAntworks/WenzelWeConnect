@@ -23,12 +23,12 @@ foreach (['CREATE TABLE IF NOT EXISTS tender_notes', 'status_code VARCHAR(30)', 
 }
 
 foreach ([
-    "'/admin/tenders/note-create' => 'noteCreate'",
-    "'/admin/tenders/note-edit' => 'noteEdit'",
-    "'/admin/tenders/note-update' => 'noteUpdate'",
-    "'/admin/tenders/note-delete' => 'noteDelete'",
-    "'/admin/tenders/note-image-upload' => 'noteImageUpload'",
-    "'/admin/tenders/note-image' => 'noteImage'",
+    "'/system/tenders/note-create' => 'noteCreate'",
+    "'/system/tenders/note-edit' => 'noteEdit'",
+    "'/system/tenders/note-update' => 'noteUpdate'",
+    "'/system/tenders/note-delete' => 'noteDelete'",
+    "'/system/tenders/note-image-upload' => 'noteImageUpload'",
+    "'/system/tenders/note-image' => 'noteImage'",
 ] as $needle) {
     if (!str_contains($routes, $needle)) { $fail('tender note route missing: '.$needle); }
 }

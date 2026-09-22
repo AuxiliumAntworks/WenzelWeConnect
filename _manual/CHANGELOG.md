@@ -1,3 +1,414 @@
+## 22.09.2026 – Allgemeine Tabellenbausteine in der internen PDF
+
+`TenantOfferPdfTable` verbindet allgemeine Tabellen mit der Dokumentkomposition. Gespeicherte Instanzwerte haben Vorrang; fehlende bzw. leere Tabellenwerte verwenden entsprechend dem bisherigen Tabellenverhalten ausschließlich die bereits erfassten und freigegebenen Vorlagenwerte. Die gemeinsame Tabellenansicht wird wiederverwendet. Es erfolgen keine Live-Vorlagen-, Tarif- oder Einstellungsabfragen. Einleitungs-/Nachtext, Überschrift und Seitenumbruchregeln bleiben Teil der gemeinsamen Komposition; Frachtmatrizen verwenden weiterhin ihren eigenen Renderer.
+
+Strikte Prüfung vor Ausgabe: Überschriften und Zeilen müssen Listen sein, maximal 32 Spalten und 2000 Zeilen; Werte sind skalare UTF-8-Werte mit maximal 20000 Bytes je Zelle und 2 MiB insgesamt. Kürzere Zeilen erhalten leere Zellen. Überzählige Zellen, verschachtelte Werte, fehlende Überschriften bei vorhandenen Zeilen oder ungültige Daten führen zum Abbruch, statt Inhalte stillschweigend wegzulassen. Nullwerte und negative Beträge werden unverändert dargestellt. Zellinhalte werden escaped und entsprechend dem bisherigen Tabellenverhalten nicht als Platzhalter oder HTML ausgeführt.
+
+Tests: `tenant_offer_pdf_table_test.php` prüft gespeicherte/erfasste Standardwerte, Vorrang, Null-/Negativwerte, Escaping, Textreihenfolge, ungültige Zeilen, längere Tabellen mit Seitenwechsel und null Live-Abfragen. Struktur-, Matrix-, Kundenvariablen-, Signatur- und bestehende Bausteinrenderer-Regressionen bestehen. Synthetische Test-PDF visuell kontrolliert. Keine Migration, lokale Testkopie aktualisiert. Staffel-, Leistungs-, Kontakt- und weitere Spezialbausteine sowie operative PDF-/Archiv-/Versandwege bleiben offen; keine Produktivbereitstellung.
+
+## 22.09.2026 – Hellblaue Datensatzmarkierung
+
+Gemeinsame Tabellenmarkierungen verwenden jetzt Hellblau statt Grün: Hover, Tastaturfokus verlinkter Zeilen und die temporäre Hervorhebung beim Rücksprung zu einem Datensatz. Fachliche Statusfarben bleiben unverändert. Designrichtlinie aktualisiert. Beide Stylesheets `admin-pro.css` und `wc-design-system.css` gemeinsam bereitstellen; keine Migration oder Konfigurationsänderung. Browserregression: `record_highlight_browser_test.js`.
+
+## 22.09.2026 – Kundenkontakt-Platzhalter aus dem PDF-Stand
+
+`TenantOfferPdfCustomerContacts` bündelt Zuordnung, Reihenfolge und Deduplizierung der erfassten Kundenkontakte für Deckblatt und Textvariablen. Expliziter Hauptkontakt steht zuerst, danach folgen primäre Zuordnungen, Sortierung und ID. Fremde Angebotszuordnungen, fehlende Kontakte und abweichende Kunden-IDs werden abgewiesen. Es erfolgt keine Live-Suche nach zusätzlichen Ansprechpartnern.
+
+`TenantOfferPdfCustomerVariables` ergänzt Kontaktname, Kontakt-E-Mail, Nachname, kurze/formelle Anrede und Briefanrede samt bisherigen deutschen/englischen Aliasnamen und einfachen/doppelten Klammern. Mehrere Ansprechpartner werden gemeinsam angeredet; ohne Ansprechpartner gilt die bestehende allgemeine Anrede. Die bestehende fachliche Anredelogik wird wiederverwendet: `OfferTextVariableService::salutationFormal()` akzeptiert optional bereits erfasste Kontakte und verzichtet damit auf die Live-Auflösung. Bisherige Aufrufer behalten ihr Verhalten. Werte werden weiterhin kontextgerecht escaped; Angebotstitel werden nicht als akademischer Kontakttitel verwendet.
+
+Die Prüfung direkter Benutzerplatzhalter hat die bisherige Aufgabenliste präzisiert: `user.name`, `user.email` und `user.signature` sind im Mail-Vorlagenkontext definiert, nicht im bestehenden Angebots-PDF-Platzhalterbestand. Für PDFs wird daher keine neue implizite Bedeutung als aktueller Benutzer oder Angebotsverfasser eingeführt. Ihre mandantenbezogene Umsetzung gehört zum späteren Versand-/Mailkontext; in der internen PDF bleiben sie ausdrücklich nicht unterstützt.
+
+Tests: `tenant_offer_pdf_customer_variables_test.php` prüft Hauptkontakt, mehrere Kontakte, Deduplizierung, Aliasnamen, Escaping, fehlende/abweichende Zuordnungen, allgemeine Anrede und echte PDF-Ausgabe ohne Datenbankzugriffe. Bestehende Deckblatt-, Text-, Signatur-, Karten-, Kundenkontakt- und Textvariablenregressionen bestehen. Test-PDF visuell kontrolliert. Keine Migration; lokale Testkopie aktualisiert. Spezialbausteine, Inline-Signaturen und operative PDF-/Archiv-/Versandwege bleiben offen. Keine Produktivbereitstellung.
+
+## 22.09.2026 – Versand-Erfolgskarte vorerst entfernt
+
+Die Dashboard-Karte „Versendete Angebote“ mit Tagesbestwert beziehungsweise Durchschnittsvergleich wird vorerst nicht mehr geladen oder angezeigt. Die Berechnungslogik bleibt für eine spätere Wiederaufnahme erhalten. Die normalen Angebotskennzahlen und Erfolgskarten für angenommene Angebote bleiben bestehen. Keine Migration oder Konfigurationsänderung erforderlich. Regression: `dashboard_offer_achievement_test.php`.
+
+## 22.09.2026 – Public-Hero-Muster mit Aktionsverlauf
+
+Der Bereich „Public Hero“ auf der Design-Musterseite verwendet nun den gemeinsamen Verlauf `--wc-surface-action-background` statt der einfarbig dunklen Fläche. Designrichtlinie ergänzt; Browserregression vergleicht sowohl Design-Bereich als auch Public Hero mit der Aktionsfläche bei fünf Bildschirmbreiten. `design-patterns.css` und die Musterseiten-View gemeinsam bereitstellen; die Assetversion wurde auf 5 erhöht. Keine Migration oder neue Konfiguration erforderlich.
+
+## 22.09.2026 – Aktionsverlauf für den Design-Bereich festgehalten
+
+Der „Design-Bereich“ der Design-Musterseite verwendet über seine bestehende Klasse `w-actionbar` bereits den gemeinsamen Verlauf `--wc-surface-action-background`. Dieses Verhalten ist jetzt ausdrücklich in der Designrichtlinie verankert. Die Browserregression `design_patterns_width_browser_test.js` prüft zusätzlich den identischen Verlauf gegenüber der Aktionsfläche bei Desktop-, Tablet- und Mobilbreiten. Keine zusätzliche CSS-Sonderregel, Migration oder Konfigurationsänderung erforderlich.
+
+## 22.09.2026 – Paginierung als eigenständiger Bereich in der Designrichtlinie
+
+Die Leadübersicht („Meine Leads“) ist jetzt das verbindliche Referenzmuster für Paginierungen: eigener heller Bereich zwischen Filter-/Aktionsfläche und Liste, außerhalb der Inhaltskarte, mit bündigen Kanten und globalen Abständen. Trefferzahl und Seitengröße stehen links, Navigation rechts; eine zusätzliche untere Paginierung bleibt ebenfalls eigenständig. Mobile Umbrüche, aktive/deaktivierte Zustände und nachgeladene Ergebnisse sind berücksichtigt. Die bisherige Richtlinie zur eingebetteten flachen Werkzeugzeile wurde ersetzt und die Prüfcheckliste ergänzt. Reine Dokumentationsänderung; keine Migration oder Änderung der Oberfläche.
+
+## 22.09.2026 – Gemeinsamer Verlauf für Filter- und Fokusbereiche
+
+Die globalen Komponenten `wc-filter-surface` und `wc-focus-surface` verwenden denselben dunklen Verlauf wie die Aktionsfläche `w-actionbar`. Alle drei beziehen den Hintergrund aus `--wc-surface-action-background` im zentralen Designsystem. Bestehende Textfarben, Eingabeflächen und responsive Anordnung bleiben erhalten. Designrichtlinien aktualisiert; Bereitstellung der `wc-design-system.css` mit vorhandener Dateizeit-Versionierung genügt. Keine Migration oder Konfigurationsänderung erforderlich. Browserregression: `surface_gradient_browser_test.js`.
+
+## 22.09.2026 – Kundennummer in der Ansprechpartnerübersicht
+
+Unter `/system/customer-contacts` entfällt der Vorsatz „Kundennr.“ sowohl in der initialen Liste als auch in der Livesuche. Kundennummer und Ort werden weiterhin angezeigt. Keine Migration oder Konfigurationsänderung erforderlich. Bestehender Ansichtstest um die Darstellung ohne Vorsatz ergänzt.
+
+## 22.09.2026 – Verknüpfte Benutzertexte und kombinierte PDF-Signaturen
+
+`TenantOfferPdfUserSignatures` erfasst Signaturtexte verknüpfter Benutzer gesammelt für die tatsächlich erfassten Angebotskontakte, innerhalb derselben Snapshot-Transaktion. Die gemeinsame aktive Mitgliedschaftsregel (`TenantAccess::ACTIVE_MEMBERSHIP_SQL`) und die Kontakt-Mandantenzuordnung begrenzen die Auswahl. Fremde, gesperrte oder deaktivierte Benutzer sowie entzogene Mitgliedschaften werden ausgeschlossen. Bei mehreren zulässigen Benutzern gilt Name/ID als stabile Reihenfolge. Es werden nur Benutzer-ID, Kontakt-ID, Mandant und Text in den Stand übernommen. Keine automatische Benutzer-/Kontaktzuordnung, keine Schemaänderung und kein Mailadress-Fallback.
+
+Der erfasste Benutzertext hat Vorrang vor dem Kontakt-Signaturtext. Ein nach Normalisierung leerer Benutzertext verwendet weiterhin den erfassten Kontakttext. Die Herkunft wird beim Rendern gegen Mandant und Kontakt geprüft; ältere Stände ohne ausdrücklich erfassten Benutzer-Signaturstand werden für Signaturen abgewiesen und müssen neu erfasst werden. Signaturtexte sind gemeinsam mit dem übrigen Stand an den Fingerabdruck gebunden. Während der Ausgabe erfolgen keine Live-Abfragen.
+
+Die kombinierten Platzhalter `{wenzel.signature}`, `{wenzel_signature}` und `{wenzel_signatur}` (auch doppelte Klammern) verwenden die vorhandene zweispaltige Signaturansicht. Nur für PDF sichtbare Rollen-Kontakte werden aufgenommen, gleiche Kontakte dedupliziert. Beide Textspalten beginnen auf einer gemeinsamen Höhe; unterschiedliche Grafikhöhen und Versätze bleiben erhalten. Ein einzelner sichtbarer Kontakt wird einspaltig ausgegeben; ohne sichtbaren Kontakt erscheint nur die Grußformel, ohne globale Kontaktvorgabe. Explizite Rollenplatzhalter behalten ihr unabhängiges Sichtbarkeitsverhalten.
+
+Tests: `tenant_offer_pdf_user_signatures_test.php` prüft Transaktionspflicht, aktive Konten/Mitgliedschaften/Mandanten, Kontaktentzug, fremde Zuordnung, Reihenfolge und unveränderliche Stände. Erweiterter Signaturtest prüft Benutzer-Vorrang, Herkunft, Deduplizierung, Sichtbarkeit, gemeinsame Grafikbox und echte PDF-Ausgabe ohne Datenbankzugriffe. Text-/Karten-/bestehende Signaturregressionen bestehen; kombinierte Test-PDF visuell geprüft. Lokale Angebots-Browserregression prüft die erweiterte Erfassung mit MariaDB. Keine Migration und keine operative PDF-/Archiv-/Versandfreigabe. Direkte Benutzerplatzhalter (`user.signature`), Inline-Signaturen und weitere Spezialbausteine bleiben offen.
+
+## 22.09.2026 – Neutrale Dachzeile im gemeinsamen Seitenkopf
+
+Der gemeinsame Seitenkopf benennt in der Dachzeile den fachlichen Bereich: etwa „Leads“ über „Meine Leads“, „Kunden“ oder „Angebote“. Die zentrale Zuordnung liegt in `App\Admin\PageHeaderContext`; „WeConnect“ bleibt nur Rückfall für unbekannte Bereiche. Explizite fachliche Dachzeilen bleiben erhalten. Designkatalog, Designrichtlinien und Testvorlagen sind angeglichen. Keine Migration oder Konfigurationsänderung erforderlich. Regression: `page_header_kicker_test.php`.
+
+## 22.09.2026 – Rechter Detailbereich für alle internen Detailseiten
+
+Der gemeinsame rechte Bereich öffnet jetzt die bestehenden Detail- und Bearbeitungsseiten aus allen internen Bereichen, einschließlich Ansprechpartnern und Preisanfragen. Die explizite Routenliste umfasst Kunden, Adressen, Angebote, Leads, Ausschreibungen, Dokumente, Newsletter, Benutzer, Rollen, Verbesserungsvorschläge und Umsatzbuchungen. Auch Links außerhalb von Tabellen und automatisch erkannte Tabellenzeilen verwenden ihn. Bestehende Objekt-IDs und Kunden-/Mandantenparameter bleiben erhalten. Anlage-, Aktions- und Downloadlinks behalten ihre bisherige Navigation.
+
+Die Breitenregel (derzeit 2680 CSS-Pixel), Neuladen/Wiederherstellung, neuer Tab und Schutz ungespeicherter Eingaben gelten gemeinsam. Bei schmaleren Fenstern bleibt die normale Navigation bestehen; ein bereits offener Bereich wird zur Überlagerung. Die Einbindung erfolgt zentral über das vorhandene Frontend-Asset, ohne zusätzliche Route oder Änderung fachlicher Berechtigungen. `row-link.js` erhält Dateizeit-Versionierung. Gemeinsam ausliefern: `offer-pane.js`, `offer-pane.css`, `row-link.js`, `app/Admin/Layout.php` und die Ansprechpartnerlisten-View. Keine Migration oder neue Konfiguration. Regressionen: `detail_pane_global_browser_test.js`, `entity_pane_browser_test.js`, `offer_pane_browser_test.js`.
+
+## 22.09.2026 – Rollen-Signaturen aus dem erfassten PDF-Stand
+
+Die interne PDF-Kontaktprojektion erfasst jetzt zusätzlich Kontakt-Signaturtext, Grafikhöhe (mm/Legacy-px) und vertikalen Versatz. `TenantOfferPdfSignature` rendert Innendienst-/Außendienst-Signaturen aus expliziten Angebotszuordnungen und erfassten SVG-Bytes. Die vorhandenen Signaturansichten und Maßregeln werden wiederverwendet; Schriftgröße und Textfarbe stammen aus dem Mandantendesign. Bildgröße, Fingerabdruck, bereinigtes SVG und fehlende externe Verweise werden geprüft. Keine Live-Benutzer-, Kontakt- oder Dateiabfragen und keine automatische Verfasserzuordnung während des Renderns.
+
+Ein ausdrücklich gesetzter Rollenplatzhalter ist unabhängig von der Sichtbarkeit des separaten Kontaktblocks. Ohne Außendienst wird der explizit zugeordnete Innendienst verwendet. Fehlt auch dieser, bricht die Ausgabe ab. Bei mehreren Rollenkontakten gilt die stabile Reihenfolge Sortierung/Name/ID. Leerer erfasster Kontakt-Signaturtext verwendet dessen erfasste Kontaktdaten; ein fehlender Textstand wird abgewiesen. Eine ausdrücklich als nicht vorhanden erfasste Signaturgrafik erlaubt reine Textausgabe, ein fehlender oder beschädigter Bildstand nicht.
+
+`TenantOfferPdfRichText` verbindet Rollen-Signaturen mit der Dokumentkomposition. Unterstützt sind die deutschen/englischen Rollen-Aliasnamen als eigene Klartextzeile oder als alleiniger Platzhalter in einem Editor.js-Absatz, mit einfachen/doppelten Klammern. Signaturen innerhalb von Fließtext, Überschriften oder Listen bleiben gesperrt. Kombinierte Signaturen, Benutzer-Signaturen und der bisherige Vorrang von Signaturtexten verknüpfter Benutzer sind noch nicht angeschlossen. Dieser Teilstand ersetzt daher noch keine operative Signaturausgabe.
+
+Tests: `tenant_offer_pdf_signature_test.php` prüft echte PDF-Ausgabe, SVG-Integrität, Escaping, Rolle/Fallback, ausgeblendeten Kontaktblock, Maße, Fehlerfälle, Editor-Reihenfolge und null Datenbankzugriffe. Bestehende Text-, Karten- und Signaturregressionen bestehen. Test-PDF visuell kontrolliert. Der lokale Angebots-Browsertest prüft zusätzlich die Erfassung geänderter Signaturtexte/-höhen, deren Fingerabdruck und unveränderte ältere Stände. Keine Migration, keine operative PDF-/Archiv-/Versandfreigabe und keine Produktivbereitstellung.
+
+## 22.09.2026 – Seitennavigation ohne verschachtelte Kartenoptik
+
+Die globale Paginierung erscheint innerhalb bestehender `wc-card`-, `w-card`- und UIkit-Karten als flache Werkzeugzeile ohne eigenen Rahmen, Schatten, Hintergrund oder seitliches Innenpolster. Das behebt die zusätzliche Kartenoptik oberhalb und unterhalb der Ansprechpartnerliste einschließlich nachgeladener Suchergebnisse. Eigenständig platzierte Paginierungen behalten ihre Fläche. Designrichtlinien ergänzt; Asset-Cache-Busting erfolgt über die vorhandene Dateizeit-Versionierung. Browser-Regression prüft Kartenkontexte, dynamische Ergebnisse, Tastaturzugriff und Überlauffreiheit bei 320, 390, 768 und 1280 px. Keine Migration oder Konfigurationsänderung erforderlich.
+
+## 22.09.2026 – Erfasste Lagepläne in der internen Angebots-PDF
+
+`TenantOfferPdfMapPages` validiert die erfassten Lagepläne nochmals gegen Mandant und Angebotskunde, eindeutige Karten-IDs, normalisierte Adresszeilen sowie PNG-Typ, Größe und Fingerabdruck. Grenzen entsprechen der Erfassung: höchstens 100 Karten, 10 MiB je Bild, 40 MiB insgesamt und 4096 Pixel je Dimension. Die Prüfung erfolgt vor PDF-Ausgabe. Keine Dateien, Kartendienste oder Geschäftsdaten werden dafür nachgeladen; Zugriffsrechte müssen weiterhin bei der internen Stand-Erfassung geprüft werden.
+
+`TenantOfferPdfRenderer` hängt die Karten in erfasster Reihenfolge an, jeweils auf einer neuen Seite. Der vorhandene `AddressMapPdfService::write()` und die gemeinsame Kartenansicht werden wiederverwendet. Optionale Breiten- und Farbparameter erhalten das bisherige Verhalten bestehender Aufrufer. Neue Mandanten-PDFs verwenden die erfassten dunklen Flächen-/Oberflächenfarben, die bestehende Dokumentenschrift, Briefpapier und Fußzeilen. Bilder sind auf 180 mm Breite und 130 mm Höhe begrenzt; Legenden können auf Folgeseiten weiterlaufen. Nicht eingezeichnete Standorte einschließlich Hinweis bleiben erhalten.
+
+Tests: `tenant_offer_pdf_map_pages_test.php` prüft echte PDFs, eigene Kartenseiten, mehrere Karten, Hochformat, 120 Adresszeilen, Mandanten-/Kundenabweichungen, doppelte IDs, fehlerhafte Bilder, Escaping, Farben und null Datenbankzugriffe. Bestehende Karten-PDF- und Lead-PDF-Regressionen bestehen. Synthetische Karten im Quer- und Hochformat visuell geprüft; letzte Adresse der langen Legende im PDF-Text nachgewiesen. Die frühere Abweisung sämtlicher Karten entfällt; andere nicht unterstützte Inhalte bleiben gesperrt. Keine Migration, keine operative PDF-/Archiv-/Versandroute und keine Produktivbereitstellung.
+
+## 22.09.2026 – Kürzung langer Namen global zugelassen
+
+Die Designrichtlinien erlauben global das Kürzen langer Personen-, Kontakt-, Firmen-, Unternehmens- und Ortsnamen mit Auslassungszeichen in Bedienoberflächen. Ein Umbruch ist dafür optional. Vollständige Werte bleiben in den Daten und zugänglich per Tooltip oder Detailansicht erhalten, auch für Tastatur- und Touch-Bedienung. Tabellenregeln, responsive Vorgaben und Prüfcheckliste wurden entsprechend angepasst; PDF-Vorgaben bleiben bestehen. Reine Dokumentationsänderung; keine Migration oder Konfigurationsänderung erforderlich.
+
+## 22.09.2026 – Standard-Seitenheader in Designrichtlinien aufgenommen
+
+Die verbindlichen Designrichtlinien unter `_docs/grafik-und-designregeln.md` definieren den hellen Seitenheader der Ansprechpartnerübersicht mit Kicker, Titel, Untertitel und rechts angeschnittenem Wenzel-Icon als zulässiges gemeinsames Standardmuster. Globale Flächenradien, Headerhöhen (160 px am Desktop, 220 px bis 960 px), zentrale Markenwerte und zugängliche lange Inhalte sind festgehalten. Die Verbote dekorativer Großflächen und Hintergrundgrafiken sowie die Prüfcheckliste berücksichtigen diese begrenzte Ausnahme. Reine Dokumentationsänderung; keine Migration oder Konfigurationsänderung erforderlich.
+
+## 22.09.2026 – Zusammenhängende Zeiträume in der Leadübersicht
+
+Die Einträge jeder geladenen Listenseite werden in „Aktuell / heute“, „Zukünftig“ und „Vergangen“ gruppiert; jeder belegte Zeitraum erhält genau eine Überschrift und ein eindeutiges Sprungziel. Heute und vergangene Aktivitäten sind absteigend, zukünftige Termine aufsteigend nach dem angezeigten Datum sortiert. Die bestehende Auswahl der Datensätze und Seiteneinteilung bleibt erhalten; die Gruppenzähler beziehen sich auf die aktuelle Seite.
+
+`LeadListPeriodService` vereinheitlicht Gruppierung, Zählung und Datumsgrundlage. Wiedervorlagen aus Folgeaktivitäten verwenden das von der Abfrage ermittelte früheste Wiedervorlagedatum. Anzeige und Tagesgrenzen verwenden Europe/Vienna, einschließlich Sommerzeitwechsel und älterer Outlook-Zeitwerte. Keine Migration oder Konfigurationsänderung erforderlich. Regression prüft gemischte Einträge, gerenderte Überschriften/Sprungziele, Sortierung, Wiedervorlagen und Tagesgrenzen.
+
+## 22.09.2026 – Interne Angebots-PDF aus dem erfassten Mandantenstand
+
+`TenantOfferPdfDocument` verbindet Deckblatt, kanonische Struktur/Nummerierung, unterstützte Texte und gespeicherte Frachtmatrizen. `TenantOfferPdfRenderer` erzeugt daraus echte PDF-Bytes mit erfasstem Design, Kopf-/Fußzeilen, Seitenumbrüchen und Briefpapier aus den erfassten Bytes. Der Renderer prüft den Fingerabdruck; dieser ist eine Integritätsprüfung und ersetzt keine Zugriffsprüfung. Aufrufer dürfen ausschließlich intern autorisierte Datenstände übergeben. Während der Ausgabe erfolgen keine Live-Geschäftsdatenabfragen. Statische Schriftdateien und ein ausdrücklich übergebenes mPDF-Temporärverzeichnis werden weiterhin benötigt.
+
+Der Umfang ist bewusst begrenzt: angehängte Lagepläne, separate Altpositionen/Preisaufschläge/Standorte und nicht unterstützte Spezialbausteine oder Platzhalter brechen die Ausgabe ab. Ungültiges Briefpapier wird nicht durch ein Dokument ohne Briefpapier ersetzt. Weitere fachliche Platzhalter, Signaturen, Medien und Spezialbausteine sind noch anzuschließen. Keine HTTP-Ausgaberoute, Archivierung oder Versandfunktion aktiviert; keine Migration oder Produktivbereitstellung.
+
+Prüfung: `tenant_offer_pdf_document_test.php` erzeugt eine echte zweiseitige PDF, prüft Inhaltsreihenfolge, Seitenzahl, Briefpapierimport, Fingerabdruck, Abweisung nicht unterstützter Daten und null Datenbankabfragen. Text-, Matrix-, Deckblatt- und bestehende PDF-Renderer-Regressionen bestehen. Beide Testseiten mit Poppler gerendert und visuell kontrolliert.
+
+## 22.09.2026 – Kunden und Leads im rechten Detailbereich
+
+Kunden- und Leadlisten verwenden jetzt denselben rechten Detailbereich wie Angebote: ab der berechneten Breite von derzeit 2680 CSS-Pixeln öffnen Details und Zeilenaktivierung rechts. Schließen, neuer Tab, Wiederherstellung nach Neuladen, Bearbeitungsansicht und Schutz ungespeicherter Eingaben gelten für alle drei Listen. Die Kunden-Livesuche erhält den gespeicherten Detailzustand. Bestehende Routen und Zugriffsprüfungen bleiben maßgeblich; keine Migration erforderlich. Browser-Regression für Kunden/Leads sowie bestehende Angebotsprüfung.
+
+## 22.09.2026 – Anwendungsadressen von /admin auf /system umgestellt
+
+Sämtliche internen Routen, Navigationslinks, Formularziele und JavaScript-Endpunkte verwenden `/system`. Alte `/admin`-URLs werden mit HTTP 307 und unverändertem Querystring weitergeleitet; Methode und POST-Body bleiben erhalten. Authentifizierungsabläufe sind deklarativ an die vorhandenen Prüfungen angebunden. Alle 694 bisherigen Routendefinitionen wurden auf gleiche Zugriffsregeln und Mandantenfreigaben verglichen. Bestehende Microsoft-Redirect-URIs bleiben für die Entra-Kompatibilität erhalten. Deployment, Ausnahmen und Regression: Kapitel 34.
+
+Technische Bootstrap-Ausnahme gemäß Architekturregel: `app/bootstrap.php` führt vor Session/CSRF die zentrale URL-Normalisierung aus; `public/index.php` passt ausschließlich die vorhandene Pfadnormalisierung und das bestehende 404-Linkziel an. Keine neue Fachlogik im Frontcontroller oder den Übergangs-Handlern; dort wurden lediglich URL-Literale umbenannt. Technische Quell- und Assetverzeichnisse behalten ihre Namen. Keine Migration, keine Änderung von Rollen oder externen App-Registrierungen; keine Produktivbereitstellung.
+
+## 22.09.2026 – Wenzel-Icon als Hintergrund im Seitenheader
+
+Die gemeinsamen Seitenheader zeigen das originale Wenzel-Icon rechts als übergroßes hellgraues Hintergrundmotiv. Die lokale SVG übernimmt die vorhandene Icon-Geometrie; Texte, Bedienelemente und die scrollbar erreichbaren langen Inhalte bleiben unverändert zugänglich. Browser-Regression prüft Hintergrund, Headerhöhe und Tastaturzugriff von 320 bis 1920 px. Keine Migration erforderlich.
+
+## 22.09.2026 – Verlauf der Listen-Aktionsfläche wiederhergestellt
+
+Das gemeinsame Designsystem erhält wieder den definierten Hintergrundverlauf der Aktionsfläche statt einer überschreibenden Vollfarbe. Damit erscheint der Verlauf auch in der Angebotsübersicht mit `scope=mine`. Browser-Regression prüft den berechneten Verlauf bei Desktop- und Mobilbreite. Keine Migration oder Konfigurationsänderung erforderlich.
+
+## 22.09.2026 – Zweite Angebotsansicht nach Neuladen wiederherstellen
+
+Die geöffnete Angebotsansicht wird im aktuellen Browser-Verlaufseintrag gespeichert und beim Neuladen erneut geöffnet, einschließlich Mandant, URL-Fragment und unterstützter Unteransicht. Explizites Schließen entfernt den Zustand. Andere Verlaufseintragsdaten bleiben erhalten; es werden keine Formularinhalte oder schreibenden Aktionen wiederhergestellt. Browser-Regression prüft Neuladen, Bearbeitungsansicht, kleinere Fenster, Schließen und unzulässige Wiederherstellungsziele.
+
+## 22.09.2026 – Einheitliche Flächenradien und rahmenloser Angebotsbereich
+
+Karten, Seitenheader sowie Listen- und Angebotsaktionsflächen verwenden den gemeinsamen Radius `--wc-radius-surface` statt unterschiedlicher Radiusstufen oder fest eingetragener 22 px. Der zusätzliche Rahmen des rechten Bereichs entfällt. Transparente eingebettete Seiten teilen den Elternhintergrund; große Angebots-/Kartenschatten werden an die gemeinsame Darstellung angepasst. Browser-Regression prüft Transparenz, Rahmenfreiheit und Reaktion auf geänderte globale Radien.
+
+## 22.09.2026 – Angebotsheader ohne zusätzliche Leiste und globale Headerhöhe
+
+Im rechten Angebotsbereich entfällt die vorgeschaltete Leiste „Angebot“. „In neuem Tab öffnen“ ersetzt ausschließlich dort den Übersichtsbutton; ein Schließen-Symbol steht daneben. Die normalen Einzelansichten behalten ihren Übersichtsbutton. Seitenheader erhalten eine gemeinsame Höhe von 160 px am Desktop bzw. 220 px bis 960 px, mit scrollbar erreichbaren langen Inhalten. Browser-Regression prüft Buttonposition, gleiche Headerhöhe, Eingabeschutz und Tastaturzugriff.
+
+## 22.09.2026 – WeMail: HTTP 411 beim Antworten behoben
+
+Der gemeinsame Graph-cURL-Transport setzt bei POST ohne Nutzdaten `Content-Length: 0`. Damit sind Antwort-/Weiterleitungsentwürfe und deren Versand korrekt gerahmt. Ein lokaler HTTP-Regressionstest reproduziert die bisher fehlende Längenangabe und prüft die vier Graph-Aktionen, JSON-Byte-Längen sowie POST/PATCH/GET/DELETE bei Handle-Wiederverwendung. Betriebshinweise in Kapitel 03; keine Migration oder Änderung der Microsoft-Berechtigungen.
+
+## 22.09.2026 – Schreibtisch neben dem zweiten Seitenbereich
+
+Bei geöffnetem Angebotsbereich erscheint der Schreibtisch automatisch daneben, sobald seine 292 px Breite und die globalen Abstände tatsächlich passen (aktuell ab 3012 CSS-Pixeln). Andocken und Rückkehr zum Fly-in berücksichtigen Größenänderungen sowie manuelles Öffnen und Schließen. Browser-Regression prüft die exakte Grenze 3011/3012 px, Abstände und Sichtbarkeit. Keine Migration.
+
+## 22.09.2026 – Zusätzliche Schnellzugriffsbuttons entfernt
+
+Die Textbuttons „Schnellsuche“ und „Mein Schreibtisch“ samt ihrer Zeile sowie der Link „Neuanlageprotokoll“ in der Kundenübersicht entfallen. Die Suche bleibt über das Navigationsicon und Strg/Cmd+K erreichbar. JavaScript setzt die entfernten Buttons nicht mehr voraus; der Schreibtisch öffnet weiterhin beim Anheften oder Ziehen. Die bestehende Superadmin-Protokollroute und Auditdaten bleiben erhalten. Keine Migration erforderlich.
+
+## 22.09.2026 – Lead-Menü vereinfacht
+
+Die Überschrift „Import & Eingang“ und der Untertext „Zuletzt aktualisierte offene Leads“ entfallen. „Dokumente“ steht in der zweiten Menüspalte vor den Importlinks. Ziele und Berechtigungen bleiben erhalten; keine Migration erforderlich.
+
+## 22.09.2026 – Angebotsbereich, globale Seitenabstände und Schreibtisch-Fly-in
+
+Die Angebotsliste öffnet Details ab der berechneten Breite von 2680 CSS-Pixeln rechts, während die Liste erhalten bleibt. Beide Bereiche haben 1280 px Inhalt, Außenränder und Zwischenraum jeweils 40 px. Globale responsive Abstandsvariablen gelten auch zwischen Navigation und Seitenheader sowie auf kleineren Fenstern. Der Schreibtisch startet geschlossen als Fly-in ohne eigene Spalte. Vorhandene Angebotsrouten und Zugriffsprüfungen werden wiederverwendet; keine Migration oder Änderung der Sicherheitsheader. Bedienung, Grenzen und Tests in Kapitel 33.
+
+## 22.09.2026 – WeMail als Navigationsicon
+
+WeMail steht als abgerundetes Mail-Icon direkt rechts neben der Schnellsuche. Der bisherige Desktop-Textlink entfällt; Berechtigung `customers.edit`, Ziel `/mail`, benanntes WeMail-Fenster und mobiler Menüeintrag bleiben erhalten. Regression prüft Position, Berechtigung sowie Desktop- und Mobilgeometrie.
+
+## 22.09.2026 – Einheitliche Navigationsaktionen
+
+Schnellsuche, Mandantenumschalter und Benutzermenü bilden rechts in der Navigation eine gemeinsame Gruppe mit 6 px Abstand. Alle drei verwenden 44 px hohe abgerundete Rechtecke. Das Benutzermenü bleibt auch mobil sichtbar; der mobile Menüknopf steht davor. Browser-Regression prüft Form, Abstände und Ausrichtung.
+
+## 22.09.2026 – Textbausteine aus dem geprüften PDF-Stand
+
+`TenantOfferPdfText` rendert normalen Text und einen ausdrücklich unterstützten Editor.js-Umfang: Absätze, Überschriften, Listen/Unterlisten, Checklisten und Trennlinien. `renderBlock()` verbindet die Ausgabe mit der erfassten Bausteinstruktur; deaktivierte, fehlende und noch nicht unterstützte Spezialbausteine werden abgewiesen. Bestehende Editor.js-Formatierung und Seitenumbruchmarker werden wiederverwendet. Keine globalen Variablen-, Kontakt-, Signatur- oder Dateiabfragen während der Textausgabe.
+
+Platzhalter für Angebotsnummer, Titel, Projekt, Datum, Gültigkeit, Version und Empfängername werden aus dem Stand ersetzt, mit den vorhandenen einfachen/doppelten Klammern und gebräuchlichen deutschen/englischen Aliasnamen. Unbekannte Platzhalter, darunter noch nicht angeschlossene Benutzer-/Signaturvariablen, führen zum Abbruch. Ersetzte Werte werden im Editorinhalt escaped; Klartext bleibt Klartext und kann auch durch einen JSON-förmigen Kundenwert nicht nachträglich zum Editor-Dokument werden. Medien-/aktive HTML-Inhalte und unbekannte Editorbausteine werden nicht stillschweigend ausgelassen. Größen-/Verschachtelungsgrenzen begrenzen die Verarbeitung.
+
+Listen laden ausdrücklich kein globales Markenbild. Der gemeinsame Editor.js-Helfer akzeptiert optional eine validierte Aufzählungsfarbe; der neue Adapter verwendet die Primärfarbe des erfassten Mandantendesigns. Bestehende Aufrufer behalten ihre bisherige Standardfarbe. Bild-/Link-Attribute gelangen nicht in den Textoutput; Inlineformatierung verwendet weiterhin den vorhandenen Sanitizer.
+
+Tests: `tenant_offer_pdf_text_test.php` prüft Platzhalter, Plaintext-/Editor-Escaping, verschachtelte Listen, Mandantenfarbe, manuelle Umbrüche, deaktivierte Bausteine, nicht unterstützte Inhalte und null Datenbankzugriffe. Bestehende Editor.js-Sicherheits-, Angebotsinhalts- und Lead-Mail-Regressionen bestehen. Synthetische zweiseitige PDF mit mPDF erzeugt, mit Poppler gerendert und beide Seiten visuell geprüft.
+
+Anschlussgrenze: Dies ist ein Textadapter für einzelne Bausteine. Vollständige Dokumentkomposition, weitere fachliche Platzhalter, Signaturen, Medien und Spezialbausteine sind noch offen. Keine operative PDF-/Archiv-/Versandroute geöffnet. Keine Migration oder Produktivbereitstellung; lokale Webkopie aktualisiert.
+
+## 22.09.2026 – Ansprechpartnerliste ohne Sucherklärung und mit einheitlicher Paginierung
+
+Die Zwischenüberschrift „Ansprechpartner suchen“ samt Erklärung entfällt. Auch die Paginierung der Livesuche verwendet jetzt die globale Darstellung mit dunkler aktiver Seite, zugänglichen Beschriftungen und den bestehenden Seitengrößen 25/50/100. Trefferzahl und Navigation oberhalb und unterhalb der Liste bleiben erhalten. Keine Migration erforderlich.
+
+## 22.09.2026 – Schnellsuche auf Seitenbreite
+
+Der globale Suchdialog übernimmt Breite und linke Kante des Seiteninhalts einschließlich responsiver Seitenabstände. Die bisherige Begrenzung auf 700 px entfällt. Browser-Regression prüft die Ausrichtung und Breite von 390 bis 2560 px sowie Suche und Filter. Keine Migration erforderlich.
+
+## 22.09.2026 – Seiten grundsätzlich links ausgerichtet
+
+Der gemeinsame Seitencontainer richtet Inhalt, Logo und Navigation links aus. Die zusätzliche Zentrierung bei geöffnetem Schreibtisch entfällt. Containerbreite und mobile Innenabstände bleiben erhalten. Browser-Regressionen prüfen die Ausrichtung bei verschiedenen Fensterbreiten sowie beim Schließen des Schreibtischs. Keine Migration erforderlich.
+
+## 22.09.2026 – Ansprechpartner-Liste ohne Löschicon
+
+Das Papierkorb-Icon entfällt aus der Ansprechpartner-Liste und ihren dynamischen Livesuche-Treffern. Löschen bleibt in der Detail-/Bearbeitungsansicht verfügbar. Dadurch entfällt die Überschneidung mit dem Plus zum Anheften. Verwaiste CSRF-Ausgabe der entfernten Listen-Löschaktion bereinigt; Synchronisierungsformulare behalten ihren Schutz. Regression prüft Listenaktionen und den bestehenden Detail-Löschablauf.
+
+## 22.09.2026 – Position der Ansprechpartner-Aktionsfläche
+
+Die gemeinsame Aktionsfläche mit Livesuche, Statusfiltern und Anlageaktion steht jetzt auf Seitenebene oberhalb der Ergebniskarte und Seitennavigation. „Alle Kontakte einreihen“ ist bei bestehender Berechtigung eine sekundäre Aktion in derselben Fläche. DOM-Regression prüft Position außerhalb der Karte, Reihenfolge und Zuordnung der Synchronisierungsaktion.
+
+## 22.09.2026 – Ansprechpartner ohne dauerhaften Synchronisierungshinweis
+
+Der dauerhafte Hinweis „Adressbuch-Synchronisierung aktiv.“ einschließlich Erklärung und Kontoadresse entfällt in der Ansprechpartner-Übersicht. Die Aktion „Alle Kontakte einreihen“, Synchronisierungslogik und ereignisbezogene Erfolgs-/Fehlermeldungen bleiben erhalten. Keine Migration. PHP-/DOM-Regression geprüft.
+
+## 22.09.2026 – Mandantenvorschau und Suche in der Navigation
+
+Bei deaktivierter Mandantenfunktion erscheint jetzt ein deaktivierter Umschalter „WZ“ mit Hinweis „demnächst verfügbar“. Er ändert weder Sitzung noch Arbeitsmandant. Der bereits aktivierte Mandantenbetrieb bleibt unverändert. Das Suchicon neben dem Umschalter öffnet die bestehende globale Schnellsuche; ohne verfügbaren Schreibtisch bleibt es deaktiviert. Desktop und Mobilansicht verwenden dieselben Bedienelemente. Keine Migration oder neue Konfiguration. Regression: Navigations-DOM sowie Schnellsuche im Browser.
+
+## 22.09.2026 – Strukturregeln mandantenbezogen im PDF-Stand erfasst
+
+`TenantOfferPdfRules` liest innerhalb der bestehenden lesenden Snapshot-Transaktion ausschließlich aktive Strukturregeln mit Eigentum oder ausdrücklicher Freigabe für den Mandanten. Der Ressourcenbestand unterstützt dafür `structure_rule`. Die lokale Migration `026_local_tenant_offer_structure.sql` ordnet vorhandene Regeln einmalig Wenzel zu; andere Mandanten erhalten keine automatische Freigabe. Neue Regeln nach dieser Migration benötigen ebenfalls eine ausdrückliche Ressourcenzuordnung. Bestehende Rechte-/Freigabedaten werden nicht pauschal erweitert.
+
+Die fachliche Normalisierung der Hierarchie liegt gemeinsam in `OfferStructureService::canonicalRules()`. Sie arbeitet mit übergebenen Daten, ergänzt keine globalen Default-Regeln und löst keine Schema- oder Datenkorrektur aus. Legacy-Verbraucher verwenden weiterhin ihre bisherige Regelbeschaffung und dieselbe Normalisierung. Die PDF-Vorbereitung erfasst jetzt `structure_rules` sowie die daraus berechnete Struktur und Nummerierung; beides fließt in ihren Fingerabdruck ein. Die bisher dokumentierte Anschlusslücke bei der Regelerfassung ist damit geschlossen.
+
+Fehlt eine benötigte Bereichs-/Überbereichsregel im freigegebenen Regelsatz, bricht `TenantOfferPdfStructure` ab. Ein bloßer technischer Standardwert ersetzt keine Mandantenfreigabe. Leere Regelsätze, doppelte Bereiche und übergroße Regelbestände werden ebenfalls abgewiesen. Keine implizite Freigabe über einen gemeinsamen Kunden oder eine freigegebene Bausteinvorlage.
+
+Tests: neue MariaDB-Fälle in `tests/support/tenant_offer_pdf_rule_cases.php` prüfen Wenzel-Eigentum, explizite Freigabe an einen zweiten Mandanten, Entzug, Ausschluss fremder Regeln, unveränderte frühere Stände und lesende Transaktion. Strukturtest um entzogene Bereichsregel erweitert. Gesamte MariaDB-Angebotsworkflowprüfung, lokale Angebots-Browserprüfung einschließlich PDF-Vorbereitung, Struktur-/Nummerierungs-/Matrixregressionen bestehen.
+
+Lokaler Betrieb: `php tools/local-test/prepare-tenant-foundation.php` führt Migration 026 ausschließlich nach Prüfung der synthetischen Laufzeitmarkierungen aus. Zweiter Lauf bestätigt null weitere Migrationen. Temporäre Migrationsdatei wird entfernt. Anschließend lokale Webkopie mit `python3 tools/local-test/prepare-web-copy.py --refresh` aktualisiert. Keine Produktivmigration und keine neue operative Mandantenaktivierung. Für Produktion ist weiterhin eine gesonderte Migration/Abnahme erforderlich.
+
+Offen bleiben Text-/Spezialbausteine, vollständige Dokumentkomposition und operative PDF-/Archiv-/Versandrouten. Regel-Freigaben verwenden derzeit die interne Ressourcenregistrierung; eine eigene Verwaltungsoberfläche für Strukturregel-Freigaben ist noch nicht angeschlossen.
+
+## 22.09.2026 – Reine Bausteinstruktur und Nummerierung für den PDF-Stand
+
+Die bestehende Hierarchie-/Sortierlogik aus `OfferStructureService` ist in `OfferStructureLayout` ausgelagert. Sie verwendet einen ausdrücklich übergebenen Regelsatz. Der bisherige Service delegiert an dieselbe Implementierung mit seinen bisherigen Regeln; keine zweite abweichende Hierarchielogik. `OfferBlockNumberingService::visibleNumbers()` akzeptiert diesen expliziten Strukturkontext. `OfferBlockDataService::structureChildData()` liest nur die benötigten Kindzuordnungen; die bislang indirekt ausgelöste Expansion von Lagerlogistikdaten und globalen Einstellungen entfällt bei der Strukturberechnung.
+
+`TenantOfferPdfStructure` prüft den internen Angebotsstand, bereitet Bibliotheksmetadaten ausschließlich aus erfassten/freigegebenen Katalogzeilen auf und berechnet Einheiten, sichtbare Nummern, geordnete Bausteine und Frachtbaustein-IDs. Deaktivierte Bausteine werden ausgeschlossen. Fehlende/fremde Eltern-/Kindbezüge, doppelte IDs, beschädigtes JSON, fehlende Katalogdaten und aktive Bausteine ohne strukturelle Ausgabe führen zum Abbruch. Der bisherige technische Zahlungsbedingungenbaustein bleibt entsprechend der bestehenden Fachregel unsichtbar.
+
+`TenantOfferPdfMatrices::renderForStructure()` verbindet diese Reihenfolge mit der bereits geprüften Matrixauswahl und -darstellung. PDO-Wächter bestätigen für die Struktur und die kombinierte Matrixpipeline null Lese-/Schreibzugriffe; insbesondere keine Schema-/Hierarchiereparatur während der Ausgabe. Unterschiedliche explizite Regelsätze bleiben zwischen Aufrufen getrennt.
+
+Wichtige Anschlussgrenze: `structure_rules` ist ein erforderlicher expliziter Teil des übergebenen internen Renderstands. Die bisherige `TenantOfferPdfPreparation` erfasst diesen Regelsatz noch nicht automatisch. Seine mandantenbezogene Freigabe/Standbindung ist vor dem operativen Anschluss umzusetzen; der neue Adapter fällt bei fehlenden Regeln nicht auf globale Einstellungen zurück. Deshalb bleibt die vollständige PDF-Ausgaberoute weiterhin gesperrt. Auch Text-/Spezialbausteine und vollständige Dokumentkomposition sind offen.
+
+Tests: `tenant_offer_pdf_structure_test.php` (Hierarchie, Nummerierung, Regelisolation, Katalogauflösung, ungültige Bezüge, null Datenbankzugriffe); erweiterte `tenant_offer_pdf_matrices_test.php` (Struktur bis Matrixdarstellung). Bestehende Hierarchie-, Angebotsnummerierungs-, Bausteinnummerierungs-, Sortier-/Persistenz-, Katalogreihenfolge-, Kontaktstruktur- und Fracht-PDF-Renderer-Tests bestehen. Keine Migration oder Produktivbereitstellung; lokale Webkopie aktualisiert.
+
+## 22.09.2026 – Einstellungen im Usermenü
+
+„Einstellungen“ führt jetzt aus dem Usermenü (Initialen oben rechts) zur bestehenden Einstellungsübersicht. Mobil liegt der Link im persönlichen Benutzerbereich. Der bisherige Hauptmenüblock und die separate mobile Einstellungsliste entfallen. Sichtbarkeit folgt dem bestehenden Übersichtsrecht `offers.templates`, auch bei Rollenansicht; die Zugriffsregeln der Zielseiten bleiben bestehen. Keine Migration. DOM- und Browserregression prüfen Platzierung, Sichtbarkeit, Aktivmarkierung und Navigation.
+
+## 22.09.2026 – Ansprechpartneranlage in der Aktionsfläche
+
+Auf der Ansprechpartner-Übersicht steht „Ansprechpartner anlegen“ jetzt in der gemeinsamen Aktionsfläche mit Livesuche und Statusfiltern. Der Button führt weiterhin zum bestehenden Anlageformular. Keine Migration erforderlich; DOM-Regression prüft Platzierung und Formularziel.
+
+## 22.09.2026 – Einheitliche Submenü-Kopfzeilen und dreispaltige Tools
+
+Kunden und Leads zeigen die Menübezeichnung mit Beschreibung nun in einer eigenen Zeile über die volle Menübreite, analog zu Angebote. Erst darunter beginnen Menüpunkte, Import/Eingang und die dynamischen Einträge. Tools erhält ebenfalls eine volle Kopfzeile und drei ausgewogene Spalten; vorhandene Berechtigungen und die Reihenfolge der verbleibenden Links bleiben erhalten. Der Menüeintrag MSSQL-Firmenkontrolle entfällt sowohl am Desktop als auch im mobilen Menü. Die Fachroute selbst bleibt unverändert.
+
+Keine Migration. Layout und `navigation-panel.css` gemeinsam ausliefern. DOM- und Browsertests prüfen volle Titelbreite, Spalten unter dem Titel, drei Tool-Spalten, Entfernung des MSSQL-Eintrags sowie weiterhin eingehaltene Rechte und Seitenbreiten.
+
+## 22.09.2026 – Schnellsuche mit Artfiltern und festem oberen Rand
+
+Die globale Schnellsuche bietet oben die Filter Alle, Kunden, Kontakte, Leads, Angebote und Ausschreibungen. Der Suchendpunkt akzeptiert den optionalen Parameter `type`; ohne Parameter werden wie bisher alle Arten gesucht. Ungültige oder mehrfach übergebene Arten werden abgewiesen. Die bisherigen Rechte- und Mandantenfilter gelten für jede Auswahl weiterhin.
+
+Das Suchfenster beginnt mit festem oberen Abstand und wächst ausschließlich nach unten. Suchfeld und Filter bleiben sichtbar, nur der Trefferbereich scrollt. „Mein Schreibtisch“ richtet seine Oberkante am Seitenheader mit Seitentitel aus; beim Scrollen bleibt er unter der Hauptnavigation erreichbar. Größenänderungen werden nachgeführt. Keine Migration oder neuen externen Ressourcen.
+
+Geprüft durch `workspace_controller_test.php` (alle Filter, ungültige Arten, unveränderte Zugriffsregeln), `workspace_search_browser_test.js` (Desktop/Mobil, konstante Suchfeldposition, Scrollen, leere Ergebnisse und Headerausrichtung) und bestehende Schreibtischregression.
+
+## 22.09.2026 – Leads-Submenü mit drei Spalten
+
+Links stehen die bisherigen Lead-Menüpunkte, in der zweiten Spalte „Import & Eingang“ und rechts „Aktuelle Leads“. Angezeigt werden die drei zuletzt aktualisierten offenen, sichtbaren Leads; bei gleicher Aktualisierung entscheidet die höhere ID. Abgeschlossene, stornierte, gelöschte und über einen individuellen geschlossenen Status beendete Leads entfallen. Mandanten- und Benutzerzugriffe werden über den bestehenden `LeadReadFilter` geprüft.
+
+Der neue GET-Endpunkt `/admin/navigation/leads` verlangt `customers.view` und den aktuellen Arbeitsbereich. Beim Öffnen werden die Einträge neu geladen; fehlende Berechtigung, Ansichtswechsel und veraltete Arbeitsbereiche liefern keine Lead-Daten. Keine Verlaufsaufzeichnung für Leads, keine Migration. Regression: Drei-Spalten-Browserprüfung, bestehende Navigation, Controller-/Routenprüfungen und MariaDB-Test für Aktualisierungsreihenfolge, Begrenzung, Abschluss und Rechteentzug.
+
+## 22.09.2026 – Submenüs in Seitenbreite und letzte Kundenaufrufe
+
+Die Haupt-Untermenüs Kunden, Leads, Angebote, Tools und Einstellungen folgen links und rechts dem tatsächlichen Inhaltsbereich. Menübezeichnung und direkte Menüpunkte beginnen links; die Einstellungen und Angebotsgruppen behalten ihre fachliche Gliederung. Die separate Aktion „In neuem Tab öffnen“ und die mobile Navigation bleiben verfügbar.
+
+Im Kundenmenü erscheinen bis zu drei zuletzt geöffnete Unternehmen und drei Ansprechpartner. Erfasst werden Unternehmensansicht/-bearbeitung, Ansprechpartnerbearbeitung und direkte Ansprechpartner-Anker im Kundenakt. Der Verlauf enthält nur IDs in der PHP-Sitzung, getrennt nach Benutzer und Mandant (Legacy separat), und endet mit der Sitzung. Wiederholte Aufrufe rücken nach vorne. Namen, Metadaten und Links werden bei jeder Anzeige über die bestehenden Zugriffsfilter neu geladen; archivierte/gelöschte oder nicht mehr berechtigte Kontakte entfallen. Ansichtswechsel/Impersonation zeigen keinen persönlichen Verlauf. Die neuen GET-/POST-Routen `/admin/navigation/recent` verlangen `customers.view`; POST zusätzlich CSRF und beide Methoden den aktuellen Arbeitsbereich.
+
+Keine Datenbankmigration, neuen Secrets oder externen Runtime-URLs. Bereitstellung siehe Abschnitt „Submenüs in Seitenbreite“ in `05-deployment-und-updates.md`. Regressionen: `recent_navigation_test.php`, `recent_navigation_controller_test.php`, `navigation_panel_browser_test.js`, bestehende Submenütests, deklarative Routen-/Mandantenregeln und `workspace_mariadb_test.php` für die wiederverwendeten Datenfilter.
+
+## 22.09.2026 – Gespeicherte PDF-Matrizen eindeutig den Bausteinen zuordnen
+
+`TenantOfferPdfMatrixSelection` und `TenantOfferPdfMatrices::renderForBlocks()` ergänzen den Matrixadapter um die Auswahl aus bereits erfassten Ständen. Der Aufrufer übergibt die Frachtbaustein-IDs ausdrücklich in der zuvor ermittelten Dokumentreihenfolge; der Adapter erhält diese Reihenfolge. Er berechnet noch keine neue globale Bausteinstruktur oder Nummerierung.
+
+Auswahl entsprechend dem bisherigen gespeicherten Matrixpfad: direkte Bausteinzuordnung hat Vorrang, innerhalb der Kandidaten neuester `updated_at`-Stand, bei Gleichstand höchste ID. Nur ohne direkte Matrix wird eine unzugeordnete gespeicherte Angebotsmatrix anhand der im Baustein gespeicherten Tarifreferenz gewählt. Es gibt keinen Rückfall auf aktuelle Tarifpreise. Dieselbe unzugeordnete Matrix darf nicht implizit für mehrere Bausteine verwendet werden; eine solche Mehrdeutigkeit verlangt eine ausdrückliche Zuordnung. Fehlende Matrix, fremde/defekte Bezüge, doppelte Baustein-IDs oder ungültige Zeitstände führen zum Abbruch. Deaktivierte Bausteine bleiben ausgeschlossen. Eine fehlerhafte neueste Matrix wird nicht durch ältere Preise ersetzt.
+
+Nur die Zeilen/Zellen der gewählten Matrizen werden an den bestehenden reinen Renderer übergeben. Eine effektive Legacy-Bausteinzuordnung gilt ausschließlich für den abgeleiteten Renderinput; weder Datenbank noch originaler Snapshot werden verändert. Der ursprüngliche Fingerabdruck wird nicht als Fingerabdruck der abgeleiteten Daten weitergereicht. Keine Live-Datenbankabfragen.
+
+Regression in `tests/tenant_offer_pdf_matrices_test.php`: direkte/neueste Auswahl, ID-Gleichstandsregel, Aufruferreihenfolge mit zwei Bausteinen, ältere Zuordnung ohne Baustein-ID, Mehrdeutigkeit, doppelte/unbekannte IDs, deaktivierte Bausteine, unveränderter Quellstand und kein Rückfall bei ungültigen neueren Preisen. PDO-Wächter bestätigt null Abfragen.
+
+Offen bleiben Ermittlung der vollständigen Bausteinstruktur aus dem Datenstand, Text-/Spezialbausteine, Legacy-Frachtzeilen und vollständige PDF-Komposition. Die Änderung öffnet keine HTTP-Route und erzeugt keine operativen PDF-Archive. Keine Migration oder Produktivbereitstellung.
+
+## 22.09.2026 – Gespeicherte Angebotsmatrizen ohne Live-Tarifzugriff rendern
+
+`TenantOfferPdfMatrices::render()` verarbeitet den intern erfassten PDF-Datenstand und liefert pro gespeicherter Angebotsmatrix ihre ID, Bausteinzuordnung und HTML über die bestehende `OfferFreightPdfRenderer`-Darstellung. Preise, Zeilen und Zonen stammen ausschließlich aus `offer_freight_matrices`, `offer_freight_matrix_rows` und `offer_freight_matrix_cells` im Stand. Aktuelle Tarifpreise, globale Katalogbeschriftungen oder Legacy-Frachtzeilen werden nicht nachgeladen. Die Matrixdarstellung ist ein interner Adapter, noch keine vollständige PDF-Ausgaberoute und noch nicht in die Dokumentreihenfolge eingebaut.
+
+Prüfungen: Angebots-/gegebenenfalls expliziter Mandantenbezug, Bausteinzuordnung, Zeilen-/Zellenbezüge, doppelte Zellen, Zonenbeschriftungen und Währung. Nullpreise sind sichtbar, negative Preise bleiben erhalten, fehlende Zellen ergeben einen Gedankenstrich; NULL/ungültige gespeicherte Preise werden abgewiesen. Leere Matrizen und widersprüchliche Währungen werden nicht stillschweigend ausgegeben. Deaktivierte Bausteine werden nicht gerendert. Kundenbezogene Grunddaten aus dem gespeicherten Baustein haben Vorrang vor den ergänzenden Matrixwerten; Dimensionen aus den gespeicherten Assistentenfeldern bleiben berücksichtigt. Die Währung steht ausdrücklich über der Tabelle.
+
+`tests/tenant_offer_pdf_matrices_test.php` prüft die Ausgabe, Grunddatenvorrang, Escaping, Referenzfehler, Mandantenabweichung, beschädigtes JSON und vollständiges Schema. Ein PDO-Wächter bestätigt null Datenbankzugriffe; abweichende Katalogpreise ändern die Ausgabe nicht. Synthetische Matrix mit Nullpreis, negativem Preis und fehlender Zelle mit mPDF erzeugt, mit Poppler gerendert und visuell geprüft. Der vorhandene Fracht-PDF-Renderer bleibt unverändert.
+
+Offen: fachliche Auswahl und Reihenfolge bei mehreren Matrixständen je Baustein, Legacy-Frachtzeilen, ergänzende erfasste PLZ-Beschriftungen sowie Inhaltsbausteine und vollständige Dokumentkomposition. Der Adapter gibt einzelne Matrizen zurück und trifft noch keine implizite Auswahl eines neuesten Standes. Keine neue Migration, keine operative PDF-/Versandfreigabe und keine Produktivbereitstellung.
+
+## 22.09.2026 – PDF-Deckblatt aus erfassten Empfängern und Kontakten
+
+`TenantOfferPdfCover` verwendet die vorhandene Deckblatt-View mit ausdrücklich aufbereiteten Werten aus `TenantOfferPdfPreparation`. Empfänger/Niederlassung, Adresse, Hauptkontakt und weitere zugeordnete Kundenkontakte stammen aus dem geprüften Stand. Kontakte werden anhand ihrer ID dedupliziert; der Hauptkontakt steht zuerst. Interne Innendienst-/Außendienstkontakte erscheinen ausschließlich bei entsprechender expliziter Rollen- und PDF-Sichtbarkeitszuordnung (`show_on_pdf`, nur bei NULL/fehlendem Wert `show_on_offer`). Kein Rückfall auf Autoren, globale Kontaktlisten oder aktuelle Benutzer. Mehrere sichtbare Kontakte derselben Deckblattrolle werden deterministisch nach Sortierung, Name und ID auf einen Kontakt reduziert, entsprechend dem bisherigen einzelnen Rollenplatz.
+
+Der Ländername wird innerhalb der Snapshot-Transaktion aus dem gemeinsamen Länderkatalog erfasst; ohne verfügbaren Namen bleibt der gespeicherte Ländercode erhalten. Der Renderer lädt diesen Katalog nicht erneut. Das Kundenlogo verwendet die bereits geprüften Bildbytes als Data-URI; Größe, MIME-Allowlist und Inhaltsprüfsumme werden abgeglichen. Keine Pfad-/Netzzugriffe im Deckblattadapter. Datum/Gültigkeit werden als TT.MM.JJJJ ausgegeben; fehlendes Datum bleibt leer, ungültiges Datum führt zum Abbruch. Explizite Datumswerte in der gemeinsamen View vermeiden den bisherigen Uhrzeit-Fallback für den neuen Pfad; alte Aufrufer bleiben kompatibel.
+
+Die gemeinsame Standvalidierung liegt in `TenantOfferPdfLayout::assertStand()` und wird von beiden Adaptern genutzt. Das erzeugte `cover_html` gehört zum PDF-Fingerabdruck. Es enthält in diesem Schritt noch keine Einleitung oder Signatur und erzeugt allein keinen automatischen Seitenumbruch; die spätere Inhaltskomposition übernimmt diese Entscheidung.
+
+Tests: `tenant_offer_pdf_cover_test.php` prüft Kontaktzuordnung und PDF-Sichtbarkeit einschließlich Legacy-Sichtbarkeitsfeld, Deduplizierung, Niederlassung, Logo-Bytes, Datum, Ländername, Escaping, fehlende/fremde Kontakte und ungültige Bildstände. Layout-, bestehende Dokument-/Generierungsrenderer- und PDF-Datenservice-Tests sowie die vollständige synthetische MariaDB-Angebotsworkflowprüfung bestehen. Eine synthetische Deckblatt-PDF wurde mit mPDF erzeugt, über Poppler gerendert und visuell geprüft.
+
+Abschluss: Auch der lokale Angebots-Browserablauf einschließlich vollständiger PDF-Vorbereitung besteht. PHP-Syntax, Dokumentationsprüfung und `git diff --check` ohne Befund.
+
+Betrieb: lokale Webkopie aktualisiert, keine Migration oder Produktivbereitstellung. Die vollständige Angebotsausgabe mit Inhaltsbausteinen, Kalkulationstabellen, Einleitung/Signaturen und Archivierung bleibt offen. Der neue Adapter ist keine Freigabe alter PDF-/Versandrouten.
+
+## 22.09.2026 – Seitenbreite der Design-Musterseite
+
+Die Design-Musterseite bleibt innerhalb des gemeinsamen Admin-Containers (maximal 1360 px einschließlich Seitenabständen). Ihre automatische Rasterspalte hatte sich an der Mindestbreite der Beispiele orientiert und die Inhaltsblöcke über den Seitenkopf hinaus verbreitert. Das Raster verwendet jetzt `minmax(0, 1fr)`; Musterbeschriftungen und Header-Beispiele umbrechen innerhalb der verfügbaren Breite. Diagramme und Tabs behalten ihre vorgesehenen lokalen Scrollbereiche. CSS-Assetversion auf 4 erhöht; keine Migration, Konfigurationsänderung oder Produktivbereitstellung.
+
+Regression: `tests/design_patterns_width_browser_test.js` rendert die echte View mit synthetischen Daten und prüft bei 1920, 1440, 1024, 768 und 390 px die bündigen Abschnittsgrenzen sowie überstehende Inhalte. PHP-Syntax und Design-System-Audit erfolgreich.
+
+## 22.09.2026 – Kundenoberfläche an Designvorgaben angeglichen
+
+Gemeinsamer Admin-Seitenheader und Aktionsleisten verwenden kompakte, einfarbige Flächen ohne dekorative Kreise, Verläufe und große Schatten. Die Korrektur erfolgt im zentralen Design-System und betrifft alle Adminseiten mit diesen Komponenten. Die Kundenliste nutzt das dort dokumentierte erweiterte Filterraster mit bündigen Labels, getrennten Filteraktionen und vollbreiter Hauptaktionszeile; die Außendienst-Livesuche bleibt erhalten. Die Dachzeile der Unternehmensdetails lautet „Unternehmen“. Asset-Version der Kundenliste erhöht; zentrale Assets besitzen bereits dateibasiertes Cache-Busting. Keine Migration oder Konfigurationsänderung.
+
+Prüfung: Kundenliste im Browser bei 1440, 900 und 390 px mit echter Picker-Initialisierung, kombinierter Filterung, Export und Leerzustand; Desktop/Mobil visuell geprüft. Angebotslisten-Browserregression sowie Kundenexport-, Pagination-, Tags-, Livesuche- und Detailstrukturtests erfolgreich. Design-System-Audit und PHP-Syntax erfolgreich. Der Grafikrichtliniencheck meldet weiterhin bekannte repositoryweite Bestandssignale; keine vollständige Bereinigung anderer Oberflächen. Keine Produktivbereitstellung.
+
+## 22.09.2026 – PDF-Seitenlayout aus dem Mandanten-Datenstand
+
+`TenantOfferPdfLayout` erzeugt Schrift-/Überschriften-CSS, Kopftext und Fußzeile ausschließlich aus dem erfassten Design und Empfänger-/Angebotsstand. Keine Datenbank-, Uhrzeit-, Datei- oder globalen Einstellungsladevorgänge im Adapter. Mandant, Angebots-ID, Empfängerbezug, vollständiges Design und Angebotsdatum werden validiert. Ein leeres Datum bleibt leer; ein leerer Fußtext wird nicht durch globale Texte ersetzt. Platzhalter für Nummer, Kunde und Datum unterstützen deutsche/englische Namen und einfache/doppelte Klammern. Texte werden HTML-escaped; mPDF-Seitenzahlen bleiben erhalten. Die private Vorbereitung nimmt das Layout in ihren Fingerabdruck auf.
+
+Die bestehende Styles-View gab bislang das aufgebaute CSS nicht aus. Sie gibt es jetzt aus; vorhandene Renderer erhalten dadurch ihr vorgesehenes Stylesheet. Die gemeinsame Fußzeilen-View akzeptiert die explizite Mandanten-Textfarbe, mit unverändertem Legacy-Standard bei alten Aufrufern. Die bestehenden Templates werden weiterverwendet.
+
+Noch nicht mandantenkonfigurierbare Geometrie ist ausdrücklich als Rendererregel festgelegt: Seitenränder 15 mm links/rechts, 20 mm oben/unten; Matrix-Zellenabstand 2 mm, Signaturschrift entspricht der Grundschrift. Es gibt keinen Rückfall auf globale Layoutwerte. Weitere Blockdarstellung, abgeleitete Kontakte, Kalkulationstabellen und Signaturen müssen noch vom alten Renderer entkoppelt werden; dies aktiviert noch keine vollständige Angebots-PDF-Erzeugung, Archivierung oder Versandroute.
+
+Prüfung: `tests/tenant_offer_pdf_layout_test.php` prüft zwei getrennte Designs, wiederholbar gleiche Ergebnisse, leere Werte, Escaping, Datum-/Mandanten-/Empfängerfehler und tatsächlich ausgegebenes CSS ohne Datenbank. Mit `TENANT_LAYOUT_TEST_PDF=/private/tmp/weconnect-tenant-layout-test.pdf` erzeugt der Test optional eine ausdrücklich synthetische zweiseitige mPDF-Datei; beide Seiten wurden mit Poppler gerendert und visuell geprüft (Schrift, Tabelle, Sonderzeichen, Kopf-/Fußzeile und Seitenzählung). Bestehende PDF-Dokument-/Renderer-/Generierungs-/Strukturtests bestehen. Keine neue Migration, kein Produktivdeployment; lokale Webkopie aktualisiert.
+
+Abschluss: Auch die vollständige synthetische MariaDB-Angebotsworkflowprüfung und der lokale Angebots-Browserablauf einschließlich PDF-Vorbereitung bestehen. Dokumentationsprüfung und `git diff --check` ohne Befund.
+
+## 22.09.2026 – Zugeordnete Lagepläne im Angebots-PDF-Datenstand
+
+`TenantOfferPdfMaps` erfasst ausdrücklich über `offer_address_maps` zugeordnete Lagepläne innerhalb der bestehenden lesenden Snapshot-Transaktion. Angebotsaktionsrecht und Objektumfang werden geprüft; bei zugeordneten Plänen ist zusätzlich die konfigurierbare Dokumenten-Lesestufe erforderlich. Jeder Plan muss zum aktiven Mandanten und Angebotskunden gehören. Fehlende/fremde Beziehungen werden nicht stillschweigend ausgelassen. Keine neuen festen Rollenrechte.
+
+Die gespeicherten Adresszeilen werden über die vorhandene Normalisierung validiert. Zulässig sind ausschließlich bestehende 48-stellige Hex-Dateinamen mit PNG-Endung unter `storage/customer_address_maps`; der gemeinsame Dateileser weist Traversal, Symlinks, fehlende und nicht reguläre Dateien ab. PNG-Kennung/Bildformat und maximal 4096 × 4096 Pixel werden geprüft. Grenzen: 100 zugeordnete Pläne, 10 MiB pro Bild, 40 MiB Bilddaten insgesamt; Überschreitung bricht ab statt zu kürzen. Der Datenstand enthält Titel, normalisierte Adresszeilen, geprüfte Bildbytes und SHA-256, keine Speicherpfade oder Bearbeitungsrohtexte. `TenantOfferPdfPreparation` bindet diese Daten in den gemeinsamen Fingerabdruck ein. Keine Kachel-/Netzzugriffe und keine globale Dateisuche.
+
+Regression: `tests/support/tenant_offer_pdf_map_cases.php` im synthetischen MariaDB-Angebotsworkflow prüft Mandant/Kunde, Angebots- und Dokumentenrechteentzug, fehlende Zuordnung, manipulierte Dateinamen, ungültige JSON-/PNG-Daten, Symlinks und unveränderte frühere Datenstände. Die bestehende lokale Browserprüfung ruft die gesamte PDF-Vorbereitung mit auf.
+
+Betriebsgrenze: Dies ergänzt die Eingabedaten, noch keine neue PDF-Ausgabe oder Archivierung. Renderer, weitere Anhänge/Abhängigkeiten, Freigabeoberfläche und Versand bleiben offen. Vorhandene historische Lagepläne benötigen eine eindeutige Mandantenzuordnung; keine automatische Freigabe über den gemeinsamen Kunden. Tabellen aus Migration 319 sowie die bestehende Mandantenzuordnung der Lagepläne werden vorausgesetzt. Keine neue Migration oder Produktivbereitstellung.
+
+## 22.09.2026 – Gemeinsame Mandantenabfragen und deklarative Routenfreigaben
+
+Die Architekturhinweise zu Kundenabschnitten und Angebotszugriffen umgesetzt:
+
+- `TenantCustomerScopedList` führt COUNT und begrenzte Liste mit demselben Filter aus; Leads, Angebote, Ausschreibungen und Dokumente verwenden die gemeinsame Ausführung. Umsatz bleibt eine eigene Aggregation. `CustomerDetailSections` bündelt die bisherigen Abschnittsdaten außerhalb der großen Seitenzusammenstellung.
+- `TenantCustomerRelation::belongsToRow()` definiert die gemeinsame Beziehungsprüfung. Archivierte Beziehungen werden dadurch nicht nachträglich aus historischen Daten ausgeschlossen. `TenantAccess::ACTIVE_MEMBERSHIP_SQL` vereinheitlicht aktive Benutzer, Mitgliedschaften und Mandantenfreigabe; der bisherige explizite Fehler bei Angebotszugriff bleibt erhalten.
+- Kunden- und Leadcontroller verwenden den gemeinsamen Workspace-Kontext. `TenantCustomerQuerySource` bestimmt private Spalten, Projektion und LEFT JOIN für Kundenliste und Hierarchie; fehlende Beziehungen geben keinen Legacy-Status preis. Die Leadsuche verwendet gemeinsame Suchkriterien mit ihren bisherigen abweichenden fachlichen Filtern.
+- Mandantenfreigaben stehen als `tenantReady: true` unmittelbar an den geprüften Routen. Neue Angebotsrouten bleiben standardmäßig im Pilot gesperrt; HEAD übernimmt die GET-Regel. Die separate Pfadliste entfällt. `LegacyOfferAccess` bündelt die Sperre alter Abläufe und ihre Fehlermeldung; Statistikberechtigungen liegen in `TenantOfferReportScope`.
+- Die drei Ebenen bleiben bewusst erhalten: Router prüft die Freigabe des HTTP-Ablaufs, Services sperren auch direkte Legacy-Aufrufe, Berichte prüfen Aktion und Objektumfang. Keine Ebene ersetzt die andere. Der globale Papierkorbschutz `offers.view` bleibt zusätzlich bestehen.
+- Ressourcenfreigaben und Kundenüberlagerungen werden gesammelt abgefragt. Angebotskopien deduplizieren Tarif-/Zonenreferenzen je Kopiervorgang und prüfen Freigaben neu; kein langlebiger Berechtigungscache. Ein Renderer wird pro Angebotsliste wiederverwendet. Kunden-POSTs verwenden die signierte Formularversion; die verbindliche Versionsprüfung innerhalb der Schreibtransaktion bleibt erhalten.
+
+Nachweise: `tenant_batch_queries_test.php` prüft 100 Ressourcen und 100 Kunden jeweils mit einer Abfrage; 100 Tarifzeilen benötigen zwei Elternabfragen und eine Freigabeabfrage. Widerruf und Rollback bleiben geprüft. `tenant_route_policy_test.php` prüft geschlossene Standardrouten, HEAD und direkte Servicesperren. Die Kunden-MariaDB-Regression prüft zusätzlich den mandantenbezogenen Hierarchiestatus und fehlende Beziehungen. Die acht fachlichen MariaDB-Suiten für Kundenbeziehungen, Kundenangebote/-leads/-dokumente/-ausschreibungen/-umsatz, Angebotsworkflow und Lookup/Reporting bestehen. Syntaxprüfung aller 77 geänderten/neuen PHP-Dateien erfolgreich.
+
+Abschlussprüfung: Kunden- und Angebots-Browsertests bestehen (Anlage/Bearbeitung, veraltete und manipulierte Formulare sowie Mandantengrenzen). Dokumentationsprüfung und `git diff --check` ebenfalls erfolgreich.
+
+Betrieb: keine Migration, keine neuen Konfigurationswerte und keine Produktivbereitstellung. Nur die synthetische lokale Webkopie wurde aktualisiert. Der bestehende lokale Pilot bleibt an `APP_ENV=local` und `TENANT_OFFER_READS=1` gebunden.
+
+## 22.09.2026 – Mandantenkontext vereinheitlicht, Papierkorb-RBAC beibehalten
+
+`TenantOfferController`, `TenantOfferTrashController`, `TenantOfferStatusController` und `TenantOfferCommentController` verwenden für den Mandanten-/Workspacebezug nun `TenantCustomerRelation::context()`. Die gemeinsame Methode unterstützt explizite URL-Mandanten sowie bereits signaturgeprüfte Formularmandanten und Workspace-Revisionen. Signierte Schreibbefehle übernehmen ihren Mandanten niemals aus der URL. Fehlender/unzulässiger Zugriff bleibt 403, ein abweichender zugänglicher Arbeitsmandant oder eine veraltete Formularrevision 409. Der unabhängige reine Lesepilot ohne Workspace-Oberfläche behält seine bisherige explizite Mitgliedschaftsprüfung; alle bisherigen Aufrufer nutzen weiterhin standardmäßig den aktuellen Workspace.
+
+Die GET-Route `/admin/offers/trash` verlangt wieder ausdrücklich das globale `offers.view`. Zusätzlich bleiben die Mandantenrechte `view`/`trash.view`, Objektumfang und Wiederherstellungsrechte im Papierkorbservice bestehen. Globale und Mandantenrechte sind kumulativ; die Umstellung ersetzt den bisherigen RBAC-Schutz nicht.
+
+Im Angebotsformular und im Writer wird `requireAction(create)` nur für Neuanlage separat aufgerufen. Bei Bearbeitung übernimmt `editable()` bereits Aktions-, Objekt- und Sperrprüfung. Der Writer prüft weiterhin innerhalb seiner serialisierbaren Transaktion und vor der Replay-Abfrage; die sicherheitsrelevante Wiederprüfung beim Speichern wurde nicht entfernt. Der Detailcontroller nutzt eine eigene Variable für den Statuskontext, damit die gemeinsame Workspace-Revision beim Signieren von Status-/Kommentar-/Papierkorbformularen erhalten bleibt.
+
+Regressionen: `tenant_lookup_reporting_mariadb_test.php` prüft fehlende/ungültige/fremde URL-Mandanten, signierten Mandanten trotz abweichender URL, veraltete Workspace-Revision, fehlenden Workspace, separaten Lesepilot und widerrufene Mitgliedschaft. `router_declarative_permissions_test.php` verlangt `offers.view` am Papierkorb. Lokale HTTP-Tests für Status, Kommentar und Papierkorb prüfen die tatsächlichen signierten Formularabläufe; der Angebots-Browsertest prüft reguläre Anlage/Bearbeitung, Konflikte und Kopieren/Versionieren. Keine Migration und keine Produktivbereitstellung.
+
+Abschluss: Die genannten MariaDB-, Routen- und Browserprüfungen sowie `python3 tests/tenant_offer_status_http_test.py`, `python3 tests/tenant_offer_comment_http_test.py` und `python3 tests/tenant_offer_trash_http_test.py` bestehen. Syntax und `git diff --check` ohne Befund. Zwei im unabhängigen Review erkannte Kompatibilitätsregressionen (überschriebene Workspace-Revision, 403 statt 409 bei zugänglichem Fremd-Workspace) wurden vor Abschluss behoben und nachgeprüft. Lokale Webkopie aktualisiert.
+
+## 22.09.2026 – Schalter, Login-Ablehnungen und Lookup-Antworten korrigiert
+
+- Angebots-Lesecontroller verwendet `OfferReadMode` (`APP_ENV=local`, `TENANT_OFFER_READS=1`) statt des unabhängigen Administrationsschalters `TENANT_PERMISSION_UI`. Ein abgeschalteter Rechte-Editor blockiert somit nicht mehr die Angebotsanzeige; deaktivierter Lesepilot bleibt 404.
+- Kundeninterne Notiz verlangt weiter `customers.view`, gültigen Arbeitsmandanten, nutzbare Kundenbeziehung und `action.offers.customer_note.view`; zusätzliche Anlage-/Bearbeitungsrechte sind für dieses Lesen nicht erforderlich. Andere Angebots-Lookups behalten ihre bisherigen Schreibrechte.
+- Erwartete Login-Ablehnungen besitzen den Typ `TenantLoginDenied`. Passwort und 2FA zeigen HTTP 403 mit verständlicher Meldung; Gerätebestätigung liefert dieselbe Ablehnung als JSON statt technischer Fehlermeldung. Die bestehende Bereinigung authentifizierter und ausstehender Sessiondaten bleibt erhalten. `_direct_bootstrap.php` und der Frontcontroller erhalten keine neue Fachlogik.
+- `BrowserTestAccessService::consume()` prüft die Mandantenfreigabe innerhalb der Transaktion vor `used_at`. Ablehnung rollt zurück und lässt den Token unbenutzt; IP-Bindung, Ablauf, Widerruf, aktives Konto und Einmaligkeit bleiben Voraussetzung. Der HTTP-Endpunkt zeigt die Freigabemeldung und protokolliert den Ablehnungsgrund.
+- Adresskarte, Tender-Portal und interne Transportanfrage bilden fehlenden/falschen Arbeitsmandanten über `CustomerLookupResponse` auf 403 ab. JSON behält `items` beziehungsweise `data` als leere Liste; Seitenantworten enthalten eine HTML-escapte Meldung. Kein Rückfall auf globale Kundendaten, technische Fehler werden weitergereicht.
+- Kundenansicht: Lead-Zähler liest `data-total`, Angebotszähler `data-offer-total` (ohne Ausschreibungen). Damit stimmen Gesamtzahlen auch bei nur teilweise geladenen Zeilen. Angebots- und Gültigkeitsdatum nutzen auf Desktop und Mobil einheitlich `TT.MM.JJJJ`.
+
+Validierung: `php tests/tenant_lookup_reporting_mariadb_test.php` mit neuen Fällen in `support/tenant_access_regression_cases.php` prüft unabhängige Flags, Notizlesen ohne Schreibrechte, fremde Kunden/fehlendes Notizrecht, alle drei JSON-Lookups, HTML-Escaping und nicht verschluckte technische Fehler sowie Token-Ablehnung ohne Verbrauch, anschließende zulässige Nutzung und Replay/IP-Abweisung. `python3 tests/tenant_login_http_test.py` fordert jetzt ausdrücklich 403 mit Freigabemeldung und bestätigt den erfolgreichen Login nach Wiederherstellung der Testmitgliedschaft. `node tests/customer_counter_offer_dates_test.js` führt die tatsächlichen Filter-Skripte mit unterschiedlichen geladenen/Gesamtzahlen aus und prüft das gerenderte Datumsformat. Bestehende Customer-Livesearch-, Microsoft-2FA-, 2FA-Rate-Limit- und deklarative Routentests (687) bestehen. PHP-Syntax geprüft. Kein Live-Microsoft- oder Hardware-WebAuthn-Anmeldevorgang; diese Integrationen wurden nicht extern ausgelöst.
+
+Nur lokale synthetische Testinstallation aktualisiert. Keine Migration, Produktivbereitstellung oder Mandantenaktivierung.
+
+
+Review-Nachtrag: Der direkte `id`-Zweig der internen Transport-Kundenauswahl las zunächst weiterhin globale Kundenkontakte. `InternalTransportRequestService::customer()` prüft nun ebenfalls Workspace und nutzbare Beziehung, einschließlich des Aufrufs bei Formularvalidierung. Nicht verfügbare Kunden ergeben 404; fehlender/falscher Workspace 403. Die Erfassungsseite behandelt diesen erwarteten Fehler ebenfalls. Regressionen umfassen direkte eigene/fremde Kunden-IDs und fehlenden/falschen Workspace; der bestehende `internal_transport_request_test.php` bestätigt den unveränderten Legacy-Ablauf. Keine weiteren konkreten Befunde im unabhängigen Review.
+
+Abschluss: Der erweiterte MariaDB-Test besteht nach der ID-Korrektur. `node tests/offer_list_compact_browser_test.js` mit lokalem Chrome bestätigt Desktop-/Mobil-Layout und einzeilige vierstellige Datumsdarstellung. `git diff --check` ohne Befund; lokale Webkopie abschließend aktualisiert.
+
+## 22.09.2026 – Gemeldete Mandantenlücken in Lookups und Potenzialfeldern
+
+`LeadLookupController::contactSearch()` und `customerContext()` verlangen im lokalen Mandantenmodus den gültigen Arbeitsmandanten. Kontaktsuchen (auch ohne Kunden-ID) und Adressen setzen eine nutzbare Kundenbeziehung voraus; gesperrte/archivierte Beziehungen sind ausgeschlossen. `TenantLeadLookupScope` begrenzt die Angebotsauswahl zusätzlich auf `OfferReadFilter` einschließlich Aktionsrecht, eigener/zugeordneter Angebote und Papierkorb-Ausschluss. Die bisherigen ergänzenden Wenzel-Adressen werden nur mit nutzbarer Beziehung des Arbeitsmandanten angeboten. Fehlender/falscher Arbeitsmandant: 403; nicht verfügbarer Kundenkontext: 404 ohne Daten.
+
+`TenantCustomerSearch` verlangt die Beziehung jetzt standardmäßig, auch beim Laden einer Auswahl anhand ihrer ID. Damit sind alle vier operativen Aufrufer eingeschränkt. Gemeinsame Kundenidentitäten bleiben im Datenmodell erhalten; der explizite interne Modus `requireRelation=false` bleibt möglich, wird von diesen Aufrufern jedoch nicht verwendet. Der frühere Suchstandard einschließlich blockierter bzw. nicht zugeordneter Kunden ist hiermit abgelöst.
+
+`OfferSalesPotentialAccess` sperrt Vertriebspotenzial im Mandantenmodus zentral für Formularanzeige und Verarbeitung manipulierter POSTs, entsprechend der vorhandenen Listen- und separaten Bearbeitungssperre. Bestehende Werte werden bei normalen Bearbeitungen ohne Potenzialfelder nicht gelöscht. Eine spätere Freigabe braucht eine eigene Mandanten-Aktionsberechtigung; globale Rollenrechte reichen derzeit nicht. Der bisherige Nicht-Mandantenmodus bleibt erhalten.
+
+**Statistikmeldung nicht bestätigt:** Der Aufruf in `OfferTypeStatisticsController::tenantAccess()` ist eine Zugangsprüfung. `OfferTypeStatisticsService::options()` und `classifiedOffers()` wenden den Scope selbst an; Bericht, Detail, Jahrestrend und beide XLSX-Ausgaben verwenden diese Abfragen. Keine spekulative Änderung am Statistikcontroller.
+
+Regression: `php tests/tenant_lookup_reporting_mariadb_test.php` prüft echte Controller/SQL und Inhalte beider XLSX-Dateien mit zwei Mandanten, gemeinsamem Kunden, eigenen/zugeordneten/fremden/versteckten Angeboten, Kontaktsuche, falschem/fehlendem Workspace, gesperrter Beziehung und Rechteentzug. Der Test ersetzt nur den Login-Einstieg durch eine authentifizierte Fixture; globale Berechtigungen und Mandantengrenzen bleiben real. `php tests/tenant_customer_relations_mariadb_test.php` prüft Suchtext und direkte ID; `php tests/offer_sales_potential_test.php` prüft Anzeige, gefälschten POST, Werterhalt und Legacy-Berechtigung. Nur synthetische lokale Datenbanken; keine Migration und keine Produktivbereitstellung. Alle neuen Mandantengates hängen wie der bestehende Pilot an `APP_ENV=local` und `TENANT_OFFER_READS=1`; dies ist keine produktive Aktivierung der Mandantenfähigkeit.
+
+Abschlussprüfung: PHP-Syntax, `git diff --check`, bestehende Kunden-Lookup- und Statistik-/Detail-/Vergleichs-/XLSX-Tests sowie `router_declarative_permissions_test.php` (687 Routen) bestanden. `php tests/tenant_offer_workflow_mariadb_test.php` besteht ebenfalls. Der Browserlauf `PLAYWRIGHT_CHANNEL=chrome NODE_PATH=/private/tmp/weconnect-ui-tests/node_modules node tests/tenant_offer_write_browser_test.js` bestätigt fehlende Potenzialfelder, HTTP 422 mit `sales_potential_forbidden` für manipulierten POST und anschließend erfolgreiche reguläre Anlage/Bearbeitung/Kopie/Version/Export. Die lokale Webkopie wurde aktualisiert. Ein unabhängiger Review meldete keine konkrete Umgehung oder Regression.
+
+## 22.09.2026 – Kundenlogos und Kontaktbilder im PDF-Dateistand
+
+`TenantOfferPdfImages` bindet das gespeicherte Logo des Angebotskunden sowie Fotos und SVG-Signaturen ausdrücklich zugeordneter interner Kontakte in die bestehende PDF-Vorbereitung ein. Kundenbeziehung, Mandantenbezug und aktive Kontaktfreigabe werden geprüft. Es werden keine weiteren Personen aus globalen Kontaktlisten ergänzt. Die späteren Anzeige-/Signaturrollen bleiben gesonderte Rendererregeln; das Erfassen eines Bildes ist keine Freigabe, es im Kunden-PDF anzuzeigen.
+
+Akzeptiert werden die bestehenden Uploadkonventionen unter `storage/customers/logos`, `storage/contacts/photo` und `storage/contacts/signature`. Anders abgelegte Altdateien benötigen eine gesonderte Zuordnung/Übernahme; keine Suche in globalen Ersatzverzeichnissen. `TenantOfferAssetFile` übernimmt die bereits getesteten Prüfungen auf relativen Pfad, reguläre Datei, Symlinks, Dateiidentität und Größe nun gemeinsam für Briefpapier und Bilder. Bilder maximal 5 MiB; Rasterformate PNG/JPEG/WebP müssen zu Endung, MIME-Erkennung und Bildkennung passen und dürfen höchstens 4096 × 4096 Pixel aufweisen. SVG-Inhalte werden bereinigt; verbleibende externe Ressourcenverweise führen zum Abbruch. Die Ausgabe enthält geprüfte Bytes als Base64, MIME-Angabe, Größe, Inhalts- und Quellprüfsumme, keine Dateipfade. Die Werte sind Bestandteil des PDF-Fingerabdrucks.
+
+Regressionsfälle in `support/tenant_offer_pdf_image_cases.php`: Kundenlogo/Foto/Signatur, Ausschluss nicht zugeordneter Kontakte, fehlende Kundenbeziehung, Kontaktfreigabeentzug, falsche Dateiendung, Symlink, externe SVG-Referenz und geänderte Signaturbytes. Die gesamte synthetische MariaDB-Workflowprüfung sowie der lokale Browserablauf einschließlich PDF-Vorbereitung bestehen. PHP-Syntax und deklarative Routen geprüft; Webkopie aktualisiert. Keine Migration und keine Produktivbereitstellung.
+
+**Offen:** Anhänge/Lagepläne, weitere fachliche Renderer-Abhängigkeiten sowie die vollständige Ausgabe anhand des vorbereiteten Standes. Neue PDF-Erzeugung, Archivschreiben, Freigabeoberfläche und Versand bleiben gesperrt. Keine visuelle PDF-Abnahme in diesem Schritt; geprüft wurden Dateidaten und Zugriffsgrenzen.
+
 ## 22.09.2026 – Angebotsanlage nur als optionale Vorabinformation
 
 - Ohne persönliche Vorgabe wird nur die Außendienstinformation nach Kundenversand aktiviert; die zusätzliche Meldung beim Anlegen eines Angebots ist standardmäßig aus. Beide Ereignisse bleiben unabhängig unter **Mein Profil → Persönliche Einstellungen** sowie in der Benutzerverwaltung wartbar. Beschriftungen und Hilfetexte erklären Zeitpunkt und Standard.
@@ -2104,3 +2515,33 @@ Betrieb: Migration `329_lead_notification_queue.sql` und minütlichen Cron `publ
 
 - Verantwortlichen-Livesuche erhält eine ausreichend breite eigene Zeile; Filter bleiben oben ausgerichtet. Lesbarer Kontrast der Auswahlkarte und Abstand zwischen Suchsymbol und Eingabe korrigiert.
 - Aktionsleiste linksbündig ausgerichtet; die leere Trefferanzeige beansprucht keinen Platz vor „Alle Leads“. Stylesheet-Version erhöht.
+## 22.09.2026 – Kundenakte: Zur Übersicht im Header
+
+Die Kundendetailseite zeigt im Seitenkopf den Button „Zur Übersicht“, der zur Kundenliste (`/admin/customers`) führt. Die View verwendet die gemeinsame Header-Rücknavigation. Regression: `tests/customer_detail_header_test.php` prüft Ziel, Beschriftung und Header-Klasse vor dem Rendern des Seitenkopfs. Keine Migration oder Konfigurationsänderung.
+
+## 22.09.2026 – Persönlicher Schreibtisch, globale Schnellsuche und Tagesübersicht
+
+- Dashboard und lokaler Arbeitsbereich erhalten „Heute dran“ mit eigenen fälligen/überfälligen Leads, Ausschreibungsfristen und den bereits freigegebenen persönlichen Angebotsfreigaben.
+- Nach Designüberarbeitung als globale `wc-agenda`: geordnete Gruppen, Zeit/Kundenkontext, Öffnen-/Prüfen-Aktion, dezentes Anheften, mobile Einspaltenansicht, klare Lade-/Leer-/Fehlerzustände. Im Design-System-Katalog dokumentiert.
+- Persönliche Seitenleiste mit Drag-and-drop aus Leads, Kundenkontakten, Angeboten und Ausschreibungen, Klickalternative, Sortieren und serverseitiger Speicherung je Benutzer/Mandant. Bei geöffneter Desktop-Leiste werden Logo, Navigation und Inhalt gemeinsam links ausgerichtet.
+- Globale Suche per Strg/Cmd+K mit Kontaktkanälen und modulübergreifenden, berechtigungsgefilterten Treffern. Neue Controller-/Service-/View-Struktur, keine Monolith-Erweiterung.
+- Vorhandene Migration 299 genügt; keine neuen Secrets, Jobs oder externen Dienste. Details und Grenzen des lokalen Mandantenbetriebs: `33-persoenlicher-schreibtisch.md`.
+
+## 22.09.2026 – Einheitliches dezentes Anheften-Plus
+
+- Anheften in Listen, Detailseiten, globalen Suchtreffern und „Heute dran“ durch ein kleines Plus rechts ersetzt. Gemeinsame Komponente `wc-pin-action`, ohne Rahmen/Schatten, mit Tooltip, Tastaturfokus und mindestens 44-px-Klickfläche. Bestehendes Drag-and-drop und Speicherung bleiben erhalten.
+
+## 22.09.2026 – Dezentes Entfernen im Schreibtisch
+
+- Entfernen als kleines, rechtsbündiges Schließen-Symbol ohne Rahmen oder Schatten. Tooltip, Tastaturfokus und 44-px-Klickfläche bleiben erhalten; gelöscht wird weiterhin ausschließlich der persönliche Verweis.
+
+## 22.09.2026 – Gleiche Außen- und Zwischenabstände am Schreibtisch
+
+- Bei geöffneter Desktop-Seitenleiste füllen Inhalt und Kopfzeile die verfügbare Breite. Die frühere feste Containerbreite erzeugt keinen zusätzlichen Leerraum mehr; Abstand zum Schreibtisch und sichtbarer linker Browserrand sind gleich groß. Browserregression für 1600/1920/2560 px ergänzt.
+
+## 22.09.2026 – Feste Seitenbreite beim Schreibtisch beibehalten
+
+- Korrektur der Abstandsanpassung: Die vorhandene Containerbreite von 1360 px bleibt erhalten; lediglich Inhalt und Kopfzeile werden gemeinsam positioniert. Sichtbarer linker Außenrand und Abstand zum Schreibtisch bleiben gleich. Andocken ab 1800 px; darunter bedarfsweise Overlay statt verkleinerter oder verbreiterter Seite.
+## 22.09.2026 – Firmenname über dem Lead-Betreff
+
+Die Lead-Detailseite (`/system/leads/show`) zeigt den Namen des zugeordneten Kunden als Dachzeile über dem Betreff. Ohne hinterlegten Firmennamen erscheint „Leads“. Betreff und Untertitel „Lead-Detail“ bleiben bestehen; die Ausgabe erfolgt über das gemeinsame Layout mit HTML-Escaping. Keine Migration oder Konfigurationsänderung erforderlich. Regression: `lead_detail_header_test.php`, `page_header_kicker_test.php`.

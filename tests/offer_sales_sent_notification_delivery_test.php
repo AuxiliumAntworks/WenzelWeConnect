@@ -10,7 +10,7 @@ namespace App\Core {
 namespace App\Services {
     final class OfferMailTemplateService {
         public static function plain(string $template, array $offer, array $user): string {
-            return strtr($template, ['{offer.number}'=>(string)($offer['offer_number']??''), '{offer.title}'=>(string)($offer['title']??''), '{customer.name}'=>(string)($offer['customer_name']??''), '{user.name}'=>(string)($user['name']??''), '{offer.admin_url}'=>'https://example.test/admin/offers/show?id='.(int)($offer['id']??0)]);
+            return strtr($template, ['{offer.number}'=>(string)($offer['offer_number']??''), '{offer.title}'=>(string)($offer['title']??''), '{customer.name}'=>(string)($offer['customer_name']??''), '{user.name}'=>(string)($user['name']??''), '{offer.admin_url}'=>'https://example.test/system/offers/show?id='.(int)($offer['id']??0)]);
         }
         public static function html(string $template, array $offer, array $user): string { return self::plain($template, $offer, $user); }
     }

@@ -57,15 +57,15 @@ function page_end(): void {}
 $renderer=new App\Views\ViewRenderer();
 foreach ([true,false] as $canEdit) {
     $html=$renderer->render('offers/edit-locked',['state'=>'status_locked','reason'=>'Angenommen','offerId'=>1,'canEditOfferSalesPotential'=>$canEdit]);
-    verify(str_contains($html,'/admin/offers/sales-potential?id=1')===$canEdit,'Locked-page link follows permission');
+    verify(str_contains($html,'/system/offers/sales-potential?id=1')===$canEdit,'Locked-page link follows permission');
 }
 $html=$renderer->render('offers/sales-potential-edit',['offer'=>$read(),'offerSalesPotential'=>App\Services\OfferSalesPotentialService::formData($pdo,$read()),'error'=>'']);
-verify(str_contains($html,'action="/admin/offers/sales-potential?id=1"') && str_contains($html,'method="post"'),'Dedicated form targets narrow endpoint');
+verify(str_contains($html,'action="/system/offers/sales-potential?id=1"') && str_contains($html,'method="post"'),'Dedicated form targets narrow endpoint');
 verify(str_contains($html,'name="expected_revenue"') && str_contains($html,'name="closing_probability"') && !str_contains($html,' disabled'),'Planning fields remain editable');
 verify(!str_contains($html,'name="status"') && !str_contains($html,'name="title"'),'No document editing fields');
 $summary=$renderer->render('offers/sales-potential-summary',['o'=>$read(),'canViewOfferSalesPotential'=>true,'canEditOfferSalesPotential'=>true]);
 verify(str_contains($summary,'id="offer-sales-potential"') && str_contains($summary,'<span>Umsatzplanung</span>'),'Dedicated planning section');
-verify(str_contains($summary,'/admin/offers/sales-potential?id=1'),'Empty planning remains editable inside section');
+verify(str_contains($summary,'/system/offers/sales-potential?id=1'),'Empty planning remains editable inside section');
 verify(!str_contains($summary,'Nicht angegeben'),'No placeholder for empty values');
 verify(trim($renderer->render('offers/sales-potential-summary',['o'=>$read(),'canViewOfferSalesPotential'=>false,'canEditOfferSalesPotential'=>false])) === '', 'Unauthorized section hidden');
 $controller=file_get_contents(__DIR__.'/../app/Http/Controller/OfferSalesPotentialController.php');

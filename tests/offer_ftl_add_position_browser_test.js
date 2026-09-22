@@ -52,7 +52,7 @@ const {chromium} = require('playwright');
     await cards.nth(1).locator('.js-remove-ftl-relation').click();
     await cards.first().screenshot({path:'/private/tmp/weconnect-ftl-positions.png'});
     await page.getByRole('button',{name:'Baustein speichern',exact:true}).click();
-    await page.waitForURL('**/admin/offers/block-edit/');
+    await page.waitForURL('**/system/offers/block-edit/');
     assert.equal(submitted.get('spot_ftl_relations[0][sender_stops][0][zip]'),'8401');
     assert.equal(submitted.get('spot_ftl_relations[0][recipient_stops][0][zip]'),'80331');
     assert.equal(submitted.get('spot_ftl_relations[0][positions][1][trailer]'),'Megatrailer');

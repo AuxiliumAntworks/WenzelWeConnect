@@ -38,6 +38,6 @@ $assert(str_contains(Renderer::pdfIconHtml('delivery', 100), 'font-size:28pt') &
 
 $root = dirname(__DIR__);
 $blockView = file_get_contents($root.'/app/Views/offers/block-edit.php');
-$assert(substr_count($blockView, '/assets/admin/offer-destination.js?v=1') === 1 && !str_contains($blockView, 'function initCard(card)'), 'Address picker was not externalized.');
+$assert(substr_count($blockView, '/assets/admin/offer-destination.js?v=1-system1') === 1 && !str_contains($blockView, 'function initCard(card)'), 'Address picker was not externalized.');
 $assert(str_contains($blockView, 'OfferDestinationRenderer::editorHtml($blockData, (int)$offerCustomerIdForBlock, $countryOptions)'), 'Editor does not use the customer ID already loaded by the controller.');
 echo "offer destination renderer test passed\n";

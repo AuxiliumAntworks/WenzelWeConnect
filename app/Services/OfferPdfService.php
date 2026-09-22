@@ -324,7 +324,7 @@ final class OfferPdfService
                 http_response_code(500);
                 page_start('PDF konnte nicht erzeugt werden', 'Die native PDF-Ausgabe ist fehlgeschlagen.');
                 echo '<div class="uk-alert-danger" uk-alert><strong>PDF konnte nicht erzeugt werden.</strong><br>'.e($e->getMessage()).'</div>';
-                echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
+                echo '<p><a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
                 page_end();
                 exit;
             }
@@ -334,7 +334,7 @@ final class OfferPdfService
             http_response_code(500);
             page_start('mPDF nicht verfügbar', 'Die formatierte Angebots-PDF-Ausgabe benötigt mPDF.');
             echo '<div class="uk-alert-danger" uk-alert><strong>mPDF ist nicht verfügbar.</strong><br>Die native PDF-Ausgabe wird nicht automatisch verwendet, weil dabei die ursprünglichen Formatierungen verloren gehen würden.</div>';
-            echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
+            echo '<p><a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
             page_end();
             exit;
         }
@@ -363,7 +363,7 @@ final class OfferPdfService
             page_start('PDF konnte nicht erzeugt werden', 'Die formatierte PDF-Ausgabe ist fehlgeschlagen.');
             echo '<div class="uk-alert-danger" uk-alert><strong>mPDF-Ausgabe fehlgeschlagen.</strong><br>'.e($e->getMessage()).'</div>';
             echo '<div class="uk-alert-primary" uk-alert>Die automatische native Ersatz-Ausgabe wurde deaktiviert, damit keine unformatierten PDFs mehr ausgeliefert werden. Bitte Fehlertext prüfen; die ursprüngliche Formatierung bleibt mPDF-gebunden.</div>';
-            echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
+            echo '<p><a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
             page_end();
             exit;
         }

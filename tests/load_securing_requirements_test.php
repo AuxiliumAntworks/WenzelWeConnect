@@ -22,7 +22,7 @@ $html = LoadSecuringService::snapshotHtml([
 
 if (!str_contains($html, 'Ladungssicherung')
     || !str_contains($html, 'Kantenschutz')
-    || !str_contains($html, '/admin/load-securing/image?id=17')
+    || !str_contains($html, '/system/load-securing/image?id=17')
     || !str_contains($html, '2 Bilder')) {
     fwrite(STDERR, "Ladungssicherungs-Galerie wurde nicht vollständig gerendert.\n");
     exit(1);

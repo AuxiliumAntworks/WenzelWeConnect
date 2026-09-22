@@ -17,10 +17,10 @@ final class CustomerActionService
         try {
             $priceListId = CustomerPriceListService::generateFromOffer(Database::pdo(), $customerId, (int)($_POST['offer_id'] ?? 0), (int)(current_user_id() ?? 0));
             Audit::log('customer.price_list.generated', current_user_id(), 'customer', (string)$customerId, ['price_list_id'=>$priceListId, 'offer_id'=>(int)($_POST['offer_id'] ?? 0)]);
-            redirect('/admin/customers/edit?id='.$customerId.'&price_list_generated=1#customer-price-lists');
+            redirect('/system/customers/edit?id='.$customerId.'&price_list_generated=1#customer-price-lists');
         } catch (Throwable $e) {
             $_SESSION['customer_price_list_error'] = $e->getMessage();
-            redirect('/admin/customers/edit?id='.$customerId.'&price_list_error=generate#customer-price-lists');
+            redirect('/system/customers/edit?id='.$customerId.'&price_list_error=generate#customer-price-lists');
         }
     }
 
@@ -32,10 +32,10 @@ final class CustomerActionService
             $priceListId = (int)($_POST['price_list_id'] ?? 0);
             CustomerPriceListService::activate(Database::pdo(), $customerId, $priceListId, (int)(current_user_id() ?? 0));
             Audit::log('customer.price_list.activated', current_user_id(), 'customer', (string)$customerId, ['price_list_id'=>$priceListId]);
-            redirect('/admin/customers/edit?id='.$customerId.'&price_list_activated=1#customer-price-lists');
+            redirect('/system/customers/edit?id='.$customerId.'&price_list_activated=1#customer-price-lists');
         } catch (Throwable $e) {
             $_SESSION['customer_price_list_error'] = $e->getMessage();
-            redirect('/admin/customers/edit?id='.$customerId.'&price_list_error=activate#customer-price-lists');
+            redirect('/system/customers/edit?id='.$customerId.'&price_list_error=activate#customer-price-lists');
         }
     }
 
@@ -47,10 +47,10 @@ final class CustomerActionService
         try {
             CustomerPriceListService::configureAccess(Database::pdo(),$customerId,$accessType,(string)($_POST['delivery_input_mode']??'time_window'),(int)($_POST['price_list_id']??0)?:null);
             Audit::log('customer.form_price_list.configured',current_user_id(),'customer',(string)$customerId,['access_type'=>$accessType,'delivery_input_mode'=>(string)($_POST['delivery_input_mode']??'time_window'),'price_list_id'=>(int)($_POST['price_list_id']??0)?:null]);
-            redirect('/admin/customers/edit?id='.$customerId.'&price_list_access_saved=1#customer-price-lists');
+            redirect('/system/customers/edit?id='.$customerId.'&price_list_access_saved=1#customer-price-lists');
         } catch(Throwable $e) {
             $_SESSION['customer_price_list_error']=$e->getMessage();
-            redirect('/admin/customers/edit?id='.$customerId.'&price_list_error=access#customer-price-lists');
+            redirect('/system/customers/edit?id='.$customerId.'&price_list_error=access#customer-price-lists');
         }
     }
 

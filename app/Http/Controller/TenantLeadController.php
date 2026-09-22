@@ -4,7 +4,7 @@ namespace App\Http\Controller;
 
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{OfferReadMode,TenantLeadReader,TenantWorkspace};
+use App\Tenancy\{OfferReadMode,TenantLeadReader};
 
 final class TenantLeadController extends AbstractController
 {
@@ -14,11 +14,10 @@ final class TenantLeadController extends AbstractController
         Auth::requireLogin();Auth::requirePermission('customers.view');
         header('Cache-Control: no-store');
         if(Auth::isViewAsActive()||Auth::isImpersonating()){http_response_code(403);return 'Mandantenprüfung ist im Ansichtswechsel gesperrt.';}
-        $pdo=Database::pdo();$actor=(int)Auth::user()['id'];
-        $state=(new TenantWorkspace($pdo))->state($actor,$_SESSION);
-        $tenant=(int)($state['current']['id']??0);
-        $requested=isset($_GET['tenant'])?filter_var($_GET['tenant'],FILTER_VALIDATE_INT):$tenant;
-        if(!$tenant||$requested!==$tenant){http_response_code(403);return 'Bitte den passenden Arbeitsmandanten wählen.';}
+        $pdo=Database::pdo();
+        try { $context=\App\Tenancy\TenantCustomerRelation::context($pdo); }
+        catch(\RuntimeException $error){if($error->getCode()!==403)throw $error;http_response_code(403);return \e($error->getMessage());}
+        $actor=$context['actor'];$tenant=$context['tenant'];
         $query=$_GET['q']??'';$status=$_GET['status']??'';$after=filter_var($_GET['after']??0,FILTER_VALIDATE_INT);
         try {
             if(!is_string($query)||!is_string($status)||$after===false)throw new \InvalidArgumentException('Ungültiger Suchfilter.');
@@ -48,14 +47,9 @@ final class TenantLeadController extends AbstractController
             return 'Mandantenprüfung ist im Ansichtswechsel gesperrt.';
         }
         $pdo = Database::pdo();
-        $actor = (int)Auth::user()['id'];
-        $state = (new TenantWorkspace($pdo))->state($actor, $_SESSION);
-        $tenant = (int)($state['current']['id'] ?? 0);
-        $requested = isset($_GET['tenant']) ? filter_var($_GET['tenant'], FILTER_VALIDATE_INT) : $tenant;
-        if (!$tenant || $requested !== $tenant) {
-            http_response_code(403);
-            return 'Bitte den passenden Arbeitsmandanten wählen.';
-        }
+        try { $context=\App\Tenancy\TenantCustomerRelation::context($pdo); }
+        catch(\RuntimeException $error){if($error->getCode()!==403)throw $error;http_response_code(403);return \e($error->getMessage());}
+        $actor=$context['actor'];$tenant=$context['tenant'];
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
         $lead = (new TenantLeadReader($pdo))->find($actor, $tenant, $id);
         if (!$lead) {

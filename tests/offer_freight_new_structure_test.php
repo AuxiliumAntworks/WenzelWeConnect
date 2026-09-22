@@ -53,8 +53,8 @@ if (!str_contains($view, '$hasExistingCustomerMatrix ? \'\' : \' open\'')
     throw new RuntimeException('freight data import must be collapsed when a customer matrix exists');
 }
 if (str_contains($view, 'id="freight-template-download"')
-    || !str_contains($view, '/admin/offers/freight-template?offer_id=')
-    || !str_contains($routes, "'/admin/offers/freight-template'")
+    || !str_contains($view, '/system/offers/freight-template?offer_id=')
+    || !str_contains($routes, "'/system/offers/freight-template'")
     || !str_contains($controller, 'public function freightTemplate(): void')
     || !str_contains($templateView, 'Leere Matrix herunterladen')) {
     throw new RuntimeException('empty freight matrix download must use its own page');

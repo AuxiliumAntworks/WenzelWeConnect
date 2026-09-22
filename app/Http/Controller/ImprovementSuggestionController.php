@@ -23,7 +23,7 @@ final class ImprovementSuggestionController extends AbstractController
         \require_login();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { http_response_code(405); echo 'Methode nicht erlaubt.'; return; }
         \csrf_check();
-        $returnUrl = ImprovementSuggestionUrlService::returnUrl((string)($_POST['return_path'] ?? '/admin'));
+        $returnUrl = ImprovementSuggestionUrlService::returnUrl((string)($_POST['return_path'] ?? '/system'));
         try {
             $user = Auth::user() ?: [];
             $user['id'] = \current_user_id();

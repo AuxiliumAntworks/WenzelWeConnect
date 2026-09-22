@@ -1009,7 +1009,7 @@ final class CustomerContactAddressBookService
             $base = $scheme.'://'.$host;
         }
 
-        return rtrim($base, '/').'/admin/customers/show?id='.$customerId;
+        return rtrim($base, '/').'/system/customers/show?id='.$customerId;
     }
 
     private function graphBirthday(string $value): string

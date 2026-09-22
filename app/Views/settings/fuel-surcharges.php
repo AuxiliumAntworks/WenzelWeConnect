@@ -19,8 +19,8 @@ use App\Admin\Ui;
         <p class="wc-card__subtitle">Diese Liste bildet die fachlichen Zuschlagsarten für Bausteine und Angebotsprüfung ab.</p>
     </div>
     <div class="wc-actions">
-        <?= Ui::button('SVS-Staffel', '/admin/offers/svs-insurance', 'secondary', 'shield') ?>
-        <?= Ui::button('Bausteine', '/admin/offers/blocks', 'primary', 'grid') ?>
+        <?= Ui::button('SVS-Staffel', '/system/offers/svs-insurance', 'secondary', 'shield') ?>
+        <?= Ui::button('Bausteine', '/system/offers/blocks', 'primary', 'grid') ?>
     </div>
 </div>
 
@@ -34,13 +34,13 @@ use App\Admin\Ui;
     <?php if ($fuelBlock): ?>
         <?= Ui::button(
             'Baustein „Treibstoffzuschläge“ bearbeiten',
-            '/admin/offers/blocks?edit='.(int)($fuelBlock['id'] ?? 0),
+            '/system/offers/blocks?edit='.(int)($fuelBlock['id'] ?? 0),
             'primary',
             'pencil'
         ) ?>
         <?= Ui::badge(!empty($fuelBlock['is_active']) ? 'Baustein aktiv' : 'Baustein inaktiv', !empty($fuelBlock['is_active']) ? 'success' : 'warning') ?>
     <?php else: ?>
-        <?= Ui::button('Treibstoff-Baustein anlegen', '/admin/offers/blocks', 'primary', 'plus') ?>
+        <?= Ui::button('Treibstoff-Baustein anlegen', '/system/offers/blocks', 'primary', 'plus') ?>
     <?php endif; ?>
 </div>
 

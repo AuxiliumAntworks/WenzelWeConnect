@@ -32,7 +32,7 @@ foreach (['wenzel_user_last_first_label', "display_name']=wenzel_user_last_first
     }
 }
 
-if (!str_contains($legacy, "'/admin/leads' => ['q','type','status','completion','responsible_user_id'")) {
+if (!str_contains($legacy, "'/system/leads' => ['q','type','status','completion','responsible_user_id'")) {
     throw new RuntimeException('Verantwortlichenfilter wird nicht in der Filter-Memory erhalten.');
 }
 

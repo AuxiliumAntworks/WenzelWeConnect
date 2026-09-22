@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
     page_start('Download-Protokoll '.(string)$offer['offer_number'],'Öffentliche PDF-Zugriffe über den Kundenlink.');
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove">'.e((string)$offer['title']).'</h2><p class="w-card-subtitle uk-margin-remove">'.e((string)$offer['customer_name']).' · Status '.e($statusLabel).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/show?id='.$offerId.'"><span uk-icon="arrow-left"></span> Zum Angebot</a><a class="uk-button uk-button-default" href="/admin/offers/pdf?id='.$offerId.'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span> Aktuelles PDF</a></div></div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove">'.e((string)$offer['title']).'</h2><p class="w-card-subtitle uk-margin-remove">'.e((string)$offer['customer_name']).' · Status '.e($statusLabel).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/offers/show?id='.$offerId.'"><span uk-icon="arrow-left"></span> Zum Angebot</a><a class="uk-button uk-button-default" href="/system/offers/pdf?id='.$offerId.'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span> Aktuelles PDF</a></div></div>';
     if(!$logInstalled){
         echo '<div class="uk-alert-warning" uk-alert><strong>Download-Protokoll noch nicht installiert.</strong><br>Bitte die Migration <code>213_offer_public_pdf_access_log.sql</code> ausführen.</div>';
     }

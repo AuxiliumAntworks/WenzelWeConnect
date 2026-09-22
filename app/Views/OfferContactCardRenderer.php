@@ -13,7 +13,7 @@ final class OfferContactCardRenderer
             return '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card">'
                 .'<div class="w-kpi-label">'.\e($label).'</div>'
                 .'<div class="w-card-title">Nicht ausgewählt</div>'
-                .'<div class="w-small w-muted"><a href="/admin/offers/edit?id='.(int)$offerId.'">Jetzt festlegen</a></div>'
+                .'<div class="w-small w-muted"><a href="/system/offers/edit?id='.(int)$offerId.'">Jetzt festlegen</a></div>'
                 .'</div>';
         }
 
@@ -54,7 +54,7 @@ final class OfferContactCardRenderer
         $html .= '</div>';
         return $html;
     }
-    return '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">'.e($label).'</div><div class="w-card-title">Nicht ausgewählt</div><div class="w-small w-muted"><a href="/admin/offers/edit?id='.(int)$offerId.'">Jetzt festlegen</a></div></div>';
+    return '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">'.e($label).'</div><div class="w-card-title">Nicht ausgewählt</div><div class="w-small w-muted"><a href="/system/offers/edit?id='.(int)$offerId.'">Jetzt festlegen</a></div></div>';
 }
 
 }

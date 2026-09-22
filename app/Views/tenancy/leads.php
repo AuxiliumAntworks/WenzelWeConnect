@@ -2,14 +2,14 @@
 use App\Admin\Ui;
 use App\Services\LeadCatalogService;
 page_start('Leads','Leads im aktiven Mandanten');
-$base='/admin/leads?'.http_build_query(['tenant'=>$tenant]);
+$base='/system/leads?'.http_build_query(['tenant'=>$tenant]);
 ?>
 <section class="wc-section">
 <header class="wc-section__header"><h2 class="wc-section__title">Leads</h2>
-<?php if($canCreate): ?><?= Ui::button('Lead anlegen','/admin/leads/create?tenant='.(int)$tenant,'primary','plus') ?><?php endif; ?>
+<?php if($canCreate): ?><?= Ui::button('Lead anlegen','/system/leads/create?tenant='.(int)$tenant,'primary','plus') ?><?php endif; ?>
 </header>
 <div class="wc-section__body wc-stack wc-stack--vertical">
-<form method="get" action="/admin/leads" class="wc-stack">
+<form method="get" action="/system/leads" class="wc-stack">
 <input type="hidden" name="tenant" value="<?= (int)$tenant ?>">
 <?= Ui::textField('q','Betreff, Unternehmen oder Kundennummer',$query,['maxlength'=>120,'type'=>'search']) ?>
 <label class="wc-field" for="tenant-lead-status"><span class="wc-field__label">Status</span><select id="tenant-lead-status" class="wc-select" name="status"><option value="">Alle Status</option>
@@ -25,7 +25,7 @@ $base='/admin/leads?'.http_build_query(['tenant'=>$tenant]);
 <div class="wc-table-wrap"><table class="wc-table wc-table--responsive" data-tenant-lead-list><thead><tr><th>Betreff</th><th>Unternehmen</th><th>Art</th><th>Status</th><th>Datum</th></tr></thead><tbody>
 <?php foreach($page['rows'] as $row): ?>
 <tr>
-<td data-label="Betreff"><a href="/admin/leads/show?<?= e(http_build_query(['id'=>(int)$row['id'],'tenant'=>$tenant])) ?>"><?= e($row['subject']) ?></a></td>
+<td data-label="Betreff"><a href="/system/leads/show?<?= e(http_build_query(['id'=>(int)$row['id'],'tenant'=>$tenant])) ?>"><?= e($row['subject']) ?></a></td>
 <td data-label="Unternehmen"><?= e($row['customer_name']) ?><div class="wc-field__help"><?= e($row['main_customer_number']) ?></div></td>
 <td data-label="Art"><?= e(LeadCatalogService::typeLabel($row['lead_type_code'])) ?></td>
 <td data-label="Status"><?= e(LeadCatalogService::label($statuses,$row['status_code'])) ?></td>

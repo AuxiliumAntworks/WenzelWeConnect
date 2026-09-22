@@ -79,6 +79,7 @@ final class LeadLookupController extends AbstractController
 
         try {
             $pdo = Database::pdo();
+            $context = \App\Tenancy\TenantCustomerRelation::context($pdo);
             $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
             $q = trim((string)($_GET['q'] ?? ''));
             if ($customerId <= 0 && mb_strlen($q, 'UTF-8') < 2) {
@@ -100,6 +101,10 @@ final class LeadLookupController extends AbstractController
 
             $where = [];
             $params = [];
+            if ($context !== null) {
+                $where[] = \App\Tenancy\TenantLeadLookupScope::customerPredicate('cc.customer_id');
+                $params[':lookup_tenant'] = $context['tenant'];
+            }
             if ($customerId > 0) {
                 $where[] = 'cc.customer_id=:customer_id';
                 $params[':customer_id'] = $customerId;
@@ -172,6 +177,7 @@ final class LeadLookupController extends AbstractController
 
             return $this->json(['ok' => true, 'items' => $items]);
         } catch (Throwable $e) {
+            if ($e instanceof \RuntimeException && $e->getCode() === 403) return $this->json(['ok'=>false,'items'=>[]],403);
             $reference = $this->errorReference('LEAD-CONTACT-SEARCH');
             error_log('['.$reference.'] Lead contact search failed: '.$e->getMessage());
             return $this->json(['ok' => false, 'items' => [], 'reference' => $reference], 500);
@@ -185,20 +191,26 @@ final class LeadLookupController extends AbstractController
 
         try {
             $pdo = Database::pdo();
+            $context = \App\Tenancy\TenantCustomerRelation::context($pdo);
             $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
             if ($customerId < 1) {
                 return $this->json(['ok' => true, 'offers' => [], 'addresses' => []]);
             }
 
-            $customerStmt = $pdo->prepare('SELECT id,name,street,zip,city,country_code FROM customers WHERE id=:id LIMIT 1');
-            $customerStmt->execute([':id' => $customerId]);
+            $customerWhere = $context === null ? '' : ' AND '.\App\Tenancy\TenantLeadLookupScope::customerPredicate('customers.id');
+            $customerParams = [':id'=>$customerId];
+            if ($context !== null) $customerParams[':lookup_tenant'] = $context['tenant'];
+            $customerStmt = $pdo->prepare('SELECT id,name,street,zip,city,country_code FROM customers WHERE id=:id'.$customerWhere.' LIMIT 1');
+            $customerStmt->execute($customerParams);
             $customer = $customerStmt->fetch();
             if (!$customer) {
                 return $this->json(['ok' => false, 'offers' => [], 'addresses' => [], 'error' => 'customer_not_found'], 404);
             }
 
             $offers = [];
-            if ($this->tableExists($pdo, 'offers')) {
+            if ($context !== null) {
+                $offers = (new \App\Tenancy\TenantLeadLookupScope($pdo))->offers($context['actor'], $context['tenant'], $customerId);
+            } elseif ($this->tableExists($pdo, 'offers')) {
                 $offerColumns = $this->tableColumns($pdo, 'offers');
                 $numberExpr = isset($offerColumns['offer_number']) ? 'offer_number' : "'' AS offer_number";
                 $titleExpr = isset($offerColumns['title']) ? 'title' : "'' AS title";
@@ -218,7 +230,7 @@ final class LeadLookupController extends AbstractController
 
             $wenzelAddresses = [];
             $wenzelCustomer = $this->findWenzelCustomer($pdo);
-            if ($wenzelCustomer) {
+            if ($wenzelCustomer && ($context === null || (new \App\Tenancy\TenantLeadLookupScope($pdo))->customerAllowed($context['tenant'], (int)$wenzelCustomer['id']))) {
                 $wenzelAddresses = $this->customerAddressOptions($pdo, $wenzelCustomer);
             }
             if ($wenzelAddresses) {
@@ -230,6 +242,7 @@ final class LeadLookupController extends AbstractController
 
             return $this->json(['ok' => true, 'offers' => $offers, 'addresses' => $addresses, 'customer_addresses' => $customerAddresses, 'address_groups' => $addressGroups]);
         } catch (Throwable $e) {
+            if ($e instanceof \RuntimeException && $e->getCode() === 403) return $this->json(['ok'=>false,'offers'=>[],'addresses'=>[],'address_groups'=>[]],403);
             $reference = $this->errorReference('LEAD-CONTEXT');
             error_log('['.$reference.'] Lead customer context failed: '.$e->getMessage());
             return $this->json(['ok' => false, 'offers' => [], 'addresses' => [], 'address_groups' => [], 'reference' => $reference], 500);

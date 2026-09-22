@@ -13,8 +13,8 @@
             <p class="w-card-subtitle">Diese Werte erscheinen in Ausschreibungsliste, Formularen und Statusanzeigen. Deaktivierte Stati bleiben bei bestehenden Ausschreibungen lesbar.</p>
         </div>
         <div class="w-actions">
-            <a class="uk-button uk-button-default" href="/admin/settings/offers">Einstellungen</a>
-            <a class="uk-button uk-button-default" href="/admin/tenders">Ausschreibungen</a>
+            <a class="uk-button uk-button-default" href="/system/settings/offers">Einstellungen</a>
+            <a class="uk-button uk-button-default" href="/system/tenders">Ausschreibungen</a>
             <button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button>
         </div>
     </div>

@@ -8,7 +8,7 @@ $service = (string) file_get_contents($root.'/app/Services/LeadLinkSearchService
 $legacy = (string) file_get_contents($root.'/public/index.php');
 
 foreach ([
-    "->get('/admin/leads/link-search', [LeadLinkController::class, 'search'], 'customers.view')" => $routes,
+    "->get('/system/leads/link-search', [LeadLinkController::class, 'search'], 'customers.view')" => $routes,
     'function search(): void' => $controller,
     "Auth::requirePermission('customers.view')" => $service,
     'Cache-Control: no-store' => $service,
@@ -21,7 +21,7 @@ foreach ([
         exit(1);
     }
 }
-if (str_contains($legacy, "if (\$path === '/admin/leads/link-search')") || str_contains($legacy, "if(\$path==='/admin/leads/link-search')")) {
+if (str_contains($legacy, "if (\$path === '/system/leads/link-search')") || str_contains($legacy, "if(\$path==='/system/leads/link-search')")) {
     fwrite(STDERR, "Legacy lead link-search route remains active.\n");
     exit(1);
 }

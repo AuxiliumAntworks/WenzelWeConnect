@@ -15,24 +15,24 @@ final class Router
     /** @var array<string,array<string,array{handler:callable|array{0:class-string,1:string},access:string|list<string>}>> */
     private array $routes = [];
 
-    public function get(string $path, callable|array $handler, string|array $access): self
+    public function get(string $path, callable|array $handler, string|array $access, bool $tenantReady = false): self
     {
-        return $this->add('GET', $path, $handler, $access);
+        return $this->add('GET', $path, $handler, $access, $tenantReady);
     }
 
-    public function post(string $path, callable|array $handler, string|array $access): self
+    public function post(string $path, callable|array $handler, string|array $access, bool $tenantReady = false): self
     {
-        return $this->add('POST', $path, $handler, $access);
+        return $this->add('POST', $path, $handler, $access, $tenantReady);
     }
 
-    public function add(string $method, string $path, callable|array $handler, string|array $access): self
+    public function add(string $method, string $path, callable|array $handler, string|array $access, bool $tenantReady = false): self
     {
         $method = strtoupper($method);
         $access = is_array($access) ? array_values(array_unique(array_filter(array_map('strval', $access)))) : trim($access);
         if ($access === '' || $access === []) {
             throw new RuntimeException('Route benötigt eine explizite Access-Deklaration: '.$method.' '.$path);
         }
-        $this->routes[$method][$this->normalizePath($path)] = ['handler'=>$handler, 'access'=>$access];
+        $this->routes[$method][$this->normalizePath($path)] = ['handler'=>$handler, 'access'=>$access, 'tenantReady'=>$tenantReady];
         return $this;
     }
 
@@ -70,7 +70,7 @@ final class Router
         }
 
         $this->enforceAccess($route['access']);
-        if (!TenantOfferRouteBoundary::enforce($method, $path)) { return true; }
+        if (!TenantOfferRouteBoundary::enforce($method, $path, $route['tenantReady'])) { return true; }
         PageRuntime::markNewStructure();
         $response = $this->invoke($route['handler']);
         if (is_string($response)) {

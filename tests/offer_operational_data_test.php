@@ -20,7 +20,7 @@ foreach (['maxlength="100"', 'Externe Auftragsnummer', 'OfferExternalOrderServic
 if (!str_contains($controller, 'OfferSpotDispatcherService::recipients') || !str_contains($assignments, "['processor','sales','dispatcher','contact','signature']")) {
     throw new RuntimeException('Dispatcher display must support contact assignments and the daily-price user fallback');
 }
-if (!str_contains($routes, "'/admin/offers/operational-data'") || !str_contains($routes, "'offers.edit'")) {
+if (!str_contains($routes, "'/system/offers/operational-data'") || !str_contains($routes, "'offers.edit'")) {
     throw new RuntimeException('Operational save route must require offers.edit');
 }
 if (!str_contains($migration, 'shippingnet_order_number VARCHAR(100)')) {

@@ -18,7 +18,7 @@ final class OfferCloneService
     }
 
     public static function create(PDO $pdo, int $sourceId, ?int $actorId, string $mode = 'version', ?int $tenantId = null): int {
-        if(\App\Tenancy\OfferReadMode::enabled()&&$tenantId===null)throw new \DomainException('Expliziter Mandantenkontext für Angebotskopien erforderlich.');
+        \App\Tenancy\LegacyOfferAccess::requireContext($tenantId);
         if($tenantId!==null)(new \App\Tenancy\TenantOfferAccess($pdo))->sameTenantSource((int)$actorId,$tenantId,$sourceId,$mode==='duplicate'?'duplicate':'version.create');
         \App\Services\OfferCustomerContactService::ensureSchema($pdo);
         $st=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1');

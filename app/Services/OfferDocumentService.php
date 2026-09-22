@@ -85,8 +85,8 @@ final class OfferDocumentService
             $mime=\App\Services\GraphClient::raw(\App\Services\M365MailboxService::messageUrl($mailbox,$messageId,'/$value'),$access,'message/rfc822');
             $stored=\App\Services\OfferSourceMailStorageService::store($pdo,$offerId,$mime,(string)($meta['subject'] ?? 'Kundenmail'), actorId: \current_user_id());
             Audit::log('offer.source_mail.saved',current_user_id(),'offer',(string)$offerId,['message_id'=>$messageId,'document_id'=>(int)$stored['id'],'sha256'=>(string)$stored['sha256'],'size'=>(int)$stored['size']]);
-            redirect('/admin/offers/documents?id='.$offerId.'&mail_saved=1');
-        } catch(Throwable $e) { redirect('/admin/offers/documents?id='.$offerId.'&mail_error='.rawurlencode($e->getMessage())); }
+            redirect('/system/offers/documents?id='.$offerId.'&mail_saved=1');
+        } catch(Throwable $e) { redirect('/system/offers/documents?id='.$offerId.'&mail_error='.rawurlencode($e->getMessage())); }
     }
 
     public function downloadSourceMail(): void
@@ -214,9 +214,9 @@ final class OfferDocumentService
                 try{\App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,(int)current_user_id(),'Dokument gelöscht: '.$documentName);}
                 catch(Throwable $notificationError){error_log('Lead document deletion notification failed: '.$notificationError->getMessage());}
             }
-            redirect('/admin/offers/documents?id='.$offerId.'&related_document_deleted=1');
+            redirect('/system/offers/documents?id='.$offerId.'&related_document_deleted=1');
         } catch(Throwable $e) {
-            redirect('/admin/offers/documents?id='.$offerId.'&related_document_error='.rawurlencode($e->getMessage()));
+            redirect('/system/offers/documents?id='.$offerId.'&related_document_error='.rawurlencode($e->getMessage()));
         }
     }
 }

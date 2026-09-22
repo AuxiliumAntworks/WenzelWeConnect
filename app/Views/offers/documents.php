@@ -34,8 +34,8 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
         <p class="wc-card__subtitle"><?= e((string)$documentOffer['customer_name']) ?> · <?= e((string)$documentOffer['title']) ?></p>
     </div>
     <div class="wc-actions">
-        <a class="uk-button w-primary" href="/admin/leads/mail-inbox?target=offer_document&amp;offer_id=<?= (int)$offerId ?>"><span uk-icon="mail"></span> Kundenmail hinzufügen</a>
-        <a class="uk-button uk-button-default" href="/admin/offers/show?id=<?= (int)$offerId ?>"><span uk-icon="arrow-left"></span> Zum Angebot</a>
+        <a class="uk-button w-primary" href="/system/leads/mail-inbox?target=offer_document&amp;offer_id=<?= (int)$offerId ?>"><span uk-icon="mail"></span> Kundenmail hinzufügen</a>
+        <a class="uk-button uk-button-default" href="/system/offers/show?id=<?= (int)$offerId ?>"><span uk-icon="arrow-left"></span> Zum Angebot</a>
     </div>
 </div>
 
@@ -57,8 +57,8 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
                 $isMail = (string)($doc['mime_type'] ?? '') === 'message/rfc822';
                 $isArchive = (string)($doc['document_type'] ?? '') === 'pdf' && !empty($doc['archive_event']);
                 $download = $isMail
-                    ? '/admin/offers/source-mail-download?id='.(int)$doc['id']
-                    : ($isArchive ? '/admin/offers/pdf-archive-download?id='.(int)$doc['id'] : '');
+                    ? '/system/offers/source-mail-download?id='.(int)$doc['id']
+                    : ($isArchive ? '/system/offers/pdf-archive-download?id='.(int)$doc['id'] : '');
             ?>
                 <tr>
                     <td>
@@ -95,7 +95,7 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
     </div>
     <?php if ($canUploadOfferDocuments): ?>
         <div class="wc-card__body">
-            <form method="post" action="/admin/documents/upload" enctype="multipart/form-data">
+            <form method="post" action="/system/documents/upload" enctype="multipart/form-data">
                 <?= csrf_field() ?>
                 <input type="hidden" name="customer_id" value="<?= (int)$documentOffer['customer_id'] ?>">
                 <input type="hidden" name="offer_id" value="<?= (int)$offerId ?>">
@@ -134,8 +134,8 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
                         ? (string)$doc['original_name']
                         : ($isLetter ? (string)($doc['document_number'] ?: $doc['title']) : (string)($doc['original_name'] ?: $doc['title']));
                     $openUrl = $isLeadDocument
-                        ? '/admin/offers/lead-document-download?offer_id='.(int)$offerId.'&document_id='.(int)$doc['id'].'&disposition=inline'
-                        : ($isLetter ? '/admin/documents/pdf?id='.(int)$doc['id'].'&disposition=inline' : '/admin/documents/download?id='.(int)$doc['id'].'&disposition=inline');
+                        ? '/system/offers/lead-document-download?offer_id='.(int)$offerId.'&document_id='.(int)$doc['id'].'&disposition=inline'
+                        : ($isLetter ? '/system/documents/pdf?id='.(int)$doc['id'].'&disposition=inline' : '/system/documents/download?id='.(int)$doc['id'].'&disposition=inline');
                     $creatorName = (string)($isLeadDocument ? ($doc['uploaded_by_name'] ?? '') : ($doc['created_by_name'] ?? ''));
                 ?>
                     <tr>
@@ -145,7 +145,7 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
                         </td>
                         <td>
                             <?php if ($isLeadDocument): ?>
-                                <a href="/admin/leads/show?id=<?= (int)$doc['lead_id'] ?>"><?= e((string)($doc['lead_subject'] ?: 'Lead #'.(int)$doc['lead_id'])) ?></a>
+                                <a href="/system/leads/show?id=<?= (int)$doc['lead_id'] ?>"><?= e((string)($doc['lead_subject'] ?: 'Lead #'.(int)$doc['lead_id'])) ?></a>
                                 <?php if (!empty($doc['lead_deleted_at'])): ?><div class="w-small w-muted">Gelöschter Lead</div><?php endif; ?>
                             <?php else: ?>
                                 Angebot <?= e((string)$documentOffer['offer_number']) ?>
@@ -164,10 +164,10 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
                         </td>
                         <td class="uk-text-right">
                             <div class="wc-actions uk-flex-right">
-                                <?php if (!$isLeadDocument): ?><a class="uk-button uk-button-default uk-button-small" href="/admin/documents/show?id=<?= (int)$doc['id'] ?>"><span uk-icon="info"></span> Details</a><?php endif; ?>
+                                <?php if (!$isLeadDocument): ?><a class="uk-button uk-button-default uk-button-small" href="/system/documents/show?id=<?= (int)$doc['id'] ?>"><span uk-icon="info"></span> Details</a><?php endif; ?>
                                 <a class="uk-button uk-button-default uk-button-small" href="<?= e($openUrl) ?>" target="_blank" rel="noopener"><span uk-icon="<?= $isLetter ? 'file-pdf' : 'external-link' ?>"></span> <?= $isLetter ? 'PDF öffnen' : 'Datei öffnen' ?></a>
                                 <?php if ($canDeleteRelatedDocuments): ?>
-                                    <form method="post" action="/admin/offers/related-document-delete" class="uk-display-inline" onsubmit="return confirm('Dieses Dokument wird dauerhaft gelöscht. Fortfahren?');">
+                                    <form method="post" action="/system/offers/related-document-delete" class="uk-display-inline" onsubmit="return confirm('Dieses Dokument wird dauerhaft gelöscht. Fortfahren?');">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="offer_id" value="<?= (int)$offerId ?>">
                                         <input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>">

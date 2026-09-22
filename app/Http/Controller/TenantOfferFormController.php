@@ -19,7 +19,7 @@ final class TenantOfferFormController extends AbstractController
             $pdo=Database::pdo();$context=TenantCustomerRelation::context($pdo);
             $actor=$context['actor'];$tenant=$context['tenant'];$id=$editing?(filter_var($_GET['id']??0,FILTER_VALIDATE_INT)?:0):0;
             if($editing && !$id)throw new \DomainException('Angebot fehlt.');
-            $access=new TenantOfferAccess($pdo);$access->requireAction($actor,$tenant,$id?'edit':'create');
+            $access=new TenantOfferAccess($pdo);if(!$id)$access->requireAction($actor,$tenant,'create');
             $offer=$id?$access->editable($actor,$tenant,$id):[
                 'offer_number'=>'','customer_id'=>0,'customer_address_id'=>0,'customer_contact_id'=>0,'template_id'=>0,
                 'offer_company_id'=>0,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),
@@ -34,7 +34,7 @@ final class TenantOfferFormController extends AbstractController
                 $signed=PermissionFormContext::verify($_POST['tenant_context'],$_POST['tenant_signature'],$_SESSION['tenant_permission_form_key']??'',$actor);
                 if(($signed['type']??null)!=='offer_form'||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==$id||($signed['workspace']??null)!==$context['workspace'])throw new PermissionConflict('Arbeitsmandant oder Angebot hat sich geändert.');
                 $newId=$writer->save($actor,$tenant,$id,$signed['expected'],$signed['request'],$_POST,$canManageSales);
-                $this->redirect('/admin/offers/show?id='.$newId.'&tenant='.$tenant.'&saved=1');
+                $this->redirect('/system/offers/show?id='.$newId.'&tenant='.$tenant.'&saved=1');
             }
             // Version precedes form reads: a concurrent change yields a conflict, never a stale overwrite.
             $expected=$writer->version($tenant,$id);
@@ -44,7 +44,7 @@ final class TenantOfferFormController extends AbstractController
             $fields=PermissionFormContext::sign(['type'=>'offer_form','actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'workspace'=>$context['workspace'],'expected'=>$expected,'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             return $this->render('offers/form',$data+[
                 'id'=>$id,'offer'=>$offer,'tenantId'=>$tenant,'tenantFormFields'=>['tenant_context'=>$fields['context'],'tenant_signature'=>$fields['signature']],
-                'offerMailImportNotice'=>'','offerMailImportError'=>'','offerReturnTo'=>'/admin/offers?tenant='.$tenant,
+                'offerMailImportNotice'=>'','offerMailImportError'=>'','offerReturnTo'=>'/system/offers?tenant='.$tenant,
                 'offerMailMessageId'=>'','offerMailConnectionId'=>0,'offerMailMailboxId'=>0,'offerMailFolderId'=>'','offerMailSubject'=>'',
                 'offerFormStatusOptions'=>[$offer['status']=>OfferStatusService::label($offer['status'])],'offerFormStatusKey'=>$offer['status'],
                 'customerReminderDefaultDays'=>0,'salesReminderDefaultDays'=>0,'dispatcherDerivations'=>[],

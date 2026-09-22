@@ -8,8 +8,8 @@
         if (isset($_GET['ad_sync_error'])) {
             echo '<div class="uk-alert-danger" uk-alert><strong>AD/Microsoft-365-Writeback fehlgeschlagen.</strong><br>'.\e((string)$_GET['ad_sync_error']).'</div>';
         }
-        echo '<form method="post" action="/admin/settings/signatures" class="w-form-panel">'.\csrf_field();
-        echo '<div class="w-actionbar"><div><h2 class="w-card-title">Signaturgenerator konfigurieren</h2><p class="w-card-subtitle">Das Layout ist zentral, Benutzer pflegen nur erlaubte Felder.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/signature"><span uk-icon="eye"></span> User-Ansicht</a><button class="uk-button w-primary"><span uk-icon="check"></span> Einstellungen speichern</button></div></div>';
+        echo '<form method="post" action="/system/settings/signatures" class="w-form-panel">'.\csrf_field();
+        echo '<div class="w-actionbar"><div><h2 class="w-card-title">Signaturgenerator konfigurieren</h2><p class="w-card-subtitle">Das Layout ist zentral, Benutzer pflegen nur erlaubte Felder.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/signature"><span uk-icon="eye"></span> User-Ansicht</a><button class="uk-button w-primary"><span uk-icon="check"></span> Einstellungen speichern</button></div></div>';
 
         echo '<div class="uk-grid-small" uk-grid><div class="uk-width-1-2@l">';
         echo '<div class="uk-card uk-card-default uk-card-body w-card"><h3>Outlook-HTML-Template</h3><textarea class="uk-textarea js-signature-jodit" id="signatureTemplateHtml" rows="22" name="template_html" spellcheck="false" data-editorjs="off" data-signature-source="1">'.\e($template).'</textarea><div class="w-small w-muted uk-margin-small-top">Platzhalter: ';

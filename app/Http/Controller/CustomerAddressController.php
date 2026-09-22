@@ -17,14 +17,14 @@ final class CustomerAddressController extends AbstractController
         \csrf_check();
         $customerId=(int)($_POST['customer_id'] ?? 0);$addressId=(int)($_POST['id'] ?? 0);
         $returnTo=(string)($_POST['return_to'] ?? 'customer');
-        $url=$returnTo==='list' || $customerId<1 ? '/admin/customer-addresses' : '/admin/customers/show?id='.$customerId.'#customer-tab-panel-addresses';
+        $url=$returnTo==='list' || $customerId<1 ? '/system/customer-addresses' : '/system/customers/show?id='.$customerId.'#customer-tab-panel-addresses';
         try {
             $before=(new \App\Services\CustomerAddressDeleteService(Database::pdo()))->delete($customerId,$addressId);
             \App\Core\Audit::change('customer_address',(string)$addressId,$before,null,(int)\current_user_id(),'customer.address_deleted',['table_name'=>'customer_addresses','record_id'=>$addressId,'customer_id'=>$customerId]);
             $_SESSION['customer_address_delete_flash']=['success'=>true,'message'=>'Adresse gelöscht.'];
         } catch (\DomainException $e) {
             $_SESSION['customer_address_delete_flash']=['success'=>false,'message'=>$e->getMessage()];
-            if ($returnTo==='edit' && $customerId>0 && $addressId>0) $url='/admin/customer-address/edit?customer_id='.$customerId.'&id='.$addressId;
+            if ($returnTo==='edit' && $customerId>0 && $addressId>0) $url='/system/customer-address/edit?customer_id='.$customerId.'&id='.$addressId;
         } catch (Throwable $e) {
             $reference=\App\Core\ServerErrorMonitor::capture($e);
             $_SESSION['customer_address_delete_flash']=['success'=>false,'message'=>'Die Adresse konnte nicht gelöscht werden. Bitte erneut versuchen.'.($reference ? ' Fehlerreferenz: '.$reference : '')];

@@ -21,7 +21,7 @@ try{
     expectPublic(!str_contains($body,'<form')&&!str_contains($body,'angebot/download?'),'Unsafe public action exposed');
     foreach(['/angebot/download?token='.$token,'/angebot/contact-photo?token='.$token.'&contact_id=1'] as $asset){[$headers]=publicRequest($asset);expectPublic(str_contains($headers[0],'403'),'Legacy public asset not blocked');}
     [$headers]=publicRequest($path,'POST');expectPublic(str_contains($headers[0],'419'),'Missing CSRF accepted');
-    [$loginHeaders,$loginBody]=publicRequest('/admin/login/');
+    [$loginHeaders,$loginBody]=publicRequest('/system/login/');
     preg_match('/name="_csrf"[^>]*value="([^"]+)"/',$loginBody,$csrf);
     preg_match('/^Set-Cookie: ([^;]+)/mi',implode("\n",$loginHeaders),$cookie);
     expectPublic(isset($csrf[1],$cookie[1]),'Anonymous CSRF session unavailable');

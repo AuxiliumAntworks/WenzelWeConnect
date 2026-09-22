@@ -2,8 +2,8 @@
 <link rel="stylesheet" href="/assets/admin/tenant-design.css">
 <div class="w-tabs-shell"><nav class="w-tabs-nav" aria-label="Mandantendesign">
 <?php foreach($panel['contexts'] as $context): $active=(int)$context['scope_id']===$scope; ?>
-<a class="w-tab-button" href="<?= e('/admin/settings/tenant-design?'.http_build_query(['scope'=>$context['scope_id'],'mode'=>$mode==='css'?'edit':$mode])) ?>" <?= $active?'aria-current="page"':'' ?>><?= e($context['name']) ?></a>
+<a class="w-tab-button" href="<?= e('/system/settings/tenant-design?'.http_build_query(['scope'=>$context['scope_id'],'mode'=>$mode==='css'?'edit':$mode])) ?>" <?= $active?'aria-current="page"':'' ?>><?= e($context['name']) ?></a>
 <?php endforeach; ?></nav></div>
 <p class="wc-field__help"><strong><?= e($panel['target']['name']) ?></strong> · <?= $scope===0?'Gemeinsamer Standard für geerbte Werte':'Designkontext; der operative Mandant bleibt unverändert' ?><?= $draft?' · Ungespeicherte Vorschau':'' ?></p>
 <nav class="wc-stack" aria-label="Designansichten">
-<?php foreach(['edit'=>'Designwerte','patterns'=>'Musterseite','pdf'=>'PDF-Vorschau'] as $view=>$label): ?><?= Ui::button($label,'/admin/settings/tenant-design?'.http_build_query(['scope'=>$scope,'mode'=>$view]+($draftId?['draft'=>$draftId]:[])),'secondary','file-text') ?><?php endforeach; ?></nav>
+<?php foreach(['edit'=>'Designwerte','patterns'=>'Musterseite','pdf'=>'PDF-Vorschau'] as $view=>$label): ?><?= Ui::button($label,'/system/settings/tenant-design?'.http_build_query(['scope'=>$scope,'mode'=>$view]+($draftId?['draft'=>$draftId]:[])),'secondary','file-text') ?><?php endforeach; ?></nav>

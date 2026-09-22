@@ -22,6 +22,10 @@ final class CurlGraphHttpTransport implements GraphHttpTransport
             throw new RuntimeException('Microsoft Graph konnte keine HTTP-Verbindung initialisieren.');
         }
         $responseHeaders = [];
+        // Graph actions such as createReply and send require framing even without a payload.
+        if ($body === null && strtoupper($method) === 'POST') {
+            $headers[] = 'Content-Length: 0';
+        }
         curl_setopt_array($this->handle, [
             CURLOPT_URL => $url, CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HEADERFUNCTION => static function ($handle,string $line) use (&$responseHeaders): int { return self::captureHeader($responseHeaders,$line); },

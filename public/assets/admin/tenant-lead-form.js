@@ -9,7 +9,7 @@
     WenzelCompanyPicker.mount({input, value, label: 'Unternehmen *', initial: JSON.parse(root.dataset.initial),
         search: async (query, signal) => {
             const params = new URLSearchParams({tenant: root.dataset.tenant, q: query});
-            const response = await fetch('/admin/tenant-leads/customer-search?' + params, {signal, headers: {Accept: 'application/json'}});
+            const response = await fetch('/system/tenant-leads/customer-search?' + params, {signal, headers: {Accept: 'application/json'}});
             if (!response.ok) throw new Error('Unternehmen konnten nicht geladen werden.');
             return (await response.json()).items || [];
         }

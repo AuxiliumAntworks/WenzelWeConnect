@@ -25,4 +25,4 @@ try {
         SELECT 1,?,'leads',3 WHERE NOT EXISTS(SELECT 1 FROM tenant_permission_administrators WHERE user_id=1 AND tenant_id=? AND scope_code='leads')")->execute([$tenant,$tenant]);
     $pdo->commit();
 }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
-echo json_encode(['tenant'=>'wenzel','approved_roles'=>4,'role_defaults_inserted'=>$inserted,'user_assignments_added'=>0,'personal_overrides_changed'=>0,'permissions_url'=>'http://127.0.0.1:8088/admin/tenant-permissions?tenant='.$tenant.'&scope=leads'],JSON_PRETTY_PRINT)."\n";
+echo json_encode(['tenant'=>'wenzel','approved_roles'=>4,'role_defaults_inserted'=>$inserted,'user_assignments_added'=>0,'personal_overrides_changed'=>0,'permissions_url'=>'http://127.0.0.1:8088/system/tenant-permissions?tenant='.$tenant.'&scope=leads'],JSON_PRETTY_PRINT)."\n";

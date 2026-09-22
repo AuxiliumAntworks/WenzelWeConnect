@@ -44,9 +44,9 @@ $contactMetaLine = trim(implode(' · ', array_filter([
 <?php endif; ?>
 
 <div class="w-lead-card w-lead-master-card" id="lead-master-card"
-     data-customer-search-url="/admin/leads/customer-search"
-     data-contact-search-url="/admin/leads/contact-search"
-     data-customer-context-url="/admin/leads/customer-context">
+     data-customer-search-url="/system/leads/customer-search"
+     data-contact-search-url="/system/leads/contact-search"
+     data-customer-context-url="/system/leads/customer-context">
     <div class="w-lead-card-head w-lead-master-head">
         <div>
             <div class="w-lead-kicker">Stammdaten</div>
@@ -65,8 +65,8 @@ $contactMetaLine = trim(implode(' · ', array_filter([
 
         <div class="w-lead-master-subhead">Angebot, Ausschreibung und Ergebnis</div>
         <div class="w-lead-detail-grid w-lead-detail-grid--master">
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Angebot</div><div class="w-lead-detail-box-value"><?php if ($currentOfferId > 0): ?><a href="/admin/offers/show?id=<?= $currentOfferId ?>"><?= e((string)($lead['offer_number'] ?: 'Angebot öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ausschreibung</div><div class="w-lead-detail-box-value"><?php if ($currentTenderId > 0): ?><a href="/admin/tenders/show?id=<?= $currentTenderId ?>"><?= e((string)(($lead['tender_title'] ?? '') ?: 'Ausschreibung öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Angebot</div><div class="w-lead-detail-box-value"><?php if ($currentOfferId > 0): ?><a href="/system/offers/show?id=<?= $currentOfferId ?>"><?= e((string)($lead['offer_number'] ?: 'Angebot öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ausschreibung</div><div class="w-lead-detail-box-value"><?php if ($currentTenderId > 0): ?><a href="/system/tenders/show?id=<?= $currentTenderId ?>"><?= e((string)(($lead['tender_title'] ?? '') ?: 'Ausschreibung öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ergebnis</div><div class="w-lead-detail-box-value"><?= e($currentResult !== '' ? $currentResult : '—') ?></div></div>
         </div>
 
@@ -82,7 +82,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
 
     <?php if ($canEditLeadMaster): ?>
         <?php require __DIR__.'/../Views/leads/appointment-defaults-script.php'; ?>
-        <form class="w-lead-master-form" data-lead-master-form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" hidden novalidate>
+        <form class="w-lead-master-form" data-lead-master-form method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" hidden novalidate>
             <?= csrf_field() ?>
             <input type="hidden" name="id" value="<?= (int)$leadId ?>">
             <input type="hidden" name="lead_action" value="update_master_data">

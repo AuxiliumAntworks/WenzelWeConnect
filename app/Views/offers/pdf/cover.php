@@ -17,8 +17,8 @@ if ($coverAddress !== '') $coverMetaHtml .= '<tr><th>Adresse:</th><td>'.htmlspec
 if (!empty($offer['contact_email'])) $coverMetaHtml .= '<tr><th>E-Mail:</th><td>'.htmlspecialchars((string)$offer['contact_email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
 if (!empty($offer['project_name'])) $coverMetaHtml .= '<tr><th>Projekt:</th><td>'.htmlspecialchars((string)$offer['project_name']).'</td></tr>';
 if ($referenceOfferNumber !== '') $coverMetaHtml .= '<tr><th>Referenz-Angebot:</th><td>'.htmlspecialchars($referenceOfferNumber).'</td></tr>';
-$coverMetaHtml .= '<tr><th>Angebotsdatum:</th><td>'.htmlspecialchars((string)($offer['offer_date'] ?: date('Y-m-d'))).'</td></tr>';
-$coverMetaHtml .= '<tr><th>Gültig bis:</th><td>'.htmlspecialchars((string)($offer['valid_until'] ?: '-')).'</td></tr>';
+$coverMetaHtml .= '<tr><th>Angebotsdatum:</th><td>'.htmlspecialchars((string)($offerDateDisplay ?? ($offer['offer_date'] ?: date('Y-m-d')))).'</td></tr>';
+$coverMetaHtml .= '<tr><th>Gültig bis:</th><td>'.htmlspecialchars((string)($validUntilDisplay ?? ($offer['valid_until'] ?: '-'))).'</td></tr>';
 if ($processorContact) {
     $lines = $processorLines;
     if ($lines) { $coverMetaHtml .= '<tr><th>Innendienst:</th><td>'.implode('<br>', array_map(static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $lines)).'</td></tr>'; }

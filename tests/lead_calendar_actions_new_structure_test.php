@@ -9,12 +9,12 @@ $service .= (string)file_get_contents(__DIR__.'/../app/Http/Controller/LeadCalen
 $legacy = (string) file_get_contents($root.'/public/index.php');
 
 $routesExpected = [
-    "->post('/admin/leads/calendar/pull-all', [LeadCalendarActionController::class, 'pullAll'], 'customers.edit')",
-    "->get('/admin/leads/pull', [LeadCalendarActionController::class, 'pull'], 'customers.edit')",
-    "->post('/admin/leads/calendar/sync-all', [LeadCalendarActionController::class, 'syncAll'], 'customers.edit')",
-    "->post('/admin/leads/calendar/resync-appointments', [LeadCalendarActionController::class, 'resyncAppointments'], 'customers.edit')",
-    "->get('/admin/leads/sync', [LeadCalendarActionController::class, 'sync'], 'customers.edit')",
-    "->post('/admin/leads/recreate-outlook', [LeadCalendarActionController::class, 'recreateOutlook'], 'customers.edit')",
+    "->post('/system/leads/calendar/pull-all', [LeadCalendarActionController::class, 'pullAll'], 'customers.edit')",
+    "->get('/system/leads/pull', [LeadCalendarActionController::class, 'pull'], 'customers.edit')",
+    "->post('/system/leads/calendar/sync-all', [LeadCalendarActionController::class, 'syncAll'], 'customers.edit')",
+    "->post('/system/leads/calendar/resync-appointments', [LeadCalendarActionController::class, 'resyncAppointments'], 'customers.edit')",
+    "->get('/system/leads/sync', [LeadCalendarActionController::class, 'sync'], 'customers.edit')",
+    "->post('/system/leads/recreate-outlook', [LeadCalendarActionController::class, 'recreateOutlook'], 'customers.edit')",
 ];
 foreach ($routesExpected as $needle) {
     if (!str_contains($routes, $needle)) {
@@ -37,7 +37,7 @@ foreach (['csrf_check()', "Auth::requirePermission('customers.edit')", 'lead.out
     }
 }
 
-foreach (['/admin/leads/calendar/pull-all', '/admin/leads/pull', '/admin/leads/calendar/sync-all', '/admin/leads/calendar/resync-appointments', '/admin/leads/sync', '/admin/leads/recreate-outlook'] as $path) {
+foreach (['/system/leads/calendar/pull-all', '/system/leads/pull', '/system/leads/calendar/sync-all', '/system/leads/calendar/resync-appointments', '/system/leads/sync', '/system/leads/recreate-outlook'] as $path) {
     if (str_contains($legacy, "if(\$path==='{$path}'")) {
         fwrite(STDERR, "Legacy calendar action remains: {$path}\n");
         exit(1);

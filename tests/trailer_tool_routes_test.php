@@ -19,7 +19,7 @@ $dispatch=static function(string $method,string $path,array $post=[]) use($route
     try { $router->dispatch($method,$path); return (string)ob_get_clean(); }
     catch(Throwable $e) { ob_end_clean(); throw $e; }
 };
-foreach (['/admin/tools/trailer-loading','/admin/tools/transport-vehicles'] as $path) {
+foreach (['/system/tools/trailer-loading','/system/tools/transport-vehicles'] as $path) {
     foreach (['GET','POST'] as $method) {
         Auth::$loggedIn=false;
         try { $dispatch($method,$path); throw new RuntimeException('Unauthenticated access allowed.'); } catch(RuntimeException $e) { $check($e->getMessage()==='login-required','Login must run first.'); }
@@ -29,16 +29,16 @@ foreach (['/admin/tools/trailer-loading','/admin/tools/transport-vehicles'] as $
         }
     }
 }
-$html=$dispatch('GET','/admin/tools/trailer-loading');
+$html=$dispatch('GET','/system/tools/trailer-loading');
 $check(str_contains($html,'Ladungspositionen') && !str_contains($html,'>Transportverwaltung</a>'),'Calculator available without management link.');
 Auth::$manage=true;
-$html=$dispatch('GET','/admin/tools/transport-vehicles');
+$html=$dispatch('GET','/system/tools/transport-vehicles');
 $check(str_contains($html,'Test &lt;script&gt;') && !str_contains($html,'<script>alert(1)</script>'),'Stored vehicle name must be escaped.');
-foreach (['/admin/tools/trailer-loading','/admin/tools/transport-vehicles'] as $path) {
+foreach (['/system/tools/trailer-loading','/system/tools/transport-vehicles'] as $path) {
     try { $dispatch('POST',$path); throw new RuntimeException('CSRF accepted.'); } catch(RuntimeException $e) { $check($e->getMessage()==='csrf-rejected','CSRF enforcement.'); }
 }
 $post=['_csrf'=>'test-token','vehicle'=>$vehicle,'items'=>[['name'=>'<img src=x onerror=alert(1)>','quantity'=>2,'length_cm'=>120,'width_cm'=>80,'height_cm'=>120,'weight_kg'=>500,'support'=>'0','topload_kg'=>0,'rotate'=>'1']]];
-$html=$dispatch('POST','/admin/tools/trailer-loading',$post);
+$html=$dispatch('POST','/system/tools/trailer-loading',$post);
 $check(str_contains($html,'Alle vorgegebenen Einheiten') && str_contains($html,'Ladeplan mit nummerierten Stellplätzen') && !str_contains($html,'<img src=x'),'Real controller, service and rendered result.');
 $mixedPost = $post;
 $mixedPost['vehicle'] = array_replace($vehicle, ['length_cm'=>120,'width_cm'=>80]);
@@ -46,7 +46,7 @@ $mixedPost['items'] = [
     ['name'=>'Base','quantity'=>1,'length_cm'=>120,'width_cm'=>80,'height_cm'=>100,'weight_kg'=>500,'support'=>'1','topload_kg'=>500,'rotate'=>'1'],
     ['name'=>'Upper <script>unsafe</script>','quantity'=>1,'length_cm'=>60,'width_cm'=>40,'height_cm'=>100,'weight_kg'=>200,'support'=>'0','topload_kg'=>0,'rotate'=>'1'],
 ];
-$mixedHtml = $dispatch('POST','/admin/tools/trailer-loading',$mixedPost);
+$mixedHtml = $dispatch('POST','/system/tools/trailer-loading',$mixedPost);
 $dom = new DOMDocument();
 @$dom->loadHTML($mixedHtml);
 $xpath = new DOMXPath($dom);
@@ -62,14 +62,14 @@ $check(str_contains($mixedHtml, 'Höhenbereich 100,00–200,00 cm') && str_conta
 $layerNames=$xpath->query('//*[@data-stack-panel="0"]//*[contains(concat(" ",normalize-space(@class)," ")," tl-stack-layer ")]//strong');
 $check($layerNames->length===2 && $layerNames->item(0)->textContent==='Upper <script>unsafe</script>' && $layerNames->item(1)->textContent==='Base', 'Layer cards must follow physical top-to-bottom order and safely display names.');
 $emptyPost=$mixedPost; $emptyPost['vehicle']['payload_kg']=0;
-$emptyHtml=$dispatch('POST','/admin/tools/trailer-loading',$emptyPost);
+$emptyHtml=$dispatch('POST','/system/tools/trailer-loading',$emptyPost);
 $check(!str_contains($emptyHtml,'data-stack-inspector'), 'An empty load must not display a phantom stack.');
 $post['vehicle']['height_cm']=[];
-$html=$dispatch('POST','/admin/tools/trailer-loading',$post);
+$html=$dispatch('POST','/system/tools/trailer-loading',$post);
 $check(http_response_code()===422 && str_contains($html,'Innenhöhe') && !str_contains($html,'Ladeplan mit nummerierten Stellplätzen'),'Invalid request preserves form and shows error without result.');
-$html=$dispatch('POST','/admin/tools/transport-vehicles',['_csrf'=>'test-token','id'=>0,'name'=>'Draft','vehicle_type'=>'trailer']);
+$html=$dispatch('POST','/system/tools/transport-vehicles',['_csrf'=>'test-token','id'=>0,'name'=>'Draft','vehicle_type'=>'trailer']);
 $check(http_response_code()===422 && str_contains($html,'value="Draft"'),'Invalid save preserves user input.');
 Database::$connection->exec('DROP TABLE transport_vehicles');
-$html=$dispatch('GET','/admin/tools/transport-vehicles');
+$html=$dispatch('GET','/system/tools/transport-vehicles');
 $check(http_response_code()===503 && str_contains($html,'308_transport_vehicles.sql'),'Missing migration is actionable and does not create tables at runtime.');
 echo "Trailer tool routes: OK (access, CSRF, rendering, validation, missing migration)\n";

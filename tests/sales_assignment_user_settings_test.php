@@ -53,7 +53,7 @@ $_SESSION=[];$_GET=[];
 $data=['id'=>8,'u'=>['first_name'=>'Jörg','last_name'=>'Müller','email'=>'user@example.test','status'=>'active'],'formErrors'=>[],'loadWarnings'=>[],'targetIsDeleted'=>false,'totpSetupNotice'=>null,'userColumns'=>[],'hasContactLink'=>false,'sysadminCount'=>1,'roles'=>[],'userRoles'=>[]];
 $prepared=(new App\Services\UserEditPageService())->data($pdo,$data,$_GET,$_SESSION,App\Auth\Auth::isSuperadmin());
 $html=(new App\Views\ViewRenderer())->render('users/edit',$prepared);
-foreach(['Benutzer bearbeiten','/admin/users/edit/?id=8','Geräte','sales_assignment_allowed','sales_assignment_recipient','value="1" checked','/admin/users/sales-assignment-access'] as $text)mailCheck(str_contains($html,$text),'User editor integration missing: '.$text);
+foreach(['Benutzer bearbeiten','/system/users/edit/?id=8','Geräte','sales_assignment_allowed','sales_assignment_recipient','value="1" checked','/system/users/sales-assignment-access'] as $text)mailCheck(str_contains($html,$text),'User editor integration missing: '.$text);
 App\Auth\Auth::$superadmin=false;
 $prepared=(new App\Services\UserEditPageService())->data($pdo,$data,$_GET,$_SESSION,App\Auth\Auth::isSuperadmin());
 $html=(new App\Views\ViewRenderer())->render('users/edit',$prepared);

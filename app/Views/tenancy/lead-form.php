@@ -1,7 +1,7 @@
 <?php
 use App\Admin\Ui;
 page_start($edit?'Lead bearbeiten':'Lead anlegen','Anfrage');
-$action='/admin/leads/'.($edit?'edit':'create').'?'.http_build_query(['tenant'=>$tenant]+($edit?['id'=>$id]:[]));
+$action='/system/leads/'.($edit?'edit':'create').'?'.http_build_query(['tenant'=>$tenant]+($edit?['id'=>$id]:[]));
 ?>
 <section class="wc-section">
 <header class="wc-section__header"><h2 class="wc-section__title">Anfrage</h2></header>
@@ -23,7 +23,7 @@ $action='/admin/leads/'.($edit?'edit':'create').'?'.http_build_query(['tenant'=>
 <textarea id="tenant-lead-description" class="wc-textarea" name="description" rows="8" maxlength="10000"><?= e($lead['description']??'') ?></textarea></label>
 <div class="wc-stack">
 <?= Ui::button('Speichern','','primary','check',['type'=>'submit']) ?>
-<?= Ui::button('Abbrechen',$edit?'/admin/leads/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant]):'/admin/customers','secondary') ?>
+<?= Ui::button('Abbrechen',$edit?'/system/leads/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant]):'/system/customers','secondary') ?>
 </div>
 </form>
 </div>

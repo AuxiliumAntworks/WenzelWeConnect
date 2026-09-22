@@ -60,7 +60,7 @@ final class LeadCalendarSyncService
                 $body.='Kunde: '.(string)$lead['customer_name']."\n";
                 if($offerNumber!=='') $body.='Angebot: '.$offerNumber."\n";
                 if($offerTitle!=='') $body.='Titel: '.$offerTitle."\n";
-                $body.="\nAngebot öffnen: ".rtrim($base,'/').'/admin/offers/show?id='.(int)$lead['offer_id'];
+                $body.="\nAngebot öffnen: ".rtrim($base,'/').'/system/offers/show?id='.(int)$lead['offer_id'];
             }else{
                 $title=trim((string)$lead['customer_name']).' * '.trim((string)$lead['subject']).' * '.\App\Services\LeadCatalogService::typeLabel((string)$lead['lead_type_code']);
 

@@ -23,6 +23,6 @@ final class TenantOfferUrl
         if (!$domain) { return ''; }
         // Synthetic IDs must never lead from a local preview into the live system.
         $base=Env::get('APP_ENV')==='local'?'http://127.0.0.1:8088':'https://'.$domain;
-        return $base.'/admin/offers/show?'.http_build_query(['id'=>$offerId,'tenant'=>(int)$offer['tenant_id']]);
+        return $base.'/system/offers/show?'.http_build_query(['id'=>$offerId,'tenant'=>(int)$offer['tenant_id']]);
     }
 }

@@ -11,8 +11,8 @@ final class OfferActionPermissionResolver
                 dp.access_level AS data_level,du.access_level AS data_override,
                 ap.is_allowed AS action_allowed,ao.is_allowed AS action_override
             FROM user_tenant_memberships m
-            JOIN users u ON u.id=m.user_id AND u.status='active'
-            JOIN app_tenants t ON t.id=m.tenant_id AND t.access_enabled=1
+            JOIN users u ON u.id=m.user_id
+            JOIN app_tenants t ON t.id=m.tenant_id
             JOIN tenant_permission_scopes s ON s.tenant_id=m.tenant_id AND s.scope_code='offers' AND s.is_enabled=1
             JOIN tenant_action_policies policy ON policy.tenant_id=s.tenant_id AND policy.scope_code=s.scope_code AND policy.is_enabled=1
             LEFT JOIN tenant_user_roles ur ON ur.user_id=m.user_id AND ur.tenant_id=m.tenant_id
@@ -21,7 +21,7 @@ final class OfferActionPermissionResolver
             LEFT JOIN tenant_user_permission_overrides du ON du.tenant_id=m.tenant_id AND du.user_id=m.user_id AND du.scope_code=s.scope_code
             LEFT JOIN tenant_role_action_permissions ap ON ap.tenant_id=r.tenant_id AND ap.role_id=r.id AND ap.scope_code=s.scope_code AND ap.action_code=:role_action
             LEFT JOIN tenant_user_action_overrides ao ON ao.tenant_id=m.tenant_id AND ao.user_id=m.user_id AND ao.scope_code=s.scope_code AND ao.action_code=:user_action
-            WHERE m.user_id=:user_id AND m.tenant_id=:tenant_id AND m.status='active'
+            WHERE m.user_id=:user_id AND m.tenant_id=:tenant_id AND ".TenantAccess::ACTIVE_MEMBERSHIP_SQL."
             ORDER BY r.id";
 
     public function __construct(private readonly PDO $pdo) {}

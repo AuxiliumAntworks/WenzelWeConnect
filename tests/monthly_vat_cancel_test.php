@@ -83,7 +83,7 @@ namespace {
     mailThrows(fn()=>Cancel::cancel($pdo,0,7),'ID fehlt');
 
     $routes=(string)file_get_contents(__DIR__.'/../app/Http/routes.php');
-    mailCheck(str_contains($routes,"->post('/admin/settings/monthly-vat-check/cancel', [MonthlyVatCheckActionController::class, 'cancel'], Router::SUPERADMIN)"),'Cancel requires declarative superadmin POST access.');
+    mailCheck(str_contains($routes,"->post('/system/settings/monthly-vat-check/cancel', [MonthlyVatCheckActionController::class, 'cancel'], Router::SUPERADMIN)"),'Cancel requires declarative superadmin POST access.');
     $actions=(string)file_get_contents(__DIR__.'/../app/Services/MonthlyVatCheckActionService.php');
     $cancel=substr($actions,strpos($actions,'public function cancel()'),strpos($actions,'public function process()')-strpos($actions,'public function cancel()'));
     mailCheck(str_contains($cancel,'csrf_check()')&&str_contains($cancel,"requireSuperadmin('abbrechen')"),'Cancellation rechecks role and CSRF.');

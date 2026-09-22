@@ -14,11 +14,11 @@ $designCss = (string) file_get_contents($root.'/public/assets/design-system/wc-d
 $leadDetailCss = (string) file_get_contents($root.'/public/assets/admin/lead-detail-design-system.css');
 
 $expectedRoutes = [
-    "->post('/admin/leads/document-upload', [LeadDocumentController::class, 'upload'], 'customers.edit')",
-    "->get('/admin/leads/document-download', [LeadDocumentController::class, 'download'], 'customers.view')",
-    "->post('/admin/leads/document-delete', [LeadDocumentController::class, 'delete'], 'customers.edit')",
-    "->get('/admin/leads/pdf', [LeadDocumentController::class, 'pdf'], 'customers.view')",
-    "->get('/admin/leads/pdf-with-documents', [LeadDocumentController::class, 'pdfWithDocuments'], 'customers.view')",
+    "->post('/system/leads/document-upload', [LeadDocumentController::class, 'upload'], 'customers.edit')",
+    "->get('/system/leads/document-download', [LeadDocumentController::class, 'download'], 'customers.view')",
+    "->post('/system/leads/document-delete', [LeadDocumentController::class, 'delete'], 'customers.edit')",
+    "->get('/system/leads/pdf', [LeadDocumentController::class, 'pdf'], 'customers.view')",
+    "->get('/system/leads/pdf-with-documents', [LeadDocumentController::class, 'pdfWithDocuments'], 'customers.view')",
 ];
 foreach ($expectedRoutes as $needle) {
     if (!str_contains($routes, $needle)) {
@@ -42,12 +42,12 @@ foreach (["Auth::requirePermission('customers.view')", "Auth::requirePermission(
 }
 
 foreach (['document-upload', 'document-download', 'document-delete', 'pdf-with-documents'] as $action) {
-    if (str_contains($legacy, "if(\$path==='/admin/leads/{$action}'")) {
+    if (str_contains($legacy, "if(\$path==='/system/leads/{$action}'")) {
         fwrite(STDERR, "Legacy lead document action remains: {$action}\n");
         exit(1);
     }
 }
-if (str_contains($legacy, "if(\$path==='/admin/leads/pdf'")) {
+if (str_contains($legacy, "if(\$path==='/system/leads/pdf'")) {
     fwrite(STDERR, "Legacy lead PDF action remains.\n");
     exit(1);
 }

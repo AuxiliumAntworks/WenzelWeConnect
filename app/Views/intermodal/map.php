@@ -6,4 +6,4 @@
     <p class="w-small w-muted">Grün: Vor-/Nachlauf Straße · Dunkel: gespeicherter Schienenverlauf</p>
     <div data-map-status aria-live="polite"></div>
 </div>
-<script src="/assets/admin/intermodal-map.js?v=1" defer></script>
+<script src="/assets/admin/intermodal-map.js?v=1-system1" defer></script>

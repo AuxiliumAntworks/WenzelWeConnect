@@ -45,7 +45,7 @@ foreach (['offers.view','offers.analytics'] as $denied) {
 Auth::$allowed=['offers.view','offers.analytics'];
 $_GET=$quarters;
 $html=(new OfferTypeStatisticsController())->offers();
-$assert(str_contains($html,'data-offer-detail-total>3') && str_contains($html,'/admin/offers/show?id=301') && !str_contains($html,'/admin/offers/show?id=304'),'Details render filtered links');
+$assert(str_contains($html,'data-offer-detail-total>3') && str_contains($html,'/system/offers/show?id=301') && !str_contains($html,'/system/offers/show?id=304'),'Details render filtered links');
 $_GET=$input+['category'=>'sea_freight'];
 $html=(new OfferTypeStatisticsController())->offers();
 $assert(str_contains($html,'Gültig bis') && str_contains($html,'31.12.2026'),'Validity column rendered');
@@ -63,5 +63,5 @@ $second=Statistics::offers($pdo,$input+['category'=>'general','metric'=>'open','
 $assert($first['total']===56 && count($first['offers'])===50 && count($second['offers'])===6 && $first['pages']===2,'Pagination counts full cohort');
 $assert(!array_intersect(array_column($first['offers'],'id'),array_column($second['offers'],'id')),'Pagination does not repeat offers');
 $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
-$assert(str_contains($routes,"'/admin/offers/statistik/angebote', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, 'offers'], ['offers.view','offers.analytics']"),'Explicit detail route permissions');
+$assert(str_contains($routes,"'/system/offers/statistik/angebote', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, 'offers'], ['offers.view','offers.analytics']"),'Explicit detail route permissions');
 echo "offer type details tests passed\n";

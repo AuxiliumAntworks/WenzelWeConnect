@@ -26,7 +26,7 @@ final class OfferRoleDraftController extends AbstractController
                 if(($c['type']??'')!=='offer_role_draft'||($c['scope']??'')!=='offers')throw new DomainException('Falscher Formularbezug.');
                 $tenant=$c['tenant'];$roleId=$c['subject'];
                 $service->save($actor,$tenant,$roleId,$c['expected'],$_POST['decisions']);
-                $this->redirect('/admin/tenant-role-actions?'.http_build_query(['tenant'=>$tenant,'role'=>$roleId,'saved'=>1]),303);
+                $this->redirect('/system/tenant-role-actions?'.http_build_query(['tenant'=>$tenant,'role'=>$roleId,'saved'=>1]),303);
             }
             $panel=$tenant?$service->load($actor,$tenant,$roleId):null;
         } catch(PermissionConflict $e){http_response_code(409);$error=$e->getMessage();$panel=$service->load($actor,$tenant,$roleId);}

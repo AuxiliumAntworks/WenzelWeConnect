@@ -22,10 +22,10 @@ final class TenantOfferWriter
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try {
             $access=new TenantOfferAccess($this->pdo);
-            $access->requireAction($actor,$tenant,$id?'edit':'create');
+            if(!$id)$access->requireAction($actor,$tenant,'create');
+            $offer=$id?$access->editable($actor,$tenant,$id,true):[];
             $s=$this->pdo->prepare('SELECT offer_id,actor_id,action_code FROM tenant_offer_workflow_audit WHERE tenant_id=? AND request_key=?');$s->execute([$tenant,$request]);
             if($s->fetch())throw new PermissionConflict('Dieses Formular wurde bereits verarbeitet. Bitte das Angebot neu öffnen.');
-            $offer=$id?$access->editable($actor,$tenant,$id,true):[];
             if(!hash_equals($this->version($tenant,$id),$expected))throw new PermissionConflict('Angebot wurde inzwischen geändert. Bitte neu laden.');
             $customer=(int)($input['customer_id']??0);$access->customer($tenant,$customer);
             $resources=new TenantOfferResources($this->pdo);

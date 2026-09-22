@@ -85,7 +85,7 @@ checkSeaSettings(!str_contains($oldView, 'costSettingsHtml'), 'No catalog contro
 checkSeaSettings(!str_contains($oldSave, "\$_POST['sea_"), 'General block saving cannot replace sea settings');
 $routes=file_get_contents($root.'/app/Http/routes.php');
 foreach (['get', 'post'] as $method) {
-    checkSeaSettings(str_contains($routes, "\$router->{$method}('/admin/settings/sea-freight', [\\App\\Http\\Controller\\SeaFreightSettingsController::class, 'index'], 'offers.blocks');"), 'Explicit route access rule: '.$method);
+    checkSeaSettings(str_contains($routes, "\$router->{$method}('/system/settings/sea-freight', [\\App\\Http\\Controller\\SeaFreightSettingsController::class, 'index'], 'offers.blocks');"), 'Explicit route access rule: '.$method);
 }
 $controller=file_get_contents($root.'/app/Http/Controller/SeaFreightSettingsController.php');
 checkSeaSettings(strpos($controller, '\\csrf_check();') < strpos($controller, '$service->save('), 'CSRF before mutation');

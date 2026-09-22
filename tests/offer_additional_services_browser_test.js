@@ -37,7 +37,7 @@ const render = mode => execFileSync('php', [path.join(__dirname, 'support/offer_
       await page.goto('https://fixture.invalid/fixture');
       await ready();
       const takeover = await clickPost('Leistungen übernehmen und bearbeiten');
-      assert.equal(takeover.url.pathname, '/admin/offers/block-edit/', 'Takeover must avoid DirectorySlash redirects');
+      assert.equal(takeover.url.pathname, '/system/offers/block-edit/', 'Takeover must avoid DirectorySlash redirects');
       assert.equal(takeover.url.searchParams.get('force_takeover_additional_services'), '1');
       assert.equal(takeover.data.getAll('takeover_additional_services_marker').at(-1), '1', 'PHP must receive the clicked takeover marker after the hidden default');
       assert.equal(takeover.data.get('_csrf'), 'fixture-csrf');

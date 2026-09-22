@@ -8,9 +8,9 @@ $service = $controller . file_get_contents($root.'/app/Services/M365ConnectionSe
 $legacy = (string) file_get_contents($root . '/public/index.php');
 
 $expectations = [
-    "->get('/admin/leads/microsoft/connect', [LeadMicrosoftOAuthController::class, 'connect'], Router::LOGIN)" => $routes,
-    "->get('/admin/leads/microsoft/callback', [LeadMicrosoftOAuthController::class, 'callback'], Router::LOGIN)" => $routes,
-    "->post('/admin/leads/microsoft/disconnect', [LeadMicrosoftOAuthController::class, 'disconnect'], Router::LOGIN)" => $routes,
+    "->get('/system/leads/microsoft/connect', [LeadMicrosoftOAuthController::class, 'connect'], Router::LOGIN)" => $routes,
+    "->get('/system/leads/microsoft/callback', [LeadMicrosoftOAuthController::class, 'callback'], Router::LOGIN)" => $routes,
+    "->post('/system/leads/microsoft/disconnect', [LeadMicrosoftOAuthController::class, 'disconnect'], Router::LOGIN)" => $routes,
     'function connect(): void' => $controller,
     'function callback(): void' => $controller,
     'function disconnect(): void' => $controller,
@@ -28,7 +28,7 @@ foreach ($expectations as $needle => $haystack) {
 }
 
 foreach (['connect', 'callback', 'disconnect'] as $action) {
-    $legacyRoute = "if(\$path==='/admin/leads/microsoft/{$action}'";
+    $legacyRoute = "if(\$path==='/system/leads/microsoft/{$action}'";
     if (str_contains($legacy, $legacyRoute)) {
         fwrite(STDERR, "Legacy OAuth route still exists: {$action}\n");
         exit(1);

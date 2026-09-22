@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+namespace App\Auth {
+ final class Auth {
+  public static bool $viewAs=false,$impersonating=false;
+  public static int $actor=7;
+  public static array $grants=['customers.view'=>true,'offers.view'=>true,'tenders.view'=>true];
+  public static function requireLogin():void{if(self::$actor<1)throw new \RuntimeException('Login required',403);}
+  public static function user():array{return ['id'=>self::$actor];}
+  public static function can(string $permission):bool{return self::$grants[$permission]??false;}
+  public static function isViewAsActive():bool{return self::$viewAs;}
+  public static function isImpersonating():bool{return self::$impersonating;}
+ }
+}
+namespace App\Core {final class Database {public static function pdo():\PDO{return new class extends \PDO{public function __construct(){}};}}}
+namespace App\Tenancy {final class TenantCustomerRelation {public static ?array $scope=['tenant'=>1,'workspace'=>'rev'];public static function context(\PDO $pdo):?array{return self::$scope;}}}
+namespace App\Services {
+ final class WorkspaceEntityService {
+  public const TYPES=['lead'=>'Lead','contact'=>'Kontakt','offer'=>'Angebot','tender'=>'Ausschreibung','customer'=>'Kunde'];
+  public static array $denied=[],$permissions=[];
+  public static int $calls=0;
+  public function __construct(\PDO $pdo,array $user,?int $tenant,array $permissions){self::$permissions=$permissions;}
+  public function rows(string $type,string $query='',?int $id=null,bool $today=false,?\DateTimeImmutable $now=null):array{self::$calls++;return in_array($id,self::$denied,true)?[]:[['type'=>$type,'id'=>$id??1,'due_at'=>null,'title'=>'Allowed']];}
+ }
+ final class WorkspacePinService {
+  public static array $items=[];
+  public function __construct(\PDO $pdo,int $user,int $tenant){}
+  public function read():array{return self::$items;}
+  public static function validate(mixed $items):array{if(!is_array($items))throw new \InvalidArgumentException('Invalid');return $items;}
+  public static function revision(array $items):string{return hash('sha256',json_encode($items));}
+  public function save(array $items,string $revision):void{self::$items=$items;}
+ }
+}
+namespace {
+ spl_autoload_register(static function(string $class):void{if(str_starts_with($class,'App\\'))require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php';});
+ function csrf_check():void{if(($_POST['_csrf']??'')!=='token')throw new RuntimeException('CSRF denied',403);}
+ function check(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
+ function request(string $action,array $get=[],array $post=[],string $method='GET'):array{$_GET=$get+['workspace'=>'rev'];$_POST=$post;$_SERVER['REQUEST_METHOD']=$method;http_response_code(200);return json_decode((new App\Http\Controller\WorkspaceController())->$action(),true,512,JSON_THROW_ON_ERROR);}
+ use App\Services\{WorkspacePinService as Pins,WorkspaceEntityService as Entities};
+ use App\Auth\Auth;
+ check(request('search',['q'=>'a'])['results']===[]&&Entities::$calls===0,'Short query does not scan');
+ request('search',['q'=>['bad']]);check(http_response_code()===422,'Array query rejected');
+ request('search',['q'=>str_repeat('a',121)]);check(http_response_code()===422,'Long query rejected');
+ check(count(request('search',['q'=>'Muster'])['results'])===5,'All entity types searched');
+ foreach(array_keys(Entities::TYPES) as $type){$beforeCalls=Entities::$calls;$result=request('search',['q'=>'Muster','type'=>$type]);check(array_column($result['results'],'type')===[$type]&&Entities::$calls===$beforeCalls+1,'Only selected type queried: '.$type);}
+ foreach(['invalid',['contact']] as $type){$beforeCalls=Entities::$calls;request('search',['q'=>'Muster','type'=>$type]);check(http_response_code()===422&&Entities::$calls===$beforeCalls,'Invalid type rejected without queries');}
+ request('search',['q'=>'Muster','workspace'=>'old']);check(http_response_code()===409,'Stale workspace rejected');
+ $body=['_csrf'=>'token','items'=>'[{"type":"lead","id":1}]','revision'=>Pins::revision([])];
+ check(request('pins',[],$body,'POST')['items'][0]['id']===1,'Pin save returns resolved data');
+ $before=Pins::$items;
+ request('pins',[],array_replace($body,['_csrf'=>'wrong']),'POST');check(http_response_code()===403&&Pins::$items===$before,'CSRF prevents mutation');
+ request('pins',[],array_replace($body,['items'=>'{broken']),'POST');check(http_response_code()===422&&Pins::$items===$before,'Invalid JSON prevents mutation');
+ Entities::$denied=[1];check(request('pins')['items']===[],'Revoked records disappear');
+ request('pins',[],$body,'POST');check(http_response_code()===409&&Pins::$items===$before,'Unauthorized records cannot be pinned');
+ Auth::$viewAs=true;request('search',['q'=>'Muster']);check(http_response_code()===403,'View-as denied');Auth::$viewAs=false;
+ Auth::$impersonating=true;request('pins');check(http_response_code()===403,'Impersonation denied');Auth::$impersonating=false;
+ Auth::$actor=0;request('pins');check(http_response_code()===403,'Anonymous denied');Auth::$actor=7;
+ App\Tenancy\TenantCustomerRelation::$scope=null;Auth::$grants=[];
+ request('search',['workspace'=>'legacy','q'=>'Muster']);check(Entities::$permissions===['customers.view'=>false,'offers.view'=>false,'tenders.view'=>false],'Legacy module grants passed to row resolver');
+ echo "workspace controller tests passed\n";
+}

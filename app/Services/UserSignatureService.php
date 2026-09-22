@@ -31,7 +31,7 @@ final class UserSignatureService
             'company' => OfferSettingStore::get($pdo, 'signature_company_name', OfferSettingStore::get($pdo, 'offer_mail_from_name', 'Wenzel Logistics')),
             'website' => $website['website'],
             'url' => $website['url'],
-            'logo_url' => OfferSettingStore::get($pdo, 'signature_logo_url', '/admin/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo'),
+            'logo_url' => OfferSettingStore::get($pdo, 'signature_logo_url', '/system/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo'),
             'extra' => '',
             'photo_url' => OfferSettingStore::get($pdo, 'signature_default_photo_url', ''),
         ];

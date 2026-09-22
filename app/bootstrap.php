@@ -22,6 +22,11 @@ if (is_file($vendorAutoload)) {
 // Early host isolation also covers physical login and other direct PHP entry points.
 \App\Tenancy\TenantDomain::enforceSetupLock($_SERVER);
 
+// Canonical URL migration runs before sessions, CSRF and physical entry points.
+if (PHP_SAPI !== 'cli') {
+    \App\Http\SystemUrl::redirectLegacyRequest($_SERVER);
+}
+
 require_once __DIR__ . '/Helpers/helpers.php';
 
 // The early monitor owns capture; register delivery only after the autoloader is ready.

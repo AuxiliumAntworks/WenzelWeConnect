@@ -1,5 +1,9 @@
 
 :root{
+  --wc-page-content-width:1280px;
+  --wc-page-gutter:40px;
+  --wc-page-container-width:calc(var(--wc-page-content-width) + 2 * var(--wc-page-gutter));
+  --wc-desk-width:292px;
   --w-border:#e7e9ee;
   --w-card:#ffffff;
   --w-muted:#687083;
@@ -212,7 +216,7 @@ label{font-weight:750;font-size:13px;color:#20263a}
 }
 .uk-table td{vertical-align:middle}
 .uk-table-divider>:first-child>tr:not(:first-child),.uk-table-divider>:not(:first-child)>tr,.uk-table-divider>tr:not(:first-child){border-top-color:#eef1f4}
-.uk-table-hover tbody tr:hover,.uk-table-hover>tr:hover{background:rgba(130,188,33,.06)}
+.uk-table-hover tbody tr:hover,.uk-table-hover>tr:hover{background:var(--wc-color-record-highlight,#e7f2ff)}
 .w-table-card .uk-table tbody tr.w-offer-list-row--accepted>td{
   background:var(--wc-color-success-surface);
 }
@@ -685,7 +689,9 @@ img,svg,video,canvas,iframe{
   max-width:100%;
 }
 .uk-container.w-container{
-  width:min(100%,1360px);
+  width:min(100%,var(--wc-page-container-width));
+  margin-left:0;
+  margin-right:auto;
 }
 .w-container,
 .w-card,
@@ -2077,7 +2083,7 @@ details.w-form-panel[open] > summary:after{content:"schließen";}
   .w-offer-output-row-head,.w-offer-output-row-label{min-width:145px;max-width:180px;}
 }
 
-/* v346: robuste Mail-Editor-Darstellung für /admin/settings/mail */
+/* v346: robuste Mail-Editor-Darstellung für /system/settings/mail */
 .w-mail-editor-source{display:none !important;}
 .w-mail-rich-editor{border:1px solid #dfe3e8;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 1px 2px rgba(17,20,41,.04);}
 .w-mail-rich-toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#f6f8fa;border-bottom:1px solid #dfe3e8;}
@@ -2654,7 +2660,7 @@ body .w-settings-offers-center .uk-label [uk-icon]{
 
 
 /* v387: Einstellungen / Angebote - Card-Innenabstand strukturell fixen
-   Die Elemente auf /admin/settings/offers sind keine Badges, sondern klickbare Cards.
+   Die Elemente auf /system/settings/offers sind keine Badges, sondern klickbare Cards.
    Deshalb muss der Innenabstand direkt an der Card gesetzt werden. */
 body .w-settings-offers-center a.w-settings-offer-card,
 body .w-settings-offers-center .w-settings-offer-card{
@@ -4499,11 +4505,11 @@ tbody tr.w-row-link-enabled{
 }
 tbody tr.w-row-link-enabled:hover,
 tbody tr.w-row-link-enabled:focus{
-  background:rgba(130,188,33,.09)!important;
-  box-shadow:inset 3px 0 0 var(--w-primary,#82BC21);
+  background:var(--wc-color-record-highlight,#e7f2ff)!important;
+  box-shadow:inset 3px 0 0 var(--wc-color-record-accent,#649bd6);
 }
 tbody tr.w-row-link-enabled:focus-visible{
-  outline:2px solid var(--w-primary);
+  outline:2px solid var(--wc-color-record-accent,#649bd6);
   outline-offset:-2px;
 }
 tbody tr.w-row-link-enabled a,
@@ -4652,3 +4658,17 @@ tbody tr.w-row-link-enabled label{cursor:auto}
 /* Unternehmensregister bleiben ohne horizontales Scrollen erreichbar. */
 .w-customer-tabs .w-tabs-nav{flex-wrap:wrap;overflow-x:visible}
 .w-customer-tabs .w-tab-button{white-space:normal;max-width:100%}
+
+/* One page gutter for the viewport edge, header spacing and adjacent work areas. */
+@media(max-width:960px){:root{--wc-page-gutter:14px}}
+@media(max-width:760px){:root{--wc-page-gutter:10px}}
+@media(max-width:390px){:root{--wc-page-gutter:8px}}
+body > main.uk-container.w-container,
+.w-top > .uk-container.w-container {
+  padding-left:var(--wc-page-gutter)!important;
+  padding-right:var(--wc-page-gutter)!important;
+}
+body > main.uk-container.w-container {
+  margin-top:var(--wc-page-gutter)!important;
+  margin-bottom:var(--wc-page-gutter)!important;
+}

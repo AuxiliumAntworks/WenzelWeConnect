@@ -14,7 +14,7 @@ final class OfferServicesSettingsService
     \App\Services\OfferBlockSectorSchemaService::ensure($pdo);
     \App\Services\OfferServiceCatalogService::categoriesSchemaEnsure();
     \App\Services\OfferServiceCatalogService::schemaEnsure();
-    $servicesReturnPath = ($path === '/admin/settings/services') ? '/admin/settings/services' : '/admin/offers/services';
+    $servicesReturnPath = ($path === '/system/settings/services') ? '/system/settings/services' : '/system/offers/services';
     $filterFreightType = trim((string)($_GET['freight_type'] ?? ''));
     $filterServiceType = trim((string)($_GET['type_category'] ?? ''));
     $filterSector = trim((string)($_GET['sector'] ?? ''));

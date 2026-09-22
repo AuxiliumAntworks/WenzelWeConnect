@@ -17,5 +17,5 @@ $start=strpos($source,"    echo '<div class=\"w-form-section w-offer-party-secti
 $end=strpos($source,"    echo '</div><div class=\"w-offer-party-actions\"",$start);
 $end=strpos($source,"\n",$end);
 eval(substr($source,$start,$end-$start));
-echo '<button type="submit" id="save">Speichern</button></form><script src="/assets/admin/offer-create-livesearch.js?v=1432" defer></script>';
+echo '<button type="submit" id="save">Speichern</button></form><script src="/assets/admin/offer-create-livesearch.js?v=1432-system1" defer></script>';
 page_end();

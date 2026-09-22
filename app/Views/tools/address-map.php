@@ -3,7 +3,7 @@ page_start('Adresskarte','Kundenadressen oder eine aus Excel kopierte Liste geme
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css?v=2">
 <link rel="stylesheet" href="/assets/admin/address-map.css?v=3">
-<div class="w-actionbar"><h2 class="w-card-title">Adressen auf der Karte</h2><a class="uk-button uk-button-default" href="/admin"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
+<div class="w-actionbar"><h2 class="w-card-title">Adressen auf der Karte</h2><a class="uk-button uk-button-default" href="/system"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
 <form id="address-map-form" class="wc-section uk-margin-top">
 <div class="wc-section__body">
 <?= csrf_field() ?>
@@ -47,5 +47,5 @@ page_start('Adresskarte','Kundenadressen oder eine aus Excel kopierte Liste geme
 <div class="wc-actions"><button type="button" class="wc-button wc-button--secondary" data-previous>Zurück</button><span data-page></span><button type="button" class="wc-button wc-button--secondary" data-next>Weiter</button></div>
 </div></section>
 <script src="/vendor/leaflet/leaflet.js" defer></script>
-<script src="/assets/admin/address-map.js?v=6" defer></script>
+<script src="/assets/admin/address-map.js?v=6-system1" defer></script>
 <?php page_end(); ?>

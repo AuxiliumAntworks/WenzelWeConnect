@@ -40,8 +40,8 @@ final class OfferPriceAdjustmentSettingsService
                 if($applySvs){ $pdo->exec('UPDATE offer_svs_insurance_scale SET price_per_shipment=ROUND(price_per_shipment*(1+('.$percent.'/100)), '.$decimals.'), updated_at=NOW() WHERE price_per_shipment IS NOT NULL'); }
                 if($applyServices && \App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_service_options')){ if($country!==''){ $svcUpd=$pdo->prepare('UPDATE offer_service_options SET price_value=ROUND(price_value*(1+(:pct/100)), '.$decimals.'), updated_at=NOW() WHERE price_value IS NOT NULL AND price_mode<>"on_request" AND (countries_json IS NULL OR JSON_LENGTH(countries_json)=0 OR JSON_CONTAINS(countries_json, JSON_QUOTE(:country)))'); $svcUpd->execute([':pct'=>$percent, ':country'=>$country]); } else { $svcUpd=$pdo->prepare('UPDATE offer_service_options SET price_value=ROUND(price_value*(1+(:pct/100)), '.$decimals.'), updated_at=NOW() WHERE price_value IS NOT NULL AND price_mode<>"on_request"'); $svcUpd->execute([':pct'=>$percent]); } }
                 $pdo->prepare('UPDATE price_adjustment_runs SET affected_matrices=:matrices, affected_matrix_prices=:matrix_prices, affected_block_defaults=:block_defaults, affected_offer_blocks=:offer_blocks, affected_offer_freight_lines=:freight_lines, affected_svs_rows=:svs_rows WHERE id=:id')->execute([':matrices'=>$counts['matrices'], ':matrix_prices'=>$counts['matrix_prices'], ':block_defaults'=>$counts['block_defaults'], ':offer_blocks'=>$counts['offer_blocks'], ':freight_lines'=>$counts['freight_lines'], ':svs_rows'=>$counts['svs_rows'], ':id'=>$runId]);
-                $pdo->commit(); redirect('/admin/offers/price-adjustments?saved=1');
-            } catch(Throwable $e){ if($pdo->inTransaction()){$pdo->rollBack();} redirect('/admin/offers/price-adjustments?error=apply'); }
+                $pdo->commit(); redirect('/system/offers/price-adjustments?saved=1');
+            } catch(Throwable $e){ if($pdo->inTransaction()){$pdo->rollBack();} redirect('/system/offers/price-adjustments?error=apply'); }
         }
         $preview=$counts;
     }

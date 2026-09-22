@@ -90,7 +90,7 @@ final class CustomerFormService
             }
         } elseif ($id && $postedCustomerNumber !== '' && \App\Services\CustomerNumberService::exists($pdo, $postedCustomerNumber, $id)) {
             $state['customer_upload_error'] = 'Diese Hauptkundennummer ist bereits vergeben. Bitte eine andere Nummer verwenden.';
-            return ['redirect'=>'/admin/customers/edit?id='.$id.'&error=duplicate-number'];
+            return ['redirect'=>'/system/customers/edit?id='.$id.'&error=duplicate-number'];
         }
         $nowSql = 'NOW()';
         $customerData = [
@@ -142,7 +142,7 @@ final class CustomerFormService
             $customerData['uid_absence_reason'] = is_string($input['uid_absence_reason'] ?? null) ? $input['uid_absence_reason'] : '';
             $state['customer_upload_error'] = $exception->getMessage();
             $state['customer_form_recovery'] = self::recovery($id, $customerData, $input);
-            return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=uid-required' : '/admin/customers/create?error=uid-required'];
+            return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=uid-required' : '/system/customers/create?error=uid-required'];
         }
         if ($id === 0) {
             $addressDuplicates = CustomerAddressDuplicateService::search($pdo, $customerData);
@@ -150,7 +150,7 @@ final class CustomerFormService
                 $state['customer_upload_error'] = 'Die Neuanlage wurde gesperrt: Firmenname und Adresse sind bereits vorhanden. Bitte den Treffer im Bereich Hauptadresse öffnen.';
                 $state['customer_address_duplicates'] = $addressDuplicates;
                 $state['customer_form_recovery'] = self::recovery($id, $customerData, $input);
-                return ['redirect'=>'/admin/customers/create?error=duplicate-address'];
+                return ['redirect'=>'/system/customers/create?error=duplicate-address'];
             }
         }
         if ($tenantContext===null && !$canManageSales && $id > 0) { unset($customerData['default_sales_contact_id']); }
@@ -166,7 +166,7 @@ final class CustomerFormService
                 'translogica_address_number'=>(string)($input['translogica_address_number'] ?? ''),
                 'payment_discount_tiers'=>array_map(static fn($days, $percent): array => ['days'=>$days, 'discount_percent'=>$percent], (array)($input['payment_discount_days'] ?? []), (array)($input['payment_discount_percent'] ?? [])),
             ];
-            return ['redirect'=>'/admin/customers/create?error=sales-selection'];
+            return ['redirect'=>'/system/customers/create?error=sales-selection'];
         }
 
         $paymentTermsDaysRaw = trim((string)($input['payment_terms_days'] ?? ''));
@@ -177,7 +177,7 @@ final class CustomerFormService
                 'customer'=>$customerData+($tenantData??[]),
                 'payment_discount_tiers'=>array_map(static fn($days, $percent): array => ['days'=>$days, 'discount_percent'=>$percent], (array)($input['payment_discount_days'] ?? []), (array)($input['payment_discount_percent'] ?? [])),
             ];
-            return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=payment-terms' : '/admin/customers/create?error=payment-terms'];
+            return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=payment-terms' : '/system/customers/create?error=payment-terms'];
         }
         try {
             $paymentDiscountTiers = \App\Services\CustomerPaymentTermsService::tiersFromInput(
@@ -192,7 +192,7 @@ final class CustomerFormService
                 'customer'=>$customerData+($tenantData??[]),
                 'payment_discount_tiers'=>array_map(static fn($days, $percent): array => ['days'=>$days, 'discount_percent'=>$percent], (array)($input['payment_discount_days'] ?? []), (array)($input['payment_discount_percent'] ?? [])),
             ];
-            return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=payment-terms' : '/admin/customers/create?error=payment-terms'];
+            return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=payment-terms' : '/system/customers/create?error=payment-terms'];
         }
         if (($customerData['financial_data'] ?? '') !== '' && ($customerData['financial_data_source'] ?? '') === '') {
             $customerData['financial_data_source'] = 'Manuell';
@@ -200,15 +200,15 @@ final class CustomerFormService
         if (($customerData['financial_data'] ?? '') !== '' && (string)($customerData['financial_data'] ?? '') !== (string)($customer['financial_data'] ?? '')) {
             $customerData['financial_data_updated_at'] = date('Y-m-d H:i:s');
         }
-        try { $uploadedLogo = !empty($files['customer_logo_file']) ? (new CustomerContactImageService())->store($files['customer_logo_file'], 'customer-logo') : null; } catch (Throwable $uploadException) { $state['customer_upload_error'] = $uploadException->getMessage(); return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=upload' : '/admin/customers/create?error=upload']; }
+        try { $uploadedLogo = !empty($files['customer_logo_file']) ? (new CustomerContactImageService())->store($files['customer_logo_file'], 'customer-logo') : null; } catch (Throwable $uploadException) { $state['customer_upload_error'] = $uploadException->getMessage(); return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=upload' : '/system/customers/create?error=upload']; }
         $removeLogo = !empty($input['remove_customer_logo']);
         if ($uploadedLogo !== null && isset($cols['customer_logo_path'])) { $customerData['customer_logo_path'] = $uploadedLogo; }
         elseif ($removeLogo && isset($cols['customer_logo_path'])) { $customerData['customer_logo_path'] = null; }
-        if (trim((string)$customerData['name']) === '') { $state['customer_upload_error'] = 'Kundenname ist ein Pflichtfeld.'; return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=validation' : '/admin/customers/create?error=validation']; }
+        if (trim((string)$customerData['name']) === '') { $state['customer_upload_error'] = 'Kundenname ist ein Pflichtfeld.'; return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=validation' : '/system/customers/create?error=validation']; }
         $parentValidationError = \App\Services\CustomerHierarchyService::parentError($pdo, $id, (int)($customerData['parent_customer_id'] ?? 0));
         if ($parentValidationError !== null) {
             $state['customer_upload_error'] = $parentValidationError;
-            return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=company-relationship' : '/admin/customers/create?error=company-relationship'];
+            return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=company-relationship' : '/system/customers/create?error=company-relationship'];
         }
         $shippingnetCustomerNumberPosted = trim((string)($input['shippingnet_customer_number'] ?? ''));
         $shippingnetAddressNumberPosted = trim((string)($input['shippingnet_address_number'] ?? ''));
@@ -217,14 +217,14 @@ final class CustomerFormService
         if (($shippingnetCustomerNumberPosted !== '' || $shippingnetAddressNumberPosted !== '' || $translogicaCustomerNumberPosted !== '' || $translogicaAddressNumberPosted !== '') && $shippingnetSchemaError !== null) {
             $state['customer_upload_error'] = 'Die Logistikportal-Nummern konnten wegen eines nicht aktuellen Datenbankstands nicht gespeichert werden. '.$shippingnetSchemaError;
             $state['customer_form_recovery'] = ['customer_id'=>$id,'customer'=>$customerData+($tenantData??[]),'system_TL'=>$translogicaCustomerNumberPosted,'shippingnet_customer_number'=>$shippingnetCustomerNumberPosted,'shippingnet_address_number'=>$shippingnetAddressNumberPosted,'translogica_address_number'=>$translogicaAddressNumberPosted];
-            return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=shippingnet-schema' : '/admin/customers/create?error=shippingnet-schema'];
+            return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=shippingnet-schema' : '/system/customers/create?error=shippingnet-schema'];
         }
         if ($shippingnetCustomerNumberPosted !== '') {
             try {
                 CustomerExternalMappingService::assertShippingnetCustomerNumberAvailable($pdo, $shippingnetCustomerNumberPosted, $id, null, (int)($shippingnetMain['id'] ?? 0));
             } catch (Throwable $e) {
                 $state['customer_upload_error'] = $e->getMessage();
-                return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=shippingnet-number' : '/admin/customers/create?error=shippingnet-number'];
+                return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=shippingnet-number' : '/system/customers/create?error=shippingnet-number'];
             }
         }
         $uidDuplicate = \App\Services\VatNumberService::duplicate($pdo, (string)($customerData['uid_number'] ?? ''), (string)($customerData['country_code'] ?? ''), $id > 0 ? $id : null);
@@ -237,7 +237,7 @@ final class CustomerFormService
                 'uid_number' => (string)($uidDuplicate['uid_number'] ?? ''),
                 'uid_normalized' => (string)($uidDuplicate['uid_normalized'] ?? \App\Services\VatNumberService::normalize((string)($customerData['uid_number'] ?? ''), (string)($customerData['country_code'] ?? ''))['display']),
             ];
-            return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=duplicate-uid' : '/admin/customers/create?error=duplicate-uid'];
+            return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=duplicate-uid' : '/system/customers/create?error=duplicate-uid'];
         }
 
         $tenantData=[];
@@ -361,12 +361,12 @@ final class CustomerFormService
                 || str_starts_with($safeMessage, 'Kunde wurde gespeichert')
             );
             $state['customer_upload_error'] = ($allowSpecificMessage ? $safeMessage.' ' : 'Das Unternehmen konnte nicht gespeichert werden. ').'Fehlerreferenz: '.$errorReference;
-            return ['redirect'=>$requestedCustomerId > 0 ? '/admin/customers/edit?id='.$requestedCustomerId.'&error=save' : '/admin/customers/create?error=save'];
+            return ['redirect'=>$requestedCustomerId > 0 ? '/system/customers/edit?id='.$requestedCustomerId.'&error=save' : '/system/customers/create?error=save'];
         }
         if ($id > 0) {
-            return ['redirect'=>'/admin/customers/show?id='.$id.'&saved=1'];
+            return ['redirect'=>'/system/customers/show?id='.$id.'&saved=1'];
         }
-        return ['redirect'=>'/admin/customers?saved=1'];
+        return ['redirect'=>'/system/customers?saved=1'];
     }
     $orderPackageOptions = \App\Services\LoadEquipmentCatalogService::labels($pdo) + ['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat'];
     $parentCompanyId = (int)($customer['parent_customer_id'] ?? 0);

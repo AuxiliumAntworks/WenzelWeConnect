@@ -40,10 +40,10 @@ final class CustomerReconciliationController extends AbstractController
         try {
             $import = $this->service()->createImport($_FILES['workbook'] ?? [], $this->userId());
             Audit::log('customer_reconciliation.uploaded', $this->userId(), 'customer_reconciliation_import', (string)$import['id'], ['filename' => $import['original_filename']]);
-            $this->redirect('/admin/tools/customer-reconciliation/map?token='.$import['import_token']);
+            $this->redirect('/system/tools/customer-reconciliation/map?token='.$import['import_token']);
         } catch (Throwable $exception) {
             $this->setFlash('danger', $exception->getMessage());
-            $this->redirect('/admin/tools/customer-reconciliation');
+            $this->redirect('/system/tools/customer-reconciliation');
         }
     }
 
@@ -71,10 +71,10 @@ final class CustomerReconciliationController extends AbstractController
             }
             $job = $this->queue()->enqueue($import, (int)($_POST['header_row'] ?? 0), $mapping, (array)($_POST['tag_ids'] ?? []));
             Audit::log('customer_reconciliation.queued', $this->userId(), 'customer_reconciliation_import', (string)$import['id'], ['total_rows' => (int)$job['total_rows']]);
-            $this->redirect('/admin/tools/customer-reconciliation/progress?token='.$import['import_token']);
+            $this->redirect('/system/tools/customer-reconciliation/progress?token='.$import['import_token']);
         } catch (Throwable $exception) {
             $this->setFlash('danger', $exception->getMessage());
-            $this->redirect('/admin/tools/customer-reconciliation/map?token='.$import['import_token']);
+            $this->redirect('/system/tools/customer-reconciliation/map?token='.$import['import_token']);
         }
     }
 
@@ -83,7 +83,7 @@ final class CustomerReconciliationController extends AbstractController
         $this->authorize('customer_reconciliation.view');
         $import = $this->import();
         if (in_array((string)$import['status'], ['analyzed', 'completed'], true)) {
-            $this->redirect('/admin/tools/customer-reconciliation/review?token='.$import['import_token']);
+            $this->redirect('/system/tools/customer-reconciliation/review?token='.$import['import_token']);
         }
         return $this->render('customer-reconciliation/progress', [
             'import' => $import,
@@ -116,10 +116,10 @@ final class CustomerReconciliationController extends AbstractController
         $this->authorize('customer_reconciliation.view');
         $import = $this->import('', true);
         if (in_array((string)$import['status'], ['queued', 'processing'], true)) {
-            $this->redirect('/admin/tools/customer-reconciliation/progress?token='.$import['import_token']);
+            $this->redirect('/system/tools/customer-reconciliation/progress?token='.$import['import_token']);
         }
         if (!in_array((string)$import['status'], ['analyzed', 'completed'], true)) {
-            $this->redirect('/admin/tools/customer-reconciliation/map?token='.$import['import_token']);
+            $this->redirect('/system/tools/customer-reconciliation/map?token='.$import['import_token']);
         }
         foreach ($import['rows'] as &$row) {
             $row['candidates'] = json_decode((string)$row['candidates_json'], true) ?: [];
@@ -144,10 +144,10 @@ final class CustomerReconciliationController extends AbstractController
             $tagged = $this->service()->apply($import, $selections, $this->userId());
             Audit::log('customer_reconciliation.applied', $this->userId(), 'customer_reconciliation_import', (string)$import['id'], ['tagged_rows' => $tagged, 'tag_ids' => array_map(static fn (array $tag): int => (int)$tag['id'], (array)($import['tags'] ?? []))]);
             $this->setFlash('success', $tagged.' Unternehmen wurden bestätigt und mit dem Tag versehen.');
-            $this->redirect('/admin/tools/customer-reconciliation/review?token='.$import['import_token']);
+            $this->redirect('/system/tools/customer-reconciliation/review?token='.$import['import_token']);
         } catch (Throwable $exception) {
             $this->setFlash('danger', $exception->getMessage());
-            $this->redirect('/admin/tools/customer-reconciliation/review?token='.$import['import_token']);
+            $this->redirect('/system/tools/customer-reconciliation/review?token='.$import['import_token']);
         }
     }
 

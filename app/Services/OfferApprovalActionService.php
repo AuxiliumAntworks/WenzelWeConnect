@@ -20,9 +20,8 @@ final class OfferApprovalActionService
     }
     public function execute(PDO $pdo, int $offerId, string $action, array $input, array $user, bool $isSuperadmin): array
     {
-        if (\App\Tenancy\OfferReadMode::enabled()) {
-            throw new \DomainException('Der bisherige Freigabedienst ist im Mandantenbetrieb nicht freigegeben.');
-        }
+        \App\Tenancy\LegacyOfferAccess::requireLegacy();
+
         if ($offerId < 1) { throw new \InvalidArgumentException('offer_id fehlt'); }
         $userId = (int)($user['id'] ?? 0) ?: null;
         OfferApprovalSchemaService::ensure($pdo);
@@ -40,7 +39,7 @@ final class OfferApprovalActionService
                 $validApproverIds=array_values(array_unique(array_map('intval',$contactStmt->fetchAll(\PDO::FETCH_COLUMN) ?: [])));
                 sort($approverIds);sort($validApproverIds);
                 if($validApproverIds!==$approverIds){return ['outcome'=>'approvers'];}
-                
+
                 $pdo->beginTransaction();
                 $lock=$pdo->prepare('SELECT id FROM offers WHERE id=:id FOR UPDATE');$lock->execute([':id'=>$offerId]);
                 if(!$lock->fetchColumn()){throw new \RuntimeException('Angebot wurde nicht gefunden.');}
@@ -61,7 +60,7 @@ final class OfferApprovalActionService
                 return ['outcome'=>'requested','mail_ok'=>!$mailErrors];
             }
             if(!in_array($action,['approve','reject'],true)){throw new \RuntimeException('Unbekannte Freigabeaktion.');}
-            
+
             $contactIds=\App\Services\OfferApprovalDataService::userContactIds($pdo,$user);
             $superadminOverride=$action==='approve' && $isSuperadmin;
             if(!$contactIds && !$superadminOverride){return ['outcome'=>'not_assigned'];}

@@ -8,7 +8,7 @@ function db_table_exists(PDO $pdo,string $table): bool { return App\Core\Databas
 function db_column_exists(string $table,string $column): bool { return App\Core\DatabaseSchema::hasColumn(App\Core\Database::pdo(),$table,$column); }
 function db_table_columns(PDO $pdo,string $table): array { return App\Core\DatabaseSchema::columns($pdo,$table); }
 function wenzel_public_base_url(): string { return 'https://example.test'; }
-function wenzel_offer_admin_url(int $id): string { return 'https://example.test/admin/offers/show?id='.$id; }
+function wenzel_offer_admin_url(int $id): string { return 'https://example.test/system/offers/show?id='.$id; }
 function wenzel_absolute_admin_url(string $path): string { return 'https://example.test'.$path; }
 function wenzel_lead_attendees_load(PDO $pdo,int $id): array { return []; }
 // The mail-import schema remains the integration boundary of package 16.

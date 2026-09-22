@@ -25,7 +25,7 @@ final class CustomerActivityNotificationService
             $users=UserNotificationPreferenceService::usersForContact($pdo,$contactId);
             $label=['customer_offer_created'=>'Neues Angebot','customer_lead_created'=>'Neuer Lead','customer_lead_changed'=>'Lead geändert'][$event];
             $subject=$label.': '.(string)$row['customer_name'].' · '.(string)$row['title'];
-            $url=rtrim(\App\Services\ApplicationUrlService::publicBase($_SERVER),'/').'/admin/'.($isOffer?'offers':'leads').'/show?id='.$entityId;
+            $url=rtrim(\App\Services\ApplicationUrlService::publicBase($_SERVER),'/').'/system/'.($isOffer?'offers':'leads').'/show?id='.$entityId;
             $body=$label.' für Ihren Kunden '.(string)$row['customer_name'].".\n\n".(string)$row['title'].($change!==''?"\n\n".$change:'')."\n\n".$url;
             $sender=null;
             foreach ($users as $user) {

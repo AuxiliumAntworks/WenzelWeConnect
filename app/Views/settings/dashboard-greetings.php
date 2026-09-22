@@ -30,7 +30,7 @@ $aiReady = $apiConfigured && trim($model) !== '';
         <p class="wc-card__subtitle">Die Startseite wählt täglich anhand von Tageszeit, Wochentag, Monat und Jahreszeit einen passenden Spruch. Die KI ergänzt ausschließlich neue Einträge.</p>
     </div>
     <div class="wc-actions">
-        <?= Ui::button('Startseite öffnen', '/admin', 'secondary', 'home') ?>
+        <?= Ui::button('Startseite öffnen', '/system', 'secondary', 'home') ?>
     </div>
 </div>
 
@@ -71,7 +71,7 @@ $aiReady = $apiConfigured && trim($model) !== '';
 
 <div class="uk-grid-small" uk-grid>
     <div class="uk-width-1-3@l">
-        <form method="post" action="/admin/settings/dashboard-greetings" class="wc-card">
+        <form method="post" action="/system/settings/dashboard-greetings" class="wc-card">
             <?= \csrf_field() ?>
             <input type="hidden" name="action" value="save_quote">
             <input type="hidden" name="id" value="<?= (int)($edit['id'] ?? 0) ?>">
@@ -125,12 +125,12 @@ $aiReady = $apiConfigured && trim($model) !== '';
             <div class="wc-actions uk-margin-top">
                 <?= Ui::button($isEditing ? 'Änderungen speichern' : 'Spruch speichern', '', 'primary', 'check', ['type' => 'submit', 'disabled' => !$schemaReady || !$triggerSchemaReady]) ?>
                 <?php if ($isEditing): ?>
-                    <?= Ui::button('Abbrechen', '/admin/settings/dashboard-greetings', 'secondary', 'close') ?>
+                    <?= Ui::button('Abbrechen', '/system/settings/dashboard-greetings', 'secondary', 'close') ?>
                 <?php endif; ?>
             </div>
         </form>
 
-        <form method="post" action="/admin/settings/dashboard-greetings" class="wc-card uk-margin-small-top" id="time-settings">
+        <form method="post" action="/system/settings/dashboard-greetings" class="wc-card uk-margin-small-top" id="time-settings">
             <?= \csrf_field() ?>
             <input type="hidden" name="action" value="save_time_settings">
             <div class="wc-card__header">
@@ -160,7 +160,7 @@ $aiReady = $apiConfigured && trim($model) !== '';
             </div>
         </form>
 
-        <form method="post" action="/admin/settings/dashboard-greetings" class="wc-card uk-margin-small-top">
+        <form method="post" action="/system/settings/dashboard-greetings" class="wc-card uk-margin-small-top">
             <?= \csrf_field() ?>
             <input type="hidden" name="action" value="ai_generate">
             <div class="wc-card__header">
@@ -186,7 +186,7 @@ $aiReady = $apiConfigured && trim($model) !== '';
             <?php endif; ?>
         </form>
 
-        <form method="post" action="/admin/settings/dashboard-greetings" class="wc-card uk-margin-small-top">
+        <form method="post" action="/system/settings/dashboard-greetings" class="wc-card uk-margin-small-top">
             <?= \csrf_field() ?>
             <input type="hidden" name="action" value="save_ai_settings">
             <div class="wc-card__header">
@@ -249,9 +249,9 @@ $aiReady = $apiConfigured && trim($model) !== '';
                             <td><?= Ui::badge(!empty($quote['is_active']) ? 'Aktiv' : 'Inaktiv', !empty($quote['is_active']) ? 'success' : 'neutral') ?></td>
                             <td>
                                 <div class="wc-actions uk-flex-right">
-                                    <?= Ui::button('Bearbeiten', '/admin/settings/dashboard-greetings?edit='.$quoteId, 'ghost', 'pencil', ['class' => 'wc-button--small']) ?>
+                                    <?= Ui::button('Bearbeiten', '/system/settings/dashboard-greetings?edit='.$quoteId, 'ghost', 'pencil', ['class' => 'wc-button--small']) ?>
                                     <?php if (!empty($quote['is_active'])): ?>
-                                        <form method="post" action="/admin/settings/dashboard-greetings">
+                                        <form method="post" action="/system/settings/dashboard-greetings">
                                             <?= \csrf_field() ?>
                                             <input type="hidden" name="action" value="deactivate_quote">
                                             <input type="hidden" name="id" value="<?= $quoteId ?>">

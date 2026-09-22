@@ -24,7 +24,7 @@ foreach (['.wc-owner-avatar--sales', '.wc-owner-avatar--dispatcher', '.wc-offer-
 if (str_contains($view, '$versionMeta') || str_contains($view, '>Version 1<')) {
     throw new RuntimeException('Offer list must not repeat the version beside the offer number');
 }
-if (str_contains($view, '/admin/offers/hide') || str_contains($view, 'In Papierkorb verschieben')) {
+if (str_contains($view, '/system/offers/hide') || str_contains($view, 'In Papierkorb verschieben')) {
     throw new RuntimeException('Offer list must not expose a delete or trash action');
 }
 

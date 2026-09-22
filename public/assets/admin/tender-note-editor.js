@@ -154,7 +154,7 @@
       data.append('image', file, file.name || 'screenshot.png');
 
       try {
-        var response = await fetch('/admin/tenders/note-image-upload', {
+        var response = await fetch('/system/tenders/note-image-upload', {
           method: 'POST',
           credentials: 'same-origin',
           body: data,
@@ -172,7 +172,7 @@
         ids.appendChild(hidden);
         editor.s.focus();
         editor.s.insertHTML(
-          '<p><img src="/admin/tenders/note-image?id=' + imageId +
+          '<p><img src="/system/tenders/note-image?id=' + imageId +
           '" data-tender-note-image-id="' + imageId + '" alt=""></p>'
         );
       } catch (error) {

@@ -26,11 +26,11 @@ final class BackupSettingsController extends AbstractController
                 Audit::log('settings.backup.updated', \current_user_id(), 'settings', 'backup', [
                     'changed_keys'=>$result['changed'],
                 ]);
-                $this->redirect('/admin/settings/backups?saved=1');
+                $this->redirect('/system/settings/backups?saved=1');
             } catch (Throwable $exception) {
                 error_log('Backup-Einstellungen konnten nicht gespeichert werden: '.$exception->getMessage());
                 $_SESSION['backup_settings_error'] = $exception->getMessage();
-                $this->redirect('/admin/settings/backups?error=save');
+                $this->redirect('/system/settings/backups?error=save');
             }
         }
 

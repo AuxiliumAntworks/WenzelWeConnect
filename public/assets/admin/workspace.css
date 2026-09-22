@@ -1,0 +1,28 @@
+/* Page placement only; surfaces, controls and typography live in the design system. */
+.wc-workspace-pins { position:fixed; right:var(--wc-page-gutter); top:var(--wc-workspace-top,112px); bottom:var(--wc-page-gutter); width:var(--wc-desk-width); box-sizing:border-box; z-index:970; overflow:auto; padding:var(--wc-gap-block); }
+.wc-workspace-pins[hidden] { display:none; }
+#wc-workspace header { display:flex; align-items:center; justify-content:space-between; gap:var(--wc-gap-field); margin-bottom:var(--wc-gap-field); }
+.wc-workspace-item-actions { display:flex; flex-wrap:wrap; gap:var(--wc-gap-inline); }
+.wc-workspace-search { --wc-search-top:clamp(16px,5vh,56px); position:fixed; inset:var(--wc-search-top) auto auto var(--wc-search-left,16px); margin:0; box-sizing:border-box; width:var(--wc-search-width,min(1320px,calc(100vw - 32px))); max-width:100vw; max-height:calc(100dvh - var(--wc-search-top) - 16px); overflow:hidden; padding:var(--wc-gap-section); }
+.wc-workspace-search[open] { display:flex; flex-direction:column; }
+.wc-workspace-search > :not(.wc-workspace-search-body) { flex-shrink:0; }
+.wc-workspace-search-body { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.wc-workspace-search-filters { display:flex; gap:var(--wc-gap-inline); overflow-x:auto; padding:3px; margin:0 0 var(--wc-gap-field); }
+.wc-workspace-search-filters button { flex:0 0 auto; }
+.wc-workspace-search-filters button[aria-pressed="true"] { background:var(--wc-color-primary); color:var(--wc-color-dark); border-color:var(--wc-color-primary); }
+.wc-workspace-search label { display:block; margin-bottom:var(--wc-gap-inline); }
+.wc-workspace-search input { box-sizing:border-box; width:100%; }
+@media(max-width:599px) { .wc-workspace-pins { right:var(--wc-page-gutter); bottom:var(--wc-page-gutter); top:var(--wc-workspace-top,80px); width:calc(100% - 2 * var(--wc-page-gutter)); } .wc-workspace-search { padding:var(--wc-gap-block); } }
+@media print { #wc-workspace,.wc-workspace-pin-action { display:none!important; } body.wc-workspace-open > main.w-container { max-width:100%; margin:0; } }
+/* Compact controls also override the global full-width mobile button rules. */
+.wc-workspace-search-filters .wc-button { width:auto!important; min-width:0; white-space:nowrap; }
+.wc-workspace-search header [data-search-close] { flex:0 0 44px; width:44px!important; min-width:44px; padding:0; }
+
+/* Fly-in by default; alongside two work areas when the measured space permits. */
+.wc-workspace-pins { box-shadow:0 12px 48px rgba(17,20,41,.22); }
+@media(prefers-reduced-motion:no-preference) {
+  .wc-workspace-pins:not([hidden]) { animation:wc-desk-in .18s ease-out; }
+  @keyframes wc-desk-in { from { opacity:0; transform:translateX(24px); } to { opacity:1; transform:none; } }
+}
+
+.wc-workspace-pins--docked { left:var(--wc-workspace-left); right:auto; box-shadow:none; animation:none!important; }

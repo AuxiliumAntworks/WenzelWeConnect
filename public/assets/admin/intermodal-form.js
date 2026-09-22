@@ -55,7 +55,7 @@
   customerStatus.textContent='Kundenadresse übernommen. Noch nicht gespeichert.';
  });
  async function search(){const q=input.value.trim();if(q.length<3){results.textContent='Bitte mindestens 3 Zeichen eingeben.';return;}button.disabled=true;results.textContent='Suche läuft …';
- try{const r=await fetch('/admin/intermodal/place-search?'+new URLSearchParams({q,country:section.querySelector('[data-address-field=country]').value}),{credentials:'same-origin'});const data=await r.json();if(!data.ok)throw Error(data.message||'Suche fehlgeschlagen.');results.replaceChildren();
+ try{const r=await fetch('/system/intermodal/place-search?'+new URLSearchParams({q,country:section.querySelector('[data-address-field=country]').value}),{credentials:'same-origin'});const data=await r.json();if(!data.ok)throw Error(data.message||'Suche fehlgeschlagen.');results.replaceChildren();
  if(!data.results?.length)results.textContent='Keine Adresse gefunden. Sie können die Adresse manuell eintragen.';
  for(const item of data.results||[]){const b=document.createElement('button');b.type='button';b.className='uk-button uk-button-default uk-width-1-1 uk-margin-small-top';b.style.whiteSpace='normal';b.textContent=item.label||item.name||item.city;
  b.addEventListener('click',()=>{applyAddress(item);if(customerStatus)customerStatus.textContent='';results.textContent='Adresse übernommen. Bitte Baustein speichern.';});results.append(b);}

@@ -8,14 +8,14 @@
             echo '<div class="uk-alert-success" uk-alert>Microsoft-/AD-Werte wurden eingelesen. Aktualisierte Felder: '.(int)$_GET['ad_loaded'].'</div>';
         }
         if (isset($_GET['ad_error'])) {
-            echo '<div class="uk-alert-warning" uk-alert><strong>AD-Werte konnten nicht eingelesen werden.</strong><br>'.\e((string)$_GET['ad_error']).'<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten prüfen</a></div></div>';
+            echo '<div class="uk-alert-warning" uk-alert><strong>AD-Werte konnten nicht eingelesen werden.</strong><br>'.\e((string)$_GET['ad_error']).'<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/system/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten prüfen</a></div></div>';
         }
         if (isset($_GET['layout_saved']) && $isSuperadmin) {
             echo '<div class="uk-alert-success" uk-alert>Das zentrale Signaturlayout wurde gespeichert.</div>';
         }
         echo '<div class="w-actionbar"><div><h2 class="w-card-title">Meine Signatur</h2><p class="w-card-subtitle">'.($isSuperadmin ? 'Persönliche Werte pflegen und das zentrale Layout für alle Benutzer bearbeiten.' : 'Das Layout wird zentral gepflegt. Bearbeitbare Felder sind hier freigeschaltet.').'</p></div><div class="w-actions">';
         if ($isSuperadmin) { echo '<a class="uk-button uk-button-default" href="#signature-layout"><span uk-icon="paint-bucket"></span> Layout bearbeiten</a>'; }
-        echo '<form method="post" style="display:inline">'.\csrf_field().'<input type="hidden" name="action" value="import_ad"><button class="uk-button uk-button-default"><span uk-icon="download"></span> Werte aus AD einlesen</button></form><a class="uk-button uk-button-default" href="/admin/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten</a></div></div>';
+        echo '<form method="post" style="display:inline">'.\csrf_field().'<input type="hidden" name="action" value="import_ad"><button class="uk-button uk-button-default"><span uk-icon="download"></span> Werte aus AD einlesen</button></form><a class="uk-button uk-button-default" href="/system/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten</a></div></div>';
         echo '<div class="uk-grid-small w-signature-grid" uk-grid><div class="uk-width-1-2@l">';
         echo '<form method="post" class="uk-card uk-card-default uk-card-body w-card">'.\csrf_field().'<h3>Persoenliche Werte</h3><div class="uk-grid-small" uk-grid>';
         foreach ($defs as $key => $def) {

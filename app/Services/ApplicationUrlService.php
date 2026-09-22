@@ -33,7 +33,7 @@ final class ApplicationUrlService
         $host = (string)($server['HTTP_HOST'] ?? 'localhost');
         $base = $scheme . '://' . $host;
     }
-    return rtrim($base, '/') . '/admin/offers/show?id=' . $offerId;
+    return rtrim($base, '/') . '/system/offers/show?id=' . $offerId;
 }
 
 }

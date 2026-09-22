@@ -5,6 +5,6 @@ if ($error === 'migration') {
 } else {
     page_start('Kundenversand gesperrt', 'Dieses Angebot ist noch nicht freigegeben.');
     echo '<div class="uk-alert-warning" uk-alert><h3>Freigabe erforderlich</h3><p>Das Angebot darf erst nach bestätigter Freigabe an Kunden gesendet werden.</p><p>Für interne Abstimmung kannst du das Angebot weiterhin intern senden.</p></div>';
-    echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$id.'">Zurück zum Angebot</a> <a class="uk-button w-primary" href="/admin/offers/send-internal-mail?id='.(int)$id.'"><span uk-icon="mail"></span> Intern senden</a></p>';
+    echo '<p><a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)$id.'">Zurück zum Angebot</a> <a class="uk-button w-primary" href="/system/offers/send-internal-mail?id='.(int)$id.'"><span uk-icon="mail"></span> Intern senden</a></p>';
 }
 page_end();

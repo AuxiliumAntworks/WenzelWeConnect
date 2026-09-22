@@ -18,10 +18,10 @@ if (!is_string($routes) || !is_string($controller) || !is_string($legacy)
 }
 
 foreach ([
-    "\$router->get('/admin/intermodal/place-search', [IntermodalController::class, 'placeSearch'], 'offers.edit');",
-    "\$router->get('/admin/intermodal/road-route', [IntermodalController::class, 'roadRoute'], 'offers.edit');",
-    "\$router->get('/admin/intermodal/geocode', [IntermodalController::class, 'geocode'], 'offers.edit');",
-    "\$router->get('/admin/intermodal/pdf-map-diagnostics', [IntermodalController::class, 'pdfMapDiagnostics'], 'offers.edit');",
+    "\$router->get('/system/intermodal/place-search', [IntermodalController::class, 'placeSearch'], 'offers.edit');",
+    "\$router->get('/system/intermodal/road-route', [IntermodalController::class, 'roadRoute'], 'offers.edit');",
+    "\$router->get('/system/intermodal/geocode', [IntermodalController::class, 'geocode'], 'offers.edit');",
+    "\$router->get('/system/intermodal/pdf-map-diagnostics', [IntermodalController::class, 'pdfMapDiagnostics'], 'offers.edit');",
 ] as $route) {
     if (!str_contains($routes, $route)) {
         throw new RuntimeException('declarative intermodal route missing: '.$route);
@@ -82,7 +82,7 @@ if (($places[0]['city'] ?? '') !== 'Wien' || ($places[0]['country'] ?? '') !== '
 }
 
 foreach (['place-search', 'road-route', 'geocode', 'pdf-map-diagnostics'] as $path) {
-    if (str_contains($legacy, "if (\$path === '/admin/intermodal/".$path."')")) {
+    if (str_contains($legacy, "if (\$path === '/system/intermodal/".$path."')")) {
         throw new RuntimeException('legacy intermodal route remains: '.$path);
     }
 }

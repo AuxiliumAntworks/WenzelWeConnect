@@ -88,7 +88,7 @@ final class OfferPortalNotificationService
             $pdfUrl = OfferPortalTokenService::downloadUrl($pdo, (int)$offer['id'], $server);
             if ($pdfUrl !== '') { $body .= "Angebots-PDF (ohne WeConnect-Anmeldung):\n" . $pdfUrl . "\n\n"; }
         }
-        $body .= "Direkt zum Angebot: " . \App\Services\ApplicationUrlService::publicBase($server) . '/admin/offers/show?id=' . (int)$offer['id'] . "\n";
+        $body .= "Direkt zum Angebot: " . \App\Services\ApplicationUrlService::publicBase($server) . '/system/offers/show?id=' . (int)$offer['id'] . "\n";
         foreach ($recipients as $to) {
             if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'offer_customer_response')) { continue; }
             try { \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport); } catch (Throwable $e) { error_log('Offer portal notification failed: '.$e->getMessage()); }

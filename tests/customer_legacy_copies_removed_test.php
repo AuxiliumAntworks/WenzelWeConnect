@@ -7,12 +7,12 @@ if (!is_string($legacy)) {
 }
 
 foreach ([
-    '/admin/customers',
-    '/admin/customer-contacts/search',
-    '/admin/customer-contacts',
-    '/admin/customer-contact/edit',
-    '/admin/customer-addresses',
-    '/admin/customer-addresses/search',
+    '/system/customers',
+    '/system/customer-contacts/search',
+    '/system/customer-contacts',
+    '/system/customer-contact/edit',
+    '/system/customer-addresses',
+    '/system/customer-addresses/search',
 ] as $path) {
     if (str_contains($legacy, "if (\$path === '".$path."')")) {
         throw new RuntimeException('duplicate customer legacy block remains: '.$path);

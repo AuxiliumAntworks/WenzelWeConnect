@@ -17,7 +17,7 @@ foreach(['PublicRequestLoadItemService::normalize','selected_services','selected
 foreach(['storeLoadItems','storeSelectedServices','public_lead_request_load_items','public_lead_request_services'] as $needle){if(!str_contains($repository,$needle)){throw new RuntimeException('request snapshot persistence missing: '.$needle);}}
 foreach(['price_list_item_ids[]','Weitere Ladungspositionen','load_items[','Gewicht je Colli','WENZEL_DELIVERY_INPUT_MODE'] as $needle){if(!str_contains($view,$needle)){throw new RuntimeException('public form UI missing: '.$needle);}}
 foreach(['Kundenspezifische Preislisten','Neue Version erzeugen','Aktivieren','Empfänger-Erfassung'] as $needle){if(!str_contains($customerView,$needle)){throw new RuntimeException('customer settings UI missing: '.$needle);}}
-foreach(['/admin/customers/price-lists/generate','/admin/customers/price-lists/activate','/admin/customers/price-lists/configure-access'] as $needle){if(!str_contains($routes,$needle)){throw new RuntimeException('declarative price list route missing: '.$needle);}}
+foreach(['/system/customers/price-lists/generate','/system/customers/price-lists/activate','/system/customers/price-lists/configure-access'] as $needle){if(!str_contains($routes,$needle)){throw new RuntimeException('declarative price list route missing: '.$needle);}}
 
 require_once $root.'/app/Services/PublicRequestLoadItemService.php';
 $result=App\Services\PublicRequestLoadItemService::normalize([

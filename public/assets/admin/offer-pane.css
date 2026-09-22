@@ -1,0 +1,33 @@
+/* Geometry is derived from the global content width and page gutter. */
+.wc-offer-pane {
+  position:fixed; z-index:950; left:var(--wc-offer-pane-left,var(--wc-page-gutter));
+  top:var(--wc-offer-pane-top,var(--wc-page-gutter));
+  width:var(--wc-offer-pane-width,calc(100% - 2 * var(--wc-page-gutter)));
+  bottom:var(--wc-page-gutter); display:flex; flex-direction:column; min-height:0;
+  box-sizing:border-box; overflow:hidden; background:transparent;
+  border:0; outline:0; border-radius:0; box-shadow:none;
+}
+.wc-offer-pane[hidden],.wc-offer-pane [hidden] { display:none!important; }
+.wc-offer-pane__fallback { display:flex; justify-content:flex-end; align-items:center; gap:6px; padding:12px 16px; }
+.wc-offer-pane__fallback > *, .wc-page-header__actions [data-offer-pane-close] { width:auto!important; }
+[data-offer-pane-close] { min-width:44px; min-height:44px; }
+.wc-offer-pane__status { margin:16px; }
+.wc-offer-pane iframe { display:block; width:100%; max-width:none; flex:1 1 auto; min-height:0; border:0; }
+tr.wc-offer-pane-selected > td { background:var(--wc-color-main-action-light,#eaf6d5); }
+html.wc-offer-pane-document body > .w-top,
+html.wc-offer-pane-document #wc-workspace,
+html.wc-offer-pane-document .w-footer-note,
+html.wc-offer-pane-document .wc-back-to-top { display:none!important; }
+html.wc-offer-pane-document body > main.uk-container.w-container {
+  width:100%!important; max-width:none!important; margin:0!important; padding:0!important;
+}
+@media print { .wc-offer-pane { display:none!important; } }
+@media(prefers-reduced-motion:no-preference) {
+  .wc-offer-pane { animation:wc-offer-pane-in .16s ease-out; }
+  @keyframes wc-offer-pane-in { from { opacity:0; transform:translateX(12px); } to { opacity:1; transform:none; } }
+}
+
+/* The embedded document shares the parent canvas, without a second gray layer. */
+html.wc-offer-pane-document,
+html.wc-offer-pane-document body { background:transparent!important; }
+.wc-offer-pane iframe { background:transparent; outline:0; box-shadow:none; }

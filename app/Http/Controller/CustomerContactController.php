@@ -180,14 +180,14 @@ final class CustomerContactController extends AbstractController
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 
         if ($customerId <= 0) {
-            $this->redirect('/admin/customers?contact_error=missing_customer');
+            $this->redirect('/system/customers?contact_error=missing_customer');
         }
 
         $customerStmt = $pdo->prepare('SELECT id, name, main_customer_number FROM customers WHERE id=:id LIMIT 1');
         $customerStmt->execute([':id' => $customerId]);
         $customer = $customerStmt->fetch(PDO::FETCH_ASSOC);
         if (!$customer) {
-            $this->redirect('/admin/customers?contact_error=customer_not_found');
+            $this->redirect('/system/customers?contact_error=customer_not_found');
         }
 
         $contact = [
@@ -215,7 +215,7 @@ final class CustomerContactController extends AbstractController
             $stmt->execute([':id' => $id, ':customer_id' => $customerId]);
             $storedContact = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$storedContact) {
-                $this->redirect('/admin/customers/show?id='.$customerId.'&contact_error=not_found#customer-tab-panel-contacts');
+                $this->redirect('/system/customers/show?id='.$customerId.'&contact_error=not_found#customer-tab-panel-contacts');
             }
             $contact = array_replace($contact, $storedContact);
         }
@@ -310,7 +310,7 @@ final class CustomerContactController extends AbstractController
                     $stmt->execute($params);
                     $savedContactId = $id > 0 ? $id : $this->customerContactInsertId($pdo);
                     $this->syncAddressBookAutomatically($savedContactId);
-                    $this->redirect('/admin/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-contacts');
+                    $this->redirect('/system/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-contacts');
                 } catch (Throwable $e) {
                     $saveErrorReference = $this->errorReference('CUSTOMER-CONTACT-EDIT');
                     error_log('['.$saveErrorReference.'] Customer contact save failed: '.$e->getMessage());
@@ -339,10 +339,10 @@ final class CustomerContactController extends AbstractController
         $customerId = (int)($_POST['customer_id'] ?? 0);
         $returnTo = (string)($_POST['return_to'] ?? 'edit');
         $returnUrl = $returnTo === 'list'
-            ? '/admin/customer-contacts'
-            : '/admin/customer-contact/edit?customer_id='.$customerId.'&id='.$contactId;
+            ? '/system/customer-contacts'
+            : '/system/customer-contact/edit?customer_id='.$customerId.'&id='.$contactId;
         if ($contactId <= 0 || $customerId <= 0) {
-            $this->redirect('/admin/customer-contacts?address_book_error=missing_contact');
+            $this->redirect('/system/customer-contacts?address_book_error=missing_contact');
         }
 
         try {
@@ -362,8 +362,8 @@ final class CustomerContactController extends AbstractController
         \csrf_check();
 
         $returnUrl = (string)($_POST['return_to'] ?? '') === 'address_book'
-            ? '/admin/address-book-sync'
-            : '/admin/customer-contacts';
+            ? '/system/address-book-sync'
+            : '/system/customer-contacts';
         try {
             $result = (new CustomerContactAddressBookService())->syncAllForUser((int)\current_user_id());
             $this->redirect($returnUrl.'?address_book_bulk_queued=1'
@@ -390,7 +390,7 @@ final class CustomerContactController extends AbstractController
         try {
             $result = (new CustomerContactAddressBookService())->processQueue(100);
             \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'customer_contact_address_book_queue', ['status' => 'manual'] + $result);
-            $this->redirect('/admin/address-book-sync?queue_processed=1'
+            $this->redirect('/system/address-book-sync?queue_processed=1'
                 .'&processed='.(int)$result['processed']
                 .'&synced='.(int)$result['synced']
                 .'&failed='.(int)$result['failed']
@@ -398,7 +398,7 @@ final class CustomerContactController extends AbstractController
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-MANUAL-QUEUE');
             error_log('['.$reference.'] Manual customer contact address book queue failed: '.$e->getMessage());
-            $this->redirect('/admin/address-book-sync?queue_process_error=1&ref='.rawurlencode($reference));
+            $this->redirect('/system/address-book-sync?queue_process_error=1&ref='.rawurlencode($reference));
         }
     }
 
@@ -415,7 +415,7 @@ final class CustomerContactController extends AbstractController
         $returnTo = (string)($_POST['return_to'] ?? 'customer');
 
         if ($id <= 0 || $customerId <= 0) {
-            $this->redirect('/admin/customer-contacts?delete_error=missing_contact');
+            $this->redirect('/system/customer-contacts?delete_error=missing_contact');
         }
 
         $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts', true);
@@ -428,15 +428,15 @@ final class CustomerContactController extends AbstractController
         $contact = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$contact) {
             $this->redirect($returnTo === 'list'
-                ? '/admin/customer-contacts?delete_error=not_found'
-                : '/admin/customers/show?id='.$customerId.'&contact_error=not_found#customer-tab-panel-contacts');
+                ? '/system/customer-contacts?delete_error=not_found'
+                : '/system/customers/show?id='.$customerId.'&contact_error=not_found#customer-tab-panel-contacts');
         }
 
         if ((string)($contact['status'] ?? '') !== 'archived') {
             if (!isset($columns['status'])) {
                 $this->redirect($returnTo === 'list'
-                    ? '/admin/customer-contacts?delete_error=unsupported'
-                    : '/admin/customers/show?id='.$customerId.'&contact_delete_error=unsupported#customer-tab-panel-contacts');
+                    ? '/system/customer-contacts?delete_error=unsupported'
+                    : '/system/customers/show?id='.$customerId.'&contact_delete_error=unsupported#customer-tab-panel-contacts');
             }
 
             $set = ["status='archived'"];
@@ -460,8 +460,8 @@ final class CustomerContactController extends AbstractController
         }
 
         $this->redirect($returnTo === 'list'
-            ? '/admin/customer-contacts?deleted=1'
-            : '/admin/customers/show?id='.$customerId.'&contact_deleted=1#customer-tab-panel-contacts');
+            ? '/system/customer-contacts?deleted=1'
+            : '/system/customers/show?id='.$customerId.'&contact_deleted=1#customer-tab-panel-contacts');
     }
 
     public function search(): string
@@ -588,7 +588,7 @@ final class CustomerContactController extends AbstractController
             $customerStmt = $pdo->prepare('SELECT id FROM customers WHERE id=:customer_id LIMIT 1');
             $customerStmt->execute([':customer_id' => $customerId]);
             if (!$customerStmt->fetchColumn()) {
-                $this->redirect('/admin/customer-contacts?error=customer');
+                $this->redirect('/system/customer-contacts?error=customer');
             }
 
             $contactColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts', true);
@@ -619,13 +619,13 @@ final class CustomerContactController extends AbstractController
                 'updated_by' => \current_user_id(),
             ];
             if (!filter_var($fieldValues['email'], FILTER_VALIDATE_EMAIL)) {
-                $this->redirect('/admin/customer-contacts?error=email_required');
+                $this->redirect('/system/customer-contacts?error=email_required');
             }
             if ($fieldValues['salutation'] === '' || $fieldValues['first_name'] === '' || $fieldValues['last_name'] === '') {
-                $this->redirect('/admin/customer-contacts?error=required_fields');
+                $this->redirect('/system/customer-contacts?error=required_fields');
             }
             if ($birthdayInput !== '' && $birthday === null) {
-                $this->redirect('/admin/customer-contacts?error=birthday');
+                $this->redirect('/system/customer-contacts?error=birthday');
             }
 
             $insertColumns = [];
@@ -653,11 +653,11 @@ final class CustomerContactController extends AbstractController
             $stmt = $pdo->prepare('INSERT INTO customer_contacts ('.implode(',', $insertColumns).') VALUES ('.implode(',', $insertPlaceholders).')');
             $stmt->execute($insertParams);
             $this->syncAddressBookAutomatically($this->customerContactInsertId($pdo));
-            $this->redirect('/admin/customer-contacts?saved=1');
+            $this->redirect('/system/customer-contacts?saved=1');
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT');
             error_log('['.$reference.'] Customer contact create failed: '.$e->getMessage());
-            $this->redirect('/admin/customer-contacts?error=save&ref='.rawurlencode($reference));
+            $this->redirect('/system/customer-contacts?error=save&ref='.rawurlencode($reference));
         }
     }
 

@@ -15,10 +15,10 @@ $historyValues=static function(array $values)use($area):array{
 <script src="/assets/admin/tenant-design.js" defer></script>
 <div class="wc-stack wc-stack--vertical">
 <div class="w-tabs-shell"><nav class="w-tabs-nav" aria-label="Mandanten">
-<?php foreach($panel['contexts'] as $context): ?><a class="w-tab-button" href="<?= e('/admin/settings/tenant-operations?'.http_build_query(['tenant'=>$context['id'],'area'=>$area])) ?>" <?= (int)$context['id']===$tenant?'aria-current="page"':'' ?>><?= e($context['name']) ?></a><?php endforeach; ?>
+<?php foreach($panel['contexts'] as $context): ?><a class="w-tab-button" href="<?= e('/system/settings/tenant-operations?'.http_build_query(['tenant'=>$context['id'],'area'=>$area])) ?>" <?= (int)$context['id']===$tenant?'aria-current="page"':'' ?>><?= e($context['name']) ?></a><?php endforeach; ?>
 </nav></div>
 <div class="wc-stack"><?= Ui::badge($panel['target']['name'],'neutral','world') ?><?php if($panel['primary']): ?><?= Ui::badge('Primärer Mandant: '.$panel['primary']['name'],'neutral') ?><?php endif; ?></div>
-<nav class="wc-stack" aria-label="Einstellungsbereiche"><?= Ui::button('Mailversand','/admin/settings/tenant-operations?tenant='.$tenant.'&area=mail','secondary','mail') ?><?= Ui::button('Nummernkreise','/admin/settings/tenant-operations?tenant='.$tenant.'&area=numbering','secondary','list') ?><?= Ui::button('Mandantenpflege','/admin/settings/tenants','secondary','world') ?></nav>
+<nav class="wc-stack" aria-label="Einstellungsbereiche"><?= Ui::button('Mailversand','/system/settings/tenant-operations?tenant='.$tenant.'&area=mail','secondary','mail') ?><?= Ui::button('Nummernkreise','/system/settings/tenant-operations?tenant='.$tenant.'&area=numbering','secondary','list') ?><?= Ui::button('Mandantenpflege','/system/settings/tenants','secondary','world') ?></nav>
 <?= Ui::alert('Lokale Mandantenkonfiguration. Externer Versand bleibt gesperrt. Bestehende Fachabläufe werden noch an die neuen Mandantenprofile und Nummernkreise angeschlossen.','info','Lokale Testinstallation') ?>
 <?php if(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
 <?php if($draft):$proposed=$draft['proposal']; ?>
@@ -32,10 +32,10 @@ $historyValues=static function(array $values)use($area):array{
 <tr><td data-label="Einstellung"><?= e($label) ?></td><td data-label="Bisher"><?= e($old['prefix'].' · '.$old['format']) ?></td><td data-label="Vorschau"><?= e($new['prefix'].' · '.$new['format']) ?><br><?= e(Numbers::preview($new['prefix'],$new['format'],$old['next_value'])) ?></td></tr>
 <?php endforeach;endif; ?></tbody></table></div>
 <?php if($area==='mail'): ?><p>SMTP-Kennwort: <?= $proposed['clear_secret']?'wird entfernt':($proposed['secret']!==null?'wird neu verschlüsselt hinterlegt':'bleibt unverändert') ?>.</p><?php else: ?><p>Laufende Zähler bleiben erhalten. Bestehende Nummern werden nicht umgeschrieben. Die Vorschau reserviert keine Nummer.</p><?php endif; ?>
-<form method="post" action="/admin/settings/tenant-operations"><?php $hidden(); ?><input type="hidden" name="operation" value="save"><input type="hidden" name="draft" value="<?= e($draftId) ?>"><div class="wc-stack"><?= Ui::button('Einstellungen speichern','','secondary','check',['type'=>'submit']) ?><?= Ui::button('Vorschau verwerfen','/admin/settings/tenant-operations?tenant='.$tenant.'&area='.$area,'secondary','close') ?></div></form>
+<form method="post" action="/system/settings/tenant-operations"><?php $hidden(); ?><input type="hidden" name="operation" value="save"><input type="hidden" name="draft" value="<?= e($draftId) ?>"><div class="wc-stack"><?= Ui::button('Einstellungen speichern','','secondary','check',['type'=>'submit']) ?><?= Ui::button('Vorschau verwerfen','/system/settings/tenant-operations?tenant='.$tenant.'&area='.$area,'secondary','close') ?></div></form>
 </div></section>
 <?php else: ?>
-<form method="post" action="/admin/settings/tenant-operations" class="wc-stack wc-stack--vertical" data-design-dirty>
+<form method="post" action="/system/settings/tenant-operations" class="wc-stack wc-stack--vertical" data-design-dirty>
 <?php $hidden(); ?><input type="hidden" name="operation" value="preview">
 <?php if($area==='mail'): ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Versandsystem und Absender</h2></header><div class="wc-section__body wc-form-grid">
@@ -63,7 +63,7 @@ $historyValues=static function(array $values)use($area):array{
 <?php if($write): ?><?= Ui::button('Änderungen als Vorschau prüfen','','secondary','eye',['type'=>'submit']) ?><?php endif; ?>
 </form>
 <?php if($area==='mail'&&$panel['canCopy']): ?>
-<section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Vom primären Mandanten übernehmen</h2></header><div class="wc-section__body"><p>Eigenständige Kopie der Versandeinstellungen von <?= e($panel['primary']['name']) ?>. Zugangsdaten und OAuth-Verbindungen werden nicht übernommen. Vor dem Speichern werden alle Änderungen angezeigt.</p><form method="post" action="/admin/settings/tenant-operations"><?php $hidden(); ?><input type="hidden" name="operation" value="copy"><?= Ui::button('Übernahme als Vorschau','','secondary','copy',['type'=>'submit']) ?></form></div></section>
+<section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Vom primären Mandanten übernehmen</h2></header><div class="wc-section__body"><p>Eigenständige Kopie der Versandeinstellungen von <?= e($panel['primary']['name']) ?>. Zugangsdaten und OAuth-Verbindungen werden nicht übernommen. Vor dem Speichern werden alle Änderungen angezeigt.</p><form method="post" action="/system/settings/tenant-operations"><?php $hidden(); ?><input type="hidden" name="operation" value="copy"><?= Ui::button('Übernahme als Vorschau','','secondary','copy',['type'=>'submit']) ?></form></div></section>
 <?php endif; ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Änderungshistorie</h2></header><div class="wc-section__body"><p class="wc-field__help">Letzte 20 Änderungen · Serverzeit. Kennwörter und Tokens werden nicht protokolliert.</p>
 <?php foreach($panel['history'] as $event): ?><details><summary><?= e($event['occurred_at'].' · '.$event['reason']) ?> · Benutzer #<?= (int)$event['actor_id'] ?></summary><?php $before=$historyValues(json_decode($event['before_values'],true));$after=$historyValues(json_decode($event['after_values'],true)); ?><ul><?php foreach($after as $label=>$value):if(($before[$label]??'')===$value)continue; ?><li><?= e($label.': '.($before[$label]??'–').' → '.$value) ?></li><?php endforeach; ?></ul></details><?php endforeach; ?>

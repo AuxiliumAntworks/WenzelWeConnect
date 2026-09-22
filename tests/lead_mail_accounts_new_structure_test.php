@@ -23,9 +23,9 @@ $actions = [
     'set-default-sender' => 'setDefaultSender',
     'disconnect' => 'disconnect',
 ];
-$assert(str_contains($routes, "\$router->get('/admin/leads/mail-accounts', [LeadMailAccountController::class, 'index'], 'customers.edit');"), 'Mailkontenseite ist nicht registriert.');
+$assert(str_contains($routes, "\$router->get('/system/leads/mail-accounts', [LeadMailAccountController::class, 'index'], 'customers.edit');"), 'Mailkontenseite ist nicht registriert.');
 foreach ($actions as $suffix => $method) {
-    $path = '/admin/leads/mail-accounts/'.$suffix;
+    $path = '/system/leads/mail-accounts/'.$suffix;
     $assert(str_contains($routes, "\$router->post('".$path."', [LeadMailAccountController::class, '".$method."'], 'customers.edit');"), 'POST-Route fehlt: '.$path);
     $assert(str_contains($controller, 'public function '.$method.'(): void'), 'Controller-Methode fehlt: '.$method);
 }
@@ -35,6 +35,6 @@ $assert(str_contains($controller, "Auth::requirePermission('customers.edit')"), 
 $assert(str_contains($controller, "render('leads/mail-accounts', LeadMailAccountService::pageData"), 'Mailkonten-Service rendert die neue View nicht.');
 $assert(!str_contains($service, 'Microsoft-Konten und Postfächer'), 'Mailkonten-Markup liegt noch im Service.');
 $assert(str_contains($view, 'Microsoft-Konten und Postfächer'), 'Mailkonten-Markup fehlt in der View.');
-$assert(!str_contains($legacy, "if(in_array(\$path,['/admin/leads/mail-accounts'"), 'Legacy-Mailkontenblock ist noch vorhanden.');
+$assert(!str_contains($legacy, "if(in_array(\$path,['/system/leads/mail-accounts'"), 'Legacy-Mailkontenblock ist noch vorhanden.');
 
 echo "lead mail accounts new structure test passed\n";

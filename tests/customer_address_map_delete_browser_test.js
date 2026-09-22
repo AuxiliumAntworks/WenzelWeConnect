@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  page.on('dialog',async dialog=>{assert.match(dialog.message(),/dauerhaft löschen/);if(accept)await dialog.accept();else await dialog.dismiss();});
  await page.route('**/*',route=>{
   const url=new URL(route.request().url());
-  if(url.pathname==='/admin/tools/address-map/delete'){
+  if(url.pathname==='/system/tools/address-map/delete'){
    const data=new URLSearchParams(route.request().postData());assert.equal(route.request().method(),'POST');assert.equal(data.get('customer_id'),'1');assert.equal(data.get('map_id'),'41');assert.ok([...data.keys()].some(k=>k!=='customer_id'&&k!=='map_id'),'CSRF submitted');requests++;
    return route.fulfill({contentType:'text/html; charset=utf-8',body:'<p role="status">Die Karte und ihre Rohdaten wurden gelöscht.</p>'});
   }

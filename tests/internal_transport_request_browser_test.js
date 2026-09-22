@@ -4,11 +4,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',error=>errors.push(error.message));
  const fixture=path.join(__dirname,'support/internal_transport_request_page.php');
  await page.route('**/*',route=>{const url=new URL(route.request().url());
-  if(url.pathname==='/admin/transport-requests/create')return route.fulfill({contentType:'text/html',body:execFileSync('php',[fixture])});
-  if(url.pathname==='/admin/transport-requests/customers')return route.fulfill({contentType:'application/json',body:execFileSync('php',[fixture,'customers',url.search.slice(1)])});
+  if(url.pathname==='/system/transport-requests/create')return route.fulfill({contentType:'text/html',body:execFileSync('php',[fixture])});
+  if(url.pathname==='/system/transport-requests/customers')return route.fulfill({contentType:'application/json',body:execFileSync('php',[fixture,'customers',url.search.slice(1)])});
   const file=path.join(__dirname,'../public',url.pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
  });
- await page.goto('http://internal.test/admin/transport-requests/create');
+ await page.goto('http://internal.test/system/transport-requests/create');
  const form=page.locator('#internal-transport-request'),field=name=>form.locator('[name="'+name+'"]');
  assert.equal(await form.locator('[data-transport-modes="sea"]').isVisible(),false);
  await page.locator('#itr-customer-search').fill('Muster');await page.locator('#itr-customer-results button').click();
@@ -32,7 +32,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await field('service_type').selectOption('ltl');assert.equal(await page.locator('#itr-items').isVisible(),true);assert.equal(await field('load_items[0][quantity]').isDisabled(),false);assert.equal(await field('load_items[0][quantity]').inputValue(),'2');
  await page.evaluate(()=>document.getElementById('internal-transport-request').addEventListener('submit',event=>{event.preventDefault();window.submitted=Object.fromEntries(new FormData(event.target));}));
  await form.locator('button[type=submit]').click();const posted=await page.evaluate(()=>window.submitted);assert.equal(posted.customer_id,'1');assert.equal(posted.recipient_id,'5');assert.equal(posted.service_type,'ltl');assert.equal(posted.origin_port,undefined,'Inactive mode fields excluded');
- await page.goto('http://internal.test/admin/transport-requests/create');await page.locator('#itr-customer-search').fill('Muster');await page.locator('#itr-customer-results button').click();await page.waitForFunction(()=>document.querySelector('[name=customer_id]').value==='1');await page.locator('#itr-customer-search').fill('Zweiter');assert.equal(await field('customer_id').inputValue(),'','Changing customer search clears stale assignment');
+ await page.goto('http://internal.test/system/transport-requests/create');await page.locator('#itr-customer-search').fill('Muster');await page.locator('#itr-customer-results button').click();await page.waitForFunction(()=>document.querySelector('[name=customer_id]').value==='1');await page.locator('#itr-customer-search').fill('Zweiter');assert.equal(await field('customer_id').inputValue(),'','Changing customer search clears stale assignment');
  await page.locator('#itr-customer-results button').click();await page.waitForFunction(()=>document.querySelector('[name=customer_id]').value==='2');
  const contactSearch=page.getByRole('combobox',{name:'Ansprechpartner beim Kunden',exact:true});
  assert.equal(await contactSearch.inputValue(),'','Company switch clears visible contact selection');assert.equal(await field('customer_contact_id').inputValue(),'');

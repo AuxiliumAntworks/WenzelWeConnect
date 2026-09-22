@@ -26,17 +26,17 @@ final class UserSignatureController extends AbstractController
                 }
                 \App\Services\SignatureTemplateService::saveTemplateHtml(\App\Core\Database::pdo(), (string)($_POST['template_html'] ?? ''));
                 Audit::log('signature.layout.updated', $userId, 'offer_settings', 'signature_template_html');
-                $this->redirect('/admin/signature?layout_saved=1#signature-layout');
+                $this->redirect('/system/signature?layout_saved=1#signature-layout');
             }
             if ((string)($_POST['action'] ?? '') === 'import_ad') {
                 try {
                     $result = \App\Services\M365ProfileService::read($pdo, $userId);
                     $count = \App\Services\SignatureM365ProfileService::import($pdo, $userId, is_array($result['profile'] ?? null) ? $result['profile'] : [], $userId);
                     Audit::log('signature.user.imported_ad', $userId, 'user', (string)$userId, ['fields' => $count, 'connection_id' => (int)($result['connection']['id'] ?? 0)]);
-                    $this->redirect('/admin/signature?ad_loaded='.(int)$count);
+                    $this->redirect('/system/signature?ad_loaded='.(int)$count);
                 } catch (\Throwable $e) {
                     Audit::log('signature.user.import_ad_failed', $userId, 'user', (string)$userId, ['error' => $e->getMessage()]);
-                    $this->redirect('/admin/signature?ad_error='.\urlencode($e->getMessage()));
+                    $this->redirect('/system/signature?ad_error='.\urlencode($e->getMessage()));
                 }
             }
             \App\Services\UserSignatureService::saveValues(
@@ -47,7 +47,7 @@ final class UserSignatureController extends AbstractController
                 $userId
             );
             Audit::log('signature.user.updated', $userId, 'user', (string)$userId);
-            $this->redirect('/admin/signature?saved=1');
+            $this->redirect('/system/signature?saved=1');
         }
 
         $rules = \App\Services\SignatureFieldService::rules(\App\Core\Database::pdo());

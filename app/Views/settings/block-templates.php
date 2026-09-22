@@ -26,12 +26,12 @@ $selectedSet = array_flip($selected);
             <p class="wc-card__subtitle">Beispiel: Standard Stückgut Österreich. Eine Vorlage lädt alle ausgewählten Bausteine gleichzeitig in ein Angebot.</p>
         </div>
         <div class="wc-actions">
-            <a class="uk-button uk-button-default" href="/admin/offers/blocks"><span uk-icon="arrow-left"></span> Bausteine</a>
-            <a class="uk-button uk-button-default" href="/admin/settings/block-groups">Kategorien</a>
+            <a class="uk-button uk-button-default" href="/system/offers/blocks"><span uk-icon="arrow-left"></span> Bausteine</a>
+            <a class="uk-button uk-button-default" href="/system/settings/block-groups">Kategorien</a>
         </div>
     </div>
 
-    <form method="post" action="/admin/settings/block-templates" class="w-block-template-form">
+    <form method="post" action="/system/settings/block-templates" class="w-block-template-form">
         <?= \csrf_field() ?>
         <input type="hidden" name="action" value="save_template">
         <input type="hidden" name="id" value="<?= (int)$form['id'] ?>">
@@ -66,7 +66,7 @@ $selectedSet = array_flip($selected);
                         <button class="uk-button w-primary uk-width-1-1" type="submit" name="action" value="save_template"><span uk-icon="check"></span> Vorlage speichern</button>
                         <?php if ($edit): ?>
                             <button class="uk-button uk-button-danger uk-width-1-1 uk-margin-small-top" type="submit" name="action" value="delete_template" formnovalidate onclick="return confirm('Bausteinvorlage wirklich deaktivieren/löschen? Sie wird danach nicht mehr zur Auswahl angeboten.');"><span uk-icon="trash"></span> Vorlage löschen</button>
-                            <a class="uk-button uk-button-default uk-width-1-1 uk-margin-small-top" href="/admin/settings/block-templates">Neue Vorlage</a>
+                            <a class="uk-button uk-button-default uk-width-1-1 uk-margin-small-top" href="/system/settings/block-templates">Neue Vorlage</a>
                         <?php endif; ?>
                     </section>
 
@@ -81,7 +81,7 @@ $selectedSet = array_flip($selected);
                                         <strong><?= e((string)$template['name']) ?></strong>
                                         <div class="w-small w-muted"><?= e((string)$template['code']) ?> · <?= (int)$template['item_count'] ?> Bausteine</div>
                                     </div>
-                                    <a class="uk-button <?= $isCurrent ? 'w-primary' : 'uk-button-default' ?> uk-button-small" href="/admin/settings/block-templates?edit=<?= (int)$template['id'] ?>"><span uk-icon="pencil"></span> Bearbeiten</a>
+                                    <a class="uk-button <?= $isCurrent ? 'w-primary' : 'uk-button-default' ?> uk-button-small" href="/system/settings/block-templates?edit=<?= (int)$template['id'] ?>"><span uk-icon="pencil"></span> Bearbeiten</a>
                                 </article>
                             <?php endforeach; ?>
                             <?php if (!$templates): ?>

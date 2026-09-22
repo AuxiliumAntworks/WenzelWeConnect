@@ -3,13 +3,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));let credentialRequests=0;
  await page.route('**/*',route=>{const url=new URL(route.request().url());
-  if(url.pathname==='/admin/tenders/portals')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/tender_portal_page.php')])});
+  if(url.pathname==='/system/tenders/portals')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/tender_portal_page.php')])});
   if(url.pathname==='/contacts')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/customer_contact_list_page.php')])});
-  if(url.pathname==='/admin/tenders/portals/customers')return route.fulfill({contentType:'application/json',body:execFileSync('php',[path.join(__dirname,'support/tender_portal_search.php'),url.searchParams.get('q')||''])});
-  if(url.pathname==='/admin/tenders/portals/credentials'){credentialRequests++;assert.equal(route.request().method(),'POST');return route.fulfill({json:{password:'test <img src=x> ä'}});}
+  if(url.pathname==='/system/tenders/portals/customers')return route.fulfill({contentType:'application/json',body:execFileSync('php',[path.join(__dirname,'support/tender_portal_search.php'),url.searchParams.get('q')||''])});
+  if(url.pathname==='/system/tenders/portals/credentials'){credentialRequests++;assert.equal(route.request().method(),'POST');return route.fulfill({json:{password:'test <img src=x> ä'}});}
   const file=path.join(__dirname,'../public',url.pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
  });
- await page.goto('http://portal.test/admin/tenders/portals');
+ await page.goto('http://portal.test/system/tenders/portals');
  const entry=page.locator('[data-portal-list] details'),summary=entry.locator('summary');
  assert.equal(await entry.getAttribute('open'),null,'Portal details start collapsed');
  assert.ok((await summary.innerText()).includes('Portal Ä') && (await summary.innerText()).includes('Müller & Söhne'),'Summary shows portal and customer');
@@ -48,7 +48,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await form.locator('[name=login_interval_days]').fill('0');await form.locator('button[type=submit]').click();assert.equal(await page.evaluate(()=>window.saved.length),0);
  await form.locator('[name=login_interval_days]').fill('30');await form.locator('button[type=submit]').click();assert.equal(await page.evaluate(()=>window.saved[0].reminder_enabled),'1');
  assert.equal(await page.evaluate(()=>window.saved[0].customer_id),'1','Chosen customer is submitted');
- await page.locator('[data-customer-selected] a').getAttribute('href').then(href=>assert.equal(href,'/admin/customers/show?id=1'));
+ await page.locator('[data-customer-selected] a').getAttribute('href').then(href=>assert.equal(href,'/system/customers/show?id=1'));
  await page.locator('[data-customer-clear]').click();assert.equal(await form.locator('[name=customer_id]').inputValue(),'');
  await page.locator('#portal-customer-search').fill('K00130');await page.locator('[data-customer-results] button').first().waitFor();
  await page.locator('#portal-customer-search').press('Escape');assert.equal(await page.locator('[data-customer-results]').isVisible(),false);

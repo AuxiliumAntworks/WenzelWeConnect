@@ -10,9 +10,9 @@ final class MicrosoftLoginFlowService
     public static function start(PDO $pdo, array $server, array &$session): string
     {
 
-    if (!\App\Services\MicrosoftLoginConfig::isEnabled($pdo)) { return '/admin/login?oauth_error='.urlencode('Microsoft Login ist nicht aktiviert.'); }
+    if (!\App\Services\MicrosoftLoginConfig::isEnabled($pdo)) { return '/system/login?oauth_error='.urlencode('Microsoft Login ist nicht aktiviert.'); }
     $clientId = trim((string)OfferSettingStore::get($pdo, 'auth_m365_client_id', ''));
-    if ($clientId === '') { return '/admin/login?oauth_error='.urlencode('Microsoft Login ist nicht konfiguriert.'); }
+    if ($clientId === '') { return '/system/login?oauth_error='.urlencode('Microsoft Login ist nicht konfiguriert.'); }
     $state = bin2hex(random_bytes(24));
     $session['wenzel_auth_m365_state'] = $state;
     $params = [
@@ -53,7 +53,7 @@ final class MicrosoftLoginFlowService
         return ['next'=>$next];
     } catch (Throwable $e) {
         Audit::log('login.microsoft_failed', null, 'users', null, ['error'=>$e->getMessage()]);
-        return ['next'=>'/admin/login?oauth_error='.urlencode($e->getMessage())];
+        return ['next'=>'/system/login?oauth_error='.urlencode($e->getMessage())];
     }
 
     }

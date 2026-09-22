@@ -81,7 +81,7 @@ final class BrowserTestAccessService
     }
 
     /** @return array{token_id:int,expires_at:string,user:array}|null */
-    public static function consume(string $rawToken, string $clientIp, string $userAgent): ?array
+    public static function consume(string $rawToken, string $clientIp, string $userAgent, ?array $server = null): ?array
     {
         if (!preg_match('/^[A-Za-z0-9_-]{43}$/', $rawToken) || !filter_var($clientIp, FILTER_VALIDATE_IP)) {
             return null;
@@ -110,6 +110,9 @@ final class BrowserTestAccessService
                 $pdo->rollBack();
                 return null;
             }
+
+            $_SESSION ??= [];
+            \App\Tenancy\TenantLoginAccess::guardGrant($pdo, (int)$row['id'], $server ?? $_SERVER, $_SESSION);
 
             $update = $pdo->prepare('UPDATE browser_test_access_tokens
                 SET used_at=NOW(), used_ip=:used_ip, used_user_agent=:used_user_agent, updated_at=NOW()

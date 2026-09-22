@@ -24,7 +24,7 @@ header_register_callback(static function(): void {
 });
 $path = rawurldecode((string)(parse_url($_SERVER['REQUEST_URI'] ?? '/',PHP_URL_PATH) ?: '/'));
 if (str_contains($path,"\0") || str_contains($path,'\\') || preg_match('~(?:^|/)\.~',$path)) { http_response_code(404); exit; }
-if (preg_match('~^/(cron|webhooks?|admin/login/microsoft|admin/oauth)(?:/|$)~',$path)) { http_response_code(503); exit('Externe Anbindungen und Jobs sind in der lokalen Testumgebung gesperrt.'); }
+if (preg_match('~^/(cron|webhooks?|(?:admin|system)/login/microsoft|(?:admin|system)/oauth)(?:/|$)~',$path)) { http_response_code(503); exit('Externe Anbindungen und Jobs sind in der lokalen Testumgebung gesperrt.'); }
 if (preg_match('~^/(assets|vendor|storage/fonts)/~',$path)) {
     $base = str_starts_with($path,'/storage/') ? $root.'/site' : $root.'/site/public';
     $file = realpath($base.$path);
@@ -38,8 +38,4 @@ ob_start(static function(string $html): string {
     $banner = '<div style="background:#fff1a8;color:#281c00;padding:8px 16px;font:600 14px system-ui;position:relative;z-index:99999">LOKALER TEST · Nur synthetische Daten · Versand und externe Verbindungen gesperrt</div>';
     return preg_replace('/(<body\b[^>]*>)/i','$1'.$banner,$html,1) ?? $html;
 });
-if (in_array(rtrim($path,'/'),['/admin/login','/admin/2fa'],true)) {
-    require $root.'/site/public'.rtrim($path,'/').'/index.php';
-} else {
-    require $root.'/site/public/index.php';
-}
+require $root.'/site/public/index.php';

@@ -22,12 +22,12 @@ final class TenantWorkspaceController extends AbstractController
                 if(($c['type']??null)!=='workspace_switch'||($c['scope']??null)!=='workspace'||!is_int($c['tenant']??null)||!is_string($c['expected']??null))throw new DomainException('Falscher Formularbezug.');
                 $service->select($actor,$c['tenant'],$c['expected'],$_SESSION);
                 // Never accept caller-provided redirects, filters or business object IDs.
-                $this->redirect('/admin/tenant-home',303);
+                $this->redirect('/system/tenant-home',303);
             }
             $state=$service->state($actor,$_SESSION);$canReadOffers=false;
             if($state['current']&&OfferReadMode::enabled())$canReadOffers=(new OfferActionPermissionResolver(Database::pdo()))->resolve($actor,(int)$state['current']['id'],'action.offers.view')->permissionGranted;
             return $this->render('tenancy/workspace-home',compact('state','canReadOffers'));
-        }catch(PermissionConflict $e){http_response_code(409);return \e($e->getMessage()).' <a href="/admin/tenant-home">Startseite neu laden</a>';}
+        }catch(PermissionConflict $e){http_response_code(409);return \e($e->getMessage()).' <a href="/system/tenant-home">Startseite neu laden</a>';}
         catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
         catch(InvalidArgumentException $e){http_response_code(422);return \e($e->getMessage());}
     }

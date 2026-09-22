@@ -23,7 +23,7 @@ final class MailTemplateSettingsController extends AbstractController
                 http_response_code(422);
                 return $this->render('settings/mail-templates', ['groups'=>MailTemplateSettingsService::pageData($pdo, $_POST), 'error'=>$error->getMessage()]);
             }
-            $this->redirect('/admin/settings/mail-templates?saved=1');
+            $this->redirect('/system/settings/mail-templates?saved=1');
         }
         return $this->render('settings/mail-templates', ['groups'=>MailTemplateSettingsService::pageData($pdo)]);
     }

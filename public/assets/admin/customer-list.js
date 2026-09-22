@@ -39,7 +39,7 @@
           if (alphabet && nextAlphabet) alphabet.innerHTML = nextAlphabet.innerHTML;
           var meta = doc.querySelector('.wc-pagination__meta');
           feedback.textContent = meta ? meta.textContent + ' Unternehmen' : 'Suchergebnis aktualisiert.';
-          if (updateUrl !== false) history.replaceState({customerSearch:true}, '', target);
+          if (updateUrl !== false) history.replaceState({...history.state, customerSearch:true}, '', target);
         }).catch(function (error) {
           if (current !== sequence || error.name === 'AbortError') return;
           results.style.opacity = '1';

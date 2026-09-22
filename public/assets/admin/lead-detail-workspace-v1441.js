@@ -79,7 +79,7 @@
         }
         function search(){
             if(controller)controller.abort();controller=new AbortController();setState('Leads werden geladen …');
-            var url='/admin/leads/link-search?current_id='+encodeURIComponent(currentId)+'&mode='+encodeURIComponent(mode)+'&q='+encodeURIComponent(input.value.trim());
+            var url='/system/leads/link-search?current_id='+encodeURIComponent(currentId)+'&mode='+encodeURIComponent(mode)+'&q='+encodeURIComponent(input.value.trim());
             fetch(url,{credentials:'same-origin',headers:{'Accept':'application/json'},signal:controller.signal}).then(function(response){return response.json().then(function(data){if(!response.ok||!data.ok)throw new Error(data.error||'Suche fehlgeschlagen.');return data;});}).then(render).catch(function(error){if(error&&error.name==='AbortError')return;setState(error&&error.message?error.message:'Suche derzeit nicht möglich.');});
         }
         input.addEventListener('focus',function(){if(!results.classList.contains('is-open'))search();});

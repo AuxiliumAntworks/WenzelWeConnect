@@ -12,7 +12,7 @@
     };
     field('customer_contact_id').disabled=!customer || !(customer.contacts||[]).length;
     async function customerJson(query, signal) {
-        const response = await fetch('/admin/transport-requests/customers?' + query, {signal, headers:{Accept:'application/json'}});
+        const response = await fetch('/system/transport-requests/customers?' + query, {signal, headers:{Accept:'application/json'}});
         if (!response.ok) throw new Error('customer');
         return (await response.json()).data;
     }

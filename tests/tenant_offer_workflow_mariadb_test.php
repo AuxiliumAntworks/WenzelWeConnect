@@ -117,11 +117,16 @@ try {
     repairAssert(in_array(1,$exportIds,true)&&!array_intersect([3,4,5,6],$exportIds),'Report/export predicate crossed object/tenant boundary');
     require __DIR__.'/support/tenant_offer_approval_cases.php';
     require __DIR__.'/support/tenant_offer_archive_cases.php';
+    require __DIR__.'/support/tenant_offer_pdf_rule_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_design_cases.php';
+    $pdo->exec('CREATE TABLE customer_address_maps(id INT PRIMARY KEY,tenant_id INT,customer_id INT,title VARCHAR(180),rows_json TEXT,image_name VARCHAR(80))');
+    $pdo->exec('CREATE TABLE offer_address_maps(offer_id INT,map_id INT,created_at DATETIME)');
     require __DIR__.'/support/tenant_offer_snapshot_cases.php';
     require __DIR__.'/support/tenant_offer_calculation_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_catalog_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_asset_cases.php';
+    require __DIR__.'/support/tenant_offer_pdf_image_cases.php';
+    require __DIR__.'/support/tenant_offer_pdf_map_cases.php';
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
     $fails(fn()=>$access->requireAction(1,$w,'create'));
     echo "Offer workflow boundary: actions, own/all scope, foreign child IDs, source family, delivery lock, resource ownership/grant/revocation and membership passed.\n";

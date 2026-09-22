@@ -22,9 +22,9 @@
   var openCustomerButton = document.getElementById('offer-open-customer-button');
   var customerPicker = document.getElementById('offerCustomerPicker');
   var contactPicker = document.getElementById('offerContactPicker');
-  var customerUrl = form.getAttribute('data-customer-search-url') || '/admin/offers/customer-search';
-  var contactUrl = form.getAttribute('data-contact-search-url') || '/admin/offers/contact-search';
-  var addressUrl = form.getAttribute('data-address-search-url') || '/admin/offers/address-search';
+  var customerUrl = form.getAttribute('data-customer-search-url') || '/system/offers/customer-search';
+  var contactUrl = form.getAttribute('data-contact-search-url') || '/system/offers/contact-search';
+  var addressUrl = form.getAttribute('data-address-search-url') || '/system/offers/address-search';
 
   if (!customerSelect || !contactSelect || !contactIdsSelect || !customerInput || !contactInput) return;
 
@@ -228,13 +228,13 @@
       var customerMeta = [text(customerOption.dataset.customerNumber), text(customerOption.dataset.customerLocation || customerOption.dataset.customerCity)].filter(Boolean).join(' · ');
       var customerWarning = text(customerOption.dataset.addressQualityWarning);
       if (customerWarning) customerMeta = customerWarning + (customerMeta ? ' · ' + customerMeta : '');
-      customerSelected.appendChild(selectedCard('customer', customerName, customerMeta, clearCustomer, '/admin/customers/show?id=' + encodeURIComponent(customerSelect.value)));
+      customerSelected.appendChild(selectedCard('customer', customerName, customerMeta, clearCustomer, '/system/customers/show?id=' + encodeURIComponent(customerSelect.value)));
       customerClear.classList.add('is-visible');
       customerInput.setAttribute('aria-invalid', 'false');
       customerInput.setCustomValidity('');
-      if (openCustomerButton) openCustomerButton.href = '/admin/customers/show?id=' + encodeURIComponent(customerSelect.value);
+      if (openCustomerButton) openCustomerButton.href = '/system/customers/show?id=' + encodeURIComponent(customerSelect.value);
       if (newContactButton) {
-        newContactButton.href = '/admin/offers/customer-contact/create?customer_id=' + encodeURIComponent(customerSelect.value) + '&customer_address_id=' + encodeURIComponent(addressSelect ? addressSelect.value || '0' : '0');
+        newContactButton.href = '/system/offers/customer-contact/create?customer_id=' + encodeURIComponent(customerSelect.value) + '&customer_address_id=' + encodeURIComponent(addressSelect ? addressSelect.value || '0' : '0');
         newContactButton.classList.remove('is-disabled');
         newContactButton.setAttribute('aria-disabled', 'false');
       }
@@ -244,7 +244,7 @@
       }
     } else {
       customerClear.classList.remove('is-visible');
-      if (openCustomerButton) openCustomerButton.href = '/admin/customers';
+      if (openCustomerButton) openCustomerButton.href = '/system/customers';
       if (newContactButton) {
         newContactButton.classList.add('is-disabled');
         newContactButton.setAttribute('aria-disabled', 'true');
@@ -267,7 +267,7 @@
           contactName,
           contactMetaParts.join(' · '),
           function () { removeContact(selectedContact.value); },
-          '/admin/customer-contact/edit?customer_id=' + encodeURIComponent(selectedContact.dataset.customerId || customerSelect.value) + '&id=' + encodeURIComponent(selectedContact.value)
+          '/system/customer-contact/edit?customer_id=' + encodeURIComponent(selectedContact.dataset.customerId || customerSelect.value) + '&id=' + encodeURIComponent(selectedContact.value)
         );
         if (!isPrimary) {
           var actions = card.querySelector('.w-offer-selected-card__actions');
@@ -634,7 +634,7 @@
           UIkit.notification({ message: 'Bitte zuerst ein Unternehmen auswählen.', status: 'warning', pos: 'bottom-right' });
         }
       } else {
-        newContactButton.href = '/admin/offers/customer-contact/create?customer_id=' + encodeURIComponent(customerSelect.value) + '&customer_address_id=' + encodeURIComponent(addressSelect ? addressSelect.value || '0' : '0');
+        newContactButton.href = '/system/offers/customer-contact/create?customer_id=' + encodeURIComponent(customerSelect.value) + '&customer_address_id=' + encodeURIComponent(addressSelect ? addressSelect.value || '0' : '0');
       }
     }, true);
   }

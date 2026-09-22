@@ -25,7 +25,7 @@ final class UserProfileService
             $savedPreferences = UserPreferenceService::saveDefined($pdo, $uid, $preferenceInput, array_keys($userPreferenceDefinitions));
             if (array_key_exists(UserPreferenceService::CUSTOMER_REVENUE_ONLY, $savedPreferences)) {
                 if (!isset($state['admin_filter_memory']) || !is_array($state['admin_filter_memory'])) { $state['admin_filter_memory'] = []; }
-                $customerFilterMemory = &$state['admin_filter_memory']['/admin/customers'];
+                $customerFilterMemory = &$state['admin_filter_memory']['/system/customers'];
                 if (!is_array($customerFilterMemory)) { $customerFilterMemory = ['query' => [], 'saved_at' => time()]; }
                 if (!is_array($customerFilterMemory['query'] ?? null)) { $customerFilterMemory['query'] = []; }
                 $customerFilterMemory['query']['revenue_only'] = $savedPreferences[UserPreferenceService::CUSTOMER_REVENUE_ONLY] ? '1' : '0';
@@ -36,7 +36,7 @@ final class UserProfileService
                 'before' => array_intersect_key($beforePreferences, $userPreferenceDefinitions),
                 'after' => $savedPreferences,
             ]);
-            return ['redirect'=>'/admin/profile?preferences_saved=1#user-preferences'];
+            return ['redirect'=>'/system/profile?preferences_saved=1#user-preferences'];
         } catch (Throwable $e) {
             error_log('User preferences save failed: '.$e->getMessage());
             $userPreferenceError = 'Die persönlichen Einstellungen konnten nicht gespeichert werden. Bitte prüfen, ob die aktuelle Datenbankmigration ausgeführt wurde.';

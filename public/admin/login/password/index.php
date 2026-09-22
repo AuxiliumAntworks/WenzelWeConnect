@@ -26,7 +26,7 @@ try {
 
             if ($twoFactorEnabled) {
                 direct_begin_two_factor((int)$user['id']);
-                direct_redirect('/admin/2fa/');
+                direct_redirect('/system/2fa/');
             }
 
             direct_finalize_login($user);
@@ -56,7 +56,7 @@ if (!empty($_GET['two_factor_locked'])) {
 if ($error !== '') {
     echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
 }
-echo '<form method="post" action="/admin/login/password/">' . direct_csrf_field();
+echo '<form method="post" action="/system/login/password/">' . direct_csrf_field();
 echo '<div class="uk-margin"><label>Benutzername oder E-Mail</label><input class="uk-input" name="login" required autofocus autocomplete="username"></div>';
 echo '<div class="uk-margin"><label>Passwort</label><input class="uk-input" type="password" name="password" required autocomplete="current-password"></div>';
 echo '<button class="uk-button w-primary uk-width-1-1">Einloggen</button>';

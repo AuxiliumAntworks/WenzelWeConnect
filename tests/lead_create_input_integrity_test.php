@@ -10,7 +10,7 @@ foreach([
     'DateTimeImmutable::createFromFormat',
     'id="leadEditorForm" autocomplete="off"',
     'name="subject" value="\'.e($r[\'subject\']).\'" autocomplete="off"',
-    '/assets/admin/leads-form.js?v=6',
+    '/assets/admin/leads-form.js?v=6-system1',
 ] as $needle){
     if(!str_contains($controller,$needle)){
         throw new RuntimeException('Lead-Create-Schutz fehlt: '.$needle);

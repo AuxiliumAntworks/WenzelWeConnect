@@ -10,8 +10,8 @@ $detail = (string) file_get_contents($root.'/app/Admin/lead_detail_view.php');
 $legacy = (string) file_get_contents($root.'/public/index.php');
 
 foreach ([
-    "->get('/admin/leads/send-internal', [LeadInternalMailController::class, 'show'], 'offers.mail')",
-    "->post('/admin/leads/send-internal', [LeadInternalMailController::class, 'send'], 'offers.mail')",
+    "->get('/system/leads/send-internal', [LeadInternalMailController::class, 'show'], 'offers.mail')",
+    "->post('/system/leads/send-internal', [LeadInternalMailController::class, 'send'], 'offers.mail')",
 ] as $needle) {
     if (!str_contains($routes, $needle)) {
         fwrite(STDERR, "Missing internal lead mail route: {$needle}\n");
@@ -40,13 +40,13 @@ foreach (['recipient_contact_ids[]', 'senderOptions', 'document_ids[]', 'attach_
         exit(1);
     }
 }
-foreach (['wc-button wc-button--secondary', '/admin/leads/send-internal?id=', 'Intern senden'] as $needle) {
+foreach (['wc-button wc-button--secondary', '/system/leads/send-internal?id=', 'Intern senden'] as $needle) {
     if (!str_contains($detail, $needle)) {
         fwrite(STDERR, "Missing internal lead mail action-area invariant: {$needle}\n");
         exit(1);
     }
 }
-if (str_contains($legacy, "if (\$path==='/admin/leads/send-internal')") || str_contains($legacy, "if(\$path==='/admin/leads/send-internal')")) {
+if (str_contains($legacy, "if (\$path==='/system/leads/send-internal')") || str_contains($legacy, "if(\$path==='/system/leads/send-internal')")) {
     fwrite(STDERR, "Legacy internal lead mail route remains active.\n");
     exit(1);
 }

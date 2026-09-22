@@ -21,12 +21,12 @@ RewriteRule ^(?:_database|_docs|_readme|app|import|storage|tools|vendor)(?:/|$) 
 
 # Alte Diagnose-/Installationsendpunkte niemals ausliefern, auch wenn die Domain
 # auf das Projektverzeichnis statt auf /public zeigt.
-RewriteRule ^(?:debug_500\.php|install_check\.php|admin/rewrite-test\.php)$ - [R=404,L]
+RewriteRule ^(?:debug_500\.php|install_check\.php|(?:admin|system)/rewrite-test\.php)$ - [R=404,L]
 
 # Falls die Domain auf das Projektverzeichnis zeigt, trotzdem sauber in /public routen.
 RewriteRule ^$ public/index.php [L]
-RewriteRule ^admin/?$ public/index.php [QSA,L]
-RewriteRule ^admin/(.*)$ public/index.php [QSA,L]
+RewriteRule ^(?:admin|system)/?$ public/index.php [QSA,L]
+RewriteRule ^(?:admin|system)/(.*)$ public/index.php [QSA,L]
 
 # Nur nach den Sicherheitssperren bestehende öffentliche Dateien/Ordner ausliefern.
 RewriteCond %{REQUEST_FILENAME} -f [OR]

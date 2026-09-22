@@ -33,7 +33,7 @@ final class CustomerHierarchyRenderer
             $isCurrent = $id === $currentId;
             $meta = \App\Views\CustomerHierarchyRenderer::meta($row);
             $html = '<li class="w-company-tree-item'.($isCurrent ? ' is-current' : '').'">';
-            $html .= '<div class="w-company-tree-node"><span class="w-company-tree-marker"></span><div><a href="/admin/customers/show?id='.$id.'"><strong>'.e((string)($row['name'] ?? 'Unternehmen')).'</strong></a>'.($isCurrent ? ' <span class="uk-label w-company-current-label">Aktuelles Unternehmen</span>' : '').($meta !== '' ? '<div class="w-small w-muted">'.e($meta).'</div>' : '').'</div></div>';
+            $html .= '<div class="w-company-tree-node"><span class="w-company-tree-marker"></span><div><a href="/system/customers/show?id='.$id.'"><strong>'.e((string)($row['name'] ?? 'Unternehmen')).'</strong></a>'.($isCurrent ? ' <span class="uk-label w-company-current-label">Aktuelles Unternehmen</span>' : '').($meta !== '' ? '<div class="w-small w-muted">'.e($meta).'</div>' : '').'</div></div>';
             $children = $byParent[$id] ?? [];
             if ($children) {
                 usort($children, static fn(int $a, int $b): int => strnatcasecmp((string)($byId[$a]['name'] ?? ''), (string)($byId[$b]['name'] ?? '')));

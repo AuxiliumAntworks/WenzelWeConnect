@@ -11,7 +11,7 @@ if (!empty($migrationMissing)) {
 page_start('SVS-Versicherung', 'Preisstaffel nach Warenwert je Sendung zentral pflegen.');
 alert_saved();
 echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field();
-echo '<div class="w-actionbar"><div><h2 class="w-card-title">SVS-Preisstaffel</h2><p class="w-card-subtitle">Diese Staffel wird vom Baustein „SVS-Versicherung“ verwendet.</p></div><div class="w-actions"><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button><a class="uk-button uk-button-default" href="/admin/offers/surcharges">Zurück</a></div></div>';
+echo '<div class="w-actionbar"><div><h2 class="w-card-title">SVS-Preisstaffel</h2><p class="w-card-subtitle">Diese Staffel wird vom Baustein „SVS-Versicherung“ verwendet.</p></div><div class="w-actions"><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button><a class="uk-button uk-button-default" href="/system/offers/surcharges">Zurück</a></div></div>';
 echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Warenwert von</th><th>Warenwert bis</th><th>Preis / Sendung</th><th>Bezeichnung</th><th>Hinweis</th><th>Anfrage</th></tr></thead><tbody>';
 foreach ($rows as $r) {
     echo '<tr><td><input type="hidden" name="id[]" value="'.(int)$r['id'].'"><input class="uk-input" name="goods_value_from[]" value="'.e(number_format((float)$r['goods_value_from'],2,',','')).'"></td>';

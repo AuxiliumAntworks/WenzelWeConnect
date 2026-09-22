@@ -28,7 +28,7 @@ final class SeaFreightSettingsController extends AbstractController
             try {
                 $service->save($pdo, $blockId, $_POST, (int)\current_user_id());
                 Audit::log('offer.block.sea_freight.settings.updated', \current_user_id(), 'offer_block', (string)$blockId);
-                $this->redirect('/admin/settings/sea-freight?block_id='.$blockId.'&saved=1');
+                $this->redirect('/system/settings/sea-freight?block_id='.$blockId.'&saved=1');
             } catch (DomainException $exception) {
                 $error = $exception->getMessage();
             }

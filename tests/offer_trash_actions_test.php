@@ -12,10 +12,10 @@ function trashRequest(array $request): array {
 }
 $related = trashRelated(trashFixture());
 foreach (['hide','restore'] as $action) {
-    $base = ['path'=>'/admin/offers/'.$action.'/','hidden'=>$action === 'restore','post'=>['_csrf'=>'request-token','offer_id'=>11,'hidden_reason'=>' Größe & Süd ']];
+    $base = ['path'=>'/system/offers/'.$action.'/','hidden'=>$action === 'restore','post'=>['_csrf'=>'request-token','offer_id'=>11,'hidden_reason'=>' Größe & Süd ']];
     $result = trashRequest($base);
     trashSame(302, $result['status'], 'Successful '.$action.' redirects');
-    trashSame($action === 'hide' ? '/admin/offers?hidden=1' : '/admin/offers/show?id=11&restored=1', $result['redirect'], 'Existing success destination');
+    trashSame($action === 'hide' ? '/system/offers?hidden=1' : '/system/offers/show?id=11&restored=1', $result['redirect'], 'Existing success destination');
     trashSame($action === 'hide' ? '2026-09-06 12:34:56' : null, $result['offer']['hidden_at'], 'Actual HTTP action updates visibility');
     trashSame(7, $result['offer'][$action === 'hide' ? 'hidden_by' : 'restored_by'], 'HTTP actor supplied to service');
     trashSame($action === 'hide' ? 'Größe & Süd' : null, $result['offer']['hidden_reason'], 'Reason through HTTP boundary');
@@ -51,16 +51,16 @@ foreach (['hide','restore'] as $action) {
     trashSame(false, $result['matched'], 'Write action only registered for POST');
     trashSame([], $result['queries'], 'GET does not perform write/schema work');
 }
-$show = ['path'=>'/admin/offers/hide','post'=>['_csrf'=>'request-token','offer_id'=>11,'return_to'=>'show']];
-trashSame('/admin/offers/trash?hidden=1', trashRequest($show)['redirect'], 'Hide from detail returns to trash');
+$show = ['path'=>'/system/offers/hide','post'=>['_csrf'=>'request-token','offer_id'=>11,'return_to'=>'show']];
+trashSame('/system/offers/trash?hidden=1', trashRequest($show)['redirect'], 'Hide from detail returns to trash');
 
-$list = ['path'=>'/admin/offers/trash/','method'=>'GET','hidden'=>true,'many'=>true];
+$list = ['path'=>'/system/offers/trash/','method'=>'GET','hidden'=>true,'many'=>true];
 foreach ([['page'=>2,'per_page'=>25], ['page'=>999,'per_page'=>50], ['page'=>-2,'per_page'=>3], ['page'=>1,'per_page'=>100]] as $get) {
     $request = $list; $request['get'] = $get; $result = trashRequest($request);
     $size = in_array($get['per_page'], [25,50,100], true) ? $get['per_page'] : 25;
     $pages = (int)ceil(61 / $size); $page = min($pages, max(1, $get['page']));
     trashSame(['total'=>61,'per_page'=>$size,'page'=>$page,'pages'=>$pages,'offset'=>($page-1)*$size,'allowed'=>[25,50,100]], $result['pagination'], 'Actual shared pagination state');
-    trashSame(min($size, 61-($page-1)*$size), substr_count($result['body'], 'action="/admin/offers/restore"'), 'Controller applies page bounds to service query');
+    trashSame(min($size, 61-($page-1)*$size), substr_count($result['body'], 'action="/system/offers/restore"'), 'Controller applies page bounds to service query');
     trashSame([], $result['audit'], 'List is read-only');
 }
 $search = $list; $search['get'] = ['q'=>' Straße ','status'=>' draft ','hidden'=>'1']; $result = trashRequest($search);

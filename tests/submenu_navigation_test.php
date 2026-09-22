@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../app/bootstrap.php';
-$html=App\Views\SubmenuLinkRenderer::item('/admin/offers?scope=mine&name=%C3%96','Größe & <Test>','file-text',true);
+$html=App\Views\SubmenuLinkRenderer::item('/system/offers?scope=mine&name=%C3%96','Größe & <Test>','file-text',true);
 $dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$html);$xp=new DOMXPath($dom);
 $links=$xp->query('//li/a');
 if($links->length!==2||$xp->query('//a//a')->length)throw new RuntimeException('Two sibling links required');
@@ -10,15 +10,37 @@ if($links[0]->getAttribute('href')!==$links[1]->getAttribute('href'))throw new R
 if(!str_contains($html,'Größe &amp; &lt;Test&gt;')||!str_contains($html,'uk-active'))throw new RuntimeException('Escaping and active state');
 if($links[1]->getAttribute('aria-label')!=='Größe & <Test> – In neuem Tab öffnen')throw new RuntimeException('Accessible link label');
 $fixture=__DIR__.'/support/submenu_navigation_page.php';
-foreach (['','restricted=1'] as $query) {
+foreach (['','restricted=1','no_settings=1','settings_active=1'] as $query) {
     $output=[];$code=0;
     exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg($fixture).' '.escapeshellarg($query),$output,$code);
     if ($code!==0) { throw new RuntimeException('Navigation fixture failed'); }
     $nav=new DOMDocument();@$nav->loadHTML('<?xml encoding="UTF-8">'.implode("\n",$output));$xpath=new DOMXPath($nav);
-    $target='a[@href="/admin/transport-requests/create"]';
-    $expected=$query===''?2:0;
-    if ($xpath->query('//ul[li/strong[text()="Tools"]]//'.$target)->length!==$expected) { throw new RuntimeException('Internal request must be in Tools with permission guard'); }
-    if ($xpath->query('//ul[li/strong[text()="Leads"]]//'.$target)->length!==0) { throw new RuntimeException('Internal request must not remain in Leads submenu'); }
+    if ($xpath->query('//a[@href="/system/tools/customer-data-compare"]')->length) { throw new RuntimeException('MSSQL comparison removed from desktop and mobile navigation'); }
+    $settingsExpected=in_array($query,['restricted=1','no_settings=1'],true)?0:2;
+    foreach (['//details[@class="w-user-menu"]','//div[@id="w-offcanvas"]//div[contains(@class,"w-small")]'] as $personalMenu) {
+        if ($xpath->query($personalMenu.'//a[@href="/system/settings/offers"]')->length!==$settingsExpected) throw new RuntimeException('Settings belong in permitted personal menus only');
+        if ($query==='settings_active=1' && $xpath->query($personalMenu.'//li[contains(@class,"uk-active")]/a[@href="/system/settings/offers"]')->length!==2) throw new RuntimeException('Settings subpages mark overview active');
+    }
+    $mailExpected=$query==='restricted=1'?0:1;
+    if ($xpath->query('//div[@class="wc-nav-actions"]/a[@href="/mail" and @target="wenzel-wemail" and @aria-label="WeMail öffnen"]/preceding-sibling::*[1][@data-nav-search]')->length!==$mailExpected) throw new RuntimeException('WeMail icon follows search with existing permission and named window');
+    if ($xpath->query('//ul[@class="uk-navbar-nav"]//a[@href="/mail"]')->length) throw new RuntimeException('WeMail moved from main navigation to action icons');
+    if ($xpath->query('//ul[@class="uk-navbar-nav"]//a[starts-with(@href,"/system/settings/")]')->length) throw new RuntimeException('No settings in main navigation');
+    if ($xpath->query('//div[@id="w-offcanvas"]//li[@class="uk-nav-header" and text()="Einstellungen"]')->length) throw new RuntimeException('No standalone mobile settings section');
+    foreach (['customers','leads','tools'] as $panel) {
+        $base='//div[contains(concat(" ",normalize-space(@class)," ")," wc-nav-panel--'.$panel.' ")]';
+        if ($xpath->query($base.'/div[@class="w-dropdown-intro"]')->length!==1) throw new RuntimeException('Full-width title must be separate from columns: '.$panel);
+    }
+    $leadColumns=$xpath->query('//div[contains(@class,"wc-nav-panel--leads")]/ul[contains(@class,"wc-nav-lead-section")]');
+    if ($leadColumns->length!==2 || $xpath->query('.//a[@href="/system/documents"]',$leadColumns[0])->length!==0 || $xpath->query('.//a[@href="/system/documents"]',$leadColumns[1])->length!==2) throw new RuntimeException('Documents belong in the second lead column');
+    if (str_contains($nav->textContent,'Import & Eingang') || str_contains($nav->textContent,'Zuletzt aktualisierte offene Leads')) throw new RuntimeException('Removed lead menu text must not be rendered');
+    if ($xpath->query('//ul[contains(@class,"wc-nav-tool-section")]')->length!==3) throw new RuntimeException('Three tool columns required');
+    $target='a[@href="/system/transport-requests/create"]';
+    $expected=$query==='restricted=1'?0:2;
+    if ($xpath->query('//div[contains(concat(" ",normalize-space(@class)," ")," wc-nav-panel--tools ")]//'.$target)->length!==$expected) { throw new RuntimeException('Internal request must be in Tools with permission guard'); }
+    if ($xpath->query('//div[contains(concat(" ",normalize-space(@class)," ")," wc-nav-panel--leads ")]//'.$target)->length!==0) { throw new RuntimeException('Internal request must not remain in Leads submenu'); }
     if ($xpath->query('//'.$target)->length!==$expected*2) { throw new RuntimeException('Desktop and mobile navigation must both include the permitted Tools link'); }
 }
 echo "submenu navigation tests passed\n";
+
+$preview=App\Views\TenantWorkspaceRenderer::render(['id'=>1]);
+if (!str_contains($preview,'disabled') || !str_contains($preview,'WZ') || str_contains($preview,'<form') || str_contains($preview,'data-tenant-workspace')) throw new RuntimeException('Inactive tenant preview must be visible without switching behavior');

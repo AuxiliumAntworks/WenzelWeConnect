@@ -25,14 +25,14 @@ if (isset($_GET['deleted'])): ?>
         <p class="w-card-subtitle">Offene Ausschreibungen, Fristen und Preisabfragen im Überblick.</p>
     </div>
     <div class="w-actions">
-        <?php if (\App\Auth\Auth::can('tenders.analytics')): ?><a class="uk-button uk-button-default" href="/admin/tenders/analysis"><span uk-icon="table"></span> Auswertung</a><?php endif; ?>
-        <a class="uk-button uk-button-default" href="/admin/tenders/portals"><span uk-icon="link"></span> Portalliste</a>
-        <a class="uk-button uk-button-default" href="/admin/tenders?send_reminders=1"><span uk-icon="bell"></span> Reminder prüfen</a>
-        <a class="uk-button w-primary" href="/admin/tenders/create"><span uk-icon="plus"></span> Neue Ausschreibung</a>
+        <?php if (\App\Auth\Auth::can('tenders.analytics')): ?><a class="uk-button uk-button-default" href="/system/tenders/analysis"><span uk-icon="table"></span> Auswertung</a><?php endif; ?>
+        <a class="uk-button uk-button-default" href="/system/tenders/portals"><span uk-icon="link"></span> Portalliste</a>
+        <a class="uk-button uk-button-default" href="/system/tenders?send_reminders=1"><span uk-icon="bell"></span> Reminder prüfen</a>
+        <a class="uk-button w-primary" href="/system/tenders/create"><span uk-icon="plus"></span> Neue Ausschreibung</a>
     </div>
 </div>
 
-<form id="tenderLiveSearchForm" method="get" action="/admin/tenders" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom w-tender-list-filter">
+<form id="tenderLiveSearchForm" method="get" action="/system/tenders" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom w-tender-list-filter">
     <?php if ($customerId > 0): ?><input type="hidden" name="customer_id" value="<?= $customerId ?>"><?php endif; ?>
     <input type="hidden" name="page" value="1">
     <input type="hidden" name="signal" id="tenderSignalFilter" value="<?= \e($signal) ?>">
@@ -54,7 +54,7 @@ if (isset($_GET['deleted'])): ?>
             <label for="tenderLiveSearchSort">Sortierung</label>
             <select class="uk-select" id="tenderLiveSearchSort" name="sort"><?= \App\Views\TenderRenderer::optionsHtml($sortOptions, $sort) ?></select>
         </div>
-        <div class="w-tender-list-filter__actions"><button type="submit" class="uk-button uk-button-default"><span uk-icon="search"></span> Filtern</button><a class="uk-button uk-button-default" href="/admin/tenders?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div>
+        <div class="w-tender-list-filter__actions"><button type="submit" class="uk-button uk-button-default"><span uk-icon="search"></span> Filtern</button><a class="uk-button uk-button-default" href="/system/tenders?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div>
     </div>
 </form>
 
@@ -84,7 +84,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
                 $nextSignal = $signal === $key ? '' : $key;
                 $filterQuery = ['q'=>$query,'status'=>($nextSignal === 'grey' && $status === '' ? '_all' : $status),'category_code'=>$category ?? '', 'customer_id'=>$customerId,'sort'=>$sort,'per_page'=>(int)$pagination['per_page'],'signal'=>$nextSignal,'page'=>1];
             ?>
-            <a class="w-tender-signal-filter<?= $signal === $key ? ' is-active' : '' ?>" data-tender-signal="<?= \e($nextSignal) ?>" href="/admin/tenders?<?= \e(http_build_query($filterQuery)) ?>"<?= $signal === $key ? ' aria-current="true"' : '' ?>><?php if ($key !== ''): ?><i class="w-tender-dot <?= \e($key) ?>" aria-hidden="true"></i><?php endif; ?><?= \e($label) ?></a>
+            <a class="w-tender-signal-filter<?= $signal === $key ? ' is-active' : '' ?>" data-tender-signal="<?= \e($nextSignal) ?>" href="/system/tenders?<?= \e(http_build_query($filterQuery)) ?>"<?= $signal === $key ? ' aria-current="true"' : '' ?>><?php if ($key !== ''): ?><i class="w-tender-dot <?= \e($key) ?>" aria-hidden="true"></i><?php endif; ?><?= \e($label) ?></a>
             <?php endforeach; ?>
         </nav>
     </header>
@@ -110,11 +110,11 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
         $salesName = trim((string)($row['sales_name'] ?? ''));
     ?>
         <article class="w-tender-list-item signal-<?= \e($signal) ?> status-<?= \e($statusClass) ?>" title="<?= \e($signalTitle) ?>">
-            <div class="w-tender-list-item__number"><a href="/admin/tenders/show?id=<?= (int)$row['id'] ?>" aria-label="<?= \e('Ausschreibung Nummer '.(int)$row['id']) ?>"><?= (int)$row['id'] ?></a></div>
+            <div class="w-tender-list-item__number"><a href="/system/tenders/show?id=<?= (int)$row['id'] ?>" aria-label="<?= \e('Ausschreibung Nummer '.(int)$row['id']) ?>"><?= (int)$row['id'] ?></a></div>
             <div class="w-tender-list-item__main">
                 <div class="w-tender-list-item__identity">
                     <div class="w-tender-list-item__customer"><?= \e((string)$row['customer_name']) ?></div>
-                    <a class="w-tender-list-item__title" href="/admin/tenders/show?id=<?= (int)$row['id'] ?>" title="<?= \e((string)$row['title']) ?>"><?= \e((string)$row['title']) ?></a>
+                    <a class="w-tender-list-item__title" href="/system/tenders/show?id=<?= (int)$row['id'] ?>" title="<?= \e((string)$row['title']) ?>"><?= \e((string)$row['title']) ?></a>
                     <div class="w-small w-muted" data-tender-category><strong><?= \e(\App\Services\TenderCategoryService::label($row['category_code'] ?? null)) ?></strong></div>
                     <?php if ($canViewTenderSalesPotential ?? false):
                         $salesSummary = \App\Services\SalesPotentialValues::summary($row);
@@ -142,7 +142,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
                 </div>
             </div>
             <div class="w-tender-list-item__actions">
-                <a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/tenders/show?id=<?= (int)$row['id'] ?>" title="Ausschreibung öffnen" aria-label="Ausschreibung öffnen"><span uk-icon="pencil"></span></a>
+                <a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/tenders/show?id=<?= (int)$row['id'] ?>" title="Ausschreibung öffnen" aria-label="Ausschreibung öffnen"><span uk-icon="pencil"></span></a>
 
             </div>
         </article>

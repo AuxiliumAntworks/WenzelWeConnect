@@ -192,8 +192,8 @@ final class LeadMailInboxController extends AbstractController
             }
             try {
                 $result = \App\Services\WeMailAssignmentService::assign($context, $messageId, $target, $targetId, $content, (int)($_POST['customer_id'] ?? 0), (int)($_POST['customer_contact_id'] ?? 0));
-                if ($target === 'lead') { $this->redirect('/admin/leads/show?id='.$targetId.'&mail_imported=1&documents_uploaded='.$result['count'].'#lead-documents'); }
-                $this->redirect('/admin/customers/show?id='.$targetId.'&documents_uploaded='.$result['count'].'#customer-tab-documents');
+                if ($target === 'lead') { $this->redirect('/system/leads/show?id='.$targetId.'&mail_imported=1&documents_uploaded='.$result['count'].'#lead-documents'); }
+                $this->redirect('/system/customers/show?id='.$targetId.'&documents_uploaded='.$result['count'].'#customer-tab-documents');
             } catch (Throwable $exception) {
                 $this->redirect('/mail/assign?'.http_build_query($this->mailContextQuery($context) + ['message_id'=>$messageId, 'assign_to'=>$target, 'content'=>$content, 'customer_contact_id'=>(int)($_POST['customer_contact_id']??0), 'customer_id'=>(int)($_POST['customer_id']??0),'target_id'=>$targetId,'error'=>$exception->getMessage()]));
             }
@@ -209,7 +209,7 @@ final class LeadMailInboxController extends AbstractController
     public function index(): string
     {
         $weMailPath = (string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '');
-        $isWeMail = !empty($_GET['wemail']) || in_array($weMailPath, ['/mail', '/admin/wemail'], true);
+        $isWeMail = !empty($_GET['wemail']) || in_array($weMailPath, ['/mail', '/system/wemail'], true);
         $context = $this->context();
         $pdo = $context['pdo'];
         $currentUserId = $context['user_id'];
@@ -260,7 +260,7 @@ final class LeadMailInboxController extends AbstractController
         $requestedCustomerId = max(0, (int)($_GET['customer_id'] ?? $_POST['customer_id'] ?? 0));
         $messageId = trim((string)($_GET['message_id'] ?? $_POST['message_id'] ?? ''));
         if ($messageId === '') {
-            $this->redirect('/admin/leads/mail-inbox?error='.\urlencode('Keine E-Mail ausgewählt.').($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : ''));
+            $this->redirect('/system/leads/mail-inbox?error='.\urlencode('Keine E-Mail ausgewählt.').($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : ''));
         }
 
         try {
@@ -276,7 +276,7 @@ final class LeadMailInboxController extends AbstractController
             $duplicate->execute([':source_reference' => $sourceReference]);
             $existingLeadId = (int)($duplicate->fetchColumn() ?: 0);
             if ($existingLeadId > 0) {
-                $this->redirect('/admin/leads/show?id='.$existingLeadId.'&mail_already_imported=1');
+                $this->redirect('/system/leads/show?id='.$existingLeadId.'&mail_already_imported=1');
             }
 
             $match = \App\Services\LeadMailCustomerService::matchSender($pdo, (string)$sender['email']);
@@ -299,14 +299,14 @@ final class LeadMailInboxController extends AbstractController
             if (isset($_GET['error'])) {
                 echo '<div class="uk-alert-danger" uk-alert>Bitte Unternehmen und Betreff vollständig auswählen.</div>';
             }
-            echo '<div class="w-actionbar"><div><h2 class="w-card-title">E-Mail als neuen Lead übernehmen</h2><p class="w-card-subtitle">'.\e((string)$mailbox['mailbox_address']).' · '.\e((string)($message['subject'] ?? '(ohne Betreff)')).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/mail-inbox?connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : '').'"><span uk-icon="arrow-left"></span> Zurück</a></div></div>';
+            echo '<div class="w-actionbar"><div><h2 class="w-card-title">E-Mail als neuen Lead übernehmen</h2><p class="w-card-subtitle">'.\e((string)$mailbox['mailbox_address']).' · '.\e((string)($message['subject'] ?? '(ohne Betreff)')).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/leads/mail-inbox?connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : '').'"><span uk-icon="arrow-left"></span> Zurück</a></div></div>';
             $this->renderCreateForm($message, $messageId, $mailbox, $sender, $match, $customers, $contacts, $users, $currentUserId, $connectionId, $mailboxId, $folderId, $bodyText, $bodyContent, strtolower((string)($body['contentType'] ?? '')) === 'html');
             \page_end();
             return (string)ob_get_clean();
         } catch (Throwable $e) {
             $ref = 'LEADMAIL-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)), 0, 8);
             error_log($ref.' '.$e->getMessage()."\n".$e->getTraceAsString());
-            $this->redirect('/admin/leads/mail-inbox?error='.\urlencode('E-Mail konnte nicht geladen werden. Fehlerreferenz: '.$ref).($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : ''));
+            $this->redirect('/system/leads/mail-inbox?error='.\urlencode('E-Mail konnte nicht geladen werden. Fehlerreferenz: '.$ref).($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : ''));
         }
     }
 
@@ -316,9 +316,9 @@ final class LeadMailInboxController extends AbstractController
         try {
             $result = \App\Services\WeMailLeadCreationService::create(Database::pdo(), (int)\current_user_id(), $_POST, $message, $messageId, $mailbox, $sender, $sourceReference, $connectionId, $mailboxId, $folderId, $bodyText, $mailDate);
         } catch (\InvalidArgumentException $error) {
-            $this->redirect('/admin/leads/mail-inbox/create?message_id='.\rawurlencode($messageId).'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).'&customer_id='.(int)($_POST['customer_id'] ?? 0).'&error=validation');
+            $this->redirect('/system/leads/mail-inbox/create?message_id='.\rawurlencode($messageId).'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).'&customer_id='.(int)($_POST['customer_id'] ?? 0).'&error=validation');
         }
-        $this->redirect('/admin/leads/show?id='.$result['leadId'].'&created_from_mail=1&import_mode='.\rawurlencode($result['importMode']).($result['warning'] !== '' ? '&mail_warning='.\urlencode($result['warning']) : ''));
+        $this->redirect('/system/leads/show?id='.$result['leadId'].'&created_from_mail=1&import_mode='.\rawurlencode($result['importMode']).($result['warning'] !== '' ? '&mail_warning='.\urlencode($result['warning']) : ''));
     }
 
     private function renderCreateForm(array $message, string $messageId, array $mailbox, array $sender, array $match, array $customers, array $contacts, array $users, int $currentUserId, int $connectionId, int $mailboxId, string $folderId, string $bodyText, string $bodyContent, bool $bodyIsHtml): void
@@ -358,7 +358,7 @@ final class LeadMailInboxController extends AbstractController
         $query = $_GET;
         unset($query['_filter_reset']);
         $paginationPath = (string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '');
-        if (in_array($paginationPath, ['/mail', '/admin/wemail'], true) || !empty($_GET['wemail'])) {
+        if (in_array($paginationPath, ['/mail', '/system/wemail'], true) || !empty($_GET['wemail'])) {
             unset($query['message_id'], $query['wemail']);
         }
 
@@ -425,11 +425,11 @@ final class LeadMailInboxController extends AbstractController
         $query = $_GET;
         unset($query['_filter_reset']);
         $path = (string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '');
-        $isWeMail = in_array($path, ['/mail', '/admin/wemail'], true) || !empty($_GET['wemail']);
+        $isWeMail = in_array($path, ['/mail', '/system/wemail'], true) || !empty($_GET['wemail']);
         if ($isWeMail) { unset($query['message_id'], $query['wemail']); }
         $query['page'] = max(1, $page);
         $query['per_page'] = $perPage;
-        return ($isWeMail ? '/mail' : '/admin/leads/mail-inbox').'?'.http_build_query($query);
+        return ($isWeMail ? '/mail' : '/system/leads/mail-inbox').'?'.http_build_query($query);
     }
 
     private function mailContextQuery(array $context): array

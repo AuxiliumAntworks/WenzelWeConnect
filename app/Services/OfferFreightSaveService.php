@@ -56,7 +56,7 @@ final class OfferFreightSaveService
                 $findStmt = $pdo->prepare($sqlFind);
                 $findStmt->execute($paramsFind);
                 $foundSetId = (int)($findStmt->fetchColumn() ?: 0);
-                $target = '/admin/offers/freight?offer_id='.(int)$offerId.($blockInstanceId ? '&block_instance_id='.(int)$blockInstanceId : '').'&country_code='.rawurlencode($destinationCountry).'&pallet_type_code='.rawurlencode($loadUnitCode);
+                $target = '/system/offers/freight?offer_id='.(int)$offerId.($blockInstanceId ? '&block_instance_id='.(int)$blockInstanceId : '').'&country_code='.rawurlencode($destinationCountry).'&pallet_type_code='.rawurlencode($loadUnitCode);
                 if ($foundSetId > 0) { $target .= '&tariff_set_id='.$foundSetId.'&assistant_match=1'; }
                 else { $target .= '&matrix_not_found=1'; }
                 redirect($target.'#freight-assistant');
@@ -67,18 +67,18 @@ final class OfferFreightSaveService
                 if ($deleteId > 0) {
                     $pdo->prepare('DELETE FROM offer_freight_tariff_lines WHERE id=:id AND offer_id=:offer_id')->execute([':id'=>$deleteId, ':offer_id'=>$offerId]);
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&saved=1');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&saved=1');
             }
     
             if (in_array($action, ['delete_offer_matrix', 'delete_all_lines'], true)) {
                 $this->deleteOfferMatrix($pdo, $offerId, $blockInstanceId);
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&matrix_deleted=1#customer-matrix');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&matrix_deleted=1#customer-matrix');
             }
     
             if ($action === 'import_offer_excel_matrix') {
                 $tariffSetId = 0;
                 $rawExcel = (string)($_POST['excel_matrix_data'] ?? '');
-                $returnBase = '/admin/offers/freight/?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId;
+                $returnBase = '/system/offers/freight/?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId;
                 try {
                     if (trim($rawExcel) === '') { throw new RuntimeException('Keine Excel-Daten eingefügt.'); }
                     $validation = \App\Services\FreightMatrixParser::validate($rawExcel);
@@ -220,7 +220,7 @@ final class OfferFreightSaveService
                     }
                 }
                 if ($blockInstanceId > 0 && $tariffSetId > 0) { \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_tariff_set_id', $tariffSetId); }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_saved=1');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_saved=1');
             }
     
             if ($action === 'insert_matrix') {
@@ -241,7 +241,7 @@ final class OfferFreightSaveService
                         \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
                     }
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_loaded=1#customer-matrix');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_loaded=1#customer-matrix');
             }
     
             if ($action === 'sort_offer_matrix_rows_by_label') {
@@ -250,7 +250,7 @@ final class OfferFreightSaveService
                     \App\Services\FreightMatrixCatalogService::sortRowsByLabel($pdo, $tariffSetId);
                     \App\Services\OfferFreightMatrixService::rebuildLineSort($pdo, $offerId, $tariffSetId, $blockInstanceId);
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_rows_sorted=1#customer-matrix');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_rows_sorted=1#customer-matrix');
             }
     
             if ($action === 'renumber_offer_matrix_rows') {
@@ -307,7 +307,7 @@ final class OfferFreightSaveService
                         \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
                     }
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_rows_renumbered=1#customer-matrix-tools');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_rows_renumbered=1#customer-matrix-tools');
             }
     
             if ($action === 'convert_offer_matrix_prices') {
@@ -360,7 +360,7 @@ final class OfferFreightSaveService
                     }
                     \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_prices_converted='.$conversionMode.'#customer-matrix-tools');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_prices_converted='.$conversionMode.'#customer-matrix-tools');
             }
     
             if ($action === 'move_offer_matrix_row') {
@@ -408,7 +408,7 @@ final class OfferFreightSaveService
                         } catch (Throwable $e) { if ($pdo->inTransaction()) { $pdo->rollBack(); } throw $e; }
                     }
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_row_moved=1#customer-matrix');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_row_moved=1#customer-matrix');
             }
     
             if ($action === 'delete_offer_matrix_row') {
@@ -427,7 +427,7 @@ final class OfferFreightSaveService
                     \App\Services\OfferFreightMatrixService::rebuildLineSort($pdo, $offerId, $tariffSetId, $blockInstanceId);
                     \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_row_deleted=1#customer-matrix');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_row_deleted=1#customer-matrix');
             }
     
             if (in_array($action, ['save_offer_matrix', 'save_offer_matrix_and_close'], true)) {
@@ -467,9 +467,9 @@ final class OfferFreightSaveService
                     \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId, current_user_id());
                 }
                 if ($saveAndClose) {
-                    redirect('/admin/offers/show?id='.$offerId.'&freight_matrix_saved=1');
+                    redirect('/system/offers/show?id='.$offerId.'&freight_matrix_saved=1');
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetIdForRows.'&customer_matrix_saved=1#customer-matrix');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetIdForRows.'&customer_matrix_saved=1#customer-matrix');
             }
     
             if ($action === 'add_offer_matrix_row') {
@@ -536,7 +536,7 @@ final class OfferFreightSaveService
                         throw $e;
                     }
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_row_added=1#customer-matrix');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_row_added=1#customer-matrix');
             }
     
             if ($action === 'apply_offer_matrix_zone_adjustment') {
@@ -628,7 +628,7 @@ final class OfferFreightSaveService
                         }
                     } catch (Throwable $ignore) {}
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&zone_adjustment_saved=1#customer-matrix-adjustment');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&zone_adjustment_saved=1#customer-matrix-adjustment');
             }
     
             if ($action === 'push_offer_matrix_to_general') {
@@ -649,7 +649,7 @@ final class OfferFreightSaveService
                         ]);
                     }
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&general_matrix_saved=1#customer-matrix');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&general_matrix_saved=1#customer-matrix');
             }
     
     
@@ -709,7 +709,7 @@ final class OfferFreightSaveService
                     \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_valid_to', trim((string)($_POST['matrix_basis_valid_to'] ?? '')));
                 }
                 if ($tariffSetId > 0) { \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id()); }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_basis_saved=1#customer-matrix-basis');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_basis_saved=1#customer-matrix-basis');
             }
     
             if ($action === 'save_offer_matrix_as_new_general') {
@@ -772,9 +772,9 @@ final class OfferFreightSaveService
                     }
                     if ($blockInstanceId > 0) { \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_tariff_set_id', $newSetId); }
                     \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $newSetId, $blockInstanceId, current_user_id());
-                    redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$newSetId.'&new_general_matrix_saved=1#customer-matrix');
+                    redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$newSetId.'&new_general_matrix_saved=1#customer-matrix');
                 }
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_clone_error=1#customer-matrix-basis');
+                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_clone_error=1#customer-matrix-basis');
             }
     
             $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0) ?: null;
@@ -821,7 +821,7 @@ final class OfferFreightSaveService
                 $pdo->prepare('INSERT INTO offer_freight_tariff_lines (offer_id, block_instance_id, tariff_set_id, zone_id, price_row_id, pallet_count, route_label, from_text, to_text, net_price, quantity, net_total, note, sort_order, created_by, updated_by, created_at, updated_at) VALUES (:offer_id, :block_instance_id, :tariff_set_id, :zone_id, :price_row_id, :pallet_count, :route_label, :from_text, :to_text, :net_price, :quantity, :net_total, :note, :sort_order, :created_by, :uid, NOW(), NOW())')->execute($insertData);
             }
             if ($blockInstanceId > 0 && $tariffSetId) { \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_tariff_set_id', (int)$tariffSetId); }
-            redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&saved=1');
+            redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&saved=1');
     }
 
     private function deleteOfferMatrix(PDO $pdo, int $offerId, int $blockInstanceId): void

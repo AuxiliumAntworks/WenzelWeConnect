@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});
  try {
   const page=await browser.newPage();let calls=0;
-  await page.route('**/admin/settings/shippingnet-companies/vies',async route=>{
+  await page.route('**/system/settings/shippingnet-companies/vies',async route=>{
    calls++;const body=new URLSearchParams(route.request().postData());assert.equal(body.get('line'),'2');assert.equal(body.get('csrf'),'token');
    await route.fulfill({json:calls===1?{ok:true,valid:true,uid:'ATU12345678',name:'<script>registry</script>',address:'Auer-Welsbach-Gasse 36 AT-8055 Graz',address_display:'Auer-Welsbach-Gasse 36\n8055 Graz,\nÖsterreich',address_country:'AT',address_fields:{street:'Auer-Welsbach-Gasse 36',zip:'8055',city:'Graz',country_code:'AT'},message:'Gültig'}:{ok:false,valid:false,message:'VIES nicht erreichbar'}});
   });

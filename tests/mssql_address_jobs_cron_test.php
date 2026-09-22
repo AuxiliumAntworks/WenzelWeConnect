@@ -15,7 +15,7 @@ foreach ([
     'App\\Services\\CronAccessService::provided($_GET, $_SERVER)' => $cronController,
     'dirname(__DIR__, 3).\'/public/cron/mssql-address-jobs/index.php\'' => $view,
     '--key=&lt;System-Cron-Schlüssel&gt;' => $view,
-    '/admin/system/cron-jobs' => $view,
+    '/system/system/cron-jobs' => $view,
 ] as $needle => $source) {
     if (!str_contains($source, $needle)) {
         throw new RuntimeException('MSSQL-Cron-Invariante fehlt: '.$needle);

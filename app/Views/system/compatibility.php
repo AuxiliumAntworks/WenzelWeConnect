@@ -20,7 +20,7 @@ $statusLabels = ['ok'=>'OK', 'warning'=>'Warnung', 'error'=>'Fehler', 'info'=>'I
 $statusClasses = ['ok'=>'uk-label-success', 'warning'=>'uk-label-warning', 'error'=>'uk-label-danger', 'info'=>''];
 $statusIcons = ['ok'=>'check', 'warning'=>'warning', 'error'=>'ban', 'info'=>'info'];
 
-echo '<div class="'.$overallClass.'" uk-alert><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:14px"><div><strong>'.$overallLabel.'</strong><br><span class="w-small">Geprüft am '.e((string)($report['checked_at'] ?? '')).' · PHP '.e((string)($report['php_version'] ?? '')).' · '.e((string)($report['sapi'] ?? '')).'</span></div><a class="uk-button uk-button-default" href="/admin/system/compatibility"><span uk-icon="refresh"></span> Neu prüfen</a></div></div>';
+echo '<div class="'.$overallClass.'" uk-alert><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:14px"><div><strong>'.$overallLabel.'</strong><br><span class="w-small">Geprüft am '.e((string)($report['checked_at'] ?? '')).' · PHP '.e((string)($report['php_version'] ?? '')).' · '.e((string)($report['sapi'] ?? '')).'</span></div><a class="uk-button uk-button-default" href="/system/system/compatibility"><span uk-icon="refresh"></span> Neu prüfen</a></div></div>';
 
 echo '<div class="uk-grid-small uk-child-width-1-4@m uk-child-width-1-2@s" uk-grid>';
 foreach ([

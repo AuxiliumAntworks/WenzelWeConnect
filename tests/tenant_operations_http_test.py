@@ -2,7 +2,7 @@
 import runpy,re,html
 from pathlib import Path
 s=runpy.run_path(str(Path(__file__).with_name('local_web_smoke_test.py')))
-get=s['get'];root=s['root'];path='/admin/settings/tenant-operations'
+get=s['get'];root=s['root'];path='/system/settings/tenant-operations'
 def inputs(markup):
     data={html.unescape(k):html.unescape(v) for k,v in re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"',markup) if k!='clear_password'}
     for name,options in re.findall(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>',markup,re.S):data[html.unescape(name)]=html.unescape(re.search(r'<option value="([^"]+)" selected',options).group(1))

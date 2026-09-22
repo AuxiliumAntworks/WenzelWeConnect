@@ -16,7 +16,7 @@ final class TenderController extends AbstractController
         if (isset($_GET['send_reminders'])) {
             Auth::requirePermission('tenders.edit');
             $result = \App\Services\TenderReminderService::sendDueReminders($pdo);
-            $this->redirect('/admin/tenders?reminders_sent='.(int)$result['sent'].'&reminders_failed='.(int)$result['failed']);
+            $this->redirect('/system/tenders?reminders_sent='.(int)$result['sent'].'&reminders_failed='.(int)$result['failed']);
         }
 
         $query = trim((string)($_GET['q'] ?? ''));
@@ -123,7 +123,7 @@ final class TenderController extends AbstractController
             $ref = $this->errorReference('TENDER-SHOW', $e);
             \page_start('Ausschreibung Fehler', 'Die Ausschreibung konnte nicht geladen werden.');
             echo '<div class="uk-alert-danger" uk-alert><h3>Ausschreibung konnte nicht geladen werden</h3><p>Fehlerreferenz: <strong>'.\e($ref).'</strong></p><p>'.\e($e->getMessage()).'</p></div>';
-            echo '<p><a class="uk-button uk-button-default" href="/admin/tenders"><span uk-icon="list"></span> Zur Übersicht</a> <a class="uk-button uk-button-default" href="/admin/tenders/show?id='.(int)($_GET['id'] ?? 0).'&debug=1"><span uk-icon="warning"></span> erneut prüfen</a></p>';
+            echo '<p><a class="uk-button uk-button-default" href="/system/tenders"><span uk-icon="list"></span> Zur Übersicht</a> <a class="uk-button uk-button-default" href="/system/tenders/show?id='.(int)($_GET['id'] ?? 0).'&debug=1"><span uk-icon="warning"></span> erneut prüfen</a></p>';
             \page_end();
         }
     }
@@ -146,7 +146,7 @@ final class TenderController extends AbstractController
                 return;
             }
             \App\Services\TenderRepository::activity($pdo, $id, 'tender.created', 'Ausschreibung angelegt');
-            $this->redirect('/admin/tenders/show?id='.$id.'&saved=1');
+            $this->redirect('/system/tenders/show?id='.$id.'&saved=1');
         }
         $tender = [];
         $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
@@ -201,7 +201,7 @@ final class TenderController extends AbstractController
                 return;
             }
             \App\Services\TenderRepository::activity($pdo, $id, 'tender.updated', 'Ausschreibung aktualisiert');
-            $this->redirect('/admin/tenders/show?id='.$id.'&saved=1');
+            $this->redirect('/system/tenders/show?id='.$id.'&saved=1');
         }
         \page_start('Ausschreibung bearbeiten', (string)$tender['title']);
         \App\Views\TenderRenderer::renderForm(\App\Services\TenderPageService::form($pdo, $tender, \current_user_id()));
@@ -240,7 +240,7 @@ final class TenderController extends AbstractController
         if (!\current_user_is_superadmin()) {
             http_response_code(403);
             \page_start('Zugriff verweigert', 'Nur Superadmins dürfen Ausschreibungen löschen.');
-            echo '<div class="uk-alert-danger" uk-alert>Nur Superadmins dürfen Ausschreibungen löschen.</div><p><a class="uk-button uk-button-default" href="/admin/tenders">Zur Übersicht</a></p>';
+            echo '<div class="uk-alert-danger" uk-alert>Nur Superadmins dürfen Ausschreibungen löschen.</div><p><a class="uk-button uk-button-default" href="/system/tenders">Zur Übersicht</a></p>';
             \page_end();
             return;
         }
@@ -248,11 +248,11 @@ final class TenderController extends AbstractController
         $id = (int)($_POST['tender_id'] ?? 0);
         try {
             \App\Services\TenderRepository::delete($pdo, $id);
-            $this->redirect('/admin/tenders?deleted=1&deleted_id='.$id);
+            $this->redirect('/system/tenders?deleted=1&deleted_id='.$id);
         } catch (Throwable $e) {
             $ref = $this->errorReference('TENDER-DELETE', $e);
             \page_start('Ausschreibung löschen', 'Die Ausschreibung konnte nicht gelöscht werden.');
-            echo '<div class="uk-alert-danger" uk-alert><h3>Ausschreibung konnte nicht gelöscht werden</h3><p>Fehlerreferenz: <strong>'.\e($ref).'</strong></p><p>'.\e($e->getMessage()).'</p></div><p><a class="uk-button uk-button-default" href="/admin/tenders/show?id='.$id.'">Zur Ausschreibung</a> <a class="uk-button uk-button-default" href="/admin/tenders">Zur Übersicht</a></p>';
+            echo '<div class="uk-alert-danger" uk-alert><h3>Ausschreibung konnte nicht gelöscht werden</h3><p>Fehlerreferenz: <strong>'.\e($ref).'</strong></p><p>'.\e($e->getMessage()).'</p></div><p><a class="uk-button uk-button-default" href="/system/tenders/show?id='.$id.'">Zur Ausschreibung</a> <a class="uk-button uk-button-default" href="/system/tenders">Zur Übersicht</a></p>';
             \page_end();
         }
     }
@@ -269,7 +269,7 @@ final class TenderController extends AbstractController
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
         $result = \App\Services\TenderMailService::sendForApproval($pdo, $id, (array)($_POST['approval_recipients'] ?? []));
-        $this->redirect((int)($result['sent'] ?? 0) === 1 ? '/admin/tenders/show?id='.$id.'&approval_sent=1' : '/admin/tenders/approval?id='.$id.'&approval_failed=1');
+        $this->redirect((int)($result['sent'] ?? 0) === 1 ? '/system/tenders/show?id='.$id.'&approval_sent=1' : '/system/tenders/approval?id='.$id.'&approval_failed=1');
     }
 
     public function finalDocumentsMail(): string
@@ -300,7 +300,7 @@ final class TenderController extends AbstractController
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
         if (empty($_POST['mail_form'])) {
-            $this->redirect('/admin/tenders/final-documents-mail?id='.$id);
+            $this->redirect('/system/tenders/final-documents-mail?id='.$id);
         }
         $result = \App\Services\TenderMailService::sendFinalDocumentsToCustomer(
             $pdo,
@@ -311,11 +311,11 @@ final class TenderController extends AbstractController
             (string)($_POST['body'] ?? '')
         );
         if ((int)($result['sent'] ?? 0) === 1) {
-            $this->redirect('/admin/tenders/show?id='.$id.'&final_documents_sent=1&documents='.(int)($result['documents'] ?? 0).'#tender-documents');
+            $this->redirect('/system/tenders/show?id='.$id.'&final_documents_sent=1&documents='.(int)($result['documents'] ?? 0).'#tender-documents');
         }
         $reason = (string)($result['reason'] ?? 'bitte prüfen');
         $reason = ['no_customer_email'=>'keine gültige Kunden-E-Mail', 'no_documents'=>'keine Ergebnisdokumente vorhanden', 'documents_unreadable'=>'Ergebnisdokumente nicht lesbar'][$reason] ?? $reason;
-        $this->redirect('/admin/tenders/show?id='.$id.'&final_documents_failed=1&reason='.rawurlencode($reason).'#tender-documents');
+        $this->redirect('/system/tenders/show?id='.$id.'&final_documents_failed=1&reason='.rawurlencode($reason).'#tender-documents');
     }
 
     public function documentPortalUpload(): never
@@ -327,7 +327,7 @@ final class TenderController extends AbstractController
         $documents = \App\Services\TenderDocumentService::finalDocuments($pdo, $id);
         $pdo->prepare('UPDATE tenders SET status_code="submitted", updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':uid'=>\current_user_id() ?: null, ':id'=>$id]);
         \App\Services\TenderRepository::activity($pdo, $id, 'tender.final_documents_portal_uploaded', 'Ergebnisdokumente im Kundenportal hochgeladen', ['documents'=>count($documents), 'document_ids'=>array_map(static fn($doc)=>(int)$doc['id'], $documents), 'uploaded_at'=>date('c')]);
-        $this->redirect('/admin/tenders/show?id='.$id.'&portal_upload_documented=1&documents='.count($documents).'#tender-documents');
+        $this->redirect('/system/tenders/show?id='.$id.'&portal_upload_documented=1&documents='.count($documents).'#tender-documents');
     }
 
     public function documentUpload(): never
@@ -337,7 +337,7 @@ final class TenderController extends AbstractController
         $id = (int)($_POST['tender_id'] ?? 0);
         \App\Services\TenderRepository::full($pdo, $id);
         $result = \App\Services\TenderDocumentService::storeDocuments($pdo, $id, (string)($_POST['document_group'] ?? 'original'), $_FILES['tender_files'] ?? null, trim((string)($_POST['note'] ?? '')));
-        $this->redirect('/admin/tenders/show?id='.$id.'&documents_uploaded='.(int)$result['count'].'#tender-documents');
+        $this->redirect('/system/tenders/show?id='.$id.'&documents_uploaded='.(int)$result['count'].'#tender-documents');
     }
 
     public function noteEdit(): void
@@ -370,7 +370,7 @@ final class TenderController extends AbstractController
         }
         $bodyHtml = \App\Services\TenderNoteService::noteSanitizeHtml((string)($_POST['body_html'] ?? ''), $imageIds);
         if (!\App\Services\TenderNoteService::noteHasContent($bodyHtml)) {
-            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Bitte einen Notiztext oder ein Bild einfügen.').'&tab=notes#tender-notes');
+            $this->redirect('/system/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Bitte einen Notiztext oder ein Bild einfügen.').'&tab=notes#tender-notes');
         }
         $pdo->beginTransaction();
         try {
@@ -398,9 +398,9 @@ final class TenderController extends AbstractController
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
-            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode($e->getMessage()).'&tab=notes#tender-notes');
+            $this->redirect('/system/tenders/show?id='.$tenderId.'&note_error='.rawurlencode($e->getMessage()).'&tab=notes#tender-notes');
         }
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_saved=1&tab=notes#tender-notes');
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&note_saved=1&tab=notes#tender-notes');
     }
 
     public function noteUpdate(): never
@@ -414,7 +414,7 @@ final class TenderController extends AbstractController
         $noteStmt = $pdo->prepare('SELECT id,tender_id FROM tender_notes WHERE id=:id AND tender_id=:tender_id LIMIT 1');
         $noteStmt->execute([':id'=>$noteId, ':tender_id'=>$tenderId]);
         if (!$noteStmt->fetch()) {
-            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Notiz nicht gefunden.').'&tab=notes#tender-notes');
+            $this->redirect('/system/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Notiz nicht gefunden.').'&tab=notes#tender-notes');
         }
 
         $status = (string)($_POST['status_code'] ?? 'note');
@@ -443,7 +443,7 @@ final class TenderController extends AbstractController
         $allowedIds = array_values(array_unique([...$existingIds, ...$newIds]));
         $bodyHtml = \App\Services\TenderNoteService::noteSanitizeHtml((string)($_POST['body_html'] ?? ''), $allowedIds);
         if (!\App\Services\TenderNoteService::noteHasContent($bodyHtml)) {
-            $this->redirect('/admin/tenders/note-edit?id='.$noteId.'&error='.rawurlencode('Bitte einen Notiztext oder ein Bild einfügen.'));
+            $this->redirect('/system/tenders/note-edit?id='.$noteId.'&error='.rawurlencode('Bitte einen Notiztext oder ein Bild einfügen.'));
         }
 
         preg_match_all('/data-tender-note-image-id="(\d+)"/', $bodyHtml, $imageMatches);
@@ -488,7 +488,7 @@ final class TenderController extends AbstractController
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
-            $this->redirect('/admin/tenders/note-edit?id='.$noteId.'&error='.rawurlencode($e->getMessage()));
+            $this->redirect('/system/tenders/note-edit?id='.$noteId.'&error='.rawurlencode($e->getMessage()));
         }
 
         $root = realpath(\App\Services\TenderDocumentService::storageRoot());
@@ -496,7 +496,7 @@ final class TenderController extends AbstractController
             $path = $root ? realpath($root.'/'.ltrim($relativePath, '/')) : false;
             if ($root && $path && str_starts_with($path, $root.DIRECTORY_SEPARATOR) && is_file($path)) { @unlink($path); }
         }
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_updated=1&tab=notes#tender-notes');
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&note_updated=1&tab=notes#tender-notes');
     }
 
     public function noteDelete(): never
@@ -510,7 +510,7 @@ final class TenderController extends AbstractController
         $noteStmt = $pdo->prepare('SELECT id FROM tender_notes WHERE id=:id AND tender_id=:tender_id LIMIT 1');
         $noteStmt->execute([':id'=>$noteId, ':tender_id'=>$tenderId]);
         if (!$noteStmt->fetchColumn()) {
-            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Notiz nicht gefunden.').'&tab=notes#tender-notes');
+            $this->redirect('/system/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Notiz nicht gefunden.').'&tab=notes#tender-notes');
         }
 
         $imageStmt = $pdo->prepare('SELECT id,storage_path FROM tender_note_images WHERE note_id=:note_id AND tender_id=:tender_id');
@@ -531,7 +531,7 @@ final class TenderController extends AbstractController
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
-            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode($e->getMessage()).'&tab=notes#tender-notes');
+            $this->redirect('/system/tenders/show?id='.$tenderId.'&note_error='.rawurlencode($e->getMessage()).'&tab=notes#tender-notes');
         }
 
         $root = realpath(\App\Services\TenderDocumentService::storageRoot());
@@ -539,7 +539,7 @@ final class TenderController extends AbstractController
             $path = $root ? realpath($root.'/'.ltrim((string)($imageRow['storage_path'] ?? ''), '/')) : false;
             if ($root && $path && str_starts_with($path, $root.DIRECTORY_SEPARATOR) && is_file($path)) { @unlink($path); }
         }
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_deleted=1&tab=notes#tender-notes');
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&note_deleted=1&tab=notes#tender-notes');
     }
 
     public function noteImageUpload(): never
@@ -583,7 +583,7 @@ final class TenderController extends AbstractController
             $imageId = (int)$pdo->lastInsertIdForTable('tender_note_images');
             if ($imageId < 1) { throw new \RuntimeException('Das Bild konnte nicht registriert werden.'); }
             header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(['ok'=>true, 'id'=>$imageId, 'url'=>'/admin/tenders/note-image?id='.$imageId], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            echo json_encode(['ok'=>true, 'id'=>$imageId, 'url'=>'/system/tenders/note-image?id='.$imageId], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             exit;
         } catch (Throwable $e) {
             if ($imageId < 1 && $storedFile !== '' && is_file($storedFile)) { @unlink($storedFile); }
@@ -650,7 +650,7 @@ final class TenderController extends AbstractController
             throw $e;
         }
         foreach($filesToDelete as $full){ if(is_file($full)){ @unlink($full); } }
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&document_deleted=1&tab=documents#tender-documents');
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&document_deleted=1&tab=documents#tender-documents');
     }
 
     public function requestCreate(): never
@@ -669,14 +669,14 @@ final class TenderController extends AbstractController
             foreach($contactStmt->fetchAll() ?: [] as $contact){ if(filter_var(trim((string)($contact['email'] ?? '')),FILTER_VALIDATE_EMAIL))$requestContacts[]=$contact; }
         }
         if (!$requestContacts) {
-            $this->redirect('/admin/tenders/show?id='.$id.'&request_contact_email_missing=1#tender-chats');
+            $this->redirect('/system/tenders/show?id='.$id.'&request_contact_email_missing=1#tender-chats');
         }
         $requestContactIds=array_map(static fn($contact)=>(int)$contact['id'],$requestContacts);
         $infoContactIds=array_values(array_diff($selectedInfoContactIds,$requestContactIds));
         $due = trim((string)($_POST['internal_due_at'] ?? ''));
         $dueAt = $this->requiredLocalDateTime($due);
         if ($dueAt === null) {
-            $this->redirect('/admin/tenders/show?id='.$id.'&request_due_required=1&tab=chats#tender-chats');
+            $this->redirect('/system/tenders/show?id='.$id.'&request_due_required=1&tab=chats#tender-chats');
         }
         $requestIds=[]; $firstRequestId=0; $docs=['selected'=>0,'valid'=>0,'attached'=>0,'ids'=>[]];
         $pdo->beginTransaction();
@@ -707,7 +707,7 @@ final class TenderController extends AbstractController
         $infoResult=\App\Services\TenderMailService::sendPriceRequestInfoMails($pdo,$id,$firstRequestId,$infoContactIds);
         if(trim((string)$infoResult['error'])!=='')$mailErrors[]=(string)$infoResult['error'];
         $mailError=implode(' | ',array_values(array_unique($mailErrors)));
-        $this->redirect('/admin/tenders/show?id='.$id.'&request_sent=1&request_count='.count($requestIds).'&mail_sent='.$mailSent.'&mail_failed='.$mailFailed.'&info_sent='.(int)$infoResult['sent'].'&info_failed='.(int)$infoResult['failed'].'&docs_shared='.(int)$docs['valid'].($mailError!==''?'&mail_error='.rawurlencode(mb_substr($mailError,0,500)):'').'&tab=chats#request-'.$firstRequestId);
+        $this->redirect('/system/tenders/show?id='.$id.'&request_sent=1&request_count='.count($requestIds).'&mail_sent='.$mailSent.'&mail_failed='.$mailFailed.'&info_sent='.(int)$infoResult['sent'].'&info_failed='.(int)$infoResult['failed'].'&docs_shared='.(int)$docs['valid'].($mailError!==''?'&mail_error='.rawurlencode(mb_substr($mailError,0,500)):'').'&tab=chats#request-'.$firstRequestId);
     }
 
     public function requestResend(): never
@@ -716,13 +716,13 @@ final class TenderController extends AbstractController
         \csrf_check();
         $requestId = (int)($_POST['request_id'] ?? 0);
         $tenderId = $this->tenderIdForRequest($pdo, $requestId);
-        if ($tenderId < 1) { $this->redirect('/admin/tenders'); }
+        if ($tenderId < 1) { $this->redirect('/system/tenders'); }
         \App\Services\TenderRepository::full($pdo, $tenderId);
 
         $mailResult = \App\Services\TenderMailService::sendPriceRequestMail($pdo, $requestId, false);
         $mailSent = !empty($mailResult['ok']) ? 1 : 0;
         $mailError = trim((string)($mailResult['error'] ?? ''));
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&request_resent=1&mail_sent='.$mailSent.($mailError !== '' ? '&mail_error='.rawurlencode(mb_substr($mailError, 0, 500)) : '').'&tab=chats#request-'.$requestId);
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&request_resent=1&mail_sent='.$mailSent.($mailError !== '' ? '&mail_error='.rawurlencode(mb_substr($mailError, 0, 500)) : '').'&tab=chats#request-'.$requestId);
     }
 
     public function requestDelete(): never
@@ -731,7 +731,7 @@ final class TenderController extends AbstractController
         if (!\current_user_is_superadmin()) {
             http_response_code(403);
             \page_start('Zugriff verweigert', 'Nur Superadmins dürfen Preisanfragen löschen.');
-            echo '<div class="uk-alert-danger" uk-alert>Nur Superadmins dürfen Preisanfragen löschen.</div><p><a class="uk-button uk-button-default" href="/admin/tenders">Zur Übersicht</a></p>';
+            echo '<div class="uk-alert-danger" uk-alert>Nur Superadmins dürfen Preisanfragen löschen.</div><p><a class="uk-button uk-button-default" href="/system/tenders">Zur Übersicht</a></p>';
             \page_end();
             exit;
         }
@@ -741,7 +741,7 @@ final class TenderController extends AbstractController
         $stmt->execute([':id'=>$requestId]);
         $request = $stmt->fetch() ?: [];
         $tenderId = (int)($request['tender_id'] ?? 0);
-        if ($tenderId < 1) { $this->redirect('/admin/tenders'); }
+        if ($tenderId < 1) { $this->redirect('/system/tenders'); }
         \App\Services\TenderRepository::full($pdo, $tenderId);
 
         $attachmentStmt = $pdo->prepare('SELECT storage_path,tender_document_id FROM tender_price_request_message_attachments WHERE request_id=:request_id');
@@ -794,7 +794,7 @@ final class TenderController extends AbstractController
         try { Audit::log('tender.price_request.deleted', \current_user_id(), 'tender', (string)$tenderId, ['request_id'=>$requestId]); }
         catch (Throwable $e) { error_log('Tender price request delete audit failed: '.$e->getMessage()); }
 
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&request_deleted=1&tab=chats#tender-chats');
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&request_deleted=1&tab=chats#tender-chats');
     }
 
     public function requestUpdate(): never
@@ -803,7 +803,7 @@ final class TenderController extends AbstractController
         \csrf_check();
         $requestId = (int)($_POST['request_id'] ?? 0);
         $tenderId = $this->tenderIdForRequest($pdo, $requestId);
-        if ($tenderId < 1) { $this->redirect('/admin/tenders'); }
+        if ($tenderId < 1) { $this->redirect('/system/tenders'); }
         \App\Services\TenderRepository::full($pdo, $tenderId);
         $status = (string)($_POST['status_code'] ?? 'open');
         if (!isset(\App\Services\TenderCatalogService::requestStatuses()[$status])) { $status = 'open'; }
@@ -812,7 +812,7 @@ final class TenderController extends AbstractController
         $due = trim((string)($_POST['internal_due_at'] ?? ''));
         $dueAt = $this->requiredLocalDateTime($due);
         if ($dueAt === null) {
-            $this->redirect('/admin/tenders/show?id='.$tenderId.'&request_due_required=1&tab=chats#request-'.$requestId);
+            $this->redirect('/system/tenders/show?id='.$tenderId.'&request_due_required=1&tab=chats#request-'.$requestId);
         }
         $pdo->beginTransaction();
         try {
@@ -832,7 +832,7 @@ final class TenderController extends AbstractController
             $mailSent = !empty($mailResult['ok']) ? 1 : 0;
             $mailError = trim((string)($mailResult['error'] ?? ''));
         }
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&request_updated=1&mail_sent='.$mailSent.'&docs_shared='.(int)($docs['valid'] ?? 0).($mailError !== '' ? '&mail_error='.rawurlencode(mb_substr($mailError, 0, 500)) : '').'&tab=chats#request-'.$requestId);
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&request_updated=1&mail_sent='.$mailSent.'&docs_shared='.(int)($docs['valid'] ?? 0).($mailError !== '' ? '&mail_error='.rawurlencode(mb_substr($mailError, 0, 500)) : '').'&tab=chats#request-'.$requestId);
     }
 
     public function requestDocumentsUpdate(): never
@@ -846,7 +846,7 @@ final class TenderController extends AbstractController
             $result = \App\Services\TenderDocumentService::attachRequestDocuments($pdo, $tenderId, $requestId, (array)($_POST['document_ids'] ?? []), true);
             \App\Services\TenderRepository::activity($pdo, $tenderId, 'price_request.documents_updated', 'Dokumentfreigabe aktualisiert: '.$result['valid'].' Dokument(e)', ['request_id'=>$requestId, 'document_ids'=>$result['ids']]);
         }
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&request_docs_updated=1&docs_shared='.(int)$result['valid'].'&tab=chats#request-'.$requestId);
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&request_docs_updated=1&docs_shared='.(int)$result['valid'].'&tab=chats#request-'.$requestId);
     }
 
     public function requestMessage(): never
@@ -864,9 +864,9 @@ final class TenderController extends AbstractController
             $messageId = (int)$pdo->lastInsertIdForTable('tender_price_request_messages');
             $upload = \App\Services\TenderDocumentService::storeMessageAttachments($pdo, $tenderId, $requestId, $messageId, $_FILES['message_files'] ?? null);
             \App\Services\TenderRepository::activity($pdo, $tenderId, 'price_request.message', 'Nachricht zur Preisanfrage gespeichert', ['request_id'=>$requestId, 'message_id'=>$messageId, 'attachments'=>(int)$upload['count']]);
-            $this->redirect('/admin/tenders/show?id='.$tenderId.'&message_saved=1&attachments='.(int)$upload['count'].'&tab=chats#request-'.$requestId);
+            $this->redirect('/system/tenders/show?id='.$tenderId.'&message_saved=1&attachments='.(int)$upload['count'].'&tab=chats#request-'.$requestId);
         }
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&message_empty=1&tab=chats#request-'.$requestId);
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&message_empty=1&tab=chats#request-'.$requestId);
     }
 
     public function requestResult(): never
@@ -882,7 +882,7 @@ final class TenderController extends AbstractController
             \App\Services\TenderRepository::activity($pdo, $tenderId, 'price_request.result_accepted', 'Antwort als Ergebnis markiert', ['request_id'=>$requestId, 'message_id'=>$messageId]);
             \App\Services\TenderMailService::sendResultMail($pdo, $requestId, $messageId);
         }
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&result_marked=1&tab=chats#request-'.$requestId);
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&result_marked=1&tab=chats#request-'.$requestId);
     }
 
     public function reminderSave(): void
@@ -913,13 +913,13 @@ final class TenderController extends AbstractController
                 $reminderId = (int)$pdo->lastInsertIdForTable('tender_general_reminders');
                 \App\Services\TenderRepository::activity($pdo, $tenderId, 'tender.reminder.created', 'Allgemeiner Reminder angelegt', ['reminder_id'=>$reminderId, 'kind'=>$kind, 'offset'=>$offset, 'unit'=>$unit]);
             }
-            $this->redirect('/admin/tenders/show?id='.$tenderId.'&reminder_saved=1#tender-general-reminders');
+            $this->redirect('/system/tenders/show?id='.$tenderId.'&reminder_saved=1#tender-general-reminders');
         } catch (Throwable $e) {
             $ref = $this->errorReference('TENDER-REMINDER-SAVE', $e);
             \App\Core\ServerErrorMonitor::capture($e);
             http_response_code(500);
             \page_start('Reminder konnte nicht gespeichert werden', 'Ausschreibung');
-            echo '<div class="uk-alert-danger" uk-alert><h3>Reminder konnte nicht gespeichert werden</h3><p>Fehlerreferenz: <strong>'.\e($ref).'</strong></p><p>'.\e($e->getMessage()).'</p></div><p><a class="uk-button uk-button-default" href="/admin/tenders/show?id='.(int)($_POST['tender_id'] ?? 0).'#tender-general-reminders">Zur Ausschreibung</a> <a class="uk-button uk-button-default" href="/admin/tenders">Zur Übersicht</a></p>';
+            echo '<div class="uk-alert-danger" uk-alert><h3>Reminder konnte nicht gespeichert werden</h3><p>Fehlerreferenz: <strong>'.\e($ref).'</strong></p><p>'.\e($e->getMessage()).'</p></div><p><a class="uk-button uk-button-default" href="/system/tenders/show?id='.(int)($_POST['tender_id'] ?? 0).'#tender-general-reminders">Zur Ausschreibung</a> <a class="uk-button uk-button-default" href="/system/tenders">Zur Übersicht</a></p>';
             \page_end();
         }
     }
@@ -935,7 +935,7 @@ final class TenderController extends AbstractController
             $pdo->prepare('DELETE FROM tender_general_reminders WHERE id=:id AND tender_id=:tid')->execute([':id'=>$reminderId, ':tid'=>$tenderId]);
             \App\Services\TenderRepository::activity($pdo, $tenderId, 'tender.reminder.deleted', 'Allgemeiner Reminder gelöscht', ['reminder_id'=>$reminderId]);
         }
-        $this->redirect('/admin/tenders/show?id='.$tenderId.'&reminder_deleted=1#tender-general-reminders');
+        $this->redirect('/system/tenders/show?id='.$tenderId.'&reminder_deleted=1#tender-general-reminders');
     }
 
     public function documentDownload(): void
@@ -1112,7 +1112,7 @@ final class TenderController extends AbstractController
                 $stmt->execute([':code'=>$code, ':name'=>$name, ':sort_order'=>max(0, (int)($sorts[$i] ?? (($i + 1) * 10))), ':is_final'=>isset($final[$i]) ? 1 : 0, ':is_active'=>isset($active[$i]) ? 1 : 0]);
             }
             Audit::log('tender_statuses.updated', \current_user_id(), 'settings', 'tender_statuses', ['rows'=>$max]);
-            $this->redirect('/admin/settings/tender-statuses?saved=1');
+            $this->redirect('/system/settings/tender-statuses?saved=1');
         }
         return $this->render('settings/tender-statuses', [
             'rows'=>$pdo->query('SELECT * FROM tender_statuses ORDER BY sort_order,name')->fetchAll() ?: [],

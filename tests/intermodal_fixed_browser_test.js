@@ -6,10 +6,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await page.route('**/*',route=>{const r=route.request(),u=new URL(r.url());
  if(u.pathname==='/save'){result=JSON.parse(execFileSync('php',[fixture,'save'],{input:r.postData()}));return route.fulfill({contentType:'text/html',body:'Gespeichert'});}
  if(u.pathname==='/fixture')return route.fulfill({contentType:'text/html',body:execFileSync('php',[fixture,u.searchParams.get('mode')||'offer'])});
- if(u.pathname==='/admin/intermodal/road-route')return route.fulfill({json:{ok:true,coords:[[+u.searchParams.get('from_lat'),+u.searchParams.get('from_lng')],[+u.searchParams.get('to_lat'),+u.searchParams.get('to_lng')]]}});
- if(u.pathname==='/admin/intermodal/place-search')return route.fulfill({json:{ok:true,results:[{name:'Übergabe <Test>',label:'Straße 9, Deutschland',street:'Straße 9',zip:'12345',city:'Berlin',country:'DE'}]}});
- if(u.pathname==='/admin/settings/intermodal/proposal'){const src=u.searchParams.get('source')||'network';const mid=src==='router'?[48.05,14.06]:[48.05,14.05];const ends=src==='router'?[[48.0005,14],mid,[48.1007,14.1]]:[[48,14],mid,[48.1,14.1]];const dense=[];for(let s=0;s<ends.length-1;s++){for(let k=0;k<40;k++){const t=k/40;dense.push([ends[s][0]+(ends[s+1][0]-ends[s][0])*t,ends[s][1]+(ends[s+1][1]-ends[s][1])*t]);}}dense.push(ends[ends.length-1]);const metrics=src==='router'?{from_m:12,to_m:5}:{from_m:62,to_m:81};return route.fulfill({json:{source:src,coords:dense,label:src==='auto'?'Vorlage <Test>':undefined,metrics,terminal_positions:{from:{terminal:[48.0006,14],rail:ends[0],distance_m:metrics.from_m,approximated:metrics.from_m>20},to:{terminal:[48.10074,14.1],rail:ends[2],distance_m:metrics.to_m,approximated:metrics.to_m>20}}}});}
- if(u.pathname==='/admin/settings/intermodal/template')return route.fulfill({json:{coords:[[48,14],[48.001,14.001],[48.002,14.002]]}});
+ if(u.pathname==='/system/intermodal/road-route')return route.fulfill({json:{ok:true,coords:[[+u.searchParams.get('from_lat'),+u.searchParams.get('from_lng')],[+u.searchParams.get('to_lat'),+u.searchParams.get('to_lng')]]}});
+ if(u.pathname==='/system/intermodal/place-search')return route.fulfill({json:{ok:true,results:[{name:'Übergabe <Test>',label:'Straße 9, Deutschland',street:'Straße 9',zip:'12345',city:'Berlin',country:'DE'}]}});
+ if(u.pathname==='/system/settings/intermodal/proposal'){const src=u.searchParams.get('source')||'network';const mid=src==='router'?[48.05,14.06]:[48.05,14.05];const ends=src==='router'?[[48.0005,14],mid,[48.1007,14.1]]:[[48,14],mid,[48.1,14.1]];const dense=[];for(let s=0;s<ends.length-1;s++){for(let k=0;k<40;k++){const t=k/40;dense.push([ends[s][0]+(ends[s+1][0]-ends[s][0])*t,ends[s][1]+(ends[s+1][1]-ends[s][1])*t]);}}dense.push(ends[ends.length-1]);const metrics=src==='router'?{from_m:12,to_m:5}:{from_m:62,to_m:81};return route.fulfill({json:{source:src,coords:dense,label:src==='auto'?'Vorlage <Test>':undefined,metrics,terminal_positions:{from:{terminal:[48.0006,14],rail:ends[0],distance_m:metrics.from_m,approximated:metrics.from_m>20},to:{terminal:[48.10074,14.1],rail:ends[2],distance_m:metrics.to_m,approximated:metrics.to_m>20}}}});}
+ if(u.pathname==='/system/settings/intermodal/template')return route.fulfill({json:{coords:[[48,14],[48.001,14.001],[48.002,14.002]]}});
  if(u.hostname==='tile.openstreetmap.org'||u.hostname==='tiles.openrailwaymap.org')return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
  const file=path.join(__dirname,'../public',u.pathname);
  if(fs.existsSync(file)&&fs.statSync(file).isFile()){
@@ -124,7 +124,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  // A slow request is bounded in the browser and cannot overwrite a later terminal selection.
  await page.goto('http://intermodal.test/fixture?mode=settings');await page.waitForFunction(()=>window.drawnLines?.length>0);
  await page.clock.install();
- await page.route('**/admin/settings/intermodal/proposal?*',async route=>{});
+ await page.route('**/system/settings/intermodal/proposal?*',async route=>{});
  for(const source of ['auto','network','router']){
   await page.locator('[data-rail-proposal][data-rail-source='+source+']').click();
   assert.equal(await page.locator('[data-rail-cancel]').isHidden(),false,'Running search can be cancelled');
@@ -147,8 +147,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  assert.equal(await page.locator('[data-rail-generated]').inputValue(),'','Cancelled request must not populate geometry');
  // A file chosen while a request is pending cannot be overwritten by its late response.
  let delayedRoute;
- await page.route('**/admin/settings/intermodal/proposal?*',route=>{delayedRoute=route;});
- const started=page.waitForRequest(r=>new URL(r.url()).pathname==='/admin/settings/intermodal/proposal');
+ await page.route('**/system/settings/intermodal/proposal?*',route=>{delayedRoute=route;});
+ const started=page.waitForRequest(r=>new URL(r.url()).pathname==='/system/settings/intermodal/proposal');
  await page.locator('[data-rail-source=auto]').click();await started;
  await page.locator('[data-rail-file]').setInputFiles({name:'chosen.geojson',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({type:'LineString',coordinates:[[14,48],[14.001,48.001]]}))});
  await page.waitForFunction(()=>document.querySelector('[data-rail-file]').files.length===1&&!document.querySelector('[data-rail-proposal]').disabled);

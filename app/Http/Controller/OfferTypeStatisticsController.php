@@ -78,10 +78,6 @@ final class OfferTypeStatisticsController extends AbstractController
         Auth::requirePermission('offers.analytics');
         try {
             $pdo = Database::pdo();
-            if(\App\Tenancy\OfferReadMode::enabled()){
-                $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
-                (new \App\Tenancy\TenantOfferAccess($pdo))->requireAction($context['actor'],$context['tenant'],'analytics.export');
-            }
             $options = OfferTypeStatisticsService::options($pdo);
             $selection = OfferTypeStatisticsService::selection($_GET);
             $this->validateFilters($selection, $options);
@@ -115,9 +111,8 @@ final class OfferTypeStatisticsController extends AbstractController
         if(!\App\Tenancy\OfferReadMode::enabled())return true;
         Auth::requireLogin();header('Cache-Control: no-store');
         try{
-            $pdo=Database::pdo();$c=\App\Tenancy\TenantCustomerRelation::context($pdo);
-            \App\Tenancy\TenantOfferReportScope::current($pdo);
-            if($export)(new \App\Tenancy\TenantOfferAccess($pdo))->requireAction($c['actor'],$c['tenant'],'analytics.export');
+            $pdo=Database::pdo();
+            \App\Tenancy\TenantOfferReportScope::current($pdo,$export);
             return true;
         }catch(\DomainException $e){http_response_code(403);echo 'Keine Berechtigung für diese Mandantenauswertung.';return false;}
         catch(\RuntimeException $e){if($e->getCode()!==403)throw $e;http_response_code(403);echo \e($e->getMessage());return false;}

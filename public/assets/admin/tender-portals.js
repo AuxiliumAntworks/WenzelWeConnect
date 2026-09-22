@@ -135,7 +135,7 @@
         }
         function renderSelected() {
             selected.replaceChildren(); clear.classList.toggle('is-visible', Number(customer.value)>0);
-            if (Number(customer.value)>0) selected.appendChild(selectedCard('customer', search.value, customer.dataset.customerSubline, remove, '/admin/customers/show?id='+encodeURIComponent(customer.value)));
+            if (Number(customer.value)>0) selected.appendChild(selectedCard('customer', search.value, customer.dataset.customerSubline, remove, '/system/customers/show?id='+encodeURIComponent(customer.value)));
             validity();
         }
         function remove() {
@@ -151,7 +151,7 @@
             timer=setTimeout(async()=>{
                 request=new AbortController(); state('Unternehmen werden gesucht …',false,true);
                 try {
-                    const response=await fetch('/admin/tenders/portals/customers?q='+encodeURIComponent(query), {signal:request.signal,credentials:'same-origin',headers:{Accept:'application/json'}});
+                    const response=await fetch('/system/tenders/portals/customers?q='+encodeURIComponent(query), {signal:request.signal,credentials:'same-origin',headers:{Accept:'application/json'}});
                     if (!response.ok) throw new Error();
                     const data=await response.json();
                     if (generation!==version) return;

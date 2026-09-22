@@ -11,7 +11,7 @@ final class TenantCustomerRevenue
         $s=$this->pdo->prepare('SELECT '.$permission['where']);$s->execute($permission['params']);
         if(!$s->fetchColumn())return ['ready'=>false,'years'=>[],'selection'=>'','count'=>0,'currencies'=>[],'sources'=>[]];
         $where="rf.tenant_id=:tenant AND rf.customer_id=:customer
-          AND EXISTS(SELECT 1 FROM customer_tenant_relations c WHERE c.customer_id=rf.customer_id AND c.tenant_id=rf.tenant_id)
+          AND ".TenantCustomerRelation::belongsToRow('rf')."
           AND (rf.customer_address_id IS NULL OR EXISTS(SELECT 1 FROM customer_addresses ca WHERE ca.id=rf.customer_address_id AND ca.customer_id=rf.customer_id))
           AND (rf.customer_external_id IS NULL OR EXISTS(SELECT 1 FROM customer_external_ids cei WHERE cei.id=rf.customer_external_id AND cei.customer_id=rf.customer_id AND cei.source=rf.source))
           AND ".$permission['where'];

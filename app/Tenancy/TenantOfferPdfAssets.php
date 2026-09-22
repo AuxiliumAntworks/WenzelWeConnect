@@ -22,7 +22,7 @@ final class TenantOfferPdfAssets
         $assets=['letterhead'=>null,'design_logo'=>null];
         if($path!==null&&$path!==''){
             if(!is_string($path)||!preg_match('~\Astorage/offer-company-letterheads/company-'.$company.'-offer-[0-9]{14}\.pdf\z~D',$path))throw new DomainException('Briefpapierpfad gehört nicht zur freigegebenen Firmenkonfiguration.');
-            $bytes=$this->read($path,20*1024*1024);
+            $bytes=(new TenantOfferAssetFile($this->projectRoot))->read($path,20*1024*1024);
             if(!str_starts_with($bytes,'%PDF-'))throw new DomainException('Briefpapier besitzt keine PDF-Kennung.');
             // Importability and PDF semantics must still be checked by the later renderer.
             $assets['letterhead']=$this->asset('application/pdf',$bytes)+['company_id'=>$company];
@@ -42,28 +42,4 @@ final class TenantOfferPdfAssets
         return ['mime_type'=>$mime,'size'=>strlen($bytes),'sha256'=>hash('sha256',$bytes),'content_base64'=>base64_encode($bytes)];
     }
 
-    private function read(string $relative,int $limit): string
-    {
-        $root=realpath($this->projectRoot);
-        if($root===false)throw new DomainException('PDF-Dateiverzeichnis fehlt.');
-        $path=$root;
-        foreach(explode('/',$relative) as $part){
-            $path.=DIRECTORY_SEPARATOR.$part;
-            if(is_link($path))throw new DomainException('Verknüpfte PDF-Dateien sind nicht zulässig.');
-        }
-        if(!is_file($path)||realpath($path)!==$path)throw new DomainException('Briefpapierdatei fehlt.');
-        clearstatcache(true,$path);$before=lstat($path);
-        if(!$before||($before['mode']&0170000)!==0100000)throw new DomainException('Briefpapier ist keine reguläre Datei.');
-        $handle=@fopen($path,'rb');if(!$handle)throw new DomainException('Briefpapierdatei ist nicht lesbar.');
-        try{
-            $stat=fstat($handle);
-            if(!$stat||$stat['ino']!==$before['ino']||$stat['dev']!==$before['dev'])throw new DomainException('Briefpapier wurde beim Öffnen ausgetauscht.');
-            if($stat['size']<5||$stat['size']>$limit)throw new DomainException('Briefpapier muss zwischen 5 Bytes und 20 MiB groß sein.');
-            $bytes=stream_get_contents($handle,$limit+1);
-            clearstatcache(true,$path);$after=lstat($path);
-            if(!$after||($after['mode']&0170000)!==0100000||$after['ino']!==$stat['ino']||$after['dev']!==$stat['dev']||$after['size']!==$stat['size'])throw new DomainException('Briefpapier wurde beim Lesen ausgetauscht.');
-            if(!is_string($bytes)||strlen($bytes)!==$stat['size'])throw new DomainException('Briefpapier wurde beim Lesen verändert.');
-        }finally{fclose($handle);}
-        return $bytes;
-    }
 }

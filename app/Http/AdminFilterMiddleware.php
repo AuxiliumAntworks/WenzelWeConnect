@@ -8,7 +8,7 @@ final class AdminFilterMiddleware
     {
         $normalized = rtrim($path, '/') ?: '/';
         // Legacy filter memory has no tenant key. Do not restore it into scoped requests.
-        if ($normalized === '/admin/offers' && \App\Tenancy\OfferReadMode::enabled()) { return; }
+        if ($normalized === '/system/offers' && \App\Tenancy\OfferReadMode::enabled()) { return; }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && isset(AdminFilterMemoryService::routes()[$normalized])) {
             $GLOBALS['wenzel_admin_filter_memory_route'] = $normalized;
         }

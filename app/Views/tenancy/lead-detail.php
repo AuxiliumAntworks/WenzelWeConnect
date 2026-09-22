@@ -5,13 +5,13 @@ page_start('Lead', $lead['subject']);
 ?>
 <div class="wc-stack wc-stack--vertical">
 <div class="wc-stack">
-<?= Ui::button('Zur Leadliste','/admin/leads?tenant='.(int)$tenant,'secondary','list') ?>
+<?= Ui::button('Zur Leadliste','/system/leads?tenant='.(int)$tenant,'secondary','list') ?>
 <?php if (!empty($canEdit)): ?>
-<?= Ui::button('Bearbeiten','/admin/leads/edit?'.http_build_query(['id'=>$lead['id'],'tenant'=>$tenant]),'primary','pencil') ?>
+<?= Ui::button('Bearbeiten','/system/leads/edit?'.http_build_query(['id'=>$lead['id'],'tenant'=>$tenant]),'primary','pencil') ?>
 <?php endif; ?>
-<?= Ui::button('Zum Unternehmen','/admin/customers/show?'.http_build_query(['id'=>$lead['customer_id'],'tenant'=>$tenant]).'#customer-leads-activities','secondary','arrow-left') ?>
+<?= Ui::button('Zum Unternehmen','/system/customers/show?'.http_build_query(['id'=>$lead['customer_id'],'tenant'=>$tenant]).'#customer-leads-activities','secondary','arrow-left') ?>
 <?php if ($lead['offer_id']): ?>
-<?= Ui::button('Angebot öffnen','/admin/offers/show?'.http_build_query(['id'=>$lead['offer_id'],'tenant'=>$tenant]),'secondary','file-text') ?>
+<?= Ui::button('Angebot öffnen','/system/offers/show?'.http_build_query(['id'=>$lead['offer_id'],'tenant'=>$tenant]),'secondary','file-text') ?>
 <?php endif; ?>
 </div>
 <section class="wc-section">

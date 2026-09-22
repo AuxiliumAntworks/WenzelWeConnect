@@ -49,7 +49,7 @@ $contactEditorOpen = !empty($contactForm['id']) || ($_GET['new'] ?? '') === 'con
 ?>
 <link rel="stylesheet" href="/assets/admin/contact-settings.css?v=1">
 <div class="wc-contact-settings" data-contact-settings>
-    <div class="w-actionbar"><p class="w-card-subtitle">Ansprechpartner und ihre Einstellungen zentral pflegen.</p><a class="uk-button uk-button-default" href="/admin/settings"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
+    <div class="w-actionbar"><p class="w-card-subtitle">Ansprechpartner und ihre Einstellungen zentral pflegen.</p><a class="uk-button uk-button-default" href="/system/settings"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
     <nav aria-label="Ansprechpartner-Einstellungen">
         <ul class="uk-tab wc-contact-tabs" data-contact-tabs>
             <li><a id="tab-contacts" href="#contacts" data-contact-tab="contacts"><span uk-icon="users"></span> Ansprechpartner</a></li>
@@ -71,5 +71,5 @@ $contactEditorOpen = !empty($contactForm['id']) || ($_GET['new'] ?? '') === 'con
     <section data-contact-panel="roles" aria-labelledby="tab-roles"><?php require __DIR__.'/contact-settings-roles.php'; ?></section>
 </div>
 <script src="/assets/admin/contact-settings-tabs.js?v=2" defer></script>
-<script src="/assets/admin/contact-settings-list.js?v=1" defer></script>
+<script src="/assets/admin/contact-settings-list.js?v=1-system1" defer></script>
 <?php page_end(); ?>

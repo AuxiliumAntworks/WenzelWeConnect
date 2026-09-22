@@ -21,15 +21,8 @@ final class CustomerController extends AbstractController
 
         $pdo = Database::pdo();
         $id = (int)($_GET['id'] ?? 0);
-        $offerContext=null;
-        if (\App\Tenancy\OfferReadMode::enabled()) {
-            $actor=(int)Auth::user()['id'];
-            $workspace=(new \App\Tenancy\TenantWorkspace($pdo))->state($actor,$_SESSION);
-            $tenant=(int)($workspace['current']['id']??0);
-            $requested=isset($_GET['tenant'])?filter_var($_GET['tenant'],FILTER_VALIDATE_INT):$tenant;
-            if(!$tenant || $requested!==$tenant){http_response_code(403);return 'Bitte den passenden Arbeitsmandanten wählen.';}
-            $offerContext=['actor'=>$actor,'tenant'=>$tenant];
-        }
+        try { $offerContext=\App\Tenancy\TenantCustomerRelation::context($pdo); }
+        catch (\RuntimeException $error) { if($error->getCode()!==403)throw $error;http_response_code(403);return \e($error->getMessage()); }
         $permissions = [];
         foreach (['customers.edit', 'newsletters.manage', 'tenders.view', 'revenue.view'] as $permission) { $permissions[$permission] = Auth::can($permission); }
         try { $data = (new CustomerShowService())->pageData($pdo, $id, $_GET, $_SESSION, $permissions, \App\Services\SalesAssignmentPolicy::canManage(),$offerContext); }
@@ -88,7 +81,7 @@ final class CustomerController extends AbstractController
                     $tenantContext['expected']=$signed['expected'];
                 }
             }
-            $tenantFormVersion=$tenantContext!==null?(new \App\Tenancy\TenantCustomerRelation($pdo))->version($tenantContext['tenant'],(int)($_GET['id']??0)):'';
+            $tenantFormVersion=$tenantContext!==null?($tenantContext['expected']??(new \App\Tenancy\TenantCustomerRelation($pdo))->version($tenantContext['tenant'],(int)($_GET['id']??0))):'';
             $result = (new CustomerFormService())->process($pdo, (int)($_GET['id'] ?? 0), $_GET, $_POST, $_FILES, $_SESSION, $method, \current_user_id(), \App\Services\SalesAssignmentPolicy::canManage(), Auth::can('newsletters.manage'), $_SERVER, $tenantContext);
         } catch (\RuntimeException $error) {
             if (in_array($error->getCode(),[403,404,409],true)) { http_response_code($error->getCode()); return $error->getMessage(); }
@@ -135,15 +128,15 @@ final class CustomerController extends AbstractController
     {
         \require_login(); Auth::requirePermission('customers.edit'); \csrf_check();
         $id=(int)($_POST['customer_id']??0);
-        if(\App\Tenancy\OfferReadMode::enabled()){http_response_code(403);echo 'Bitte Betreuung im mandantenbezogenen Kundenformular bearbeiten.';return;}
+        if(\App\Tenancy\LegacyOfferAccess::denyHttp())return;
         try {
             \App\Services\CustomerOfferContactService::save(Database::pdo(),$id,$_POST,\App\Services\SalesAssignmentPolicy::canManage(),\current_user_id());
         } catch (\Throwable $error) {
             error_log('Customer offer contacts save failed: '.$error->getMessage());
             $_SESSION['customer_offer_contacts_error']='Die Zuständigkeit konnte nicht gespeichert werden. Bitte die aktiven Ansprechpartner prüfen.';
-            $this->redirect('/admin/customers/show?id='.$id.'#customer-offer-contact-defaults');
+            $this->redirect('/system/customers/show?id='.$id.'#customer-offer-contact-defaults');
         }
-        $this->redirect('/admin/customers/show?id='.$id.'&saved=1#customer-offer-contact-defaults');
+        $this->redirect('/system/customers/show?id='.$id.'&saved=1#customer-offer-contact-defaults');
     }
 
     public function generateRequestAccess(): void
@@ -152,12 +145,12 @@ final class CustomerController extends AbstractController
     $customerId=(int)($_POST['customer_id'] ?? 0);
     try {
         \App\Services\CustomerAccessConfigurationService::generate(Database::pdo(), $customerId, $_POST, \current_user_id());
-        redirect('/admin/customers/edit?id='.$customerId.'&access_generated=1#customer-request-access');
+        redirect('/system/customers/edit?id='.$customerId.'&access_generated=1#customer-request-access');
     } catch (\Throwable $e) {
         if ($e->getCode() === 404) { http_response_code(404); exit('Kunde nicht gefunden.'); }
         $ref='REQUEST-ACCESS-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)),0,8);
         error_log($ref.' generate failed: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString());
-        redirect('/admin/customers/edit?id='.$customerId.'&access_error=generate&ref='.rawurlencode($ref).'#customer-request-access');
+        redirect('/system/customers/edit?id='.$customerId.'&access_error=generate&ref='.rawurlencode($ref).'#customer-request-access');
     }
     }
 
@@ -167,12 +160,12 @@ final class CustomerController extends AbstractController
     $customerId=(int)($_POST['customer_id'] ?? 0);
     try {
         \App\Services\CustomerAccessConfigurationService::update(Database::pdo(), $customerId, $_POST, \current_user_id());
-        redirect('/admin/customers/edit?id='.$customerId.'&access_saved=1#customer-request-access');
+        redirect('/system/customers/edit?id='.$customerId.'&access_saved=1#customer-request-access');
     } catch (\Throwable $e) {
         if ($e->getCode() === 404) { http_response_code(404); exit('Kunde nicht gefunden.'); }
         $ref='REQUEST-ACCESS-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)),0,8);
         error_log($ref.' update failed: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString());
-        redirect('/admin/customers/edit?id='.$customerId.'&access_error=update&ref='.rawurlencode($ref).'#customer-request-access');
+        redirect('/system/customers/edit?id='.$customerId.'&access_error=update&ref='.rawurlencode($ref).'#customer-request-access');
     }
     }
 

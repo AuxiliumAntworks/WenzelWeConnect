@@ -11,7 +11,7 @@ try {
         $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
         mailSame(0,proc_close($process),'Navigation controller completed: '.$err);
         $result=json_decode($out,true,512,JSON_THROW_ON_ERROR);
-        mailSame(['Location: /admin/settings/shippingnet-companies?job='.$id.'&category=branch&page='.($mode==='category'?'1':'7')],$result['headers'],'Controller preserves filter, resets page only for category switch');
+        mailSame(['Location: /system/settings/shippingnet-companies?job='.$id.'&category=branch&page='.($mode==='category'?'1':'7')],$result['headers'],'Controller preserves filter, resets page only for category switch');
         mailSame(2,$result['draft'][$id][60]['customer_id'],'Decision outside visible page retained');
         mailSame('new_branch',$result['draft'][$id][2]['action'],'Visible decision persisted in session draft');
         mailCheck(!isset($result['draft'][$id][3]),'Empty decision not promoted to an action');

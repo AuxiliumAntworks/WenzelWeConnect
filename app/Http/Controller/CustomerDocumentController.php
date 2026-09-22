@@ -145,7 +145,7 @@ final class CustomerDocumentController extends AbstractController
             $inactiveCompany=OfferCompanyService::find($pdo,$selectedOfferCompanyId);if($inactiveCompany)$offerCompanies[]=$inactiveCompany;
         }
         if ($id > 0 && (string)$document['document_type'] !== 'letter') {
-            redirect('/admin/documents/show?id='.$id);
+            redirect('/system/documents/show?id='.$id);
         }
         $errors = [];
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -229,9 +229,9 @@ final class CustomerDocumentController extends AbstractController
                     CustomerDocumentService::createVersion($pdo, $id, (int)current_user_id());
                     $pdo->commit();
                     if ($saveAction === 'save_close') {
-                        redirect('/admin/documents?saved=1');
+                        redirect('/system/documents?saved=1');
                     }
-                    redirect('/admin/documents/edit?id='.$id.'&saved=1');
+                    redirect('/system/documents/edit?id='.$id.'&saved=1');
                 } catch (Throwable $e) {
                     if ($pdo->inTransaction()) { $pdo->rollBack(); }
                     $errors[] = $e->getMessage();
@@ -323,26 +323,26 @@ final class CustomerDocumentController extends AbstractController
                 );
             }
             if ($returnToCustomer) {
-                redirect('/admin/customers/show?id='.$customerId.'&documents_uploaded='.count($uploadedIds).'#customer-tab-documents');
+                redirect('/system/customers/show?id='.$customerId.'&documents_uploaded='.count($uploadedIds).'#customer-tab-documents');
             }
             if ($returnToOffer && $offerId > 0) {
-                redirect('/admin/offers/documents?id='.$offerId.'&documents_uploaded='.count($uploadedIds));
+                redirect('/system/offers/documents?id='.$offerId.'&documents_uploaded='.count($uploadedIds));
             }
-            redirect('/admin/documents/show?id='.(int)$uploadedIds[0].'&uploaded=1');
+            redirect('/system/documents/show?id='.(int)$uploadedIds[0].'&uploaded=1');
         } catch (Throwable $e) {
             if ($returnToCustomer && $customerId > 0) {
                 $message = $uploadedIds
                     ? count($uploadedIds).' Datei(en) wurden hochgeladen. Eine weitere Datei ist fehlgeschlagen: '.$e->getMessage()
                     : $e->getMessage();
-                redirect('/admin/customers/show?id='.$customerId.'&document_upload_error='.rawurlencode($message).'#customer-tab-documents');
+                redirect('/system/customers/show?id='.$customerId.'&document_upload_error='.rawurlencode($message).'#customer-tab-documents');
             }
             if ($returnToOffer && $offerId > 0) {
                 $message = $uploadedIds
                     ? count($uploadedIds).' Datei(en) wurden hochgeladen. Eine weitere Datei ist fehlgeschlagen: '.$e->getMessage()
                     : $e->getMessage();
-                redirect('/admin/offers/documents?id='.$offerId.'&document_upload_error='.rawurlencode($message));
+                redirect('/system/offers/documents?id='.$offerId.'&document_upload_error='.rawurlencode($message));
             }
-            redirect('/admin/documents?upload_error='.rawurlencode($e->getMessage()));
+            redirect('/system/documents?upload_error='.rawurlencode($e->getMessage()));
         }
     }
 
@@ -401,8 +401,8 @@ final class CustomerDocumentController extends AbstractController
         $action = trim((string)($_POST['document_action'] ?? ''));
         $document = CustomerDocumentService::document($pdo, $id);
         $uid = (int)current_user_id();
-        $successRedirect = '/admin/documents/show?id='.$id.'&action_done='.rawurlencode($action);
-        $errorRedirect = '/admin/documents/show?id='.$id;
+        $successRedirect = '/system/documents/show?id='.$id.'&action_done='.rawurlencode($action);
+        $errorRedirect = '/system/documents/show?id='.$id;
         try {
             if ($action === 'request_review') {
                 CustomerDocumentService::requireApprovalWorkflowReady($pdo);
@@ -470,8 +470,8 @@ final class CustomerDocumentController extends AbstractController
                 $pdo->commit();
             } elseif ($action === 'restore_version') {
                 CustomerDocumentService::requireDocumentVersionsReady($pdo);
-                $successRedirect = '/admin/documents/edit?id='.$id.'&restored=1';
-                $errorRedirect = '/admin/documents/edit?id='.$id;
+                $successRedirect = '/system/documents/edit?id='.$id.'&restored=1';
+                $errorRedirect = '/system/documents/edit?id='.$id;
                 $versionId = (int)($_POST['version_id'] ?? 0);
                 if ($versionId < 1 || (string)$document['document_type'] !== 'letter') {
                     throw new RuntimeException('Die gewählte Dokumentversion ist ungültig.');
@@ -622,7 +622,7 @@ final class CustomerDocumentController extends AbstractController
         $stmt = $pdo->prepare('SELECT id,name,email FROM users WHERE id IN ('.$placeholders.') AND status="active"');
         $stmt->execute($userIds);
         [$fromEmail, $fromName, $replyTo] = \App\Services\PublicRequestMailService::senderContext();
-        $adminUrl = CustomerDocumentService::systemUrl('/admin/documents/show?id='.(int)$document['id']);
+        $adminUrl = CustomerDocumentService::systemUrl('/system/documents/show?id='.(int)$document['id']);
         $approvalDetailsHtml = '';
         if ($includeApprovalDetails) {
             $contactName = trim(implode(' ', array_filter([

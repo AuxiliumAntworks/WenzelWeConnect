@@ -37,7 +37,7 @@ final class OfferFormDataService
             $resource=new \App\Tenancy\TenantOfferResources($pdo);
             $offerCompanies=$resource->filter($tenantId,'company',$offerCompanies);
             $templates=$resource->filter($tenantId,'template',$templates);
-            $customers=array_map(fn($c)=>(new \App\Tenancy\TenantCustomerRelation($pdo))->overlay($c,$tenantId),$customers);
+            $customers=(new \App\Tenancy\TenantCustomerRelation($pdo))->overlayMany($customers,$tenantId);
             $ownerUsers=[];
             // Department-derived recipients need separate explicit ownership before display.
             $derivedAreaLeadContexts=[];$derivedOrderMailContexts=[];

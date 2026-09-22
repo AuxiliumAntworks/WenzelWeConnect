@@ -1,5 +1,5 @@
 <?php /** @var int $cancelRunId Zero cancels the current queue. */ ?>
-<form method="post" action="/admin/settings/monthly-vat-check/cancel" class="uk-display-inline-block uk-margin-small-left" data-vat-cancel-form>
+<form method="post" action="/system/settings/monthly-vat-check/cancel" class="uk-display-inline-block uk-margin-small-left" data-vat-cancel-form>
     <?= csrf_field() ?>
     <?php if ($cancelRunId > 0): ?>
         <input type="hidden" name="run_id" value="<?= (int)$cancelRunId ?>">

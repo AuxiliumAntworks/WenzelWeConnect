@@ -401,7 +401,7 @@ final class OfferBlockNumberingService
         return $result;
     }
 
-    public static function visibleNumbers(array $blocks): array {
+    public static function visibleNumbers(array $blocks, ?OfferStructureLayout $layout = null): array {
         /*
          * v573: Die Nummerierung wird nicht mehr aus alten display_number-Werten
          * oder Legacy-Listen wie logistics_child_ids abgeleitet, sondern aus den
@@ -411,7 +411,7 @@ final class OfferBlockNumberingService
          */
         if (!$blocks) { return []; }
 
-        $units = OfferStructureService::units($blocks);
+        $units = $layout !== null ? $layout->units($blocks) : OfferStructureService::units($blocks);
         if (!$units) {
             $result = [];
             $visible = 1;
@@ -459,7 +459,7 @@ final class OfferBlockNumberingService
         foreach ($blocks as $block) {
             $id = (int)($block['id'] ?? 0);
             if ($id <= 0 || array_key_exists($id, $result)) { continue; }
-            if (OfferStructureService::area($block) === 'road_additional') {
+            if (($layout !== null ? $layout->area($block) : OfferStructureService::area($block)) === 'road_additional') {
                 // Kein eigener Hauptpunkt für Zusatzleistungen.
                 $result[$id] = '';
             } elseif (self::isExempt($block)) {

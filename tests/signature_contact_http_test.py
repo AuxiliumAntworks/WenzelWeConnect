@@ -96,7 +96,7 @@ require ROOT.'/public/signatur/index.php';
                 assert body.endswith(b'END:VCARD\r\n') and b'<!doctype' not in body
                 status, headers, body = request('/index.php?contact=j.test%40example.test&download=1', 'HEAD')
                 assert status == 200 and body == b'' and 'text/vcard' in headers['content-type']
-                for path in ['/missing@example.test', '/missing@example.test?download=1', '/admin', '/admin/login', '/.env', '/j.test%0D%0A@example.test']:
+                for path in ['/missing@example.test', '/missing@example.test?download=1', '/system', '/system/login', '/.env', '/j.test%0D%0A@example.test']:
                     status, headers, body = request(path)
                     assert status == 404, (path, status)
                     assert 'content-disposition' not in headers

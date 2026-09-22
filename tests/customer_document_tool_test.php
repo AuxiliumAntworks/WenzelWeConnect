@@ -230,23 +230,23 @@ $assertContains($controller, 'status="draft",public_enabled=0', 'Restoring a ver
 $assertContains($controller, 'DELETE FROM customer_document_approvals WHERE document_id=:id', 'Restoring or editing does not reset document approvals');
 
 foreach ([
-    '/admin/documents',
-    '/admin/documents/edit',
-    '/admin/documents/upload',
-    '/admin/documents/pdf',
-    '/admin/documents/action',
-    '/admin/settings/documents',
+    '/system/documents',
+    '/system/documents/edit',
+    '/system/documents/upload',
+    '/system/documents/pdf',
+    '/system/documents/action',
+    '/system/settings/documents',
     '/dokument',
     '/dokument/download',
 ] as $route) {
     $assertContains($routes, $route, 'Missing document route');
 }
 
-$assertContains($navigation, '[\'/admin/documents\', \'Dokumente\', \'file-text\']', 'Missing Leads document submenu');
+$assertContains($navigation, '[\'/system/documents\', \'Dokumente\', \'file-text\']', 'Missing Leads document submenu');
 $assertContains($routes, '[DesignSettingsController::class, \'documentsRedirect\'], \'settings.design\'', 'Legacy document settings do not redirect to the central design settings');
-$assertContains($designController, '$this->redirect(\'/admin/settings/design/#dokumente\', 303)', 'Legacy document settings redirect target is missing');
-$assertContains($indexView, 'Ui::button(\'Briefpapier einstellen\', \'/admin/settings/design/#dokumente\'', 'Document overview does not link to central design settings');
-if (str_contains($navigation, '[\'/admin/settings/documents\', \'Dokumente & Briefpapier\', \'file-text\']')) {
+$assertContains($designController, '$this->redirect(\'/system/settings/design/#dokumente\', 303)', 'Legacy document settings redirect target is missing');
+$assertContains($indexView, 'Ui::button(\'Briefpapier einstellen\', \'/system/settings/design/#dokumente\'', 'Document overview does not link to central design settings');
+if (str_contains($navigation, '[\'/system/settings/documents\', \'Dokumente & Briefpapier\', \'file-text\']')) {
     fwrite(STDERR, 'Duplicate document settings navigation remains.
 ');
     exit(1);
@@ -276,8 +276,8 @@ foreach ([
 ] as $liveSearchFeature) {
     $assertContains($editView.$indexView, $liveSearchFeature, 'Missing document live-search feature');
 }
-$assertContains($liveSearch, '/admin/leads/customer-search', 'Missing customer live-search endpoint');
-$assertContains($liveSearch, '/admin/leads/contact-search', 'Missing contact live-search endpoint');
+$assertContains($liveSearch, '/system/leads/customer-search', 'Missing customer live-search endpoint');
+$assertContains($liveSearch, '/system/leads/contact-search', 'Missing contact live-search endpoint');
 $assertContains($liveSearch, 'documentNewLetterButton', 'Missing selected customer/contact transfer to new letter');
 $assertContains($controller, '\'customer_contact_id\'=>$initialContactId', 'Missing initial contact selection for new letter');
 $assertContains($controller, '<p>{customer_briefanrede}</p>', 'Missing default letter salutation variable');
@@ -287,7 +287,7 @@ $assertContains($editView, '\'name\'=>\'save_action\',\'value\'=>\'save\'', 'Mis
 $assertContains($editView, '<div class="w-actionbar">', 'Document editor is missing the globally defined action bar');
 $assertContains($editView, '<div class="w-actions">', 'Document editor actions are not placed in the defined action bar');
 $assertContains($editView, '<h2 class="w-card-title">', 'Document editor action bar is missing its defined title element');
-$assertContains($editView, 'page_back_action(\'/admin/documents\', \'Zurück zur Übersicht\')', 'Missing document overview back action in the defined page-header position');
+$assertContains($editView, 'page_back_action(\'/system/documents\', \'Zurück zur Übersicht\')', 'Missing document overview back action in the defined page-header position');
 $assertContains($editView, '\'{document.page_break}\' => \'Seitenumbruch\'', 'Missing page-break variable button in document editor');
 $assertContains($editView, '\'left\',\'center\',\'right\',\'justify\'', 'Missing justified alignment in customer-document editor');
 $assertContains($service, 'data-document-align', 'Safe paragraph alignment is not preserved by body sanitizer');
@@ -306,9 +306,9 @@ $assertContains($editView, 'Ui::button(\'Angebot öffnen\'', 'Missing open-offer
 $assertContains($editView, '\'data-offer-open-button\'=>\'1\'', 'Open-offer button is not connected to live selection');
 $assertContains($controller, 'public function offerSearch()', 'Missing customer-document offer search endpoint');
 $assertContains($controller, 'AND customer_id=:customer_id', 'Selected document offer must be restricted to its customer');
-$assertContains($routes, '\'/admin/documents/offer-search\'', 'Missing customer-document offer search route');
-$assertContains($liveSearch, '\'/admin/documents/offer-search?customer_id=\'', 'Offer picker is not connected to its live-search endpoint');
-$assertContains($liveSearch, 'window.open(\'/admin/offers/show?id=\'', 'Selected offer is not opened in a new window');
+$assertContains($routes, '\'/system/documents/offer-search\'', 'Missing customer-document offer search route');
+$assertContains($liveSearch, '\'/system/documents/offer-search?customer_id=\'', 'Offer picker is not connected to its live-search endpoint');
+$assertContains($liveSearch, 'window.open(\'/system/offers/show?id=\'', 'Selected offer is not opened in a new window');
 $assertContains($liveSearch, 'offerOpenButton.disabled = !offerId', 'Open-offer button state is not synchronized');
 $assertContains($showView, 'Bezug auf Angebot', 'Missing offer reference in document detail');
 $assertContains($showView, 'w-offer-action-surface tone-', 'Document detail is missing the defined detail action surface');
@@ -322,7 +322,7 @@ $assertContains($showView, '\'label\'=>\'Freigabe entscheiden\'', 'Pending appro
 $assertContains($showView, '\'label\'=>\'Extern freigeben\'', 'Approved documents are missing the external-release action');
 $assertContains($showView, 'id="document-approval"', 'Approval action does not target the internal approval section');
 $assertContains($showView, 'id="document-release"', 'Release action does not target the release and dispatch section');
-$assertContains($showView, 'page_back_action(\'/admin/documents\', \'Zurück zur Übersicht\')', 'Document detail is missing the global header back action');
+$assertContains($showView, 'page_back_action(\'/system/documents\', \'Zurück zur Übersicht\')', 'Document detail is missing the global header back action');
 $assertContains($showView, 'Ui::toast(\'Die Dokumentaktion wurde ausgeführt.\', \'success\', \'Aktion ausgeführt\')', 'Completed document actions must use the global toast');
 $assertContains($showView, 'Ui::toast((string)$_GET[\'action_error\'], \'danger\', \'Dokumentaktion fehlgeschlagen\')', 'Failed document actions must use the global danger toast');
 if (str_contains($showView, 'Ui::alert(\'Die Dokumentaktion wurde ausgeführt.')) {
@@ -330,7 +330,7 @@ if (str_contains($showView, 'Ui::alert(\'Die Dokumentaktion wurde ausgeführt.')
 ');
     exit(1);
 }
-if (strpos($showView, 'page_back_action(\'/admin/documents\'') > strpos($showView, 'page_start(')) {
+if (strpos($showView, 'page_back_action(\'/system/documents\'') > strpos($showView, 'page_start(')) {
     fwrite(STDERR, 'Document detail header back action must be defined before page_start().
 ');
     exit(1);
@@ -345,7 +345,7 @@ if (str_contains($showView, '<div class="wc-actionbar">')) {
 }
 $assertContains($editView, '\'name\'=>\'save_action\',\'value\'=>\'save_close\'', 'Missing save-and-close action in document editor');
 $assertContains($editView, 'Speichern & schließen', 'Missing save-and-close button in document editor');
-$assertContains($editView, 'Ui::button(\'PDF anzeigen\', \'/admin/documents/pdf?id=\'.(int)$document[\'id\'].\'&disposition=inline\'', 'PDF preview button must request inline display');
+$assertContains($editView, 'Ui::button(\'PDF anzeigen\', \'/system/documents/pdf?id=\'.(int)$document[\'id\'].\'&disposition=inline\'', 'PDF preview button must request inline display');
 $assertContains($editView, '\'target\'=>\'_blank\',\'rel\'=>\'noopener\'', 'PDF preview must open safely in a new tab');
 $assertContains($editView, 'Sie können ihn weiter bearbeiten.', 'Missing save confirmation in the open document editor');
 $assertContains($editView, 'Ui::toast(\'Der Entwurf wurde gespeichert. Sie können ihn weiter bearbeiten.\'', 'Document save confirmation must use the global WeConnect toast');
@@ -354,12 +354,12 @@ if (strpos($editView, 'Betreff im Brief *') > strpos($editView, 'Interner Titel 
 ');
     exit(1);
 }
-$assertContains($controller, 'redirect(\'/admin/documents/edit?id=\'.$id.\'&saved=1\')', 'Save must keep the customer-document editor open');
+$assertContains($controller, 'redirect(\'/system/documents/edit?id=\'.$id.\'&saved=1\')', 'Save must keep the customer-document editor open');
 $assertContains($controller, 'if ($saveAction === \'save_close\')', 'Missing separate save-and-close redirect');
 $assertContains($controller, 'App\\Core\\DatabaseSchema::cachedHasColumn($pdo, \'customer_documents\', \'document_date\')', 'Missing document-date migration guard');
 $assertContains($controller, '243_customer_document_date.sql wurde noch nicht ausgeführt', 'Missing actionable document-date migration error');
 $assertContains($controller, '$saveAction === \'save_close\'', 'Missing save-and-close redirect logic');
-$assertContains($controller, 'redirect(\'/admin/documents?saved=1\')', 'Save-and-close must return to the document list');
+$assertContains($controller, 'redirect(\'/system/documents?saved=1\')', 'Save-and-close must return to the document list');
 $assertContains($customerShowService, 'CustomerDocumentService::ready', 'Customer detail does not load customer documents safely');
 $assertContains($customerShowView, 'customer-tab-panel-documents', 'Customer detail is missing the documents tab');
 $assertContains($customerShowView, 'Ui::filePicker(\'documents[]\'', 'Customer detail is missing multi-file upload');

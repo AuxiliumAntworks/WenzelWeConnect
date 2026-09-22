@@ -12,6 +12,7 @@ final class M365UserOAuthConfig
             $scheme=(!empty($server['HTTPS'])&&$server['HTTPS']!=='off')?'https':'http';
             $base=$scheme.'://'.($server['HTTP_HOST']??'localhost');
         }
+        // Keep the registered Entra redirect_uri stable; bootstrap forwards the callback to /system.
         return rtrim($base,'/').'/admin/leads/microsoft/callback';
     }
 

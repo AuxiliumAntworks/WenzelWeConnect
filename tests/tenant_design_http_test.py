@@ -2,7 +2,7 @@
 import runpy,re,html
 from pathlib import Path
 s=runpy.run_path(str(Path(__file__).with_name('local_web_smoke_test.py')))
-get=s['get'];root=s['root'];path='/admin/settings/tenant-design'
+get=s['get'];root=s['root'];path='/system/settings/tenant-design'
 def inputs(markup):
     values={html.unescape(k):html.unescape(v) for k,v in re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"',markup) if k not in ['own[]','groups[]','remove_logo']}
     for name,options in re.findall(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>',markup,re.S):
@@ -55,8 +55,8 @@ finally:
     for index,key in enumerate(original_own):restore[f'own[{index}]']=key
     save,_,_=preview(restore);assert get(path,save)[0]==200
 assert form(2)[0]['values[color_primary]']==original['values[color_primary]']
-assert 'scope=0' in get('/admin/settings/design-patterns')[3]
-assert 'scope=0' in get('/admin/settings/design')[3]
+assert 'scope=0' in get('/system/settings/design-patterns')[3]
+assert 'scope=0' in get('/system/settings/design')[3]
 original_env=(root/'site/.env').read_bytes()
 try:
     (root/'site/.env').write_bytes(original_env.replace(b'TENANT_DESIGN_UI=1',b'TENANT_DESIGN_UI=0'))

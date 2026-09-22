@@ -19,14 +19,14 @@ $mapped = \App\Services\MailEditorService::applyMap((string)$template, [
     '{customer.name}' => 'AL-KO Production Austria GmbH',
     '{lead.subject}' => 'Kennenlernen',
     '{lead.change}' => 'Neuer Verlaufseintrag: Lagerung Akkus möglich',
-    '{lead.url}' => 'https://weconnect.wenzel-logistics.com/admin/leads/show?id=480',
+    '{lead.url}' => 'https://weconnect.wenzel-logistics.com/system/leads/show?id=480',
 ]);
 if (!editorjs_is_json($mapped)) {
     throw new RuntimeException('Die strukturelle Lead-Platzhalterersetzung hat das Editor.js-JSON beschädigt.');
 }
 
 $html = \App\Services\MailEditorService::html($mapped);
-foreach (['Werner Moritz', 'AL-KO Production Austria GmbH', 'Kennenlernen', 'Lagerung Akkus möglich', 'https://weconnect.wenzel-logistics.com/admin/leads/show?id=480'] as $needle) {
+foreach (['Werner Moritz', 'AL-KO Production Austria GmbH', 'Kennenlernen', 'Lagerung Akkus möglich', 'https://weconnect.wenzel-logistics.com/system/leads/show?id=480'] as $needle) {
     if (!str_contains($html, $needle)) { throw new RuntimeException('Gerenderter Lead-Mailinhalt fehlt: '.$needle); }
 }
 foreach (['"blocks"', '"version"', '{"time"'] as $jsonFragment) {

@@ -8,7 +8,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const url=new URL(route.request().url());
   if(url.pathname.startsWith('/vendor/uikit/') && url.pathname.endsWith('.js')) return route.abort(); // Icons must work without UIkit initialization.
   if(route.request().method()==='POST'){saved=JSON.parse(execFileSync('php',[fixture,'save'],{input:route.request().postData()}));return route.fulfill({contentType:'text/html',body:'Gespeichert'});}
-  if(url.pathname==='/matrix'||url.pathname==='/admin/settings/contacts')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[fixture,url.search.slice(1)])});
+  if(url.pathname==='/matrix'||url.pathname==='/system/settings/contacts')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[fixture,url.search.slice(1)])});
   const file=path.join(__dirname,'../public',url.pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
  });
  await page.goto('http://matrix.test/matrix');
@@ -45,13 +45,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await form.locator('[name="lead_contact_ids[]"]').selectOption('4');
  await Promise.all([page.waitForNavigation(),form.getByRole('button',{name:'Zuordnung speichern'}).click()]);
  assert.deepEqual(saved.intermodal_area,[1],'Department move affects dispatcher area');assert.deepEqual(saved.leads,[4],'Same leader can lead two departments');
- await page.goto('http://matrix.test/admin/settings/contacts?edit=department_assignment&id=11#department-assignment-editor');
+ await page.goto('http://matrix.test/system/settings/contacts?edit=department_assignment&id=11#department-assignment-editor');
  await form.getByRole('button',{name:'Weitere Bereichsleitung'}).click();
  assert.equal(await form.locator('[name="lead_contact_ids[]"]').count(),2);
  await form.locator('[name="lead_contact_ids[]"]').nth(1).selectOption('4');
  await Promise.all([page.waitForNavigation(),form.getByRole('button',{name:'Zuordnung speichern'}).click()]);
  assert.deepEqual(saved.saved_leads,[4,30],'Existing multi-person leadership is preserved');
- await page.goto('http://matrix.test/admin/settings/contacts?edit=department_assignment&id=11#department-assignment-editor');
+ await page.goto('http://matrix.test/system/settings/contacts?edit=department_assignment&id=11#department-assignment-editor');
  await form.locator('[name="lead_contact_ids[]"]').selectOption('');
  await Promise.all([page.waitForNavigation(),form.getByRole('button',{name:'Zuordnung speichern'}).click()]);
  assert.deepEqual(saved.saved_leads,[],'Explicit no leadership saves');assert.deepEqual(saved.leads,[4],'Other department unchanged');

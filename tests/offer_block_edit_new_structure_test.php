@@ -44,7 +44,7 @@ foreach ([
     }
 }
 foreach ([
-    '/admin/offers/pdf?id=',
+    '/system/offers/pdf?id=',
     'target="_blank"',
     'rel="noopener"',
     'aria-label="Angebots-PDF öffnen"',

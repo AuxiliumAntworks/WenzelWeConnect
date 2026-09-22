@@ -25,7 +25,7 @@ trashSame(0, $xpath->query('//script|//img')->length, 'Stored values cannot inje
 trashSame('Größe & Süd', $xpath->query('//tbody/tr/td[2]')->item(0)->firstChild->textContent, 'Customer is readable');
 trashSame('Süd & West', $xpath->query('//input[@name="q"]')->item(0)->getAttribute('value'), 'Query escaping');
 trashSame('draft', $xpath->query('//option[@selected]')->item(0)->getAttribute('value'), 'Selected status');
-trashSame(1, $xpath->query('//form[@method="post"][@action="/admin/offers/restore"]')->length, 'Restore POST form');
+trashSame(1, $xpath->query('//form[@method="post"][@action="/system/offers/restore"]')->length, 'Restore POST form');
 trashSame('fixed-token', $xpath->query('//input[@name="_csrf"]')->item(0)->getAttribute('value'), 'Supplied CSRF token');
 trashSame('11', $xpath->query('//input[@name="offer_id"]')->item(0)->getAttribute('value'), 'Correct offer ID');
 trashSame(2, $xpath->query('//nav')->length, 'Both prepared pagination controls');
@@ -37,7 +37,7 @@ trashSame(false, str_contains($empty, 'Angebot wurde in den Papierkorb verschobe
 foreach ([false,true] as $restore) {
     $error = Renderer::actionError($restore, 11, 'Größe <script>bad()</script>');
     trashSame(true, str_contains($error, 'Größe &lt;script&gt;bad()&lt;/script&gt;'), 'Error escaped');
-    trashSame(true, str_contains($error, $restore ? 'href="/admin/offers/trash"' : 'href="/admin/offers/show?id=11"'), 'Error return link');
+    trashSame(true, str_contains($error, $restore ? 'href="/system/offers/trash"' : 'href="/system/offers/show?id=11"'), 'Error return link');
 }
 trashSame($queries, $pdo->queries, 'Rendering performs no database work');
 echo "offer trash renderer test passed\n";

@@ -45,7 +45,7 @@ final class TenderPortalReminderService
 
     public static function message(array $row): array
     {
-        $path='/admin/tenders/portals?id='.(int)$row['id'].'#portal-editor';
+        $path='/system/tenders/portals?id='.(int)$row['id'].'#portal-editor';
         $link=is_callable('App\\Services\\ApplicationUrlService::absoluteAdmin')?\App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, $path):$path;
         return ['subject'=>'Portal-Login fällig: '.str_replace(["\r","\n"],' ',(string)$row['name']),
             'body'=>"Bitte melden Sie sich im Ausschreibungsportal an, damit der Zugang aktiv bleibt.\n\nPortal: ".$row['name']."\nKunde: ".$row['customer_name']."\nLogin fällig seit: ".$row['next_login_due']."\nPortal öffnen: ".$row['url']."\n\nNach erfolgreichem Login in WeConnect „Login durchgeführt“ bestätigen:\n".$link];

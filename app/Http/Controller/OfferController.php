@@ -43,12 +43,12 @@ final class OfferController extends AbstractController
     {
         \require_login(); Auth::requirePermission('offers.edit');
         if (!\App\Services\SalesAssignmentPolicy::canManage()) { http_response_code(403); exit('Nicht berechtigt.'); }
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { $this->redirect('/admin/offers'); }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { $this->redirect('/system/offers'); }
         \csrf_check();
         \App\Http\OfferModuleAccess::requireReady();
         $result = (new OfferSalesAssignmentService())->assignCustomerDefaultsToOffersWithoutSales(Database::pdo());
         Audit::log('offer.sales_defaults.assigned', \current_user_id(), 'offer', 'bulk', $result);
-        $this->redirect('/admin/offers?'.http_build_query([
+        $this->redirect('/system/offers?'.http_build_query([
             'sales_defaults_assigned'=>$result['assigned'],
             'sales_defaults_missing'=>$result['missing'],
             'sales_defaults_without_default'=>$result['without_default'],
@@ -271,13 +271,13 @@ final class OfferController extends AbstractController
         $offerId=(int)($_POST['offer_id'] ?? 0);
         $offerStmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1'); $offerStmt->execute([':id'=>$offerId]); $offer=$offerStmt->fetch();
         if(!$offer){http_response_code(404); echo 'Angebot nicht gefunden'; return;}
-        if(\App\Services\OfferStatusService::isEditLocked((string)($offer['status'] ?? 'draft')) || \App\Services\OfferEditLockService::isSentLocked($offer)){\redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=locked');}
-        if(!\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_block_instances') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances','edit_status')){\redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=schema');}
+        if(\App\Services\OfferStatusService::isEditLocked((string)($offer['status'] ?? 'draft')) || \App\Services\OfferEditLockService::isSentLocked($offer)){\redirect('/system/offers/show?id='.$offerId.'&blocks_finish_error=locked');}
+        if(!\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_block_instances') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances','edit_status')){\redirect('/system/offers/show?id='.$offerId.'&blocks_finish_error=schema');}
         $stmt=$pdo->prepare('UPDATE offer_block_instances SET edit_status="complete",updated_by=:updated_by,updated_at=NOW() WHERE offer_id=:offer_id AND is_enabled=1 AND COALESCE(edit_status,"open")<>"complete"');
         $stmt->execute([':offer_id'=>$offerId, ':updated_by'=>(int)(\current_user_id() ?: 0) ?: null]);
         $changed=(int)$stmt->rowCount();
         Audit::log('offer.blocks.finished_all',\current_user_id(),'offer',(string)$offerId,['changed'=>$changed]);
-        \redirect('/admin/offers/show?id='.$offerId.'&blocks_finished='.$changed.'#offer-blocks');
+        \redirect('/system/offers/show?id='.$offerId.'&blocks_finished='.$changed.'#offer-blocks');
     }
 
     public function customerInternalNote(): void
@@ -298,7 +298,7 @@ final class OfferController extends AbstractController
                 'images'=>array_map(static fn(array $image): array => [
                     'id'=>(int)($image['id'] ?? 0),
                     'name'=>(string)($image['original_name'] ?? 'Ladungssicherung'),
-                    'url'=>'/admin/load-securing/image?id='.(int)($image['id'] ?? 0),
+                    'url'=>'/system/load-securing/image?id='.(int)($image['id'] ?? 0),
                 ], (array)($loadSecuring['images'] ?? [])),
             ];
             echo json_encode(['ok'=>true,'customer_id'=>(int)$row['id'],'customer_name'=>(string)($row['name'] ?? ''),'customer_number'=>(string)($row['main_customer_number'] ?? ''),'note'=>$note,'has_note'=>$note!=='','load_securing'=>$loadSecuringPayload,'has_load_securing'=>$loadSecuringPayload['text']!=='' || $loadSecuringPayload['images']!==[]], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
@@ -309,9 +309,9 @@ final class OfferController extends AbstractController
     {
         \App\Http\OfferModuleAccess::requireReady(); \csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $id=(int)($_POST['id'] ?? 0); $request=\App\Services\SpotPriceRequestService::full($pdo,$id);
-        if(!$request){\redirect('/admin/offers/price-requests');}
+        if(!$request){\redirect('/system/offers/price-requests');}
         $result=\App\Services\SpotPriceRequestService::releaseLock($pdo,$id,$request) ? 'unlocked=1' : 'unlock_denied=1';
-        \redirect('/admin/offers/price-requests/show?id='.$id.'&'.$result);
+        \redirect('/system/offers/price-requests/show?id='.$id.'&'.$result);
     }
 
     public function customerSearch(): void { (new OfferLookupService())->customers(); }
@@ -322,10 +322,10 @@ final class OfferController extends AbstractController
         \require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \csrf_check();
         $id = (int)($_POST['offer_id'] ?? 0);
         $result = (new \App\Services\OfferStatusTransitionService())->update(Database::pdo(), $_POST, \current_user_id());
-        if ($result['error'] === 'missing') { $this->redirect('/admin/offers?status_error=missing'); }
-        if ($result['error'] === 'rejection_reason') { $this->redirect('/admin/offers/show?id='.$id.'&status_error=rejection_reason#offer-rejection-modal'); }
-        if ($result['error'] !== '') { $this->redirect('/admin/offers/show?id='.$id.'&status_error=1'); }
-        $this->redirect('/admin/offers/show?id='.$id.'&status_saved=1'.($result['archive_error'] !== '' ? '&pdf_archive_error=1' : ($result['archived'] ? '&pdf_archived=1' : '')));
+        if ($result['error'] === 'missing') { $this->redirect('/system/offers?status_error=missing'); }
+        if ($result['error'] === 'rejection_reason') { $this->redirect('/system/offers/show?id='.$id.'&status_error=rejection_reason#offer-rejection-modal'); }
+        if ($result['error'] !== '') { $this->redirect('/system/offers/show?id='.$id.'&status_error=1'); }
+        $this->redirect('/system/offers/show?id='.$id.'&status_saved=1'.($result['archive_error'] !== '' ? '&pdf_archive_error=1' : ($result['archived'] ? '&pdf_archived=1' : '')));
     }
     public function operationalDataUpdate(): void
     {
@@ -333,7 +333,7 @@ final class OfferController extends AbstractController
         Auth::requirePermission('offers.edit');
         \App\Http\OfferModuleAccess::requireReady();
         \csrf_check();
-        if (\App\Tenancy\OfferReadMode::enabled()) { http_response_code(403); return; }
+        if (\App\Tenancy\LegacyOfferAccess::denyHttp()) return;
         $offerId = (int)($_POST['offer_id'] ?? 0);
         try {
             if (isset($_POST['order_action'])) {
@@ -346,17 +346,17 @@ final class OfferController extends AbstractController
                 );
             }
             Audit::change('offer', (string)$offerId, $change['before'], $change['after'], \current_user_id(), 'offer.operational_data.updated', ['table_name'=>'offers', 'record_id'=>$offerId]);
-            \redirect('/admin/offers/show?id='.$offerId.'&operational_saved=1#offer-operational-data');
+            \redirect('/system/offers/show?id='.$offerId.'&operational_saved=1#offer-operational-data');
         } catch (Throwable $e) {
             Audit::log('offer.operational_data.update_failed', \current_user_id(), 'offer', (string)$offerId, ['message'=>$e->getMessage()]);
-            \redirect('/admin/offers/show?id='.$offerId.'&operational_error=1#offer-operational-data');
+            \redirect('/system/offers/show?id='.$offerId.'&operational_error=1#offer-operational-data');
         }
     }
     public function approvalRequest(): void { $this->handleApprovalAction('request'); }
     public function approvalApprove(): void { $this->handleApprovalAction('approve'); }
     public function approvalReject(): void { $this->handleApprovalAction('reject'); }
-    public function duplicate(): void { $this->cloneOffer('/admin/offers/duplicate'); }
-    public function createVersion(): void { $this->cloneOffer('/admin/offers/create-version'); }
+    public function duplicate(): void { $this->cloneOffer('/system/offers/duplicate'); }
+    public function createVersion(): void { $this->cloneOffer('/system/offers/create-version'); }
     public function reuseLogistics(): void
     {
         \require_login();
@@ -377,7 +377,7 @@ final class OfferController extends AbstractController
                     (int)($_POST['target_offer_id'] ?? 0),
                     (int)(\current_user_id() ?: 0)
                 );
-                \redirect('/admin/offers/show?id='.$targetId.'&logistics_imported=1');
+                \redirect('/system/offers/show?id='.$targetId.'&logistics_imported=1');
             }
             echo $this->render('offers/reuse-logistics', ['preview' => $preview, 'sourceId' => $sourceId, 'error' => '']);
         } catch (Throwable $e) {
@@ -485,7 +485,7 @@ final class OfferController extends AbstractController
         $draft = OfferCooperationPageService::draft($pdo, $offer, Auth::user() ?: [], $_POST, $customerContacts, $wenzelContacts, $isPost);
         if ($isPost && !$draft['errors']) {
             $number = \App\Services\CooperationAgreementService::create($pdo, $offer, $draft, current_user_id());
-            redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($number).'&v='.time());
+            redirect('/system/offers/cooperation-pdf?number='.rawurlencode($number).'&v='.time());
         }
         echo $this->render('offers/cooperation-create', $draft + ['offerId'=>$offerId,'existingAgreements'=>$existingAgreements]);
     }
@@ -506,11 +506,11 @@ final class OfferController extends AbstractController
                 'approved' => ['approval_approved'=>1, $result['mail_ok'] ? 'approval_notice_sent' : 'approval_notice_error'=>1, $result['archive_error'] !== '' ? 'pdf_archive_error' : 'pdf_archived'=>1],
             };
             $page = in_array($result['outcome'], ['approved','rejected'], true) ? 'show' : 'approval';
-            $this->redirect('/admin/offers/'.$page.'?'.http_build_query(['id'=>$offerId]+$query));
+            $this->redirect('/system/offers/'.$page.'?'.http_build_query(['id'=>$offerId]+$query));
         } catch (\Throwable $error) {
             $reference = 'APPROVAL-'.date('Ymd-His').'-'.substr(hash('sha256', $error->getMessage().microtime(true)), 0, 8);
             error_log($reference.' '.$error->getMessage()."\n".$error->getTraceAsString());
-            $this->redirect('/admin/offers/approval?id='.$offerId.'&approval_action_error=1&ref='.urlencode($reference));
+            $this->redirect('/system/offers/approval?id='.$offerId.'&approval_action_error=1&ref='.urlencode($reference));
         }
     }
 
@@ -542,8 +542,8 @@ final class OfferController extends AbstractController
         try {
             $agreement = \App\Services\CooperationAgreementService::delete($pdo, $agreementId, $number, \current_user_id());
             $offerId = (int)$agreement['offer_id']; $deletedNumber = (string)$agreement['agreement_number'];
-            if($returnTo==='offer'){$this->redirect('/admin/offers/show?id='.$offerId.'&cooperation_deleted=1&cooperation_number='.rawurlencode($deletedNumber));}
-            $this->redirect('/admin/offers/cooperations?deleted=1&cooperation_number='.rawurlencode($deletedNumber));
+            if($returnTo==='offer'){$this->redirect('/system/offers/show?id='.$offerId.'&cooperation_deleted=1&cooperation_number='.rawurlencode($deletedNumber));}
+            $this->redirect('/system/offers/cooperations?deleted=1&cooperation_number='.rawurlencode($deletedNumber));
         } catch(\Throwable $e) {
             $reference='KV-DELETE-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8); error_log($reference.' cooperation delete failed: '.$e->getMessage());
             $message = $e->getMessage();
@@ -567,7 +567,7 @@ final class OfferController extends AbstractController
         if ($isPost) {
             try {
                 $contactId = $service->save($pdo, $customerId, $input, (int)\current_user_id());
-                $this->redirect('/admin/offers/customer-contact/create?customer_id='.$customerId.'&created_contact_id='.$contactId);
+                $this->redirect('/system/offers/customer-contact/create?customer_id='.$customerId.'&created_contact_id='.$contactId);
             }
             catch (\InvalidArgumentException $exception) { $error = $exception->getMessage(); http_response_code(422); }
         }
@@ -599,15 +599,15 @@ final class OfferController extends AbstractController
     {
         try{
             \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\OfferApprovalSchemaService::ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\App\Services\OfferCustomerContactService::ensureSchema($pdo);\App\Services\OfferEditSchemaService::ensure($pdo);
-            $id=(int)($_GET['id']??0);$returnTo=\App\Services\AdminFilterMemoryService::returnUrl($_SESSION, $_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
+            $id=(int)($_GET['id']??0);$returnTo=\App\Services\AdminFilterMemoryService::returnUrl($_SESSION, $_POST['return_to']??$_GET['return_to']??'',['/system/offers'],'/system/offers');
             $offer=['offer_number'=>\App\Services\OfferNumberService::build($pdo),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\App\Services\OfferSettingStore::get(\App\Core\Database::pdo(), 'default_validity_days','14').' days')),'currency'=>\App\Services\OfferSettingStore::get(\App\Core\Database::pdo(), 'default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\App\Services\OfferReminderSettingsService::customerDays(\App\Core\Database::pdo()),'sales_reminder_days'=>\App\Services\OfferReminderSettingsService::salesDays(\App\Core\Database::pdo())];
             $offerMailImportNotice='';$offerMailImportError='';$messageId=trim((string)($_POST['mail_message_id']??$_GET['mail_message_id']??''));$connectionId=(int)($_POST['mail_connection_id']??$_GET['connection_id']??0);$mailboxId=(int)($_POST['mail_mailbox_id']??$_GET['mailbox_id']??0);$folderId=trim((string)($_POST['mail_folder_id']??$_GET['folder_id']??''));$mailSubject=trim((string)($_POST['mail_subject']??''));
             if(!$id&&($_SERVER['REQUEST_METHOD']??'GET')!=='POST'&&$messageId!==''){$prefill=(new OfferMailPrefillService())->apply($pdo,$offer,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId);$offer=$prefill['offer'];$offerMailImportNotice=$prefill['notice'];$offerMailImportError=$prefill['error'];$mailSubject=$prefill['subject'];}
             if($id){$stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id');$stmt->execute([':id'=>$id]);$offer=$stmt->fetch()?:$offer;}
             if ($id > 0 && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && !\App\Services\OfferStatusService::isEditLocked((string)($offer['status'] ?? 'draft'))) { \App\Http\OfferEditAccess::handleUnlock($pdo, $id); }
-            $guard=(new OfferEditGuard())->evaluate($pdo,$id,$offer,(string)($_SERVER['REQUEST_METHOD']??'GET'));$offer=$guard['offer'];if($guard['state']!=='open'){if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')$this->redirect('/admin/offers/show?id='.$id.'&edit_locked=1');echo $this->render('offers/edit-locked',['state'=>$guard['state'],'reason'=>$guard['reason'],'offerId'=>$id,'canEditOfferSalesPotential'=>\App\Services\OfferSalesPotentialEditService::allowed() && \App\Services\OfferSalesPotentialService::ready($pdo) && empty($offer['hidden_at'])]);return;}
+            $guard=(new OfferEditGuard())->evaluate($pdo,$id,$offer,(string)($_SERVER['REQUEST_METHOD']??'GET'));$offer=$guard['offer'];if($guard['state']!=='open'){if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')$this->redirect('/system/offers/show?id='.$id.'&edit_locked=1');echo $this->render('offers/edit-locked',['state'=>$guard['state'],'reason'=>$guard['reason'],'offerId'=>$id,'canEditOfferSalesPotential'=>\App\Services\OfferSalesPotentialEditService::allowed() && \App\Services\OfferSalesPotentialService::ready($pdo) && empty($offer['hidden_at'])]);return;}
             $formData=(new OfferFormDataService())->load($pdo,$id,$offer,\App\Services\SalesAssignmentPolicy::canManage());extract($formData,EXTR_SKIP);
-            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){\csrf_check();try{$saved=(new OfferFormSaveService())->save($pdo,$id,$offer,$_POST,(int)(\current_user_id()?:0));}catch(OfferFormValidationException $validation){$this->redirect(\App\Services\AdminFilterMemoryService::withQuery($id?'/admin/offers/edit?id='.$id:'/admin/offers/create',['error'=>$validation->errorCode,'return_to'=>$returnTo]));}$id=(int)$saved['id'];if(!empty($saved['owner_changed']))Audit::log('offer.owner_changed',\current_user_id(),'offer',(string)$id,['previous_owner_id'=>(int)$saved['previous_owner_id'],'owner_user_id'=>(int)$saved['owner_user_id']]);if(!empty($saved['offer_company_changed']))Audit::log('offer.company.changed',\current_user_id(),'offer',(string)$id,['previous_offer_company_id'=>(int)$saved['previous_offer_company_id'],'offer_company_id'=>(int)$saved['offer_company_id'],'offer_number'=>(string)$saved['offer_number']]);try{(new OfferContactAssignmentService())->save($pdo,$id,(int)$saved['customer_id'],$saved,$_POST,\App\Services\SalesAssignmentPolicy::canManage());}catch(\Throwable $e){Audit::log('offer.contacts.save_failed',\current_user_id(),'offer',(string)$id,['error'=>$e->getMessage()]);$this->redirect(\App\Services\AdminFilterMemoryService::withQuery('/admin/offers/edit?id='.$id,['saved'=>'1','contact_error'=>'1','return_to'=>$returnTo]));}try{(new OfferSourceMailService())->save($pdo,$id,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId,$mailSubject);}catch(\Throwable $e){$this->redirect('/admin/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($e->getMessage()));}Audit::log('offer.saved',\current_user_id(),'offer',(string)$id);if(($_POST['save_action']??'save')==='save_close')$this->redirect(\App\Services\AdminFilterMemoryService::withQuery($returnTo,['saved'=>'1']).'#offer-'.$id);$this->redirect('/admin/offers/show?id='.$id.'&saved=1');}
+            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){\csrf_check();try{$saved=(new OfferFormSaveService())->save($pdo,$id,$offer,$_POST,(int)(\current_user_id()?:0));}catch(OfferFormValidationException $validation){$this->redirect(\App\Services\AdminFilterMemoryService::withQuery($id?'/system/offers/edit?id='.$id:'/system/offers/create',['error'=>$validation->errorCode,'return_to'=>$returnTo]));}$id=(int)$saved['id'];if(!empty($saved['owner_changed']))Audit::log('offer.owner_changed',\current_user_id(),'offer',(string)$id,['previous_owner_id'=>(int)$saved['previous_owner_id'],'owner_user_id'=>(int)$saved['owner_user_id']]);if(!empty($saved['offer_company_changed']))Audit::log('offer.company.changed',\current_user_id(),'offer',(string)$id,['previous_offer_company_id'=>(int)$saved['previous_offer_company_id'],'offer_company_id'=>(int)$saved['offer_company_id'],'offer_number'=>(string)$saved['offer_number']]);try{(new OfferContactAssignmentService())->save($pdo,$id,(int)$saved['customer_id'],$saved,$_POST,\App\Services\SalesAssignmentPolicy::canManage());}catch(\Throwable $e){Audit::log('offer.contacts.save_failed',\current_user_id(),'offer',(string)$id,['error'=>$e->getMessage()]);$this->redirect(\App\Services\AdminFilterMemoryService::withQuery('/system/offers/edit?id='.$id,['saved'=>'1','contact_error'=>'1','return_to'=>$returnTo]));}try{(new OfferSourceMailService())->save($pdo,$id,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId,$mailSubject);}catch(\Throwable $e){$this->redirect('/system/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($e->getMessage()));}Audit::log('offer.saved',\current_user_id(),'offer',(string)$id);if(($_POST['save_action']??'save')==='save_close')$this->redirect(\App\Services\AdminFilterMemoryService::withQuery($returnTo,['saved'=>'1']).'#offer-'.$id);$this->redirect('/system/offers/show?id='.$id.'&saved=1');}
             $offerReturnTo=$returnTo;$offerMailMessageId=$messageId;$offerMailConnectionId=$connectionId;$offerMailMailboxId=$mailboxId;$offerMailFolderId=$folderId;$offerMailSubject=$mailSubject;
             $statusSelection = \App\Services\OfferStatusService::selection(\App\Services\OfferStatusService::options($pdo), (string)($offer['status'] ?? 'draft'));
             $offerFormStatusOptions = $statusSelection['options'];
@@ -644,7 +644,7 @@ final class OfferController extends AbstractController
         $blockInstanceId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 
         if (!$offerId || !$blockInstanceId) {
-            redirect('/admin/offers');
+            redirect('/system/offers');
         }
 
         $automaticIntroTemplateApplied = 0;
@@ -688,7 +688,7 @@ final class OfferController extends AbstractController
 
             if ($foundBlock && (int)($foundBlock['offer_id'] ?? 0) !== $offerId) {
                 $correctOfferId = (int)($foundBlock['offer_id'] ?? 0);
-                redirect('/admin/offers/block-edit/?offer_id='.$correctOfferId.'&id='.$blockInstanceId.'&offer_reference_corrected=1');
+                redirect('/system/offers/block-edit/?offer_id='.$correctOfferId.'&id='.$blockInstanceId.'&offer_reference_corrected=1');
             }
 
             page_start('Baustein nicht bearbeitbar', 'Der angeforderte Angebotsbaustein konnte nicht geöffnet werden.');
@@ -698,7 +698,7 @@ final class OfferController extends AbstractController
             } else {
                 echo '<h2 class="w-card-title">Baustein nicht gefunden</h2><p>Die Baustein-ID <strong>'.(int)$blockInstanceId.'</strong> ist dem Angebot <strong>'.(int)$offerId.'</strong> nicht als aktiver Baustein zugeordnet.</p>';
             }
-            echo '<div class="uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/admin/offers/show?id='.(int)$offerId.'">Zum Angebot</a><a class="uk-button uk-button-default" href="/admin/offers">Zur Angebotsliste</a></div></div>';
+            echo '<div class="uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/system/offers/show?id='.(int)$offerId.'">Zum Angebot</a><a class="uk-button uk-button-default" href="/system/offers">Zur Angebotsliste</a></div></div>';
             page_end();
             exit;
         }
@@ -1106,8 +1106,8 @@ final class OfferController extends AbstractController
         $sourceId=(int)($_GET['source_id'] ?? $_POST['source_id'] ?? 0);
         if ($sourceId <= 0) { http_response_code(400); exit('source_id fehlt'); }
         try {
-            $newId = \App\Services\OfferCloneService::create($pdo, $sourceId, current_user_id(), $path === '/admin/offers/duplicate' ? 'duplicate' : 'version');
-            redirect('/admin/offers/edit?id='.$newId.'&saved=1');
+            $newId = \App\Services\OfferCloneService::create($pdo, $sourceId, current_user_id(), $path === '/system/offers/duplicate' ? 'duplicate' : 'version');
+            redirect('/system/offers/edit?id='.$newId.'&saved=1');
         } catch (Throwable $e) {
             $message = $e->getMessage();
             echo $this->render('offers/clone-error', get_defined_vars());

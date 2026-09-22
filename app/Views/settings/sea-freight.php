@@ -5,7 +5,7 @@ alert_saved();
 <div class="w-card uk-margin-bottom">
     <div class="w-actionbar">
         <h2 class="w-card-title uk-margin-remove">Seefracht</h2>
-        <a class="uk-button uk-button-default" href="/admin/settings/blocks"><span uk-icon="arrow-left"></span> Zur Bausteinübersicht</a>
+        <a class="uk-button uk-button-default" href="/system/settings/blocks"><span uk-icon="arrow-left"></span> Zur Bausteinübersicht</a>
     </div>
     <?php if ($error !== ''): ?>
         <div class="uk-alert-danger" role="alert"><?= e($error) ?></div>
@@ -13,7 +13,7 @@ alert_saved();
     <?php if (!$blocks): ?>
         <p>Es ist noch kein Seefracht-Baustein vorhanden. Legen Sie ihn zuerst in der Bausteinübersicht an.</p>
     <?php else: ?>
-        <form method="get" action="/admin/settings/sea-freight" class="uk-padding-small uk-form-stacked">
+        <form method="get" action="/system/settings/sea-freight" class="uk-padding-small uk-form-stacked">
             <label class="uk-form-label" for="sea-settings-block">Seefracht-Baustein</label>
             <div class="uk-grid-small uk-flex-bottom" uk-grid>
                 <div class="uk-width-expand@s">
@@ -29,7 +29,7 @@ alert_saved();
     <?php endif; ?>
 </div>
 <?php if ($selectedBlock): ?>
-<form method="post" action="/admin/settings/sea-freight" class="w-form-panel">
+<form method="post" action="/system/settings/sea-freight" class="w-form-panel">
     <?= csrf_field() ?>
     <input type="hidden" name="block_id" value="<?= (int)$selectedBlock['id'] ?>">
     <input type="hidden" name="revision" value="<?= e($revision) ?>">

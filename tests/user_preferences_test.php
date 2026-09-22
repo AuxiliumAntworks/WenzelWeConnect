@@ -31,7 +31,7 @@ if (UserPreferenceService::booleanValue([UserPreferenceService::CUSTOMER_REVENUE
 foreach (['CREATE TABLE IF NOT EXISTS user_preferences', 'PRIMARY KEY (user_id, preference_key)', 'idx_user_preferences_key'] as $needle) {
     if (!str_contains($migration, $needle)) throw new RuntimeException('Erweiterbares Präferenzschema unvollständig: '.$needle);
 }
-foreach (['save_user_preferences', 'Persönliche Einstellungen', 'Weitere persönliche Anzeige- und Filtereinstellungen', 'user.preferences.updated', "['/admin/customers']"] as $needle) {
+foreach (['save_user_preferences', 'Persönliche Einstellungen', 'Weitere persönliche Anzeige- und Filtereinstellungen', 'user.preferences.updated', "['/system/customers']"] as $needle) {
     if (!str_contains($profile, $needle)) throw new RuntimeException('Persönliche Einstellungen im Benutzerprofil unvollständig: '.$needle);
 }
 if (str_contains($customerController, 'CUSTOMER_REVENUE_ONLY') || str_contains($customerController, 'revenueOverview')) {

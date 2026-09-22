@@ -1,7 +1,7 @@
 <?php declare(strict_types=1);
     page_start('Baustein bearbeiten', 'Angebot #'.(int)$offerId); alert_saved();
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch übernommen.</div>'; }
-    if (isset($_GET['spot_request_sent'])) { echo '<div class="uk-alert-success" uk-alert>Preisanfrage an die Disposition wurde gespeichert und per Mail versendet. <a href="/admin/offers/price-requests/show?id='.(int)$_GET['spot_request_sent'].'">Preisanfrage öffnen</a></div>'; }
+    if (isset($_GET['spot_request_sent'])) { echo '<div class="uk-alert-success" uk-alert>Preisanfrage an die Disposition wurde gespeichert und per Mail versendet. <a href="/system/offers/price-requests/show?id='.(int)$_GET['spot_request_sent'].'">Preisanfrage öffnen</a></div>'; }
     if (isset($_GET['spot_request_error'])) { echo '<div class="uk-alert-danger" uk-alert>Preisanfrage konnte nicht gesendet werden: '.e((string)$_GET['spot_request_error']).'</div>'; }
     if (isset($_GET['template_loaded'])) { echo '<div class="uk-alert-success" uk-alert>Aktuelle Bausteinvorlage wurde geladen. Bitte prüfen Sie den Inhalt und speichern Sie weitere Anpassungen bei Bedarf.</div>'; }
     if (isset($_GET['previous_completed'])) { echo '<div class="uk-alert-success" uk-alert><strong>Vorheriger Baustein abgeschlossen.</strong> Die Änderungen wurden gespeichert und der Bearbeitungsstatus auf „fertig“ gesetzt.</div>'; }
@@ -9,26 +9,26 @@
     $blockDisplayTitle = trim((string)($block['title'] ?: $block['library_name']));
     $blockContextHint = trim((string)($block['library_name'] ?: $blockDisplayTitle)).' · '.trim((string)($block['group_name'] ?: $block['group_code']));
     echo '<div class="wc-card uk-margin-bottom"><div class="wc-stack wc-stack--vertical"><div class="wc-stack"><h2 class="wc-card__title">'.e($blockDisplayTitle).'</h2><span class="uk-margin-small-left" data-block-context-info role="img" tabindex="0" aria-label="Bausteininformation: '.e($blockContextHint).'" title="'.e($blockContextHint).'" uk-icon="info" uk-tooltip></span></div><div class="w-actions">';
-    echo '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$offerId.'" target="_blank" rel="noopener" title="Angebots-PDF öffnen" aria-label="Angebots-PDF öffnen" uk-tooltip><span uk-icon="file-pdf"></span></a>';
-    echo '<a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a>';
-    if ($prevId) echo '<a class="uk-button uk-button-default" href="/admin/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$prevId.'">← Vorheriger</a>';
-    if ($nextId) echo '<a class="uk-button uk-button-default" href="/admin/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$nextId.'">Nächster →</a>';
-    if ($isFreightBlock) echo '<a class="uk-button w-primary" href="/admin/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'"><span uk-icon="table"></span> Matrix laden</a>';
+    echo '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/offers/pdf?id='.(int)$offerId.'" target="_blank" rel="noopener" title="Angebots-PDF öffnen" aria-label="Angebots-PDF öffnen" uk-tooltip><span uk-icon="file-pdf"></span></a>';
+    echo '<a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a>';
+    if ($prevId) echo '<a class="uk-button uk-button-default" href="/system/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$prevId.'">← Vorheriger</a>';
+    if ($nextId) echo '<a class="uk-button uk-button-default" href="/system/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$nextId.'">Nächster →</a>';
+    if ($isFreightBlock) echo '<a class="uk-button w-primary" href="/system/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'"><span uk-icon="table"></span> Matrix laden</a>';
     echo '</div></div></div>';
     if ((int)($block['block_id'] ?? 0) > 0) {
         echo '<details class="wc-accordion uk-margin-bottom"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="settings" aria-hidden="true"></span><span class="wc-accordion__title">Bausteinvorlage</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body">';
-        echo '<form method="post" action="/admin/offers/block-edit/" class="uk-margin-remove" onsubmit="return confirm(&quot;Aktuelle Bausteinvorlage laden? Der Inhalt dieses Angebotsbausteins wird durch den aktuellen Vorlagenstand ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="w_save_action" value="load_current_block_template"><button class="uk-button uk-button-default" name="load_current_block_template" value="1"><span uk-icon="refresh"></span> Aktuelle Bausteinvorlage laden</button></form>';
+        echo '<form method="post" action="/system/offers/block-edit/" class="uk-margin-remove" onsubmit="return confirm(&quot;Aktuelle Bausteinvorlage laden? Der Inhalt dieses Angebotsbausteins wird durch den aktuellen Vorlagenstand ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="w_save_action" value="load_current_block_template"><button class="uk-button uk-button-default" name="load_current_block_template" value="1"><span uk-icon="refresh"></span> Aktuelle Bausteinvorlage laden</button></form>';
         echo '</div></details>';
     }
 
     if ($isFreightBlock) {
-        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><h3 class="w-section-title uk-margin-remove">Frachtkosten-Matrix laden</h3><p class="w-card-subtitle uk-margin-small-top">Matrix direkt aus diesem Frachtkosten-Baustein öffnen oder vollständig in den Baustein übernehmen.</p></div><a class="uk-button uk-button-default" href="/admin/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'">Frachtkosten-Seite öffnen</a></div>';
+        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><h3 class="w-section-title uk-margin-remove">Frachtkosten-Matrix laden</h3><p class="w-card-subtitle uk-margin-small-top">Matrix direkt aus diesem Frachtkosten-Baustein öffnen oder vollständig in den Baustein übernehmen.</p></div><a class="uk-button uk-button-default" href="/system/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'">Frachtkosten-Seite öffnen</a></div>';
         if (!empty($freightMatrixPicker['error'])) {
             echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Tarifmatrix konnte nicht geladen werden: '.e((string)$freightMatrixPicker['error']).'</div>';
         } elseif (empty($freightMatrixPicker['ready'])) {
             echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Keine aktive Tarifmatrix vorhanden. Bitte zuerst eine Tarifmatrix anlegen.</div>';
         } else {
-            echo '<form method="get" action="/admin/offers/block-edit/" class="uk-margin-top"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><div class="uk-grid-small uk-flex-bottom" uk-grid>';
+            echo '<form method="get" action="/system/offers/block-edit/" class="uk-margin-top"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><div class="uk-grid-small uk-flex-bottom" uk-grid>';
             echo '<div class="uk-width-1-5@m"><label>Land</label><select class="uk-select" name="country_code" onchange="const t=this.form.querySelector(&quot;[name=tariff_set_id]&quot;); if(t){t.value=&quot;0&quot;;} const z=this.form.querySelector(&quot;[name=zone_model_id]&quot;); if(z){z.value=&quot;&quot;;} this.form.submit();">';
             foreach (($freightMatrixPicker['country_options'] ?? []) as $code=>$label) echo '<option value="'.e((string)$code).'"'.selected($freightMatrixPicker['selected_country'] ?? '', $code).'>'.e((string)$label).'</option>';
             echo '</select><div class="w-small w-muted uk-margin-small-top">Land aus Destinationen.</div></div>';
@@ -48,7 +48,7 @@
             if ($matrixPreviewRequested) {
                 $previewSetId = (int)($freightMatrixPicker['selected_set_id'] ?? 0);
                 echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><h3 class="w-section-title uk-margin-remove">Matrixvorschau</h3><p class="w-card-subtitle uk-margin-small-top">Direkte Vorschau der ausgewählten Preis-Matrix. Es wird noch nichts in den Baustein übernommen.</p></div>';
-                if ($previewSetId > 0) { echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/tariff-matrix?set_id='.(int)$previewSetId.'">Matrix bearbeiten</a>'; }
+                if ($previewSetId > 0) { echo '<a class="uk-button uk-button-default uk-button-small" href="/system/settings/tariff-matrix?set_id='.(int)$previewSetId.'">Matrix bearbeiten</a>'; }
                 echo '</div>';
                 if ($previewSetId <= 0) {
                     echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Keine Matrix für die Vorschau ausgewählt.</div>';
@@ -117,13 +117,13 @@
             if ((int)($freightMatrixPicker['selected_set_id'] ?? 0) > 0) {
                 $selectedImportSetId = (int)$freightMatrixPicker['selected_set_id'];
                 echo '<div class="uk-alert-primary uk-margin-top" uk-alert><strong>Kundenspezifische Preise:</strong> Der Excel-Import erfolgt jetzt direkt in der Frachtkosten-Matrix auf Kundenebene.</div>';
-                echo '<form method="post" action="/admin/offers/freight/?offer_id='.(int)$offerId.'&amp;block_instance_id='.(int)$blockInstanceId.'&amp;tariff_set_id='.(int)$selectedImportSetId.'" class="uk-margin-small-top" onsubmit="return confirm(&quot;Die komplette Matrix wird in diesen Frachtkosten-Baustein eingefügt. Bestehende Matrixpositionen dieses Bausteins werden ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.$selectedImportSetId.'"><input type="hidden" name="action" value="insert_matrix"><button class="uk-button uk-button-default"><span uk-icon="table"></span> Stammmatrix übernehmen</button></form>';
+                echo '<form method="post" action="/system/offers/freight/?offer_id='.(int)$offerId.'&amp;block_instance_id='.(int)$blockInstanceId.'&amp;tariff_set_id='.(int)$selectedImportSetId.'" class="uk-margin-small-top" onsubmit="return confirm(&quot;Die komplette Matrix wird in diesen Frachtkosten-Baustein eingefügt. Bestehende Matrixpositionen dieses Bausteins werden ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.$selectedImportSetId.'"><input type="hidden" name="action" value="insert_matrix"><button class="uk-button uk-button-default"><span uk-icon="table"></span> Stammmatrix übernehmen</button></form>';
             }
         }
         echo '</div>';
     }
 
-    echo '<form method="post" action="/admin/offers/block-edit/" class="wc-stack wc-stack--vertical" data-block-edit-form>'.csrf_field().'<input type="hidden" name="w_save_action" id="wSaveActionField" value="save"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" id="spotOfferCustomerId" value="'.(int)$offerCustomerIdForBlock.'">'.($sentEditOverride?'<input type="hidden" name="confirm_sent_block_edit" value="1">':'').'';
+    echo '<form method="post" action="/system/offers/block-edit/" class="wc-stack wc-stack--vertical" data-block-edit-form>'.csrf_field().'<input type="hidden" name="w_save_action" id="wSaveActionField" value="save"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" id="spotOfferCustomerId" value="'.(int)$offerCustomerIdForBlock.'">'.($sentEditOverride?'<input type="hidden" name="confirm_sent_block_edit" value="1">':'').'';
     $currentPageBreakMode = \App\Services\OfferBlockPageFlowService::mode($block, $blockData);
     $currentKeepTogether = \App\Services\OfferBlockPageFlowService::keepTogether($block, $blockData);
     $introLayoutMode = $currentPageBreakMode;
@@ -332,7 +332,7 @@
     const editor=btn.closest(".w-spot-stop-editor");
     const old=btn.innerHTML;
     btn.disabled=true; btn.innerHTML='<span uk-spinner="ratio: .6"></span> Laden';
-    fetch("/admin/offers/price-requests/customer-master-address?"+new URLSearchParams({customer_id:cid}),{credentials:"same-origin",headers:{Accept:"application/json"}})
+    fetch("/system/offers/price-requests/customer-master-address?"+new URLSearchParams({customer_id:cid}),{credentials:"same-origin",headers:{Accept:"application/json"}})
       .then(function(r){return r.json().catch(function(){return {ok:false,message:"Antwort konnte nicht gelesen werden."};});})
       .then(function(data){
         if(!data.ok){throw new Error(data.message||"Kundenadresse konnte nicht geladen werden.");}
@@ -484,7 +484,7 @@ HTML;
         echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card uk-margin-top" style="border-left:4px solid #111429"><div class="w-actionbar uk-margin-remove">';
         $spotTakeoverHint = 'Saubere Tagespreis-Logik. In diesem Baustein gibt es nur Direktwerte und die Übernahme aus beantworteten Schnell-Preisanfragen. Dadurch bleibt der Dispo-Workflow getrennt vom Angebot, während die Ergebniswerte einfach in Frachtkosten SPOT übernommen werden.';
         echo '<div><div class="uk-flex uk-flex-middle"><h3 class="w-section-title uk-margin-remove">Werte aus Schnell-Preisanfrage übernehmen</h3><span class="uk-margin-small-left" data-spot-takeover-info role="img" tabindex="0" aria-label="Hinweis zur Tagespreis-Übernahme" title="'.e($spotTakeoverHint).'" uk-icon="info" uk-tooltip></span></div><p class="w-card-subtitle uk-margin-small-top">Bestehende Schnell-Preisanfragen werden nicht mehr im Baustein gelistet. Öffnen Sie die eigene Suchseite, wählen Sie die passende Anfrage und übernehmen Sie diese mit einem Klick.</p></div>';
-        $spotSearchUrl = '/admin/offers/price-requests/search-for-spot?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'&popup=1';
+        $spotSearchUrl = '/system/offers/price-requests/search-for-spot?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'&popup=1';
         echo '<div class="w-actions"><a class="uk-button w-primary js-spot-search-popup" href="'.$spotSearchUrl.'" target="_blank" rel="noopener"><span uk-icon="search"></span> Schnell-Preisanfrage suchen</a></div>';
         echo '</div><div class="w-soft uk-margin-small-top" style="padding:12px 14px;border-radius:14px"><div class="w-small w-muted">Die Übernahme bringt Transportdaten, Positionen, vorhandene Positionspreise und – falls vorhanden – den Bearbeiter der Preisantwort in diesen Baustein. Bei manueller Preiseingabe kann optional ein zuständiger Disponent hinterlegt werden.</div></div>';
         echo '<div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-2@m"><label><strong>Disponent suchen</strong></label><input class="uk-input" type="search" id="spotDispatcherSearch" autocomplete="off" placeholder="Name oder E-Mail durchsuchen"></div><div class="uk-width-1-2@m"><label><strong>Zuständiger Disponent (optional)</strong></label><select class="uk-select" id="spotDispatcherSelect" name="spot_dispatcher_user_id"><option value="">Kein Disponent ausgewählt</option>';
@@ -582,7 +582,7 @@ HTML;
                 : 'Dieser Baustein ist bewusst gesperrt. Der Inhalt wird aus zentral administrierten Kontaktdaten erzeugt.');
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>'.e($placeholderTitle).'</strong><br>'.e($placeholderText).'</div></div>';
         if ($placeholderSource === 'contact_persons') {
-            echo '<div class="uk-width-1-1"><a class="uk-button uk-button-default" href="/admin/offers/edit?id='.(int)$offerId.'#offer-contact-pdf"><span uk-icon="users"></span> PDF-Andruck in den Angebotsgrunddaten einstellen</a></div>';
+            echo '<div class="uk-width-1-1"><a class="uk-button uk-button-default" href="/system/offers/edit?id='.(int)$offerId.'#offer-contact-pdf"><span uk-icon="users"></span> PDF-Andruck in den Angebotsgrunddaten einstellen</a></div>';
         }
         if ($placeholderSource === 'booking_contact') {
             echo '<div class="uk-width-1-1"><label>Headline / Editorial-Titel</label><input class="uk-input" name="booking_headline" value="'.e((string)($blockData['booking_headline'] ?? '')).'" placeholder="z.B. Auftragsabwicklung"><div class="w-small w-muted">Große typografische Headline der Auftragssektion.</div></div>';
@@ -600,7 +600,7 @@ HTML;
         if (!empty($coverCustomerPreview['error']) || !$coverPreviewOffer) {
             echo '<div class="uk-width-1-1"><div class="uk-alert-danger" uk-alert>'.e((string)($coverCustomerPreview['error'] ?? 'Für dieses Angebot konnten keine Kundenstammdaten geladen werden.')).'</div></div>';
         } else {
-            echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card"><div class="uk-card-header"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="w-section-title uk-margin-remove">Vorschau der geladenen Stammdaten</h3><div class="w-small w-muted uk-margin-small-top">Entspricht den dynamischen Kundendaten des Angebotsdeckblatts.</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.(int)$offerCustomerIdForBlock.'"><span uk-icon="pencil"></span> Kundenstamm bearbeiten</a></div></div><div class="uk-card-body">';
+            echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card"><div class="uk-card-header"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="w-section-title uk-margin-remove">Vorschau der geladenen Stammdaten</h3><div class="w-small w-muted uk-margin-small-top">Entspricht den dynamischen Kundendaten des Angebotsdeckblatts.</div></div><a class="uk-button uk-button-default uk-button-small" href="/system/customers/edit?id='.(int)$offerCustomerIdForBlock.'"><span uk-icon="pencil"></span> Kundenstamm bearbeiten</a></div></div><div class="uk-card-body">';
             echo '<dl class="uk-description-list">';
             echo '<dt>Unternehmen und Ansprechpartner</dt><dd>'.($coverPreviewLines ? implode('<br>', array_map(static fn($line): string => e((string)$line), $coverPreviewLines)) : '<span class="w-muted">—</span>').'</dd>';
             echo '<dt>Adresse</dt><dd>'.($coverPreviewAddress !== '' ? e($coverPreviewAddress) : '<span class="w-muted">—</span>').'</dd>';
@@ -698,11 +698,11 @@ HTML;
             if ($sr['goods_value_to'] !== null) $range = 'bis € '.number_format((float)$sr['goods_value_to'],2,',','.');
             echo '<tr><td>'.e($range).'</td><td>'.($sr['requires_request'] ? '<span class="uk-label w-badge-locked">auf Anfrage</span>' : '€ '.number_format((float)$sr['price_per_shipment'],2,',','.')).'</td><td>'.e($sr['note']).'</td></tr>';
         }
-        echo '</tbody></table></div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/svs-insurance">SVS-Staffel bearbeiten</a></div></div>';
+        echo '</tbody></table></div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/system/offers/svs-insurance">SVS-Staffel bearbeiten</a></div></div>';
     }
 
     echo '<div class="w-block-save-dock" role="group" aria-label="Baustein bearbeiten"><div class="w-block-save-dock__info"><label for="blockEditStatus">Bearbeitungsstatus</label><select class="uk-select" id="blockEditStatus" name="edit_status"><option value="open"'.selected($block['edit_status'],'open').'>offen</option><option value="complete"'.selected($block['edit_status'],'complete').'>fertig</option><option value="skipped"'.selected($block['edit_status'],'skipped').'>übersprungen</option></select></div><div class="w-block-save-dock__actions">';
-    echo '<a class="uk-button w-block-action w-block-action--close" href="/admin/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="close"></span><span>Schließen</span></a>';
+    echo '<a class="uk-button w-block-action w-block-action--close" href="/system/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="close"></span><span>Schließen</span></a>';
     echo '<button class="uk-button w-block-action w-block-action--save" type="submit" name="save_action" value="save" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'save\';}" title="Speichert und bleibt in diesem Baustein"><span uk-icon="check"></span><span>Baustein speichern</span></button>';
     echo '<button class="uk-button w-block-action w-block-action--overview" type="submit" name="save_action" value="save_overview" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'save_overview\';}" title="Speichert und öffnet die Angebotsübersicht"><span uk-icon="list"></span><span>Speichern und zur Übersicht</span></button>';
     echo '<button class="uk-button w-block-action w-block-action--next" type="submit" name="save_action" value="save_next" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'save_next\';}" title="Speichert mit aktuellem Status und öffnet den nächsten Baustein"><span uk-icon="arrow-right"></span><span>Speichern und weiter</span></button>';
@@ -739,7 +739,7 @@ HTML;
 })();
 
 </script>
-<script src="/assets/admin/offer-destination.js?v=1"></script>
+<script src="/assets/admin/offer-destination.js?v=1-system1"></script>
 HTML;
 
     page_end();

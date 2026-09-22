@@ -11,7 +11,7 @@ $migration = (string)file_get_contents(__DIR__.'/../_database/migrations/271_cus
 foreach (['function enqueue', 'function processBatch', '$batchSize = 15', "status='failed'", "status='analyzed'"] as $needle) {
     if (!str_contains($service, $needle)) throw new RuntimeException('Queue-Service unvollständig: '.$needle);
 }
-foreach (['/admin/tools/customer-reconciliation/progress', '/admin/tools/customer-reconciliation/process'] as $path) {
+foreach (['/system/tools/customer-reconciliation/progress', '/system/tools/customer-reconciliation/process'] as $path) {
     if (!str_contains($routes, $path)) throw new RuntimeException('Queue-Route fehlt: '.$path);
 }
 if (!str_contains($controller, 'function progress') || !str_contains($controller, 'function process')) throw new RuntimeException('Queue-Controlleraktionen fehlen.');

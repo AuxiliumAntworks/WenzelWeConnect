@@ -214,7 +214,7 @@ final class TenderMailService
             if ($name !== '') { $documentNames[] = '- '.$name; }
         }
         $documentsList = $documentNames ? implode("\n", $documentNames) : '- keine Ergebnisdokumente vorhanden';
-        $adminUrl = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/tenders/show?id='.(int)($tender['id'] ?? 0));
+        $adminUrl = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/system/tenders/show?id='.(int)($tender['id'] ?? 0));
         $contact = [
             'salutation'=>(string)($tender['customer_contact_salutation'] ?? ''),
             'title'=>(string)($tender['customer_contact_title'] ?? ''),
@@ -311,7 +311,7 @@ final class TenderMailService
             if ($to==='') { return ['ok'=>true,'skipped'=>true,'error'=>'']; }
         }
         $subject = 'Ausschreibung zur Freigabe: ' . (string)$t['title'];
-        $link = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/admin/tenders/show?id=' . $tenderId);
+        $link = \App\Services\ApplicationUrlService::absoluteAdmin($_SERVER, '/system/tenders/show?id=' . $tenderId);
         $body = '<div style="'.\App\Services\MailStyleService::base('1.55').'"><p>Guten Tag,</p><p>die Ausschreibung <strong>'.e((string)$t['title']).'</strong> wurde zur Freigabe gesendet.</p><p><strong>Kunde:</strong> '.e((string)$t['customer_name']).'<br><strong>Status:</strong> '.e(\App\Services\TenderCatalogService::statusLabel('approval')).(!empty($t['submission_deadline'])?'<br><strong>Abgabefrist:</strong> '.e(date('d.m.Y H:i', strtotime((string)$t['submission_deadline']))):'').'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Ausschreibung öffnen</a></p></div>';
         if ($to === '') {
             \App\Services\TenderMailService::sendMailLog($pdo, $tenderId, null, '', $subject, $body, 'failed', 'Keine gültigen internen Empfänger für die Freigabe hinterlegt.');

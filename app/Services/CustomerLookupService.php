@@ -26,7 +26,7 @@ final class CustomerLookupService
             $sameTopCustomers[(int)$match['customer_id']] = true;
         }
         if ($bestCustomerId > 0 && $bestScore >= 80 && count($sameTopCustomers) === 1) {
-            redirect('/admin/customers/show?id='.$bestCustomerId.'&phone_lookup=1');
+            redirect('/system/customers/show?id='.$bestCustomerId.'&phone_lookup=1');
         }
 
         return (new \App\Views\ViewRenderer())->render('customers/open-by-phone', [

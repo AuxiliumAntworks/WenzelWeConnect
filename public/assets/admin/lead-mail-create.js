@@ -106,7 +106,7 @@
       return;
     }
     showState('Unternehmen werden gesucht …');
-    fetch('/admin/leads/customer-search?q=' + encodeURIComponent(query), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+    fetch('/system/leads/customer-search?q=' + encodeURIComponent(query), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
       .then(function (response) { if (!response.ok) { throw new Error('HTTP ' + response.status); } return response.json(); })
       .then(function (data) {
         if (sequence !== requestSequence) { return; }

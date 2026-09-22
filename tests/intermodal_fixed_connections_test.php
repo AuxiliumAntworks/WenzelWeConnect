@@ -86,7 +86,7 @@ $legacySaved=$block->saveData($pdo,$oldData,$oldPost,$geocode);
 must($legacySaved['show_map_pdf']===false && $legacySaved['stops']['road_to_rail']['terminal_id']===1,'Legacy terminal assignments preserved when toggling PDF map');
 $legacy=file_get_contents(__DIR__.'/../app/Services/IntermodalMapService.php');$plan=substr($legacy,strpos($legacy,'public static function pdfRealMapPlan'));
 must(!str_contains($plan,'pdfRailRouteGeometry('),'PDF never recalculates railway route');
-$routes=file_get_contents(__DIR__.'/../app/Http/routes.php');foreach(['get','post'] as $method)must(str_contains($routes,"\$router->{$method}('/admin/settings/intermodal', [\\App\\Http\\Controller\\IntermodalSettingsController::class, 'index'], 'offers.templates');"),'Settings access rules');
+$routes=file_get_contents(__DIR__.'/../app/Http/routes.php');foreach(['get','post'] as $method)must(str_contains($routes,"\$router->{$method}('/system/settings/intermodal', [\\App\\Http\\Controller\\IntermodalSettingsController::class, 'index'], 'offers.templates');"),'Settings access rules');
 
 // Functional status is eligible without claiming a completed expert review.
 $pdo->exec('UPDATE offer_intermodal_terminals SET is_active=1 WHERE id=2');

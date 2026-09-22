@@ -25,15 +25,15 @@ if (str_contains($source, 'wenzel_mail_settings_dispatch') || str_contains($cont
 }
 $routeSource = file_get_contents($root.'/app/Http/routes.php');
 if ($routeSource === false
-    || !str_contains($routeSource, 'get(\'/admin/settings/mail\', [MailSettingsController::class, \'index\'], \'settings.mail\')')
-    || !str_contains($routeSource, 'post(\'/admin/settings/mail\', [MailSettingsController::class, \'index\'], \'settings.mail\')')
-    || !str_contains($routeSource, 'get(\'/admin/settings/mail/oauth/start\', [MailSettingsController::class, \'oauthStart\'], \'settings.mail\')')
-    || !str_contains($routeSource, 'get(\'/admin/settings/mail/oauth/callback\', [MailSettingsController::class, \'oauthCallback\'], \'settings.mail\')')
-    || !str_contains($routeSource, 'get(\'/admin/settings/mail/oauth/disconnect\', [MailSettingsController::class, \'oauthDisconnect\'], \'settings.mail\')')
-    || !str_contains($routeSource, 'get(\'/admin/settings/mail/run-sales-reminders\', [MailSettingsController::class, \'runSalesReminders\'], [\'settings.mail\',\'offers.mail\'])')) {
+    || !str_contains($routeSource, 'get(\'/system/settings/mail\', [MailSettingsController::class, \'index\'], \'settings.mail\')')
+    || !str_contains($routeSource, 'post(\'/system/settings/mail\', [MailSettingsController::class, \'index\'], \'settings.mail\')')
+    || !str_contains($routeSource, 'get(\'/system/settings/mail/oauth/start\', [MailSettingsController::class, \'oauthStart\'], \'settings.mail\')')
+    || !str_contains($routeSource, 'get(\'/system/settings/mail/oauth/callback\', [MailSettingsController::class, \'oauthCallback\'], \'settings.mail\')')
+    || !str_contains($routeSource, 'get(\'/system/settings/mail/oauth/disconnect\', [MailSettingsController::class, \'oauthDisconnect\'], \'settings.mail\')')
+    || !str_contains($routeSource, 'get(\'/system/settings/mail/run-sales-reminders\', [MailSettingsController::class, \'runSalesReminders\'], [\'settings.mail\',\'offers.mail\'])')) {
     $fail('declarative mail settings routes missing settings.mail guard');
 }
-if(str_contains($source,'if ($path === \'/admin/settings/mail/run-sales-reminders\')')){$fail('Reminder-Route liegt noch im Frontcontroller.');}
+if(str_contains($source,'if ($path === \'/system/settings/mail/run-sales-reminders\')')){$fail('Reminder-Route liegt noch im Frontcontroller.');}
 
 foreach (['oauthStart', 'oauthCallback', 'oauthDisconnect'] as $method) {
     if (!str_contains($controllerSource, 'public function '.$method.'(): never')) {
@@ -45,7 +45,7 @@ if (substr_count($controllerSource, '$this->requireCredentialsAdministration();'
     $fail('OAuth controller lacks centralized superadmin guard');
 }
 foreach (['oauth/start', 'oauth/callback', 'oauth/disconnect'] as $routePart) {
-    if (str_contains($source, 'if ($path === \'/admin/settings/mail/'.$routePart.'\')')) {
+    if (str_contains($source, 'if ($path === \'/system/settings/mail/'.$routePart.'\')')) {
         $fail('legacy OAuth route must be removed: '.$routePart);
     }
 }

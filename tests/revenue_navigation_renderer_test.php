@@ -21,7 +21,7 @@ namespace {
             RevenueRenderer::moduleNav($active);
             $html = ob_get_clean();
             if (!str_contains($html, 'aria-label="Umsatzmodul"')) { throw new RuntimeException('Navigation missing'); }
-            if (str_contains($html, 'href="/admin/revenue/mappings"') !== $manage) { throw new RuntimeException('Management permission ignored'); }
+            if (str_contains($html, 'href="/system/revenue/mappings"') !== $manage) { throw new RuntimeException('Management permission ignored'); }
             $expectedActive = $active === 'mappings' && !$manage ? 0 : 1;
             if (substr_count($html, 'class="is-active"') !== $expectedActive) { throw new RuntimeException('Wrong active navigation item'); }
             if (str_contains($html, 'WenzelToastQueue.push')) { throw new RuntimeException('Unexpected flash'); }

@@ -14,17 +14,18 @@ def membership(disable):
     subprocess.run(['php','-r',code],check=True,capture_output=True,text=True)
 try:
     membership(True)
-    status,_,page,url=get('/admin/tenant-home')
-    assert '/admin/login' in url and 'Aktiver Arbeitsmandant' not in page,(status,url)
+    status,_,page,url=get('/system/tenant-home')
+    assert '/system/login' in url and 'Aktiver Arbeitsmandant' not in page,(status,url)
     csrf=html.unescape(re.search(r'name="_csrf"[^>]*value="([^"]+)"',page).group(1))
-    status,_,page,url=get('/admin/login/',{'_csrf':csrf,'login':'local-admin','password':s['password']})
-    assert '/admin/login' in url,'Password granted session without membership'
-    assert '/admin/login' in get('/admin/settings/tenants')[3],'Denied login retained authenticated session'
+    status,_,page,url=get('/system/login/',{'_csrf':csrf,'login':'local-admin','password':s['password']})
+    assert status==403 and 'kein Arbeitsmandant freigegeben' in page and 'Technischer Fehler' not in page,(status,'Admission denial must be explicit')
+    assert '/system/login' in url,'Password granted session without membership'
+    assert '/system/login' in get('/system/settings/tenants')[3],'Denied login retained authenticated session'
 finally:
     membership(False)
-status,_,page,_=get('/admin/login/')
+status,_,page,_=get('/system/login/')
 csrf=html.unescape(re.search(r'name="_csrf"[^>]*value="([^"]+)"',page).group(1))
-status,_,page,url=get('/admin/login/',{'_csrf':csrf,'login':'local-admin','password':s['password']})
-assert status==200 and '/admin/login' not in url,'Restored membership cannot sign in'
-assert get('/admin/tenant-home')[0]==200
+status,_,page,url=get('/system/login/',{'_csrf':csrf,'login':'local-admin','password':s['password']})
+assert status==200 and '/system/login' not in url,'Restored membership cannot sign in'
+assert get('/system/tenant-home')[0]==200
 print('Tenant login HTTP: running session revoked, correct password denied without membership, membership restored and fresh login passed.')

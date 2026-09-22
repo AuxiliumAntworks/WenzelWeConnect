@@ -134,7 +134,7 @@ final class LeadSchemaService
     
         // Stammdaten nur dann aktualisieren, wenn die konkrete Tabelle auch die
         // erwarteten Spalten besitzt. Dadurch verursachen ältere Tabellenstände
-        // keinen Fatal Error vor /admin/leads/create.
+        // keinen Fatal Error vor /system/leads/create.
         try {
             $cols = DatabaseSchema::columns($pdo, 'lead_types');
             if (isset($cols['code'], $cols['name'], $cols['icon'], $cols['sort_order'], $cols['is_active'], $cols['created_at'], $cols['updated_at'])) {

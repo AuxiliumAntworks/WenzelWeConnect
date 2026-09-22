@@ -1,12 +1,12 @@
 <?php
 use App\Admin\Ui;
 page_start('Angebote · Mandantenprüfung','Angebote im ausdrücklich gewählten Mandanten.');
-$listPath = $listPath ?? '/admin/tenant-offers';
+$listPath = $listPath ?? '/system/tenant-offers';
 $base=$listPath.'?tenant='.(int)$tenantId;
 ?>
 <div class="wc-stack wc-stack--vertical">
 <?= Ui::alert('Diese lokale Prüfansicht zeigt nur Angebotsgrunddaten. Anlage und Grunddatenbearbeitung sind angeschlossen. Vollständige Kalkulation, Versand und Dateien sind noch gesperrt.','info','Lokaler Lesepilot') ?>
-<div class="wc-stack"><?= Ui::badge($tenant['name'],'neutral','world') ?><?= Ui::button('Rollenstandards','/admin/tenant-role-actions?tenant='.(int)$tenantId,'secondary','settings') ?></div>
+<div class="wc-stack"><?= Ui::badge($tenant['name'],'neutral','world') ?><?= Ui::button('Rollenstandards','/system/tenant-role-actions?tenant='.(int)$tenantId,'secondary','settings') ?></div>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title"><?= $offer?'Angebotsgrunddaten':'Angebotsübersicht' ?></h2></div></header><div class="wc-section__body wc-stack wc-stack--vertical">
 <?php if($offer): ?>
 <dl><dt>Angebotsnummer</dt><dd><?= e($offer['offer_number']) ?></dd><dt>Titel</dt><dd><?= e($offer['title']) ?></dd><dt>Kunde</dt><dd><?= e($offer['customer_name']) ?></dd><dt>Status</dt><dd><?= e($offer['status']) ?></dd></dl>

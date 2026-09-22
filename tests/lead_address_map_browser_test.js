@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  const page=await browser.newPage();const requests=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{
   const url=new URL(route.request().url());
-  if(url.pathname==='/admin/leads/address-map'){
+  if(url.pathname==='/system/leads/address-map'){
    assert.equal(route.request().method(),'POST');const data=new URLSearchParams(route.request().postData());assert.equal(data.get('lead_id'),'7');assert.equal(data.get('map_id'),'41');assert.ok([...data.keys()].some(k=>!['lead_id','map_id','action'].includes(k)),'CSRF submitted');requests.push(data.get('action')||'assign');
    return route.fulfill({contentType:'text/html; charset=utf-8',body:'<p role="status">Die Kartenzuordnung wurde gespeichert.</p>'});
   }
@@ -14,6 +14,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await page.goto('http://maps.test/lead');await page.getByRole('button',{name:'Karte zuordnen'}).click();assert.equal(requests.length,0,'Selection required');
  await page.getByLabel('Gespeicherte Kundenkarte').selectOption('41');await page.getByRole('button',{name:'Karte zuordnen'}).click();await page.getByRole('status').waitFor();
  await page.goto('http://maps.test/lead?mode=assigned');assert.equal(await page.getByRole('link',{name:'Karte öffnen'}).getAttribute('target'),'_blank');assert.equal(await page.getByRole('button',{name:'PDF',exact:true}).count(),1);await page.getByRole('button',{name:'Zuordnung entfernen'}).click();await page.getByRole('status').waitFor();assert.deepEqual(requests,['assign','remove']);
- await page.goto('http://maps.test/lead?mode=view');assert.equal(await page.locator('form[action="/admin/leads/address-map"]').count(),0);assert.deepEqual(errors,[]);
+ await page.goto('http://maps.test/lead?mode=view');assert.equal(await page.locator('form[action="/system/leads/address-map"]').count(),0);assert.deepEqual(errors,[]);
  console.log('Lead map selection, required field, assignment/removal POST, PDF and readonly browser tests passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

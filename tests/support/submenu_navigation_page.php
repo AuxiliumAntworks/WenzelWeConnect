@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Auth {
     final class Auth {
-        public static function can(string $permission):bool{return empty($_GET['restricted']);}
+        public static function can(string $permission):bool{return empty($_GET['restricted']) && ($permission !== 'offers.templates' || empty($_GET['no_settings']));}
         public static function isSysadmin(int $id=0):bool{return empty($_GET['restricted']);}
         public static function isSuperadmin(int $id=0):bool{return empty($_GET['restricted']);}
         public static function user():array{return ['id'=>1,'name'=>'Test User'];}
@@ -14,8 +14,8 @@ namespace App\Help { final class HelpService { public static function canView(?a
 namespace {
 require __DIR__.'/../../app/bootstrap.php';
 function current_user_is_superadmin():bool{return App\Auth\Auth::isSuperadmin();}
-parse_str($argv[1]??'',$_GET);$_SERVER['REQUEST_URI']='/admin/offers/create';
+parse_str($argv[1]??'',$_GET);$_SERVER['REQUEST_URI']='/system/offers/create';
 echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><script src="/vendor/uikit/uikit.min.js" defer></script><script src="/vendor/uikit/uikit-icons.min.js" defer></script><style>:root{--w-dark:#111429;--w-primary:#82bc21;--w-font:Arial,sans-serif;--w-header-logo-height:42px}</style></head><body class="wc-design-system">';
-App\Admin\Layout::nav(['id'=>1,'name'=>'Test User'],'/admin/offers/create');
-echo '<main class="uk-container"><h1>Angebot anlegen</h1><label for="draft">Ungespeicherte Eingabe</label><input class="uk-input" id="draft" value="Entwurf erhalten"></main></body></html>';
+App\Admin\Layout::nav(['id'=>1,'name'=>'Test User'],isset($_GET['settings_active']) ? '/system/settings/design' : '/system/offers/create');
+echo '<main class="uk-container w-container"><h1>Angebot anlegen</h1><label for="draft">Ungespeicherte Eingabe</label><input class="uk-input" id="draft" value="Entwurf erhalten"></main></body></html>';
 }

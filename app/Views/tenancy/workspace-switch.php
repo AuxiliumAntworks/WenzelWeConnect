@@ -10,7 +10,7 @@ $short=match($code){'wenzel'=>'WZ','globalmind'=>'GM','wecombi'=>'WC',default=>m
 <details class="wc-tenant-menu"><summary class="wc-tenant-label" title="<?= e($current['name']??'Mandant wählen') ?>" aria-label="Arbeitsmandant wählen: <?= e($current['name']??'Keine Auswahl') ?>"><?= e($short) ?></summary>
 <div class="wc-tenant-dropdown"><strong>Arbeitsmandant wählen</strong>
 <?php foreach($state['available'] as $tenant): ?>
-<form method="post" action="/admin/tenant-switch" data-tenant-switch-form><?= csrf_field() ?><?php foreach($forms[(int)$tenant['id']] as $key=>$value): ?><input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>"><?php endforeach; ?>
+<form method="post" action="/system/tenant-switch" data-tenant-switch-form><?= csrf_field() ?><?php foreach($forms[(int)$tenant['id']] as $key=>$value): ?><input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>"><?php endforeach; ?>
 <button class="wc-button wc-button--secondary" type="submit" <?= (int)($current['id']??0)===(int)$tenant['id']?'disabled':'' ?>><?= e($tenant['name']) ?><?= (int)($current['id']??0)===(int)$tenant['id']?' · Aktiv':'' ?></button></form>
 <?php endforeach; ?></div></details>
 <?php else: ?><span class="wc-tenant-label">Kein Arbeitsmandant freigegeben</span><?php endif; ?>

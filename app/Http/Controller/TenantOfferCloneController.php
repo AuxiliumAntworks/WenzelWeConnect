@@ -24,7 +24,7 @@ final class TenantOfferCloneController extends AbstractController
                 $f=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$_SESSION['tenant_permission_form_key']??'',$c['actor']);
                 if(($f['type']??null)!=='offer_clone_'.$mode||($f['subject']??null)!==$source||($f['tenant']??null)!==$c['tenant']||($f['workspace']??null)!==$c['workspace'])throw new PermissionConflict('Formularbezug oder Arbeitsmandant geändert.');
                 $id=(new TenantOfferClone($pdo))->create($c['actor'],$c['tenant'],$source,$mode,$f['expected'],$f['request']);
-                $this->redirect('/admin/offers/edit?id='.$id.'&tenant='.$c['tenant'].'&saved=1');
+                $this->redirect('/system/offers/edit?id='.$id.'&tenant='.$c['tenant'].'&saved=1');
             }
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
             $fields=PermissionFormContext::sign(['type'=>'offer_clone_'.$mode,'actor'=>$c['actor'],'tenant'=>$c['tenant'],'subject'=>$source,'workspace'=>$c['workspace'],'expected'=>(new TenantOfferWriter($pdo))->version($c['tenant'],$source),'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);

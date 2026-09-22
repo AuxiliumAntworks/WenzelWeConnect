@@ -31,17 +31,17 @@ final class ShippingnetAddressController extends AbstractController
                 $action=(string)($_POST['action'] ?? (array_key_exists('category',$_POST) ? 'page' : ''));
                 if ($action === 'settings') {
                     ShippingnetAddressSettings::save($pdo,$_POST);
-                    $this->redirect('/admin/settings/shippingnet-companies?saved=1');
+                    $this->redirect('/system/settings/shippingnet-companies?saved=1');
                 } elseif ($action === 'acknowledge') {
                     $repo->acknowledge((int)($_POST['mapping_id'] ?? 0));
-                    $this->redirect('/admin/settings/shippingnet-companies?run='.(int)($_POST['run_id'] ?? 0));
+                    $this->redirect('/system/settings/shippingnet-companies?run='.(int)($_POST['run_id'] ?? 0));
                 } elseif ($action === 'resolve') {
                     $runId=(int)($_POST['run_id'] ?? 0);
                     $service->resolve($runId,(int)($_POST['line'] ?? 0),(array)($_POST['choice'] ?? []),\current_user_id());
-                    $this->redirect('/admin/settings/shippingnet-companies?run='.$runId.'&saved=1'.$categoryQuery.'&page='.max(1,(int)($_POST['page'] ?? 1)));
+                    $this->redirect('/system/settings/shippingnet-companies?run='.$runId.'&saved=1'.$categoryQuery.'&page='.max(1,(int)($_POST['page'] ?? 1)));
                 } elseif ($action === 'retry') {
                     $queued=$queue->retry((string)($_POST['job_id'] ?? ''));
-                    $this->redirect('/admin/settings/shippingnet-companies?job='.$queued['id'].$categoryQuery);
+                    $this->redirect('/system/settings/shippingnet-companies?job='.$queued['id'].$categoryQuery);
                 } elseif (in_array($action,['preview','run','page'],true)) {
                     $filename=(string)($_POST['filename'] ?? '');
                     $previous=json_decode((string)($_POST['previous_decisions'] ?? '{}'),true,512,JSON_THROW_ON_ERROR);
@@ -52,11 +52,11 @@ final class ShippingnetAddressController extends AbstractController
                         $id=(string)($_POST['job_id'] ?? '');$parent=$queue->job($id);
                         if ($parent['kind'] !== 'preview' || $parent['status'] !== 'completed') throw new RuntimeException('Vorschau ist nicht verfügbar.');
                         $_SESSION['sn_address_draft'][$id]=$decisions;
-                        $this->redirect('/admin/settings/shippingnet-companies?job='.$id.$categoryQuery.'&page='.(isset($_POST['category']) ? 1 : max(1,(int)($_POST['page'] ?? 1))));
+                        $this->redirect('/system/settings/shippingnet-companies?job='.$id.$categoryQuery.'&page='.(isset($_POST['category']) ? 1 : max(1,(int)($_POST['page'] ?? 1))));
                     }
                     if ($action === 'run' && !preg_match('/^[a-f0-9]{64}$/D',$hash)) throw new RuntimeException('Zuerst einen Testlauf ansehen.');
                     $queued=$queue->enqueue($action === 'run' ? 'import' : 'preview',$filename,\current_user_id(),$hash,$decisions);
-                    $this->redirect('/admin/settings/shippingnet-companies?job='.$queued['id'].$categoryQuery);
+                    $this->redirect('/system/settings/shippingnet-companies?job='.$queued['id'].$categoryQuery);
                 } else throw new RuntimeException('Unbekannte Aktion.');
             }
             $page=max(1,(int)($_GET['page'] ?? 1));

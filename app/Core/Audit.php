@@ -367,14 +367,14 @@ final class Audit
         $id = $post['id'] ?? ($_GET['id'] ?? null);
         $targets = [];
         $map = [
-            '/admin/offers/edit' => ['offers', 'offer'],
-            '/admin/offers/show' => ['offers', 'offer'],
-            '/admin/customers' => ['customers', 'customer'],
-            '/admin/users' => ['users', 'user'],
-            '/admin/roles' => ['roles', 'role'],
-            '/admin/settings/blocks' => ['offer_blocks', 'offer_block'],
-            '/admin/settings/offers' => ['offer_settings', 'offer_settings'],
-            '/admin/settings/customer-portal' => ['offer_settings', 'offer_settings'],
+            '/system/offers/edit' => ['offers', 'offer'],
+            '/system/offers/show' => ['offers', 'offer'],
+            '/system/customers' => ['customers', 'customer'],
+            '/system/users' => ['users', 'user'],
+            '/system/roles' => ['roles', 'role'],
+            '/system/settings/blocks' => ['offer_blocks', 'offer_block'],
+            '/system/settings/offers' => ['offer_settings', 'offer_settings'],
+            '/system/settings/customer-portal' => ['offer_settings', 'offer_settings'],
         ];
         foreach ($map as $needle => [$table, $entity]) {
             if (str_starts_with($path, $needle)) {

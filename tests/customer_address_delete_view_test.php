@@ -15,7 +15,7 @@ namespace {
     };
     foreach (['customer','list','edit'] as $returnTo) {
         $html=$render($returnTo);$dom=new DOMDocument();@$dom->loadHTML($html);$xpath=new DOMXPath($dom);
-        mailSame(1,$xpath->query('//form[@method="post" and @action="/admin/customer-address/delete"]')->length,'Delete is a separate POST form');
+        mailSame(1,$xpath->query('//form[@method="post" and @action="/system/customer-address/delete"]')->length,'Delete is a separate POST form');
         mailSame('7',$xpath->evaluate('string(//input[@name="customer_id"]/@value)'),'Company ID included');
         mailSame('13',$xpath->evaluate('string(//input[@name="id"]/@value)'),'Address ID included');
         mailSame($returnTo,$xpath->evaluate('string(//input[@name="return_to"]/@value)'),'Origin included');

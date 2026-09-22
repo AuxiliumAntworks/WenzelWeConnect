@@ -125,56 +125,56 @@ final class HelpService
 
     public static function contextSlug(string $requestUri): string
     {
-        $path = (string)(parse_url($requestUri, PHP_URL_PATH) ?: '/admin');
+        $path = (string)(parse_url($requestUri, PHP_URL_PATH) ?: '/system');
         $path = $path !== '/' ? rtrim($path, '/') : $path;
         $exact = [
-            '/admin' => 'getting-started/navigation',
-            '/admin/customers' => 'customers/overview',
-            '/admin/customers/create' => 'customers/create-edit',
-            '/admin/customers/edit' => 'customers/create-edit',
-            '/admin/customers/show' => 'customers/detail',
-            '/admin/customer-contacts' => 'customers/contacts',
-            '/admin/customer-contact/edit' => 'customers/contact-edit',
-            '/admin/customer-addresses' => 'customers/overview',
-            '/admin/customer-address/edit' => 'customers/address-edit',
-            '/admin/leads' => 'leads/overview',
-            '/admin/leads/create' => 'leads/create-edit',
-            '/admin/leads/edit' => 'leads/create-edit',
-            '/admin/leads/show' => 'leads/detail-activities',
-            '/admin/leads/calendar' => 'leads/calendar-followup',
-            '/admin/leads/mail-inbox' => 'leads/email-import',
-            '/admin/leads/email-import' => 'leads/email-import',
-            '/admin/leads/outlook-inbox' => 'leads/outlook-import',
-            '/admin/leads/outlook-inbox/edit' => 'leads/outlook-import',
-            '/admin/leads/mail-accounts' => 'leads/mail-accounts',
-            '/admin/offers' => 'offers/overview',
-            '/admin/offers/edit' => 'offers/edit',
-            '/admin/offers/show' => 'offers/detail',
-            '/admin/offers/create' => 'offers/create',
-            '/admin/offers/pdf' => 'offers/pdf-validation',
-            '/admin/offers/approval' => 'offers/approval',
-            '/admin/offers/send-mail' => 'offers/send',
-            '/admin/offers/send-link-mail' => 'offers/send',
-            '/admin/offers/send-internal-mail' => 'offers/send',
-            '/admin/offers/price-requests' => 'price-requests/overview',
-            '/admin/offers/price-requests/create' => 'price-requests/create',
-            '/admin/offers/price-requests/edit' => 'price-requests/create',
-            '/admin/offers/price-requests/show' => 'price-requests/respond',
-            '/admin/offers/price-requests/respond' => 'price-requests/respond',
-            '/admin/offers/price-requests/apply-to-spot-block' => 'price-requests/apply',
-            '/admin/tenders' => 'tenders/overview',
-            '/admin/tenders/create' => 'tenders/create-edit',
-            '/admin/tenders/edit' => 'tenders/create-edit',
-            '/admin/tenders/show' => 'tenders/detail-approval',
-            '/admin/tools/fuel-table' => 'tools/fuel-table',
-            '/admin/settings/trusted-networks' => 'administration/security',
-            '/admin/networks' => 'administration/security',
-            '/admin/settings/help' => 'administration/help-system',
+            '/system' => 'getting-started/navigation',
+            '/system/customers' => 'customers/overview',
+            '/system/customers/create' => 'customers/create-edit',
+            '/system/customers/edit' => 'customers/create-edit',
+            '/system/customers/show' => 'customers/detail',
+            '/system/customer-contacts' => 'customers/contacts',
+            '/system/customer-contact/edit' => 'customers/contact-edit',
+            '/system/customer-addresses' => 'customers/overview',
+            '/system/customer-address/edit' => 'customers/address-edit',
+            '/system/leads' => 'leads/overview',
+            '/system/leads/create' => 'leads/create-edit',
+            '/system/leads/edit' => 'leads/create-edit',
+            '/system/leads/show' => 'leads/detail-activities',
+            '/system/leads/calendar' => 'leads/calendar-followup',
+            '/system/leads/mail-inbox' => 'leads/email-import',
+            '/system/leads/email-import' => 'leads/email-import',
+            '/system/leads/outlook-inbox' => 'leads/outlook-import',
+            '/system/leads/outlook-inbox/edit' => 'leads/outlook-import',
+            '/system/leads/mail-accounts' => 'leads/mail-accounts',
+            '/system/offers' => 'offers/overview',
+            '/system/offers/edit' => 'offers/edit',
+            '/system/offers/show' => 'offers/detail',
+            '/system/offers/create' => 'offers/create',
+            '/system/offers/pdf' => 'offers/pdf-validation',
+            '/system/offers/approval' => 'offers/approval',
+            '/system/offers/send-mail' => 'offers/send',
+            '/system/offers/send-link-mail' => 'offers/send',
+            '/system/offers/send-internal-mail' => 'offers/send',
+            '/system/offers/price-requests' => 'price-requests/overview',
+            '/system/offers/price-requests/create' => 'price-requests/create',
+            '/system/offers/price-requests/edit' => 'price-requests/create',
+            '/system/offers/price-requests/show' => 'price-requests/respond',
+            '/system/offers/price-requests/respond' => 'price-requests/respond',
+            '/system/offers/price-requests/apply-to-spot-block' => 'price-requests/apply',
+            '/system/tenders' => 'tenders/overview',
+            '/system/tenders/create' => 'tenders/create-edit',
+            '/system/tenders/edit' => 'tenders/create-edit',
+            '/system/tenders/show' => 'tenders/detail-approval',
+            '/system/tools/fuel-table' => 'tools/fuel-table',
+            '/system/settings/trusted-networks' => 'administration/security',
+            '/system/networks' => 'administration/security',
+            '/system/settings/help' => 'administration/help-system',
         ];
         if (isset($exact[$path])) {
             return $exact[$path];
         }
-        if ($path === '/admin/offers/block-edit') {
+        if ($path === '/system/offers/block-edit') {
             $query = [];
             parse_str((string)(parse_url($requestUri, PHP_URL_QUERY) ?: ''), $query);
             $instanceId = (int)($query['id'] ?? 0);
@@ -204,12 +204,12 @@ final class HelpService
             return 'offers/blocks';
         }
         foreach ([
-            '/admin/customers' => 'customers/overview',
-            '/admin/leads' => 'leads/overview',
-            '/admin/offers/price-requests' => 'price-requests/overview',
-            '/admin/offers' => 'offers/overview',
-            '/admin/tenders' => 'tenders/overview',
-            '/admin/settings' => 'administration/help-system',
+            '/system/customers' => 'customers/overview',
+            '/system/leads' => 'leads/overview',
+            '/system/offers/price-requests' => 'price-requests/overview',
+            '/system/offers' => 'offers/overview',
+            '/system/tenders' => 'tenders/overview',
+            '/system/settings' => 'administration/help-system',
         ] as $prefix => $slug) {
             if ($path === $prefix || str_starts_with($path . '/', $prefix . '/')) {
                 return $slug;
@@ -267,7 +267,7 @@ final class HelpService
             if (preg_match('/^!\[([^\]]+)\]\(helpdesk:([a-z0-9._-]+)\)$/iu', trim($line), $m)) {
                 $flushParagraph();
                 $closeList();
-                $assetUrl = '/admin/help/asset?file=' . rawurlencode((string)$m[2]);
+                $assetUrl = '/system/help/asset?file=' . rawurlencode((string)$m[2]);
                 $alt = htmlspecialchars((string)$m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 $html .= '<figure class="w-help-figure"><button class="w-help-image-trigger" type="button" data-help-image-open data-help-image-src="' . $assetUrl . '" data-help-image-alt="' . $alt . '" aria-label="Bild vergrößern: ' . $alt . '" aria-haspopup="dialog"><img src="' . $assetUrl . '" alt="' . $alt . '" loading="lazy"><span class="w-help-image-trigger__hint" aria-hidden="true">Vergrößern</span></button><figcaption>' . $alt . '</figcaption></figure>';
                 continue;
@@ -375,7 +375,7 @@ final class HelpService
         $escaped = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $escaped = preg_replace('/`([^`]+)`/u', '<code>$1</code>', $escaped) ?? $escaped;
         $escaped = preg_replace('/\*\*([^*]+)\*\*/u', '<strong>$1</strong>', $escaped) ?? $escaped;
-        $escaped = preg_replace('/\[([^\]]+)\]\((\/admin\/help\/article\?slug=[a-z0-9%\/_-]+|#[a-z0-9_-]+)\)/iu', '<a href="$2">$1</a>', $escaped) ?? $escaped;
+        $escaped = preg_replace('/\[([^\]]+)\]\((\/system\/help\/article\?slug=[a-z0-9%\/_-]+|#[a-z0-9_-]+)\)/iu', '<a href="$2">$1</a>', $escaped) ?? $escaped;
         return $escaped;
     }
 

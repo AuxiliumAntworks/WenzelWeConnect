@@ -1,5 +1,7 @@
 # Deployment, Migrationen und Tests
 
+> Adressumstellung vom 22.09.2026: Anwendungslinks verwenden jetzt `/system`; alte `/admin`-Links bleiben kompatibel. Microsoft-Redirect-URIs bleiben registriert wie bisher. Siehe [Kapitel 34 – Systemadressen](34-system-adressen.md).
+
 ## Standard-Trailer für FTL (18.09.2026)
 
 Gemeinsam bereitstellen: TransportVehicleService, TransportVehicleController, OfferController, die Transportfahrzeug-View sowie block-edit und die FTL-Teilviews unter offers/spot. Unter `/admin/tools/transport-vehicles` im Bereich „Standard-Trailer für FTL“ einen aktiven Trailer wählen und mit „Standard-Trailer speichern“ bestätigen. Erforderlich ist transport.manage. Die bestehende POST-Route und CSRF-Prüfung gelten auch für diese Einstellung.
@@ -532,3 +534,33 @@ Abnahme: vorhandene Shipping.net-Nummer, zusätzliche Translogica-Nummer, geziel
 Migrationen `338_tender_sales_potential.sql` und `339_tender_sales_potential_permission.sql` ausführen. 338 ergänzt `expected_revenue` (DECIMAL(15,2), nullable), `expected_revenue_period` (Standard `year`) und `closing_probability` (nullable) an `tenders`. 339 ergänzt das gesonderte Planungsrecht, die Zusatzrolle und deren Zuordnung wie in Handbuch 27 beschrieben. Bestandsausschreibungen erhalten keine geschätzten Werte. Ohne Spaltenmigration bleiben Planungsfelder ausgeblendet; normale Ausschreibungsformulare ohne Planungsmarker funktionieren weiter.
 
 Gemeinsam bereitstellen: `SalesPotentialValues`, Anpassung in `OfferSalesPotentialService`, neuer `TenderSalesPotentialService` und Controller, deklarative Routen, Ausschreibungs-Schreib-/Seitendienste, Renderer und Views unter `tenders/`. Die neue gemeinsame Werteklasse wird auch von Angeboten benötigt. Nach Deployment Berechtigungen mit einem lesenden und einem schreibenden Benutzer, Anlage/Bearbeitung, separate Planung bei Status „Gewonnen“ und Live-Suche prüfen. Regressionen: `tender_sales_potential_test.php`, `tender_sales_potential_browser_test.js`, `tender_list_browser_test.js`, `offer_sales_potential_test.php`, `offer_sales_potential_locked_test.php`. Beim Programmrollback die neuen Spalten zur Erhaltung der Planungsdaten belassen.
+
+
+## Submenüs in Seitenbreite (22.09.2026)
+
+Gemeinsam bereitstellen: `app/Admin/Layout.php`, `app/Http/routes.php`, `RecentNavigationController`, `RecentNavigationService`, `RecentNavigationRenderer` sowie `public/assets/admin/navigation-panel.css` und `.js`. Der Verlauf verwendet den vorhandenen `WorkspaceEntityService` mit dessen Benutzer-/Mandantenfiltern. Die Asset-Versionierung erfolgt automatisch über die Änderungszeit. Keine Migration und keine neuen Konfigurationswerte erforderlich.
+
+Die Breite wird am aktuellen `main.w-container` einschließlich dessen Innenabständen gemessen; ohne Hauptcontainer dient der Headercontainer als Bezug. Größenänderungen, Scrollen und Öffnen eines Menüs aktualisieren die Position. Lange Menüs scrollen vertikal innerhalb der verfügbaren Bildschirmhöhe. Das mobile Seitenmenü bleibt erhalten.
+
+„Zuletzt verwendet“ bedeutet hier: in dieser Anmeldung aufgerufene Unternehmensansicht/-bearbeitung, Ansprechpartnerbearbeitung oder direkt geöffneter Ansprechpartner im Kundenakt. Je Kategorie werden drei unterschiedliche IDs gespeichert. Die PHP-Sitzung hält maximal zwölf Benutzer-/Mandantenbereiche; Namen und Kontaktdaten werden nicht im Verlauf gespeichert. Nach Sitzungsende startet der Verlauf leer. Berechtigungen und aktuelle Mandantenzuordnung werden bei jeder Abfrage erneut geprüft. Ein anderer Mandant erhält seine eigene Liste; veraltete offene Tabs erhalten eine Aufforderung zum Neuladen. Bei Ausfall des Verlaufs bleiben die fachlichen Menülinks benutzbar.
+
+Prüfen: Hauptmenüs bei breiter und begrenzter Seitenbreite öffnen, Fenster verkleinern, mobile Navigation verwenden; vier Unternehmen nacheinander und eines erneut öffnen, anschließend drei Ansprechpartner. Der letzte Aufruf steht oben, Doppelungen entfallen. Nach Rechteentzug oder Archivierung darf kein betroffener Verlaufseintrag mehr erscheinen. Tests: `php tests/recent_navigation_test.php`, `php tests/recent_navigation_controller_test.php`, `node tests/navigation_panel_browser_test.js` und bestehende Submenü-/Zugriffsfiltertests. Die Browsertests verwenden synthetische Daten und lokale Assets.
+
+
+### Leads: Import und aktuelle Einträge (22.09.2026)
+
+Das Leads-Submenü verwendet drei Spalten: direkte Navigation, Dokumente und Importlinks ohne eigene Zwischenüberschrift, „Aktuelle Leads“ ohne erklärenden Untertext. Die rechte Spalte zeigt maximal drei offene Leads, sortiert nach `updated_at DESC, id DESC`, im erlaubten Benutzer-/Mandantenumfang. Sie wird beim Öffnen über `GET /admin/navigation/leads` geladen. Der Endpunkt erfordert `customers.view` und einen aktuellen Arbeitsbereich; abgeschlossene, stornierte oder gelöschte Leads sowie individuell geschlossene Statuswerte werden ausgeschlossen. Ein leerer Bestand und Ladefehler erscheinen als Text, ohne die Menülinks zu blockieren. Dies ist eine aktuelle Liste und kein persönlicher Aufrufverlauf.
+
+Zusätzlich zu Layout, Routen, Navigationsrenderer/-controller und beiden Navigation-Assets den erweiterten `WorkspaceEntityService` gemeinsam bereitstellen. Dessen übrige Such-/Schreibtischabfragen behalten ihre bisherige Auswahl. Keine Migration. Tests: `navigation_panel_browser_test.js`, `submenu_navigation_test.php`, `recent_navigation_controller_test.php`, `router_declarative_permissions_test.php` und `workspace_mariadb_test.php`.
+
+
+### Schnellsuche nach Art und Ausrichtung des Schreibtischs (22.09.2026)
+
+`app/Views/workspace/shell.php`, `public/assets/admin/workspace.css`, `.js` und `WorkspaceController` gemeinsam ausliefern. Die Filter Alle/Kunden/Kontakte/Leads/Angebote/Ausschreibungen begrenzen die serverseitige Suche auf die gewählte Art. Der optionale Suchparameter `type` erlaubt ausschließlich `all`, `customer`, `contact`, `lead`, `offer`, `tender`. Ohne Parameter bleibt die bisherige Gesamtsuche erhalten. Rechte und Mandantenkontext werden unverändert geprüft. Der Filter bleibt beim Schließen und erneuten Öffnen auf derselben Seite bestehen.
+
+Die Schnellsuche ist oben im Viewport verankert. Eine lange Ergebnisliste scrollt innerhalb des Fensters, während Suchfeld und Filter ihre Position behalten. Der Schreibtisch folgt initial der Oberkante des Seitenheaders; beim Scrollen wird seine Oberkante auf den sichtbaren Bereich unterhalb der Hauptnavigation begrenzt. Die Position wird nach Größenänderungen aktualisiert. Keine Migration. Browserprüfung auf 1920, 1440 und 390 Pixel Breite sowie bestehende Schreibtischtests ausführen.
+
+
+### Einheitliche Kopfzeilen für Kunden, Leads und Tools (22.09.2026)
+
+`app/Admin/Layout.php` und `public/assets/admin/navigation-panel.css` gemeinsam bereitstellen. Kunden, Leads und Tools besitzen eine eigene Titelzeile über die volle Breite; ihre Inhalte beginnen darunter. Tools verteilt die berechtigten Menüeinträge in bisheriger Reihenfolge auf drei Spalten. MSSQL-Firmenkontrolle ist aus Desktop- und Mobilnavigation entfernt; Zugriff und Implementierung der bestehenden Fachroute wurden nicht geändert. Keine Migration. `submenu_navigation_test.php` und `navigation_panel_browser_test.js` prüfen Anordnung, Berechtigungen und Menübreite.

@@ -57,14 +57,14 @@ $partial=statusFixture(true,false);$partial->failure='ALTER TABLE offers ADD COL
 trashSame(true,Schema::hasColumn($partial,'sent_edit_unlocked_by'),'Edit schema retries failed columns');
 
 $draft=['status'=>'draft','sent_at'=>'2026-09-01 12:00:00'];
-$html=Renderer::warning(11,$draft,'/admin/offers/block-edit?id=4&offer_id=11&filter=S%C3%BCd');
+$html=Renderer::warning(11,$draft,'/system/offers/block-edit?id=4&offer_id=11&filter=S%C3%BCd');
 trashSame(true,str_contains($html,'Trotzdem bearbeiten') && str_contains($html,'filter=S%C3%BCd&amp;confirm_sent_block_edit=1'),'Override link preserves current query and escaping');
 trashSame(false,str_contains(Renderer::warning(11,['status'=>'accepted'],'/x'),'Trotzdem bearbeiten'),'No override action for status lock');
 trashSame(false,str_contains(Renderer::warning(11,$draft,'/x',false),'<a '),'Read-only warning has no actions');
 trashSame(true,str_contains(Renderer::warning(11,[],'/x'),'gesperrter Status'),'Missing row warning');
 trashSame(true,str_contains(Renderer::page(11,$draft,'/x'),'Zurück zum Angebot'),'Blocked page retains back link');
-trashSame('/admin/offers/edit?id=11&q=S%C3%BCd',Access::withoutConfirmation('/admin/offers/edit?id=11&confirm_sent_edit=1&q=S%C3%BCd&confirm_sent_block_edit=1'),'Both confirmation flags removed');
-trashSame('/admin/offers',Access::withoutConfirmation(''),'Empty URI fallback');
+trashSame('/system/offers/edit?id=11&q=S%C3%BCd',Access::withoutConfirmation('/system/offers/edit?id=11&confirm_sent_edit=1&q=S%C3%BCd&confirm_sent_block_edit=1'),'Both confirmation flags removed');
+trashSame('/system/offers',Access::withoutConfirmation(''),'Empty URI fallback');
 trashSame(true,Access::confirmed([],['confirm_sent_edit'=>'1']),'POST compatibility flag');
 trashSame(false,Access::confirmed(['confirm_sent_block_edit'=>'0'],['confirm_sent_edit'=>'1']),'Original flag precedence');
 trashSame(false,Access::confirmed(['confirm_sent_edit'=>'true'],[]),'Only literal one confirms');

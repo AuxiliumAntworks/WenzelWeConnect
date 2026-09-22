@@ -24,7 +24,7 @@ const {chromium} = require('playwright');
         const page=await browser.newPage({acceptDownloads:true,viewport:{width:1440,height:1000}});
         const base='http://127.0.0.1:'+port;
         const query='period=quarters&from=2026-01-01&quarters%5B0%5D=1&quarters%5B1%5D=3&created_by%5B0%5D=1&created_by%5B1%5D=2';
-        await page.goto(base+'/admin/offers/statistik?'+query);
+        await page.goto(base+'/system/offers/statistik?'+query);
         const downloadFile=async (locator,name)=>{
             const [download]=await Promise.all([page.waitForEvent('download'),locator.click()]);
             assert(download.suggestedFilename().endsWith('.xlsx'));
@@ -36,21 +36,21 @@ const {chromium} = require('playwright');
         let sheet=await downloadFile(page.locator('[data-offer-type-customers]').getByRole('link',{name:'Excel exportieren',exact:true}),'customers.xlsx');
         assert(sheet.includes('Q1 + Q3 / 2026'));
         assert(sheet.includes('<v>65</v>'),'Customer total includes all selected offers');
-        await page.goto(base+'/admin/offers/statistik/angebote?'+query+'&category=general&metric=total&page=2');
+        await page.goto(base+'/system/offers/statistik/angebote?'+query+'&category=general&metric=total&page=2');
         assert.equal(await page.locator('[data-offer-detail-total]').innerText(),'58');
         sheet=await downloadFile(page.getByRole('link',{name:'Excel exportieren (alle Treffer)',exact:true}),'offers.xlsx');
         assert.equal((sheet.match(/<row r=/g)||[]).length,63,'5 headings/metadata + all 58 records, not page 2 only');
         assert(sheet.includes('TEST-400')&&sheet.includes('TEST-454'));
-        const response=await page.request.get(base+'/admin/offers/statistik/angebote.xlsx?'+query+'&category=general&metric=total');
+        const response=await page.request.get(base+'/system/offers/statistik/angebote.xlsx?'+query+'&category=general&metric=total');
         assert.equal(response.status(),200);
         assert.equal(response.headers()['content-type'],'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         assert(response.headers()['content-disposition'].startsWith('attachment; filename="angebote-general-total-'));
         assert.equal(response.headers()['cache-control'],'private, no-store');
         const bytes=await response.body();assert.equal(Number(response.headers()['content-length']),bytes.length);
         for(const suffix of ['kunden.xlsx','angebote.xlsx']) {
-            const denied=await page.request.get(base+'/admin/offers/statistik/'+suffix+'?_deny=1');
+            const denied=await page.request.get(base+'/system/offers/statistik/'+suffix+'?_deny=1');
             assert.equal(denied.status(),403);
-            const bad=await page.request.get(base+'/admin/offers/statistik/'+suffix+'?created_by%5B0%5D=999');
+            const bad=await page.request.get(base+'/system/offers/statistik/'+suffix+'?created_by%5B0%5D=999');
             assert.equal(bad.status(),422);
             assert(!bad.headers()['content-disposition']);
         }

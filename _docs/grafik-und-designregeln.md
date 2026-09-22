@@ -1,6 +1,6 @@
 # Grafik- und Designregeln
 
-Stand: 2026-09-11
+Stand: 2026-09-22
 
 Wenzel WeConnect ist eine Arbeitsanwendung. Oberflächen sollen ruhig, scanbar, dicht genug für wiederholte Nutzung und fachlich klar sein.
 
@@ -82,7 +82,21 @@ Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als De
 - Reihenfolge im Header: Kicker, Titel, Untertitel, optionale Hauptaktion.
 - Filter, Tabellen, Meldungen und Fachinhalte stehen unter dem Header.
 - Mobil werden Headeraktionen unter dem Titel über die volle Breite angeordnet.
-- Operative Seiten sind ruhig, dicht und scanbar. Keine Marketing-Heroes, keine dekorativen Großflächen ohne funktionalen Zweck.
+- Operative Seiten sind ruhig, dicht und scanbar. Keine Marketing-Heroes, keine dekorativen Großflächen ohne funktionalen Zweck; der nachfolgend definierte Standard-Seitenheader mit Wenzel-Motiv ist ausdrücklich zulässig.
+
+### Standard-Seitenheader mit Wenzel-Motiv
+
+Das Headerdesign der Ansprechpartnerübersicht ist das zulässige gemeinsame Standardmuster für Admin-, Tool-, CRM- und operative Seiten:
+
+- Helle, standardmäßig weiße Fläche mit dezenter neutraler Umrandung und dem globalen Flächenradius `--wc-radius-surface`.
+- Links stehen ein kleiner, kräftiger Kicker in Großbuchstaben, darunter der dunkle, fette Seitentitel als einzige H1 und anschließend ein ruhiger Untertitel in der zentralen Sekundärtextfarbe. Die Dachzeile benennt den fachlichen Bereich, beispielsweise „Leads“ über „Meine Leads“ oder „Ansprechpartner“ über der Kontaktübersicht. „Admin-Bereich“ ist als Dachzeile grundsätzlich unpassend. Die Zuordnung erfolgt zentral in `App\Admin\PageHeaderContext` anhand des URL-Bereichs; explizite fachliche Dachzeilen (etwa das anbietende Unternehmen) haben Vorrang. „WeConnect“ dient nur als Rückfall für unbekannte Bereiche.
+- Rechts liegt das originale Wenzel-Icon als übergroßes, sehr hellgraues Hintergrundmotiv. Es darf an den Headergrenzen beschnitten werden; seine Proportionen und originale Geometrie bleiben erhalten. Markenasset und Farben werden zentral eingebunden, nicht pro Seite nachgezeichnet oder dupliziert.
+- Die gemeinsame Headerhöhe beträgt 160 px am Desktop und 220 px bis einschließlich 960 px Ansichtsbreite. Die daraus entstehende freie Fläche ist Teil des Standardmusters und kein Designverstoß.
+- Lange Titel, Untertitel und optionale Aktionen bleiben ohne Überlagerung lesbar beziehungsweise per Scrollen und Tastatur erreichbar. Mobil stehen Headeraktionen unter dem Titel über die volle Breite.
+- Das Motiv bleibt rein dekorativ, ist für assistive Technik ausgeblendet und fängt keine Zeigerereignisse ab. Textkontrast, Fokusmarkierungen und Bedienbarkeit dürfen nicht beeinträchtigt werden.
+- Filter und fachliche Inhalte folgen außerhalb des Headers. Das Motiv ist ausschließlich im gemeinsamen Seitenheader zugelassen, nicht als Dekoration weiterer Karten oder Arbeitsflächen.
+
+Dieses Standardmuster ist eine ausdrücklich erlaubte Ausnahme vom Verbot dekorativer Hintergrundgrafiken. Es erlaubt keine zusätzlichen Marketing-Heroes, Verläufe, Orbs, Bokeh- oder Blur-Dekorationen.
 
 ### Abstände
 
@@ -98,6 +112,7 @@ Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als De
 
 - Karten dienen für einzelne wiederholte Einheiten, Detailzusammenfassungen, modale Inhalte oder klar abgegrenzte Werkzeuge.
 - Keine Karten in Karten.
+- Paginierungen stehen als eigenständiger Bereich außerhalb der Filter- und Inhaltskarten; maßgeblich ist das Muster der Leadübersicht im Abschnitt „Paginierung“.
 - KPI-Karten benötigen stabile Mindesthöhen und ein Layout, das unterschiedliche Textlängen ausgleicht.
 - Sticky Seitenkarten sind sinnvoll für Zusammenfassungen, Status, nächste Schritte und Kontaktkontext.
 
@@ -111,19 +126,42 @@ Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als De
 
 ### Tabellen und Listen
 
+- Datensatzmarkierungen (Hover, Tastaturfokus und temporäre Hervorhebung nach Rücksprung/Speichern) verwenden helles Blau über `--wc-color-record-highlight` und `--wc-color-record-accent`. Grün bleibt für fachliche Statusanzeigen und Marken-/Aktionsfarben verfügbar.
+
 - Breite Tabellen sind zu vermeiden, wenn Informationen sinnvoll gruppiert werden können.
 - Zusammengehörige Informationen werden in einer Zelle gebündelt, zum Beispiel Name plus E-Mail oder Status plus letzter Login.
-- Lange Namen, Adressen, Rollen und Beträge müssen umbrechen oder in eine kompakte Mehrzeilendarstellung wechseln.
+- Lange Namen dürfen gemäß der folgenden globalen Regel mit Auslassungszeichen gekürzt werden. Andere lange Inhalte wie Adressen, Rollen und Beträge müssen umbrechen oder in eine kompakte Mehrzeilendarstellung wechseln.
 - Leere Tabellen erhalten einen klaren leeren Zustand.
 - Mobile Tabellen werden als Karten oder Einspaltenansicht dargestellt, nicht als unbedienbare horizontale Wand.
 
+### Lange Namen und Auslassungszeichen
+
+- In allen Bedienoberflächen dürfen zu lange Personen-, Kontakt-, Firmen-, Unternehmens- und Ortsnamen bei begrenztem Platz mit Auslassungszeichen (`…`) gekürzt werden. Dies gilt global für Tabellen, Listen, Karten, Suchtreffer und kompakte Zusammenfassungen auf Desktop, Tablet und Mobil.
+- Eine solche Kürzung ist ausdrücklich richtlinienkonform; ein Zeilenumbruch oder eine Mehrzeilendarstellung ist für diese Namen optional, nicht verpflichtend.
+- Die Kürzung erfolgt ausschließlich in der Darstellung, vorzugsweise über die gemeinsame CSS-Ellipsis-Darstellung. Der vollständige Name bleibt in den Daten und für assistive Technik erhalten.
+- Der vollständige Name muss zugänglich bleiben, etwa über einen per Maus und Tastatur erreichbaren Tooltip oder eine direkt erreichbare Detailansicht. Auch auf Touch-Geräten muss der vollständige Wert erreichbar sein; ein reiner Hover-Tooltip genügt dafür nicht.
+- Auslassungszeichen machen die Kürzung sichtbar. Namen dürfen weder unmarkiert abgeschnitten werden noch benachbarte Inhalte oder Bedienelemente überlagern.
+- Die Regel betrifft Namen in Bedienoberflächen. Die Anforderungen an vollständige Namen und saubere Umbrüche in PDF-Ausgaben bleiben bestehen.
+
 ### Filter und Suche
+
+- Filterbereiche (`wc-filter-surface`) verwenden denselben dunklen Verlauf wie die Aktionsfläche (`w-actionbar`). Der gemeinsame Token `--wc-surface-action-background` steuert alle drei Flächenarten einschließlich Fokusbereich.
 
 - Suche und Filter wirken auf den Gesamtbestand; erst danach wird paginiert.
 - Treffer, Einträge pro Seite und Seitennavigation stehen in dieser Reihenfolge.
 - Livesuchen zeigen strukturierte Trefferkarten mit Zusatzinformationen.
 - Trefferlisten müssen mit Tastatur bedienbar sein: Pfeiltasten, Enter, Escape.
 - Ausgewählte Datensätze werden als eindeutige Auswahlkarte dargestellt und können direkt entfernt oder geöffnet werden.
+
+### Paginierung
+
+- Die Leadübersicht („Meine Leads“) ist das verbindliche Referenzmuster: Die Paginierung bildet einen eigenständigen, optisch losgelösten Bereich zwischen Filter-/Aktionsfläche und Liste.
+- Sie steht außerhalb der Inhaltskarte und wird weder in den Filterbereich noch in die Tabellen- oder Listenkarten eingebettet. Die Reihenfolge lautet: Filter-/Aktionsfläche, Paginierung, Liste.
+- Der Bereich erhält eine eigene helle Fläche mit dezentem Rahmen und Schatten sowie den globalen Rundungen und Innenabständen. Er verwendet keinen dunklen Verlauf.
+- Paginierung, Filterbereich und Liste sind links und rechts bündig. Der Abstand zu den benachbarten Bereichen folgt `--wc-gap-block` (16 px).
+- Links stehen Trefferbereich und Gesamtzahl, danach „Einträge pro Seite“ mit Auswahl. Rechts folgen „Zurück“, Seitenzahlen und „Weiter“. Die aktive Seite ist dunkel hervorgehoben; nicht verfügbare Aktionen sind sichtbar deaktiviert.
+- Wird die Paginierung zusätzlich unter der Liste angezeigt, steht auch diese als eigenständiger Bereich außerhalb der Inhaltskarte. Nachgeladene Suchergebnisse behalten dieselbe Struktur und Gestaltung.
+- Auf schmalen Bildschirmen dürfen die Gruppen untereinander umbrechen. Reihenfolge, erreichbare Bedienelemente und sichtbare Fokusmarkierungen bleiben erhalten; horizontaler Seitenüberlauf ist zu vermeiden.
 
 ## Navigation und Aktionen
 
@@ -142,10 +180,21 @@ Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als De
 - Vertikale Trennlinien zwischen Untermenüspalten reichen bis zur letzten Zeile der längsten Spalte. Die Spalten werden auf gleiche Höhe gestreckt; in einspaltiger Darstellung entfallen vertikale Trennlinien.
 - Menüs dürfen für lange Beschriftungen verbreitert werden, müssen aber innerhalb des Viewports bleiben. Diese Vorgabe gilt für Hauptnavigation-Untermenüs, Benutzermenü und mobile Navigation. Abmelden bleibt eine einzelne Aktion.
 
+### Public Hero
+
+- Der Musterbereich „Public Hero“ (`w-public-hero-pattern`) verwendet denselben Verlauf wie die Aktionsfläche über `--wc-surface-action-background`.
+- Helle Überschrift und Beschreibung, Kicker und Hauptaktion bleiben auf dem Verlauf lesbar und auf schmalen Bildschirmen ohne Überlagerung erreichbar.
+
+### Design-Bereich
+
+- Der „Design-Bereich“ am Anfang der Design-Musterseite übernimmt denselben dunklen Verlauf wie die Aktionsfläche. Er verwendet `w-actionbar` und damit den gemeinsamen Hintergrundtoken `--wc-surface-action-background`.
+- Titel, Beschreibung und Verknüpfungen zu Designwerten, Design-System und Aktionsfarben bleiben auf der dunklen Fläche lesbar. Die Verknüpfungen umbrechen auf schmalen Bildschirmen.
+
 ### Fokusbereiche
 
 Wichtige Detailseiten dürfen genau einen dunklen Fokusbereich als visuellen und funktionalen Schwerpunkt verwenden. Die globale Komponente heißt `wc-focus-surface`.
 
+- Der Hintergrund übernimmt über `--wc-surface-action-background` denselben Verlauf wie Aktionsfläche und Filterbereich. Helle Texte und kontrastreiche Bedienelemente bleiben erhalten.
 - Identität, Status und wenige zentrale Kernfakten sind dort direkt sichtbar.
 - Hauptaktionen bleiben dauerhaft sichtbar.
 - Administrative Sonderfunktionen werden eingeklappt oder separat gruppiert.
@@ -215,7 +264,7 @@ Moderne Detailseiten sind fokussierte Arbeitsoberflächen statt langer Datensamm
 - Alle Verwaltungsseiten müssen für Desktop, Tablet und Mobil entworfen werden.
 - Aktionsleisten wechseln von mehreren Spalten auf kleinere Spaltenanzahl und mobil auf eine Spalte.
 - Tabellen, Karten, Filter und Buttonleisten dürfen keine horizontalen Überlagerungen erzeugen.
-- Text darf Bedienelemente nicht sprengen; lange Wörter und Werte müssen umbrechen oder verkleinert werden.
+- Text darf Bedienelemente nicht sprengen; lange Wörter und Werte müssen umbrechen oder verkleinert werden. Namen dürfen alternativ gemäß der globalen Regel mit Auslassungszeichen gekürzt werden.
 - Mobile Ansichten brauchen dieselbe fachliche Reihenfolge wie Desktop, nur vertikal sortiert.
 
 ## PDF- und Grafikregeln
@@ -327,8 +376,8 @@ Hinweise verlieren.
 - Cache-Busting der betroffenen CSS-/JS-Assets bei sichtbaren Designänderungen erhöhen.
 - Bei PDF-Änderungen mPDF- und Fallback-Verhalten prüfen.
 - Bei Layoutänderungen reale lange Inhalte, mobile Breiten und leere Zustände testen.
-- Keine dekorativen Hero-Flächen in Admin-, Tool-, CRM- oder operativen Ansichten; die einzige dokumentierte Ausnahme ist der Public-Hero-Bereich (`w-public-hero` / `public-hero`).
-- Keine Gradient-Orbs, Bokeh-Blöcke, Blur-Dekorationen (`blur(...)` auf `filter`/`backdrop-filter`) oder sonstige rein dekorative Hintergrundgrafiken.
+- Keine dekorativen Hero-Flächen in Admin-, Tool-, CRM- oder operativen Ansichten. Zulässig sind der oben definierte Standard-Seitenheader mit Wenzel-Motiv und der Public-Hero-Bereich (`w-public-hero` / `public-hero`); daraus folgt keine Freigabe weiterer dekorativer Großflächen.
+- Keine Gradient-Orbs, Bokeh-Blöcke, Blur-Dekorationen (`blur(...)` auf `filter`/`backdrop-filter`) oder sonstige rein dekorative Hintergrundgrafiken; ausgenommen ist das oben definierte Wenzel-Motiv im gemeinsamen Seitenheader.
 - Custom-Cards und -Panels verwenden maximal `8px` Radius, außer das bestehende Designsystem oder eine der SOLL-Referenzen `/admin/offers/` und `/admin/leads/edit` definiert die konkrete Komponente anders.
 - Icons kommen bevorzugt aus UIkit-/Lucide-Quellen, nicht als handgezeichnete Einmal-SVGs.
 - Keine sichtbaren Texte, die nur erklären, wie eine Oberfläche zu bedienen ist. Beschriftungen, Feldlabels, Status, Fehlermeldungen und echte Fachinformationen bleiben erlaubt.
@@ -344,12 +393,14 @@ Hinweise verlieren.
 - Sind Haupt-, Neben- und Verwaltungsaktionen eindeutig getrennt?
 - Sind Status und Aktionsfarben semantisch korrekt?
 - Funktioniert die Oberfläche mobil ohne Überlagerung?
-- Bleiben lange Namen, Adressen, Rollen, Beträge und Labels lesbar?
+- Bleiben lange Namen lesbar oder werden sie erkennbar mit Auslassungszeichen gekürzt und vollständig zugänglich gehalten? Bleiben Adressen, Rollen, Beträge und Labels lesbar?
 - Haben Buttons und interaktive Elemente sichtbaren Fokus und ausreichende Klickfläche?
+- Steht die Paginierung entsprechend der Leadübersicht als eigener heller Bereich außerhalb von Filter- und Inhaltskarten, mit bündigen Kanten und einheitlichen Abständen?
 - Sind leere Zustände vorhanden?
 - Ist die PDF-Ausgabe stabil umbrechbar?
 - Wurde bei sichtbaren Assetänderungen das Cache-Busting bedacht?
-- Fehlen dekorative Hero-/Gradient-/Orb-/Blur-Elemente außerhalb der dokumentierten Public-Hero-Ausnahme?
+- Entspricht der Seitenheader dem Standardmuster mit zentralem Wenzel-Motiv, korrekter Höhe und zugänglichen Inhalten?
+- Fehlen dekorative Hero-/Gradient-/Orb-/Blur-Elemente außerhalb der dokumentierten Ausnahmen für Standard-Seitenheader und Public-Hero? Die Header-Ausnahme gilt nur für das Wenzel-Motiv.
 - Halten Custom-Cards/-Panels die 8-px-Radiusgrenze ein?
 - Stammen neue Icons aus UIkit/Lucide statt aus Einmal-SVGs?
 - Nutzen verlinkte Tabellenzeilen das globale Zeilenlink-Muster (`Details` bzw. einzige Option, Hover-Feedback)?

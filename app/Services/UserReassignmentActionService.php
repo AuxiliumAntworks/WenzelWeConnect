@@ -53,7 +53,7 @@ final class UserReassignmentActionService
             }
             $pdo->commit();
             Audit::log('user.records_reassigned', $actorId, 'user', (string)$sourceUserId, ['target_user_id'=>$targetUserId, 'changed'=>$changed, 'targets'=>$changedTargets]);
-            return ['redirect'=>'/admin/users/reassign-records?source_user_id='.$sourceUserId.'&target_user_id='.$targetUserId.'&reassigned='.$changed];
+            return ['redirect'=>'/system/users/reassign-records?source_user_id='.$sourceUserId.'&target_user_id='.$targetUserId.'&reassigned='.$changed];
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             $error = $e->getMessage();

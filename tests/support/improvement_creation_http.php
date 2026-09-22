@@ -12,7 +12,7 @@ $creation=new App\Services\ImprovementSuggestionCreateService($files,static func
 $controller=new App\Http\Controller\ImprovementSuggestionController($creation,$files);
 switch(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)) {
     case '/health': echo 'ready';break;
-    case '/admin/improvement-suggestions/create': $controller->create();break;
-    case '/admin/settings/improvement-suggestions/screenshot': $controller->screenshot();break;
+    case '/system/improvement-suggestions/create': $controller->create();break;
+    case '/system/settings/improvement-suggestions/screenshot': $controller->screenshot();break;
     default: http_response_code(404);
 }

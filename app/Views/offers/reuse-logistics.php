@@ -32,7 +32,7 @@ page_start('Logistik übernehmen', 'In ein bestehendes Angebot eines anderen Unt
     </section>
 
     <section class="w-logistics-reuse__panel">
-        <form method="post" action="/admin/offers/reuse-logistics" id="logistics-reuse-form">
+        <form method="post" action="/system/offers/reuse-logistics" id="logistics-reuse-form">
             <?= csrf_field() ?>
             <input type="hidden" name="source_id" value="<?= (int)$sourceId ?>">
             <input type="hidden" name="customer_id" id="reuse-customer-id" value="">
@@ -50,7 +50,7 @@ page_start('Logistik übernehmen', 'In ein bestehendes Angebot eines anderen Unt
             </div>
             <div class="w-logistics-reuse__notice"><span uk-icon="lock"></span><span>Die vorhandenen Grunddaten, Kontakte, Notizen und Bausteine des Zielangebots bleiben bestehen. Die Logistikbausteine aus dem Ausgangsangebot werden vollständig ergänzt und erhalten eigene IDs.</span></div>
             <div class="w-logistics-reuse__actions">
-                <a class="uk-button uk-button-default" href="/admin/offers/show?id=<?= (int)$sourceId ?>">Abbrechen</a>
+                <a class="uk-button uk-button-default" href="/system/offers/show?id=<?= (int)$sourceId ?>">Abbrechen</a>
                 <button class="uk-button w-primary" type="submit" id="reuse-submit" disabled><span uk-icon="forward"></span> In Zielangebot importieren</button>
             </div>
         </form>
@@ -64,9 +64,9 @@ page_start('Logistik übernehmen', 'In ein bestehendes Angebot eines anderen Unt
     function resetTargets(label){target.innerHTML='';const option=document.createElement('option');option.value='';option.textContent=label||'Zuerst Unternehmen auswählen';target.appendChild(option);target.disabled=true;submit.disabled=true;}
     function clearSelection(){hidden.value='';resetTargets();}
     function close(){results.hidden=true;results.innerHTML='';}
-    async function loadTargets(customerId){resetTargets('Zielangebote werden geladen …');try{const response=await fetch('/admin/offers/reuse-logistics-targets?source_id='+encodeURIComponent(sourceId)+'&customer_id='+encodeURIComponent(customerId),{headers:{Accept:'application/json'}});const data=await response.json();if(String(customerId)!==hidden.value)return;target.innerHTML='';const first=document.createElement('option');first.value='';first.textContent=data.items&&data.items.length?'Bitte Zielangebot auswählen':'Kein bearbeitbares Angebot vorhanden';target.appendChild(first);(data.items||[]).forEach(item=>{const option=document.createElement('option');option.value=String(item.id);const date=item.offer_date?new Date(item.offer_date+'T00:00:00').toLocaleDateString('de-AT'):'';option.textContent=[item.offer_number,item.title,date].filter(Boolean).join(' · ');target.appendChild(option);});target.disabled=!(data.items&&data.items.length);if(targetHelp)targetHelp.textContent=data.items&&data.items.length?'Angezeigt werden nur bearbeitbare Angebote dieses Unternehmens.':'Für dieses Unternehmen ist kein bearbeitbares Zielangebot vorhanden.';}catch(error){if(String(customerId)===hidden.value)resetTargets('Zielangebote konnten nicht geladen werden');}}
+    async function loadTargets(customerId){resetTargets('Zielangebote werden geladen …');try{const response=await fetch('/system/offers/reuse-logistics-targets?source_id='+encodeURIComponent(sourceId)+'&customer_id='+encodeURIComponent(customerId),{headers:{Accept:'application/json'}});const data=await response.json();if(String(customerId)!==hidden.value)return;target.innerHTML='';const first=document.createElement('option');first.value='';first.textContent=data.items&&data.items.length?'Bitte Zielangebot auswählen':'Kein bearbeitbares Angebot vorhanden';target.appendChild(first);(data.items||[]).forEach(item=>{const option=document.createElement('option');option.value=String(item.id);const date=item.offer_date?new Date(item.offer_date+'T00:00:00').toLocaleDateString('de-AT'):'';option.textContent=[item.offer_number,item.title,date].filter(Boolean).join(' · ');target.appendChild(option);});target.disabled=!(data.items&&data.items.length);if(targetHelp)targetHelp.textContent=data.items&&data.items.length?'Angezeigt werden nur bearbeitbare Angebote dieses Unternehmens.':'Für dieses Unternehmen ist kein bearbeitbares Zielangebot vorhanden.';}catch(error){if(String(customerId)===hidden.value)resetTargets('Zielangebote konnten nicht geladen werden');}}
     WenzelCompanyPicker.mount({input:input,value:hidden,label:'Unternehmen des Zielangebots *',
-        search:async(q,signal)=>{const response=await fetch('/admin/offers/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+        search:async(q,signal)=>{const response=await fetch('/system/offers/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
         onSelect:item=>loadTargets(item.id),onClear:clearSelection
     });
     target.addEventListener('change',()=>{submit.disabled=!target.value;});

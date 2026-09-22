@@ -15,14 +15,14 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$assert(str_contains($routes, "\$router->get('/admin/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');"), 'GET-Route fehlt.');
-$assert(str_contains($routes, "\$router->post('/admin/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');"), 'POST-Route fehlt.');
+$assert(str_contains($routes, "\$router->get('/system/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');"), 'GET-Route fehlt.');
+$assert(str_contains($routes, "\$router->post('/system/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');"), 'POST-Route fehlt.');
 $assert(str_contains($controller, '(new CustomerAddressEditService())->handle()'), 'Controller verwendet den Service nicht.');
 $assert(str_contains($service, 'csrf_check();'), 'CSRF-Prüfung fehlt.');
 $assert(str_contains($service, "lastInsertIdForTable('customer_addresses')"), 'Audit-sichere Adress-ID-Ermittlung fehlt.');
 $assert(!str_contains($service, 'SELECT id FROM customer_addresses WHERE customer_id='), 'Unsichere Rücksuche der neuen Adress-ID ist noch vorhanden.');
 $assert(str_contains($service, "render('customer-addresses/edit'"), 'Service rendert die View nicht.');
 $assert(str_contains($view, 'SN-Kundennummer'), 'Adressformular fehlt.');
-$assert(!str_contains($legacy, "if (\$path === '/admin/customer-address/edit')"), 'Legacy-Block ist noch vorhanden.');
+$assert(!str_contains($legacy, "if (\$path === '/system/customer-address/edit')"), 'Legacy-Block ist noch vorhanden.');
 
 echo "customer address edit new structure test passed\n";

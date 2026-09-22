@@ -14,7 +14,7 @@ final class MonthlyVatCheckActionService
         require_login();
         $this->requireSuperadmin('starten');
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-            redirect('/admin/settings/monthly-vat-check');
+            redirect('/system/settings/monthly-vat-check');
         }
         csrf_check();
         try {
@@ -23,9 +23,9 @@ final class MonthlyVatCheckActionService
             $result = MonthlyVatCheckService::startManualRun(Database::pdo(), (int) (current_user_id() ?: 0), $planKey !== '' ? $planKey : null);
             $runId = (int) ($result['run_id'] ?? 0);
             $query = $runId > 0 ? '?run='.$runId.'&started=1'.(!empty($result['resumed']) ? '&resumed=1' : '') : '?error='.urlencode('Prüflauf konnte nicht angelegt werden.');
-            redirect('/admin/settings/monthly-vat-check'.$query);
+            redirect('/system/settings/monthly-vat-check'.$query);
         } catch (Throwable $exception) {
-            redirect('/admin/settings/monthly-vat-check?error='.urlencode($exception->getMessage()));
+            redirect('/system/settings/monthly-vat-check?error='.urlencode($exception->getMessage()));
         }
     }
 
@@ -43,14 +43,14 @@ final class MonthlyVatCheckActionService
             $userId = current_user_id();
             if (($_POST['scope'] ?? '') === 'all') {
                 $count = MonthlyVatCancellationService::cancelAll($pdo, $userId);
-                redirect('/admin/settings/monthly-vat-check?queue_cancelled='.$count);
+                redirect('/system/settings/monthly-vat-check?queue_cancelled='.$count);
             }
             $runId = filter_var($_POST['run_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
             if ($runId === false) throw new RuntimeException('Prüflauf-ID fehlt.');
             MonthlyVatCancellationService::cancel($pdo, $runId, $userId);
-            redirect('/admin/vat-checks/report?id='.$runId);
+            redirect('/system/vat-checks/report?id='.$runId);
         } catch (Throwable $exception) {
-            redirect('/admin/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage()));
+            redirect('/system/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage()));
         }
     }
 
@@ -89,16 +89,16 @@ final class MonthlyVatCheckActionService
         require_login();
         $this->requireSuperadmin('Prüfberichte versenden');
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-            redirect('/admin/vat-checks');
+            redirect('/system/vat-checks');
         }
         csrf_check();
         $runId = (int) ($_POST['run_id'] ?? 0);
         try {
             $result = MonthlyVatCheckService::resendReport(Database::pdo(), $runId);
             $suffix = !empty($result['ok']) ? 'mail_sent=1' : 'error='.urlencode((string) ($result['message'] ?? 'Bericht konnte nicht versendet werden.'));
-            redirect('/admin/vat-checks/report?id='.$runId.'&'.$suffix);
+            redirect('/system/vat-checks/report?id='.$runId.'&'.$suffix);
         } catch (Throwable $exception) {
-            redirect('/admin/vat-checks/report?id='.$runId.'&error='.urlencode($exception->getMessage()));
+            redirect('/system/vat-checks/report?id='.$runId.'&error='.urlencode($exception->getMessage()));
         }
     }
 
@@ -110,7 +110,7 @@ final class MonthlyVatCheckActionService
             exit('Nur Superadmins dürfen Kundenadressen aus VIES korrigieren.');
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-            redirect('/admin/vat-checks');
+            redirect('/system/vat-checks');
         }
         csrf_check();
         $pdo = Database::pdo();
@@ -131,13 +131,13 @@ final class MonthlyVatCheckActionService
                 'old_address' => $result['old_address'] ?? null,
                 'new_address' => $result['new_address'] ?? null,
             ]);
-            redirect('/admin/vat-checks/report?id='.$runId.'&filter='.rawurlencode($filter).'&page='.$page.'&corrected=1&message='.rawurlencode((string) ($result['message'] ?? 'Adresse wurde korrigiert.')));
+            redirect('/system/vat-checks/report?id='.$runId.'&filter='.rawurlencode($filter).'&page='.$page.'&corrected=1&message='.rawurlencode((string) ($result['message'] ?? 'Adresse wurde korrigiert.')));
         } catch (Throwable $exception) {
             if ($runId <= 0) {
                 $row = MonthlyVatCheckService::rowData($pdo, $rowId);
                 $runId = (int) ($row['run_id'] ?? 0);
             }
-            redirect('/admin/vat-checks/report?id='.$runId.'&filter='.rawurlencode($filter).'&page='.$page.'&error='.urlencode($exception->getMessage()));
+            redirect('/system/vat-checks/report?id='.$runId.'&filter='.rawurlencode($filter).'&page='.$page.'&error='.urlencode($exception->getMessage()));
         }
     }
 
@@ -171,13 +171,13 @@ final class MonthlyVatCheckActionService
             exit('Diese Funktion ist nur für Superadmins verfügbar.');
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-            redirect('/admin/settings/monthly-vat-check');
+            redirect('/system/settings/monthly-vat-check');
         }
         csrf_check();
         $pdo = Database::pdo();
         $vrn = trim((string) ($_POST['hmrc_test_vrn'] ?? ''));
         if ($vrn === '') {
-            redirect('/admin/settings/monthly-vat-check?error='.urlencode('Bitte eine britische VAT ID für den Verbindungstest eingeben.'));
+            redirect('/system/settings/monthly-vat-check?error='.urlencode('Bitte eine britische VAT ID für den Verbindungstest eingeben.'));
         }
         try {
             $result = \App\Services\HmrcVatService::check($pdo, $vrn, 'GB');
@@ -192,9 +192,9 @@ final class MonthlyVatCheckActionService
             if (!empty($result['valid']) && trim((string) ($result['name'] ?? '')) !== '') {
                 $message .= ' Unternehmen: '.trim((string) $result['name']).'.';
             }
-            redirect('/admin/settings/monthly-vat-check?hmrc_test='.(!empty($result['ok']) ? '1' : '0').'&hmrc_message='.urlencode($message));
+            redirect('/system/settings/monthly-vat-check?hmrc_test='.(!empty($result['ok']) ? '1' : '0').'&hmrc_message='.urlencode($message));
         } catch (Throwable $exception) {
-            redirect('/admin/settings/monthly-vat-check?hmrc_test=0&hmrc_message='.urlencode($exception->getMessage()));
+            redirect('/system/settings/monthly-vat-check?hmrc_test=0&hmrc_message='.urlencode($exception->getMessage()));
         }
     }
 

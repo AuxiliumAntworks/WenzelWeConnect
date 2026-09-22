@@ -12,6 +12,8 @@ use PDO;
  */
 final class TenantAccess
 {
+    /** Trusted aliases u/m/t shared by standalone and query-embedded membership checks. */
+    public const ACTIVE_MEMBERSHIP_SQL = "u.status='active' AND m.status='active' AND t.access_enabled=1";
     public function __construct(private readonly PDO $pdo) {}
 
     /** @return list<array{id:int,code:string,name:string}> */
@@ -24,8 +26,7 @@ final class TenantAccess
             "SELECT t.id,t.code,t.name FROM app_tenants t
              JOIN user_tenant_memberships m ON m.tenant_id=t.id
              JOIN users u ON u.id=m.user_id
-             WHERE u.id=:user_id AND u.status='active'
-               AND m.status='active' AND t.access_enabled=1 ORDER BY t.code"
+             WHERE u.id=:user_id AND ".self::ACTIVE_MEMBERSHIP_SQL." ORDER BY t.code"
         );
         $statement->execute(['user_id' => $userId]);
         return array_map(static fn(array $row): array => [

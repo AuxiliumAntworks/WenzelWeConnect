@@ -106,7 +106,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
         <?= Ui::alert(implode(' · ', array_map(static fn($error): string => (string)$error, $errors)), 'danger', 'Speichern nicht vollständig erfolgreich') ?>
     <?php endif; ?>
 
-    <form method="post" action="/admin/settings/design/" enctype="multipart/form-data" class="wc-stack wc-stack--vertical" novalidate>
+    <form method="post" action="/system/settings/design/" enctype="multipart/form-data" class="wc-stack wc-stack--vertical" novalidate>
         <?= \csrf_field() ?>
         <input type="hidden" name="MAX_FILE_SIZE" value="20971520">
 
@@ -116,8 +116,8 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                 <p class="wc-card__subtitle">Die Bereiche sind thematisch gegliedert und können unabhängig geöffnet werden.</p>
             </div>
             <div class="wc-actions">
-                <?= Ui::button('UI-Katalog', '/admin/settings/design-system', 'secondary', 'thumbnails') ?>
-                <?= Ui::button('Upload-Info', '/admin/settings/upload-info', 'secondary', 'info') ?>
+                <?= Ui::button('UI-Katalog', '/system/settings/design-system', 'secondary', 'thumbnails') ?>
+                <?= Ui::button('Upload-Info', '/system/settings/upload-info', 'secondary', 'info') ?>
                 <?= Ui::button('Speichern', '', 'primary', 'check', ['type' => 'submit']) ?>
             </div>
         </div>
@@ -250,7 +250,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                         ['main_icon', 'Icon', '.svg,.png,.jpg,.jpeg,.webp'],
                     ] as [$key, $label, $accept]): ?>
                         <?php $previewId = 'branding-preview-'.$key; ?>
-                        <div class="wc-design-upload"><div class="wc-design-upload__preview wc-design-upload__preview--brand" id="<?= e($previewId) ?>"<?= $key === 'main_logo_dark' ? ' style="background:'.e($designValue('color_background_dark', '#111429')).';color:#fff"' : '' ?>><?php if ($assetPath($key) !== ''): ?><img src="/admin/asset?key=<?= e($key) ?>&amp;fallback=&amp;v=<?= rawurlencode((string)($assets[$key]['updated_at'] ?? '')) ?>" alt="<?= e($label) ?>" style="width:min(220px,80%);height:72px;object-fit:contain"><?php else: ?><span uk-icon="image; ratio:2"></span><?php endif; ?><strong><?= e($label) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, $accept, ['data-preview-target' => $previewId]) ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?></small></div>
+                        <div class="wc-design-upload"><div class="wc-design-upload__preview wc-design-upload__preview--brand" id="<?= e($previewId) ?>"<?= $key === 'main_logo_dark' ? ' style="background:'.e($designValue('color_background_dark', '#111429')).';color:#fff"' : '' ?>><?php if ($assetPath($key) !== ''): ?><img src="/system/asset?key=<?= e($key) ?>&amp;fallback=&amp;v=<?= rawurlencode((string)($assets[$key]['updated_at'] ?? '')) ?>" alt="<?= e($label) ?>" style="width:min(220px,80%);height:72px;object-fit:contain"><?php else: ?><span uk-icon="image; ratio:2"></span><?php endif; ?><strong><?= e($label) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, $accept, ['data-preview-target' => $previewId]) ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?></small></div>
                     <?php endforeach; ?>
                 </div>
                 <hr>
@@ -284,7 +284,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                         ['cooperation_letterhead_pdf', 'Kooperationsvereinbarungen', 'Eigenes KV-Briefpapier'],
                         ['report_letterhead_pdf', 'Berichtsdokumente', 'Eigenes Berichtsbriefpapier'],
                     ] as [$key, $title, $label]): ?>
-                        <div class="wc-design-upload"><div class="wc-design-upload__preview"><span uk-icon="file-pdf; ratio:2"></span><strong><?= e($title) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, 'application/pdf,.pdf') ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?> · maximal 20 MB</small><?php if ($assetPath($key) !== ''): ?><?= Ui::button('PDF öffnen', '/admin/asset?key='.$key, 'ghost', 'file-pdf', ['target' => '_blank']) ?><?php endif; ?></div>
+                        <div class="wc-design-upload"><div class="wc-design-upload__preview"><span uk-icon="file-pdf; ratio:2"></span><strong><?= e($title) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, 'application/pdf,.pdf') ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?> · maximal 20 MB</small><?php if ($assetPath($key) !== ''): ?><?= Ui::button('PDF öffnen', '/system/asset?key='.$key, 'ghost', 'file-pdf', ['target' => '_blank']) ?><?php endif; ?></div>
                     <?php endforeach; ?>
                 </div>
                 <div class="wc-design-checks"><?= Ui::checkbox('report_pdf_use_letterhead', 'Berichtsbriefpapier als Hintergrund verwenden', $offerValue('report_pdf_use_letterhead', '1') === '1') ?></div>
@@ -484,7 +484,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                         ['pdf_destination_pickup_icon_file', 'pdf_destination_pickup_icon_asset', 'Icon Abholung / ausgehend', 'pickup'],
                         ['pdf_destination_delivery_icon_file', 'pdf_destination_delivery_icon_asset', 'Icon Lieferung / eintreffend', 'delivery'],
                     ] as [$fileKey, $assetKey, $label, $fallbackType]): ?>
-                        <div class="wc-design-upload wc-destination-icon-setting"><div class="wc-destination-icon-preview" id="preview-<?= e($fallbackType) ?>"><?php if ($assetPath($assetKey) !== ''): ?><img src="/admin/asset?key=<?= e($assetKey) ?>&amp;fallback=&amp;v=<?= rawurlencode((string)($assets[$assetKey]['updated_at'] ?? '')) ?>" alt="<?= e($label) ?>"><?php else: ?><span><?= e(\App\Views\OfferDestinationRenderer::iconFallbackGlyph($fallbackType)) ?></span><?php endif; ?></div><label><?= e($label) ?></label><?= Ui::filePicker($fileKey, 'design-'.$fileKey, false, '.svg,.png,.jpg,.jpeg,.webp', ['data-preview-target' => 'preview-'.$fallbackType]) ?><small>Aktuell: <?= e($assetPath($assetKey, 'Fallback-Symbol aktiv')) ?> · maximal 1 MB</small></div>
+                        <div class="wc-design-upload wc-destination-icon-setting"><div class="wc-destination-icon-preview" id="preview-<?= e($fallbackType) ?>"><?php if ($assetPath($assetKey) !== ''): ?><img src="/system/asset?key=<?= e($assetKey) ?>&amp;fallback=&amp;v=<?= rawurlencode((string)($assets[$assetKey]['updated_at'] ?? '')) ?>" alt="<?= e($label) ?>"><?php else: ?><span><?= e(\App\Views\OfferDestinationRenderer::iconFallbackGlyph($fallbackType)) ?></span><?php endif; ?></div><label><?= e($label) ?></label><?= Ui::filePicker($fileKey, 'design-'.$fileKey, false, '.svg,.png,.jpg,.jpeg,.webp', ['data-preview-target' => 'preview-'.$fallbackType]) ?><small>Aktuell: <?= e($assetPath($assetKey, 'Fallback-Symbol aktiv')) ?> · maximal 1 MB</small></div>
                     <?php endforeach; ?>
                 </div>
                 <hr>

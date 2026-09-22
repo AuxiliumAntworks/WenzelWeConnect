@@ -57,7 +57,7 @@ final class OfferSvsInsuranceSettingsService
                     $pdo->prepare('UPDATE offer_svs_insurance_scale SET goods_value_from=:goods_value_from, goods_value_to=:goods_value_to, price_per_shipment=:price_per_shipment, label=:label, note=:note, requires_request=:requires_request, updated_at=NOW() WHERE id=:id')->execute($data);
                 }
             }
-            redirect('/admin/offers/svs-insurance?saved=1');
+            redirect('/system/offers/svs-insurance?saved=1');
         }
 
         $rows = $pdo->query('SELECT * FROM offer_svs_insurance_scale WHERE is_active=1 ORDER BY sort_order,id')->fetchAll();

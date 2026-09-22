@@ -13,7 +13,7 @@ $nameTag = static function (string $name, string $code = ''): string {
 
 \page_start('Design-Musterseite', 'Referenzseite fuer benannte UI-Bereiche und Komponenten.');
 ?>
-<link rel="stylesheet" href="/assets/admin/design-patterns.css?v=3">
+<link rel="stylesheet" href="/assets/admin/design-patterns.css?v=5">
 <?php if(!empty($tenantDesign)): extract($tenantDesign, EXTR_SKIP); require dirname(__DIR__).'/tenancy/design-nav.php'; endif; ?>
 <div class="w-design-patterns">
     <div class="w-actionbar w-design-patterns__top">
@@ -22,9 +22,9 @@ $nameTag = static function (string $name, string $code = ''): string {
             <p class="w-card-subtitle">Diese Musterseite schreibt die Begriffe und die visuelle Referenz fuer neue und migrierte Oberflaechen fest.</p>
         </div>
         <div class="w-actions">
-            <?= Ui::button('Designwerte', !empty($tenantDesign)?'/admin/settings/tenant-design?'.http_build_query(['scope'=>$scope]+($draftId?['draft'=>$draftId]:[])):'/admin/settings/design', 'secondary', 'paint-bucket') ?>
-            <?= Ui::button('Design-System', '/admin/settings/design-system', 'secondary', 'thumbnails') ?>
-            <?= Ui::button('Aktionsfarben', '/admin/settings/project-colors', 'secondary', 'paint-bucket') ?>
+            <?= Ui::button('Designwerte', !empty($tenantDesign)?'/system/settings/tenant-design?'.http_build_query(['scope'=>$scope]+($draftId?['draft'=>$draftId]:[])):'/system/settings/design', 'secondary', 'paint-bucket') ?>
+            <?= Ui::button('Design-System', '/system/settings/design-system', 'secondary', 'thumbnails') ?>
+            <?= Ui::button('Aktionsfarben', '/system/settings/project-colors', 'secondary', 'paint-bucket') ?>
         </div>
     </div>
 
@@ -66,8 +66,8 @@ $nameTag = static function (string $name, string $code = ''): string {
                 <p class="wc-card__subtitle"><?= !empty($tenantDesign)?'Vorschau des ausgewählten Mandantendesigns; Status- und Aktionsfarben bleiben gemeinsam definiert.':'Quelle ist Layout::settings() mit Designwerten und globalen Aktionsfarben.' ?></p>
             </div>
             <div class="wc-actions">
-                <?= Ui::badge('SOLL: /admin/offers/', 'primary', 'check') ?>
-                <?= Ui::badge('SOLL: /admin/leads/edit', 'primary', 'check') ?>
+                <?= Ui::badge('SOLL: /system/offers/', 'primary', 'check') ?>
+                <?= Ui::badge('SOLL: /system/leads/edit', 'primary', 'check') ?>
             </div>
         </div>
         <div class="w-design-token-grid">

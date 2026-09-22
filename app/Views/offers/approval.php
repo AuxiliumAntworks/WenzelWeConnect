@@ -39,10 +39,10 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
 </style>
 
 <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-grid-small uk-margin-bottom" uk-grid>
-    <div><a class="uk-button uk-button-default" href="/admin/offers/show?id=<?= (int)$id ?>"><span uk-icon="arrow-left"></span> Zur Angebotsseite</a></div>
+    <div><a class="uk-button uk-button-default" href="/system/offers/show?id=<?= (int)$id ?>"><span uk-icon="arrow-left"></span> Zur Angebotsseite</a></div>
     <div>
-        <a class="uk-button uk-button-default" href="/admin/offers/pdf?id=<?= (int)$id ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF prüfen</a>
-        <a class="uk-button uk-button-default" href="/admin/offers/send-internal-mail?id=<?= (int)$id ?>"><span uk-icon="mail"></span> intern senden</a>
+        <a class="uk-button uk-button-default" href="/system/offers/pdf?id=<?= (int)$id ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF prüfen</a>
+        <a class="uk-button uk-button-default" href="/system/offers/send-internal-mail?id=<?= (int)$id ?>"><span uk-icon="mail"></span> intern senden</a>
     </div>
 </div>
 
@@ -101,7 +101,7 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
     <div class="uk-width-1-2@m"><div class="uk-card uk-card-default uk-card-body w-card uk-height-1-1">
         <h3 class="w-section-title">Freigabe anfordern / erneut anfordern</h3>
         <p class="w-card-subtitle">Wählen Sie eine oder mehrere Personen und legen Sie fest, wie viele Zustimmungen erforderlich sind.</p>
-        <form method="post" action="/admin/offers/approval/request" data-approval-request-form>
+        <form method="post" action="/system/offers/approval/request" data-approval-request-form>
             <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$id ?>">
             <label for="approvalApproverSearch">Freigebende</label>
             <?php if ($approvalContacts): ?>
@@ -157,12 +157,12 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
                 <p class="w-card-subtitle">Sie entscheiden als <?= e((string)(($currentApproval['approver_name'] ?? '') ?: 'freigebende Person')) ?>. Regel: <?= e($approvalModeLabel) ?>.</p>
             <?php endif; ?>
             <div class="uk-grid-small" uk-grid>
-                <div class="<?= $currentApproval ? 'uk-width-1-2' : 'uk-width-1-1' ?>"><form method="post" action="/admin/offers/approval/approve">
+                <div class="<?= $currentApproval ? 'uk-width-1-2' : 'uk-width-1-1' ?>"><form method="post" action="/system/offers/approval/approve">
                     <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$id ?>">
                     <textarea class="uk-textarea" name="approval_note" rows="5" placeholder="Freigabe-Kommentar"></textarea>
                     <button class="uk-button w-primary uk-width-1-1 uk-margin-small-top"><span uk-icon="check"></span> <?= $currentUserIsSuperadmin ? 'Als Superadmin freigeben' : 'Freigeben' ?></button>
                 </form></div>
-                <?php if ($currentApproval): ?><div class="uk-width-1-2"><form method="post" action="/admin/offers/approval/reject">
+                <?php if ($currentApproval): ?><div class="uk-width-1-2"><form method="post" action="/system/offers/approval/reject">
                     <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$id ?>">
                     <textarea class="uk-textarea" name="approval_note" rows="5" placeholder="Änderungswunsch / Ablehnungsgrund"></textarea>
                     <button class="uk-button uk-button-danger uk-width-1-1 uk-margin-small-top"><span uk-icon="ban"></span> Änderungen anfordern</button>

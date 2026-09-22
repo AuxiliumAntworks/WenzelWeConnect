@@ -62,6 +62,6 @@ mailSame(2,(int)$pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn(),'Co
 mailThrows(fn()=>$service->delete(1,10),'nicht gefunden');
 }
 $routes=file_get_contents(dirname(__DIR__).'/app/Http/routes.php');
-mailCheck(str_contains($routes,"\$router->post('/admin/customer-address/delete', [CustomerAddressController::class, 'delete'], 'customers.edit')"),'Explicit edit permission on POST route');
-mailCheck(!str_contains($routes,"\$router->get('/admin/customer-address/delete'"),'No destructive GET route');
+mailCheck(str_contains($routes,"\$router->post('/system/customer-address/delete', [CustomerAddressController::class, 'delete'], 'customers.edit')"),'Explicit edit permission on POST route');
+mailCheck(!str_contains($routes,"\$router->get('/system/customer-address/delete'"),'No destructive GET route');
 echo "customer address delete tests passed\n";

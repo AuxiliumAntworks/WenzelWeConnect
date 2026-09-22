@@ -19,6 +19,6 @@ final class DevicePairingInviteService
         $pdo->prepare('INSERT INTO device_pairing_invites (user_id, token_hash, device_label, created_by, expires_at, created_at, updated_at) VALUES (:uid,:hash,:label,:created_by,:expires_at,NOW(),NOW())')
             ->execute([':uid' => $userId, ':hash' => $tokenHash, ':label' => $deviceLabel !== '' ? $deviceLabel : null, ':created_by' => $actorId, ':expires_at' => $expiresAt]);
         Audit::log('device.pairing_invite_created', $actorId, 'user', (string)$userId, ['expires_at' => $expiresAt, 'device_label' => $deviceLabel]);
-        return \App\Services\ApplicationUrlService::absoluteAdmin($server, '/admin/device-pairing?token=' . rawurlencode($rawToken));
+        return \App\Services\ApplicationUrlService::absoluteAdmin($server, '/system/device-pairing?token=' . rawurlencode($rawToken));
     }
 }

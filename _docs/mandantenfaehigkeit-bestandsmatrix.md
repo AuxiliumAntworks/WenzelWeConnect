@@ -411,3 +411,91 @@ Interner `TenantOfferContentSnapshot` liest gespeicherte Angebotsinhalte einschl
 ### 22.09.2026 – PDF-Briefpapier-/Logoinhalt gebunden
 
 `TenantOfferPdfAssets` erfasst Firmenbriefpapier nach Ressourcen-/Firmenpfadprüfung sowie das validierte Inline-Mandantenlogo als Bytes/Größe/Prüfsumme für den PDF-Stand. Keine globalen Branding-Rückfälle oder Pfade im Ergebnis; unzulässige/fehlende/verknüpfte/übergroße Dateien werden abgewiesen. MariaDB-Dateifälle und lokaler Angebots-Browserablauf bestehen. Noch keine vollständige PDF-Import-/Renderprüfung; andere Logos/Kontaktbilder/Anhänge/Lagepläne, Renderer, neue Archive, Freigabeoberfläche und Versand bleiben offen. Keine Migration/Produktivänderung.
+
+
+### 22.09.2026 – Kundenlogo und zugeordnete Kontaktbilder
+
+`TenantOfferPdfImages` erfasst Dateien über den Angebotskunden beziehungsweise explizit zugeordnete aktive Mandantenkontakte. Gemeinsamer `TenantOfferAssetFile` prüft Dateigrenzen; Rasterformat/-dimensionen und selbstenthaltene bereinigte SVGs werden geprüft. Geprüfte Bytes und Prüfsummen werden Teil des PDF-Standes. Keine globale Kontaktsuche oder Ersatzpfade, Anzeige-/Signaturrollen weiter im Renderer umzusetzen. MariaDB- und lokale Browserregression bestanden; Webkopie aktualisiert. Anhänge/Lagepläne, vollständiger Renderer, neue Archivierung, Freigabeoberfläche und Versand weiter offen. Keine Migration/Produktivänderung.
+
+## 22.09.2026 – Gemeldete Mandantenlücken in Lookups und Potenzialfeldern
+
+`LeadLookupController::contactSearch()` und `customerContext()` verlangen im lokalen Mandantenmodus den gültigen Arbeitsmandanten. Kontaktsuchen (auch ohne Kunden-ID) und Adressen setzen eine nutzbare Kundenbeziehung voraus; gesperrte/archivierte Beziehungen sind ausgeschlossen. `TenantLeadLookupScope` begrenzt die Angebotsauswahl zusätzlich auf `OfferReadFilter` einschließlich Aktionsrecht, eigener/zugeordneter Angebote und Papierkorb-Ausschluss. Die bisherigen ergänzenden Wenzel-Adressen werden nur mit nutzbarer Beziehung des Arbeitsmandanten angeboten. Fehlender/falscher Arbeitsmandant: 403; nicht verfügbarer Kundenkontext: 404 ohne Daten.
+
+`TenantCustomerSearch` verlangt die Beziehung jetzt standardmäßig, auch beim Laden einer Auswahl anhand ihrer ID. Damit sind alle vier operativen Aufrufer eingeschränkt. Gemeinsame Kundenidentitäten bleiben im Datenmodell erhalten; der explizite interne Modus `requireRelation=false` bleibt möglich, wird von diesen Aufrufern jedoch nicht verwendet. Der frühere Suchstandard einschließlich blockierter bzw. nicht zugeordneter Kunden ist hiermit abgelöst.
+
+`OfferSalesPotentialAccess` sperrt Vertriebspotenzial im Mandantenmodus zentral für Formularanzeige und Verarbeitung manipulierter POSTs, entsprechend der vorhandenen Listen- und separaten Bearbeitungssperre. Bestehende Werte werden bei normalen Bearbeitungen ohne Potenzialfelder nicht gelöscht. Eine spätere Freigabe braucht eine eigene Mandanten-Aktionsberechtigung; globale Rollenrechte reichen derzeit nicht. Der bisherige Nicht-Mandantenmodus bleibt erhalten.
+
+**Statistikmeldung nicht bestätigt:** Der Aufruf in `OfferTypeStatisticsController::tenantAccess()` ist eine Zugangsprüfung. `OfferTypeStatisticsService::options()` und `classifiedOffers()` wenden den Scope selbst an; Bericht, Detail, Jahrestrend und beide XLSX-Ausgaben verwenden diese Abfragen. Keine spekulative Änderung am Statistikcontroller.
+
+Regression: `php tests/tenant_lookup_reporting_mariadb_test.php` prüft echte Controller/SQL und Inhalte beider XLSX-Dateien mit zwei Mandanten, gemeinsamem Kunden, eigenen/zugeordneten/fremden/versteckten Angeboten, Kontaktsuche, falschem/fehlendem Workspace, gesperrter Beziehung und Rechteentzug. Der Test ersetzt nur den Login-Einstieg durch eine authentifizierte Fixture; globale Berechtigungen und Mandantengrenzen bleiben real. `php tests/tenant_customer_relations_mariadb_test.php` prüft Suchtext und direkte ID; `php tests/offer_sales_potential_test.php` prüft Anzeige, gefälschten POST, Werterhalt und Legacy-Berechtigung. Nur synthetische lokale Datenbanken; keine Migration und keine Produktivbereitstellung. Alle neuen Mandantengates hängen wie der bestehende Pilot an `APP_ENV=local` und `TENANT_OFFER_READS=1`; dies ist keine produktive Aktivierung der Mandantenfähigkeit.
+
+### 22.09.2026 – Login-/Lookup-Antworten und Leseschalter
+
+Angebotsanzeige an `TENANT_OFFER_READS` gekoppelt, Notizlesen von Schreibrechten getrennt. Erwartete Login-Ablehnungen als `TenantLoginDenied`/403; Browser-Testtoken erst nach Mandantenprüfung verbraucht. Gemeinsame Kunden-Lookups bleiben bei fehlendem Workspace gesperrt, liefern in Adresskarte/Portal/Transportanfrage verständliche 403-Antworten. Kunden-Lead-/Angebotszähler und vierstellige Angebotsdatumsanzeige korrigiert. Details, Nachweise und Grenzen im Betriebshandbuch `_manual/CHANGELOG.md` unter dem gleichnamigen Datumseintrag. Keine produktive Aktivierung.
+
+### 22.09.2026 – Gemeinsame technische Prüfstellen
+
+| Bereich | Gemeinsame Umsetzung | Beibehaltene Grenze |
+| --- | --- | --- |
+| Kundenabschnitte | `TenantCustomerScopedList`, `CustomerDetailSections` | Fachfilter und Umsatzaggregation |
+| Kundenbeziehung/Privatfelder | `TenantCustomerRelation`, `TenantCustomerQuerySource` | Fehlende Beziehung liefert keine privaten Legacy-Werte |
+| Mitgliedschaft/Workspace | `TenantAccess`, `TenantCustomerRelation::context()` | Aktive Mitgliedschaft, Freigabe und Revision |
+| Angebotsrouten/Altservices | `routes.php` mit `tenantReady`, `LegacyOfferAccess` | Standardmäßig gesperrt; Servicegrenze bleibt |
+| Berichte | `TenantOfferReportScope` | Aktionsrecht plus Angebotsumfang |
+| Formulardaten/Kopieren | Batch-Filter, `overlayMany`, deduplizierte Kopierreferenzen | Freigaben je Vorgang neu prüfen |
+
+### 22.09.2026 – Lagepläne in der PDF-Vorbereitung
+
+`TenantOfferPdfMaps` erfasst nur ausdrücklich zugeordnete Pläne desselben Mandanten und Angebotskunden mit gültigem Angebotsaktionsrecht und Dokumenten-Lesestufe. Die gespeicherten Zeilen und geprüften lokalen PNG-Bytes werden in den PDF-Fingerabdruck aufgenommen. Fremde/fehlende Zuordnungen und unzulässige Dateien führen zum Abbruch. Keine globale Kundenfreigabe und kein Dateipfad im Ergebnis. Regression und Betriebsgrenzen im Changelog „Zugeordnete Lagepläne im Angebots-PDF-Datenstand“. Renderer und neue PDF-Ausgabe bleiben offen; nur lokal implementiert.
+
+### 22.09.2026 – PDF-Layout an den Datenstand angeschlossen
+
+`TenantOfferPdfLayout` liest keine globalen Laufzeitdaten. CSS, Kopf- und Fußzeile sind Bestandteil des vorbereiteten PDF-Standes; getrennte Mandantendesigns und fehlende/ungültige Bezüge werden getestet. Gemeinsame Styles-View um bislang fehlende CSS-Ausgabe korrigiert. Geometrie bleibt explizite Rendererregel, bis dafür Mandanteneinstellungen bestehen. Visuelle Prüfung anhand synthetischer zweiseitiger PDF erfolgt; vollständige Inhaltsausgabe und operative PDF-Routen bleiben offen. Details im gleichnamigen Changelog-Eintrag.
+
+### 22.09.2026 – PDF-Deckblatt ohne globale Kontaktabfragen
+
+`TenantOfferPdfCover` verwendet erfasste Empfänger, explizite Kundenkontakte und für PDF sichtbare interne Rollen. Ländername und Logo stammen ebenfalls aus dem Stand; keine erneute globale Daten-/Dateisuche. Deckblatt-HTML ist in den Fingerabdruck eingebunden. Automatisierte und visuelle Tests siehe Changelog „PDF-Deckblatt aus erfassten Empfängern und Kontakten“. Einleitung/Signaturen, Kalkulationsausgabe und operative PDF-Erzeugung bleiben offen. Nur lokale Implementierung.
+
+### 22.09.2026 – PDF-Adapter für gespeicherte Angebotsmatrizen
+
+`TenantOfferPdfMatrices` rendert einzelne Matrizen aus dem geprüften Stand, mit gespeicherten Preisen/Grunddaten und ohne Datenbankzugriffe. Kein Nachladen fremder oder aktueller Tarifpreise. Nullpreise und fehlende Zellen bleiben unterscheidbar, inkonsistente Bezüge/Währungen werden abgewiesen. Ausgabe und Zugriffsverzicht automatisiert, synthetische PDF visuell geprüft. Einbindung in die Dokumentreihenfolge, Legacy-Zeilen und PLZ-Ergänzungen bleiben offen. Details im Changelog; keine operative Freigabe.
+
+### 22.09.2026 – Bausteinbezogene Matrixauswahl
+
+Matrixrenderer um `renderForBlocks()` erweitert: direkte Zuordnung, neuester gespeicherter Stand und ID-Gleichstandsregel; Legacy-Tarifzuordnung nur ohne direkte Matrix. Mehrdeutigkeit oder defekter neuer Stand wird abgewiesen. Explizite Reihenfolge des Aufrufers und originaler Datenstand bleiben erhalten, keine Live-Tarifabfragen. Auswahlregressionen bestehen. Vollständige Bausteinstruktur und PDF-Komposition bleiben offen; keine operative Freigabe. Details im gleichnamigen Changelog-Eintrag.
+
+### 22.09.2026 – Gemeinsame Strukturberechnung ohne Laufzeitabfragen
+
+`OfferStructureLayout` enthält den gemeinsamen Algorithmus mit expliziten Regeln; Legacy-Service und neuer `TenantOfferPdfStructure` verwenden ihn. Die neue Matrixpipeline kann die hieraus bestimmte Reihenfolge verwenden. Kindzuordnungen werden ohne globale Lagerlogistik-Expansion ausgewertet. Fehlende Regeln oder unvollständige Bezüge werden abgewiesen. Automatische mandantenbezogene Erfassung/Freigabe von `structure_rules` ist noch offen; kein globaler Fallback und keine operative PDF-Freigabe. Tests und Anschlussgrenzen im Changelog.
+
+### 22.09.2026 – Regelerfassung für PDF-Struktur angeschlossen
+
+Vorhandene Strukturregeln gehören über lokale Migration 026 Wenzel; andere Mandanten benötigen ausdrückliche Freigaben als `structure_rule`. `TenantOfferPdfRules` erfasst erlaubte Regeln in der lesenden Transaktion. Regeln und berechnete Struktur sind im PDF-Fingerabdruck gebunden. Die bisher offene automatische Erfassung ist geschlossen; benötigte, aber nicht freigegebene Bereiche führen zum Abbruch. MariaDB-/Browser-/Strukturtests bestanden. Freigabeoberfläche und vollständige Dokumentausgabe bleiben offen; keine Produktivbereitstellung.
+
+### 22.09.2026 – Reine PDF-Textausgabe
+
+`TenantOfferPdfText` rendert unterstützte Textbausteine aus der erfassten Struktur und ersetzt definierte Platzhalter ausschließlich aus dem Stand. Kein globales Markenbild, keine Live-Variablen/Signaturen. Unbekannte Inhalte werden abgewiesen; Werte können weder Markup noch Editor-Dokumente einschleusen. Tests und visuelle PDF-Kontrolle bestehen. Weitere Platzhalter, Spezialbausteine und vollständige Komposition bleiben offen; keine operative Freigabe. Details im Changelog.
+
+### 22.09.2026 – Interne PDF-Dokumentkomposition
+
+`TenantOfferPdfDocument` und `TenantOfferPdfRenderer` erzeugen PDF-Bytes aus dem intern autorisierten, erfassten Mandantenstand: Deckblatt, unterstützte Texte, Nummerierung, gespeicherte Matrizen, Design und Briefpapier. Keine Live-Geschäftsdatenabfragen; Fingerabdruckprüfung ersetzt keine Autorisierung. Statische Schriftdateien und beschreibbares mPDF-Temporärverzeichnis bleiben erforderlich. Lagepläne, separate Altpositionen/Preisaufschläge/Standorte und nicht unterstützte Spezialinhalte führen weiterhin zum vollständigen Abbruch. Weitere Platzhalter, Signaturen und Spezialbausteine sowie operative Ausgabe/Archiv/Versand bleiben offen. Echte zweiseitige PDF, Reihenfolge, Seitenzahl, Briefpapierimport und Fehlerfälle getestet; beide Seiten visuell geprüft. Keine Migration oder Produktivfreigabe. Details im gleichnamigen Changelog-Eintrag.
+
+### 22.09.2026 – Lagepläne an interne PDF angeschlossen
+
+Erfasste Karten werden jetzt in gespeicherter Reihenfolge mit eigener Startseite und Adresslegende angehängt. `TenantOfferPdfMapPages` prüft Mandant, Angebotskunde, IDs, Adressdaten und Bildintegrität vor der Ausgabe. Keine Live-Dateien, Kartenkacheln oder Geschäftsdatenabfragen. Bestehende Kartenansicht wiederverwendet; Farben stammen aus dem erfassten Mandantendesign, Bildgröße begrenzt, lange Legenden laufen weiter. Mehrere Karten, Hochformat, lange Listen und Fehlerfälle getestet; synthetische PDFs visuell geprüft. Die bisherige Anschlussgrenze für Lagepläne ist geschlossen. Spezialbausteine, Signaturen und operative PDF-/Archiv-/Versandrouten bleiben offen. Keine Migration oder Produktivfreigabe; lokale Testkopie aktualisiert. Details im gleichnamigen Changelog-Eintrag.
+
+### 22.09.2026 – Erfasste Rollen-Signaturen
+
+Innendienst-/Außendienst-Signaturen sind als eigene Textzeile bzw. Editor-Absatz an die interne PDF-Komposition angeschlossen. Kontakttext, Grafikmaße und bereinigte SVG-Bytes stammen aus dem erfassten Stand; Schrift und Farbe aus dem Mandantendesign. Keine Live-Abfragen oder automatische Verfasserzuordnung. Rollenplatzhalter sind unabhängig von der Sichtbarkeit des Kontaktblocks; fehlender Außendienst verwendet den expliziten Innendienst. Fehlende Zuordnungen oder beschädigte Bilder führen zum Abbruch. Kombinierte/Benutzer-Signaturen, Vorrang verknüpfter Benutzertexte und Inline-Signaturen bleiben offen. Tests und visuelle Prüfung siehe Changelog. Keine Migration oder operative Freigabe; lokale Testkopie aktualisiert.
+
+### 22.09.2026 – Benutzertexte und kombinierte Signaturen
+
+Verknüpfte Benutzertexte werden jetzt innerhalb der PDF-Snapshot-Transaktion mit aktiver Mandantenmitgliedschaft und Kontaktzuordnung erfasst; zulässiger Benutzertext hat Vorrang vor Kontakttext. Herkunft und Fingerabdruck bleiben prüfbar, keine Live-Abfragen beim Rendern. Kombinierte Signaturen verwenden sichtbare Innendienst-/Außendienstkontakte ohne doppelte Personen und richten die Textspalten unter unterschiedlich hohen Grafiken gemeinsam aus. Ohne sichtbaren Kontakt nur Grußformel, kein globaler Kontakt-Fallback. Alte Signaturstände ohne Benutzerprojektion neu erfassen. Tests und visuelle Kontrolle siehe Changelog. Direkte Benutzerplatzhalter, Inline-Signaturen und weitere Spezialbausteine bleiben offen; operative PDF-/Archiv-/Versandwege weiterhin gesperrt. Keine Migration oder Produktivbereitstellung; lokale Testkopie aktualisiert.
+
+### 22.09.2026 – Kundenkontakt und Briefanrede im PDF-Stand
+
+Deckblatt und Text teilen jetzt die geprüfte Reihenfolge der erfassten Kundenkontakte. Kontaktname, E-Mail, Nachname und Anrede-Platzhalter verwenden ausschließlich diesen Stand, einschließlich Mehrfachanrede und bestehender Aliasnamen. Fachliche Anredelogik wiederverwendet, keine Live-Kontaktauflösung. Fremde oder fehlende Referenzen werden abgewiesen. Tests und visuelle PDF-Prüfung bestehen. Präzisierung: Direkte `user.*`-Platzhalter gehören bisher zum Mailkontext und bleiben in PDFs ohne neue implizite Benutzerbedeutung gesperrt; ihre Mandantenabsicherung folgt im Versandpaket. Keine Migration oder operative Freigabe. Details im gleichnamigen Changelog-Eintrag.
+
+### 22.09.2026 – Allgemeine PDF-Tabellen angeschlossen
+
+Allgemeine Tabellen verwenden jetzt gespeicherte Angebotswerte bzw. bereits erfasste freigegebene Vorlagenwerte und die bestehende Tabellenansicht. Einleitungs-/Nachtext und Nummerierung bleiben erhalten. Ungültige Zeilen oder überzählige Zellen brechen ab; keine Live-Abfragen und keine stille Kürzung. Nullwerte, negative Werte, lange Tabellen und Fehlerfälle getestet, Test-PDF visuell geprüft. Weitere Spezialbausteine und operative PDF-/Archiv-/Versandwege bleiben offen. Keine Migration oder Produktivfreigabe; lokale Testkopie aktualisiert. Details im Changelog.

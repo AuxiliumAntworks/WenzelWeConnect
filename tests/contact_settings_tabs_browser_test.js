@@ -9,11 +9,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   async function routePage(route){
    const req=route.request(),url=new URL(req.url());
    if(req.method()==='POST'){posted=req.postData();return route.fulfill({contentType:'text/html',body:'Gespeichert'});}
-   if(url.pathname.replace(/\/$/,'')==='/admin/settings/contacts')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[fixture,url.search.slice(1)])});
+   if(url.pathname.replace(/\/$/,'')==='/system/settings/contacts')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[fixture,url.search.slice(1)])});
    const file=path.join(__dirname,'../public',url.pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
   }
   await page.route('**/*',routePage);
-  const url='http://contacts.test/admin/settings/contacts/?edit=contact&id=4#contact-editor';
+  const url='http://contacts.test/system/settings/contacts/?edit=contact&id=4#contact-editor';
   await page.goto(url);
   assert.equal(await page.getByRole('tab').count(),4);
   const form=page.locator('.wc-contact-editor-form');
@@ -60,18 +60,18 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await Promise.all([page.waitForNavigation(),form.getByRole('button',{name:'Ansprechpartner speichern',exact:true}).click()]);
   assert.ok(posted.includes('Geändert'),'Changed data submitted');
   for(const [suffix,selector] of [['?edit=area&id=1','#areas'],['?edit=role&id=1','#roles'],['?edit=contact&id=4#contact-responsibilities','#contact-responsibilities'],['#departments','#departments']]){
-   await page.goto('http://contacts.test/admin/settings/contacts/'+suffix);assert.equal(await page.locator(selector).isVisible(),true,'Deep link '+suffix);
+   await page.goto('http://contacts.test/system/settings/contacts/'+suffix);assert.equal(await page.locator(selector).isVisible(),true,'Deep link '+suffix);
   }
   await page.goto(url);
   await page.locator('#contact-list > summary').click();
   await page.getByRole('link',{name:'Mitarbeiter anlegen',exact:true}).click();
   assert.equal(await form.locator('[name="id"]').inputValue(),'0','New contact never reuses edited ID');
   assert.equal(await form.locator('[name="first_name"]').inputValue(),'');
-  await page.goto('http://contacts.test/admin/settings/contacts/?edit=contact&id=4&linked=1');
+  await page.goto('http://contacts.test/system/settings/contacts/?edit=contact&id=4&linked=1');
   await page.locator('#contact-pdf-settings > summary').click();
   assert.equal(await page.locator('#contactUserSignature').getAttribute('readonly'),'');
   assert.equal(await form.locator('[name="signature_text"]').count(),1);
-  await page.goto('http://contacts.test/admin/settings/contacts/?edit=contact&id=4&hierarchy=1#contact-editor');
+  await page.goto('http://contacts.test/system/settings/contacts/?edit=contact&id=4&hierarchy=1#contact-editor');
   assert.equal(await page.locator('#contactAreaDerived').inputValue(),'Lagerlogistik','Department area displayed instead of old employee area');
   assert.equal(await form.locator('[name="area_id"]').inputValue(),'1','Legacy field preserved for compatibility');
   await page.locator('#contactDepartment').selectOption('');

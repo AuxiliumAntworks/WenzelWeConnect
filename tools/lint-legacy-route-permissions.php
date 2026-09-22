@@ -55,7 +55,7 @@ $blockAt = static function (string $code, int $openBrace): string {
 
 $errors = [];
 $checked = 0;
-$pattern = '/if\s*\(\s*\$path\s*===\s*([\'\"])(\/admin\/[^\'\"]+)\1\s*\)\s*\{/';
+$pattern = '/if\s*\(\s*\$path\s*===\s*([\'\"])(\/system\/[^\'\"]+)\1\s*\)\s*\{/';
 if (preg_match_all($pattern, $source, $matches, PREG_OFFSET_CAPTURE)) {
     foreach ($matches[2] as $index => [$path, $pathOffset]) {
         $matchOffset = $matches[0][$index][1];

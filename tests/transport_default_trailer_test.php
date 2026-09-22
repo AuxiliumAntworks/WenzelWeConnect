@@ -47,7 +47,7 @@ $missing = new TransportVehicleService(new OfferFoundationTestPdo());
 $assert($missing->defaultTrailerName() === 'Standard-Planentrailer', 'Missing settings table must not break offer editor.');
 try { $missing->saveDefaultTrailer(0); throw new RuntimeException('Missing table silently accepted a save'); } catch (InvalidArgumentException) {}
 $routes = file_get_contents(dirname(__DIR__).'/app/Http/routes.php');
-$assert(str_contains($routes, "post('/admin/tools/transport-vehicles', [TransportVehicleController::class, 'index'], 'transport.manage')"), 'Default must remain behind transport.manage.');
+$assert(str_contains($routes, "post('/system/tools/transport-vehicles', [TransportVehicleController::class, 'index'], 'transport.manage')"), 'Default must remain behind transport.manage.');
 $controller = file_get_contents(dirname(__DIR__).'/app/Http/Controller/TransportVehicleController.php');
 $assert(strpos($controller, '\\csrf_check()') < strpos($controller, 'saveDefaultTrailer('), 'Default save must check CSRF.');
 echo "transport default trailer test passed\n";

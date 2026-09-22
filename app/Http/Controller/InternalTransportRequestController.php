@@ -17,6 +17,11 @@ final class InternalTransportRequestController extends AbstractController
 
     public function customers(): string
     {
+        return \App\Http\CustomerLookupResponse::run(fn(): string => $this->customersResponse(), ['data'=>[]]);
+    }
+
+    private function customersResponse(): string
+    {
         $this->authorize();
         $pdo = Database::pdo();
         $service = new InternalTransportRequestService();
@@ -30,6 +35,11 @@ final class InternalTransportRequestController extends AbstractController
 
     public function create(): string
     {
+        return \App\Http\CustomerLookupResponse::run(fn(): string => $this->createResponse());
+    }
+
+    private function createResponse(): string
+    {
         $this->authorize();
         $pdo = Database::pdo();
         $service = new InternalTransportRequestService();
@@ -42,14 +52,14 @@ final class InternalTransportRequestController extends AbstractController
             if ($token === '' || !array_key_exists($token, $_SESSION['internal_request_forms'])) {
                 $errors[] = 'Das Formular ist abgelaufen. Bitte die Eingaben prüfen und erneut absenden.';
             } elseif (is_array($_SESSION['internal_request_forms'][$token])) {
-                $this->redirect('/admin/transport-requests/create?result='.rawurlencode($token));
+                $this->redirect('/system/transport-requests/create?result='.rawurlencode($token));
             } else {
                 try {
                     LeadSchemaService::ensure($pdo);
                     PublicRequestRepository::ensureSchema($pdo);
                     $result = $service->create($pdo, $input, (int)\current_user_id());
                     $_SESSION['internal_request_forms'][$token] = $result;
-                    $this->redirect('/admin/transport-requests/create?result='.rawurlencode($token));
+                    $this->redirect('/system/transport-requests/create?result='.rawurlencode($token));
                 } catch (\InvalidArgumentException $error) {
                     $errors = explode("\n", $error->getMessage());
                 }

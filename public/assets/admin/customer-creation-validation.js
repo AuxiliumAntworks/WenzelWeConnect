@@ -38,7 +38,7 @@
             const name = document.createElement('strong'); name.textContent = match.name;
             const address = document.createElement('div'); address.textContent = match.type + ' · ' + match.address;
             const link = document.createElement('a');
-            link.href = '/admin/customers/show?id=' + Number(match.customer_id) + (match.address_id ? '#customer-tab-addresses' : '');
+            link.href = '/system/customers/show?id=' + Number(match.customer_id) + (match.address_id ? '#customer-tab-addresses' : '');
             link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'Vorhandenes Unternehmen öffnen ↗';
             item.append(name,address,link); list.append(item);
         });
@@ -51,7 +51,7 @@
         body.set('_csrf', form.querySelector('[name="_csrf"]')?.value || '');
         pending = new AbortController();
         try {
-            const response = await fetch('/admin/customers/address-duplicates', {method:'POST',body,credentials:'same-origin',cache:'no-store',signal:pending.signal,headers:{Accept:'application/json'}});
+            const response = await fetch('/system/customers/address-duplicates', {method:'POST',body,credentials:'same-origin',cache:'no-store',signal:pending.signal,headers:{Accept:'application/json'}});
             const data = await response.json();
             if (!response.ok || !data.ok) throw new Error('Lookup failed');
             if (current === version) show(data);

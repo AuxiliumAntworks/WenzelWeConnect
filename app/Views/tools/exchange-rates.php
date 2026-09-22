@@ -26,7 +26,7 @@ $jsonRates = json_encode($rates, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     </div>
     <div class="w-actions">
         <?php if ($canRefresh): ?>
-            <a class="uk-button uk-button-default" href="/admin/tools/exchange-rates?refresh=1"><span uk-icon="refresh"></span> Aktualisieren</a>
+            <a class="uk-button uk-button-default" href="/system/tools/exchange-rates?refresh=1"><span uk-icon="refresh"></span> Aktualisieren</a>
         <?php endif; ?>
         <a class="uk-button uk-button-default" href="<?= e($sourceUrl) ?>" target="_blank" rel="noopener"><span uk-icon="link"></span> EZB-Quelle</a>
     </div>

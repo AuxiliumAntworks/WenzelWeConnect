@@ -32,5 +32,5 @@ check($page1['total']===64 && count($page1['rows'])===50 && count($page2['rows']
 check(!array_intersect(array_column($page1['rows'],'run_id'),array_column($page2['rows'],'run_id')),'Pages do not overlap');
 check(History::page($pdo,[],-1)['page']===1 && History::page($pdo,[],999)['page']===2,'Page bounds');
 $routes=file_get_contents(dirname(__DIR__).'/app/Http/routes.php');
-check(str_contains($routes,"get('/admin/settings/backups/logs', [BackupHistoryController::class, 'index'], Router::SUPERADMIN)"),'History route is superadmin-only');
+check(str_contains($routes,"get('/system/settings/backups/logs', [BackupHistoryController::class, 'index'], Router::SUPERADMIN)"),'History route is superadmin-only');
 echo "backup history test passed\n";

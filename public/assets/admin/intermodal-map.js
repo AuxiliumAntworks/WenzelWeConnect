@@ -9,7 +9,7 @@
  for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1];if(a.mode_after==='rail'){
  if(a.rail_coords?.length>=2){L.polyline(a.rail_coords,{color:'#111429',weight:5}).addTo(map);a.rail_coords.forEach(c=>bounds.push(c));}continue;}
  if(!a.has_coords||!b.has_coords)continue;
- fetch('/admin/intermodal/road-route?'+new URLSearchParams({from_lat:a.lat,from_lng:a.lng,to_lat:b.lat,to_lng:b.lng}),{credentials:'same-origin'}).then(r=>r.json()).then(r=>{if(!r.ok||!r.coords?.length)throw Error();L.polyline(r.coords,{color:'#82bc21',weight:5}).addTo(map);r.coords.forEach(c=>bounds.push(c));fit();}).catch(()=>info('Straßenverlauf für '+a.label+' → '+b.label+' derzeit nicht verfügbar.'));
+ fetch('/system/intermodal/road-route?'+new URLSearchParams({from_lat:a.lat,from_lng:a.lng,to_lat:b.lat,to_lng:b.lng}),{credentials:'same-origin'}).then(r=>r.json()).then(r=>{if(!r.ok||!r.coords?.length)throw Error();L.polyline(r.coords,{color:'#82bc21',weight:5}).addTo(map);r.coords.forEach(c=>bounds.push(c));fit();}).catch(()=>info('Straßenverlauf für '+a.label+' → '+b.label+' derzeit nicht verfügbar.'));
  }fit();setTimeout(()=>map.invalidateSize(),200);
  }catch(e){status.textContent=e.message;}}
  document.querySelectorAll('[data-intermodal-map]').forEach(init);

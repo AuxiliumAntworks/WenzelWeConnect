@@ -66,7 +66,7 @@ function wenzel_user_last_first_label(array $user): string
 
 function redirect(string $path): never
 {
-    header('Location: ' . $path);
+    header('Location: ' . \App\Http\SystemUrl::canonical($path));
     exit;
 }
 
@@ -271,10 +271,10 @@ function editorjs_default_unordered_list_icon_src(): string
 {
     // Globales Icon aus den Design-Einstellungen. Der Asset-Endpunkt nutzt das hinterlegte main_icon
     // und fällt notfalls auf das öffentliche Wenzel-Logo zurück.
-    return '/admin/asset?key=main_icon&fallback=/asset/public-logo';
+    return '/system/asset?key=main_icon&fallback=/asset/public-logo';
 }
 
-function editorjs_unordered_list_icon_html(?string $src = null, ?float $sizeMm = null, ?float $baselineOffsetMm = null): string
+function editorjs_unordered_list_icon_html(?string $src = null, ?float $sizeMm = null, ?float $baselineOffsetMm = null, string $bulletColor = '#82BC21'): string
 {
     $src = trim((string)($src ?? editorjs_default_unordered_list_icon_src()));
     $sizeMm = $sizeMm ?? 3.2;
@@ -284,8 +284,9 @@ function editorjs_unordered_list_icon_html(?string $src = null, ?float $sizeMm =
         ? max(0.0, ($sizeMm < 3.2 ? 0.75 : 0.55))
         : max(0.0, min(6.0, $baselineOffsetMm));
     $marginTop = number_format($marginTopMm, 2, '.', '');
+    if (!preg_match('/^#[0-9a-fA-F]{6}$/D', $bulletColor)) { $bulletColor = '#82BC21'; }
     if ($src === '') {
-        return '<span style="display:inline-block;width:' . e($size) . 'mm;color:#82BC21;font-weight:bold;line-height:1;">•</span>';
+        return '<span style="display:inline-block;width:' . e($size) . 'mm;color:' . e($bulletColor) . ';font-weight:bold;line-height:1;">•</span>';
     }
 
     // Wichtig für mPDF: Keine feste Breite UND Höhe setzen.
@@ -361,6 +362,7 @@ function editorjs_html(?string $value, array $options = []): string
         return nl2br($clean, false);
     };
     $unorderedIconSrc = isset($options['unordered_list_icon_src']) ? (string)$options['unordered_list_icon_src'] : editorjs_default_unordered_list_icon_src();
+    $unorderedBulletColor = (string)($options['unordered_list_bullet_color'] ?? '#82BC21');
     $unorderedIconSizeMm = isset($options['unordered_list_icon_size_mm']) ? (float)$options['unordered_list_icon_size_mm'] : 3.2;
     $unorderedIconSizeMm = max(1.0, min(12.0, $unorderedIconSizeMm));
     $unorderedIconCellWidth = number_format($unorderedIconSizeMm + 2.3, 2, '.', '');
@@ -379,7 +381,7 @@ function editorjs_html(?string $value, array $options = []): string
         ? max(0.0, ($unorderedListFontSizePt * 25.4 / 72 * 0.85) - $unorderedIconSizeMm)
         : null;
     $unorderedIconCellPaddingTop = $unorderedListFontSizePt > 0 ? '0.7' : '0.9';
-    $renderList = static function (array $items, string $tag) use (&$renderList, $cleanInline, $unorderedIconSrc, $unorderedIconSizeMm, $unorderedIconCellWidth, $unorderedListFontStyle, $unorderedIconBaselineOffsetMm, $unorderedIconCellPaddingTop): string {
+    $renderList = static function (array $items, string $tag) use (&$renderList, $cleanInline, $unorderedBulletColor, $unorderedIconSrc, $unorderedIconSizeMm, $unorderedIconCellWidth, $unorderedListFontStyle, $unorderedIconBaselineOffsetMm, $unorderedIconCellPaddingTop): string {
         if (!$items) {
             return '';
         }
@@ -409,7 +411,7 @@ function editorjs_html(?string $value, array $options = []): string
                 continue;
             }
             $out .= '<tr>';
-            $out .= '<td style="width:' . e($unorderedIconCellWidth) . 'mm;vertical-align:top;padding:' . e($unorderedIconCellPaddingTop) . 'mm 1.4mm 0.9mm 0;">' . editorjs_unordered_list_icon_html($unorderedIconSrc, $unorderedIconSizeMm, $unorderedIconBaselineOffsetMm) . '</td>';
+            $out .= '<td style="width:' . e($unorderedIconCellWidth) . 'mm;vertical-align:top;padding:' . e($unorderedIconCellPaddingTop) . 'mm 1.4mm 0.9mm 0;">' . editorjs_unordered_list_icon_html($unorderedIconSrc, $unorderedIconSizeMm, $unorderedIconBaselineOffsetMm, $unorderedBulletColor) . '</td>';
             $out .= '<td style="vertical-align:top;padding:0.7mm 0 0.9mm 0;'.$unorderedListFontStyle.'">' . $cleanInline($txt);
             if (is_array($item) && !empty($item['items']) && is_array($item['items'])) {
                 $out .= $renderList($item['items'], $tag);

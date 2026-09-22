@@ -3,8 +3,8 @@
 page_start('Leere Frachtmatrix herunterladen', 'Excel-Vorlage für ein vorhandenes Zonenmodell erstellen');
 
 $backUrl = $offerId > 0
-    ? '/admin/offers/freight/?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId
-    : '/admin/offers';
+    ? '/system/offers/freight/?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId
+    : '/system/offers';
 
 echo '<div class="w-actionbar"><div><h2 class="w-card-title">Leere Matrix herunterladen</h2><p class="w-card-subtitle">Zonenmodell und Lademittel auswählen und anschließend eine leere XLSX-Vorlage erzeugen.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="'.e($backUrl).'">Zurück</a></div></div>';
 
@@ -19,7 +19,7 @@ if (!$palletTypes) {
 }
 
 echo '<section class="uk-card uk-card-default uk-card-body w-card">';
-echo '<form method="get" action="/admin/offers/freight-template" class="uk-grid-small uk-flex-bottom" uk-grid>';
+echo '<form method="get" action="/system/offers/freight-template" class="uk-grid-small uk-flex-bottom" uk-grid>';
 echo '<input type="hidden" name="offer_id" value="'.(int)$offerId.'">';
 echo '<input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'">';
 echo '<input type="hidden" name="download" value="xlsx">';

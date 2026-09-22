@@ -24,7 +24,7 @@ commentSame($oldNotes,$pdo->query('SELECT * FROM offer_notes ORDER BY id')->fetc
 foreach ([[0,'Text','Angebot fehlt.'],[999,'Text','Angebot wurde nicht gefunden.'],[11,'{"blocks":[]}','Notiz fehlt.']] as [$id,$text,$error]) {
     commentThrows(static fn()=>N::create($pdo,$id,$text,7),$error);
 }
-$link='https://example.test/admin/offers/show?id=11';
+$link='https://example.test/system/offers/show?id=11';
 $pdo->calendarSchemaFailure=true;
 $id=C::createLead($pdo,11,"Kommentar Größe\n\nSüd",7,$link);
 $lead=$pdo->query('SELECT * FROM leads WHERE id='.$id)->fetch();

@@ -12,15 +12,59 @@ final class TenantCustomerRelation
     public const FIELDS=['status','customer_type','payment_terms_days','invoice_cycle','responsible_user_id','default_processor_contact_id','default_sales_contact_id','internal_note','cas_notes','general_info','financial_data','financial_data_source','financial_data_updated_at','potential_amount','potential_currency','potential_period'];
     public function __construct(private PDO $pdo) {}
 
-    public static function context(PDO $pdo): ?array
+    /** Signed writes bind to their verified tenant/revision; read callers may require an explicit URL tenant. */
+    public static function context(PDO $pdo, ?int $signedTenant = null, ?string $expectedWorkspace = null, bool $requireExplicitTenant = false, bool $requireWorkspace = true): ?array
     {
         if(!OfferReadMode::enabled())return null;
         $actor=(int)(Auth::user()['id']??0);
         $workspace=(new TenantWorkspace($pdo))->state($actor,$_SESSION);
-        $tenant=(int)($workspace['current']['id']??0);
-        $requested=isset($_GET['tenant'])?filter_var($_GET['tenant'],FILTER_VALIDATE_INT):$tenant;
-        if(!$tenant||$requested!==$tenant)throw new RuntimeException('Bitte den passenden Arbeitsmandanten wählen.',403);
-        return ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$workspace['revision'],'name'=>$workspace['current']['name']];
+        $current=(int)($workspace['current']['id']??0);
+        if ($signedTenant !== null) {
+            if (!$current) throw new RuntimeException('Bitte zuerst einen freigegebenen Arbeitsmandanten wählen.',403);
+            if ($signedTenant !== $current || ($expectedWorkspace !== null && !hash_equals($workspace['revision'], $expectedWorkspace))) {
+                throw new PermissionConflict('Arbeitsmandant wurde gewechselt. Bitte neu laden.');
+            }
+            $tenant=$current;$name=$workspace['current']['name'];
+        } else {
+            $requested=isset($_GET['tenant'])?filter_var($_GET['tenant'],FILTER_VALIDATE_INT):($requireExplicitTenant?0:$current);
+            if ($requireExplicitTenant && $requireWorkspace && $requested && $current && $requested !== $current) {
+                (new TenantAccess($pdo))->requireForUser($actor,$requested);
+                throw new PermissionConflict('Diese Seite gehört zu einem anderen Arbeitsmandanten.');
+            }
+            if (!$requested || ($requireWorkspace && (!$current || $requested !== $current))) {
+                throw new RuntimeException('Bitte den passenden Arbeitsmandanten wählen.',403);
+            }
+            $tenant=$requested;
+            // Preserve the standalone read pilot when workspace UI is disabled.
+            $verified=$requireWorkspace?$workspace['current']:(new TenantAccess($pdo))->requireForUser($actor,$tenant);
+            $name=$verified['name'];
+        }
+        return ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$workspace['revision'],'name'=>$name];
+    }
+
+    /** Trusted SQL alias only; relationship existence does not imply operational eligibility. */
+    public static function belongsToRow(string $alias): string
+    {
+        if (!preg_match('/^[a-z_]+$/D', $alias)) throw new \InvalidArgumentException('Invalid SQL alias');
+        return "EXISTS(SELECT 1 FROM customer_tenant_relations scope_customer WHERE scope_customer.customer_id=$alias.customer_id AND scope_customer.tenant_id=$alias.tenant_id)";
+    }
+
+    public function overlayMany(array $customers, int $tenant): array
+    {
+        $ids=array_values(array_unique(array_map(static fn(array $row): int => (int)$row['id'], $customers)));
+        $relations=[];
+        foreach(array_chunk($ids,500) as $chunk) {
+            $s=$this->pdo->prepare('SELECT * FROM customer_tenant_relations WHERE tenant_id=? AND customer_id IN ('.implode(',',array_fill(0,count($chunk),'?')).')');
+            $s->execute([$tenant,...$chunk]);
+            foreach($s->fetchAll(PDO::FETCH_ASSOC) as $row)$relations[(int)$row['customer_id']]=$row;
+        }
+        foreach($customers as &$customer) {
+            $relation=$relations[(int)$customer['id']]??null;
+            foreach(self::FIELDS as $field)$customer[$field]=$relation[$field]??null;
+            $customer['tenant_relation_exists']=$relation!==null;
+        }
+        unset($customer);
+        return $customers;
     }
 
     public static function projection(string $alias='cr'): string
@@ -37,10 +81,7 @@ final class TenantCustomerRelation
 
     public function overlay(array $customer,int $tenant): array
     {
-        $relation=$this->row($tenant,(int)($customer['id']??0));
-        foreach(self::FIELDS as $field)$customer[$field]=$relation[$field]??null;
-        $customer['tenant_relation_exists']=$relation!==null;
-        return $customer;
+        return $this->overlayMany([$customer],$tenant)[0];
     }
 
     public function tiers(int $tenant,int $customer): array

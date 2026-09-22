@@ -24,13 +24,9 @@ final class TenantLeadWriter
     {
         if(mb_strlen($query)>120)throw new InvalidArgumentException('Suchtext zu lang.');
         $filter=TenantScopeReadFilter::forUser($actor,$tenant,'leads','',3);
-        $needle='%'.strtr(trim($query),['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
-        $statement=$this->pdo->prepare("SELECT c.id,c.name,c.main_customer_number AS number,c.city,c.zip
-            FROM customers c JOIN customer_tenant_relations cr ON cr.customer_id=c.id WHERE cr.tenant_id=:customer_tenant AND ".$filter['where']."
-            AND (cr.status IS NULL OR cr.status<>'archived')
-            AND (c.name LIKE :name ESCAPE '!' OR c.main_customer_number LIKE :number ESCAPE '!' OR c.city LIKE :city ESCAPE '!' OR c.zip LIKE :zip ESCAPE '!' OR c.uid_number LIKE :vat ESCAPE '!' OR c.email LIKE :email ESCAPE '!')
-            ORDER BY c.name,c.id LIMIT 20");
-        $statement->execute($filter['params']+[':customer_tenant'=>$tenant,':name'=>$needle,':number'=>$needle,':city'=>$needle,':zip'=>$needle,':vat'=>$needle,':email'=>$needle]);
+        $criteria=TenantCustomerSearch::criteria($tenant,$query,excludeBlocked:false,tokenize:false);
+        $statement=$this->pdo->prepare('SELECT c.id,c.name,c.main_customer_number AS number,c.city,c.zip FROM customers c LEFT JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=:tenant WHERE '.implode(' AND ',$criteria['where']).' AND '.$filter['where'].' ORDER BY c.name,c.id LIMIT 20');
+        $statement->execute($criteria['params']+$filter['params']);
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 

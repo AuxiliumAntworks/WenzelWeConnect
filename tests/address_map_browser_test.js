@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],countries=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const url=new URL(route.request().url());
   if(url.hostname==='tile.openstreetmap.org')return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9N8AAAAASUVORK5CYII=','base64')});
-  if(url.pathname==='/admin/tools/address-map')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/address_map_page.php')])});
+  if(url.pathname==='/system/tools/address-map')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/address_map_page.php')])});
   if(url.pathname.endsWith('/customers'))return route.fulfill({json:{items:[{id:1,name:'Müller & Söhne',subline:'K00130 · 1010 Wien'}]}});
   if(url.pathname.endsWith('/saved'))return route.fulfill({json:url.searchParams.has('id')?{map:saved}:{items:saved?[saved]:[]}});
   if(url.pathname.endsWith('/save')||url.pathname.endsWith('/pdf')){
@@ -21,7 +21,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   }
   const file=path.join(__dirname,'../public',url.pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
  });
- await page.goto('http://map.test/admin/tools/address-map');assert.equal(await page.locator('[name=country]').inputValue(),'AT');
+ await page.goto('http://map.test/system/tools/address-map');assert.equal(await page.locator('[name=country]').inputValue(),'AT');
  await page.locator('[name=list]').fill('PLZ\tOrt\tLand\tName des Standortes\n1010\tWien\tAT\tZentrale\n80331\tMünchen\tDE\tLager\n1010\tWien\t\tZweite Adresse\n1010\tFalsch\tAT\tPrüfen');
  await page.locator('[type=submit]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Fertig.'));
  const markerCanvas=page.locator('[data-map-canvas] .leaflet-overlay-pane canvas');
@@ -44,7 +44,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await page.locator('[data-save-map]').click();assert.match(await page.locator('[data-map-status]').innerText(),/Bitte den Kunden/);
  await page.locator('#address-map-customer').fill('Müll');await page.locator('.wc-company-picker__results button').click();
  await page.locator('[data-map-title]').fill('Standorte ÄÖÜ');await page.locator('[data-save-map]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Gespeichert.'));
- assert.equal(await page.locator('[data-map-saved-info] a').getAttribute('href'),'/admin/customers/show?id=1#customer-tab-documents');assert.equal(saved.rows.length,4,'Save includes unfiltered results');assert.equal(saved.rows[0].label,'Zentrale');assert.deepEqual(saveIds,[0]);assert.match(page.url(),/map_id=19/);
+ assert.equal(await page.locator('[data-map-saved-info] a').getAttribute('href'),'/system/customers/show?id=1#customer-tab-documents');assert.equal(saved.rows.length,4,'Save includes unfiltered results');assert.equal(saved.rows[0].label,'Zentrale');assert.deepEqual(saveIds,[0]);assert.match(page.url(),/map_id=19/);
  await page.locator('[data-save-map]').click();await page.waitForFunction(()=>!document.querySelector('[data-save-map]').disabled);assert.deepEqual(saveIds,[0,19],'Repeated save updates current map');
  await page.locator('[data-saved-maps]').selectOption('19');await page.locator('[data-load-map]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Gespeicherte Karte.'));
  assert.equal(await page.locator('[data-map-title]').inputValue(),'Standorte ÄÖÜ');assert.equal(await page.locator('[data-result-rows] tr').count(),4);

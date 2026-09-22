@@ -3,7 +3,7 @@
 page_start('Firmendaten', 'Unternehmensdaten für Angebotssignaturen sowie zentrale PDF-Kontaktdaten verwalten.');
     alert_saved();
     echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field();
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Unternehmens- und Signaturdaten</h2><p class="w-card-subtitle">Firmenabhängige Signaturwerte und die zentralen Kontaktdaten für Angebots-PDFs administrieren.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/offers">Einstellungen</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering#offer-companies">Unternehmen verwalten</a></div></div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Unternehmens- und Signaturdaten</h2><p class="w-card-subtitle">Firmenabhängige Signaturwerte und die zentralen Kontaktdaten für Angebots-PDFs administrieren.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/offers">Einstellungen</a><a class="uk-button uk-button-default" href="/system/settings/offer-numbering#offer-companies">Unternehmen verwalten</a></div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Signaturdaten je anbietendem Unternehmen</h3><div class="w-small w-muted uk-margin-small-bottom">Bei angebotsbezogenen Mails wird die Firma über das Angebot bestimmt. Leere Felder verwenden die globalen Werte des Signaturgenerators.</div>';
     foreach ($offerCompanies as $company) {
         $companyId = (int)($company['id'] ?? 0);

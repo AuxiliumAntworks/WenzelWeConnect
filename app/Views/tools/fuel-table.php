@@ -100,7 +100,7 @@ $meta[] = $isStale ? 'Cache älter als 1 Stunde / Fallback' : 'Cache aktuell';
     </div>
     <div class="w-actions">
         <?php if ($canRefresh): ?>
-            <a class="uk-button uk-button-default" href="/admin/tools/fuel-table?refresh=1#treibstoffpreise"><span uk-icon="refresh"></span> Aktualisieren</a>
+            <a class="uk-button uk-button-default" href="/system/tools/fuel-table?refresh=1#treibstoffpreise"><span uk-icon="refresh"></span> Aktualisieren</a>
         <?php endif; ?>
         <a class="uk-button uk-button-default" href="<?= e($sourceUrl) ?>" target="_blank" rel="noopener"><span uk-icon="link"></span> Quelle</a>
     </div>

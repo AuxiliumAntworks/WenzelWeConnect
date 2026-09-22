@@ -28,6 +28,15 @@ if($action==='setup'){
  if(!$internal)throw new RuntimeException('Missing assigned contact');
  $pdo->prepare('DELETE FROM tenant_internal_contacts WHERE tenant_id=1 AND contact_id=?')->execute([$internal]);
  try{$denied($prepare);}finally{$pdo->prepare('INSERT INTO tenant_internal_contacts VALUES(1,?)')->execute([$internal]);}
+ // Signature values must be frozen alongside contact identity and change the fingerprint.
+ $originalSignature=$prepared['parties']['internal_contacts'][$internal]['signature_text'];
+ $originalHeight=$prepared['parties']['internal_contacts'][$internal]['signature_height_mm'];
+ try{
+  $pdo->prepare('UPDATE wenzel_contacts SET signature_text=?,signature_height_mm=? WHERE id=?')->execute(['SYNTHETIC PDF SIGNATURE',12,$internal]);
+  $signatureStand=$prepare();
+  if($signatureStand['sha256']===$prepared['sha256']||$signatureStand['parties']['internal_contacts'][$internal]['signature_text']!=='SYNTHETIC PDF SIGNATURE'||(float)$signatureStand['parties']['internal_contacts'][$internal]['signature_height_mm']!==12.0)throw new RuntimeException('Signature not captured in PDF stand');
+  if($prepared['parties']['internal_contacts'][$internal]['signature_text']!==$originalSignature)throw new RuntimeException('Earlier signature stand mutated');
+ }finally{$pdo->prepare('UPDATE wenzel_contacts SET signature_text=?,signature_height_mm=? WHERE id=?')->execute([$originalSignature,$originalHeight,$internal]);}
  // Resolved values, not just IDs, belong to the captured PDF fingerprint.
  if(isset($prepared['parties']['customer']['internal_note'])||isset($prepared['parties']['company']['letterhead_path']))throw new RuntimeException('Private fields or file paths exposed in display projection');
  $savedEmail=$prepared['parties']['internal_contacts'][$internal]['email'];

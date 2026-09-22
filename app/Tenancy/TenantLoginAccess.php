@@ -3,7 +3,6 @@ declare(strict_types=1);
 namespace App\Tenancy;
 
 use PDO;
-use DomainException;
 
 /** Additional local-pilot gate, independent of password, MFA and device checks. */
 final class TenantLoginAccess
@@ -24,6 +23,6 @@ final class TenantLoginAccess
             'device_credential_id','device_trusted_network_ip','browser_test_access_id',
             'browser_test_access_bound_ip','browser_test_access_session_expires_at',
             'tenant_workspace','auth_intended_url'] as $key) { unset($session[$key]); }
-        throw new DomainException('Für dieses Konto ist auf dieser Domain kein Arbeitsmandant freigegeben.');
+        throw new TenantLoginDenied('Für dieses Konto ist auf dieser Domain kein Arbeitsmandant freigegeben.');
     }
 }

@@ -31,7 +31,7 @@ $insert->execute([4,8,'accepted','2026-09-21 12:00:00','2026-09-21 12:00:00',nul
 $insert->execute([5,7,'accepted','2026-09-22 00:00:00','2026-09-22 00:00:00',null]);
 $insert->execute([6,7,'draft',null,null,null]);
 $result=Highlights::load($pdo,['id'=>7],$now);
-check(count($result)===2 && $result[0]['count']===2 && $result[1]['count']===2,'Own completed-day unique offers and acceptance fallback');
+check(count($result)===1 && $result[0]['metric']==='accepted' && $result[0]['count']===2,'Only acceptance highlights remain; own completed-day offers and acceptance fallback');
 check(Highlights::load($pdo,['id'=>0],$now)===[],'No anonymous metrics');
 App\Auth\Auth::$allowed=false;check(Highlights::load($pdo,['id'=>7],$now)===[],'No metrics without offer permission');
 App\Auth\Auth::$allowed=true;App\Tenancy\OfferReadMode::$enabled=true;
@@ -39,5 +39,6 @@ check(Highlights::load($pdo,['id'=>7],$now)===[],'No global data in tenant pilot
 $offerAchievements=$result;
 ob_start();require __DIR__.'/../app/Views/dashboard/offer-achievements.php';$html=ob_get_clean();
 check(str_contains($html,'Deine Angebotserfolge') && str_contains($html,'gestern wurden 2 deiner Angebote'),'Rendered achievements');
+check(!str_contains($html,'Versendete Angebote') && str_contains($html,'Angenommene Angebote'),'Sent offer card stays hidden while acceptance card remains');
 echo "Dashboard offer achievement tests passed.\n";
 }

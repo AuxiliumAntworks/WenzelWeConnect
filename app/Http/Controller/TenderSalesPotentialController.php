@@ -32,7 +32,7 @@ final class TenderSalesPotentialController extends AbstractController
             try {
                 $service->save($pdo, $id, $_POST);
                 Audit::log('tender.sales_potential.saved', (int)Auth::user()['id'], 'tender', (string)$id);
-                $this->redirect('/admin/tenders/show?id='.$id.'&sales_potential_saved=1#tender-sales-potential', 303);
+                $this->redirect('/system/tenders/show?id='.$id.'&sales_potential_saved=1#tender-sales-potential', 303);
             } catch (DomainException $e) {
                 http_response_code(422); $error = $e->getMessage();
             }

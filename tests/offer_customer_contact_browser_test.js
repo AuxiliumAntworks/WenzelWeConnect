@@ -3,12 +3,12 @@ const assert=require('node:assert/strict');const path=require('node:path');const
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});try{
  const context=await browser.newContext({viewport:{width:1280,height:950}});const errors=[];context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
  await context.route('**/*',route=>{const u=new URL(route.request().url());
-  if(u.pathname==='/admin/offers/create'||u.pathname==='/admin/offers/customer-contact/create')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/offer_customer_contact_page.php'),u.pathname.includes('customer-contact')?'create':'offer'])});
-  if(u.pathname==='/admin/offers/contact-search')return route.fulfill({json:{ok:true,items:[{id:31,customer_id:1,name:'Müller, Jörg',email:'joerg@example.test',role:'Einkauf'}]}});
+  if(u.pathname==='/system/offers/create'||u.pathname==='/system/offers/customer-contact/create')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/offer_customer_contact_page.php'),u.pathname.includes('customer-contact')?'create':'offer'])});
+  if(u.pathname==='/system/offers/contact-search')return route.fulfill({json:{ok:true,items:[{id:31,customer_id:1,name:'Müller, Jörg',email:'joerg@example.test',role:'Einkauf'}]}});
   if(u.pathname.endsWith('-search'))return route.fulfill({json:{ok:true,items:[]}});
   const file=path.join(__dirname,'../public',u.pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
  });
- const page=await context.newPage();await page.goto('http://offers.test/admin/offers/create');
+ const page=await context.newPage();await page.goto('http://offers.test/system/offers/create');
  await page.evaluate(()=>{window.saved=[];document.querySelector('#offer-form').addEventListener('submit',e=>{e.preventDefault();window.saved.push(Object.fromEntries(new FormData(e.target)));});});
  await page.locator('#save').click();assert.equal(await page.evaluate(()=>window.saved.length),0);
  assert.equal(await page.locator('#offer-contact-search').evaluate(e=>e.validity.valid),false);
@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  const link=page.locator('#offer-new-contact-button');assert.equal(await link.getAttribute('target'),'_blank');assert.equal(await link.getAttribute('uk-toggle'),null);
  const next=context.waitForEvent('page');await link.click();const popup=await next;await popup.waitForLoadState();
  assert.equal(new URL(popup.url()).searchParams.get('customer_id'),'1');assert.equal(await popup.evaluate(()=>window.opener),null);
- assert.equal(page.url(),'http://offers.test/admin/offers/create');
+ assert.equal(page.url(),'http://offers.test/system/offers/create');
  for(const [key,val] of Object.entries({title:'Ungespeicherter Entwurf',internal_note:'Notiz erhalten',mail_message_id:'original-mail'}))assert.equal(await page.locator('[name='+key+']').inputValue(),val);
  await popup.locator('[data-signature-source]').fill('Jörg Müller\njoerg@example.test');await popup.locator('[data-signature-parse]').click();
  await popup.waitForFunction(()=>document.querySelector('[name=email]').value==='joerg@example.test');

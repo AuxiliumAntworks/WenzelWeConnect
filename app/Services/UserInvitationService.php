@@ -35,7 +35,7 @@ final class UserInvitationService
             $pdo->prepare('UPDATE users SET force_password_change=1, updated_at=NOW() WHERE id=:id')->execute([':id'=>$userId]);
         }
 
-        $link = \App\Services\ApplicationUrlService::absoluteAdmin($server, '/admin/login/invite?token=' . rawurlencode($rawToken));
+        $link = \App\Services\ApplicationUrlService::absoluteAdmin($server, '/system/login/invite?token=' . rawurlencode($rawToken));
         $subject = \App\Services\UserInvitationTemplateService::subject($pdo, $user);
         $body = \App\Services\UserInvitationTemplateService::bodyHtml($pdo, $user, $link);
         $fromEmail = trim((string)OfferSettingStore::get($pdo, 'offer_mail_from_email', 'angebote@wenzel-logistics.com'));

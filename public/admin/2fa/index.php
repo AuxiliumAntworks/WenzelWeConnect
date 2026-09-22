@@ -14,7 +14,7 @@ try {
     $uid = $_SESSION['pre_2fa_user_id'] ?? null;
     if (!$uid) {
         direct_clear_two_factor();
-        direct_redirect('/admin/login/');
+        direct_redirect('/system/login/');
     }
 
     $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
@@ -22,14 +22,14 @@ try {
     $user = $stmt->fetch();
     if (!$user) {
         direct_clear_two_factor();
-        direct_redirect('/admin/login/');
+        direct_redirect('/system/login/');
     }
 
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if (TwoFactorSessionThrottle::isAccountLocked($user)) {
             Audit::log('login.2fa_account_locked', (int)$user['id'], 'users', (string)$user['id']);
             direct_clear_two_factor();
-            direct_redirect('/admin/login/?two_factor_locked=1');
+            direct_redirect('/system/login/?two_factor_locked=1');
         }
 
         $code = preg_replace('/\D+/', '', (string)($_POST['code'] ?? ''));
@@ -59,10 +59,13 @@ try {
                 'account_lock_seconds'=>$failure['account_lock_seconds'],
             ]);
             direct_clear_two_factor();
-            direct_redirect('/admin/login/?two_factor_locked=1');
+            direct_redirect('/system/login/?two_factor_locked=1');
         }
         $error = '2FA-Code ungültig.';
     }
+} catch (\App\Tenancy\TenantLoginDenied $e) {
+    http_response_code(403);
+    $error = $e->getMessage();
 } catch (Throwable $e) {
     error_log('Admin 2FA failed: ' . $e->getMessage());
     http_response_code(500);
@@ -85,6 +88,6 @@ echo '<form method="post">' . direct_csrf_field();
 echo '<div class="uk-margin"><label>2FA-Code</label><input class="uk-input" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-stelliger Code"></div>';
 echo '<button class="uk-button w-primary uk-width-1-1">Weiter</button>';
 echo '</form>';
-echo '<p class="uk-margin-top"><a href="/admin/login/">Zurück zum Login</a></p>';
+echo '<p class="uk-margin-top"><a href="/system/login/">Zurück zum Login</a></p>';
 echo '</div></main>';
 direct_admin_html_end();

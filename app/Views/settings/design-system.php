@@ -26,8 +26,8 @@ use App\Admin\Ui;
             <p class="wc-card__subtitle">Referenz, Qualitätssicherung und visuelle Abnahme des globalen Systems.</p>
         </div>
         <div class="wc-actions">
-            <?= Ui::button('Markenwerte bearbeiten', '/admin/settings/design', 'secondary', 'paint-bucket') ?>
-            <?= Ui::button('Design-Regeln lesen', '/admin/settings/design-system#regeln', 'ghost', 'file-text') ?>
+            <?= Ui::button('Markenwerte bearbeiten', '/system/settings/design', 'secondary', 'paint-bucket') ?>
+            <?= Ui::button('Design-Regeln lesen', '/system/settings/design-system#regeln', 'ghost', 'file-text') ?>
         </div>
     </div>
 
@@ -52,6 +52,16 @@ use App\Admin\Ui;
         </div>
     </section>
 
+    <section class="wc-section wc-agenda" id="agenda">
+        <header class="wc-section__header"><span class="wc-section__icon" uk-icon="calendar" aria-hidden="true"></span><div class="wc-section__heading"><h2 class="wc-section__title">Agenda / persönliche Arbeitsliste</h2><p class="wc-section__subtitle">Gruppierte Vorgänge mit Zeit, Kontext und nächster Aktion.</p></div></header>
+        <div class="wc-section__body">
+            <div class="wc-agenda__group"><h3 class="wc-agenda__group-title"><?= Ui::badge('Heute','neutral','clock') ?><span class="wc-agenda__count">1</span></h3>
+                <ul class="wc-agenda__list"><li class="wc-agenda__row"><div class="wc-agenda__when"><time>14:00</time><small>Heute</small></div><div class="wc-agenda__content"><a href="#agenda" class="wc-agenda__title">Transportangebot nachfassen</a><span class="wc-agenda__meta">MUS · Muster Logistik GmbH</span></div><?= Ui::badge('Lead','neutral') ?><div class="wc-actions wc-agenda__actions"><?= Ui::button('Öffnen','#agenda','secondary') ?><button type="button" class="wc-pin-action" aria-label="Anheften" title="Anheften"><span uk-icon="icon: plus; ratio: .7" aria-hidden="true"></span></button></div></li></ul>
+            </div>
+            <p class="wc-field__help">wc-agenda: Überfälliges zuerst, danach heutige Aufgaben und Freigaben. Zeit und Kunde bleiben sichtbar; maximal fünf Zeilen je Gruppe vor „Weitere anzeigen“. Buttons, Badges, Sections und Leerzustände verwenden die globalen Komponenten. Die globale Anheften-Aktion wc-pin-action steht als dezentes Plus rechts, ohne Rahmen oder Schatten; die unsichtbare Klickfläche bleibt mindestens 44 px groß. wc-quiet-icon-action verwendet dieselbe zurückhaltende Darstellung für sekundäre Symbolaktionen wie das Entfernen eines Schreibtischverweises.</p>
+        </div>
+    </section>
+
     <section class="wc-card" id="abstaende">
         <div class="wc-card__header">
             <div>
@@ -60,7 +70,7 @@ use App\Admin\Ui;
             </div>
             <?= Ui::badge('Global aktiv', 'success', 'check') ?>
         </div>
-        <form class="wc-spacing-form" method="post" action="/admin/settings/design-system/spacing">
+        <form class="wc-spacing-form" method="post" action="/system/settings/design-system/spacing">
             <?= csrf_field() ?>
             <div class="wc-spacing-grid">
                 <?php foreach ([
@@ -95,7 +105,7 @@ use App\Admin\Ui;
                 <h2 class="wc-card__title">Globale Aktionsfarben</h2>
                 <p class="wc-card__subtitle">Diese administrierbaren Ampelfarben kennzeichnen Entscheidungen. Sie sind keine frei austauschbaren Dekorationsfarben.</p>
             </div>
-            <?= Ui::button('Aktionsfarben bearbeiten', '/admin/settings/project-colors', 'secondary', 'paint-bucket') ?>
+            <?= Ui::button('Aktionsfarben bearbeiten', '/system/settings/project-colors', 'secondary', 'paint-bucket') ?>
         </div>
         <div class="wc-token-grid">
             <?php foreach ([
@@ -127,7 +137,7 @@ use App\Admin\Ui;
             </div>
             <div class="wc-page-header wc-page-header--catalog">
                 <div class="wc-page-header__content">
-                    <div class="wc-page-header__kicker">Admin-Bereich</div>
+                    <div class="wc-page-header__kicker">Kunden</div>
                     <h3 class="wc-page-header__title">Unternehmen</h3>
                     <p class="wc-page-header__subtitle">Kundendaten, Kontakte und Vertriebsaktivitäten zentral verwalten.</p>
                 </div>
@@ -171,6 +181,7 @@ use App\Admin\Ui;
             </div>
             <ul class="wc-guideline-list">
                 <li><code>wc-filter-surface</code> wird für serverseitige Livesuche und Filter in Listen- und Tabellenansichten verwendet.</li>
+                <li><code>wc-filter-surface__form--extended</code> ordnet umfangreiche Listenfilter in vier, auf Tablet zwei und mobil einer Spalte an. Labels und Livesuche-Felder bleiben bündig; Filteraktionen stehen in einer eigenen Gruppe.</li>
                 <li>Die Fläche ist dunkel; Labels sind hell und Eingabefelder bleiben für maximalen Kontrast weiß.</li>
                 <li>Suche und Filter wirken zuerst auf den Gesamtbestand und setzen die Paginierung auf Seite 1.</li>
                 <li>Filtern bleibt sekundär, Zurücksetzen bleibt Ghost; die fachliche Hauptaktion steht getrennt rechts.</li>

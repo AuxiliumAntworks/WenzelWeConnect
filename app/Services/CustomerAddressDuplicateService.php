@@ -42,7 +42,7 @@ final class CustomerAddressDuplicateService
                     'address'=>implode(', ', array_filter([(string)$row['street'], (string)$row['street_addition'], trim($row['zip'].' '.$row['city']), (string)$row['country_code']])),
                     'type'=>CustomerAddressService::typeLabels()[(string)$row['address_type']] ?? 'Adresse',
                     'exact'=>$exact,
-                    'url'=>'/admin/customers/show?id='.(int)$row['customer_id'].($main ? '' : '#customer-tab-addresses'),
+                    'url'=>'/system/customers/show?id='.(int)$row['customer_id'].($main ? '' : '#customer-tab-addresses'),
                 ];
             }
         }

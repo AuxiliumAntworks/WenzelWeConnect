@@ -20,7 +20,7 @@ final class LeadCalendarActionController
         csrf_check();
         $pdo = Database::pdo();
         $result = LeadCalendarActionService::pullAll($pdo, current_user_id(), $_SERVER);
-        redirect('/admin/system/oauth-login?calendar_pull_all=1&calendar_imported='.(int) $result['imported'].'&calendar_updated='.(int) $result['updated'].'&calendar_unchanged='.(int) $result['unchanged'].'&calendar_conflicts='.(int) $result['conflict'].'&calendar_deleted='.(int) $result['deleted'].'&calendar_failed='.(int) $result['failed']);
+        redirect('/system/system/oauth-login?calendar_pull_all=1&calendar_imported='.(int) $result['imported'].'&calendar_updated='.(int) $result['updated'].'&calendar_unchanged='.(int) $result['unchanged'].'&calendar_conflicts='.(int) $result['conflict'].'&calendar_deleted='.(int) $result['deleted'].'&calendar_failed='.(int) $result['failed']);
     }
 
     public function pull(): void
@@ -30,9 +30,9 @@ final class LeadCalendarActionController
         $leadId = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
         try {
             $status = \App\Services\LeadCalendarSyncService::pull(\current_user_id(), $_SERVER, Database::pdo(), $leadId, true);
-            redirect('/admin/leads/show?id='.$leadId.'&calendar_pulled='.urlencode($status));
+            redirect('/system/leads/show?id='.$leadId.'&calendar_pulled='.urlencode($status));
         } catch (Throwable $exception) {
-            redirect('/admin/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage()));
+            redirect('/system/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage()));
         }
     }
 
@@ -44,7 +44,7 @@ final class LeadCalendarActionController
         $pdo = Database::pdo();
         $counts = LeadCalendarActionService::syncAll($pdo, current_user_id(), $_SERVER);
         $synced = $counts['synced']; $failed = $counts['failed'];
-        redirect('/admin/system/oauth-login?calendar_sync_all=1&calendar_synced='.$synced.'&calendar_failed='.$failed);
+        redirect('/system/system/oauth-login?calendar_sync_all=1&calendar_synced='.$synced.'&calendar_failed='.$failed);
     }
 
     public function resyncAppointments(): void
@@ -54,9 +54,9 @@ final class LeadCalendarActionController
         csrf_check();
         try {
             $result = \App\Services\LeadCalendarSyncService::resyncAppointments(\current_user_id(), Database::pdo(), null);
-            redirect('/admin/system/oauth-login?calendar_resync_appointments=1&calendar_resync_processed='.(int) $result['processed'].'&calendar_resync_moved='.(int) $result['moved'].'&calendar_resync_resynced='.(int) $result['resynced'].'&calendar_resync_recreated='.(int) $result['recreated'].'&calendar_resync_old_deleted='.(int) $result['old_deleted'].'&calendar_resync_skipped='.(int) $result['skipped'].'&calendar_resync_failed='.(int) $result['failed']);
+            redirect('/system/system/oauth-login?calendar_resync_appointments=1&calendar_resync_processed='.(int) $result['processed'].'&calendar_resync_moved='.(int) $result['moved'].'&calendar_resync_resynced='.(int) $result['resynced'].'&calendar_resync_recreated='.(int) $result['recreated'].'&calendar_resync_old_deleted='.(int) $result['old_deleted'].'&calendar_resync_skipped='.(int) $result['skipped'].'&calendar_resync_failed='.(int) $result['failed']);
         } catch (Throwable $exception) {
-            redirect('/admin/system/oauth-login?calendar_error='.urlencode($exception->getMessage()));
+            redirect('/system/system/oauth-login?calendar_error='.urlencode($exception->getMessage()));
         }
     }
 
@@ -67,9 +67,9 @@ final class LeadCalendarActionController
         $leadId = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
         try {
             \App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, Database::pdo(), $leadId, true, true);
-            redirect('/admin/leads/show?id='.$leadId.'&calendar_synced=1');
+            redirect('/system/leads/show?id='.$leadId.'&calendar_synced=1');
         } catch (Throwable $exception) {
-            redirect('/admin/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage()));
+            redirect('/system/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage()));
         }
     }
 
@@ -87,13 +87,13 @@ final class LeadCalendarActionController
         }
         try {
             LeadCalendarActionService::recreate($pdo, current_user_id(), $_SERVER, $leadId);
-            redirect('/admin/leads/show?id='.$leadId.'&calendar_recreated=1');
+            redirect('/system/leads/show?id='.$leadId.'&calendar_recreated=1');
         } catch (Throwable $exception) {
             try {
                 $pdo->prepare('UPDATE leads SET outlook_sync_status="error",outlook_sync_error=:error WHERE id=:lead_id')->execute([':error' => mb_substr($exception->getMessage(), 0, 2000), ':lead_id' => $leadId]);
             } catch (Throwable $ignored) {
             }
-            redirect('/admin/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage()));
+            redirect('/system/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage()));
         }
     }
 }

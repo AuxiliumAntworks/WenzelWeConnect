@@ -14,7 +14,7 @@ check(TenantDomain::baseUrl('globalmind',$pdo)==='https://weconnect.global-mind.
 check(TenantDomain::baseUrl('wenzel',$pdo)==='https://weconnect.wenzel-logistics.com');
 try{TenantDomain::baseUrl('unknown',$pdo);throw new RuntimeException('Unknown tenant accepted');}catch(DomainException){}
 $root=dirname(__DIR__);
-foreach(['/','/admin/login/','/angebot?token=invalid'] as $path){
+foreach(['/','/system/login/','/angebot?token=invalid'] as $path){
     $code='$_SERVER["HTTP_HOST"]="weconnect.global-mind.at";$_SERVER["REQUEST_URI"]='.var_export($path,true).';register_shutdown_function(function(){echo " STATUS=".http_response_code();});require '.var_export($root.'/app/bootstrap.php',true).';echo "UNREACHABLE";';
     $output=shell_exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($code));
     check(str_contains($output,'STATUS=503')&&!str_contains($output,'UNREACHABLE'));

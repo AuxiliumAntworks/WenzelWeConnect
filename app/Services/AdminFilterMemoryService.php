@@ -28,7 +28,7 @@ final class AdminFilterMemoryService
 
     public static function storageKey(string $path, array $query): string
 {
-    if ($path !== '/admin/offers') { return $path; }
+    if ($path !== '/system/offers') { return $path; }
 
     $scope = trim(is_scalar($query['scope'] ?? null) ? (string)$query['scope'] : '');
     if (!in_array($scope, ['mine', 'approvals'], true)) { $scope = 'all'; }
@@ -44,7 +44,7 @@ final class AdminFilterMemoryService
     $allowedPaths = array_values(array_unique(array_map($normalizePath, $allowedPaths)));
     $fallback = $normalizePath($fallback);
     if (!in_array($fallback, $allowedPaths, true)) {
-        $fallback = $allowedPaths[0] ?? '/admin';
+        $fallback = $allowedPaths[0] ?? '/system';
     }
 
     $routes = self::routes();
@@ -66,11 +66,11 @@ final class AdminFilterMemoryService
         $path = $fallback;
         $memory = is_array($session['admin_filter_memory'] ?? null) ? $session['admin_filter_memory'] : [];
         $stored = $memory[$path] ?? [];
-        if ($path === '/admin/offers') {
+        if ($path === '/system/offers') {
             $offerStates = array_filter(
                 $memory,
                 static fn(mixed $state, mixed $key): bool => is_string($key)
-                    && str_starts_with($key, '/admin/offers|scope=')
+                    && str_starts_with($key, '/system/offers|scope=')
                     && is_array($state),
                 ARRAY_FILTER_USE_BOTH
             );
@@ -126,7 +126,7 @@ final class AdminFilterMemoryService
             $clean = self::sanitize($value);
             if ($clean !== null) { $remaining[(string)$key] = $clean; }
         }
-        if ($normalized === '/admin/offers' && !isset($remaining['scope'])) {
+        if ($normalized === '/system/offers' && !isset($remaining['scope'])) {
             $remaining['scope'] = 'all';
         }
         $target = $normalized . ($remaining ? ('?' . http_build_query($remaining)) : '');
@@ -139,16 +139,16 @@ final class AdminFilterMemoryService
     foreach ($query as $key => $value) {
         if (!isset($allowed[(string)$key])) { continue; }
         $hasAllowedParameter = true;
-        if ($normalized !== '/admin/offers' || (string)$key !== 'scope') {
+        if ($normalized !== '/system/offers' || (string)$key !== 'scope') {
             $hasFilterParameter = true;
         }
         $clean = self::sanitize($value);
         if ($clean !== null) { $filterState[(string)$key] = $clean; }
     }
 
-    // Ein Menülink wie /admin/offers?scope=mine wählt nur die Ansicht aus.
+    // Ein Menülink wie /system/offers?scope=mine wählt nur die Ansicht aus.
     // Er darf den zuvor darin gespeicherten Suchbegriff nicht löschen.
-    if ($normalized === '/admin/offers' && $hasAllowedParameter && !$hasFilterParameter) {
+    if ($normalized === '/system/offers' && $hasAllowedParameter && !$hasFilterParameter) {
         $saved = $session[$storeKey][$memoryKey]['query'] ?? null;
 
         // Bereits bestehende Sessions aus der Zeit vor den getrennten
@@ -156,7 +156,7 @@ final class AdminFilterMemoryService
         if (!is_array($saved)) {
             $legacy = $session[$storeKey][$normalized] ?? null;
             $legacyQuery = is_array($legacy['query'] ?? null) ? $legacy['query'] : null;
-            $requestedScope = str_replace('/admin/offers|scope=', '', $memoryKey);
+            $requestedScope = str_replace('/system/offers|scope=', '', $memoryKey);
             $legacyScope = trim(is_scalar($legacyQuery['scope'] ?? null) ? (string)$legacyQuery['scope'] : '');
             if ($legacyQuery && (($requestedScope === 'all' && !in_array($legacyScope, ['mine', 'approvals'], true)) || $legacyScope === $requestedScope)) {
                 $saved = $legacyQuery;

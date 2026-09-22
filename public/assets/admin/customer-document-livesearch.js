@@ -44,7 +44,7 @@
             offerOpenButton.addEventListener('click', function () {
                 var offerId = offerOpenButton.dataset.offerId || '';
                 if (!offerId) return;
-                var opened = window.open('/admin/offers/show?id=' + encodeURIComponent(offerId), '_blank', 'noopener');
+                var opened = window.open('/system/offers/show?id=' + encodeURIComponent(offerId), '_blank', 'noopener');
                 if (opened) opened.opener = null;
             });
         }
@@ -136,7 +136,7 @@
                 searchInput.dataset.selectedLabel = selectedLabel;
                 const api = WenzelCompanyPicker.mount({input:searchInput, value:valueInput,
                     initial:{id:valueInput.value,name:searchInput.dataset.initialName || searchInput.value,number:searchInput.dataset.initialNumber,place:searchInput.dataset.initialPlace},
-                    search:async(q,signal)=>{const response=await fetch('/admin/leads/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+                    search:async(q,signal)=>{const response=await fetch('/system/leads/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
                     onSelect:selectItem,
                     onClear:()=>{clearContact();clearOffer();searchInput.dataset.selectedLabel='';valueInput.dataset.previousValue='';searchInput.dispatchEvent(new CustomEvent('document-live-selection',{bubbles:true}));}
                 });
@@ -192,10 +192,10 @@
                     ? 'Kunden werden gesucht …'
                     : (kind === 'contact' ? 'Ansprechpartner werden gesucht …' : 'Angebote werden gesucht …'));
                 var url = kind === 'customer'
-                    ? '/admin/leads/customer-search?q=' + encodeURIComponent(query)
+                    ? '/system/leads/customer-search?q=' + encodeURIComponent(query)
                     : (kind === 'contact'
-                        ? '/admin/leads/contact-search?customer_id=' + encodeURIComponent(selectedCustomerId) + '&q=' + encodeURIComponent(query)
-                        : '/admin/documents/offer-search?customer_id=' + encodeURIComponent(selectedCustomerId) + '&q=' + encodeURIComponent(query));
+                        ? '/system/leads/contact-search?customer_id=' + encodeURIComponent(selectedCustomerId) + '&q=' + encodeURIComponent(query)
+                        : '/system/documents/offer-search?customer_id=' + encodeURIComponent(selectedCustomerId) + '&q=' + encodeURIComponent(query));
                 fetchJson(url).then(function (data) {
                     render(data && data.ok ? (data.items || []) : []);
                 }).catch(function () {
@@ -300,7 +300,7 @@
             var parameters = new URLSearchParams();
             if (customerId) parameters.set('customer_id', customerId);
             if (customerId && contactId) parameters.set('customer_contact_id', contactId);
-            newLetterButton.href = '/admin/documents/edit' + (parameters.toString() ? '?' + parameters.toString() : '');
+            newLetterButton.href = '/system/documents/edit' + (parameters.toString() ? '?' + parameters.toString() : '');
         }
         document.addEventListener('document-live-selection', syncNewLetterLink);
         document.addEventListener('input', function (event) {

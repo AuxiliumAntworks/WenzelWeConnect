@@ -6,12 +6,12 @@ page_start('Angebotsrechte · '.$panel['target']['name'],$type==='role'?'Wirksam
 ?>
 <div class="wc-stack wc-stack--vertical">
 <?= Ui::alert('Speichern ändert die wirksamen Aktionswerte im lokalen Mandantenmodell. Datenstufen, Objektumfang und fachliche Prüfungen gelten zusätzlich. Noch nicht angeschlossene Systemwege verwenden weiterhin ihre bisherigen Regeln.','info','Wirksame Aktionsrechte') ?>
-<div class="wc-stack"><?= Ui::badge($panel['context']['name'],'neutral','world') ?><?= Ui::button('Mandanten & Rechte','/admin/settings/tenant-rights?tenant='.$tenant,'secondary','arrow-left') ?></div>
+<div class="wc-stack"><?= Ui::badge($panel['context']['name'],'neutral','world') ?><?= Ui::button('Mandanten & Rechte','/system/settings/tenant-rights?tenant='.$tenant,'secondary','arrow-left') ?></div>
 <?php if($error): ?><?= Ui::alert($error,'danger','Nicht gespeichert') ?><?php elseif(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">39 Angebotsfunktionen</h2></div></header><div class="wc-section__body wc-stack wc-stack--vertical">
 <?php if($panel['target']['own']): ?><?= Ui::alert('Eigene Rechte und zugewiesene eigene Rollen können hier nur angesehen werden.','info','Eigene Rechte geschützt') ?><?php endif; ?>
 <p class="wc-field__help"><?= $type==='user'?'„Rollenstandard verwenden“ entfernt die persönliche Ausnahme. Das Berechtigungsergebnis prüft Datenstufe und Aktion, noch kein konkretes Angebot.':'Rollen werden kombiniert: Eine verweigernde Rolle hebt die Erlaubnis einer weiteren Rolle nicht auf. „Nicht festgelegt“ entfernt die Festlegung dieser Rolle.' ?></p>
-<form method="post" action="/admin/tenant-actions" class="wc-stack wc-stack--vertical">
+<form method="post" action="/system/tenant-actions" class="wc-stack wc-stack--vertical">
 <?= csrf_field() ?><input type="hidden" name="context" value="<?= e($fields['context']) ?>"><input type="hidden" name="signature" value="<?= e($fields['signature']) ?>">
 <div class="wc-table-wrap"><table class="wc-table wc-table--responsive"><thead><tr><th>Funktion</th><th><?= $type==='user'?'Persönliche Ausnahme':'Rollenstandard' ?></th><?php if($type==='user'): ?><th>Berechtigungsergebnis</th><?php endif; ?></tr></thead><tbody>
 <?php foreach(OfferActionCatalog::LABELS as $key=>$label): ?><tr><td data-label="Funktion"><?= e($label) ?></td><td data-label="Einstellung"><?php if($panel['target']['own']): ?><?= e($labels[$panel['decisions'][$key]]) ?><?php else: ?><?= Ui::dropdown('decisions['.$key.']',$labels,$panel['decisions'][$key],'effective-'.str_replace('.','-',$key),['aria-label'=>$label]) ?><?php endif; ?></td><?php if($type==='user'): ?><td data-label="Berechtigungsergebnis"><?= $panel['effective'][$key]?'Erlaubt, sofern Objekt und Fachregeln passen':'Gesperrt' ?></td><?php endif; ?></tr><?php endforeach; ?>

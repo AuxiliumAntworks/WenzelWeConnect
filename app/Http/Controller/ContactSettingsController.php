@@ -108,7 +108,7 @@ final class ContactSettingsController extends AbstractController
                     $contactId = (int)($_POST['id'] ?? 0);
                     if (!current_user_is_superadmin()) {
                         $_SESSION['contact_delete_error'] = 'Nur Superadmins dürfen Ansprechpartner löschen.';
-                        redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&error=delete#contact-editor');
+                        redirect('/system/settings/contacts?edit=contact&id='.$contactId.'&error=delete#contact-editor');
                     }
                     try {
                         if ($contactId <= 0) { throw new RuntimeException('Ansprechpartner fehlt.'); }
@@ -144,11 +144,11 @@ final class ContactSettingsController extends AbstractController
                         $after['deleted_by'] = (int)(current_user_id() ?: 0) ?: null;
                         Audit::change('wenzel_contact',(string)$contactId,$before,$after,current_user_id(),'contact.deleted',['table_name'=>'wenzel_contacts','record_id'=>(string)$contactId]);
                         $_SESSION['contact_delete_notice'] = 'Der Ansprechpartner wurde gelöscht. Historische Angebotszuordnungen bleiben erhalten.';
-                        redirect('/admin/settings/contacts?deleted=1#contacts');
+                        redirect('/system/settings/contacts?deleted=1#contacts');
                     } catch (Throwable $contactDeleteException) {
                         if ($pdo->inTransaction()) { $pdo->rollBack(); }
                         $_SESSION['contact_delete_error'] = $contactDeleteException->getMessage();
-                        redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&error=delete#contact-editor');
+                        redirect('/system/settings/contacts?edit=contact&id='.$contactId.'&error=delete#contact-editor');
                     }
                 }
 
@@ -178,7 +178,7 @@ final class ContactSettingsController extends AbstractController
                             $pdo->prepare('INSERT INTO wenzel_contact_departments (name, sort_order, order_mail_contact_id, is_active, created_at, updated_at) VALUES (:name,:sort_order,:order_mail_contact_id,:is_active,NOW(),NOW())')->execute($data);
                         }
                     }
-                    redirect('/admin/settings/contacts?saved=1#departments');
+                    redirect('/system/settings/contacts?saved=1#departments');
                 }
 
 
@@ -188,10 +188,10 @@ final class ContactSettingsController extends AbstractController
                     } catch (Throwable $error) {
                         $_SESSION['contact_save_error']=$error instanceof \DomainException ? $error->getMessage() : 'Die Zuordnung konnte nicht gespeichert werden.';
                         error_log('Department responsibility save failed: '.$error->getMessage());
-                        redirect('/admin/settings/contacts?edit=department_assignment&id='.(int)($_POST['department_id']??0).'&error=assignment#department-assignment-editor');
+                        redirect('/system/settings/contacts?edit=department_assignment&id='.(int)($_POST['department_id']??0).'&error=assignment#department-assignment-editor');
                     }
                     Audit::log('contact.department_responsibility_saved',current_user_id(),'wenzel_contact_department',(string)$departmentId,['area_id'=>(int)($_POST['area_id']??0)]);
-                    redirect('/admin/settings/contacts?edit=department_assignment&id='.$departmentId.'&saved=1#department-assignment-editor');
+                    redirect('/system/settings/contacts?edit=department_assignment&id='.$departmentId.'&saved=1#department-assignment-editor');
                 }
 
                 if ($action === 'save_area' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) {
@@ -201,9 +201,9 @@ final class ContactSettingsController extends AbstractController
                     } catch (Throwable $error) {
                         $_SESSION['contact_save_error'] = $error instanceof \DomainException ? $error->getMessage() : 'Die Zuordnung konnte nicht gespeichert werden. Bitte erneut versuchen.';
                         error_log('Contact responsibility matrix save failed: '.$error->getMessage());
-                        redirect('/admin/settings/contacts?edit=area&id='.(int)($_POST['id'] ?? 0).'&error=matrix#areas');
+                        redirect('/system/settings/contacts?edit=area&id='.(int)($_POST['id'] ?? 0).'&error=matrix#areas');
                     }
-                    redirect('/admin/settings/contacts?saved=1#areas');
+                    redirect('/system/settings/contacts?saved=1#areas');
                 }
 
                 if ($action === 'save_contact_responsibilities') {
@@ -217,13 +217,13 @@ final class ContactSettingsController extends AbstractController
                                 exit('Gelöschte Ansprechpartner dürfen ausschließlich von Superadmins bearbeitet werden.');
                             }
                             $_SESSION['contact_save_error'] = 'Für gelöschte Ansprechpartner können keine aktiven Verantwortlichkeiten gespeichert werden.';
-                            redirect('/admin/settings/contacts?status=deleted&edit=contact&id='.$contactId.'&error=deleted#contact-editor');
+                            redirect('/system/settings/contacts?status=deleted&edit=contact&id='.$contactId.'&error=deleted#contact-editor');
                         }
                     }
                     if ($contactId > 0) {
                         \App\Services\OfferContactAreaService::saveResponsibilities($pdo, $contactId, is_array($_POST['responsibility_area_leads'] ?? null) ? $_POST['responsibility_area_leads'] : [], is_array($_POST['responsibility_dispatchers'] ?? null) ? $_POST['responsibility_dispatchers'] : []);
                     }
-                    redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&saved=1#contact-responsibilities');
+                    redirect('/system/settings/contacts?edit=contact&id='.$contactId.'&saved=1#contact-responsibilities');
                 }
 
                 if ($action === 'save_role' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles')) {
@@ -236,7 +236,7 @@ final class ContactSettingsController extends AbstractController
                         if ($id > 0) { $data[':id']=$id; $pdo->prepare('UPDATE wenzel_contact_roles SET code=:code, name=:name, sort_order=:sort_order, is_active=:is_active, updated_at=NOW() WHERE id=:id')->execute($data); }
                         else { $pdo->prepare('INSERT INTO wenzel_contact_roles (code, name, sort_order, is_active, created_at, updated_at) VALUES (:code,:name,:sort_order,:is_active,NOW(),NOW())')->execute($data); }
                     }
-                    redirect('/admin/settings/contacts?saved=1#roles');
+                    redirect('/system/settings/contacts?saved=1#roles');
                 }
 
                 if ($action === 'save_contact') {
@@ -300,7 +300,7 @@ final class ContactSettingsController extends AbstractController
                     } catch (Throwable $emailError) {
                         $_SESSION['contact_save_error'] = $emailError instanceof \InvalidArgumentException
                             ? $emailError->getMessage() : 'Die E-Mail-Felder konnten nicht vorbereitet werden. Bitte Datenbankmigration 331 prüfen.';
-                        redirect('/admin/settings/contacts?'.$deletedContactReturn.($id>0?'edit=contact&id='.$id.'&':'open=contact&').'error=email_invalid#contact-editor');
+                        redirect('/system/settings/contacts?'.$deletedContactReturn.($id>0?'edit=contact&id='.$id.'&':'open=contact&').'error=email_invalid#contact-editor');
                     }
                     try {
                         if (isset($_FILES['photo_file'])) {
@@ -313,7 +313,7 @@ final class ContactSettingsController extends AbstractController
                         }
                     } catch (Throwable $uploadException) {
                         $_SESSION['contact_upload_error'] = $uploadException->getMessage();
-                        redirect('/admin/settings/contacts?'.$deletedContactReturn.'error=upload#contacts');
+                        redirect('/system/settings/contacts?'.$deletedContactReturn.'error=upload#contacts');
                     }
                     if ($data[':name'] !== '') {
                         try {
@@ -417,14 +417,14 @@ final class ContactSettingsController extends AbstractController
                                 );
                                 \App\Services\OfferContactAreaService::syncPrimary($pdo, $newContactId, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
                             }
-                            redirect('/admin/settings/contacts?'.$deletedContactReturn.'saved=1#contacts');
+                            redirect('/system/settings/contacts?'.$deletedContactReturn.'saved=1#contacts');
                         } catch (Throwable $contactSaveException) {
                             $_SESSION['contact_save_error'] = $contactSaveException->getMessage();
-                            redirect('/admin/settings/contacts?'.$deletedContactReturn.'error=save#contact-editor');
+                            redirect('/system/settings/contacts?'.$deletedContactReturn.'error=save#contact-editor');
                         }
                     }
                     $_SESSION['contact_save_error'] = 'Name fehlt. Der Ansprechpartner wurde nicht gespeichert.';
-                    redirect('/admin/settings/contacts?'.$deletedContactReturn.'error=validation#contact-editor');
+                    redirect('/system/settings/contacts?'.$deletedContactReturn.'error=validation#contact-editor');
                 }
             }
 

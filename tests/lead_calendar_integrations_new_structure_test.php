@@ -26,7 +26,7 @@ foreach ([
     'COALESCE(outlook_sync_status,"")<>"synced"' => $legacy,
     'LIMIT 25' => $legacy,
     'Zeitbudget des Kalender-Cronlaufs ausgeschöpft' => file_get_contents($root.'/app/Services/GraphClient.php'),
-    '/admin/system/cron-jobs' => $settingsView,
+    '/system/system/cron-jobs' => $settingsView,
     'System-Cron-Schlüssel' => $settingsView,
 ] as $needle => $haystack) {
     if (!str_contains($haystack, $needle)) {

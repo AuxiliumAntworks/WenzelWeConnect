@@ -2,11 +2,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});try{
  const page=await browser.newPage({viewport:{width:1440,height:1050}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const url=new URL(route.request().url());
-  if(url.pathname==='/admin/settings/tender-categories')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[path.join(__dirname,'support/tender_category_settings_page.php')])});
+  if(url.pathname==='/system/settings/tender-categories')return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[path.join(__dirname,'support/tender_category_settings_page.php')])});
   if(url.pathname.endsWith('/analysis')){url.searchParams.set('kind',url.pathname.includes('tenders')?'tenders':'offers');return route.fulfill({contentType:'text/html; charset=utf-8',body:execFileSync('php',[path.join(__dirname,'support/commercial_status_analysis_page.php'),url.searchParams.toString()])});}
   const file=path.join(__dirname,'../public',url.pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
  });
- await page.goto('http://analysis.test/admin/offers/analysis');
+ await page.goto('http://analysis.test/system/offers/analysis');
  assert.equal(await page.locator('[data-analysis-total]').innerText(),'5');
  assert.deepEqual(await page.locator('#analysisSales option').allTextContents(),['Alle Kunden','Adler, Özlem (inaktiv)','Berger, Eva','Müller, Jörg']);
  await page.locator('#analysisSales').selectOption('11');await page.getByRole('button',{name:'Auswerten',exact:true}).click();
@@ -21,7 +21,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  assert.equal(await page.locator('#analysisBasis option').allTextContents().then(xs=>xs.join(',')),'Angebotsdatum');
  await page.locator('#analysisFrom').fill('2025-01-01');await page.locator('#analysisTo').fill('2025-12-31');await page.getByRole('button',{name:'Auswerten',exact:true}).click();
  assert.equal(await page.locator('[data-analysis-total]').innerText(),'0');assert(await page.getByText('Keine Angebote im gewählten Zeitraum.').isVisible());
- await page.goto('http://analysis.test/admin/tenders/analysis');assert.equal(await page.locator('[data-analysis-total]').innerText(),'3');
+ await page.goto('http://analysis.test/system/tenders/analysis');assert.equal(await page.locator('[data-analysis-total]').innerText(),'3');
  assert.deepEqual(await page.locator('#analysisCategory option').allTextContents(),['Alle Kategorien','Jahresausschreibungen','Projektausschreibungen','Spot-Ausschreibung','Ohne Kategorie']);
  await page.locator('#analysisCategory').selectOption('annual');await page.getByRole('button',{name:'Auswerten',exact:true}).click();
  assert.equal(await page.locator('[data-analysis-total]').innerText(),'1');
@@ -29,9 +29,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await page.locator('#analysisCategory').selectOption('');await page.getByRole('button',{name:'Auswerten',exact:true}).click();
  await page.locator('#analysisBasis').selectOption('submission_deadline');await page.getByRole('button',{name:'Auswerten',exact:true}).click();assert.equal(await page.locator('[data-analysis-total]').innerText(),'2');
  for(const width of [1440,390]){await page.setViewportSize({width,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No viewport overflow');await page.screenshot({path:'/private/tmp/tender-categories-'+width+'.png',fullPage:true});}
- await page.goto('http://analysis.test/admin/offers/analysis');await page.screenshot({path:'/private/tmp/commercial-status-mobile.png',fullPage:true});
+ await page.goto('http://analysis.test/system/offers/analysis');await page.screenshot({path:'/private/tmp/commercial-status-mobile.png',fullPage:true});
  await page.setViewportSize({width:1440,height:1050});await page.screenshot({path:'/private/tmp/commercial-status-desktop.png',fullPage:true});
- await page.goto('http://analysis.test/admin/offers/analysis?wide=1');
+ await page.goto('http://analysis.test/system/offers/analysis?wide=1');
  assert(await page.locator('.wc-status-analysis-months thead th').count()>15,'Exercise all statuses and a long custom heading');
  for(const width of [1440,1280,900,700,390]) {
   await page.setViewportSize({width,height:1050});
@@ -54,7 +54,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert(await page.locator('.wc-status-analysis-'+group+' .wc-status-analysis-column-label').evaluateAll(xs=>xs.every(el=>getComputedStyle(el).writingMode==='vertical-rl')),'All headings including Gesamt are vertical');
   await page.locator('.wc-status-analysis-'+group).screenshot({path:'/private/tmp/commercial-status-'+group+'-desktop.png'});
  }
- await page.goto('http://analysis.test/admin/settings/tender-categories');
+ await page.goto('http://analysis.test/system/settings/tender-categories');
  assert.equal(await page.locator('form').count(),4,'Three categories and an add form');
  assert.equal(await page.locator('#category-name-spot').inputValue(),'Spot-Ausschreibung');
  assert(await page.locator('#category-name-new').isEditable());

@@ -4,7 +4,7 @@
 <form method="post" class="w-form-panel">
 <?= csrf_field() ?><input type="hidden" name="action" value="settings">
 <fieldset class="uk-fieldset"><legend class="uk-legend">Benutzer mit Änderungsrecht</legend>
-<p>Diese Einstellungen können auch unter <a href="/admin/users">Benutzerverwaltung → Benutzer bearbeiten → Außendienst-Zuordnungen</a> je Benutzer gepflegt werden.</p>
+<p>Diese Einstellungen können auch unter <a href="/system/users">Benutzerverwaltung → Benutzer bearbeiten → Außendienst-Zuordnungen</a> je Benutzer gepflegt werden.</p>
 <p>Diese Benutzer dürfen Außendienst-Zuordnungen ändern und Änderungsanforderungen entscheiden. Auch Superadmins und Sysadmin benötigen hierfür eine ausdrückliche Auswahl.</p>
 <?php foreach(\App\Services\PersonNameService::forList($users) as $user): ?>
 <label class="uk-display-block uk-margin-small"><input class="uk-checkbox" type="checkbox" name="user_ids[]" value="<?= (int)$user['id'] ?>"<?= in_array((int)$user['id'],$config['user_ids'],true)?' checked':'' ?>> <?= e($user['name'].' · '.$user['email']) ?></label>

@@ -18,10 +18,10 @@ $write=(bool)$panel['target']['can_write'];
 <tr><td data-label="Wert"><?= e($field[0]) ?></td><td data-label="Bisher"><?php if($key==='logo' && $panel['effective'][$key]): ?><img class="tenant-design-logo" src="<?= e($panel['effective'][$key]) ?>" alt="Bisheriges Logo"><?php else: ?><?= $key==='logo'?'Kein Logo':e($panel['effective'][$key]) ?><?php endif; ?> · <?= $oldOwn?'Eigener Wert':'Grunddesign' ?></td><td data-label="Vorschau"><?php if($key==='logo' && $effective[$key]): ?><img class="tenant-design-logo" src="<?= e($effective[$key]) ?>" alt="Logo-Vorschau"><?php else: ?><?= $key==='logo'?'Kein Logo':e($effective[$key]) ?><?php endif; ?> · <?= $newOwn?'Eigener Wert':'Grunddesign' ?></td></tr>
 <?php endforeach; ?></tbody></table></div>
 <?php if(!$changed): ?><p>Keine Änderungen.</p><?php endif; ?>
-<form method="post" action="/admin/settings/tenant-design"><?php $hidden(); ?><input type="hidden" name="operation" value="save"><input type="hidden" name="draft" value="<?= e($draftId) ?>"><div class="wc-stack"><?= Ui::button('Design speichern','','secondary','check',['type'=>'submit']) ?><?= Ui::button('Vorschau verwerfen','/admin/settings/tenant-design?scope='.$scope,'secondary','close') ?></div></form>
+<form method="post" action="/system/settings/tenant-design"><?php $hidden(); ?><input type="hidden" name="operation" value="save"><input type="hidden" name="draft" value="<?= e($draftId) ?>"><div class="wc-stack"><?= Ui::button('Design speichern','','secondary','check',['type'=>'submit']) ?><?= Ui::button('Vorschau verwerfen','/system/settings/tenant-design?scope='.$scope,'secondary','close') ?></div></form>
 </div></section>
 <?php else: ?>
-<form method="post" action="/admin/settings/tenant-design" enctype="multipart/form-data" class="wc-stack wc-stack--vertical" data-design-dirty>
+<form method="post" action="/system/settings/tenant-design" enctype="multipart/form-data" class="wc-stack wc-stack--vertical" data-design-dirty>
 <?php $hidden(); ?><input type="hidden" name="operation" value="preview">
 <?php foreach(Catalog::GROUPS as $group=>$title): ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title"><?= e($title) ?></h2></header><div class="wc-section__body wc-form-grid">
@@ -44,12 +44,12 @@ $write=(bool)$panel['target']['can_write'];
 <?php if($write): ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Design übernehmen</h2></header><div class="wc-section__body">
 <p>Gruppen auswählen und Quelle anklicken. Die Übernahme wird vor dem Speichern verglichen. Kopierte Werte bleiben unabhängig von späteren Änderungen der Quelle.</p>
-<form method="post" action="/admin/settings/tenant-design"><?php $hidden(); ?><input type="hidden" name="operation" value="copy"><div class="wc-stack">
+<form method="post" action="/system/settings/tenant-design"><?php $hidden(); ?><input type="hidden" name="operation" value="copy"><div class="wc-stack">
 <?php foreach(Catalog::GROUPS as $key=>$label): ?><?= Ui::checkbox('groups[]',$label,$key!=='logo',$key,'',['id'=>'copy-'.$key]) ?><?php endforeach; ?></div><div class="wc-stack">
 <?php foreach($panel['contexts'] as $context):if((int)$context['scope_id']===$scope)continue; ?><?= Ui::button('Von '.$context['name'].' übernehmen','','secondary','copy',['type'=>'submit','name'=>'source','value'=>$context['scope_id']]) ?><?php endforeach; ?></div></form>
 </div></section>
 <?php endif; ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Designstände</h2></header><div class="wc-section__body"><p class="wc-field__help">Letzte 20 Stände · Serverzeit. Wiederherstellen zeigt zuerst eine Vorschau; geerbte Werte verwenden das aktuelle Grunddesign.</p>
-<?php foreach($panel['history'] as $event): ?><form method="post" action="/admin/settings/tenant-design" class="wc-stack"><?php $hidden(); ?><input type="hidden" name="operation" value="restore"><input type="hidden" name="history" value="<?= (int)$event['id'] ?>"><span><?= e($event['occurred_at'].' · '.$event['reason']) ?> · Benutzer #<?= (int)$event['actor_id'] ?></span><?php if($write): ?><?= Ui::button('Stand prüfen','','secondary','history',['type'=>'submit']) ?><?php endif; ?></form><?php endforeach; ?>
+<?php foreach($panel['history'] as $event): ?><form method="post" action="/system/settings/tenant-design" class="wc-stack"><?php $hidden(); ?><input type="hidden" name="operation" value="restore"><input type="hidden" name="history" value="<?= (int)$event['id'] ?>"><span><?= e($event['occurred_at'].' · '.$event['reason']) ?> · Benutzer #<?= (int)$event['actor_id'] ?></span><?php if($write): ?><?= Ui::button('Stand prüfen','','secondary','history',['type'=>'submit']) ?><?php endif; ?></form><?php endforeach; ?>
 </div></section>
 <?php endif; ?></div><?php page_end(); ?>

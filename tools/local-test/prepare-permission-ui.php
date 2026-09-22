@@ -25,4 +25,4 @@ $env=$runtime.'/site/.env';
 $contents=(string)file_get_contents($env);
 $contents=preg_replace('/^TENANT_PERMISSION_UI=.*\R?/m','',$contents);
 file_put_contents($env,rtrim($contents)."\nTENANT_PERMISSION_UI=1\n");chmod($env,0600);
-echo json_encode(['url'=>'http://127.0.0.1:8088/admin/tenant-permissions?tenant='.$w.'&scope=offers','synthetic_user_id'=>$user,'synthetic_role_id'=>$role])."\n";
+echo json_encode(['url'=>'http://127.0.0.1:8088/system/tenant-permissions?tenant='.$w.'&scope=offers','synthetic_user_id'=>$user,'synthetic_role_id'=>$role])."\n";

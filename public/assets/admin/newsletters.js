@@ -157,7 +157,7 @@
     function selectSystemRecipient(item) {
       if (!item || !item.id) return;
       systemResultState('Systemkontakt wird geprüft …');
-      fetch('/admin/newsletters/system-recipient-preset?contact_id='+encodeURIComponent(String(item.id)),{credentials:'same-origin',headers:{Accept:'application/json'}})
+      fetch('/system/newsletters/system-recipient-preset?contact_id='+encodeURIComponent(String(item.id)),{credentials:'same-origin',headers:{Accept:'application/json'}})
         .then(function(response){return response.json().then(function(data){if(!response.ok||!data.ok)throw new Error(data.error||'Systemkontakt konnte nicht geladen werden.');return data;});})
         .then(function(data){
           if(systemCustomerId)systemCustomerId.value=String(data.customer_id||0);
@@ -185,7 +185,7 @@
       var query=systemSearch.value.trim();
       if(query.length<2){systemResultState('Mindestens zwei Zeichen eingeben.');return;}
       systemResultState('Systemkontakte werden gesucht …');
-      fetch('/admin/leads/contact-search?q='+encodeURIComponent(query),{credentials:'same-origin',headers:{Accept:'application/json'}})
+      fetch('/system/leads/contact-search?q='+encodeURIComponent(query),{credentials:'same-origin',headers:{Accept:'application/json'}})
         .then(function(response){return response.json();})
         .then(function(data){
           var items=(data&&Array.isArray(data.items)?data.items:[]).filter(function(item){return item&&item.id&&item.email;});
@@ -413,7 +413,7 @@
       var archive=event.target.closest('[data-image-archive]');if(!archive)return;
       if(!window.confirm('Bild aus der Verwaltung ausblenden? Bestehende Kampagnen behalten es.'))return;
       var data=new URLSearchParams();data.set('_csrf',form.querySelector('[name="_csrf"]').value);data.set('id',archive.getAttribute('data-image-id'));
-      fetch('/admin/newsletters/images/archive',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:data.toString()}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht ausgeblendet werden.');return result;});}).then(function(){archive.closest('[data-image-card]').remove();var empty=document.querySelector('[data-image-empty]');if(empty&&!library.querySelector('[data-image-card]'))empty.hidden=false;}).catch(function(error){window.alert(error.message);});
+      fetch('/system/newsletters/images/archive',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:data.toString()}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht ausgeblendet werden.');return result;});}).then(function(){archive.closest('[data-image-card]').remove();var empty=document.querySelector('[data-image-empty]');if(empty&&!library.querySelector('[data-image-card]'))empty.hidden=false;}).catch(function(error){window.alert(error.message);});
     });
 
     var globalAttachmentImages=document.querySelector('[data-global-attachment-image-library]');
@@ -421,7 +421,7 @@
       var button=event.target.closest('[data-import-global-attachment-image]');if(!button||button.disabled)return;
       var status=document.querySelector('[data-global-attachment-image-status]');
       var data=new URLSearchParams();data.set('_csrf',form.querySelector('[name="_csrf"]').value);data.set('attachment_id',button.getAttribute('data-attachment-id')||'0');button.disabled=true;if(status)status.textContent='Bild wird aus den globalen Anhängen übernommen …';
-      fetch('/admin/newsletters/images/import-attachment',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:data.toString()}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht übernommen werden.');return result.image;});}).then(function(image){var choice=addImageToLibrary(image);if(!choice)throw new Error('Die Bildverwaltung ist nicht verfügbar.');if(status)status.textContent='Bild wurde aus den globalen Anhängen übernommen und eingefügt.';chooseImage(choice);}).catch(function(error){button.disabled=false;if(status)status.textContent=error.message;});
+      fetch('/system/newsletters/images/import-attachment',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:data.toString()}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht übernommen werden.');return result.image;});}).then(function(image){var choice=addImageToLibrary(image);if(!choice)throw new Error('Die Bildverwaltung ist nicht verfügbar.');if(status)status.textContent='Bild wurde aus den globalen Anhängen übernommen und eingefügt.';chooseImage(choice);}).catch(function(error){button.disabled=false;if(status)status.textContent=error.message;});
     });
 
     var uploadButton=document.querySelector('[data-image-upload-button]');
@@ -429,7 +429,7 @@
       var picker=document.querySelector('[data-image-upload]'),alt=document.querySelector('[data-image-upload-alt]'),status=document.querySelector('[data-image-status]');
       if(!picker||!picker.files||!picker.files[0]){if(status)status.textContent='Bitte zuerst eine Bilddatei auswählen.';return;}
       var data=new FormData();data.append('_csrf',form.querySelector('[name="_csrf"]').value);data.append('image',picker.files[0]);data.append('alt_text',alt?alt.value:'');uploadButton.disabled=true;if(status)status.textContent='Bild wird hochgeladen …';
-      fetch('/admin/newsletters/images/upload',{method:'POST',credentials:'same-origin',headers:{'Accept':'application/json'},body:data}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht hochgeladen werden.');return result.image;});}).then(function(image){
+      fetch('/system/newsletters/images/upload',{method:'POST',credentials:'same-origin',headers:{'Accept':'application/json'},body:data}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht hochgeladen werden.');return result.image;});}).then(function(image){
         var choice=addImageToLibrary(image);if(!choice)throw new Error('Die Bildverwaltung ist nicht verfügbar.');picker.value='';if(alt)alt.value='';if(status)status.textContent='Bild wurde hochgeladen und eingefügt.';chooseImage(choice);
       }).catch(function(error){if(status)status.textContent=error.message;}).finally(function(){uploadButton.disabled=false;});
     });
@@ -443,7 +443,7 @@
       if (!csrf) return;
       button.disabled = true;
       var body = new URLSearchParams(); body.set('_csrf', csrf.value);
-      fetch('/admin/newsletters/process', {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},body:body.toString(),credentials:'same-origin'})
+      fetch('/system/newsletters/process', {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},body:body.toString(),credentials:'same-origin'})
         .then(function (response) { return response.json(); })
         .then(function (result) { if (!result.ok) throw new Error(result.error || 'Queue-Fehler'); window.location.reload(); })
         .catch(function (error) { button.disabled = false; window.alert(error.message); });
@@ -461,7 +461,7 @@
     function schedule(){if(active&&document.visibilityState!=='hidden')timer=window.setTimeout(load,3000);}
     function load(){
       window.clearTimeout(timer);
-      fetch('/admin/newsletters/campaigns/progress?id='+encodeURIComponent(campaignId),{credentials:'same-origin',headers:{'Accept':'application/json'},cache:'no-store'})
+      fetch('/system/newsletters/campaigns/progress?id='+encodeURIComponent(campaignId),{credentials:'same-origin',headers:{'Accept':'application/json'},cache:'no-store'})
         .then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Status konnte nicht geladen werden.');return result.progress;});})
         .then(function(progress){
           var total=Number(progress.total||0),pending=Number(progress.pending||0),done=Math.max(0,total-pending),percent=total>0?Math.round(done/total*100):0;

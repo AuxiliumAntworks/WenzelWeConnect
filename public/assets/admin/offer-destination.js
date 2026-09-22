@@ -44,7 +44,7 @@
       var q=input.value.trim();
       if(controller){controller.abort();}
       controller=new AbortController();
-      var url="/admin/customer-addresses/search?customer_id="+encodeURIComponent(customerId)+"&q="+encodeURIComponent(q);
+      var url="/system/customer-addresses/search?customer_id="+encodeURIComponent(customerId)+"&q="+encodeURIComponent(q);
       fetch(url,{credentials:"same-origin",headers:{"Accept":"application/json"},signal:controller.signal})
         .then(function(r){return r.json();})
         .then(function(data){render(data&&data.items?data.items:[]);})

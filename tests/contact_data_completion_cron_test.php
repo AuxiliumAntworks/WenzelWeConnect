@@ -14,7 +14,7 @@ foreach ([
     'App\\Services\\CronAccessService::key(\\App\\Core\\Database::pdo())' => $cronController,
     'App\\Services\\CronAccessService::provided($_GET, $_SERVER)' => $cronController,
     'header(\'Cache-Control: no-store\')' => $cronController,
-    '/admin/system/cron-jobs' => $settingsView,
+    '/system/system/cron-jobs' => $settingsView,
     'System-Cron-Schlüssel' => $settingsView,
 ] as $needle => $source) {
     if (!str_contains($source, $needle)) {

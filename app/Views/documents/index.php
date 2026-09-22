@@ -19,15 +19,15 @@ $selectedCustomerLabel = $selectedCustomer
             <p class="wc-card__subtitle">Anschreiben und hochgeladene Anlagen in einer gemeinsamen Kundenakte.</p>
         </div>
         <div class="wc-actions">
-            <?= Ui::button('Briefpapier einstellen', '/admin/settings/design/#dokumente', 'secondary', 'settings') ?>
-            <?= Ui::button('Neues Anschreiben', '/admin/documents/edit'.($selectedCustomer ? '?customer_id='.(int)$selectedCustomer['id'] : ''), 'primary', 'plus', ['id'=>'documentNewLetterButton']) ?>
+            <?= Ui::button('Briefpapier einstellen', '/system/settings/design/#dokumente', 'secondary', 'settings') ?>
+            <?= Ui::button('Neues Anschreiben', '/system/documents/edit'.($selectedCustomer ? '?customer_id='.(int)$selectedCustomer['id'] : ''), 'primary', 'plus', ['id'=>'documentNewLetterButton']) ?>
         </div>
     </div>
 
     <section class="wc-card uk-margin-top">
         <div class="wc-card__header"><div><h3 class="wc-card__title">Dokument hochladen</h3><p class="wc-card__subtitle">PDF, Office, Bild, ZIP, Text oder Outlook-E-Mail (EML/MSG); maximal 25 MB.</p></div></div>
         <div class="wc-card__body">
-            <form method="post" action="/admin/documents/upload" enctype="multipart/form-data" class="uk-grid-small" data-document-live-context="upload" uk-grid>
+            <form method="post" action="/system/documents/upload" enctype="multipart/form-data" class="uk-grid-small" data-document-live-context="upload" uk-grid>
                 <?= csrf_field() ?>
                 <div class="uk-width-1-4@m">
                     <label for="documentUploadCustomerSearch">Kunde *</label>
@@ -73,14 +73,14 @@ $selectedCustomerLabel = $selectedCustomer
             </div>
             <div class="wc-field"><label class="wc-field__label">Unternehmen</label><select class="wc-select" name="offer_company_id"><option value="">Alle Unternehmen</option><?php foreach ($offerCompanies as $company): ?><option value="<?= (int)$company['id'] ?>"<?= selected((string)($_GET['offer_company_id'] ?? ''), (string)$company['id']) ?>><?= e((string)$company['name']) ?></option><?php endforeach; ?></select></div>
             <div class="wc-field"><label class="wc-field__label">Status</label><select class="wc-select" name="status"><option value="">Alle</option><?php foreach (['draft','internal_review','approved','released','rejected','revoked'] as $statusCode): ?><option value="<?= e($statusCode) ?>"<?= selected((string)($_GET['status'] ?? ''), $statusCode) ?>><?= e(CustomerDocumentService::statusLabel($statusCode)) ?></option><?php endforeach; ?></select></div>
-            <div class="wc-actions"><?= Ui::button('Filtern', '', 'secondary', 'search', ['type'=>'submit']) ?><?= Ui::button('Zurücksetzen', '/admin/documents', 'ghost', 'refresh') ?></div>
+            <div class="wc-actions"><?= Ui::button('Filtern', '', 'secondary', 'search', ['type'=>'submit']) ?><?= Ui::button('Zurücksetzen', '/system/documents', 'ghost', 'refresh') ?></div>
         </div>
     </form>
 
     <section class="wc-card uk-margin-top">
         <div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Dokument</th><th>Kunde</th><th>Absendeunternehmen</th><th>Art</th><th>Status</th><th>Downloads</th><th>Erstellt</th><th></th></tr></thead><tbody>
         <?php foreach ($rows as $row): ?>
-            <tr data-row-link="/admin/documents/show?id=<?= (int)$row['id'] ?>">
+            <tr data-row-link="/system/documents/show?id=<?= (int)$row['id'] ?>">
                 <td><strong><?= e((string)($row['document_number'] ?: $row['title'])) ?></strong><div class="w-small w-muted"><?= e((string)$row['title']) ?></div></td>
                 <td><?= e((string)$row['customer_name']) ?></td>
                 <td><?= (string)$row['document_type'] === 'letter' ? e((string)($row['offer_company_name'] ?? '—')) : '—' ?></td>
@@ -88,12 +88,12 @@ $selectedCustomerLabel = $selectedCustomer
                 <td><?= Ui::badge(CustomerDocumentService::statusLabel((string)$row['status']), (string)$row['status'] === 'released' ? 'success' : ((string)$row['status'] === 'rejected' ? 'danger' : 'neutral')) ?></td>
                 <td><?= (int)$row['download_count'] ?></td>
                 <td><?= e(date('d.m.Y H:i', strtotime((string)$row['created_at']))) ?></td>
-                <td class="uk-text-right"><?= Ui::button('Öffnen', '/admin/documents/show?id='.(int)$row['id'], 'ghost', 'search', ['class'=>'wc-button--small']) ?></td>
+                <td class="uk-text-right"><?= Ui::button('Öffnen', '/system/documents/show?id='.(int)$row['id'], 'ghost', 'search', ['class'=>'wc-button--small']) ?></td>
             </tr>
         <?php endforeach; ?>
         <?php if (!$rows): ?><tr><td colspan="8"><?= Ui::emptyState('Keine Dokumente gefunden', 'Legen Sie ein Anschreiben an oder laden Sie ein Kundendokument hoch.', 'file-text') ?></td></tr><?php endif; ?>
         </tbody></table></div>
     </section>
 <?php endif; ?>
-<script src="/assets/admin/customer-document-livesearch.js?v=2"></script>
+<script src="/assets/admin/customer-document-livesearch.js?v=2-system1"></script>
 <?php page_end(); ?>

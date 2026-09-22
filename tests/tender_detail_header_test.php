@@ -8,7 +8,7 @@ namespace App\Services {
 namespace App\Views {
     function page_start(string $title, string $subtitle = ''): void {
         $html = (string)($GLOBALS['wenzel_page_header_aside_html'] ?? '');
-        if (!str_contains($html, 'href="/admin/tenders"') || !str_contains($html, 'Zur Übersicht') || !str_contains($html, 'wc-page-header__back')) {
+        if (!str_contains($html, 'href="/system/tenders"') || !str_contains($html, 'Zur Übersicht') || !str_contains($html, 'wc-page-header__back')) {
             throw new \RuntimeException('Overview button missing when detail header renders');
         }
         throw new \HeaderVerified();

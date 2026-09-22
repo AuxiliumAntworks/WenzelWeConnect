@@ -18,10 +18,10 @@ final class Csrf
         $expected = $session['_csrf'] ?? '';
         // Expired protected admin requests may reach their login guard. Never
         // exempt login, 2FA or device authentication from token validation.
-        $authPattern = '~^/admin/(?:login|2fa|device[^/]*)(?:/|$)~i';
+        $authPattern = '~^/(?:admin|system)/(?:login|2fa|device[^/]*|browser-test-access)(?:/|$)~i';
         $authPath = preg_match($authPattern, $path)
             || preg_match($authPattern, self::normalizedPath((string)($server['SCRIPT_NAME'] ?? '/')));
-        if (preg_match('~^/admin(?:/|$)~i', $path) && !$authPath && empty($session['user_id']) && empty($session['pre_2fa_user_id']) && empty($session['pre_device_user_id']) && $expected === '') { return true; }
+        if (preg_match('~^/system(?:/|$)~i', $path) && !$authPath && empty($session['user_id']) && empty($session['pre_2fa_user_id']) && empty($session['pre_device_user_id']) && $expected === '') { return true; }
         $token = $post['_csrf'] ?? $server['HTTP_X_CSRF_TOKEN'] ?? '';
         if ($token === '' && str_starts_with(strtolower((string)($server['CONTENT_TYPE'] ?? '')), 'application/json')) {
             $json = json_decode($body, true);

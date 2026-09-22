@@ -4,11 +4,12 @@ namespace App\Tenancy;
 use PDO;
 final class TenantOfferReportScope
 {
-    public static function current(PDO $pdo): ?array
+    public static function current(PDO $pdo,bool $export=false): ?array
     {
         if(!OfferReadMode::enabled())return null;
         if(\App\Auth\Auth::isViewAsActive()||\App\Auth\Auth::isImpersonating())throw new \DomainException('Auswertung im Ansichtswechsel gesperrt.');
         $c=TenantCustomerRelation::context($pdo);
+        if($export)(new TenantOfferAccess($pdo))->requireAction($c['actor'],$c['tenant'],'analytics.export');
         return self::forActor($pdo,$c['actor'],$c['tenant']);
     }
     public static function forActor(PDO $pdo,int $actor,int $tenant): array

@@ -85,7 +85,7 @@
     customerSearch.parentElement.querySelector('.uk-form-icon')?.remove();
     function resetCustomerContact(){clearTimeout(contactTimer);contactId.value='';contactSearch.value='';contactSearch.disabled=!customerId.value;close(contactResults);}
     WenzelCompanyPicker.mount({input:customerSearch,value:customerId,label:'Unternehmen *',
-        search:async(q,signal)=>{const response=await fetch('/admin/leads/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+        search:async(q,signal)=>{const response=await fetch('/system/leads/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
         onSelect:()=>{resetCustomerContact();contactSearch.focus();},onClear:resetCustomerContact
     });
 
@@ -96,7 +96,7 @@
         }
         state(contactResults, 'Ansprechpartner werden gesucht …');
         const requestedCustomer=customerId.value;
-        request('/admin/leads/contact-search?customer_id=' + encodeURIComponent(customerId.value) + '&q=' + encodeURIComponent(contactSearch.value.trim())).then(function (data) {
+        request('/system/leads/contact-search?customer_id=' + encodeURIComponent(customerId.value) + '&q=' + encodeURIComponent(contactSearch.value.trim())).then(function (data) {
             if(requestedCustomer!==customerId.value)return;
             var items = data && data.items ? data.items : [];
             contactResults.innerHTML = '';

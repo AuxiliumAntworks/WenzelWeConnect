@@ -47,17 +47,17 @@ final class LeadEmailImportController
             $messageId = trim((string) ($_POST['message_id'] ?? ''));
             $importMode = 'eml';
             if ($messageId === '') {
-                redirect('/admin/leads/email-import?id='.$leadId.'&error='.urlencode('Keine E-Mail ausgewählt.'));
+                redirect('/system/leads/email-import?id='.$leadId.'&error='.urlencode('Keine E-Mail ausgewählt.'));
             }
             try {
                 $result = \App\Services\LeadMailImportService::import(\current_user_id(), $pdo, $leadId, $messageId, false, $connectionId, $mailboxId, $folderId, $importMode);
-                $url = '/admin/leads/show?id='.$leadId.'&email_imported=1&eml='.(int) ($result['eml'] ?? 0).'&import_mode='.rawurlencode($importMode);
+                $url = '/system/leads/show?id='.$leadId.'&email_imported=1&eml='.(int) ($result['eml'] ?? 0).'&import_mode='.rawurlencode($importMode);
                 if (!empty($result['errors'])) {
                     $url .= '&email_import_warning='.urlencode(implode(' | ', $result['errors']));
                 }
                 redirect($url.'#lead-documents');
             } catch (Throwable $exception) {
-                redirect('/admin/leads/email-import?id='.$leadId.'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.rawurlencode($folderId).'&error='.urlencode($exception->getMessage()));
+                redirect('/system/leads/email-import?id='.$leadId.'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.rawurlencode($folderId).'&error='.urlencode($exception->getMessage()));
             }
         }
 

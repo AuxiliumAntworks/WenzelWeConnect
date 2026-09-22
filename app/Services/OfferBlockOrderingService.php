@@ -90,7 +90,7 @@ final class OfferBlockOrderingService
 
     public static function compareTemplates(array $a, array $b, ?array $orderMap = null): int {
         // Exakt dieselbe Haupt-/Unterbereichsreihenfolge wie in
-        // /admin/settings/offer-structure verwenden.
+        // /system/settings/offer-structure verwenden.
         $orderMap ??= self::templateStructureOrderMap();
         $areaA = OfferStructureService::area($a);
         $areaB = OfferStructureService::area($b);

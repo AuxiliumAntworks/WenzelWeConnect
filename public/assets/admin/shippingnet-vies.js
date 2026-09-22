@@ -54,7 +54,7 @@
           body.set('job_id', comparison.dataset.sourceJob);
           body.set('run_id', comparison.dataset.sourceRun);
           body.set('line', comparison.dataset.sourceLine);
-          var response = await fetch('/admin/settings/shippingnet-companies/vies', {method:'POST', credentials:'same-origin', cache:'no-store', body:body, signal:controller.signal});
+          var response = await fetch('/system/settings/shippingnet-companies/vies', {method:'POST', credentials:'same-origin', cache:'no-store', body:body, signal:controller.signal});
           var data = await response.json();
           if (!response.ok) throw new Error();
           status.textContent = (data.ok ? (data.valid ? 'UID gültig. ' : 'UID ungültig. ') : 'Prüfung nicht möglich. ') + (data.message || '') + (data.checked_at ? ' Abfrage: ' + new Date(data.checked_at).toLocaleString('de-AT') : '');

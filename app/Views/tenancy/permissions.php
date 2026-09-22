@@ -7,8 +7,8 @@ $editor=static function(string $type,int $subject,?int $current,bool $disabled,s
     if ($disabled) { echo Ui::badge('Nicht bearbeitbar', 'neutral', 'lock');return; }
     $fields=$form($type,$subject,$current);
     ?>
-<?= Ui::button('Mandanten & Rechte','/admin/settings/tenant-rights','secondary','arrow-left') ?>
-    <form method="post" action="/admin/tenant-permissions" class="wc-stack wc-stack--vertical">
+<?= Ui::button('Mandanten & Rechte','/system/settings/tenant-rights','secondary','arrow-left') ?>
+    <form method="post" action="/system/tenant-permissions" class="wc-stack wc-stack--vertical">
     <?= csrf_field() ?>
     <input type="hidden" name="context" value="<?= e($fields['context']) ?>">
     <input type="hidden" name="signature" value="<?= e($fields['signature']) ?>">
@@ -30,12 +30,12 @@ page_start('Mandantenrechte','Rollenstandards und persönliche Ausnahmen verwalt
 <div class="wc-stack wc-stack--vertical">
 <?= Ui::alert('Änderungen wirken in den angeschlossenen Bereichen. Persönliche Ausnahmen haben Vorrang vor Rollenstandards.','info','Rollen und Ausnahmen') ?>
 <nav class="wc-stack" aria-label="Rechteverwaltung">
-<?= Ui::button('Rollenrechte · Angebote','/admin/tenant-role-actions','secondary','settings') ?>
-<?= Ui::button('Verwaltungsbereiche','/admin/tenant-permissions','secondary','arrow-left') ?>
+<?= Ui::button('Rollenrechte · Angebote','/system/tenant-role-actions','secondary','settings') ?>
+<?= Ui::button('Verwaltungsbereiche','/system/tenant-permissions','secondary','arrow-left') ?>
 </nav>
 <?php if(!$panel): ?>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Freigegebene Verwaltungsbereiche</h2><p class="wc-section__subtitle">Wählen Sie den Mandanten und Datenbereich.</p></div></header><div class="wc-section__body"><ul><?php foreach($contexts as $context): ?>
-<li><a href="/admin/tenant-permissions?<?= e(http_build_query(['tenant'=>$context['tenant_id'],'scope'=>$context['scope_code']])) ?>"><?= e($context['name'].' · '.$scopeLabel($context['scope_code'])) ?></a> · bis <?= e($labels[(int)$context['max_access_level']]) ?></li>
+<li><a href="/system/tenant-permissions?<?= e(http_build_query(['tenant'=>$context['tenant_id'],'scope'=>$context['scope_code']])) ?>"><?= e($context['name'].' · '.$scopeLabel($context['scope_code'])) ?></a> · bis <?= e($labels[(int)$context['max_access_level']]) ?></li>
 <?php endforeach; ?></ul></div></section>
 <?php else: ?>
 <div class="wc-stack">

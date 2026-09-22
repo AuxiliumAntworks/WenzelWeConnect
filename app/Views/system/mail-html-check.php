@@ -19,5 +19,5 @@ page_start('Maileinstellungen HTML-Check', 'Diagnose für Header-/Navigation und
     echo '<tr><th>Editor.js</th><td>Standard-Nachricht verwendet Editor.js; Test-Nachricht bleibt bewusst normales Textfeld</td></tr>';
     echo '<tr><th>Navbar</th><td>Keine seitenbezogenen CSS-Regeln mehr für <code>.w-top</code>, <code>.uk-navbar</code> oder <code>.uk-navbar-dropdown</code></td></tr>';
     echo '</tbody></table></div>';
-    echo '<p><a class="uk-button uk-button-default" href="/admin/settings/mail">Zurück zu Maileinstellungen</a></p>';
+    echo '<p><a class="uk-button uk-button-default" href="/system/settings/mail">Zurück zu Maileinstellungen</a></p>';
     page_end();

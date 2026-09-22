@@ -131,18 +131,18 @@ final class OfferBlockTemplateController extends AbstractController
             return $this->render('settings/block-templates-error', [
                 'title' => 'Vorlage konnte nicht gespeichert werden',
                 'message' => $exception->getMessage(),
-                'returnUrl' => '/admin/settings/block-templates'.($id > 0 ? '?edit='.$id : ''),
+                'returnUrl' => '/system/settings/block-templates'.($id > 0 ? '?edit='.$id : ''),
             ]);
         }
 
-        $this->redirect('/admin/settings/block-templates?edit='.$id.'&saved=1');
+        $this->redirect('/system/settings/block-templates?edit='.$id.'&saved=1');
     }
 
     private function delete(PDO $pdo): string
     {
         $id = max(0, (int)($_POST['id'] ?? 0));
         if ($id <= 0) {
-            $this->redirect('/admin/settings/block-templates?deleted=1');
+            $this->redirect('/system/settings/block-templates?deleted=1');
         }
 
         try {
@@ -174,11 +174,11 @@ final class OfferBlockTemplateController extends AbstractController
             return $this->render('settings/block-templates-error', [
                 'title' => 'Vorlage konnte nicht gelöscht werden',
                 'message' => $exception->getMessage(),
-                'returnUrl' => '/admin/settings/block-templates?edit='.$id,
+                'returnUrl' => '/system/settings/block-templates?edit='.$id,
             ]);
         }
 
-        $this->redirect('/admin/settings/block-templates?deleted=1');
+        $this->redirect('/system/settings/block-templates?deleted=1');
     }
 
     private function existingTemplate(PDO $pdo, int $id): ?array

@@ -21,9 +21,9 @@ $disabled = $configWritable && $configError === '' ? '' : ' disabled';
     <div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">Konfigurationsdatei</div><div class="w-card-title <?= $configPermissions['secure'] ? 'uk-text-success' : 'uk-text-danger' ?>"><?= $configWritable ? 'Schreibbar' : 'Nur lesbar' ?> · <?= $configPermissions['mode'] !== null ? 'Modus '.e($configPermissions['mode']) : 'Modus nicht ermittelbar' ?></div><div class="w-small w-muted"><?= e($configPath) ?> · Modus 600 empfohlen</div></div></div>
 </div>
 
-<form method="post" action="/admin/settings/backups" class="w-form-panel uk-margin-large-top">
+<form method="post" action="/system/settings/backups" class="w-form-panel uk-margin-large-top">
     <?= csrf_field() ?>
-    <div class="w-actionbar"><div><h2 class="w-card-title">Backup-Konfiguration</h2><p class="w-card-subtitle">Nur betriebliche Werte sind bearbeitbar. Datenbank-, rclone- und Host-Zugangsdaten werden hier weder angezeigt noch geändert.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/compatibility"><span uk-icon="check"></span> Voraussetzungen prüfen</a><button class="uk-button w-primary" type="submit"<?= $disabled ?>><span uk-icon="check"></span> Speichern</button></div></div>
+    <div class="w-actionbar"><div><h2 class="w-card-title">Backup-Konfiguration</h2><p class="w-card-subtitle">Nur betriebliche Werte sind bearbeitbar. Datenbank-, rclone- und Host-Zugangsdaten werden hier weder angezeigt noch geändert.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/system/compatibility"><span uk-icon="check"></span> Voraussetzungen prüfen</a><button class="uk-button w-primary" type="submit"<?= $disabled ?>><span uk-icon="check"></span> Speichern</button></div></div>
 
     <div class="w-form-section">
         <h3 class="w-section-title">Microsoft OneDrive</h3>
@@ -97,7 +97,7 @@ JJJJMM_TTHHMMSS_backup-sha.txt</code></pre>
     <p>Empfohlener täglicher Start um 02:00 Uhr unter dem Plesk-Abonnementbenutzer:</p>
     <pre><code>0 2 * * *
 /bin/bash /httpdocs/tools/backup-to-onedrive.sh &gt;&gt; /private/weconnect-backup.log 2&gt;&amp;1</code></pre>
-    <p class="w-small w-muted">Die Weboberfläche verändert den Plesk-Cronjob nicht. Nach Konfigurationsänderungen kann die Umgebung über <a href="/admin/system/compatibility">System → Kompatibilitätsprüfung</a> geprüft werden.</p>
+    <p class="w-small w-muted">Die Weboberfläche verändert den Plesk-Cronjob nicht. Nach Konfigurationsänderungen kann die Umgebung über <a href="/system/system/compatibility">System → Kompatibilitätsprüfung</a> geprüft werden.</p>
 </section>
 
 <div class="uk-alert-warning uk-margin-large-top" uk-alert><strong>Sicherheit:</strong> Die ZIP-Dateien sind bewusst nicht mit einem zusätzlichen Passwort verschlüsselt und enthalten die <code>.env</code>. Der Schutz erfolgt über Host-Berechtigungen, HTTPS beim Upload und die Zugriffskontrollen von Microsoft 365/OneDrive.</div>
@@ -105,7 +105,7 @@ JJJJMM_TTHHMMSS_backup-sha.txt</code></pre>
 <section class="w-form-panel uk-margin-large-top">
     <h2 class="w-card-title">Backup-Protokolle</h2>
     <p>Alle gespeicherten Backup-Läufe mit Ergebnis, Ziel und Fehlerdetails dauerhaft einsehen.</p>
-    <a class="uk-button w-primary" href="/admin/settings/backups/logs"><span uk-icon="history"></span> Backup-Protokolle öffnen</a>
+    <a class="uk-button w-primary" href="/system/settings/backups/logs"><span uk-icon="history"></span> Backup-Protokolle öffnen</a>
 </section>
 
 <?php page_end(); ?>

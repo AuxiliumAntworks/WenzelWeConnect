@@ -19,7 +19,7 @@ namespace {
     }
     [$script,$class,$method,$mode]=$argv;
     $pdo=new UserAccessProbePdo();(new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
-    $_SERVER=['REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/admin/users/edit'];
+    $_SERVER=['REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/system/users/edit'];
     $_SESSION=['user_id'=>1,'_csrf'=>'fixture-session-token'];$_GET=[];$_POST=['_csrf'=>'wrong-token'];
     ob_start();
     register_shutdown_function(static function()use($pdo):void { echo json_encode(['status'=>http_response_code(),'body'=>ob_get_clean(),'queries'=>$pdo->accesses,'checks'=>App\Auth\Auth::$checks],JSON_THROW_ON_ERROR); });

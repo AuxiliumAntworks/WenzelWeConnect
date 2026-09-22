@@ -54,7 +54,7 @@ final class SalesAssignmentRequestService
             $requested=(int)($request['requested_contact_id']??0);
             $names=self::contactNames($pdo,[$requested]);
             $desired=$requested>0?($names[$requested]??('Kontakt #'.$requested)):'Zuordnung entfernen';
-            $body='<p>Gewünschter Außendienst: '.e($desired).'</p><p>Für '.e((string)$target['label']).' wurde eine Änderung der Außendienst-Zuordnung angefordert.</p><p>'.nl2br(e((string)$request['reason'])).'</p><p><a href="'.e(rtrim(\App\Services\ApplicationUrlService::publicBase($_SERVER),'/').'/admin/sales-assignment-requests#request-'.(int)$request['id']).'">Anforderung prüfen</a></p>';
+            $body='<p>Gewünschter Außendienst: '.e($desired).'</p><p>Für '.e((string)$target['label']).' wurde eine Änderung der Außendienst-Zuordnung angefordert.</p><p>'.nl2br(e((string)$request['reason'])).'</p><p><a href="'.e(rtrim(\App\Services\ApplicationUrlService::publicBase($_SERVER),'/').'/system/sales-assignment-requests#request-'.(int)$request['id']).'">Anforderung prüfen</a></p>';
             [$from,$name,$reply]=MailSenderService::context([]);
             if (!UserNotificationPreferenceService::enabled($pdo,(int)$recipient['id'],'sales_assignment_requested')) {
                 $pdo->prepare('UPDATE sales_assignment_requests SET notification_status=:status,notification_error=:error WHERE id=:id')->execute([':status'=>'pending',':error'=>'E-Mail vom Empfänger deaktiviert.',':id'=>(int)$request['id']]);

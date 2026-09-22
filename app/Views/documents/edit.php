@@ -1,7 +1,7 @@
 <?php
 use App\Admin\Ui;
 
-page_back_action('/admin/documents', 'Zurück zur Übersicht');
+page_back_action('/system/documents', 'Zurück zur Übersicht');
 page_start((int)$document['id'] > 0 ? 'Anschreiben bearbeiten' : 'Anschreiben erstellen', 'DIN-Brief mit festem Layout und frei editierbarem Textkörper.');
 $selectedCustomerLabel = $selectedCustomer
     ? trim((string)$selectedCustomer['name'].' · '.(string)($selectedCustomer['main_customer_number'] ?? ''), " \t\n\r\0\x0B·")
@@ -22,7 +22,7 @@ $selectedOfferLabel = $selectedOffer
 <?php if (!empty($_GET['restored'])): ?><?php Ui::toast('Die gewählte Dokumentversion wurde als neuer Entwurf wiederhergestellt.', 'success', 'Version wiederhergestellt'); ?><?php endif; ?>
 <?php if (!empty($_GET['action_error'])): ?><?php Ui::toast((string)$_GET['action_error'], 'danger', 'Version konnte nicht wiederhergestellt werden'); ?><?php endif; ?>
 <?php foreach ($errors as $error): ?><?= Ui::alert(e($error), 'danger') ?><?php endforeach; ?>
-<form method="post" action="/admin/documents/edit" data-document-live-context="letter">
+<form method="post" action="/system/documents/edit" data-document-live-context="letter">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$document['id'] ?>">
     <div class="w-actionbar">
         <div>
@@ -31,14 +31,14 @@ $selectedOfferLabel = $selectedOffer
         </div>
         <div class="w-actions">
             <?php if ((int)$document['id'] > 0): ?>
-                <?= Ui::button('PDF anzeigen', '/admin/documents/pdf?id='.(int)$document['id'].'&disposition=inline', 'secondary', 'file-text', ['target'=>'_blank','rel'=>'noopener']) ?>
+                <?= Ui::button('PDF anzeigen', '/system/documents/pdf?id='.(int)$document['id'].'&disposition=inline', 'secondary', 'file-text', ['target'=>'_blank','rel'=>'noopener']) ?>
                 <?php if (count($versions) > 1): ?>
                     <?= Ui::button('Letzte Änderung rückgängig', '', 'secondary', 'history', ['type'=>'submit','form'=>'document-version-undo-form','onclick'=>"return confirm('Letzte gespeicherte Änderung wirklich rückgängig machen? Bestehende Freigaben werden zurückgesetzt.');"]) ?>
                 <?php endif; ?>
             <?php endif; ?>
             <?= Ui::button('Speichern', '', 'secondary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save']) ?>
             <?= Ui::button('Speichern & schließen', '', 'primary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save_close']) ?>
-            <?= Ui::button('Abbrechen', (int)$document['id'] > 0 ? '/admin/documents/show?id='.(int)$document['id'] : '/admin/documents', 'secondary') ?>
+            <?= Ui::button('Abbrechen', (int)$document['id'] > 0 ? '/system/documents/show?id='.(int)$document['id'] : '/system/documents', 'secondary') ?>
         </div>
     </div>
     <section class="wc-card uk-margin-top">
@@ -135,7 +135,7 @@ $selectedOfferLabel = $selectedOffer
 </form>
 <?php if ((int)$document['id'] > 0 && $versions): ?>
     <?php if (count($versions) > 1): ?>
-        <form id="document-version-undo-form" method="post" action="/admin/documents/action">
+        <form id="document-version-undo-form" method="post" action="/system/documents/action">
             <?= csrf_field() ?>
             <input type="hidden" name="id" value="<?= (int)$document['id'] ?>">
             <input type="hidden" name="document_action" value="restore_version">
@@ -158,7 +158,7 @@ $selectedOfferLabel = $selectedOffer
                             <?php if ($versionIndex === 0): ?>
                                 <?= Ui::badge('Aktuell', 'success') ?>
                             <?php else: ?>
-                                <form method="post" action="/admin/documents/action" onsubmit="return confirm('Diese Dokumentversion wirklich wiederherstellen? Bestehende Freigaben werden zurückgesetzt.');">
+                                <form method="post" action="/system/documents/action" onsubmit="return confirm('Diese Dokumentversion wirklich wiederherstellen? Bestehende Freigaben werden zurückgesetzt.');">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="id" value="<?= (int)$document['id'] ?>">
                                     <input type="hidden" name="document_action" value="restore_version">
@@ -175,7 +175,7 @@ $selectedOfferLabel = $selectedOffer
     </section>
 <?php endif; ?>
 <script src="/vendor/jodit/jodit.min.js"></script>
-<script src="/assets/admin/customer-document-livesearch.js?v=2"></script>
+<script src="/assets/admin/customer-document-livesearch.js?v=2-system1"></script>
 <script>
 (function(){
     var textarea=document.getElementById('customerDocumentBody');

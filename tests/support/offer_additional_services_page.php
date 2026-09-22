@@ -9,7 +9,7 @@ $block = ['id'=>10, 'offer_id'=>1, 'block_code'=>'surcharge.additional_services'
 $snapshot = ($argv[1] ?? '') === 'snapshot';
 $items = $snapshot ? Options::additionalServicesSnapshotForBlock($block) : [];
 $data = $snapshot ? ['service_options_source'=>'offer_snapshot', 'service_options'=>$items] : [];
-echo '<!doctype html><meta charset="utf-8"><form method="post" action="/admin/offers/block-edit/">'
+echo '<!doctype html><meta charset="utf-8"><form method="post" action="/system/offers/block-edit/">'
     .'<input type="hidden" name="_csrf" value="fixture-csrf">'
     .'<input type="hidden" name="offer_id" value="1"><input type="hidden" name="id" value="10">'
     .'<input type="hidden" name="w_save_action" value="save">'

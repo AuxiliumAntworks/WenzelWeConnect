@@ -62,7 +62,7 @@ final class SystemCronController extends AbstractController
                 $progress=MonthlyVatCheckService::progress($pdo,$id);
                 if (!empty($progress['ok'])) {
                     $progress['status_class']=$statusClass((string)($progress['status']??''));
-                    $progress['action_url']=!empty($progress['done'])?(string)($progress['report_url']??('/admin/vat-checks/report?id='.$id)):'/admin/settings/monthly-vat-check?run='.$id;
+                    $progress['action_url']=!empty($progress['done'])?(string)($progress['report_url']??('/system/vat-checks/report?id='.$id)):'/system/settings/monthly-vat-check?run='.$id;
                     $progress['action_label']=!empty($progress['done'])?'Bericht':'Status';
                 }
                 $runs[]=$progress;

@@ -45,12 +45,20 @@ final class TenantOfferPdfParties
         $access=new TenantOfferAccess($this->pdo);
         foreach($ids as $id){
             $access->contact($tenant,$id);
-            $internal[$id]=$this->row('wenzel_contacts',$id,['id','name','role_title','function_title','email','phone','mobile']);
+            $internal[$id]=$this->row('wenzel_contacts',$id,['id','name','role_title','function_title','email','phone','mobile','sort_order','signature_text','signature_height_mm','signature_height_px','signature_offset_y_mm']);
         }
+        $userSignatures=(new TenantOfferPdfUserSignatures($this->pdo))->capture($tenant,array_keys($internal));
+        foreach($internal as $id=>&$contact)$contact['signature_user']=$userSignatures[$id];
+        unset($contact);
         $companyId=(int)$offer['offer_company_id'];
         (new TenantOfferResources($this->pdo))->require($tenant,'company',$companyId);
         $company=$this->row('offer_companies',$companyId,['id','name','sender_name','sender_address','document_place','signature_address','signature_extra','signature_phone','signature_uid','signature_company_register','signature_court','signature_legal_notes','signature_certifications']);
-        return ['customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'company'=>$company];
+        $countryName=trim((string)($recipient['country_code']??''));
+        if($countryName!=='' && DatabaseSchema::tableExists($this->pdo,'freight_countries')){
+            $query=$this->pdo->prepare('SELECT name FROM freight_countries WHERE country_code=?');$query->execute([$countryName]);
+            $name=$query->fetchColumn();if(is_string($name)&&trim($name)!=='')$countryName=trim($name);
+        }
+        return ['recipient_country_name'=>$countryName,'customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'company'=>$company];
     }
 
     private function row(string $table,int $id,array $fields): array

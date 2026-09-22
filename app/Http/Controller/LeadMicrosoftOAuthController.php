@@ -13,8 +13,8 @@ final class LeadMicrosoftOAuthController
     public function connect(): void
     {
     require_login();$mode=(string)($_GET['mode']??'calendar');if($mode==='mail')$mode='personal_mail';if(!in_array($mode,['calendar','profile','contacts','personal_mail','shared_mail','renew'],true))$mode='calendar';
-    $clientId=\App\Services\M365UserOAuthConfig::clientId();if($clientId==='')redirect(($mode==='profile'?'/admin/profile?m365_error=':'/admin/system/oauth-login?calendar_error=').urlencode('Microsoft Client ID fehlt.'));
-    $isMailMode=in_array($mode,['personal_mail','shared_mail','renew'],true);$defaultReturn=$mode==='profile'?'/admin/profile?m365_connected=1':($isMailMode?'/admin/leads/mail-accounts?connected=1':'/admin/system/oauth-login?calendar_connected=1');$return=(string)($_GET['return']??$defaultReturn);if(!str_starts_with($return,'/admin/')&&$return!=='/mail'&&!str_starts_with($return,'/mail?'))$return='/admin/leads/mail-accounts';
+    $clientId=\App\Services\M365UserOAuthConfig::clientId();if($clientId==='')redirect(($mode==='profile'?'/system/profile?m365_error=':'/system/system/oauth-login?calendar_error=').urlencode('Microsoft Client ID fehlt.'));
+    $isMailMode=in_array($mode,['personal_mail','shared_mail','renew'],true);$defaultReturn=$mode==='profile'?'/system/profile?m365_connected=1':($isMailMode?'/system/leads/mail-accounts?connected=1':'/system/system/oauth-login?calendar_connected=1');$return=(string)($_GET['return']??$defaultReturn);if(!str_starts_with($return,'/system/')&&$return!=='/mail'&&!str_starts_with($return,'/mail?'))$return='/system/leads/mail-accounts';
     $requestedScope=\App\Services\M365ScopeService::forMode($mode);$renewConnectionId=0;$renewExpectedMicrosoftId='';$renewExpectedEmail='';$renewSyncCalendar=false;$forceConsent=false;
     if($mode==='contacts'){
         $pdo=Database::pdo();$connection=\App\Services\M365ProfileService::connection($pdo,(int)current_user_id(),(int)($_GET['connection_id']??0));
@@ -40,20 +40,20 @@ final class LeadMicrosoftOAuthController
         if($mode==='renew'||$mode==='contacts'){
             \App\Services\M365ConnectionService::assertRenewedIdentity($oauth, $me);
         }
-        $mailConnectionId=$mode==='profile'?\App\Services\M365ProfileService::saveConnection($pdo,(int)current_user_id(),$token,$me):\App\Services\M365ConnectionService::save($pdo,(int)current_user_id(),$token,$me,false);$syncCalendar=$mode==='calendar'||(($mode==='renew'||$mode==='contacts')&&!empty($oauth['sync_calendar']));if($syncCalendar){\App\Services\M365ConnectionService::setDefaultCalendar($pdo, (int)current_user_id(), $mailConnectionId);\App\Services\M365LegacyCalendarConnectionService::save($pdo,current_user_id(),$token,$me);\App\Services\LeadCalendarProvisionService::ids(\current_user_id(), $pdo,current_user_id(),true);}Audit::log('lead.outlook.connected',current_user_id(),'user',(string)current_user_id(),['email'=>$me['mail']??$me['userPrincipalName']??'','mode'=>$mode,'mail_connection_id'=>$mailConnectionId,'requested_scope'=>$requestedScope]);$return=(string)($oauth['return']??($mode==='profile'?'/admin/profile?m365_connected=1':(in_array($mode,['personal_mail','shared_mail','renew'],true)?'/admin/leads/mail-accounts?connected=1':'/admin/system/oauth-login?calendar_connected=1')));redirect($return);
+        $mailConnectionId=$mode==='profile'?\App\Services\M365ProfileService::saveConnection($pdo,(int)current_user_id(),$token,$me):\App\Services\M365ConnectionService::save($pdo,(int)current_user_id(),$token,$me,false);$syncCalendar=$mode==='calendar'||(($mode==='renew'||$mode==='contacts')&&!empty($oauth['sync_calendar']));if($syncCalendar){\App\Services\M365ConnectionService::setDefaultCalendar($pdo, (int)current_user_id(), $mailConnectionId);\App\Services\M365LegacyCalendarConnectionService::save($pdo,current_user_id(),$token,$me);\App\Services\LeadCalendarProvisionService::ids(\current_user_id(), $pdo,current_user_id(),true);}Audit::log('lead.outlook.connected',current_user_id(),'user',(string)current_user_id(),['email'=>$me['mail']??$me['userPrincipalName']??'','mode'=>$mode,'mail_connection_id'=>$mailConnectionId,'requested_scope'=>$requestedScope]);$return=(string)($oauth['return']??($mode==='profile'?'/system/profile?m365_connected=1':(in_array($mode,['personal_mail','shared_mail','renew'],true)?'/system/leads/mail-accounts?connected=1':'/system/system/oauth-login?calendar_connected=1')));redirect($return);
     }catch(Throwable $e){
         $failedMode=(string)($oauth['mode']??'calendar');
         if($failedMode==='contacts'){
             $return=(string)($oauth['return']??'');
-            if(str_starts_with($return,'/admin/'))redirect($return.(str_contains($return,'?')?'&':'?').'address_book_error=oauth');
+            if(str_starts_with($return,'/system/'))redirect($return.(str_contains($return,'?')?'&':'?').'address_book_error=oauth');
         }
-        $target=$failedMode==='calendar'?'/admin/system/oauth-login?calendar_error=':($failedMode==='profile'?'/admin/profile?m365_error=':'/admin/leads/mail-accounts?error=');
+        $target=$failedMode==='calendar'?'/system/system/oauth-login?calendar_error=':($failedMode==='profile'?'/system/profile?m365_error=':'/system/leads/mail-accounts?error=');
         redirect($target.urlencode($e->getMessage()));
     }
     }
 
     public function disconnect(): void
     {
-    require_login();csrf_check();$pdo=Database::pdo();\App\Services\M365LegacyCalendarConnectionService::disconnect($pdo, (int)current_user_id());redirect('/admin/system/oauth-login?calendar_disconnected=1');
+    require_login();csrf_check();$pdo=Database::pdo();\App\Services\M365LegacyCalendarConnectionService::disconnect($pdo, (int)current_user_id());redirect('/system/system/oauth-login?calendar_disconnected=1');
     }
 }

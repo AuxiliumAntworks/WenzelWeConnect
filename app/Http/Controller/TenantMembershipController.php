@@ -29,7 +29,7 @@ final class TenantMembershipController extends AbstractController
                 if(!is_array($raw))throw new InvalidArgumentException('Ungültige Rollen.');
                 $roles=[];foreach($raw as $value){if(!is_string($value)||!ctype_digit($value)||($r=filter_var($value,FILTER_VALIDATE_INT))===false||$r<1)throw new InvalidArgumentException('Ungültige Rolle.');$roles[]=$r;}
                 $service->save($actor,$tenant,$user,$c['expected'],$_POST['status'],$roles);
-                $this->redirect('/admin/settings/tenant-memberships?tenant='.$tenant.'&user='.$user.'&saved=1',303);
+                $this->redirect('/system/settings/tenant-memberships?tenant='.$tenant.'&user='.$user.'&saved=1',303);
             }
             $registry=(new TenantRegistry($pdo))->load($actor);
             $panel=$tenant?$service->load($actor,$tenant,$user):null;

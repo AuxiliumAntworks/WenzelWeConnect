@@ -31,7 +31,7 @@ final class CommunicationSettingsController extends AbstractController
             ];
             foreach ($settings as $setting) { \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), ...$setting); }
             Audit::log('customer_portal.settings.updated', \current_user_id(), 'offer_settings', 'customer_portal');
-            $this->redirect('/admin/settings/customer-portal?saved=1');
+            $this->redirect('/system/settings/customer-portal?saved=1');
         }
 
         return $this->render('settings/customer-portal', [
@@ -56,7 +56,7 @@ final class CommunicationSettingsController extends AbstractController
                 $email = trim((string)$email); $key = mb_strtolower($email, 'UTF-8');
                 if (filter_var($email, FILTER_VALIDATE_EMAIL) && isset($options[$key])) { $selected[$key] = $options[$key]['email']; }
             }
-            if (!$selected) { $this->redirect('/admin/settings/contact-data-completion?recipient_error='.rawurlencode('Bitte mindestens einen Empfänger für den Kontaktdaten-Gesamtbericht auswählen.')); }
+            if (!$selected) { $this->redirect('/system/settings/contact-data-completion?recipient_error='.rawurlencode('Bitte mindestens einen Empfänger für den Kontaktdaten-Gesamtbericht auswählen.')); }
             $day = max(1, min(28, (int)($_POST['check_day'] ?? 1)));
             $values = [
                 ['contact_data_completion_enabled', isset($_POST['enabled']) ? '1' : '0', 'bool', 'Kontaktdaten-Prüfung aktiv'],
@@ -69,7 +69,7 @@ final class CommunicationSettingsController extends AbstractController
             ];
             foreach ($values as $value) { \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), $value[0], $value[1], $value[2], $value[3]); }
             Audit::log('contact_data_completion.settings.updated', \current_user_id(), 'offer_settings', 'contact_data_completion', ['enabled'=>isset($_POST['enabled']), 'day'=>$day, 'report_recipients'=>array_values($selected)]);
-            $this->redirect('/admin/settings/contact-data-completion?saved=1');
+            $this->redirect('/system/settings/contact-data-completion?saved=1');
         }
 
         $selected = [];
@@ -93,8 +93,8 @@ final class CommunicationSettingsController extends AbstractController
         $this->requireContactDataCompletionAccess('Nur Superadmins dürfen die Kontaktdaten-Prüfung manuell starten.');
         try {
             $result = ContactDataCompletionService::run(Database::pdo(), 'manual', \current_user_id(), true);
-            $this->redirect('/admin/settings/contact-data-completion?run_ok=1&run_id='.(int)($result['run_id'] ?? 0).'&open='.(int)($result['incomplete_contacts'] ?? 0));
-        } catch (Throwable $e) { $this->redirect('/admin/settings/contact-data-completion?run_error='.urlencode($e->getMessage())); }
+            $this->redirect('/system/settings/contact-data-completion?run_ok=1&run_id='.(int)($result['run_id'] ?? 0).'&open='.(int)($result['incomplete_contacts'] ?? 0));
+        } catch (Throwable $e) { $this->redirect('/system/settings/contact-data-completion?run_error='.urlencode($e->getMessage())); }
     }
 
     public function testContactDataCompletion(): never
@@ -102,8 +102,8 @@ final class CommunicationSettingsController extends AbstractController
         $this->requireContactDataCompletionAccess('Nur Superadmins dürfen Testmails senden.');
         try {
             $result = ContactDataCompletionService::sendTestMail(Database::pdo(), \current_user_id());
-            $this->redirect('/admin/settings/contact-data-completion?test_sent=1&to='.urlencode((string)($result['to'] ?? '')));
-        } catch (Throwable $e) { $this->redirect('/admin/settings/contact-data-completion?test_error='.urlencode($e->getMessage())); }
+            $this->redirect('/system/settings/contact-data-completion?test_sent=1&to='.urlencode((string)($result['to'] ?? '')));
+        } catch (Throwable $e) { $this->redirect('/system/settings/contact-data-completion?test_error='.urlencode($e->getMessage())); }
     }
 
     public function reportContactDataCompletion(): never
@@ -111,9 +111,9 @@ final class CommunicationSettingsController extends AbstractController
         $this->requireContactDataCompletionAccess('Nur Superadmins dürfen Prüfberichte anfordern.');
         try {
             $result = ContactDataCompletionService::sendReportToUser(Database::pdo(), \current_user_id());
-            if (!empty($result['skipped'])) { $this->redirect('/admin/settings/contact-data-completion?report_skipped=1&open=0'); }
-            $this->redirect('/admin/settings/contact-data-completion?report_sent=1&to='.urlencode((string)($result['to'] ?? '')).'&open='.(int)($result['incomplete_contacts'] ?? 0));
-        } catch (Throwable $e) { $this->redirect('/admin/settings/contact-data-completion?report_error='.urlencode($e->getMessage())); }
+            if (!empty($result['skipped'])) { $this->redirect('/system/settings/contact-data-completion?report_skipped=1&open=0'); }
+            $this->redirect('/system/settings/contact-data-completion?report_sent=1&to='.urlencode((string)($result['to'] ?? '')).'&open='.(int)($result['incomplete_contacts'] ?? 0));
+        } catch (Throwable $e) { $this->redirect('/system/settings/contact-data-completion?report_error='.urlencode($e->getMessage())); }
     }
 
     private function requireContactDataCompletionAccess(string $message): void

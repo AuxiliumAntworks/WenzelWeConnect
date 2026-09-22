@@ -10,7 +10,7 @@ final class OfferFormSaveService
 {
     public function save(PDO $pdo,int $id,array $offer,array $post,int $userId,?int $tenantId=null): array
     {
-        if(\App\Tenancy\OfferReadMode::enabled()&&$tenantId===null)throw new \DomainException('Expliziter Mandantenkontext für die Angebotsanlage/-bearbeitung erforderlich.');
+        \App\Tenancy\LegacyOfferAccess::requireContext($tenantId);
         $isNew=$id<=0;
         $salesPotential = OfferSalesPotentialService::fromPost($pdo, $post);
         if($tenantId===null)OfferCompanyService::ensureSchema($pdo);

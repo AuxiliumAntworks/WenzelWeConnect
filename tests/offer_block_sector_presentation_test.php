@@ -48,7 +48,7 @@ sectorTestCatalog($pdo);
 $pdo->exec("INSERT INTO offer_service_options (id,title,service_type,category_code,category_codes_json,sector_codes_json,is_active,sort_order) VALUES (1,'Straßenleistung','additional_service','','[]','[\"road\",\"rail\",\"inactive\"]',1,10),(2,'Universell','additional_service','','[]','[]',1,20),(3,'Schiene allein','additional_service','','[]','[\"rail\"]',1,30)");
 foreach ([''=>['Straßenleistung','Universell','Schiene allein'],'road'=>['Straßenleistung','Universell'],'__all'=>['Universell']] as $filter=>$titles) {
     $_GET=['sector'=>$filter,'edit'=>1];
-    ob_start(); (new OfferServicesSettingsService())->handle('/admin/settings/services'); $html=(string)ob_get_clean();
+    ob_start(); (new OfferServicesSettingsService())->handle('/system/settings/services'); $html=(string)ob_get_clean();
     $dom=new DOMDocument(); @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$html); $xpath=new DOMXPath($dom);
     $actual=[];
     foreach ($xpath->query('//table[contains(@class,"w-services-table")]//div[@class="w-services-title"]') as $node) { $actual[]=$node->textContent; }

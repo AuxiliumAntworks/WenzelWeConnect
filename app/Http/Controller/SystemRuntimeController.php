@@ -16,10 +16,10 @@ final class SystemRuntimeController extends AbstractController
     $enabled = (string)($_POST['enabled'] ?? '0') === '1';
     $_SESSION['sysadmin_debug_mode'] = $enabled;
     Audit::log($enabled ? 'system.debug_mode.enabled' : 'system.debug_mode.disabled', current_user_id(), 'system', 'debug_mode');
-    $returnPath = trim((string)($_POST['return_path'] ?? '/admin'));
-    $returnParts = parse_url($returnPath);
+    $returnPath = trim((string)($_POST['return_path'] ?? '/system'));
+    $returnParts = parse_url(\App\Http\SystemUrl::canonical($returnPath));
     $safePath = is_array($returnParts) ? (string)($returnParts['path'] ?? '') : '';
-    if ($safePath !== '/admin' && !str_starts_with($safePath, '/admin/')) { $safePath = '/admin'; }
+    if ($safePath !== '/system' && !str_starts_with($safePath, '/system/')) { $safePath = '/system'; }
     $safeQuery = is_array($returnParts) ? (string)($returnParts['query'] ?? '') : '';
     redirect($safePath.($safeQuery !== '' ? '?'.$safeQuery : '').'#sysadmin-debug');
 

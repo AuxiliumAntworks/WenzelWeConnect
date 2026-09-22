@@ -23,11 +23,11 @@ final class TransportVehicleController extends AbstractController
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 if (($_POST['action'] ?? '') === 'save_default_trailer') {
                     $service->saveDefaultTrailer($_POST['default_trailer_id'] ?? 0);
-                    $this->redirect('/admin/tools/transport-vehicles?default_saved=1', 303);
+                    $this->redirect('/system/tools/transport-vehicles?default_saved=1', 303);
                 }
                 $form = $_POST;
                 $id = $service->save($form);
-                $this->redirect('/admin/tools/transport-vehicles?edit='.$id.'&saved=1', 303);
+                $this->redirect('/system/tools/transport-vehicles?edit='.$id.'&saved=1', 303);
             }
             $id = (int)TrailerInputService::number($_GET['edit'] ?? 0, 'Fahrzeug-ID', 0, 2147483647, true);
             if ($id > 0) {

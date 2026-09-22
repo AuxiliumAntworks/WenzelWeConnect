@@ -15,7 +15,7 @@ final class OfferReminderRenderer
     }
 
     public static function table(array $rows): void {
-        echo '<div class="uk-card uk-card-default w-card w-table-card uk-margin-large-top" id="reminder-diagnose"><div class="uk-card-header"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-grid-small" uk-grid><div><h3 class="w-card-title uk-margin-remove">Reminder-Prüftabelle</h3><div class="w-card-subtitle">Zeigt, warum Angebote fällig, bald fällig, ausgeschlossen oder fehlerhaft sind. Geprüft werden Status, Versanddatum, Tage, Fälligkeit und Empfänger.</div></div><div><a class="uk-button uk-button-default" href="/admin/settings/mail#reminder-diagnose">Tabelle aktualisieren</a></div></div></div>';
+        echo '<div class="uk-card uk-card-default w-card w-table-card uk-margin-large-top" id="reminder-diagnose"><div class="uk-card-header"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-grid-small" uk-grid><div><h3 class="w-card-title uk-margin-remove">Reminder-Prüftabelle</h3><div class="w-card-subtitle">Zeigt, warum Angebote fällig, bald fällig, ausgeschlossen oder fehlerhaft sind. Geprüft werden Status, Versanddatum, Tage, Fälligkeit und Empfänger.</div></div><div><a class="uk-button uk-button-default" href="/system/settings/mail#reminder-diagnose">Tabelle aktualisieren</a></div></div></div>';
         echo '<div class="w-table-wrap"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Angebot</th><th>Kunde</th><th>Status</th><th>Versanddatum</th><th>Kunden-Reminder</th><th>Außendienst-Reminder</th><th>Grund / Diagnose</th></tr></thead><tbody>';
         foreach ($rows as $r) {
             $offerNumber = (string)($r['offer_number'] ?? ('#'.(int)($r['id'] ?? 0)));
@@ -26,7 +26,7 @@ final class OfferReminderRenderer
             $source = \App\Services\OfferReminderDiagnosticService::deliverySourceLabel($r);
             $cc = (array)($r['customer_check'] ?? []);
             $sc = (array)($r['sales_check'] ?? []);
-            $offerLink = ((int)($r['id'] ?? 0) > 0) ? '<a href="/admin/offers/show?id='.(int)$r['id'].'">'.e($offerNumber).'</a>' : e($offerNumber);
+            $offerLink = ((int)($r['id'] ?? 0) > 0) ? '<a href="/system/offers/show?id='.(int)$r['id'].'">'.e($offerNumber).'</a>' : e($offerNumber);
             echo '<tr>';
             echo '<td><strong>'.$offerLink.'</strong><div class="w-small w-muted">'.e($title).'</div></td>';
             echo '<td>'.e($customer).'</td>';

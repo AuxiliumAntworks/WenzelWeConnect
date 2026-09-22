@@ -52,7 +52,7 @@ final class UserAccountEditorService
     if (($server['REQUEST_METHOD'] ?? 'GET') === 'POST' && $id > 0 && ($input['action'] ?? '') === 'create_device_invite') {
         $link = \App\Services\DevicePairingInviteService::create($actorId, $pdo, $id, trim((string)($input['device_label'] ?? '')), $server);
         $state['device_pairing_link_' . $id] = $link;
-        return ['redirect'=>'/admin/users/edit?id=' . $id . '&device_invite=1'];
+        return ['redirect'=>'/system/users/edit?id=' . $id . '&device_invite=1'];
     }
     if (($server['REQUEST_METHOD'] ?? 'GET') === 'POST' && $id > 0 && ($input['action'] ?? '') === 'revoke_device') {
         $deviceId = (int)($input['device_id'] ?? 0);
@@ -61,7 +61,7 @@ final class UserAccountEditorService
                 ->execute([':by' => $actorId, ':did' => $deviceId, ':uid' => $id]);
             Audit::log('device.revoked', $actorId, 'user', (string)$id, ['device_id' => $deviceId]);
         }
-        return ['redirect'=>'/admin/users/edit?id=' . $id];
+        return ['redirect'=>'/system/users/edit?id=' . $id];
     }
     if (($server['REQUEST_METHOD'] ?? 'GET') === 'POST' && $id > 0 && ($input['action'] ?? '') === 'revoke_all_devices') {
         $revokeStmt = $pdo->prepare('SELECT id FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL');
@@ -72,7 +72,7 @@ final class UserAccountEditorService
                 ->execute([':by' => $actorId, ':uid' => $id]);
             Audit::log('device.revoked_all', $actorId, 'user', (string)$id, ['device_ids' => $revokedIds]);
         }
-        return ['redirect'=>'/admin/users/edit?id=' . $id . '&devices_revoked=' . count($revokedIds)];
+        return ['redirect'=>'/system/users/edit?id=' . $id . '&devices_revoked=' . count($revokedIds)];
     }
 
     // v1323: Das Benutzerformular darf bei einem historisch abweichenden
@@ -452,10 +452,10 @@ final class UserAccountEditorService
                         'reason' => $resetTotp ? 'reset' : 'created',
                         'shown_at' => time(),
                     ];
-                    return ['redirect'=>'/admin/users/edit?id='.$id.'&totp_setup=1'];
+                    return ['redirect'=>'/system/users/edit?id='.$id.'&totp_setup=1'];
                 }
                 $remainsDeleted = $targetHasDeletedAt || in_array($status, ['disabled', 'archived', 'deleted'], true);
-                return ['redirect'=>'/admin/users?'.($remainsDeleted && $isSuperadmin ? 'status=deleted&' : '').'saved=1'];
+                return ['redirect'=>'/system/users?'.($remainsDeleted && $isSuperadmin ? 'status=deleted&' : '').'saved=1'];
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) { $pdo->rollBack(); }
                 $reference = 'USER-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)), 0, 8);
