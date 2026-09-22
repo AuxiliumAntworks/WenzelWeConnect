@@ -34,6 +34,33 @@ const {chromium} = require('playwright');
       assert.equal(await page.locator('#top select').evaluate(el => el === document.activeElement), true);
       if (width === 1280) await page.screenshot({path:require('node:os').tmpdir()+'/weconnect-pagination-card.png'});
     }
-    console.log('Pagination stays flat inside cards, including live results, at 1280/768/390/320px.');
+    // Check the actual contact view, not just isolated component markup.
+    const html = require('node:child_process').execFileSync('php', [path.join(__dirname, 'support/customer_contact_list_page.php')], {encoding:'utf8'});
+    for (const width of [1280, 768, 390, 320]) {
+      await page.setViewportSize({width, height:900});
+      await page.setContent(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<link\b[^>]*>/gi, ''));
+      for (const file of ['vendor/uikit/uikit.min.css', 'assets/design-system/wc-design-system.css', 'assets/admin/admin-pro.css']) {
+        await page.addStyleTag({path:path.join(__dirname, '../public', file)});
+      }
+      for (const dynamic of [false, true]) {
+        for (const id of ['customerContactPaginationTop', 'customerContactPaginationBottom']) {
+          if (dynamic) await page.locator('#'+id).evaluate((el, html) => {el.innerHTML = html;}, pager);
+          const metrics = await page.locator('#'+id+' .wc-pagination').evaluate(el => {
+            const s = getComputedStyle(el), r = el.getBoundingClientRect();
+            const table = document.getElementById('customerContactResults').getBoundingClientRect();
+            return {inCard:!!el.closest('.uk-card, .wc-card'), border:s.borderTopWidth, background:s.backgroundColor, left:r.left, right:r.right, top:r.top, bottom:r.bottom, tableLeft:table.left, tableRight:table.right, tableTop:table.top, tableBottom:table.bottom};
+          });
+          assert.equal(metrics.inCard, false);
+          assert.equal(metrics.border, '1px');
+          assert.notEqual(metrics.background, 'rgba(0, 0, 0, 0)');
+          assert.ok(Math.abs(metrics.left - metrics.tableLeft) <= 1 && Math.abs(metrics.right - metrics.tableRight) <= 1, `Aligned at ${width}px`);
+          const gap = id.endsWith('Top') ? metrics.tableTop - metrics.bottom : metrics.top - metrics.tableBottom;
+          assert.ok(Math.abs(gap - 16) <= 1, `16px list gap, got ${gap} at ${width}px`);
+        }
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Contact page overflow at ${width}px`);
+      }
+      if (width === 1280) await page.screenshot({path:require('node:os').tmpdir()+'/weconnect-contact-pagination.png'});
+    }
+    console.log('Contact pagination is standalone, aligned and responsive before and after live results.');
   } finally {await browser.close();}
 })().catch(error => {console.error(error); process.exitCode = 1;});

@@ -8,7 +8,7 @@ use DomainException;
 final class TenantOfferResources
 {
     public const TABLES=[
-        'company'=>'offer_companies','template'=>'offer_templates','block'=>'offer_blocks',
+        'service'=>'offer_service_options','company'=>'offer_companies','template'=>'offer_templates','block'=>'offer_blocks',
         'block_template'=>'offer_block_template_sets','text_template'=>'offer_text_templates',
         'structure_rule'=>'offer_structure_rules','tariff'=>'freight_tariff_sets','zone_model'=>'freight_zone_models',
     ];

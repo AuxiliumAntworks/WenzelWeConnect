@@ -1,3 +1,87 @@
+## 22.09.2026 – Einstellungsdetails und richtlinienkonforme Aktionsfläche
+
+Einstellungsdetailseiten erhalten über den gemeinsamen Seitenkopf den Button „Zurück zu den Einstellungen“. Die Einstellungslinks der Übersicht `/system/settings/offers` öffnen bei ausreichender Breite im vorhandenen rechten Detailbereich; auf schmalen Ansichten erfolgt normale Seitennavigation. Im Detailbereich bleibt der Zurück-Button erhalten und schließt ihn unter Beachtung ungespeicherter Änderungen. Abmelden und andere nicht als Einstellungsdetail markierte Links werden nicht zusätzlich abgefangen.
+
+Die Aktionsfläche der Einstellungsübersicht steht ohne zusätzliche Formularumrandung bündig mit Seitenkopf und Inhalt und verwendet die gemeinsame dunkle Aktionsdarstellung. Bereitstellung: `app/Admin/SettingsNavigation.php`, `app/Admin/Layout.php`, `app/Views/settings/offers.php` und `public/assets/admin/offer-pane.js` zusammen mit dem aktuellen gemeinsamen Design-System. Die Assetversionierung im Layout erfolgt automatisch über den Änderungszeitpunkt der Datei. Keine Migration und keine neuen Berechtigungen.
+
+PHP- und Browserregressionen prüfen Rücknavigation, Aktionsdarstellung, bündige Kanten, rechten Detailbereich, Wiederherstellung nach Neuladen, Schutz ungespeicherter Änderungen und mobile Navigation bei 2680, 1920, 768 und 390 px. Screenshots visuell geprüft. Keine Produktivbereitstellung.
+
+## 22.09.2026 – Freigegebene verknüpfte Leistungsbezeichnungen im PDF-Stand
+
+Der Ressourcenbestand unterstützt jetzt `service` für `offer_service_options`. Die lokale Migration `027_local_tenant_offer_services.sql` ordnet bestehende Katalogleistungen Wenzel zu; andere Mandanten erhalten keine automatische Freigabe. Später angelegte Leistungen benötigen eine ausdrückliche Ressourcenzuordnung. Diese Zuordnung ist noch keine repositoryweite Absicherung aller alten Katalogoberflächen.
+
+`TenantOfferPdfServiceReferences` erfasst innerhalb der PDF-Snapshot-Transaktion ausschließlich ID und Titel der in gespeicherten Leistungszeilen verknüpften Katalogleistungen, nach Eigentums-/Freigabeprüfung. Maximal 500 unterschiedliche Bezüge. Der Stand enthält Mandantenherkunft und fließt in den Fingerabdruck ein. Fehlende oder unfreigegebene Bezüge sowie fehlende Titel führen zum Abbruch. Es werden keine Preise, Katalogketten oder vollständigen Serviceauswahlen automatisch übernommen. Wie bisher ist die verknüpfte Bezeichnung ein Zusatz zum gespeicherten Preis, keine Neukalkulation.
+
+Der gemeinsame Preisrenderer akzeptiert optional eine explizit erfasste Referenzbezeichnung. Die interne Leistungsansicht verwendet diesen Weg; dadurch entfällt die bisherige Live-Katalogabfrage beim Rendern. Mandanten-/ID-Herkunft wird nochmals geprüft. Bestehende Aufrufer behalten ihr Verhalten. Titeländerungen verändern ältere erfasste Stände nicht; die aktuelle Freigabe wird bei jeder neuen Erfassung geprüft. Ein operativer Ausgabeweg muss seine Zugriffsprüfung weiterhin selbst durchführen und ist noch nicht aktiviert.
+
+Tests: `tenant_offer_pdf_service_references_test.php` prüft Migration, Wenzel-Eigentum, ausdrückliche Freigabe/Entzug, unveränderte Titelstände, falsche Herkunft, Escaping und echte PDF-Ausgabe ohne Live-Abfragen. Leistungsstaffel-/Leistungsrenderer-Regressionen bestehen. Test-PDF visuell kontrolliert. Migration 027 ausschließlich lokal ausgeführt; GlobalMind und WeCombi bleiben deaktiviert. Keine Produktivmigration. Vollständige Katalogauflösung, Freigabeoberfläche für Leistungen, weitere Spezialbausteine und operative PDF-/Archiv-/Versandwege bleiben offen.
+
+## 22.09.2026 – Gespeicherte Leistungsstaffeln in der internen PDF
+
+`TenantOfferPdfServiceScales` prüft strukturierte Leistungsstaffeln vor Ausgabe. Unterstützt sind gespeicherte Zeilenlisten und JSON-Zeilenlisten mit Bezeichnung, Laufzeit, Preistext und Hinweis sowie deren bestehenden Aliasnamen. Widersprüchliche Aliaswerte, unbekannte Felder, verschachtelte Werte, ungültiges UTF-8 und übergroße Bestände führen zum Abbruch. Grenzen: 2000 Zeilen, 4000 Bytes je Feld und 2 MiB Staffeltext; die bestehende Gesamtgrenze des Leistungsstands gilt zusätzlich. Eine ausdrücklich leere `scale_rows`-Liste hat Vorrang vor alten `scale_json`-Werten. Pipe-/Editor-Importtexte bleiben gesperrt. Preistexte werden unverändert escaped ausgegeben, nicht neu kalkuliert.
+
+Der interne Leistungsadapter übergibt einen expliziten Staffelrenderer an die gemeinsame Leistungsansicht. Laufzeiten verwenden die bestehende dreispaltige Darstellung; Zusatzleistungen erhalten dieselbe Darstellung unter ihrer Leistungszeile über die volle Tabellenbreite. Gruppen mit jeweils höchstens drei Staffelzeilen ermöglichen Seitenwechsel bei langen Beständen. Bestehende Aufrufer ohne diesen Renderer behalten ihr Verhalten. Keine Live-Katalog-, Tarif-, Schrift- oder Markendatenabfragen.
+
+Tests: `tenant_offer_pdf_service_scales_test.php` prüft Aliasnamen, JSON, leere Listen, unbekannte/widersprüchliche Felder, Escaping, beide Leistungsansichten und mehrseitige PDF-Ausgabe. In der langen Test-PDF sind alle 120 Staffelzeilen genau einmal im extrahierten Text vorhanden. Normale Darstellung und Folgeseite visuell geprüft. Bestehende Leistungsservice-/Renderer- und Destinationsregressionen bestehen. Keine Migration; lokale Testkopie aktualisiert. Verknüpfte Katalogleistungen, Kontakt- und weitere Spezialbausteine sowie operative PDF-/Archiv-/Versandwege bleiben offen. Keine Produktivbereitstellung.
+
+## 22.09.2026 – Obere Trennlinie am Tabellenkopf
+
+Tabellen mit vorgelagerten Elementen erhalten zusätzlich zu geraden oberen Ecken eine obere Trennlinie im gleichen Stil wie die untere Linie des grauen Lead-Kopfbereichs. Gemeinsames Asset `public/assets/design-system/wc-design-system.css` bereitstellen; keine Migration. Browserregression prüft Linienbreite, -stil und -farbe sowie das Entfallen der Linie ohne vorgelagerte Elemente bei sechs Bildschirmbreiten.
+
+## 22.09.2026 – Gespeicherte Laufzeiten und Zusatzleistungen in der PDF
+
+`TenantOfferPdfServices` ergänzt ausdrücklich gespeicherte Leistungsdaten. Zusatzleistungen benötigen die bestehende Kennzeichnung als Angebotsstand (`offer_snapshot`/`offer_specific` bzw. entsprechende Angebotskennzeichnung). Titel, Laufzeit, Beschreibung, Preisart, Aufpreis, Mindestbetrag, Enthalten-Status und Länder werden aus den gespeicherten Zeilen übernommen. Keine automatische Auswahl aus zentralen Katalogen oder aktuellen Tarifen. Fehlende Zeilen bei ausgewähltem Katalog, verknüpfte Preisleistungen und Leistungsstaffeln bleiben ausdrücklich gesperrt.
+
+Die bestehende Leistungsansicht akzeptiert optional erfasste Schriftgrößen und einen expliziten Beschreibungsrenderer. Der neue Adapter verwendet die Mandanten-Grundschrift und den geprüften Textadapter; bisherige Aufrufer behalten ihre Einstellungen. Damit entfallen globale Schrift-/Markenabfragen beim internen Rendern. Ungültige Preisarten, nichtnumerische Beträge, fehlerhafte Status-/Länderwerte, fehlende Leistungsbezeichnungen und übergroße Bestände brechen ab. Grenze: 500 Leistungen und 2 MiB Daten. Benötigte Ländernamen werden gemeinsam mit den Destinationsländern in derselben Snapshot-Transaktion erfasst und an den Fingerabdruck gebunden.
+
+Tests: `tenant_offer_pdf_services_test.php` prüft Preise/Mindestbeträge, enthaltene Leistungen, Länder, Editor-Beschreibung mit Platzhaltern, Laufzeiten, Ländernamenerfassung, nicht unterstützte Bezüge und echte PDF-Ausgabe ohne Live-Abfragen. Bestehende Leistungsservice-/Renderer- sowie Destinations-/Staffelregressionen bestehen. Test-PDF visuell geprüft. Keine Migration, lokale Testkopie aktualisiert. Leistungsstaffeln, Katalogauflösung, Kontakt- und weitere Spezialbausteine sowie operative PDF-/Archiv-/Versandwege bleiben offen. Keine Produktivbereitstellung.
+
+## 22.09.2026 – Gerade Tabellenköpfe unter vorgelagerten Elementen
+
+Das gemeinsame Designsystem entfernt die oberen Eckradien von Tabellencontainern, wenn innerhalb derselben Fläche Elemente davor stehen, etwa die Zeitraum-Buttons der Leadliste. Tabellen ohne vorgelagerte Inhalte und die unteren Ecken behalten ihre Rundung. `public/assets/design-system/wc-design-system.css` bereitstellen; keine Migration oder Konfigurationsänderung. Designrichtlinie und Browserregression für gefüllte und leere Leadlisten angepasst.
+
+## 22.09.2026 – Leadliste: kompakte Tabellenfläche
+
+Die doppelte Überschrift „Leadübersicht“ mit Eintragszahl entfällt. Die Liste verwendet die gemeinsame Tabellenkarte ohne zusätzlichen Innenabstand; Zeitraum-Sprünge stehen kompakt links und entfallen bei leerer Liste. Die Gesamtzahl bleibt in der gemeinsamen Paginierung verfügbar. View `app/Views/leads/index.php` und `public/assets/admin/leads.css` (Version 17) gemeinsam bereitstellen. Keine Migration oder Konfigurationsänderung. Browserregression `lead_list_layout_browser_test.js`: gefüllte und leere Liste bei 320 bis 1920 px, bündige Flächen, volle Tabellenbreite und kein Seitenüberlauf. Bestehende Zeitraumtests bestehen.
+
+## 22.09.2026 – Angebotsübersicht: Verwaltung rechts unten
+
+Die Aktionsfläche bündelt „Einstellungen“, „Außendienst übernehmen“ und „Außendienst-Änderungsanforderungen“ unter dem aufklappbaren Button „Verwalten“ rechts unten. Der bisherige separate Einstellungsbutton und „Außendienst verwalten“ entfallen. Außendienstaktionen behalten ihre Berechtigungsprüfung, Bestätigung und CSRF-geschützte POST-Verarbeitung; der Mandantenmodus erhält keine zusätzlichen Verwaltungsaktionen. View `app/Views/offers/index.php` und `public/assets/admin/mobile-entity-lists.css` gemeinsam bereitstellen (Assetversion 14). Keine Migration oder Konfigurationsänderung. Browserregression prüft Position, Tastaturbedienung, mobile Darstellung und Berechtigungen.
+
+## 22.09.2026 – Abhol-/Lieferadressen im internen PDF-Stand
+
+`TenantOfferPdfDestinations` ergänzt strukturierte Abhol- und Lieferadressen mit der bestehenden zweispaltigen PDF-Ansicht. Es werden gespeicherte Adresstexte oder bereits erfasste freigegebene Vorlagenwerte verwendet; keine aktuellen Kundenadressen aufgelöst. Beide Adresshälften müssen vorhanden sein. Verschachtelte Werte, ungültige Länderkürzel, überlange Texte und zusätzliche unbekannte Adresshälften werden abgewiesen. Die bisherige Normalisierung bleibt erhalten, einschließlich AT als Standard bei leerem Land.
+
+`TenantOfferPdfCountries` erfasst innerhalb derselben Snapshot-Transaktion ausschließlich die benötigten Ländernamen aus den gemeinsamen Länderstammdaten. `destination_countries` fließt in den PDF-Fingerabdruck ein; spätere Stammdatenänderungen verändern ältere Stände nicht. Fehlende Ländernamen führen zum Abbruch. Der Renderer verwendet ausschließlich diesen Bestand und die vorhandenen Pfeilsymbole, ohne globale Symboldateien oder externe Quellen nachzuladen. Einleitungs-/Nachtext, Nummerierung und Seitenumbrüche bleiben Teil der gemeinsamen Komposition.
+
+Tests: `tenant_offer_pdf_destinations_test.php` prüft beide Adressen, Vorlagenwerte auch bei leerem Instanz-JSON, Ländernamenerfassung, Transaktionspflicht, unveränderte frühere Stände, Escaping, ungültige Daten und echte PDF-Ausgabe ohne Live-Renderabfragen. Bestehende Destinations-, Tabellen- und Staffeltests bestehen. Test-PDF visuell geprüft. Keine Migration; lokale Testkopie aktualisiert. Leistungs-/Kontakt- und weitere Spezialbausteine sowie operative PDF-/Archiv-/Versandwege bleiben offen; keine Produktivbereitstellung.
+
+## 22.09.2026 – Anheften-Plus in Ansprechpartnerzeilen
+
+Der reservierte Abstand für die Anheften-Aktion hat jetzt Vorrang vor tabellenspezifischen Zellabständen. Dadurch überlagert das Plus den Bearbeiten-Button in Ansprechpartnerzeilen nicht mehr, auch nach der Livesuche und auf schmalen Bildschirmen. Gemeinsame Designsystem-CSS bereitstellen; keine Migration. Browserregression: `contact_pin_layout_browser_test.js`.
+
+## 22.09.2026 – Strukturierte Staffelbausteine in der internen PDF
+
+`TenantOfferPdfScale` ergänzt strukturierte Staffeln einschließlich Treibstoffzuschlag. Instanzwerte und bereits erfasste freigegebene Vorlagenwerte werden mit der bisherigen Initialisierungsregel ausgewertet. `scale_rows_touched` verhindert die Wiederherstellung ausdrücklich geleerter Zeilen. Es werden keine aktuellen Treibstoffwerte, Tarifdaten oder globalen Einstellungen nachgeladen. Einleitungs-/Nachtext, Nummerierung und Seitenumbruchregeln bleiben in der gemeinsamen Komposition.
+
+Die gemeinsame Tabellenprüfung wurde als `TenantOfferPdfTable::renderGrid()` wiederverwendbar gemacht. Staffelzeilen müssen explizite Zelllisten sein; überzählige Zellen, verschachtelte Werte, ungültige Überschriften und Bearbeitungsmarkierungen brechen ab. Null- und negative Werte bleiben erhalten. Leere Überschriftenlisten verwenden die bisherigen fachlichen Standardüberschriften. Treibstoff-Zusatzinfos (Quelle, Anpassungszeitpunkt, freie Felder) werden mit der bestehenden Ansicht ausgegeben; Quellenadressen sind ausschließlich Text, ohne Abruf.
+
+Alte Text-/Editor-Importformate innerhalb von Staffelzeilen bleiben bewusst gesperrt und müssen vor Ausgabe in strukturierte Zeilen überführt werden. Reiner Pipe-Staffeltext wird nicht zusätzlich zur Tabelle gedruckt. Bei explizit geleerter Staffel wird er ebenfalls unterdrückt, damit gelöschte Werte nicht als Text wieder erscheinen. Ohne strukturierte Zeilen und ohne Löschmarkierung führt ein solcher Pipe-Importtext zum Abbruch. Andere fachliche Spezialbausteine bleiben unverändert gesperrt.
+
+Tests: `tenant_offer_pdf_scale_test.php` prüft Vorlagenwerte, explizites Leeren, Null-/Negativwerte, Zusatzinfos, Textreihenfolge, ungültige Zeilen, Legacy-Abweisung und echte PDF-Ausgabe ohne Live-Abfragen. Tabellen-, Matrix-, Signatur- und bestehende Bausteinrenderer-Regressionen bestehen. Test-PDF visuell kontrolliert. Keine Migration, lokale Testkopie aktualisiert; keine operative PDF-/Archiv-/Versandfreigabe und keine Produktivbereitstellung.
+
+## 22.09.2026 – Einheitlicher Verlauf nach Muster Aktionsbereich
+
+Der Designsystem-Token `--wc-surface-action-background` verwendet den dunkelblauen Verlauf mit blauem Lichtakzent aus „Aktionsbereich“ der Design-Musterseite. Aktions-, Filter- und Fokusbereiche einschließlich Leadfilter sowie Design-Bereich und Public-Hero-Muster übernehmen diese Vorgabe; auch Detail-Aktionsbereiche verwenden den gemeinsamen Token ohne statusabhängige Hintergrundvarianten. `wc-design-system.css` bereitstellen, keine Migration oder Konfigurationsänderung. Designrichtlinie aktualisiert; Browserregression vergleicht die Flächen mit dem tatsächlichen Muster-Aktionsbereich bei fünf Bildschirmbreiten.
+
+## 22.09.2026 – Hellblaue Auswahl bei geöffneten Datensätzen
+
+Die Zeilenmarkierung eines im Detailbereich geöffneten Datensatzes verwendet ebenfalls Hellblau (`#e7f2ff`). Die bisherige separate grüne Zellfläche überdeckte die gemeinsame Tabellenmarkierung, unter anderem in der Leadübersicht. `public/assets/admin/offer-pane.css` bereitstellen; die bestehende Assetversionierung aktualisiert den Browsercache automatisch. Keine Migration oder Konfigurationsänderung. Browserregression: `record_highlight_browser_test.js` prüft zusätzlich Auswahl, Hover und Entfernen der Auswahl bei mobiler und Desktopbreite.
+
+## 22.09.2026 – Ansprechpartner-Paginierung wie in der Kundenliste
+
+Die Ansprechpartnerliste zeigt beide Paginierungen als eigenständige helle Bereiche außerhalb der Tabellenkarte. Trefferbereich, Seitengröße und Navigation verwenden weiterhin die gemeinsame Komponente; auch die Livesuche behält diese Anordnung. Die zusätzliche sichtbare Kontaktanzahl oberhalb der Tabelle entfällt zugunsten der Trefferzahl in der Paginierung. View gemeinsam mit dem bestehenden Designsystem bereitstellen; keine Migration oder Konfigurationsänderung. Struktur- und Browserregression prüfen initiale und nachgeladene Navigation.
+
 ## 22.09.2026 – Allgemeine Tabellenbausteine in der internen PDF
 
 `TenantOfferPdfTable` verbindet allgemeine Tabellen mit der Dokumentkomposition. Gespeicherte Instanzwerte haben Vorrang; fehlende bzw. leere Tabellenwerte verwenden entsprechend dem bisherigen Tabellenverhalten ausschließlich die bereits erfassten und freigegebenen Vorlagenwerte. Die gemeinsame Tabellenansicht wird wiederverwendet. Es erfolgen keine Live-Vorlagen-, Tarif- oder Einstellungsabfragen. Einleitungs-/Nachtext, Überschrift und Seitenumbruchregeln bleiben Teil der gemeinsamen Komposition; Frachtmatrizen verwenden weiterhin ihren eigenen Renderer.

@@ -24,6 +24,12 @@ if(str_contains($html,'/system/customer-contact/delete') || str_contains($html,'
 if($xpath->query('//tbody[@id="customerContactsBody"]//a[contains(@href,"/system/customer-contact/edit?")]')->length!==1)throw new RuntimeException('Detail access must remain available');
 if(str_contains($html,'Ansprechpartner suchen') || str_contains($html,'Livesuche über alle Ansprechpartner in der Datenbank.'))throw new RuntimeException('Obsolete search heading must be removed');
 if($xpath->query('//div[@id="customerContactPaginationTop" or @id="customerContactPaginationBottom"]//nav[contains(@class,"wc-pagination__links")]')->length!==2)throw new RuntimeException('Both pagers must use the global component');
+foreach (['customerContactPaginationTop', 'customerContactPaginationBottom'] as $id) {
+    $pager = $xpath->query('//div[@id="'.$id.'"]')->item(0);
+    if ($xpath->query('ancestor::*[contains(concat(" ",normalize-space(@class)," ")," uk-card ") or contains(concat(" ",normalize-space(@class)," ")," wc-card ")]', $pager)->length) throw new RuntimeException('Pagination must be outside the result card');
+}
+if (!str_contains($html, 'id="customerContactCount" hidden')) throw new RuntimeException('Duplicate count must not add a separate row');
+if (strpos($html, 'id="customerContactPaginationTop"') > strpos($html, 'id="customerContactResults"') || strpos($html, 'id="customerContactPaginationBottom"') < strpos($html, 'id="customerContactsTable"')) throw new RuntimeException('Pagination must surround the list');
 $companyMeta=$xpath->query('//tbody[@id="customerContactsBody"]//div[@class="w-contact-companymeta"]');
 if($companyMeta->length!==1 || trim($companyMeta->item(0)->textContent)!=='K05704 · Knittelfeld')throw new RuntimeException('Company metadata must show number and city without prefix');
 if(str_contains($html,'Kundennr.'))throw new RuntimeException('Customer number prefix must also be absent in live search');

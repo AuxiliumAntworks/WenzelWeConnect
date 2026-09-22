@@ -899,6 +899,7 @@ final class Layout
         }
         $headerAsideHtml = trim((string)($GLOBALS['wenzel_page_header_aside_html'] ?? ''));
         unset($GLOBALS['wenzel_page_header_aside_html']);
+        $headerAsideHtml = trim(SettingsNavigation::backButton((string)($_SERVER['REQUEST_URI'] ?? '')) . ' ' . $headerAsideHtml);
         $helpVisible = false;
         try { $helpVisible = HelpService::canView($user); } catch (Throwable) { $helpVisible = false; }
         if ($helpVisible) {

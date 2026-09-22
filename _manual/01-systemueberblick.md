@@ -617,3 +617,11 @@ Die 17 verbleibenden technischen/UI-Helfer werden aus `app/Helpers/admin.php` au
 Unter `/admin/settings/offer-structure` wird die gemeinsame Reihenfolge für Bausteinverwaltung, Angebotsansicht und neu erzeugte Angebots-PDFs gepflegt. Hauptbereiche und deren Unterbausteine folgen dieser Struktur. Historische oder manuelle Positionen übersteuern die Strukturbereiche nicht; mehrere Bausteine desselben Bereichs behalten ihre individuelle Reihenfolge. Dies gilt auch für die Kontaktabschnitte im PDF einschließlich der Ersatzdarstellung für Altangebote.
 
 Die Bausteinverwaltung zeigt die Strukturnummer statt der alten Vorlagennummer. Filter ändern diese Nummer nicht. Im PDF bleibt die fortlaufende Dokumentnummerierung mit Unterpunkten bestehen. Bereits archivierte PDF-Dateien werden nicht rückwirkend verändert. Keine Migration erforderlich.
+
+## Verwaltung in der Angebotsübersicht
+
+In der Angebotsübersicht öffnet „Verwalten“ rechts unten in der Aktionsfläche die Einstellungen zur Angebotsnummerierung. Berechtigte Benutzer finden dort zusätzlich „Außendienst übernehmen“ und „Außendienst-Änderungsanforderungen“. Die Übernahme bleibt eine gesondert zu bestätigende Aktion. Im Mandantenmodus werden diese globalen Verwaltungsaktionen nicht angeboten.
+
+### Navigation in den Einstellungen
+
+Die zentrale Übersicht liegt unter `/system/settings/offers`. Einstellungsdetailseiten besitzen im Seitenkopf „Zurück zu den Einstellungen“. Bei genügend Platz öffnen die Einstellungslinks der Übersicht im rechten Detailbereich; die Übersicht bleibt links stehen. Zurück schließt den Detailbereich, „In neuem Tab öffnen“ öffnet dessen aktuellen Inhalt separat. Ungespeicherte Änderungen werden vor dem Schließen abgefragt. Auf kleineren Bildschirmen wechseln die Links regulär zur Detailseite; der Zurück-Button führt zur Übersicht.

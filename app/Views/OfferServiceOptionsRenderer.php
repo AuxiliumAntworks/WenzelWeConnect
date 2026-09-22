@@ -90,7 +90,7 @@ final class OfferServiceOptionsRenderer
         return $fixed === '' ? '' : str_replace('.', ',', $fixed);
     }
 
-    public static function priceLabel(array $item): string {
+    public static function priceLabel(array $item, ?string $capturedReference = null): string {
         $mode = (string)($item['price_mode'] ?? 'absolute');
         if ($mode === 'on_request') { return 'auf Anfrage möglich'; }
         $value = \App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['price_value'] ?? '');
@@ -111,7 +111,7 @@ final class OfferServiceOptionsRenderer
         } else {
             $label = '€ ' . $displayValue . ' je Lieferung';
         }
-        $reference = self::referenceLabel($item);
+        $reference = $capturedReference ?? self::referenceLabel($item);
         if ($reference !== '') { $label .= ' ' . $reference; }
         return $label;
     }

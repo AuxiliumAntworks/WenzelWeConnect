@@ -10,6 +10,7 @@ const {chromium} = require('playwright');
     await page.setContent(`<html><head>
       <link rel="stylesheet" href="http://records.test/vendor/uikit/uikit.min.css">
       <link rel="stylesheet" href="http://records.test/assets/admin/admin-pro.css">
+      <link rel="stylesheet" href="http://records.test/assets/admin/offer-pane.css">
       <link rel="stylesheet" href="http://records.test/assets/design-system/wc-design-system.css">
       </head><body class="wc-design-system"><table class="wc-table uk-table uk-table-hover"><tbody>
       <tr id="record" class="w-row-link-enabled" tabindex="0"><td>Datensatz</td><td><span class="wc-badge wc-badge--success">Erledigt</span></td></tr>
@@ -31,6 +32,17 @@ const {chromium} = require('playwright');
       await page.waitForFunction(() => getComputedStyle(document.querySelector('#plain')).backgroundColor === 'rgb(231, 242, 255)');
     }
     await page.mouse.move(0,600);
+    await row.evaluate(el => el.classList.add('wc-offer-pane-selected'));
+    for (const width of [390,1440]) {
+      await page.setViewportSize({width,height:700});
+      assert.equal(await color(row.locator('td').first()),'rgb(231, 242, 255)');
+      await row.hover();
+      assert.equal(await color(row.locator('td').first()),'rgb(231, 242, 255)');
+      assert.equal(await color(page.locator('.wc-badge--success')),statusBefore);
+    }
+    await row.evaluate(el => el.classList.remove('wc-offer-pane-selected'));
+    assert.equal(await color(row.locator('td').first()),'rgba(0, 0, 0, 0)');
+    await page.mouse.move(0,600);
     await page.evaluate(() => {location.hash = 'record';});
     await page.locator('#record td').first().evaluate(el => {
       for (const animation of el.getAnimations()) { animation.pause(); animation.currentTime = 500; }
@@ -40,6 +52,6 @@ const {chromium} = require('playwright');
     assert.equal(await color(page.locator('#record td').first()),'rgb(231, 242, 255)');
     assert.equal(await color(page.locator('.wc-badge--success')),statusBefore);
     await page.screenshot({path:'/tmp/weconnect-record-highlight.png'});
-    console.log('Record hover, keyboard focus, target highlight, reduced motion and unchanged status colors passed.');
+    console.log('Record hover, keyboard focus, pane selection, target highlight, reduced motion and unchanged status colors passed.');
   } finally { await browser.close(); }
 })().catch(error => {console.error(error);process.exitCode=1;});

@@ -11,7 +11,7 @@ if ($tenantId) {
     echo \App\Admin\Ui::badge($tenant['name'], 'neutral', 'world');
     if(!empty($canViewTenantTrash))echo \App\Admin\Ui::button('Papierkorb','/system/offers/trash?tenant='.(int)$tenantId,'secondary','trash');
 }
-echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=13">';
+echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=14">';
 \alert_saved();
 if (!$tenantId && isset($_GET['sales_defaults_assigned'])) {
     echo '<div class="uk-alert-success" uk-alert><strong>Außendienst übernommen.</strong><br>'.(int)$_GET['sales_defaults_assigned'].' von '.(int)($_GET['sales_defaults_missing'] ?? 0).' Angeboten ohne aktiven Außendienst wurden aus den Unternehmensstammdaten ergänzt.';
@@ -63,9 +63,9 @@ echo '<div class="w-offer-filter-actions"><button class="uk-button uk-button-def
 if ($tenantId) {
     echo '<div class="w-offer-list-footer"><nav class="w-actions w-offer-list-views" aria-label="Angebotsansichten">'.$scopeButtons.'</nav>'.(!empty($canCreateTenantOffer)?\App\Admin\Ui::button('Angebot anlegen','/system/offers/create?tenant='.(int)$tenantId,'primary','plus'):'').'</div>';
 } else {
-echo '<div class="w-offer-list-footer"><nav class="w-actions w-offer-list-views" aria-label="Angebotsansichten">'.$scopeButtons.'<a class="uk-button uk-button-default" href="/system/offers/trash"><span uk-icon="trash"></span> Papierkorb</a></nav><div class="w-actions w-offer-list-primary-actions"><a class="uk-button uk-button-default" href="/system/settings/offer-numbering">Einstellungen</a><a class="uk-button w-primary" href="/system/offers/create?return_to='.$returnParam.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div>';
+echo '<div class="w-offer-list-footer"><nav class="w-actions w-offer-list-views" aria-label="Angebotsansichten">'.$scopeButtons.'<a class="uk-button uk-button-default" href="/system/offers/trash"><span uk-icon="trash"></span> Papierkorb</a></nav><div class="w-actions w-offer-list-primary-actions"><a class="uk-button w-primary" href="/system/offers/create?return_to='.$returnParam.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div>';
 }
-if ($salesDefaultAction !== '') { echo '<details class="w-offer-list-admin-actions"><summary>Außendienst verwalten</summary><div class="w-actions">'.$salesDefaultAction.'</div></details>'; }
+if (!$tenantId) { echo '<details class="w-offer-list-admin-actions"><summary class="uk-button uk-button-default"><span uk-icon="settings"></span> Verwalten <span uk-icon="chevron-down"></span></summary><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/offer-numbering">Einstellungen</a>'.$salesDefaultAction.'</div></details>'; }
 echo '</div><div class="w-muted w-small w-mobile-list-feedback" id="offersLiveSearchInfo">'.($q !== '' ? ((int)$total.' Treffer im Gesamtbestand') : '').'</div>';
 echo \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination);
 $ownerInitials = static function (string $name): string {

@@ -33,7 +33,7 @@ $leadPeriodMeta = [
     'past' => ['label' => 'Vergangen', 'description' => 'Zeitlich zurückliegende Aktivitäten', 'icon' => 'history'],
 ];
 ?>
-<link rel="stylesheet" href="/assets/admin/leads.css?v=16">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=17">
 
 <?php if (isset($_GET['deleted'])): ?>
     <?= Ui::alert('Der Lead wurde gelöscht und aus der aktiven Übersicht entfernt.', 'success', 'Lead gelöscht') ?>
@@ -125,12 +125,8 @@ $leadPeriodMeta = [
 
 <?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 
-<section class="wc-card">
-    <div class="wc-card__header">
-        <div>
-            <h2 class="wc-card__title">Leadübersicht</h2>
-            <p class="wc-card__subtitle"><?= $leadTotal ?> <?= $leadTotal === 1 ? 'Eintrag' : 'Einträge' ?></p>
-        </div>
+<section class="w-card w-table-card" aria-label="Leads">
+    <?php if ($rows): ?>
         <div class="wc-actions w-lead-period-jumps" aria-label="Zu einem Zeitraum springen">
             <?php foreach (['current', 'future', 'past'] as $periodKey): ?>
                 <?php if ($leadPeriodCounts[$periodKey] < 1) { continue; } ?>
@@ -144,7 +140,7 @@ $leadPeriodMeta = [
                 ) ?>
             <?php endforeach; ?>
         </div>
-    </div>
+    <?php endif; ?>
     <div class="wc-table-wrap">
         <table class="wc-table" id="leadListTable">
             <thead>

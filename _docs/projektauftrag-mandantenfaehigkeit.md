@@ -925,3 +925,23 @@ Deckblatt und Text teilen jetzt die geprüfte Reihenfolge der erfassten Kundenko
 ### 22.09.2026 – Allgemeine PDF-Tabellen angeschlossen
 
 Allgemeine Tabellen verwenden jetzt gespeicherte Angebotswerte bzw. bereits erfasste freigegebene Vorlagenwerte und die bestehende Tabellenansicht. Einleitungs-/Nachtext und Nummerierung bleiben erhalten. Ungültige Zeilen oder überzählige Zellen brechen ab; keine Live-Abfragen und keine stille Kürzung. Nullwerte, negative Werte, lange Tabellen und Fehlerfälle getestet, Test-PDF visuell geprüft. Weitere Spezialbausteine und operative PDF-/Archiv-/Versandwege bleiben offen. Keine Migration oder Produktivfreigabe; lokale Testkopie aktualisiert. Details im Changelog.
+
+### 22.09.2026 – Strukturierte PDF-Staffeln angeschlossen
+
+Staffelbausteine einschließlich Treibstoff-Zusatzinfos verwenden jetzt den erfassten Angebots-/Vorlagenstand. Keine Live-Tarife oder aktuellen Treibstoffwerte. Explizit geleerte Zeilen bleiben leer; Pipe-Importtext wird nicht ersatzweise gedruckt. Tabellenprüfung wird gemeinsam verwendet. Legacy-Text-/Editorzeilen und ungültige Daten bleiben gesperrt. Tests sowie visuelle Prüfung bestanden; Details im Changelog. Weitere Spezialbausteine und operative PDF-/Archiv-/Versandwege bleiben offen. Keine Migration oder Produktivfreigabe; lokale Testkopie aktualisiert.
+
+### 22.09.2026 – PDF-Abholung und Lieferung angeschlossen
+
+Gespeicherte Abhol-/Lieferadressen verwenden jetzt die bestehende zweispaltige Darstellung. Benötigte Ländernamen werden in der PDF-Snapshot-Transaktion erfasst und an den Fingerabdruck gebunden. Keine Live-Kundenadressen oder globalen Symboldateien beim Rendern. Fehlende Adresshälften/Ländernamen und ungültige Daten führen zum Abbruch. Destinations-, Tabellen- und Staffelregressionen sowie visuelle PDF-Prüfung bestanden. Keine Migration; lokale Testkopie aktualisiert. Weitere Spezialbausteine und operative PDF-/Archiv-/Versandwege bleiben offen. Details im Changelog.
+
+### 22.09.2026 – Gespeicherte PDF-Leistungen angeschlossen
+
+Laufzeiten und als Angebotsstand gespeicherte Zusatzleistungen werden mit der bestehenden Ansicht ausgegeben. Preise, Mindestbeträge, Status, Beschreibungen und Länder stammen aus dem erfassten Bestand. Schriftgrößen und Textadapter werden explizit übergeben; keine Live-Katalog-/Markenabfragen beim Rendern. Benötigte Ländernamen sind im Snapshot gebunden. Verknüpfte Leistungen, Leistungsstaffeln und reine Katalogverweise bleiben gesperrt. Regressionen und visuelle PDF-Prüfung bestanden. Keine Migration oder operative Freigabe; lokale Testkopie aktualisiert. Details im Changelog.
+
+### 22.09.2026 – Leistungsstaffeln angeschlossen
+
+Gespeicherte Leistungsstaffeln werden jetzt bei Laufzeiten und Zusatzleistungen mit der bestehenden dreispaltigen Darstellung ausgegeben. Kleine Zeilengruppen erlauben Seitenwechsel. Alias-/JSON-Formate werden strikt geprüft; explizit leere Listen bleiben leer. Keine Live-Abfragen oder Neukalkulation. Tests bestätigen beide Ansichten und alle 120 Zeilen einer mehrseitigen Test-PDF genau einmal; Darstellung visuell geprüft. Pipe-/Editor-Importtexte und verknüpfte Katalogleistungen bleiben gesperrt. Keine Migration oder operative Freigabe; lokale Testkopie aktualisiert. Details im Changelog.
+
+### 22.09.2026 – Verknüpfte Leistungsbezeichnungen erfasst
+
+Verknüpfte Leistungstitel werden nach Eigentums-/Freigabeprüfung als `service` im PDF-Stand erfasst und ohne Live-Katalogabfrage gerendert. Lokale Migration 027 ordnet bestehende Leistungen Wenzel zu, ohne Freigaben an andere Mandanten. Spätere Leistungen benötigen explizite Ressourcenzuordnung. Tests decken Freigabe/Entzug, unveränderte Titelstände, Herkunft und PDF-Ausgabe ab; Darstellung visuell geprüft. Keine automatische Katalogpreis-/Kettenauflösung. Freigabeoberfläche und operative Ausgabe bleiben offen. Keine Produktivmigration; andere Mandanten bleiben deaktiviert. Details im Changelog.

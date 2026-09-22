@@ -18,16 +18,19 @@ const {chromium} = require('playwright');
    await page.setViewportSize({width,height:1000});
    await page.goto('http://patterns.test/system/settings/design-patterns');
    assert.equal((await page.locator('main.w-container').boundingBox()).x, 0, `Page stays left aligned at ${width}px`);
-   for (const selector of ['.w-design-patterns__top', '.w-public-hero-pattern']) {
+   for (const selector of ['.w-design-patterns__top', '.w-public-hero-pattern', '.wc-filter-surface', '.wc-focus-surface']) {
+   if (!await page.locator(selector).count()) await page.evaluate(className => {
+    const surface = document.createElement('div'); surface.className = className.slice(1); document.body.append(surface);
+   }, selector);
    const designBackground = await page.locator(selector).evaluate(el => {
-    const reference = document.createElement('div');
-    reference.className = 'w-actionbar';
-    el.after(reference);
+    const reference = document.querySelector('[aria-label="Muster Aktionsbereich"]');
     const actual = getComputedStyle(el).backgroundImage;
     const expected = getComputedStyle(reference).backgroundImage;
-    reference.remove();
     return {actual, expected};
    });
+   assert.match(designBackground.actual, /radial-gradient/, selector+' has the blue action light accent');
+   assert.match(designBackground.actual, /145deg/, selector+' has the reference gradient direction');
+   assert.ok(!designBackground.actual.includes('130, 188, 33'), selector+' has no green gradient');
    assert.match(designBackground.actual, /linear-gradient/, selector+' has an action gradient');
    assert.equal(designBackground.actual, designBackground.expected, selector+' uses the shared action background');
    }

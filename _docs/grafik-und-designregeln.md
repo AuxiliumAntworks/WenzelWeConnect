@@ -126,6 +126,8 @@ Dieses Standardmuster ist eine ausdrücklich erlaubte Ausnahme vom Verbot dekora
 
 ### Tabellen und Listen
 
+- Stehen innerhalb derselben Fläche Elemente oberhalb einer Tabelle (z. B. Zeitraum-Buttons oder Überschriften), hat der Tabellencontainer oben links und rechts keinen Radius und erhält oben eine Trennlinie (`1px solid var(--wc-color-border)`) wie unter dem grauen Kopfbereich der Leadliste. Ohne vorgelagerte Elemente bleibt die Rundung erhalten und die zusätzliche obere Linie entfällt; die unteren Ecken bleiben unverändert.
+
 - Datensatzmarkierungen (Hover, Tastaturfokus und temporäre Hervorhebung nach Rücksprung/Speichern) verwenden helles Blau über `--wc-color-record-highlight` und `--wc-color-record-accent`. Grün bleibt für fachliche Statusanzeigen und Marken-/Aktionsfarben verfügbar.
 
 - Breite Tabellen sind zu vermeiden, wenn Informationen sinnvoll gruppiert werden können.
@@ -145,7 +147,8 @@ Dieses Standardmuster ist eine ausdrücklich erlaubte Ausnahme vom Verbot dekora
 
 ### Filter und Suche
 
-- Filterbereiche (`wc-filter-surface`) verwenden denselben dunklen Verlauf wie die Aktionsfläche (`w-actionbar`). Der gemeinsame Token `--wc-surface-action-background` steuert alle drei Flächenarten einschließlich Fokusbereich.
+- Verbindliche Verlaufsvorlage ist ausschließlich „Aktionsbereich“ auf der Design-Musterseite (`w-offer-action-surface.tone-info`): dunkelblauer 145°-Verlauf (`#111429`, `#171d38` bei 65 %, `#202746`) mit blauem radialem Lichtakzent (`#4da3ff`, 25 %) rechts oben. Kein grüner Auslauf und keine statusabhängigen Hintergrundvarianten.
+- Der gemeinsame Token `--wc-surface-action-background` steuert Detail-Aktionsbereiche, Aktionsflächen (`w-actionbar`), Filterbereiche (`wc-filter-surface`), Fokusbereiche (`wc-focus-surface`), Design-Bereich und Public-Hero-Muster. Statusfarben bleiben auf ihre Statuskennzeichnungen beschränkt.
 
 - Suche und Filter wirken auf den Gesamtbestand; erst danach wird paginiert.
 - Treffer, Einträge pro Seite und Seitennavigation stehen in dieser Reihenfolge.

@@ -13,7 +13,7 @@
 [data-offer-pane-close] { min-width:44px; min-height:44px; }
 .wc-offer-pane__status { margin:16px; }
 .wc-offer-pane iframe { display:block; width:100%; max-width:none; flex:1 1 auto; min-height:0; border:0; }
-tr.wc-offer-pane-selected > td { background:var(--wc-color-main-action-light,#eaf6d5); }
+tr.wc-offer-pane-selected > td { background:var(--wc-color-record-highlight,#e7f2ff); }
 html.wc-offer-pane-document body > .w-top,
 html.wc-offer-pane-document #wc-workspace,
 html.wc-offer-pane-document .w-footer-note,

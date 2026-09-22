@@ -42,9 +42,12 @@
   const historyKey = ({offers:'wcOfferPane', customers:'wcCustomerPane', leads:'wcLeadPane',
     'customer-contacts':'wcCustomerContactPane'})[pane.dataset.offerPane || 'offers'] || 'wcDetailPane';
   const basePath = location.pathname.replace(/\/$/, '');
+  // Only the rendered settings menu opts into detail navigation, never action URLs.
+  const settingsUrls = new Set(Array.from(document.querySelectorAll('a[data-settings-detail][href]')).map(link => link.href));
   function restorableUrl(raw) {
     try {
       const url = new URL(raw, location.href);
+      if (url.origin === location.origin && settingsUrls.has(url.href)) return url;
       const customerRequired = ['/system/customer-contact/edit', '/system/customer-address/edit'].includes(url.pathname);
       return url.origin === location.origin
         && restorablePaths.has(url.pathname)
@@ -94,7 +97,7 @@
   function detailUrl(raw) {
     try {
       const url = new URL(raw, location.href);
-      return detailPaths.has(url.pathname) ? restorableUrl(url.href) : null;
+      return detailPaths.has(url.pathname) || settingsUrls.has(url.href) ? restorableUrl(url.href) : null;
     } catch { return null; }
   }
   function open(url, trigger, restoring = false) {
@@ -186,13 +189,14 @@
         if (!host) {
           host = doc.createElement('div'); host.className = 'wc-page-header__actions'; header.append(host);
         }
-        const openTab = back || full.cloneNode(true);
+        const settingsBack = back?.hasAttribute('data-settings-back');
+        const openTab = settingsBack ? full.cloneNode(true) : back || full.cloneNode(true);
         openTab.classList.remove('wc-page-header__back');
         openTab.textContent = 'In neuem Tab öffnen';
         openTab.href = current; openTab.target = '_blank'; openTab.rel = 'noopener';
         openTab.title = 'In neuem Tab öffnen'; openTab.setAttribute('aria-label', 'In neuem Tab öffnen');
         openTab.setAttribute('data-offer-pane-full', '');
-        if (!back) host.append(openTab);
+        if (!back || settingsBack) host.append(openTab);
         const closeButton = pane.querySelector('[data-offer-pane-close]').cloneNode(true);
         closeButton.addEventListener('click', close);
         openTab.after(closeButton);
@@ -218,7 +222,7 @@
         const link = event.target.closest('a[href]');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
         const url = new URL(link.href, current);
-        if (url.origin === location.origin && url.pathname.replace(/\/$/, '') === basePath) {
+        if (url.origin === location.origin && (url.pathname.replace(/\/$/, '') === basePath || link.hasAttribute('data-settings-back'))) {
           event.preventDefault(); event.stopImmediatePropagation(); close();
         }
       }, true);

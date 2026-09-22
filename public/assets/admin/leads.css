@@ -160,7 +160,7 @@ body.w-lead-editor-page {
   .w-lead-list-filters .w-lead-filter-submit { grid-column: 1; }
   .w-lead-list-filters .w-lead-filter-submit { padding-top: 0; }
 }
-.w-lead-period-jumps { justify-content: flex-end; }
+.w-lead-period-jumps { justify-content: flex-start; padding: var(--wc-space-3) var(--wc-space-4); box-sizing: border-box; }
 .w-lead-period-divider td {
   padding: var(--wc-space-3) var(--wc-space-4) var(--wc-space-2);
   border-top: 1px solid var(--wc-color-border);

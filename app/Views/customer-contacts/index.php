@@ -49,13 +49,12 @@ if ($addressBookIsFieldSales && $addressBookAvailable) {
 }
 echo '<a class="wc-button wc-button--primary" href="#customer-contact-create-form"><span uk-icon="plus" aria-hidden="true"></span> Ansprechpartner anlegen</a></div></div>';
 
-echo '<div class="uk-grid-large" uk-grid>';
-echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card">';
 if ($addressBookIsFieldSales && !$addressBookAvailable) {
     echo '<div class="uk-alert-warning" uk-alert><strong>Adressbuchzugriff noch nicht freigegeben.</strong> Synchronisiert werden ausschließlich Kontakte von Kunden, bei denen Sie als „Außendienst Standard“ zugeordnet sind.<br><a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="'.e($addressBookConnectUrl).'">Adressbuch-Zugriff freigeben</a></div>';
 }
-echo '<div class="uk-flex uk-flex-right uk-margin-small-bottom"><span id="customerContactCount" class="uk-label w-badge-inactive" aria-live="polite">'.(int)$contactTotal.' Kontakte</span></div>';
+echo '<span id="customerContactCount" hidden>'.(int)$contactTotal.' Kontakte</span>';
 echo '<div id="customerContactPaginationTop">'.\App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination).'</div>';
+echo '<div class="uk-card uk-card-default uk-card-body w-card" id="customerContactResults">';
 echo '<div id="customerContactEmpty" class="uk-alert-primary" uk-alert hidden>Keine Ansprechpartner zur aktuellen Suche gefunden.</div>';
 if (($error ?? '') === 'email_required') {
     echo '<div class="uk-alert-danger" uk-alert><strong>E-Mail ist Pflicht.</strong><br>Bitte eine gültige E-Mail-Adresse eintragen.</div>';
@@ -118,8 +117,9 @@ foreach ($contacts as $r) {
     echo '</tr>';
 }
 if (!$contacts) { echo '<tr><td colspan="5" class="w-muted">Noch keine Ansprechpartner vorhanden.</td></tr>'; }
-echo '</tbody></table></div><div id="customerContactPaginationBottom">'.\App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination).'</div></div></div>';
+echo '</tbody></table></div></div><div id="customerContactPaginationBottom">'.\App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination).'</div>';
 
+echo '<div class="uk-grid-large" uk-grid>';
 echo '<div class="uk-width-1-1"><form id="customer-contact-create-form" tabindex="-1" method="post" class="uk-card uk-card-default uk-card-body w-card w-customer-contact-create-form">'.csrf_field();
 echo '<h2 class="uk-margin-remove">Ansprechpartner anlegen</h2><div class="w-small w-muted uk-margin-small-bottom">Direkt einem Unternehmen zuordnen.</div>';
 echo '<div class="uk-alert-primary" uk-alert>Bitte den Kontakt so vollständig wie möglich befüllen. Anrede, Vorname, Nachname und E-Mail sind Pflicht.</div>';

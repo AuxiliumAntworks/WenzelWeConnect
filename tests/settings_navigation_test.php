@@ -1,0 +1,14 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../app/Admin/SettingsNavigation.php';
+use App\Admin\SettingsNavigation;
+foreach (['/system/settings/design-patterns', '/system/settings/mail?tab=delivery', '/admin/settings/design/', '/system/settings/contacts/edit?id=2'] as $uri) {
+    $button = SettingsNavigation::backButton($uri);
+    if (!str_contains($button, 'Zurück zu den Einstellungen') || !str_contains($button, 'href="/system/settings/offers"')) {
+        throw new RuntimeException('Missing settings navigation: '.$uri);
+    }
+}
+foreach (['/system/settings', '/system/settings/offers?ok=1', '/admin/settings/offers/', '/system/offers/show?id=1', '/system/settings-other/test'] as $uri) {
+    if (SettingsNavigation::backButton($uri) !== '') throw new RuntimeException('Unexpected settings navigation: '.$uri);
+}
+echo "Settings header navigation passed.\n";

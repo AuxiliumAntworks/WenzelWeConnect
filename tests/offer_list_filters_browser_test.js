@@ -8,8 +8,8 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  for (const width of [1440,375]) {
   await page.setViewportSize({width,height:1000});
   const background=await actionbar.evaluate(el=>getComputedStyle(el).backgroundImage);
-  assert.ok(background.startsWith('linear-gradient(135deg,'),'Action surface retains its gradient at '+width);
-  assert.ok(background.includes('58%')&&background.includes('185%'),'Action surface retains the defined gradient stops');
+  assert.ok(background.startsWith('radial-gradient('),'Action surface retains its light accent at '+width);
+  assert.ok(background.includes('145deg')&&background.includes('65%'),'Action surface retains the shared blue gradient');
  }
  await page.setViewportSize({width:1440,height:1000});
  await page.locator('#offersFilterForm [name=dispatcher_id]').selectOption('contact:1');
@@ -38,9 +38,31 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  }
  await page.setViewportSize({width:1440,height:1000});
  const admin=page.locator('.w-offer-list-admin-actions');
+ assert.equal(await admin.locator('summary').innerText(),'Verwalten');
+ assert.equal(await page.locator('.w-offer-list-primary-actions a[href="/system/settings/offer-numbering"]').count(),0,'Settings moved out of primary actions');
+ assert.equal(await admin.locator('a[href="/system/settings/offer-numbering"]').count(),1,'Settings is available in management');
+ for (const width of [1440,768,375]) {
+  await page.setViewportSize({width,height:1000});
+  const position=await admin.evaluate(el=>{
+   const button=el.querySelector('summary').getBoundingClientRect();
+   const footer=el.parentElement.querySelector('.w-offer-list-footer').getBoundingClientRect();
+   return {right:button.right,expectedRight:el.getBoundingClientRect().right,top:button.top,footerBottom:footer.bottom};
+  });
+  assert.ok(Math.abs(position.right-position.expectedRight)<1,'Management button aligned right at '+width+': '+JSON.stringify(position));
+  assert.ok(position.top>=position.footerBottom,'Management button below other actions at '+width);
+  await admin.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await admin.locator('a[href="/system/settings/offer-numbering"]').isVisible(),true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Open management has no overflow at '+width);
+  await page.keyboard.press('Enter');
+ }
+ await page.setViewportSize({width:1440,height:1000});
  assert.equal(await admin.getAttribute('open'),null,'Bulk actions initially collapsed');
  await admin.locator('summary').click();
  assert.equal(await admin.locator('form').getAttribute('method'),'post');
+ assert.equal(await admin.locator('form').getAttribute('action'),'/system/offers/assign-default-sales');
+ assert.equal(await admin.locator('input[name="_csrf"]').count(),1,'Bulk action retains CSRF protection');
+ assert.equal(await admin.locator('a[href="/system/sales-assignment-requests"]').isVisible(),true);
  assert.equal(await page.locator('#offersFilterForm form').count(),0,'Bulk POST form is separate from GET filters');
  assert.equal(await admin.locator('button').isVisible(),true);
  await admin.locator('summary').click();
@@ -56,6 +78,9 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  await page.locator('label[for=offersMobileFilterToggle]').click();
  assert.equal(await page.locator('#offersFilterForm [name=processor_id]').isVisible(),true,'Mobile toggle opens filters');
  await page.goto('http://offers.test/system/offers?no_manage=1');
- assert.equal(await page.locator('.w-offer-list-admin-actions').count(),0,'Administrative actions stay permission-gated');
+ await page.locator('.w-offer-list-admin-actions summary').click();
+ assert.equal(await page.locator('.w-offer-list-admin-actions form').count(),0,'Bulk action stays permission-gated');
+ assert.equal(await page.locator('.w-offer-list-admin-actions a[href="/system/sales-assignment-requests"]').count(),0,'Sales requests stay permission-gated');
+ assert.equal(await page.locator('.w-offer-list-admin-actions a[href="/system/settings/offer-numbering"]').isVisible(),true,'Existing settings access remains available');
  assert.deepEqual(errors,[]);console.log('offer list filters browser tests passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

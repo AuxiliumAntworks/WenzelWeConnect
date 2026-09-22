@@ -955,16 +955,19 @@
   justify-content: flex-start;
 }
 .w-offers-actionbar .w-offer-list-primary-actions { margin-left: auto!important; }
-.w-offer-list-admin-actions { min-width: 0; }
-.w-offer-list-admin-actions > summary {
+.w-offer-list-admin-actions { min-width: 0; width: 100%; }
+.w-offers-actionbar .w-offer-list-admin-actions > summary.uk-button {
+  display: flex!important;
   cursor: pointer;
-  font-weight: 600;
-  color: #fff;
   width: fit-content;
+  margin-left: auto;
+  list-style: none;
 }
+.w-offer-list-admin-actions > summary::-webkit-details-marker { display: none; }
+.w-offer-list-admin-actions[open] > summary [uk-icon="chevron-down"] { transform: rotate(180deg); }
 .w-offer-list-admin-actions > .w-actions {
   margin-top: 12px;
-  justify-content: flex-start;
+  justify-content: flex-end;
 }
 .w-offer-list-admin-actions .uk-button { white-space: normal; }
 @media (min-width: 761px) {

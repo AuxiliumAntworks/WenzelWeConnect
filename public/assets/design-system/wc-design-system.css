@@ -15,7 +15,7 @@
   --wc-color-primary-strong: #5f9208;
   --wc-color-primary-strong: color-mix(in srgb, var(--wc-color-primary) 68%, var(--wc-color-dark, #111429));
   --wc-color-dark: var(--w-dark, #111429);
-  --wc-surface-action-background: linear-gradient(135deg,var(--wc-color-dark) 0%,#1b2142 58%,rgba(130,188,33,.92) 185%);
+  --wc-surface-action-background: radial-gradient(circle at 96% -12%,color-mix(in srgb,#4da3ff 25%,transparent),transparent 34%), linear-gradient(145deg,#111429 0%,#171d38 65%,#202746 100%);
   --wc-color-background: var(--w-light, #f5f5f5);
   --wc-color-text: var(--w-text, #000000);
   --wc-color-surface: var(--w-surface, #ffffff);
@@ -1482,6 +1482,15 @@
 .wc-design-system .uk-overflow-auto {
   overflow-x: auto;
   border-radius: var(--wc-radius-lg);
+}
+
+/* Vorgelagerte Inhalte innerhalb derselben Fläche schließen gerade an. */
+:not(script, style, template, [hidden], input[type="hidden"]) ~ .wc-table-wrap,
+.wc-design-system :not(script, style, template, [hidden], input[type="hidden"]) ~ .w-table-wrap,
+.wc-design-system :not(script, style, template, [hidden], input[type="hidden"]) ~ .uk-overflow-auto:has(> table) {
+  border-top: 1px solid var(--wc-color-border);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 .wc-table,
@@ -3471,6 +3480,9 @@
 
 /* Operational admin surfaces: shared with the offers reference. */
 body.wc-design-system { background: var(--wc-color-background); }
+.wc-design-system .w-offer-action-surface {
+  background: var(--wc-surface-action-background);
+}
 .wc-design-system .w-actionbar {
   background: var(--wc-surface-action-background)!important;
   border-radius: var(--wc-radius-surface)!important;
@@ -3588,7 +3600,8 @@ body.wc-design-system { background: var(--wc-color-background); }
 .wc-pin-action:hover, .wc-quiet-icon-action:hover { color: var(--wc-color-text); background: var(--wc-color-surface-muted); }
 .wc-pin-action:focus-visible, .wc-quiet-icon-action:focus-visible { outline: none; box-shadow: var(--wc-focus-ring); }
 .wc-pin-action > [uk-icon], .wc-quiet-icon-action > [uk-icon] { display: inline-flex; }
-.wc-pin-host { position: relative; padding-inline-end: calc(var(--wc-click-target-min) + var(--wc-gap-inline)) !important; }
+/* Reserve the pin target even when table cells define important padding. */
+.wc-pin-host, .wc-design-system td.wc-pin-host { position: relative; padding-inline-end: calc(var(--wc-click-target-min) + var(--wc-gap-inline)) !important; }
 .wc-pin-host > .wc-pin-action { position: absolute; inset-inline-end: var(--wc-space-1); top: 50%; transform: translateY(-50%); }
 .wc-workspace-item--result { display: grid; grid-template-columns: minmax(0, 1fr) var(--wc-click-target-min); align-items: center; }
 .wc-workspace-item--result > .wc-workspace-item-actions { justify-content: flex-end; }
