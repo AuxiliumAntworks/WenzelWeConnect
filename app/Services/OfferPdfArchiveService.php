@@ -27,6 +27,7 @@ final class OfferPdfArchiveService
     }
 
     public static function snapshot(PDO $pdo, int $offerId, string $event, ?int $actorId, ?string $pdfBinary = null, ?string $sourceFilename = null, ?string $projectRoot = null): array {
+        if (\App\Tenancy\OfferReadMode::enabled()) { throw new \DomainException('Der bisherige PDF-Archivdienst ist im Mandantenpilot gesperrt.'); }
         $event = in_array($event, ['approved','sent','accepted'], true) ? $event : 'snapshot';
         if ($offerId <= 0) { throw new RuntimeException('Angebot für PDF-Archiv fehlt.'); }
         if ($pdfBinary === null) {
@@ -93,6 +94,7 @@ final class OfferPdfArchiveService
     }
 
     public static function forOffer(PDO $pdo, int $offerId): array {
+        if (\App\Tenancy\OfferReadMode::enabled()) { throw new \DomainException('Der bisherige PDF-Archivzugriff ist im Mandantenpilot gesperrt.'); }
         if ($offerId <= 0 || !DatabaseSchema::tableExists($pdo, 'offer_documents')) { return []; }
         try {
             $cols = DatabaseSchema::columns($pdo, 'offer_documents');
@@ -105,6 +107,7 @@ final class OfferPdfArchiveService
     }
 
     public static function count(PDO $pdo, int $offerId): int {
+        if (\App\Tenancy\OfferReadMode::enabled()) { throw new \DomainException('Der bisherige PDF-Archivzugriff ist im Mandantenpilot gesperrt.'); }
         if ($offerId <= 0 || !DatabaseSchema::tableExists($pdo, 'offer_documents')) { return 0; }
         try {
             $cols = DatabaseSchema::columns($pdo, 'offer_documents');
@@ -116,6 +119,7 @@ final class OfferPdfArchiveService
     }
     public static function download(PDO $pdo, int $documentId, ?int $actorId, ?string $projectRoot = null): array
     {
+        if (\App\Tenancy\OfferReadMode::enabled()) { throw new \DomainException('Der bisherige PDF-Archivdownload ist im Mandantenpilot gesperrt.'); }
         if ($documentId <= 0 || !DatabaseSchema::tableExists($pdo,'offer_documents')) { throw new RuntimeException('PDF-Archivstand nicht gefunden.'); }
         $cols=DatabaseSchema::columns($pdo,'offer_documents');
         if (!isset($cols['archive_event'])) { throw new RuntimeException('Migration 174_offer_pdf_archives.sql wurde noch nicht ausgeführt.'); }

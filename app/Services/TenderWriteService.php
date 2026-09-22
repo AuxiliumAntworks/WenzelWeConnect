@@ -39,6 +39,7 @@ final class TenderWriteService
 
     private static function createRecord(PDO $pdo, array $input, ?int $uid): int
     {
+        $salesPotential = TenderSalesPotentialService::fromPost($pdo, $input);
         $category = TenderCategoryService::assignment($input['category_code'] ?? '', null, $pdo);
         TenderCategoryService::requireSchema($pdo);
         $customerId = (int)($input['customer_id'] ?? 0);
@@ -61,11 +62,14 @@ final class TenderWriteService
             ':owner'=>$uid, ':processor'=>(int)($input['processor_contact_id'] ?? 0) ?: null, ':sales'=>(int)($input['sales_contact_id'] ?? 0) ?: null,
             ':description'=>trim((string)($input['description'] ?? '')), ':created_by'=>$uid, ':updated_by'=>$uid,
         ]);
-        return (int)$pdo->lastInsertIdForTable('tenders');
+        $id = (int)$pdo->lastInsertIdForTable('tenders');
+        TenderSalesPotentialService::write($pdo, $id, $salesPotential);
+        return $id;
     }
 
     private static function updateRecord(PDO $pdo, array $input, ?int $uid, array $tender): void
     {
+        $salesPotential = TenderSalesPotentialService::fromPost($pdo, $input);
         $category = TenderCategoryService::assignment($input['category_code'] ?? ($tender['category_code'] ?? ''), $tender['category_code'] ?? null, $pdo);
         $id = (int)$tender['id'];
         TenderCategoryService::requireSchema($pdo);
@@ -91,5 +95,6 @@ final class TenderWriteService
             ':owner'=>(int)($tender['owner_user_id'] ?? 0) ?: $uid, ':processor'=>(int)($input['processor_contact_id'] ?? 0) ?: null,
             ':sales'=>(int)($input['sales_contact_id'] ?? 0) ?: null, ':description'=>trim((string)($input['description'] ?? '')), ':updated_by'=>$uid, ':id'=>$id,
         ]);
+        TenderSalesPotentialService::write($pdo, $id, $salesPotential);
     }
 }

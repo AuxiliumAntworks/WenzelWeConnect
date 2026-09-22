@@ -5,8 +5,7 @@ use App\Views\RevenueRenderer as R;
 use App\Services\RevenueReportingService;
 
 Layout::pageStart('Externe Kundennummern & Adressnummern', (string)$customer['name'].' · Shipping.net und Translogica je Adresse verwalten.', $user, 'Controlling');
-        R::moduleNav('mappings');
-        foreach ($flash as $type=>$message) { Ui::toast($message, $type); }
+        R::moduleNav('mappings', $flash ?? []);
         echo '<div class="wc-actionbar"><div><p>Je Kundenadresse können eine Kundennummer und/oder eine Adressnummer hinterlegt werden. Für Shipping.net und Translogica ist die jeweilige Kundennummer maßgeblich. Adressnummern sind ausschließlich Referenz-/Prüfinformation.</p></div><div><a class="wc-button wc-button--secondary" href="/admin/customers/show?id='.(int)$customerId.'#customer-tab-panel-revenue"><span uk-icon="arrow-left"></span><span>Zur Kundenakte</span></a></div></div>';
         echo '<form class="wc-card" method="post" action="/admin/revenue/customer-mapping-save">'.\csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$customerId.'"><div class="uk-grid-small" uk-grid>';
         echo '<div class="uk-width-1-5@m">'.R::select('source','Quelle',['shippingnet'=>'Shipping.net','translogica'=>'Translogica'],'shippingnet').'</div>';

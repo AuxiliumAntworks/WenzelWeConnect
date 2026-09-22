@@ -8,7 +8,7 @@ use DateTimeZone;
 
 final class CustomerShowService
 {
-    public function pageData(PDO $pdo, int $id, array $query, array &$state, array $permissions, bool $salesAllowed): array
+    public function pageData(PDO $pdo, int $id, array $query, array &$state, array $permissions, bool $salesAllowed, ?array $offerContext=null): array
     {
     try { \App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts show init failed: '.$e->getMessage()); }
     try { \App\Services\CustomerPaymentTermsService::ensureSchema($pdo); } catch (Throwable $e) { error_log('Customer payment terms show init failed: '.$e->getMessage()); }
@@ -17,6 +17,7 @@ final class CustomerShowService
     try { \App\Services\CustomerAccessSchemaService::ensure($pdo); } catch (Throwable $e) { error_log('Customer request access show init failed: '.$e->getMessage()); }
     try { $loadSecuringProfile = LoadSecuringService::customerProfile($pdo, $id); } catch (Throwable $e) { $loadSecuringProfile=['text'=>'','images'=>[]]; error_log('Customer load securing show failed: '.$e->getMessage()); }
     $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $c=$stmt->fetch(); if(!$c){throw new \RuntimeException('Kunde nicht gefunden.', 404);}
+    if($offerContext!==null)$c=(new \App\Tenancy\TenantCustomerRelation($pdo))->overlay($c,$offerContext['tenant']);
     $customerTags=[];
     if (\App\Core\DatabaseSchema::tableExists($pdo, 'customer_tags') && \App\Core\DatabaseSchema::tableExists($pdo, 'customer_tag_assignments')) {
         $stmt=$pdo->prepare('SELECT t.id,t.name,t.color,t.description,t.is_active FROM customer_tags t JOIN customer_tag_assignments a ON a.tag_id=t.id WHERE a.customer_id=:id ORDER BY t.is_active DESC,t.sort_order,t.name');
@@ -24,8 +25,8 @@ final class CustomerShowService
         $customerTags=$stmt->fetchAll() ?: [];
     }
     $companyHierarchy = \App\Services\CustomerHierarchyService::hierarchy($pdo, $id);
-    $customerRequestAccess = \App\Services\CustomerAccessService::find($pdo, $id);
-    $paymentDiscountTiers = \App\Services\CustomerPaymentTermsService::discountTiers($pdo, $id);
+    $customerRequestAccess = $offerContext!==null?null:\App\Services\CustomerAccessService::find($pdo, $id);
+    $paymentDiscountTiers = $offerContext!==null?(new \App\Tenancy\TenantCustomerRelation($pdo))->tiers($offerContext['tenant'],$id):\App\Services\CustomerPaymentTermsService::discountTiers($pdo, $id);
     $numbers=[]; $contacts=[]; $addresses=[];
     if (\App\Core\DatabaseSchema::tableExists($pdo, 'customer_system_numbers')) { $stmt=$pdo->prepare("SELECT * FROM customer_system_numbers WHERE customer_id=:id AND system_code<>'SN' ORDER BY system_code"); $stmt->execute([':id'=>$id]); $numbers=$stmt->fetchAll(); }
     if (\App\Core\DatabaseSchema::tableExists($pdo, 'customer_contacts')) { $contactArchiveWhere=\App\Core\DatabaseSchema::hasColumn($pdo, 'customer_contacts','status')?" AND COALESCE(cc.status,'active')<>'archived'":''; $contactAddressJoin=\App\Core\DatabaseSchema::hasColumn($pdo, 'customer_contacts','customer_address_id')?' LEFT JOIN customer_addresses ca ON ca.id=cc.customer_address_id AND ca.customer_id=cc.customer_id AND ca.address_type="branch"':''; $contactAddressSelect=$contactAddressJoin!==''?',ca.label AS branch_label,ca.name AS branch_name,ca.city AS branch_city':',NULL AS branch_label,NULL AS branch_name,NULL AS branch_city'; $stmt=$pdo->prepare('SELECT cc.*'.$contactAddressSelect.' FROM customer_contacts cc'.$contactAddressJoin.' WHERE cc.customer_id=:id'.$contactArchiveWhere.' ORDER BY cc.is_primary DESC,cc.last_name,cc.first_name'); $stmt->execute([':id'=>$id]); $contacts=$stmt->fetchAll(); }
@@ -35,6 +36,10 @@ final class CustomerShowService
     if (\App\Core\DatabaseSchema::tableExists($pdo, 'customer_vat_checks')) { $stmt=$pdo->prepare('SELECT * FROM customer_vat_checks WHERE customer_id=:id ORDER BY checked_at DESC, id DESC LIMIT 50'); $stmt->execute([':id'=>$id]); $vatChecks=$stmt->fetchAll(); }
 
     \App\Services\LeadSchemaService::ensure($pdo);
+    if($offerContext!==null){
+        $scopedLeads=(new \App\Tenancy\TenantCustomerLeads($pdo))->page($offerContext['actor'],$offerContext['tenant'],$id);
+        $customerLeadCount=$scopedLeads['count'];$customerLeads=$scopedLeads['rows'];
+    } else {
     $leadWhere='l.customer_id=:id'.(\App\Core\DatabaseSchema::hasColumn($pdo, 'leads','deleted_at')?' AND l.deleted_at IS NULL':'');
     $leadCountStmt=$pdo->prepare('SELECT COUNT(*) FROM leads l WHERE '.$leadWhere);
     $leadCountStmt->execute([':id'=>$id]);
@@ -44,15 +49,19 @@ final class CustomerShowService
     $leadStmt=$pdo->prepare('SELECT l.*,o.offer_number,u.name user_name'.$leadUserFirstNameSelect.$leadUserLastNameSelect.' FROM leads l LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.$leadWhere.' ORDER BY COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT 100');
     $leadStmt->execute([':id'=>$id]);
     $customerLeads=$leadStmt->fetchAll();
+    }
     $customerPresentationTemplates=[];
-    if (!empty($permissions['customers.edit']) && !empty($permissions['newsletters.manage']) && \App\Core\DatabaseSchema::tableExists($pdo,'newsletter_campaign_templates')) {
+    if ($offerContext===null && !empty($permissions['customers.edit']) && !empty($permissions['newsletters.manage']) && \App\Core\DatabaseSchema::tableExists($pdo,'newsletter_campaign_templates')) {
         try { $customerPresentationTemplates=(new NewsletterService($pdo))->campaignTemplates('presentation'); }
         catch (Throwable $e) { error_log('Customer presentation templates load failed: '.$e->getMessage()); }
     }
 
     $customerOffers = [];
     $customerOfferCount = 0;
-    if (\App\Core\DatabaseSchema::tableExists($pdo, 'offers')) {
+    if ($offerContext!==null) {
+        $scopedOffers=(new \App\Tenancy\TenantCustomerOffers($pdo))->page($offerContext['actor'],$offerContext['tenant'],$id);
+        $customerOffers=$scopedOffers['rows'];$customerOfferCount=$scopedOffers['count'];
+    } elseif (\App\Core\DatabaseSchema::tableExists($pdo, 'offers')) {
         OfferCompanyService::ensureSchema($pdo);
         $offerWhere = 'o.customer_id=:id';
         if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'hidden_at')) { $offerWhere .= ' AND o.hidden_at IS NULL'; }
@@ -71,7 +80,10 @@ final class CustomerShowService
     $customerTenders = [];
     $customerTenderCount = 0;
     $customerTendersVisible = !empty($permissions['tenders.view']) && \App\Core\DatabaseSchema::tableExists($pdo, 'tenders');
-    if ($customerTendersVisible) {
+    if ($customerTendersVisible && $offerContext!==null) {
+        $scopedTenders=(new \App\Tenancy\TenantCustomerTenders($pdo))->page($offerContext['actor'],$offerContext['tenant'],$id);
+        $customerTenderCount=$scopedTenders['count'];$customerTenders=$scopedTenders['rows'];
+    } elseif ($customerTendersVisible) {
         try {
             $tenderCountStmt = $pdo->prepare('SELECT COUNT(*) FROM tenders WHERE customer_id=:id');
             $tenderCountStmt->execute([':id'=>$id]);
@@ -86,11 +98,17 @@ final class CustomerShowService
             error_log('Customer tenders panel failed: '.$e->getMessage());
         }
     }
+    if($offerContext!==null && $customerTendersVisible){$customerTenderStatusLabels=TenderCatalogService::statuses(false);}
     $customerCommercialCount = $customerOfferCount + $customerTenderCount;
 
     $customerDocumentsReady = false;
     $customerDocumentCount = 0;
     $customerDocuments = [];
+    if($offerContext!==null){
+        $scopedDocuments=(new \App\Tenancy\TenantCustomerDocuments($pdo))->page($offerContext['actor'],$offerContext['tenant'],$id);
+        $customerDocumentsReady=true;$customerDocumentCount=$scopedDocuments['count'];
+        $customerDocuments=$scopedDocuments['documents'];$customerAddressMaps=$scopedDocuments['maps'];
+    } else {
     try {
         $customerDocumentsReady = CustomerDocumentService::ready($pdo);
         if ($customerDocumentsReady) {
@@ -114,6 +132,8 @@ final class CustomerShowService
 
     $customerAddressMaps = (new AddressMapSnapshotService())->forCustomer($pdo, $id);
     $customerDocumentCount += count($customerAddressMaps);
+
+    }
 
     $companyRelationshipCount = max(0, count((array)($companyHierarchy['group'] ?? [])) - 1);
     $customerRouteCount = 0;
@@ -140,7 +160,14 @@ final class CustomerShowService
     $customerRevenuePeriodLabel = (string)$customerRevenueYear;
     $customerRevenuePeriodSentence = 'Jahr '.$customerRevenueYear;
     $customerRevenueRange = ['from'=>$customerRevenueYear.'-01-01','to'=>$customerRevenueYear.'-12-31'];
-    if (!empty($permissions['revenue.view']) && RevenueReportingService::isReady($pdo)) {
+    $tenantRevenue=null;
+    if($offerContext!==null){
+        if(!empty($permissions['revenue.view'])){
+            $tenantRevenue=(new \App\Tenancy\TenantCustomerRevenue($pdo))->page($offerContext['actor'],$offerContext['tenant'],$id,$query['revenue_year']??'');
+            $customerRevenueReady=$tenantRevenue['ready'];$customerRevenueCount=$tenantRevenue['count'];
+            $customerRevenueTotals=['booking_count'=>$customerRevenueCount];
+        }
+    } elseif (!empty($permissions['revenue.view']) && RevenueReportingService::isReady($pdo)) {
         try {
             $customerRevenueReady = true;
             $groupIds = array_values(array_unique(array_filter(array_map('intval', RevenueReportingService::customerGroupIds($pdo, $id)), static fn(int $value): bool => $value > 0)));
@@ -225,8 +252,8 @@ final class CustomerShowService
     $shippingnetAddressStatus = [];
     try { $shippingnetAddressStatus = (new ShippingnetAddressRepository($pdo))->customerStatus($id); } catch (\PDOException) { /* Migration 311 may still be pending during rollout. */ }
     $shippingnetMainAddress = $shippingnetMainOverview;
-    $customerDefaultProcessorOptions = OfferContactRoleService::options($pdo, 'processor');
-    $customerDefaultSalesOptions = OfferContactRoleService::options($pdo, 'sales');
+    $customerDefaultProcessorOptions = $offerContext!==null?(new \App\Tenancy\TenantCustomerRelation($pdo))->contactOptions($offerContext['tenant'],'processor'):OfferContactRoleService::options($pdo, 'processor');
+    $customerDefaultSalesOptions = $offerContext!==null?(new \App\Tenancy\TenantCustomerRelation($pdo))->contactOptions($offerContext['tenant'],'sales'):OfferContactRoleService::options($pdo, 'sales');
     $customerDefaultContactLabels = OfferContactDefaultService::customerDefaultLabels($pdo, $c);
     $customerRegionName = \App\Services\CountryRegionService::name($pdo, (int)($c['region_id'] ?? 0));
     foreach ($addresses as &$address) { $address['region_name'] = \App\Services\CountryRegionService::name($pdo, (int)($address['region_id'] ?? 0)); }

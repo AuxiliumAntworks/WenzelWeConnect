@@ -5,7 +5,7 @@ $listPath = $listPath ?? '/admin/tenant-offers';
 $base=$listPath.'?tenant='.(int)$tenantId;
 ?>
 <div class="wc-stack wc-stack--vertical">
-<?= Ui::alert('Diese lokale Prüfansicht zeigt nur Angebotsgrunddaten. Die vollständige Detailansicht sowie Bearbeiten, Versand und Dateien sind noch nicht an die Mandantenprüfung angeschlossen.','info','Lokaler Lesepilot') ?>
+<?= Ui::alert('Diese lokale Prüfansicht zeigt nur Angebotsgrunddaten. Anlage und Grunddatenbearbeitung sind angeschlossen. Vollständige Kalkulation, Versand und Dateien sind noch gesperrt.','info','Lokaler Lesepilot') ?>
 <div class="wc-stack"><?= Ui::badge($tenant['name'],'neutral','world') ?><?= Ui::button('Rollenstandards','/admin/tenant-role-actions?tenant='.(int)$tenantId,'secondary','settings') ?></div>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title"><?= $offer?'Angebotsgrunddaten':'Angebotsübersicht' ?></h2></div></header><div class="wc-section__body wc-stack wc-stack--vertical">
 <?php if($offer): ?>

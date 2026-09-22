@@ -17,7 +17,9 @@ final class OfferCloneService
         return trim((string)$base) !== '' ? trim((string)$base) : $offerNumber;
     }
 
-    public static function create(PDO $pdo, int $sourceId, ?int $actorId, string $mode = 'version'): int {
+    public static function create(PDO $pdo, int $sourceId, ?int $actorId, string $mode = 'version', ?int $tenantId = null): int {
+        if(\App\Tenancy\OfferReadMode::enabled()&&$tenantId===null)throw new \DomainException('Expliziter Mandantenkontext für Angebotskopien erforderlich.');
+        if($tenantId!==null)(new \App\Tenancy\TenantOfferAccess($pdo))->sameTenantSource((int)$actorId,$tenantId,$sourceId,$mode==='duplicate'?'duplicate':'version.create');
         \App\Services\OfferCustomerContactService::ensureSchema($pdo);
         $st=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1');
         $st->execute([':id'=>$sourceId]);
@@ -29,14 +31,14 @@ final class OfferCloneService
             throw new RuntimeException('Die Migration 177_offer_version_families.sql wurde noch nicht ausgeführt.');
         }
 
-        $data=[];
-        $copyCols = ['booking_fallback_text','contact_pdf_roles_json','offer_company_id','customer_id','customer_address_id','customer_contact_id','template_id','project_name','currency','internal_note','customer_note','load_securing_mode','load_securing_requirements','show_load_securing','customer_reminder_days','sales_reminder_days'];
+        $data=$tenantId===null?[]:['tenant_id'=>$tenantId];
+        $copyCols = ['expected_revenue','expected_revenue_period','closing_probability','booking_fallback_text','contact_pdf_roles_json','offer_company_id','customer_id','customer_address_id','customer_contact_id','template_id','project_name','currency','internal_note','customer_note','load_securing_mode','load_securing_requirements','show_load_securing','customer_reminder_days','sales_reminder_days'];
         foreach ($copyCols as $c) { if (isset($cols[$c])) { $data[$c]=$src[$c] ?? null; } }
         $data['title']=trim((string)($src['title'] ?? '')) . ($mode === 'duplicate' ? ' · Kopie' : '');
         if (isset($cols['status'])) { $data['status']='draft'; }
         if (isset($cols['approval_status'])) { $data['approval_status']='not_requested'; }
         if (isset($cols['offer_date'])) { $data['offer_date']=date('Y-m-d'); }
-        if (isset($cols['valid_until'])) { $data['valid_until']=date('Y-m-d', strtotime('+'.(int)OfferSettingStore::get($pdo, 'default_validity_days','14').' days')); }
+        if (isset($cols['valid_until'])) { $data['valid_until']=date('Y-m-d', strtotime('+'.($tenantId===null?(int)OfferSettingStore::get($pdo, 'default_validity_days','14'):14).' days')); }
         if (isset($cols['created_by'])) { $data['created_by']=$actorId; }
         if (isset($cols['updated_by'])) { $data['updated_by']=$actorId; }
 
@@ -53,7 +55,7 @@ final class OfferCloneService
                     $company = \App\Services\OfferCompanyService::find($pdo, (int)$src['offer_company_id']);
                     $companyPrefix = $company ? (string)$company['number_prefix'] : null;
                 }
-                $newNo = \App\Services\OfferNumberService::reserve($pdo, $companyPrefix);
+                $newNo = $tenantId===null?\App\Services\OfferNumberService::reserve($pdo, $companyPrefix):\App\Tenancy\TenantNumberService::reserve($pdo,$tenantId,'offers');
                 if ($hasVersionSchema) {
                     $data['version_root_id'] = null;
                     $data['version_number'] = 1;
@@ -72,7 +74,7 @@ final class OfferCloneService
                 $pdo->prepare('UPDATE offers SET version_root_id=:root_id, version_number=CASE WHEN COALESCE(version_number,0)<1 THEN 1 ELSE version_number END WHERE id=:id')
                     ->execute([':root_id'=>$rootId, ':id'=>$rootId]);
 
-                $maxStmt = $pdo->prepare('SELECT COALESCE(MAX(version_number),1) FROM offers WHERE id=:root_offer_id OR version_root_id=:family_root_id FOR UPDATE');
+                $maxStmt = $pdo->prepare('SELECT COALESCE(MAX(version_number),1) FROM offers WHERE (id=:root_offer_id OR version_root_id=:family_root_id)'.($tenantId!==null?' AND tenant_id='.(int)$tenantId:'').' FOR UPDATE');
                 $maxStmt->execute([':root_offer_id'=>$rootId, ':family_root_id'=>$rootId]);
                 $nextVersion = max(2, (int)$maxStmt->fetchColumn() + 1);
                 $baseNumber = \App\Services\OfferCloneService::baseNumber((string)($root['offer_number'] ?? $src['offer_number'] ?? ''));
@@ -104,7 +106,7 @@ final class OfferCloneService
             $newId=(int)$resolve->fetchColumn();
             if ($newId<=0) { throw new RuntimeException('Neues Angebot wurde angelegt, seine ID konnte aber nicht ermittelt werden.'); }
 
-            SalesAssignmentService::fromOfferForm($pdo, $newId, (int)($src['customer_id'] ?? 0), [], false, true);
+            if($tenantId===null)SalesAssignmentService::fromOfferForm($pdo, $newId, (int)($src['customer_id'] ?? 0), [], false, true);
 
             if (DatabaseSchema::tableExists($pdo, 'offer_customer_contacts')) {
                 $copyCustomerContacts = $pdo->prepare('INSERT INTO offer_customer_contacts
@@ -114,6 +116,7 @@ final class OfferCloneService
                 $copyCustomerContacts->execute([':new_offer_id'=>$newId, ':source_offer_id'=>$sourceId]);
             }
 
+            $blockMap=[];
             if (DatabaseSchema::tableExists($pdo,'offer_block_instances')) {
                 $biCols = DatabaseSchema::columns($pdo,'offer_block_instances');
                 $rows=$pdo->prepare('SELECT * FROM offer_block_instances WHERE offer_id=:id ORDER BY sort_order,id');
@@ -121,17 +124,20 @@ final class OfferCloneService
                 foreach($rows->fetchAll() as $r){
                     $copy=[];
                     foreach(['block_id','block_code','group_code','display_number','document_sort_order','title','content','data_json','page_hint','sort_order','is_enabled','edit_status','required_hint','sector_code','text_align','page_break_mode'] as $c){ if(isset($biCols[$c])){ $copy[$c]=$r[$c] ?? null; } }
+                    if($tenantId!==null){$copy=$r;unset($copy['id']);}
                     $copy['offer_id']=$newId;
                     if(isset($biCols['created_by'])){ $copy['created_by']=$actorId; }
                     if(isset($biCols['updated_by'])){ $copy['updated_by']=$actorId; }
                     $k2=array_values(array_intersect(array_keys($copy), array_keys($biCols)));
-                    $k2[]='created_at'; $k2[]='updated_at';
+                    $k2=array_values(array_diff($k2,['created_at','updated_at']));$k2[]='created_at'; $k2[]='updated_at';
                     $csql=[];$vsql=[];$p2=[];
                     foreach($k2 as $k){ $csql[]='`'.$k.'`'; if($k==='created_at'||$k==='updated_at'){ $vsql[]='NOW()'; } else { $vsql[]=':'.$k; $p2[':'.$k]=$copy[$k]; } }
                     $pdo->prepare('INSERT INTO offer_block_instances ('.implode(',',$csql).') VALUES ('.implode(',',$vsql).')')->execute($p2);
+                    if($tenantId!==null)$blockMap[(int)$r['id']]=(int)(method_exists($pdo,'lastInsertIdForTable')?$pdo->lastInsertIdForTable('offer_block_instances'):$pdo->lastInsertId());
                 }
             }
 
+            if($tenantId!==null)(new \App\Tenancy\TenantOfferCloneChildren($pdo))->copy($tenantId,$sourceId,$newId,$blockMap,(int)$actorId);
             if ($startedTransaction) { $pdo->commit(); }
         } catch (Throwable $e) {
             if ($startedTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
@@ -144,7 +150,7 @@ final class OfferCloneService
             'version_number'=>$mode === 'version' ? (int)($data['version_number'] ?? 1) : 1,
             'version_root_id'=>$mode === 'version' ? (int)($data['version_root_id'] ?? 0) : null,
         ]);
-        CustomerActivityNotificationService::notify($pdo,'customer_offer_created',$newId,$actorId);
+        if($tenantId===null)CustomerActivityNotificationService::notify($pdo,'customer_offer_created',$newId,$actorId);
         return $newId;
     }
 }

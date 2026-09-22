@@ -21,14 +21,24 @@ final class CustomerController extends AbstractController
 
         $pdo = Database::pdo();
         $id = (int)($_GET['id'] ?? 0);
+        $offerContext=null;
+        if (\App\Tenancy\OfferReadMode::enabled()) {
+            $actor=(int)Auth::user()['id'];
+            $workspace=(new \App\Tenancy\TenantWorkspace($pdo))->state($actor,$_SESSION);
+            $tenant=(int)($workspace['current']['id']??0);
+            $requested=isset($_GET['tenant'])?filter_var($_GET['tenant'],FILTER_VALIDATE_INT):$tenant;
+            if(!$tenant || $requested!==$tenant){http_response_code(403);return 'Bitte den passenden Arbeitsmandanten wählen.';}
+            $offerContext=['actor'=>$actor,'tenant'=>$tenant];
+        }
         $permissions = [];
         foreach (['customers.edit', 'newsletters.manage', 'tenders.view', 'revenue.view'] as $permission) { $permissions[$permission] = Auth::can($permission); }
-        try { $data = (new CustomerShowService())->pageData($pdo, $id, $_GET, $_SESSION, $permissions, \App\Services\SalesAssignmentPolicy::canManage()); }
+        try { $data = (new CustomerShowService())->pageData($pdo, $id, $_GET, $_SESSION, $permissions, \App\Services\SalesAssignmentPolicy::canManage(),$offerContext); }
         catch (\RuntimeException $error) { if ($error->getCode() === 404) { http_response_code(404); return $error->getMessage(); } throw $error; }
         // Routen vor der Darstellung über die Kunden-ID laden.
         ob_start();
         try { \App\Views\RouteDistanceRenderer::customerSection(\App\Services\RouteDistanceService::routesForCustomer($pdo, $id, 100), $id, Auth::can('customers.edit')); $data['customerRoutesHtml'] = (string)ob_get_clean(); }
         catch (\Throwable $error) { ob_end_clean(); throw $error; }
+        $data['canCreateTenantLead'] = $offerContext !== null && Auth::can('customers.edit') && (new \App\Tenancy\TenantLeadWriter($pdo))->allowed($offerContext['actor'], $offerContext['tenant']);
         $c = $data['c'];
         if (!empty($c['customer_logo_path'])) {
             $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.\e(\App\Services\StoredAssetService::customerLogoUrl((int)$c['id'])).'" alt="'.\e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';
@@ -67,14 +77,32 @@ final class CustomerController extends AbstractController
         if ($method === 'POST') { \csrf_check(); }
         $pdo = Database::pdo();
         try {
-            $result = (new CustomerFormService())->process($pdo, (int)($_GET['id'] ?? 0), $_GET, $_POST, $_FILES, $_SESSION, $method, \current_user_id(), \App\Services\SalesAssignmentPolicy::canManage(), Auth::can('newsletters.manage'), $_SERVER);
+            $tenantContext=\App\Tenancy\TenantCustomerRelation::context($pdo);
+            if($tenantContext!==null){
+                if(($_SESSION['customer_form_tenant']??null)!==$tenantContext['tenant'])unset($_SESSION['customer_form_recovery'],$_SESSION['customer_form_newsletter_delivery_id'],$_SESSION['customer_upload_error'],$_SESSION['customer_duplicate_uid'],$_SESSION['customer_address_duplicates']);
+                $_SESSION['customer_form_tenant']=$tenantContext['tenant'];
+                if($method==='POST'){
+                    if(!is_string($_POST['tenant_context']??null)||!is_string($_POST['tenant_signature']??null))throw new \RuntimeException('Bitte das Kundenformular neu öffnen.',403);
+                    try{$signed=\App\Tenancy\PermissionFormContext::verify($_POST['tenant_context'],$_POST['tenant_signature'],$_SESSION['tenant_permission_form_key']??'',$tenantContext['actor']);}catch(\DomainException $e){throw new \RuntimeException($e->getMessage(),403);}
+                    if(($signed['type']??null)!=='customer_relation'||($signed['tenant']??null)!==$tenantContext['tenant']||($signed['customer']??null)!==(int)($_GET['id']??0)||($signed['workspace']??null)!==$tenantContext['workspace']||!is_string($signed['expected']??null))throw new \RuntimeException('Arbeitsmandant oder Formularbezug hat sich geändert. Bitte neu öffnen.',409);
+                    $tenantContext['expected']=$signed['expected'];
+                }
+            }
+            $tenantFormVersion=$tenantContext!==null?(new \App\Tenancy\TenantCustomerRelation($pdo))->version($tenantContext['tenant'],(int)($_GET['id']??0)):'';
+            $result = (new CustomerFormService())->process($pdo, (int)($_GET['id'] ?? 0), $_GET, $_POST, $_FILES, $_SESSION, $method, \current_user_id(), \App\Services\SalesAssignmentPolicy::canManage(), Auth::can('newsletters.manage'), $_SERVER, $tenantContext);
         } catch (\RuntimeException $error) {
-            if ($error->getCode() === 403) { http_response_code(403); return $error->getMessage(); }
+            if (in_array($error->getCode(),[403,404,409],true)) { http_response_code($error->getCode()); return $error->getMessage(); }
             throw $error;
         }
         if (isset($result['redirect'])) { $this->redirect($result['redirect']); }
         $data = $result['data'];
         $customer = $data['customer'];
+        $data['tenantFormFields']=[];
+        if($tenantContext!==null){
+            $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+            $fields=\App\Tenancy\PermissionFormContext::sign(['type'=>'customer_relation','actor'=>$tenantContext['actor'],'tenant'=>$tenantContext['tenant'],'customer'=>(int)($_GET['id']??0),'workspace'=>$tenantContext['workspace'],'expected'=>$tenantFormVersion],$_SESSION['tenant_permission_form_key']);
+            $data['tenantFormFields']=['tenant_context'=>$fields['context'],'tenant_signature'=>$fields['signature']];
+        }
         $data['countrySelectHtml'] = \App\Views\CountrySelectRenderer::select(\App\Services\CountryCatalogService::options($pdo), 'country_code', (string)($customer['country_code'] ?? 'AT'), true);
         $data['regionSelectHtml'] = \App\Views\CountryRegionRenderer::select(\App\Services\CountryRegionService::options($pdo), 'region_id', (string)($customer['country_code'] ?? 'AT'), (int)($customer['region_id'] ?? 0));
         return $this->render('customers/form', $data);
@@ -107,6 +135,7 @@ final class CustomerController extends AbstractController
     {
         \require_login(); Auth::requirePermission('customers.edit'); \csrf_check();
         $id=(int)($_POST['customer_id']??0);
+        if(\App\Tenancy\OfferReadMode::enabled()){http_response_code(403);echo 'Bitte Betreuung im mandantenbezogenen Kundenformular bearbeiten.';return;}
         try {
             \App\Services\CustomerOfferContactService::save(Database::pdo(),$id,$_POST,\App\Services\SalesAssignmentPolicy::canManage(),\current_user_id());
         } catch (\Throwable $error) {
@@ -198,6 +227,7 @@ final class CustomerController extends AbstractController
         Auth::requirePermission('customers.view');
         try { $data = \App\Services\CustomerListService::data(Database::pdo(), $_GET); }
         catch (\InvalidArgumentException $error) { http_response_code(400); return \e($error->getMessage()); }
+        catch (\RuntimeException $error) { if($error->getCode()!==403)throw $error; http_response_code(403); return \e($error->getMessage()); }
         return $this->render('customers/index', $data + ['canViewCreationLog'=>\current_user_is_superadmin()]);
     }
 
@@ -209,6 +239,7 @@ final class CustomerController extends AbstractController
             $data = \App\Services\CustomerListService::data(Database::pdo(), $_GET, true);
             $path = \App\Services\CustomerListExportService::create($data);
         } catch (\InvalidArgumentException $error) { http_response_code(400); echo \e($error->getMessage()); return; }
+        catch (\RuntimeException $error) { if($error->getCode()!==403)throw $error; http_response_code(403); echo \e($error->getMessage()); return; }
         try {
             header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
             header('Content-Disposition: attachment; filename="unternehmen-'.date('Y-m-d').'.xlsx"');

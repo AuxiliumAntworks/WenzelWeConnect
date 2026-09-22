@@ -7,6 +7,7 @@ function urlAssert(bool $ok,string $message):void{if(!$ok)throw new RuntimeExcep
 $pdo=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('CREATE TABLE app_tenants(id INTEGER PRIMARY KEY,entry_domain TEXT,access_enabled INTEGER); CREATE TABLE tenant_workspace_releases(tenant_id INTEGER PRIMARY KEY,is_ready INTEGER); CREATE TABLE customers(id INTEGER PRIMARY KEY,tenant_id INTEGER); CREATE TABLE offers(id INTEGER PRIMARY KEY,tenant_id INTEGER,customer_id INTEGER,hidden_at TEXT)');
 $pdo->exec("INSERT INTO app_tenants VALUES(1,'wenzel.example.test',1),(2,'globalmind.example.test',1); INSERT INTO tenant_workspace_releases VALUES(1,1),(2,1); INSERT INTO customers VALUES(1,1),(2,2); INSERT INTO offers VALUES(11,1,1,NULL),(22,2,2,NULL),(33,NULL,1,NULL),(44,1,2,NULL)");
+$pdo->exec('CREATE TABLE customer_tenant_relations(tenant_id INTEGER,customer_id INTEGER,PRIMARY KEY(tenant_id,customer_id)); INSERT INTO customer_tenant_relations SELECT tenant_id,id FROM customers');
 $_ENV['APP_ENV']='production';
 urlAssert(TenantOfferUrl::internal($pdo,11)==='https://wenzel.example.test/admin/offers/show?id=11&tenant=1','Wenzel URL incorrect');
 urlAssert(TenantOfferUrl::internal($pdo,22)==='https://globalmind.example.test/admin/offers/show?id=22&tenant=2','Wrong tenant domain');

@@ -1,0 +1,16 @@
+#offer-operational-data { padding: 14px; }
+#offer-operational-data .w-kpi-label { margin-bottom: 3px; }
+#offer-operational-data .w-card-title { margin: 0; font-size: 16px; line-height: 1.3; }
+.w-external-orders { list-style: none; padding: 0; margin: 8px 0; }
+.w-external-orders li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 0; }
+.w-external-orders li > div { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.w-external-orders li > div > span { flex-shrink: 0; font-size: 11px; }
+.w-external-orders strong { font-size: 13px; overflow-wrap: anywhere; min-width: 0; }
+.w-external-orders form { flex-shrink: 0; margin: 0; }
+.w-external-orders-add { display: grid; grid-template-columns: 108px minmax(0, 1fr) 30px; align-items: center; gap: 6px; margin-top: 8px; }
+.w-external-orders-add > div { min-width: 0; }
+#offer-operational-data .uk-input, #offer-operational-data .uk-select { height: 32px; min-height: 32px; font-size: 12px; padding-left: 8px; padding-right: 8px; }
+#offer-operational-data .uk-select { padding-right: 20px; }
+#offer-operational-data .w-external-order-add, #offer-operational-data .w-external-order-remove { display: inline-flex; align-items: center; justify-content: center; width: 30px; min-width: 30px; height: 30px; min-height: 30px; padding: 0; line-height: 1; font-size: 20px; border-radius: 8px; }
+#offer-operational-data .w-external-order-remove { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
+.w-external-orders-empty { margin: 8px 0; }

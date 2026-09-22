@@ -2,13 +2,15 @@
 namespace App\Views;
 use App\Admin\Layout;
 use App\Admin\Ui;
+use App\Auth\Auth;
 use App\Services\RevenueReportingService;
 
 final class RevenueRenderer
 {
-    public static function moduleNav(string $active): void
+    public static function moduleNav(string $active, array $flash = []): void
     {
-        self::flash();$items=['overview'=>['Übersicht','/admin/revenue','database'],'bookings'=>['Buchungen','/admin/revenue/bookings','list'],'mappings'=>['Zuordnungen','/admin/revenue/mappings','link'],'check'=>['Prüfung Datei','/admin/revenue/check-file','search']];echo '<nav class="wc-revenue-nav" aria-label="Umsatzmodul">';foreach($items as $key=>[$label,$href,$icon]){if($key==='mappings'&&!Auth::can('revenue.manage'))continue;echo '<a class="'.($active===$key?'is-active':'').'" href="'.$href.'"><span uk-icon="'.$icon.'"></span><span>'.$label.'</span></a>';}echo '</nav>';
+        foreach ($flash as $type => $message) { Ui::toast((string)$message, (string)$type); }
+        $items=['overview'=>['Übersicht','/admin/revenue','database'],'bookings'=>['Buchungen','/admin/revenue/bookings','list'],'mappings'=>['Zuordnungen','/admin/revenue/mappings','link'],'check'=>['Prüfung Datei','/admin/revenue/check-file','search']];echo '<nav class="wc-revenue-nav" aria-label="Umsatzmodul">';foreach($items as $key=>[$label,$href,$icon]){if($key==='mappings'&&!Auth::can('revenue.manage'))continue;echo '<a class="'.($active===$key?'is-active':'').'" href="'.$href.'"><span uk-icon="'.$icon.'"></span><span>'.$label.'</span></a>';}echo '</nav>';
     }
 
     public static function filterForm(array $range,string $source,int $customerId,int $groupCustomerId,?array $selectedCustomer,array $availableYears=[]): void

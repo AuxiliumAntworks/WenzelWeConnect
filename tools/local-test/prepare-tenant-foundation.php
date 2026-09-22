@@ -40,6 +40,13 @@ try {
     copy(__DIR__.'/tenant-offer-trash.sql',$directory.'/016_local_tenant_offer_trash.sql');
     copy(__DIR__.'/tenant-offer-public-links.sql',$directory.'/017_local_tenant_offer_public_links.sql');
     copy(__DIR__.'/tenant-domains.sql',$directory.'/018_local_tenant_domains.sql');
+    copy(__DIR__.'/tenant-tender-ownership.sql',$directory.'/019_local_tenant_tender_ownership.sql');
+    copy(__DIR__.'/tenant-lead-ownership.sql',$directory.'/020_local_tenant_lead_ownership.sql');
+    copy(__DIR__.'/tenant-document-ownership.sql',$directory.'/021_local_tenant_document_ownership.sql');
+    copy(__DIR__.'/tenant-revenue-ownership.sql',$directory.'/022_local_tenant_revenue_ownership.sql');
+    copy(__DIR__.'/tenant-lead-writes.sql',$directory.'/023_local_tenant_lead_writes.sql');
+    copy(__DIR__.'/tenant-customer-relations.sql',$directory.'/024_local_tenant_customer_relations.sql');
+    copy(__DIR__.'/tenant-offer-resources.sql',$directory.'/025_local_tenant_offer_resources.sql');
     $runner=new App\Database\MigrationRunner($pdo,$directory);
     $executed=$runner->migrate();
     // Registry remains disabled until HTTP data isolation is implemented.
@@ -67,5 +74,12 @@ try {
     unlink($directory.'/016_local_tenant_offer_trash.sql');
     unlink($directory.'/017_local_tenant_offer_public_links.sql');
     unlink($directory.'/018_local_tenant_domains.sql');
+    unlink($directory.'/019_local_tenant_tender_ownership.sql');
+    unlink($directory.'/020_local_tenant_lead_ownership.sql');
+    unlink($directory.'/021_local_tenant_document_ownership.sql');
+    unlink($directory.'/022_local_tenant_revenue_ownership.sql');
+    unlink($directory.'/023_local_tenant_lead_writes.sql');
+    unlink($directory.'/024_local_tenant_customer_relations.sql');
+    if(is_file($directory.'/025_local_tenant_offer_resources.sql'))unlink($directory.'/025_local_tenant_offer_resources.sql');
     rmdir($directory);
 }

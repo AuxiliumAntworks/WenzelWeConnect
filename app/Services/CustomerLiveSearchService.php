@@ -19,6 +19,8 @@ final class CustomerLiveSearchService
 
     private function lookup(PDO $pdo, string $q, ?int $id = null): array
     {
+        $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
+        if($context!==null)return (new \App\Tenancy\TenantCustomerSearch($pdo))->search($context['tenant'],$q,$id);
         $columns = \App\Core\DatabaseSchema::columns($pdo, 'customers');
         $select = ['id', 'name'];
         foreach (['main_customer_number','city','zip','street','country_code','default_processor_contact_id','default_sales_contact_id','address_quality_status','address_quality_reason','address_quality_source'] as $column) {

@@ -42,6 +42,19 @@ mailCheck(str_contains($frame, 'Angebot &lt;Größe&gt;'), 'Subject escaped in f
 mailCheck(!str_contains($frame,'__WENZEL_NO_BADGE__') && !str_contains($frame,'text-transform:uppercase'), 'Explicit no-badge setting');
 mailCheck(str_contains($frame,'href="https://example.test/angebot?x=1&amp;y=2"'), 'Standalone URL rendered as escaped link');
 mailSame([$frame, true], SystemMailTemplateService::prepare('Subject', $frame, true), 'Repeated preparation does not duplicate wrapper');
+[$offerFrame] = SystemMailTemplateService::prepare(
+    'Angebot versendet: WEL26-00534 · langer Betreff',
+    MailBadgeService::withBadge('<p>Angebot öffnen</p>', 'Neues Angebot'),
+    true,
+    ['customer'=>'Kunde & Partner <GmbH>', 'title'=>'Transportanfrage <Schwerte> // 3033510']
+);
+mailCheck(str_contains($offerFrame, '>Neues Angebot</div>'), 'New offer badge rendered');
+mailCheck((bool)preg_match('~<h1[^>]*>Kunde &amp; Partner &lt;GmbH&gt;</h1>~', $offerFrame), 'Customer is the escaped heading');
+mailCheck(str_contains($offerFrame, 'Transportanfrage &lt;Schwerte&gt; // 3033510</p>'), 'Offer designation is a separate escaped line');
+mailCheck(!str_contains($offerFrame, 'Angebot versendet:'), 'Long subject is not repeated as the heading');
+mailSame([$offerFrame, true], SystemMailTemplateService::prepare('Original mail subject', $offerFrame, true), 'Delivery preparation retains the custom heading without a second wrapper');
+[$emptyTitleFrame] = SystemMailTemplateService::prepare('Subject', '<p>Body</p>', true, ['customer'=>'Kunde', 'title'=>'']);
+mailCheck(!str_contains($emptyTitleFrame, 'font-size:18px;line-height:1.45'), 'Missing designation produces no empty subtitle');
 $GLOBALS['mail_settings']['system_mail_template_enabled']='0';
 mailSame(['Grüße',false], SystemMailTemplateService::prepare('Subject','Grüße',false), 'Disabled system frame leaves content unchanged');
 foreach (['-1'=>8.0,'100'=>14.0,'10,5'=>10.5,'invalid'=>10.5] as $input=>$expected) {

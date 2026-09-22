@@ -18,7 +18,7 @@ foreach ([$offerView, $customerView] as $view) {
     }
 }
 
-foreach (['w-mobile-offer-summary', 'w-mobile-offer-card-link', 'w-mobile-offer-heading', 'w-mobile-offer-quick-actions', 'w-mobile-offer-quick-action', 'w-mobile-offer-project', 'w-mobile-offer-context', 'w-mobile-offer-dates', 'w-mobile-offer-team', 'w-mobile-offer-team__roster', 'w-mobile-offer-approval-action', 'w-mobile-offer-number', 'w-mobile-offer-customer-number', "\$mobileProjectName !== ''", 'Freigabe prüfen', 'aria-label="Angebot öffnen"', 'aria-label="PDF öffnen"', 'aria-label="Angebot bearbeiten"', "date('d.m.y'"] as $needle) {
+foreach (['w-mobile-offer-summary', 'w-mobile-offer-card-link', 'w-mobile-offer-heading', 'w-mobile-offer-quick-actions', 'w-mobile-offer-quick-action', 'w-mobile-offer-context', 'w-mobile-offer-dates', 'w-mobile-offer-team', 'w-mobile-offer-team__roster', 'w-mobile-offer-approval-action', 'w-mobile-offer-number', 'w-mobile-offer-customer-number', '$offerDescriptionLine', 'Freigabe prüfen', 'aria-label="Angebot öffnen"', 'aria-label="PDF öffnen"', 'aria-label="Angebot bearbeiten"', "date('d.m.y'"] as $needle) {
     if (!str_contains($offerView, $needle)) {
         throw new RuntimeException('Mobile Angebotszusammenfassung fehlt: '.$needle);
     }

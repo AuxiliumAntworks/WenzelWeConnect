@@ -497,10 +497,10 @@
     }
   ],
   "schema_version": 1,
-  "captured_date": "2026-09-17",
-  "route_source_sha256": "a6936bc7dabf958acd13fe2bb40ed824fcb6f868d4b07134b1a05e2a8c9d8222",
-  "route_registrations": 686,
-  "handler_count": 474,
+  "captured_date": "2026-09-21",
+  "route_source_sha256": "2df43328503ae319f52acdc009c4d490b9b42293abcd1a9800182dcb51dab852",
+  "route_registrations": 689,
+  "handler_count": 476,
   "literal_form_actions": 128,
   "functions": [
     {
@@ -1523,7 +1523,7 @@
     {
       "id": "CustomerController.activatePriceList",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 155,
+      "line": 165,
       "routes": [
         {
           "surface": "main",
@@ -1540,7 +1540,7 @@
     {
       "id": "CustomerController.addressDuplicates",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 92,
+      "line": 102,
       "routes": [
         {
           "surface": "main",
@@ -1557,7 +1557,7 @@
     {
       "id": "CustomerController.checkVat",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 83,
+      "line": 93,
       "routes": [
         {
           "surface": "main",
@@ -1574,7 +1574,7 @@
     {
       "id": "CustomerController.configureFormPriceList",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 160,
+      "line": 170,
       "routes": [
         {
           "surface": "main",
@@ -1591,7 +1591,7 @@
     {
       "id": "CustomerController.create",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 56,
+      "line": 66,
       "routes": [
         {
           "surface": "main",
@@ -1618,7 +1618,7 @@
     {
       "id": "CustomerController.edit",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 48,
+      "line": 58,
       "routes": [
         {
           "surface": "main",
@@ -1645,7 +1645,7 @@
     {
       "id": "CustomerController.export",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 204,
+      "line": 214,
       "routes": [
         {
           "surface": "main",
@@ -1662,7 +1662,7 @@
     {
       "id": "CustomerController.generatePriceList",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 150,
+      "line": 160,
       "routes": [
         {
           "surface": "main",
@@ -1679,7 +1679,7 @@
     {
       "id": "CustomerController.generateRequestAccess",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 120,
+      "line": 130,
       "routes": [
         {
           "surface": "main",
@@ -1696,7 +1696,7 @@
     {
       "id": "CustomerController.index",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 195,
+      "line": 205,
       "routes": [
         {
           "surface": "main",
@@ -1713,7 +1713,7 @@
     {
       "id": "CustomerController.loadSecuringImage",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 180,
+      "line": 190,
       "routes": [
         {
           "surface": "main",
@@ -1730,7 +1730,7 @@
     {
       "id": "CustomerController.logo",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 175,
+      "line": 185,
       "routes": [
         {
           "surface": "main",
@@ -1747,7 +1747,7 @@
     {
       "id": "CustomerController.offerAnalysis",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 39,
+      "line": 49,
       "routes": [
         {
           "surface": "main",
@@ -1764,7 +1764,7 @@
     {
       "id": "CustomerController.openByPhone",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 165,
+      "line": 175,
       "routes": [
         {
           "surface": "main",
@@ -1781,7 +1781,7 @@
     {
       "id": "CustomerController.saveDefaultOfferContacts",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 106,
+      "line": 116,
       "routes": [
         {
           "surface": "main",
@@ -1798,7 +1798,7 @@
     {
       "id": "CustomerController.search",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 170,
+      "line": 180,
       "routes": [
         {
           "surface": "main",
@@ -1832,7 +1832,7 @@
     {
       "id": "CustomerController.updateRequestAccess",
       "source": "app/Http/Controller/CustomerController.php",
-      "line": 135,
+      "line": 145,
       "routes": [
         {
           "surface": "main",
@@ -3003,33 +3003,6 @@
       ]
     },
     {
-      "id": "LeadController.create",
-      "source": "app/Http/Controller/LeadController.php",
-      "line": 29,
-      "routes": [
-        {
-          "surface": "main",
-          "method": "GET",
-          "path": "/admin/leads/create",
-          "controller": "App\\Http\\Controller\\LeadController",
-          "handler": "create",
-          "access": [
-            "customers.edit"
-          ]
-        },
-        {
-          "surface": "main",
-          "method": "POST",
-          "path": "/admin/leads/create",
-          "controller": "App\\Http\\Controller\\LeadController",
-          "handler": "create",
-          "access": [
-            "customers.edit"
-          ]
-        }
-      ]
-    },
-    {
       "id": "LeadController.delete",
       "source": "app/Http/Controller/LeadController.php",
       "line": 49,
@@ -3047,33 +3020,6 @@
       ]
     },
     {
-      "id": "LeadController.edit",
-      "source": "app/Http/Controller/LeadController.php",
-      "line": 34,
-      "routes": [
-        {
-          "surface": "main",
-          "method": "GET",
-          "path": "/admin/leads/edit",
-          "controller": "App\\Http\\Controller\\LeadController",
-          "handler": "edit",
-          "access": [
-            "customers.edit"
-          ]
-        },
-        {
-          "surface": "main",
-          "method": "POST",
-          "path": "/admin/leads/edit",
-          "controller": "App\\Http\\Controller\\LeadController",
-          "handler": "edit",
-          "access": [
-            "customers.edit"
-          ]
-        }
-      ]
-    },
-    {
       "id": "LeadController.entryCreate",
       "source": "app/Http/Controller/LeadController.php",
       "line": 44,
@@ -3084,50 +3030,6 @@
           "path": "/admin/leads/entry-create",
           "controller": "App\\Http\\Controller\\LeadController",
           "handler": "entryCreate",
-          "access": [
-            "customers.edit"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "LeadController.index",
-      "source": "app/Http/Controller/LeadController.php",
-      "line": 19,
-      "routes": [
-        {
-          "surface": "main",
-          "method": "GET",
-          "path": "/admin/leads",
-          "controller": "App\\Http\\Controller\\LeadController",
-          "handler": "index",
-          "access": [
-            "customers.view"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "LeadController.show",
-      "source": "app/Http/Controller/LeadController.php",
-      "line": 39,
-      "routes": [
-        {
-          "surface": "main",
-          "method": "GET",
-          "path": "/admin/leads/show",
-          "controller": "App\\Http\\Controller\\LeadController",
-          "handler": "show",
-          "access": [
-            "customers.view"
-          ]
-        },
-        {
-          "surface": "main",
-          "method": "POST",
-          "path": "/admin/leads/show",
-          "controller": "App\\Http\\Controller\\LeadController",
-          "handler": "show",
           "access": [
             "customers.edit"
           ]
@@ -5006,7 +4908,7 @@
     {
       "id": "OfferController.addressSearch",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 315,
+      "line": 317,
       "routes": [
         {
           "surface": "main",
@@ -5023,7 +4925,7 @@
     {
       "id": "OfferController.approval",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 145,
+      "line": 147,
       "routes": [
         {
           "surface": "main",
@@ -5040,7 +4942,7 @@
     {
       "id": "OfferController.approvalApprove",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 347,
+      "line": 349,
       "routes": [
         {
           "surface": "main",
@@ -5057,7 +4959,7 @@
     {
       "id": "OfferController.approvalReject",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 348,
+      "line": 350,
       "routes": [
         {
           "surface": "main",
@@ -5074,7 +4976,7 @@
     {
       "id": "OfferController.approvalRequest",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 346,
+      "line": 348,
       "routes": [
         {
           "surface": "main",
@@ -5108,7 +5010,7 @@
     {
       "id": "OfferController.blockEdit",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 629,
+      "line": 632,
       "routes": [
         {
           "surface": "main",
@@ -5135,7 +5037,7 @@
     {
       "id": "OfferController.blocksFinishAll",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 264,
+      "line": 266,
       "routes": [
         {
           "surface": "main",
@@ -5152,7 +5054,7 @@
     {
       "id": "OfferController.clearBlocks",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 412,
+      "line": 414,
       "routes": [
         {
           "surface": "main",
@@ -5169,7 +5071,7 @@
     {
       "id": "OfferController.contactAsset",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 237,
+      "line": 239,
       "routes": [
         {
           "surface": "main",
@@ -5186,7 +5088,7 @@
     {
       "id": "OfferController.contactSearch",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 314,
+      "line": 316,
       "routes": [
         {
           "surface": "main",
@@ -5203,7 +5105,7 @@
     {
       "id": "OfferController.cooperationCreate",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 456,
+      "line": 458,
       "routes": [
         {
           "surface": "main",
@@ -5230,7 +5132,7 @@
     {
       "id": "OfferController.cooperationDelete",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 529,
+      "line": 531,
       "routes": [
         {
           "surface": "main",
@@ -5247,7 +5149,7 @@
     {
       "id": "OfferController.cooperationPdf",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 508,
+      "line": 510,
       "routes": [
         {
           "surface": "main",
@@ -5264,7 +5166,7 @@
     {
       "id": "OfferController.cooperations",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1072,
+      "line": 1075,
       "routes": [
         {
           "surface": "main",
@@ -5281,7 +5183,7 @@
     {
       "id": "OfferController.create",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 579,
+      "line": 581,
       "routes": [
         {
           "surface": "main",
@@ -5308,7 +5210,7 @@
     {
       "id": "OfferController.createVersion",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 350,
+      "line": 352,
       "routes": [
         {
           "surface": "main",
@@ -5335,7 +5237,7 @@
     {
       "id": "OfferController.customerContactCreate",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 545,
+      "line": 547,
       "routes": [
         {
           "surface": "main",
@@ -5362,7 +5264,7 @@
     {
       "id": "OfferController.customerInternalNote",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 279,
+      "line": 281,
       "routes": [
         {
           "surface": "main",
@@ -5379,7 +5281,7 @@
     {
       "id": "OfferController.customerSearch",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 313,
+      "line": 315,
       "routes": [
         {
           "surface": "main",
@@ -5396,7 +5298,7 @@
     {
       "id": "OfferController.documents",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 212,
+      "line": 214,
       "routes": [
         {
           "surface": "main",
@@ -5413,7 +5315,7 @@
     {
       "id": "OfferController.downloadLog",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 201,
+      "line": 203,
       "routes": [
         {
           "surface": "main",
@@ -5430,7 +5332,7 @@
     {
       "id": "OfferController.duplicate",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 349,
+      "line": 351,
       "routes": [
         {
           "surface": "main",
@@ -5457,7 +5359,7 @@
     {
       "id": "OfferController.edit",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 584,
+      "line": 586,
       "routes": [
         {
           "surface": "main",
@@ -5484,7 +5386,7 @@
     {
       "id": "OfferController.ensureDefaultBlocks",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 410,
+      "line": 412,
       "routes": [
         {
           "surface": "main",
@@ -5501,7 +5403,7 @@
     {
       "id": "OfferController.freightPdfCheck",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 227,
+      "line": 229,
       "routes": [
         {
           "surface": "main",
@@ -5528,7 +5430,7 @@
     {
       "id": "OfferController.leadDocumentDownload",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 418,
+      "line": 420,
       "routes": [
         {
           "surface": "main",
@@ -5545,7 +5447,7 @@
     {
       "id": "OfferController.loadBlock",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 409,
+      "line": 411,
       "routes": [
         {
           "surface": "main",
@@ -5572,7 +5474,7 @@
     {
       "id": "OfferController.loadBlockCheck",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 232,
+      "line": 234,
       "routes": [
         {
           "surface": "main",
@@ -5589,7 +5491,7 @@
     {
       "id": "OfferController.loadBlockGroup",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 408,
+      "line": 410,
       "routes": [
         {
           "surface": "main",
@@ -5606,7 +5508,7 @@
     {
       "id": "OfferController.loadBlockTemplate",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 415,
+      "line": 417,
       "routes": [
         {
           "surface": "main",
@@ -5623,7 +5525,7 @@
     {
       "id": "OfferController.moveBlock",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 414,
+      "line": 416,
       "routes": [
         {
           "surface": "main",
@@ -5650,7 +5552,7 @@
     {
       "id": "OfferController.noteCreate",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 407,
+      "line": 409,
       "routes": [
         {
           "surface": "main",
@@ -5667,7 +5569,7 @@
     {
       "id": "OfferController.operationalDataUpdate",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 326,
+      "line": 328,
       "routes": [
         {
           "surface": "main",
@@ -5684,7 +5586,7 @@
     {
       "id": "OfferController.pdf",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 155,
+      "line": 157,
       "routes": [
         {
           "surface": "main",
@@ -5701,7 +5603,7 @@
     {
       "id": "OfferController.pdfArchiveDownload",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 436,
+      "line": 438,
       "routes": [
         {
           "surface": "main",
@@ -5718,7 +5620,7 @@
     {
       "id": "OfferController.pdfArchives",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 160,
+      "line": 162,
       "routes": [
         {
           "surface": "main",
@@ -5735,7 +5637,7 @@
     {
       "id": "OfferController.pdfDownload",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 420,
+      "line": 422,
       "routes": [
         {
           "surface": "main",
@@ -5752,7 +5654,7 @@
     {
       "id": "OfferController.priceRequestApplyToSpotBlock",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 454,
+      "line": 456,
       "routes": [
         {
           "surface": "main",
@@ -5769,7 +5671,7 @@
     {
       "id": "OfferController.priceRequestCreate",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1037,
+      "line": 1040,
       "routes": [
         {
           "surface": "main",
@@ -5786,7 +5688,7 @@
     {
       "id": "OfferController.priceRequestCreateSave",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 449,
+      "line": 451,
       "routes": [
         {
           "surface": "main",
@@ -5803,7 +5705,7 @@
     {
       "id": "OfferController.priceRequestCustomerMasterAddress",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 450,
+      "line": 452,
       "routes": [
         {
           "surface": "main",
@@ -5820,7 +5722,7 @@
     {
       "id": "OfferController.priceRequestDelete",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 453,
+      "line": 455,
       "routes": [
         {
           "surface": "main",
@@ -5837,7 +5739,7 @@
     {
       "id": "OfferController.priceRequestEdit",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1042,
+      "line": 1045,
       "routes": [
         {
           "surface": "main",
@@ -5854,7 +5756,7 @@
     {
       "id": "OfferController.priceRequestReject",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1052,
+      "line": 1055,
       "routes": [
         {
           "surface": "main",
@@ -5881,7 +5783,7 @@
     {
       "id": "OfferController.priceRequestRespond",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 452,
+      "line": 454,
       "routes": [
         {
           "surface": "main",
@@ -5898,7 +5800,7 @@
     {
       "id": "OfferController.priceRequestSearchForSpot",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1057,
+      "line": 1060,
       "routes": [
         {
           "surface": "main",
@@ -5915,7 +5817,7 @@
     {
       "id": "OfferController.priceRequestShow",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 1047,
+      "line": 1050,
       "routes": [
         {
           "surface": "main",
@@ -5932,7 +5834,7 @@
     {
       "id": "OfferController.priceRequestUnlock",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 304,
+      "line": 306,
       "routes": [
         {
           "surface": "main",
@@ -5949,7 +5851,7 @@
     {
       "id": "OfferController.priceRequestUpdate",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 451,
+      "line": 453,
       "routes": [
         {
           "surface": "main",
@@ -5966,7 +5868,7 @@
     {
       "id": "OfferController.priceRequests",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 991,
+      "line": 994,
       "routes": [
         {
           "surface": "main",
@@ -5983,7 +5885,7 @@
     {
       "id": "OfferController.relatedDocumentDelete",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 419,
+      "line": 421,
       "routes": [
         {
           "surface": "main",
@@ -6000,7 +5902,7 @@
     {
       "id": "OfferController.removeBlock",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 411,
+      "line": 413,
       "routes": [
         {
           "surface": "main",
@@ -6017,7 +5919,7 @@
     {
       "id": "OfferController.renumberBlocks",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 413,
+      "line": 415,
       "routes": [
         {
           "surface": "main",
@@ -6044,7 +5946,7 @@
     {
       "id": "OfferController.reuseLogistics",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 351,
+      "line": 353,
       "routes": [
         {
           "surface": "main",
@@ -6071,7 +5973,7 @@
     {
       "id": "OfferController.reuseLogisticsTargets",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 384,
+      "line": 386,
       "routes": [
         {
           "surface": "main",
@@ -6088,7 +5990,7 @@
     {
       "id": "OfferController.sendInternalMail",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 569,
+      "line": 571,
       "routes": [
         {
           "surface": "main",
@@ -6115,7 +6017,7 @@
     {
       "id": "OfferController.sendLinkMail",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 222,
+      "line": 224,
       "routes": [
         {
           "surface": "main",
@@ -6142,7 +6044,7 @@
     {
       "id": "OfferController.sendMail",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 217,
+      "line": 219,
       "routes": [
         {
           "surface": "main",
@@ -6169,7 +6071,7 @@
     {
       "id": "OfferController.sourceMailAttach",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 416,
+      "line": 418,
       "routes": [
         {
           "surface": "main",
@@ -6186,7 +6088,7 @@
     {
       "id": "OfferController.sourceMailDownload",
       "source": "app/Http/Controller/OfferController.php",
-      "line": 417,
+      "line": 419,
       "routes": [
         {
           "surface": "main",
@@ -6284,6 +6186,37 @@
           "handler": "index",
           "access": [
             "@login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "OfferSalesPotentialController.edit",
+      "source": "app/Http/Controller/OfferSalesPotentialController.php",
+      "line": 13,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/offers/sales-potential",
+          "controller": "App\\Http\\Controller\\OfferSalesPotentialController",
+          "handler": "edit",
+          "access": [
+            "offers.view",
+            "offers.edit",
+            "offers.sales_potential"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/offers/sales-potential",
+          "controller": "App\\Http\\Controller\\OfferSalesPotentialController",
+          "handler": "edit",
+          "access": [
+            "offers.view",
+            "offers.edit",
+            "offers.sales_potential"
           ]
         }
       ]
@@ -9316,6 +9249,121 @@
       ]
     },
     {
+      "id": "TenantLeadController.index",
+      "source": "app/Http/Controller/TenantLeadController.php",
+      "line": 11,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/leads",
+          "controller": "App\\Http\\Controller\\TenantLeadController",
+          "handler": "index",
+          "access": [
+            "customers.view"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantLeadController.show",
+      "source": "app/Http/Controller/TenantLeadController.php",
+      "line": 32,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/leads/show",
+          "controller": "App\\Http\\Controller\\TenantLeadController",
+          "handler": "show",
+          "access": [
+            "customers.view"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/leads/show",
+          "controller": "App\\Http\\Controller\\TenantLeadController",
+          "handler": "show",
+          "access": [
+            "customers.edit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantLeadFormController.create",
+      "source": "app/Http/Controller/TenantLeadFormController.php",
+      "line": 13,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/leads/create",
+          "controller": "App\\Http\\Controller\\TenantLeadFormController",
+          "handler": "create",
+          "access": [
+            "customers.edit"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/leads/create",
+          "controller": "App\\Http\\Controller\\TenantLeadFormController",
+          "handler": "create",
+          "access": [
+            "customers.edit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantLeadFormController.customers",
+      "source": "app/Http/Controller/TenantLeadFormController.php",
+      "line": 29,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/tenant-leads/customer-search",
+          "controller": "App\\Http\\Controller\\TenantLeadFormController",
+          "handler": "customers",
+          "access": [
+            "customers.edit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TenantLeadFormController.edit",
+      "source": "app/Http/Controller/TenantLeadFormController.php",
+      "line": 14,
+      "routes": [
+        {
+          "surface": "main",
+          "method": "GET",
+          "path": "/admin/leads/edit",
+          "controller": "App\\Http\\Controller\\TenantLeadFormController",
+          "handler": "edit",
+          "access": [
+            "customers.edit"
+          ]
+        },
+        {
+          "surface": "main",
+          "method": "POST",
+          "path": "/admin/leads/edit",
+          "controller": "App\\Http\\Controller\\TenantLeadFormController",
+          "handler": "edit",
+          "access": [
+            "customers.edit"
+          ]
+        }
+      ]
+    },
+    {
       "id": "TenantMembershipController.index",
       "source": "app/Http/Controller/TenantMembershipController.php",
       "line": 11,
@@ -10826,13 +10874,13 @@
     },
     {
       "source": "app/Views/offers/form.php",
-      "line": 41,
+      "line": 47,
       "field": "save_action",
       "value": "save"
     },
     {
       "source": "app/Views/offers/form.php",
-      "line": 41,
+      "line": 47,
       "field": "save_action",
       "value": "save_close"
     },

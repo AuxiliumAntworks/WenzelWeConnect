@@ -138,6 +138,10 @@ final class OfferController extends AbstractController
                 $issueGroupCandidates[$group] = \App\Services\OfferValidationService::groupCandidateBlocks($pdo, $group);
             }
         }
+        $canEditOfferSalesPotential = \App\Services\OfferSalesPotentialEditService::allowed() && \App\Services\OfferSalesPotentialService::ready($pdo) && empty($o['hidden_at']);
+        $canViewOfferSalesPotential = \App\Services\OfferSalesPotentialAccess::allowed();
+        $externalOrdersReady = \App\Services\OfferExternalOrderService::ready($pdo);
+        $canEditExternalOrders = Auth::can('offers.edit') && empty($o['hidden_at']) && !\App\Tenancy\OfferReadMode::enabled();
         echo $this->render('offers/show', get_defined_vars());
         exit;
     }
@@ -329,13 +333,18 @@ final class OfferController extends AbstractController
         Auth::requirePermission('offers.edit');
         \App\Http\OfferModuleAccess::requireReady();
         \csrf_check();
+        if (\App\Tenancy\OfferReadMode::enabled()) { http_response_code(403); return; }
         $offerId = (int)($_POST['offer_id'] ?? 0);
         try {
-            $change = (new OfferOperationalDataService())->updateShippingnetOrderNumber(
-                Database::pdo(),
-                $offerId,
-                (string)($_POST['shippingnet_order_number'] ?? '')
-            );
+            if (isset($_POST['order_action'])) {
+                $change = (new \App\Services\OfferExternalOrderService())->update(Database::pdo(), $offerId, $_POST);
+            } else {
+                $change = (new OfferOperationalDataService())->updateShippingnetOrderNumber(
+                    Database::pdo(),
+                    $offerId,
+                    (string)($_POST['shippingnet_order_number'] ?? '')
+                );
+            }
             Audit::change('offer', (string)$offerId, $change['before'], $change['after'], \current_user_id(), 'offer.operational_data.updated', ['table_name'=>'offers', 'record_id'=>$offerId]);
             \redirect('/admin/offers/show?id='.$offerId.'&operational_saved=1#offer-operational-data');
         } catch (Throwable $e) {
@@ -596,7 +605,7 @@ final class OfferController extends AbstractController
             if(!$id&&($_SERVER['REQUEST_METHOD']??'GET')!=='POST'&&$messageId!==''){$prefill=(new OfferMailPrefillService())->apply($pdo,$offer,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId);$offer=$prefill['offer'];$offerMailImportNotice=$prefill['notice'];$offerMailImportError=$prefill['error'];$mailSubject=$prefill['subject'];}
             if($id){$stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id');$stmt->execute([':id'=>$id]);$offer=$stmt->fetch()?:$offer;}
             if ($id > 0 && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && !\App\Services\OfferStatusService::isEditLocked((string)($offer['status'] ?? 'draft'))) { \App\Http\OfferEditAccess::handleUnlock($pdo, $id); }
-            $guard=(new OfferEditGuard())->evaluate($pdo,$id,$offer,(string)($_SERVER['REQUEST_METHOD']??'GET'));$offer=$guard['offer'];if($guard['state']!=='open'){if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')$this->redirect('/admin/offers/show?id='.$id.'&edit_locked=1');echo $this->render('offers/edit-locked',['state'=>$guard['state'],'reason'=>$guard['reason'],'offerId'=>$id]);return;}
+            $guard=(new OfferEditGuard())->evaluate($pdo,$id,$offer,(string)($_SERVER['REQUEST_METHOD']??'GET'));$offer=$guard['offer'];if($guard['state']!=='open'){if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')$this->redirect('/admin/offers/show?id='.$id.'&edit_locked=1');echo $this->render('offers/edit-locked',['state'=>$guard['state'],'reason'=>$guard['reason'],'offerId'=>$id,'canEditOfferSalesPotential'=>\App\Services\OfferSalesPotentialEditService::allowed() && \App\Services\OfferSalesPotentialService::ready($pdo) && empty($offer['hidden_at'])]);return;}
             $formData=(new OfferFormDataService())->load($pdo,$id,$offer,\App\Services\SalesAssignmentPolicy::canManage());extract($formData,EXTR_SKIP);
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){\csrf_check();try{$saved=(new OfferFormSaveService())->save($pdo,$id,$offer,$_POST,(int)(\current_user_id()?:0));}catch(OfferFormValidationException $validation){$this->redirect(\App\Services\AdminFilterMemoryService::withQuery($id?'/admin/offers/edit?id='.$id:'/admin/offers/create',['error'=>$validation->errorCode,'return_to'=>$returnTo]));}$id=(int)$saved['id'];if(!empty($saved['owner_changed']))Audit::log('offer.owner_changed',\current_user_id(),'offer',(string)$id,['previous_owner_id'=>(int)$saved['previous_owner_id'],'owner_user_id'=>(int)$saved['owner_user_id']]);if(!empty($saved['offer_company_changed']))Audit::log('offer.company.changed',\current_user_id(),'offer',(string)$id,['previous_offer_company_id'=>(int)$saved['previous_offer_company_id'],'offer_company_id'=>(int)$saved['offer_company_id'],'offer_number'=>(string)$saved['offer_number']]);try{(new OfferContactAssignmentService())->save($pdo,$id,(int)$saved['customer_id'],$saved,$_POST,\App\Services\SalesAssignmentPolicy::canManage());}catch(\Throwable $e){Audit::log('offer.contacts.save_failed',\current_user_id(),'offer',(string)$id,['error'=>$e->getMessage()]);$this->redirect(\App\Services\AdminFilterMemoryService::withQuery('/admin/offers/edit?id='.$id,['saved'=>'1','contact_error'=>'1','return_to'=>$returnTo]));}try{(new OfferSourceMailService())->save($pdo,$id,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId,$mailSubject);}catch(\Throwable $e){$this->redirect('/admin/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($e->getMessage()));}Audit::log('offer.saved',\current_user_id(),'offer',(string)$id);if(($_POST['save_action']??'save')==='save_close')$this->redirect(\App\Services\AdminFilterMemoryService::withQuery($returnTo,['saved'=>'1']).'#offer-'.$id);$this->redirect('/admin/offers/show?id='.$id.'&saved=1');}
             $offerReturnTo=$returnTo;$offerMailMessageId=$messageId;$offerMailConnectionId=$connectionId;$offerMailMailboxId=$mailboxId;$offerMailFolderId=$folderId;$offerMailSubject=$mailSubject;
@@ -622,6 +631,7 @@ final class OfferController extends AbstractController
     }
 
         $hasCustomerAddress = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'customer_address_id');
+            $offerSalesPotential = \App\Services\OfferSalesPotentialService::formData($pdo, $offer);
             echo $this->render('offers/form',get_defined_vars());
         }catch(\Throwable $e){$reference='OFFER-FORM-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);error_log($reference.' '.$e::class.': '.$e->getMessage());if(!headers_sent())http_response_code(500);\App\Core\ServerErrorMonitor::capture($e);echo $this->render('offers/form-error',['reference'=>$reference,'message'=>$e->getMessage()]);}
     }

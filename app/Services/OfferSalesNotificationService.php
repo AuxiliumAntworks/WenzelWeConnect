@@ -60,7 +60,14 @@ final class OfferSalesNotificationService
                 $plainMap=['{sales.name}'=>$salesName!==''?$salesName:'Außendienst','{sales.email}'=>$salesEmail,'{mail.to}'=>$customerTo,'{mail.subject}'=>$customerSubject];
                 $noticeSubject=trim(strtr(\App\Services\OfferMailTemplateService::plain($subjectTemplate,$offer,$user),$plainMap));
                 $htmlMap=array_map(static fn(string $value):string=>e($value),$plainMap);
-                $noticeBody=\App\Services\MailBadgeService::withBadge(strtr(\App\Services\OfferMailTemplateService::html($bodyTemplate,$offer,$user),$htmlMap),\App\Services\MailBadgeService::value('offer_sales_sent_notice_eyebrow','Angebot versendet'));
+                $badge = MailBadgeService::value('offer_sales_sent_notice_eyebrow', 'Neues Angebot');
+                // Upgrade the previous standard badge, retaining deliberately customized labels.
+                if ($badge === 'Angebot versendet') { $badge = 'Neues Angebot'; }
+                $noticeBody = MailBadgeService::withBadge(strtr(OfferMailTemplateService::html($bodyTemplate,$offer,$user),$htmlMap), $badge);
+                [$noticeBody] = SystemMailTemplateService::prepare($noticeSubject, $noticeBody, true, [
+                    'customer' => trim((string)($offer['customer_name'] ?? '')) ?: 'Kunde',
+                    'title' => $offerTitle,
+                ]);
                 $noticeStatus='failed';$noticeError='';
                 try{
                     if(!\App\Services\MailDeliveryService::text($salesEmail,$noticeSubject,$noticeBody,$fromEmail,$fromName,$replyTo,'','',true,$m365Sender,$transport)){throw new RuntimeException('Außendienst-Information konnte nicht an den Mailserver übergeben werden.');}

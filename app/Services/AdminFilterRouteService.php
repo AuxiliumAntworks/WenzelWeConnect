@@ -19,7 +19,7 @@ final class AdminFilterRouteService
         '/admin/offers/cooperations' => ['q','customer_id','page','per_page'],
         '/admin/offers/trash' => ['q','status','page','per_page','sort','direction'],
         '/admin/offers/price-requests' => ['q','status','type','scope','customer_id','offer_id','page','per_page'],
-        '/admin/tenders' => ['q','status','priority','owner_user_id','customer_id','page','per_page','sort','direction'],
+        '/admin/tenders' => ['q','status','signal','category_code','priority','owner_user_id','customer_id','page','per_page','sort','direction'],
         '/admin/users' => ['q','status','role','page','per_page','sort','direction'],
         '/admin/roles' => ['q','status','page','per_page'],
         '/admin/revenue' => ['period','from','to','source','customer_id','group_customer_id'],

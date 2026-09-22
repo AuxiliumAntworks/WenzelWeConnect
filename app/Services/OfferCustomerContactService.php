@@ -13,6 +13,10 @@ final class OfferCustomerContactService
      * offers.customer_contact_id bleibt der Hauptkontakt für bestehende Verbraucher.
      */
     public static function ensureSchema(PDO $pdo): void {
+        if(\App\Tenancy\OfferReadMode::enabled() || $pdo->inTransaction()){
+            if(!\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_customer_contacts'))throw new \RuntimeException('Angebotsschema muss vor dem Mandantenbetrieb installiert werden.');
+            return;
+        }
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contacts')) { return; }
         try {
             $pdo->exec("CREATE TABLE IF NOT EXISTS offer_customer_contacts (
@@ -40,7 +44,7 @@ final class OfferCustomerContactService
 
     public static function forOffer(PDO $pdo, int $offerId): array {
         if ($offerId <= 0) { return []; }
-        self::ensureSchema($pdo);
+        if(!$pdo->inTransaction())self::ensureSchema($pdo);
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_customer_contacts')) { return []; }
         try {
             $stmt = $pdo->prepare('SELECT cc.*, occ.is_primary, occ.receive_email, occ.sort_order
@@ -64,7 +68,7 @@ final class OfferCustomerContactService
         $offerStmt = $pdo->prepare('SELECT id FROM offers WHERE id=:offer_id AND customer_id=:customer_id');
         $offerStmt->execute([':offer_id'=>$offerId, ':customer_id'=>$customerId]);
         if (!$offerStmt->fetchColumn()) { return; }
-        self::ensureSchema($pdo);
+        if(!$pdo->inTransaction())self::ensureSchema($pdo);
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_customer_contacts')) { return; }
 
         $contactIds[] = $primaryContactId;

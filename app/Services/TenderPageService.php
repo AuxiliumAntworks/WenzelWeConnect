@@ -24,7 +24,8 @@ final class TenderPageService
             }
         }
         [$customers,$customerContacts,$wenzelContacts,$users]=\App\Services\TenderRepository::formSelects($pdo);
-                return compact('tender', 'customers', 'customerContacts', 'wenzelContacts', 'users');
+        $tenderSalesPotential = TenderSalesPotentialService::formData($pdo, $tender);
+        return compact('tender', 'customers', 'customerContacts', 'wenzelContacts', 'users', 'tenderSalesPotential');
     }
 
     public static function note(PDO $pdo, int $noteId): array {
@@ -94,7 +95,9 @@ final class TenderPageService
         $tenderNotes=$noteStmt->fetchAll() ?: [];
 
                 $reminderRules = self::reminders($pdo, $id)['rules'];
-        return compact('id', 't', 'counts', 'ampel', 'ampelText', 'documents', 'progress', 'documentsByGroup', 'requests', 'messages', 'requestDocuments', 'messageAttachments', 'requestAttachments', 'customers', 'ccs', 'wcs', 'users', 'activity', 'tenderNotes', 'reminderRules');
+        $canViewTenderSalesPotential = TenderSalesPotentialService::canView() && TenderSalesPotentialService::ready($pdo);
+        $canEditTenderSalesPotential = $canViewTenderSalesPotential && TenderSalesPotentialService::canEdit();
+        return compact('id', 't', 'counts', 'ampel', 'ampelText', 'documents', 'progress', 'documentsByGroup', 'requests', 'messages', 'requestDocuments', 'messageAttachments', 'requestAttachments', 'customers', 'ccs', 'wcs', 'users', 'activity', 'tenderNotes', 'reminderRules', 'canViewTenderSalesPotential', 'canEditTenderSalesPotential');
     }
 
     public static function reminders(PDO $pdo, int $tenderId): array {

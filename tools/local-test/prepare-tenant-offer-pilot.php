@@ -5,6 +5,9 @@ $pdo->beginTransaction();
 try {
     // This verified runtime contains synthetic data only; production backfill is a separate operation.
     $pdo->prepare('UPDATE customers SET tenant_id=? WHERE tenant_id IS NULL')->execute([$w]);
+    // Migration 024 can run before this synthetic seed receives its tenant. Create the
+    // parent relation first; never overwrite an existing relation on a repeat setup.
+    $pdo->prepare("INSERT INTO customer_tenant_relations (tenant_id,customer_id,status,customer_type,created_by) SELECT c.tenant_id,c.id,c.status,c.customer_type,1 FROM customers c WHERE c.tenant_id=? AND NOT EXISTS (SELECT 1 FROM customer_tenant_relations r WHERE r.tenant_id=c.tenant_id AND r.customer_id=c.id)")->execute([$w]);
     $pdo->prepare('UPDATE offers o JOIN customers c ON c.id=o.customer_id AND c.tenant_id=? SET o.tenant_id=? WHERE o.tenant_id IS NULL')->execute([$w,$w]);
     foreach(App\Tenancy\OfferRoleDraftCatalog::ROLES as $code=>$name){
         $mode=in_array($code,['viewer','sales_external'],true)?'all_read':'all_write';

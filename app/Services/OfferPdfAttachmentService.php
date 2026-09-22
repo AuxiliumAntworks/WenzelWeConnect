@@ -9,6 +9,7 @@ use RuntimeException;
 final class OfferPdfAttachmentService
 {
     public static function create(PDO $pdo, ?int $actorId, int $offerId): array {
+        if(\App\Tenancy\OfferReadMode::enabled())throw new \DomainException('Dieser PDF-/Versandablauf ist im Mandantenpilot noch nicht freigegeben.');
         $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.name_addition AS customer_name_addition, c.main_customer_number, c.street, c.street_addition, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
             cc.salutation AS contact_salutation, cc.first_name AS contact_first_name, cc.last_name AS contact_last_name, cc.title AS contact_title, cc.position AS contact_position, cc.department AS contact_department, cc.email AS contact_email, cc.phone AS contact_phone, cc.mobile AS contact_mobile
             FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id WHERE o.id=:id');

@@ -153,3 +153,160 @@ Die zuvor feste Hostzuordnung wird durch `app_tenants.entry_domain` (Migration 0
 ### Interne Angebotslinks, 21.09.2026
 
 Neue `TenantOfferUrl`-Klasse und Anbindung von `ApplicationUrlService::offer` im lokalen Pilot. Mandant/Domain aus dem Angebot, explizite Mandantenkennung, gleiche Kundenzuordnung, aktive Freigaben und Papierkorbausschluss. Ohne gültige Domain/Zuordnung kein globaler Fallback. Synthetische Links bleiben lokal. Vorlagen-Aufrufer profitieren von der zentralen Methode; direkt zusammengesetzte URLs, Anmeldung, weitere Module und produktive Aktivierung bleiben offen. Keine E-Mails verschickt. Prüfungen und Betrieb: `_manual/32-mandantendomains.md`.
+
+
+### Domainbezogene Anmeldung im lokalen Pilot, 21.09.2026
+
+`TenantLoginAccess` prüft gespeicherte Domain, aktives Konto, Mitgliedschaft und operative Freigabe vor der Sitzungsvergabe. Passwort-/2FA-/Geräteabschluss, Microsoft-Anmeldung und Browser-Testzugang verwenden dieselbe Regel; `Auth::check` prüft bestehende Sitzungen erneut. Entzug sperrt weitere Zugriffe und eine erneute Anmeldung. Lokale Loopback-Hosts bleiben neutral, benötigen aber eine freigegebene Mitgliedschaft. Policy-, lokale HTTP-Widerrufs-/Login- und bestehende Auth-Tests bestanden; Testmitgliedschaft wiederhergestellt. Produktive Authentifizierung/Microsoft-Konfiguration und vollständige fachliche Isolation bleiben offen. Details in `_manual/32-mandantendomains.md`.
+
+
+### Unternehmensakt: verbindliche Zuordnung und erster Datenweg, 21.09.2026
+
+Nutzervorgabe: **Leads, Angebote, Ausschreibungen, Dokumente und Umsätze sind mandantenbezogen.** Auch Zähler, Suche, Detailansichten, Dateien/Downloads und Exporte benötigen dieselbe Begrenzung; der Unternehmensstammsatz ist keine Freigabe für fremde Vorgänge.
+
+Lokal umgesetzt: Angebotsliste über `TenantCustomerOffers` mit bestehendem `OfferReadFilter`, Kunden-/Mandantenbindung, eigener/gesamter Objektsicht und Papierkorbausschluss. Liste und Angebotszähler verwenden denselben Filter; bis 100 geladene Zeilen. Controller bindet an den Arbeitsmandanten, Detailverweise enthalten `tenant`. Pilot-Teilansicht stellt nur Suche und Detailzugriff bereit. Tests für Datenbankgrenzen, widerrufene Rechte, Zähler/Limit, Browsernavigation und Suchanzeige bestanden. Adressen/Routen bleiben zusammengefasst.
+
+Offen: Leads, Ausschreibungen, Dokumente und Umsätze einschließlich des gemeinsamen Angebots-/Ausschreibungszählers, globaler Unternehmensaktionen und aller nachgelagerten Zugriffswege. Keine vollständige Isolation der Unternehmensansicht und keine produktive Freigabe. Betriebsdetails in `_manual/29-lokaler-testserver.md`.
+
+
+### Ausschreibungsübersicht beim Unternehmen, 21.09.2026
+
+Lokal ergänzt: `tenders.tenant_id` mit überprüfter Wenzel-Erstzuordnung (Migration 019), `TenantCustomerTenders` und separate Übersichtsteilansicht. Liste und Zähler verwenden explizites Mandanten-Leserecht `tenders`, persönliche Ausnahmen, Mitgliedschaft/Freigabe und passenden Kundenmandanten. Keine automatische Übernahme globaler Rollenrechte. Nur Titel, Status und Frist; keine Portalzugänge oder Altpfad-Links. Der gemeinsame Angebots-/Ausschreibungszähler ist nun ebenfalls gefiltert.
+
+Weiterhin offen bleiben die anderen Ausschreibungszugriffe (Details, Schreiben, Dateien, Versand, Portale/Exporte) sowie Leads, Unternehmensdokumente und Umsätze. Die Übersicht ist keine vollständige Mandantenfreigabe des Ausschreibungsmoduls. Tests und Betrieb siehe `_manual/29-lokaler-testserver.md`; keine Produktivbereitstellung.
+
+
+### Lead-Vorschau beim Unternehmen, 21.09.2026
+
+Migration 020 und `TenantCustomerLeads`: zugeordneter Mandant/Kunde, explizites Leserecht **leads**, persönliche Ausnahmen und Löschstatus begrenzen Liste und Zähler. Angebotsbezüge beachten zusätzlich Angebotsleserecht/Objektumfang/Papierkorb; Ausschreibungsbezüge Leserecht **tenders**. Fremde Kontakt-/Adressbezüge werden ausgeschlossen. Vorschau zeigt nur Datum, Betreff und Status; Suche nur im geladenen Bestand, maximal 100 Zeilen. Keine automatische Bereichs-/Rollenfreigabe oder Übernahme globaler Rechte.
+
+Gemeinsamer `TenantScopeReadFilter` für Leads und Ausschreibungen. Datenbank-, Browser-, Such-/Escaping- und bestehende Strukturprüfungen bestanden. Offen bleiben vollständige Lead-Datenwege und Integrationen, Unternehmensdokumente und Umsätze sowie weitere Ausschreibungszugriffe. Keine Produktivbereitstellung; Details in Handbuch 29.
+
+
+### Dokumentvorschau beim Unternehmen, 21.09.2026
+
+Migration 021: Dokumente/Adresskarten mit Mandantenzuordnung über verifizierten Wenzel-Kunden. `TenantCustomerDocuments` prüft explizites Leserecht **documents**, persönliche Ausnahmen, aktive Mitgliedschaft/Freigabe, Kunden-/Kontaktbezüge und Angebotsobjektrecht. Liste/Zähler umfassen nur zulässige Metadaten; widerrufene Dokumente bleiben ausgeblendet. Keine automatische Rechtevergabe. Titel/Art/Datum, keine Dateipfade, Tokens, Inhalte, Koordinaten oder Downloadprotokolle; keine Altpfad-Aktionen in der Vorschau.
+
+Offen bleiben sämtliche direkten Datei-/Download-/öffentlichen Dokumentzugriffe, Schreib-/Freigabeabläufe, Angebotskarten-Verknüpfungen und Exporte sowie Unternehmensumsätze. Keine physische Dateitrennung oder vollständige Dokumentmodulfreigabe. Datenbank-, Struktur- und Designprüfungen bestanden; Betriebsdetails in Handbuch 29. Keine Produktivbereitstellung.
+
+
+### Umsatzvorschau beim Unternehmen, 21.09.2026
+
+Migration 022 ergänzt `revenue_facts.tenant_id` mit verifizierter Wenzel-Erstzuordnung. `TenantCustomerRevenue` bindet Jahresauswahl, Zähler und Summen an aktiven Mandanten/Kunden, explizites Leserecht **revenue**, persönliche Ausnahmen und aktive Freigaben. Fremde Adressen oder widersprüchliche externe Kunden-/Quellenzuordnungen werden ausgeschlossen. Zusätzlich bleibt `revenue.view` erforderlich. Keine automatische Rechtevergabe.
+
+Separate Teilansicht `customers/tenant-revenue.php`, angebunden über `CustomerShowService` und `customers/show.php`: Umsatz, Kosten und Deckungsbeitrag getrennt je Währung und Quelle, explizite Mandantenkennung in Zeitraumlinks. Keine Konzernaggregation, globalen Jahrespräferenzen, Rohdaten oder Buchungs-/Exportlinks im lokalen Pilot. Datenbank-, View-, Struktur-, Design- und Browserregressionen bestanden; Betrieb siehe Handbuch 29.
+
+Die fünf Unternehmensvorschauen (Leads, Angebote, Ausschreibungen, Dokumente, Umsätze) sind lokal gefiltert. Das ersetzt die früheren offenen Hinweise zur jeweiligen Vorschau, nicht zu den vollständigen Modulen. Umsatzimporte/Schreiben, eigenständige Berichte, Konzernaggregation, Buchungsdetails und Exporte bleiben offen; alte Importwege erzeugen unzugeordnete und deshalb unsichtbare Buchungen. Auch die zuvor dokumentierten nachgelagerten Datenwege anderer Module bleiben offen. Keine Produktivbereitstellung oder operative GlobalMind-Freigabe.
+
+
+### Priorität Kunden, Angebote und Leads / direkter Leadaufruf, 21.09.2026
+
+Umsatzimporte zugunsten von Kunden, Angeboten und Leads zurückgestellt. Kundenstammdaten bleiben gemäß D02 ein gemischter Bereich (gemeinsame Stammdaten plus mandantenbezogene Beziehung); keine pauschale neue Einstufung als ausschließlich mandanteneigener Stammsatz.
+
+Lokal abgesichert: `/admin/leads/show` über `TenantLeadController`, `TenantLeadReader` und gemeinsamen `LeadReadFilter`. Unternehmensvorschau und Detail prüfen identische Mandanten-, Kunden-, Bereichs- und verknüpfte Angebots-/Ausschreibungsrechte. Fremde IDs und widersprüchliche Kontakt-/Adressbezüge bleiben unsichtbar; POST auf diesem Detailpfad ist im Pilot gesperrt. Mandantengebundene Verweise Kunde → Lead → Angebot. Detail enthält nur Betreff, Art, Status, Datum und escaped Beschreibung; keine Dateien, Mailhistorie oder Kalenderanbindung.
+
+Keine automatische Rechtevergabe, Migration oder Produktivbereitstellung. Weitere Leadendpunkte einschließlich Liste/Kalender und Schreiben sind noch nicht isoliert. Kundenfelder/Geschäftsbeziehungen und vollständige Angebotsschreibwege bleiben offen. Prüfungen und Einschränkungen siehe Handbuch 29.
+
+
+### Einfache Leads anlegen/bearbeiten, 21.09.2026
+
+Lokal implementiert: `TenantLeadFormController`, `TenantLeadWriter`, `tenancy/lead-form.php` und `tenant-lead-form.js`. Die bisherigen Anlage-/Bearbeitungspfade delegieren im Pilot an den neuen Ablauf; der neue deklarative Kundensuchpfad nutzt gemeinsamen Company-Picker, Mandantenfilter und explizites Lead-Schreibrecht. Typ Anfrage, Status Offen, Quelle `tenant_manual`, Ersteller als Zuständiger; Betreff und Beschreibung bearbeitbar. Verknüpftes Angebot muss zum Kunden/Mandanten gehören und lesbar sein. Altleads und angebundene Kalender-/Mail-/Importabläufe bleiben gesperrt in dieser Textbearbeitung.
+
+Migration 023 ergänzt `tenant_lead_write_audit`: serialisierbare Transaktion, erneute Rechteprüfung, signierter Formular-/Arbeitsbereichsbezug, Versionskontrolle, Wiederholungsschutz und atomare Historie. Keine automatische Rollen-/Bereichsfreigabe; Angebotsstandards werden nicht übernommen. Lead-Rollenstandards sind ausdrücklich separat festzulegen. Datenbank-, echte HTTP-/Browser-, Design- und Strukturprüfungen bestanden; temporäre synthetische Rechte/Testdaten entfernt. Details und offene nachgelagerte Wege siehe Handbuch 29. Keine Produktivbereitstellung oder GlobalMind-Freigabe.
+
+
+### Leadliste und konfigurierbare Rollenstandards, 21.09.2026
+
+Zentrale Liste `/admin/leads` lokal über `TenantLeadController::index`, `TenantLeadReader::page` und `tenancy/leads.php`: Suche nach Betreff/Kunde/Nummer, Statusfilter, Zähler und 50er-Cursorseiten verwenden dieselbe Mandanten-/Objektprüfung wie Vorschau und Detail. Keine Beschreibung, Mailtexte oder Dateien in der Listenprojektion. Filter- und Detaillinks enthalten den Mandanten.
+
+Benutzerfestlegung umgesetzt als **änderbare Rollenstandards im bestehenden Rechtssystem**, nicht als fest codierte Rollenprivilegien: Administrator, Innendienst, Disponent und Außendienst erhalten lokal in Wenzel **leads / Schreiben**. Persönliche Ausnahmen bleiben vorrangig; keine neuen Rollenzuordnungen, keine Freigabe weiterer Mandanten. Bestehende Administration `/admin/tenant-permissions?tenant=1&scope=leads`; Schutz gegen Selbständerung bleibt erhalten. Der lokale Initialisierer ergänzt nur fehlende genehmigte Werte und überschreibt keine spätere abweichende Konfiguration.
+
+Anlage und Textbearbeitung verwenden derzeit dieselbe Bereichsstufe; separate Aktionsschalter dafür bleiben offen. Keine neue Freigabe für Löschen, Versand, Kalender oder Dateien. Die frühere offene Frage nach den vier Lead-Schreibrollen ist damit entschieden. Datenbank-/Darstellungs-/Browserprüfungen und Betrieb siehe Handbuch 29. Nicht produktiv bereitgestellt.
+
+
+## Fortschreibung 21.09.2026: Kundenstamm und Mandantenbeziehung
+
+Im lokalen Pilot umgesetzt: gemeinsame Kundenidentität in `customers`; Status, Kundentyp, Konditionen/Skontostaffeln, Betreuung/Zuständigkeit, interne/CAS-/Finanzangaben in `customer_tenant_relations` und `customer_tenant_discount_tiers`. Interne Ansprechpartner werden über `tenant_internal_contacts` freigegeben. Kundenpotential auf ausdrückliche Benutzerentscheidung nur als nullable Betrag/Währung/Zeitraum vorbereitet, ohne Eingabefeld oder Ableitung aus Leads/Angeboten.
+
+Migration 024 übernimmt ausschließlich eindeutig Wenzel zugeordnete Bestände nach Wenzel. Ungeklärte Bestände bleiben ungeklärt; keine automatische Freigabe durch WeCombi-Firmenauswahl. Bestehende private Kundenfelder bleiben Legacy-Snapshot. Ohne eigene Beziehung keine privaten Standardwerte oder fremden Notizen. Kindtabellen für Angebote, Leads, Dokumente, Ausschreibungen und Umsätze verwenden den Beziehungsschlüssel; derselbe Kunde ist für getrennte Vorgänge mehrerer Mandanten verwendbar.
+
+Betroffene Codebereiche: `TenantCustomerRelation`, `TenantCustomerSearch`, `CustomerController`, `CustomerFormService`, `CustomerShowService`, `CustomerListService`, `CustomerLookupService`, `CustomerLiveSearchService`, `CustomerHierarchyService`, `CustomerPaymentTermsService`, `LeadLookupController`, Kunden-Views sowie mandantenbezogene Leser/Objektfilter. Der bestehende Kunden-XLSX-Export erhält bereits gefilterte/projizierte Zeilen. Anlage/Bearbeitung sichern Mandant und Versionsstand mit signiertem Formular; gemeinsame/private Änderungen und Audit werden atomar geschrieben. Bestehende Kundenrechte bleiben erforderlich, keine festen Rollensonderrechte ergänzt.
+
+Auswirkungen/Prüfung: voneinander unabhängiger Status, Betreuung und Konditionen pro Mandant; keine privaten Rückfallwerte aus `customers`; kein stilles Überschreiben nach Mandantenwechsel oder Paralleländerung. MariaDB-Integration mit zwei Mandanten, Kind-FKs, Suche/Export, Rollback und Rechteentzug sowie echter lokaler Browserablauf für Anlage/Bearbeitung und Formularschutz bestanden. Bestehende Objektisolationstests bestanden.
+
+Weiter offen: sonstige Legacy-Verbraucher, Import-/Integrationswege, vollständige Angebotsschreibwege, eigenständige Kundenportal-/Preislistenpfade, granularere Kundenaktionsrechte und Verwaltung weiterer interner Kontaktfreigaben. Vor Produktion vollständigen Verbraucher- und Datenabgleich sowie Migration/Restore planen. Altcode liest den alten Snapshot: Abschalten des Piloten ist deshalb kein vollständiger Rollback. Nur lokale synthetische Installation, keine Produktion und keine zusätzliche operative Mandantenfreigabe. Betriebsdetails und Testaufrufe: `_manual/29-lokaler-testserver.md`, Abschnitt „Gemeinsame Kundenstammdaten und Mandantenbeziehungen“.
+
+
+## Angebotsabläufe: erster angeschlossener Schreibbereich, 21.09.2026
+
+**Gesamtauftrag weiterhin in Arbeit:** Anlage/Bearbeitung, Kalkulation, Kopieren/Versionieren, Freigaben, PDFs, Versand und Exporte mandantenbezogen absichern.
+
+Benutzerentscheidung: Bestehende Kalkulationsgrundlagen, Tarife, Bausteine und Angebotsvorlagen gehören ausschließlich Wenzel. Andere Mandanten benötigen eine ausdrückliche Freigabe oder Kopie. Die WeCombi-Firmenauswahl definiert weiterhin keinen Mandanten.
+
+Lokale Migration 025 (`tenant-offer-resources.sql`) ergänzt `tenant_offer_resources` (Eigentümer), `tenant_offer_resource_grants` (ausdrückliche Empfängerfreigabe) und `tenant_offer_workflow_audit`. Erfasste Ressourcenarten: anbietende Firmenkonfiguration, Angebotsvorlage, Baustein, Bausteinvorlagensatz, Textvorlage, Frachttarif und Zonenmodell. Bestehende Datensätze werden Wenzel zugeordnet; kein anderer Mandant wird aktiviert. Weitere Kataloge/abhängige Kalkulationsgrundlagen und eine Freigabe-/Kopieroberfläche sind noch anzuschließen. Neuanlage in alten Katalogverwaltungen wird nicht automatisch freigegeben.
+
+Angeschlossen: `/admin/offers/create` und `/admin/offers/edit` über einen eigenen Controller/Writer, Firmen-/Kontakt-/Adresssuche und Kundennotiz über `TenantOfferLookupController`, Angebote-nach-Typ-Auswertung und deren Kunden-/Angebots-XLSX-Exporte. Bestehende globale Rechte gelten zusätzlich zu konfigurierbaren Mandanten-/Aktionsrechten und Außendienst-Sichtumfang. Buttons Anlage/Bearbeiten werden nur bei passender Berechtigung angeboten; Schreiben prüft erneut. Eigentlicher Ersteller wird unveränderlich in `tenant_offer_creators` erfasst; Objektzuordnungen folgen nur expliziten Benutzer-Kontaktverbindungen, nicht E-Mail-/Namensähnlichkeit.
+
+Anlage/Bearbeitung übernehmen Nummern ausschließlich aus `TenantNumberService` und Kundenkonditionen/Betreuung aus der eigenen Beziehung. Gesperrte/archivierte Kundenbeziehungen, fremde interne Kontakte, fremde Kundenkontakte und nicht freigegebene Vorlagen werden abgewiesen. Bestehende Firmen-Leistungsbereichsregeln bleiben erhalten. Status, Versand/Freigabe und Ersteller sind eigenständige Vorgänge; Bearbeiten kann diese nicht durch zusätzliche POST-Felder umgehen. Die Firmenwahl ändert keine Mandantenzuordnung oder bestehende Angebotsnummer. Neue Angebote starten als Entwurf.
+
+Speicherung: SERIALIZABLE-Transaktion, erneute Rechteprüfung, Zeilensperre, Versionsvergleich, eindeutiger Formularschlüssel, Hauptdaten, Kontakte, Ersteller-/Außendienstobjektbezug und Audit in einem Commit. Signierter Kontext bindet Akteur, Mandant, Angebot und Arbeitsbereichsrevision. Wiederholte/veraltete Formulare liefern 409, falsche Signatur/fremder Mandant 403. Ein Auditfehler rollt die gesamte Anlage zurück. Runtime-Schemaänderungen und globale Nachbefüllungen der Firmen-/Kontaktverwaltung werden im Mandantenpilot nicht beim Aufruf ausgeführt. Das Schema muss vorab installiert sein.
+
+`TenantOfferRouteBoundary` sperrt alle noch nicht angeschlossenen `/admin/offers/...`-Pfade im lokalen Pilot auch bei direktem Aufruf. Außerhalb `APP_ENV=local` + `TENANT_OFFER_READS=1` bleibt die bisherige Delegation erhalten. Bestehende scoped Status-/Kommentar-/Papierkorbpfade bleiben zugänglich. Dies ist keine Freigabe der alten Kalkulations-, Freigabe-, PDF-, Versand-, Kooperations-, Datei- oder Preisabfrageabläufe. Diese müssen jeweils vollständig umgestellt werden, bevor sie in die Positivliste aufgenommen werden. Weitere Modul-/Job-/Integrationspfade werden durch diese HTTP-Grenze nicht automatisch abgesichert.
+
+Prüfungen: `tests/tenant_offer_workflow_mariadb_test.php`, `tests/tenant_offer_write_browser_test.js` (Playwright über lokale Laufzeit; eigene Fixture wird bereinigt), bestehende Formular-/Kontakt-/Typauswertungs-/XLSX-Regressionen und `router_declarative_permissions_test.php`. Browsertest erzwingt einen Auditfehler ausschließlich für seinen eigenen synthetischen Angebotstitel und prüft den Rollback. Lokale Webkopie aktualisiert; Migration 025 nur synthetisch installiert.
+
+Offene Arbeit in diesem Auftrag: vollständige Baustein-/Kalkulationsquellen und deren Kindbezüge, vollständiges Kopieren/Versionieren inklusive Matrizen und Gruppenverweisen, Freigabezuordnung/Entscheidungen, unveränderliche mandantenbezogene PDF-Artefakte und Archive, mandanteneigene Versandkonfiguration samt Wiederholungs-/Fehlerbehandlung, öffentliche Links und Hintergrundjobs. PDF-Lesen darf keine automatische Bausteinergänzung auslösen. Keine Produktivbereitstellung oder operative GlobalMind-Freigabe.
+
+
+### Ergänzung: Kopieren/Versionieren angeschlossen
+
+Die bestehenden URLs `/admin/offers/duplicate` und `/admin/offers/create-version` verwenden lokal `TenantOfferCloneController`. GET zeigt ein signiertes Bestätigungsformular und legt nichts an; POST benötigt CSRF, richtigen Arbeitsmandanten, Quellobjekt-/Aktionsrecht und zusätzlich Anlagerecht. Die Kopie verbleibt im Quellmandanten. Kopieren erhält eine neue Nummer aus dessen Nummernkreis; Versionieren sperrt die eigene Versionsfamilie und setzt die nächste Versionsnummer. Fremde Familienbezüge, nicht freigegebene Vorlagen und fremde Kunden-/interne Kontakte werden abgewiesen.
+
+`TenantOfferClone` und `TenantOfferCloneChildren` kopieren in einer Transaktion mit Workflowaudit: sichere Angebotskopfdaten, Kundenkontakte, interne Kontaktzuordnungen, Bausteine einschließlich Struktur-/Gruppenbezügen, Abschnitte/Positionen, gespeicherte Frachtzeilen, Matrizen/Zeilen/Zellen, Preisänderungen und Angebotsorte. Angebotslokale IDs werden auf neue IDs umgeschrieben; keine Matrixzelle verweist auf die ursprüngliche Angebotszeile. Freigaben, Versandstände, öffentliche Tokens und Dokumentarchive werden nicht als gültiger Zustand übernommen. Neuanlage beginnt als Entwurf. Wiederholte Bestätigungen werden abgewiesen. Für einen vollständig vorhandenen Datenbestand sind alle Kalkulationsvarianten weiterhin separat abzunehmen; die operative Kalkulationsbearbeitung bleibt noch gesperrt.
+
+Der echte lokale Browsertest umfasst jetzt zusätzlich Duplizieren und Versionieren mit Abschnitt/Position und einer vollständigen Frachtmatrix. Er prüft die neuen Beziehungen über Joins, gleiche gespeicherte Preise, identischen Mandanten, Entwurfsstatus und Wiederholungsschutz. Legacy-Kopierregression bestanden. Direkte Serviceaufrufe für Anlage/Kopie benötigen im Pilot expliziten Mandantenkontext; der alte PDF-Anhang-/Mailversandservice wird dort auch außerhalb der Angebots-HTTP-Pfade abgewiesen.
+
+**Noch offen im Gesamtauftrag:** vollständige Kalkulationsbearbeitung und sämtliche Abhängigkeiten, Freigaben, PDF-Erzeugung/-Archive, Versand einschließlich Jobs/öffentlicher Links sowie weitere nicht angeschlossene Exporte. Typauswertungen und deren zwei XLSX-Exporte sind angeschlossen. Alte Listenfilter können weiterhin eigenständige zusätzliche Module betreffen; keine pauschale Produktivfreigabe.
+
+
+### 22.09.2026 – Freigabeentscheidungen vorbereitet, Oberfläche weiterhin gesperrt
+
+- Zuordnung: Freigabezeilen gehören über das geprüfte Angebot zu dessen Mandant; interne Kontakte benötigen `tenant_internal_contacts`, Entscheider explizite `users.wenzel_contact_id` plus aktive Mitgliedschaft, Objektumfang und konfigurierbares Aktionsrecht.
+- Code: neuer `app/Tenancy/TenantOfferApproval.php`; indirekte Altaufrufe in `OfferApprovalActionService` im Pilot gesperrt. Anforderung/Entscheidung/Audit atomar, all/any, Zuständigkeitsprüfung ohne Administrator-Override, Konflikt-/Wiederholungsschutz. Keine Migration nötig.
+- Nachweis: synthetischer MariaDB-Workflowtest mit eigener Freigabefixture; Legacy-Service- und Routenregression bestehen. Kein Produktivdeployment.
+- Offene Auswirkung: Dienst noch nicht über HTTP angeschlossen; PDF-Artefakt/Archiv, dauerhafte Benachrichtigung und signierte Oberfläche samt Kontakt-Livesuche fehlen weiterhin. Bestehende Freigaberouten bleiben gesperrt. Keine Behauptung einer vollständigen Freigabe- oder Angebotsumsetzung. Details im Betriebshandbuch 29 und Projektauftrag, Eintrag 22.09.2026.
+
+
+### 22.09.2026 – Bestehende Angebots-PDF-Archive lesend angebunden
+
+Mandantenbezug über geprüftes Angebot; getrennte Archiv-Lese-/Downloadrechte, unveränderliche PDF-Metadaten, strikte Angebotsverzeichnisbindung und verpflichtende Prüfsumme/Größe. Neue Bereiche: `TenantOfferArchive`, `TenantOfferArchiveController`, `tenancy/offer-archives`; bestehende Routen und Angebotsdetail-Einstieg angeschlossen. Indirekte Legacy-Archivzugriffe im Pilot gesperrt. MariaDB-, View-, Legacy-, Routen- und Designregression bestehen. Keine Migration/Produktivbereitstellung; fehlende temporäre Webkopie noch nicht wiederaufgebaut, keine Browserabnahme. Neue PDF-Erzeugung mit Mandantendesign, Archivschreiben, Freigabeoberfläche und Versand bleiben offen. Details: Betriebshandbuch 29, Eintrag „Angebots-PDF-Archiv mandantenbezogen lesend angeschlossen“.
+
+
+### 22.09.2026 – Lokale Wiederherstellung und PDF-Designstand
+
+Neue synthetische Testdatenbank nach unvollständigem temporärem Bestand; alte Konfiguration gesichert, keine Produktivdaten übernommen. Seed-Reihenfolge in `prepare-tenant-offer-pilot.php` korrigiert: Kunden-Mandantenbeziehung vor Angebotszuordnung. Archivansicht nun in lokaler Webkopie vorhanden und mit echtem Browser (Desktop/Mobilgerät, Kontext-Sperren) geprüft. `TenantOfferPdfDesign` liefert validiertes Grund-/Mandantendesign mit Revisionen/Fingerabdruck nach PDF-Objektrecht; kein globaler oder Wenzel-Fallback. MariaDB-Negativtests bestanden. Vollständiger Renderer, neue Archivstände, Freigabeoberfläche und Versand weiter offen; kein Produktivdeployment.
+
+
+### 22.09.2026 – Kalkulationsstand und Kopierreferenzen
+
+Interner `TenantOfferContentSnapshot` liest gespeicherte Angebotsinhalte einschließlich Matrixzeilen/-zellen ohne automatische Reparaturen. Writer/Kopie/Version und Freigabedienst erkennen jetzt Kalkulationsänderungen auch ohne Änderung der Angebotsgrunddaten. Tarif-Aliase `freight_matrix_id`/`matrix_id` werden beim Kopieren geprüft; beschädigtes JSON wird abgewiesen. MariaDB- und lokale Browserregression mit veralteter Kopierbestätigung bestehen. Webkopie aktualisiert, keine Migration/Produktivänderung. Der Inhaltsstand ersetzt noch nicht die vollständige Prüfung aller Renderer-Katalog-/Dateireferenzen; neue PDFs, Archivschreiben, Freigabeoberfläche und Versand weiter offen.
+
+
+### 22.09.2026 – Kalkulationsbezüge und interne PDF-Vorbereitung
+
+`TenantOfferCalculationAccess` prüft bekannte gespeicherte Querbezüge einschließlich Matrixzeile→Matrix, Zelle→Frachtbaustein und Zone/Preiszeile→Tarif. Vor Kopie/Versionierung angeschlossen. `TenantOfferPdfPreparation` liest Inhaltsstand und Mandantendesign schreibgeschützt mit Aktions-/Objekt-, Ressourcen- und Kontakt-/Empfängerprüfung. Kein öffentlicher Datenendpunkt und keine PDF-Erzeugung. MariaDB-Negativfälle und lokale Browser-/Fixtureprüfungen einschließlich unveränderter Daten und Kontaktentzug bestehen. Offen bleiben vollständige Bibliotheks-/Datei-/Spezialfeldauflösung, Renderer, Archivschreiben, Freigabeoberfläche und Versand. Keine Migration/Produktivänderung.
+
+
+### 22.09.2026 – PDF-Empfänger-/Kontaktwerte gebunden
+
+`TenantOfferPdfParties` löst explizite Kunden-/Niederlassungs-/Kontakt-/Absenderdaten innerhalb der autorisierten Read-only-Vorbereitung auf. Die Werte fließen in den PDF-Standfingerabdruck ein; keine globalen Kontaktstandards, fremden Ansprechpartner, unzugeordneten Personen, internen Kundennotizen oder Dateipfade in dieser Ausgabeprojektion. Lokale Browser-/Fixturetests für Wertänderung, Unveränderlichkeit des alten Standes, Kontakt-Ausschluss und Empfängeradressentyp bestehen. Renderer und neue PDFs/Archivschreiben/Freigabeoberfläche/Versand bleiben offen. Keine Produktivänderung.
+
+
+### 22.09.2026 – PDF-Katalogwerte im Datenstand
+
+`TenantOfferPdfCatalogs` erfasst bekannte referenzierte Vorlagen/Bausteine/Textvorlagen/Tarife/Zonenmodelle sowie zugehörige Tarifzonen/-preiszeilen/-preise mit ausdrücklicher Ressourcenprüfung. Werte sind an den PDF-Fingerabdruck gebunden. Fremde Preisreferenzen, beschädigtes JSON und entzogene Freigaben werden abgewiesen; unbenutzte Tarife ausgeschlossen und wiederholte Referenzen begrenzt. MariaDB- und lokale Angebotsregression geprüft, Webkopie aktualisiert. Vollständige Renderer-/Dateianbindung und neue PDFs/Archivschreiben/Freigabeoberfläche/Versand weiterhin offen. Keine Produktivänderung.
+
+
+### 22.09.2026 – PDF-Briefpapier-/Logoinhalt gebunden
+
+`TenantOfferPdfAssets` erfasst Firmenbriefpapier nach Ressourcen-/Firmenpfadprüfung sowie das validierte Inline-Mandantenlogo als Bytes/Größe/Prüfsumme für den PDF-Stand. Keine globalen Branding-Rückfälle oder Pfade im Ergebnis; unzulässige/fehlende/verknüpfte/übergroße Dateien werden abgewiesen. MariaDB-Dateifälle und lokaler Angebots-Browserablauf bestehen. Noch keine vollständige PDF-Import-/Renderprüfung; andere Logos/Kontaktbilder/Anhänge/Lagepläne, Renderer, neue Archive, Freigabeoberfläche und Versand bleiben offen. Keine Migration/Produktivänderung.

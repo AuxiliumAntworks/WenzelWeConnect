@@ -1,5 +1,6 @@
 <?php declare(strict_types=1); use App\Admin\SuperadminDataDashboard; page_start($title,'Persönliche Übersicht: Angebote werden nach Funktion gefiltert: '.(string)($scope['label']??'Benutzerbezug').'.'); ?>
 <?php \App\Views\DashboardGreetingRenderer::render($greetingData); ?>
+<?php if (!empty($offerAchievements)): require __DIR__.'/offer-achievements.php'; endif; ?>
 <?php if (!empty($portalLoginReminders)): require __DIR__.'/../tenders/portals/dashboard-reminders.php'; endif; ?>
 <?php if(($scope['mode']??'')!=='contact'): ?><div class="uk-alert-warning" uk-alert><strong>Dashboard-Fallback:</strong> Kein aktiver Ansprechpartner mit Funktion verknüpft. Angezeigt werden vom Benutzer angelegte Angebote.</div><?php endif; ?>
 <?php if(!$ready): ?><div class="uk-alert-warning" uk-alert><strong>Angebotsmodul noch nicht vollständig aktiv.</strong><br>Die Tabellen <code>offers</code> und <code>customers</code> werden benötigt.</div><?php endif; ?>

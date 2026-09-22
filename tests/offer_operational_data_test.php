@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $controller = file_get_contents(__DIR__.'/../app/Http/Controller/OfferController.php');
 $service = file_get_contents(__DIR__.'/../app/Services/OfferOperationalDataService.php');
-$view = file_get_contents(__DIR__.'/../app/Views/offers/show.php');
+$view = file_get_contents(__DIR__.'/../app/Views/offers/external-orders.php');
 $routes = file_get_contents(__DIR__.'/../app/Http/routes.php');
 $migration = file_get_contents(__DIR__.'/../_database/migrations/303_offer_shippingnet_order_number.sql');
 $assignments = file_get_contents(__DIR__.'/../app/Services/OfferContactAssignmentService.php');
@@ -14,7 +14,7 @@ foreach ([$controller, $service, $view, $routes, $migration, $assignments] as $s
 foreach (['operationalDataUpdate', 'OfferOperationalDataService', 'Audit::change'] as $needle) {
     if (!str_contains($controller, $needle)) { throw new RuntimeException('Operational controller incomplete: '.$needle); }
 }
-foreach (['maxlength="100"', 'Externe Auftragsnummer', 'Shipping.net'] as $needle) {
+foreach (['maxlength="100"', 'Externe Auftragsnummer', 'OfferExternalOrderService::SYSTEMS', 'order_action', 'entfernen', 'Hinzufügen'] as $needle) {
     if (!str_contains($view, $needle)) { throw new RuntimeException('Offer detail output incomplete: '.$needle); }
 }
 if (!str_contains($controller, 'OfferSpotDispatcherService::recipients') || !str_contains($assignments, "['processor','sales','dispatcher','contact','signature']")) {

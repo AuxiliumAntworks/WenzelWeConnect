@@ -4,6 +4,8 @@ require __DIR__.'/support/offer_foundation_bootstrap.php';
 use App\Services\OfferCloneService as Clones;
 function db_column_exists(string $table,string $column): bool {return App\Core\DatabaseSchema::hasColumn(App\Core\Database::pdo(),$table,$column);}
 $p=foundationFixture();
+$p->exec(file_get_contents(__DIR__.'/../_database/migrations/335_offer_sales_potential.sql'));
+$p->exec("UPDATE offers SET expected_revenue=25000.50,expected_revenue_period='month',closing_probability=75 WHERE id=11");
 $p->exec('ALTER TABLE offers ADD COLUMN contact_pdf_roles_json TEXT');
 $p->exec('ALTER TABLE offers ADD COLUMN booking_fallback_text TEXT');
 $p->prepare('UPDATE offers SET booking_fallback_text=? WHERE id=11')->execute(['Rückmeldung bei Beauftragung']);
@@ -18,6 +20,7 @@ trashSame('AN26-00001',Clones::baseNumber(' AN26-00001-v002 '),'Version suffix n
 trashSame('-V3',Clones::baseNumber('-V3'),'Empty base fallback');
 $p->noisyInsertId=true;
 $id=Clones::create($p,11,7);$row=trashOffer($p,$id);
+trashSame([25000.5,'month',75],[$row['expected_revenue'],$row['expected_revenue_period'],$row['closing_probability']],'Version preserves sales estimates');
 trashSame('Rückmeldung bei Beauftragung',$row['booking_fallback_text'],'Version must preserve booking fallback text');
 trashSame('{"processor":0,"sales":1}',$row['contact_pdf_roles_json'],'Version must preserve offer PDF controls');
 trashSame(['AN26-00001-V2',11,2,11,'draft','not_requested','Größe & Süd',7,7,null,null],array_map(fn($k)=>$row[$k],['offer_number','version_root_id','version_number','source_offer_id','status','approval_status','title','created_by','updated_by','public_token','sent_at']),'Version family and reset fields');
@@ -29,6 +32,7 @@ trashSame(2,count($blocks),'Disabled blocks also copied as before');trashSame('�
 trashSame(1,(int)$p->query('SELECT COUNT(*) FROM offer_customer_contacts WHERE offer_id='.$id)->fetchColumn(),'Multiple contact table seeded and copied');
 $p->exec("INSERT INTO offers (offer_number,customer_id) VALUES ('AN26-00001-V3',1)");$next=Clones::create($p,$id,8);trashSame('AN26-00001-V4',trashOffer($p,$next)['offer_number'],'Existing suffix outside family skipped');
 $copy=Clones::create($p,$id,8,'duplicate');$dup=trashOffer($p,$copy);trashSame(['AN26-00002',null,1,$id,'Größe & Süd · Kopie'],[$dup['offer_number'],$dup['version_root_id'],$dup['version_number'],$dup['source_offer_id'],$dup['title']],'Duplicate starts a new number and family');
+trashSame([25000.5,'month',75],[$dup['expected_revenue'],$dup['expected_revenue_period'],$dup['closing_probability']],'Duplicate preserves sales estimates');
 trashSame([41],App\Services\SalesAssignmentService::offerSalesIds($p,$copy),'Duplicate inherits customer sales');
 trashSame('offer.duplicated',App\Core\Audit::$events[array_key_last(App\Core\Audit::$events)]['event'],'Audit reports operation');
 $p->noisyInsertId=false;

@@ -38,7 +38,8 @@
         const clear = node('button', 'wc-company-picker__clear', '×'); clear.type = 'button'; clear.setAttribute('aria-label', entity + ' entfernen');
         const results = node('div', 'wc-company-picker__results'); results.id = 'company-results-' + (++nextId); results.setAttribute('role', 'listbox'); results.setAttribute('aria-label', entity);
         const selected = node('div', 'wc-company-picker__selected'); selected.setAttribute('aria-live', 'polite');
-        const hint = node('div', 'wc-company-picker__hint', 'Tippen genügt. Die Trefferliste reagiert sofort.'); hint.id = results.id + '-hint'; hint.setAttribute('role', 'status');
+        const idleHint = value.dataset.companyPickerHint ?? 'Tippen genügt. Die Trefferliste reagiert sofort.';
+        const hint = node('div', 'wc-company-picker__hint', idleHint); hint.id = results.id + '-hint'; hint.setAttribute('role', 'status');
         root.append(label, control, selected, hint); control.append(icon, input, clear, results);
         input.classList.add('wc-company-picker__input'); input.autocomplete = 'off';
         input.placeholder = contact ? 'Name, E-Mail oder Funktion …' : 'Firmenname, Kundennummer oder Ort …';
@@ -103,7 +104,7 @@
             input.setCustomValidity(input.value || input.required ? selectionMessage : '');
             emitChange();
         }
-        input.addEventListener('input', () => { invalidate(); hint.textContent = 'Tippen genügt. Die Trefferliste reagiert sofort.'; timer = setTimeout(search, 180); });
+        input.addEventListener('input', () => { invalidate(); hint.textContent = idleHint; timer = setTimeout(search, 180); });
         input.addEventListener('focus', () => { if (!hasSelection(value.value)) timer = setTimeout(search, 180); });
         input.addEventListener('keydown', event => {
             const buttons = Array.from(results.querySelectorAll('button'));

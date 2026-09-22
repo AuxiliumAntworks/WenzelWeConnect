@@ -10,6 +10,10 @@ final class OfferCompanyService
 {
     public static function ensureSchema(PDO $pdo): void
     {
+        if(\App\Tenancy\OfferReadMode::enabled() || $pdo->inTransaction()){
+            if(!\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_companies'))throw new \RuntimeException('Angebotsschema muss vor dem Mandantenbetrieb installiert werden.');
+            return;
+        }
         $pdo->exec("CREATE TABLE IF NOT EXISTS offer_companies (
             id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
             name VARCHAR(190) NOT NULL,

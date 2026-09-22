@@ -1,0 +1,68 @@
+<?php
+declare(strict_types=1);
+namespace App\Tenancy;
+
+use App\Core\DatabaseSchema;
+use DomainException;
+use PDO;
+
+/** Internal display-data resolver. Caller must authorize the offer in the same read transaction. */
+final class TenantOfferPdfParties
+{
+    public function __construct(private readonly PDO $pdo) {}
+
+    public function capture(int $tenant,array $snapshot): array
+    {
+        if(!$this->pdo->inTransaction())throw new \LogicException('PDF parties require the caller snapshot transaction');
+        $offer=$snapshot['offer'];
+        if((int)$offer['tenant_id']!==$tenant)throw new DomainException('Fremder Angebotsstand.');
+        $customerId=(int)$offer['customer_id'];
+        $customer=$this->row('customers',$customerId,['id','name','name_addition','main_customer_number','street','street_addition','zip','city','country_code','email','phone']);
+        $address=null;
+        if(!empty($offer['customer_address_id'])){
+            $address=$this->row('customer_addresses',(int)$offer['customer_address_id'],['id','customer_id','address_type','label','name','street','zip','city','country_code']);
+            if((int)$address['customer_id']!==$customerId||($address['address_type']??'')!=='branch')throw new DomainException('Empfängeradresse ist keine Niederlassung des Angebotskunden.');
+        }
+        $recipient=$customer;
+        if($address!==null){
+            if(trim((string)($address['name']??''))!=='')$recipient['name']=$address['name'];
+            $recipient['name_addition']='';$recipient['street_addition']='';
+            foreach(['street','zip','city','country_code'] as $field)$recipient[$field]=$address[$field]??'';
+        }
+        $customerContacts=[];$ids=[];
+        foreach($snapshot['offer_customer_contacts'] as $assignment)$ids[]=(int)$assignment['customer_contact_id'];
+        if(!empty($offer['customer_contact_id']))$ids[]=(int)$offer['customer_contact_id'];
+        $ids=array_unique($ids);sort($ids);
+        foreach($ids as $id){
+            $contact=$this->row('customer_contacts',$id,['id','customer_id','salutation','first_name','last_name','title','position','department','email','phone','mobile']);
+            if((int)$contact['customer_id']!==$customerId)throw new DomainException('Ansprechpartner gehört nicht zum Angebotskunden.');
+            $customerContacts[$id]=$contact;
+        }
+        $internal=[];$ids=[];
+        foreach($snapshot['offer_contact_assignments'] as $assignment)$ids[]=(int)$assignment['contact_id'];
+        foreach(['wenzel_processor_contact_id','wenzel_sales_contact_id'] as $field)if(!empty($offer[$field]))$ids[]=(int)$offer[$field];
+        $ids=array_unique($ids);sort($ids);
+        $access=new TenantOfferAccess($this->pdo);
+        foreach($ids as $id){
+            $access->contact($tenant,$id);
+            $internal[$id]=$this->row('wenzel_contacts',$id,['id','name','role_title','function_title','email','phone','mobile']);
+        }
+        $companyId=(int)$offer['offer_company_id'];
+        (new TenantOfferResources($this->pdo))->require($tenant,'company',$companyId);
+        $company=$this->row('offer_companies',$companyId,['id','name','sender_name','sender_address','document_place','signature_address','signature_extra','signature_phone','signature_uid','signature_company_register','signature_court','signature_legal_notes','signature_certifications']);
+        return ['customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'company'=>$company];
+    }
+
+    private function row(string $table,int $id,array $fields): array
+    {
+        // Whitelist optional display fields; file paths, private notes and credentials never enter this projection.
+        $columns=DatabaseSchema::columns($this->pdo,$table);
+        $required=match($table){'customers'=>['id','name','street','zip','city','country_code'],'customer_contacts'=>['id','customer_id','first_name','last_name'],'customer_addresses'=>['id','customer_id','address_type','name','street','zip','city','country_code'],'wenzel_contacts','offer_companies'=>['id','name']};
+        foreach($required as $field)if(!isset($columns[$field]))throw new DomainException('PDF-Stammdatenschema fehlt.');
+        $fields=array_values(array_filter($fields,static fn($field)=>isset($columns[$field])));
+        $query=$this->pdo->prepare('SELECT `'.implode('`,`',$fields).'` FROM '.$table.' WHERE id=?');$query->execute([$id]);
+        $row=$query->fetch(PDO::FETCH_ASSOC);
+        if(!$row)throw new DomainException('Referenzierte PDF-Stammdaten sind nicht verfügbar.');
+        return $row;
+    }
+}

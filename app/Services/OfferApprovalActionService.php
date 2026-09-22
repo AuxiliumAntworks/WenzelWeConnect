@@ -20,6 +20,9 @@ final class OfferApprovalActionService
     }
     public function execute(PDO $pdo, int $offerId, string $action, array $input, array $user, bool $isSuperadmin): array
     {
+        if (\App\Tenancy\OfferReadMode::enabled()) {
+            throw new \DomainException('Der bisherige Freigabedienst ist im Mandantenbetrieb nicht freigegeben.');
+        }
         if ($offerId < 1) { throw new \InvalidArgumentException('offer_id fehlt'); }
         $userId = (int)($user['id'] ?? 0) ?: null;
         OfferApprovalSchemaService::ensure($pdo);

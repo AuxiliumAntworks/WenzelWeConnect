@@ -80,6 +80,7 @@ final class OfferListPageService
         $stmt->execute($params);
         $offers = (new OfferListContactService())->enrich($pdo, $stmt->fetchAll() ?: []);
         if (!$tenantId) { $offers = (new OfferListApprovalService())->enrich($pdo, $offers); }
+        if (!$tenantId) { $offers = (new OfferListDownloadService())->enrich($pdo, $offers); }
 
         $title = 'Angebote';
         $subtitle = 'Vorbereitung für Angebots- und Kalkulationsprozesse mit Kundenverknüpfung, Status und Angebotsnummern.';
@@ -91,9 +92,15 @@ final class OfferListPageService
             $subtitle = 'Alle Angebote, die vom angemeldeten Benutzer freigegeben werden sollen.';
         }
 
+        $canViewOfferSalesPotential = !$tenantId && OfferSalesPotentialAccess::allowed() && OfferSalesPotentialService::ready($pdo);
+        if (!$canViewOfferSalesPotential) {
+            foreach ($offers as &$offer) { unset($offer['expected_revenue'], $offer['expected_revenue_period'], $offer['closing_probability']); }
+            unset($offer);
+        }
         $offers = \App\Views\OfferStatusRenderer::rows($offers, $statusOptions);
 
         return [
+            'canViewOfferSalesPotential'=>$canViewOfferSalesPotential,
             'personFilters'=>$personFilters,
             'personFilterOptions'=>$personFilterOptions,
             'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>$tenantId ? $this->companies($pdo, $filter) : OfferCompanyService::all($pdo,true), 'statusOptions'=>$statusOptions,

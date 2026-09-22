@@ -5,7 +5,7 @@ use App\Views\RevenueRenderer as R;
 use App\Services\RevenueReportingService;
 
 Layout::pageStart('Umsätze & Deckungsbeiträge', $scopeTitle . ' · getrennt nach Quelle und kumuliert.', $user, 'Controlling');
-        R::moduleNav('overview');
+        R::moduleNav('overview', $flash ?? []);
         R::filterForm($range, $source, $customerId, $groupCustomerId, $selectedCustomer, $availableYears);
 
         echo '<section class="wc-revenue-kpis">';

@@ -22,6 +22,7 @@ final class DashboardController extends AbstractController
         $dashboard['usdEurRateData']=\App\Services\DashboardExchangeRateService::usd($pdo,isset($_GET['fx_refresh'])&&$dashboard['isSuperadmin']);
         $dashboard['offers'] = \App\Views\OfferStatusRenderer::rows($dashboard['offers'], \App\Services\OfferStatusService::options($pdo));
         $dashboard['greetingData'] = \App\Services\DashboardGreetingPageService::data($pdo, $user);
+        $dashboard['offerAchievements'] = \App\Services\DashboardOfferAchievementService::load($pdo, $user);
         $dashboard['holidayRows'] = \App\Services\EuropeanHolidayService::upcoming($pdo, 30, 14);
         $dashboard['holidaysReady'] = \App\Services\EuropeanHolidayService::tableReady($pdo);
         $dashboard['portalLoginReminders']=Auth::can('tenders.view')?(new \App\Services\TenderPortalService())->dueForUser($pdo,$userId):[];

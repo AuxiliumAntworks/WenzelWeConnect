@@ -31,14 +31,19 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await amount.fill('10000000000000'); assert.equal(await amount.evaluate(el=>el.validity.valid),false,'Amount limit');
  await amount.fill('1,234'); assert.equal(await amount.evaluate(el=>el.validity.valid),false,'Fraction limit');
  await amount.fill('25000,50');
- await page.getByLabel('Zeitraum',{exact:true}).selectOption('month');
+ await page.getByLabel('Zeitraum',{exact:true}).selectOption('once');
+ await page.getByLabel('Als Verkaufschance kennzeichnen',{exact:true}).check();
+ await page.getByLabel('Abschlusswahrscheinlichkeit',{exact:true}).selectOption('75');
  await page.getByLabel('Tagespreise',{exact:true}).check();await page.getByLabel('Ausschreibungen',{exact:true}).check();
  for(const width of [1200,390]){await page.setViewportSize({width,height:850});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No overflow '+width);if(width===1200){const a=await page.getByLabel('Erwarteter Umsatz (EUR)',{exact:true}).boundingBox(),b=await page.getByLabel('Zeitraum',{exact:true}).boundingBox();assert.ok(Math.abs(a.y-b.y)<2&&Math.abs(a.height-b.height)<2,'Amount and period align');}}
  await page.getByRole('button',{name:'Speichern',exact:true}).click();await page.waitForURL('**/save');
- assert.deepEqual(saved,{expected_revenue:'25000.50',expected_revenue_period:'month',offer_types:['daily_prices','tenders']});
- assert.equal(await page.locator('input[type=checkbox]:checked').count(),2);assert.match(await page.locator('body').innerText(),/25\.000,50 EUR pro Monat/);
+ assert.deepEqual(saved,{is_sales_opportunity:1,closing_probability:75,expected_revenue:'25000.50',expected_revenue_period:'once',offer_types:['daily_prices','tenders']});
+ assert.equal(await page.locator('input[type=checkbox]:checked').count(),3);assert.match(await page.locator('body').innerText(),/25\.000,50 EUR einmalig/);
+ assert.equal(await page.getByLabel('Abschlusswahrscheinlichkeit',{exact:true}).inputValue(),'75');
+ await page.getByLabel('Als Verkaufschance kennzeichnen',{exact:true}).uncheck();
+ await page.getByLabel('Abschlusswahrscheinlichkeit',{exact:true}).selectOption('');
  await page.getByLabel('Erwarteter Umsatz (EUR)',{exact:true}).fill('');await page.getByLabel('Tagespreise',{exact:true}).uncheck();await page.getByLabel('Ausschreibungen',{exact:true}).uncheck();await page.getByLabel('Zeitraum',{exact:true}).selectOption('week');
  await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Speichern',exact:true}).click()]);
- assert.deepEqual(saved,{expected_revenue:null,expected_revenue_period:'week',offer_types:[]});
+ assert.deepEqual(saved,{is_sales_opportunity:0,closing_probability:null,expected_revenue:null,expected_revenue_period:'week',offer_types:[]});
  console.log('Lead revenue and offer types browser form, responsive alignment, submission and clearing tests passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

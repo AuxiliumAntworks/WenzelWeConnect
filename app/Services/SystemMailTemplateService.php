@@ -23,7 +23,7 @@ final class SystemMailTemplateService
         return preg_match('/^#[0-9a-fA-F]{6}$/', $primary) ? $primary : '#82BC21';
     }
 
-    public static function html(string $subject, string $bodyHtml, string $eyebrowOverride = ''): string
+    public static function html(string $subject, string $bodyHtml, string $eyebrowOverride = '', ?array $heading = null): string
     {
         $primary = \App\Services\SystemMailTemplateService::primary();
         $logoUrl = \App\Services\SystemMailTemplateService::logoUrl();
@@ -33,16 +33,16 @@ final class SystemMailTemplateService
         $footer = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_footer', 'wenzel-logistics.com'));
         $baseStyle = MailStyleService::base('1.65');
         $footerHtml = MailEditorService::html($footer);
-        return \App\Views\SystemMailRenderer::html($subject, $bodyHtml, compact('primary', 'logoUrl', 'logoHeight', 'eyebrow', 'footer', 'footerHtml', 'baseStyle'));
+        return \App\Views\SystemMailRenderer::html($subject, $bodyHtml, compact('primary', 'logoUrl', 'logoHeight', 'eyebrow', 'footer', 'footerHtml', 'baseStyle', 'heading'));
     }
 
-    public static function prepare(string $subject, string $body, bool $html): array {
+    public static function prepare(string $subject, string $body, bool $html, ?array $heading = null): array {
         if (\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_enabled', '1') !== '1') { return [$body, $html]; }
         $eyebrow = \App\Services\MailBadgeService::extract($body);
         if (str_contains($body, '<html') || str_contains($body, 'max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px')) {
             return [$body, true];
         }
         $bodyHtml = $html || $body !== strip_tags($body) ? $body : \App\Views\SystemMailRenderer::plainToHtml($body, MailStyleService::base('1.65'));
-        return [self::html($subject, $bodyHtml, $eyebrow), true];
+        return [self::html($subject, $bodyHtml, $eyebrow, $heading), true];
     }
 }

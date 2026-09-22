@@ -4648,3 +4648,7 @@ tbody tr.w-row-link-enabled label{cursor:auto}
 
 /* Compact account control; full identity remains in tooltip and menu. */
 .w-user-menu .w-user-pill--initials { min-width:44px; min-height:44px; padding:0; justify-content:center; }
+
+/* Unternehmensregister bleiben ohne horizontales Scrollen erreichbar. */
+.w-customer-tabs .w-tabs-nav{flex-wrap:wrap;overflow-x:visible}
+.w-customer-tabs .w-tab-button{white-space:normal;max-width:100%}

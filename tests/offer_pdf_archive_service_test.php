@@ -34,3 +34,10 @@ try {
     foreach($it as$f){if($f->isDir()&&!$f->isLink())rmdir($f->getPathname());else unlink($f->getPathname());}rmdir($root);
 }
 echo "offer PDF archive service test passed\n";
+
+$_ENV['APP_ENV']='local'; $_ENV['TENANT_OFFER_READS']='1';
+foreach ([fn()=>Archive::snapshot($p,11,'approved',7,$bytes),fn()=>Archive::download($p,1,7),fn()=>Archive::forOffer($p,11),fn()=>Archive::count($p,11)] as $legacyCall) {
+    try { $legacyCall(); throw new RuntimeException('Unscoped tenant archive access allowed'); } catch (DomainException) {}
+}
+unset($_ENV['APP_ENV'],$_ENV['TENANT_OFFER_READS']);
+echo "legacy PDF archive tenant guards passed\n";

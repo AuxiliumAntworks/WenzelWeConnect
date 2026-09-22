@@ -110,6 +110,10 @@ final class OfferContactSchemaService
     }
 
     public static function ensureAssignments(PDO $pdo): void {
+        if(\App\Tenancy\OfferReadMode::enabled() || $pdo->inTransaction()){
+            if(!\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_contact_assignments'))throw new \RuntimeException('Angebotsschema muss vor dem Mandantenbetrieb installiert werden.');
+            return;
+        }
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')) { return; }
         try {
             $stmt = $pdo->query("SHOW COLUMNS FROM offer_contact_assignments LIKE 'assignment_role'");

@@ -14,6 +14,8 @@ if(!empty($_SESSION['customer_upload_error'])){ echo '<div class="uk-alert-dange
 $customerFormName = trim((string)($customer['name'] ?? '')) ?: ($id ? 'Unternehmen #'.$id : 'Neues Unternehmen');
 $customerFormNumber = trim((string)($customer['main_customer_number'] ?? ''));
 echo '<form method="post" enctype="multipart/form-data" class="w-customer-edit-form" id="customerEditForm" data-customer-id="'.(int)$id.'">'.csrf_field().($newsletterDeliveryId>0?'<input type="hidden" name="newsletter_delivery_id" value="'.(int)$newsletterDeliveryId.'">':'');
+foreach(($tenantFormFields??[]) as $key=>$value)echo '<input type="hidden" name="'.e($key).'" value="'.e($value).'">';
+if(!empty($tenantContext))echo \App\Admin\Ui::alert('Stammdaten gelten gemeinsam. Status, Konditionen, Betreuung und interne Angaben gelten nur für '.$tenantContext['name'].'.','info','Kunde und Mandantenbeziehung');
 echo '<div class="w-customer-edit-toolbar"><div class="w-customer-edit-context"><span class="w-customer-edit-kicker">'.($id ? 'Kundendaten bearbeiten' : 'Kunde anlegen').'</span><strong>'.e($customerFormName).'</strong><span>'.($customerFormNumber !== '' ? e($customerFormNumber) : 'Noch keine Kundennummer').'</span></div><div class="w-actions"><a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'"><span uk-icon="arrow-left"></span> Abbrechen</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Speichern</button></div></div>';
 echo '<div class="w-customer-edit-source" id="customerEditSectionSource">';
 $fieldGroups = [

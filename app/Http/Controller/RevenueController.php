@@ -28,7 +28,7 @@ final class RevenueController extends AbstractController
         $flash = [];
         if (!empty($_SESSION['revenue_flash'])) { $flash['success'] = (string)$_SESSION['revenue_flash']; }
         if (!empty($_SESSION['revenue_error'])) { $flash['danger'] = (string)$_SESSION['revenue_error']; }
-        if ($method === 'customerMappings') { unset($_SESSION['revenue_flash'], $_SESSION['revenue_error']); }
+        unset($_SESSION['revenue_flash'], $_SESSION['revenue_error']);
         echo $this->render('revenue/'.$view, $data + ['user'=>Auth::user(), 'query'=>$_GET, 'flash'=>$flash]);
     }
     public function overview(): void { $this->page('overview', 'overview', 'revenue.view'); }

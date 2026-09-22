@@ -7,7 +7,7 @@ use App\Services\OfferStatusService;
 
 final class OfferStatusRenderer
 {
-    public static function badge(string $status, array $labels, ?array $approvalDetails = null): string
+    public static function badge(string $status, array $labels, ?array $approvalDetails = null, ?string $downloadedAt = null, ?string $acceptedAt = null): string
     {
         $statusKey = OfferStatusService::key($status);
         if (!$labels) {
@@ -21,6 +21,16 @@ final class OfferStatusRenderer
         };
         $label = OfferStatusService::label($status, $labels);
         $attributes = '';
+        $eventAt = match ($statusKey) { 'downloaded' => $downloadedAt, 'accepted' => $acceptedAt, default => null };
+        if ($eventAt !== null && trim($eventAt) !== '') {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', trim($eventAt));
+            $errors = \DateTimeImmutable::getLastErrors();
+            if ($date !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                $plain = ($statusKey === 'accepted' ? 'Angenommen am ' : 'Zuletzt heruntergeladen am ').$date->format('d.m.Y').' um '.$date->format('H:i').' Uhr';
+                $tooltip = json_encode(['title'=>$plain, 'pos'=>'top'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+                $attributes = ' tabindex="0" title="'.e($plain).'" aria-label="'.e($label.'. '.$plain).'" uk-tooltip="'.e($tooltip).'"';
+            }
+        }
         if ($statusKey === 'approval_pending' && $approvalDetails !== null) {
             $lines = [];
             foreach ($approvalDetails as $decision) {
@@ -45,7 +55,11 @@ final class OfferStatusRenderer
     {
         foreach ($offers as &$offer) {
             $offer['status_key'] = OfferStatusService::key((string)($offer['status'] ?? 'draft'));
-            $offer['status_html'] = self::badge((string)($offer['status'] ?? ''), $labels, $offer['approval_details'] ?? null);
+            $acceptedAt = $offer['accepted_at'] ?? null;
+            if (!$acceptedAt && ($offer['customer_response_status'] ?? '') === 'accepted') {
+                $acceptedAt = $offer['customer_response_at'] ?? null;
+            }
+            $offer['status_html'] = self::badge((string)($offer['status'] ?? ''), $labels, $offer['approval_details'] ?? null, $offer['downloaded_at'] ?? null, $acceptedAt);
         }
         unset($offer);
         return $offers;

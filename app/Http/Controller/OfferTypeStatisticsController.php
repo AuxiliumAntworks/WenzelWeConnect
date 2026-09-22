@@ -14,6 +14,7 @@ final class OfferTypeStatisticsController extends AbstractController
 {
     public function index(): string
     {
+        if(!$this->tenantAccess(false))return '';
         \require_login();
         Auth::requirePermission('offers.view');
         Auth::requirePermission('offers.analytics');
@@ -43,6 +44,7 @@ final class OfferTypeStatisticsController extends AbstractController
     }
     public function offers(): string
     {
+        if(!$this->tenantAccess(false))return '';
         \require_login();
         Auth::requirePermission('offers.view');
         Auth::requirePermission('offers.analytics');
@@ -70,11 +72,16 @@ final class OfferTypeStatisticsController extends AbstractController
 
     private function exportExcel(bool $offers): void
     {
+        if(!$this->tenantAccess(true))return;
         \require_login();
         Auth::requirePermission('offers.view');
         Auth::requirePermission('offers.analytics');
         try {
             $pdo = Database::pdo();
+            if(\App\Tenancy\OfferReadMode::enabled()){
+                $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
+                (new \App\Tenancy\TenantOfferAccess($pdo))->requireAction($context['actor'],$context['tenant'],'analytics.export');
+            }
             $options = OfferTypeStatisticsService::options($pdo);
             $selection = OfferTypeStatisticsService::selection($_GET);
             $this->validateFilters($selection, $options);
@@ -101,6 +108,19 @@ final class OfferTypeStatisticsController extends AbstractController
             header('X-Content-Type-Options: nosniff');
             readfile($path);
         } finally { unlink($path); }
+    }
+
+    private function tenantAccess(bool $export): bool
+    {
+        if(!\App\Tenancy\OfferReadMode::enabled())return true;
+        Auth::requireLogin();header('Cache-Control: no-store');
+        try{
+            $pdo=Database::pdo();$c=\App\Tenancy\TenantCustomerRelation::context($pdo);
+            \App\Tenancy\TenantOfferReportScope::current($pdo);
+            if($export)(new \App\Tenancy\TenantOfferAccess($pdo))->requireAction($c['actor'],$c['tenant'],'analytics.export');
+            return true;
+        }catch(\DomainException $e){http_response_code(403);echo 'Keine Berechtigung für diese Mandantenauswertung.';return false;}
+        catch(\RuntimeException $e){if($e->getCode()!==403)throw $e;http_response_code(403);echo \e($e->getMessage());return false;}
     }
 
     private function validateFilters(array $selection, array $options): void

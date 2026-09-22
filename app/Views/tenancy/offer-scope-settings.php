@@ -4,7 +4,7 @@ use App\Tenancy\OfferScopeSettings;
 page_start('Angebotseinstellungen · Außendienst','Zugriff auf eigene und andere Angebote festlegen.');
 ?>
 <div class="wc-stack wc-stack--vertical">
-<?= Ui::alert(\App\Tenancy\OfferReadMode::enabled() ? 'Diese Einstellung gilt für die lokale Angebotsübersicht und die Grunddatenansicht. Vollständige Details, Bearbeitung, Versand und Dateien werden noch angeschlossen.' : 'Diese Einstellung gilt für die neue lokale Mandantenprüfung. Die bisherigen Angebotsseiten sind noch nicht angeschlossen.','info','Lokaler Testbetrieb') ?>
+<?= Ui::alert(\App\Tenancy\OfferReadMode::enabled() ? 'Diese Einstellung gilt für die lokale Angebotsübersicht und die Grunddatenansicht. Anlage und Grunddatenbearbeitung sind angeschlossen. Vollständige Kalkulation, Versand und Dateien folgen.' : 'Diese Einstellung gilt für die neue lokale Mandantenprüfung. Die bisherigen Angebotsseiten sind noch nicht angeschlossen.','info','Lokaler Testbetrieb') ?>
 <div class="wc-stack"><?= Ui::badge($panel['context']['name'],'neutral','world') ?><?= Ui::button('Angebote prüfen',(\App\Tenancy\OfferReadMode::enabled() ? '/admin/offers?tenant=' : '/admin/tenant-offers?tenant=').(int)$tenant,'secondary','file-text') ?><?= Ui::button('Rollenrechte','/admin/tenant-role-actions?tenant='.(int)$tenant,'secondary','settings') ?></div>
 <?php if($error!==''): ?><?= Ui::alert($error,'danger','Änderung nicht gespeichert') ?><?php elseif(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Datenumfang Außendienst</h2></div></header><div class="wc-section__body wc-stack wc-stack--vertical">

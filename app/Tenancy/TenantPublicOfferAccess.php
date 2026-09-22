@@ -17,7 +17,7 @@ final class TenantPublicOfferAccess
             JOIN app_tenants t ON t.id=l.tenant_id AND t.access_enabled=1 AND t.code='wenzel'
             JOIN tenant_workspace_releases r ON r.tenant_id=t.id AND r.is_ready=1
             JOIN offers o ON o.tenant_id=l.tenant_id AND o.id=l.offer_id
-            JOIN customers c ON c.tenant_id=o.tenant_id AND c.id=o.customer_id
+            JOIN customers c ON c.id=o.customer_id JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=o.tenant_id
             WHERE l.token_hash=? AND l.is_enabled=1 AND BINARY o.public_access_token=? AND o.public_access_enabled=1 AND o.hidden_at IS NULL");
         $s->execute([hash('sha256',$token),$token]);return $s->fetch(PDO::FETCH_ASSOC)?:null;
     }

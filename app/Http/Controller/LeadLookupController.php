@@ -16,6 +16,8 @@ final class LeadLookupController extends AbstractController
 
         try {
             $pdo = Database::pdo();
+            $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
+            if($context!==null)return $this->json(['ok'=>true,'items'=>(new \App\Tenancy\TenantCustomerSearch($pdo))->search($context['tenant'],is_string($_GET['q']??null)?$_GET['q']:'')]);
             $columns = $this->tableColumns($pdo, 'customers');
             $q = trim((string)($_GET['q'] ?? ''));
             $select = ['id', 'name'];
@@ -63,6 +65,7 @@ final class LeadLookupController extends AbstractController
 
             return $this->json(['ok' => true, 'items' => $items]);
         } catch (Throwable $e) {
+            if($e instanceof \RuntimeException && $e->getCode()===403)return $this->json(['ok'=>false,'items'=>[]],403);
             $reference = $this->errorReference('LEAD-CUSTOMER-SEARCH');
             error_log('['.$reference.'] Lead customer search failed: '.$e->getMessage());
             return $this->json(['ok' => false, 'items' => [], 'reference' => $reference], 500);

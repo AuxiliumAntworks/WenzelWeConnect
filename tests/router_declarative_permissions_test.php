@@ -188,7 +188,21 @@ $offerRouteExpectations = [
 foreach ($offerRouteExpectations as [$method, $path, $handler, $access]) {
     $definition = $routes[$method][$path] ?? null;
     if (!is_array($definition)) { $fail($method.' '.$path.' must be declaratively registered'); }
-    if (($definition['handler'] ?? null) !== [OfferController::class, $handler]) {
+    $expectedController=OfferController::class;
+    $migrated=[
+        '/admin/offers/pdf-archive-download'=>[\App\Http\Controller\TenantOfferArchiveController::class,'download','offers.view'],
+        '/admin/offers/duplicate'=>[\App\Http\Controller\TenantOfferCloneController::class,'duplicate','offers.edit'],
+        '/admin/offers/create-version'=>[\App\Http\Controller\TenantOfferCloneController::class,'version','offers.edit'],
+        '/admin/offers/customer-search'=>[\App\Http\Controller\TenantOfferLookupController::class,'customers','offers.edit'],
+        '/admin/offers/contact-search'=>[\App\Http\Controller\TenantOfferLookupController::class,'contacts','offers.edit'],
+        '/admin/offers/address-search'=>[\App\Http\Controller\TenantOfferLookupController::class,'addresses','offers.edit'],
+        '/admin/offers/status-update'=>[\App\Http\Controller\TenantOfferStatusController::class,'update',Router::LOGIN],
+        '/admin/offers/hide'=>[\App\Http\Controller\TenantOfferTrashController::class,'hide',Router::LOGIN],
+        '/admin/offers/restore'=>[\App\Http\Controller\TenantOfferTrashController::class,'restore',Router::LOGIN],
+        '/admin/offers/comment-create'=>[\App\Http\Controller\TenantOfferCommentController::class,'create',Router::LOGIN],
+    ];
+    if(isset($migrated[$path]))[$expectedController,$handler,$access]=$migrated[$path];
+    if (($definition['handler'] ?? null) !== [$expectedController, $handler]) {
         $fail($method.' '.$path.' must use OfferController::'.$handler);
     }
     if (($definition['access'] ?? null) !== $access) {
@@ -235,7 +249,7 @@ foreach ($offerSettingsRouteExpectations as $path => [$controller, $handler, $ac
 foreach (['GET', 'POST'] as $method) {
     $offerCreate = $routes[$method]['/admin/offers/create'] ?? null;
     if (!is_array($offerCreate)) { $fail($method.' /admin/offers/create must be declaratively registered'); }
-    if (($offerCreate['handler'] ?? null) !== [OfferController::class, 'create']) {
+    if (($offerCreate['handler'] ?? null) !== [\App\Http\Controller\TenantOfferFormController::class, 'create']) {
         $fail($method.' /admin/offers/create must use OfferController::create');
     }
     if (($offerCreate['access'] ?? null) !== 'offers.edit') {
@@ -244,7 +258,7 @@ foreach (['GET', 'POST'] as $method) {
 
     $offerEdit = $routes[$method]['/admin/offers/edit'] ?? null;
     if (!is_array($offerEdit)) { $fail($method.' /admin/offers/edit must be declaratively registered'); }
-    if (($offerEdit['handler'] ?? null) !== [OfferController::class, 'edit']) {
+    if (($offerEdit['handler'] ?? null) !== [\App\Http\Controller\TenantOfferFormController::class, 'edit']) {
         $fail($method.' /admin/offers/edit must use OfferController::edit');
     }
     if (($offerEdit['access'] ?? null) !== 'offers.edit') {
@@ -285,19 +299,19 @@ foreach (['GET', 'POST'] as $method) {
 
 $offerTrash = $routes['GET']['/admin/offers/trash'] ?? null;
 if (!is_array($offerTrash)) { $fail('GET /admin/offers/trash must be declaratively registered'); }
-if (($offerTrash['handler'] ?? null) !== [OfferController::class, 'trash']) {
+if (($offerTrash['handler'] ?? null) !== [\App\Http\Controller\TenantOfferTrashController::class, 'index']) {
     $fail('GET /admin/offers/trash must use OfferController::trash');
 }
-if (($offerTrash['access'] ?? null) !== 'offers.view') {
+if (($offerTrash['access'] ?? null) !== Router::LOGIN) {
     $fail('GET /admin/offers/trash must require offers.view');
 }
 
 $offerShow = $routes['GET']['/admin/offers/show'] ?? null;
 if (!is_array($offerShow)) { $fail('GET /admin/offers/show must be declaratively registered'); }
-if (($offerShow['handler'] ?? null) !== [OfferController::class, 'show']) {
+if (($offerShow['handler'] ?? null) !== [\App\Http\Controller\OfferReadController::class, 'show']) {
     $fail('GET /admin/offers/show must use OfferController::show');
 }
-if (($offerShow['access'] ?? null) !== 'offers.view') {
+if (($offerShow['access'] ?? null) !== Router::LOGIN) {
     $fail('GET /admin/offers/show must require offers.view');
 }
 
@@ -321,8 +335,8 @@ if (($offerPdf['access'] ?? null) !== 'offers.view') {
 
 $pdfArchives = $routes['GET']['/admin/offers/pdf-archives'] ?? null;
 if (!is_array($pdfArchives)) { $fail('GET /admin/offers/pdf-archives must be declaratively registered'); }
-if (($pdfArchives['handler'] ?? null) !== [OfferController::class, 'pdfArchives']) {
-    $fail('GET /admin/offers/pdf-archives must use OfferController::pdfArchives');
+if (($pdfArchives['handler'] ?? null) !== [\App\Http\Controller\TenantOfferArchiveController::class, 'index']) {
+    $fail('GET /admin/offers/pdf-archives must use TenantOfferArchiveController::index');
 }
 if (($pdfArchives['access'] ?? null) !== 'offers.view') {
     $fail('GET /admin/offers/pdf-archives must require offers.view');

@@ -15,7 +15,7 @@ foreach (['OfferListContactService', "'offers'=>\$offers"] as $needle) {
 foreach (['offer_contact_assignments', '"sales","dispatcher"', 'spot_dispatcher_user_id', 'sales_contact_names', 'dispatcher_contact_names'] as $needle) {
     if (!str_contains($service, $needle)) { throw new RuntimeException('Offer list contact source incomplete: '.$needle); }
 }
-foreach (['title="Außendienst">AD</th>', 'title="Disponent">D</th>', '<th>Datum<br>', '$roleAvatars', 'wc-owner-avatar--sales', 'wc-owner-avatar--dispatcher', '$roleSearch', 'w-offer-list-actions__row--primary', 'w-offer-list-actions__row--icons', 'w-offer-number-nowrap'] as $needle) {
+foreach (['title="Außendienst">AD</th>', 'title="Disponent">D</th>', '<th>Datum<br>', '$roleAvatars', 'wc-owner-avatar--sales', 'wc-owner-avatar--dispatcher', '$roleSearch', 'w-offer-list-actions__row--primary', 'w-offer-list-status-actions', 'w-offer-number-nowrap'] as $needle) {
     if (!str_contains($view, $needle)) { throw new RuntimeException('Offer list contact presentation missing: '.$needle); }
 }
 foreach (['.wc-owner-avatar--sales', '.wc-owner-avatar--dispatcher', '.wc-offer-role-avatars', '.w-offer-list-actions__row', '.w-offer-number-nowrap'] as $needle) {

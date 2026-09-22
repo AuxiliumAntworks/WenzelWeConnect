@@ -313,6 +313,7 @@ function direct_finalize_login(array $user): void
 function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCredentialId = null): string
 {
     $userId = (int)$user['id'];
+    \App\Tenancy\TenantLoginAccess::guardGrant(Database::pdo(),$userId,$_SERVER,$_SESSION);
     unset(
         $_SESSION['pre_2fa_user_id'],
         $_SESSION['2fa_attempts'],

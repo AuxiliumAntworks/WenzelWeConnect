@@ -46,7 +46,7 @@ if (str_contains($css, '.w-lead-period-overview')) {
     exit(1);
 }
 
-if (!str_contains($view, '/assets/admin/leads.css?v=15')) {
+if (!str_contains($view, '/assets/admin/leads.css?v=16')) {
     fwrite(STDERR, "Lead list stylesheet cache version was not raised.\n");
     exit(1);
 }

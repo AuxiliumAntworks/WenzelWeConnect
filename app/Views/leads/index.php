@@ -49,7 +49,7 @@ foreach ($rows as $periodRow) {
     $leadPeriodCounts[$leadPeriodForTimestamp($periodTimestamp)]++;
 }
 ?>
-<link rel="stylesheet" href="/assets/admin/leads.css?v=15">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=16">
 
 <?php if (isset($_GET['deleted'])): ?>
     <?= Ui::alert('Der Lead wurde gelöscht und aus der aktiven Übersicht entfernt.', 'success', 'Lead gelöscht') ?>
@@ -110,7 +110,7 @@ foreach ($rows as $periodRow) {
                 <option value="closed"<?= \selected($completion, 'closed') ?>>Nur abgeschlossen</option>
             </select>
         </div>
-        <div class="wc-field">
+        <div class="wc-field w-lead-responsible-filter">
             <label class="wc-field__label" for="leadResponsibleFilter">Verantwortlich</label>
             <select class="wc-select" id="leadResponsibleFilter" name="responsible_user_id">
                 <option value="">Alle Verantwortlichen</option>
@@ -120,13 +120,13 @@ foreach ($rows as $periodRow) {
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="wc-actions">
+        <div class="wc-actions w-lead-filter-submit">
             <?= Ui::button('Filtern', '', 'secondary', 'search', ['type' => 'submit']) ?>
             <?= Ui::button('Zurücksetzen', '/admin/leads?_filter_reset=1', 'ghost', 'close', ['id' => 'leadLiveSearchReset', 'data-filter-reset' => 'true']) ?>
         </div>
     </form>
 
-    <div class="wc-actions wc-filter-surface__actions">
+    <div class="wc-actions wc-filter-surface__actions w-lead-list-actions-bar">
         <span class="w-small w-muted w-lead-live-meta" id="leadLiveSearchCount"><?= $query !== '' ? $leadTotal.' Treffer im Gesamtbestand' : '' ?></span>
         <?= $scope === 'mine'
             ? Ui::button('Alle Leads', '/admin/leads?_filter_reset=1', 'secondary', 'list', ['data-filter-reset' => 'true'])

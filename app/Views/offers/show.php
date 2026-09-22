@@ -65,6 +65,8 @@ use App\Views\OfferContactCardRenderer;
         };
     }
 
+
+
     $offerInternalNoteText = trim(editorjs_plain_text((string)($o['internal_note'] ?? '')));
     if ($offerInternalNoteText !== '') {
         $offerInternalNoteUpdated = $fmtDateTime($o['updated_at'] ?? '');
@@ -302,6 +304,7 @@ use App\Views\OfferContactCardRenderer;
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf-archives?id='.(int)$o['id'].'"><span uk-icon="album"></span><span>Originalstände</span><b>'.(int)$offerPdfArchiveCount.'</b></a>';
     echo '</div></div>';
 
+    echo '<div class="w-offer-communication-column">';
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="comment"></span><span>Kommunikation</span></div><div class="w-offer-action-cluster__buttons">';
     if ($offerCustomerRejectionVisible) {
         echo '<button class="w-offer-action-button is-danger" type="button" uk-toggle="target: #offer-customer-rejection-modal"><span uk-icon="warning"></span><span>Kunden-Ablehnungsgrund</span></button>';
@@ -310,7 +313,9 @@ use App\Views\OfferContactCardRenderer;
     echo '<a class="w-offer-action-button" href="/admin/offers/send-internal-mail?id='.(int)$o['id'].'"><span uk-icon="mail"></span><span>Intern senden</span></a>';
     echo '</div></div>';
 
-    echo '</div>';
+    require __DIR__.'/sales-potential-summary.php';
+    echo '</div>'; // Communication column, including planning below it.
+    echo '</div>'; // Action groups.
 
     $lockHint = $offerBlocksLocked
         ? ($offerCustomerSendAllowed ? 'Der Angebotsinhalt ist geschützt. Kundenversand und erneuter Versand bleiben ausdrücklich möglich.' : 'Der Angebotsinhalt ist geschützt. Vor dem Kundenversand ist eine Freigabe erforderlich.')
@@ -428,15 +433,9 @@ use App\Views\OfferContactCardRenderer;
     echo \App\Views\OfferContactCardRenderer::render('Innendienst', $processorContact, (int)$o['id']);
     echo \App\Views\OfferContactCardRenderer::render('Außendienst', $salesContact, (int)$o['id']);
     echo OfferContactCardRenderer::multiple('Disponenten', $dispatcherContacts, (int)$o['id']);
-    $shippingnetOrderNumber = trim((string)($o['shippingnet_order_number'] ?? ''));
-    echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card" id="offer-operational-data"><div class="w-kpi-label">Auftragsabwicklung</div><div class="w-card-title">Externe Auftragsnummer</div><div class="w-small w-muted">Shipping.net</div>';
-    if (Auth::can('offers.edit')) {
-        echo '<form class="w-offer-operational-form uk-margin-small-top" method="post" action="/admin/offers/operational-data">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><label class="uk-hidden" for="shippingnetOrderNumber">Externe Auftragsnummer (Shipping.net)</label><input class="uk-input" id="shippingnetOrderNumber" name="shippingnet_order_number" maxlength="100" value="'.e($shippingnetOrderNumber).'" placeholder="Shipping.net-Auftragsnummer"><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span><span>Speichern</span></button></form>';
-    } else {
-        echo '<div class="w-card-title uk-margin-small-top">'.e($shippingnetOrderNumber !== '' ? $shippingnetOrderNumber : '—').'</div>';
-    }
+    require __DIR__.'/external-orders.php';
     echo '</div>';
-    echo '</div>';
+
 
     // Kommentare und Notizen werden bei Bedarf im rechten Offcanvas geöffnet.
 

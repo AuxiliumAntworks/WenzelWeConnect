@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$controller = file_get_contents($root.'/app/Http/Controller/OfferController.php');
+$controller = file_get_contents($root.'/app/Services/OfferListPageService.php');
 $view = file_get_contents($root.'/app/Views/offers/index.php');
 $css = file_get_contents($root.'/public/assets/admin/admin-pro.css');
 if (!is_string($controller) || !is_string($view) || !is_string($css)) {
@@ -15,7 +15,7 @@ foreach (['owner.name owner_name', 'LEFT JOIN users owner ON owner.id=o.created_
         throw new RuntimeException('offer owner query missing: '.$needle);
     }
 }
-foreach (['$ownerInitials', 'wc-owner-avatar', 'uk-tooltip', '<th>Inhaber</th>'] as $needle) {
+foreach (['$ownerInitials', 'wc-owner-avatar', 'uk-tooltip', '<th class="wc-owner-cell">Inh.</th>'] as $needle) {
     if (!str_contains($view, $needle)) {
         throw new RuntimeException('offer owner presentation missing: '.$needle);
     }

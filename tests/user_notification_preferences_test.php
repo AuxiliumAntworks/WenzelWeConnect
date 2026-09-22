@@ -29,6 +29,18 @@ $pdo->exec('CREATE TABLE leads (id INTEGER PRIMARY KEY,customer_id INTEGER,subje
 $pdo->exec("INSERT INTO leads VALUES (30,10,'Gespräch')");
 mailSame([1],array_column(Preferences::usersForContact($pdo,8),'id'),'Explicit contact association must work with differing email addresses.');
 mailSame([2],array_column(Preferences::usersForContact($pdo,9),'id'),'Legacy email association must work.');
+mailSame(false,Preferences::enabled($pdo,1,'customer_offer_created'),'Offer creation is opt-in without saved preferences.');
+mailSame(true,Preferences::enabled($pdo,1,'offer_sent'),'Successful customer delivery remains enabled by default.');
+$defaultTransport=new class implements App\Services\MailTransport {
+    public array $messages=[];
+    public function send(App\Services\MailMessage $message): bool { $this->messages[]=$message; return true; }
+};
+mailSame([],Activity::notify($pdo,'customer_offer_created',20,3,transport:$defaultTransport),'Default settings must suppress the premature creation email.');
+mailSame([], $defaultTransport->messages, 'Creation must not reach the transport by default.');
+$defaultHtml=(new App\Views\ViewRenderer())->render('users/notification-preferences',['id'=>1,'definitions'=>Preferences::definitions(),'values'=>[],'error'=>'','saved'=>false]);
+mailCheck((bool)preg_match('/<input\b(?=[^>]*name="preferences\[notify_customer_offer_created\]")[^>]*>/', $defaultHtml, $creationInput), 'Creation toggle remains configurable.');
+mailCheck(!str_contains($creationInput[0], 'checked'), 'Creation toggle must render unchecked by default.');
+mailCheck((bool)preg_match('/<input\b(?=[^>]*name="preferences\[notify_offer_sent\]")[^>]*checked[^>]*>/', $defaultHtml), 'Delivery toggle must render checked by default.');
 $input=[];foreach (Preferences::definitions() as $definition) { $input[$definition['input_name']]='1'; }
 unset($input['notify_customer_lead_changed'],$input['notify_offer_sent'],$input['offer_contact_pdf_visible']);
 $input['customers_revenue_only']='0';
@@ -63,6 +75,14 @@ mailSame(1,count($transport->messages),'Only immediate offer events must reach t
 $pdo->beginTransaction();
 mailSame([],Activity::notify($pdo,'customer_offer_created',20,3,transport:$transport),'Uncommitted data must not be mailed.');
 $pdo->rollBack();
+$deliveryOnlyInput=$input;
+unset($deliveryOnlyInput['notify_customer_offer_created']);
+$deliveryOnlyInput['notify_offer_sent']='1';
+Settings::save($pdo,1,$deliveryOnlyInput,3,true,true);
+mailSame(false,Preferences::enabled($pdo,1,'customer_offer_created'),'Creation can be switched off again in settings.');
+mailSame(true,Preferences::enabled($pdo,1,'offer_sent'),'Delivery remains independently switchable.');
+mailSame([],Activity::notify($pdo,'customer_offer_created',20,3,transport:$transport),'Explicitly disabled creation does not send.');
+Settings::save($pdo,1,$input,3,true,true);
 $pdo->exec("UPDATE users SET status='blocked' WHERE id=1");
 mailSame([],Activity::notify($pdo,'customer_offer_created',20,3,transport:$transport),'Blocked users must not receive new notifications.');
 $html=(new App\Views\ViewRenderer())->render('users/notification-preferences',['id'=>1,'definitions'=>Preferences::definitions(),'values'=>UserPreferenceService::storedValues($pdo,1),'error'=>'<Test>','saved'=>true]);

@@ -18,7 +18,12 @@ const {spawn}=require('node:child_process');
   for(const mode of ['exception','fatal','handled']) {
    const response=await get(mode);assert.equal(response.status,500,mode+' status');
    const body=await response.text();assert.ok(!body.includes('hidden-value'),'Secret absent from response');
-   if(mode!=='handled') {assert.match(response.headers.get('x-wenzel-error-reference'),/^ERR-/);assert.match(body,/Fehlerreferenz/);}
+   if(mode!=='handled') {
+    assert.match(response.headers.get('x-wenzel-error-reference'),/^ERR-/);assert.match(body,/Fehlerreferenz/);
+    assert.ok(body.indexOf('Fehlerreferenz:') < body.indexOf('</section>'),'Reference stays inside error card');
+    assert.equal((body.match(/Fehlerreferenz:/g)||[]).length,1);
+    assert.ok(!body.includes('<img'),'Error branding needs no image request');
+   }
   }
   const response=await get('exception',{Accept:'application/json'});assert.equal(response.status,500);
   assert.equal(response.headers.get('content-type'),'application/json; charset=utf-8');

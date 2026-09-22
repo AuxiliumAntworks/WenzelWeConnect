@@ -162,6 +162,15 @@ final class OfferTypeStatisticsService
 
     public static function options(PDO $pdo): array
     {
+        $scope=\App\Tenancy\TenantOfferReportScope::current($pdo);
+        if($scope!==null){
+            $where=implode(' AND ',$scope['where']);$result=[];
+            foreach(['created_by'=>['users','created_by'],'customer_id'=>['customers','customer_id']] as $key=>[$table,$column]){
+                $s=$pdo->prepare('SELECT DISTINCT resource.id,resource.name FROM '.$table.' resource JOIN offers o ON o.'.$column.'=resource.id WHERE '.$where.' ORDER BY resource.name,resource.id');
+                $s->execute($scope['params']);$result[$key]=$s->fetchAll(PDO::FETCH_ASSOC);
+            }
+            return $result;
+        }
         // Include inactive people and customers if they still have offers.
         return [
             'created_by'=>$pdo->query('SELECT DISTINCT u.id,u.name FROM users u JOIN offers o ON o.created_by=u.id ORDER BY u.name,u.id')->fetchAll(PDO::FETCH_ASSOC),
@@ -199,6 +208,8 @@ final class OfferTypeStatisticsService
             $params[':end_'.$index] = $range['end'];
         }
         $where = '('.implode(' OR ', $dateConditions).')';
+        $scope=\App\Tenancy\TenantOfferReportScope::current($pdo);
+        if($scope!==null){$where.=' AND '.implode(' AND ',$scope['where']);$params+=$scope['params'];}
         if (DatabaseSchema::hasColumn($pdo, 'offers', 'hidden_at')) { $where .= ' AND o.hidden_at IS NULL'; }
         if ($selection['customer_id'] !== '') {
             $where .= ' AND o.customer_id=:customer_id';

@@ -5,7 +5,7 @@ use App\Views\RevenueRenderer as R;
 use App\Services\RevenueReportingService;
 
 Layout::pageStart('Umsatzbuchungen','Alle importierten Buchungen bis zur Quelldatei nachvollziehen.',$user,'Controlling');
-        R::moduleNav('bookings');
+        R::moduleNav('bookings', $flash ?? []);
         echo '<form class="wc-revenue-filter" method="get"><input type="hidden" name="period" value="'.(($range['preset'] ?? '') === 'week' ? 'week' : 'custom').'">'.(!empty($filters['customer_id'])?'<input type="hidden" name="customer_id" value="'.(int)$filters['customer_id'].'">':'').($groupCustomerId>0?'<input type="hidden" name="group_customer_id" value="'.$groupCustomerId.'">':'').(!empty($filters['import_file_id'])?'<input type="hidden" name="import_file_id" value="'.(int)$filters['import_file_id'].'">':'').'<div class="wc-revenue-filter__grid">';
         if (($range['preset'] ?? '') === 'week' && (int)$totals['booking_count'] === 0) { echo Ui::alert('Wochenwerte sind nur verfügbar, wenn das verwendete Importprofil ein Leistungsdatum oder eine Kalenderwoche liefert. Die aktuelle Monatsdatei enthält diese Information nicht.', 'info', 'Keine Wochendaten vorhanden'); }
         echo R::select('source','Quelle',[''=>'Alle Quellen','shippingnet'=>'Shipping.net','translogica'=>'Translogica'],RevenueReportingService::normalizeSource((string)$filters['source']));

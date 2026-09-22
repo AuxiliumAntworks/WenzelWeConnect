@@ -1,3 +1,279 @@
+## 22.09.2026 – Angebotsanlage nur als optionale Vorabinformation
+
+- Ohne persönliche Vorgabe wird nur die Außendienstinformation nach Kundenversand aktiviert; die zusätzliche Meldung beim Anlegen eines Angebots ist standardmäßig aus. Beide Ereignisse bleiben unabhängig unter **Mein Profil → Persönliche Einstellungen** sowie in der Benutzerverwaltung wartbar. Beschriftungen und Hilfetexte erklären Zeitpunkt und Standard.
+- Bereits gespeicherte Werte bleiben erhalten. Bei zuvor gespeicherter Aktivierung die Vorabinformation in den Einstellungen ausschalten. Keine Migration oder Produktivänderung; Angebotskopien verwenden dieselbe Präferenz.
+- Regressionstest prüft Standardwerte, tatsächliche Unterdrückung der Anlagemail, Checkbox-Darstellung sowie separates Aktivieren und Deaktivieren. Betriebshinweise in Kapitel 20 aktualisiert.
+
+## 22.09.2026 – Angebotsinfomail mit klarem Mailkopf
+
+- Außendienstinformation nach Kundenversand: Standard-Badge „Neues Angebot“, Kundenname als Überschrift und Angebotsbezeichnung auf einer eigenen Zeile. Der technische Mailbetreff bleibt erhalten. Der frühere Standard-Badge wird auch bei gespeicherter Einstellung aktualisiert; individuelle Texte bleiben bestehen.
+- Der Systemmail-Rahmen unterstützt dafür optionale, getrennte Kopfzeilen. Andere Mailarten behalten ihre bisherige Darstellung. Versandereignisse und Empfänger werden nicht geändert; keine Migration erforderlich.
+- Regressionstests prüfen Kopfzeilen, HTML-Escaping, fehlende Bezeichnungen, einmalige Rahmung und den bestehenden Versandablauf. Betriebsbeschreibung: Kapitel 20.
+
+## 22.09.2026 – Briefpapier und Designlogo als PDF-Dateistand erfasst
+
+`TenantOfferPdfAssets` ergänzt die interne PDF-Vorbereitung um den konkreten Inhalt des Firmenbriefpapiers und des selbstenthaltenen Mandantendesign-Logos. Die Dateiwerte (MIME-Angabe, Größe, SHA-256 und Base64-Inhalt) fließen in den gemeinsamen Fingerabdruck ein; der spätere Renderer soll diese Bytes verwenden und nicht erneut einen veränderlichen Pfad laden. Absolute Dateipfade werden nicht im Ergebnis ausgegeben. Das Designlogo wird erneut gemäß bestehendem Designkatalog validiert, einschließlich der Regeln für selbstenthaltene SVGs.
+
+Briefpapier benötigt eine für den Mandanten eigene oder ausdrücklich freigegebene Firmenkonfiguration und den vorhandenen Uploadpfad `storage/offer-company-letterheads/company-<company_id>-offer-<YYYYMMDDHHMMSS>.pdf`. Kein Rückfall auf globale Branding-Dateien. Ein leerer konfigurierter Pfad ergibt kein Briefpapier; ein nicht leerer, aber unzulässiger/fehlender Pfad führt zu einem Fehler. URLs, absolute/fremde Pfade, Traversal und Symlinks in Pfadkomponenten werden abgewiesen. Es werden nur reguläre Dateien bis 20 MiB gelesen; Dateiidentität und Größe werden vor/nach dem Öffnen beziehungsweise Lesen geprüft. Die PDF-Kennung ist erforderlich. **Die Importierbarkeit und vollständige PDF-Struktur müssen weiterhin vom späteren Renderer geprüft werden**; die synthetischen Byte-Fixtures sind ausdrücklich keine visuellen PDF-Abnahmedokumente.
+
+Prüfungen bestanden: MariaDB-Workflowtest mit neuer `support/tenant_offer_pdf_asset_cases.php` (eigene/fremde Firmenbezüge, ausdrückliche Freigabe/Entzug, Dateiaustausch und unveränderter alter Stand, Inline-Logo, fehlendes Briefpapier ohne Fallback, URL-/Pfad-/Symlink-/fehlende-/ungültige-/übergroße Dateien); lokaler Browserablauf einschließlich PDF-Vorbereitung, Routenprüfung und Syntax. Temporäre Testdateien und Wegwerfdatenbank werden entfernt. Webkopie aktualisiert, keine Migration und keine Produktivbereitstellung.
+
+**Offen:** Dateiressourcen aus Kundenlogos, Kontaktfotos/-signaturen, weiteren Branding-Schlüsseln, Anhängen und Lageplänen sind damit noch nicht vollständig zugeordnet. Auch weitere Renderer-Kataloge und Ausgabeoptionen sind weiter anzuschließen. Neue PDF-Erzeugung, Archivschreiben, Freigabeoberfläche und Versand bleiben gesperrt. Der bestehende Archivdownload wird nicht verändert.
+
+## 22.09.2026 – Referenzierte PDF-Katalogstände erfasst
+
+`TenantOfferPdfCatalogs` ergänzt die interne PDF-Vorbereitung um referenzierte Angebotsvorlagen, Bausteinbibliothekszeilen, automatisch zugeordnete Textvorlagen, Tarife und Zonenmodelle. Bekannte Bezüge werden auch aus verschachtelten JSON-Daten und Bibliotheksvorgaben verfolgt. Für jeden Katalogeintrag wird Eigentum oder ausdrückliche Mandantenfreigabe separat geprüft; eine freigegebene Vorlage erteilt keine automatische Freigabe für ihre abhängigen Tarife. Herkunfts-Zonen/-Preiszeilen ohne direkt gespeicherte Tarif-ID werden über ihren tatsächlichen Katalogparent aufgelöst.
+
+Tarifzonen, Tarifpreiszeilen und Preise werden ausschließlich für verwendete Tarife gespeichert. Jede Preiszeile muss auf eine Zone und Preiszeile desselben Tarifs verweisen. Alle erfassten Werte fließen in den Fingerabdruck von `TenantOfferPdfPreparation` ein. Nicht referenzierte Tarife bleiben ausgeschlossen. Wiederholte beziehungsweise zyklische bekannte Referenzen werden nur einmal geladen. Schutzgrenzen: höchstens 2.048 referenzierte Katalogobjekte und 50.000 Zeilen je Tarif-Kindtabelle; Überschreitung führt zu einem Fehler, nicht zu einer gekürzten Ausgabe. Beschädigte JSON-Daten werden abgewiesen. Ausschließlich lesend innerhalb der bestehenden Snapshot-Transaktion; keine Katalogänderung und kein Datei-/Netzzugriff.
+
+Tests: `tenant_offer_workflow_mariadb_test.php` mit neuer `support/tenant_offer_pdf_catalog_cases.php` prüft abhängige Ressourcen, Ausschluss unbenutzter Tarife, konkrete Preisänderungen bei unverändertem früherem Stand, indirekte Preiszeilenherkunft, Freigabeentzug, fremde Preis-/Zonenbezüge, beschädigtes JSON und Referenzzyklen. Lokaler Angebots-Browserablauf einschließlich PDF-Vorbereitung, Routenprüfung und PHP-Syntax geprüft. Webkopie aktualisiert. Keine Migration oder Produktivbereitstellung.
+
+**Offen:** Dies erfasst bekannte Katalogbezüge, ersetzt noch nicht die vollständige Renderer-Datenauflösung. Weitere fachliche Kataloge/Gruppierungen, Anhänge/Briefpapier, abgeleitete Kontakte und die Ausgabe ohne globale Laufzeitabfragen müssen weiter angeschlossen werden. Neue PDF-Erzeugung, Archivschreiben, Freigabeoberfläche und Versand bleiben gesperrt.
+
+## 22.09.2026 – Empfänger- und Kontaktwerte im vorbereiteten PDF-Stand
+
+`TenantOfferPdfParties` ergänzt die interne PDF-Vorbereitung um konkrete Ausgabedaten: gemeinsame Kundenadresse, gegebenenfalls ausdrücklich ausgewählte Niederlassungsadresse, ausgewählte Kundenkontakte, ausdrücklich zugeordnete aktive interne Mandantenkontakte und freigegebene Firmen-/Absenderangaben. Der Aufruf benötigt die bestehende Snapshot-Transaktion; `TenantOfferPdfPreparation` übernimmt die Autorisierung und bindet die aufgelösten Werte in den Fingerabdruck ein. Eine spätere Kontaktänderung verändert damit den neuen PDF-Stand; ein bereits zurückgegebener Stand bleibt unverändert.
+
+Die Auswahl ist feldweise begrenzt. Interne Kundennotizen, Dateipfade und globale Kontakt-/Mailbox-Standards werden nicht in diese Ausgabeprojektion übernommen. Nicht zugeordnete Personen bleiben ausgeschlossen, auch wenn sie für den Mandanten grundsätzlich zulässig sind. Sichtbarkeits- und Rolleneinstellungen verbleiben in den gespeicherten Zuordnungen; deren endgültige Umsetzung im Renderer ist damit noch nicht vorweggenommen. Eine gewählte Empfängeradresse muss wie im bisherigen Angebotsablauf eine Niederlassung des Angebotskunden sein; unpassende Adressen führen zu einem Fehler statt zum stillen Rückfall auf die Hauptadresse. Erforderliche Stammdatenspalten werden geprüft; optionale Anzeigeangaben bleiben optional.
+
+Geprüft im lokalen Browser-/Fixtureablauf: unveränderter Angebotsinhalt bei Vorbereitung, geänderte Kontakt-E-Mail verändert den PDF-Fingerabdruck, alter Stand bleibt erhalten, unzugeordneter interner Kontakt wird ausgeschlossen, Niederlassung wird korrekt aufgelöst und Rechnungsadresse an ihrer Stelle abgewiesen. Bestehende Fälle für Kontaktfreigabeentzug/fremden Kundenkontakt sowie Anlage/Bearbeitung/Kopie/Version/Export bestehen weiterhin. Teständerungen werden zurückgesetzt. PHP-Syntax und deklarative Routenprüfung bestehen. Webkopie aktualisiert; keine Migration und kein Produktivdeployment.
+
+**Offen:** Diese Daten sind für den neuen Renderer vorbereitet, werden noch nicht als neue Angebots-PDF ausgegeben. Bibliotheks-/Tarifinhalte, abgeleitete Kontaktrollen, Dateianhänge/Briefpapier und deren vollständige Standbindung sowie Renderer, Archivschreiben, Freigabeoberfläche und Versand bleiben umzusetzen.
+
+## 22.09.2026 – Zusammengesetzte Kalkulationsbezüge und PDF-Eingangsdaten geprüft
+
+`TenantOfferCalculationAccess` prüft gespeicherte Kalkulationsbezüge vor dem Kopieren und bei der neuen PDF-Datenvorbereitung. Baustein-/Abschnitts-/Matrix-/Zeilenreferenzen müssen im selben Angebot liegen; explizite abweichende Mandantenzuordnungen werden abgewiesen. Eine Matrixzelle darf keine Zeile einer anderen Matrix verwenden, auch wenn beide Matrizen zum selben Angebot gehören. Bei verknüpfter Frachtzeile müssen die Bausteine zusammenpassen. Zonen und Preiszeilen müssen zum ausgewählten Ursprungstarif gehören; bloße Freigabe beider Tarife reicht nicht. Verschachtelte JSON-Bezüge, ältere Tarif-Aliase und bekannte Kindbausteinlisten werden geprüft. Mandanteneigentum beziehungsweise ausdrückliche Ressourcenfreigaben werden aktuell ausgewertet.
+
+`TenantOfferClone` ruft diese Prüfung innerhalb seiner Schreibtransaktion vor dem Anlegen der Kopie auf. Damit werden inkonsistente Quellbezüge nicht in neue Angebote übernommen. Neue `TenantOfferPdfPreparation::capture` verbindet Angebots-Aktions-/Objektrecht, gespeicherten Inhaltsstand, bekannte Kalkulationsbezüge und validiertes Mandantendesign in einer gemeinsamen schreibgeschützten, wiederholbar lesbaren Transaktion. Zusätzlich prüft sie freigegebene Firmenkonfiguration/Vorlage, interne Kontaktzuordnungen sowie Haupt-/weitere Kundenkontakte und Empfängeradresse gegen den Angebotskunden. Fehlende Inhalts-Tabellen werden für diese Vorbereitung abgewiesen. Kein Aufruf des alten PDF-Renderers, keine automatischen Kontaktbausteine, kein Datei-/Netzzugriff und kein Versand. Der zurückgegebene Stand ist intern und enthält einen Fingerabdruck; er ist kein öffentlicher PDF-/JSON-Endpunkt.
+
+Prüfungen bestanden: `tenant_offer_workflow_mariadb_test.php` mit `support/tenant_offer_calculation_cases.php` (fremde Angebotsbestandteile, Zeile einer anderen Matrix im gleichen Angebot, zum Tarif unpassende Zone/Preiszeile, abweichende Mandantenzuordnung, ausdrückliche Ressourcenfreigabe und Entzug); lokale Browserregression für Anlage/Bearbeitung/Kopie/Version und Export. Die zugehörige synthetische Fixture ruft die PDF-Vorbereitung auf und prüft unveränderten Inhaltsfingerabdruck sowie geschlossene Transaktion; zusätzliche Fälle für Fremdmandant, entzogene interne Kontaktfreigabe und fremden Kundenhauptkontakt werden abgewiesen und zurückgesetzt. Bestehende Legacy-Kopie, Routen und PHP-Syntax geprüft. Webkopie aktualisiert, keine Migration oder Produktivbereitstellung.
+
+**Weiterhin offen:** Diese Eingangsdaten sind noch nicht an einen vollständigen mandantenbezogenen PDF-Renderer angeschlossen. Die Auflösung aller Bibliotheksinhalte, abgeleiteten Kontakte, JSON-Spezialfelder und Dateianhänge/Logos/Briefpapiere sowie deren Standbindung muss ergänzt werden. Die Prüfung bekannter gespeicherter Bezüge ist keine Freigabe des alten Renderers. Neue PDF-Erzeugung, Archivschreiben, Freigabeoberfläche und Versand bleiben gesperrt. Bestehende Archivlesewege bleiben unverändert verfügbar.
+
+## 22.09.2026 – Persönliche Angebotserfolge im Dashboard
+
+Kompakte Erfolgskarten unter der Begrüßung für versendete/angenommene Angebote des Vortags: neuer Tagesbestwert im erfassten persönlichen Bestand oder Anzahl über dem vorherigen 28-Tage-Durchschnitt. Vergleich einschließlich Nulltagen sichtbar, ausreichend alte Vergleichsdaten erforderlich, keine erfundenen Rekorde bei Erstnutzung. Eigener Service und Teilansicht; Benutzer-/Funktionsbezug des Dashboards, Angebotsleserecht und Sperre der globalen Auswertung im Mandantenpilot. Keine Migration, keine externen Aufrufe. Service-, Berechtigungs-, Dashboardstruktur- und Browsertests bestanden, mobile Ansicht visuell geprüft. Handbuch 26 ergänzt. Noch nicht produktiv bereitgestellt.
+
+## 22.09.2026 – Doppelte Übersicht-Aktion entfernt
+
+In den Ausschreibungsdetails entfällt „Übersicht“ in der Aktionsfläche. Der Button „Zur Übersicht“ im Seitenkopf bleibt der zentrale Rückweg. Keine Migration; noch nicht produktiv bereitgestellt.
+
+## 22.09.2026 – Kalkulationsänderungen in Angebots-Standprüfung einbezogen
+
+`TenantOfferContentSnapshot` liest Angebotszeile, Kontaktzuordnungen, Freigabezeilen, Abschnitte/Positionen, Bausteine, Frachtzeilen, Matrizen samt Zeilen/Zellen, Preisanpassungen und Angebotsorte in stabiler Reihenfolge. Eigenständige Aufrufe verwenden eine wiederholbar lesbare Read-only-Transaktion; innerhalb eines Schreibworkflows bleibt dessen Transaktion unangetastet. Der Dienst ist ein interner Leser für bereits autorisierte Abläufe, kein neuer öffentlicher Datenendpunkt. Fehlende optionale Tabellen werden im Stand explizit als fehlend erfasst. Er ruft weder PDF-Renderer noch automatische Bausteinergänzungen auf und verändert keine Angebotsdaten.
+
+`TenantOfferWriter::version` und `TenantOfferApproval` verwenden diesen Inhaltsstand. Damit führen auch reine Baustein-/Matrixzellenänderungen zu einem Konflikt bei veralteten Bearbeitungs-, Kopier-/Versionierungsbestätigungen oder Freigabeentscheidungen. Bisher konnten solche Änderungen ohne Änderung der Angebotsgrundzeile unbemerkt bleiben. Der Fingerabdruck umfasst gespeicherte Angebotsinhalte, noch keine vollständige Ausgabeauflösung aller externen Katalog-, Datei- und Designabhängigkeiten.
+
+Beim Kopieren prüft `TenantOfferCloneChildren` nun auch die alten JSON-Felder `freight_matrix_id` und `matrix_id`, die im bestehenden PDF-Ablauf Tarifkatalog-IDs bezeichnen, gegen Mandanteneigentum/ausdrückliche Freigabe. Beschädigtes oder nicht objekt-/arrayförmiges Baustein-JSON wird abgewiesen und nicht unverändert weitergetragen. Die gesamte Kopie bleibt transaktional.
+
+Prüfungen bestanden: MariaDB-Workflowregression mit neuer `support/tenant_offer_snapshot_cases.php` (Baustein-/Zelländerungen ohne Grunddatenänderung, Ausschluss fremder Matrizen, keine Schreibwirkung, Transaktionsbesitz, veraltete Freigabe, nicht freigegebene Tarif-Aliasreferenzen, beschädigtes JSON); echter lokaler Browser für Anlage/Bearbeitung/Kopie/Version/Export einschließlich Änderung einer Matrixzelle zwischen Bestätigung und POST (409); Legacy-Kopie und Freigabe, deklarative Routen und Syntax. Die Browserfixture legt jetzt eine eigene ausdrücklich Wenzel zugeordnete Firmenkonfiguration an und entfernt sie wieder, statt einen früheren Testbestand vorauszusetzen. Optional `PLAYWRIGHT_CHANNEL=chrome` für vorhandenes Chrome. Lokale Webkopie aktualisiert.
+
+**Offen:** Dies ist ein Schritt zur reinen PDF-Datenaufbereitung und zugleich eine Korrektur bestehender Schreib-/Freigabeprüfungen. Vollständige mandantenbezogene Renderer-Datenauflösung, neue PDF-Erzeugung/Archivierung, Freigabeoberfläche und Versand bleiben gesperrt. Kein Produktivdeployment und keine neue Migration.
+
+## 22.09.2026 – Darstellung der technischen Fehlerseite korrigiert
+
+Die Fehlerreferenz wird über einen festen Platzhalter innerhalb der Fehlerkarte ausgegeben statt als zusätzliches Flexelement neben der Karte. Lange Referenzen brechen auf Mobilgeräten um. Alle vier ausgelieferten statischen 500-Vorlagen verwenden das vorhandene Wenzel-Logo direkt als eingebettetes SVG mit weißer Schrift; kein Zugriff auf den nicht zuverlässig verfügbaren Branding-Dateipfad nötig. HTTP-Regression für echte Fehlerantworten und JSON sowie Browsertests aller Vorlagen bei 1440/390/320 px bestanden; Desktop und Mobilansicht visuell geprüft. Deploymenthinweis in Handbuch 23 ergänzt. Keine Migration, keine Produktivbereitstellung.
+
+## 22.09.2026 – Zur Übersicht im Ausschreibungskopf
+
+Die Ausschreibungsdetailansicht erhält den gemeinsamen Zurück-Button „Zur Übersicht“ direkt im Seitenkopf. Der bisherige Link in der Aktionsleiste bleibt verfügbar. Keine Migration; noch nicht produktiv bereitgestellt.
+
+## 22.09.2026 – Ampelfilter für Ausschreibungen
+
+Kritisch, Demnächst, Im Zeitplan und Abgeschlossen sind in der Übersicht als kombinierbare Filter aktiv. Erneuter Klick oder „Alle“ entfernt die Ampelauswahl. Serverseitige Filterung vor Trefferzählung und Seitennavigation entspricht der bestehenden Ampellogik einschließlich konfigurierter Abschlussstatus; bei Abgeschlossen wird der standardmäßige Ausschluss gewonnener Ausschreibungen aufgehoben. Livesuche und normale Links übernehmen die Auswahl. SQL-/Grenzwerttests und Browserregression bestanden. Keine Migration und keine Produktivbereitstellung. Den erneut gemeldeten historischen Umsatzfehler `RevenueRenderer::flash()` mit den vorhandenen Renderer- und Modulregressionen nochmals geprüft: lokale Korrektur besteht.
+
+## 22.09.2026 – Lokalen Testbestand wiederaufgebaut und PDF-Designbezug vorbereitet
+
+Die vorhandene temporäre Webdatenbank war unvollständig (nur noch 46 sichtbare Tabellen; `ready.json` und `ACCESS.txt` fehlten). Ihre Konfiguration wurde unter `/private/tmp/weconnect-web-<UID>/recovery-20260922-080342/` gesichert. Eine neue synthetische Webdatenbank wurde mit `prepare-web-database.php` angelegt, anschließend wurden die 25 Mandantenmigrationen und die vorhandenen Wenzel-Testkonfigurationen für Rollen, Arbeitsbereich, Design, Mail/Nummernkreise, Status, Kommentare, Papierkorb und Leads eingerichtet. Keine alten Produktivdaten importiert; die alte Testdatenbank wurde nicht gelöscht. Wenzel bleibt der einzige operative Testmandant. Zugangsdaten der neuen Testinstanz stehen ausschließlich in der privaten `ACCESS.txt`; bestehende lokale Anmeldungen können eine Neuanmeldung benötigen.
+
+Reproduzierbarkeitskorrektur in `prepare-tenant-offer-pilot.php`: Bei Neuinstallation läuft Migration 024 vor der Zuordnung der synthetischen Kunden. Deshalb werden fehlende Kunden-Mandantenbeziehungen nun innerhalb derselben Seed-Transaktion vor der Angebotszuordnung angelegt. Bestehende Beziehungen werden nicht überschrieben; Fremdschlüssel bleiben aktiviert. Die Einrichtung wurde auf der frischen Testdatenbank erfolgreich ausgeführt. Produktivmigrationen und deren Prüfsummen wurden nicht verändert.
+
+Die zuletzt entwickelte Archivoberfläche ist jetzt in der lokalen Webkopie vorhanden und über „PDF-Archiv“ beim synthetischen Beispielangebot erreichbar. Neuer `tenant_offer_archive_browser_test.js`: echte lokale Anmeldung, Detail-Einstieg, Leerzustand bei 1440/390 px, kein horizontaler Überlauf, fremder/fehlender Kontext, nicht vorhandenes Dokument und weiterhin gesperrte neue PDF-Erzeugung. Erfolgreich mit installiertem Chrome (`PLAYWRIGHT_CHANNEL=chrome NODE_PATH=/private/tmp/weconnect-ui-tests/node_modules node tests/tenant_offer_archive_browser_test.js`). Mobile Darstellung zusätzlich visuell geprüft. Kein Archivbeispiel mit Kundendaten angelegt.
+
+`TenantOfferPdfDesign` stellt einen ausdrücklich mandantenbezogenen Designstand für eine berechtigte PDF-Aktion am Angebot bereit. Gemeinsames Grunddesign und eigenes Profil werden in einer Abfrage mit Revisionen gelesen, gemäß bestehendem Designkatalog validiert und zusammen mit Mandantenkennung und SHA-256-Fingerabdruck zurückgegeben. Absichtlich leere Werte bleiben leer. Kein Zugriff auf globale `offer_settings`/`design_settings`, keine implizite Übernahme vom Wenzel-Profil und keine Design-Administrationsrechte für reine PDF-Nutzung erforderlich. Fehlendes Grund-/Mandantenprofil und nicht zulässige externe Logos werden abgewiesen.
+
+**Noch nicht abgeschlossen:** Der Designstand ist als Dienst vorbereitet, noch nicht an den vollständigen Angebotsrenderer angeschlossen. Neue Angebots-PDFs, deren Archivierung, Freigabeoberfläche und Versand bleiben gesperrt. Die Prüfung der reinen PDF-Datenaufbereitung und aller Baustein-/Tarif-/Dateireferenzen steht weiter aus. MariaDB-Regressionssuite einschließlich neuer `support/tenant_offer_pdf_design_cases.php` besteht (zwei Mandanten, getrennte Rechte, explizite Vererbung, Leerwerte, Revisionen, fehlende Profile, externe Logos). Routenprüfung und PHP-Syntax bestehen. Keine Produktivbereitstellung.
+
+## 22.09.2026 – Umsatzplanung für Ausschreibungen und kompaktere Übersicht
+
+Ausschreibungen erhalten erwarteten Umsatz in EUR, Zeitraum (Jahr/Monat/Woche/einmalig) und Abschlusswahrscheinlichkeit (10/25/50/75/100 %). Gemeinsame Validierung und Euro-Kurzform mit Angeboten. Felder bei Anlage/Bearbeitung, kompakte Anzeige in Übersicht/Detail und separater statusunabhängiger Bearbeitungsweg. Eigenes Recht `tenders.sales_potential`, zusätzliche Rolle `tender_sales_potential`; Außendienst entsprechend Angebotsplanung vorbelegt, Ausschreibungs-Lese-/Schreibrechte bleiben erforderlich. Migrationen 338 und 339. Keine Ausgabe im Kundenportal oder externen Dokumenten.
+
+Übersicht: Papierkorb entfernt, Öffnen rechts als Bleistift-Icon mit zugänglicher Beschriftung, schmalere Bezeichnungsspalte. Service-, Berechtigungs-, Angebotsregressions- und Browsertests ergänzt. Handbuch 27 und Deploymenthinweise aktualisiert. Nicht produktiv bereitgestellt.
+
+## 22.09.2026 – Angebots-PDF-Archiv mandantenbezogen lesend angeschlossen
+
+`TenantOfferArchive` prüft aktiven Benutzer, Mandantenmitgliedschaft, Arbeitsfreigabe, Angebotsumfang und die getrennten konfigurierbaren Aktionen `archives.view` beziehungsweise `archives.download`. Archivzeilen werden ausschließlich über das geprüfte Angebot gelesen; ausgeblendete Angebote sowie fremde Dokument-/Angebotskombinationen werden abgewiesen. Keine pauschale Zuordnung anhand der Firmenauswahl. Die Liste zeigt nur als unveränderlich gekennzeichnete PDF-Archive und gibt keine Dateipfade aus.
+
+Download verlangt eine vorhandene SHA-256-Prüfsumme, übereinstimmende Dateigröße (maximal 64 MiB) und PDF-Kennung. Der zugelassene bestehende Pfad lautet `storage/offer_pdf_archive/YYYY/MM/<offer_id>/<datei>.pdf`; fremde Angebotsverzeichnisse, Traversal und symbolische Links werden abgewiesen. Fehlende/abweichende Metadaten erfordern eine gesonderte Bestandsprüfung, sie werden nicht automatisch repariert. Nach erfolgreicher Prüfung wird der Download gemeinsam mit der aktuellen Zugriffsprüfung transaktional protokolliert. Bei Auditfehlern werden keine Bytes ausgegeben. Sichere Downloadnamen, `no-store` und `nosniff` im Controller.
+
+`TenantOfferArchiveController` bedient die bestehenden deklarativen Pfade `/admin/offers/pdf-archives` und `/admin/offers/pdf-archive-download`; der Download enthält explizit `offer_id`, Dokument-`id` und `tenant`. Der Pilot erlaubt diese beiden Pfade jetzt. Einstieg „PDF-Archiv“ in der Angebotsansicht nur mit Archivleserecht; Download-Schaltfläche nur mit Downloadrecht. Eigene View mit vorhandenen UI-Komponenten und responsiver Tabelle. Außerhalb des Piloten bleiben die bisherigen Controllerabläufe erhalten. Indirekte alte Archiv-Lese-/Schreib-/Downloadaufrufe werden im Pilot vor Dateizugriffen gesperrt, auch bei übergebenen PDF-Bytes.
+
+**Abgrenzung:** Dies schließt vorhandene Archive lesend an. Neue PDF-Erzeugung, neue Archivstände, Freigabeoberfläche und Versand sind weiterhin offen. Vorhandene PDFs behalten ihr historisches Erscheinungsbild; sie werden nicht mit aktuellem Mandantendesign neu erzeugt. Globale Renderer-/Design-/Katalogzugriffe und schreibende PDF-Vorbereitung müssen für neue PDFs noch ersetzt werden. Keine Migration, keine Produktivbereitstellung. Die temporäre Webkopie hat derzeit keine `ready.json`; sie wurde in diesem Schritt nicht neu aufgebaut oder aktualisiert. Der neue Einstieg ist deshalb noch nicht in einer laufenden lokalen Weboberfläche verifiziert.
+
+Geprüft: synthetischer MariaDB-Workflowtest mit `support/tenant_offer_archive_cases.php` (Fremdmandant/-angebot, verstecktes Angebot, fehlende Unveränderlichkeit, getrennte Rechte, Pfad-/Symlink-/Prüfsummenfehler, Audit-Rollback), neue Archiv-View-Regression (Maskierung, Links, Downloadrecht, Leerzustand), bestehende Detailansicht, Legacy-Archivregression einschließlich Pilotsperren, deklarative Routen (685), strenger Design-System-Audit und PHP-Syntax. Synthetische Dateien und Wegwerfdatenbank werden bereinigt.
+
+## 22.09.2026 – Mandantenbezogene Freigabeentscheidungen als Dienst vorbereitet
+
+`TenantOfferApproval` speichert Anforderungen und Entscheidungen mit explizitem Benutzer-/Mandanten-/Angebotsbezug. Konfigurierbare Einzelaktionen und Objektumfang gelten auch für zugeordnete Entscheider; keine Rollenfestverdrahtung und kein Administrator-Override. Auswählbar sind nur aktive interne Mandantenkontakte mit expliziter Verknüpfung zu einem aktiven Mitglied, das mindestens eine Entscheidungsaktion am Angebot ausführen darf. Bei jeder Entscheidung werden das tatsächlich ausgeführte Aktionsrecht, Mitgliedschaft, Kontaktfreigabe und offene Zuordnung erneut geprüft. Namen-/E-Mail-Übereinstimmungen begründen keine Zuständigkeit.
+
+Modi `all` und `any`, Teilentscheidungen, Ablehnung und Abschluss verbleibender Zuständigkeiten sind umgesetzt. Versandte/abgeschlossene Angebote lassen keine neue Anforderung zu. Fingerprint über Angebotszeile und Freigabezeilen, einmaliger Auftragsschlüssel, SERIALIZABLE-Transaktion und vollständige Vorher-/Nachher-Protokollierung sichern Konflikte und Rollback ab. Frühere Runden bleiben im Workflowprotokoll erhalten. Keine Schemaänderung; verwendet Migration 025 und das vorhandene Freigabeschema, ohne Laufzeit-DDL.
+
+**Noch keine Freigabeoberfläche angeschlossen:** Der Dienst erzeugt weder PDF-Archiv noch Benachrichtigungen und wird noch nicht über HTTP angeboten. Die bestehenden Freigaberouten bleiben im Pilot gesperrt. Zusätzlich weist `OfferApprovalActionService` indirekte Altaufrufe im Pilot vor Schema-/Versandänderungen ab. Vor Öffnung der Oberfläche müssen mandantenbezogene, unveränderliche PDF-Artefakte, dauerhafte Benachrichtigungsaufträge sowie signierte HTTP-Formulare und die zulässige Kontakt-Livesuche angeschlossen werden. Auch Kalkulationsbearbeitung, weitere PDF-/Versand-/Integrationswege bleiben im Gesamtauftrag offen. Kein Deployment und keine Aktivierung weiterer Mandanten.
+
+Prüfungen bestanden: `tenant_offer_workflow_mariadb_test.php` einschließlich `support/tenant_offer_approval_cases.php` (isolierte synthetische Wegwerfdatenbank; all/any, Fremdmandanten, fehlende Benutzerzuordnung, Rechte-/Mitgliedschafts-/Kontaktentzug, fehlende Zuständigkeit, Konflikte/Wiederholung und erzwungener Auditfehler mit vollständigem Rollback); `offer_approval_workflow_service_test.php` einschließlich indirekter Altaufrufsperre; deklarative Routenprüfung (685 Routen) und PHP-Syntax. Die fehlende Kennzeichnungsdatei des laufenden lokalen Testservers wurde erst nach Prüfung von Benutzerbesitz, exaktem temporärem Datenpfad, Socket-only-Betrieb und deaktivierten Events wiederhergestellt. Die Webkopie wurde in diesem Schritt nicht aktualisiert.
+
+## 21.09.2026 – Mandantenbezogenes Kopieren und Versionieren lokal angeschlossen
+
+Eigener Controller mit GET-Bestätigung und signiertem POST; Quellobjekt, Kundenbeziehung, Vorlagen, Kontakte, Aktions-/Anlagerecht und Versionsfamilie werden im selben Mandanten geprüft. Nummer aus Mandantenkreis, neue immutable Erstellerzuordnung, Entwurfsstatus und atomarer Audit. Kopiert auch Abschnitte/Positionen, vollständige Frachtmatrizen mit neuen Zeilen-/Zell-/Angebotsbezügen, Bausteinstrukturen und interne Zuordnungen. Browsertest prüft Kopie und Version mit echten gespeicherten Kalkulationsdaten und Wiederholungsschutz. Der Gesamtauftrag bleibt für vollständige Kalkulationsbearbeitung, Freigaben, PDFs, Versand und weitere Altwege offen. Kein Deployment.
+
+## 21.09.2026 – Angebotsanlage, Bearbeitung und Auswertungsgrenze im lokalen Mandantenpilot
+
+Migration 025 führt Eigentümer und ausdrückliche Freigaben für Angebotsressourcen sowie ein transaktionales Workflowprotokoll ein. Auf Benutzerentscheidung gehören vorhandene Firmenkonfigurationen, Angebots-/Text-/Bausteinvorlagen, Bausteine, Frachttarife und Zonenmodelle zunächst Wenzel. Andere Mandanten erben nichts. Neue Ressourcen benötigen eine ausdrückliche Zuordnung.
+
+Anlage/Bearbeitung laufen lokal über `TenantOfferFormController` und `TenantOfferWriter`: bestehendes Formular, konfigurierbare Aktions-/Objektrechte, eigener Nummernkreis, verwendbare Kundenbeziehung, mandantenzulässige Kontakte und Vorlagen, CSRF/HMAC, Arbeitsbereichsrevision, Konfliktprüfung und gemeinsame Transaktion einschließlich Audit. Status/Freigabe/Ersteller werden nicht über manipulierte Formularwerte geändert. Kein globaler Kontaktstandard, keine automatische Ursprungsmail oder Kundenaktivitätsbenachrichtigung. Die Außendienstzuordnung wird ausschließlich über vorhandene explizite Benutzer-Kontaktverknüpfung und aktive Mandantenmitgliedschaft in den Objektumfang übernommen.
+
+Angebote-nach-Typ-Auswertungen einschließlich beider XLSX-Exporte filtern Daten und Filteroptionen nach Mandant, Sichtumfang und Aktionsrechten. Der Router sperrt im lokalen Pilot noch nicht angeschlossene Angebots-Altpfade auch beim direkten URL-Aufruf. **Der Gesamtauftrag ist noch offen:** vollständige Kalkulations-/Bausteinbearbeitung, Kopieren/Versionieren, Freigaben, PDF-Erzeugung/-Archiv, Versand und weitere Export-/Integrationswege sind noch nicht freigegeben. Die bestehende PDF-Erzeugung schreibt unter anderem automatisch Kontaktbausteine und darf daher nicht ungeprüft als Leseaktion geöffnet werden.
+
+Geprüft: MariaDB-Abgrenzung, Ressourcenfreigabe/-entzug, fremde Bestandteile/Versionsbezüge, Sperrstatus, Berechtigungen; echter lokaler Browser für Anlage/Bearbeitung, Livesuchen, veraltete/manipulierte Formulare, erzwungenen Auditfehler mit vollständigem Rollback, Alt-URL-Sperren und XLSX-Ausgabe. Legacy-Formular-/Kontakt-/Auswertungs-/XLSX-Tests und deklarative Routenprüfung bestanden. Nur lokale synthetische Installation; keine Produktivbereitstellung.
+
+## 21.09.2026 – Auftragsnummern kompakt dargestellt
+
+Bereich „Auftragsabwicklung / Externe Auftragsnummern“ mit reduziertem Innenabstand. System und Nummer stehen pro Eintrag in einer Zeile; Entfernen per beschriftetem ×-Icon. Systemauswahl, Eingabe und Plus-Button bilden eine gemeinsame kompakte Zeile. Zugängliche Feld- und Buttonnamen bleiben erhalten. Desktop-/Mobilregression ergänzt.
+
+## 21.09.2026 – Mehrere externe Auftragsnummern je Angebot
+
+Auftragsabwicklung zeigt eine Liste mit Shipping.net- und Translogica-Nummern. System wählen, Nummer hinzufügen oder einzelnen Eintrag entfernen; bestehende Shipping.net-Nummern bleiben erhalten. Gleiche Nummer im selben System wird nicht doppelt angelegt. Schreiben mit `offers.edit`, CSRF und Änderungsprotokoll; weiterhin unabhängig von Angebotssperren, ausgeblendete Angebote und Mandantenpilot ohne Schreibzugriff. Migration 337 ergänzt `external_order_numbers_json`; Änderungen sperren den Angebotsdatensatz gegen konkurrierende Schreibvorgänge. Service-, MariaDB-Migrations- und Browserregressionen inklusive mobiler Ansicht und Lesemodus bestanden. Nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Gemeinsame Kunden und getrennte Mandantenbeziehungen (lokaler Pilot)
+
+Lokale Migration 024 ergänzt `customer_tenant_relations`, mandantenbezogene Skontostaffeln, interne Kontaktzuordnungen und ein transaktionales Änderungsprotokoll. Nachgewiesene Wenzel-Kunden werden ausschließlich Wenzel zugeordnet. Kundenanlage/-bearbeitung, Detailansicht, Liste, Firmen-Livesuche und Kunden-XLSX-Export verwenden im lokalen Mandantenpilot die aktuelle Beziehung für Status, Konditionen, Betreuung und interne Angaben. Gemeinsam bleiben Unternehmensidentität und Stammdaten. Kundenpotential ist ausschließlich als leere Datenfelder vorbereitet, ohne Oberfläche oder automatische Berechnung.
+
+Signierter Arbeitsmandant, Versionsprüfung und atomare Speicherung verhindern falsche Zuordnungen und stille Überschreibungen. Angebots-/Lead-/Dokument-/Ausschreibungs-/Umsatzbezüge prüfen jetzt die Beziehung statt einer exklusiven Kunden-Mandanten-ID. Bestehende globale Berechtigungen bleiben erforderlich; keine festen Rollensonderrechte ergänzt. MariaDB-Prüfungen für zwei Mandanten, Suche/Export, Fremdschlüssel, Rechteentzug und Rollback sowie echter Browserablauf für Anlage/Bearbeitung und Formularschutz bestanden. Einzelheiten und verbleibende Altwege: Handbuch 29. Keine Produktivmigration, kein Deployment und keine operative GlobalMind-Freigabe.
+
+## 21.09.2026 – Download-Tooltip nutzt das Zugriffsprotokoll
+
+Live-Ursache bei Angebot 544 bestätigt: Status „Heruntergeladen“, aber kein `downloaded_at`; der Zugriff ist im öffentlichen PDF-Protokoll gespeichert. Die Angebotsliste ergänzt den letzten protokollierten Zeitpunkt mit einer Sammelabfrage ausschließlich für die bereits freigegebene Ergebnisseite. Keine Datenänderung und kein Zugriff auf globale Protokolle im Mandantenpilot. Mobile Tooltip-Badges liegen über dem Kartenlink. Service- und Hover-Regression ergänzt.
+
+## 21.09.2026 – Fehler beim Öffnen des Umsatzmoduls behoben
+
+Fehler `RevenueRenderer::flash()` (ERR-20260921-193006-35bb9d3d) behoben: Meldungen werden vom Controller an die Views und die Modulnavigation übergeben; der veraltete Methodenaufruf entfällt. Fehlenden Auth-Import ergänzt. Erfolgs-/Fehlermeldungen werden einmalig verbraucht, Zuordnungsnavigation bleibt an `revenue.manage` gebunden. Renderer-Regression für alle Navigationsbereiche, Rechte und Meldungen ergänzt. Keine Migration.
+
+## 21.09.2026 – Annahmezeitpunkt am Angebotsbadge
+
+Auch „Angenommen“ zeigt Datum und Uhrzeit als Tooltip. Verwendet `accepted_at`, ersatzweise den Zeitpunkt einer ausdrücklich angenommenen Kundenantwort. Ohne gespeicherten gültigen Zeitpunkt kein Tooltip. Regressionen für Priorität, Altstatus und fehlende Werte ergänzt.
+
+## 21.09.2026 – Downloadzeitpunkt am Angebotsbadge
+
+Das Badge „Heruntergeladen“ zeigt in der Angebotsliste den gespeicherten letzten Downloadzeitpunkt als Tooltip (Datum und Uhrzeit), auch bei Tastaturfokus. Fehlende oder ungültige Zeitstempel erzeugen keinen Tooltip. Darstellung und bestehende Freigabe-Tooltips durch Regressionstests abgesichert.
+
+## 21.09.2026 – Leadliste und konfigurierbare Lead-Rollenstandards
+
+Zentrale Leadliste lokal an `TenantLeadController`/`TenantLeadReader` angebunden: identische Mandanten-/Objektprüfung wie Vorschau und Detail, Suche nach Betreff/Kunde/Nummer, Statusfilter, gefilterter Gesamtzähler und Cursorseiten mit 50 Zeilen. Freigegebene Standards für Administrator, Innendienst, Disponent und Außendienst als änderbare Datenbankwerte im bestehenden Wenzel-Rechtssystem hinterlegt. Keine Rollenprüfung im operativen Code, keine neuen Benutzerzuordnungen oder persönlichen Ausnahmen. Lokaler Initialisierer ergänzt fehlende Werte einmalig und verweigert das Überschreiben abweichender Konfiguration. Handbuch 29, Projektunterlagen und Funktionsregister aktualisiert; keine Produktivbereitstellung.
+
+## 21.09.2026 – Ganze Angebotszeile öffnet die Detailansicht
+
+Angebotsübersicht einschließlich „Meine Angebote“ erhält ein explizites Zeilenziel über die gemeinsame Tabellen-Navigation. Klick und Tastatur öffnen das jeweilige Angebot; Mandantenbezug und separate PDF-, Bearbeiten- und Freigabelinks bleiben erhalten. Browserregression ergänzt.
+
+## 21.09.2026 – Umsatzplanung unter Kommunikation
+
+Umsatzplanung innerhalb der Aktionsfläche direkt unter „Kommunikation“ in derselben Spalte angeordnet. Überschrift auf „Umsatzplanung“ verkürzt; Werte, Bearbeitung und Rechte bleiben erhalten. Strukturtests angepasst.
+
+## 21.09.2026 – Einfache Leads mandantenbezogen anlegen und bearbeiten
+
+Lokaler Schreibablauf für offene Anfragen: Kundenauswahl mit gemeinsamer Livesuche und Mandantenfilter, Anlage mit festem Arbeitsmandanten sowie Bearbeitung von Betreff/Beschreibung. Neues explizites Bereichsschreibrecht **leads** erforderlich; keine automatische Übernahme der Angebotsrollen. Signierter Formular-/Arbeitsbereichsbezug, transaktionale Rechte-/Zuordnungsprüfung, Schutz vor veralteten Formularen, Wiederholungsschutz und atomare Historie. Migration 023 ergänzt das Audit. Bestehende importierte, Kalender- und Mail-Leads bleiben in diesem Ablauf gesperrt. Datenbank-, HTTP-/Browser-, Design- und Strukturprüfungen bestanden; temporäre synthetische Testrechte/-leads entfernt. Handbuch 29, Projektunterlagen und Funktionsregister aktualisiert. Keine Produktivbereitstellung.
+
+## 21.09.2026 – Umsatzpotenzial in der Angebots-Aktionsfläche
+
+Bereich „Umsatzpotenzial & Wahrscheinlichkeit“ in die bestehende Aktionsfläche verschoben und an deren Darstellung angepasst. Kompakte Werte, Bearbeitungszugang und Berechtigungen bleiben erhalten; keine separate Karte unter den Informationskarten. Struktur- und Berechtigungsregressionen geprüft.
+
+## 21.09.2026 – Eigener Umsatzpotenzial-Bereich in Angebotsdetails
+
+Detailansicht erhält unter den Informationskarten einen eigenen Bereich „Umsatzpotenzial & Wahrscheinlichkeit“ mit kompakten Werten und zugehöriger Bearbeitungsaktion. Berechtigte können auch leere Werte dort erfassen; nach Speicherung führt die Rückkehr direkt zum Bereich. Sichtbarkeit und Bearbeitung bei gesperrten Angeboten bleiben berechtigungsgebunden. Darstellungstests ergänzt.
+
+## 21.09.2026 – Umsatzplanung trotz Angebotssperre bearbeitbar
+
+Separate Controller-/Service-/View-Strecke für interne Umsatzplanung mit expliziten Angebots- und Planungsrechten, CSRF und Audit-Ereignis `offer.sales_potential.saved`. Links in Detailansicht und Sperrhinweis, auch bei leeren Planungswerten. Speichert nur Umsatz, Zeitraum und Wahrscheinlichkeit; Status, Inhalt und Sperren bleiben unverändert. Versteckte Angebote und der begrenzte Mandantenpilot bleiben ausgeschlossen. Regressionen für Status-/Versandsperren, Feldbegrenzung, Rechte und Validierung ergänzt; Handbuch 26 aktualisiert. Keine zusätzliche Migration, nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Aktionsbuttons bündig zur Status-Badge
+
+Aktionsbuttons in der Angebotsübersicht verteilen sich gleichmäßig auf die 150 px breite Status-Badge. Auch mit Freigabeaktion bleibt es eine Reihe; die Freigabeaktion ist als beschriftetes Icon mit Tooltip zugänglich. Browserregression prüft gleiche Buttonbreiten und bündige Außenkanten.
+
+## 21.09.2026 – Umsatzpotenzial in normaler Schrift, Inhaber abgekürzt
+
+Umsatzpotenzial und Wahrscheinlichkeit werden in normaler Schriftstärke angezeigt. Spaltenüberschrift „Inhaber“ auf „Inh.“ gekürzt. Darstellungstests angepasst.
+
+## 21.09.2026 – Angebotsbezeichnung auf 50 sichtbare Zeichen begrenzt
+
+In Angebotsübersicht und mobilen Karten wird die Angebotsbezeichnung auf maximal 50 Zeichen einschließlich Auslassungszeichen gekürzt. Projektname bleibt separat vollständig, vollständiger Angebotstitel per Tooltip verfügbar. Keine Änderung an gespeicherten Titeln. Grenzfälle 49/50/51 Zeichen und Umlaute im Browsertest abgedeckt.
+
+## 21.09.2026 – Umsatzpotenzial mit senkrechtem Trennstrich
+
+Kompakte Werteanzeige auf „€ 300T pro Jahr | 25%“ angepasst. Das Trennzeichen erscheint nur, wenn Umsatz und Wahrscheinlichkeit vorhanden sind. Formatierungstest aktualisiert.
+
+## 21.09.2026 – Kunde und Angebotsbezeichnung in zwei Zeilen
+
+Angebotsliste und mobile Karten zeigen den Kunden in der ersten Zeile und „Projekt | Angebotsbezeichnung“ darunter. Fehlende Bestandteile erzeugen kein überflüssiges Trennzeichen. Darstellungstests angepasst.
+
+## 21.09.2026 – Umsatzpotenzial in kompakter Euro-Kurzform
+
+Angebotsliste, mobile Karten und Detailanzeige verwenden beispielsweise „€ 300T pro Jahr / 25%“. Beträge ab 1.000 EUR erscheinen in Tausend (T), auf höchstens zwei Nachkommastellen gerundet; überflüssige Nullen entfallen. Fehlende Werte und zugehörige Trennzeichen bleiben leer. Gespeicherte Beträge und genaue Formulareingaben bleiben unverändert. Formatierungsregressionen ergänzt.
+
+## 21.09.2026 – Direkte Leadansicht im Mandantenpilot
+
+Priorität auf Kunden, Angebote und Leads; Umsatzimporte zurückgestellt. Vorhandener Lead-Detailpfad delegiert lokal an `TenantLeadController` und `TenantLeadReader`. Gemeinsamer `LeadReadFilter` für Unternehmensvorschau und Detail: Mandant/Kunde, explizites Leserecht, Kontakt-/Adresskonsistenz, Angebotsobjektrecht und Ausschreibungsrecht. Links aus der Kundenübersicht enthalten den Mandanten; Inhalt wird als Text escaped, verknüpfte Angebote nur über ihren geprüften Detailpfad geöffnet. POST auf diesem Detailpfad ist im Pilot gesperrt. Gezielte Datenbank-, View-, HTTP-/Browser-, Struktur- und Designprüfungen bestanden; bestehende veraltete Erwartung im allgemeinen Routentest in Handbuch 29 dokumentiert. Keine Migration oder automatische Rechtevergabe. Handbuch 29 und Projektunterlagen aktualisiert; nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Umsatzplanung ohne wiederholte Beschriftungen
+
+Angebotsliste, mobile Karten und Detailanzeige zeigen ausschließlich vorhandene Umsatzwerte samt Zeitraum und darunter die Wahrscheinlichkeit. Die Beschriftungen „Erwartetes Umsatzpotenzial“ und „Abschlusswahrscheinlichkeit“ entfallen dort; Eingabefelder behalten ihre Labels. Darstellungsregression ergänzt.
+
+## 21.09.2026 – Fehlende Umsatzplanung leer anzeigen
+
+Fehlende Umsatzpotenzial- und Wahrscheinlichkeitswerte bleiben in Angebotsliste, mobilen Karten und Detailansicht leer. Keine Platzhalter oder Beschriftungen für fehlende Werte; vorhandene Teilangaben und ausdrücklich erfasste Nullbeträge bleiben sichtbar. Regressionen für leere, teilweise und Nullwerte ergänzt.
+
+## 21.09.2026 – Angebots-Umsatzplanung mit eigener Berechtigung
+
+Migration 336 ergänzt `offers.sales_potential` und die im Benutzer auswählbare Zusatzrolle „Angebots-Umsatzplanung“. Standardfreigabe für Außendienst; bestehender Superadmin-/Sysadmin-Zugriff und Rollenansicht berücksichtigt. Angebotsliste und mobile Karten zeigen für Berechtigte Umsatzpotenzial samt Zeitraum und darunter Wahrscheinlichkeit. Detailansicht, Formular und Speicherprüfung sind ebenfalls abgesichert; unberechtigte direkte Schreibversuche werden vor Änderungen abgewiesen. Allgemeine Angebotsrechte und der begrenzte Mandantenpilot bleiben bestehen. Berechtigungs-, Rechteentzugs-, Speicher- und Browserregressionen bestanden. Handbuch 26 ergänzt; Migrationen 335 und 336 erforderlich, nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Einheitliche Statusbreite in der Angebotsübersicht
+
+Status-Badges in Desktopliste und mobilen Angebotskarten sind einheitlich 150 px breit und zentriert. Lange Bezeichnungen umbrechen innerhalb des Badges. Bestehende Farben und Freigabe-Tooltips bleiben erhalten. Keine Migration erforderlich; CSS-Version aktualisiert.
+
+## 21.09.2026 – Angebotsübersicht kompakter ausgerichtet
+
+Personenspalten Inhaber, AD und D mit reduziertem horizontalem Abstand. Kunde, optionale Projektbezeichnung und Angebotsbezeichnung stehen in dieser Reihenfolge in einer gemeinsamen Spalte. Status und Aktionen teilen sich eine Spalte: Status oben, Buttons darunter in einer Reihe. „gültig bis“ verwendet das kurze Datum `05.10.26` und bleibt einzeilig. Der allgemeine Tipptext der Firmen-Livesuche entfällt im Angebotsfilter; Auswahl- und Fehlermeldungen bleiben verfügbar. Bestehende Rechte und mobile Angebotskarten bleiben erhalten. Browserprüfungen für kompakte Liste, optionale Projekte, Freigabeaktionen, Filterausrichtung und gemeinsame Firmen-Livesuche bestanden; keine Migration nötig, nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Umsatzvorschau im Unternehmensakt mandantenbezogen
+
+Migration 022 ergänzt die Mandantenzuordnung für `revenue_facts` über verifizierte Wenzel-Kunden. `TenantCustomerRevenue` prüft explizites Leserecht **revenue**, Mitgliedschaft/Freigaben und Kunden-, Adress- und Importquellenbezüge für Jahresauswahl, Zähler und Summen. Umsatz, Kosten und Deckungsbeitrag werden je Währung und Quelle getrennt ausgewiesen. Kein globaler Konzern-/Jahresspeicherpfad oder Buchungs-/Exportlink im lokalen Pilot. Datenbank-, View-, Struktur-, Design- und Browserprüfungen bestanden; Handbuch 29 ergänzt. Keine automatische Rechtevergabe und keine Produktivbereitstellung.
+
+## 21.09.2026 – Umsatzplanung und Abschlusswahrscheinlichkeit in Angeboten
+
+Anlegen/Bearbeiten und interne Detailansicht um erwarteten Umsatz in EUR, Zeitraum wie bei Leads und optionale Abschlusswahrscheinlichkeit erweitert. Gemeinsame Lead-Validierungs- und Formatierungsregeln; Speicherung atomar mit den Angebotsstammdaten. Ältere Formulare bewahren vorhandene Werte, Kopien und Versionen übernehmen sie. Migration `335_offer_sales_potential.sql` erforderlich; Handbuch 26 ergänzt. Speicher-/Validierungs-, Kopier-/Versions-, Lead- und Architekturregressionen sowie Browsertest für Eingabe, erneutes Laden, Leeren und mobile Darstellung bestanden. Keine Änderung an Preisen, Kunden-PDF oder Erfolgsstatistik. Lokal umgesetzt, nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Dokumentübersicht im Unternehmensakt mandantenbezogen
+
+Migration 021 ergänzt Mandantenzuordnung für Unternehmensdokumente und Adresskarten; einmalige Zuordnung nur über verifizierte Wenzel-Kunden. `TenantCustomerDocuments` filtert Metadaten und Zähler nach explizitem Leserecht `documents`, Mitgliedschaft/Freigabe, Kunden-/Kontaktbezug und gegebenenfalls Angebotsobjektrecht. Widerrufene Dokumente bleiben unsichtbar. Pilotübersicht lädt keine Dateipfade, öffentlichen Tokens, Inhalte, Kartenkoordinaten oder Downloadprotokolle und bietet keine alten Datei-/Bearbeitungslinks. Datenbank-, Struktur- und Designregressionen bestanden. Keine automatische Rechtevergabe oder produktive Bereitstellung; Handbuch 29 ergänzt.
+
+## 21.09.2026 – Lead-Übersicht im Unternehmensakt mandantenbezogen
+
+Migration 020 ergänzt die Lead-Mandantenzuordnung mit verifizierter Wenzel-Kundenzuordnung. `TenantCustomerLeads` filtert Liste/Zähler nach explizitem Leserecht `leads`, Kundenzuordnung und Löschstatus. Verknüpfte Angebote benötigen zusätzlich das Angebots-/Objektleserecht; verknüpfte Ausschreibungen das Mandanten-Leserecht `tenders`. Widersprüchliche Kontakt-/Adressbezüge werden ausgeschlossen. Gemeinsamer SQL-Leserechtefilter für Ausschreibungen und Leads extrahiert. Pilotvorschau zeigt nur Datum, Betreff und Status samt Suche, keine globalen Detail-/Versandaktionen. Datenbank-, Browser-, View-/Design- und bestehende Strukturprüfungen bestanden; keine automatische Rechtevergabe oder Produktivbereitstellung.
+
+## 21.09.2026 – Ausschreibungsübersicht im Unternehmensakt mandantenbezogen
+
+Migration 019 ergänzt die Mandantenzuordnung an Ausschreibungen und übernimmt im synthetischen lokalen Bestand ausschließlich verifizierte Wenzel-Kundenzuordnungen. `TenantCustomerTenders` liest eine begrenzte Übersicht ohne Portalzugänge, Dateien oder globale Ansprechpartnerdaten. Liste und Zähler prüfen aktive Mitgliedschaft, Mandant, Arbeitsbereich und explizites Mandanten-Leserecht `tenders` einschließlich persönlicher Ausnahmen. Der gemeinsame Angebots-/Ausschreibungszähler im lokalen Unternehmensakt ist damit gefiltert. Keine automatische Rechtevergabe; keine Detail-/Bearbeitungslinks in dieser Pilotübersicht. Datenbank-, Struktur- und Designprüfung bestanden. Keine produktive Bereitstellung; Details in Handbuch 29.
+
+## 21.09.2026 – Angebotsliste im Unternehmensakt mandantenbezogen
+
+Im lokalen Angebots-Pilot lädt `CustomerShowService` Angebote über `TenantCustomerOffers`: derselbe Aktions-/Objektfilter wie in der Angebotsübersicht, gleicher Kundenmandant, Papierkorbausschluss und gefilterter Gesamtzähler. `CustomerController` bindet an den aktuellen Arbeitsmandanten und weist widersprüchliche Mandantenparameter ab. Separate Pilot-Teilansicht mit Suche und mandantengebundenem Detailverweis; keine alten PDF-/Bearbeiten-/Papierkorb-Aktionen innerhalb dieser Liste. Adressen/Routen bleiben unverändert. Datenbank-, Browser-, Struktur- und Designprüfung bestanden. Leads, Ausschreibungen, Dokumente und Umsätze sind noch nicht isoliert; keine Produktivbereitstellung.
+
+## 21.09.2026 – Unternehmensrouten unter Adressen
+
+Separaten Routenreiter in der Unternehmensansicht entfernt und vorhandenen Routenbereich direkt nach der Adressliste angeordnet. Übersichtskachel, alte Anker und gespeicherte Routen-Auswahl öffnen Adressen. Unternehmensregister umbrechend statt horizontal scrollend. Keine Änderung an Datenumfang, Routenfunktionen oder Berechtigungen; Handbuch 24 aktualisiert. Browsertest mit alten Routenlinks, gespeicherter Auswahl und 1440/900/390 px Breite sowie bestehende Strukturprüfung bestanden. Lokal umgesetzt, nicht produktiv bereitgestellt.
+
+## 21.09.2026 – Mandantendomains bei Anmeldung und Sitzungsprüfung
+
+Neue lokale `TenantLoginAccess`-Prüfung für Passwort-/2FA-/Gerätesitzung, Microsoft-Anmeldung und Browser-Testzugang. `Auth::check()` prüft die Mandantenfreigabe erneut; entzogene Mitgliedschaft sperrt laufende Sitzungen und neue Anmeldungen trotz korrektem Passwort. Fachlogik liegt im neuen Service, direkte Auth-Einstiege delegieren nur. Policy-, echte lokale Login-/Widerrufs- und vorhandene Authentifizierungsregressionen bestanden. Synthetische Mitgliedschaft wiederhergestellt; keine neue Migration, kein Deployment und keine GlobalMind-Freigabe. Handbuch 32 aktualisiert.
+
 ## 21.09.2026 – Interne Angebotslinks mit Mandantenbezug
 
 `ApplicationUrlService::offer` verwendet im lokalen Mandantenpilot den neuen `TenantOfferUrl`-Service: Angebots-/Kundenmandant, gespeicherte Domain, aktive Freigaben und Papierkorbausschluss; explizite Mandantenkennung im Ziel. Fehlende Zuordnung liefert keinen Link. Lokale synthetische Links bleiben auf Loopback, ungeprüfte Host-/APP_URL-Werte beeinflussen sie nicht. URL-, Vorlagen-, Erinnerungs- und Freigabebenachrichtigungsregressionen bestanden. Keine Versandfreigabe oder produktive Umstellung; Details in Handbuch 32.
@@ -1816,3 +2092,15 @@ Betrieb: Migration `329_lead_notification_queue.sql` und minütlichen Cron `publ
 - Automatische Mindestprüfung `tests/manual_documentation_test.php` ergänzt.
 - Aktuelle Mehrfirmenlogik für Angebote und Systembriefe ergänzt.
 - Pflegepflicht über `_manual/README.md` und `AGENTS.md` im Repository verankert.
+
+## 21.09.2026 – Verkaufschance im Lead
+
+- „Umsatz und Angebotsarten“ in Erfassung und Stammdaten in „Verkaufschance“ umbenannt. Checkbox zur Kennzeichnung und optionale Abschlusswahrscheinlichkeit mit 10 / 25 / 50 / 75 / 100 % ergänzt.
+- Umsatzzeitraum um „einmalig“ erweitert, einschließlich Detail- und PDF-Umsatzanzeige.
+- Migration `334_lead_sales_opportunity.sql` erforderlich; Bestandsdaten bleiben unmarkiert und ohne Wahrscheinlichkeit. Speicherung und Validierung im bestehenden Service, Darstellung in Views; keine Erweiterung des Frontcontrollers oder der Übergangs-Handler.
+- Regressionstests für Speicherung, Eingabevalidierung, alte Formulare, Zurücksetzen und Browserdarstellung erweitert. Deploymenthinweise in Kapitel 05 aktualisiert.
+
+## 21.09.2026 – Layout der Lead-Filterleiste
+
+- Verantwortlichen-Livesuche erhält eine ausreichend breite eigene Zeile; Filter bleiben oben ausgerichtet. Lesbarer Kontrast der Auswahlkarte und Abstand zwischen Suchsymbol und Eingabe korrigiert.
+- Aktionsleiste linksbündig ausgerichtet; die leere Trefferanzeige beansprucht keinen Platz vor „Alle Leads“. Stylesheet-Version erhöht.

@@ -80,6 +80,44 @@ const root=path.join(__dirname,'..');
   assert((await page.locator('[data-tender-category]').allTextContents()).every(text=>text.trim()==='Ohne Kategorie'));
   await page.locator('#tenderLiveSearchCategory').selectOption('');
   await page.waitForFunction(()=>document.querySelector('#tenderLiveSearchResults').dataset.total==='80');
+  await page.goto('https://fixture.invalid/admin/tenders?status=_all&sales_access=1');
+  assert.equal(await page.locator('form[action="/admin/tenders/delete"]').count(),0,'No delete in overview even for superadmin');
+  assert.equal(await page.locator('.w-tender-list-item__actions [uk-icon="pencil"]').count(),25);
+  await page.locator('.w-tender-list-item__actions [uk-icon="pencil"] svg').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('.w-tender-list-item__actions').first().innerText(),'','Icon-only action');
+  assert.equal(await page.locator('.w-tender-list-potential').first().innerText(),'€ 300T pro Jahr | 25%');
+  for (const width of [1440,1024,768,390]) {
+    await page.setViewportSize({width,height:1000});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'List fits '+width);
+    const positions=await page.locator('.w-tender-list-item').first().evaluate(row=>({row:row.getBoundingClientRect().toJSON(),action:row.querySelector('.w-tender-list-item__actions a').getBoundingClientRect().toJSON(),title:row.querySelector('.w-tender-list-item__main').getBoundingClientRect().toJSON()}));
+    assert.ok(positions.action.right>positions.row.right-40,'Pencil stays right aligned');
+    assert.ok(positions.action.width<=46,'Compact icon button');
+    if(width>=1024)assert.ok(positions.title.width<400,'Narrow title column');
+  }
+  await page.screenshot({path:'/tmp/weconnect-tender-planning-mobile.png'});
+  await page.setViewportSize({width:1440,height:1000});
+  await page.screenshot({path:'/tmp/weconnect-tender-planning-desktop.png'});
+  await page.goto('https://fixture.invalid/admin/tenders?status=_all');
+  assert.equal(await page.locator('.w-tender-list-potential').count(),0,'No planning without permission');
+  await page.goto('https://fixture.invalid/admin/tenders');
+  for (const [label,signal] of [['Kritisch','red'],['Demnächst','yellow'],['Im Zeitplan','green'],['Abgeschlossen','grey']]) {
+    await page.getByRole('link',{name:label,exact:true}).click();
+    await page.waitForFunction(value=>new URL(location.href).searchParams.get('signal')===value,signal);
+    assert.ok(await page.locator('.w-tender-list-item').count()>0);
+    assert.equal(await page.locator('.w-tender-list-item:not(.signal-'+signal+')').count(),0,'Correct signal across results');
+    assert.equal(await page.getByRole('link',{name:label,exact:true}).getAttribute('aria-current'),'true');
+    if(signal==='grey')assert.equal(await page.locator('#tenderLiveSearchStatus').inputValue(),'_all','Completed includes won');
+    const nextLink=page.locator('#tenderLiveSearchResults a[rel="next"]').first();
+    if(await nextLink.count())assert.equal(new URL(await nextLink.getAttribute('href'),'https://fixture.invalid').searchParams.get('signal'),signal);
+  }
+  await page.getByRole('link',{name:'Abgeschlossen',exact:true}).click();
+  await page.waitForFunction(()=>new URL(location.href).searchParams.get('signal')==='');
+  assert.equal(await page.getByRole('link',{name:'Alle',exact:true}).getAttribute('aria-current'),'true','Second click clears signal');
+  await page.getByRole('link',{name:'Kritisch',exact:true}).click();
+  await page.waitForFunction(()=>new URL(location.href).searchParams.get('signal')==='red');
+  await page.locator('#tenderLiveSearchCategory').selectOption('project');
+  await page.waitForFunction(()=>new URL(location.href).searchParams.get('category_code')==='project');
+  assert.equal(new URL(page.url()).searchParams.get('signal'),'red','Signal retained during other filters');
   assert.deepEqual(errors,[]);
   console.log('tender list browser tests passed');
  }finally{await browser.close();}

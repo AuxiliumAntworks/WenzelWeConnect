@@ -34,7 +34,7 @@ final class TenantOfferReader
     {
         // Same permission snapshot as the data read; no check-then-unfiltered-load gap.
         return 'SELECT o.id,o.offer_number,o.title,o.status,c.name AS customer_name
-            FROM offers o JOIN customers c ON c.id=o.customer_id AND c.tenant_id=o.tenant_id
+            FROM offers o JOIN customers c ON c.id=o.customer_id JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=o.tenant_id
             JOIN (SELECT 1 AS permitted FROM ('.OfferActionPermissionResolver::DECISION_SQL.') permission_rows
                 HAVING COALESCE(MAX(data_override),MAX(data_level),0)>=2
                    AND COALESCE(MAX(action_override),MAX(action_allowed),0)=1) permission ON permission.permitted=1 AND '.OfferObjectScope::SQL;

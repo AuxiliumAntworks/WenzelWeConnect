@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+namespace App\Tenancy;
+
+use DomainException;
+use PDO;
+
+/** Internal PDF input capture. Does not render, fetch assets, send mail or repair missing children. */
+final class TenantOfferPdfPreparation
+{
+    public function __construct(private readonly PDO $pdo,private readonly ?string $projectRoot=null) {}
+
+    public function capture(int $actor,int $tenant,int $offerId,string $action='pdf.open'): array
+    {
+        if(!in_array($action,['pdf.open','pdf.download','pdf.send'],true))throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
+        if($this->pdo->inTransaction())throw new \LogicException('PDF preparation owns its read-only transaction');
+        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+        $this->pdo->beginTransaction();
+        try {
+            $access=new TenantOfferAccess($this->pdo);
+            $offer=$access->offer($actor,$tenant,$offerId,$action);
+            $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offerId);
+            foreach($snapshot as $table=>$rows)if($rows===null)throw new DomainException('PDF-Datenschema ist unvollständig: '.$table);
+            (new TenantOfferCalculationAccess($this->pdo))->validate($tenant,$snapshot);
+            $resources=new TenantOfferResources($this->pdo);
+            $resources->require($tenant,'company',(int)($offer['offer_company_id']??0));
+            if(!empty($offer['template_id']))$resources->require($tenant,'template',(int)$offer['template_id']);
+            foreach($snapshot['offer_contact_assignments'] as $contact)$access->contact($tenant,(int)$contact['contact_id']);
+            foreach(['wenzel_processor_contact_id','wenzel_sales_contact_id'] as $field)if(!empty($offer[$field]))$access->contact($tenant,(int)$offer[$field]);
+            $customerId=(int)$offer['customer_id'];
+            foreach($snapshot['offer_customer_contacts'] as $contact)$this->customerReference('customer_contacts',(int)$contact['customer_contact_id'],$customerId);
+            if(!empty($offer['customer_contact_id']))$this->customerReference('customer_contacts',(int)$offer['customer_contact_id'],$customerId);
+            if(!empty($offer['customer_address_id']))$this->customerReference('customer_addresses',(int)$offer['customer_address_id'],$customerId);
+            $design=(new TenantOfferPdfDesign($this->pdo))->forOffer($actor,$tenant,$offerId,$action);
+            $parties=(new TenantOfferPdfParties($this->pdo))->capture($tenant,$snapshot);
+            $catalogs=(new TenantOfferPdfCatalogs($this->pdo))->capture($tenant,$snapshot);
+            $assets=(new TenantOfferPdfAssets($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$offer,$design);
+            $result=['tenant_id'=>$tenant,'offer_id'=>$offerId,'content'=>$snapshot,'design'=>$design,'parties'=>$parties,'catalogs'=>$catalogs,'assets'=>$assets];
+            $result['sha256']=hash('sha256',json_encode($result,JSON_THROW_ON_ERROR));
+            $this->pdo->commit();
+            return $result;
+        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
+    }
+
+    private function customerReference(string $table,int $id,int $customer): void
+    {
+        $query=$this->pdo->prepare('SELECT id FROM '.$table.' WHERE id=? AND customer_id=?');$query->execute([$id,$customer]);
+        if(!$query->fetchColumn())throw new DomainException('Kontakt oder Adresse gehört nicht zum Angebotskunden.');
+    }
+}

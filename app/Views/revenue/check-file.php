@@ -5,7 +5,7 @@ use App\Views\RevenueRenderer as R;
 use App\Services\RevenueReportingService;
 
 Layout::pageStart('Umsatzprüfung gegen Importdatei', 'Bestehende Umsätze im Zeitraum gegen Datei unter /import/import_adressen prüfen.', $user, 'Controlling');
-        R::moduleNav('check');
+        R::moduleNav('check', $flash ?? []);
 
         echo '<form class="wc-revenue-filter" method="get"><div class="wc-revenue-filter__grid">';
         echo R::input('from', 'Von', $from, 'date');

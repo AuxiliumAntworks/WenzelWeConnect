@@ -68,6 +68,7 @@ try {
     $pdo->exec("INSERT INTO tenant_role_action_permissions VALUES ($w,1,'offers','action.offers.view',1),($w,1,'offers','action.offers.edit',1),($w,1,'offers','action.offers.internal.send',1)");
     $pdo->exec("INSERT INTO tenant_role_offer_scopes VALUES ($w,1,'own',1)");
     $pdo->exec("INSERT INTO customers (id,name,tenant_id) VALUES (1,'Wenzel Test',$w),(2,'Foreign Test',$g),(3,'Unassigned',NULL)");
+    require __DIR__.'/support/tenant_customer_relation_fixture.php';
     $pdo->exec("INSERT INTO offers (id,customer_id,offer_number,title,status,hidden_at,tenant_id) VALUES (1,1,'OWN-CREATOR','By creator','draft',NULL,$w),(2,1,'OWN-SALES','By sales','draft',NULL,$w),(3,1,'OTHER','Other 100%','draft',NULL,$w),(4,2,'FOREIGN','Foreign','draft',NULL,$g),(5,3,'UNASSIGNED','None','draft',NULL,NULL),(6,1,'HIDDEN','Hidden','draft',NOW(),$w)");
     $pdo->exec("INSERT INTO tenant_offer_creators VALUES ($w,1,1)");
     $pdo->exec("INSERT INTO tenant_offer_assignments VALUES ($w,2,1)");

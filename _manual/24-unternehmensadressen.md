@@ -1,5 +1,9 @@
 # Unternehmensadressen verwalten
 
+## Routen im Register Adressen
+
+Gespeicherte Unternehmensrouten stehen unter **Adressen**, unmittelbar nach der Adressliste. Der separate Reiter „Routen“ entfällt. Die Routen-Kachel in der Übersicht und bisherige Links mit `#customer-routes` oder `#customer-tab-routes` öffnen weiterhin diesen Bereich. Bei schmalen Fenstern bricht die Unternehmensregisterleiste um; horizontales Scrollen ist nicht erforderlich. Routenfunktionen und Berechtigungen bleiben unverändert.
+
 ## Einmalige Bereinigung inaktiver Unternehmen am 16.09.2026
 
 Auf ausdrücklichen Auftrag wurden 15.019 inaktive Unternehmen ohne fachliche Nutzung samt zugehörigen UID-Prüfeinträgen, Umsatzdatensätzen und technischen Importbezügen entfernt. 420 inaktive Unternehmen mit Verknüpfungen blieben erhalten; aktive und gesperrte Unternehmen sowie fachliche Vorgänge wurden nicht verändert. Diese freigegebene Datenbereinigung erweitert nicht die reguläre Löschfunktion für Zusatzadressen.

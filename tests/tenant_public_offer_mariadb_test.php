@@ -45,6 +45,7 @@ try {
     $pdo->exec("INSERT INTO app_tenants VALUES(1,'wenzel','Wenzel',1,'weconnect.wenzel-logistics.com'),(2,'globalmind','GlobalMind',1,'weconnect.global-mind.at')");
     $pdo->exec("INSERT INTO tenant_workspace_releases VALUES(1,1),(2,1)");
     $pdo->exec("INSERT INTO customers VALUES(1,1,'Local customer'),(2,2,'Other customer')");
+    require __DIR__.'/support/tenant_customer_relation_fixture.php';
     $token=bin2hex(random_bytes(24));$hash=hash('sha256',$token);
     $s=$pdo->prepare("INSERT INTO offers VALUES(1,1,1,'TEST','Synthetic','draft',NULL,NULL,NULL,?,1)");$s->execute([$token]);
     $_ENV['APP_ENV']='local';$_ENV['TENANT_OFFER_READS']='1';$_ENV['TENANT_PUBLIC_OFFER_LINKS']='1';

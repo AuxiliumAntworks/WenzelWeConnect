@@ -19,3 +19,13 @@ foreach(['action="/admin/offers/create-version"', 'Neue Version anlegen', 'actio
 if(str_contains($view,'Auth::')&&!str_contains($view,'use App\\Auth\\Auth;'))throw new RuntimeException('offer show view uses Auth without importing it');
 if(str_contains($view,'Layout::')&&!str_contains($view,'use App\\Admin\\Layout;'))throw new RuntimeException('offer show view uses Layout without importing it');
 echo "offer show new structure test passed\n";
+
+$potentialPosition = strpos($view, "require __DIR__.'/sales-potential-summary.php'");
+$surfacePosition = strpos($view, '<section class="w-offer-action-surface');
+$footerPosition = strpos($view, '$lockHint = $offerBlocksLocked');
+if ($potentialPosition === false || $surfacePosition === false || $footerPosition === false || $potentialPosition < $surfacePosition || $potentialPosition > $footerPosition || substr_count($view, "require __DIR__.'/sales-potential-summary.php'") !== 1) throw new RuntimeException('Sales potential must appear once inside the action surface before its footer');
+
+$communicationColumn = strpos($view, 'class="w-offer-communication-column"');
+$communicationTitle = strpos($view, '<span>Kommunikation</span>', $communicationColumn ?: 0);
+$columnEnd = strpos($view, '// Communication column, including planning below it.');
+if ($communicationColumn === false || $communicationTitle === false || $columnEnd === false || $potentialPosition < $communicationTitle || $potentialPosition > $columnEnd) throw new RuntimeException('Planning must be below communication in the same action column');

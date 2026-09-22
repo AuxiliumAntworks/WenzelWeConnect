@@ -8,8 +8,10 @@ use PDO;
 
 final class CustomerListService
 {
-    public static function data(PDO $pdo, array $input, bool $all = false): array
+    public static function data(PDO $pdo, array $input, bool $all = false, ?array $tenantContext=null): array
     {
+        $tenantContext??=\App\Tenancy\TenantCustomerRelation::context($pdo);
+        $tenant=$tenantContext['tenant']??null;
         $q = trim((string)($input['q'] ?? ''));
         $status = trim((string)($input['status'] ?? ''));
         $tagIds = array_values(array_unique(array_filter(array_map('intval', (array)($input['tag_ids'] ?? [])), static fn (int $id): bool => $id > 0)));
@@ -28,7 +30,7 @@ final class CustomerListService
             $date = DateTimeImmutable::createFromFormat('!Y-m-d', $createdSince);
             if (!$date || $date->format('Y-m-d') !== $createdSince) { throw new InvalidArgumentException('Bitte einen gültigen Stichtag eingeben (JJJJ-MM-TT).'); }
         }
-        $salesOptions = self::salesOptions($pdo);
+        $salesOptions = self::salesOptions($pdo, $tenant);
         $customerAlphabet = array_merge(range('A', 'Z'), ['Ä', 'Ö', 'Ü']);
         $initial = mb_strtoupper(trim((string)($input['initial'] ?? '')), 'UTF-8');
         if ($initial !== '#' && !in_array($initial, $customerAlphabet, true)) { $initial = ''; }
@@ -38,14 +40,14 @@ final class CustomerListService
             'name' => 'c.name',
             'system_numbers' => 'system_numbers',
             'city' => 'c.city',
-            'status' => 'c.status',
+            'status' => $tenant!==null?'cr.status':'c.status',
             'sales' => 'sales_contact_name',
             'created_at' => 'c.created_at',
         ];
         if (!isset($sortMap[$sort])) { $sort = 'name'; }
 
-        $from = ' FROM customers c'
-            .' LEFT JOIN wenzel_contacts sales_contact ON sales_contact.id=c.default_sales_contact_id'
+        $from = ' FROM customers c'.($tenant!==null?' LEFT JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id='.(int)$tenant:'')
+            .' LEFT JOIN wenzel_contacts sales_contact ON sales_contact.id='.($tenant!==null?'cr':'c').'.default_sales_contact_id'
             .' LEFT JOIN customer_system_numbers csn ON csn.customer_id=c.id AND csn.system_code="TL"'
             .' LEFT JOIN customer_external_ids cei ON cei.customer_id=c.id AND cei.source="shippingnet" AND cei.is_active=1'
             .($customerTagsReady ? ' LEFT JOIN customer_tag_assignments cta ON cta.customer_id=c.id LEFT JOIN customer_tags ct ON ct.id=cta.tag_id' : '');
@@ -57,7 +59,7 @@ final class CustomerListService
             foreach ([':q_name',':q_main',':q_uid',':q_city',':q_system',':q_sn_customer',':q_sn_address'] as $parameter) { $params[$parameter] = $like; }
             if ($customerTagsReady) { $params[':q_tag'] = $like; }
         }
-        if ($status !== '') { $where[] = 'c.status=:status'; $params[':status'] = $status; }
+        if ($status !== '') { $where[] = ($tenant!==null?'cr':'c').'.status=:status'; $params[':status'] = $status; }
         if ($customerTagsReady && $tagIds !== []) {
             $tagPlaceholders = [];
             foreach ($tagIds as $tagIndex => $selectedTagId) {
@@ -68,7 +70,7 @@ final class CustomerListService
             $where[] = '(SELECT COUNT(DISTINCT ctf.tag_id) FROM customer_tag_assignments ctf WHERE ctf.customer_id=c.id AND ctf.tag_id IN ('.implode(',', $tagPlaceholders).'))='.(int)count($tagIds);
         }
         if ($salesContactId !== '') {
-            $where[] = 'COALESCE(c.default_sales_contact_id,0)=:sales_contact_id';
+            $where[] = 'COALESCE('.($tenant!==null?'cr':'c').'.default_sales_contact_id,0)=:sales_contact_id';
             $params[':sales_contact_id'] = (int)$salesContactId;
         }
         if ($createdSince !== '') {
@@ -102,7 +104,7 @@ final class CustomerListService
             'allowed' => $customerPerPageOptions,
         ];
 
-        $sql = 'SELECT c.*, MAX(sales_contact.name) AS sales_contact_name, CONCAT_WS(" | ",'
+        $sql = 'SELECT c.*, '.($tenant!==null?\App\Tenancy\TenantCustomerRelation::projection().', ':'').'MAX(sales_contact.name) AS sales_contact_name, CONCAT_WS(" | ",'
             .'NULLIF(GROUP_CONCAT(DISTINCT CASE WHEN cei.source_customer_number IS NOT NULL AND TRIM(cei.source_customer_number)<>"" THEN CONCAT("SN:",cei.source_customer_number) END ORDER BY cei.source_customer_number SEPARATOR " | "),""),'
             .'NULLIF(GROUP_CONCAT(DISTINCT CASE WHEN csn.system_code="TL" AND TRIM(csn.customer_number)<>"" THEN CONCAT("TL:",csn.customer_number) END ORDER BY csn.customer_number SEPARATOR " | "),"")) AS system_numbers'
             .($customerTagsReady ? ',GROUP_CONCAT(DISTINCT CONCAT(ct.id,"::",REPLACE(ct.name,"|"," "),"::",ct.color) ORDER BY ct.sort_order,ct.name SEPARATOR "|") AS customer_tag_data' : ',NULL AS customer_tag_data')
@@ -114,6 +116,7 @@ final class CustomerListService
         $customers = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         return [
+            'tenantContext'=>$tenantContext,
             'salesContactId' => $salesContactId,
             'createdSince' => $createdSince,
             'salesOptions' => $salesOptions,
@@ -137,8 +140,9 @@ final class CustomerListService
         ];
     }
 
-    public static function salesOptions(PDO $pdo): array
+    public static function salesOptions(PDO $pdo, ?int $tenant=null): array
     {
+        if($tenant!==null)return (new \App\Tenancy\TenantCustomerRelation($pdo))->contactOptions($tenant,'sales');
         $where = 'EXISTS (SELECT 1 FROM customers c WHERE c.default_sales_contact_id=wc.id)';
         if (DatabaseSchema::hasColumn($pdo,'wenzel_contacts','is_sales')) {
             $where .= ' OR (wc.is_sales=1 AND wc.is_active=1)';

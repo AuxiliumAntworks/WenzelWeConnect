@@ -1,6 +1,6 @@
 # Formular-Unteraktionen für die Rechtevergabe
 
-Stand: 17.09.2026 · [Fachliche Regeln](funktionsrechte.md) · [Routenregister](funktionsrechte-routen.md).
+Stand: 2026-09-21 · [Fachliche Regeln](funktionsrechte.md) · [Routenregister](funktionsrechte-routen.md).
 
 **128 statisch belegte Formular-Aktionswerte.** Diese dürfen nicht unter einem einzigen Seitenrecht verschwinden. Die Fundstellen zeigen vorhandene Aktionsselektoren; sie beweisen für sich allein weder aktuelle Erreichbarkeit noch vollständige Autorisierung.
 
@@ -27,8 +27,8 @@ Gleiche Speicherfunktion mit anderer anschließender Navigation (Speichern, Spei
 | [app/Views/offers/block-edit.php:707](../../app/Views/offers/block-edit.php#L707) | Speichern und zur Übersicht | `save_action=save_overview` |
 | [app/Views/offers/block-edit.php:708](../../app/Views/offers/block-edit.php#L708) | Speichern und weiter | `save_action=save_next` |
 | [app/Views/offers/block-edit.php:709](../../app/Views/offers/block-edit.php#L709) | Baustein abschließen, speichern und weiter | `save_action=finish_save_next` |
-| [app/Views/offers/form.php:41](../../app/Views/offers/form.php#L41) | Speichern | `save_action=save` |
-| [app/Views/offers/form.php:41](../../app/Views/offers/form.php#L41) | Speichern und schließen | `save_action=save_close` |
+| [app/Views/offers/form.php:47](../../app/Views/offers/form.php#L47) | Speichern | `save_action=save` |
+| [app/Views/offers/form.php:47](../../app/Views/offers/form.php#L47) | Speichern und schließen | `save_action=save_close` |
 | [app/Views/offers/freight-pdf-check.php:7](../../app/Views/offers/freight-pdf-check.php#L7) | Bausteininstanz aktivieren | `action=enable_block_instance` |
 | [app/Views/offers/freight.php:117](../../app/Views/offers/freight.php#L117) | Excel-Matrix importieren | `action=import_offer_excel_matrix` |
 | [app/Views/offers/freight.php:183](../../app/Views/offers/freight.php#L183) | Frachtassistent-Ergebnis übernehmen | `action=freight_assistant_apply` |

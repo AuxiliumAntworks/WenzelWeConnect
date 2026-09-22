@@ -19,7 +19,7 @@ final class RouteDistanceRenderer
 
     public static function customerSection(array $routes, int $customerId, bool $canEdit): void
     {
-        echo '<div id="customer-routes" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="routes" role="tabpanel" aria-labelledby="customer-tab-button-routes" hidden>';
+        echo '<div id="customer-routes" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="addresses" role="tabpanel" aria-labelledby="customer-tab-button-addresses" hidden>';
         echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Gespeicherte Routen</h3><div class="w-small w-muted">Europaweit berechnete Straßenentfernungen mit unveränderlichem Adress-Snapshot.</div></div><a class="uk-button w-primary uk-button-small" href="/admin/tools/route-distance?customer_id='.(int)$customerId.'"><span uk-icon="world"></span> Entfernung berechnen</a></div>';
         echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Route</th><th>Absender</th><th>Empfänger</th><th>Entfernung</th><th>Berechnet</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
         foreach ($routes as $route) {

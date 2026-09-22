@@ -12,6 +12,7 @@ final class LoginSessionService
 {
     public static function completeMicrosoft(PDO $pdo, array $server, array &$session, array $user, string $email, array $graphUser = []): ?string {
         $userId = (int)$user['id'];
+        \App\Tenancy\TenantLoginAccess::guardGrant($pdo,$userId,$server,$session);
         // Eine neue Anmeldung darf keine Freigabe eines vorherigen Kontos erben.
         unset($session['user_id'], $session['2fa_passed'], $session['pre_2fa_user_id'],
             $session['pre_device_user_id'], $session['device_credential_id'],

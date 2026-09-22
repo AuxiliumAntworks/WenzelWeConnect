@@ -1,0 +1,2 @@
+ALTER TABLE leads ADD COLUMN is_sales_opportunity TINYINT NOT NULL DEFAULT 0;
+ALTER TABLE leads ADD COLUMN closing_probability INTEGER NULL;

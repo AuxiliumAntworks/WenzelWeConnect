@@ -22,6 +22,7 @@ final class Auth
     {
         return self::user() !== null
             && !empty($_SESSION['2fa_passed'])
+            && \App\Tenancy\TenantLoginAccess::allows(Database::pdo(), (int)$_SESSION['user_id'], $_SERVER)
             && self::deviceCredentialStillValid()
             && BrowserTestAccessService::sessionStillValid($_SESSION, $_SERVER);
     }

@@ -148,7 +148,13 @@ final class ServerErrorMonitor
         ob_start();
         if (function_exists('wenzel_render_static_500_page')) \wenzel_render_static_500_page();
         else echo '<!doctype html><html lang="de"><meta charset="utf-8"><title>Fehler 500</title><body><h1>Diese Seite konnte nicht geladen werden.</h1></body></html>';
-        $html=(string)ob_get_clean();$reference='<p>Fehlerreferenz: <strong>'.htmlspecialchars(self::$reference,ENT_QUOTES,'UTF-8').'</strong></p>';
-        echo str_contains($html,'</body>') ? str_replace('</body>',$reference.'</body>',$html) : $html.$reference;
+        $html=(string)ob_get_clean();$reference='<p class="w-error-reference">Fehlerreferenz: <strong>'.htmlspecialchars(self::$reference,ENT_QUOTES,'UTF-8').'</strong></p>';
+        if (str_contains($html, '<!-- WENZEL_ERROR_REFERENCE -->')) {
+            echo str_replace('<!-- WENZEL_ERROR_REFERENCE -->', $reference, $html);
+        } elseif (str_contains($html, '</main>')) {
+            echo str_replace('</main>', $reference.'</main>', $html);
+        } else {
+            echo str_contains($html,'</body>') ? str_replace('</body>',$reference.'</body>',$html) : $html.$reference;
+        }
     }
 }

@@ -18,6 +18,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         (string)($_SERVER['HTTP_USER_AGENT'] ?? '')
     );
     if ($access !== null) {
+        try { \App\Tenancy\TenantLoginAccess::guardGrant(Database::pdo(),(int)$access['user']['id'],$_SERVER,$_SESSION); }
+        catch (\DomainException) { $access=null; }
+    }
+    if ($access !== null) {
         $user = $access['user'];
         $userId = (int)$user['id'];
         @session_regenerate_id(true);

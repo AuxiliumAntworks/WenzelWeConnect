@@ -1,0 +1,87 @@
+<?php
+declare(strict_types=1);
+namespace App\Http\Controller;
+
+use App\Auth\Auth;
+use App\Core\Database;
+use App\Tenancy\{OfferReadMode,TenantLeadWriter,TenantWorkspace,PermissionFormContext,PermissionConflict};
+use DomainException;
+use InvalidArgumentException;
+
+final class TenantLeadFormController extends AbstractController
+{
+    public function create(): string { return $this->form(false); }
+    public function edit(): string { return $this->form(true); }
+
+    private function workspace(): array
+    {
+        Auth::requireLogin();Auth::requirePermission('customers.edit');
+        header('Cache-Control: no-store');
+        if(Auth::isViewAsActive()||Auth::isImpersonating())throw new DomainException('Bearbeitung ist im Ansichtswechsel gesperrt.');
+        $actor=(int)Auth::user()['id'];
+        $state=(new TenantWorkspace(Database::pdo()))->state($actor,$_SESSION);
+        $tenant=(int)($state['current']['id']??0);
+        $requested=isset($_GET['tenant'])?filter_var($_GET['tenant'],FILTER_VALIDATE_INT):$tenant;
+        if(!$tenant||$requested!==$tenant)throw new DomainException('Bitte den passenden Arbeitsmandanten wählen.');
+        return [$actor,$tenant,$state['revision']];
+    }
+
+    public function customers(): string
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if(!OfferReadMode::enabled()){http_response_code(404);return '{"items":[]}';}
+        try {
+            [$actor,$tenant]=$this->workspace();
+            $query=$_GET['q']??'';
+            if(!is_string($query))throw new InvalidArgumentException('Ungültige Suche.');
+            return json_encode(['items'=>(new TenantLeadWriter(Database::pdo()))->customers($actor,$tenant,$query)],JSON_THROW_ON_ERROR);
+        }catch(DomainException){http_response_code(403);return '{"items":[]}';}
+        catch(InvalidArgumentException){http_response_code(422);return '{"items":[]}';}
+    }
+
+    private function form(bool $edit): string
+    {
+        if(!OfferReadMode::enabled()) {
+            $legacy=new LeadController();
+            if($edit)$legacy->edit();else $legacy->create();
+            return '';
+        }
+        try {
+            [$actor,$tenant,$revision]=$this->workspace();
+            $writer=new TenantLeadWriter(Database::pdo());
+            if(!$writer->allowed($actor,$tenant))throw new DomainException('Kein Schreibrecht für Leads.');
+            $id=$edit?(filter_var($_GET['id']??null,FILTER_VALIDATE_INT)?:0):0;
+            if($edit&&$id<1)throw new InvalidArgumentException('Lead-ID fehlt.');
+            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
+                \csrf_check();
+                if(array_diff(array_keys($_POST),['_csrf','context','signature','subject','description','customer_id']))throw new InvalidArgumentException('Nicht unterstützte Formularfelder.');
+                foreach(['context','signature','subject','description'] as $key)if(!is_string($_POST[$key]??null))throw new InvalidArgumentException('Ungültiges Formular.');
+                $context=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$_SESSION['tenant_permission_form_key']??'',$actor);
+                if(($context['type']??null)!=='lead_write'||($context['tenant']??null)!==$tenant||($context['subject']??null)!==$id
+                    ||!is_int($context['offer']??null)||!is_int($context['customer']??null)||!is_string($context['expected']??null)||!is_string($context['request']??null))throw new DomainException('Falscher Formularbezug.');
+                if(($context['workspace']??null)!==$revision)throw new PermissionConflict('Arbeitsmandant wurde gewechselt. Bitte neu laden.');
+                $customer=filter_var($_POST['customer_id']??null,FILTER_VALIDATE_INT)?:0;
+                if($edit&&$customer!==$context['customer'])throw new DomainException('Kundenzuordnung darf nicht geändert werden.');
+                $saved=$writer->save($actor,$tenant,$id,$customer,$context['offer'],$context['expected'],$context['request'],$_POST['subject'],$_POST['description']);
+                $this->redirect('/admin/leads/show?'.http_build_query(['id'=>$saved,'tenant'=>$tenant,'saved'=>1]),303);
+            }
+            $lead=['subject'=>'','description'=>'','customer_id'=>0,'offer_id'=>0];$expected='';$customer=null;
+            if($edit) {
+                $current=$writer->context($actor,$tenant,$id);
+                if(!$current)throw new DomainException('Diese Lead-Bearbeitung ist noch nicht freigegeben.');
+                $lead=$current['lead'];$expected=$current['expected'];
+            } else {
+                $lead['customer_id']=filter_var($_GET['customer_id']??0,FILTER_VALIDATE_INT)?:0;
+                $lead['offer_id']=filter_var($_GET['offer_id']??0,FILTER_VALIDATE_INT)?:0;
+            }
+            if($lead['customer_id'])$customer=$writer->customer($actor,$tenant,(int)$lead['customer_id']);
+            $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+            $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'lead_write','subject'=>$id,
+                'customer'=>(int)$lead['customer_id'],'offer'=>(int)$lead['offer_id'],'expected'=>$expected,
+                'request'=>bin2hex(random_bytes(16)),'workspace'=>$revision],$_SESSION['tenant_permission_form_key']);
+            return $this->render('tenancy/lead-form',compact('edit','id','tenant','lead','customer','fields'));
+        }catch(PermissionConflict $error){http_response_code(409);return \e($error->getMessage());}
+        catch(DomainException $error){http_response_code(403);return \e($error->getMessage());}
+        catch(InvalidArgumentException $error){http_response_code(422);return \e($error->getMessage());}
+    }
+}

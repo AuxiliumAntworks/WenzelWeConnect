@@ -14,6 +14,17 @@ namespace App\Services {
         }
         public static function html(string $template, array $offer, array $user): string { return self::plain($template, $offer, $user); }
     }
+    final class SystemMailTemplateService {
+        public static function prepare(string $subject, string $body, bool $html, ?array $heading = null): array {
+            if ($heading !== ['customer'=>'Testkunde', 'title'=>'Kontraktlogistik 2026']) {
+                throw new \RuntimeException('Customer and offer title must be passed separately from the subject');
+            }
+            if (!str_starts_with($body, 'Neues Angebot: ')) {
+                throw new \RuntimeException('New-offer badge missing');
+            }
+            return [$body, $html];
+        }
+    }
     final class MailBadgeService {
         public static function withBadge(string $body, string $eyebrow): string { return $eyebrow.': '.$body; }
         public static function value(string $key, string $fallback=''): string { return $fallback; }

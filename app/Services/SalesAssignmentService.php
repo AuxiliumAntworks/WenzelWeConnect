@@ -66,10 +66,10 @@ final class SalesAssignmentService
             if($owns)$pdo->commit();
         } catch(\Throwable $e) {if($owns&&$pdo->inTransaction())$pdo->rollBack();throw $e;}
     }
-    public static function fromOfferForm(PDO $pdo,int $offerId,int $customerId,array $post,bool $canManage,bool $isNew,bool $customerChanged=false): void
+    public static function fromOfferForm(PDO $pdo,int $offerId,int $customerId,array $post,bool $canManage,bool $isNew,bool $customerChanged=false,?int $tenantId=null): void
     {
         $existing=self::offerSalesIds($pdo,$offerId);
-        $customerSales=self::customerSalesId($pdo,$customerId);
+        $customerSales=$tenantId===null?self::customerSalesId($pdo,$customerId):(int)((new \App\Tenancy\TenantCustomerRelation($pdo))->row($tenantId,$customerId)['default_sales_contact_id']??0);
         $default=$customerSales>0&&OfferContactRoleService::isValid($pdo,$customerSales,'sales')?[$customerSales]:[];
         // Customer selection is authoritative on creation/change, independent of submitted sales fields.
         if (($isNew || $customerChanged) && $default) { self::saveOffer($pdo,$offerId,$default,true); return; }

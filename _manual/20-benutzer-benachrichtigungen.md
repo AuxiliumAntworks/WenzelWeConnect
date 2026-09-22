@@ -4,13 +4,13 @@
 
 Unter **Benutzerverwaltung → Benutzer bearbeiten → Benachrichtigungen & Angebots-PDF** lassen sich E-Mail-Arten einzeln ein- und ausschalten. Das separate Formular speichert ausschließlich diese Präferenzen. Allgemeines Speichern der Benutzerstammdaten verändert sie nicht. Neue Benutzer zuerst anlegen, anschließend die Präferenzen pflegen. Benutzer mit `users.manage` dürfen sie administrieren; Sysadmin-Konten bleiben ausschließlich Sysadmins vorbehalten. Die POST-Route `/admin/users/notification-preferences` prüft Berechtigung und CSRF.
 
-Benutzer können dieselben Werte unter **Mein Profil → Persönliche Einstellungen** selbst ändern. Alle Schalter sind ohne gespeicherte Vorgabe eingeschaltet, ebenso die PDF-Anzeige. Es handelt sich um Filter für bereits vorgesehene Empfänger, nicht um zusätzliche Zugriffsrechte oder eine freie Empfängerauswahl. Globale Mail-/Reminder-Einstellungen gelten weiterhin zusätzlich.
+Benutzer können dieselben Werte unter **Mein Profil → Persönliche Einstellungen** selbst ändern. Ohne gespeicherte Vorgabe ist **Angebot für meinen Kunden angelegt (zusätzliche Vorabinformation)** ausgeschaltet. Die **Außendienstinformation nach Kundenversand**, die übrigen Benachrichtigungen und die PDF-Anzeige sind standardmäßig eingeschaltet. Bereits gespeicherte persönliche Werte haben Vorrang. Wer zuvor beide Angebotsmeldungen aktiviert gespeichert hat, schaltet die Vorabinformation hier ausdrücklich aus. Es handelt sich um Filter für bereits vorgesehene Empfänger, nicht um zusätzliche Zugriffsrechte oder eine freie Empfängerauswahl. Globale Mail-/Reminder-Einstellungen gelten weiterhin zusätzlich.
 
 ## Mailarten
 
 | Bereich | Einzeln schaltbare Benachrichtigungen |
 | --- | --- |
-| Eigene Kunden | Neues Angebot; neuer Lead; geänderter Lead |
+| Eigene Kunden | Angebotsanlage (optional, standardmäßig aus); neuer Lead; geänderter Lead |
 | Persönliche Lead-Verantwortung | Neue oder geänderte zugewiesene Leads |
 | Angebotsversand | Außendienstinformation nach Kundenversand; eigene Kopie der Kundenmail |
 | Angebotsfreigabe | Freigabe angefordert; Freigabe erteilt |
@@ -33,6 +33,12 @@ Angebotsanlagen einschließlich Kopien/Versionen sowie manuelle und integrierte 
 Einstellungen werden direkt am Versandweg geprüft. Externe Empfänger ohne Benutzerzuordnung behalten ihr bisheriges Verhalten. Mehrere interne Empfänger werden einzeln gefiltert. Unterdrückte Angebots-/Freigabemeldungen werden nicht als erfolgreich versendete Mail protokolliert. Freigaben bleiben ohne E-Mail bearbeitbar. Außendienst-Änderungsanforderungen bleiben bei deaktivierter Empfängermail mit dem Hinweis **E-Mail vom Empfänger deaktiviert** bestehen. Deaktivierte wiederkehrende Reminder werden nicht als versendet markiert und können nach erneutem Einschalten wieder fällig sein. Newsletter-Abschlussmeldungen werden bei Deaktivierung mit Hinweis abschließend abgearbeitet.
 
 Sicherheitsmails, Einladungen zur Anmeldung, ausdrücklich versendete Kunden-/Kontaktmails, manuelle Antworten auf Verbesserungsvorschläge und Testmails werden nicht durch diese Schalter unterdrückt. Öffentliche Kundenbestätigungen sowie Kunden-Reminder behalten ihre fachlichen Einstellungen. Ausdrücklich erneut angeforderte UID-/Importberichte verwenden den vorhandenen manuellen Versandpfad.
+
+## Darstellung der Angebots-Versandinformation
+
+Die Außendienstinformation nach dem Kundenversand zeigt im Systemmail-Rahmen den Badge **Neues Angebot**, darunter den **Kundennamen** als Überschrift und die **Angebotsbezeichnung** als separate Zeile. Der E-Mail-Betreff bleibt für Suche und Zuordnung erhalten, wird aber nicht erneut als lange Überschrift ausgegeben. Eine fehlende Bezeichnung erzeugt keine leere Zeile. Bestehende Nachrichtenvorlagen und Versandregeln bleiben erhalten.
+
+Der bisherige Standardwert `Angebot versendet` für `offer_sales_sent_notice_eyebrow` wird bei dieser Mail als `Neues Angebot` dargestellt; individuell abweichende Badge-Texte bleiben erhalten. Die Änderung benötigt keine Migration. Bei deaktiviertem Systemmail-Rahmen bleibt die konfigurierte Nachricht ohne den neuen Rahmen bestehen. Anlege- und Versandbenachrichtigung bleiben separate, persönlich schaltbare Ereignisse.
 
 ## PDF-Vorbelegung
 

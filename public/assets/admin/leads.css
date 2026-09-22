@@ -139,9 +139,27 @@ body.w-lead-editor-page {
 .w-lead-period-row.is-follow-up-overdue td:first-child { box-shadow: inset 3px 0 0 #d92d20; }
 .w-lead-type-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--wc-color-primary-strong); }
 .w-lead-type-cell .w-lead-type-icon svg { width: 1.75rem; height: 1.75rem; }
-.w-lead-live-search { min-width: 17.5rem; }
+.w-lead-live-search { min-width: 0; }
 .w-lead-live-meta { white-space: nowrap; }
-.w-lead-list-filters { grid-template-columns: minmax(17.5rem, 1fr) repeat(4, minmax(9rem, 0.55fr)) auto; }
+/* The live responsible picker needs room for its selection and metadata. */
+.w-lead-list-filters { grid-template-columns: minmax(17.5rem, 2fr) repeat(2, minmax(9rem, 1fr)) minmax(12rem, 1.2fr); align-items: start; flex-basis: 100%; }
+.w-lead-list-filters .w-lead-responsible-filter { grid-column: span 2; }
+.w-lead-list-filters .w-lead-filter-submit { grid-column: span 2; align-self: start; padding-top: 2rem; }
+.w-lead-list-filters .wc-company-picker__selected { color: var(--wc-color-dark); }
+.w-lead-list-filters .wc-company-picker__hint { color: #d0d3dc; }
+.w-lead-list-filters .wc-company-picker__label { min-height: 1.5rem; }
+.w-lead-list-filters .w-lead-live-search .wc-input { padding-left: 2.625rem; }
+.w-lead-list-actions-bar { width: 100%; justify-content: flex-start; }
+.w-lead-list-actions-bar .w-lead-live-meta:empty { display: none; }
+.w-lead-list-actions-bar .w-lead-live-meta:not(:empty) { flex-basis: 100%; }
+@media (max-width: 65rem) {
+  .w-lead-list-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 48.75rem) {
+  .w-lead-list-filters .w-lead-responsible-filter,
+  .w-lead-list-filters .w-lead-filter-submit { grid-column: 1; }
+  .w-lead-list-filters .w-lead-filter-submit { padding-top: 0; }
+}
 .w-lead-period-jumps { justify-content: flex-end; }
 .w-lead-period-divider td {
   padding: var(--wc-space-3) var(--wc-space-4) var(--wc-space-2);

@@ -5,6 +5,9 @@ $_ENV['SYSTEM_ERROR_REPORT_DIR']=$argv[2] ?? getenv('SYSTEM_ERROR_REPORT_DIR');
 $_SERVER['REQUEST_URI']='/admin/settings/shippingnet-companies?id=7&token=hidden-value';
 $_SERVER['REQUEST_METHOD']='GET';
 ini_set('display_errors','0');
+function wenzel_render_static_500_page(): void {
+    readfile(dirname(__DIR__,2).'/_error/500.html');
+}
 App\Core\ServerErrorMonitor::register(dirname(__DIR__,2));
 App\Core\ServerErrorMonitor::setNotifier(static function():void {
     $directory=App\Core\ServerErrorMonitor::directory();

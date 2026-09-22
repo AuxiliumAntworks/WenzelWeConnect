@@ -2,6 +2,10 @@
 
 Die Auswertung ist unter `/admin/offers/statistik` über „Angebote nach Typ“ in der Angebotsübersicht und der Statusauswertung erreichbar. Anmeldung sowie beide Berechtigungen `offers.view` und `offers.analytics` sind erforderlich. Sie umfasst den gesamten Angebotsbestand innerhalb der ausgewählten Filter, entsprechend der bestehenden Statusauswertung.
 
+In der Angebotsübersicht (auch „Meine Angebote“) öffnet ein Klick auf die ganze Tabellenzeile das jeweilige Angebot. Per Tastatur lässt sich die fokussierte Zeile mit Enter oder Leertaste öffnen. PDF, Bearbeiten und Freigabe bleiben eigenständige Aktionen.
+
+Das Badge „Heruntergeladen“ zeigt bei Mausberührung oder Tastaturfokus Datum und Uhrzeit des letzten gespeicherten Downloads (`downloaded_at` oder der neuere Zugriff aus `offer_public_pdf_access_log` in der regulären Angebotsliste). Das Badge „Angenommen“ zeigt entsprechend den Annahmezeitpunkt (`accepted_at`, ersatzweise `customer_response_at` bei angenommener Kundenantwort). Ohne gültigen gespeicherten Zeitpunkt erscheint kein Zeit-Tooltip.
+
 ## Auswahl und Zählweise
 
 - Grundlage ist `offers.offer_date`, nicht das technische Erstellungs-, Versand- oder Abschlussdatum. Angezeigt wird der **aktuelle** Status dieser Angebotskohorte, keine historische Statusaufnahme. Spätere Entscheidungen verändern auch frühere Monatsquoten.
@@ -98,3 +102,52 @@ Der Excel-Browsertest startet einen kurzlebigen PHP-Testserver auf Loopback mit 
 ### Gültigkeitsdatum in der Angebotsliste
 
 Die Detailansicht `/admin/offers/statistik/angebote` zeigt „Gültig bis“ aus `offers.valid_until` als eigene Spalte (TT.MM.JJJJ). Der Listenexport enthält den Wert als echte Excel-Datumszelle. Fehlende oder ungültige Altwerte, insbesondere `0000-00-00`, erscheinen als „–“ in der Webansicht und als leere Excel-Zelle. Die Zeitraumfilter beziehen sich weiterhin auf `offer_date`; Gültigkeitsdaten verändern keine Kennzahlen. Keine Migration erforderlich.
+
+## Interne Umsatzplanung im Angebot
+
+Beim Anlegen und Bearbeiten gibt es den Abschnitt „Umsatzplanung“ mit erwartetem Umsatz in EUR, Zeitraum (pro Jahr, pro Monat, pro Woche oder einmalig) und optionaler Abschlusswahrscheinlichkeit (10, 25, 50, 75 oder 100 %). Betrag und Wahrscheinlichkeit dürfen leer bleiben und später entfernt werden. Die Betragseingabe formatiert Tausenderpunkte und zwei Nachkommastellen wie bei Leads; maximal 9.999.999.999.999,99 EUR. Der Planungsbetrag bleibt auch bei einer anderen Angebotswährung ausdrücklich in EUR.
+
+Die interne Angebotsansicht zeigt Betrag samt Zeitraum und Wahrscheinlichkeit. Diese Einschätzung ändert weder Angebotspreise noch Kunden-PDF, öffentliche Angebotsansicht oder bestehende Erfolgsstatistik. Kopien und neue Versionen übernehmen die Werte; anschließend können sie im üblichen Bearbeitungsablauf angepasst werden. Vorhandene Bearbeitungsrechte gelten zusätzlich zur Berechtigung für die Umsatzplanung. Angebotssperren schützen weiterhin die Dokumentdaten; die separate Umsatzplanung bleibt bearbeitbar.
+
+Deployment: Migration `335_offer_sales_potential.sql` über den bestehenden Migrationsablauf ausführen. Sie ergänzt `offers.expected_revenue` (DECIMAL(15,2), nullable), `expected_revenue_period` (Standard `year`) und `closing_probability` (nullable). Bestehende Angebote erhalten keine geschätzten Beträge oder Wahrscheinlichkeiten. Ohne vollständige Migration werden keine Eingabefelder angeboten; ein entsprechender Speicherrequest wird abgewiesen. Ältere offene Formulare ohne den neuen Formularmarker lassen gespeicherte Planungswerte unverändert. Speicherung der neuen Felder erfolgt im selben INSERT/UPDATE wie die Angebotsstammdaten.
+
+## Darstellung der Angebotsübersicht
+
+Die Desktopliste fasst Kunde, Projektbezeichnung (nur wenn vorhanden) und Angebotsbezeichnung in einer Spalte zusammen. Inhaber, Außendienst und Disposition haben schmale Personenspalten. Status erscheint über einer einzelnen Reihe der verfügbaren Aktionsbuttons. Das Gültigkeitsdatum wird kurz und ohne Umbruch angezeigt, beispielsweise „gültig bis 05.10.26“. Im Angebotsfilter entfällt der allgemeine Tipptext der Firmen-Livesuche, damit die Suchfelder ausgerichtet bleiben. Keine Datenbankmigration erforderlich; die gemeinsame Firmen-Livesuche und das Listen-CSS müssen mit bereitgestellt werden.
+
+## Berechtigung für Umsatzpotenzial und Wahrscheinlichkeit
+
+Migration `336_offer_sales_potential_permission.sql` ergänzt die Berechtigung `offers.sales_potential` („Angebots-Umsatzplanung“). Die Rolle `sales_external` (Außendienst) erhält sie standardmäßig; Superadmin und Sysadmin haben entsprechend der bestehenden Rechtehierarchie Vollzugriff. Eine aktive Rollenansicht berücksichtigt die ausgewählte Rolle.
+
+Für andere Benutzer unter **Benutzer → Bearbeiten → Rollen** die zusätzliche Rolle **Angebots-Umsatzplanung** aktivieren und speichern. Diese Zusatzrolle erteilt ausschließlich die neue Berechtigung; sie erweitert weder die sichtbaren Angebote noch die allgemeinen Bearbeitungsrechte. Alternativ kann die Berechtigung einer vorhandenen Rolle unter Rollen/Berechtigungen zugeordnet werden. Zum Entziehen die Zusatzrolle beziehungsweise Berechtigung entfernen; weitere zugewiesene Rollen können denselben Zugriff weiterhin gewähren.
+
+Berechtigte Benutzer sehen in der Angebotsübersicht das erwartete Umsatzpotenzial mit Zeitraum und darunter die Abschlusswahrscheinlichkeit, auch auf mobilen Angebotskarten. Ohne Berechtigung fehlen Spalte, Detailabschnitt und Eingabefelder vollständig. Direkte Speicherrequests mit dem Umsatzplanungsmarker werden serverseitig abgewiesen; normale Angebotsänderungen ohne diesen Marker erhalten bestehende Werte. Die neue Anzeige betrifft die reguläre Angebotsübersicht; der lokale Mandantenpilot bleibt bei seiner begrenzten Projektion ohne diese Finanzfelder. Leads sind von dieser Angebotsberechtigung nicht betroffen.
+
+Die Umsatzanzeige verwendet die Kurzform „€ 300T pro Jahr | 25%“ ohne Feldbeschriftungen. Ab 1.000 EUR steht T für Tausend (höchstens zwei gerundete Nachkommastellen). Nur vorhandene Werte erscheinen, der senkrechte Trennstrich nur bei beiden Angaben. Das Eingabeformular zeigt weiterhin den vollständigen Betrag.
+
+Kundeninformationen werden in zwei Zeilen dargestellt: Kundenname, darunter „Projekt | Angebotsbezeichnung“. Ohne Projekt erscheint nur die Angebotsbezeichnung; ohne Angebotsbezeichnung nur das Projekt. Dies gilt auch für mobile Karten.
+
+## Umsatzplanung bei gesperrten Angeboten
+
+Über **Umsatzplanung bearbeiten** in der Angebotsdetailansicht oder im Sperrhinweis lässt sich die interne Planung auch bei versendeten, angenommenen, abgelehnten und anderweitig gesperrten Angeboten ändern. Die separate Seite `/admin/offers/sales-potential?id=…` benötigt `offers.view`, `offers.edit` und `offers.sales_potential`. Der Link ist auch ohne bisher erfasste Planungswerte verfügbar.
+
+Der CSRF-geschützte Speicherweg schreibt ausschließlich erwarteten Umsatz, Zeitraum und Abschlusswahrscheinlichkeit. Status, Versand-/Entsperrungsdaten, Titel, Preise und Notizen bleiben erhalten; es wird keine Entsperrung ausgelöst. Das Audit-Ereignis lautet `offer.sales_potential.saved`. Versteckte und nicht vorhandene Angebote werden abgewiesen. Der lokale Mandantenpilot bleibt für diesen zusätzlichen Legacy-Schreibweg gesperrt. Keine weitere Datenbankmigration über 335/336 hinaus erforderlich.
+
+Der Bereich „Umsatzplanung“ befindet sich innerhalb der Angebots-Aktionsfläche direkt unter „Kommunikation“ in derselben Spalte.
+
+## Externe Auftragsnummern am Angebot
+
+Unter „Auftragsabwicklung“ können mehrere Nummern für **Shipping.net** und **Translogica** hinterlegt werden. System auswählen, Nummer eingeben und den Plus-Button („Hinzufügen“) wählen. Das × am jeweiligen Eintrag („Entfernen“) löscht ausschließlich den zugehörigen Listeneintrag, keinen Auftrag im externen System. Eine Korrektur erfolgt durch Entfernen und erneutes Hinzufügen. Es erfolgt keine automatische Übertragung an Shipping.net oder Translogica.
+
+Bestehende Shipping.net-Nummern werden automatisch angezeigt. Je Angebot sind bis zu 100 Einträge mit jeweils maximal 100 Zeichen möglich. Dieselbe Nummer ist je System einmal zulässig, in unterschiedlichen Systemen darf sie erneut vorkommen. Führende Nullen bleiben erhalten. `offers.edit` ist für Änderungen erforderlich; reine Leser sehen nur die Liste. Wie bisher sind operative Auftragsnummern auch bei angenommenen oder inhaltlich gesperrten Angeboten pflegbar. Der Mandantenpilot erhält hierdurch keine neue Schreibfunktion.
+
+Voraussetzung ist Migration `337_offer_external_order_numbers.sql`. Die Liste wird in `offers.external_order_numbers_json` gespeichert; NULL liest den bisherigen Wert aus `shippingnet_order_number`. Nach Änderungen spiegelt das alte Feld die erste verbleibende Shipping.net-Nummer. Eine leere Liste wird als `[]` gespeichert. Veraltete Einzelfeldformulare werden nach Migration abgewiesen und müssen neu geladen werden. Hinzufügen/Entfernen wird als `offer.operational_data.updated` mit Vorher-/Nachher-Werten protokolliert. Neue Versionen und Duplikate übernehmen wie bisher keine operativen Auftragsnummern.
+# Persönliche Angebotserfolge im Dashboard
+
+Seit 22.09.2026 erscheinen unter der Begrüßung bis zu zwei Erfolgskarten für versendete und angenommene Angebote des abgeschlossenen Vortags. Grundlage ist derselbe persönliche Funktions-/Anlagebezug wie im Dashboard, kein Vergleich zwischen Mitarbeitenden. Daher lautet die Meldung „deiner Angebote“ und behauptet nicht, dass der angemeldete Benutzer selbst den Versand durchgeführt hat.
+
+Ein Tagesbestwert wird nur bei strikt mehr Angeboten als an jedem früheren erfassten Tag angezeigt. Andernfalls erscheint eine Meldung, wenn die Anzahl strikt über dem Tagesdurchschnitt der vorherigen 28 Kalendertage liegt. Tage ohne Aktivität zählen mit null; der Vortag selbst und der laufende Tag sind aus dem Vergleich ausgeschlossen. Pro Kennzahl muss mindestens ein älteres Ereignis vor oder am Beginn des Vergleichszeitraums vorliegen. Ohne Historie, ohne Aktivität oder bei Gleichstand zum Durchschnitt bleibt die Karte verborgen. Die Vergleichsbasis steht sichtbar in der Karte.
+
+Gezählt werden Angebotsdatensätze anhand `sent_at` beziehungsweise bei aktuell angenommenen Angeboten `accepted_at` (ersatzweise `customer_response_at`). Wiederholter Versand desselben Angebots erzeugt keine weiteren Zählungen. Fehlende Zeitstempel werden nicht aus Änderungsdaten geschätzt. Bestwerte gelten für den aktuellen zugeordneten und noch vorhandenen Datenbestand; gelöschte oder neu zugeordnete Angebote können den Vergleich ändern. Es gilt die Anwendungszeitzone. Benötigt `offers.view`; ohne angemeldeten Benutzer und im Mandantenpilot bleibt diese globale Auswertung ausgeschaltet.
+
+Keine Migration, kein externer Dienst, keine KI-Abfrage und keine Benachrichtigungen. Gemeinsam ausliefern: `DashboardOfferAchievementService`, aktualisierten `DashboardController`, Dashboard-View und neue Teilansicht `dashboard/offer-achievements.php`. Regressionen: `dashboard_offer_achievement_test.php` und `dashboard_offer_achievement_browser_test.js`.

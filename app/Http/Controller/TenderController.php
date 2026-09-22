@@ -27,11 +27,14 @@ final class TenderController extends AbstractController
         }
         try {
             $categoryFilter = \App\Services\TenderCategoryService::filter($_GET['category_code'] ?? '');
+            $signalFilter = \App\Services\TenderSignalFilterService::filter($_GET['signal'] ?? '');
         } catch (\InvalidArgumentException $error) {
             http_response_code(422);
             return $this->render('tenders/unavailable', ['title'=>'Ausschreibungen', 'message'=>$error->getMessage()]);
         }
         $category = $categoryFilter['value'];
+        $signal = $signalFilter['value'];
+        if ($signal === 'grey' && $status === '') { $status = '_all'; }
         $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
         $sortOptions = [
             'created_desc' => 'Erstellt – neueste zuerst',
@@ -74,6 +77,7 @@ final class TenderController extends AbstractController
             $params[':customer_id'] = $customerId;
         }
         if ($categoryFilter['sql'] !== '') { $where[] = $categoryFilter['sql']; $params += $categoryFilter['params']; }
+        if ($signalFilter['sql'] !== '') { $where[] = $signalFilter['sql']; $params += $signalFilter['params']; }
         $whereSql = $where ? ' WHERE '.implode(' AND ', $where) : '';
         $countStmt = $pdo->prepare('SELECT COUNT(*) FROM tenders t JOIN customers c ON c.id=t.customer_id'.$whereSql);
         $countStmt->execute($params);
@@ -95,8 +99,10 @@ final class TenderController extends AbstractController
 
         return $this->render('tenders/index', [
             'rows' => $stmt->fetchAll() ?: [],
+            'canViewTenderSalesPotential' => \App\Services\TenderSalesPotentialService::canView() && \App\Services\TenderSalesPotentialService::ready($pdo),
             'query' => $query,
             'category' => $category,
+            'signal' => $signal,
             'status' => $status,
             'customerId' => $customerId,
             'sort' => $sort,

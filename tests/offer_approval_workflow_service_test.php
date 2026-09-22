@@ -49,3 +49,16 @@ mailSame('not_requested',communicationOffer($pdo)['approval_status'],'Unlock inv
 mailSame(0,(int)$pdo->query('SELECT COUNT(*) FROM offer_approvals WHERE offer_id=21')->fetchColumn(),'Unlock removes old decisions');
 mailSame(1,(int)$pdo->query('SELECT COUNT(*) FROM offer_approvals WHERE offer_id=22')->fetchColumn(),'Other offer remains unchanged');
 echo "offer approval workflow service test passed\n";
+
+// The tenant pilot must reject indirect legacy callers before schema writes or delivery callbacks.
+$_ENV['APP_ENV']='local'; $_ENV['TENANT_OFFER_READS']='1';
+$beforeEvents=$events;
+$beforeApprovalRows=$pdo->query('SELECT * FROM offer_approvals ORDER BY id')->fetchAll();
+try {
+    $service->execute($pdo,21,'request',['approver_contact_ids'=>[11]],$joerg,true);
+    throw new RuntimeException('Unscoped tenant approval was allowed');
+} catch (DomainException) {}
+mailSame($beforeEvents,$events,'Blocked tenant call must not notify or archive');
+mailSame($beforeApprovalRows,$pdo->query('SELECT * FROM offer_approvals ORDER BY id')->fetchAll(),'Blocked tenant call must not mutate approvals');
+unset($_ENV['APP_ENV'],$_ENV['TENANT_OFFER_READS']);
+echo "legacy approval tenant guard passed\n";

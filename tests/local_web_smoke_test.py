@@ -47,10 +47,14 @@ else:
     status,_,page,_=get('/admin/offers/show?id=1')
     assert status==200
     csrf=re.search(r'name="_csrf"[^>]*value="([^"]+)"',page).group(1)
-    status,_,page,url=get('/admin/offers/operational-data',{'_csrf':csrf,'offer_id':1,'shippingnet_order_number':'LOCAL-SMOKE-001'})
+    multiple_orders = 'name="order_action"' in page
+    order_fields = {'order_action':'add','order_system':'shippingnet','order_number':'LOCAL-SMOKE-001'} if multiple_orders else {'shippingnet_order_number':'LOCAL-SMOKE-001'}
+    status,_,page,url=get('/admin/offers/operational-data',dict(order_fields, _csrf=csrf, offer_id=1))
     assert status==200 and 'LOCAL-SMOKE-001' in page, 'Operational form round trip failed'
     results.append({'write':'Synthetic offer Shipping.net number saved through real HTTP controller'})
-    get('/admin/offers/operational-data',{'_csrf':'invalid-token','offer_id':1,'shippingnet_order_number':'LOCAL-CSRF-MUST-NOT-SAVE'})
+    invalid_fields = dict(order_fields)
+    invalid_fields['order_number' if multiple_orders else 'shippingnet_order_number'] = 'LOCAL-CSRF-MUST-NOT-SAVE'
+    get('/admin/offers/operational-data',dict(invalid_fields, _csrf='invalid-token', offer_id=1))
     status,_,page,_=get('/admin/offers/show?id=1')
     assert status==200 and 'LOCAL-SMOKE-001' in page and 'LOCAL-CSRF-MUST-NOT-SAVE' not in page
     results.append({'csrf':'Invalid token did not change the synthetic offer'})

@@ -26,6 +26,8 @@ final class CustomerPaymentTermsService
 
     /** @return list<array{days:int,discount_percent:float}> */
     public static function discountTiers(PDO $pdo, int $customerId): array {
+        $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
+        if($context!==null)return (new \App\Tenancy\TenantCustomerRelation($pdo))->tiers($context['tenant'],$customerId);
         if ($customerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_payment_discount_tiers')) { return []; }
         $stmt = $pdo->prepare('SELECT days, discount_percent FROM customer_payment_discount_tiers WHERE customer_id=:customer_id ORDER BY sort_order, days, id');
         $stmt->execute([':customer_id'=>$customerId]);

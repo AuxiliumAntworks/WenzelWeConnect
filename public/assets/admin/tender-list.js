@@ -41,6 +41,15 @@
         });
     }, delay);
   }
+  results.addEventListener('click', function (event) {
+    var link = event.target.closest('a[data-tender-signal]');
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    var next = new URL(link.href);
+    document.getElementById('tenderSignalFilter').value = link.dataset.tenderSignal;
+    document.getElementById('tenderLiveSearchStatus').value = next.searchParams.get('status') || '';
+    search(0);
+  });
   input.addEventListener('input', function (event) { if (!event.isComposing) search(250); });
   input.addEventListener('compositionend', function () { search(250); });
   form.querySelectorAll('select').forEach(function (select) {

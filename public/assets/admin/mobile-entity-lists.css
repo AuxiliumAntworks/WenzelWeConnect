@@ -775,6 +775,11 @@
     outline-offset: -3px;
   }
 
+  .w-mobile-offer-summary__status [uk-tooltip] {
+    position: relative;
+    z-index: 2;
+  }
+
   .w-mobile-offer-heading {
     display: block;
     margin-top: 16px;
@@ -998,4 +1003,59 @@
   .w-offers-actionbar .w-offer-list-footer .uk-button { width: 100%; white-space: normal; }
   .w-offer-list-admin-actions > .w-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .w-offer-list-admin-actions .uk-button { width: 100%; }
+}
+
+/* Compact offer list: narrow team columns and status above one action row. */
+@media (min-width: 761px) {
+  .w-offer-list-table th.wc-owner-cell,
+  .w-offer-list-table td.wc-owner-cell {
+    width: 1%;
+    padding-left: 5px;
+    padding-right: 5px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .w-offer-list-table .w-mobile-list-action-cell { width: 1%; }
+  .w-offer-list-status-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .w-offer-list-status { text-align: right; }
+  .w-offer-list-table .w-offer-list-actions__row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+}
+
+.w-offer-list-valid-until { white-space: nowrap; }
+
+#offersFilterForm .wc-company-picker__hint:empty { display: none; }
+
+/* Equal status widths in desktop rows and mobile offer cards. */
+.w-offer-list-table .w-offer-list-status > .uk-label,
+.w-offer-list-table .w-mobile-offer-summary__status > .uk-label {
+  box-sizing: border-box;
+  width: 150px;
+  min-width: 150px;
+  max-width: 150px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  justify-content: center;
+}
+
+@media (min-width: 761px) {
+  .w-offer-list-table .w-offer-list-actions__row { width: 150px; }
+  .w-offer-list-table .w-offer-list-actions__row > .uk-button {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0!important;
+    padding-left: 0!important;
+    padding-right: 0!important;
+    box-sizing: border-box;
+  }
+  .w-offer-list-table .w-offer-list-actions__row .w-offer-list-desktop-label { display: none; }
 }

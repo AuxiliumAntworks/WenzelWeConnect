@@ -18,7 +18,7 @@ final class OfferReadFilter
         $filter = [
             'where'=>[
                 'o.tenant_id=:object_tenant',
-                'EXISTS (SELECT 1 FROM customers scope_customer WHERE scope_customer.id=o.customer_id AND scope_customer.tenant_id=o.tenant_id)',
+                'EXISTS (SELECT 1 FROM customer_tenant_relations scope_customer WHERE scope_customer.customer_id=o.customer_id AND scope_customer.tenant_id=o.tenant_id)',
                 'EXISTS (SELECT 1 FROM ('.OfferActionPermissionResolver::DECISION_SQL.') permission_rows HAVING COALESCE(MAX(data_override),MAX(data_level),0)>=:required_level AND COALESCE(MAX(action_override),MAX(action_allowed),0)=1)',
                 OfferObjectScope::SQL,
             ],

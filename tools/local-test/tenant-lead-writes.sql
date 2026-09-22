@@ -1,0 +1,14 @@
+CREATE TABLE tenant_lead_write_audit (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ tenant_id INT UNSIGNED NOT NULL,
+ lead_id BIGINT UNSIGNED NOT NULL,
+ actor_id INT UNSIGNED NOT NULL,
+ request_key CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ operation VARCHAR(10) NOT NULL,
+ old_data LONGTEXT NULL,
+ new_data LONGTEXT NOT NULL,
+ occurred_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ UNIQUE KEY(tenant_id,actor_id,request_key),
+ FOREIGN KEY(tenant_id,lead_id) REFERENCES leads(tenant_id,id) ON DELETE RESTRICT,
+ FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

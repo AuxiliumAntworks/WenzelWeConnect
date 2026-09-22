@@ -1,0 +1,32 @@
+<?php
+// Guarded disposable MariaDB workflow fixture; copied arrays deliberately model corrupt cross-references.
+$pdo->exec("UPDATE offer_block_instances SET data_json='{}' WHERE id=101");
+$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='tariff' AND resource_id=2");
+$pdo->exec('CREATE TABLE freight_tariff_zones(id INT PRIMARY KEY,tariff_set_id INT)');
+$pdo->exec('CREATE TABLE freight_tariff_price_rows(id INT PRIMARY KEY,tariff_set_id INT)');
+$pdo->exec('INSERT INTO freight_tariff_zones VALUES(1,1),(2,2)');
+$pdo->exec('INSERT INTO freight_tariff_price_rows VALUES(1,1),(2,2)');
+$calculation=new App\Tenancy\TenantOfferCalculationAccess($pdo);
+$base=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->capture($w,1);
+$calculation->validate($w,$base);
+$bad=$base;$bad['offer_freight_matrix_cells'][0]['offer_matrix_row_id']=2;
+$fails(fn()=>$calculation->validate($w,$bad));
+$bad=$base;$bad['offer_freight_matrix_rows'][]=['id'=>3,'offer_matrix_id'=>3];$bad['offer_freight_matrices'][]=['id'=>3,'offer_id'=>1];$bad['offer_freight_matrix_cells'][0]['offer_matrix_row_id']=3;
+$fails(fn()=>$calculation->validate($w,$bad));
+$good=$base;$good['offer_freight_tariff_lines'][]=['id'=>9,'offer_id'=>1,'block_instance_id'=>101,'tariff_set_id'=>1,'zone_id'=>1,'price_row_id'=>1];
+$calculation->validate($w,$good);
+$bad=$good;$bad['offer_freight_tariff_lines'][0]['zone_id']=2;
+$fails(fn()=>$calculation->validate($w,$bad));
+$bad=$good;$bad['offer_freight_tariff_lines'][0]['price_row_id']=2;
+$fails(fn()=>$calculation->validate($w,$bad));
+$bad=$base;$bad['offer_block_instances'][0]['data_json']='{"logistics_child_ids":[102]}';
+$fails(fn()=>$calculation->validate($w,$bad));
+$bad=$base;$bad['offer_freight_matrices'][0]['tenant_id']=$g;
+$fails(fn()=>$calculation->validate($w,$bad));
+$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$g WHERE resource_kind='tariff' AND resource_id=1");
+$fails(fn()=>$calculation->validate($w,$good));
+$pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('tariff',1,$w,1,NOW())");
+$calculation->validate($w,$good);
+$pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='tariff' AND resource_id=1 AND tenant_id=$w");
+$fails(fn()=>$calculation->validate($w,$good));
+echo "Calculation references: same-offer children, same-matrix rows, matching tariff zones/prices and explicit grant/revocation passed.\n";

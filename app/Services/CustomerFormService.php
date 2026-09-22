@@ -8,8 +8,10 @@ use App\Core\Audit;
 
 final class CustomerFormService
 {
-    public function process(PDO $pdo, int $id, array $query, array $input, array $files, array &$state, string $method, ?int $actorId, bool $canManageSales, bool $canManageNewsletters, array $server): array
+    public function process(PDO $pdo, int $id, array $query, array $input, array $files, array &$state, string $method, ?int $actorId, bool $canManageSales, bool $canManageNewsletters, array $server, ?array $tenantContext=null): array
     {
+    $relation=new \App\Tenancy\TenantCustomerRelation($pdo);
+    if($tenantContext!==null)LoadSecuringService::ensureSchema($pdo);
     // Bei Neuanlage darf der Ersteller zuordnen; vor Vergabe der neuen ID festhalten.
     $canManageSales = $id === 0 || $canManageSales;
     $hasCustomerRecovery=!empty($state['customer_form_recovery']) && is_array($state['customer_form_recovery']);
@@ -45,12 +47,21 @@ final class CustomerFormService
         $translogicaMain = \App\Services\CustomerExternalNumberService::translogica($pdo, $id, null);
         if (trim((string)($translogicaMain['source_customer_number'] ?? '')) !== '') { $numbers['TL'] = (string)$translogicaMain['source_customer_number']; }
         try { $paymentDiscountTiers = \App\Services\CustomerPaymentTermsService::discountTiers($pdo, $id); } catch (Throwable $e) { error_log('Customer payment discount tiers load failed: '.$e->getMessage()); }
+        if($tenantContext===null){
         try { $customerRequestAccess = \App\Services\CustomerAccessService::find($pdo, $id); } catch (Throwable $e) { error_log('Customer request access load failed: '.$e->getMessage()); }
         try { $customerOrderAccess = \App\Services\CustomerAccessService::find($pdo, $id, 'order'); } catch (Throwable $e) { error_log('Customer order access load failed: '.$e->getMessage()); }
         try { $customerOrderAddresses = \App\Services\CustomerAccessService::addresses($pdo, $customer); } catch (Throwable $e) { error_log('Customer order addresses load failed: '.$e->getMessage()); }
         try { $customerPriceLists = CustomerPriceListService::forCustomer($pdo, $id); } catch (Throwable $e) { error_log('Customer price lists load failed: '.$e->getMessage()); }
         try { $customerPriceListOfferOptions = CustomerPriceListService::offerOptions($pdo, $id); } catch (Throwable $e) { error_log('Customer price list offers load failed: '.$e->getMessage()); }
+        }
         try { $loadSecuringProfile = LoadSecuringService::customerProfile($pdo, $id); } catch (Throwable $e) { error_log('Customer load securing load failed: '.$e->getMessage()); }
+    }
+    if($tenantContext!==null){
+        $customer=$relation->overlay($customer+['id'=>$id],$tenantContext['tenant']);
+        if(!$customer['tenant_relation_exists'])$customer['status']='active';
+        $paymentDiscountTiers=$relation->tiers($tenantContext['tenant'],$id);
+        $canManageSales=$canManageSales || empty($customer['default_sales_contact_id']);
+        $customerRequestAccess=null;$customerOrderAccess=null;$customerPriceLists=[];$customerPriceListOfferOptions=[];
     }
     if ($method !== 'POST' && !empty($state['customer_form_recovery']) && is_array($state['customer_form_recovery'])) {
         $recovery = $state['customer_form_recovery'];
@@ -142,13 +153,13 @@ final class CustomerFormService
                 return ['redirect'=>'/admin/customers/create?error=duplicate-address'];
             }
         }
-        if (!$canManageSales && $id > 0) { unset($customerData['default_sales_contact_id']); }
+        if ($tenantContext===null && !$canManageSales && $id > 0) { unset($customerData['default_sales_contact_id']); }
         if ($id === 0 && !self::validCreationSalesSelection($pdo, $input['default_sales_contact_id'] ?? null)) {
             $state['customer_upload_error'] = 'Bitte wählen Sie einen Außendienst oder ausdrücklich „Kein Standard-Außendienst“.';
             $customerData['default_sales_contact_id'] = '';
             $state['customer_form_recovery'] = [
                 'customer_id'=>0,
-                'customer'=>$customerData,
+                'customer'=>$customerData+($tenantData??[]),
                 'system_TL'=>(string)($input['system_TL'] ?? ''),
                 'shippingnet_customer_number'=>(string)($input['shippingnet_customer_number'] ?? ''),
                 'shippingnet_address_number'=>(string)($input['shippingnet_address_number'] ?? ''),
@@ -163,7 +174,7 @@ final class CustomerFormService
             $state['customer_upload_error'] = 'Das Netto-Zahlungsziel muss zwischen 0 und 3650 Tagen liegen.';
             $state['customer_form_recovery'] = [
                 'customer_id'=>$id,
-                'customer'=>$customerData,
+                'customer'=>$customerData+($tenantData??[]),
                 'payment_discount_tiers'=>array_map(static fn($days, $percent): array => ['days'=>$days, 'discount_percent'=>$percent], (array)($input['payment_discount_days'] ?? []), (array)($input['payment_discount_percent'] ?? [])),
             ];
             return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=payment-terms' : '/admin/customers/create?error=payment-terms'];
@@ -178,7 +189,7 @@ final class CustomerFormService
             $state['customer_upload_error'] = $paymentTermsException->getMessage();
             $state['customer_form_recovery'] = [
                 'customer_id'=>$id,
-                'customer'=>$customerData,
+                'customer'=>$customerData+($tenantData??[]),
                 'payment_discount_tiers'=>array_map(static fn($days, $percent): array => ['days'=>$days, 'discount_percent'=>$percent], (array)($input['payment_discount_days'] ?? []), (array)($input['payment_discount_percent'] ?? [])),
             ];
             return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=payment-terms' : '/admin/customers/create?error=payment-terms'];
@@ -205,7 +216,7 @@ final class CustomerFormService
         $translogicaAddressNumberPosted = trim((string)($input['translogica_address_number'] ?? ''));
         if (($shippingnetCustomerNumberPosted !== '' || $shippingnetAddressNumberPosted !== '' || $translogicaCustomerNumberPosted !== '' || $translogicaAddressNumberPosted !== '') && $shippingnetSchemaError !== null) {
             $state['customer_upload_error'] = 'Die Logistikportal-Nummern konnten wegen eines nicht aktuellen Datenbankstands nicht gespeichert werden. '.$shippingnetSchemaError;
-            $state['customer_form_recovery'] = ['customer_id'=>$id,'customer'=>$customerData,'system_TL'=>$translogicaCustomerNumberPosted,'shippingnet_customer_number'=>$shippingnetCustomerNumberPosted,'shippingnet_address_number'=>$shippingnetAddressNumberPosted,'translogica_address_number'=>$translogicaAddressNumberPosted];
+            $state['customer_form_recovery'] = ['customer_id'=>$id,'customer'=>$customerData+($tenantData??[]),'system_TL'=>$translogicaCustomerNumberPosted,'shippingnet_customer_number'=>$shippingnetCustomerNumberPosted,'shippingnet_address_number'=>$shippingnetAddressNumberPosted,'translogica_address_number'=>$translogicaAddressNumberPosted];
             return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=shippingnet-schema' : '/admin/customers/create?error=shippingnet-schema'];
         }
         if ($shippingnetCustomerNumberPosted !== '') {
@@ -229,10 +240,17 @@ final class CustomerFormService
             return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=duplicate-uid' : '/admin/customers/create?error=duplicate-uid'];
         }
 
+        $tenantData=[];
+        if($tenantContext!==null){
+            $tenantData=array_intersect_key($customerData,array_flip(\App\Tenancy\TenantCustomerRelation::FIELDS));
+            $customerData=array_diff_key($customerData,array_flip(\App\Tenancy\TenantCustomerRelation::FIELDS));
+            if(!$canManageSales && (int)($customer['default_sales_contact_id']??0)>0)unset($tenantData['default_sales_contact_id']);
+        }
         $requestedCustomerId = $id;
         $customerSaveOwnsTransaction = !$pdo->inTransaction();
         try {
-            if ($customerSaveOwnsTransaction) { $pdo->beginTransaction(); }
+            if ($customerSaveOwnsTransaction) { if($tenantContext!==null)$pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE'); $pdo->beginTransaction(); }
+            if($tenantContext!==null)$relation->checkWrite($tenantContext,$id);
         if ($id) {
             unset($customerData['created_by'], $customerData['source']);
             $sets=[]; $params=[':id'=>$id];
@@ -271,8 +289,8 @@ final class CustomerFormService
             }
             try { Audit::log('customer.created', $actorId,'customer',(string)$id, ['name'=>$customerData['name'], 'main_customer_number'=>$customerData['main_customer_number']]); } catch (Throwable $auditException) { error_log('Customer audit create failed: '.$auditException->getMessage()); }
         }
-        if (!$canManageSales && $id > 0) { CustomerOfferContactService::fillUnassignedSales($pdo, $id, $input); }
-        if ($id > 0 && (\App\Core\DatabaseSchema::hasColumn($pdo, 'customers','default_processor_contact_id') || \App\Core\DatabaseSchema::hasColumn($pdo, 'customers','default_sales_contact_id'))) {
+        if ($tenantContext===null && !$canManageSales && $id > 0) { CustomerOfferContactService::fillUnassignedSales($pdo, $id, $input); }
+        if ($tenantContext===null && $id > 0 && (\App\Core\DatabaseSchema::hasColumn($pdo, 'customers','default_processor_contact_id') || \App\Core\DatabaseSchema::hasColumn($pdo, 'customers','default_sales_contact_id'))) {
             $defaultSets = [];
             $defaultParams = [':id'=>$id];
             $defaultProcessorId = \App\Services\OfferContactRoleService::isValid($pdo, (int)($input['default_processor_contact_id'] ?? 0), 'processor') ? (int)$input['default_processor_contact_id'] : 0;
@@ -284,7 +302,7 @@ final class CustomerFormService
         if ($id > 0) {
             \App\Services\CustomerExternalNumberService::saveShippingnet($pdo, $id, null, $shippingnetCustomerNumberPosted, $shippingnetAddressNumberPosted, (string)$customerData['name'], $actorId);
             \App\Services\CustomerExternalNumberService::saveTranslogica($pdo, $id, null, $translogicaCustomerNumberPosted, $translogicaAddressNumberPosted, (string)$customerData['name'], $actorId);
-            \App\Services\CustomerPaymentTermsService::saveDiscountTiers($pdo, $id, $paymentDiscountTiers);
+            if($tenantContext===null)\App\Services\CustomerPaymentTermsService::saveDiscountTiers($pdo, $id, $paymentDiscountTiers);
             LoadSecuringService::saveCustomerProfile(
                 $pdo,
                 $id,
@@ -315,15 +333,17 @@ final class CustomerFormService
                 Audit::log('newsletter.delivery_customer_created',$actorId,'newsletter_delivery',(string)$newsletterDeliveryId,['customer_id'=>$id]);
             } catch (Throwable $newsletterLinkException) { error_log('Newsletter delivery customer link failed: '.$newsletterLinkException->getMessage()); }
         }
+        if($tenantContext!==null)$relation->save($tenantContext,$id,$tenantData,$paymentDiscountTiers);
         if ($customerSaveOwnsTransaction && $pdo->inTransaction()) { $pdo->commit(); }
         if ($requestedCustomerId===0 && $newsletterDeliveryId>0) { unset($state['customer_form_newsletter_delivery_id']); }
         } catch (Throwable $saveException) {
             if ($customerSaveOwnsTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
+            if(in_array((int)$saveException->getCode(),[403,404,409],true))throw $saveException;
             $errorReference = 'CUSTOMER-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)), 0, 8);
             error_log($errorReference.' customer save failed: '.$saveException->getMessage().' in '.$saveException->getFile().':'.$saveException->getLine());
             $state['customer_form_recovery'] = [
                 'customer_id'=>$requestedCustomerId,
-                'customer'=>$customerData,
+                'customer'=>$customerData+($tenantData??[]),
                 'system_TL'=>(string)($input['system_TL'] ?? ''),
                 'shippingnet_customer_number'=>$shippingnetCustomerNumberPosted,
                 'shippingnet_address_number'=>$shippingnetAddressNumberPosted,
@@ -351,8 +371,8 @@ final class CustomerFormService
     $orderPackageOptions = \App\Services\LoadEquipmentCatalogService::labels($pdo) + ['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat'];
     $parentCompanyId = (int)($customer['parent_customer_id'] ?? 0);
     $parentCompany = $parentCompanyId > 0 ? CustomerHierarchyService::find($pdo, $parentCompanyId) : [];
-    $customerDefaultProcessorOptions = OfferContactRoleService::options($pdo, 'processor');
-    $customerDefaultSalesOptions = OfferContactRoleService::options($pdo, 'sales');
+    $customerDefaultProcessorOptions = $tenantContext!==null?$relation->contactOptions($tenantContext['tenant'],'processor'):OfferContactRoleService::options($pdo, 'processor');
+    $customerDefaultSalesOptions = $tenantContext!==null?$relation->contactOptions($tenantContext['tenant'],'sales'):OfferContactRoleService::options($pdo, 'sales');
     $customerNumberPreview = !$id ? CustomerNumberService::preview($pdo) : '';
     $requestAccessCode = (string)($customerRequestAccess['code'] ?? '');
     $orderAccessCode = (string)($customerOrderAccess['code'] ?? '');
@@ -361,7 +381,7 @@ final class CustomerFormService
     $addressDuplicates = is_array($state['customer_address_duplicates'] ?? null) ? $state['customer_address_duplicates'] : [];
     unset($state['customer_address_duplicates']);
     $data = get_defined_vars();
-    $data['canManageSales'] = $canManageSales || ($id > 0 && SalesAssignmentService::customerSalesId($pdo, $id) === 0);
+    $data['canManageSales'] = $canManageSales || ($id > 0 && ($tenantContext!==null?(int)($customer['default_sales_contact_id']??0):SalesAssignmentService::customerSalesId($pdo, $id)) === 0);
     unset($data['pdo'], $data['state'], $data['files'], $data['server']);
     return ['data'=>$data];
     }

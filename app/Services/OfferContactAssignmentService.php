@@ -10,10 +10,10 @@ use Throwable;
 
 final class OfferContactAssignmentService
 {
-    public function save(PDO $pdo,int $offerId,int $customerId,array $saved,array $post,bool $canManageSales = false): void
+    public function save(PDO $pdo,int $offerId,int $customerId,array $saved,array $post,bool $canManageSales = false,?int $tenantId=null): void
     {
         if(isset($post['customer_contacts_present'])){\App\Services\OfferCustomerContactService::save($pdo,$offerId,$customerId,(int)$saved['customer_contact_id'],(array)$saved['customer_contact_ids'],(array)$saved['customer_contact_email_ids']);}
-        SalesAssignmentService::fromOfferForm($pdo,$offerId,$customerId,$post,$canManageSales,!empty($saved['is_new']),!empty($saved['customer_changed']));
+        SalesAssignmentService::fromOfferForm($pdo,$offerId,$customerId,$post,$canManageSales,!empty($saved['is_new']),!empty($saved['customer_changed']),$tenantId);
         OfferBookingFallbackService::save($pdo,$offerId,$post);
         if(!isset($post['wenzel_contacts_present'])){ OfferContactPdfService::save($pdo,$offerId,$post); return; }
         $posted=is_array($post['wenzel_contacts']??null)?$post['wenzel_contacts']:[];

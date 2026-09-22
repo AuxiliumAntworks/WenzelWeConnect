@@ -30,6 +30,14 @@ final class TenantOfferController extends AbstractController
                 if(!$detail){http_response_code(404);return 'Angebot nicht gefunden.';}
                 $comments=(new \App\Tenancy\TenantOfferCommentReader($pdo))->read($user,$tenantId,$id);
                 $offer=$detail['offer'];$items=$detail['items'];$blocks=$detail['blocks'];$freight=$detail['freight'];
+                $tenantCloneActions=[];
+                if(Auth::can('offers.edit')&&(new \App\Tenancy\OfferActionPermissionResolver($pdo))->resolve($user,$tenantId,'action.offers.create')->permissionGranted){
+                    foreach(['duplicate'=>'Duplizieren','version.create'=>'Neue Version'] as $action=>$label)try{(new \App\Tenancy\TenantOfferAccess($pdo))->sameTenantSource($user,$tenantId,$id,$action);$tenantCloneActions[$action]=$label;}catch(\DomainException){}
+                }
+                $canViewTenantArchives=false;
+                if(Auth::can('offers.view'))try{(new \App\Tenancy\TenantOfferAccess($pdo))->offer($user,$tenantId,$id,'archives.view');$canViewTenantArchives=true;}catch(\DomainException){}
+                $canEditTenantOffer=false;
+                if(Auth::can('offers.edit'))try{(new \App\Tenancy\TenantOfferAccess($pdo))->editable($user,$tenantId,$id);$canEditTenantOffer=true;}catch(\DomainException){}
                 $statusFields=[];$statusOptions=[];
                 if(\App\Tenancy\TenantOfferStatus::enabled()) {
                     $context=(new \App\Tenancy\TenantOfferStatus($pdo))->context($user,$tenantId,$id);
@@ -55,7 +63,7 @@ final class TenantOfferController extends AbstractController
                         $trashFields=\App\Tenancy\PermissionFormContext::sign(['actor'=>$user,'tenant'=>$tenantId,'scope'=>'offers','type'=>'offer_trash_hide','subject'=>$id,'expected'=>$expected,'workspace'=>$workspace['revision']],$_SESSION['tenant_permission_form_key']);
                     }
                 }
-                return $this->render('tenancy/offer-detail',compact('tenant','tenantId','offer','items','blocks','freight','comments','listPath','statusFields','statusOptions','commentFields','trashFields'));
+                return $this->render('tenancy/offer-detail',compact('tenant','tenantId','offer','items','blocks','freight','comments','listPath','statusFields','statusOptions','commentFields','trashFields','canEditTenantOffer','tenantCloneActions','canViewTenantArchives'));
             } else {$page=$reader->page($user,$tenantId,$query,$after);}
             return $this->render('tenancy/offers',compact('tenant','tenantId','query','offer','page','listPath'));
         } catch(\App\Tenancy\PermissionConflict $e){http_response_code(409);return \e($e->getMessage());}
