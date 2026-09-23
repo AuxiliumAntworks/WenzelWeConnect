@@ -37,7 +37,7 @@ $database = 'weconnect_public_links_test_'.bin2hex(random_bytes(6));
 $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');
-    $pdo->exec("CREATE TABLE app_tenants (id INT UNSIGNED PRIMARY KEY,code VARCHAR(40),name VARCHAR(100),access_enabled TINYINT,entry_domain VARCHAR(253) UNIQUE)");
+    $pdo->exec("CREATE TABLE app_tenants (id INT UNSIGNED PRIMARY KEY,code VARCHAR(40),name VARCHAR(100),access_enabled TINYINT,entry_domain VARCHAR(253))");
     $pdo->exec("CREATE TABLE tenant_workspace_releases (tenant_id INT UNSIGNED PRIMARY KEY,is_ready TINYINT)");
     $pdo->exec("CREATE TABLE customers (id INT UNSIGNED PRIMARY KEY,tenant_id INT UNSIGNED,name VARCHAR(100))");
     $pdo->exec("CREATE TABLE offers (id INT UNSIGNED PRIMARY KEY,tenant_id INT UNSIGNED,customer_id INT UNSIGNED,offer_number VARCHAR(50),title VARCHAR(100),status VARCHAR(20),offer_date DATE,valid_until DATE,hidden_at DATETIME,public_access_token CHAR(48),public_access_enabled TINYINT,UNIQUE(tenant_id,id)) ENGINE=InnoDB");
@@ -57,6 +57,9 @@ try {
     repairAssert((int)$find()['id']===1,'Bound link denied');
     repairAssert($find('weconnect.wenzel-logistics.com')!==null,'Canonical Wenzel host denied');
     foreach(['weconnect.global-mind.at','evil.test','weconnect.wenzel-logistics.com.evil.test'] as $host)repairAssert($find($host)===null,'Wrong host accepted');
+    $pdo->exec("UPDATE app_tenants SET entry_domain='weconnect.wenzel-logistics.com' WHERE id=2");
+    repairAssert($find('weconnect.wenzel-logistics.com')!==null,'Shared canonical host denied');
+    $pdo->exec("UPDATE app_tenants SET entry_domain='weconnect.global-mind.at' WHERE id=2");
     foreach([['offers','hidden_at=NOW()','hidden_at=NULL'],['offers','public_access_enabled=0','public_access_enabled=1'],['offers','customer_id=2','customer_id=1'],['app_tenants','access_enabled=0','access_enabled=1'],['tenant_workspace_releases','is_ready=0','is_ready=1']] as [$table,$deny,$restore]){
         $pdo->exec("UPDATE $table SET $deny");repairAssert($find()===null,'Revocation failed: '.$deny);$pdo->exec("UPDATE $table SET $restore");repairAssert($find()!==null,'Restore failed');
     }

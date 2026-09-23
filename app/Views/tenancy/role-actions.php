@@ -5,9 +5,9 @@ $labels=['open'=>'Noch offen','allow'=>'Erlauben','deny'=>'Verweigern'];
 page_start('Rollenrechte · Angebote','Funktionsrechte je Rolle festlegen.');
 ?>
 <div class="wc-stack wc-stack--vertical">
-<?= Ui::alert('Gespeicherte Entwürfe ändern noch keine Zugriffe auf Angebote.','info','Lokaler Rollenentwurf') ?>
+<?= Ui::alert('Gespeicherte Entwürfe ändern noch keine Zugriffe auf Angebote.','info','Rollenentwurf') ?>
 <nav class="wc-stack" aria-label="Rechteverwaltung">
-<?php if($tenant): ?><?= Ui::button('Außendienst-Einstellung','/system/tenant-offer-settings?tenant='.(int)$tenant,'secondary','settings') ?><?= Ui::button('Angebote prüfen',(\App\Tenancy\OfferReadMode::enabled() ? '/system/offers?tenant=' : '/system/tenant-offers?tenant=').(int)$tenant,'secondary','file-text') ?><?php endif; ?><?= Ui::button('Datenstufen und Benutzer','/system/tenant-permissions','secondary','arrow-left') ?></nav>
+<?php if($tenant): ?><?= Ui::button('Außendienst-Einstellung','/system/tenant-offer-settings?tenant='.(int)$tenant,'secondary','settings') ?><?php if(\App\Tenancy\OfferReadMode::enabled()): ?><?= Ui::button('Angebote prüfen','/system/offers?tenant='.(int)$tenant,'secondary','file-text') ?><?php endif; ?><?php endif; ?><?= Ui::button('Datenstufen und Benutzer','/system/tenant-permissions','secondary','arrow-left') ?></nav>
 <?php if($error!==''): ?><?= Ui::alert($error,'danger','Entwurf nicht gespeichert') ?><?php elseif(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Mandant und Rolle</h2></div></header><div class="wc-section__body wc-stack wc-stack--vertical">
 <?php foreach($contexts as $context): ?>

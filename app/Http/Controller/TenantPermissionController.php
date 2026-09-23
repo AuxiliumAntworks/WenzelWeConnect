@@ -2,7 +2,8 @@
 declare(strict_types=1);
 namespace App\Http\Controller;
 use App\Auth\Auth;
-use App\Core\{Database,Env};
+use App\Core\Database;
+use App\Tenancy\TenantAdministrationAvailability;
 use App\Tenancy\{AccessLevel,PermissionConflict,PermissionFormContext,TenantPermissionAdministration,TenantPermissionPage};
 use DomainException;
 use InvalidArgumentException;
@@ -10,8 +11,7 @@ final class TenantPermissionController extends AbstractController
 {
     public function index(): string
     {
-        // Do not query prototype tables in production, even after deploying code.
-        if (Env::get('APP_ENV')!=='local' || Env::get('TENANT_PERMISSION_UI')!=='1') {
+        if (!TenantAdministrationAvailability::enabled()) {
             http_response_code(404);return 'Nicht gefunden.';
         }
         Auth::requireLogin();

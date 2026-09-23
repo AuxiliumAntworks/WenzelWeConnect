@@ -12,7 +12,7 @@ final class TenantOfferPdfPreparation
 
     public function capture(int $actor,int $tenant,int $offerId,string $action='pdf.open'): array
     {
-        if(!in_array($action,['pdf.open','pdf.download','pdf.send'],true))throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
+        if(!in_array($action,['pdf.open','pdf.download','pdf.send','approval.request','internal.send'],true))throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
         if($this->pdo->inTransaction())throw new \LogicException('PDF preparation owns its read-only transaction');
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
         $this->pdo->beginTransaction();
@@ -40,6 +40,7 @@ final class TenantOfferPdfPreparation
             $result=['tenant_id'=>$tenant,'offer_id'=>$offerId,'content'=>$snapshot,'design'=>$design,'parties'=>$parties,'catalogs'=>$catalogs,'assets'=>$assets];
             $result['structure_rules']=(new TenantOfferPdfRules($this->pdo))->capture($tenant);
             $result['structure']=(new TenantOfferPdfStructure())->build($result);
+            $result['company_contact']=(new TenantOfferPdfCompanyContact())->capture($this->pdo,$tenant,$result['structure']);
             $result['service_references']=(new TenantOfferPdfServiceReferences($this->pdo))->capture($tenant,$result['structure']);
             $result['destination_countries']=(new TenantOfferPdfCountries($this->pdo))->capture($result['structure']);
             $result['layout']=(new TenantOfferPdfLayout())->build($result);

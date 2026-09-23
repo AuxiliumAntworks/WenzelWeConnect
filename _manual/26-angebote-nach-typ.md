@@ -1,5 +1,7 @@
 # Angebote nach Typ und Erfolgsbilanz
 
+Der Seitenkopf der Angebotsdetailansicht zeigt den Kundennamen oberhalb von Angebotsnummer und Anfragetitel. Ohne Kundennamen erscheint „Kunde nicht zugeordnet“.
+
 Die Auswertung ist unter `/admin/offers/statistik` über „Angebote nach Typ“ in der Angebotsübersicht und der Statusauswertung erreichbar. Anmeldung sowie beide Berechtigungen `offers.view` und `offers.analytics` sind erforderlich. Sie umfasst den gesamten Angebotsbestand innerhalb der ausgewählten Filter, entsprechend der bestehenden Statusauswertung.
 
 In der Angebotsübersicht (auch „Meine Angebote“) öffnet ein Klick auf die ganze Tabellenzeile das jeweilige Angebot. Per Tastatur lässt sich die fokussierte Zeile mit Enter oder Leertaste öffnen. PDF, Bearbeiten und Freigabe bleiben eigenständige Aktionen.
@@ -151,3 +153,11 @@ Ein Tagesbestwert wird nur bei strikt mehr Angeboten als an jedem früheren erfa
 Gezählt werden Angebotsdatensätze anhand `sent_at` beziehungsweise bei aktuell angenommenen Angeboten `accepted_at` (ersatzweise `customer_response_at`). Wiederholter Versand desselben Angebots erzeugt keine weiteren Zählungen. Fehlende Zeitstempel werden nicht aus Änderungsdaten geschätzt. Bestwerte gelten für den aktuellen zugeordneten und noch vorhandenen Datenbestand; gelöschte oder neu zugeordnete Angebote können den Vergleich ändern. Es gilt die Anwendungszeitzone. Benötigt `offers.view`; ohne angemeldeten Benutzer und im Mandantenpilot bleibt diese globale Auswertung ausgeschaltet.
 
 Keine Migration, kein externer Dienst, keine KI-Abfrage und keine Benachrichtigungen. Gemeinsam ausliefern: `DashboardOfferAchievementService`, aktualisierten `DashboardController`, Dashboard-View und neue Teilansicht `dashboard/offer-achievements.php`. Regressionen: `dashboard_offer_achievement_test.php` und `dashboard_offer_achievement_browser_test.js`.
+
+## Tagespreise: PDF-Gesamtpreis je Relation
+
+Im Tagespreis-Baustein lässt sich unter **PDF-Preisausgabe** für Stückgut/LTL zusätzlich **Gesamtpreis je Relation** aktivieren. Diese dritte Preisoption ist unabhängig von Einzelpreisen und Gesamtsumme. Sie zeigt unter jeder gespeicherten Relation die Summe aus Anzahl × Einzelpreis ihrer Positionen; auch die Eingabe eines Gesamtpreises der Relation wird berücksichtigt. Relationen ohne erfassten Preis erhalten keine Preiszeile. Die Einstellung gilt ebenso für die Textausgabe. Sie ist standardmäßig ausgeschaltet und wird mit dem Baustein gespeichert. Keine Datenbankmigration erforderlich.
+
+## FTL-Relationen im SPOT-Baustein duplizieren
+
+Im Kopf jeder FTL-Relation steht „Relation duplizieren“ neben „Relation entfernen“. Die Kopie wird direkt dahinter eingefügt und übernimmt auch noch nicht gespeicherte Eingaben: Adressstopps, Beschreibung, Optionen und alle Frachtpositionen. Sie lässt sich unabhängig bearbeiten. Mit „Baustein speichern“ werden die Änderungen gespeichert. „Weitere Frachtposition hinzufügen“ ergänzt dagegen eine Position innerhalb derselben Relation.

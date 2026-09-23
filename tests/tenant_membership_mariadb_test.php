@@ -38,8 +38,9 @@ $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');
     $pdo->exec("CREATE TABLE users (id INT UNSIGNED PRIMARY KEY,status VARCHAR(20) NOT NULL,name VARCHAR(190),username VARCHAR(190)) ENGINE=InnoDB");
+    require __DIR__.'/support/tenant_administration_global_roles.php';
     $pdo->exec("INSERT INTO users VALUES (1,'active','Admin','admin'),(2,'active','User <test>','user'),(3,'locked','Locked','locked'),(4,'active','Other','other')");
-    foreach(['tenant-foundation.sql','tenant-permissions.sql','tenant-action-permissions.sql','tenant-registry-administration.sql','tenant-membership-administration.sql'] as $file){
+    foreach(['tenant-foundation.sql','tenant-permissions.sql','tenant-action-permissions.sql','tenant-registry-administration.sql','tenant-membership-administration.sql','tenant-domains.sql'] as $file){
         foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     }
     $pdo->exec('INSERT INTO tenant_registry_administrators VALUES(1),(3)');

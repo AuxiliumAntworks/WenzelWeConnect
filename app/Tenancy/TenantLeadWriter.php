@@ -7,7 +7,7 @@ use InvalidArgumentException;
 use PDO;
 use Throwable;
 
-/** Local manual enquiries only. No calendar, delivery or integration side effects. */
+/** Local manual workflows. External calendar and delivery state remain protected. */
 final class TenantLeadWriter
 {
     public function __construct(private PDO $pdo) {}
@@ -33,7 +33,7 @@ final class TenantLeadWriter
     public function customer(int $actor,int $tenant,int $customer): array
     {
         if(!$this->allowed($actor,$tenant))throw new DomainException('Kein Schreibrecht für Leads.');
-        $statement=$this->pdo->prepare('SELECT c.id,c.name,c.main_customer_number AS number FROM customers c JOIN customer_tenant_relations cr ON cr.customer_id=c.id WHERE cr.tenant_id=? AND c.id=? AND (cr.status IS NULL OR cr.status<>"archived")');
+        $statement=$this->pdo->prepare('SELECT c.id,c.name,c.main_customer_number AS number FROM customers c LEFT JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=? WHERE c.id=? AND (cr.status IS NULL OR cr.status<>"archived")');
         $statement->execute([$tenant,$customer]);
         return $statement->fetch(PDO::FETCH_ASSOC) ?: throw new DomainException('Unternehmen nicht verfügbar.');
     }
@@ -45,10 +45,10 @@ final class TenantLeadWriter
         $statement=$this->pdo->prepare('SELECT l.* FROM leads l WHERE l.id=:id AND '.$filter['where'].($lock?' FOR UPDATE':''));
         $statement->execute($filter['params']+[':id'=>$id]);
         $row=$statement->fetch(PDO::FETCH_ASSOC);
-        if(!$row || $row['source']!=='tenant_manual' || $row['lead_type_code']!=='request' || $row['status_code']!=='open') {
+        if(!$row || $row['source']!=='tenant_manual') {
             throw new DomainException('Diese Lead-Bearbeitung ist noch nicht freigegeben.');
         }
-        foreach(['start_at','end_at','follow_up_at','completed_at','parent_lead_id','source_entry_id','metadata_json','is_teams_meeting','teams_join_url','teams_online_meeting_id'] as $field) {
+        foreach(['parent_lead_id','source_entry_id','metadata_json','is_teams_meeting','teams_join_url','teams_online_meeting_id'] as $field) {
             if(!empty($row[$field]))throw new DomainException('Dieser Lead benötigt den angebundenen Fachablauf.');
         }
         return $row;
@@ -65,16 +65,19 @@ final class TenantLeadWriter
         return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));
     }
 
-    public function save(int $actor,int $tenant,int $id,int $customer,int $offer,string $expected,string $request,string $subject,string $description): int
+    public function save(int $actor,int $tenant,int $id,int $customer,int $offer,string $expected,string $request,string $subject,string $description,?array $workflow=null,string $entry=""): int
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$request))throw new InvalidArgumentException('Ungültiger Formularbezug.');
+        $entry=trim(str_replace(["\r\n","\r"],"\n",$entry));
+        if(mb_strlen($entry)>10000)throw new InvalidArgumentException("Verlaufsnotiz: maximal 10.000 Zeichen.");
         $subject=trim($subject);$description=trim(str_replace(["\r\n","\r"],"\n",$description));
-        foreach([$subject,$description] as $text) {
+        foreach([$subject,$description,$entry] as $text) {
             if(!mb_check_encoding($text,'UTF-8')||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$text))throw new InvalidArgumentException('Ungültiger Text.');
         }
         if($subject===''||mb_strlen($subject)>255||mb_strlen($description)>10000)throw new InvalidArgumentException('Betreff: 1 bis 255 Zeichen; Beschreibung: maximal 10.000 Zeichen.');
         if($id<0||$customer<1||$offer<0)throw new InvalidArgumentException('Ungültige Zuordnung.');
-        $payload=json_encode(['id'=>$id,'customer'=>$customer,'offer'=>$offer,'expected'=>$expected,'subject'=>$subject,'description'=>$description],JSON_THROW_ON_ERROR);
+        $workflow=$workflow===null?null:TenantLeadWorkflow::normalize($this->pdo,$workflow);
+        $payload=json_encode(['id'=>$id,'customer'=>$customer,'offer'=>$offer,'expected'=>$expected,'subject'=>$subject,'description'=>$description,'workflow'=>$workflow,'entry'=>$entry],JSON_THROW_ON_ERROR);
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
         $this->pdo->beginTransaction();
         try {
@@ -108,8 +111,24 @@ final class TenantLeadWriter
                 $statement->execute([$tenant,$request]);$id=(int)$statement->fetchColumn();
                 if(!$id)throw new \RuntimeException('Lead konnte nicht verifiziert werden.');
             }
+            if($workflow!==null) {
+                // Revalidate catalogs inside the transaction; retain the original closing time on edits.
+                $workflow=TenantLeadWorkflow::normalize($this->pdo,array_map(static fn($value)=>(string)$value,$workflow));
+                $workflow['responsible_user_id']=$workflow['responsible_user_id']?:($row['responsible_user_id']??$actor);
+                (new TenantLeadPeople($this->pdo))->validate($actor,$tenant,$customer,$workflow);
+                $workflow['customer_contact_id']=$workflow['customer_contact_id']?:null;
+                $closed=\App\Services\LeadCatalogService::isClosed($this->pdo,$workflow['status_code']);
+                $completed=$closed?($row['completed_at']??date('Y-m-d H:i:s')):null;
+                $assignments=implode(',',array_map(static fn($field)=>$field.'=?',TenantLeadWorkflow::FIELDS));
+                $statement=$this->pdo->prepare('UPDATE leads SET '.$assignments.',completed_at=? WHERE tenant_id=? AND id=?');
+                $statement->execute([...array_values($workflow),$completed,$tenant,$id]);
+            }
+            if($entry!=='') {
+                $statement=$this->pdo->prepare('INSERT INTO lead_entries(lead_id,user_id,entry_text,follow_up_at,created_at,updated_at) VALUES(?,?,?,?,NOW(),NOW())');
+                $statement->execute([$id,$actor,$entry,$workflow['follow_up_at']??$row['follow_up_at']??null]);
+            }
             $statement=$this->pdo->prepare('INSERT INTO tenant_lead_write_audit(tenant_id,lead_id,actor_id,request_key,operation,old_data,new_data) VALUES(?,?,?,?,?,?,?)');
-            $statement->execute([$tenant,$id,$actor,$request,$row?'edit':'create',$row?json_encode(['subject'=>$row['subject'],'description'=>$row['description']],JSON_THROW_ON_ERROR):null,$payload]);
+            $statement->execute([$tenant,$id,$actor,$request,$row?'edit':'create',$row?json_encode(array_intersect_key($row,array_flip(['subject','description','completed_at',...TenantLeadWorkflow::FIELDS])),JSON_THROW_ON_ERROR):null,$payload]);
             $this->pdo->commit();return $id;
         } catch(Throwable $error) {
             if($this->pdo->inTransaction())$this->pdo->rollBack();

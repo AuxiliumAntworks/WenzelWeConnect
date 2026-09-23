@@ -37,7 +37,7 @@ $database = 'weconnect_workspace_test_'.bin2hex(random_bytes(6));
 $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');$pdo->exec("CREATE TABLE users(id INT UNSIGNED PRIMARY KEY,status VARCHAR(20)) ENGINE=InnoDB");$pdo->exec("INSERT INTO users VALUES(1,'active'),(2,'active'),(3,'locked')");
-    foreach(['tenant-foundation.sql','tenant-workspace.sql','tenant-domains.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
+    foreach(['tenant-foundation.sql','tenant-workspace.sql','tenant-domains.sql','tenant-shared-entry-domains.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     $pdo->exec('UPDATE app_tenants SET access_enabled=1');
     $pdo->exec("INSERT INTO user_tenant_memberships(user_id,tenant_id,status) VALUES(1,1,'active'),(1,2,'active'),(1,3,'active'),(2,1,'active'),(3,1,'active')");
     $pdo->exec('INSERT INTO tenant_workspace_releases VALUES(1,1),(2,0),(3,0)');
@@ -78,6 +78,13 @@ try {
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=2");
     repairAssert($newHost->state(1,$freshNew)['current']===null,'Domain bypassed membership revocation');
     foreach(['unknown.example.test','weconnect.wenzel-logistics.com.evil.test'] as $host){$bad=[];repairAssert(!(new App\Tenancy\TenantWorkspace($pdo,$host))->state(1,$bad)['available'],'Unknown host fallback');}
+    $pdo->exec("UPDATE app_tenants SET entry_domain='weconnect.wenzel-logistics.com' WHERE id=2; UPDATE user_tenant_memberships SET status='active' WHERE user_id=1 AND tenant_id=2");
+    $shared=[];$choice=$wenzel->state(1,$shared);
+    repairAssert(count($choice['available'])===2&&$choice['current']===null,'Shared host silently selected tenant');
+    $wenzel->select(1,2,$choice['revision'],$shared);
+    repairAssert((int)$wenzel->state(1,$shared)['current']['id']===2,'Shared host selection failed');
+    $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=2");
+    repairAssert($wenzel->state(1,$shared)['current']===null,'Shared host retained revoked membership');
     function csrf_field():string{return '<input type="hidden" name="_csrf" value="test">';}
     $view=new App\Views\ViewRenderer();$actor=1;$forms=[];
     $one=['available'=>[['id'=>1,'name'=>'Wenzel <test>']],'current'=>['id'=>1,'name'=>'Wenzel <test>'],'revision'=>'r'];

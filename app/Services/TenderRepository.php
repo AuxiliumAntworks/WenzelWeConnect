@@ -26,6 +26,7 @@ final class TenderRepository
     }
 
     public static function full(PDO $pdo, int $id): array {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         \App\Services\TenderSchemaService::schemaEnsure($pdo);
         if ($id < 1) { throw new RuntimeException('Ausschreibungs-ID fehlt.'); }
         $select = ['t.*'];

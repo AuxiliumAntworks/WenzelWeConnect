@@ -1,0 +1,65 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
+(async()=>{
+ const runtime='/private/tmp/weconnect-web-'+process.getuid(),base='http://127.0.0.1:8088',key=require('node:crypto').randomBytes(16).toString('hex');
+ assert.equal(fs.readFileSync(runtime+'/instance-marker','utf8').trim(),'weconnect-local-web-synthetic-only-v1');
+ const fixture=action=>execFileSync('php',['tests/support/tenant_tender_write_fixture.php',action,key],{stdio:'pipe'});
+ let browser,setup=false;
+ try{
+  fixture('setup');setup=true;
+  browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||undefined});const page=await browser.newPage();
+  const login=await page.request.get(base+'/system/login/');const csrf=(await login.text()).match(/name="_csrf"[^>]*value="([^"]+)"/)[1];
+  await page.request.post(base+'/system/login/',{form:{_csrf:csrf,login:'local-admin',password:fs.readFileSync(runtime+'/ACCESS.txt','utf8').match(/^Passwort: (.+)$/m)[1]}});
+  const create=await page.goto(base+'/system/tenders/create?tenant=1');assert.equal(create.status(),200,(await page.locator('body').innerText()).slice(-1500));
+  assert.equal(await page.locator('[data-tenant-tender-picker] .wc-company-picker__badge').textContent(),'Livesuche');
+  const search=await page.request.get(base+'/system/tenders/customer-search?tenant=1&q=');assert.equal(search.status(),200);const items=(await search.json()).items;assert.ok(items.length);
+  await page.locator('#tenant-tender-customer-search').fill(items[0].name);await page.locator('.wc-company-picker__results [role="option"]').first().click();
+  const form=page.locator('[data-tenant-tender-form]');
+  await form.locator('[name=title]').fill('LOCAL-TENDER-'+key);
+  await form.locator('[name=description]').fill('<img src=x onerror=alert(1)> Synthetic tender');
+  await form.locator('[name=submission_deadline]').fill('2026-12-31T15:30');
+  const submit=await form.evaluate(f=>Object.fromEntries(new FormData(f)));const createUrl=page.url();
+  await form.getByRole('button',{name:'Speichern',exact:true}).click();await page.waitForURL(/\/system\/tenders\/show\?/);
+  const detail=page.url();assert.match(detail,/tenant=1/);assert.equal(await page.locator('img[src=x]').count(),0);assert.match(await page.locator('body').innerText(),/31.12.2026 15:30/);
+  const replay=await page.request.post(createUrl,{form:submit});assert.equal(new URL(replay.url()).searchParams.get('id'),new URL(detail).searchParams.get('id'));
+  await page.getByRole('link',{name:'Bearbeiten',exact:true}).click();
+  const stale=await form.evaluate(f=>Object.fromEntries(new FormData(f))),editUrl=page.url();
+  await form.locator('[name=title]').fill('LOCAL-TENDER-'+key+' edited');await form.locator('[name=status_code]').selectOption('review');
+  await form.getByRole('button',{name:'Speichern',exact:true}).click();await page.waitForURL(/\/system\/tenders\/show\?/);
+  assert.match(await page.locator('body').innerText(),/In Prüfung/);assert.equal((await page.request.post(editUrl,{form:stale})).status(),409);
+  await page.getByRole('link',{name:'Dokumente',exact:true}).click();
+  const upload=page.locator('[data-tender-document-upload]');
+  const uploadFields=await upload.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k])=>k!=='document')));
+  const uploadAction=await upload.getAttribute('action');
+  const contents=Buffer.from('Synthetic tender document '+key);
+  await upload.locator('[name=document]').setInputFiles({name:'test.txt',mimeType:'text/plain',buffer:contents});
+  await upload.getByRole('button',{name:'Hochladen',exact:true}).click();await page.waitForURL(/documents\?.*saved=1/);
+  assert.equal(await page.locator('.wc-table tbody tr').count(),1);
+  const downloadUrl=base+await page.getByRole('link',{name:'test.txt',exact:true}).getAttribute('href');
+  const download=await page.request.get(downloadUrl);assert.equal(download.status(),200);assert.ok((await download.body()).equals(contents));assert.match(download.headers()['content-disposition'],/attachment/);
+  const zipUrl=base+await page.getByRole('link',{name:'Originaldokumente als ZIP',exact:true}).getAttribute('href');
+  const zipDownload=await page.request.get(zipUrl);assert.equal(zipDownload.status(),200);assert.match(zipDownload.headers()['content-type'],/application\/zip/);assert.ok((await zipDownload.body()).subarray(0,2).equals(Buffer.from('PK')));
+  assert.equal((await page.request.get(zipUrl.replace('tenant=1','tenant=2'))).status(),403);
+  assert.equal((await page.request.get(zipUrl.replace('group=original','group=invalid'))).status(),422);
+  const replayUpload=await page.request.post(base+uploadAction,{multipart:{...uploadFields,document:{name:'test.txt',mimeType:'text/plain',buffer:contents}}});assert.equal(replayUpload.status(),200);
+  await page.reload();assert.equal(await page.locator('.wc-table tbody tr').count(),1);
+  assert.equal((await page.request.get(downloadUrl.replace('tenant=1','tenant=2'))).status(),403);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:runtime+'/tender-documents-'+width+'.png',fullPage:true});}
+  const removeForm=page.locator('[data-tender-document-remove]').first();
+  const removeFields=await removeForm.evaluate(f=>Object.fromEntries(new FormData(f)));const removeUrl=base+await removeForm.getAttribute('action');
+  await removeForm.getByRole('button',{name:'Entfernen',exact:true}).click();await page.waitForURL(/removed=1/);
+  assert.equal(await page.locator('.wc-table tbody tr').count(),0);assert.equal((await page.request.get(downloadUrl)).status(),403);
+  assert.equal((await page.request.post(removeUrl,{form:removeFields})).status(),200);
+  assert.equal((await page.request.post(removeUrl,{form:{...removeFields,signature:'invalid'}})).status(),403);
+  assert.equal((await page.request.get(detail.replace('tenant=1','tenant=2'))).status(),403);
+  assert.equal((await page.request.get(base+'/system/tenders/customer-search?tenant=2&q=')).status(),403);
+  await page.goto(base+'/system/tenders?tenant=1&q='+key);assert.equal(await page.locator('.wc-table tbody tr').count(),1);assert.match(await page.locator('.wc-table tbody').innerText(),/edited/);
+  for(const path of ['/system/tenders/note-edit?id=1','/system/tenders/portals','/tender/request?token=synthetic','/ausschreibung/dokument?token=synthetic'])assert.equal((await page.request.get(base+path)).status(),403,path);
+  const cron=await page.request.get(base+'/cron/tender-reminders');assert.equal(cron.status(),503);assert.match(await cron.text(),/lokalen Testumgebung gesperrt/);
+  await page.goto(base+'/system/tenders/create?tenant=1');
+  const tampered=await form.evaluate(f=>Object.fromEntries(new FormData(f)));tampered.signature='invalid';assert.equal((await page.request.post(page.url(),{form:tampered})).status(),403);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Form overflow');await page.screenshot({path:runtime+'/tender-form-'+width+'.png',fullPage:true});}
+  await page.goto(detail);await page.screenshot({path:runtime+'/tender-detail.png',fullPage:true});
+  console.log('Tender HTTP/browser: company picker, create, replay, edit, status, search, escaping, conflict, signed forms, multipart upload/download/replay, tenant and legacy boundaries, desktop/mobile passed.');
+ }finally{if(browser)await browser.close();if(setup)fixture('cleanup');}
+})().catch(error=>{console.error(error);process.exitCode=1;});

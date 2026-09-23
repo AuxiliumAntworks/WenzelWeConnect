@@ -4,8 +4,8 @@ require dirname(__DIR__).'/app/bootstrap.php';
 $router=require dirname(__DIR__).'/app/Http/routes.php';
 $routes=(new ReflectionProperty($router,'routes'))->getValue($router);
 function routeCheck(bool $ok,string $message):void {if(!$ok)throw new RuntimeException($message);}
-foreach([['GET','/system/offers'],['POST','/system/offers/edit'],['GET','/system/offers/statistik/kunden.xlsx'],['POST','/system/offers/comment-create']] as [$method,$path])routeCheck($routes[$method][$path]['tenantReady']===true,'Audited route missing');
-foreach([['GET','/system/offers/pdf'],['GET','/system/offers/send-mail'],['POST','/system/offers/block-edit']] as [$method,$path])routeCheck($routes[$method][$path]['tenantReady']===false,'Legacy route released');
+foreach([['GET','/system/offers'],['POST','/system/offers/edit'],['GET','/system/offers/statistik/kunden.xlsx'],['POST','/system/offers/comment-create'],['GET','/system/offers/pdf'],['GET','/system/offers/pdf-download'],['GET','/system/offers/approval/pdf'],['POST','/system/offers/approval/request'],['POST','/system/offers/approval/approve'],['POST','/system/offers/approval/reject'],['GET','/system/offers/send-mail'],['POST','/system/offers/send-mail']] as [$method,$path])routeCheck($routes[$method][$path]['tenantReady']===true,'Audited route missing');
+foreach([['GET','/system/offers/send-link-mail'],['GET','/system/offers/send-internal-mail'],['POST','/system/offers/block-edit']] as [$method,$path])routeCheck($routes[$method][$path]['tenantReady']===false,'Legacy route released');
 $router->get('/system/offers/new-unreviewed',static fn()=>'',App\Http\Router::LOGIN);
 $routes=(new ReflectionProperty($router,'routes'))->getValue($router);
 routeCheck($routes['GET']['/system/offers/new-unreviewed']['tenantReady']===false,'New routes must default to closed');
@@ -16,5 +16,34 @@ routeCheck(App\Http\TenantOfferRouteBoundary::enforce('HEAD','/system/offers',$r
 try{App\Tenancy\LegacyOfferAccess::requireLegacy();throw new RuntimeException('Direct service bypass');}catch(DomainException){}
 try{App\Tenancy\LegacyOfferAccess::requireContext(null);throw new RuntimeException('Missing context accepted');}catch(DomainException){}
 App\Tenancy\LegacyOfferAccess::requireContext(1);
-$_ENV['TENANT_OFFER_READS']='0';App\Tenancy\LegacyOfferAccess::requireLegacy();
+
+foreach(['GET'=>['/system/tenders','/system/tenders/show','/system/tenders/create','/system/tenders/edit','/system/tenders/customer-search','/system/tenders/contact-search'],'POST'=>['/system/tenders/create','/system/tenders/edit']] as $verb=>$paths)foreach($paths as $path){
+ routeCheck($routes[$verb][$path]['tenantReady']===true,'Tender reviewed route missing');
+ routeCheck($routes[$verb][$path]['handler'][0]===App\Http\Controller\TenantTenderController::class,'Tender routed to legacy');
+}
+foreach(['/system/tenders/note-delete','/system/tenders/portals','/tender/request','/ausschreibung/dokument','/cron/tender-reminders','/cron/tender-portal-reminders','/system/tenders/new-unreviewed'] as $path){
+ ob_start();$allowed=App\Http\TenantTenderRouteBoundary::enforce($path,false);ob_end_clean();routeCheck(!$allowed&&http_response_code()===403,'Legacy tender bypass: '.$path);
+}
+try{App\Tenancy\LegacyTenderAccess::requireLegacy();throw new RuntimeException('Direct legacy tender bypass');}catch(DomainException){}
+foreach([['GET','/system/tenders/document-group-download','groupDownload'],['GET','/system/tenders/documents','index'],['GET','/system/tenders/document-download','download'],['POST','/system/tenders/document-upload','upload'],['POST','/system/tenders/document-delete','remove']] as [$verb,$path,$method]){routeCheck($routes[$verb][$path]['tenantReady']===true&&$routes[$verb][$path]['handler']===[App\Http\Controller\TenantTenderDocumentController::class,$method],'Document route not tenant ready');}
+$unusedPdo=new PDO('sqlite::memory:');
+foreach([
+ fn()=>App\Services\TenderWriteService::create($unusedPdo,[],1),
+ fn()=>App\Services\TenderWriteService::update($unusedPdo,[],1,[]),
+ fn()=>App\Services\TenderRepository::full($unusedPdo,1),
+ fn()=>App\Services\TenderMailService::sendPriceRequestMail($unusedPdo,1),
+ fn()=>App\Services\TenderMailService::sendPriceRequestInfoMails($unusedPdo,1,1,[]),
+ fn()=>App\Services\TenderMailService::sendResultMail($unusedPdo,1,1),
+ fn()=>App\Services\TenderMailService::sendForApproval($unusedPdo,1),
+ fn()=>App\Services\TenderMailService::sendFinalDocumentsToCustomer($unusedPdo,1),
+ fn()=>App\Services\TenderReminderService::sendGeneralReminders($unusedPdo),
+ fn()=>App\Services\TenderReminderService::sendDueReminders($unusedPdo),
+ fn()=>(new App\Services\TenderPortalReminderService())->run($unusedPdo),
+] as $legacyCall){try{$legacyCall();throw new RuntimeException('Legacy tender service reached database');}catch(DomainException){}}
+
+routeCheck(App\Http\TenantTenderRouteBoundary::enforce('/system/tenders',true),'Reviewed tender blocked');
+routeCheck(App\Http\TenantTenderRouteBoundary::enforce('/system/customers',false),'Unrelated route blocked');
+$_ENV['TENANT_OFFER_READS']='0';
+routeCheck(App\Http\TenantTenderRouteBoundary::enforce('/system/tenders/document-download',false),'Legacy mode changed');
+App\Tenancy\LegacyOfferAccess::requireLegacy();
 echo "Route metadata: reviewed paths, closed defaults, HEAD inheritance and direct legacy-service gates passed.\n";

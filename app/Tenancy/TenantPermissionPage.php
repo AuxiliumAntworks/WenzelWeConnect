@@ -8,6 +8,13 @@ final class TenantPermissionPage
     public function __construct(private readonly PDO $pdo) {}
     public function contexts(int $actor): array
     {
+        if((new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor)) {
+            return $this->rows("SELECT t.id AS tenant_id,t.name,c.scope_code,3 AS max_access_level,1 AS is_sysadmin
+                FROM app_tenants t JOIN (
+                    SELECT tenant_id,scope_code FROM tenant_permission_scopes
+                    UNION SELECT id,'offers' FROM app_tenants
+                ) c ON c.tenant_id=t.id ORDER BY t.name,c.scope_code",[]);
+        }
         return $this->rows("SELECT t.id AS tenant_id,t.name,s.scope_code,a.max_access_level
             FROM tenant_permission_administrators a
             JOIN users u ON u.id=a.user_id AND u.status='active'
@@ -33,6 +40,8 @@ final class TenantPermissionPage
             EXISTS(SELECT 1 FROM tenant_user_roles ur WHERE ur.role_id=r.id AND ur.tenant_id=r.tenant_id AND ur.user_id=?) AS own_role
             FROM tenant_roles r LEFT JOIN tenant_role_permissions p ON p.tenant_id=r.tenant_id AND p.role_id=r.id AND p.scope_code=?
             WHERE r.tenant_id=? ORDER BY r.name,r.id LIMIT 200',[$actor,$scope,$tenant]);
+        if(!empty($context['is_sysadmin']))foreach($roles as &$role){$role['own_role']=0;}
+        unset($role);
         $history=$this->rows('SELECT actor_id,change_type,subject_id,before_level,after_level,occurred_at
             FROM tenant_permission_audit WHERE tenant_id=? AND scope_code=? ORDER BY id DESC LIMIT 50',[$tenant,$scope]);
         return compact('context','users','roles','history');

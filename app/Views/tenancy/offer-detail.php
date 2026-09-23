@@ -8,8 +8,9 @@ $number=static fn(mixed $value,int $digits=2): string=>number_format((float)$val
 page_start('Angebot '.$offer['offer_number'], $offer['title']);
 ?>
 <div class="wc-stack wc-stack--vertical">
-<?= Ui::alert('Diese lokale Ansicht zeigt Angebotsdaten, Positionen, Bausteinübersicht und gespeicherte Frachtpositionen. Anlage, Grunddatenbearbeitung, Kopieren und Versionieren sind bei entsprechender Berechtigung möglich. Vollständige Kalkulationsbearbeitung, Freigaben, PDFs und Versand werden noch angeschlossen.','info','Lokaler Mandantenpilot') ?>
+<?= Ui::alert('Diese lokale Ansicht zeigt Angebotsdaten, Positionen, Bausteinübersicht und gespeicherte Frachtpositionen. Anlage, Grunddatenbearbeitung, Kopieren und Versionieren sind bei entsprechender Berechtigung möglich. PDF-Ausgabe, dokumentgebundene Freigabe und PDF-Versand stehen bei entsprechender Berechtigung zur Verfügung. Noch nicht unterstützte PDF-Inhalte werden vor der Ausgabe gemeldet.','info','Lokaler Mandantenpilot') ?>
 <div class="wc-stack"><?= Ui::badge($tenant['name'],'neutral','world') ?><?= Ui::button('Zur Übersicht',$base,'secondary','arrow-left') ?></div>
+<?php foreach(($tenantOperations??[]) as $path=>$label): ?><?= Ui::button($label,'/system/offers/'.$path.'?'.http_build_query(['id'=>$offer['id'],'tenant'=>$tenantId]),'secondary','file-text') ?><?php endforeach; ?>
 <?php if(!empty($canViewTenantArchives)): ?><?= Ui::button('PDF-Archiv','/system/offers/pdf-archives?id='.(int)$offer['id'].'&tenant='.(int)$tenantId,'secondary','file-text') ?><?php endif; ?>
 <?php if(!empty($canEditTenantOffer)): ?><?= Ui::button('Bearbeiten','/system/offers/edit?id='.(int)$offer['id'].'&tenant='.(int)$tenantId,'secondary','pencil') ?><?php endif; ?>
 <?php foreach(($tenantCloneActions??[]) as $action=>$label): ?><?= Ui::button($label,'/system/offers/'.($action==='duplicate'?'duplicate':'create-version').'?source_id='.(int)$offer['id'].'&tenant='.(int)$tenantId,'secondary','copy') ?><?php endforeach; ?>

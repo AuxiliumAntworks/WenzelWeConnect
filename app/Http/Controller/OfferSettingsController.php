@@ -28,73 +28,10 @@ final class OfferSettingsController extends AbstractController
     public function index(): string
     {
         \App\Http\OfferModuleAccess::requireReady();
-        $groups = [
-            'Grundeinstellungen' => [
-                ['/system/settings/customer-defaults','Unternehmen','Standard-Zahlungsziel und Standard-Fakturenlauf für neue Unternehmen pflegen.','credit-card'],
-                ['/system/settings/offer-numbering','Nummernkreise','Angebotsnummern und Nummernkreise administrieren.','hashtag'],
-                ['/system/settings/offer-validation','Angebotsprüfung','Globale Grundprüfungen und modulare Prüfungslogik administrieren.','check'],
-                ['/system/settings/tariff-countries','Länder','Länder als Basis für Zonenmodelle pflegen.','world'],
-                ['/system/settings/country-regions','Bundesländer & Regionen','Regionen je europäischem Land verwalten.','location'],
-                ['/system/settings/global-variables','Zentrale Variablen','Variablen für Textbausteine, PDF und Mailvorlagen verwalten.','code'],
-                ['/system/settings/offer-statuses','Angebotsstati','Statuswerte und Reminder-Freigaben pflegen.','tag'],
-                ['/system/settings/tender-statuses','Ausschreibungsstati','Statuswerte für Ausschreibungen pflegen.','tag'],
-                ['/system/settings/tender-categories','Ausschreibungskategorien','Kategorien für Ausschreibungen und Auswertungen verwalten.','tag'],
-                ['/system/settings/lead-statuses','Leadstati','Statuswerte für Leads pflegen.','tag'],
-            ],
-            'Design' => [
-                ['/system/settings/design-patterns','Design-Musterseite','Musterkomponenten und SOLL-Referenz für neue Oberflächen.','thumbnails'],
-                ['/system/settings/design','Design & PDF','Gestaltung, PDF-Schriften, Ränder und Briefpapier pflegen.','paint-bucket'],
-                ['/system/settings/design-system','Design-System','Design-Tokens, Komponenten und Entwicklungsregeln prüfen.','thumbnails'],
-                ['/system/settings/project-colors','Aktionsfarben','Globale Aktionsfarben projektweit steuern.','paint-bucket'],
-                ['/system/settings/customer-portal','Kundenportal','Portal-Darstellung und Angebotslink-Funktionen pflegen.','sign-in'],
-            ],
-            'Kontaktdaten' => [
-                ['/system/settings/company-contact','Firmendaten','Firmendaten für Angebots-PDFs pflegen.','home'],
-                ['/system/settings/contacts','Ansprechpartner','Ansprechpartner, Fotos und Signaturen verwalten.','users'],
-            ],
-            'Bausteine & Preise' => [
-                ['/system/settings/blocks','Bausteine','Zentrale Bausteinbibliothek verwalten.','list'],
-                ['/system/settings/block-groups','Kategorien','Fachliche Bausteinkategorien pflegen.','album'],
-                ['/system/settings/sectors','Sparten','Sparten und Leistungszuordnungen pflegen.','thumbnails'],
-                ['/system/settings/block-templates','Vorlagen','Angebots- und Bausteinvorlagen pflegen.','copy'],
-                ['/system/settings/text-templates','Mustertexte','Wiederverwendbare Textvorlagen pflegen.','file-text'],
-                ['/system/settings/services','Leistungen','Zentrale Leistungsdatenbasis pflegen.','settings'],
-                ['/system/settings/package-sizes','Lademittel','Lademittel und ihre Verwendung in mehreren Kategorien pflegen.','grid'],
-                ['/system/settings/service-categories','Leistungskategorien','Kategorien für zentrale Leistungen pflegen.','tag'],
-                ['/system/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
-                ['/system/settings/intermodal-terminals','Intermodal-Umschlagplätze','Intermodal-Terminals zentral pflegen.','location'],
-                ['/system/settings/zone-model-import','Zonenmodell-Import','Globale Zonenmodelle und PLZ-Zuordnungen importieren.','upload'],
-                ['/system/settings/fuel-surcharges','Zuschläge','SVS-, Treibstoff- und Zuschlagstabellen pflegen.','tag'],
-                ['/system/settings/price-adjustments','Preiswartung','Preisänderungen administrieren.','refresh'],
-            ],
-            'Protokollierung' => [[
-                '/system/settings/logging','Änderungsprotokoll','Änderungen nachvollziehen und unterstützte Änderungen rückgängig machen.','history',
-            ]],
-            'System' => [
-                ['/system/settings/mail','Mail','Technische Maileinstellungen und Versandfunktionen.','mail'],
-                ['/system/settings/address-data-quality','Adressdaten & UID','Adress- und UID-Prüfungen überwachen.','database'],
-                ['/system/settings/contact-data-completion','Kontaktdaten-Prüfung','Ansprechpartner auf Pflichtfelder prüfen.','receiver'],
-                ['/system/settings/monthly-vat-check','Monatliche UID-/VAT-Prüfung','EU- und britische Steuer-IDs prüfen.','check'],
-                ['/system/vat-checks','UID-/VAT-Prüfberichte','Prüfergebnisse und Korrekturen bearbeiten.','file-text'],
-                ['/system/settings/mail-templates','Mailvorlagen','Mailtexte und Reminder verwalten.','file-text'],
-                ['/system/settings/dashboard-greetings','Startseiten-Begrüßung','Begrüßungen und Sprüche pflegen.','happy'],
-                ['/system/system/oauth-login','Microsoft Login','Microsoft-365-Anmeldung konfigurieren.','sign-in'],
-                ['/system/system/mssql-contacts','MSSQL-Datenbank','Externe Kontaktdatenbank prüfen.','database'],
-                ['/system/settings/backups','Backups','OneDrive-Sicherung, Aufbewahrung und Reporting konfigurieren.','cloud-upload'],
-                ['/system/settings/shippingnet-companies','Shipping.net-Unternehmensabgleich','Adressdateien simulieren, zuordnen und unabhängig abgleichen.','database'],
-                ['/system/users','Benutzer','Benutzerkonten verwalten.','users'],
-                ['/system/roles','Rollen & Berechtigungen','Rollen und Rechte administrieren.','lock'],
-                ['/system/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','shield'],
-                ['/system/settings/improvement-suggestions','Verbesserungsvorschläge','Vorschläge und Bearbeitungsstatus verwalten.','comments'],
-                ['/system/system','System','Systemstatus und Wartung.','server'],
-                ['/system/logout','Logout','Aktuelle Admin-Sitzung beenden.','sign-out'],
-            ],
-        ];
-        if (!\current_user_is_superadmin()) {
-            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/backups','/system/settings/shippingnet-companies'],true)));
-        }
-        if (!\current_user_is_sysadmin()) {
-            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/improvement-suggestions','/system/system'],true)));
+        $groups = \App\Admin\SettingsNavigationCatalog::groups();
+        if (\App\Http\Controller\TenantDesignController::enabled()) {
+            $navigation=\App\Tenancy\TenantMenuPresentation::navigation(['settings'=>['label'=>'Einstellungen','sections'=>$groups]],Auth::user());
+            $groups=$navigation['settings']['sections'];
         }
         return $this->render('settings/offers', ['settingsGroups'=>$groups]);
     }

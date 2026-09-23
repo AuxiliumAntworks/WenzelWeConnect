@@ -5,7 +5,7 @@ if(str_contains($controller,'wenzel_offer_show_page_dispatch')||str_contains($le
 foreach(['private function offerShow','OfferShowDataService','OfferShowMaintenanceService',"render('offers/show'"] as $needle)if(!str_contains($controller,$needle))throw new RuntimeException('offer show controller incomplete: '.$needle);
 foreach(['owner.name owner_name','LEFT JOIN users owner ON owner.id=o.created_by'] as $needle)if(!str_contains(file_get_contents($root.'/app/Services/OfferShowDataService.php'),$needle))throw new RuntimeException('offer owner data missing: '.$needle);
 foreach(['offerOwnerInitials','wc-offer-owner-chip','<small>Inhaber</small>','uk-tooltip'] as $needle)if(!str_contains($view,$needle))throw new RuntimeException('offer owner display missing: '.$needle);
-foreach(['$offerCompanyHeaderName', "Layout::pageStart('Angebot '.\$o['offer_number']", 'Auth::user(), $offerCompanyHeaderName'] as $needle)if(!str_contains($view,$needle))throw new RuntimeException('offer company page kicker missing: '.$needle);
+foreach(['$offerCustomerHeaderName', "Layout::pageStart('Angebot '.\$o['offer_number']", 'Auth::user(), $offerCustomerHeaderName'] as $needle)if(!str_contains($view,$needle))throw new RuntimeException('offer customer page kicker missing: '.$needle);
 if(str_contains($view,'<strong>Anbietendes Unternehmen:</strong>'))throw new RuntimeException('offer company must not be repeated in a separate alert');
 $overviewBackAction="page_back_action('/system/offers/', 'Zurück zur Übersicht')";
 if(!str_contains($view,$overviewBackAction)||strpos($view,$overviewBackAction)>strpos($view,'Layout::pageStart('))throw new RuntimeException('offer overview back action must be registered before rendering the global page header');

@@ -22,6 +22,11 @@ page_start('Lead', $lead['subject']);
 <dt>Art</dt><dd><?= e(LeadCatalogService::typeLabel($lead['lead_type_code'])) ?></dd>
 <dt>Status</dt><dd><?= e($statusLabel) ?></dd>
 <dt>Datum</dt><dd><?= e($lead['activity_at'] ? date('d.m.Y H:i',strtotime($lead['activity_at'])) : '—') ?></dd>
+<?php foreach(['start_at'=>'Beginn','end_at'=>'Ende','follow_up_at'=>'Wiedervorlage','completed_at'=>'Abgeschlossen am'] as $field=>$label): ?>
+<dt><?= e($label) ?></dt><dd><?= e(\App\Services\LeadDateService::format($lead,$field)) ?></dd>
+<?php endforeach; ?>
+<dt>Ort</dt><dd><?= e($lead['location']??'') ?></dd>
+<dt>Ergebnis / nächster Schritt</dt><dd><?= nl2br(e($lead['result_text']??'')) ?></dd>
 </dl>
 </div>
 </section>
@@ -30,4 +35,13 @@ page_start('Lead', $lead['subject']);
 <div class="wc-section__body"><p><?= nl2br(e($lead['description'] ?: 'Keine Beschreibung vorhanden.')) ?></p></div>
 </section>
 </div>
+<section class="wc-section">
+<header class="wc-section__header"><h2 class="wc-section__title">Verlauf</h2></header>
+<div class="wc-section__body">
+<?php if(empty($entries)): ?><p>Noch keine Verlaufsnotizen vorhanden.</p><?php endif; ?>
+<?php foreach($entries??[] as $entry): ?>
+<article class="wc-section"><header class="wc-section__header"><h3 class="wc-section__title"><?= e($entry['author']??'') ?> · <?= e(date('d.m.Y H:i',strtotime($entry['created_at']))) ?></h3></header>
+<div class="wc-section__body"><p><?= nl2br(e($entry['entry_text'])) ?></p></div></article>
+<?php endforeach; ?>
+</div></section>
 <?php page_end(); ?>

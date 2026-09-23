@@ -16,9 +16,9 @@ final class TenantOfferPdfImages
         if(!$this->pdo->inTransaction())throw new \LogicException('Image capture requires snapshot transaction');
         $offer=$snapshot['offer'];
         if((int)$offer['tenant_id']!==$tenant)throw new DomainException('Fremder Bildbezug.');
-        $query=$this->pdo->prepare('SELECT c.customer_logo_path FROM customers c JOIN customer_tenant_relations r ON r.customer_id=c.id AND r.tenant_id=? WHERE c.id=?');
-        $query->execute([$tenant,$offer['customer_id']]);$path=$query->fetchColumn();
-        if($path===false)throw new DomainException('Kundenbeziehung für Logo fehlt.');
+        $query=$this->pdo->prepare('SELECT c.customer_logo_path FROM customers c WHERE c.id=?');
+        $query->execute([$offer['customer_id']]);$path=$query->fetchColumn();
+        if($path===false)throw new DomainException('Kunde für Logo fehlt.');
         $result=['customer_logo'=>$path?$this->image((string)$path,'customer-logo'):null,'contacts'=>[]];
         $ids=[];
         foreach($snapshot['offer_contact_assignments'] as $assignment)$ids[]=(int)$assignment['contact_id'];

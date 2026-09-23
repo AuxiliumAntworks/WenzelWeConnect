@@ -1,7 +1,7 @@
 <?php
 use App\Auth\Auth;
     page_start($id > 0 ? 'Benutzer bearbeiten' : 'Benutzer anlegen');
-    if ($id > 0 && \App\Core\Env::get('APP_ENV')==='local' && \App\Core\Env::get('TENANT_PERMISSION_UI')==='1') {
+    if ($id > 0 && \App\Tenancy\TenantAdministrationAvailability::visible()) {
         echo \App\Admin\Ui::button('Mandantenzuordnung','/system/settings/tenant-memberships?user='.(int)$id,'secondary','users');
         echo \App\Admin\Ui::button('Mandantenrechte verwalten','/system/settings/tenant-rights?user='.(int)$id,'secondary','users');
     }

@@ -29,7 +29,7 @@ final class TenantOfferPdfDocument
                 continue;
             }
             $kind=OfferBlockEditorRegistry::kind($block);$matrix=isset($byBlock[$id]);
-            if(!$matrix&&!in_array($kind,['free_text','logistics_group','table','scale','destination','service_options'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
+            if(!$matrix&&!in_array($kind,['free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
             $data=[];
             if(($block['data_json']??'')!==''){
                 try{$data=json_decode($block['data_json'],true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige PDF-Bausteindaten.',0,$error);}
@@ -48,6 +48,7 @@ final class TenantOfferPdfDocument
             if(!in_array($align,['left','center','right','justify'],true))throw new DomainException('Ungültige PDF-Textausrichtung.');
             if($kind!=='scale'||!\App\Services\OfferBlockDataService::scaleContentLooksLikeOnlyRows($content))$html.=OfferContentRenderer::wrapHtmlBlock($text->render($content,$stand),'offer-text','text-align:'.$align.';');
             if($matrix)$html.=$byBlock[$id];
+            elseif($kind==='contact_placeholder')$html.=(\App\Services\OfferContactBlockService::placeholderSource($block,$data)==='company_contact' ? new TenantOfferPdfCompanyContact() : new TenantOfferPdfPersons())->render($stand,$block,$data);
             elseif($kind==='service_options')$html.=(new TenantOfferPdfServices())->render($stand,$block,$serviceItems);
             elseif($kind==='destination')$html.=(new TenantOfferPdfDestinations())->render($stand,$data);
             elseif($kind==='scale')$html.=(new TenantOfferPdfScale())->render($block,$data);

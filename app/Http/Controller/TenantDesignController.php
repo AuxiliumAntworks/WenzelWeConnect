@@ -10,7 +10,7 @@ use InvalidArgumentException;
 
 final class TenantDesignController extends AbstractController
 {
-    public static function enabled(): bool {return Env::get('APP_ENV')==='local'&&Env::get('TENANT_PERMISSION_UI')==='1'&&Env::get('TENANT_DESIGN_UI')==='1';}
+    public static function enabled(): bool {return Env::get('TENANT_PERMISSION_UI')==='1'&&Env::get('TENANT_DESIGN_UI')==='1';}
     public function index(): string
     {
         if(!self::enabled()){http_response_code(404);return 'Nicht gefunden.';}
@@ -19,8 +19,9 @@ final class TenantDesignController extends AbstractController
         $actor=(int)Auth::user()['id'];$service=new TenantDesignService(Database::pdo());
         $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));$secret=$_SESSION['tenant_permission_form_key'];
         foreach($_SESSION['tenant_design_drafts']??[] as $key=>$draft)if($draft['expires']<time())unset($_SESSION['tenant_design_drafts'][$key]);
-        $scope=filter_var($_GET['scope']??0,FILTER_VALIDATE_INT);$mode=$_GET['mode']??'edit';$draft=null;$draftId='';$error='';
+        $scope=0;$mode=$_GET['mode']??'edit';$draft=null;$draftId='';$error='';
         try {
+            $scope=$service->patternScope($actor,$_GET['scope']??null);
             if($scope===false||$scope<0||!in_array($mode,['edit','patterns','pdf','css'],true))throw new InvalidArgumentException('Ungültiger Designbezug.');
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                 \csrf_check();
@@ -68,9 +69,12 @@ final class TenantDesignController extends AbstractController
             $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$scope,'scope'=>'design','type'=>'tenant_design','subject'=>$scope,'expected'=>$panel['version']],$secret);
             $data=compact('panel','scope','fields','draft','draftId','effective','error','mode');
             if($mode==='css') {header('Content-Type: text/css; charset=utf-8');return \App\Tenancy\TenantDesignPresentation::pdfCss($effective);}
-            if($mode==='patterns')return Layout::withDesignPreview($effective,fn()=>(new DesignPatternController())->preview($data));
-            if($mode==='pdf')return Layout::withDesignPreview($effective,fn()=>$this->render('tenancy/design-pdf',$data));
-            return $this->render('tenancy/design',$data);
+            $menu=$scope>0?(new \App\Tenancy\TenantMenuService(Database::pdo()))->read($scope)['values']:[];
+            return \App\Tenancy\TenantMenuPresentation::withPreview($menu,fn()=>Layout::withDesignPreview($effective,fn()=>match($mode) {
+                'patterns'=>(new DesignPatternController())->preview($data),
+                'pdf'=>$this->render('tenancy/design-pdf',$data),
+                default=>$this->render('tenancy/design',$data),
+            }));
         } catch(PermissionConflict $e){http_response_code(409);return \e($e->getMessage()).' <a href="/system/settings/tenant-design?scope='.(int)$scope.'">Design neu laden</a>';}
         catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
         catch(InvalidArgumentException $e){http_response_code(422);return \e($e->getMessage());}

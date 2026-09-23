@@ -74,8 +74,15 @@ final class OfferPaymentTermsService
      * zentral wartbaren Standardtage zurück.
      */
     public static function snapshot(PDO $pdo, int $offerId): array {
-        $defaultNetDays = \App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30);
-        $defaultInvoiceCycleDays = \App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30);
+        $tenant = null;
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'tenant_customer_defaults') && $offerId > 0 && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'offers', 'tenant_id')) {
+            $s = $pdo->prepare('SELECT tenant_id FROM offers WHERE id=?');
+            $s->execute([$offerId]);
+            $tenant = (int)$s->fetchColumn();
+            if ($tenant < 1) throw new \DomainException('Angebot hat keinen gültigen Mandanten für Zahlungsbedingungen.');
+        }
+        $defaultNetDays = \App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30, $tenant);
+        $defaultInvoiceCycleDays = \App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30, $tenant);
         $customerId = 0;
         $customerNetDays = null;
         $customerInvoiceCycle = '';
@@ -88,6 +95,9 @@ final class OfferPaymentTermsService
             $stmt->execute([':offer_id'=>$offerId]);
             $row = $stmt->fetch() ?: [];
             $customerId = (int)($row['customer_id'] ?? 0);
+            if ($tenant !== null) {
+                $row = (new \App\Tenancy\TenantCustomerRelation($pdo))->row($tenant, $customerId) ?? [];
+            }
             if (($row['payment_terms_days'] ?? null) !== null && trim((string)$row['payment_terms_days']) !== '') {
                 $customerNetDays = max(0, min(3650, (int)$row['payment_terms_days']));
             }
@@ -95,7 +105,9 @@ final class OfferPaymentTermsService
         }
 
         if ($customerId > 0) {
-            try { $tiers = \App\Services\CustomerPaymentTermsService::discountTiers($pdo, $customerId); }
+            try { $tiers = $tenant !== null
+                ? (new \App\Tenancy\TenantCustomerRelation($pdo))->tiers($tenant, $customerId)
+                : \App\Services\CustomerPaymentTermsService::discountTiers($pdo, $customerId); }
             catch (Throwable $e) { error_log('Offer payment discount tiers snapshot failed: '.$e->getMessage()); }
         }
 

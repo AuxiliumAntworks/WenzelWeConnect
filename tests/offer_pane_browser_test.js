@@ -3,6 +3,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
+// Exercise the detail pane under the enforced local router policy as well.
+const routerSource = fs.readFileSync(path.join(__dirname, '../tools/local-test/web-router.php'), 'utf8');
+const localCsp = routerSource.match(/header\("Content-Security-Policy: ([^"]+)"\)/)?.[1];
+assert.ok(localCsp, 'Local router must declare its enforced CSP');
+const localHeaders = {'X-Frame-Options':'SAMEORIGIN', 'Content-Security-Policy':localCsp};
 (async () => {
  const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
  try {
@@ -24,12 +29,12 @@ const {chromium} = require('playwright');
     html=html.replace('<main class=', '<nav class="w-top" style="height:72px">Navigation</nav><main class=');
     html=html.replace('<h1>Angebote</h1>', '<header class="wc-page-header"><div class="wc-page-header__content"><h1 class="wc-page-header__title">Angebote</h1></div></header>');
     html=html.replace('</main>','<div style="height:1600px"></div></main>');
-    return route.fulfill({contentType:'text/html',body:html});
+    return route.fulfill({headers:localHeaders,contentType:'text/html',body:html});
    }
    if (url.pathname === '/system/offers/show' || url.pathname === '/system/offers/edit') {
     const id=url.searchParams.get('id');
     const denied=id==='403';
-    return route.fulfill({status:denied?403:200,headers:{'X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"frame-ancestors 'self'"},contentType:'text/html',body:`<!doctype html><html><head><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/admin/offer-pane.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"></head><body class="wc-design-system"><nav class="w-top">Navigation</nav><main class="uk-container w-container"><header class="wc-page-header"><div class="wc-page-header__content"><h1 class="wc-page-header__title">${denied?'Zugriff verweigert':'Angebot '+id}</h1></div><div class="wc-page-header__actions"><a class="wc-button wc-page-header__back" href="/system/offers/">Zur Übersicht</a></div></header><section class="w-offer-action-surface"><div class="w-offer-action-cluster">Aktionen</div></section><div class="uk-card w-card w-offer-info-card">Kunde</div><a href="/system/offers/edit?id=${id}&tenant=5">Bearbeiten</a><form method="post"><label>Projekt <input name="title" value="Bestand"></label><button type="submit">Speichern</button></form><div style="height:1600px">Angebotsinhalt</div></main><script src="/assets/admin/offer-pane.js"></script></body></html>`});
+    return route.fulfill({status:denied?403:200,headers:localHeaders,contentType:'text/html',body:`<!doctype html><html><head><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/admin/offer-pane.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"></head><body class="wc-design-system"><nav class="w-top">Navigation</nav><main class="uk-container w-container"><header class="wc-page-header"><div class="wc-page-header__content"><h1 class="wc-page-header__title">${denied?'Zugriff verweigert':'Angebot '+id}</h1></div><div class="wc-page-header__actions"><a class="wc-button wc-page-header__back" href="/system/offers/">Zur Übersicht</a></div></header><section class="w-offer-action-surface"><div class="w-offer-action-cluster">Aktionen</div></section><div class="uk-card w-card w-offer-info-card">Kunde</div><a href="/system/offers/edit?id=${id}&tenant=5">Bearbeiten</a><form method="post"><label>Projekt <input name="title" value="Bestand"></label><button type="submit">Speichern</button></form><div style="height:1600px">Angebotsinhalt</div></main><script src="/assets/admin/offer-pane.js"></script></body></html>`});
    }
    const file=path.join(__dirname,'../public',url.pathname);
    return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();

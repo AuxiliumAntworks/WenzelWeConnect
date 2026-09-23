@@ -10,7 +10,7 @@ final class OfferObjectPermission
     public function permits(int $user,int $tenant,int $offer,string $action): bool
     {
         $level=OfferActionCatalog::requiredLevel($action)->value;
-        $sql='SELECT o.id FROM offers o JOIN customers c ON c.id=o.customer_id JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=o.tenant_id
+        $sql='SELECT o.id FROM offers o JOIN customers c ON c.id=o.customer_id
             JOIN (SELECT 1 AS permitted FROM ('.OfferActionPermissionResolver::DECISION_SQL.') permission_rows
                 HAVING COALESCE(MAX(data_override),MAX(data_level),0)>=:required_level
                 AND COALESCE(MAX(action_override),MAX(action_allowed),0)=1) permission ON permission.permitted=1

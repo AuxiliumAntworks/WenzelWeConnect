@@ -1,3 +1,239 @@
+## 23.09.2026 – Unternehmens-Standardwerte: Formular gestrafft
+
+Den zusätzlichen Block „Standardwerte für Unternehmen“ einschließlich Beschreibung, zweitem Einstellungslink und oberem Speichern-Button entfernt. Das Formular beginnt direkt mit den Eingabefeldern; gespeichert wird über „Standardwerte speichern“ unterhalb der Felder.
+
+## 23.09.2026 – Unternehmens-Standardwerte je Mandant
+
+Zahlungsziel und Fakturenlauf aus der globalen Verwaltung in einen eigenen Controller und mandantenbezogenen Speicher ausgelagert. Mandantenreiter, signierter Formularbezug, Rechte-/Versionsprüfung und transaktionales Audit ergänzt. Migration 346 erhält die bisherigen Wenzel-Werte; andere Mandanten starten mit 30 Tagen. Kundenvorbelegung und Angebotsbedingungen berücksichtigen den jeweiligen Mandanten; bestehende kundenspezifische Werte bleiben erhalten. Lokaler Initialisierer ergänzt Migration 041. Betrieb und Rollback in Kapitel 35. Datenbank- und Laufzeitregressionen ergänzt; keine Produktionsbereitstellung.
+
+## 23.09.2026 – Kompakte Ausschreibungskategorien
+
+Große Einzelkarten durch eine gemeinsame bearbeitbare Kategorienübersicht mit Aktiv-/Inaktiv-Zählern ersetzt. Neuanlage separat; mobile Darstellung mit beschrifteten Feldern. Bestehende Formularziele, CSRF, Berechtigungen und Validierung beibehalten. Globale Designkomponenten ohne neue Styles oder Assets verwendet. PHP-Regressionen und Browserprüfung bei fünf Breiten einschließlich zeilenbezogener Formulardaten ergänzt. Betrieb in Kapitel 27; keine Migration, keine Produktionsbereitstellung.
+
+## 23.09.2026 – Ausschreibungsdokumente nachvollziehbar entfernen
+
+Lokaler Entfernungsablauf ergänzt: Datei und Uploadbeleg bleiben erhalten; Liste, Direktdownload und ZIP schließen entfernte Dokumente aus. Signierter Formularbezug, aktuelle Schreibrechte, Versionsvergleich und idempotenter Entfernungsbeleg sichern den Vorgang. Bereits verwendete Dokumente, Altbestände ohne Uploadbeleg sowie Ergebnis-/Archiv- und Freigabe-/Abgabestände bleiben geschützt.
+
+Migration lokal 040. MariaDB- und Browserprüfungen für Rechte, Verwendungen, Konflikte, Audit-Rollback, Wiederholungen und Download-Sperren bestanden. Kapitel 29 und Abnahmenachweis aktualisiert. Keine physische Löschung, keine Wiederherstellungsoberfläche und keine produktive Bereitstellung.
+
+## 23.09.2026 – ZIP-Gruppendownload für Ausschreibungen
+
+Mandantenbezogener ZIP-Download je Dokumentgruppe mit bestehenden Leserechten ergänzt. Einzel- und Gruppendownload verwenden dieselbe Dateiprüfung. Dokument-IDs erhalten gleichnamige Dateien; beschädigte Dateien brechen das komplette Archiv ab. Mengen-/Größengrenzen sowie temporäre Dateibereinigung ergänzt. Dokumentseite im bestehenden Design-System erweitert.
+
+Datenbanktests prüfen tatsächliche ZIP-Inhalte, Gruppentrennung, Rechte, Größen-/Mengengrenzen und Fehlerbereinigung; lokaler Browser prüft Download und Mandantengrenzen. PHP-ZIP erforderlich, keine Migration. Betrieb in Kapitel 29, Abnahmenachweis aktualisiert. Keine Produktionsbereitstellung.
+
+## 23.09.2026 – Mandantenbezogene Ausschreibungsdokumente
+
+Lokale Dokumentseite mit Liste, Einzelupload und Download ergänzt. Eigene konfigurierbare Dokumentrechte, signierter Arbeitsbereichsbezug, Inhaltsprüfsumme, Upload-Replay-Schutz und transaktionale Belege. Dateizugriff prüft Ausschreibungszuordnung, Pfad, Symlinks und Größe; neue Dateien zusätzlich SHA-256. Uploads in Freigabe-/Abgabeständen gesperrt. Fehler rollen Daten und unreferenzierte neue Dateien zurück.
+
+Migration lokal 039; Datenbank- und Browserprüfungen einschließlich bytegleichem Download, Rechte-/Mandantengrenzen und Dateimanipulation bestanden. Desktop/Mobil visuell geprüft. Kein Produktionsrollout, keine externen Nachrichten. ZIP-Gruppen, Löschen, fachliche Versionierung und Antwortanhänge bleiben offen. Betrieb in Kapitel 29, Nachweis in `_docs/ausschreibungen-endabnahme-mandantenfaehigkeit.md`.
+
+## 23.09.2026 – Ausschreibungsregister im lokalen Mandantenpilot
+
+Mandantenbezogene Liste, Suche, Anlage, Detail und Basisbearbeitung in eigenem Controller/Service/Views ergänzt. Gemeinsame Firmen und aktive Ansprechpartner, bestehende konfigurierbare Datenrechte, signierter Arbeitsbereichsbezug, Versionskonflikte und idempotente Schreibbelege. Geschäftsdaten und Audit werden atomar gespeichert; Freigabe-/Abgabestände sind vor manueller Änderung geschützt.
+
+Ungeprüfte Legacy-Routen einschließlich Portale, öffentlicher Tokenwege und Reminder sind im Pilot gesperrt; direkte bisherige Schreib-/Detail-/Mail-/Reminder-Serviceeinstiege ebenfalls. Neue lokale Auditmigration 038; keine Produktionsmigration, keine externen Nachrichten, keine Frontcontrolleränderung. Browser- und MariaDB-Nachweise sowie Grenzen in `_docs/ausschreibungen-endabnahme-mandantenfaehigkeit.md`, Betrieb in Kapitel 29. Vollständige Ausschreibungs-Fachabnahme bleibt offen.
+
+## 23.09.2026 – Design und Menüstruktur je Mandant für SYSADMIN
+
+Mandantenbezogene Designbearbeitung und Muster-/PDF-Vorschau produktionsfähig hinter `TENANT_PERMISSION_UI` und `TENANT_DESIGN_UI`. Aktive globale SYSADMINs sehen und bearbeiten alle Mandanten sowie das Grunddesign ohne zusätzliche Einzelzuordnung. Andere Benutzer behalten ihre Designfreigaben. Mandantenkontext, Marken-/Firmenname und Farben bleiben in Vorschauen erhalten.
+
+Neue SYSADMIN-Menüverwaltung: bestehende Einträge benennen, gruppieren, sortieren und ausblenden; ungespeicherte Vorschau, explizites Speichern und Standard-Rücksetzung. Keine eigenen Ziele oder neuen Fachrechte. Gemeinsame Menükataloge versorgen Verwaltung und Oberfläche; Desktop-/Mobilnavigation und Einstellungsübersicht verwenden dieselben Anpassungen. Rollenwiderruf, CSRF, signierter Formularbezug, Versionskonflikte und transaktionale Historie sichern Änderungen. SYSADMIN-Einstieg bleibt separat erreichbar.
+
+Regressionen bestanden: isolierte MariaDB (Design und Menü einschließlich SYSADMIN/Widerruf, Mandantentrennung, Konflikten und Audit-Rollback), Menücontroller (CSRF, signierter Bezug, Vorschau/Speichern, Replay), Struktur-/Viewtests und Browserprüfungen für Desktop/Mobil sowie die Musterseite bei fünf Bildschirmbreiten.
+
+Migrationen 344/345, lokal zusätzlich 037. Bereitstellung, Grenzen und Rückbau in Kapitel 35. Keine Änderungen am Frontcontroller. Noch nicht produktiv bereitgestellt.
+
+## 23.09.2026 – Globaler Stil für Hilfsicons
+
+Schreibtisch-Plus und Hilfe-Fragezeichen verwenden die gemeinsame Design-System-Komponente `wc-helper-icon`. Der bisherige helle Hover-Hintergrund ist jetzt die dauerhafte Grundfläche; Hover dunkelt sie neutral ab. Größe, Tastaturfokus und Anordnung unter Kopfaktionen bleiben erhalten. Globale Gestaltungsregel und Farb-Tokens dokumentiert; Browserregression prüft Grundfläche, Hover und Fokus.
+
+## 23.09.2026 – Hilfe und Schreibtisch-Plus unter Kopfaktionen
+
+Wenn der Seitenkopf weitere Aktionen wie „Zur Übersicht“ oder „Zu den Einstellungen“ enthält, stehen Hilfe-Fragezeichen und Schreibtisch-Plus gemeinsam in einer eigenen Zeile darunter. Ohne weitere Aktionen bleibt die kompakte Icon-Zeile erhalten. Der Hilfe-Seitenkopf-Browsertest prüft die Anordnung auf fünf Bildschirmbreiten.
+
+## 23.09.2026 – Dezentes Hilfe-Icon im Seitenkopf
+
+Das Hilfe-Fragezeichen übernimmt die dezente Darstellung des Plus-Symbols für „Mein Schreibtisch“: kleines graues Zeichen ohne grünen Kreis und Schatten, mit identischer Klickfläche sowie Hover- und Tastaturfokus-Rückmeldung. Responsive Größen und Darstellung werden im bestehenden Hilfe-Seitenkopf-Browsertest geprüft. Keine Migration oder Konfigurationsänderung erforderlich.
+
+## 23.09.2026 – Mandantenbezogene Design-Musterseite
+
+Die Design-Musterseite lädt berechtigungsgeprüfte Mandantenprofile statt fest auf das Grunddesign umzuleiten. Mandantenreiter, geerbte Farben, Firmen-/Markenname und lesender Produktionszugriff über die bestehenden Flags ergänzt. Globale Designrechte ersetzen keine Profilfreigabe. Ungültige/fremde Scopes und Ansichtswechsel werden abgewiesen. Migration 344 erstellt fehlende Tabellen und Profile ohne automatische Rechte; Freischaltung und Rückbau in Kapitel 35. Die Designbearbeitung bleibt lokal. Noch nicht produktiv bereitgestellt.
+
+## 23.09.2026 – Seitenkopf mit eingeschalteter Hilfe korrigiert
+
+Zurück-Aktion, Hilfe und Anheften stehen gemeinsam im Aktionsbereich des Seitenkopfs. Die separat eingefügte Anheften-Schaltfläche zog bisher die übrigen Aktionen neben den Titel. Die gemeinsame Gruppe bleibt auf Desktop rechts ausgerichtet und bricht auf kleinen Bildschirmen um; Hilfe und Anheften behalten ihre kompakten Abmessungen. Gilt auch für Seiten ohne bisherige Kopfaktionen. Keine Migration oder Konfigurationsänderung erforderlich.
+
+Regression: neuer `tests/help_header_browser_test.js` mit aktivierter/deaktivierter Hilfe und zunächst leerem Aktionsbereich bei 1920, 1280, 1024, 768 und 390 px bestanden. Bestehender Workspace-Browsertest und Hilfe-Modultest ebenfalls bestanden.
+
+## 23.09.2026 – FTL-Relationen wieder duplizierbar
+
+Im Angebotsbaustein Frachtkosten SPOT ist „Relation duplizieren“ im FTL-Relationskopf wieder verfügbar, auch bei neu angelegten und bereits kopierten Relationen. Die Kopie übernimmt aktuelle Adressstopps, Beschreibung, Optionen und sämtliche Frachtpositionen einschließlich Preisen und sonstiger Beladung. Kopien bleiben unabhängig bearbeitbar; Relations- und Positionsindizes werden neu vergeben. Keine Migration erforderlich.
+
+Regression: Browsertest für Kopieren, unabhängiges Bearbeiten, weitere Positionen, erneutes Kopieren, Entfernen und Formularübertragung erweitert. Strukturtest und Beladungstest auf die ausgelagerten FTL-Views ausgerichtet.
+
+## 23.09.2026 – Sysadmin als höchste Mandantenverwaltungsinstanz
+
+Aktive globale Sysadmins verwalten Mandanten, Mitgliedschaften, Datenrechte, Aktionsrechte, Außendienstumfang und Rollenentwürfe ohne zusätzliche Delegation oder eigene Mandantenmitgliedschaft. Neue und deaktivierte Mandanten sind administrierbar; eigene Zuordnungen und Rollen ebenfalls. Gemeinsame Authority prüft die aktuelle globale Rolle mit Rollencode/-name `sysadmin`, bei Schreibzugriffen unter Transaktionssperren. Andere Benutzer behalten die bisherigen Delegationsgrenzen und den Selbstschutz. UI berücksichtigt die Sysadmin-Ausnahme.
+
+Migration 343 (lokal 035) bindet Aktionsrechte-Auditbearbeiter an das Benutzerkonto statt an eine Mitgliedschaft; historische Daten bleiben erhalten. Fehlende Angebots-Konfigurationszeilen werden beim ersten Sysadmin-Schreiben deaktiviert angelegt. Keine operative Mandantenfreigabe oder automatische Rollen-/Mitgliedschaftsvergabe. Bereitstellung und Rückbau in Kapitel 35. Noch nicht produktiv bereitgestellt.
+
+Neue isolierte MariaDB-Regression für Sysadmins bestanden; bestehende Regressionen für produktive Migration, Registry, Mitgliedschaften, delegierte Datenrechte, Außendienstumfang und Rollenentwürfe ebenfalls bestanden.
+
+## 23.09.2026 – JSON-Adressstände und gespeicherte Importentscheidungen geprüft
+
+Untersuchte JSON-Pfade getrennt eingeordnet: `customer_address_maps.rows_json` enthält normalisierte Adresstexte/Koordinaten und optional ursprüngliche Tabelleneingabe, keine lebenden lokalen Adress-IDs. `AddressMapSnapshotService::normalize()` übernimmt nur definierte Inhalte. Neuer Test `address_map_reference_snapshot_test.php` bestätigt, dass mitgelieferte customer_address_id/address_id/customer_id nicht in den Kartenstand gelangen, JSON-Rundlauf und Quelltabellen-Rekonstruktion die gespeicherten Inhalte erhalten. Eine nachträgliche Fremdschlüsselbindung dieses Textstands wäre fachlich falsch.
+
+Shippingnet-Berichts-/Vorschau-JSON enthält dagegen Ziel-IDs. `ShippingnetDecisionService::apply()` liest Quelle und Stammdaten erneut, sperrt den Stammdatenstand auf MySQL und vergleicht dessen Hash vor Ausführung; der Plan prüft Zieladresse und Unternehmenszugehörigkeit. Erweiterte Regression `shippingnet_decision_test.php`: nach Vorschau geänderte Adressstraße oder Unternehmenszuordnung wird abgewiesen, Mapping/Importbericht bleiben unverändert und die Transaktion endet sauber. Nicht mehr vorhandene Zieladresse wird bei neuer Planung abgewiesen. Die Dateiqueue berechnet den Plan über den aktuellen Repository-Stand erneut; bestehende Queue-Regression bestanden.
+
+Prüfungen liefen mit synthetischen lokalen Fixtures und simuliertem VIES-Aufruf, ohne externe Systeme, Mail oder operative Importe. Keine Änderung am Laufzeitcode oder Schema. Belegt sind diese Karten-/Entscheidungswege, keine vollständige Inventur aller JSON-Payloads, keine zusätzliche MariaDB-Parallelitätsprüfung für den Import und keine Freigabe mandantenbezogener Microsoft-/Shippingnet-Integrationen. Weitere Metadaten, Hintergrundjobs und externe Zugriffswege bleiben Teil des Gesamtprojekts.
+
+## 23.09.2026 – Gemeinsame Einstiegsdomain für mehrere Mandanten
+
+Migration 342 ersetzt den eindeutigen Domainindex durch einen Suchindex; lokaler Pilot entsprechend Migration 034. Mandantenpflege und Hilfetext erlauben gemeinsame Domains. Domainauflösung liefert alle zugeordneten Mandanten, Arbeitsbereich und Login filtern weiterhin nach Mitgliedschaft/Freigabe; mehrdeutige Einzelauflösung liefert keinen Mandanten. Öffentliche Wenzel-Links behalten die explizite Token-/Angebotsbindung. Bestehende Einrichtungssperren bleiben wirksam. Deployment/Rückbau in Kapitel 32 und 35 dokumentiert; noch nicht produktiv ausgeführt.
+
+## 23.09.2026 – MSSQL-Fehlerprotokoll: geprüfte Typangleichung und Adressbindung
+
+Lokale Migration 033 (`tenant-mssql-address-links.sql`) gleicht `mssql_address_number_errors.customer_address_id` von BIGINT UNSIGNED an den tatsächlichen INT-UNSIGNED-Adressschlüssel an und ergänzt `fk_mssql_address_error_address` mit RESTRICT für DELETE/UPDATE im selben ALTER. Die Migration aktiviert für diese Verbindung explizit STRICT_ALL_TABLES und stellt den vorherigen SQL-Modus nach Erfolg wieder her. Überläufe dürfen auch bei zuvor permissivem Modus nicht geklemmt werden. Ungültige konkrete Referenzen einschließlich 0 führen zum Abbruch; NULL für Hauptadresse/fehlenden Zusatzadressbezug bleibt zulässig. Diagnosetexte werden nicht geändert.
+
+Neue Fälle in `tests/support/mssql_address_migration_cases.php`, ausgeführt über `customer_address_concurrency_mariadb_test.php mssql`: ursprünglicher strikter und leerer SQL-Modus, 0, nicht vorhandene IDs, UINT-Überlauf und maximaler BIGINT, unveränderter Altwert/Diagnosetext sowie unveränderter BIGINT-Spaltentyp nach fehlgeschlagenem ALTER. Erfolgsfälle prüfen maximale gültige UINT-Adresse und NULL einschließlich Moduswiederherstellung. Ungültige spätere UPDATEs und direkte Löschungen verwendeter Adressen werden abgewiesen. Echter Löschservice und zwei Prozesse prüfen beide Sperrreihenfolgen sowie Schreiber-Rollback. Import-Parallelität und vorhandene Löschregression ebenfalls bestanden. Ein zunächst verbliebener Grenzwert-Testdatensatz wurde vor dem anschließenden Parallelitätsteil bereinigt.
+
+Migration 033 lokal angewendet, Wiederholung ohne weitere Migration. Inventur meldet jetzt alle 13 erfassten lokalen Adressspalten mit Fremdschlüssel bzw. bekannter generierter Referenzbindung und keine verwaisten Werte. Dies ist auf die bekannten Spalten und synthetischen Daten begrenzt; keine Produktionsinventur oder Prüfung beliebiger JSON-/anders benannter Verweise. Keine Microsoft-/Importverbindung aufgerufen und keine Produktivbereitstellung.
+
+Betrieb: Fehlerhafte Altwerte müssen vor einem erneuten Migrationsversuch fachlich geklärt werden; keine automatische Reparatur. Bei Abbruch vor der letzten SET-Anweisung bleibt die Migrationsverbindung im strengeren SQL-Modus, bis sie geschlossen wird; der lokale CLI-Installer beendet den Prozess bei Fehler. Rückbau: zuerst den benannten Fremdschlüssel entfernen, danach bei Bedarf wieder auf BIGINT UNSIGNED erweitern; damit entfällt der zusätzliche Referenzschutz. Die Runtime-Schemahilfe erzeugt Altschemata weiterhin separat; die lokalen Migrationen sind für den geprüften Endstand vollständig auszuführen.
+
+Prüfung: Domain- und Loginregressionen sowie isolierte MariaDB-Tests für Registry, produktive Migration und Arbeitsmandantenwechsel bestanden, einschließlich gemeinsamer Domain, expliziter Auswahl und Mitgliedschaftsentzug. Syntax und Diff-Prüfung bestanden. Die zusätzlichen Angebotstests melden bestehende Fehler zur Kundenbindung: `tenant_offer_url_test.php` und `tenant_public_offer_mariadb_test.php` schlagen bei fremder Kundenzuordnung fehl. Der öffentliche Test scheitert ebenso mit der bisherigen Domainprüfung; dieser Befund ist nicht durch die gemeinsame Domain verursacht. HTTP-Test angepasst, aber nicht ausgeführt.
+
+## 23.09.2026 – SQL-Bestandszuordnung aller Benutzer zu Wenzel
+
+Separates Wartungsskript `_database/maintenance/assign_existing_users_to_wenzel.sql` ergänzt fehlende aktive Wenzel-Mitgliedschaften für alle bestehenden Benutzer nach Migration 340. Vorhandene Mitgliedschaften, Kontosperren, Rollen und Freigaben bleiben erhalten. Wiederholbar; Abschlussabfrage zeigt fehlende Zuordnungen. Kein automatischer Lauf durch den Migrationsrunner und kein personenbezogener Audit-Eintrag. Durchführung und Rückbauhinweise in Kapitel 35 ergänzt. Gegen die Tabellenstruktur geprüft; nicht auf einer Datenbank ausgeführt.
+
+## 23.09.2026 – Adressbindung der Shippingnet-Importhistorie
+
+Lokale Migration 032 (`tenant-import-address-links.sql`) ergänzt `fk_sn_import_rows_customer_address` auf `shippingnet_company_import_rows.customer_address_id` mit RESTRICT für DELETE/UPDATE. Quellinformationen, Status und historische Zeilen werden nicht geändert. NULL bleibt für Importzeilen ohne lokale Zusatzadresse erlaubt. Ungültige vorhandene IDs stoppen das ALTER; keine automatische Korrektur oder Entfernung von Importhistorie.
+
+Parallelitätstest um Ziel `import` erweitert: Migration mit ungültigem Altverweis abgewiesen, Quelltext bei abgebrochener und erfolgreicher Migration erhalten, NULL-Zuordnung möglich, ungültiges UPDATE abgewehrt. Echter Löschservice und zwei MariaDB-Prozesse prüfen Schreiber zuerst, Schreiber-Rollback und Löschung zuerst mit beobachteten Zeilensperren. Test und vorhandene Adresslöschregression bestanden. Migration lokal ausgeführt; Wiederholung ohne weitere Migration. Lesende Inventur bestätigt den neuen Fremdschlüssel.
+
+Verbleibender Befund aus der bekannten Spalteninventur: `mssql_address_number_errors.customer_address_id`. Die Schreibstelle in `MssqlContacts::syncAddressNumberError()` erhält eine tatsächlich gefundene lokale Zusatzadresse bzw. NULL für die Hauptadresse; sie dokumentiert Nummernabweichungen, nicht absichtlich ungültige lokale Adress-IDs. Die Spalte ist BIGINT UNSIGNED, `customer_addresses.id` dagegen INT UNSIGNED. Typangleichung einschließlich Überlauf-/Altbestandsprüfung und anschließender Fremdschlüsselabsicherung bleibt offen. Der lokale Testbestand dieser Tabelle ist leer; das belegt keine Produktionsdatenqualität.
+
+Kein externer Import oder Microsoft-/Shippingnet-Zugriff ausgeführt, keine Produktivbereitstellung. Rückbau von 032 entfernt nur den benannten Fremdschlüssel und damit seinen Parallelitätsschutz; Quelldaten bleiben unverändert. Die Inventur erfasst bekannte Adressspalten, keine pauschale Vollständigkeitsgarantie für beliebig benannte oder in JSON gespeicherte Referenzen.
+
+## 23.09.2026 – Adressreferenz-Inventur und abgesicherte Routenendpunkte
+
+Neues Werkzeug `tools/local-test/audit-address-links.php`: prüft ausschließlich den markierten synthetischen lokalen MariaDB-Bestand, liest in einer READ ONLY-Transaktion Schema und Summen, gibt keine Token-/Personen-/Adressinhalte aus. Erfasst benannte Kundenadressspalten und die beiden bekannten Kundenzugangsprojektionen; dies ist keine vollständige Entdeckung beliebig benannter oder in JSON gespeicherter Referenzen.
+
+Bestand vor Erweiterung: vier ungebundene Spalten – `customer_routes.sender_customer_address_id`, `customer_routes.recipient_customer_address_id`, `mssql_address_number_errors.customer_address_id`, `shippingnet_company_import_rows.customer_address_id`. Keine verwaisten oder Nullwert-0-Referenzen in diesen lokalen Testtabellen. Dies ist keine Aussage über Produktionsdaten.
+
+Migration 031 (`tenant-route-address-links.sql`) ergänzt RESTRICT-Fremdschlüssel für beide Routenendpunkte. Die vorhandene Routenpflege schreibt fehlende Zusatzadressen als NULL; diese bleiben erlaubt. Ungültiger Altbestand lässt das gemeinsame ALTER scheitern und wird nicht automatisch geändert. Routen bleiben gemeinsame Daten; keine neue Mandantenzuordnung. Lokale Migration ausgeführt, Wiederholung ohne weitere Migration. Bestandsprüfung danach bestätigt die beiden neuen Fremdschlüssel.
+
+Parallelitätstest um `sender` und `recipient` erweitert: echte Migration, abgewiesene verwaiste Altwerte/UPDATEs, NULL-Auswahl, beide konkurrierenden Reihenfolgen und Schreiber-Rollback. Beide Varianten bestanden, ebenso vorhandene Kundenzugangs- und Adresslöschtests. Mehrere Läufe erreichten zunächst das dreisekündige Limit der Sperrbeobachtung. Die Diagnose zeigte den Worker im Zustand `Statistics`. Die winzigen Testtabellen verwenden nun persistente, vorab per ANALYZE ermittelte Statistiken ohne automatische Neuberechnung, damit die Prüfung gezielt Zeilensperren beobachtet. Anschließend bestanden zwei aufeinanderfolgende Absenderläufe und der Empfängerlauf. Diese Statistikoptionen gelten nur für die temporären Testtabellen; keine entsprechende Änderung am Anwendungsschema.
+
+Offen: fachliche Prüfung der beiden verbleibenden Bezüge in Importhistorie/Fehlerprotokoll vor geeigneter Absicherung; Produktionsinventur und Bereitstellung. Keine Produktivänderung oder Nutzdatenkorrektur. Rückbau von 031 entfernt nur `fk_customer_routes_sender_address` und `fk_customer_routes_recipient_address`, verliert aber den zusätzlichen Referenzschutz.
+
+## 23.09.2026 – Kundenzugangsadressen per Fremdschlüssel abgesichert
+
+Lokale Migration 030 (`tenant-access-address-links.sql`) ergänzt persistierte generierte Referenzspalten für `customer_request_access_tokens.pickup_address_id` und `delivery_address_id`. Der Ausdruck `NULLIF(...,0)` erhält den bestehenden Wert 0 für die Unternehmens-Hauptadresse; NULL bleibt ebenfalls unverändert. Konkrete Adress-IDs werden mit `ON DELETE RESTRICT ON UPDATE RESTRICT` an die gemeinsamen `customer_addresses` gebunden. Die technische Projektion ist keine weitere Adresskopie und benötigt keine Mandantenzuordnung. Bestehende Prüfung der Unternehmenszugehörigkeit im Konfigurationsservice bleibt erforderlich und unverändert.
+
+Die Migration ändert keine Nutzdaten. Nicht vorhandene konkrete Alt-Adressen lassen das gemeinsame ALTER scheitern; es gibt keine automatische Reparatur, Löschung oder Deaktivierung von Kundenzugängen. Vor einer späteren Produktivbereitstellung sind solche Altverweise gezielt zu prüfen. Produktive Migration/Deployment bleiben offen; keine Laufzeit-DDL-Erweiterung und kein externer Aufruf.
+
+`customer_address_concurrency_mariadb_test.php pickup` und `... delivery` prüfen jeweils die echte Migration, Ablehnung verwaister Altwerte, Erhalt von 0/NULL, Ablehnung ungültiger UPDATEs sowie direkter Löschung einer verwendeten Adresse. Beide Prozessreihenfolgen und der Schreiber-Rollback sind mit tatsächlich beobachteten InnoDB-Sperrwartezeiten geprüft. Vorhandene Angebots-Parallelitäts- und Löschschutztests bestehen ebenfalls. Migration 030 lokal einmal ausgeführt, Wiederholung ohne weitere Migration. Nur isolierte synthetische Datenbanken verwendet.
+
+Damit sind die zuvor offenen Kundenzugangs-Abhol-/Zustellbezüge im lokalen Schema abgesichert. Weitere Legacy-Adressspalten ohne Fremdschlüssel sind damit nicht pauschal freigegeben; deren Bestandsprüfung bleibt separat offen. Rückbau nur durch Entfernen der beiden benannten Fremdschlüssel vor den generierten Spalten; Originalspalten und ihre 0/NULL-Semantik dabei erhalten. Ein Rückbau entfernt den zusätzlichen Parallelitätsschutz.
+
+## 23.09.2026 – Fehlende statische 503-Fehlerseite ergänzt
+
+`public/_error/503.html` ergänzt die bereits in `public/.htaccess` konfigurierte Fehlerseite. Damit kann Apache die Einrichtungssperre ohne PHP-/Datenbankzugriff verständlich anzeigen, statt beim fehlenden ErrorDocument erneut zu scheitern. Die GlobalMind-Sperre und die Freigabeanforderungen bleiben unverändert. Regression `tests/tenant_domain_test.php` prüft zusätzlich, dass das konfigurierte Fehlerdokument als lesbare statische deutsche HTML-Datei vorhanden ist. Deploymenthinweise in Kapitel 32. Lokal vorbereitet; keine produktive Bereitstellung oder Serverkonfigurationsänderung.
+
+## 23.09.2026 – Gleichzeitige Adresslöschung und Fremdschlüssel-Zuordnung geprüft
+
+Neuer reproduzierbarer Integrationstest `tests/customer_address_concurrency_mariadb_test.php` auf der geschützten lokalen MariaDB: Zwei unabhängige PHP-Prozesse/Verbindungen konkurrieren um eine gemeinsame Adresse. Die Reihenfolge wird durch tatsächlich beobachtete InnoDB-Sperrwartezeiten bestätigt; der Test verwendet den echten `CustomerAddressDeleteService` und einen Angebotsbezug eines anderen Mandanten mit `ON DELETE SET NULL`.
+
+Drei Fälle bestanden: (1) Zuerst gespeicherte Zuordnung: Löschung wartet und verweigert anschließend die Löschung, Adresse und Angebotsbezug bleiben erhalten. (2) Zurückgerollte Zuordnung: die wartende Löschung kann die unbenutzte Adresse entfernen. (3) Löschung zuerst: der parallele INSERT wartet und wird nach der Löschung mit Fremdschlüsselfehler 1452 abgewiesen; kein verwaister Vorgang entsteht. Bestehende Löschschutzregression ebenfalls bestanden.
+
+Test erstellt ausschließlich eine zufällig benannte synthetische Datenbank, prüft Laufzeitmarker/Socket-only/Event-Scheduler und entfernt die Datenbank wieder. Keine Änderung am Laufzeitcode oder Produktivschema. Aufruf: `php tests/customer_address_concurrency_mariadb_test.php`; benötigt die lokale Test-MariaDB, PHP-Prozessstart und Leserecht auf InnoDB-Sperrmetadaten. Zeitlimits begrenzen Worker und Sperrwarteprüfung.
+
+Grenze: Belegt ist das Verhalten für Fremdschlüsselbindungen, nicht für parallele Legacy-Verknüpfungen ohne Fremdschlüssel (beispielsweise die in Migration 264 nur indizierten Abhol-/Zustelladressen von Kundenzugängen). Deren reine Vorab-Verwendungsprüfung ersetzt keine Datenbankbindung oder abgestimmte Schreibsperre. Bestandsprüfung und gezielte Absicherung dieser Legacy-Pfade bleiben offen. Keine Produktivbereitstellung.
+
+## 23.09.2026 – Löschschutz gemeinsamer Adressen über Mandantengrenzen geprüft
+
+Die bestehende Adresslöschung prüft Referenzen unabhängig vom Mandanten. Dieses Verhalten ist bei gemeinsamen Stammdaten erforderlich und wurde unverändert beibehalten. `customer_address_delete_test.php` deckt jetzt zusätzlich ein ausgeblendetes Angebot in Mandant 2, einen Lead in Mandant 3 und historische Umsatzdaten in Mandant 4 an derselben gemeinsamen Adresse ab. Jeder verbleibende Bezug verhindert die Löschung; die Verknüpfungen und Stammdaten bleiben unverändert. Erst nach Entfernen aller Bezüge kann der bestehende Test die unreferenzierte Adresse löschen. Hauptdatensätze der Unternehmen bleiben erhalten.
+
+Die Fälle laufen mit SQLite sowie dem vorhandenen Adapter für den MySQL-Metadatenzweig. Löschservice-, Controller- und Niederlassungsauswahlregression bestanden. Keine Änderung am Laufzeitcode, keine Migration, keine Produktivdatenlöschung und keine externe Synchronisation. Dies ist kein Nachweis gleichzeitiger Schreibzugriffe in MariaDB; insbesondere parallele Legacy-Schreibwege ohne Fremdschlüssel sind damit nicht zusätzlich abgesichert.
+
+## 23.09.2026 – Einheitliche Auswahl aktiver gemeinsamer Niederlassungen
+
+`CustomerAddressService::branches()` und `isValidBranch()` berücksichtigen nun `is_active`, soweit die Spalte vorhanden ist. Deaktivierte Niederlassungen werden weder angeboten noch für neue Angebots-/Ansprechpartnerzuordnungen akzeptiert. Die Bindung an das gewählte Unternehmen und den Adresstyp Niederlassung bleibt bestehen; kein Mandantenprofil ist erforderlich. Historische Empfängerauflösung (`applyOfferRecipient`) bleibt unverändert, damit gespeicherte Angebote ihre Adresse weiterhin darstellen können. Beim erneuten Speichern mit einer inzwischen inaktiven Niederlassung ist eine aktive Auswahl bzw. das Entfernen der Zuordnung erforderlich. Alte Schemas ohne Aktivspalte bleiben kompatibel; NULL wird wie im Lead-Lookup als aktiv behandelt.
+
+Geprüfte Pflegewege: Kontaktbearbeitung und Adressbearbeitung laden/schreiben gemeinsame Stammdatensätze und prüfen die Unternehmens-ID. Diese Prüfung ergab keinen Anlass für mandantenspezifische Kopien. Die Erweiterung betrifft ausschließlich die bislang abweichende Niederlassungsauswahl. Regression `customer_branch_selection_test.php` prüft aktive/inaktive und fremde Adressen, falschen Typ, Statuswechsel, historische Darstellung sowie Schema-Kompatibilität. Bestehende Angebots-Kontaktregression, PHP-Syntax und lokale Angebots-Browserregression bestanden. Lokale Testkopie aktualisiert. Keine Migration, externen Synchronisationen oder Produktivbereitstellung.
+
+## 23.09.2026 – Gemeinsame Muttergesellschaftssuche von operativen Statusfiltern getrennt
+
+`CustomerLookupService::search()` verwendet für `/system/customers/search` auch im Mandantenmodus die bestehende gemeinsame Stammdatenabfrage. Diese liefert ausschließlich ID, Firmenname, Nummer, Ort und Anzeigetexte; keine Betreuung, Konditionen oder internen Notizen. Unternehmensbeziehungen können damit unabhängig vom mandantenspezifischen Sperr-/Archivstatus gepflegt werden. Benutzerrecht `customers.view`, gültiger Arbeitsbereich, Ausschluss der eigenen Firma sowie Trefferbegrenzung bleiben bestehen. Bestehende Suchfelder und Shippingnet-Kennungen der Stammdatensuche bleiben erhalten.
+
+Die operative `TenantCustomerSearch` wurde in diesem Arbeitspaket nicht verändert; Angebots-/Lead-Auswahlen behalten ihre Statussperren. Regression am tatsächlichen Stammdaten-Endpunkt bestätigt gemeinsame Kandidaten trotz Sperr-/Archivstatus, Selbstausschluss und ausschließlich gemeinsame Ergebnisfelder. Hierarchieregression prüft Vorfahren/Nachfahren ohne Zusatzprofil, dieselbe Beziehung nach Mandantenwechsel und Zyklusverhinderung. Kundenprofil- und Lookup-/Reporting-MariaDB-Regressionen bestanden, einschließlich privater Werte und getrennter XLSX-Auswertungen. Keine Migration oder Produktivbereitstellung; lokale Testkopie aktualisiert.
+
+## 23.09.2026 – Tagespreise: separat schaltbarer Gesamtpreis je Relation
+
+Stückgut/LTL erhält eine dritte unabhängige PDF-Preisoption „Gesamtpreis je Relation“. Die Ausgabe steht direkt unter den zugehörigen Positionen und berücksichtigt Positionsmengen sowie eingegebene Relationsgesamtpreise. Bestehende Angebote bleiben unverändert, bis die neue Option aktiviert wird. Speicherung, normalisiertes Laden und Textausgabe berücksichtigen die Einstellung. Keine Migration erforderlich. Regressionen für alle acht Kombinationen der drei Preisoptionen, beide Frachtarten, mehrere Relationen, leere/Nullpreise und gespeicherte Einstellungen ergänzt.
+
+## 22.09.2026 – Vorgänge auf gemeinsamen Kunden ohne Pflicht-Zusatzprofil
+
+Lokale Migration 029 (`tenant-shared-customer-links.sql`) ersetzt die zusammengesetzten Kundenprofil-Fremdschlüssel bei Angeboten, Leads, Ausschreibungen, Kundendokumenten und Umsatzfakten durch Fremdschlüssel auf `customers(id)`. Die eigenständigen Mandanten-Fremdschlüssel und Bindungen an zugehörige Vorgänge bleiben erhalten. Keine Datenkopie, keine Änderung von Vorgangsmandanten oder privaten Konditionen/Notizen. Mandantenbezogene Skontostaffeln und Auditdaten bleiben an ihr Zusatzprofil gebunden. Bestehende Migrationen wurden nicht umgeschrieben.
+
+`TenantCustomerRelation::belongsToRow()` prüft jetzt die gemeinsame Kundenexistenz; alle Aufrufer behalten ihre eigenständigen Mandanten-/Aktionsfilter. Reine Pflicht-Profil-Joins wurden aus Angebots-/Lead-Lesern, Objektberechtigung, Papierkorb, URL-Auflösung und öffentlicher Angebotsauflösung entfernt. Token-, Domain-, Rollen-, Objektumfang- und Papierkorbprüfungen bleiben bestehen. `TenantOfferAccess::customer()` und die Lead-Schreibprüfung verwenden optionale Zusatzprofile; ausdrückliche operative Statussperren bleiben wirksam. Ohne Zusatzprofil werden keine privaten Legacy-/Fremdmandantenwerte ergänzt. Das gemeinsame Kundenlogo benötigt ebenfalls kein Zusatzprofil.
+
+Prüfung: Kundenprofil-/Migrationsregression bestätigt Vorgänge an gemeinsamen Kunden ohne Zusatzprofil sowie Ablehnung nicht vorhandener Kunden und Mandanten. Angebots-Workflowprüfung einschließlich PDF-Bildern, Lookup-/Reporting-/XLSX-Regression und die fünf Kundendetailbereich-Regressionen bestanden. Lead-Anlage/Lesen ohne Zusatzprofil und Zugriffssperre aus anderem Mandanten geprüft. Der lokale Angebots-Browsertest verwendet jetzt absichtlich keinen Zusatzprofildatensatz und besteht einschließlich Anlage, Bearbeitung, Kopieren/Versionieren und PDF-Erfassung. Fehlende eigene interne Notiz wird leer zurückgegeben, weiterhin nur mit passendem Recht. Alte Tests auf angeblich mandantenfremde gemeinsame Kunden wurden entsprechend berichtigt; Fremdvorgänge bleiben gesperrt.
+
+Migration 029 lokal einmal ausgeführt, Wiederholung: null weitere Migrationen. Lokale Testkopie aktualisiert; keine Produktivbereitstellung oder weitere Mandantenaktivierung. Bei späterer Bereitstellung Migration 029 und Anwendungscode gemeinsam planen; kein einfaches Schema-Rollback nach Anlage von Vorgängen ohne Zusatzprofil, weil die alten zusammengesetzten Fremdschlüssel diese Daten ablehnen würden. Die frühere offene Pflicht-Kundenprofilbindung ist für die hier genannten Vorgangswege behoben. Weiter offen bleiben die separat dokumentierten fachlichen Erweiterungen, Firmenkontakt-Pflege und operative PDF-/Versandfreigabe.
+
+## 22.09.2026 – Gemeinsame Unternehmenssuche ohne Pflicht-Mandantenzuordnung
+
+`TenantCustomerSearch` setzt keinen Datensatz in `customer_tenant_relations` mehr voraus. Der weiterhin nach Arbeitsmandant gebundene LEFT JOIN liefert nur dessen optionale Betreuungswerte; fehlende Werte bleiben leer und werden nicht aus anderen Mandanten oder Legacy-Feldern übernommen. Der bisher irreführende Parameter `requireRelation` heißt jetzt `enforceOperationalStatus`. Ausdrückliche Sperr-/Archivstatus bleiben in operativen Auswahlen wirksam.
+
+`TenantLeadLookupScope` prüft die Existenz des gemeinsamen Unternehmens und ausdrückliche operative Sperren statt einer Pflicht-Mandantenbeziehung. Damit funktionieren direkte und übergreifende Ansprechpartner-Suche sowie Kunden-/Niederlassungsadressen ohne zusätzliche Mandantenzuordnung. Aktive Ansprechpartner bleiben auf den ausgewählten Kunden beschränkt; inaktive Adressen bleiben ausgeschlossen. Angebotsauswahl, Arbeitsmandant und Aktionsrechte bleiben gesondert geprüft.
+
+Prüfung: isolierte MariaDB-Regressionen `tenant_customer_relations_mariadb_test.php` und `tenant_lookup_reporting_mariadb_test.php` bestanden. Abgedeckt sind Suche per Text/ID, fehlende private Standardbetreuung, gemeinsame Kontakte/aktive Niederlassungsadressen, unbekannte Kunden, weiterhin getrennte Angebote, Statistiken und beide XLSX-Exporte sowie Arbeitsbereichs- und Statusprüfungen. Syntax geprüft. Keine Migration oder Produktivbereitstellung; lokale Testkopie aktualisiert.
+
+Noch offen: Die Fremdschlüssel von Vorgängen und zusätzliche Leser/Schreibprüfungen setzen teilweise weiterhin `customer_tenant_relations` voraus. Die neue gemeinsame Suchbarkeit allein hebt diese Bedingungen nicht auf; Anlage/Bearbeitung eines Vorgangs ohne Zusatzdatensatz ist daher noch nicht durchgängig möglich. Nächster Schritt ist die koordinierte Umstellung dieser Datenbankbindungen und Aufrufer mit eigenen Regressionen. Gemeinsame Stammdaten und ihre Beziehungen werden nicht kopiert.
+
+## 22.09.2026 – Auch Unternehmensbeziehungen sind gemeinsam
+
+Projektvorgabe korrigiert: Unternehmen, Ansprechpartner, Adressen und deren Beziehungen/Zuordnungen sind mandantenübergreifend gemeinsam. Die pauschale Bezeichnung „mandantenbezogene Kundenbeziehung“ wurde in der aktuellen verbindlichen Klarstellung ersetzt. Frühere Festlegungen zu mandantenbezogenen Zusatzangaben und Geschäftsvorgängen bleiben separat beschrieben. Technischer Anpassungsbedarf an beziehungsabhängigen Zugangsfiltern ist im Auswirkungsregister erfasst; noch keine Laufzeitänderung oder Migration.
+
+## 22.09.2026 – Gemeinsame Unternehmensstammdaten bestätigt
+
+Unternehmen, Ansprechpartner und Adressen bleiben gemeinsame Stammdaten aller Mandanten. Mandantenbezogene Beziehungen und Geschäftsdaten bleiben getrennt. Die Abgrenzung zum eigenen Firmenkontaktprofil für Angebots-PDFs wurde in den Projektunterlagen und im lokalen Betriebshandbuch ausdrücklich dokumentiert; keine Umstellung oder Kopie der Kundenstammdaten.
+
+## 22.09.2026 – Firmenkontaktprofil im erfassten Mandanten-PDF
+
+`tenant_company_contacts` trennt Zentrale und Niederlassungen nach Mandant. Die lokale Migration 028 übernimmt ausdrücklich gespeicherte aktive Altwerte ausschließlich für Wenzel; fehlende Werte erzeugen kein Standardprofil. Keine Vererbung über Angebotsfirmen, Grunddesign oder andere Mandanten. Die Migration läuft nur über den geschützten lokalen Installer; einmal ausgeführt, Wiederholung ohne weitere Migration.
+
+`TenantOfferPdfCompanyContact` erfasst das Profil nur bei einem Firmenkontakt-Baustein innerhalb der vorhandenen Lesetransaktion. Fehlende Profile, ungültiges JSON, leere Firmennamen und ungültige Feld-/Listenstrukturen werden abgewiesen. Der Stand enthält die Mandantenkennung und wird vom vorhandenen Fingerabdruck umfasst. Ausgabe über die bestehende Firmenkontakt-View mit erfasster Mandantenschrift; keine Live-Einstellungen und keine Ersatzwerte aus Signatur-/Absenderdaten. Zusätzlicher Inhalt in gesperrten Platzhaltern bleibt abgewiesen.
+
+Prüfung: Regression für Wenzel-Übernahme, fremde/fehlende Profile, unveränderte erfasste Werte, Feldvalidierung, Niederlassungen und PDF ohne Live-Datenbankzugriff bestanden. Ansprechpartner- und bestehende Kontakt-Renderer-Tests, Syntaxprüfung und lokale Angebots-Browserregression bestanden; zweispaltige PDF visuell geprüft. Testkopie aktualisiert. Keine Produktivbereitstellung. Pflege-/Kopieroberfläche für diese Profile, Buchungskontakte und operative PDF-/Archiv-/Versandwege bleiben offen. Die bisherige globale Kontaktpflege aktualisiert das neue Profil nicht automatisch.
+
+## 22.09.2026 – Detailbereich im lokalen Testsystem entsperrt
+
+Die lokale CSP blockierte mit `frame-src 'none'` und `frame-ancestors 'none'` auch eigene Detailansichten. Beide Direktiven verwenden jetzt `'self'`; externe Einbettungen bleiben gesperrt. Nur der lokale Hilfsrouter wird angepasst. Bestehende Testkopien benötigen den aktualisierten Router und ein Neuladen der Hauptseite. Keine Migration oder Produktivbereitstellung. `offer_pane_browser_test.js` prüft den Detailbereich nun unter der tatsächlichen lokalen CSP. Betriebsanleitung: Kapitel 29. PHP-Syntax, Browserregression unter der lokalen CSP und `git diff --check` bestanden. Der laufende lokale Router wurde gezielt aktualisiert; der ausgelieferte HTTP-Header bestätigt beide Direktiven mit `self`.
+
+## 22.09.2026 – Globale Tabellenmuster und Paginierung
+
+Die Design-Musterseite zeigt die eigenständige Paginierung mit aktiver Seite, deaktivierter Richtung, Seitengröße und Auslassung sowie Standard-, Sortier- und angeschlossenen Tabellenkopf. Neue gemeinsame Klassen `wc-table-heading`, `wc-table-heading__title` und `wc-table__sort` ergänzen das globale Design-System. Die hellblaue Datensatzmarkierung ist einschließlich Tastaturfokus und mobiler Tabellenzellen zentral definiert; `wc-record-highlight` zeigt einen ausdrücklich markierten Datensatz.
+
+Verbindliche Definitionen stehen in `_docs/grafik-und-designregeln.md`. Bereitstellung: Muster-View und gemeinsames CSS zusammen aktualisieren; dessen Assetversion wird im Layout automatisch über den Änderungszeitpunkt gebildet. Keine Migration oder Berechtigungsänderung. Die Musterlinks navigieren innerhalb der Referenzseite und führen keine fachlichen Aktionen aus.
+
+Prüfung: PHP-Syntax und Browserregression bei 1920, 1440, 1024, 768 und 390 px bestanden; Tabellenanschlüsse, Fokusmarkierung und Paginierung geprüft. Desktop-Tabellen und mobile Paginierung visuell kontrolliert. Der Grafikrichtlinien-Check meldet weiterhin bestehende repositoryweite Risikosignale. Keine Produktivbereitstellung.
+
+## 22.09.2026 – Erfasste Ansprechpartner im PDF-Kontaktbaustein
+
+`TenantOfferPdfPersons` rendert ausschließlich explizite Angebots-Kontaktzuordnungen aus dem erfassten Stand. Angebotsweite `contact_pdf_roles_json` haben Vorrang; ein ausdrücklich leeres Array verwendet individuelle Sichtbarkeiten. Bei historischen Angeboten ohne Rollenstand werden gespeicherte Baustein-Rolleneinstellungen berücksichtigt. Fehlende/ungültige Sichtbarkeiten, unbekannte Rollen, fremde Zuordnungen und fehlende Kontaktstände werden abgewiesen. Die bestehende Gruppierung dedupliziert Personen anhand ihrer höchsten sichtbaren Rolle. Es werden keine globalen Kontaktlisten, Profilkontakte oder Verfasser automatisch ergänzt.
+
+Die Kontaktprojektion erfasst zusätzlich Namen und Sortierung der direkt referenzierten Bereiche/Abteilungen. Nicht vorhandene direkte Zuordnungen bleiben leer; kaputte referenzierte Gruppen führen zum Abbruch. Mehrfach-Bereichsrollen werden nicht zusätzlich aufgelöst. Der Ansprechpartner-Renderer erhält die erfasste Mandanten-Grundschrift statt einer globalen Schriftabfrage. Der Kontakt-Überbaustein ist als struktureller Container angeschlossen; Firmen-/Buchungskontakte und zusätzlicher Text in gesperrten Ansprechpartner-Platzhaltern bleiben ausdrücklich nicht unterstützt.
+
+Die Regression deckte außerdem einen unnötigen Live-Zugriff in der Kontakt-Typprüfung auf: `isCompany/isPersons/isBooking` luden zuvor sämtliche effektiven Bausteindaten und damit Lagerlogistik-Einstellungen. Sie verwenden jetzt unmittelbar die bereits maßgebliche Klassifizierung anhand des konkreten Bausteins. Die Typbedeutung bleibt unverändert; keine fachliche Datenauflösung zur Strukturklassifizierung.
+
+Tests: `tenant_offer_pdf_persons_test.php` prüft Sichtbarkeit, Rollen-Vorrang, Deduplizierung, Gruppierung, ungültige/fremde Bezüge und echte PDF-Ausgabe ohne Live-Abfragen einschließlich Strukturberechnung. Bestehende Kontaktansicht-/Kontaktgruppen-/Struktur-/Signaturtests bestehen. Test-PDF visuell kontrolliert. Lokale Browserfixture prüft zusätzlich die erfassten Gruppierungsfelder. Keine Migration; lokale Testkopie aktualisiert. Firmen-/Buchungskontakte, weitere Spezialbausteine und operative PDF-/Archiv-/Versandwege bleiben offen. Keine Produktivbereitstellung.
+
 ## 22.09.2026 – Einstellungsdetails und richtlinienkonforme Aktionsfläche
 
 Einstellungsdetailseiten erhalten über den gemeinsamen Seitenkopf den Button „Zurück zu den Einstellungen“. Die Einstellungslinks der Übersicht `/system/settings/offers` öffnen bei ausreichender Breite im vorhandenen rechten Detailbereich; auf schmalen Ansichten erfolgt normale Seitennavigation. Im Detailbereich bleibt der Zurück-Button erhalten und schließt ihn unter Beachtung ungespeicherter Änderungen. Abmelden und andere nicht als Einstellungsdetail markierte Links werden nicht zusätzlich abgefangen.
@@ -2629,3 +2865,47 @@ Die Kundendetailseite zeigt im Seitenkopf den Button „Zur Übersicht“, der z
 ## 22.09.2026 – Firmenname über dem Lead-Betreff
 
 Die Lead-Detailseite (`/system/leads/show`) zeigt den Namen des zugeordneten Kunden als Dachzeile über dem Betreff. Ohne hinterlegten Firmennamen erscheint „Leads“. Betreff und Untertitel „Lead-Detail“ bleiben bestehen; die Ausgabe erfolgt über das gemeinsame Layout mit HTML-Escaping. Keine Migration oder Konfigurationsänderung erforderlich. Regression: `lead_detail_header_test.php`, `page_header_kicker_test.php`.
+
+## 22.09.2026 – Mandantenverwaltung in der Einstellungsübersicht
+
+Die Übersicht `/system/settings/offers` zeigt als ersten Abschnitt „Mandanten & Rechte“ mit direkten Karten für Rechteverwaltung, Mandantenpflege und Benutzerzuordnung. Sichtbar bei `APP_ENV=local` und `TENANT_PERMISSION_UI=1`, außerhalb von Ansichtswechsel/Impersonation. Die Zielseiten prüfen weiterhin die bestehenden Verwaltungsberechtigungen; keine neuen Rechte, Aktivierungen oder Migrationen.
+
+Regression: `php tests/settings_tenant_navigation_test.php` prüft die drei Ziele, Reihenfolge, Erhalt vorhandener Gruppen und Ausblendung bei Produktion, deaktiviertem Feature sowie Ansichtswechsel/Impersonation. Bestehende Einstellungsnavigation und PHP-Syntax geprüft.
+
+## 23.09.2026 – Mandantenverwaltung für den Produktivbetrieb vorbereiten
+
+Auf Nutzerwunsch entfällt die lokale Umgebungssperre für Mandantenpflege, Benutzerzuordnung und die fünf zugehörigen Rechte-/Umfangs-/Entwurfsseiten. Gemeinsamer Schalter `TenantAdministrationAvailability` mit `TENANT_PERMISSION_UI=1`; Einstellungsübersicht, Seitenmenü und Benutzereinstieg verwenden dieselbe Sichtbarkeitsregel. Login, delegierte Rechte, Ansichtswechselsperre, CSRF, Formularkontext, Selbstschutz und Audit bleiben erhalten. Produktionsgeeignete Hinweise ersetzen die lokalen Beschriftungen.
+
+Migration `340_tenant_administration.sql` stellt die separaten Verwaltungstabellen bereit, ohne operative Bestandsdaten zu migrieren oder Benutzerrechte zu vergeben. Produktions-Deployment und Auswahl des ersten Mandantenadministrators sind noch offen. Einrichtung/Abschaltung in [Handbuch 35](35-mandantenverwaltung-produktiv.md). Keine neuen externen Runtime-URLs.
+
+Produktions-/Lokalgates und Navigation geprüft; neue Migration einschließlich wiederholtem Lauf sowie Speicherungen/Audit auf isolierter MariaDB geprüft. Bestehende Registry- und Delegationsregressionen erfolgreich. Die Mitgliedschaftsfixture um die bereits benötigte Domainmigration ergänzt. PHP-Syntax, Klassenimporte, Einstellungsnavigation und Monolith-Schranke geprüft.
+
+Nachtrag: Migration 340 laut Nutzer produktiv eingespielt. Codebereitstellung, UI-Schalter und Administratorzuordnung noch zu bestätigen. Verweise auf die Angebots-Prüfansicht erscheinen nur bei aktiviertem Angebots-Lesepilot; die Produktionsverwaltung verlinkt nicht auf gesperrte Pilotseiten.
+
+## 23.09.2026 – Sysadmin als erster Mandantenadministrator
+
+Auf ausdrücklichen Nutzerwunsch vergibt die neue Migration `341_tenant_registry_sysadmins.sql` bestehenden aktiven Sysadmin-Konten die separate Mandantenpflege-/Benutzerzuordnungsberechtigung. Migration 340 bleibt unverändert, da sie bereits produktiv eingespielt wurde. Gleiche Rollenidentifikation wie `Auth::isSysadmin()`, keine feste Benutzer-ID; bestehende Grants bleiben bestehen. Keine fachliche Mandantenfreigabe, Mitgliedschaft oder Rechteverwaltungsdelegation. Die einmalige Vergabe wird später nicht automatisch mit Rollenänderungen synchronisiert (Entzug siehe Handbuch 35).
+
+Die MariaDB-Regression prüft Upgrade nach 340, wiederholte Ausführung, doppelte Rollen, Erkennung über Code/Name, ausgeschlossene Admin-/Superadmin-/gesperrte Konten sowie den Erhalt bestehender Grants. Migration 341 wurde anschließend laut Nutzer produktiv eingespielt. Eine angemeldete Prüfung der Produktivoberfläche steht noch aus.
+
+## 2026-09-23 – Manuelle Lead-Fachabläufe im Mandanteneditor
+
+- Alle sechs manuellen Leadarten, aktiver Statuskatalog, Beginn/Ende, Wiedervorlage, Ort und Ergebnis im bestehenden wc-Formular. Strenge Datumsprüfung; Abschlusszeit bleibt erhalten und wird bei Wiederöffnung entfernt.
+- Gemeinsame Kontakt-Livesuche beim gewählten Unternehmen sowie mandantenberechtigte Zuständige; erneute transaktionale Prüfung. Neue deklarative Route `/system/tenant-leads/people-search`.
+- Verlaufsnotizen und Audit atomar mit Fachdaten; Wiederholungen duplizieren keine Notizen. Detail zeigt Planung, Ergebnis und mandantengefilterten Verlauf.
+- MariaDB-Regressionen: alle manuellen Arten, eigener Abschlussstatus, inaktive/ungültige Werte, fremde Personen/Kontakte, Abschluss/Wiederöffnung, veraltete Formulare, Replay und Rollback. Browser: Termin anlegen, abschließen, wieder öffnen, Verlauf, Livesuchen, Signatur/Mandantengrenzen und responsive Darstellung. Detail-/Listen-/Foundationtests bestanden.
+- Bestehendes vollständiges Lead-Schema genutzt, keine neue Migration. Lokale Testkopie aktualisiert. Keine Produktivbereitstellung, externe Übermittlung oder Kalender-Synchronisation. Gesamtendabnahme offen; konkrete Restliste unter `_docs/lead-endabnahme-mandantenfaehigkeit.md`.
+
+## 2026-09-23 – Operative Angebots-PDF, Freigabestand und Versandnachweis
+
+- Neue PDF-Endpunkte über `TenantOfferPdfOutput` mit erneuter Prüfung des vollständigen Snapshot nach Rendern. Neues `approval/pdf` zeigt das unveränderliche Freigabedokument.
+- `TenantOfferApprovalWorkflow` verbindet bestehende All-/Any-Entscheidungen mit Inhaltsbindung und append-only Archiv. Fachliche Änderungen verhindern Entscheidungen; Archiv-/Auditfehler rollen die Freigabe zurück.
+- `TenantOfferDelivery` versendet genau den freigegebenen Stand über mandanteneigene Maileinstellungen. Dauerhafter Versuch vor Transport, Wiederholungsschutz, expliziter Neuversand mit frischem Formular; ungewisse Versuche blockieren weitere Sendungen. Kein globales Mail-/Microsoft-Fallback, kein realer Versand in lokalen Tests.
+- Benannte Controller, wc-Oberflächen und gemeinsame Personen-Livesuche. Explizite Routenfreigaben und bestehende Aktionsrechte. Keine neue Fachlogik im Frontcontroller oder Übergangshandler.
+- Lokale Migration `036_local_tenant_offer_delivery.sql`, Quelle `tools/local-test/tenant-offer-delivery.sql`, einmal angewendet. Keine Produktivmigration. Unabhängige parallel ergänzte Menü-Migration ebenfalls in der synthetischen Testinstanz installiert, da ihr fehlendes Schema den Browserstart blockierte.
+- MariaDB-Integration, tatsächliche HTTP-/Browserkette, PDF-/Archivdarstellung, Routenrechte und visuelle PDF-Prüfung bestanden. Externe Transportannahme und Fehlerfälle mit Fake-Mailtransport geprüft.
+- Keine Gesamtfreigabe: separate PDF-Positionen/Spezialbausteine, interne/Link-Mails, automatische Benachrichtigungen, Altdatenübernahme, Versandklärung und produktive Abnahme offen. Details: `_docs/angebot-operative-abnahme.md`.
+
+Ergänzung zum operativen PDF-Ablauf: Bei angeforderter/erteilter Freigabe liefern auch PDF öffnen und PDF herunterladen den festgehaltenen Stand. Öffnungs- und Downloadrecht bleiben getrennt; keine Neugenerierung aus inzwischen geänderten Darstellungsgrundlagen. HTTP-Test vergleicht diese Bytes mit dem Freigabe-/Archivstand.
+
+Lokaler Initialisierer: Die unabhängig parallel umbenannte Menü-Migration bleibt für Instanzen mit bereits ausgeführtem `036_local_tenant_menu_structure.sql` unter diesem historischen Namen erhalten; neue Instanzen verwenden 037. Keine Änderung von Prüfsummen oder ausgeführten SQL-Inhalten und keine Manipulation der Migrationshistorie.

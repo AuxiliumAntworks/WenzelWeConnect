@@ -12,7 +12,7 @@ final class TenantOfferUrl
     {
         if ($offerId <= 0) { return ''; }
         $s=$pdo->prepare('SELECT o.tenant_id,t.entry_domain FROM offers o
-            JOIN customers c ON c.id=o.customer_id JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=o.tenant_id
+            JOIN customers c ON c.id=o.customer_id
             JOIN app_tenants t ON t.id=o.tenant_id AND t.access_enabled=1
             JOIN tenant_workspace_releases r ON r.tenant_id=t.id AND r.is_ready=1
             WHERE o.id=? AND o.hidden_at IS NULL');

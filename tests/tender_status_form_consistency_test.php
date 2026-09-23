@@ -39,13 +39,9 @@ foreach([
     }
 }
 
-foreach ([
-    [$layout, "['/system/settings/tender-statuses', 'Ausschreibungsstati'"],
-    [$settingsController, "['/system/settings/tender-statuses','Ausschreibungsstati'"],
-] as [$settingsNavigation, $needle]) {
-    if (!str_contains($settingsNavigation, $needle)) {
-        throw new RuntimeException('Ausschreibungsstati fehlen im Einstellungsmenü.');
-    }
+$settingsNavigation=(string)file_get_contents(__DIR__.'/../app/Admin/SettingsNavigationCatalog.php');
+if(!str_contains($settingsNavigation,"['/system/settings/tender-statuses','Ausschreibungsstati'")) {
+    throw new RuntimeException('Ausschreibungsstati fehlen im gemeinsamen Einstellungskatalog.');
 }
 
 echo "tender status form consistency test passed\n";

@@ -26,7 +26,8 @@ final class CustomerAddressService
     public static function branches(PDO $pdo, int $customerId): array {
         if ($customerId <= 0 || !DatabaseSchema::tableExists($pdo, 'customer_addresses')) { return []; }
         try {
-            $stmt = $pdo->prepare('SELECT id,customer_id,address_type,label,name,street,zip,city,country_code,is_default FROM customer_addresses WHERE customer_id=:customer_id AND address_type="branch" ORDER BY is_default DESC,label,name,city,id');
+            $active = self::activeBranchPredicate($pdo);
+            $stmt = $pdo->prepare('SELECT id,customer_id,address_type,label,name,street,zip,city,country_code,is_default FROM customer_addresses WHERE customer_id=:customer_id AND address_type="branch"'.$active.' ORDER BY is_default DESC,label,name,city,id');
             $stmt->execute([':customer_id'=>$customerId]);
             return $stmt->fetchAll() ?: [];
         } catch (Throwable $e) {
@@ -37,9 +38,15 @@ final class CustomerAddressService
 
     public static function isValidBranch(PDO $pdo, int $customerId, int $addressId): bool {
         if ($addressId <= 0) { return true; }
-        $stmt = $pdo->prepare('SELECT COUNT(*) FROM customer_addresses WHERE id=:id AND customer_id=:customer_id AND address_type="branch"');
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM customer_addresses WHERE id=:id AND customer_id=:customer_id AND address_type="branch"'.self::activeBranchPredicate($pdo));
         $stmt->execute([':id'=>$addressId, ':customer_id'=>$customerId]);
         return (int)$stmt->fetchColumn() > 0;
+    }
+
+    /** Selection eligibility only; historical recipient rendering deliberately keeps its stored address. */
+    private static function activeBranchPredicate(PDO $pdo): string {
+        return DatabaseSchema::hasColumn($pdo, 'customer_addresses', 'is_active')
+            ? ' AND COALESCE(is_active,1)=1' : '';
     }
 
     public static function applyOfferRecipient(PDO $pdo, array $offer): array {

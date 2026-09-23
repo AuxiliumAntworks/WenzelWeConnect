@@ -57,15 +57,15 @@ final class OfferContactBlockService
     }
 
     public static function isCompany(array $block): bool {
-        return \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) && self::placeholderSource($block, \App\Services\OfferBlockDataService::effectiveInstanceData($block)) === 'company_contact';
+        return \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) && self::placeholderSource($block) === 'company_contact';
     }
 
     public static function isPersons(array $block): bool {
-        return \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) && self::placeholderSource($block, \App\Services\OfferBlockDataService::effectiveInstanceData($block)) === 'contact_persons';
+        return \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) && self::placeholderSource($block) === 'contact_persons';
     }
 
     public static function isBooking(array $block): bool {
-        return \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) && self::placeholderSource($block, \App\Services\OfferBlockDataService::effectiveInstanceData($block)) === 'booking_contact';
+        return \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) && self::placeholderSource($block) === 'booking_contact';
     }
 
     public static function childIds(array $blocks): array {

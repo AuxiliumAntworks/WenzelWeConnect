@@ -1,5 +1,9 @@
 # Deployment, Migrationen und Tests
 
+## Mandantenverwaltung produktiv (23.09.2026)
+
+Die Verwaltungsoberfläche unterstützt jetzt auch den Produktionsbetrieb mit `TENANT_PERMISSION_UI=1`. Vor der Aktivierung Migration 340 ausführen und einen ausdrücklichen Mandantenadministrator einrichten. Anwendungscode, Navigation und Views gemeinsam ausliefern. Einrichtung, Grenzen und Rückfall: [Mandantenverwaltung im Produktivbetrieb](35-mandantenverwaltung-produktiv.md). Migration 340 laut Nutzer produktiv eingespielt; Codebereitstellung, Konfigurationsschalter und Administratorzuordnung noch zu bestätigen.
+
 > Adressumstellung vom 22.09.2026: Anwendungslinks verwenden jetzt `/system`; alte `/admin`-Links bleiben kompatibel. Microsoft-Redirect-URIs bleiben registriert wie bisher. Siehe [Kapitel 34 – Systemadressen](34-system-adressen.md).
 
 ## Standard-Trailer für FTL (18.09.2026)

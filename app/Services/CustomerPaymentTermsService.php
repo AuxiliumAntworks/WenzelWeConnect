@@ -102,6 +102,7 @@ final class CustomerPaymentTermsService
 
     /** Legt die zentral wartbaren Vorbelegungen für neue Unternehmen an. */
     public static function ensureDefaults(PDO $pdo): void {
+        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'tenant_customer_defaults')) { return; }
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_settings')) { return; }
         foreach ([
             ['customer_default_payment_terms_days', '30', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.'],
@@ -111,7 +112,13 @@ final class CustomerPaymentTermsService
         }
     }
 
-    public static function defaultDays(string $key, int $fallback = 30): int {
+    public static function defaultDays(string $key, int $fallback = 30, ?int $tenant = null): int {
+        $pdo = \App\Core\Database::pdo();
+        if ($tenant !== null || \App\Core\DatabaseSchema::cachedTableExists($pdo, 'tenant_customer_defaults')) {
+            $tenant ??= (new \App\Tenancy\TenantCustomerDefaults($pdo))->currentTenant();
+            $values = (new \App\Tenancy\TenantCustomerDefaults($pdo))->load($tenant);
+            return $values[$key] ?? $fallback;
+        }
         $value = \App\Services\OfferSettingStore::get(\App\Core\Database::pdo(), $key, (string)$fallback);
         if (!preg_match('/^\d+$/', $value)) { return $fallback; }
         return max(0, min(3650, (int)$value));

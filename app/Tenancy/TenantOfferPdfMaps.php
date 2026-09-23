@@ -14,7 +14,7 @@ final class TenantOfferPdfMaps
     public function capture(int $actor, int $tenant, int $offerId, string $action='pdf.open'): array
     {
         if (!$this->pdo->inTransaction()) throw new \LogicException('PDF maps require snapshot transaction');
-        if (!in_array($action,['pdf.open','pdf.download','pdf.send'],true)) throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
+        if (!in_array($action,['pdf.open','pdf.download','pdf.send','approval.request','internal.send'],true)) throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
         $offer = (new TenantOfferAccess($this->pdo))->offer($actor, $tenant, $offerId, $action);
         $query = $this->pdo->prepare('SELECT a.map_id,m.id,m.tenant_id,m.customer_id,m.title,m.rows_json,m.image_name
             FROM offer_address_maps a LEFT JOIN customer_address_maps m ON m.id=a.map_id

@@ -38,8 +38,9 @@ $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');
     $pdo->exec("CREATE TABLE users (id INT UNSIGNED PRIMARY KEY,status VARCHAR(20) NOT NULL) ENGINE=InnoDB");
+    require __DIR__.'/support/tenant_administration_global_roles.php';
     $pdo->exec("INSERT INTO users VALUES (1,'active'),(2,'active'),(3,'locked')");
-    foreach(['tenant-foundation.sql','tenant-registry-administration.sql','tenant-domains.sql'] as $file) {
+    foreach(['tenant-foundation.sql','tenant-registry-administration.sql','tenant-domains.sql','tenant-shared-entry-domains.sql'] as $file) {
         foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     }
     $pdo->exec('INSERT INTO tenant_registry_administrators VALUES (1),(3)');
@@ -77,7 +78,9 @@ try {
     $panel=$service->load(1,$id);repairAssert($panel['target']['entry_domain']==='portal.example.test','Domain normalization failed');
     repairAssert(App\Tenancy\TenantDomain::tenant('PORTAL.EXAMPLE.TEST:443',false,$pdo)==='registry-test','Configured host not resolved');
     repairAssert(App\Tenancy\TenantDomain::baseUrl('registry-test',$pdo)==='https://portal.example.test','Configured canonical URL wrong');
-    $fails(fn()=>$service->save(1,0,0,'other-test','Duplicate domain','portal.example.test'),InvalidArgumentException::class);
+    $other=$service->save(1,0,0,'other-test','Shared domain','PORTAL.EXAMPLE.TEST.');
+    repairAssert(App\Tenancy\TenantDomain::tenant('portal.example.test',false,$pdo)===null,'Ambiguous domain resolved arbitrarily');
+    $service->save(1,$other,0,'other-test','Shared domain','');
     $fails(fn()=>$service->save(1,$id,1,'registry-test','Stale domain','new.example.test'),App\Tenancy\PermissionConflict::class);
     foreach(['https://example.test','example.test/path','*.example.test','localhost','127.0.0.1','example.test:443',"bad\n.test",'foo@bar.test'] as $bad)$fails(fn()=>$service->save(1,$id,2,'registry-test','Bad domain',$bad),InvalidArgumentException::class);
     $service->save(1,$id,2,'registry-test','Renamed <script>','replacement.example.test');

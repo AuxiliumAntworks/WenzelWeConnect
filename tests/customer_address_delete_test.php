@@ -38,6 +38,24 @@ $pdo->exec('CREATE TABLE customer_routes(id INTEGER PRIMARY KEY,sender_customer_
 $pdo->exec('INSERT INTO customer_routes VALUES(1,NULL,11)');
 mailThrows(fn()=>$service->delete(1,11),'Routen');
 $pdo->exec('DELETE FROM customer_routes');
+// Shared addresses must remain protected by operational records in any tenant,
+// including hidden offers and historical facts. No tenant filter belongs here.
+$pdo->exec('ALTER TABLE offers ADD tenant_id INTEGER');
+$pdo->exec('ALTER TABLE offers ADD hidden_at TEXT');
+$pdo->exec("INSERT INTO offers VALUES(2,11,2,'2026-09-01')");
+$pdo->exec('CREATE TABLE leads(id INTEGER PRIMARY KEY,tenant_id INTEGER,customer_address_id INTEGER)');
+$pdo->exec('INSERT INTO leads VALUES(1,3,11)');
+$pdo->exec('CREATE TABLE revenue_facts(id INTEGER PRIMARY KEY,tenant_id INTEGER,customer_address_id INTEGER)');
+$pdo->exec('INSERT INTO revenue_facts VALUES(1,4,11)');
+foreach (['Angebote','Leads','Buchungsverknüpfungen'] as $label) mailThrows(fn()=>$service->delete(1,11),$label);
+mailSame(11,(int)$pdo->query('SELECT customer_address_id FROM offers WHERE id=2')->fetchColumn(),'Hidden other-tenant offer reference preserved');
+$pdo->exec('DELETE FROM offers WHERE id=2');
+mailThrows(fn()=>$service->delete(1,11),'Leads');
+$pdo->exec('DELETE FROM leads');
+mailThrows(fn()=>$service->delete(1,11),'Buchungsverknüpfungen');
+$pdo->exec('DELETE FROM revenue_facts');
+mailSame(3,(int)$pdo->query('SELECT COUNT(*) FROM customer_addresses')->fetchColumn(),'Cross-tenant deletion attempts changed shared addresses');
+
 $pdo->exec('CREATE TABLE customer_external_ids(id INTEGER PRIMARY KEY,customer_address_id INTEGER,is_active INTEGER)');
 $pdo->exec('INSERT INTO customer_external_ids VALUES(1,11,0)');
 mailThrows(fn()=>$service->delete(1,11),'Systemzuordnungen');

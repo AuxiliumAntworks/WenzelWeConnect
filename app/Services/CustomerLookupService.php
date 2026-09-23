@@ -49,7 +49,8 @@ final class CustomerLookupService
         $excludeId = max(0, (int)($_GET['exclude_id'] ?? 0));
         try { $context=\App\Tenancy\TenantCustomerRelation::context($pdo); }
         catch(\RuntimeException $error){if($error->getCode()!==403)throw $error;http_response_code(403);return $this->json(['ok'=>false,'items'=>[]]);}
-        if($context!==null)return $this->json(['ok'=>true,'items'=>(new \App\Tenancy\TenantCustomerSearch($pdo))->search($context['tenant'],$q,null,$excludeId)]);
+        // Company relationships use shared identity fields only. Keep workspace/role checks above;
+        // operational offer/lead pickers retain their separate tenant status restrictions.
         $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customers');
         $numberSelect = isset($columns['main_customer_number']) ? 'main_customer_number' : "'' AS main_customer_number";
         $citySelect = isset($columns['city']) ? 'city' : "'' AS city";

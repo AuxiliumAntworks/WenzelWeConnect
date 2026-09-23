@@ -56,6 +56,6 @@ final class TenantLeadController extends AbstractController
             http_response_code(404);
             return 'Lead nicht gefunden.';
         }
-        return $this->render('tenancy/lead-detail', ['lead'=>$lead, 'tenant'=>$tenant, 'canEdit'=>Auth::can('customers.edit') && (new \App\Tenancy\TenantLeadWriter($pdo))->context($actor,$tenant,$id)!==null, 'statusLabel'=>\App\Services\LeadCatalogService::statusLabel($pdo, $lead['status_code'])]);
+        return $this->render('tenancy/lead-detail', ['lead'=>$lead, 'entries'=>(new TenantLeadReader($pdo))->entries($actor,$tenant,$id), 'tenant'=>$tenant, 'canEdit'=>Auth::can('customers.edit') && (new \App\Tenancy\TenantLeadWriter($pdo))->context($actor,$tenant,$id)!==null, 'statusLabel'=>\App\Services\LeadCatalogService::statusLabel($pdo, $lead['status_code'])]);
     }
 }

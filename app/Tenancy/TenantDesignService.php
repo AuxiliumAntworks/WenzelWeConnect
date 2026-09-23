@@ -11,14 +11,47 @@ final class TenantDesignService
     public function __construct(private PDO $pdo){}
     public function authorize(int $actor,int $scope,bool $write=false,bool $lock=false): void
     {
+        if ((new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor, $lock)) {
+            $s=$this->pdo->prepare('SELECT scope_id FROM tenant_design_profiles WHERE scope_id=?');
+            $s->execute([$scope]);
+            if ($s->fetchColumn() !== false) return;
+            if ($scope > 0) {
+                $s=$this->pdo->prepare("INSERT IGNORE INTO tenant_design_profiles(scope_id,tenant_id,values_json) SELECT id,id,'{}' FROM app_tenants WHERE id=?");
+                $s->execute([$scope]);
+                if ($s->rowCount() > 0) return;
+            }
+            throw new DomainException('Designprofil nicht eingerichtet.');
+        }
         $s=$this->pdo->prepare("SELECT p.can_write FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id WHERE p.user_id=? AND p.scope_id=? AND u.status='active'".($lock?' FOR UPDATE':''));
         $s->execute([$actor,$scope]);$grant=$s->fetchColumn();
         if($grant===false || ($write && !(int)$grant))throw new DomainException('Keine Berechtigung für dieses Mandantendesign.');
     }
     public function contexts(int $actor): array
     {
+        if ((new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor)) {
+            return $this->pdo->query("SELECT scope_id,1 can_write,'Grunddesign' name FROM tenant_design_profiles WHERE scope_id=0 UNION ALL SELECT id scope_id,1 can_write,name FROM app_tenants ORDER BY scope_id")->fetchAll(PDO::FETCH_ASSOC);
+        }
         $s=$this->pdo->prepare("SELECT p.scope_id,p.can_write,COALESCE(t.name,'Grunddesign') name FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id JOIN tenant_design_profiles d ON d.scope_id=p.scope_id LEFT JOIN app_tenants t ON t.id=d.tenant_id WHERE p.user_id=? AND u.status='active' ORDER BY p.scope_id=0 DESC,p.scope_id");
         $s->execute([$actor]);return $s->fetchAll(PDO::FETCH_ASSOC);
+    }
+    /** Explicit scopes never fall back to another tenant; default to the first granted tenant. */
+    public function patternScope(int $actor, mixed $requested): int
+    {
+        if ($requested !== null) {
+            if (!is_string($requested) || !preg_match('/^(0|[1-9][0-9]*)$/D', $requested)) {
+                throw new InvalidArgumentException('Ungültiger Designbezug.');
+            }
+            $scope = filter_var($requested, FILTER_VALIDATE_INT);
+            if ($scope === false) throw new InvalidArgumentException('Ungültiger Designbezug.');
+            $this->authorize($actor, $scope);
+            return $scope;
+        }
+        $contexts = $this->contexts($actor);
+        foreach ($contexts as $context) {
+            if ((int)$context['scope_id'] > 0) return (int)$context['scope_id'];
+        }
+        if ($contexts) return (int)$contexts[0]['scope_id'];
+        throw new DomainException('Keine Berechtigung für ein Mandantendesign.');
     }
     private function raw(int $scope): array
     {

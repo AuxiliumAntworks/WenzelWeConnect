@@ -25,5 +25,12 @@ loginAssert(!Gate::allows($pdo,1,$w)&&Gate::allows($pdo,1,['HTTP_HOST'=>'new.exa
 $session=['user_id'=>2,'2fa_passed'=>true];
 try{App\Services\LoginSessionService::completeMicrosoft($pdo,$w,$session,['id'=>1,'two_factor_enabled'=>1],'fixture@example.test');throw new RuntimeException('Microsoft grant bypass');}catch(DomainException){}
 loginAssert(!isset($session['user_id'])&&!isset($session['pre_2fa_user_id']),'Microsoft retained authentication');
+$pdo->exec("UPDATE app_tenants SET entry_domain='shared.example.test'; INSERT INTO user_tenant_memberships VALUES(1,2,'active')");
+$shared=['HTTP_HOST'=>'shared.example.test'];
+loginAssert(Gate::allows($pdo,1,$shared)&&Gate::allows($pdo,2,$shared),'Shared domain login denied');
+$workspace=new App\Tenancy\TenantWorkspace($pdo,'shared.example.test');
+$session=[];$state=$workspace->state(1,$session);
+loginAssert(count($state['available'])===2&&$state['current']===null,'Shared domain must allow explicit selection');
+loginAssert(count($workspace->available(2))===1&&$workspace->available(3)===[],'Shared domain bypassed membership/account restriction');
 $_ENV['TENANT_WORKSPACE_UI']='0';loginAssert(Gate::allows($pdo,1,$w),'Legacy mode changed');
 echo "Tenant login: domain/member/account/readiness gates, revocation, host forgery, stale-auth cleanup and Microsoft pre-factor rejection passed.\n";

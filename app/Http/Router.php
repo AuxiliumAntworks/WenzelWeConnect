@@ -71,6 +71,7 @@ final class Router
 
         $this->enforceAccess($route['access']);
         if (!TenantOfferRouteBoundary::enforce($method, $path, $route['tenantReady'])) { return true; }
+        if (!TenantTenderRouteBoundary::enforce($path, $route['tenantReady'])) { return true; }
         PageRuntime::markNewStructure();
         $response = $this->invoke($route['handler']);
         if (is_string($response)) {

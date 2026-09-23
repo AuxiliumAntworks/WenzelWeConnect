@@ -47,7 +47,7 @@ page_start('Mandantenrechte','Rollenstandards und persönliche Ausnahmen verwalt
 <section class="wc-section" aria-labelledby="permission-users">
 <header class="wc-section__header"><span class="wc-section__icon" uk-icon="users" aria-hidden="true"></span><div class="wc-section__heading">
 <h2 class="wc-section__title" id="permission-users">Benutzerrechte</h2>
-<p class="wc-section__subtitle">Persönliche Ausnahmen ersetzen den Rollenstandard. Eigene Rechte sind nicht bearbeitbar.</p>
+<p class="wc-section__subtitle">Persönliche Ausnahmen ersetzen den Rollenstandard.<?php if(empty($panel['context']['is_sysadmin'])): ?> Eigene Rechte sind nicht bearbeitbar.<?php endif; ?></p>
 </div></header><div class="wc-section__body wc-stack wc-stack--vertical">
 <div class="wc-table-wrap"><table class="wc-table wc-table--responsive">
 <thead><tr><th>Benutzer</th><th>Rollenstandard und Herkunft</th><th>Persönliche Ausnahme</th><th>Wirksam</th><th>Ändern</th></tr></thead><tbody>
@@ -56,7 +56,7 @@ page_start('Mandantenrechte','Rollenstandards und persönliche Ausnahmen verwalt
 <td data-label="Rollenstandard und Herkunft"><?= e($labels[$d->roleDefault->value]) ?><?php foreach($d->roleSources as $source): ?><br><small><?= e($source['name'].': '.$labels[$source['level']->value]) ?></small><?php endforeach; ?></td>
 <td data-label="Persönliche Ausnahme"><?= $d->override!==null?'<strong>Ausnahme: '.e($labels[$d->override->value]).'</strong>':'Rollenstandard verwenden' ?></td>
 <td data-label="Wirksam"><strong><?= e($labels[$d->effective->value]) ?></strong></td>
-<td data-label="Ändern"><?php $editor('user_override',(int)$user['id'],$d->override?->value,(int)$user['id']===$actor || $user['status']!=='active' || ($d->override?->value??0)>(int)$panel['context']['max_access_level'], $user['name']?:$user['username']); ?></td></tr>
+<td data-label="Ändern"><?php $editor('user_override',(int)$user['id'],$d->override?->value,((int)$user['id']===$actor && empty($panel['context']['is_sysadmin'])) || $user['status']!=='active' || ($d->override?->value??0)>(int)$panel['context']['max_access_level'], $user['name']?:$user['username']); ?></td></tr>
 <?php endforeach; ?></tbody></table></div>
 <p class="wc-field__help">Bis zu 200 aktive Mitgliedschaften. „Kein Zugriff“ sperrt ausdrücklich; „Rollenstandard wiederherstellen“ entfernt die Ausnahme.</p>
 <?php if(!$panel['users']): ?><?= Ui::emptyState('Keine aktiven Mitgliedschaften','In diesem Mandanten sind keine Benutzer zugeordnet.','users') ?><?php endif; ?>
@@ -66,7 +66,7 @@ page_start('Mandantenrechte','Rollenstandards und persönliche Ausnahmen verwalt
 <?php foreach($panel['roles'] as $role): $level=$role['access_level']===null?null:(int)$role['access_level']; ?>
 <tr><td data-label="Rolle"><?= e($role['name']) ?></td><td data-label="Standard"><?= $level===null?'Kein Standard hinterlegt':e($labels[$level]) ?></td><td data-label="Ändern"><?php $editor('role_default',(int)$role['id'],$level,(bool)$role['own_role'] || ($level??0)>(int)$panel['context']['max_access_level'],$role['name']); ?></td></tr>
 <?php endforeach; ?></tbody></table></div>
-<p class="wc-field__help">Bis zu 200 Rollen. Eigene Rollenstandards sind nicht bearbeitbar.</p>
+<p class="wc-field__help">Bis zu 200 Rollen.<?php if(empty($panel['context']['is_sysadmin'])): ?> Eigene Rollenstandards sind nicht bearbeitbar.<?php endif; ?></p>
 <?php if(!$panel['roles']): ?><?= Ui::emptyState('Keine Rollen','Für diesen Mandanten wurden noch keine Rollen angelegt.','settings') ?><?php endif; ?>
 </div></section>
 <section class="wc-section" aria-labelledby="permission-history"><header class="wc-section__header"><span class="wc-section__icon" uk-icon="history" aria-hidden="true"></span><div class="wc-section__heading"><h2 class="wc-section__title" id="permission-history">Änderungshistorie</h2><p class="wc-section__subtitle">Letzte 50 Änderungen in diesem Bereich · Zeitangaben in UTC</p></div></header><div class="wc-section__body">

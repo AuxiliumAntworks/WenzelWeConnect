@@ -45,8 +45,18 @@ final class TenantOfferPdfParties
         $access=new TenantOfferAccess($this->pdo);
         foreach($ids as $id){
             $access->contact($tenant,$id);
-            $internal[$id]=$this->row('wenzel_contacts',$id,['id','name','role_title','function_title','email','phone','mobile','sort_order','signature_text','signature_height_mm','signature_height_px','signature_offset_y_mm']);
+            $internal[$id]=$this->row('wenzel_contacts',$id,['id','name','role_title','function_title','email','phone','mobile','sort_order','area_id','department_id','signature_text','signature_height_mm','signature_height_px','signature_offset_y_mm']);
         }
+        foreach($internal as &$contact){
+            foreach(['area'=>'wenzel_contact_areas','department'=>'wenzel_contact_departments'] as $kind=>$table){
+                $contact[$kind.'_name']='';$contact[$kind.'_sort']=999;
+                if(!empty($contact[$kind.'_id'])){
+                    $q=$this->pdo->prepare('SELECT name,sort_order FROM '.$table.' WHERE id=?');$q->execute([(int)$contact[$kind.'_id']]);$group=$q->fetch(PDO::FETCH_ASSOC);
+                    if(!$group)throw new DomainException('Referenzierte Kontaktgruppe fehlt.');
+                    $contact[$kind.'_name']=(string)$group['name'];$contact[$kind.'_sort']=(int)$group['sort_order'];
+                }
+            }
+        }unset($contact);
         $userSignatures=(new TenantOfferPdfUserSignatures($this->pdo))->capture($tenant,array_keys($internal));
         foreach($internal as $id=>&$contact)$contact['signature_user']=$userSignatures[$id];
         unset($contact);

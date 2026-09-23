@@ -1,0 +1,41 @@
+<?php
+declare(strict_types=1);
+// The installer verifies ownership, markers, socket-only MariaDB and synthetic admin.
+ob_start();require dirname(__DIR__,2).'/tools/local-test/prepare-tenant-foundation.php';ob_end_clean();
+$action=$argv[1]??'';$key=$argv[2]??'';
+if(!preg_match('/^[a-f0-9]{32}$/D',$key))throw new RuntimeException('Synthetic test key required');
+$marker='/private/tmp/weconnect-web-'.posix_geteuid().'/tender-write-fixture-'.$key;
+if($action==='setup') {
+    $pdo->beginTransaction();
+    $scope=$pdo->query("SELECT is_enabled FROM tenant_permission_scopes WHERE tenant_id=1 AND scope_code='tenders'")->fetchColumn();
+    $override=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders'")->fetchColumn();
+    if(($scope!==false&&(int)$scope!==1)||($override!==false&&(int)$override!==3))throw new RuntimeException('Refusing to replace explicit scope/override restriction');
+    if($scope===false)$pdo->exec("INSERT INTO tenant_permission_scopes VALUES(1,'tenders',1)");
+    if($override===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders',3)");
+    $docScope=$pdo->query("SELECT is_enabled FROM tenant_permission_scopes WHERE tenant_id=1 AND scope_code='tenders.documents'")->fetchColumn();
+    $docOverride=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.documents'")->fetchColumn();
+    if(($docScope!==false&&(int)$docScope!==1)||($docOverride!==false&&(int)$docOverride!==3))throw new RuntimeException('Explicit document restriction');
+    if($docScope===false)$pdo->exec("INSERT INTO tenant_permission_scopes VALUES(1,'tenders.documents',1)");
+    if($docOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.documents',3)");
+    file_put_contents($marker,json_encode(['doc_scope_created'=>$docScope===false,'doc_override_created'=>$docOverride===false,'scope_created'=>$scope===false,'override_created'=>$override===false]));chmod($marker,0600);
+    $pdo->commit();
+} elseif($action==='cleanup' && is_file($marker)) {
+    $pdo->beginTransaction();
+    $statement=$pdo->prepare("SELECT id FROM tenders WHERE tenant_id=1 AND title LIKE ?");
+    $statement->execute(['LOCAL-TENDER-'.$key.'%']);
+    foreach($statement->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $paths=$pdo->prepare('SELECT storage_path FROM tender_documents WHERE tender_id=?');$paths->execute([$id]);
+        foreach($paths->fetchAll(PDO::FETCH_COLUMN) as $path){if(preg_match('~^'.$id.'/[a-f0-9]{48}\.bin$~D',$path)){ $file=dirname($marker).'/site/storage/tender_documents/'.$path;if(is_file($file))unlink($file); }}
+        $pdo->prepare('DELETE FROM tenant_tender_document_removals WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tenant_tender_document_writes WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tender_documents WHERE tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tenant_tender_write_audit WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tenders WHERE tenant_id=1 AND id=?')->execute([$id]);
+    }
+    $restore=json_decode(file_get_contents($marker),true,512,JSON_THROW_ON_ERROR);
+    if($restore['doc_override_created'])$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.documents'");
+    if($restore['doc_scope_created'])$pdo->exec("DELETE FROM tenant_permission_scopes WHERE tenant_id=1 AND scope_code='tenders.documents'");
+    if($restore['override_created'])$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders'");
+    if($restore['scope_created'])$pdo->exec("DELETE FROM tenant_permission_scopes WHERE tenant_id=1 AND scope_code='tenders'");
+    $pdo->commit();unlink($marker);
+} else {throw new RuntimeException('Unknown action or fixture marker missing');}

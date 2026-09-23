@@ -446,204 +446,16 @@ final class Layout
         $isSysadmin = $user && Auth::isSysadmin((int)($user['id'] ?? 0));
         $isSuperadmin = $user && Auth::isSuperadmin((int)($user['id'] ?? 0));
 
-        $mainItems = [
-            ['/system', 'Dashboard', 'home'],
-        ];
-        if (Auth::can('customers.edit')) {
-            $mainItems[] = ['/mail', 'WeMail', 'mail'];
-        }
-        if (Auth::can('revenue.view')) {
-            $mainItems[] = ['/system/revenue', 'Umsätze', 'database'];
-        }
-        $customerItems = [
-            ['/system/customers', 'Unternehmen', 'database'],
-            ['/system/customer-contacts', 'Ansprechpartner', 'user'],
-            ['/system/customer-addresses', 'Adressen', 'location'],
-        ];
-
-        $toolItems = [
-            ['/system/tools/trailer-loading', 'Trailerauslastung', 'grid'],
-            ['/system/tools/fuel-table', 'Treibstofftabelle', 'bolt'],
-            ['/system/tools/exchange-rates', 'Währungs-Wechselkurse', 'refresh'],
-            ['/system/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
-            ['/system/tools/route-distance', 'Entfernungsberechnung', 'world'],
-        ];
-        if (Auth::can('customers.view')) {
-            $toolItems[] = ['/system/tools/address-map', 'Adresskarte', 'location'];
-        }
-        if (Auth::can('transport.manage')) {
-            $toolItems[] = ['/system/tools/transport-vehicles', 'Transportverwaltung', 'settings'];
-        }
-        if (Auth::can('customer_reconciliation.view')) {
-            $toolItems[] = ['/system/tools/customer-reconciliation', 'Excel-Abgleich', 'upload'];
-        }
-        if (Auth::can('newsletters.manage')) {
-            $toolItems[] = ['/system/newsletters', 'Newsletter', 'mail'];
-        }
-        $toolItems[] = ['/anfrage', 'Anfrageformular', 'file-edit'];
-        if (Auth::can('customers.view') && Auth::can('customers.edit') && Auth::can('offers.mail')) {
-            $toolItems[] = ['/system/transport-requests/create', 'Interne Transportanfrage', 'file-edit'];
-        }
-
-        $leadSections = [
-            'Leads' => [
-                ['/system/leads', 'Alle Leads', 'comments'],
-                ['/system/leads?scope=mine', 'Meine Leads', 'user'],
-                ['/system/leads/calendar', 'Kalender', 'calendar'],
-            ],
-            '' => [
-                ['/system/documents', 'Dokumente', 'file-text'],
-                ['/system/leads/mail-inbox', 'E-Mail einlesen', 'mail'],
-                ['/system/leads/outlook-inbox', 'Outlook-Termine', 'calendar'],
-            ],
-        ];
+        $navigation = \App\Tenancy\TenantMenuPresentation::navigation(NavigationCatalog::groups($user), $user);
+        $mainItems = array_merge(...array_values($navigation['main']['sections']));
+        $customerItems = array_merge(...array_values($navigation['customers']['sections']));
+        $leadSections = $navigation['leads']['sections'];
         $leadItems = array_merge(...array_values($leadSections));
-
-        $tenderStatuses = class_exists(\App\Services\TenderCatalogService::class) ? \App\Services\TenderCatalogService::statuses(false) : [];
-        $tenderItems = [
-            ['/system/tenders', 'Alle Ausschreibungen', 'file-text'],
-            ['/system/tenders/portals', 'Portalliste', 'link'],
-            ['/system/tenders?status=price_requests', (string)($tenderStatuses['price_requests'] ?? 'Preisabfrage läuft'), 'comments'],
-            ['/system/tenders?status=approval', (string)($tenderStatuses['approval'] ?? 'Zur Freigabe gesendet'), 'check'],
-            ['/system/tenders/create', 'Neue Ausschreibung', 'plus-circle'],
-        ];
-
-        // v1372: Angebote, Preisanfragen und Ausschreibungen bilden einen gemeinsamen
-        // fachlichen Navigationsbereich. Der Papierkorb bleibt der letzte Eintrag
-        // innerhalb der Angebotsspalte; sämtliche Ausschreibungs-Unterpunkte werden
-        // als eigene dritte Spalte im Angebots-Mega-Menü geführt.
-        $offerSections = [
-            'Angebote' => [
-                ['/system/offers?scope=all', 'Alle Angebote', 'list'],
-                ['/system/offers?scope=mine', 'Meine Angebote', 'user'],
-                ['/system/offers/cooperations', 'Kooperationsvereinbarungen', 'file-text'],
-                ['/system/offers?scope=approvals', 'Meine Freigaben', 'check'],
-                ['/system/offers/create', 'Neues Angebot', 'plus-circle'],
-                ['/system/offers/trash', 'Papierkorb', 'trash'],
-            ],
-            'Preisanfragen' => [
-                ['/system/offers/price-requests', 'Preisanfragen', 'comments'],
-                ['/system/offers/price-requests/create', 'Neue Anfrage', 'plus-circle'],
-            ],
-            'Ausschreibungen' => $tenderItems,
-        ];
+        $offerSections = $navigation['offers']['sections'];
         $offerItems = array_merge(...array_values($offerSections));
-
-        // v569: Navigation nach Arbeitsabläufen statt nach historisch-technischer Struktur.
-        $settingsSections = [
-            'Grundlagen' => [
-                ['/system/settings/offers', 'Übersicht', 'settings'],
-                ['/system/settings/offer-structure', 'Angebotsstruktur', 'git-branch'],
-                ['/system/settings/offer-validation', 'Angebotsprüfung', 'check'],
-                ['/system/settings/offer-numbering', 'Nummernkreise', 'hashtag'],
-                ['/system/settings/tariff-countries', 'Länder', 'world'],
-                ['/system/settings/country-regions', 'Bundesländer & Regionen', 'location'],
-                ['/system/settings/zone-models', 'Zonenmodelle', 'location'],
-                ['/system/settings/zone-model-import', 'Zonenmodelle importieren', 'upload'],
-                ['/system/settings/package-sizes', 'Lademittel', 'grid'],
-                ['/system/settings/weight-classes', 'Gewichte', 'database'],
-                ['/system/settings/global-variables', 'Zentrale Variablen', 'code'],
-                ['/system/settings/offer-statuses', 'Angebotsstati', 'tag'],
-                ['/system/settings/tender-statuses', 'Ausschreibungsstati', 'tag'],
-                ['/system/settings/tender-categories', 'Ausschreibungskategorien', 'tag'],
-                ['/system/settings/lead-statuses', 'Leadstati', 'tag'],
-            ],
-            'Bausteine & Kalkulation' => [
-                ['/system/settings/blocks', 'Bausteine', 'grid'],
-                ['/system/settings/block-groups', 'Kategorien', 'thumbnails'],
-                ['/system/settings/sectors', 'Sparten', 'thumbnails'],
-                ['/system/settings/block-templates', 'Vorlagen', 'copy'],
-                ['/system/settings/text-templates', 'Mustertexte', 'file-edit'],
-                ['/system/settings/services', 'Leistungen', 'cog'],
-                ['/system/settings/service-categories', 'Leistungskategorien', 'tag'],
-                ['/system/settings/sea-freight', 'Seefracht', 'world'],
-                ['/system/settings/warehouse-logistics', 'Lagerlogistik', 'home'],
-                ['/system/settings/intermodal', 'Intermodal', 'location'],
-                ['/system/settings/freight-import', 'Frachtkosten-Import', 'upload'],
-                ['/system/offers/surcharges/', 'Zuschläge', 'bolt'],
-                ['/system/settings/price-adjustments', 'Preiswartung', 'refresh'],
-            ],
-            'Kontakte & Kommunikation' => [
-                ['/system/settings/company-contact', 'Firmendaten', 'location'],
-                ['/system/settings/contacts', 'Ansprechpartner', 'user'],
-                ['/system/settings/mail', 'Mailversand', 'mail'],
-                ['/system/settings/mail-templates', 'Mailvorlagen', 'comments'],
-                ['/system/settings/dashboard-greetings', 'Startseiten-Begrüßung', 'happy'],
-                ['/system/settings/signatures', 'Signaturen', 'pencil'],
-                ['/system/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'receiver'],
-                ['/system/settings/customer-portal', 'Kundenportal', 'world'],
-            ],
-            'Design' => [
-                ['/system/settings/design-patterns', 'Design-Musterseite', 'thumbnails'],
-                ['/system/settings/design', 'Design & PDF', 'paint-bucket'],
-                ['/system/settings/design-system', 'Design-System', 'thumbnails'],
-                ['/system/settings/project-colors', 'Aktionsfarben', 'paint-bucket'],
-            ],
-            'System & Kontrolle' => [
-                ['/system/users', 'Benutzer', 'users'],
-                ['/system/roles', 'Rollen & Berechtigungen', 'lock'],
-                ['/system/system/oauth-login', 'Microsoft Login', 'sign-in'],
-                ['/system/system/view-as-role', 'Ansicht als Funktion', 'eye'],
-                ['/system/system/test-500', '500-Fehlerseite testen', 'bolt'],
-                ['/system/settings/address-data-quality', 'Adressdaten & UID', 'database'],
-                ['/system/settings/monthly-vat-check', 'Monatliche UID-Prüfung', 'check'],
-                ['/system/vat-checks', 'UID-Prüfberichte', 'file-text'],
-                ['/system/system/mssql-contacts', 'MSSQL-Datenbank', 'database'],
-                ['/system/system/mssql-drivers', 'MSSQL-Treiberprüfung', 'cog'],
-                ['/system/networks', 'Sicherheit', 'lock'],
-                ['/system/settings/trusted-networks#browser-test-access', 'Browser-Testzugang', 'link'],
-                ['/system/settings/help', 'Hilfesystem', 'question'],
-                ['/system/settings/logging', 'Änderungsprotokoll', 'history'],
-                ['/system/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
-                ['/system/system/cron-jobs', 'Cronjobs', 'clock'],
-                ['/system/settings/backups', 'Backups', 'cloud-upload'],
-                ['/system/settings/shippingnet-companies', 'SN-Abgleich', 'database'],
-                ['/system/system/compatibility', 'Kompatibilitätsprüfung', 'check'],
-                ['/system/system', 'Systemstatus', 'server'],
-            ],
-        ];
-        if (Auth::isSuperadmin()) { $settingsSections['Kontakte & Kommunikation'][] = ['/system/settings/sales-assignments', 'AD-Zuordnungen', 'users']; }
-        if (\App\Services\SalesAssignmentPolicy::canManage()) { $settingsSections['Kontakte & Kommunikation'][] = ['/system/sales-assignment-requests', 'AD-Änderungen', 'users']; }
-        if (Auth::can('customer_tags.manage')) {
-            $settingsSections['Kontakte & Kommunikation'][] = ['/system/settings/customer-tags', 'Unternehmens-Tags', 'tag'];
-        }
-        if (Auth::can('newsletters.manage')) {
-            $settingsSections['Kontakte & Kommunikation'][] = ['/system/settings/newsletters', 'Newsletter-Versand', 'mail'];
-        }
-        if (!$isSuperadmin && isset($settingsSections['System & Kontrolle'])) {
-            $settingsSections['System & Kontrolle'] = array_values(array_filter(
-                $settingsSections['System & Kontrolle'],
-                static fn(array $item): bool => !in_array((string)($item[0] ?? ''), ['/system/system/compatibility', '/system/settings/backups', '/system/settings/shippingnet-companies'], true)
-            ));
-        }
-        if (!$isSysadmin && isset($settingsSections['System & Kontrolle'])) {
-            $sysadminOnlyPaths = [
-                '/system/system/test-500',
-                '/system/system/mssql-drivers',
-                '/system/settings/improvement-suggestions',
-                '/system/settings/help',
-                '/system/system',
-            ];
-            $settingsSections['System & Kontrolle'] = array_values(array_filter(
-                $settingsSections['System & Kontrolle'],
-                static fn(array $item): bool => !in_array((string)($item[0] ?? ''), $sysadminOnlyPaths, true)
-            ));
-        }
-        $settingsItems = [];
-        if (\App\Core\Env::get('APP_ENV')==='local' && \App\Core\Env::get('TENANT_PERMISSION_UI')==='1') {
-            $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenant-rights', 'Mandanten & Rechte', 'users'];
-            $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenants', 'Mandantenpflege', 'world'];
-            if (\App\Http\Controller\TenantOperationSettingsController::enabled()) {
-                $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenant-operations?area=mail', 'Mailversand je Mandant', 'mail'];
-                $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenant-operations?area=numbering', 'Nummernkreise je Mandant', 'list'];
-            }
-            if (\App\Http\Controller\TenantDesignController::enabled()) {
-                $settingsSections['Mandanten & Rechte'][] = ['/system/settings/tenant-design', 'Mandantendesign', 'paint-bucket'];
-            }
-        }
-        foreach ($settingsSections as $sectionItems) {
-            foreach ($sectionItems as $item) { $settingsItems[] = $item; }
-        }
+        $toolItems = array_merge(...array_values($navigation['tools']['sections']));
+        $settingsSections = $navigation['settings']['sections'];
+        $settingsItems = array_merge(...array_values($settingsSections));
 
         if ($user && \App\Tenancy\TenantWorkspace::enabled()) {
             foreach ($offerSections as &$items) {
@@ -732,8 +544,9 @@ final class Layout
         echo '<a href="/system/customers"><span class="w-nav-icon" uk-icon="users"></span><span>Kunden</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
         echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-panel--customers">';
         echo '<div class="w-dropdown-intro"><strong>Kunden</strong><span>Unternehmen, Ansprechpartner und Adressen</span></div><ul class="uk-nav uk-navbar-dropdown-nav">';
-        foreach ($customerItems as [$href, $label, $icon]) {
-            echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
+        foreach ($navigation['customers']['sections'] as $sectionLabel => $sectionItems) {
+            if ($sectionLabel !== '') echo '<li class="uk-nav-header">'.e($sectionLabel).'</li>';
+            foreach ($sectionItems as [$href, $label, $icon]) echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
         echo '</ul>' . \App\Views\RecentNavigationRenderer::columns() . '</div></li>';
 
@@ -772,8 +585,11 @@ final class Layout
         echo '<a href="/system/tools/fuel-table"><span class="w-nav-icon" uk-icon="grid"></span><span>Tools</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
         echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-panel--tools w-tools-navbar-dropdown">';
         echo '<div class="w-dropdown-intro"><strong>Tools</strong><span>Aktuelle Tabellen und Berechnungen</span></div>';
-        foreach (array_chunk($toolItems, max(1, (int)ceil(count($toolItems) / 3))) as $columnItems) {
+        $hasToolGroups = array_keys($navigation['tools']['sections']) !== [''];
+        $toolColumns = !$hasToolGroups ? array_chunk($toolItems, max(1, (int)ceil(count($toolItems) / 3))) : $navigation['tools']['sections'];
+        foreach ($toolColumns as $sectionLabel => $columnItems) {
             echo '<ul class="uk-nav uk-navbar-dropdown-nav wc-nav-tool-section">';
+            if ($hasToolGroups && (string)$sectionLabel !== '') echo '<li class="uk-nav-header">'.e($sectionLabel).'</li>';
             foreach ($columnItems as [$href, $label, $icon]) {
                 echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
@@ -809,6 +625,7 @@ final class Layout
             echo SubmenuLinkRenderer::item('/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/system/leads/mail-accounts'));
             if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/system/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/system/address-book-sync')); }
             if ($helpVisible) { echo SubmenuLinkRenderer::item('/system/help', 'Hilfe & Handbuch', 'question', $isActive('/system/help')); }
+            if ($isSysadmin && \App\Http\Controller\TenantDesignController::enabled()) { echo SubmenuLinkRenderer::item('/system/settings/tenant-design', 'Mandantendesign & Menüstruktur', 'paint-bucket', false); }
             if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) {
                 echo SubmenuLinkRenderer::item('/system/system/view-as-role', 'Ansicht als Funktion', 'eye', $isActive('/system/system/view-as-role'));
                 echo SubmenuLinkRenderer::item('/system/system/compatibility', 'Kompatibilitätsprüfung', 'check', $isActive('/system/system/compatibility'));
@@ -832,6 +649,7 @@ final class Layout
             echo SubmenuLinkRenderer::item('/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/system/leads/mail-accounts'));
             if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/system/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/system/address-book-sync')); }
             if ($helpVisible) { echo SubmenuLinkRenderer::item('/system/help', 'Hilfe & Handbuch', 'question', $isActive('/system/help')); }
+            if ($isSysadmin && \App\Http\Controller\TenantDesignController::enabled()) { echo SubmenuLinkRenderer::item('/system/settings/tenant-design', 'Mandantendesign & Menüstruktur', 'paint-bucket', false); }
             echo '</ul></div>';
         }
         echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
@@ -840,8 +658,9 @@ final class Layout
             echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"'.$newWindow.'><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
         }
         echo '<li class="uk-nav-header">Kunden</li>';
-        foreach ($customerItems as [$href, $label, $icon]) {
-            echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
+        foreach ($navigation['customers']['sections'] as $sectionLabel => $sectionItems) {
+            if ($sectionLabel !== '') echo '<li class="uk-nav-header">'.e($sectionLabel).'</li>';
+            foreach ($sectionItems as [$href, $label, $icon]) echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
         echo '<li class="uk-nav-header">Leads</li>';
         foreach ($leadSections as $sectionLabel => $sectionItems) {
@@ -862,8 +681,9 @@ final class Layout
             }
         }
         echo '<li class="uk-nav-header">Tools</li>';
-        foreach ($toolItems as [$href, $label, $icon]) {
-            echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
+        foreach ($navigation['tools']['sections'] as $sectionLabel => $sectionItems) {
+            if ($sectionLabel !== '') echo '<li class="w-offcanvas-section-label">'.e($sectionLabel).'</li>';
+            foreach ($sectionItems as [$href, $label, $icon]) echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
         echo '<li class="uk-nav-divider"></li><li><a href="/system/logout">Logout</a></li></ul></div></div>';
     }
@@ -904,7 +724,7 @@ final class Layout
         try { $helpVisible = HelpService::canView($user); } catch (Throwable) { $helpVisible = false; }
         if ($helpVisible) {
             $helpPath = (string)($_SERVER['REQUEST_URI'] ?? '/system');
-            $helpButton = '<a class="w-help-context-button" href="/system/help/context?path=' . rawurlencode($helpPath) . '" data-help-context-open aria-label="Hilfe zu dieser Seite öffnen" title="Hilfe zu dieser Seite"><span class="w-help-context-symbol" aria-hidden="true">?</span></a>';
+            $helpButton = '<a class="w-help-context-button wc-helper-icon" href="/system/help/context?path=' . rawurlencode($helpPath) . '" data-help-context-open aria-label="Hilfe zu dieser Seite öffnen" title="Hilfe zu dieser Seite"><span class="w-help-context-symbol wc-helper-icon__symbol" aria-hidden="true">?</span></a>';
             $headerAsideHtml = trim($headerAsideHtml . ' ' . $helpButton);
         }
         echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';

@@ -29,6 +29,24 @@ try {
     $maps=$pdo->query("SELECT customer_address_id FROM customer_external_ids WHERE customer_id=1")->fetchAll(PDO::FETCH_COLUMN);
     mailSame([(int)$branch['id'],(int)$branch['id']],array_map('intval',$maps),'Both main mappings follow preserved address');
     mailThrows(fn()=>$service->apply($preview,7),'Importquelle geändert');
+    // Saved JSON input must never act as an enduring grant to a shared address.
+    $addressInput=['run_id'=>1,'line'=>2,'decision'=>'assign','customer_id'=>1,'address_id'=>(int)$branch['id']];
+    foreach(['street'=>'Changed after preview','customer_id'=>2] as $field=>$changedValue){
+        $addressPreview=$service->preview($addressInput,$http);
+        $mappingBefore=$pdo->query('SELECT * FROM customer_external_ids ORDER BY id')->fetchAll();
+        $reportBefore=$pdo->query('SELECT result_json FROM shippingnet_address_runs WHERE id=1')->fetchColumn();
+        $pdo->prepare('UPDATE customer_addresses SET '.$field.'=? WHERE id=?')->execute([$changedValue,$branch['id']]);
+        try {
+            mailThrows(fn()=>$service->apply($addressPreview,7),'inzwischen geändert');
+            mailSame($mappingBefore,$pdo->query('SELECT * FROM customer_external_ids ORDER BY id')->fetchAll(),'Stale JSON address changed external mappings');
+            mailSame($reportBefore,$pdo->query('SELECT result_json FROM shippingnet_address_runs WHERE id=1')->fetchColumn(),'Rejected address decision changed history');
+            mailCheck(!$pdo->inTransaction(),'Rejected address decision left transaction open');
+        } finally {$pdo->prepare('UPDATE customer_addresses SET '.$field.'=? WHERE id=?')->execute([$branch[$field],$branch['id']]);}
+    }
+    $missingState=[];foreach(['customers','customer_addresses','customer_external_ids'] as $table)$missingState[$table]=$pdo->query('SELECT * FROM '.$table)->fetchAll();
+    $missingState['customer_addresses']=[];
+    mailThrows(fn()=>Decisions::plan($row,$addressInput,$missingState,[]),'Zieladresse');
+
     $repo=new App\Services\ShippingnetAddressRepository($pdo);
     $record=$row;$record['data']['AddressLine1']='Neustraße 2';$record['data']['AddressPostalCode']='8020';
     $record['data']['BusinessPartnerNumber']='MAIN';$record['number']='MAIN';

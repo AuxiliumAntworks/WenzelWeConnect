@@ -2,7 +2,8 @@
 declare(strict_types=1);
 namespace App\Http\Controller;
 use App\Auth\Auth;
-use App\Core\{Database,Env};
+use App\Core\Database;
+use App\Tenancy\TenantAdministrationAvailability;
 use App\Tenancy\{OfferRoleDraftService,PermissionFormContext,PermissionConflict};
 use DomainException;
 use InvalidArgumentException;
@@ -10,7 +11,7 @@ final class OfferRoleDraftController extends AbstractController
 {
     public function index(): string
     {
-        if(Env::get('APP_ENV')!=='local'||Env::get('TENANT_PERMISSION_UI')!=='1'){http_response_code(404);return 'Nicht gefunden.';}
+        if(!TenantAdministrationAvailability::enabled()){http_response_code(404);return 'Nicht gefunden.';}
         Auth::requireLogin();
         if(Auth::isViewAsActive()||Auth::isImpersonating()){http_response_code(403);return 'Rollenentwürfe sind im Ansichtswechsel gesperrt.';}
         header('Cache-Control: no-store');$actor=(int)Auth::user()['id'];

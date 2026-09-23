@@ -50,6 +50,29 @@ const {chromium} = require('playwright');
     await cards.nth(1).getByRole('button',{name:'Weitere Frachtposition hinzufügen',exact:true}).click();
     assert.equal(await cards.nth(1).locator('.js-ftl-position').count(),2);
     await cards.nth(1).locator('.js-remove-ftl-relation').click();
+    await cards.first().locator('[name$="[adr]"]').check();
+    await cards.first().locator('[name$="[description]"]').fill('FTL Kopiertest');
+    const relationValues = card => card.locator('input[name],select[name],textarea[name]').evaluateAll(fields => fields.map(field => ({
+      name:field.name.replace(/spot_ftl_relations\[\d+\]/, 'spot_ftl_relations[*]'),
+      value:field.value, checked:field.type === 'checkbox' ? field.checked : undefined
+    })));
+    const originalValues = await relationValues(cards.first());
+    await cards.first().getByRole('button',{name:'Relation duplizieren',exact:true}).click();
+    assert.equal(await cards.count(),2);
+    assert.deepEqual(await relationValues(cards.nth(1)),originalValues,'Duplicate must preserve live addresses, flags and all freight positions');
+    assert.equal(await cards.nth(1).locator('.js-ftl-loading-other').nth(1).isVisible(),true);
+    assert.equal(await cards.nth(1).locator('.js-spot-relation-title').textContent(),'Relation 2');
+    await cards.nth(1).locator('[name$="[price]"]').nth(1).fill('325');
+    assert.equal(await cards.first().locator('[name$="[price]"]').nth(1).inputValue(),'275','Copy must be independent');
+    await cards.nth(1).getByRole('button',{name:'Weitere Frachtposition hinzufügen',exact:true}).click();
+    assert.equal(await cards.nth(1).locator('.js-ftl-position').count(),3,'Copied position handlers must run once');
+    await cards.nth(1).locator('.js-remove-ftl-position').nth(2).click();
+    await cards.nth(1).getByRole('button',{name:'Relation duplizieren',exact:true}).click();
+    assert.equal(await cards.count(),3,'A copy can also be duplicated');
+    await cards.nth(1).locator('.js-remove-ftl-relation').click();
+    assert.equal(await cards.count(),2);
+    assert.equal(await cards.nth(1).locator('.js-spot-relation-title').textContent(),'Relation 2');
+    assert.equal(await cards.nth(1).locator('[name^="spot_ftl_relations[2]"]').count(),0,'Removal must renumber copied fields');
     await cards.first().screenshot({path:'/private/tmp/weconnect-ftl-positions.png'});
     await page.getByRole('button',{name:'Baustein speichern',exact:true}).click();
     await page.waitForURL('**/system/offers/block-edit/');
@@ -58,7 +81,13 @@ const {chromium} = require('playwright');
     assert.equal(submitted.get('spot_ftl_relations[0][positions][1][trailer]'),'Megatrailer');
     assert.equal(submitted.get('spot_ftl_relations[0][positions][1][price]'),'275');
     assert.equal(submitted.get('spot_ftl_relations[0][positions][1][loading_type_other]'),'Mitnahmestapler');
-    assert.equal([...submitted.keys()].some(name=>name.startsWith('spot_ftl_relations[1]')),false);
+    assert.equal(submitted.get('spot_ftl_relations[1][sender_stops][0][zip]'),'8401');
+    assert.equal(submitted.get('spot_ftl_relations[1][recipient_stops][0][zip]'),'80331');
+    assert.equal(submitted.get('spot_ftl_relations[1][adr]'),'1');
+    assert.equal(submitted.get('spot_ftl_relations[1][description]'),'FTL Kopiertest');
+    assert.equal(submitted.get('spot_ftl_relations[1][positions][1][price]'),'325');
+    assert.equal(submitted.get('spot_ftl_relations[1][positions][1][loading_type_other]'),'Mitnahmestapler');
+    assert.equal([...submitted.keys()].some(name=>name.startsWith('spot_ftl_relations[2]')),false);
     assert.deepEqual(errors,[]);
     console.log('offer FTL add position browser test passed');
   } finally { await browser.close(); }

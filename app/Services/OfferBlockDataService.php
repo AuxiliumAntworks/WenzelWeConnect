@@ -154,6 +154,7 @@ final class OfferBlockDataService
             'spot_show_ltl_unit_prices_pdf' => false,
             'spot_show_ftl_unit_prices_pdf' => false,
             'spot_pdf_price_settings_v2' => false,
+            'spot_show_ltl_relation_total_price_pdf' => false,
             'spot_show_ltl_total_price_pdf' => true,
             'spot_show_ftl_total_price_pdf' => true,
             'spot_pdf_total_settings_v1' => false,
@@ -211,6 +212,7 @@ final class OfferBlockDataService
             'spot_show_ltl_unit_prices_pdf' => $spotPdfPriceSettings['ltl'],
             'spot_show_ftl_unit_prices_pdf' => $spotPdfPriceSettings['ftl'],
             'spot_pdf_price_settings_v2' => $spotPdfPriceSettings['explicit'],
+            'spot_show_ltl_relation_total_price_pdf' => !empty($data['spot_show_ltl_relation_total_price_pdf']),
             'spot_show_ltl_total_price_pdf' => $spotPdfTotalSettings['ltl'],
             'spot_show_ftl_total_price_pdf' => $spotPdfTotalSettings['ftl'],
             'spot_pdf_total_settings_v1' => $spotPdfTotalSettings['explicit'],
@@ -340,7 +342,7 @@ final class OfferBlockDataService
             $data['editor'] = 'sea_freight';
             $data['sea_freight'] = \App\Services\SeaFreightOfferService::effectiveData($merged['sea_freight'] ?? $merged);
         } elseif ($kind === 'freight_spot') {
-            $data = $mergeMissing($data, $defaults, ['spot_service_date_from', 'spot_service_date_to', 'spot_transit_time', 'spot_service_description', 'spot_dispatcher_user_id', 'spot_dispatcher_source', 'spot_price_request_id', 'spot_show_ltl_unit_prices_pdf', 'spot_show_ftl_unit_prices_pdf', 'spot_pdf_price_settings_v2', 'spot_show_ltl_total_price_pdf', 'spot_show_ftl_total_price_pdf', 'spot_pdf_total_settings_v1', 'spot_show_unit_prices_pdf', 'spot_rows']);
+            $data = $mergeMissing($data, $defaults, ['spot_service_date_from', 'spot_service_date_to', 'spot_transit_time', 'spot_service_description', 'spot_dispatcher_user_id', 'spot_dispatcher_source', 'spot_price_request_id', 'spot_show_ltl_unit_prices_pdf', 'spot_show_ftl_unit_prices_pdf', 'spot_pdf_price_settings_v2', 'spot_show_ltl_relation_total_price_pdf', 'spot_show_ltl_total_price_pdf', 'spot_show_ftl_total_price_pdf', 'spot_pdf_total_settings_v1', 'spot_show_unit_prices_pdf', 'spot_rows']);
             $spotPdfPriceSettings = \App\Services\OfferFreightSpotService::pdfPriceSettings($data);
             $spotPdfTotalSettings = \App\Services\OfferFreightSpotService::pdfTotalSettings($data);
             $data['spot_show_ltl_unit_prices_pdf'] = $spotPdfPriceSettings['ltl'];

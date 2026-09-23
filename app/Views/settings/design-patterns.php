@@ -13,7 +13,7 @@ $nameTag = static function (string $name, string $code = ''): string {
 
 \page_start('Design-Musterseite', 'Referenzseite fuer benannte UI-Bereiche und Komponenten.');
 ?>
-<link rel="stylesheet" href="/assets/admin/design-patterns.css?v=5">
+<link rel="stylesheet" href="/assets/admin/design-patterns.css?v=6">
 <?php if(!empty($tenantDesign)): extract($tenantDesign, EXTR_SKIP); require dirname(__DIR__).'/tenancy/design-nav.php'; endif; ?>
 <div class="w-design-patterns">
     <div class="w-actionbar w-design-patterns__top">
@@ -22,9 +22,13 @@ $nameTag = static function (string $name, string $code = ''): string {
             <p class="w-card-subtitle">Diese Musterseite schreibt die Begriffe und die visuelle Referenz fuer neue und migrierte Oberflaechen fest.</p>
         </div>
         <div class="w-actions">
+            <?php if (empty($tenantDesign) || !empty($tenantDesign['canEditDesign']) || empty($tenantDesign['patternsOnly'])): ?>
             <?= Ui::button('Designwerte', !empty($tenantDesign)?'/system/settings/tenant-design?'.http_build_query(['scope'=>$scope]+($draftId?['draft'=>$draftId]:[])):'/system/settings/design', 'secondary', 'paint-bucket') ?>
+            <?php endif; ?>
+            <?php if (\App\Auth\Auth::can('settings.design')): ?>
             <?= Ui::button('Design-System', '/system/settings/design-system', 'secondary', 'thumbnails') ?>
             <?= Ui::button('Aktionsfarben', '/system/settings/project-colors', 'secondary', 'paint-bucket') ?>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -52,6 +56,8 @@ $nameTag = static function (string $name, string $code = ''): string {
         <a href="#bereich-aktionen">Buttons</a>
         <a href="#bereich-formulare">Formulare</a>
         <a href="#bereich-tabs-filter">Tabs & Filter</a>
+        <a href="#bereich-paginierung">Paginierung</a>
+        <a href="#bereich-tabellenkopf">Tabellenköpfe</a>
         <a href="#bereich-daten">Daten</a>
         <a href="#bereich-diagramme">Diagramme</a>
         <a href="#bereich-pdf">PDF</a>
@@ -275,6 +281,51 @@ $nameTag = static function (string $name, string $code = ''): string {
         </div>
     </section>
 
+    <section id="bereich-paginierung" aria-labelledby="pagination-title">
+        <h2 id="pagination-title">Paginierung</h2>
+        <?= $nameTag('Eigenständige Seitennavigation', 'pagination') ?>
+        <p>Helle Fläche zwischen Filter und Liste, außerhalb der Inhaltskarte. Aktive Seite, deaktivierte Richtung und ausgelassene Seiten sind eigene Zustände.</p>
+        <div class="wc-pagination wc-pagination--catalog">
+            <div class="wc-pagination__meta">1–25 von 143</div>
+            <div class="wc-pagination__size"><label for="pattern-page-size">Einträge pro Seite</label><select id="pattern-page-size" class="wc-select wc-pagination__select"><option>25</option><option>50</option><option>100</option></select></div>
+            <nav class="wc-pagination__links" aria-label="Muster Seitennavigation">
+                <button type="button" class="wc-pagination__link wc-pagination__link--direction is-disabled" disabled aria-label="Vorherige Seite">‹ <span>Zurück</span></button>
+                <span class="wc-pagination__link is-active" aria-current="page">1</span>
+                <a class="wc-pagination__link" href="#bereich-paginierung" aria-label="Seite 2 (Muster)">2</a>
+                <a class="wc-pagination__link" href="#bereich-paginierung" aria-label="Seite 3 (Muster)">3</a>
+                <span class="wc-pagination__ellipsis" aria-label="Weitere Seiten">…</span>
+                <a class="wc-pagination__link" href="#bereich-paginierung" aria-label="Seite 6 (Muster)">6</a>
+                <a class="wc-pagination__link wc-pagination__link--direction" href="#bereich-paginierung" aria-label="Nächste Seite (Muster)"><span>Weiter</span> ›</a>
+            </nav>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-tabellenkopf">
+        <div class="wc-card__header"><div><h2 class="wc-card__title">Tabellenkopf und Datensatzmarkierung</h2><p class="wc-card__subtitle">Neutraler Spaltenkopf, sortierbarer Kopf und Anschluss an einen vorgelagerten Titelbereich.</p></div></div>
+        <?php foreach (['standard' => 'Standardkopf', 'sortable' => 'Sortierbarer Kopf', 'attached' => 'Kopf mit vorgelagertem Bereich'] as $variant => $label): ?>
+            <div class="uk-margin-bottom">
+                <?= $nameTag($label, 'table.header.'.$variant) ?>
+                <div>
+                    <?php if ($variant === 'attached'): ?>
+                        <div class="wc-table-heading"><h3 class="wc-table-heading__title">Aktuelle Angebote</h3><span>2 Datensätze</span></div>
+                    <?php endif; ?>
+                    <div class="wc-table-wrap">
+                        <table class="wc-table wc-table--responsive">
+                            <caption class="uk-hidden-visually"><?= e($label) ?></caption>
+                            <thead><tr><th scope="col"<?= $variant === 'sortable' ? ' aria-sort="ascending"' : '' ?>><?php if ($variant === 'sortable'): ?><a class="wc-table__sort" href="#bereich-tabellenkopf" aria-label="Angebot, aufsteigend sortiert (Muster)">Angebot <span aria-hidden="true">↑</span></a><?php else: ?>Angebot<?php endif; ?></th><th scope="col">Kunde</th><th scope="col">Status</th></tr></thead>
+                            <tbody>
+                                <tr><td data-label="Angebot"><a href="#bereich-tabellenkopf">AN26-00124</a></td><td data-label="Kunde">Musterunternehmen Österreich GmbH</td><td data-label="Status">Offen</td></tr>
+                                <tr class="wc-record-highlight"><td data-label="Angebot"><a href="#bereich-tabellenkopf">AN26-00125</a></td><td data-label="Kunde">Beispiel AG</td><td data-label="Status">Zuletzt gespeichert</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        <?php endforeach; ?>
+        <?= $nameTag('Hellblaue Datensatzmarkierung', 'table.row.highlight') ?>
+        <p>Hover, Tastaturfokus und Rücksprung verwenden dieselbe hellblaue Fläche. Die dauerhaft gezeigte Musterzeile trägt zusätzlich „Zuletzt gespeichert“.</p>
+    </section>
+
     <section class="wc-card" id="bereich-daten">
         <div class="wc-card__header">
             <div>
@@ -373,7 +424,7 @@ $nameTag = static function (string $name, string $code = ''): string {
                 <header class="w-pattern-pdf-header">
                     <div class="w-pattern-pdf-brand">
                         <?= $nameTag('PDF-Kopfbereich', 'pdf.header') ?>
-                        <strong>Wenzel Logistics</strong>
+                        <strong><?= e($settings['admin_footer_company_name'] ?? 'WeConnect') ?></strong>
                         <span>Angebot AN26-00124</span>
                     </div>
                     <div class="w-pattern-pdf-meta">
@@ -519,7 +570,7 @@ $nameTag = static function (string $name, string $code = ''): string {
                 <?= $nameTag('Hero-Kicker', 'public-hero.kicker') ?>
                 <div class="w-pattern-kicker">Oeffentliche Seite</div>
                 <?= $nameTag('Hero-Titel', 'public-hero.title') ?>
-                <h3>Wenzel Anfrageformular</h3>
+                <h3><?= e($settings['admin_brand_title'] ?? 'WeConnect') ?> Anfrageformular</h3>
                 <?= $nameTag('Hero-Text', 'public-hero.copy') ?>
                 <p>Nur hier darf ein emotionalerer Einstieg verwendet werden, sofern die erste Funktion im sichtbaren Bereich erreichbar bleibt.</p>
             </div>

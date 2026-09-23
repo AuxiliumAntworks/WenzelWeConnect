@@ -4,7 +4,7 @@ page_start('Mandanten & Rechte','Rollen, persönliche Ausnahmen und Angebotsumfa
 ?>
 <div class="wc-stack wc-stack--vertical">
 <nav class="wc-stack" aria-label="Mandantenpflege"><?= Ui::button('Mandantenpflege','/system/settings/tenants','secondary','world') ?></nav>
-<?= Ui::alert('Diese Verwaltung ist lokal verfügbar. Die neuen Rechte wirken in den bereits angeschlossenen Angebots-Lesewegen. Weitere Module und schreibende Aktionen werden noch angeschlossen.','info','Lokale Rechteverwaltung') ?>
+<?= Ui::alert('Mandantenrechte gelten in den angeschlossenen Systembereichen. Die Freigabe dieser Verwaltung aktiviert keine zusätzlichen Geschäftsbereiche.','info','Mandantenrechte') ?>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Mandant wählen</h2></div></header><div class="wc-section__body wc-stack">
 <?php foreach($contexts as $context): ?><?= Ui::button($context['name'],'/system/settings/tenant-rights?'.http_build_query(['tenant'=>$context['tenant_id'],'user'=>$userId]),'secondary','world') ?><?php endforeach; ?>
 </div></section>

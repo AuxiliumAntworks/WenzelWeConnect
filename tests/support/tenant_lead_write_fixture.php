@@ -19,6 +19,7 @@ if($action==='setup') {
     $statement=$pdo->prepare("SELECT id FROM leads WHERE tenant_id=1 AND source='tenant_manual' AND subject LIKE ?");
     $statement->execute(['LOCAL-LEAD-'.$key.'%']);
     foreach($statement->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $pdo->prepare('DELETE FROM lead_entries WHERE lead_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tenant_lead_write_audit WHERE tenant_id=1 AND lead_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM leads WHERE tenant_id=1 AND id=?')->execute([$id]);
     }

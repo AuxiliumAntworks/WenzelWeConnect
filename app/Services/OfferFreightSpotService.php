@@ -544,6 +544,15 @@ final class OfferFreightSpotService
         return self::unitPrice($row) * self::rowQuantity($row);
     }
 
+    public static function relationTotalPrice(array $rows): ?float {
+        $total = null;
+        foreach ($rows as $row) {
+            if (trim((string)($row['price'] ?? $row['unit_price'] ?? '')) === '') { continue; }
+            $total = ($total ?? 0.0) + self::totalPrice($row);
+        }
+        return $total;
+    }
+
     /**
      * v1430: LTL-/Stückgut- und FTL-Preise werden im PDF getrennt gesteuert.
      * Das v1429-Feld spot_show_unit_prices_pdf war ein gemeinsamer Schalter. Bei noch

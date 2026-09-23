@@ -21,7 +21,7 @@
   function button(label, action) { const node = element('button', label); node.type = 'button'; node.className = 'wc-button wc-button--ghost'; node.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); action(); }); return node; }
   function pinButton(item, label = 'Anheften') {
     const pin = button('', () => add(item));
-    pin.className = 'wc-pin-action';
+    pin.className = 'wc-pin-action wc-helper-icon';
     pin.title = label;
     pin.setAttribute('aria-label', item.title ? `${item.title} anheften` : label);
     const icon = element('span');
@@ -275,7 +275,12 @@
   const current = entityFromUrl(location.href);
   if (current) {
     const pin = pinButton(current, 'Diese Seite anheften');
-    (pageHeader || root).append(pin);
+    let actions = pageHeader?.querySelector('.wc-page-header__actions');
+    if (pageHeader && !actions) {
+      actions = element('div', undefined, 'wc-page-header__actions');
+      pageHeader.append(actions);
+    }
+    (actions || root).append(pin);
   }
   let scheduled = false;
   new MutationObserver(records => {

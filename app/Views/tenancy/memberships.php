@@ -12,7 +12,7 @@ page_start('Mandantenmitglieder','Benutzer zuordnen und vorhandene Mandantenroll
 <?php else: ?>
 <?= Ui::badge($panel['target']['name'].' · '.((int)$panel['target']['access_enabled']?'Lokal aktiviert':'Operativ deaktiviert'),'neutral') ?>
 <?php if(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
-<?php if($panel['user']): $target=$panel['user'];$self=$actor===$user; ?>
+<?php if($panel['user']): $target=$panel['user'];$self=$actor===$user&&empty($panel['is_sysadmin']); ?>
 <section class="wc-section" id="membership-form"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title"><?= e($target['name']?:$target['username']) ?></h2></div></header><div class="wc-section__body">
 <p>Benutzerkonto: <?= e($statusLabel($target['account_status'])) ?> · Persönliche Rechteausnahmen: <?= (int)$panel['override_count'] ?></p>
 <?= Ui::alert('Mehrere Rollen kombinieren ihre Freigaben. Persönliche Ausnahmen können diese ändern und gelten bei erneuter Aktivierung wieder. Eine aktive Mitgliedschaft ohne Rolle kann durch persönliche Ausnahmen bereits Rechte erhalten.','info','Wirksame Rechte') ?>

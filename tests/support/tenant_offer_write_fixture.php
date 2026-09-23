@@ -7,7 +7,7 @@ $name='LOCAL-OFFER-CUSTOMER-'.$key;
 if($action==='setup'){
  $pdo->beginTransaction();
  $pdo->prepare("INSERT INTO customers(name,main_customer_number,status,created_at,updated_at) VALUES(?,?,'active',NOW(),NOW())")->execute([$name,'TEST-'.$key]);$customer=(int)$pdo->lastInsertId();
- $pdo->prepare("INSERT INTO customer_tenant_relations(tenant_id,customer_id,status) VALUES(1,?,'active')")->execute([$customer]);
+ // Shared test customer intentionally has no tenant-specific commercial profile.
  $pdo->prepare("INSERT INTO customer_contacts(customer_id,first_name,last_name,email,created_at,updated_at) VALUES(?,'Synthetic','Offer Contact','offer-test@example.invalid',NOW(),NOW())")->execute([$customer]);$contact=(int)$pdo->lastInsertId();
  $pdo->prepare("INSERT INTO wenzel_contacts(name,email,is_active,is_processor,created_at,updated_at) VALUES(?, 'processor@example.invalid',1,1,NOW(),NOW())")->execute(['LOCAL-PROCESSOR-'.$key]);$processor=(int)$pdo->lastInsertId();
  $pdo->prepare('INSERT INTO tenant_internal_contacts VALUES(1,?)')->execute([$processor]);
@@ -26,6 +26,7 @@ if($action==='setup'){
  $denied(fn()=>(new App\Tenancy\TenantOfferPdfPreparation($pdo))->capture(1,2,$id));
  $q=$pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=? LIMIT 1');$q->execute([$id]);$internal=(int)$q->fetchColumn();
  if(!$internal)throw new RuntimeException('Missing assigned contact');
+ foreach(['area_name','area_sort','department_name','department_sort'] as $field)if(!array_key_exists($field,$prepared['parties']['internal_contacts'][$internal]))throw new RuntimeException('Contact grouping not captured');
  $pdo->prepare('DELETE FROM tenant_internal_contacts WHERE tenant_id=1 AND contact_id=?')->execute([$internal]);
  try{$denied($prepare);}finally{$pdo->prepare('INSERT INTO tenant_internal_contacts VALUES(1,?)')->execute([$internal]);}
  // Signature values must be frozen alongside contact identity and change the fingerprint.
@@ -102,12 +103,25 @@ if($action==='setup'){
 }elseif($action==='verify_rollback'){
  $pdo->exec('DROP TRIGGER IF EXISTS offer_audit_test_'.$key);
  $s=$pdo->prepare('SELECT COUNT(*) FROM offers WHERE title=?');$s->execute(['LOCAL-OFFER-'.$key]);if((int)$s->fetchColumn()!==0)throw new RuntimeException('Audit failure committed partial offer');
+}elseif($action==='operation_setup'){
+ $marker='/private/tmp/weconnect-web-'.posix_geteuid().'/offer-operation-'.$key.'.json';
+ if(is_file($marker))throw new RuntimeException('Operation fixture already exists');
+ $old=$pdo->query('SELECT wenzel_contact_id FROM users WHERE id=1')->fetchColumn();
+ file_put_contents($marker,json_encode(['contact'=>$old]));chmod($marker,0600);
+ $q=$pdo->prepare('SELECT id FROM wenzel_contacts WHERE name=?');$q->execute(['LOCAL-PROCESSOR-'.$key]);$contact=(int)$q->fetchColumn();
+ if(!$contact)throw new RuntimeException('Synthetic processor missing');
+ $pdo->prepare('UPDATE users SET wenzel_contact_id=? WHERE id=1')->execute([$contact]);
 }elseif($action==='cleanup'){
  $pdo->exec('DROP TRIGGER IF EXISTS offer_audit_test_'.$key);
+ $marker='/private/tmp/weconnect-web-'.posix_geteuid().'/offer-operation-'.$key.'.json';
+ if(is_file($marker)){$old=json_decode(file_get_contents($marker),true);$pdo->prepare('UPDATE users SET wenzel_contact_id=? WHERE id=1')->execute([$old['contact']]);unlink($marker);}
  $s=$pdo->prepare('SELECT id FROM customers WHERE name=?');$s->execute([$name]);
  foreach($s->fetchAll(PDO::FETCH_COLUMN) as $customer){
   $pdo->beginTransaction();$q=$pdo->prepare('SELECT id FROM offers WHERE customer_id=?');$q->execute([$customer]);
   foreach($q->fetchAll(PDO::FETCH_COLUMN) as $id){
+   $paths=$pdo->prepare('SELECT file_path FROM offer_documents WHERE offer_id=? AND is_immutable=1');$paths->execute([$id]);
+   foreach($paths->fetchAll(PDO::FETCH_COLUMN) as $path){if(preg_match('~^storage/offer_pdf_archive/[0-9]{4}/[0-9]{2}/'.(int)$id.'/[a-z0-9_-]+\.pdf$~D',$path))@unlink('/private/tmp/weconnect-web-'.posix_geteuid().'/site/'.$path);}
+   foreach(['tenant_offer_deliveries','tenant_offer_approval_documents','offer_approvals','offer_documents'] as $table)$pdo->prepare("DELETE FROM $table WHERE offer_id=?")->execute([$id]);
    foreach(['offer_freight_matrix_cells','offer_freight_matrix_rows'] as $table)$pdo->prepare("DELETE FROM $table WHERE offer_matrix_id IN (SELECT id FROM offer_freight_matrices WHERE offer_id=?)")->execute([$id]);
    $pdo->prepare('DELETE FROM offer_freight_matrices WHERE offer_id=?')->execute([$id]);
    foreach(['tenant_offer_workflow_audit','tenant_offer_creators','tenant_offer_assignments','offer_contact_assignments','offer_customer_contacts'] as $table)$pdo->prepare("DELETE FROM $table WHERE ".($table==='tenant_offer_creators'||str_starts_with($table,'tenant_')?'offer_id':'offer_id')."=?")->execute([$id]);

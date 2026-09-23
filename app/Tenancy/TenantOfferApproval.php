@@ -10,7 +10,7 @@ use PDO;
 /** Decision persistence only. HTTP release also requires tenant PDF/archive and notification workflows. */
 final class TenantOfferApproval
 {
-    public function __construct(private readonly PDO $pdo) {}
+    public function __construct(private readonly PDO $pdo,private readonly ?\Closure $effect=null) {}
 
     public function version(int $actor, int $tenant, int $offerId, string $action): string
     {
@@ -48,6 +48,7 @@ final class TenantOfferApproval
             $query = $this->pdo->prepare('SELECT * FROM offers WHERE tenant_id=? AND id=?');
             $query->execute([$tenant, $offerId]);
             $after = ['offer'=>$query->fetch(PDO::FETCH_ASSOC), 'approvals'=>$this->rows($offerId), 'outcome'=>$outcome];
+            if($this->effect!==null)($this->effect)($before,$after,$action,$outcome);
             $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit (tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES (?,?,?,?,?,?,?)')
                 ->execute([$tenant, $offerId, $actor, 'approval.'.$action, $request, json_encode($before, JSON_THROW_ON_ERROR), json_encode($after, JSON_THROW_ON_ERROR)]);
             $this->pdo->commit();

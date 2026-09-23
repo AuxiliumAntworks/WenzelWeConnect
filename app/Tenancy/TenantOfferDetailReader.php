@@ -16,7 +16,7 @@ final class TenantOfferDetailReader
         $params = $filter['params'] + [':detail_offer'=>$id];
         $statement = $this->pdo->prepare('SELECT o.id,o.offer_number,o.title,o.status,o.project_name,
             o.offer_date,o.valid_until,o.currency,c.name AS customer_name,c.main_customer_number
-            FROM offers o JOIN customers c ON c.id=o.customer_id JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=o.tenant_id WHERE '.$where);
+            FROM offers o JOIN customers c ON c.id=o.customer_id WHERE '.$where);
         $statement->execute($params);
         $offer = $statement->fetch(PDO::FETCH_ASSOC);
         if (!$offer) { return null; }

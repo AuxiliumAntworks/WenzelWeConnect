@@ -3,13 +3,13 @@ declare(strict_types=1);
 namespace App\Tenancy;
 use PDO;
 
-/** Operational lookup requires a usable tenant relation; shared identity access is explicit. */
+/** Shared identities; optional tenant data supplies defaults and explicit operational restrictions. */
 final class TenantCustomerSearch
 {
     public function __construct(private PDO $pdo) {}
-    public function search(int $tenant,string $query,?int $id=null,int $exclude=0,bool $requireRelation=true): array
+    public function search(int $tenant,string $query,?int $id=null,int $exclude=0,bool $enforceOperationalStatus=true): array
     {
-        ['where'=>$where,'params'=>$params]=self::criteria($tenant,$query,$id,$exclude,$requireRelation);
+        ['where'=>$where,'params'=>$params]=self::criteria($tenant,$query,$id,$exclude,$enforceOperationalStatus);
         $s=$this->pdo->prepare('SELECT c.id,c.name,c.main_customer_number AS number,c.city,c.zip,c.street,c.country_code,c.address_quality_status,c.address_quality_reason,c.address_quality_source,cr.default_processor_contact_id,cr.default_sales_contact_id FROM customers c LEFT JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=:tenant WHERE '.implode(' AND ',$where).' ORDER BY c.name,c.id LIMIT 20');
         $s->execute($params);$items=$s->fetchAll(PDO::FETCH_ASSOC);
         foreach($items as &$item){
@@ -21,12 +21,12 @@ final class TenantCustomerSearch
         return $items;
     }
     /** SQL criteria shared by operational pickers; callers add their action filter in the same query. */
-    public static function criteria(int $tenant,string $query,?int $id=null,int $exclude=0,bool $requireRelation=true,bool $excludeBlocked=true,bool $tokenize=true): array
+    public static function criteria(int $tenant,string $query,?int $id=null,int $exclude=0,bool $enforceOperationalStatus=true,bool $excludeBlocked=true,bool $tokenize=true): array
     {
         if(mb_strlen($query)>200)throw new \InvalidArgumentException('Suchtext zu lang.');
         $where=['(cr.status IS NULL OR cr.status<>\'archived\')'];$params=[':tenant'=>$tenant];
         if($id!==null){$where=['c.id=:id'];$params[':id']=$id;}
-        if($requireRelation)$where[]="cr.customer_id IS NOT NULL AND COALESCE(cr.status,'active') NOT IN ('archived'".($excludeBlocked?",'blocked'":"").")";
+        if($enforceOperationalStatus)$where[]="COALESCE(cr.status,'active') NOT IN ('archived'".($excludeBlocked?",'blocked'":"").")";
         if($exclude>0){$where[]='c.id<>:exclude';$params[':exclude']=$exclude;}
         foreach(($tokenize?(preg_split('/[\s,]+/u',trim($query),-1,PREG_SPLIT_NO_EMPTY)?:[]):[trim($query)]) as $i=>$term) {
             $parts=[];$needle='%'.strtr($term,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';

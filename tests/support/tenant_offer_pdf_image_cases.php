@@ -27,7 +27,8 @@ try{
  repairAssert(!isset($first['contacts'][11]['photo']['path']),'File path leaked');
  $pdo->exec("DELETE FROM tenant_internal_contacts WHERE tenant_id=$w AND contact_id=11");$fails(fn()=>$capture($input));
  $pdo->exec("INSERT INTO tenant_internal_contacts VALUES($w,11)");
- $bad=$input;$bad['offer']['customer_id']=2;$fails(fn()=>$capture($bad));
+ $shared=$input;$shared['offer']['customer_id']=2;repairAssert($capture($shared)['customer_logo']===null,'Shared customer without profile rejected');
+ $bad=$input;$bad['offer']['customer_id']=99999;$fails(fn()=>$capture($bad));
  $jpg=preg_replace('/\.png$/','.jpg',$logo);file_put_contents($root.'/'.$jpg,$png);
  $pdo->prepare('UPDATE customers SET customer_logo_path=? WHERE id=1')->execute([$jpg]);$fails(fn()=>$capture($input));
  $pdo->prepare('UPDATE customers SET customer_logo_path=? WHERE id=1')->execute([$logo]);

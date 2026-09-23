@@ -15,6 +15,7 @@ final class TenantRegistry
 
     public function authorize(int $actor, bool $lock=false): void
     {
+        if((new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor,$lock))return;
         $s=$this->pdo->prepare("SELECT u.id FROM users u JOIN tenant_registry_administrators a ON a.user_id=u.id WHERE u.id=? AND u.status='active'".($lock?' FOR UPDATE':''));
         $s->execute([$actor]);
         if(!$s->fetchColumn())throw new DomainException('Keine Berechtigung zur zentralen Mandantenpflege.');
@@ -67,7 +68,7 @@ final class TenantRegistry
             $this->pdo->commit();return $id;
         } catch(Throwable $e) {
             if($this->pdo->inTransaction())$this->pdo->rollBack();
-            if($e instanceof PDOException && ($e->errorInfo[1]??null)===1062)throw new InvalidArgumentException('Mandantenkürzel oder Einstiegsdomain ist bereits vergeben.');
+            if($e instanceof PDOException && ($e->errorInfo[1]??null)===1062)throw new InvalidArgumentException('Mandantenkürzel ist bereits vergeben.');
             throw $e;
         }
     }

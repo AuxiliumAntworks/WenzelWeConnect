@@ -8,7 +8,7 @@ $write=(bool)$panel['target']['can_write'];
 <script src="/assets/admin/tenant-design.js" defer></script>
 <div class="wc-stack wc-stack--vertical">
 <?php require __DIR__.'/design-nav.php'; ?>
-<?= Ui::alert('Lokale Designverwaltung. Die Profile wirken in den Designvorschauen. Operative Seiten, Kundenzugänge und PDF-Erzeugung werden schrittweise angeschlossen.','info','Lokaler Stand') ?>
+<?= Ui::alert('Designwerte gelten für den ausgewählten Designkontext. Musterseite und PDF-Vorschau zeigen auch ungespeicherte Änderungen.','info','Mandantendesign') ?>
 <?php if(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
 <?php if($draft): ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Änderungen prüfen · <?= e($panel['target']['name']) ?></h2></header><div class="wc-section__body">

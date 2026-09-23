@@ -3,7 +3,7 @@ declare(strict_types=1);
 require dirname(__DIR__).'/app/Tenancy/TenantDomain.php';
 use App\Tenancy\TenantDomain;
 $pdo=new PDO('sqlite::memory:');
-$pdo->exec('CREATE TABLE app_tenants(code TEXT,entry_domain TEXT UNIQUE)');
+$pdo->exec('CREATE TABLE app_tenants(code TEXT,entry_domain TEXT)');
 $pdo->exec("INSERT INTO app_tenants VALUES('wenzel','weconnect.wenzel-logistics.com'),('globalmind','weconnect.global-mind.at')");
 function check(bool $ok):void {if(!$ok)throw new RuntimeException('Domain isolation assertion failed');}
 foreach(['weconnect.global-mind.at','WECONNECT.GLOBAL-MIND.AT:443','weconnect.global-mind.at.'] as $host)check(TenantDomain::tenant($host,false,$pdo)==='globalmind');
@@ -13,7 +13,17 @@ check(TenantDomain::tenant('127.0.0.1:8088',true)==='wenzel');
 check(TenantDomain::baseUrl('globalmind',$pdo)==='https://weconnect.global-mind.at');
 check(TenantDomain::baseUrl('wenzel',$pdo)==='https://weconnect.wenzel-logistics.com');
 try{TenantDomain::baseUrl('unknown',$pdo);throw new RuntimeException('Unknown tenant accepted');}catch(DomainException){}
+$pdo->exec("INSERT INTO app_tenants VALUES('wecombi','weconnect.wenzel-logistics.com')");
+check(TenantDomain::tenant('weconnect.wenzel-logistics.com',false,$pdo)===null);
+check(TenantDomain::tenants('WECONNECT.WENZEL-LOGISTICS.COM:443',false,$pdo)===['wecombi','wenzel']);
+check(TenantDomain::baseUrl('wecombi',$pdo)===TenantDomain::baseUrl('wenzel',$pdo));
 $root=dirname(__DIR__);
+$apache=file_get_contents($root.'/public/.htaccess');
+check(preg_match('~^ErrorDocument 503 (/[^\s]+)$~m',$apache,$errorDocument)===1);
+$errorPage=$root.'/public'.$errorDocument[1];
+check(is_file($errorPage)&&is_readable($errorPage));
+$errorHtml=file_get_contents($errorPage);
+check(str_contains($errorHtml,'<html lang="de">')&&!str_contains($errorHtml,'<?'));
 foreach(['/','/system/login/','/angebot?token=invalid'] as $path){
     $code='$_SERVER["HTTP_HOST"]="weconnect.global-mind.at";$_SERVER["REQUEST_URI"]='.var_export($path,true).';register_shutdown_function(function(){echo " STATUS=".http_response_code();});require '.var_export($root.'/app/bootstrap.php',true).';echo "UNREACHABLE";';
     $output=shell_exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($code));

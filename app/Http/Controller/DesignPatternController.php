@@ -4,15 +4,42 @@ namespace App\Http\Controller;
 
 use App\Admin\Layout;
 use App\Auth\Auth;
+use App\Core\{Database, Env};
+use App\Tenancy\TenantDesignService;
+use DomainException;
+use InvalidArgumentException;
 
 final class DesignPatternController extends AbstractController
 {
     public function show(): string
     {
-        \require_login();
+        Auth::requireLogin();
+        if (Env::get('TENANT_PERMISSION_UI') === '1' && Env::get('TENANT_DESIGN_UI') === '1') {
+            header('Cache-Control: no-store');
+            if (Auth::isViewAsActive() || Auth::isImpersonating()) {
+                http_response_code(403);
+                return 'Designvorschau ist im Ansichtswechsel gesperrt.';
+            }
+            try {
+                $service = new TenantDesignService(Database::pdo());
+                $actor = (int) Auth::user()['id'];
+                $scope = $service->patternScope($actor, $_GET['scope'] ?? null);
+                $panel = $service->load($actor, $scope);
+                $menu=$scope>0?(new \App\Tenancy\TenantMenuService(Database::pdo()))->read($scope)['values']:[];
+                return \App\Tenancy\TenantMenuPresentation::withPreview($menu,fn()=>Layout::withDesignPreview($panel['effective'], fn() => $this->preview([
+                    'panel' => $panel, 'scope' => $scope, 'draft' => null, 'draftId' => '',
+                    'mode' => 'patterns', 'patternsOnly' => true,
+                    'canEditDesign' => TenantDesignController::enabled(),
+                ])));
+            } catch (DomainException $e) {
+                http_response_code(403);
+                return \e($e->getMessage());
+            } catch (InvalidArgumentException $e) {
+                http_response_code(422);
+                return \e($e->getMessage());
+            }
+        }
         Auth::requirePermission('settings.design');
-
-        if (TenantDesignController::enabled()) { $this->redirect('/system/settings/tenant-design?scope=0&mode=patterns',303); }
         return $this->preview();
     }
 

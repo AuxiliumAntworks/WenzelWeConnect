@@ -4,9 +4,9 @@ use App\Auth\Auth;
 use App\Admin\Layout;
 use App\Views\OfferContactCardRenderer;
 
-    $offerCompanyHeaderName = trim((string)($o['offer_company_name'] ?? '')) ?: 'Unternehmen nicht zugeordnet';
+    $offerCustomerHeaderName = trim((string)($o['customer_name'] ?? '')) ?: 'Kunde nicht zugeordnet';
     page_back_action('/system/offers/', 'Zurück zur Übersicht');
-    Layout::pageStart('Angebot '.$o['offer_number'], (string)$o['title'], Auth::user(), $offerCompanyHeaderName); alert_saved();
+    Layout::pageStart('Angebot '.$o['offer_number'], (string)$o['title'], Auth::user(), $offerCustomerHeaderName); alert_saved();
     if (isset($_GET['logistics_imported'])) { echo '<div class="uk-alert-success" uk-alert><strong>Logistikdaten übernommen.</strong><br>Die Logistikbausteine und Frachtkostentabellen wurden als unabhängige Kopien in dieses Angebot importiert. Bitte Inhalte und Reihenfolge prüfen.</div>'; }
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch für den Einleitungstext übernommen.</div>'; }
     if (!empty($customerPriceListUsage)) { $activeUsage=array_values(array_filter($customerPriceListUsage,static fn(array $row): bool=>(string)($row['status']??'')==='active')); echo '<div class="uk-alert-primary" uk-alert><strong>Mit Formular-Preisliste verknüpft.</strong> Aus diesem Angebot wurden '.count($customerPriceListUsage).' Preislistenversion(en) erzeugt.'.($activeUsage?' Eine Version ist derzeit aktiv.':'').'<br><span class="w-small">Angebotsänderungen verändern die erzeugten Preislisten nicht.</span></div>'; }

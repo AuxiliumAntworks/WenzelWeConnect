@@ -48,7 +48,7 @@ final class TenantOfferTrash
         $resolver=new OfferActionPermissionResolver($this->pdo);foreach(['view','trash.view'] as $a)if(!$resolver->resolve($actor,$tenant,'action.offers.'.$a)->permissionGranted)throw new DomainException('Kein Leserecht für diesen Papierkorb.');
         $view=OfferReadFilter::forUser($actor,$tenant);$trash=OfferReadFilter::forAction($actor,$tenant,'action.offers.trash.view','trash_');
         $where=implode(' AND ',array_merge($view['where'],$trash['where']));
-        $s=$this->pdo->prepare("SELECT o.id,o.offer_number,o.title,o.status,o.hidden_at,o.hidden_by,o.hidden_reason,c.name AS customer_name FROM offers o JOIN customers c ON c.id=o.customer_id JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=o.tenant_id WHERE $where AND o.hidden_at IS NOT NULL AND o.id>:after AND CONCAT_WS(' ',o.offer_number,o.title,c.name) LIKE :query ESCAPE '!' ORDER BY o.id LIMIT 51");
+        $s=$this->pdo->prepare("SELECT o.id,o.offer_number,o.title,o.status,o.hidden_at,o.hidden_by,o.hidden_reason,c.name AS customer_name FROM offers o JOIN customers c ON c.id=o.customer_id WHERE $where AND o.hidden_at IS NOT NULL AND o.id>:after AND CONCAT_WS(' ',o.offer_number,o.title,c.name) LIKE :query ESCAPE '!' ORDER BY o.id LIMIT 51");
         $s->execute($view['params']+$trash['params']+[':after'=>$after,':query'=>'%'.str_replace(['!','%','_'],['!!','!%','!_'],trim($query)).'%']);
         $rows=$s->fetchAll(PDO::FETCH_ASSOC);$more=count($rows)>50;if($more)array_pop($rows);
         return ['rows'=>$rows,'more'=>$more,'next'=>$more?(int)$rows[49]['id']:null];

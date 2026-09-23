@@ -1,0 +1,23 @@
+<?php
+use App\Database\MigrationRunner;
+foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/_database/migrations/345_tenant_menu_structure.sql')) as $sql)$pdo->exec($sql);
+$pdo->exec('INSERT INTO user_roles VALUES(4,1)');
+$menus=new App\Tenancy\TenantMenuService($pdo);
+$catalog=['tools'=>['label'=>'Tools','sections'=>[''=>[['/one','One','grid'],['/two','Two','grid']]]]];
+$id=hash('sha256','tools|/one');
+$values=[$id=>['label'=>'Mandant Eins','section'=>'Eigene Gruppe','order'=>'10','hidden'=>'0']];
+$fails(fn()=>$menus->load(1,1),DomainException::class);
+$fails(fn()=>$menus->save(1,1,0,$values,$catalog),DomainException::class);
+$menus->save(4,1,0,$values,$catalog);
+repairAssert($menus->load(4,1)['values'][$id]['label']==='Mandant Eins','Menu not saved');
+repairAssert($menus->load(4,2)['values']===[],'Menu leaked to tenant two');
+$fails(fn()=>$menus->save(4,1,0,[],$catalog),App\Tenancy\PermissionConflict::class);
+$pdo->exec("CREATE TRIGGER menu_audit_failure BEFORE INSERT ON tenant_menu_history FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Test audit failure'");
+$fails(fn()=>$menus->save(4,1,1,[],$catalog),PDOException::class);
+repairAssert($menus->load(4,1)['revision']===1,'Failed audit changed menu');
+$pdo->exec('DROP TRIGGER menu_audit_failure');
+$menus->save(4,1,1,[],$catalog);
+repairAssert($menus->load(4,1)['values']===[],'Reset failed');
+$pdo->exec('DELETE FROM user_roles WHERE user_id=4');
+$fails(fn()=>$menus->save(4,2,0,$values,$catalog),DomainException::class);
+echo "Tenant menu database: SYSADMIN, tenant isolation, revision conflict, reset, revocation and audit rollback passed.\n";

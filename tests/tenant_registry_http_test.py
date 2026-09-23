@@ -19,19 +19,21 @@ assert get(path,dict(f,access_enabled='1'))[0]==422
 assert get(path,dict(f,code='changed'))[0]==422
 assert get(path,dict(f,name=''))[0]==422
 assert f['entry_domain']=='weconnect.wenzel-logistics.com'
-assert get(path,dict(f,entry_domain='weconnect.global-mind.at'))[0]==422
 assert get(path,dict(f,entry_domain='https://invalid.example/path'))[0]==422
 assert get(path+'?id=999999')[0]==403
 assert get(path+'?id=-1')[0]==422
 try:
-    assert get(path,dict(f,name='Wenzel <script>alert(1)</script>',entry_domain='PORTAL.EXAMPLE.TEST.'))[0]==200
+    assert get(path,dict(f,entry_domain='weconnect.global-mind.at'))[0]==200
+    f_shared,_=form(path+'?id=1')
+    assert f_shared['entry_domain']=='weconnect.global-mind.at'
+    assert get(path,dict(f_shared,name='Wenzel <script>alert(1)</script>',entry_domain='PORTAL.EXAMPLE.TEST.'))[0]==200
     assert get(path,f)[0]==409
     fresh,page=form(path+'?id=1')
     assert '&lt;script&gt;alert(1)&lt;/script&gt;' in page
     assert '<script>alert(1)</script>' not in page
     assert fresh['name']=='Wenzel <script>alert(1)</script>'
     assert fresh['entry_domain']=='portal.example.test'
-    assert 'weconnect.wenzel-logistics.com → portal.example.test' in page
+    assert 'weconnect.global-mind.at → portal.example.test' in page
 finally:
     fresh,_=form(path+'?id=1')
     assert get(path,dict(fresh,name=f['name'],entry_domain=f['entry_domain']))[0]==200

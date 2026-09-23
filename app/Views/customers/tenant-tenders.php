@@ -6,7 +6,7 @@
 <?php else: ?>
 <div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Ausschreibung</th><th>Status</th><th>Einreichfrist</th></tr></thead><tbody>
 <?php foreach($customerTenders as $tenderRow): ?>
-<tr id="customer-tender-<?= (int)$tenderRow['id'] ?>"><td><?= e($tenderRow['title']) ?></td><td><?= e($customerTenderStatusLabels[$tenderRow['status_code']]??$tenderRow['status_code']) ?></td><td><?= e($tenderRow['submission_deadline']?date('d.m.Y H:i',strtotime($tenderRow['submission_deadline'])):'—') ?></td></tr>
+<tr id="customer-tender-<?= (int)$tenderRow['id'] ?>"><td><a href="/system/tenders/show?<?= e(http_build_query(['id'=>$tenderRow['id'],'tenant'=>$offerContext['tenant']])) ?>"><?= e($tenderRow['title']) ?></a></td><td><?= e($customerTenderStatusLabels[$tenderRow['status_code']]??$tenderRow['status_code']) ?></td><td><?= e($tenderRow['submission_deadline']?date('d.m.Y H:i',strtotime($tenderRow['submission_deadline'])):'—') ?></td></tr>
 <?php endforeach; ?>
 </tbody></table></div>
 <?php endif; ?>

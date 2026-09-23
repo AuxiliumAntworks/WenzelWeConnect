@@ -34,6 +34,20 @@ const {chromium} = require('playwright');
    assert.match(designBackground.actual, /linear-gradient/, selector+' has an action gradient');
    assert.equal(designBackground.actual, designBackground.expected, selector+' uses the shared action background');
    }
+   assert.equal(await page.locator('.wc-card .wc-pagination').count(), 0, 'Pagination stays outside cards');
+   assert.equal(await page.locator('#bereich-paginierung [aria-current="page"]').textContent(), '1');
+   assert.ok(await page.locator('#bereich-paginierung button').isDisabled());
+   assert.equal(await page.locator('#bereich-tabellenkopf table').count(), 3);
+   const table = page.locator('#bereich-tabellenkopf table').first();
+   const marked = table.locator('.wc-record-highlight td').first();
+   assert.equal(await marked.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(231, 242, 255)');
+   await table.locator('tbody tr').first().locator('a').focus();
+   assert.equal(await table.locator('tbody tr').first().locator('td').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(231, 242, 255)', 'Keyboard focus marks the record');
+   const standalone = page.locator('#bereich-tabellenkopf .wc-table-wrap').first();
+   const attached = page.locator('#bereich-tabellenkopf .wc-table-wrap').last();
+   assert.notEqual(await standalone.evaluate(el => getComputedStyle(el).borderTopLeftRadius), '0px');
+   assert.equal(await attached.evaluate(el => getComputedStyle(el).borderTopLeftRadius), '0px');
+   assert.equal(await attached.evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
    const dimensions = await page.evaluate(() => {
     const header = document.querySelector('main > header').getBoundingClientRect();
     return Array.from(document.querySelector('.w-design-patterns').children).map(el => {const r=el.getBoundingClientRect(); return {id:el.id || el.className,left:r.left,right:r.right,expectedLeft:header.left,expectedRight:header.right};});
@@ -48,6 +62,8 @@ const {chromium} = require('playwright');
    });
    assert.deepEqual(overflow,[],`Content overflow at ${width}px`);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No page overflow');
+   await page.locator('#bereich-tabellenkopf').screenshot({path:require('node:os').tmpdir()+`/weconnect-table-patterns-${width}.png`});
+   await page.locator('#bereich-paginierung').screenshot({path:require('node:os').tmpdir()+`/weconnect-pagination-patterns-${width}.png`});
    await page.screenshot({path:require('node:os').tmpdir()+`/weconnect-design-patterns-${width}.png`});
   }
   console.log('Design patterns: global content width respected at 1920, 1440, 1024, 768 and 390 px');

@@ -11,6 +11,7 @@ final class TenderPortalReminderService
     /** A short database lease prevents overlapping cron runs from delivering the same reminder. */
     public function run(PDO $pdo,?callable $deliver=null,?DateTimeImmutable $now=null): array
     {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         $result=['sent'=>0,'failed'=>0,'skipped'=>0];
         if (!TenderPortalService::ready($pdo)) { return $result+['migration_required'=>true]; }
         $now??=new DateTimeImmutable();$stamp=$now->format('Y-m-d H:i:s');$today=$now->format('Y-m-d');

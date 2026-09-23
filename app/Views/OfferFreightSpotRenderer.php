@@ -436,6 +436,11 @@ final class OfferFreightSpotRenderer
                         $html .= '</td></tr>';
                     }
                 }
+                $relationTotal = \App\Services\OfferFreightSpotService::relationTotalPrice((array)($group['rows'] ?? []));
+                if (in_array($groupType, ['ltl', 'piecegut'], true) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
+                    $html .= '<tr><td colspan="'.($showGroupUnitPrice ? 4 : 3).'" style="border-top:0.35mm solid #111429;padding:8px 7px 0 0;color:#111429;font-weight:bold;">Gesamtpreis der Relation</td>';
+                    $html .= '<td style="border-top:0.35mm solid #111429;padding:8px 0 0 7px;text-align:right;color:#111429;font-weight:bold;white-space:nowrap;">'.$ePdf(self::moneyText($relationTotal, $currencyPrefix)).'</td></tr>';
+                }
                 $html .= '</tbody></table>';
             }
             $html .= '</div>';
@@ -518,6 +523,10 @@ final class OfferFreightSpotRenderer
                 }
                 $loadingLines = self::loadingLines($row);
                 $lines[] = trim(($row['quantity'] ?? '').' | '.implode(' / ', $loadingLines).' | '.implode(' · ', $meta).' | '.implode(' · ', $descLines));
+            }
+            $relationTotal = \App\Services\OfferFreightSpotService::relationTotalPrice((array)($group['rows'] ?? []));
+            if (in_array((string)($head['spot_type'] ?? 'ltl'), ['ltl', 'piecegut'], true) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
+                $lines[] = 'Gesamtpreis der Relation: '.self::moneyText($relationTotal, $currencyPrefix);
             }
         }
         if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) { $lines[] = 'Gesamtpreis Stückgut / LTL: '.self::moneyText($categoryTotals['ltl'], $currencyPrefix); }

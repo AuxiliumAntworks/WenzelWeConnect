@@ -28,6 +28,7 @@ final class OfferActionAdministration
             $s->execute([$actor,$tenant,$subject]);
         }
         $target=$s->fetch(PDO::FETCH_ASSOC);if(!$target)throw new DomainException('Ziel gehört nicht zum verwalteten Mandanten.');
+        if(!empty($context['is_sysadmin']))$target['own']=0;
         $table=$type==='role'?'tenant_role_action_permissions':'tenant_user_action_overrides';
         $column=$type==='role'?'role_id':'user_id';
         $s=$this->pdo->prepare("SELECT action_code,is_allowed FROM $table WHERE tenant_id=? AND $column=? AND scope_code='offers'");$s->execute([$tenant,$subject]);
@@ -49,9 +50,9 @@ final class OfferActionAdministration
         if($this->pdo->inTransaction())throw new \LogicException('Eigene Transaktion erforderlich.');
         $this->pdo->beginTransaction();
         try {
-            $s=$this->pdo->prepare('SELECT id FROM app_tenants WHERE id=? FOR UPDATE');$s->execute([$tenant]);
-            $s=$this->pdo->prepare("SELECT a.user_id FROM tenant_permission_administrators a JOIN users u ON u.id=a.user_id AND u.status='active' JOIN user_tenant_memberships m ON m.user_id=a.user_id AND m.tenant_id=a.tenant_id AND m.status='active' JOIN app_tenants t ON t.id=a.tenant_id AND t.access_enabled=1 JOIN tenant_permission_scopes s ON s.tenant_id=a.tenant_id AND s.scope_code=a.scope_code AND s.is_enabled=1 WHERE a.user_id=? AND a.tenant_id=? AND a.scope_code='offers' AND a.max_access_level=3 FOR UPDATE");
-            $s->execute([$actor,$tenant]);if(!$s->fetchColumn())throw new DomainException('Keine delegierte Aktionsrechteverwaltung.');
+            $authority=new TenantAdministrationAuthority($this->pdo);
+            $authority->requireScope($actor,$tenant,'offers',3);
+            $sysadmin=$authority->isSysadmin($actor,true);
             // Lock target and assignments before checking self-management.
             if($type==='role') {
                 $s=$this->pdo->prepare('SELECT id FROM tenant_roles WHERE tenant_id=? AND id=? FOR UPDATE');$s->execute([$tenant,$subject]);
@@ -64,6 +65,9 @@ final class OfferActionAdministration
             if(!hash_equals($panel['version'],$expected))throw new PermissionConflict('Rechte wurden zwischenzeitlich geändert. Bitte neu laden.');
             if($panel['decisions']===$decisions){$this->pdo->commit();return;}
             $table=$type==='role'?'tenant_role_action_permissions':'tenant_user_action_overrides';$column=$type==='role'?'role_id':'user_id';
+            if($sysadmin){
+                $s=$this->pdo->prepare("INSERT INTO tenant_action_policies(tenant_id,scope_code,is_enabled) VALUES(?,'offers',0) ON DUPLICATE KEY UPDATE tenant_id=VALUES(tenant_id)");$s->execute([$tenant]);
+            }
             foreach($decisions as $key=>$value) {
                 $code='action.offers.'.$key;
                 if($value==='inherit') {

@@ -18,7 +18,7 @@ final class TenantPermissionAdministration
     public function setUserOverride(int $actorId, int $tenantId, string $scope, int $userId,
         ?AccessLevel $value, ?AccessLevel $expected): bool
     {
-        if ($userId <= 0 || $actorId === $userId) {
+        if ($userId <= 0 || ($actorId === $userId && !(new TenantAdministrationAuthority($this->pdo))->isSysadmin($actorId))) {
             throw new DomainException('Eigene Rechte dürfen nicht übersteuert werden.');
         }
         return $this->change($actorId, $tenantId, $scope, 'user_override', $userId, $value, $expected);
@@ -40,16 +40,10 @@ final class TenantPermissionAdministration
         if ($this->pdo->inTransaction()) { throw new LogicException('Eigene Transaktion erforderlich.'); }
         $this->pdo->beginTransaction();
         try {
-            // Serialize edits within this tenant, including insertion of absent overrides.
-            $tenant=$this->row('SELECT id FROM app_tenants WHERE id=? AND access_enabled=1 FOR UPDATE', [$tenantId]);
-            if (!$tenant) { throw new DomainException('Mandant nicht freigeschaltet.'); }
-            $admin=$this->row("SELECT a.max_access_level FROM tenant_permission_administrators a
-                JOIN users u ON u.id=a.user_id AND u.status='active'
-                JOIN user_tenant_memberships m ON m.user_id=a.user_id AND m.tenant_id=a.tenant_id AND m.status='active'
-                JOIN tenant_permission_scopes s ON s.tenant_id=a.tenant_id AND s.scope_code=a.scope_code AND s.is_enabled=1
-                WHERE a.user_id=? AND a.tenant_id=? AND a.scope_code=? FOR UPDATE", [$actorId,$tenantId,$scope]);
-            if (!$admin) { throw new DomainException('Keine Verwaltungsberechtigung für diesen Bereich.'); }
-            $ceiling=(int)$admin['max_access_level'];
+            $authority=new TenantAdministrationAuthority($this->pdo);
+            $ceiling=$authority->requireScope($actorId,$tenantId,$scope);
+            $sysadmin=$authority->isSysadmin($actorId,true);
+            if($type==='user_override' && $actorId===$subjectId && !$sysadmin)throw new DomainException('Eigene Rechte dürfen nicht übersteuert werden.');
             if ($type === 'user_override') {
                 if (!$this->row("SELECT user_id FROM user_tenant_memberships WHERE user_id=? AND tenant_id=? AND status='active' FOR UPDATE", [$subjectId,$tenantId])) {
                     throw new DomainException('Keine aktive Zielmitgliedschaft.');
@@ -59,7 +53,7 @@ final class TenantPermissionAdministration
                 if (!$this->row('SELECT id FROM tenant_roles WHERE id=? AND tenant_id=? FOR UPDATE', [$subjectId,$tenantId])) {
                     throw new DomainException('Rolle gehört nicht zu diesem Mandanten.');
                 }
-                if ($this->row('SELECT role_id FROM tenant_user_roles WHERE user_id=? AND tenant_id=? AND role_id=? FOR UPDATE', [$actorId,$tenantId,$subjectId])) {
+                if (!$sysadmin && $this->row('SELECT role_id FROM tenant_user_roles WHERE user_id=? AND tenant_id=? AND role_id=? FOR UPDATE', [$actorId,$tenantId,$subjectId])) {
                     throw new DomainException('Eigene Rollenstandards dürfen nicht verändert werden.');
                 }
                 $table='tenant_role_permissions'; $key='role_id';

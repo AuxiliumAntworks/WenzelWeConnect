@@ -38,6 +38,13 @@ Referenzen in benannte, wiederverwendbare UI-Elemente.
 - Bedienoberflächen müssen auch mit langen echten Daten, vielen Einträgen und auf mobilen Geräten funktionieren.
 - Farbe darf nie der einzige Statusindikator sein.
 
+## Globale Hilfsicons
+
+- Unterstützende Icon-Aktionen wie Schreibtisch-Plus und kontextbezogene Hilfe verwenden gemeinsam `wc-helper-icon` aus dem globalen Design-System.
+- Die Grundfläche verwendet `--wc-helper-icon-background` (bisheriger Hover-Hintergrund `--wc-color-surface-muted`). Bei Hover wird sie über `--wc-helper-icon-background-hover` neutral dunkler; keine fachliche Signalfarbe verwenden.
+- Kleine, dezente Symbole, kleine abgerundete Ecken, keine Rahmen oder dauerhaften Schatten. Klickfläche über `--wc-click-target-min`, sichtbarer Tastaturfokus über `--wc-focus-ring`; Textsymbole verwenden `wc-helper-icon__symbol`.
+- Jede Aktion braucht einen zugänglichen Namen (`aria-label`) und einen erklärenden Tooltip. Im Seitenkopf stehen Hilfsicons gemeinsam unter vorhandenen Aktionsbuttons.
+
 ## Technische Quellen
 
 - Design-Tokens und globale Komponenten: `public/assets/design-system/wc-design-system.css`
@@ -136,6 +143,16 @@ Dieses Standardmuster ist eine ausdrücklich erlaubte Ausnahme vom Verbot dekora
 - Leere Tabellen erhalten einen klaren leeren Zustand.
 - Mobile Tabellen werden als Karten oder Einspaltenansicht dargestellt, nicht als unbedienbare horizontale Wand.
 
+### Tabellenkopfvarianten und Datensatzmarkierung
+
+Verbindliche Muster: `/admin/settings/design-patterns#bereich-tabellenkopf`.
+
+- `table.header.standard`: neutral hellgrauer Spaltenkopf über `.wc-table` (bestehende UIkit-Tabellen erhalten den gemeinsamen Standard). Spaltenüberschriften verwenden `th scope="col"`.
+- `table.header.sortable`: derselbe Kopf mit `.wc-table__sort` für den Sortierlink oder -button. Sortierrichtung durch Pfeil und `aria-sort` am aktiven Spaltenkopf kennzeichnen; bestehende Sortierparameter und Filter beibehalten.
+- `table.header.attached`: vorgelagerter Titel-/Metadatenbereich mit `.wc-table-heading` und `.wc-table-heading__title`. Die unmittelbar folgende `.wc-table-wrap` schließt oben ohne Rundung und mit Trennlinie an. Ohne vorgelagerten Bereich bleiben die oberen Ecken rund.
+- `table.row.highlight`: hellblaue Hintergrundfarbe `--wc-color-record-highlight` (`#e7f2ff`), ergänzender Randakzent `--wc-color-record-accent` (`#649bd6`). Hover, Tastaturfokus und Hervorhebung nach Speichern/Rücksprung verwenden diese globalen Tokens, auch auf mobilen Tabellenzellen. Keine lokalen Ersatzfarben.
+- `.wc-record-highlight` kennzeichnet eine explizit hervorgehobene Tabellenzeile; die Anwendung ergänzt einen verständlichen Text wie „Zuletzt gespeichert“. Die Markierung ist kein fachlicher Erfolgsstatus. Temporäre Rücksprungmarkierungen verwenden das bestehende `:target`-Muster mit Rücksicht auf reduzierte Bewegung.
+
 ### Lange Namen und Auslassungszeichen
 
 - In allen Bedienoberflächen dürfen zu lange Personen-, Kontakt-, Firmen-, Unternehmens- und Ortsnamen bei begrenztem Platz mit Auslassungszeichen (`…`) gekürzt werden. Dies gilt global für Tabellen, Listen, Karten, Suchtreffer und kompakte Zusammenfassungen auf Desktop, Tablet und Mobil.
@@ -157,6 +174,8 @@ Dieses Standardmuster ist eine ausdrücklich erlaubte Ausnahme vom Verbot dekora
 - Ausgewählte Datensätze werden als eindeutige Auswahlkarte dargestellt und können direkt entfernt oder geöffnet werden.
 
 ### Paginierung
+
+Verbindliches sichtbares Muster: `/admin/settings/design-patterns#bereich-paginierung`. Globale Klassen: `.wc-pagination`, `__meta`, `__size`, `__select`, `__links`, `__link` und `__ellipsis`; bestehende `.w-paginationbar` bleibt kompatibel. Aktuelle Seite mit `aria-current="page"`, nicht verfügbare Buttons mit `disabled`, Seitengrößenauswahl mit zugeordnetem Label und Navigation mit verständlichem `aria-label` auszeichnen.
 
 - Die Leadübersicht („Meine Leads“) ist das verbindliche Referenzmuster: Die Paginierung bildet einen eigenständigen, optisch losgelösten Bereich zwischen Filter-/Aktionsfläche und Liste.
 - Sie steht außerhalb der Inhaltskarte und wird weder in den Filterbereich noch in die Tabellen- oder Listenkarten eingebettet. Die Reihenfolge lautet: Filter-/Aktionsfläche, Paginierung, Liste.

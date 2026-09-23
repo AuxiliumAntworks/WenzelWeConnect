@@ -45,9 +45,9 @@ final class TenantOfferAccess
 
     public function customer(int $tenant,int $customer): array
     {
-        $s=$this->pdo->prepare("SELECT cr.* FROM customer_tenant_relations cr WHERE cr.tenant_id=? AND cr.customer_id=? AND COALESCE(cr.status,'active') NOT IN ('archived','blocked')");
+        $s=$this->pdo->prepare("SELECT cr.*,c.id AS customer_id FROM customers c LEFT JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=? WHERE c.id=? AND COALESCE(cr.status,'active') NOT IN ('archived','blocked')");
         $s->execute([$tenant,$customer]);$relation=$s->fetch(PDO::FETCH_ASSOC);
-        if(!$relation)throw new DomainException('Keine verwendbare Kundenbeziehung im gewählten Mandanten.');
+        if(!$relation)throw new DomainException('Kunde ist nicht vorhanden oder für diesen Mandanten gesperrt.');
         return $relation;
     }
 

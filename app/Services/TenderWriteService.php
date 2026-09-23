@@ -8,11 +8,13 @@ final class TenderWriteService
 {
     public static function create(PDO $pdo, array $input, ?int $uid): int
     {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         return self::withPortal($pdo, static fn(): int => self::createRecord($pdo, $input, $uid), $uid);
     }
 
     public static function update(PDO $pdo, array $input, ?int $uid, array $tender): void
     {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         self::withPortal($pdo, static function() use ($pdo, $input, $uid, $tender): int {
             self::updateRecord($pdo, $input, $uid, $tender);
             return (int)$tender['id'];

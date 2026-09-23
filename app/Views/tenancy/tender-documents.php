@@ -1,0 +1,25 @@
+<?php use App\Admin\Ui; page_start('Dokumente – '.$row['title'],'Ausschreibungen'); ?>
+<section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Dokumente</h2><?= Ui::button('Zur Ausschreibung','/system/tenders/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant]),'secondary') ?></header><div class="wc-section__body">
+<?php if(isset($_GET['saved'])): ?><p role="status">Dokument gespeichert.</p><?php endif; ?>
+<?php if(isset($_GET['removed'])): ?><p role="status">Dokument aus der aktiven Liste entfernt.</p><?php endif; ?>
+<div class="wc-stack">
+<?php foreach(array_unique(array_column($documents,'document_group')) as $group): ?>
+<?= Ui::button(($groups[$group]??$group).' als ZIP','/system/tenders/document-group-download?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'group'=>$group]),'secondary','download') ?>
+<?php endforeach; ?></div>
+<p class="wc-field__help">ZIP-Download: bis zu 100 Dateien und 32 MiB pro Dokumentgruppe.</p>
+<div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Datei</th><th>Gruppe</th><th>Größe</th><th>Hochgeladen</th><th>Aktion</th></tr></thead><tbody>
+<?php foreach($documents as $document): ?><tr><td><a href="/system/tenders/document-download?<?= e(http_build_query(['id'=>$id,'tenant'=>$tenant,'document_id'=>$document['id']])) ?>"><?= e($document['original_name']) ?></a></td><td><?= e($groups[$document['document_group']]??$document['document_group']) ?></td><td><?= e(number_format($document['size_bytes']/1024,1,',','.')) ?> KiB</td><td><?= e(date('d.m.Y H:i',strtotime($document['created_at']))) ?></td><td><?php if(isset($removalForms[$document['id']])): ?>
+<form method="post" action="/system/tenders/document-delete?<?= e(http_build_query(['id'=>$id,'tenant'=>$tenant])) ?>" data-tender-document-remove>
+<?= csrf_field() ?><?php foreach($removalForms[$document['id']] as $key=>$value): ?><input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>"><?php endforeach; ?>
+<?= Ui::button('Entfernen','','secondary','trash',['type'=>'submit']) ?></form>
+<?php else: ?>—<?php endif; ?></td></tr><?php endforeach; ?>
+</tbody></table></div>
+<p class="wc-field__help">Entfernen blendet ungenutzte Dokumente aus. Datei und Nachweis bleiben erhalten. Ergebnis-, Archiv- und bereits verwendete Dokumente sind geschützt.</p>
+<?php if($canUpload): ?>
+<form method="post" enctype="multipart/form-data" action="/system/tenders/document-upload?<?= e(http_build_query(['id'=>$id,'tenant'=>$tenant])) ?>" class="wc-stack wc-stack--vertical" data-tender-document-upload>
+<?= csrf_field() ?><?php foreach($fields as $key=>$value): ?><input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>"><?php endforeach; ?>
+<label class="wc-field" for="tender-document-group"><span class="wc-field__label">Dokumentgruppe</span><select id="tender-document-group" class="wc-select" name="group"><?php foreach($groups as $value=>$label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></label>
+<label class="wc-field" for="tender-document-file"><span class="wc-field__label">Datei</span><input id="tender-document-file" type="file" name="document" required class="wc-input"><span class="wc-field__help">Bis 20 MiB: PDF, Bilder, Text, Office-Dokumente oder ZIP. Jeder Upload bleibt als eigene Datei erhalten.</span></label>
+<?= Ui::button('Hochladen','','primary','upload',['type'=>'submit']) ?>
+</form><?php endif; ?>
+</div></section><?php page_end(); ?>

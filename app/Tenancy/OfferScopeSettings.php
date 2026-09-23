@@ -20,6 +20,7 @@ final class OfferScopeSettings
             FROM tenant_roles r JOIN tenant_role_offer_scopes s ON s.tenant_id=r.tenant_id AND s.role_id=r.id
             WHERE r.tenant_id=? AND r.code='sales_external'");$stmt->execute([$actor,$tenant]);$role=$stmt->fetch(PDO::FETCH_ASSOC);
         if(!$role)throw new DomainException('Außendienst-Einstellung fehlt für diesen Mandanten.');
+        if(!empty($context['is_sysadmin']))$role['own_role']=0;
         return ['context'=>$context,'role'=>$role];
     }
     public function save(int $actor,int $tenant,int $revision,string $mode): void
@@ -28,12 +29,12 @@ final class OfferScopeSettings
         if($this->pdo->inTransaction())throw new \LogicException('Eigene Transaktion erforderlich.');
         $this->pdo->beginTransaction();
         try {
-            $stmt=$this->pdo->prepare('SELECT id FROM app_tenants WHERE id=? FOR UPDATE');$stmt->execute([$tenant]);
-            $stmt=$this->pdo->prepare("SELECT a.user_id FROM tenant_permission_administrators a JOIN users u ON u.id=a.user_id AND u.status='active' JOIN user_tenant_memberships m ON m.user_id=a.user_id AND m.tenant_id=a.tenant_id AND m.status='active' JOIN app_tenants t ON t.id=a.tenant_id AND t.access_enabled=1 JOIN tenant_permission_scopes s ON s.tenant_id=a.tenant_id AND s.scope_code=a.scope_code AND s.is_enabled=1 WHERE a.user_id=? AND a.tenant_id=? AND a.scope_code='offers' AND a.max_access_level=3 FOR UPDATE");
-            $stmt->execute([$actor,$tenant]);if(!$stmt->fetchColumn())throw new DomainException('Keine delegierte Angebotsverwaltung.');
+            $authority=new TenantAdministrationAuthority($this->pdo);
+            $authority->requireScope($actor,$tenant,'offers',3);
+            $sysadmin=$authority->isSysadmin($actor,true);
             $role=$this->load($actor,$tenant)['role'];
             $stmt=$this->pdo->prepare('SELECT user_id FROM tenant_user_roles WHERE user_id=? AND tenant_id=? AND role_id=? FOR UPDATE');$stmt->execute([$actor,$tenant,$role['id']]);
-            if($stmt->fetchColumn())throw new DomainException('Eigener Rollenumfang darf nicht geändert werden.');
+            if($stmt->fetchColumn()&&!$sysadmin)throw new DomainException('Eigener Rollenumfang darf nicht geändert werden.');
             if((int)$role['revision']!==$revision)throw new PermissionConflict('Einstellung wurde zwischenzeitlich geändert. Bitte neu laden.');
             if($role['scope_mode']!==$mode){
                 $stmt=$this->pdo->prepare('UPDATE tenant_role_offer_scopes SET scope_mode=?,revision=revision+1 WHERE tenant_id=? AND role_id=?');$stmt->execute([$mode,$tenant,$role['id']]);

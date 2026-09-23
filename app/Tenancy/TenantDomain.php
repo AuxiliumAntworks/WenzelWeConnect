@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Tenancy;
 
-/** Domain master data identifies a tenant; it grants no permissions. */
+/** Domain master data lists candidate tenants; it grants no permissions. */
 final class TenantDomain
 {
     public static function normalize(string $value): ?string
@@ -18,17 +18,24 @@ final class TenantDomain
 
     public static function tenant(string $authority, bool $local = false, ?\PDO $pdo = null): ?string
     {
+        $tenants=self::tenants($authority,$local,$pdo);
+        return count($tenants)===1?$tenants[0]:null;
+    }
+
+    /** @return list<string> */
+    public static function tenants(string $authority, bool $local = false, ?\PDO $pdo = null): array
+    {
         if ($local && in_array($authority, ['127.0.0.1:8088', 'localhost:8088'], true)) {
-            return 'wenzel';
+            return ['wenzel'];
         }
         if (!preg_match('/^([a-z0-9.-]+)(?::(?:80|443))?$/iD', $authority, $match)) {
-            return null;
+            return [];
         }
-        if(!$pdo)return null;
-        try{$host=self::normalize($match[1]);}catch(\InvalidArgumentException){return null;}
-        if($host===null)return null;
-        $s=$pdo->prepare('SELECT code FROM app_tenants WHERE entry_domain=?');$s->execute([$host]);
-        return $s->fetchColumn()?:null;
+        if(!$pdo)return [];
+        try{$host=self::normalize($match[1]);}catch(\InvalidArgumentException){return [];}
+        if($host===null)return [];
+        $s=$pdo->prepare('SELECT code FROM app_tenants WHERE entry_domain=? ORDER BY code');$s->execute([$host]);
+        return $s->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     public static function baseUrl(string $tenant, \PDO $pdo): string

@@ -60,3 +60,9 @@ Berechtigte erfassen die Werte beim Anlegen/Bearbeiten oder über „Umsatzplanu
 Erforderlich sind `tenders.view` und `tenders.sales_potential`, zum Bearbeiten zusätzlich `tenders.edit`. Migration 339 ergänzt das Planungsrecht für die Rolle `sales_external` sowie eine separat zuweisbare Rolle **Ausschreibungs-Umsatzplanung** (`tender_sales_potential`). Diese Zusatzrolle allein gewährt keinen Zugriff auf Ausschreibungen. Der globale Ablauf bleibt im Mandantenpilot gesperrt. Die separate Speicherung wird als `tender.sales_potential.saved` protokolliert; Anlage und allgemeine Bearbeitung nutzen weiterhin die Ausschreibungsaktivitäten.
 
 Die Übersicht enthält keinen Löschen-Button mehr. Der Bleistift rechts öffnet die Ausschreibungsdetailansicht; die bestehende Löschfunktion in der Detailansicht bleibt berechtigungsgebunden. Die Bezeichnungsspalte wurde zugunsten der übrigen Informationen schmäler gestaltet.
+
+## Kompakte Kategorienverwaltung (23.09.2026)
+
+Unter `/system/settings/tender-categories` stehen bestehende Kategorien in einer gemeinsamen, direkt bearbeitbaren Übersicht. Jede Zeile speichert ausschließlich ihre eigene Kategorie; aktive und inaktive Einträge werden gezählt. Auf kleinen Bildschirmen werden die beschrifteten Felder untereinander dargestellt. Die Neuanlage hat einen getrennten Abschnitt. Rechte, Sortierlogik und Behandlung inaktiver Kategorien bleiben unverändert.
+
+Bereitstellung: aktualisierte View `app/Views/settings/tender-categories.php`; keine neue Migration oder Assets. Regression: `php tests/tender_category_settings_test.php` und `node tests/tender_category_settings_browser_test.js` (Playwright).

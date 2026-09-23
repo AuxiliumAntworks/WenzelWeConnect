@@ -60,6 +60,7 @@ final class TenderMailService
     }
 
     public static function sendPriceRequestMail(PDO $pdo, int $requestId, bool $isUpdate = false): array {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         $st=$pdo->prepare('SELECT r.*, COALESCE(t.title, "") AS tender_title, t.submission_deadline, t.price_request_mail_text, COALESCE(c.name, "") AS customer_name, wc.name AS contact_name, wc.email AS contact_email FROM tender_price_requests r LEFT JOIN tenders t ON t.id=r.tender_id LEFT JOIN customers c ON c.id=t.customer_id LEFT JOIN wenzel_contacts wc ON wc.id=r.assigned_contact_id WHERE r.id=:id LIMIT 1');
         $st->execute([':id'=>$requestId]); $r=$st->fetch(); if(!$r) return ['ok'=>false,'error'=>'Preisanfrage wurde für den Mailversand nicht gefunden.'];
         $to=trim((string)($r['contact_email'] ?? ''));
@@ -113,6 +114,7 @@ final class TenderMailService
     }
 
     public static function sendPriceRequestInfoMails(PDO $pdo, int $tenderId, int $requestId, array $contactIds): array {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         $contactIds=array_values(array_unique(array_filter(array_map('intval',$contactIds),static fn($id)=>$id>0)));
         if(!$contactIds){ return ['sent'=>0,'failed'=>0,'error'=>'']; }
         $st=$pdo->prepare('SELECT t.title AS tender_title,t.submission_deadline,t.price_request_mail_text,c.name AS customer_name,r.internal_due_at FROM tenders t LEFT JOIN customers c ON c.id=t.customer_id LEFT JOIN tender_price_requests r ON r.id=:request_id AND r.tender_id=t.id WHERE t.id=:tender_id LIMIT 1');
@@ -166,6 +168,7 @@ final class TenderMailService
     }
 
     public static function sendResultMail(PDO $pdo, int $requestId, int $messageId): void {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         $st=$pdo->prepare('SELECT r.*, t.title AS tender_title, c.name AS customer_name, wc.name AS contact_name, wc.email AS contact_email, m.message_text FROM tender_price_requests r JOIN tenders t ON t.id=r.tender_id JOIN customers c ON c.id=t.customer_id LEFT JOIN wenzel_contacts wc ON wc.id=r.assigned_contact_id LEFT JOIN tender_price_request_messages m ON m.id=:message_id WHERE r.id=:id LIMIT 1');
         $st->execute([':id'=>$requestId,':message_id'=>$messageId]); $r=$st->fetch(); if(!$r) return;
         $to=trim((string)($r['contact_email'] ?? '')); if(!filter_var($to,FILTER_VALIDATE_EMAIL)) return;
@@ -299,6 +302,7 @@ final class TenderMailService
     }
 
     public static function sendForApproval(PDO $pdo, int $tenderId, ?array $selectedEmails = null): array {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         $t = \App\Services\TenderRepository::full($pdo, $tenderId);
         $defaultEmails = [
             $t['processor_email'] ?? '',
@@ -386,6 +390,7 @@ final class TenderMailService
     }
 
     public static function sendFinalDocumentsToCustomer(PDO $pdo, int $tenderId, ?array $toEmails = null, ?array $ccEmails = null, ?string $subjectOverride = null, ?string $bodyOverride = null): array {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         $t = \App\Services\TenderRepository::full($pdo, $tenderId);
         $defaultTo = trim((string)($t['customer_contact_email'] ?? ''));
         if (!filter_var($defaultTo, FILTER_VALIDATE_EMAIL)) { $defaultTo = trim((string)($t['customer_email'] ?? '')); }

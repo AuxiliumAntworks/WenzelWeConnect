@@ -42,11 +42,11 @@ final class TenantCustomerRelation
         return ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$workspace['revision'],'name'=>$name];
     }
 
-    /** Trusted SQL alias only; relationship existence does not imply operational eligibility. */
+    /** Shared customer existence only; callers must independently enforce the record tenant and rights. */
     public static function belongsToRow(string $alias): string
     {
         if (!preg_match('/^[a-z_]+$/D', $alias)) throw new \InvalidArgumentException('Invalid SQL alias');
-        return "EXISTS(SELECT 1 FROM customer_tenant_relations scope_customer WHERE scope_customer.customer_id=$alias.customer_id AND scope_customer.tenant_id=$alias.tenant_id)";
+        return "EXISTS(SELECT 1 FROM customers scope_customer WHERE scope_customer.id=$alias.customer_id)";
     }
 
     public function overlayMany(array $customers, int $tenant): array

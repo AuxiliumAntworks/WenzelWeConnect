@@ -47,8 +47,31 @@ try {
     copy(__DIR__.'/tenant-lead-writes.sql',$directory.'/023_local_tenant_lead_writes.sql');
     copy(__DIR__.'/tenant-customer-relations.sql',$directory.'/024_local_tenant_customer_relations.sql');
     copy(__DIR__.'/tenant-offer-resources.sql',$directory.'/025_local_tenant_offer_resources.sql');
+    copy(__DIR__.'/tenant-tender-document-removals.sql',$directory.'/040_local_tenant_tender_document_removals.sql');
+    copy(__DIR__.'/tenant-tender-documents.sql',$directory.'/039_local_tenant_tender_documents.sql');
+    copy(__DIR__.'/tenant-tender-writes.sql',$directory.'/038_local_tenant_tender_writes.sql');
+    copy(__DIR__.'/tenant-offer-delivery.sql',$directory.'/036_local_tenant_offer_delivery.sql');
     copy(__DIR__.'/tenant-offer-structure.sql',$directory.'/026_local_tenant_offer_structure.sql');
     copy(__DIR__.'/tenant-offer-services.sql',$directory.'/027_local_tenant_offer_services.sql');
+    copy(__DIR__.'/tenant-company-contacts.sql',$directory.'/028_local_tenant_company_contacts.sql');
+    copy(__DIR__.'/tenant-shared-customer-links.sql',$directory.'/029_local_tenant_shared_customer_links.sql');
+    copy(__DIR__.'/tenant-access-address-links.sql',$directory.'/030_local_tenant_access_address_links.sql');
+    copy(__DIR__.'/tenant-route-address-links.sql',$directory.'/031_local_tenant_route_address_links.sql');
+    copy(__DIR__.'/tenant-import-address-links.sql',$directory.'/032_local_tenant_import_address_links.sql');
+    copy(__DIR__.'/tenant-mssql-address-links.sql',$directory.'/033_local_tenant_mssql_address_links.sql');
+    copy(__DIR__.'/tenant-shared-entry-domains.sql',$directory.'/034_local_tenant_shared_entry_domains.sql');
+    copy(__DIR__.'/tenant-sysadmin-administration.sql',$directory.'/035_local_tenant_sysadmin_administration.sql');
+    // Keep the historical full filename on instances that already applied the early menu migration.
+    // New installations use 037; MigrationRunner still verifies the unchanged source checksum.
+    $menuMigrationName='037_local_tenant_menu_structure.sql';
+    $hasMigrationTable=$pdo->query("SHOW TABLES LIKE 'schema_migrations'")->fetchColumn();
+    if($hasMigrationTable){
+        $menuApplied=$pdo->prepare('SELECT migration FROM schema_migrations WHERE migration=?');
+        $menuApplied->execute(['036_local_tenant_menu_structure.sql']);
+        if($menuApplied->fetchColumn())$menuMigrationName='036_local_tenant_menu_structure.sql';
+    }
+    copy(dirname(__DIR__,2).'/_database/migrations/345_tenant_menu_structure.sql',$directory.'/'.$menuMigrationName);
+    copy(dirname(__DIR__,2).'/_database/migrations/346_tenant_customer_defaults.sql',$directory.'/041_local_tenant_customer_defaults.sql');
     $runner=new App\Database\MigrationRunner($pdo,$directory);
     $executed=$runner->migrate();
     // Registry remains disabled until HTTP data isolation is implemented.
@@ -58,6 +81,7 @@ try {
         AND NOT EXISTS (SELECT 1 FROM user_tenant_memberships m WHERE m.user_id=1 AND m.tenant_id=t.id)");
     echo json_encode(['status'=>'ready','migrations_executed'=>count($executed),'registry'=>$pdo->query('SELECT code,access_enabled FROM app_tenants ORDER BY code')->fetchAll(),'http_activation'=>false],JSON_PRETTY_PRINT)."\n";
 } finally {
+    if(is_file($directory.'/041_local_tenant_customer_defaults.sql'))unlink($directory.'/041_local_tenant_customer_defaults.sql');
     unlink($directory.'/001_local_tenant_foundation.sql');
     unlink($directory.'/002_local_tenant_permissions.sql');
     unlink($directory.'/003_local_tenant_permission_administration.sql');
@@ -84,6 +108,20 @@ try {
     unlink($directory.'/024_local_tenant_customer_relations.sql');
     if(is_file($directory.'/025_local_tenant_offer_resources.sql'))unlink($directory.'/025_local_tenant_offer_resources.sql');
     if(is_file($directory.'/027_local_tenant_offer_services.sql'))unlink($directory.'/027_local_tenant_offer_services.sql');
+    if(is_file($directory.'/028_local_tenant_company_contacts.sql'))unlink($directory.'/028_local_tenant_company_contacts.sql');
+    if(is_file($directory.'/029_local_tenant_shared_customer_links.sql'))unlink($directory.'/029_local_tenant_shared_customer_links.sql');
+    if(is_file($directory.'/030_local_tenant_access_address_links.sql'))unlink($directory.'/030_local_tenant_access_address_links.sql');
+    if(is_file($directory.'/031_local_tenant_route_address_links.sql'))unlink($directory.'/031_local_tenant_route_address_links.sql');
+    if(is_file($directory.'/032_local_tenant_import_address_links.sql'))unlink($directory.'/032_local_tenant_import_address_links.sql');
+    if(is_file($directory.'/036_local_tenant_menu_structure.sql'))unlink($directory.'/036_local_tenant_menu_structure.sql');
+    if(is_file($directory.'/037_local_tenant_menu_structure.sql'))unlink($directory.'/037_local_tenant_menu_structure.sql');
+    if(is_file($directory.'/035_local_tenant_sysadmin_administration.sql'))unlink($directory.'/035_local_tenant_sysadmin_administration.sql');
+    if(is_file($directory.'/034_local_tenant_shared_entry_domains.sql'))unlink($directory.'/034_local_tenant_shared_entry_domains.sql');
+    if(is_file($directory.'/033_local_tenant_mssql_address_links.sql'))unlink($directory.'/033_local_tenant_mssql_address_links.sql');
     if(is_file($directory.'/026_local_tenant_offer_structure.sql'))unlink($directory.'/026_local_tenant_offer_structure.sql');
+    if(is_file($directory.'/040_local_tenant_tender_document_removals.sql'))unlink($directory.'/040_local_tenant_tender_document_removals.sql');
+    if(is_file($directory.'/039_local_tenant_tender_documents.sql'))unlink($directory.'/039_local_tenant_tender_documents.sql');
+    if(is_file($directory.'/038_local_tenant_tender_writes.sql'))unlink($directory.'/038_local_tenant_tender_writes.sql');
+    if(is_file($directory.'/036_local_tenant_offer_delivery.sql'))unlink($directory.'/036_local_tenant_offer_delivery.sql');
     rmdir($directory);
 }

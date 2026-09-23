@@ -14,7 +14,7 @@ final class TenantLeadLookupScope
         if (!in_array($column, ['cc.customer_id', 'customers.id'], true)) {
             throw new \InvalidArgumentException('Invalid customer lookup column');
         }
-        return "EXISTS (SELECT 1 FROM customer_tenant_relations lookup_relation WHERE lookup_relation.customer_id=$column AND lookup_relation.tenant_id=:lookup_tenant AND COALESCE(lookup_relation.status,'active') NOT IN ('archived','blocked'))";
+        return "EXISTS (SELECT 1 FROM customers shared_customer WHERE shared_customer.id=$column) AND NOT EXISTS (SELECT 1 FROM customer_tenant_relations lookup_relation WHERE lookup_relation.customer_id=$column AND lookup_relation.tenant_id=:lookup_tenant AND lookup_relation.status IN ('archived','blocked'))";
     }
 
     public function customerAllowed(int $tenant, int $customer): bool

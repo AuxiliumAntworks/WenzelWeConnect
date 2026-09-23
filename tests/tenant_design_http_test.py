@@ -55,7 +55,13 @@ finally:
     for index,key in enumerate(original_own):restore[f'own[{index}]']=key
     save,_,_=preview(restore);assert get(path,save)[0]==200
 assert form(2)[0]['values[color_primary]']==original['values[color_primary]']
-assert 'scope=0' in get('/system/settings/design-patterns')[3]
+status,headers,patterns,_=get('/system/settings/design-patterns')
+assert status==200 and 'no-store' in headers.get('Cache-Control','')
+assert 'Wenzel' in patterns
+assert get('/system/settings/design-patterns?scope=2')[0]==200
+assert get('/system/settings/design-patterns?scope=99999')[0]==403
+assert get('/system/settings/design-patterns?scope[]=2')[0]==422
+assert get('/system/settings/design-patterns?scope=-1')[0]==422
 assert 'scope=0' in get('/system/settings/design')[3]
 original_env=(root/'site/.env').read_bytes()
 try:

@@ -1035,35 +1035,6 @@ final class SystemAdministrationController extends AbstractController
         echo $this->render('system/cron-jobs', get_defined_vars());
     }
 
-    public function customerDefaults(): void
-    {
-            require_login();
-            Auth::requirePermission('settings.view');
-            $pdo = Database::pdo();
-            \App\Services\CustomerPaymentTermsService::ensureDefaults($pdo);
-
-            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-                Auth::requirePermission('settings.edit');
-                csrf_check();
-                $paymentTermsDays = trim((string)($_POST['customer_default_payment_terms_days'] ?? ''));
-                $invoiceCycleDays = trim((string)($_POST['customer_default_invoice_cycle_days'] ?? ''));
-                $errors = [];
-                if (!preg_match('/^\d+$/', $paymentTermsDays) || (int)$paymentTermsDays > 3650) { $errors[] = 'Das Standard-Zahlungsziel muss zwischen 0 und 3650 Tagen liegen.'; }
-                if (!preg_match('/^\d+$/', $invoiceCycleDays) || (int)$invoiceCycleDays > 3650) { $errors[] = 'Der Standard-Fakturenlauf muss zwischen 0 und 3650 Tagen liegen.'; }
-                if ($errors) {
-                    $_SESSION['customer_defaults_error'] = implode(' ', $errors);
-                    redirect('/system/settings/customer-defaults?error=validation');
-                }
-                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'customer_default_payment_terms_days', (string)(int)$paymentTermsDays, 'number', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.');
-                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'customer_default_invoice_cycle_days', (string)(int)$invoiceCycleDays, 'number', 'Standard-Fakturenlauf in Tagen', 'Vorbelegung des Fakturenlaufs bei neuen Unternehmen.');
-                Audit::log('settings.customer_defaults.updated', current_user_id(), 'settings', 'customer_defaults', [
-                    'payment_terms_days'=>(int)$paymentTermsDays,
-                    'invoice_cycle_days'=>(int)$invoiceCycleDays,
-                ]);
-                redirect('/system/settings/customer-defaults?saved=1');
-            }
-        echo $this->render('system/customer-defaults', get_defined_vars());
-    }
 
     public function uploadInfo(): void
     {

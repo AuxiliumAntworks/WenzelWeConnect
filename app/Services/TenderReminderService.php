@@ -88,6 +88,7 @@ final class TenderReminderService
     }
 
     public static function sendGeneralReminders(PDO $pdo): array {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         \App\Services\TenderSchemaService::schemaEnsure($pdo);
         $sent=0; $failed=0; $checked=0; $skipped=0;
         $sql='SELECT gr.*, t.customer_id,t.title AS tender_title,t.status_code AS tender_status,t.submission_deadline,t.owner_user_id,t.processor_contact_id,t.sales_contact_id, c.name AS customer_name, u.email AS owner_email, u.name AS owner_name, pc.name AS processor_name, pc.email AS processor_email, sc.name AS sales_name, sc.email AS sales_email FROM tender_general_reminders gr JOIN tenders t ON t.id=gr.tender_id LEFT JOIN customers c ON c.id=t.customer_id LEFT JOIN users u ON u.id=t.owner_user_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id LEFT JOIN wenzel_contacts sc ON sc.id=t.sales_contact_id WHERE gr.status_code="active" AND gr.last_sent_at IS NULL ORDER BY gr.id ASC LIMIT 300';
@@ -129,6 +130,7 @@ final class TenderReminderService
     }
 
     public static function sendDueReminders(PDO $pdo): array {
+        \App\Tenancy\LegacyTenderAccess::requireLegacy();
         \App\Services\TenderSchemaService::schemaEnsure($pdo);
         if (\App\Services\ReminderDateService::isWeekend()) {
             return \App\Services\ReminderDateService::deferredResult([

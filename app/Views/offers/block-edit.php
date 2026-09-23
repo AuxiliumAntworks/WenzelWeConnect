@@ -199,6 +199,7 @@
         echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_unit_prices_pdf" value="1"'.checked(!empty($spotPdfPriceSettings['ftl'])).'><span><strong>Einzelpreise für FTL</strong><span class="w-small w-muted uk-display-block">Zeigt den erfassten FTL-Positionspreis als Einzelpreis.</span></span></label></div>';
         echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ltl'])).'><span><strong>Gesamtpreis Stückgut / LTL</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aller Stückgut-/LTL-Positionen im PDF aus.</span></span></label></div>';
         echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ftl'])).'><span><strong>Gesamtpreis FTL</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aus FTL-Anzahl × Einzelpreis im PDF aus.</span></span></label></div>';
+        echo '<div><input type="hidden" name="spot_pdf_relation_total_settings_present" value="1"><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_relation_total_price_pdf" value="1"'.checked(!empty($blockData['spot_show_ltl_relation_total_price_pdf'])).'><span><strong>Gesamtpreis je Relation für Stückgut / LTL</strong><span class="w-small w-muted uk-display-block">Zeigt die Summe aus Anzahl × Einzelpreis direkt unter jeder Relation, unabhängig von Einzelpreisen und Gesamtsumme.</span></span></label></div>';
         echo '</div></div></div>';
         echo '<div class="uk-width-1-1"><label>Einleitender Text vor der Spot-Matrix</label><textarea class="uk-textarea js-offer-block-content" rows="4" name="content">'.e($block['content']).'</textarea></div>';
         echo '</div></div></section></div>';
@@ -409,6 +410,8 @@
   }
   function duplicateLtlRelation(rel){const copy=cloneRelationCard(rel);renumberAllLtl();bindLtl(copy);updateLtlRelationPrice(copy);updateLtlRelationWeight(copy);}
 
+  function duplicateFtlRelation(rel){const copy=cloneRelationCard(rel);renumberAllFtl();bindFtl(copy);}
+
   function spotNumber(value){const normalized=String(value||"").trim().replace(/\s/g,"").replace(/\.(?=\d{3}(?:\D|$))/g,"").replace(",","."); const number=parseFloat(normalized); return Number.isFinite(number)?number:0;}
   function spotPriceValue(value){if(!Number.isFinite(value))return ""; return value.toFixed(6).replace(/0+$/,"").replace(/\.$/,"").replace(".",",");}
   function ensureLtlPriceBox(rel){
@@ -470,7 +473,7 @@
     updateLtlRelationPrice(rel);
     updateLtlRelationWeight(rel);
   }
-  function bindFtl(rel){bindStopEditors(rel,"spot_ftl_relations",Number(rel.dataset.relIndex||0)); window.WenzelFtlPositions.bind(rel); const b=rel.querySelector(".js-remove-ftl-relation"); if(b)b.onclick=function(){rel.remove(); renumberAllFtl();};}
+  function bindFtl(rel){bindStopEditors(rel,"spot_ftl_relations",Number(rel.dataset.relIndex||0)); window.WenzelFtlPositions.bind(rel); const duplicate=rel.querySelector(".js-duplicate-ftl-relation"); if(duplicate)duplicate.onclick=function(){duplicateFtlRelation(rel);}; const b=rel.querySelector(".js-remove-ftl-relation"); if(b)b.onclick=function(){rel.remove(); renumberAllFtl();};}
   document.querySelectorAll(".js-spot-ltl-relation").forEach(bindLtl);
   document.querySelectorAll(".js-spot-ftl-relation").forEach(bindFtl);
   updateEmptyStates();

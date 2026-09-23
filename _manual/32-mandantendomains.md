@@ -1,6 +1,6 @@
 # Mandantendomains
 
-Stand: 21.09.2026. Lokal vorbereitet, nicht produktiv bereitgestellt.
+Stand: 23.09.2026. Lokal vorbereitet, nicht produktiv bereitgestellt.
 
 ## Zuordnung und Hosting
 
@@ -11,23 +11,31 @@ Stand: 21.09.2026. Lokal vorbereitet, nicht produktiv bereitgestellt.
 
 Der Betreiber bestätigt denselben Server und dasselbe `public`-Verzeichnis. Keine zweite Codekopie oder Datenbank allein wegen der Domain anlegen. Die DNS-Abfrage am 21.09.2026 lieferte Cloudflare-Adressen; die Nameserver von `global-mind.at` liegen bei Cloudflare. Das bestätigt keine vollständige TLS-/Origin-Konfiguration.
 
-`Einstellungen → Mandanten & Rechte → Mandantenpflege → Einstiegsdomain` ist die maßgebliche Zuordnung. Migration 018 ergänzt `app_tenants.entry_domain` mit eindeutigem Datenbankindex und belegt Wenzel sowie GlobalMind vor; WeCombi bleibt leer. `App\Tenancy\TenantDomain` liest diese Einstellung und liefert kanonische HTTPS-Basisadressen ohne Rückgriff auf `APP_URL`, Request-Parameter oder Forwarded-Header. Der lokale Testhost `127.0.0.1:8088` bzw. `localhost:8088` gehört ausschließlich im lokalen Pilot zu Wenzel. Unbekannte Hosts erhalten in der neuen öffentlichen Linkprüfung keine Mandantenzuordnung. Die bisherige globale URL-Erzeugung ist noch nicht vollständig auf diese Klasse umgestellt.
+`Einstellungen → Mandanten & Rechte → Mandantenpflege → Einstiegsdomain` ist die maßgebliche Zuordnung. Migration 018 ergänzt `app_tenants.entry_domain` mit zunächst eindeutigem Datenbankindex und belegt Wenzel sowie GlobalMind vor; WeCombi bleibt leer. `App\Tenancy\TenantDomain` liest diese Einstellung und liefert kanonische HTTPS-Basisadressen ohne Rückgriff auf `APP_URL`, Request-Parameter oder Forwarded-Header. Der lokale Testhost `127.0.0.1:8088` bzw. `localhost:8088` gehört ausschließlich im lokalen Pilot zu Wenzel. Unbekannte Hosts erhalten in der neuen öffentlichen Linkprüfung keine Mandantenzuordnung. Die bisherige globale URL-Erzeugung ist noch nicht vollständig auf diese Klasse umgestellt.
 
 Eine Domain ist keine Berechtigung. Die operative Freigabe muss zusätzlich Benutzerstatus, Mitgliedschaft, Rollen, Objektumfang und aktiven Mandanten prüfen. Ein bloßer Domainalias würde derzeit auch globale Wenzel-Abläufe erreichbar machen.
 
 ## Einstiegsdomain bearbeiten
 
-Lokal: `/admin/settings/tenants`, beim Mandanten „Bearbeiten“ wählen. Nur berechtigte zentrale Mandantenadministratoren dürfen speichern. Das Feld akzeptiert einen Hostnamen ohne Schema, Port, Pfad oder Wildcard; Großbuchstaben und ein abschließender Punkt werden vereinheitlicht. Für internationale Namen die ASCII-/Punycode-Schreibweise verwenden. Eine leere Eingabe entfernt die Zuordnung, doppelt vergebene Domains werden auch bei parallelen Änderungen durch den Datenbankindex abgewiesen.
+Lokal: `/admin/settings/tenants`, beim Mandanten „Bearbeiten“ wählen. Nur berechtigte zentrale Mandantenadministratoren dürfen speichern. Das Feld akzeptiert einen Hostnamen ohne Schema, Port, Pfad oder Wildcard; Großbuchstaben und ein abschließender Punkt werden vereinheitlicht. Für internationale Namen die ASCII-/Punycode-Schreibweise verwenden. Eine leere Eingabe entfernt die Zuordnung. Mehrere Mandanten dürfen dieselbe Einstiegsdomain verwenden; Migration 342 (lokaler Pilot: 034) ersetzt dafür den eindeutigen durch einen normalen Suchindex. Das Mandantenkürzel bleibt eindeutig.
 
-Änderungen sind an Benutzer, Mandant und Formularversion gebunden und werden atomar mit alter/neuer Domain protokolliert. Nach einer Änderung erkennt die neue Domainauflösung den alten Host nicht mehr; es wird keine automatische Weiterleitung eingerichtet. Ohne Domain gibt es keine kanonische URL und keinen Wenzel-Fallback. Der lokale Testhost bleibt unabhängig von dieser Einstellung für die synthetische Wenzel-Vorschau reserviert.
+Änderungen sind an Benutzer, Mandant und Formularversion gebunden und werden atomar mit alter/neuer Domain protokolliert. Nach einer Änderung entfällt die Zuordnung des bearbeiteten Mandanten zum alten Host; andere Mandanten dürfen diesen weiter verwenden; es wird keine automatische Weiterleitung eingerichtet. Ohne Domain gibt es keine kanonische URL und keinen Wenzel-Fallback. Der lokale Testhost bleibt unabhängig von dieser Einstellung für die synthetische Wenzel-Vorschau reserviert.
 
 Das Feld konfiguriert die Anwendungszuordnung, weder DNS noch Plesk/TLS. Es aktiviert keine Benutzer, Rollen oder Arbeitsbereiche. Der Arbeitsmandantenwechsel im lokalen Pilot verwendet jetzt diese Zuordnung. Die Anmeldung und Sitzungsprüfung verwenden im lokalen Pilot ebenfalls die Zuordnung (siehe unten). Produktive Anmeldung und weitere Mail-/Joblinks bleiben offen. Die anfängliche Sperre für die bereits aufgeschaltete GlobalMind-Domain bleibt als Übergangsschutz bestehen und wird durch eine Stammdatenänderung nicht entfernt oder auf weitere Webserver-Hosts ausgerollt. Weitere Domains erst nach separater Absicherung am Webserver aufschalten.
 
-Installation ausschließlich im abgeschotteten lokalen Testbestand: `php tools/local-test/prepare-tenant-foundation.php`, danach `python3 tools/local-test/prepare-web-copy.py --refresh`. Keine manuelle Bearbeitung bereits angewendeter Migrationen. Migration 018 muss vor der aktualisierten Mandantenpflege/Domainauflösung installiert sein. Es gibt weiterhin keinen produktiven Migrations-/Freigabeschritt in diesem Arbeitspaket.
+Installation ausschließlich im abgeschotteten lokalen Testbestand: `php tools/local-test/prepare-tenant-foundation.php`, danach `python3 tools/local-test/prepare-web-copy.py --refresh`. Keine manuelle Bearbeitung bereits angewendeter Migrationen. Migration 018 muss vor der aktualisierten Mandantenpflege/Domainauflösung installiert sein. Für produktive Verwaltung nach Migration 340/341 zusätzlich Migration `342_shared_tenant_entry_domains.sql` regulär bereitstellen. Bestehende Migrationen bleiben unverändert. Die operative Betriebsfreigabe ist weiterhin separat.
+
+## Gemeinsam verwendete Einstiegsdomains
+
+Die Domainauflösung liefert alle hinterlegten Mandanten. Anmeldung und Arbeitsbereichsauswahl begrenzen diese Liste weiterhin auf aktive, berechtigte und freigegebene Mitgliedschaften. Bei mehreren verfügbaren Mandanten ist eine ausdrückliche Auswahl erforderlich. Die Einzelauflösung liefert bei Mehrdeutigkeit keinen willkürlich ausgewählten Mandanten. Öffentliche Wenzel-Angebotslinks prüfen, ob Wenzel der Domain zugeordnet ist, und behalten ihre ausdrückliche Token-/Angebotsbindung; weitere Mandanten werden dadurch nicht für öffentliche Links freigegeben.
+
+Deployment: Code und Migration 342 gemeinsam bereitstellen; bis zur Migration verhindert der alte Index doppelte Domains. Lokaler Pilot verwendet Migration 034 über das Vorbereitungswerkzeug. Rückbau auf einen eindeutigen Index erst nach manueller Auflösung aller mehrfach verwendeten Domains; sonst scheitert das ALTER. Keine Domainwerte oder Mitgliedschaften werden durch die Migration geändert.
 
 ## Einrichtungssperre bis zur Freigabe
 
 Die neue GlobalMind-Domain erhält im vorbereiteten Code HTTP 503, ohne Datenbankzugriff oder Anmeldung. Der gemeinsame Bootstrap schützt auch direkte PHP-Einstiege; die Apache-Regel in `public/.htaccess` greift vor der Auslieferung realer Dateien. Es gibt bewusst keinen Schalter zum Umgehen dieser Sperre. Bestehende Wenzel-Aufrufe bleiben unverändert.
+
+Die statische Fehlerseite `public/_error/503.html` muss zusammen mit `public/.htaccess` bereitgestellt werden (ergänzt am 23.09.2026). Sie benötigt weder PHP noch Datenbank oder externe Assets. Fehlt sie, kann Apache zusätzlich melden, dass auch die Verarbeitung des ErrorDocument mit 503 gescheitert ist. Die vorhandene Rewrite-Ausnahme lässt ausschließlich diesen Fehlerseitenpfad durch; die Einrichtungssperre bleibt bestehen. Nach Deployment den Domainaufruf auf HTTP 503 mit deutscher Meldung prüfen. Eine direkt angeforderte Fehlerdatei darf HTTP 200 liefern. Bei vorgeschalteter nginx-Sperre muss deren Fehlerausgabe separat konfiguriert werden. Die Ergänzung aktiviert keinen Mandanten.
 
 Bei Bereitstellung in Plesk zusätzlich beachten:
 

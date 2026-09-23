@@ -8,9 +8,19 @@ $spotRenderer = (string)file_get_contents($root.'/app/Services/SpotPriceRequestR
 $module = $source.$spotService.$spotRenderer
     .file_get_contents($root.'/app/Services/OfferFreightSpotService.php')
     .file_get_contents($root.'/app/Views/OfferFreightSpotRenderer.php');
-$view = (string)file_get_contents($root.'/app/Views/offers/block-edit.php');
 
 require_once $root.'/app/bootstrap.php';
+if (!function_exists('e')) {
+    function e($value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+}
+if (!function_exists('selected')) {
+    function selected($value, $expected): string { return $value === $expected ? ' selected' : ''; }
+}
+$view = (new \App\Views\ViewRenderer())->render('offers/spot/ftl-position', [
+    'relationIndex' => 0,
+    'positionIndex' => 0,
+    'position' => ['loading_type' => 'other', 'loading_type_other' => 'Mitnahmestapler'],
+]);
 
 if (\App\Services\FreightLoadingTypeService::normalize('Sonstiges') !== 'other') {
     throw new RuntimeException('FTL loading type "Sonstiges" is not normalized');

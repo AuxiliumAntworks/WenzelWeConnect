@@ -13,8 +13,8 @@ final class TenantWorkspace
         $host=$this->authority??($_SERVER['HTTP_HOST']??'');
         // Only the synthetic local host and hostless CLI tests are neutral.
         $neutral=($host===''&&PHP_SAPI==='cli') || (Env::get('APP_ENV')==='local'&&in_array($host,['127.0.0.1:8088','localhost:8088'],true));
-        $code=$neutral?null:TenantDomain::tenant($host,false,$this->pdo);
-        return ['neutral'=>$neutral,'code'=>$code,'key'=>hash('sha256',$host.'|'.($neutral?'local-neutral':($code??'unassigned')))];
+        $codes=$neutral?[]:TenantDomain::tenants($host,false,$this->pdo);
+        return ['neutral'=>$neutral,'codes'=>$codes,'key'=>hash('sha256',$host.'|'.($neutral?'local-neutral':implode(',', $codes)))];
     }
     public static function enabled():bool{return Env::get('APP_ENV')==='local'&&Env::get('TENANT_WORKSPACE_UI')==='1';}
     public function available(int $actor):array
@@ -23,10 +23,10 @@ final class TenantWorkspace
     }
     private function availableInDomain(int $actor,array $domain):array
     {
-        if(!$domain['neutral']&&$domain['code']===null)return [];
+        if(!$domain['neutral']&&$domain['codes']===[])return [];
         $s=$this->pdo->prepare("SELECT t.id,t.code,t.name FROM app_tenants t JOIN tenant_workspace_releases r ON r.tenant_id=t.id JOIN user_tenant_memberships m ON m.tenant_id=t.id JOIN users u ON u.id=m.user_id WHERE u.id=? AND u.status='active' AND m.status='active' AND t.access_enabled=1 AND r.is_ready=1 ORDER BY t.id");
         $s->execute([$actor]);$rows=$s->fetchAll(PDO::FETCH_ASSOC);
-        return $domain['neutral']?$rows:array_values(array_filter($rows,static fn($t)=>$t['code']===$domain['code']));
+        return $domain['neutral']?$rows:array_values(array_filter($rows,static fn($t)=>in_array($t['code'],$domain['codes'],true)));
     }
     public function state(int $actor,array &$session):array
     {

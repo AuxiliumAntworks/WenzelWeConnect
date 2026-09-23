@@ -21,6 +21,8 @@
   --wc-color-surface: var(--w-surface, #ffffff);
   --wc-color-surface-muted: #f7f8fa;
   --wc-color-surface-subtle: #fbfcfd;
+  --wc-helper-icon-background: var(--wc-color-surface-muted);
+  --wc-helper-icon-background-hover: color-mix(in srgb, var(--wc-color-surface-muted) 90%, var(--wc-color-dark));
 
   /* Semantische Farben – niemals ausschließlich über Farbe kommunizieren. */
   --wc-color-success: var(--w-color-success, #2e7d32);
@@ -1512,6 +1514,31 @@
   white-space: nowrap;
 }
 
+/* Globale Kopfvarianten: Standard, Sortierung und vorgelagerter Titelbereich. */
+.wc-table-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wc-gap-field);
+  padding: var(--wc-gap-block);
+  background: var(--wc-color-surface-muted);
+  color: var(--wc-color-text-muted);
+  border-radius: var(--wc-radius-lg) var(--wc-radius-lg) 0 0;
+}
+.wc-table-heading__title { margin: 0; font-size: var(--wc-font-size-md); color: var(--wc-color-text); }
+.wc-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wc-gap-inline);
+  min-height: var(--wc-click-target-min);
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+.wc-table__sort:hover { color: var(--wc-color-dark); }
+
 .wc-table td,
 .wc-design-system .uk-table td {
   padding: var(--wc-space-3) var(--wc-space-4);
@@ -1685,9 +1712,29 @@
 
 .wc-page-header__actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--wc-space-2);
   flex-wrap: wrap;
+}
+
+.wc-page-header__actions > :is(.wc-pin-action, .wc-helper-icon) {
+  margin: 0;
+  width: var(--wc-click-target-min);
+}
+
+/* Secondary header icons occupy their own row below existing actions. */
+.wc-page-header__actions:has(> :not(.wc-pin-action):not(.w-help-context-button):not(.wc-helper-icon)) {
+  row-gap: 0;
+}
+.wc-page-header__actions:has(> :not(.wc-pin-action):not(.w-help-context-button):not(.wc-helper-icon))::before {
+  content: "";
+  flex-basis: 100%;
+  order: 1;
+}
+.wc-page-header__actions:has(> :not(.wc-pin-action):not(.w-help-context-button):not(.wc-helper-icon)) > :is(.wc-pin-action, .w-help-context-button, .wc-helper-icon) {
+  order: 2;
+  margin-top: var(--wc-space-2);
 }
 
 .wc-page-header--catalog { margin: 0; box-shadow: var(--wc-shadow-sm); }
@@ -3602,6 +3649,12 @@ body.wc-design-system { background: var(--wc-color-background); }
 .wc-pin-action > [uk-icon], .wc-quiet-icon-action > [uk-icon] { display: inline-flex; }
 /* Reserve the pin target even when table cells define important padding. */
 .wc-pin-host, .wc-design-system td.wc-pin-host { position: relative; padding-inline-end: calc(var(--wc-click-target-min) + var(--wc-gap-inline)) !important; }
+/* Globale Hilfsicons: Hilfe, Anheften und vergleichbare Nebenaktionen. */
+.wc-helper-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 var(--wc-click-target-min); width: var(--wc-click-target-min); height: var(--wc-click-target-min); min-width: var(--wc-click-target-min); padding: 0; border: 0; border-radius: var(--wc-radius-sm); background: var(--wc-helper-icon-background); color: var(--wc-color-text-muted); box-shadow: none; cursor: pointer; text-decoration: none; }
+.wc-helper-icon:hover { background: var(--wc-helper-icon-background-hover); color: var(--wc-color-text); text-decoration: none; }
+.wc-helper-icon:focus-visible { outline: none; box-shadow: var(--wc-focus-ring); }
+.wc-helper-icon > [uk-icon] { display: inline-flex; }
+.wc-helper-icon__symbol { font: 400 14px/1 Arial, sans-serif; }
 .wc-pin-host > .wc-pin-action { position: absolute; inset-inline-end: var(--wc-space-1); top: 50%; transform: translateY(-50%); }
 .wc-workspace-item--result { display: grid; grid-template-columns: minmax(0, 1fr) var(--wc-click-target-min); align-items: center; }
 .wc-workspace-item--result > .wc-workspace-item-actions { justify-content: flex-end; }
@@ -3631,3 +3684,13 @@ body > main.w-container > header.wc-page-header > .wc-page-header__content { fle
 .wc-design-system .w-offer-action-status,
 .wc-design-system .w-offer-action-facts > div,
 .wc-design-system .w-offer-action-cluster { border-radius:var(--wc-radius-sm); }
+
+/* Gemeinsame Datensatzmarkierung, auch auf mobilen Tabellenzellen. */
+.wc-table tbody tr:is(:hover, :focus-within, .wc-record-highlight) > td,
+.wc-design-system .uk-table tbody tr:is(:focus-within, .wc-record-highlight) > td {
+  background: var(--wc-color-record-highlight);
+}
+.wc-table tbody tr.wc-record-highlight > td:first-child,
+.wc-design-system .uk-table tbody tr.wc-record-highlight > td:first-child {
+  box-shadow: inset 3px 0 var(--wc-color-record-accent);
+}

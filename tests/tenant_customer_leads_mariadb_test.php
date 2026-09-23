@@ -85,7 +85,7 @@ try {
     $pdo->exec('CREATE TABLE tenant_workspace_releases(tenant_id INT UNSIGNED PRIMARY KEY,is_ready TINYINT)');
     $pdo->exec("INSERT INTO tenant_workspace_releases VALUES($w,1),($g,1)");
     $pdo->exec('DROP TABLE leads');
-    $pdo->exec('CREATE TABLE leads(id BIGINT UNSIGNED PRIMARY KEY,customer_id INT UNSIGNED,customer_contact_id INT UNSIGNED,customer_address_id INT UNSIGNED,offer_id INT UNSIGNED,tender_id BIGINT UNSIGNED,subject VARCHAR(255),status_code VARCHAR(40),lead_type_code VARCHAR(40),start_at DATETIME,created_at DATETIME,deleted_at DATETIME,description TEXT)');
+    $pdo->exec('CREATE TABLE leads(id BIGINT UNSIGNED PRIMARY KEY,customer_id INT UNSIGNED,customer_contact_id INT UNSIGNED,customer_address_id INT UNSIGNED,offer_id INT UNSIGNED,tender_id BIGINT UNSIGNED,subject VARCHAR(255),status_code VARCHAR(40),lead_type_code VARCHAR(40),start_at DATETIME,end_at DATETIME,follow_up_at DATETIME,completed_at DATETIME,location VARCHAR(255),result_text TEXT,created_at DATETIME,deleted_at DATETIME,description TEXT)');
     $pdo->exec('CREATE TABLE customer_contacts(id INT PRIMARY KEY,customer_id INT)');
     $pdo->exec('CREATE TABLE customer_addresses(id INT PRIMARY KEY,customer_id INT)');
     $pdo->exec('INSERT INTO customer_contacts VALUES(1,1),(2,2)');$pdo->exec('INSERT INTO customer_addresses VALUES(1,1),(2,2)');
@@ -128,6 +128,7 @@ try {
     $pdo->exec("ALTER TABLE leads MODIFY id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, ADD responsible_user_id INT UNSIGNED, ADD created_by INT UNSIGNED, ADD updated_by INT UNSIGNED, ADD updated_at DATETIME, ADD source VARCHAR(40) NOT NULL DEFAULT 'manual', ADD source_reference VARCHAR(190), ADD UNIQUE KEY(source,source_reference)");
     foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/tenant-lead-writes.sql')) as $sql)$pdo->exec($sql);
     $pdo->exec("ALTER TABLE customers ADD city VARCHAR(100), ADD zip VARCHAR(20), ADD uid_number VARCHAR(30), ADD email VARCHAR(100), ADD status VARCHAR(20)");
+    $pdo->exec("ALTER TABLE customer_contacts ADD first_name VARCHAR(80),ADD last_name VARCHAR(80),ADD email VARCHAR(100),ADD phone VARCHAR(40),ADD mobile VARCHAR(40),ADD status VARCHAR(20) DEFAULT 'active'");
     $writer=new App\Tenancy\TenantLeadWriter($pdo);
     $mustFail=static function(callable $call,string $message):void {
         try{$call();}catch(DomainException|InvalidArgumentException|App\Tenancy\PermissionConflict $e){return;}
@@ -137,7 +138,12 @@ try {
     repairAssert($writer->customers(1,$w,'')===[],'Write picker exposed to reader');
     $pdo->exec("UPDATE tenant_role_permissions SET access_level=3 WHERE tenant_id=$w AND role_id=1 AND scope_code='leads'");
     repairAssert(array_column($writer->customers(1,$w,'Wenzel'),'id')===[1],'Customer picker isolation failed');
-    $mustFail(fn()=>$writer->save(1,$w,0,2,0,'',bin2hex(random_bytes(16)),'Foreign',''), 'Foreign customer writable');
+    // Bring this historical fixture to the shared-customer FK used by migration 029.
+    $pdo->exec('ALTER TABLE leads DROP FOREIGN KEY fk_lead_tenant_customer, ADD CONSTRAINT fk_lead_shared_customer FOREIGN KEY(customer_id) REFERENCES customers(id)');
+    $sharedId=$writer->save(1,$w,0,2,0,'',bin2hex(random_bytes(16)),'Shared customer','');
+    repairAssert($writer->context(1,$w,$sharedId)!==null,'Lead on shared customer without private profile cannot be read/edited');
+    repairAssert($writer->context(1,$g,$sharedId)===null,'Shared customer exposed another tenant lead');
+    $mustFail(fn()=>$writer->save(1,$w,0,99999,0,'',bin2hex(random_bytes(16)),'Missing',''), 'Missing customer writable');
     $mustFail(fn()=>$writer->save(1,$w,0,1,4,'',bin2hex(random_bytes(16)),'Foreign offer',''), 'Foreign offer writable');
     $request=bin2hex(random_bytes(16));
     $newId=$writer->save(1,$w,0,1,1,'',$request,'New enquiry','Plain description');
@@ -152,7 +158,9 @@ try {
     $writer->save(1,$w,$newId,1,1,$context['expected'],$editRequest,'Edited','Changed description');
     repairAssert($writer->save(1,$w,$newId,1,1,$context['expected'],$editRequest,'Edited','Changed description')===$newId,'Edit replay failed');
     $mustFail(fn()=>$writer->save(1,$w,$newId,1,1,$context['expected'],bin2hex(random_bytes(16)),'Stale',''), 'Stale version accepted');
-    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_lead_write_audit')->fetchColumn()===2,'Audit/replay count mismatch');
+    repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_lead_write_audit WHERE lead_id=$newId")->fetchColumn()===2,'Audit/replay count mismatch');
+    $pdo->exec('CREATE TABLE lead_entries(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,lead_id BIGINT UNSIGNED NOT NULL,user_id INT,entry_text LONGTEXT,follow_up_at DATETIME,created_at DATETIME,updated_at DATETIME,FOREIGN KEY(lead_id) REFERENCES leads(id))');
+    require __DIR__.'/support/tenant_lead_workflow_cases.php';
     $pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'leads',2)");
     $mustFail(fn()=>$writer->save(1,$w,0,1,0,'',bin2hex(random_bytes(16)),'Override',''), 'Read override failed to prevent write');
     $pdo->exec('DELETE FROM tenant_user_permission_overrides');

@@ -31,6 +31,7 @@ final class TenantMembershipAdministration
             foreach(['tenant_user_permission_overrides','tenant_user_action_overrides'] as $table){$s=$this->pdo->prepare("SELECT COUNT(*) FROM $table WHERE tenant_id=? AND user_id=?");$s->execute([$tenant,$user]);$panel['override_count']+=(int)$s->fetchColumn();}
             $s=$this->pdo->prepare('SELECT actor_id,before_values,after_values,occurred_at FROM tenant_membership_audit WHERE tenant_id=? AND user_id=? ORDER BY id DESC LIMIT 20');$s->execute([$tenant,$user]);$panel['membership_history']=$s->fetchAll(PDO::FETCH_ASSOC);
         }
+        $panel['is_sysadmin']=(new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor);
         return $panel;
     }
     public function save(int $actor,int $tenant,int $user,string $expected,string $status,array $roles):void
@@ -42,7 +43,7 @@ final class TenantMembershipAdministration
         $this->pdo->beginTransaction();
         try {
             (new TenantRegistry($this->pdo))->authorize($actor,true);
-            if($actor===$user)throw new DomainException('Eigene Mitgliedschaften und Rollen muss ein anderer Mandantenadministrator ändern.');
+            if($actor===$user&&!(new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor,true))throw new DomainException('Eigene Mitgliedschaften und Rollen muss ein anderer Mandantenadministrator ändern.');
             $s=$this->pdo->prepare('SELECT id FROM app_tenants WHERE id=? FOR UPDATE');$s->execute([$tenant]);if(!$s->fetchColumn())throw new DomainException('Mandant nicht gefunden.');
             $s=$this->pdo->prepare('SELECT status FROM users WHERE id=? FOR UPDATE');$s->execute([$user]);$account=$s->fetchColumn();
             if($account===false)throw new DomainException('Benutzer nicht gefunden.');

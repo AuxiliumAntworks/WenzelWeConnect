@@ -191,6 +191,11 @@ foreach ($offerRouteExpectations as [$method, $path, $handler, $access]) {
     if (!is_array($definition)) { $fail($method.' '.$path.' must be declaratively registered'); }
     $expectedController=OfferController::class;
     $migrated=[
+        '/system/offers/pdf-download'=>[\App\Http\Controller\TenantOfferPdfController::class,'download','offers.view'],
+        '/system/offers/send-mail'=>[\App\Http\Controller\TenantOfferOperationController::class,'mail','offers.mail'],
+        '/system/offers/approval/request'=>[\App\Http\Controller\TenantOfferOperationController::class,'request','offers.edit'],
+        '/system/offers/approval/approve'=>[\App\Http\Controller\TenantOfferOperationController::class,'approve','offers.edit'],
+        '/system/offers/approval/reject'=>[\App\Http\Controller\TenantOfferOperationController::class,'reject','offers.edit'],
         '/system/offers/pdf-archive-download'=>[\App\Http\Controller\TenantOfferArchiveController::class,'download','offers.view'],
         '/system/offers/duplicate'=>[\App\Http\Controller\TenantOfferCloneController::class,'duplicate','offers.edit'],
         '/system/offers/create-version'=>[\App\Http\Controller\TenantOfferCloneController::class,'version','offers.edit'],
@@ -318,7 +323,7 @@ if (($offerShow['access'] ?? null) !== Router::LOGIN) {
 
 $offerApproval = $routes['GET']['/system/offers/approval'] ?? null;
 if (!is_array($offerApproval)) { $fail('GET /system/offers/approval must be declaratively registered'); }
-if (($offerApproval['handler'] ?? null) !== [OfferController::class, 'approval']) {
+if (($offerApproval['handler'] ?? null) !== [\App\Http\Controller\TenantOfferOperationController::class, 'approval']) {
     $fail('GET /system/offers/approval must use OfferController::approval');
 }
 if (($offerApproval['access'] ?? null) !== 'offers.edit') {
@@ -327,7 +332,7 @@ if (($offerApproval['access'] ?? null) !== 'offers.edit') {
 
 $offerPdf = $routes['GET']['/system/offers/pdf'] ?? null;
 if (!is_array($offerPdf)) { $fail('GET /system/offers/pdf must be declaratively registered'); }
-if (($offerPdf['handler'] ?? null) !== [OfferController::class, 'pdf']) {
+if (($offerPdf['handler'] ?? null) !== [\App\Http\Controller\TenantOfferPdfController::class, 'open']) {
     $fail('GET /system/offers/pdf must use OfferController::pdf');
 }
 if (($offerPdf['access'] ?? null) !== 'offers.view') {

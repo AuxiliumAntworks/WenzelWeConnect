@@ -15,6 +15,7 @@ final class OfferPdfArchiveService
 {
     public static function eventLabel(string $event): string {
         return match ($event) {
+            'approval_requested' => 'Zur Freigabe vorgelegt',
             'approved' => 'Freigabe',
             'sent' => 'Versand',
             'accepted' => 'Annahme durch Kunden',

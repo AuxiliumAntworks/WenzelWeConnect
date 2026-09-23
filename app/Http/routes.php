@@ -86,6 +86,8 @@ $router->get('/system/tenant-home', [\App\Http\Controller\TenantWorkspaceControl
 $router->post('/system/tenant-switch', [\App\Http\Controller\TenantWorkspaceController::class, 'index'], Router::LOGIN);
 $router->get('/system/settings/tenant-operations', [\App\Http\Controller\TenantOperationSettingsController::class, 'index'], Router::LOGIN);
 $router->post('/system/settings/tenant-operations', [\App\Http\Controller\TenantOperationSettingsController::class, 'index'], Router::LOGIN);
+$router->get('/system/settings/tenant-menu', [\App\Http\Controller\TenantMenuController::class, 'index'], Router::LOGIN);
+$router->post('/system/settings/tenant-menu', [\App\Http\Controller\TenantMenuController::class, 'index'], Router::LOGIN);
 $router->get('/system/settings/tenant-design', [\App\Http\Controller\TenantDesignController::class, 'index'], Router::LOGIN);
 $router->post('/system/settings/tenant-design', [\App\Http\Controller\TenantDesignController::class, 'index'], Router::LOGIN);
 $router->get('/system/settings/tenant-memberships', [\App\Http\Controller\TenantMembershipController::class, 'index'], Router::LOGIN);
@@ -388,7 +390,7 @@ $router->get('/system/settings/price-adjustments', [OfferSettingsController::cla
 $router->post('/system/settings/price-adjustments', [OfferSettingsController::class, 'priceAdjustments'], 'offers.price_adjustments');
 $router->get('/system/offers/price-adjustments', [OfferSettingsController::class, 'priceAdjustments'], 'offers.price_adjustments');
 $router->post('/system/offers/price-adjustments', [OfferSettingsController::class, 'priceAdjustments'], 'offers.price_adjustments');
-$router->get('/system/settings/design-patterns', [DesignPatternController::class, 'show'], 'settings.design');
+$router->get('/system/settings/design-patterns', [DesignPatternController::class, 'show'], Router::LOGIN);
 $router->get('/system/settings/design', [DesignSettingsController::class, 'index'], 'settings.design');
 $router->post('/system/settings/design', [DesignSettingsController::class, 'index'], 'settings.design');
 $router->get('/system/settings/project-colors', [DesignSettingsController::class, 'projectColors'], 'offers.templates');
@@ -451,8 +453,8 @@ $router->get('/system/system/cron-jobs', [SystemAdministrationController::class,
 $router->post('/system/system/cron-jobs', [SystemAdministrationController::class, 'cronJobs'], Router::SUPERADMIN);
 $router->get('/system/settings', [SystemAdministrationController::class, 'settings'], 'settings.view');
 $router->get('/system/settings/block-categories', [SystemAdministrationController::class, 'blockCategories'], 'offers.blocks');
-$router->get('/system/settings/customer-defaults', [SystemAdministrationController::class, 'customerDefaults'], 'settings.view');
-$router->post('/system/settings/customer-defaults', [SystemAdministrationController::class, 'customerDefaults'], 'settings.view');
+$router->get('/system/settings/customer-defaults', [\App\Http\Controller\CustomerDefaultsController::class, 'index'], 'settings.view');
+$router->post('/system/settings/customer-defaults', [\App\Http\Controller\CustomerDefaultsController::class, 'index'], 'settings.edit');
 $router->get('/system/settings/european-holidays', [SystemAdministrationController::class, 'europeanHolidays'], Router::LOGIN);
 $router->get('/system/tools/european-holidays', [SystemAdministrationController::class, 'europeanHolidays'], Router::LOGIN);
 $router->get('/system/settings/upload-info', [SystemAdministrationController::class, 'uploadInfo'], 'settings.design');
@@ -503,6 +505,7 @@ $router->get('/system/settings/documents', [DesignSettingsController::class, 'do
 $router->post('/system/settings/documents', [DesignSettingsController::class, 'documentsRedirect'], 'settings.design');
 $router->get('/dokument', [CustomerDocumentController::class, 'publicPortal'], Router::PUBLIC);
 $router->get('/dokument/download', [CustomerDocumentController::class, 'publicDownload'], Router::PUBLIC);
+$router->get('/system/tenant-leads/people-search', [\App\Http\Controller\TenantLeadFormController::class, 'people'], 'customers.edit');
 $router->get('/system/tenant-leads/customer-search', [\App\Http\Controller\TenantLeadFormController::class, 'customers'], 'customers.edit');
 $router->get('/system/leads/calendar', [LeadController::class, 'calendar'], 'customers.view');
 $router->get('/system/leads/create', [\App\Http\Controller\TenantLeadFormController::class, 'create'], 'customers.edit');
@@ -585,13 +588,14 @@ $router->post('/system/offers/assign-default-sales', [OfferController::class, 'a
 $router->get('/angebot/contact-photo', [PublicOfferAssetController::class, 'contactPhoto'], Router::PUBLIC);
 $router->get('/angebot/download', [PublicOfferAssetController::class, 'download'], Router::PUBLIC);
 $router->get('/system/offers/show', [\App\Http\Controller\OfferReadController::class, 'show'], Router::LOGIN, tenantReady: true);
-$router->get('/system/offers/approval', [OfferController::class, 'approval'], 'offers.edit');
-$router->get('/system/offers/pdf', [OfferController::class, 'pdf'], 'offers.view');
+$router->get('/system/offers/approval', [\App\Http\Controller\TenantOfferOperationController::class, 'approval'], 'offers.edit', tenantReady: true);
+$router->get('/system/offers/approval/pdf', [\App\Http\Controller\TenantOfferPdfController::class, 'approval'], 'offers.view', tenantReady: true);
+$router->get('/system/offers/pdf', [\App\Http\Controller\TenantOfferPdfController::class, 'open'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/pdf-archives', [\App\Http\Controller\TenantOfferArchiveController::class, 'index'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/download-log', [OfferController::class, 'downloadLog'], 'offers.view');
 $router->get('/system/offers/documents', [OfferController::class, 'documents'], 'offers.view');
-$router->get('/system/offers/send-mail', [OfferController::class, 'sendMail'], 'offers.mail');
-$router->post('/system/offers/send-mail', [OfferController::class, 'sendMail'], 'offers.mail');
+$router->get('/system/offers/send-mail', [\App\Http\Controller\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);
+$router->post('/system/offers/send-mail', [\App\Http\Controller\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);
 $router->get('/system/offers/send-link-mail', [OfferController::class, 'sendLinkMail'], 'offers.mail');
 $router->post('/system/offers/send-link-mail', [OfferController::class, 'sendLinkMail'], 'offers.mail');
 $router->get('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view');
@@ -607,9 +611,9 @@ $router->post('/system/tenders/sales-potential', [\App\Http\Controller\TenderSal
 $router->get('/system/offers/sales-potential', [\App\Http\Controller\OfferSalesPotentialController::class, 'edit'], ['offers.view','offers.edit','offers.sales_potential']);
 $router->post('/system/offers/sales-potential', [\App\Http\Controller\OfferSalesPotentialController::class, 'edit'], ['offers.view','offers.edit','offers.sales_potential']);
 $router->post('/system/offers/operational-data', [OfferController::class, 'operationalDataUpdate'], 'offers.edit');
-$router->post('/system/offers/approval/request', [OfferController::class, 'approvalRequest'], 'offers.edit');
-$router->post('/system/offers/approval/approve', [OfferController::class, 'approvalApprove'], 'offers.edit');
-$router->post('/system/offers/approval/reject', [OfferController::class, 'approvalReject'], 'offers.edit');
+$router->post('/system/offers/approval/request', [\App\Http\Controller\TenantOfferOperationController::class, 'request'], 'offers.edit', tenantReady: true);
+$router->post('/system/offers/approval/approve', [\App\Http\Controller\TenantOfferOperationController::class, 'approve'], 'offers.edit', tenantReady: true);
+$router->post('/system/offers/approval/reject', [\App\Http\Controller\TenantOfferOperationController::class, 'reject'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/duplicate', [\App\Http\Controller\TenantOfferCloneController::class, 'duplicate'], 'offers.edit', tenantReady: true);
 $router->post('/system/offers/duplicate', [\App\Http\Controller\TenantOfferCloneController::class, 'duplicate'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/reuse-logistics', [OfferController::class, 'reuseLogistics'], 'offers.edit');
@@ -640,7 +644,7 @@ $router->get('/system/offers/source-mail-attach', [OfferController::class, 'sour
 $router->get('/system/offers/source-mail-download', [OfferController::class, 'sourceMailDownload'], 'offers.view');
 $router->get('/system/offers/lead-document-download', [OfferController::class, 'leadDocumentDownload'], 'offers.view');
 $router->post('/system/offers/related-document-delete', [OfferController::class, 'relatedDocumentDelete'], 'offers.edit');
-$router->get('/system/offers/pdf-download', [OfferController::class, 'pdfDownload'], 'offers.view');
+$router->get('/system/offers/pdf-download', [\App\Http\Controller\TenantOfferPdfController::class, 'download'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/pdf-archive-download', [\App\Http\Controller\TenantOfferArchiveController::class, 'download'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/cooperation-create', [OfferController::class, 'cooperationCreate'], 'offers.edit');
 $router->post('/system/offers/cooperation-create', [OfferController::class, 'cooperationCreate'], 'offers.edit');
@@ -715,6 +719,10 @@ $router->post('/system/tenders/portals/login', [\App\Http\Controller\TenderPorta
 $router->post('/system/tenders/portals/credentials', [\App\Http\Controller\TenderPortalController::class, 'credentials'], ['tenders.view','tenders.credentials.reveal']);
 $router->get('/cron/tender-portal-reminders', [SystemCronController::class, 'tenderPortalReminders'], Router::PUBLIC);
 
+$router->get('/system/tenders/customer-search', [\App\Http\Controller\TenantTenderController::class, 'customers'], ['tenders.view','tenders.edit'], true);
+$router->get('/system/tenders/contact-search', [\App\Http\Controller\TenantTenderController::class, 'contacts'], ['tenders.view','tenders.edit'], true);
+
+$router->get('/system/tenders/documents', [\App\Http\Controller\TenantTenderDocumentController::class, 'index'], 'tenders.view', true);
 $tenderGetRoutes = [
     '/system/tenders' => 'index',
     '/system/tenders/show' => 'show',
@@ -761,7 +769,10 @@ $tenderGetAccess = [
 ];
 foreach ($tenderGetRoutes as $routePath => $method) {
     if (!array_key_exists($routePath, $tenderGetAccess)) { throw new RuntimeException('Tender-GET-Route ohne Access-Deklaration: '.$routePath); }
-    $router->get($routePath, [TenderController::class, $method], $tenderGetAccess[$routePath]);
+    if($method==='documentGroupDownload'){$router->get($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'groupDownload'],$tenderGetAccess[$routePath],true);continue;}
+    if($method==='documentDownload'){$router->get($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'download'],$tenderGetAccess[$routePath],true);continue;}
+    $tenantTender=in_array($method,['index','show','create','edit'],true);
+    $router->get($routePath, [$tenantTender?\App\Http\Controller\TenantTenderController::class:TenderController::class, $method], $tenderGetAccess[$routePath], $tenantTender);
 }
 
 $tenderPostRoutes = [
@@ -810,7 +821,10 @@ $tenderPostAccess = [
 ];
 foreach ($tenderPostRoutes as $routePath => $method) {
     if (!array_key_exists($routePath, $tenderPostAccess)) { throw new RuntimeException('Tender-POST-Route ohne Access-Deklaration: '.$routePath); }
-    $router->post($routePath, [TenderController::class, $method], $tenderPostAccess[$routePath]);
+    if($method==='documentDelete'){$router->post($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'remove'],$tenderPostAccess[$routePath],true);continue;}
+    if($method==='documentUpload'){$router->post($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'upload'],$tenderPostAccess[$routePath],true);continue;}
+    $tenantTender=in_array($method,['create','edit'],true);
+    $router->post($routePath, [$tenantTender?\App\Http\Controller\TenantTenderController::class:TenderController::class, $method], $tenderPostAccess[$routePath], $tenantTender);
 }
 
 $router->get('/system/revenue', [RevenueController::class, 'overview'], 'revenue.view');

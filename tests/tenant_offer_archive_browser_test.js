@@ -20,7 +20,7 @@ const assert=require('node:assert/strict'), fs=require('node:fs'), {chromium}=re
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow at '+width);
    await page.screenshot({path:runtime+'/archive-'+width+'.png',fullPage:true});
   }
-  for(const path of ['/system/offers/pdf-archives?id=1&tenant=2','/system/offers/pdf-archive-download?id=1&offer_id=1&tenant=2','/system/offers/pdf-archive-download?id=999999&offer_id=1&tenant=1','/system/offers/pdf-archive-download?id=1&tenant=1','/system/offers/pdf?id=1&tenant=1'])assert.equal((await page.request.get(base+path)).status(),403,path);
-  console.log('Archive browser: authenticated detail entry, desktop/mobile empty state, no overflow, foreign/missing context and closed PDF generation passed.');
+  for(const path of ['/system/offers/pdf-archives?id=1&tenant=2','/system/offers/pdf-archive-download?id=1&offer_id=1&tenant=2','/system/offers/pdf-archive-download?id=999999&offer_id=1&tenant=1','/system/offers/pdf-archive-download?id=1&tenant=1'])assert.equal((await page.request.get(base+path)).status(),403,path);
+  console.log('Archive browser: authenticated detail entry, desktop/mobile empty state, no overflow, foreign/missing context boundaries passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

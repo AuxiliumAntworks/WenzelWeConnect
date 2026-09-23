@@ -189,6 +189,7 @@ final class OfferBlockEditSaveService
                 'spot_show_ltl_unit_prices_pdf' => $spotShowLtlUnitPricesPdf,
                 'spot_show_ftl_unit_prices_pdf' => $spotShowFtlUnitPricesPdf,
                 'spot_pdf_price_settings_v2' => $spotPdfSettingsPosted ? true : (bool)$existingSpotPdfPriceSettings['explicit'],
+                'spot_show_ltl_relation_total_price_pdf' => isset($_POST['spot_pdf_relation_total_settings_present']) ? !empty($_POST['spot_show_ltl_relation_total_price_pdf']) : !empty($existingData['spot_show_ltl_relation_total_price_pdf']),
                 'spot_show_ltl_total_price_pdf' => $spotShowLtlTotalPricePdf,
                 'spot_show_ftl_total_price_pdf' => $spotShowFtlTotalPricePdf,
                 'spot_pdf_total_settings_v1' => $spotPdfTotalSettingsPosted ? true : (bool)$existingSpotPdfTotalSettings['explicit'],

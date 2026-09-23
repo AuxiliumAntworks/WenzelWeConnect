@@ -41,6 +41,17 @@ final class TenantOfferArchive
         }
     }
 
+    /** Internal workflow read under caller transaction and its specific action authority. */
+    public function forWorkflow(int $actor,int $tenant,int $offer,int $document,string $action): string
+    {
+        if(!$this->pdo->inTransaction()||!in_array($action,['approval.approve','approval.reject','pdf.send','pdf.open','pdf.download'],true))throw new \LogicException('Invalid archive workflow context.');
+        (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,$action,true);
+        $s=$this->pdo->prepare("SELECT * FROM offer_documents WHERE id=? AND offer_id=? AND is_immutable=1 AND document_type='pdf' AND archive_event IS NOT NULL FOR UPDATE");
+        $s->execute([$document,$offer]);$row=$s->fetch(PDO::FETCH_ASSOC);
+        if(!$row)throw new DomainException('Freigabedokument nicht verfügbar.');
+        return $this->readFile($offer,$row);
+    }
+
     private function readFile(int $offerId, array $document): string
     {
         $relative = (string)$document['file_path'];

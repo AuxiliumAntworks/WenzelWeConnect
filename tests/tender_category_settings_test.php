@@ -42,6 +42,25 @@ foreach ([['name'=>''],['name'=>[]],['name'=>str_repeat('x',161)],['sort_order'=
 Auth::$allowed=['tenders.view','offers.templates','tenders.edit'];$_SERVER['REQUEST_METHOD']='GET';$_GET=[];
 $html=(new Controller())->index();
 $assert(str_contains($html,'Ausschreibungskategorien') && str_contains($html,'Neue Kategorie') && str_contains($html,'name="_csrf"'),'Settings form and CSRF tokens');
+$renderView = static function(array $rows, bool $installed, bool $canEdit, array $input = []): string {
+    $error = '';
+    ob_start();
+    require __DIR__.'/../app/Views/settings/tender-categories.php';
+    return (string)ob_get_clean();
+};
+$emptyHtml = $renderView([], true, true);
+$assert(str_contains($emptyHtml, 'Noch keine Kategorien vorhanden.') && substr_count($emptyHtml, '<form ') === 1, 'Empty catalog has separate creation form');
+foreach ([[true, false], [false, true]] as [$installed, $canEdit]) {
+    $lockedHtml = $renderView([['code'=>'annual','name'=>'Annual','sort_order'=>10,'is_active'=>1]], $installed, $canEdit);
+    $dom = new DOMDocument(); @$dom->loadHTML($lockedHtml);
+    $xpath = new DOMXPath($dom);
+    $assert($xpath->query('//tbody//input[not(@type="hidden") and not(@disabled)] | //tbody//button[not(@disabled)]')->length === 0, 'Catalog controls disabled without edit rights or migration');
+    $assert($xpath->query('//fieldset[@disabled]')->length === 1, 'Creation disabled with catalog');
+}
+$invalidHtml = $renderView([['code'=>'annual','name'=>'Annual','sort_order'=>10,'is_active'=>1]], true, true, ['code'=>'annual','name'=>'<Invalid>','sort_order'=>'-1']);
+$assert(str_contains($invalidHtml, 'value="&lt;Invalid&gt;"') && str_contains($invalidHtml, 'value="-1"'), 'Validation preserves escaped row input');
+$newHtml = $renderView([], true, true, ['name'=>'<New>','sort_order'=>'7']);
+$assert(str_contains($newHtml, 'value="&lt;New&gt;"') && !str_contains($newHtml, ' checked'), 'New category preserves invalid input and unchecked state');
 $_SERVER['REQUEST_METHOD']='POST';$_POST=['code'=>'annual','name'=>'','sort_order'=>'10'];
 $html=(new Controller())->index();$assert(http_response_code()===422 && $csrfCalls===1 && str_contains($html,'role="alert"'),'Invalid POST renders validation');
 $csrfAllowed=false;

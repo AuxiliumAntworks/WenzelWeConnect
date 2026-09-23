@@ -16,6 +16,8 @@ $pdo->exec('ALTER TABLE offers DROP FOREIGN KEY fk_offer_tenant_customer, ADD CO
 // Same shared identity has an offer in each tenant; relation alone is insufficient.
 $pdo->exec("INSERT INTO customer_tenant_relations VALUES($g,1,'active')");
 $pdo->exec("INSERT INTO offers(id,customer_id,offer_number,title,status,tenant_id) VALUES(7,1,'CROSS-TENANT-SHARED','Foreign shared','draft',$g)");
+$pdo->exec("CREATE TABLE customer_addresses(id INT PRIMARY KEY,customer_id INT,address_type VARCHAR(20),label VARCHAR(50),name VARCHAR(50),street VARCHAR(100),zip VARCHAR(20),city VARCHAR(100),country_code VARCHAR(2),is_default INT,is_active INT);
+INSERT INTO customer_addresses VALUES(201,2,'branch','Shared branch','Branch','Shared street','8010','Graz','AT',1,1),(202,2,'branch','Inactive','Inactive','Hidden street','8010','Graz','AT',0,0)");
 $controller=new App\Http\Controller\LeadLookupController();
 $request=static function(string $method,array $get) use($controller):array {
     $_GET=$get; http_response_code(200);
@@ -24,11 +26,13 @@ $request=static function(string $method,array $get) use($controller):array {
 $own=$request('contactSearch',['customer_id'=>1]);
 repairAssert($own[2]===200 && array_column($own[1]['items'],'id')===[11], 'Own contact lookup failed');
 foreach([2,3] as $customer) {
-    repairAssert($request('contactSearch',['customer_id'=>$customer])[1]['items']===[], 'Foreign/unrelated direct contact exposed');
+    repairAssert(array_column($request('contactSearch',['customer_id'=>$customer])[1]['items'],'id')===[$customer+10], 'Shared customer contact missing');
     $context=$request('customerContext',['customer_id'=>$customer]);
-    repairAssert($context[2]===404 && $context[1]['offers']===[] && $context[1]['addresses']===[], 'Foreign customer context exposed');
+    repairAssert($context[2]===200 && $context[1]['offers']===[] && count($context[1]['customer_addresses'])===($customer===2?2:1), 'Shared addresses missing or foreign offers exposed');
 }
-repairAssert(array_column($request('contactSearch',['q'=>'ScopeProbe'])[1]['items'],'id')===[11], 'Global contact search crossed relations');
+repairAssert(array_column($request('customerContext',['customer_id'=>2])[1]['customer_addresses'],'id')===['main-2',201], 'Shared branch address missing or inactive address exposed');
+repairAssert($request('customerContext',['customer_id'=>999])[2]===404 && $request('contactSearch',['customer_id'=>999])[1]['items']===[], 'Unknown shared customer accepted');
+repairAssert(array_column($request('contactSearch',['q'=>'ScopeProbe'])[1]['items'],'id')===[12,11,13], 'Global contact search lost shared relationships');
 $context=$request('customerContext',['customer_id'=>1]);
 repairAssert($context[2]===200 && array_column($context[1]['offers'],'id')===[2,1] && count($context[1]['customer_addresses'])===1, 'Context crossed tenant/own/hidden offer scope or lost address');
 foreach(['contactSearch','customerContext'] as $method) {
@@ -38,11 +42,20 @@ $saved=$_SESSION; unset($_SESSION['tenant_workspace']);
 foreach(['contactSearch','customerContext'] as $method) repairAssert($request($method,['customer_id'=>1])[2]===403,'Missing workspace accepted');
 $_SESSION=$saved;
 $pdo->exec("UPDATE customer_tenant_relations SET status='blocked' WHERE tenant_id=$w AND customer_id=1");
-repairAssert($request('contactSearch',['q'=>'ScopeProbe'])[1]['items']===[] && $request('customerContext',['customer_id'=>1])[2]===404, 'Blocked relation selectable');
+repairAssert(array_column($request('contactSearch',['q'=>'ScopeProbe'])[1]['items'],'id')===[12,13] && $request('customerContext',['customer_id'=>1])[2]===404, 'Blocked relation selectable');
+// Parent-company lookup returns shared identity even when operational use is blocked.
+$companyLookup=new App\Services\CustomerLookupService();
+$_GET=['q'=>'','exclude_id'=>2];http_response_code(200);
+$sharedCompanies=json_decode($companyLookup->search(),true,512,JSON_THROW_ON_ERROR);
+repairAssert(array_column($sharedCompanies['items'],'id')===[3,1],'Shared relationship picker used tenant status or ignored exclusion');
+foreach($sharedCompanies['items'] as $sharedCompany)repairAssert(!array_diff(array_keys($sharedCompany),['id','name','number','city','display','subline']),'Relationship picker exposed non-identity data');
+$pdo->exec("UPDATE customer_tenant_relations SET status='archived' WHERE tenant_id=$w AND customer_id=1");
+$_GET=['q'=>'Wenzel'];$archivedShared=json_decode($companyLookup->search(),true);
+repairAssert(array_column($archivedShared['items'],'id')===[1],'Archived operational status hid shared company relationship');
 $pdo->exec("UPDATE customer_tenant_relations SET status='active' WHERE tenant_id=$w AND customer_id=1");
-// Hardcoded Wenzel fallback is also conditional on this tenant's relationship.
+// Shared Wenzel addresses do not require tenant-specific customer data.
 $pdo->exec("INSERT INTO customers(id,name,street,city,country_code) VALUES(1424,'Wenzel address','Private street','Private city','AT')");
-repairAssert(count($request('customerContext',['customer_id'=>1])[1]['address_groups'])===1, 'Unrelated Wenzel addresses exposed');
+repairAssert(count($request('customerContext',['customer_id'=>1])[1]['address_groups'])===2, 'Shared Wenzel addresses missing without tenant extras');
 $pdo->exec("INSERT INTO customer_tenant_relations VALUES($w,1424,'active')");
 repairAssert(count($request('customerContext',['customer_id'=>1])[1]['address_groups'])===2, 'Related Wenzel address fallback lost');
 $_GET=[];

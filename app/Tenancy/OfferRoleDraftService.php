@@ -27,6 +27,8 @@ final class OfferRoleDraftService
         $context=$this->authorize($actor,$tenant);
         $stmt=$this->pdo->prepare('SELECT r.id,r.code,r.name,EXISTS(SELECT 1 FROM tenant_user_roles ur WHERE ur.tenant_id=r.tenant_id AND ur.role_id=r.id AND ur.user_id=?) AS own_role FROM tenant_roles r WHERE r.tenant_id=? ORDER BY r.name,r.id');
         $stmt->execute([$actor,$tenant]);$roles=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        if(!empty($context['is_sysadmin']))foreach($roles as &$candidate){$candidate['own_role']=0;}
+        unset($candidate);
         $role=null;
         foreach($roles as $candidate)if((int)$candidate['id']===$roleId)$role=$candidate;
         if($roleId && !$role)throw new DomainException('Rolle gehört nicht zu diesem Mandanten.');
@@ -51,12 +53,12 @@ final class OfferRoleDraftService
         if($this->pdo->inTransaction())throw new \LogicException('Eigene Transaktion erforderlich.');
         $this->pdo->beginTransaction();
         try {
-            $stmt=$this->pdo->prepare('SELECT id FROM app_tenants WHERE id=? FOR UPDATE');$stmt->execute([$tenant]);
             // Recheck current membership, delegation and own-role assignment under locks.
-            $stmt=$this->pdo->prepare("SELECT a.user_id FROM tenant_permission_administrators a JOIN users u ON u.id=a.user_id AND u.status='active' JOIN user_tenant_memberships m ON m.user_id=a.user_id AND m.tenant_id=a.tenant_id AND m.status='active' JOIN app_tenants t ON t.id=a.tenant_id AND t.access_enabled=1 JOIN tenant_permission_scopes s ON s.tenant_id=a.tenant_id AND s.scope_code=a.scope_code AND s.is_enabled=1 WHERE a.user_id=? AND a.tenant_id=? AND a.scope_code='offers' AND a.max_access_level=3 FOR UPDATE");
-            $stmt->execute([$actor,$tenant]);if(!$stmt->fetchColumn())throw new DomainException('Keine delegierte Verwaltung für Angebotsrollen.');
+            $authority=new TenantAdministrationAuthority($this->pdo);
+            $authority->requireScope($actor,$tenant,'offers',3);
+            $sysadmin=$authority->isSysadmin($actor,true);
             $stmt=$this->pdo->prepare('SELECT id FROM tenant_roles WHERE tenant_id=? AND id=? FOR UPDATE');$stmt->execute([$tenant,$roleId]);if(!$stmt->fetchColumn())throw new DomainException('Fremde Rolle.');
-            $stmt=$this->pdo->prepare('SELECT user_id FROM tenant_user_roles WHERE tenant_id=? AND role_id=? AND user_id=? FOR UPDATE');$stmt->execute([$tenant,$roleId,$actor]);if($stmt->fetchColumn())throw new DomainException('Eigene Rollenentwürfe sind nicht bearbeitbar.');
+            $stmt=$this->pdo->prepare('SELECT user_id FROM tenant_user_roles WHERE tenant_id=? AND role_id=? AND user_id=? FOR UPDATE');$stmt->execute([$tenant,$roleId,$actor]);if($stmt->fetchColumn()&&!$sysadmin)throw new DomainException('Eigene Rollenentwürfe sind nicht bearbeitbar.');
             $panel=$this->load($actor,$tenant,$roleId);
             if($panel['revision']!==$expected)throw new PermissionConflict('Entwurf wurde zwischenzeitlich geändert. Bitte neu laden.');
             $before=json_encode($panel['decisions'],JSON_THROW_ON_ERROR);$after=json_encode($decisions,JSON_THROW_ON_ERROR);
