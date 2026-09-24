@@ -1,3 +1,147 @@
+## 24.09.2026 – Palettentausch in Angebots-Leistungsmerkmalen
+
+Stückgut-, LTL- und FTL-Angebote zeigen bei deaktiviertem Kontrollkästchen „Palettentausch“ unter Leistungsmerkmale ausdrücklich „Kein Palettentausch“. Bei aktiviertem Kontrollkästchen bleibt „Lademitteltausch“ erhalten. Die gemeinsame PDF-/Textausgabe berücksichtigt den gespeicherten Zustand und vermeidet doppelte oder veraltete Optionshinweise aus Beschreibungen. Keine Migration oder Konfigurationsänderung erforderlich. Regressionstest: `php tests/offer_freight_spot_pallet_exchange_test.php`.
+
+## 24.09.2026 – TypeError beim Öffnen der Newsletter-Ansichten behoben
+
+Die neun Newsletter-Ansichten sowie drei Hilfe-Ansichten rufen `page_start()` wieder mit Titel und Untertitel auf. Der ungültige `null`-Wert für den booleschen Kompaktmodus und das nicht unterstützte vierte Argument wurden entfernt. Damit lassen sich insbesondere neue Leadkampagnen wieder bis zum Seitenlayout öffnen. Keine Migration oder Konfigurationsänderung erforderlich.
+
+Regressionstest `php tests/page_start_view_contract_test.php` prüft die tatsächlichen Views und den gemeinsamen Helper bis zur Layout-Grenze, einschließlich neuer Firmenvorstellung, bestehendem Entwurf und versendeter Kampagne.
+
+## 24.09.2026 – Interne Preisabfragen mit getrennten Benutzersitzungen abgenommen
+
+Zusätzlicher Browserregressionstest mit normalen Ersteller-/Empfängerkonten und einem im Mandantenscope gesperrten Benutzer. Anlage, Bereitstellung, Antwortanhang, Download, Ergebnisübernahme und getrennte Historienakteure erfolgreich geprüft. CSRF-Sitzungsbindung, signierter Benutzerbezug und sofortiger Rechteentzug bei geöffnetem Formular separat nachgewiesen.
+
+Temporäre Konten, Rollen, Vorgänge und Dateien werden im isolierten synthetischen Testbestand angelegt und bereinigt. Projektunterlagen und Testbetrieb dokumentiert. Keine neue Migration, Produktivänderung oder Freigabe externer Abläufe.
+
+## 24.09.2026 – Kontakte beim Speichern mit Outlook abgleichen
+
+Kontaktanlage und -bearbeitung starten nach dem Einreihen unmittelbar die bestehende, gesperrte Queue-Verarbeitung für den gespeicherten Kontakt. Cron-Wiederholungen und Empfängerberechtigungen bleiben erhalten. Persönlicher Outlook-Status wird farbig in Kontaktliste und Livesuche angezeigt, einschließlich ausstehender Änderungen und Fehlern. Regressionen für Kontaktbegrenzung, Worker-Sperre, Statuspriorität und Speicheranbindung ergänzt; keine Migration oder neue externe Runtime-Quelle.
+
+## 24.09.2026 – Interne Preisabfragen begründet zurückziehen
+
+Offene intern bereitgestellte Anfragen können unter bestehenden Schreibrechten mit Pflichtbegründung zurückgezogen werden. Signierter Gesprächsstand verhindert veraltete Entscheidungen; Status und Beleg werden atomar gespeichert. Antworten, Anhänge und Historie bleiben lesbar. Weitere Antworten und Ergebnisübernahmen sind gesperrt, aktive Hinweise entfallen; Empfängerfilter „Zurückgezogen“ ergänzt.
+
+Datenbank- und Browserregression für Rechte/Mandant, Konflikte, Audit-Rollback, Wiederholung, erhaltene Inhalte und Folgeaktionssperren ergänzt. Betrieb und Mandantenunterlagen aktualisiert. Keine Migration, Wiedereröffnung, externe Versandänderung oder Produktivbereitstellung.
+
+## 23.09.2026 – Ergebnishinweise für Ersteller interner Preisabfragen
+
+Schreibtischgruppe „Preisabfragen · Ergebnisübernahme ausstehend“ und Posteingangsauswahl „Meine Anfragen mit Antwort“ ergänzt. Zeigt eigene erstellte Anfragen mit Antwort des zugeordneten Empfängers bis zum Abschluss. Aktuelle Mandanten-/Leserechte und Anlagebeleg bestimmen die Auswahl; mehrere Antworten erzeugen keine doppelten Hinweise. Ergebnisübernahme behält ihre bisherigen Rechteprüfungen.
+
+Datenbank- und Browserregression für Erstellerzuordnung, Rechteentzug, Pagination, Hinweiswechsel und Abschluss ergänzt. Betrieb und Mandantenunterlagen aktualisiert. Keine Migration, E-Mail-/Push-Zustellung oder Produktivbereitstellung.
+
+## 23.09.2026 – Interne Preisabfragen auf dem persönlichen Schreibtisch
+
+„Heute dran“ zeigt persönlich zugeordnete interne Preisabfragen mit ausstehender eigener Antwort. Separate Gruppe mit Rückmeldefrist und direktem Gesprächslink; nach Antwort entfällt der Hinweis. Aktuelle Mandanten-/Empfänger-/Leserechte und Arbeitsbereich werden geprüft. Hinweise werden aus dem Workflow abgeleitet, ohne doppelte Benachrichtigungseinträge oder Zustellungsbehauptung.
+
+MariaDB-, Controller-, HTTP- und responsive Browserregression ergänzt. Keine E-Mail, Hintergrundjobs, neue Migration oder Produktivbereitstellung. Betrieb und Mandantenunterlagen aktualisiert.
+
+## 23.09.2026 – Sichtbare Historie interner Preisabfragen
+
+Lesende Historienansicht mit Aktion, Zeitpunkt und aktuellem Benutzernamen ergänzt, erreichbar an jeder lokal belegten Preisabfrage einschließlich Entwurf/Storno. Bestehende Schreib-/Änderungsbelege werden unter aktuellem Mandanten- und Ausschreibungsleserecht angezeigt. Keine Rohpayloads, Antworttexte, Dokumentdaten oder Zugangstoken; 25 Ereignisse je Seite.
+
+Regressionen für Ereignisreihenfolge, Replay, Rechteentzug, Mandanten-/Elternzuordnung und Seitennavigation sowie Browserablauf ergänzt. Betrieb und Mandantenunterlagen aktualisiert. Keine neue Migration oder Produktivbereitstellung.
+
+## 23.09.2026 – Persönlicher Posteingang für interne Preisabfragen
+
+„Meine Preisabfragen“ an Ausschreibungsübersicht und Preisabfrageseite ergänzt. Zeigt persönlich zugeordnete offene oder abgeschlossene Anfragen im aktiven Mandanten mit Suche, Fristsortierung und Seitennavigation. Zugriff und Zählung prüfen aktuelle Leserechte sowie passende Mandanten-/Elternbezüge; keine Zugangstoken oder Dokumentdaten in der Liste. Bestehende Unterhaltung bleibt der Einstieg zum Antworten.
+
+MariaDB- und Browserregression für Empfänger-/Mandantengrenzen, Rechteentzug, Statuswechsel, Suche und Pagination ergänzt. Betrieb und Mandantenunterlagen aktualisiert. Keine neue Migration, automatische Benachrichtigung oder Produktivbereitstellung.
+
+## 23.09.2026 – Dateien direkt an interne Preisabfrage-Antworten anhängen
+
+Antwortformular um direkten Mehrfach-Upload mit Dokument-Schreibrecht ergänzt. Vorhandene und neue Anhänge kombinierbar, maximal zehn insgesamt. Gemeinsame Datei-/Inhaltsprüfung und geschützte Ablage; Antwort, Dokumente, feste Links und Belege werden gemeinsam gespeichert. Fehler rollen Datenbankänderungen zurück und bereinigen nicht referenzierte neue Dateien. Wiederholung legt keine Duplikate an.
+
+MariaDB-, HTTP-Eingangs- und Browserregression einschließlich Größenlimits, ungültigem zweiten Upload, Audit-Rollback, Download und Ergebnisübernahme ergänzt. PHP-Grenzen sichtbar und dokumentiert; keine Serverkonfigurationsänderung, neue Migration oder Produktivbereitstellung.
+
+## 23.09.2026 – Dokumentanhänge an internen Preisabfrage-Antworten
+
+Neue Textantworten können bis zu zehn bereits hochgeladene Dokumentstände derselben Ausschreibung enthalten. Antwort, feste Zuordnungen, Prüfsummen und Audit werden atomar gespeichert. Aktuelle Dokumentrechte und Dateiintegrität werden beim Antworten und bei Ergebnisübernahme geprüft; verwendete Stände sind gegen Entfernen und Versionierung geschützt. Neue Dateien zunächst über die Dokumentseite hochladen.
+
+Lokale Migration `044_local_tenant_tender_reply_documents.sql`, Betrieb und Mandantenunterlagen ergänzt. MariaDB- und Browserprüfungen einschließlich bytegleichem Download, Rechteentzug, beschädigter Datei, Replay und Rollback bestanden. Kein Versand und keine Produktivbereitstellung.
+
+## 23.09.2026 – Ergebnisübernahme aus internen Preisabfragen
+
+Eine konkrete Antwort des zugeordneten Empfängers kann unter aktuellen Schreibrechten als Ergebnis übernommen werden. Signierter Nachrichtenbezug und Gesprächsversion verhindern falsche Zuordnungen und veraltete Entscheidungen. Ergebnisflag, Antwort-ID, Bearbeiter, Zeitpunkt, Abschlussstatus und Änderungsbeleg werden atomar gespeichert. Abgeschlossene Unterhaltungen bleiben lesbar; weitere Antworten und Ergebniswechsel sind gesperrt.
+
+MariaDB- und Browserprüfungen bestanden, einschließlich Audit-Rollback und wiederholter Übermittlung. Keine neue Migration, kein Versand und keine automatische Kalkulationsänderung. Betrieb und Abnahme aktualisiert. Nicht produktiv bereitgestellt.
+
+## 23.09.2026 – Mandantenvariablen in der zentralen Variablenverwaltung
+
+Vorhandene `company.*`-Platzhalter für Angebots-Mailvorlagen mit Beispielen, Herkunft und Pflegehinweis in der zentralen Übersicht ergänzt. Firmenname-Alias und beide Klammer-Schreibweisen dokumentiert. Keine Änderung der Auflösung, Zugriffsrechte oder Datenhaltung; keine Migration. Katalog- und View-Regression ergänzt. Keine Produktivbereitstellung.
+
+## 23.09.2026 – Ansprechpartner auf eigener Seite anlegen
+
+Die zentrale Ansprechpartnerliste öffnet über „Ansprechpartner anlegen“ die eigene Seite `/system/customer-contact/create`. Firmen-Livesuche und Signaturübernahme bleiben verfügbar. GET und POST benötigen `customers.edit`; nach dem Speichern erscheint wieder die Liste, Fehlermeldungen führen zur Anlageseite. Keine Migration erforderlich.
+
+## 23.09.2026 – WeCombi-Firmendaten von Wenzel getrennt
+
+Migration 350 ordnet WeCombi-Firmensignaturen dem Mandanten WeCombi zu und entfernt die Wenzel-Kopie nach gesicherter Übernahme. Explizite Firmenidentitätszuordnung verhindert erneute Anzeige durch alte Ressourcenfreigaben. Vorhandene Zielwerte und historische Angebote bleiben erhalten; veraltete Wenzel-Formulare werden abgewiesen. Transfer, Wiederholung und Mandantentrennung in MariaDB geprüft; lokal Migration 045 bereitgestellt. Keine Produktivbereitstellung.
+
+## 23.09.2026 – Firmendaten in die Mandantenpflege verschoben
+
+Zentrale, Niederlassungen, PDF-Kontaktvorgaben und Unternehmenssignaturen werden jetzt je Mandant gepflegt. Alte Einstellungs-Karte entfernt, alter GET-Pfad weitergeleitet und globale POST-/Service-Schreibwege nach Migration gesperrt. Migration 349 übernimmt Bestandswerte nur für Wenzel; keine Vererbung fremder Firmenidentitäten. Angebotsbezogene Kontakt-/Signaturauflösung verwendet den Angebotsmandanten. Signierte Formulare, Rechteprüfung, Versionskonflikte und atomare Historie ergänzt. Lokal Migration 044 und Webkopie bereitgestellt; Datenbank-, Browser- und echte HTTP-Prüfungen bestanden. Betrieb und Rückbau in Kapitel 35; keine Produktivbereitstellung.
+
+## 23.09.2026 – Interne Preisabfragen bereitstellen und beantworten
+
+Lokalen Übergang vom Entwurf zur internen Bearbeitung und append-only Textantworten ergänzt. Vor Bereitstellung werden Empfänger- und Dokumentrechte erneut geprüft; keine automatische Rechtevergabe oder Zustellungsbehauptung. Antworten bleiben dem zugeordneten Empfänger mit aktuellem Schreibrecht vorbehalten. Signierte Versionen, Replay-Belege und atomare Protokollierung schützen beide Vorgänge.
+
+MariaDB-Tests mit getrenntem Empfänger und Ersteller sowie Browserablauf Entwurf → Bereitstellung → Antwort bestanden. Bestehende Tabellen nach Migration 043 genügen; keine neue Migration, kein E-Mail-/Benachrichtigungsversand und keine Produktivbereitstellung. Betrieb und offene Fachschritte dokumentiert.
+
+## 23.09.2026 – Überflüssigen Block in der Einstellungsübersicht entfernt
+
+Zusätzliche Überschrift „Einstellungsmenü“ samt Beschreibung entfernt. Die fachlichen Einstellungsgruppen bleiben direkt unter dem Seitenkopf erreichbar. Bestehende Browserregression an die kompakte Übersicht angepasst.
+
+## 23.09.2026 – Einrichtungsvorlagen und Basiswerte lokal integriert
+
+Lokalen Migrationsstand 042/043 geprüft und zugehörige Verwaltungsdateien in der synthetischen Webkopie aktualisiert. Neuer HTTP-Integrationstest prüft echte Anmeldung, Basis-/Mandantenformulare, Vorlagenauswahl und Ablehnung manipulierter Schreibanfragen ohne Einstellungsänderungen. Erfolgreich ausgeführt. Wenzel-Initialisierung im Betriebshandbuch vereinheitlicht. Keine Produktivbereitstellung.
+
+## 23.09.2026 – Preisabfrage-Entwürfe bearbeiten und stornieren
+
+Lokale Entwürfe können bearbeitet oder unter Erhalt der Dokumentzuordnung storniert werden. Vorausgefülltes Formular, signierter Entwurfs-/Arbeitsbereichsbezug, aktuelle Empfänger-/Dokumentrechte und revisionsbasierte Konfliktprüfung ergänzt. Versand-/Antwortaktivität sowie geschützte Ausschreibungsstände sperren die Entwurfsaktionen. Atomare Vorher-/Nachher-Belege und Replay-Prüfung sichern Änderungen.
+
+Migration lokal 043. MariaDB- und Browserprüfungen für Bearbeitung, Storno, Konflikte, Rechte und Audit-Rollback bestanden; Handbuch und Abnahmenachweis aktualisiert. Kein Versand, keine Wiedereröffnung oder physische Löschung, keine Produktionsbereitstellung.
+
+## 23.09.2026 – Einstellungsmenü über Zahnrad
+
+Eigenes Zahnrad in der Navbar für Benutzer mit `offers.templates` ergänzt, einschließlich gruppierter Einstellungslinks und Aktivmarkierung. Desktop und Mobil verwenden dasselbe Menü; der Einstellungslink wurde aus den persönlichen Menüs entfernt. Bestehende Zugriffsregeln bleiben maßgeblich. DOM- und Browserregressionen angepasst; keine Migration.
+
+## 23.09.2026 – Konfigurierte Abschlussstati in „Heute dran“
+
+Tagesübersicht wertet bei Angeboten und Ausschreibungen `is_final`, bei Leads `is_closed` sowie den Abschlusszeitpunkt aus. Feste Abschlusslisten entfernt; eigene und deaktivierte Abschlussstati berücksichtigt. Offene persönliche Angebotsfreigaben bringen abgeschlossene Angebote nicht zurück. Ausschreibungsstatusverwaltung erläutert die vorhandene Checkbox „Abgeschlossen“ einschließlich „Nicht angeboten“. Keine Migration oder automatische Änderung bestehender Statusdefinitionen. Betrieb in Kapiteln 27 und 33; Regressionen für Konfigurationswechsel, Wiederöffnung, Suchbarkeit und Mandantengrenzen. Keine Produktivbereitstellung.
+
+## 23.09.2026 – Basiswerte für Mandanten ohne eigene Vorgaben
+
+Fehlende eigene Unternehmensvorgaben erben die gemeinsame Basis; die Basis wird bei erstmaliger Migration 348 mit aktuellen Wenzel-Werten initialisiert. Eigene Werte einschließlich 0 Tagen bleiben maßgeblich. Die Mandantenanlage benennt die Option ohne Kopie als „Basiswerte verwenden“. Kombination aus Basisvererbung und ausdrücklich kopierten Vorlagen durch Datenbankregressionen abgesichert. Betrieb in Kapitel 35; keine Produktivbereitstellung.
+
+## 23.09.2026 – Grundwert-Reiter mit Mandantenvererbung
+
+Unternehmensvorgaben um einen gemeinsamen Grundwert und explizite Wahl zwischen Vererbung und eigenen Mandantenwerten ergänzt. Bestehende Vorgaben bleiben erhalten; gemeinsame Werte initial 30/30 Tage. SYSADMIN-Verwaltung, Grundwerthistorie, transaktionale Speicherung und Versionsprüfung für beide Ebenen. Migration 348, lokal 043; globale Gestaltungs-/Vererbungsregel und Betriebshandbuch ergänzt. MariaDB- und Browserprüfungen einschließlich Quellwechsel erfolgreich. Keine Produktionsbereitstellung.
+
+## 23.09.2026 – Wenzel-Grundkonfiguration als Einrichtungsvorlage
+
+Eigenständige, eingefrorene Einrichtungsvorlage ergänzt. Migration 347 übernimmt beim Deployment die aktuellen Wenzel-Unternehmensvorgaben, das effektive Design und die Menüpräferenzen. Die Mandantenanlage bietet die Vorlage mit Abwahl an; Werte, Herkunftsbeleg und Bereichshistorien werden atomar gespeichert. Bestehende Mandanten bleiben unverändert, neue bleiben deaktiviert. Keine Kopie von Rechten, Zugängen, Nummernkreisen oder Geschäftsdaten. Wiederverwendbarer Service als Grundlage für einen späteren Einrichteassistenten; noch kein Assistent und keine automatische Synchronisierung. Lokal Migration 042; Datenbank-, Controller- und Browserregressionen sowie bestehende Registry-/SYSADMIN-Tests bestanden. Betrieb, Grenzen und Rückbau in Kapitel 35. Keine Produktivbereitstellung.
+
+## 23.09.2026 – Interne Preisabfrage-Entwürfe für Ausschreibungen
+
+Mandantenbezogene Entwurfsliste und Anlage mit Empfänger-Livesuche, Betreff/Text, Rückmeldefrist und konkreten Dokumentständen ergänzt. Aktuelle Mandanten-/Empfänger-/Dokumentrechte, signierter Formularbezug, Versionsprüfung und transaktionaler Replay-Beleg sichern die Anlage. Dokumentverknüpfungen bleiben erhalten und verhindern Entfernen vorgemerkter Stände.
+
+Migration lokal 042. MariaDB- und Browserprüfungen bestanden. Kein Versand, keine öffentlichen Rückmeldungen oder Benachrichtigungen; Bearbeitung/Storno, Antworten/Anhänge und vollständiger Preisabfrageablauf bleiben offen. Betrieb in Kapitel 29 und Teilabnahme dokumentiert. Keine Produktionsbereitstellung.
+
+## 23.09.2026 – Aktiver Mandant in Einstellungen hellblau
+
+Gemeinsame Mandantenumschaltung kennzeichnet den aktiven Mandanten hellblau mit den bestehenden Auswahl-Tokens, dunkler Schrift und `aria-current`. Auf Unternehmensvorgaben, Design/Musterseiten, Menüstruktur und operative Mandanteneinstellungen angewendet. Regel in `_docs/grafik-und-designregeln.md` aufgenommen. Keine Änderung der Auswahl- oder Speicherlogik.
+
+## 23.09.2026 – Lineare Versionierung von Ausschreibungsdokumenten
+
+Im lokalen Pilot „Neue Version“ ergänzt. Separate Datei und Uploadbeleg je Stand, feste Dokumentgruppe, signierter Vorgängerbezug und transaktional eindeutige Versionsfolge. V1/V2/V3 bleiben einzeln und im ZIP lesbar; nur der jüngste zulässige Stand kann fortgeschrieben werden. Geschützte oder bereits verwendete Dokumente bleiben gesperrt. Versionsfolgen sind vom Entfernen ausgeschlossen.
+
+Migration lokal 041; MariaDB- und Browsernachweise für Inhalte, Rechte, Verzweigungsschutz, Replay, Rollback und Desktop/Mobil bestanden. Betrieb und Grenzen in Kapitel 29, Abnahmenachweis aktualisiert. Keine Produktivbereitstellung.
+
+## 23.09.2026 – Kompakte mandantenbezogene Unternehmensvorgaben
+
+Unternehmensvorgaben auf einen kompakten Seitenkopf, bündige globale Mandantenreiter mit Abstand, zwei Eingabefelder, einen kurzen Hinweis und eine Speichern-Aktion reduziert. Gemeinsame Headerkomponente um eine optionale kompakte Variante ergänzt; andere Seiten behalten ihre bisherige Höhe. Keine Migration oder Änderung der Speicherlogik.
+
 ## 23.09.2026 – Unternehmens-Standardwerte: Formular gestrafft
 
 Den zusätzlichen Block „Standardwerte für Unternehmen“ einschließlich Beschreibung, zweitem Einstellungslink und oberem Speichern-Button entfernt. Das Formular beginnt direkt mit den Eingabefeldern; gespeichert wird über „Standardwerte speichern“ unterhalb der Felder.

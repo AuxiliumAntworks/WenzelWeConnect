@@ -10,12 +10,12 @@ $leaderSelect=static function(int $selectedId) use ($hierarchy): string {
 ?>
 <link rel="stylesheet" href="/assets/admin/contact-responsibility-matrix.css?v=7">
 <section class="w-responsibility-matrix">
-    <div class="w-actionbar"><div><h3 class="w-section-title">Bereich → Abteilung → Bereichsleitung</h3><p class="w-card-subtitle">Jede Abteilung gehört zu einem Bereich. Die Bereichsleitung wird einmal je Abteilung festgelegt.</p></div><a class="uk-button uk-button-default uk-button-small" href="#departments">Abteilung anlegen</a></div>
+    <div class="w-actionbar"><div><h3 class="w-section-title">Bereich → Abteilung → Bereichsleitung</h3><p class="w-card-subtitle">Jede Abteilung gehört zu einem Bereich. Die Bereichsleitung wird einmal je Abteilung festgelegt.</p></div><a class="uk-button uk-button-default uk-button-small" href="/system/settings/departments">Abteilung anlegen</a></div>
     <?php if (!$hierarchy['ready']): ?><div class="uk-alert-warning" uk-alert>Für die neue Zuordnung sind die Migrationen 323 und 324 erforderlich. Bestehende Zuordnungen bleiben bis zur Pflege erhalten.</div><?php endif; ?>
     <?php if ($departmentEditor && $hierarchy['ready'] && !empty($departmentEditor['department']['is_active'])): ?>
         <section id="department-assignment-editor" class="wc-section">
             <div class="wc-section__header"><h4 class="wc-section__heading">Zuordnung bearbeiten</h4></div>
-            <form method="post" action="/system/settings/contacts/" class="wc-section__body wc-department-assignment">
+            <form method="post" action="/system/settings/responsibilities" class="wc-section__body wc-department-assignment">
                 <?= csrf_field() ?><input type="hidden" name="action" value="save_department_responsibility"><input type="hidden" name="department_id" value="<?= (int)$departmentEditor['department']['id'] ?>"><input type="hidden" name="version" value="<?= e($departmentEditor['version']) ?>">
                 <div class="wc-form-grid">
                     <div class="wc-field wc-form-grid__third"><label for="departmentArea">Bereich</label><select class="uk-select" id="departmentArea" name="area_id" required><option value="">Bereich wählen</option><?php foreach ($hierarchy['areas'] as $area): if (empty($area['is_active'])) continue; ?><option value="<?= (int)$area['id'] ?>"<?= (int)$area['id']===$departmentEditor['area_id']?' selected':'' ?>><?= e($area['name']) ?></option><?php endforeach; ?></select></div>
@@ -24,7 +24,7 @@ $leaderSelect=static function(int $selectedId) use ($hierarchy): string {
                 </div>
                 <p class="w-small w-muted">Eine Person kann mehrere Abteilungen leiten. Ohne Bereichsleitung erfolgt kein Andruck.</p>
                 <?php if ($departmentEditor['legacy_leaders'] && $departmentEditor['leaders']): ?><p class="w-small w-muted">Die angezeigte Leitung stammt aus bisherigen Zuordnungen. Bitte vor dem Speichern prüfen.</p><?php endif; ?>
-                <div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/contacts#areas">Schließen</a><button class="uk-button w-primary" type="submit">Zuordnung speichern</button></div>
+                <div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/responsibilities#areas">Schließen</a><button class="uk-button w-primary" type="submit">Zuordnung speichern</button></div>
             </form>
         </section>
     <?php endif; ?>
@@ -41,7 +41,7 @@ $leaderSelect=static function(int $selectedId) use ($hierarchy): string {
                     <?php foreach (['leaders'=>'Bereichsleitung','dispatchers'=>'Disponenten'] as $key=>$label): ?>
                         <td data-label="<?= $label ?>"><?php if (!$row[$key]): ?><span class="w-muted"><?= $key==='leaders'?'Nicht zugeordnet – kein Andruck':'Keine Disponenten in dieser Abteilung' ?></span><?php endif; ?><?php foreach ($row[$key] as $person): ?><div><a href="/system/settings/contacts?edit=contact&amp;id=<?= (int)$person['contact_id'] ?>#contact-editor" target="_blank" rel="noopener"><?= e(\App\Services\PersonNameService::admin($person)) ?></a></div><?php endforeach; ?></td>
                     <?php endforeach; ?>
-                    <td class="wc-hierarchy-actions" data-label="Aktion" data-row-actions><?php if ($hierarchy['ready'] && !empty($row['department']['is_active'])): ?><a class="uk-button uk-button-default uk-button-small" href="/system/settings/contacts?edit=department_assignment&amp;id=<?= (int)$row['department']['id'] ?>#department-assignment-editor" title="Bearbeiten" aria-label="<?= e($row['department']['name']) ?> bearbeiten"><?php require dirname(__DIR__).'/shared/icons/pencil.php'; ?></a><?php endif; ?></td>
+                    <td class="wc-hierarchy-actions" data-label="Aktion" data-row-actions><?php if ($hierarchy['ready'] && !empty($row['department']['is_active'])): ?><a class="uk-button uk-button-default uk-button-small" href="/system/settings/responsibilities?edit=department_assignment&amp;id=<?= (int)$row['department']['id'] ?>#department-assignment-editor" title="Bearbeiten" aria-label="<?= e($row['department']['name']) ?> bearbeiten"><?php require dirname(__DIR__).'/shared/icons/pencil.php'; ?></a><?php endif; ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -56,9 +56,9 @@ $leaderSelect=static function(int $selectedId) use ($hierarchy): string {
             <div class="wc-field"><label for="areaName">Bereich</label><input class="uk-input" id="areaName" name="name" value="<?= e($areaForm['name']) ?>" required></div>
             <div class="wc-field"><label for="areaSort">Sortierung</label><input class="uk-input" id="areaSort" name="sort_order" type="number" value="<?= (int)$areaForm['sort_order'] ?>"></div>
             <div><label><input class="uk-checkbox" name="is_active" type="checkbox"<?= !empty($areaForm['is_active'])?' checked':'' ?>> aktiv</label></div>
-            <div class="w-actions"><button class="uk-button uk-button-default" type="submit"><?= !empty($editArea)?'Bereich speichern':'Bereich anlegen' ?></button><?php if (!empty($editArea)): ?><a href="/system/settings/contacts#areas">Neuer Bereich</a><?php endif; ?></div>
+            <div class="w-actions"><button class="uk-button uk-button-default" type="submit"><?= !empty($editArea)?'Bereich speichern':'Bereich anlegen' ?></button><?php if (!empty($editArea)): ?><a href="/system/settings/responsibilities#areas">Neuer Bereich</a><?php endif; ?></div>
         </form>
-        <div class="wc-area-links"><?php foreach ($hierarchy['areas'] as $area): ?><a href="/system/settings/contacts?edit=area&amp;id=<?= (int)$area['id'] ?>#areas"><?= e($area['name']) ?><?= empty($area['is_active'])?' (inaktiv)':'' ?></a><?php endforeach; ?></div>
+        <div class="wc-area-links"><?php foreach ($hierarchy['areas'] as $area): ?><a href="/system/settings/responsibilities?edit=area&amp;id=<?= (int)$area['id'] ?>#areas"><?= e($area['name']) ?><?= empty($area['is_active'])?' (inaktiv)':'' ?></a><?php endforeach; ?></div>
     </details>
 </section>
 <script src="/assets/admin/department-responsibility.js?v=1" defer></script>

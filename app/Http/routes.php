@@ -20,6 +20,7 @@ use App\Http\Controller\CustomerDocumentController;
 use App\Http\Controller\CustomerContactController;
 use App\Http\Controller\CustomerAddressController;
 use App\Http\Controller\CompanyContactSettingsController;
+use App\Http\Controller\TenantCompanyContactController;
 use App\Http\Controller\CommunicationSettingsController;
 use App\Http\Controller\ContactSettingsController;
 use App\Http\Controller\DashboardController;
@@ -265,6 +266,8 @@ $router->get('/system/customer-contacts', [CustomerContactController::class, 'in
 $router->post('/system/customer-contacts', [CustomerContactController::class, 'index'], 'customers.edit');
 $router->get('/system/address-book-sync', [CustomerContactController::class, 'addressBook'], 'customers.view');
 $router->get('/system/customer-contacts/search', [CustomerContactController::class, 'search'], 'customers.view');
+$router->get('/system/customer-contact/create', [CustomerContactController::class, 'createPage'], 'customers.edit');
+$router->post('/system/customer-contact/create', [CustomerContactController::class, 'createPage'], 'customers.edit');
 $router->get('/system/customer-contact/edit', [CustomerContactController::class, 'edit'], 'customers.edit');
 $router->post('/system/customer-contact/edit', [CustomerContactController::class, 'edit'], 'customers.edit');
 $router->post('/system/customer-contact/delete', [CustomerContactController::class, 'delete'], 'customers.edit');
@@ -324,6 +327,8 @@ $router->get('/system/settings/newsletters', [NewsletterController::class, 'sett
 $router->post('/system/settings/newsletters', [NewsletterController::class, 'settings'], 'newsletters.manage');
 $router->get('/system/settings/dashboard-greetings', [DashboardGreetingController::class, 'index'], 'settings.dashboard');
 $router->post('/system/settings/dashboard-greetings', [DashboardGreetingController::class, 'index'], 'settings.dashboard');
+$router->get('/system/settings/tenant-company-contact', [TenantCompanyContactController::class, 'index'], 'offers.templates');
+$router->post('/system/settings/tenant-company-contact', [TenantCompanyContactController::class, 'index'], 'offers.templates');
 $router->get('/system/settings/company-contact', [CompanyContactSettingsController::class, 'index'], 'offers.templates');
 $router->get('/system/settings/monthly-vat-check/run', [MonthlyVatCheckActionController::class, 'run'], Router::SUPERADMIN);
 $router->post('/system/settings/monthly-vat-check/run', [MonthlyVatCheckActionController::class, 'run'], Router::SUPERADMIN);
@@ -341,6 +346,14 @@ $router->get('/system/vat-checks/report.csv', [MonthlyVatCheckActionController::
 $router->get('/system/settings/monthly-vat-check/hmrc-test', [MonthlyVatCheckActionController::class, 'testHmrc'], Router::SUPERADMIN);
 $router->post('/system/settings/monthly-vat-check/hmrc-test', [MonthlyVatCheckActionController::class, 'testHmrc'], Router::SUPERADMIN);
 $router->post('/system/settings/company-contact', [CompanyContactSettingsController::class, 'index'], 'offers.templates');
+$router->get('/system/settings/order-mail', [ContactSettingsController::class, 'orderMail'], 'offers.blocks');
+$router->post('/system/settings/order-mail', [ContactSettingsController::class, 'orderMail'], 'offers.blocks');
+$router->get('/system/settings/departments', [ContactSettingsController::class, 'departments'], 'offers.blocks');
+$router->post('/system/settings/departments', [ContactSettingsController::class, 'departments'], 'offers.blocks');
+$router->get('/system/settings/responsibilities', [ContactSettingsController::class, 'responsibilities'], 'offers.blocks');
+$router->post('/system/settings/responsibilities', [ContactSettingsController::class, 'responsibilities'], 'offers.blocks');
+$router->get('/system/settings/contact-roles', [ContactSettingsController::class, 'roles'], 'offers.blocks');
+$router->post('/system/settings/contact-roles', [ContactSettingsController::class, 'roles'], 'offers.blocks');
 $router->get('/system/settings/contacts', [ContactSettingsController::class, 'index'], 'offers.blocks');
 $router->post('/system/settings/contacts', [ContactSettingsController::class, 'index'], 'offers.blocks');
 $router->get('/system/offers/contacts', [ContactSettingsController::class, 'index'], 'offers.blocks');
@@ -723,6 +736,12 @@ $router->get('/system/tenders/customer-search', [\App\Http\Controller\TenantTend
 $router->get('/system/tenders/contact-search', [\App\Http\Controller\TenantTenderController::class, 'contacts'], ['tenders.view','tenders.edit'], true);
 
 $router->get('/system/tenders/documents', [\App\Http\Controller\TenantTenderDocumentController::class, 'index'], 'tenders.view', true);
+$router->get('/system/tenders/request-history', [\App\Http\Controller\TenantTenderRequestHistoryController::class,'index'], 'tenders.view', true);
+$router->get('/system/tenders/inbox', [\App\Http\Controller\TenantTenderInboxController::class,'index'], 'tenders.view', true);
+$router->get('/system/tenders/requests', [\App\Http\Controller\TenantTenderRequestController::class,'index'], 'tenders.view', true);
+$router->post('/system/tenders/requests', [\App\Http\Controller\TenantTenderRequestController::class,'index'], ['tenders.view','tenders.edit'], true);
+$router->get('/system/tenders/request-people', [\App\Http\Controller\TenantTenderRequestController::class,'people'], ['tenders.view','tenders.edit'], true);
+
 $tenderGetRoutes = [
     '/system/tenders' => 'index',
     '/system/tenders/show' => 'show',

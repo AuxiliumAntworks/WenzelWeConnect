@@ -1,4 +1,4 @@
-<?php use App\Admin\Ui; \page_start('Newsletter', 'Zielgruppen, Inhalte und Versandwarteschlange zentral verwalten', null, 'Kommunikation'); ?>
+<?php use App\Admin\Ui; \page_start('Newsletter', 'Zielgruppen, Inhalte und Versandwarteschlange zentral verwalten'); ?>
 <link rel="stylesheet" href="/assets/admin/newsletters.css?v=10">
 <?php if (!empty($flash)): ?><?= Ui::alert((string)$flash['message'], $flash['type'] === 'danger' ? 'danger' : 'success') ?><?php endif; ?>
 <div class="wc-actions wc-newsletter-page-actions">

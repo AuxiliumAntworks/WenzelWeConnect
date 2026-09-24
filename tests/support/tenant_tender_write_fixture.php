@@ -24,8 +24,15 @@ if($action==='setup') {
     $statement=$pdo->prepare("SELECT id FROM tenders WHERE tenant_id=1 AND title LIKE ?");
     $statement->execute(['LOCAL-TENDER-'.$key.'%']);
     foreach($statement->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $pdo->prepare('DELETE FROM tenant_tender_reply_documents WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
+        $requestIds=$pdo->prepare('SELECT id FROM tender_price_requests WHERE tender_id=?');$requestIds->execute([$id]);
+        foreach($requestIds->fetchAll(PDO::FETCH_COLUMN) as $requestId){$pdo->prepare('DELETE FROM tender_price_request_messages WHERE request_id=?')->execute([$requestId]);$pdo->prepare('DELETE FROM tender_price_request_documents WHERE request_id=?')->execute([$requestId]);}
+        $pdo->prepare('DELETE FROM tenant_tender_request_changes WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tenant_tender_request_writes WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tender_price_requests WHERE tender_id=?')->execute([$id]);
         $paths=$pdo->prepare('SELECT storage_path FROM tender_documents WHERE tender_id=?');$paths->execute([$id]);
         foreach($paths->fetchAll(PDO::FETCH_COLUMN) as $path){if(preg_match('~^'.$id.'/[a-f0-9]{48}\.bin$~D',$path)){ $file=dirname($marker).'/site/storage/tender_documents/'.$path;if(is_file($file))unlink($file); }}
+        $pdo->prepare('DELETE FROM tenant_tender_document_versions WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tenant_tender_document_removals WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tenant_tender_document_writes WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tender_documents WHERE tender_id=?')->execute([$id]);

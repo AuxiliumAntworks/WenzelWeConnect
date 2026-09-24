@@ -22,12 +22,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   await form.getByRole('button',{name:'Speichern',exact:true}).click();await page.waitForURL(/\/system\/tenders\/show\?/);
   const detail=page.url();assert.match(detail,/tenant=1/);assert.equal(await page.locator('img[src=x]').count(),0);assert.match(await page.locator('body').innerText(),/31.12.2026 15:30/);
   const replay=await page.request.post(createUrl,{form:submit});assert.equal(new URL(replay.url()).searchParams.get('id'),new URL(detail).searchParams.get('id'));
-  await page.getByRole('link',{name:'Bearbeiten',exact:true}).click();
+  await page.getByRole('main').getByRole('link',{name:'Bearbeiten',exact:true}).click();
   const stale=await form.evaluate(f=>Object.fromEntries(new FormData(f))),editUrl=page.url();
   await form.locator('[name=title]').fill('LOCAL-TENDER-'+key+' edited');await form.locator('[name=status_code]').selectOption('review');
   await form.getByRole('button',{name:'Speichern',exact:true}).click();await page.waitForURL(/\/system\/tenders\/show\?/);
   assert.match(await page.locator('body').innerText(),/In Prüfung/);assert.equal((await page.request.post(editUrl,{form:stale})).status(),409);
-  await page.getByRole('link',{name:'Dokumente',exact:true}).click();
+  await page.getByRole('main').getByRole('link',{name:'Dokumente',exact:true}).click();
   const upload=page.locator('[data-tender-document-upload]');
   const uploadFields=await upload.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k])=>k!=='document')));
   const uploadAction=await upload.getAttribute('action');
@@ -35,9 +35,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   await upload.locator('[name=document]').setInputFiles({name:'test.txt',mimeType:'text/plain',buffer:contents});
   await upload.getByRole('button',{name:'Hochladen',exact:true}).click();await page.waitForURL(/documents\?.*saved=1/);
   assert.equal(await page.locator('.wc-table tbody tr').count(),1);
-  const downloadUrl=base+await page.getByRole('link',{name:'test.txt',exact:true}).getAttribute('href');
+  const downloadUrl=base+await page.getByRole('main').getByRole('link',{name:'test.txt',exact:true}).getAttribute('href');
   const download=await page.request.get(downloadUrl);assert.equal(download.status(),200);assert.ok((await download.body()).equals(contents));assert.match(download.headers()['content-disposition'],/attachment/);
-  const zipUrl=base+await page.getByRole('link',{name:'Originaldokumente als ZIP',exact:true}).getAttribute('href');
+  const zipUrl=base+await page.getByRole('main').getByRole('link',{name:'Originaldokumente als ZIP',exact:true}).getAttribute('href');
   const zipDownload=await page.request.get(zipUrl);assert.equal(zipDownload.status(),200);assert.match(zipDownload.headers()['content-type'],/application\/zip/);assert.ok((await zipDownload.body()).subarray(0,2).equals(Buffer.from('PK')));
   assert.equal((await page.request.get(zipUrl.replace('tenant=1','tenant=2'))).status(),403);
   assert.equal((await page.request.get(zipUrl.replace('group=original','group=invalid'))).status(),422);
@@ -51,6 +51,22 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   assert.equal(await page.locator('.wc-table tbody tr').count(),0);assert.equal((await page.request.get(downloadUrl)).status(),403);
   assert.equal((await page.request.post(removeUrl,{form:removeFields})).status(),200);
   assert.equal((await page.request.post(removeUrl,{form:{...removeFields,signature:'invalid'}})).status(),403);
+  await page.locator('[data-tender-document-upload] [name=document]').setInputFiles({name:'version.txt',mimeType:'text/plain',buffer:Buffer.from('Version one')});
+  await page.locator('[data-tender-document-upload]').getByRole('button',{name:'Hochladen',exact:true}).click();await page.waitForURL(/saved=1/);
+  const v1Url=base+await page.getByRole('main').getByRole('link',{name:'version.txt',exact:true}).getAttribute('href');
+  await page.getByRole('main').getByRole('link',{name:'Neue Version',exact:true}).click();
+  const versionForm=page.locator('[data-tender-document-upload]');
+  const vf=await versionForm.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([key])=>key!=='document')));const va=base+await versionForm.getAttribute('action');
+  await page.reload(); // A second, independently signed form for the same predecessor.
+  await versionForm.locator('[name=document]').setInputFiles({name:'version.txt',mimeType:'text/plain',buffer:Buffer.from('Version two')});
+  await versionForm.getByRole('button',{name:'Neue Version speichern',exact:true}).click();await page.waitForURL(/saved=1/);
+  assert.equal(await page.locator('.wc-table tbody tr').count(),2);assert.match(await page.locator('.wc-table tbody tr').first().innerText(),/V2/);
+  assert.equal(await page.locator('[data-tender-document-remove]').count(),0);
+  assert.equal(await page.getByRole('main').getByRole('link',{name:'Neue Version',exact:true}).count(),1);
+  assert.equal(await (await page.request.get(v1Url)).text(),'Version one');
+  assert.equal((await page.request.post(va,{multipart:{...vf,document:{name:'version.txt',mimeType:'text/plain',buffer:Buffer.from('Competing version')}}})).status(),403);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:runtime+'/tender-versions-'+width+'.png',fullPage:true});}
+
   assert.equal((await page.request.get(detail.replace('tenant=1','tenant=2'))).status(),403);
   assert.equal((await page.request.get(base+'/system/tenders/customer-search?tenant=2&q=')).status(),403);
   await page.goto(base+'/system/tenders?tenant=1&q='+key);assert.equal(await page.locator('.wc-table tbody tr').count(),1);assert.match(await page.locator('.wc-table tbody').innerText(),/edited/);
@@ -59,7 +75,93 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   await page.goto(base+'/system/tenders/create?tenant=1');
   const tampered=await form.evaluate(f=>Object.fromEntries(new FormData(f)));tampered.signature='invalid';assert.equal((await page.request.post(page.url(),{form:tampered})).status(),403);
   for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Form overflow');await page.screenshot({path:runtime+'/tender-form-'+width+'.png',fullPage:true});}
+  const requestsUrl=base+'/system/tenders/requests?'+new URLSearchParams({id:new URL(detail).searchParams.get('id'),tenant:'1'});
+  await page.goto(requestsUrl);const requestForm=page.locator('[data-tender-request-form]');
+  const candidates=await (await page.request.get(base+'/system/tenders/request-people?'+new URLSearchParams({id:new URL(detail).searchParams.get('id'),tenant:'1',q:''}))).json();assert.ok(candidates.items.length);
+  await requestForm.locator('#tender-request-recipient').fill(candidates.items[0].name);await requestForm.locator('[role=option]').first().click();
+  await requestForm.locator('[name=title]').fill('Synthetic price request');await requestForm.locator('[name=description]').fill('<b>Draft only</b>');await requestForm.locator('[name=due]').fill('2026-12-01T12:30');
+  await requestForm.locator('[name="documents[]"]').first().check();
+  const draftBody=new URLSearchParams(await requestForm.evaluate(f=>Array.from(new FormData(f).entries()))).toString();
+  await requestForm.getByRole('button',{name:'Entwurf speichern',exact:true}).click();await page.waitForURL(/requests\?.*saved=1/);
+  assert.equal(await page.locator('.wc-table tbody tr').count(),1);assert.match(await page.locator('.wc-table tbody').innerText(),/Entwurf – nicht versendet/);assert.equal(await page.locator('.wc-table tbody b').count(),0);
+  const repeatedDraft=await page.request.post(requestsUrl,{data:draftBody,headers:{'Content-Type':'application/x-www-form-urlencoded'}});assert.equal(repeatedDraft.status(),200);await page.reload();assert.equal(await page.locator('.wc-table tbody tr').count(),1);
+  await page.getByRole('main').getByRole('link',{name:'Bearbeiten',exact:true}).click();
+  const editDraft=page.locator('[data-tender-request-form]');assert.equal(await editDraft.locator('[name=title]').inputValue(),'Synthetic price request');
+  assert.equal(await editDraft.locator('[name="documents[]"]:checked').count(),1);
+  const oldDraftBody=new URLSearchParams(await editDraft.evaluate(f=>Array.from(new FormData(f).entries()))).toString();
+  await editDraft.locator('[name=title]').fill('Edited price request');await editDraft.getByRole('button',{name:'Änderungen speichern',exact:true}).click();await page.waitForURL(/saved=1/);
+  assert.match(await page.locator('.wc-table tbody').innerText(),/Edited price request/);
+  assert.equal((await page.request.post(requestsUrl,{data:oldDraftBody,headers:{'Content-Type':'application/x-www-form-urlencoded'}})).status(),409);
+  const cancelDraft=page.locator('[data-request-cancel]');const cancelBody=await cancelDraft.evaluate(f=>Object.fromEntries(new FormData(f)));
+  await cancelDraft.getByRole('button',{name:'Entwurf stornieren',exact:true}).click();await page.waitForURL(/cancelled=1/);
+  assert.match(await page.locator('.wc-table tbody').innerText(),/Storniert/);assert.equal(await page.locator('[data-request-cancel]').count(),0);
+  assert.equal((await page.request.post(requestsUrl,{form:cancelBody})).status(),200);
+  await page.goto(requestsUrl);const openForm=page.locator('[data-tender-request-form]');
+  await openForm.locator('#tender-request-recipient').fill(candidates.items[0].name);await openForm.locator('[role=option]').first().click();
+  await openForm.locator('[name=title]').fill('Internal response test');await openForm.locator('[name=due]').fill('2026-12-04T10:00');await openForm.getByRole('button',{name:'Entwurf speichern',exact:true}).click();await page.waitForURL(/saved=1/);
+  await page.locator('[data-request-activate]').getByRole('button',{name:'Intern bereitstellen',exact:true}).click();await page.waitForURL(/activated=1/);
+  const workspaceRevision=await page.locator('#wc-workspace').getAttribute('data-workspace');
+  const agendaUrl=base+'/system/workspace/today?'+new URLSearchParams({tenant:'1',workspace:workspaceRevision});
+  const agendaBefore=await page.request.get(agendaUrl);assert.equal(agendaBefore.status(),200);assert.equal((await agendaBefore.json()).items.filter(item=>item.type==='tender_request'&&item.title==='Internal response test').length,1);
+  await page.getByRole('main').getByRole('link',{name:'Meine Preisabfragen',exact:true}).click();await page.waitForURL(/tenders\/inbox/);
+  await page.locator('[name=q]').fill('Internal response test');await page.getByRole('button',{name:'Anzeigen',exact:true}).click();
+  assert.equal(await page.locator('[data-tender-inbox] tbody tr').count(),1);
+  assert.equal((await page.request.get(base+'/system/tenders/inbox?tenant=2')).status(),403);
+  assert.equal((await page.request.get(base+'/system/tenders/inbox?tenant=1&state=all')).status(),422);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:runtime+'/tender-inbox-'+width+'.png',fullPage:true});}
+  await page.getByRole('main').getByRole('link',{name:'Internal response test',exact:true}).click();
+  const replyForm=page.locator('[data-request-reply]');await replyForm.locator('[name=message]').fill('<b>Internal answer</b>');await replyForm.locator('[name="attachments[]"]').first().check();
+  const replyBody=await replyForm.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([,v])=>typeof v==='string')));
+  const replyUpload={name:'direct-browser-answer.txt',mimeType:'text/plain',buffer:Buffer.from('Direct browser reply upload')};
+  await replyForm.locator('[name="reply_files[]"]').setInputFiles(replyUpload);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await replyForm.screenshot({path:runtime+'/tender-reply-upload-'+width+'.png'});}
+  await replyForm.getByRole('button',{name:'Antwort speichern',exact:true}).click();await page.waitForURL(/replied=1/);
+  assert.match(await page.locator('article').innerText(),/<b>Internal answer<\/b>/);assert.equal(await page.locator('article b').count(),0);
+  assert.equal((await page.request.post(requestsUrl,{multipart:{...replyBody,'reply_files[]':replyUpload}})).status(),200);await page.reload();assert.equal(await page.locator('article').count(),1);
+  const agendaAfter=await page.request.get(agendaUrl);assert.equal(agendaAfter.status(),200);const afterHints=(await agendaAfter.json()).items.filter(item=>item.type==='tender_request'&&item.title==='Internal response test');assert.equal(afterHints.length,1);assert.equal(afterHints[0].attention,'review');
+  await page.goto(base+'/system/tenders/inbox?tenant=1&state=review&q=Internal%20response%20test');assert.equal(await page.locator('[data-tender-inbox] tbody tr').count(),1);assert.equal(await page.locator('[name=state]').inputValue(),'review');await page.getByRole('main').getByRole('link',{name:'Internal response test',exact:true}).click();assert.match(page.url(),/conversation=/);
+  const answerAttachment=base+await page.locator('[data-reply-attachment]').filter({hasText:'version.txt'}).getAttribute('href');const attached=await page.request.get(answerAttachment);assert.equal(attached.status(),200);assert.equal(await attached.text(),'Version two');
+  assert.equal(await page.locator('[data-reply-attachment]').count(),2);
+  const newAttachment=await page.request.get(base+await page.locator('[data-reply-attachment]').filter({hasText:'direct-browser-answer.txt'}).getAttribute('href'));assert.equal(newAttachment.status(),200);assert.equal(await newAttachment.text(),'Direct browser reply upload');
+  const resultForm=page.locator('[data-request-result]');const resultBody=await resultForm.evaluate(f=>Object.fromEntries(new FormData(f)));
+  await resultForm.getByRole('button',{name:'Als Ergebnis übernehmen',exact:true}).click();await page.waitForURL(/accepted=1/);
+  assert.match(await page.locator('article').innerText(),/Übernommenes Ergebnis/);assert.equal(await page.locator('[data-request-reply]').count(),0);assert.equal(await page.locator('[data-request-result]').count(),0);
+  assert.equal((await page.request.post(requestsUrl,{form:replyBody})).status(),403);
+  assert.equal((await page.request.post(requestsUrl,{form:resultBody})).status(),200);
+
+  const finishedAgenda=await page.request.get(agendaUrl);assert.equal((await finishedAgenda.json()).items.filter(item=>item.type==='tender_request'&&item.title==='Internal response test').length,0);
+  const finishedReview=await page.request.get(base+'/system/tenders/inbox?tenant=1&state=review&q=Internal%20response%20test');assert.doesNotMatch(await finishedReview.text(),/data-tender-inbox/);
+  const conversationUrl=page.url();
+  await page.locator('.wc-table tbody tr').filter({hasText:'Internal response test'}).getByRole('link',{name:'Historie',exact:true}).click();
+  await page.waitForURL(/tenders\/request-history/);
+  const historyText=await page.locator('[data-request-history]').innerText();assert.match(historyText,/Entwurf angelegt/);assert.match(historyText,/Intern bereitgestellt/);assert.match(historyText,/Antwort gespeichert/);assert.match(historyText,/Ergebnis übernommen/);assert.equal(await page.locator('[data-request-history] tbody tr').count(),4);
+  assert.doesNotMatch(await page.content(),/tenant-draft-|payload_hash|before_values|after_values/);
+  assert.equal((await page.request.get(page.url().replace('tenant=1','tenant=2'))).status(),403);
+  assert.equal((await page.request.get(page.url()+'&page=0')).status(),422);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:runtime+'/tender-request-history-'+width+'.png',fullPage:true});}
+  await page.goto(conversationUrl);
+  const closedInbox=await page.request.get(base+'/system/tenders/inbox?tenant=1&q=Internal%20response%20test');assert.doesNotMatch(await closedInbox.text(),/data-tender-inbox/);
+  const historyInbox=await page.request.get(base+'/system/tenders/inbox?tenant=1&state=accepted&q=Internal%20response%20test');assert.match(await historyInbox.text(),/data-tender-inbox/);
+  assert.equal((await page.request.get(requestsUrl.replace('tenant=1','tenant=2'))).status(),403);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:runtime+'/tender-requests-'+width+'.png',fullPage:true});}
   await page.goto(detail);await page.screenshot({path:runtime+'/tender-detail.png',fullPage:true});
-  console.log('Tender HTTP/browser: company picker, create, replay, edit, status, search, escaping, conflict, signed forms, multipart upload/download/replay, tenant and legacy boundaries, desktop/mobile passed.');
+  await page.goto(requestsUrl);
+  const withdrawDraft=page.locator('[data-tender-request-form]');await withdrawDraft.locator('#tender-request-recipient').fill(candidates.items[0].name);await withdrawDraft.locator('[role=option]').first().click();await withdrawDraft.locator('[name=title]').fill('Withdraw browser test');await withdrawDraft.locator('[name=due]').fill('2026-12-04T10:00');await withdrawDraft.getByRole('button',{name:'Entwurf speichern',exact:true}).click();await page.waitForURL(/saved=1/);
+  await page.locator('[data-request-activate]').getByRole('button',{name:'Intern bereitstellen',exact:true}).click();await page.waitForURL(/activated=1/);
+  const withdrawForm=page.locator('[data-request-withdraw]');
+  const staleWithdraw=await withdrawForm.evaluate(f=>Object.fromEntries(new FormData(f)));staleWithdraw.reason='Stale decision';
+  const withdrawReply=page.locator('[data-request-reply]');await withdrawReply.locator('[name=message]').fill('Keep this response');const oldReply=await withdrawReply.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([,v])=>typeof v==='string')));await withdrawReply.getByRole('button',{name:'Antwort speichern',exact:true}).click();await page.waitForURL(/replied=1/);
+  assert.equal((await page.request.post(requestsUrl,{form:staleWithdraw})).status(),409);
+  await page.locator('summary').filter({hasText:'Interne Preisabfrage zurückziehen'}).click();await withdrawForm.locator('[name=reason]').fill('<b>Nicht mehr benötigt</b>');
+  const withdrawBody=await withdrawForm.evaluate(f=>Object.fromEntries(new FormData(f)));
+  assert.equal((await page.request.post(requestsUrl,{form:{...withdrawBody,signature:'invalid'}})).status(),403);
+  await withdrawForm.screenshot({path:runtime+'/tender-withdraw-form.png'});
+  await withdrawForm.getByRole('button',{name:'Preisabfrage zurückziehen',exact:true}).click();await page.waitForURL(/withdrawn=1/);
+  assert.match(await page.getByRole('main').innerText(),/Diese Preisabfrage wurde zurückgezogen/);assert.match(await page.getByRole('main').innerText(),/<b>Nicht mehr benötigt<\/b>/);assert.equal(await page.getByRole('main').locator('b').count(),0);assert.match(await page.locator('article').innerText(),/Keep this response/);
+  assert.equal(await page.locator('[data-request-withdraw], [data-request-result], [data-request-reply]').count(),0);
+  assert.equal((await page.request.post(requestsUrl,{form:withdrawBody})).status(),200);assert.equal((await page.request.post(requestsUrl,{form:oldReply})).status(),403);
+  const withdrawnInbox=await page.request.get(base+'/system/tenders/inbox?tenant=1&state=withdrawn&q=Withdraw%20browser%20test');assert.equal(withdrawnInbox.status(),200);assert.match(await withdrawnInbox.text(),/data-tender-inbox/);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:runtime+'/tender-withdrawn-'+width+'.png',fullPage:true});}
+  console.log('Tender HTTP/browser: company picker, create, replay, edit, status, search, escaping, conflict, signed forms, multipart upload/download/replay, document removal, immutable versions and stale-version denial, direct reply upload/replay/download/result, tenant and legacy boundaries, desktop/mobile passed.');
  }finally{if(browser)await browser.close();if(setup)fixture('cleanup');}
 })().catch(error=>{console.error(error);process.exitCode=1;});

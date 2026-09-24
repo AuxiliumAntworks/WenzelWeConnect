@@ -625,3 +625,7 @@ In der Angebotsübersicht öffnet „Verwalten“ rechts unten in der Aktionsfl�
 ### Navigation in den Einstellungen
 
 Die zentrale Übersicht liegt unter `/system/settings/offers`. Einstellungsdetailseiten besitzen im Seitenkopf „Zurück zu den Einstellungen“. Bei genügend Platz öffnen die Einstellungslinks der Übersicht im rechten Detailbereich; die Übersicht bleibt links stehen. Zurück schließt den Detailbereich, „In neuem Tab öffnen“ öffnet dessen aktuellen Inhalt separat. Ungespeicherte Änderungen werden vor dem Schließen abgefragt. Auf kleineren Bildschirmen wechseln die Links regulär zur Detailseite; der Zurück-Button führt zur Übersicht.
+
+## Kunden-Ansprechpartner anlegen
+
+In der zentralen Ansprechpartnerliste öffnet „Ansprechpartner anlegen“ die eigene Formularseite `/system/customer-contact/create`. Die Anlage benötigt das Recht `customers.edit`. Unternehmen werden über die gemeinsame Firmen-Livesuche ausgewählt; Kundensignaturen können zur Vorbefüllung eingelesen werden. Anrede, Vorname, Nachname und eine gültige E-Mail-Adresse sind Pflicht. „Abbrechen“ führt zur Liste zurück, ebenso erfolgreiches Speichern. Validierungs- und Speicherfehler werden auf der Anlageseite angezeigt. Es sind keine Migrationen oder neuen Betriebseinstellungen erforderlich.

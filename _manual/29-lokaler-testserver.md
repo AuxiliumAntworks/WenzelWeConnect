@@ -1118,3 +1118,108 @@ Lokale Migration `040_local_tenant_tender_document_removals.sql` legt die Entfer
 Entfernungsbelege müssen mit Datenbank und Dateien gemeinsam gesichert werden. Kein Speicherplatz wird freigegeben. Keine automatische Aufbewahrungsfrist oder physische Bereinigung; Wiederherstellungsoberfläche noch offen. Nicht auf Legacy-Code zurückrollen oder den Pilot deaktivieren, um die Sperre zu umgehen: Legacy-Leser berücksichtigen diese Belege nicht. Bei Rückbau ist der operative Zugriff auf diesen lokalen Testbestand zu sperren.
 
 Ergebnis-/Archivdateien, bereits verwendete Dokumente, Antwortquellen und Freigabe-/Abgabestände sind geschützt. Altdateien ohne neuen Uploadbeleg besitzen keinen Entfernen-Knopf. Rechte weiterhin `tenders` und `tenders.documents` auf Schreibstufe, keine automatische Rechtevergabe.
+
+
+### Versionierung der Ausschreibungsdokumente
+
+Lokale Migration `041_local_tenant_tender_document_versions.sql` ergänzt Vorgänger-/Wurzelbezüge und eindeutige Versionsnummern. Wie bisher Webkopie aktualisieren und Foundation-Installer ausführen. Rechte bleiben Ausschreibungs-Schreibrecht und `tenders.documents` Stufe 3, zusätzlich `tenders.edit`; keine neue Rollenvergabe.
+
+„Neue Version“ öffnet das bestehende Uploadformular mit festem Vorgänger und fester Dokumentgruppe. Ältere Dateien bleiben erhalten; nur der jüngste Stand kann fortgeschrieben werden. Versionsfolgen lassen sich nicht über „Entfernen“ verändern. Die Ablage wächst daher pro Version; Backups müssen Dateien, Uploadbelege und Versionstabelle gemeinsam erfassen. ZIP-Gruppen enthalten alle erhaltenen Versionen, nicht nur den neuesten Stand.
+
+Ergebnis-/Archivgruppen, Freigabe-/Abgabestände, Antwortanhänge, fachlich verwendete Dokumente und Altbestände ohne Uploadbeleg bleiben für Versionsanlage gesperrt. Keine automatische Umhängung von Preisabfragen oder anderen Verwendungen auf die neue Version. Kein produktiver Rollout, keine physische Bereinigung. Für Rückbau gelten die Zugriffssperren des lokalen Dokumentpiloten weiterhin; Legacy-Wege kennen die neue Versionsfolge nicht.
+
+
+### Preisabfrage-Entwürfe im lokalen Pilot
+
+Migration `042_local_tenant_tender_requests.sql` ergänzt mandantenbezogene Schreibbelege zu Preisabfragen. Vor Nutzung Webkopie aktualisieren und Foundation-Installer ausführen. Einstieg „Preisabfragen“ an der Ausschreibung, URL `/system/tenders/requests?id=<Ausschreibung>&tenant=<Mandant>`.
+
+Entwürfe verwenden `tenders` auf Schreibstufe sowie das bestehende `tenders.edit`. Interne Empfänger benötigen aktiven Mandanten-/Arbeitsbereichszugang und Ausschreibungsleserecht; Dokumentauswahl zusätzlich Dokumentleserecht. Dokumentstände werden exakt vorgemerkt und dadurch vor Entfernen geschützt. Es werden keine E-Mails, öffentlichen Links oder Benachrichtigungen ausgelöst. Keine Jobs zum Verarbeiten dieser Entwürfe aktivieren. Status `draft` bedeutet ausdrücklich nicht versendet; die Zugangstoken werden nicht angezeigt oder verteilt.
+
+Entwürfe haben vorerst keine Bearbeitungs-/Stornooberfläche. Backups umfassen Anfrage, Dokumentverknüpfungen und Schreibbeleg. Ein Rollback auf Legacy-Wege ist für den Pilotbestand ungeeignet; Betrieb ausschließlich mit aktiven Mandantengrenzen. Keine Produktionsmigration oder neue Standardrechte.
+
+
+### Preisabfrage-Entwürfe bearbeiten/stornieren
+
+Migration `043_local_tenant_tender_request_changes.sql` ergänzt die Änderungsbelege. Webkopie aktualisieren und den Foundation-Installer ausführen. Keine neuen Rollenstandards oder Rechte: Ausschreibungs-Schreibrecht und `tenders.edit`, bei vorhandener/neuer Dokumentauswahl zusätzlich Dokumentleserecht.
+
+Die Preisabfrageliste bietet „Bearbeiten“ und „Entwurf stornieren“ nur für lokale unversendete Entwürfe ohne Antwortaktivität. Storno erhält alle Daten und Dokumentverknüpfungen; verwendete Dokumente bleiben deshalb geschützt. Kein Wiederöffnen, kein physisches Löschen, kein Versandwiderruf. Bei gesperrtem/entferntem Empfänger muss zur Bearbeitung ein aktuell zulässiger Empfänger gewählt werden. Ein Storno benötigt keine erneute Empfängerfreigabe.
+
+Änderungsbelege enthalten keine Zugangstoken; sie gehören mit Anfrage, Dokumentverknüpfungen und Dateien ins Backup. Eine Historienoberfläche folgt separat. Kein Produktionsrollout und kein Zurückschalten auf ungeprüfte Legacy-Wege.
+
+
+### Interne Preisabfragen und Textantworten
+
+Lokale Entwürfe können „Intern bereitgestellt“ (`internal_open`) werden. Keine zusätzliche Migration nach 043. Die Webkopie muss aktualisiert sein. Es wird keine E-Mail, Benachrichtigung oder öffentliche URL erzeugt. Empfänger öffnen den Vorgang über Ausschreibung → Preisabfragen → Antworten ansehen; ein eigener Posteingang folgt separat.
+
+Bereitstellung benötigt aktuelle Ausschreibungs-Schreibrechte, einen weiterhin zulässigen Empfänger und für ausgewählte Dokumente bestehende Dokumentleserechte von Bearbeiter und Empfänger. Sie erteilt keine Rechte. Nach Bereitstellung sind Entwurfsbearbeitung und -storno gesperrt. Abschluss/Widerruf folgen separat.
+
+Textantworten sind nur dem zugeordneten Benutzer mit Ausschreibungs-Schreibrecht und dem bisherigen HTTP-Recht `tenders.edit` möglich. Reines Leserecht genügt zum Lesen, nicht zum Antworten. Antworten und Workflowbelege werden atomar gespeichert, ohne Zugangstoken in Belegen. Datenbank und Dokumentstände weiterhin gemeinsam sichern. Keine externen Jobs oder Legacy-Reminder für diese Pilotdaten freischalten.
+
+
+### Ergebnisübernahme bei internen Preisabfragen
+
+Nach Aktualisierung der lokalen Webkopie bietet jede zulässige Antwort „Als Ergebnis übernehmen“. Keine neue Migration nach 043. Voraussetzung: aktuelles Ausschreibungs-Schreibrecht und bisheriges HTTP-Recht `tenders.edit`. Keine feste Administratorrolle und keine automatische Erweiterung von Rechten.
+
+Übernahme speichert Antwort-ID, Bearbeiter, Zeitpunkt und Änderungsbeleg atomar und setzt die Anfrage auf `accepted`. Das Ergebnis bleibt zusammen mit der Unterhaltung lesbar. Weitere Antworten und Ergebniswechsel sind gesperrt. Kein Versand und keine automatische Übertragung in eine Kalkulation. Ausschreibungsstatus bleibt unverändert. Wiedereröffnung und Korrektur eines übernommenen Ergebnisses sind noch nicht vorgesehen; keine manuellen Datenbankkorrekturen ohne separates geprüftes Verfahren.
+
+
+### Anhänge an internen Preisabfrage-Antworten
+
+Webkopie aktualisieren und Foundation-Installer ausführen. Lokale Migration `044_local_tenant_tender_reply_documents.sql` ergänzt feste Zuordnungen von Antwort, Dokumentstand, Mandant, Ausschreibung und Prüfsumme. Der vollständige Migrationsdateiname ist maßgeblich; die ebenfalls vorhandene `044_local_tenant_company_contacts.sql` ist eine separate Migration.
+
+Zum Antworten zunächst neue Dateien unter Ausschreibung → Dokumente hochladen. Danach in „Antworten ansehen“ eine Textantwort mit bis zu zehn vorhandenen Dokumentständen speichern. Dokumentleserecht ist zusätzlich zum Antwort-Schreibrecht nötig. Die Zuordnung lässt sich später nicht ändern; verwendete Stände können weder entfernt noch weiter versioniert werden. Bei Ergebnisübernahme sind aktuelle Dokumentleserechte und intakte Dateien erforderlich. Fehlende Rechte werden nicht automatisch erweitert.
+
+Backups müssen Antworten, Antwort-Dokumentverknüpfungen, Uploadbelege, Änderungsbelege und Dateien zusammen erfassen. Kein direkter Upload im Antwortformular, kein E-Mail-Versand und keine Produktionsfreigabe. Keine Rückkehr auf ungeprüfte Legacy-Schreibwege für diese Pilotdaten.
+
+
+### Direkter Datei-Upload bei Preisabfrage-Antworten
+
+Nach Aktualisierung der Webkopie können Empfänger Dateien direkt unter „Neue Dateien anhängen“ auswählen. Keine neue Migration nach `044_local_tenant_tender_reply_documents.sql`. Das Feld erscheint nur bei Dokument-Schreibrecht; bestehende Dokumentstände können mit Leserecht ausgewählt werden. Neue Dateien werden in der Dokumentgruppe „Anfrage“ (`request`) gespeichert und fest an die Antwort gebunden. Insgesamt zehn Anhänge, maximal 20 MiB je neuer Datei und 32 MiB neue Dateien pro Antwort.
+
+PHP kann niedrigere Grenzen setzen: `upload_max_filesize` und `post_max_size` werden im Formular angezeigt. Für die volle Anwendungsgrenze werden mindestens `upload_max_filesize=20M`, `post_max_size=40M` (einschließlich Formular-/Multipartdaten) und `max_file_uploads>=10` benötigt. Auch Webserver-/Proxygrenzen müssen dazu passen. Diese Änderung verändert keine Serverkonfiguration. Eine wegen POST-Größe vollständig verworfene Übertragung wird verständlich abgewiesen; unvollständige Einzeldateien führen zum Abbruch der ganzen Antwort.
+
+Dateien, Antwort, Zuordnungen und Belege werden gemeinsam gespeichert; bei abgefangenen Fehlern werden nicht referenzierte neue Dateien bereinigt. Unklare Datenbank-Commit-Ausgänge und Prozessabbrüche erfordern gegebenenfalls eine gesonderte Prüfung der Ablage; keine pauschale Dateilöschung. Bestehende Backupregeln gelten weiterhin. Kein externer Versand und keine Produktivbereitstellung.
+
+
+### Persönlicher Posteingang für interne Preisabfragen
+
+Nach Aktualisierung der Webkopie führt „Meine Preisabfragen“ auf der Ausschreibungsübersicht und Preisabfrageseite zum persönlichen Posteingang (`/system/tenders/inbox?tenant=<Mandant>`). Keine weitere Migration. Bestehendes `tenders.view` und mandantenbezogenes Ausschreibungsleserecht sind erforderlich; zum Antworten gelten unverändert die Schreibrechte. Es werden keine Rollen oder Zugänge automatisch erweitert.
+
+Angezeigt werden ausschließlich dem aktuellen Benutzer zugeordnete, intern bereitgestellte Anfragen im aktiven Mandanten. Suche nach Betreff, Ausschreibung und Unternehmen; 25 Einträge je Seite. „Ergebnis übernommen“ zeigt abgeschlossene Vorgänge, die aus „Offen“ verschwinden. Bereits beantwortete Anfragen bleiben bis zur Ergebnisübernahme offen. Kein Zustellungsversprechen, keine Ungelesen-Markierung und keine automatische Benachrichtigung. Entwürfe und Stornos bleiben auf der Ausschreibungs-Preisabfrageseite.
+
+Rechte-/Mandantenfreigabe werden bei jedem Abruf neu geprüft. Ein alter Link verleiht weder Lese- noch Schreibrechte. Neue Route nur im lokalen Mandantenpilot aktiv, keine Produktionsbereitstellung.
+
+
+### Ereignishistorie interner Preisabfragen
+
+Nach Aktualisierung der Webkopie ist „Historie“ in der Aktionsspalte jeder lokal belegten Preisabfrage verfügbar. GET `/system/tenders/request-history?id=<Ausschreibung>&request=<Preisabfrage>&tenant=<Mandant>`, ausschließlich im lokalen Mandantenpilot. Keine neue Migration; bestehende Schreib- und Änderungsbelege werden gelesen.
+
+Die Ansicht zeigt Aktion, Zeitpunkt und aktuellen Benutzernamen, neueste zuerst, 25 je Seite. Benötigt werden aktuelles Ausschreibungsleserecht und `tenders.view`. Rohprotokolle, Antworttexte und Dokumentdaten erscheinen dort nicht. Änderungen an Benutzernamen wirken sich auch auf diese Anzeige aus. Stornierte Entwürfe und abgeschlossene Anfragen bleiben nachvollziehbar. Kein Bearbeiten/Löschen von Historieneinträgen und keine neue Rechtevergabe. Backupumfang bleibt unverändert; keine Produktivbereitstellung.
+
+
+### Schreibtisch-Hinweise auf unbeantwortete Preisabfragen
+
+Nach Aktualisierung der Webkopie zeigt „Heute dran“ im lokalen Mandantenpilot persönlich zugeordnete, intern bereitgestellte Anfragen ohne eigene Antwort. Beim Laden/Aktualisieren werden aktuelle Mandanten- und Leserechte geprüft. Nach Antwort verschwindet der Hinweis; der offene Posteingangseintrag bleibt bis zum Ergebnisabschluss erhalten. Keine neue Migration, Jobaktivierung, E-Mail-Zustellung oder Gelesen-Markierung. Betriebseinzelheiten in Kapitel 33.
+
+
+### Ergebnishinweise für Anfrageersteller
+
+Nach Aktualisierung der lokalen Webkopie erscheinen Antworten auf selbst erstellte interne Preisabfragen im Schreibtisch als ausstehende Ergebnisübernahme. Vollständige Auswahl im Posteingang „Meine Anfragen mit Antwort“. Erstellerzuordnung über Anlagebeleg; aktuelle Leserechte erforderlich. Hinweise entfallen nach Abschluss. Je Hinweisgruppe höchstens 20 Vorgänge, Posteingang mit Seitennavigation. Keine neue Migration, Rollenänderung oder Produktivbereitstellung.
+
+
+### Intern bereitgestellte Preisabfrage zurückziehen
+
+Nach Aktualisierung der lokalen Webkopie: Ausschreibung → Preisabfragen → Antworten ansehen → „Interne Preisabfrage zurückziehen“. Pflichtbegründung mit maximal 1.000 Zeichen; das Formular erklärt den dauerhaften Abschluss. Benötigt bestehendes Ausschreibungs-Schreibrecht und `tenders.edit`. Keine neue Rolle/Migration. Nur offene interne Anfragen, keine bereits übernommenen Ergebnisse oder geschützten Ausschreibungsstände.
+
+Rückzug setzt `withdrawn` und protokolliert Begründung/Bearbeiter/Zeitpunkt zusammen mit dem Status. Antworten, genaue Dokumentstände und Historie bleiben bestehen; Downloads behalten ihre Rechteprüfung. Empfänger können den Vorgang unter Meine Preisabfragen → „Zurückgezogen“ öffnen. Aktive Schreibtischhinweise verschwinden. Alte Antwort-/Ergebnisformulare werden abgewiesen; neue Antworten seit Öffnen des Rückzugsformulars verlangen Neuladen.
+
+Keine Wiedereröffnung oder nachträgliche Änderung des Rückzugsgrunds vorgesehen. Nicht durch manuelles Umsetzen des Datenbankstatus umgehen. Kein externer Versandwiderruf, keine E-Mail oder neue Hintergrundaufgabe. Backupumfang unverändert. Keine Produktivbereitstellung.
+
+
+### Mehrbenutzer-Abnahme interner Preisabfragen
+
+`tests/tenant_tender_multiuser_browser_test.js` nutzt `tenant_tender_write_fixture.php` und die zusätzliche geschützte `tenant_tender_actor_fixture.php`. Voraussetzungen bleiben die markierten lokalen synthetischen MariaDB-/Webinstanzen, aktualisierte Webkopie und Playwright/Chrome. Der Test verwendet drei normale temporäre Konten mit getrennten Browsersitzungen; zufällige Zugangsdaten werden nur intern übergeben und nicht als Ergebnis ausgegeben. Die temporäre Fixture-Datei erhält Modus 0600.
+
+Ablauf einschließlich Rollen-/Mandantenrechten, CSRF- und Benutzerbindung, Rechteentzug bei offenem Formular, Antwort-Upload, Download und Ergebnisübernahme wird über echte lokale HTTP-Anfragen geprüft. Die Fixture ergänzt fehlende Ausschreibungs-Rechtedefinitionen ausschließlich für den Test. Bereinigungsreihenfolge: temporäre Benutzer-Overrides lösen, markierte Vorgänge/Dateien bereinigen, dann Konten/Rollen und eigens erzeugte ungenutzte Rechte entfernen. Fremde Datensätze oder bestehende Rollenstandards werden nicht geändert. Bei unterbrochenem Lauf nur anhand der eigenen Fixture-Marker bereinigen.
+
+Keine Migration oder Produktivbereitstellung; keine externe Zustellung. Erfolgreiche lokale Abnahme ersetzt nicht die noch offene Produktiv- und externe Fachabnahme.

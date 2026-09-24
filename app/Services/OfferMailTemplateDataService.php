@@ -15,7 +15,7 @@ final class OfferMailTemplateDataService
         $contactName = trim((string)(($offer['first_name'] ?? $offer['contact_first_name'] ?? '') . ' ' . ($offer['last_name'] ?? $offer['contact_last_name'] ?? '')));
         $offerId = (int)($offer['id'] ?? 0);
         $signatureWebsite = \App\Services\SignatureTemplateService::websiteValues(\App\Core\Database::pdo());
-        $globalCompanyContact = \App\Services\OfferContactDataService::companyData();
+        $globalCompanyContact = \App\Services\OfferContactDataService::companyData($offer);
         $globalCompanyCentral = is_array($globalCompanyContact['central'] ?? null) ? $globalCompanyContact['central'] : [];
         $companySignatureValues = \App\Services\OfferCompanySignatureService::values(\App\Core\Database::pdo(), $offer, [
             'company'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'signature_company_name', \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_from_name', 'Wenzel Logistics')),

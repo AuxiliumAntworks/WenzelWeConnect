@@ -31,5 +31,6 @@ try {OfferPaymentTermsService::snapshot($pdo,12);throw new RuntimeException('Off
 function page_start(...$args):void{} function page_end():void{} function alert_saved():void{}
 $tenants=[['id'=>1,'name'=>'Wenzel'],['id'=>2,'name'=>'Other']];$tenant=2;$tenantName='Other';$paymentTermsDays=45;$invoiceCycleDays=60;$fields=['context'=>'signed','signature'=>'test'];
 ob_start();require dirname(__DIR__).'/app/Views/system/customer-defaults.php';$html=ob_get_clean();
-contactRoleAssert(str_contains($html,'customer-defaults?tenant=2') && str_contains($html,'name="context" value="signed"') && str_contains($html,'<strong>Mandant:</strong> Other'),'View lost target binding or label');
+contactRoleAssert(str_contains($html,'customer-defaults?tenant=2') && str_contains($html,'name="context" value="signed"') && str_contains($html,'aria-current="page"') && str_contains($html,'Other</a>'),'View lost target binding or label');
+contactRoleAssert(substr_count($html,'type="submit"')===1 && !str_contains($html,'w-actionbar') && !str_contains($html,'uk-alert-primary'),'Duplicate actions or explanatory panels returned');
 echo "Tenant customer defaults runtime: offer tenant, shared customer isolation, explicit overrides and view passed.\n";

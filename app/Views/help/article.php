@@ -1,5 +1,5 @@
 <?php
-    page_start((string)$article['title'], (string)($article['summary'] ?? ''), null, 'Hilfe & Handbuch');
+    page_start((string)$article['title'], (string)($article['summary'] ?? ''));
     echo '<div class="w-help-article-layout"><nav class="w-help-article-nav" aria-label="Hilfethemen in '.e($category).'"><strong>'.e($category).'</strong><ul class="uk-nav uk-nav-default uk-margin-small-top">';
     foreach ($categoryArticles as $item) echo '<li'.((string)$item['slug']===$slug?' class="uk-active"':'').'><a href="/system/help/article?slug='.rawurlencode((string)$item['slug']).'">'.e((string)$item['title']).'</a></li>';
     echo '</ul><hr><a href="/system/help"><span uk-icon="arrow-left"></span> Hilfe-Center</a></nav><article class="w-help-article"><div class="w-help-meta"><span>'.e($category).'</span>'.(!empty($article['verified_build'])?'<span>Geprüft: '.e((string)$article['verified_build']).'</span>':'').(!empty($article['verified_at'])?'<span>'.e((string)$article['verified_at']).'</span>':'').'</div>'.(string)$article['html'];

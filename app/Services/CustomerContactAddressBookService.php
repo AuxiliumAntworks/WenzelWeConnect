@@ -216,6 +216,10 @@ final class CustomerContactAddressBookService
                 error_log('Assigned field sales address book queueing failed for contact '.$contactId.' and user '.$userId.': '.$e->getMessage());
             }
         }
+        if ($result['queued'] > 0) {
+            // Keep the durable queue and its lock/retry semantics for the immediate attempt.
+            $this->processQueue(min(100, $result['queued']), $contactId);
+        }
         return $result;
     }
 
@@ -296,10 +300,14 @@ final class CustomerContactAddressBookService
     }
 
     /** @return array{ok:bool,status:string,processed:int,synced:int,retried:int,failed:int,skipped:int,pending:int} */
-    public function processQueue(int $limit = 25): array
+    public function processQueue(int $limit = 25, ?int $onlyContactId = null): array
     {
         $pdo = Database::pdo();
         $this->ensureQueueSchema($pdo);
+        if ($onlyContactId !== null && $onlyContactId <= 0) {
+            throw new RuntimeException('Ansprechpartner ist ungültig.');
+        }
+        $contactFilter = $onlyContactId === null ? '' : ' AND customer_contact_id='.(int)$onlyContactId;
         $limit = max(1, min(100, $limit));
         $lock = $pdo->query("SELECT GET_LOCK('".self::QUEUE_LOCK_NAME."',0)");
         if (!$lock || (int)$lock->fetchColumn() !== 1) {
@@ -334,7 +342,7 @@ final class CustomerContactAddressBookService
                 $pdo->beginTransaction();
                 $stmt = $pdo->query("SELECT *
                     FROM customer_contact_address_book_queue
-                    WHERE status='queued' AND available_at<=NOW()
+                    WHERE status='queued' AND available_at<=NOW()".$contactFilter."
                     ORDER BY available_at,id
                     LIMIT 1
                     FOR UPDATE");

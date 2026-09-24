@@ -121,7 +121,7 @@ final class OfferFreightSpotRenderer
             // Ältere Datenstände können dieselben Texte zusätzlich in der Beschreibung enthalten,
             // teils mehrfach und ohne saubere Zeilenumbrüche. Diese technischen Optionsphrasen
             // werden deshalb aus jeder Beschreibungszeile entfernt, bevor sie im Hinweis erscheint.
-            $cleanLine = preg_replace('/kein\s+gefahrengut\s*\(adr\)|gefahrengut\s*\(adr\)|zustellung\s+b2b|zustellung\s+b2c|kein\s+aviso|keine\s+ladebordwand|keine\s+ladeboardwand|ladebordwand|ladeboardwand|lademitteltausch|\badr\b|\bb2c\b|\baviso\b/iu', ' ', $line) ?? $line;
+            $cleanLine = preg_replace('/kein\s+gefahrengut\s*\(adr\)|gefahrengut\s*\(adr\)|zustellung\s+b2b|zustellung\s+b2c|kein\s+aviso|kein\s+palettentausch|keine\s+ladebordwand|keine\s+ladeboardwand|ladebordwand|ladeboardwand|lademitteltausch|\badr\b|\bb2c\b|\baviso\b/iu', ' ', $line) ?? $line;
             if ($dimensions !== '') {
                 $cleanLine = preg_replace('/(?:Abmessungen|Größe|Grösse|Maße|Masse)\s*:?\s*'.preg_quote($dimensions, '/').'/iu', ' ', $cleanLine) ?? $cleanLine;
                 $cleanLine = preg_replace('/'.preg_quote($dimensions, '/').'/iu', ' ', $cleanLine) ?? $cleanLine;

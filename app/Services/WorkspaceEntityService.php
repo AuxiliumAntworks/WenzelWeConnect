@@ -59,20 +59,21 @@ final class WorkspaceEntityService
             $where[]='('.implode(' OR ',$parts).')';
         }
         if ($currentLeads) {
-            $where[] = "l.completed_at IS NULL AND l.status_code NOT IN ('completed','cancelled') AND NOT EXISTS(SELECT 1 FROM lead_statuses ls WHERE ls.code=l.status_code AND ls.is_closed=1)";
+            $where[] = "l.completed_at IS NULL AND NOT EXISTS(SELECT 1 FROM lead_statuses ls WHERE ls.code=l.status_code AND ls.is_closed=1)";
         }
         if ($today) {
             $now ??= new \DateTimeImmutable('now',new \DateTimeZone('Europe/Vienna'));
             if ($type==='lead') {
                 $due='COALESCE(l.follow_up_at,l.start_at)';
                 $where[]='l.responsible_user_id=:today_user'; $params[':today_user']=$actor;
-                $where[]="l.completed_at IS NULL AND l.status_code NOT IN ('completed','cancelled') AND NOT EXISTS(SELECT 1 FROM lead_statuses ls WHERE ls.code=l.status_code AND ls.is_closed=1)";
+                $where[]="l.completed_at IS NULL AND NOT EXISTS(SELECT 1 FROM lead_statuses ls WHERE ls.code=l.status_code AND ls.is_closed=1)";
             } elseif ($type==='tender') {
                 $due='td.submission_deadline';
-                $where[]="td.status_code NOT IN ('done','submitted','won','lost','cancelled')";
+                $where[]='NOT EXISTS(SELECT 1 FROM tender_statuses ts WHERE ts.code=td.status_code AND ts.is_final=1)';
                 $where[]='(td.owner_user_id=:today_user OR td.processor_contact_id=:today_processor OR td.sales_contact_id=:today_sales)';
                 $params += [':today_user'=>$actor,':today_processor'=>(int)($this->user['wenzel_contact_id']??0),':today_sales'=>(int)($this->user['wenzel_contact_id']??0)];
             } elseif ($type==='offer' && $this->tenant===null) {
+                $where[]='NOT EXISTS(SELECT 1 FROM offer_statuses os WHERE os.status_key=o.status AND os.is_final=1)';
                 $contacts=OfferApprovalDataService::userContactIds($this->pdo,$this->user);
                 if (!$contacts) return [];
                 $keys=[];foreach($contacts as $i=>$contact){$key=':approver_'.$i;$keys[]=$key;$params[$key]=(int)$contact;}

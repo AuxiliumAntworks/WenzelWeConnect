@@ -14,7 +14,7 @@ $historyValues=static function(array $values)use($area):array{
 <link rel="stylesheet" href="/assets/admin/tenant-design.css">
 <script src="/assets/admin/tenant-design.js" defer></script>
 <div class="wc-stack wc-stack--vertical">
-<div class="w-tabs-shell"><nav class="w-tabs-nav" aria-label="Mandanten">
+<div class="w-tabs-shell"><nav class="w-tabs-nav wc-tenant-switcher" aria-label="Mandanten">
 <?php foreach($panel['contexts'] as $context): ?><a class="w-tab-button" href="<?= e('/system/settings/tenant-operations?'.http_build_query(['tenant'=>$context['id'],'area'=>$area])) ?>" <?= (int)$context['id']===$tenant?'aria-current="page"':'' ?>><?= e($context['name']) ?></a><?php endforeach; ?>
 </nav></div>
 <div class="wc-stack"><?= Ui::badge($panel['target']['name'],'neutral','world') ?><?php if($panel['primary']): ?><?= Ui::badge('Primärer Mandant: '.$panel['primary']['name'],'neutral') ?><?php endif; ?></div>

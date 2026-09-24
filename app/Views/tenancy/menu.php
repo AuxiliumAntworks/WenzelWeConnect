@@ -3,7 +3,7 @@ use App\Admin\Ui;
 page_start('Menüstruktur je Mandant','Bestehende Menüpunkte benennen, gruppieren, sortieren und ausblenden.');
 $hidden=static function()use($fields){echo csrf_field();foreach($fields as $key=>$value)echo '<input type="hidden" name="'.e($key).'" value="'.e($value).'">';};
 ?>
-<div class="w-tabs-shell"><nav class="w-tabs-nav" aria-label="Mandantenmenüs">
+<div class="w-tabs-shell"><nav class="w-tabs-nav wc-tenant-switcher" aria-label="Mandantenmenüs">
 <?php foreach($tenants as $target): ?><a class="w-tab-button" href="<?= e('/system/settings/tenant-menu?tenant='.$target['id']) ?>" <?= (int)$target['id']===$tenant?'aria-current="page"':'' ?>><?= e($target['name']) ?></a><?php endforeach; ?>
 </nav></div>
 <p><strong><?= e($panel['target']['name']) ?></strong> · Die Vorschau verändert den Arbeitsmandanten nicht.</p>

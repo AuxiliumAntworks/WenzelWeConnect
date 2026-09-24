@@ -25,6 +25,8 @@ try {
  $pdo->exec("CREATE TABLE leads(id INT PRIMARY KEY,tenant_id INT,customer_id INT,customer_contact_id INT NULL,customer_address_id INT NULL,offer_id INT NULL,tender_id INT NULL,subject VARCHAR(100),status_code VARCHAR(30),responsible_user_id INT,start_at DATETIME,follow_up_at DATETIME,completed_at DATETIME,deleted_at DATETIME,updated_at DATETIME)");
  $pdo->exec("CREATE TABLE lead_statuses(code VARCHAR(40),is_closed TINYINT); INSERT INTO lead_statuses VALUES ('open',0),('completed',1),('custom_closed',1)");
  $pdo->exec("CREATE TABLE tenders(id INT PRIMARY KEY,tenant_id INT,customer_id INT,title VARCHAR(100),status_code VARCHAR(30),owner_user_id INT,processor_contact_id INT,sales_contact_id INT,submission_deadline DATETIME)");
+ $pdo->exec("CREATE TABLE tender_statuses(code VARCHAR(40),is_final TINYINT,is_active TINYINT); INSERT INTO tender_statuses VALUES ('open',0,1),('submitted',1,1),('nicht_angeboten',1,0)");
+ $pdo->exec("CREATE TABLE offer_statuses(status_key VARCHAR(40),is_final TINYINT,is_active TINYINT); INSERT INTO offer_statuses VALUES ('approval_pending',0,1),('accepted',1,1),('custom_closed',1,0)");
  $pdo->exec("CREATE TABLE offer_approvals(id INT PRIMARY KEY,offer_id INT,status VARCHAR(20),approver_contact_id INT)");
  $pdo->exec("INSERT INTO customers VALUES(1,'Muster Logistik','MUS','Graz','office@example.test','123',1),(2,'Fremd GmbH','FR','Wien','other@example.test','456',2)");
  $pdo->exec("INSERT INTO customer_tenant_relations VALUES(1,1,'active'),(2,2,'active')");
@@ -55,6 +57,34 @@ try {
  check(array_column($legacy->rows('offer',today:true,now:$now),'id')===[1],'Only personal pending approvals');
  check($tenant->rows('offer',today:true,now:$now)===[],'Unreleased tenant approvals stay disabled');
  check(array_column($tenant->rows('tender',today:true,now:$now),'id')===[1],'Personal open tender deadline');
+ // Configured completion flags are authoritative, including inactive/custom statuses.
+ foreach ([$legacy,$tenant] as $workspace) {
+     $pdo->exec("UPDATE tenders SET status_code='nicht_angeboten' WHERE id=1");
+     check($workspace->rows('tender',today:true,now:$now)===[],'Not offered is complete even when its status is inactive');
+     check(count($workspace->rows('tender',id:1))===1,'Completed tenders remain searchable and pinnable');
+     $pdo->exec("UPDATE tender_statuses SET is_final=0 WHERE code='nicht_angeboten'");
+     check(array_column($workspace->rows('tender',today:true,now:$now),'id')===[1],'Custom tender completion flag changes apply immediately');
+     $pdo->exec("UPDATE tender_statuses SET is_final=1 WHERE code='nicht_angeboten'; UPDATE tenders SET status_code='open' WHERE id=1");
+     $pdo->exec("UPDATE tender_statuses SET is_final=0 WHERE code='submitted'");
+     check(array_column($workspace->rows('tender',today:true,now:$now),'id')===[2,1],'Standard tender codes also follow configuration');
+     $pdo->exec("UPDATE tender_statuses SET is_final=1 WHERE code='submitted'");
+ }
+ foreach (['custom_closed','accepted'] as $status) {
+     $pdo->prepare('UPDATE offers SET status=? WHERE id=1')->execute([$status]);
+     check($legacy->rows('offer',today:true,now:$now)===[],'Completed offer excludes stale pending approval: '.$status);
+     check(count($legacy->rows('offer',id:1))===1,'Completed offers remain searchable');
+     $pdo->prepare('UPDATE offer_statuses SET is_final=0 WHERE status_key=?')->execute([$status]);
+     check(array_column($legacy->rows('offer',today:true,now:$now),'id')===[1],'Offer completion configuration is authoritative: '.$status);
+     $pdo->prepare('UPDATE offer_statuses SET is_final=1 WHERE status_key=?')->execute([$status]);
+ }
+ $pdo->exec("UPDATE offers SET status='approval_pending' WHERE id=1");
+ $pdo->exec("UPDATE leads SET status_code='completed' WHERE id=1");
+ check(array_column($tenant->rows('lead',today:true,now:$now),'id')===[2],'Configured standard lead completion');
+ $pdo->exec("UPDATE lead_statuses SET is_closed=0 WHERE code='completed'");
+ check(array_column($tenant->rows('lead',today:true,now:$now),'id')===[2,1],'Lead standard code follows configuration');
+ $pdo->exec("UPDATE leads SET completed_at='2026-09-22 10:00' WHERE id=1");
+ check(array_column($tenant->rows('lead',today:true,now:$now),'id')===[2],'Explicit completion still excludes leads');
+ $pdo->exec("UPDATE leads SET status_code='open',completed_at=NULL WHERE id=1; UPDATE lead_statuses SET is_closed=1 WHERE code='completed'");
  foreach(array_keys(WorkspaceEntityService::TYPES) as $type)check((new WorkspaceEntityService($pdo,$user,1,[]))->rows($type)===[],'Module permission '.$type);
  $pins=new WorkspacePinService($pdo,1,1);$empty=WorkspacePinService::revision([]);$items=[['type'=>'lead','id'=>1],['type'=>'contact','id'=>1]];
  $pins->save($items,$empty);check($pins->read()===$items,'Persistent reference ordering');

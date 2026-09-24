@@ -1,10 +1,21 @@
 <?php
 
-page_start('Firmendaten', 'Unternehmensdaten für Angebotssignaturen sowie zentrale PDF-Kontaktdaten verwalten.');
+page_start('Mandanten · Firmendaten', 'Firmenkontakt, Niederlassungen und Signaturdaten für '.(string)$profile['name']);
+    echo '<nav class="wc-tabs wc-tenant-switcher uk-margin-bottom" aria-label="Mandant auswählen">';
+    foreach($tenants as $item) echo '<a class="wc-tabs__item" href="/system/settings/tenant-company-contact?tenant='.(int)$item['id'].'"'.((int)$item['id']===$tenant?' aria-current="page"':'').'>'.e($item['name']).'</a>';
+    echo '</nav>';
+    $countrySelect=static function(string $name,string $value)use($countryOptions):string {
+        $options=array_combine(array_values($countryOptions),array_values($countryOptions));
+        if($value!==''&&!isset($options[$value]))$options[$value]=$value;
+        $html='<select class="uk-select" data-country-select="1" name="'.e($name).'"><option value="">Land wählen</option>';
+        foreach($options as $key=>$label)$html.='<option value="'.e($key).'"'.($key===$value?' selected':'').'>'.e($label).'</option>';
+        return $html.'</select>';
+    };
     alert_saved();
-    echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field();
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Unternehmens- und Signaturdaten</h2><p class="w-card-subtitle">Firmenabhängige Signaturwerte und die zentralen Kontaktdaten für Angebots-PDFs administrieren.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/offers">Einstellungen</a><a class="uk-button uk-button-default" href="/system/settings/offer-numbering#offer-companies">Unternehmen verwalten</a></div></div>';
-    echo '<div class="w-form-section"><h3 class="w-section-title">Signaturdaten je anbietendem Unternehmen</h3><div class="w-small w-muted uk-margin-small-bottom">Bei angebotsbezogenen Mails wird die Firma über das Angebot bestimmt. Leere Felder verwenden die globalen Werte des Signaturgenerators.</div>';
+    echo '<form method="post" action="/system/settings/tenant-company-contact?tenant='.$tenant.'" class="w-form-panel">'.csrf_field();
+    foreach($fields as $key=>$value)echo '<input type="hidden" name="'.e($key).'" value="'.e($value).'">';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Unternehmens- und Signaturdaten</h2><p class="w-card-subtitle">Firmenabhängige Signaturwerte und die zentralen Kontaktdaten für Angebots-PDFs administrieren.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/tenants?id='.$tenant.'">Mandantenpflege</a></div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Signaturdaten je anbietendem Unternehmen</h3><div class="w-small w-muted uk-margin-small-bottom">Bei angebotsbezogenen Mails wird die Firma über das Angebot bestimmt. Leere Felder verwenden die Firmendaten dieses Mandanten.</div>';
     foreach ($offerCompanies as $company) {
         $companyId = (int)($company['id'] ?? 0);
         if ($companyId <= 0) { continue; }
@@ -37,6 +48,7 @@ page_start('Firmendaten', 'Unternehmensdaten für Angebotssignaturen sowie zentr
     ];
     foreach ($fields as $key=>$meta) {
         [$label,$width] = $meta;
+        if($key==='country'){echo '<div class="uk-width-'.$width.'"><label>Land</label>'.$countrySelect('central[country]',(string)($central[$key]??'')).'</div>';continue;}
         echo '<div class="uk-width-'.$width.'"><label>'.e($label).'</label><input class="uk-input" name="central['.e($key).']" value="'.e((string)($central[$key] ?? '')).'"></div>';
     }
     $legalNotesValue = editorjs_is_json((string)($central['legal_notes'] ?? '')) ? editorjs_plain_text((string)$central['legal_notes']) : (string)($central['legal_notes'] ?? '');
@@ -52,10 +64,11 @@ page_start('Firmendaten', 'Unternehmensdaten für Angebotssignaturen sowie zentr
         echo '<div class="uk-width-1-2@m"><label>Adresse / Straße</label><input class="uk-input" name="branches['.$i.'][street]" value="'.e((string)($branch['street'] ?? '')).'"></div>';
         echo '<div class="uk-width-1-6@m"><label>PLZ</label><input class="uk-input" name="branches['.$i.'][zip]" value="'.e((string)($branch['zip'] ?? '')).'"></div>';
         echo '<div class="uk-width-1-3@m"><label>Ort</label><input class="uk-input" name="branches['.$i.'][city]" value="'.e((string)($branch['city'] ?? '')).'"></div>';
-        echo '<div class="uk-width-1-3@m"><label>Land</label><input class="uk-input" name="branches['.$i.'][country]" value="'.e((string)($branch['country'] ?? '')).'"></div>';
+        echo '<div class="uk-width-1-3@m"><label>Land</label>'.$countrySelect('branches['.$i.'][country]',(string)($branch['country']??'')).'</div>';
         echo '<div class="uk-width-1-3@m"><label>Telefon</label><input class="uk-input" name="branches['.$i.'][phone]" value="'.e((string)($branch['phone'] ?? '')).'"></div>';
         echo '<div class="uk-width-1-3@m"><label>E-Mail</label><input class="uk-input" name="branches['.$i.'][email]" value="'.e((string)($branch['email'] ?? '')).'"></div>';
         echo '</div></div>';
     }
     echo '</div><div class="uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Firmendaten speichern</button></div></form>';
+    echo '<script src="/assets/admin/country-select.js" defer></script>';
     page_end();

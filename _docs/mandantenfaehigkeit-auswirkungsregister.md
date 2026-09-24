@@ -525,3 +525,42 @@ Ausschreibungen, ZIP-Ergänzung 23.09.2026: Gruppen-Download nun lokal mandanten
 
 
 Ausschreibungen, Ergänzung 23.09.2026: nachvollziehbares Entfernen ungenutzter neuer Dokumente lokal umgesetzt (Migration 040). Dateien/Belege bleiben erhalten; entfernte Einträge sind aus Liste, Einzel- und ZIP-Download ausgeschlossen. Verknüpfte sowie Ergebnis-/Archivstände geschützt; Altbestände, Wiederherstellungsoberfläche und physische Bereinigung weiterhin offen.
+
+
+Ausschreibungen, Versionierung 23.09.2026: lineare Dokumentfolge lokal umgesetzt (Migration 041), unveränderliche Vorversionen und feste Gruppe; nur jüngster ungenutzter Stand fortschreibbar. Rechte, Replay, Konflikte, Dateierhalt und Rollback nachgewiesen. Fachlich verwendete sowie geschützte Stände und Altbestände bleiben ausgeschlossen.
+
+
+Ausschreibungen, Preisabfrage-Entwürfe 23.09.2026: interne Benutzerempfänger, exakte Dokumentstände und transaktionale Anlage lokal nachgewiesen (Migration 042). Kein Versand/Linkfreigabe; Bearbeitung/Storno, Antworten und Anhänge weiter offen. Rechte bleiben konfigurierbar, keine festen Rollenzuweisungen.
+
+
+Preisabfrage-Entwürfe, Ergänzung 23.09.2026: Bearbeiten/Storno lokal geprüft (Migration 043), aktueller Empfänger-/Dokumentzugriff, signierte Version und atomare Änderungshistorie. Versand-/Antwortaktivität geschützt; Storno erhält Verknüpfungen. Wiedereröffnung, Versand/Antworten und Historienoberfläche bleiben offen.
+
+
+Preisabfragen, interne Bearbeitung 23.09.2026: Bereitstellung ohne Zustellung und Textantwort des zugeordneten Empfängers lokal nachgewiesen. Aktuelle Mandanten-/Dokumentrechte, Gesprächsversion, Replay und Audit-Rollback geprüft. Keine neue Migration. Benachrichtigung, Anhänge, Ergebnisübernahme und Abschluss/Widerruf bleiben offen.
+
+
+Preisabfragen, Ergebnisübernahme 23.09.2026: konkrete Empfängerantwort lokal als Ergebnis übernehmbar; signierter Gesprächsstand, aktuelle Schreibrechte, atomare Ergebnis-/Bearbeiter-/Zeitpunktzuordnung und Abschluss für weitere Antworten. Lesender Verlauf bleibt erhalten. Keine neue Migration; keine automatische Kalkulationsübernahme. Antwortanhänge, Versand und Wiedereröffnung weiterhin offen.
+
+
+Preisabfragen, Antwortanhänge 23.09.2026: `TenantTenderRequests`, `TenantTenderDocuments`, Request-Controller und Antwortansicht um feste Dokumentstände ergänzt. Antwort/Links/Audit atomar; verwendete Dateien gegen Entfernen/Versionierung geschützt. Ergebnisübernahme prüft Rechte und Datei erneut. Backup erweitert sich um `tenant_tender_reply_documents`; lokale Migration `044_local_tenant_tender_reply_documents.sql`. MariaDB- und Browsernachweise bestanden. Kein direkter Antwort-Upload oder Produktivrollout.
+
+
+Preisabfragen, direkter Antwort-Upload 23.09.2026: `TenderReplyUploads` prüft PHP-Uploadstruktur und vollständige Übertragung. `TenantTenderDocuments` unterstützt Dateianlage innerhalb der Antworttransaktion; `TenantTenderRequests` bindet Upload-Prüfsummen an Replay und bereinigt zurückgerollte Dateien. Controller und View bieten Multipart-Upload unter bestehenden Rechten. Größen-/Anzahlgrenzen, ungültige zweite Datei, Auditfehler, Replay, Download und Ergebnisübernahme lokal geprüft. PHP-Uploadgrenzen im Betriebshandbuch dokumentiert; keine neue Migration und keine Produktionsänderung.
+
+
+Preisabfragen, persönlicher Posteingang 23.09.2026: neuer `TenantTenderInbox`, benannter Controller und View; deklarative GET-Route `/system/tenders/inbox` mit `tenders.view` und Mandantenfreigabe. Einstieg an Ausschreibungsübersicht und Preisabfrageseite. Aktuelle Empfänger-/Mandanten-/Leserechte gelten auch für Suche, Zählung und Pagination; Unterhaltung behält eigene Schreib-/Dokumentprüfung. Datenbank-/Browserregression ergänzt. Keine Schemaänderung, Benachrichtigung oder Produktivbereitstellung.
+
+
+Preisabfragen, Ereignishistorie 23.09.2026: neuer `TenantTenderRequestHistory`, benannter Controller und View; deklarative GET-Route mit `tenders.view` und Mandantenfreigabe. Einstieg in der Preisabfrageliste auch für Entwürfe/Stornos. Aktueller Lesefilter gilt für Metadaten, Ereignisse und Zählung. Rohpayloads werden nicht projiziert; bestehende Antwort-/Dokumentrechte bleiben erhalten. Datenbank-/Browserregression ergänzt, keine Schema- oder Produktionsänderung.
+
+
+Preisabfragen, Schreibtisch-Hinweise 23.09.2026: `TenantTenderInbox::attention()` ergänzt gefilterte Projektion offener eigener Anfragen ohne Empfängerantwort. `WorkspaceController` integriert sie nur im lokalen Pilot und mit Modul-/Arbeitsbereichsprüfung; `workspace.js` zeigt separate Gruppe mit tatsächlichem Fristdatum und direktem Gesprächslink. Keine neue Anheft-Art, kein Versand/Job, keine Migration. Rechteentzug, Antwortübergang, Begrenzung, Fehlerbehandlung und responsive Darstellung geprüft; keine Produktivbereitstellung.
+
+
+Preisabfragen, Ergebnishinweise 23.09.2026: `TenantTenderInbox` erweitert um Ansicht `review` anhand des Erstellers im Anlagebeleg und vorhandener Empfängerantwort. Schreibtischprojektion liefert unterscheidbare Hinweisarten, `workspace.js` zeigt separate Gruppen. Posteingangsview bietet vollständige Such-/Seitenansicht. Bestehende Ergebnisberechtigungen bleiben unverändert. Rechte, Zuordnungen, mehrere Antworten und Abschlussübergang geprüft; keine Migration oder Produktivbereitstellung.
+
+
+Preisabfragen, Rückzug 24.09.2026: `TenantTenderRequests::withdraw()` mit Gesprächsversion, Replay und atomarer Begründung; bestehender Request-Controller koordiniert signierten POST. Unterhaltung zeigt lesenden Abschlussgrund, Historie kennt Rückzugsereignis und Posteingang den Empfängerfilter `withdrawn`. Bestehende offene Filter entfernen Arbeitshinweise automatisch. Regressionen für Rechte, Konflikte, Rollback, Dateierhalt und gesperrte Folgeaktionen ergänzt. Keine Migration oder Produktivbereitstellung.
+
+
+Preisabfragen, Mehrbenutzer-Abnahme 24.09.2026: neuer Browserregressionstest und geschützte temporäre Actor-Fixture. Normale globale Modulrechte und gezielte Mandantenrechte ersetzen im Test den bisherigen Administratorzugriff. Bereinigungsreihenfolge berücksichtigt Scope-Fremdschlüssel. Kein Anwendungscode-/Schemawechsel; normale Sitzungen, Rechtewiderruf und getrennte Akteure bis zum Ergebnisabschluss erfolgreich geprüft.

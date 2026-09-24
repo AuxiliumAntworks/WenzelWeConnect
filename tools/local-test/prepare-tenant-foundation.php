@@ -47,6 +47,10 @@ try {
     copy(__DIR__.'/tenant-lead-writes.sql',$directory.'/023_local_tenant_lead_writes.sql');
     copy(__DIR__.'/tenant-customer-relations.sql',$directory.'/024_local_tenant_customer_relations.sql');
     copy(__DIR__.'/tenant-offer-resources.sql',$directory.'/025_local_tenant_offer_resources.sql');
+    copy(__DIR__.'/tenant-tender-reply-documents.sql',$directory.'/044_local_tenant_tender_reply_documents.sql');
+    copy(__DIR__.'/tenant-tender-request-changes.sql',$directory.'/043_local_tenant_tender_request_changes.sql');
+    copy(__DIR__.'/tenant-tender-requests.sql',$directory.'/042_local_tenant_tender_requests.sql');
+    copy(__DIR__.'/tenant-tender-document-versions.sql',$directory.'/041_local_tenant_tender_document_versions.sql');
     copy(__DIR__.'/tenant-tender-document-removals.sql',$directory.'/040_local_tenant_tender_document_removals.sql');
     copy(__DIR__.'/tenant-tender-documents.sql',$directory.'/039_local_tenant_tender_documents.sql');
     copy(__DIR__.'/tenant-tender-writes.sql',$directory.'/038_local_tenant_tender_writes.sql');
@@ -72,6 +76,10 @@ try {
     }
     copy(dirname(__DIR__,2).'/_database/migrations/345_tenant_menu_structure.sql',$directory.'/'.$menuMigrationName);
     copy(dirname(__DIR__,2).'/_database/migrations/346_tenant_customer_defaults.sql',$directory.'/041_local_tenant_customer_defaults.sql');
+    copy(dirname(__DIR__,2).'/_database/migrations/347_tenant_setup_templates.sql',$directory.'/042_local_tenant_setup_templates.sql');
+    copy(dirname(__DIR__,2).'/_database/migrations/348_customer_default_base.sql',$directory.'/043_local_customer_default_base.sql');
+    copy(dirname(__DIR__,2).'/_database/migrations/349_tenant_company_contacts.sql',$directory.'/044_local_tenant_company_contacts.sql');
+    copy(dirname(__DIR__,2).'/_database/migrations/350_wecombi_company_assignment.sql',$directory.'/045_local_wecombi_company_assignment.sql');
     $runner=new App\Database\MigrationRunner($pdo,$directory);
     $executed=$runner->migrate();
     // Registry remains disabled until HTTP data isolation is implemented.
@@ -81,6 +89,10 @@ try {
         AND NOT EXISTS (SELECT 1 FROM user_tenant_memberships m WHERE m.user_id=1 AND m.tenant_id=t.id)");
     echo json_encode(['status'=>'ready','migrations_executed'=>count($executed),'registry'=>$pdo->query('SELECT code,access_enabled FROM app_tenants ORDER BY code')->fetchAll(),'http_activation'=>false],JSON_PRETTY_PRINT)."\n";
 } finally {
+    if(is_file($directory.'/045_local_wecombi_company_assignment.sql'))unlink($directory.'/045_local_wecombi_company_assignment.sql');
+    if(is_file($directory.'/044_local_tenant_company_contacts.sql'))unlink($directory.'/044_local_tenant_company_contacts.sql');
+    if(is_file($directory.'/043_local_customer_default_base.sql'))unlink($directory.'/043_local_customer_default_base.sql');
+    if(is_file($directory.'/042_local_tenant_setup_templates.sql'))unlink($directory.'/042_local_tenant_setup_templates.sql');
     if(is_file($directory.'/041_local_tenant_customer_defaults.sql'))unlink($directory.'/041_local_tenant_customer_defaults.sql');
     unlink($directory.'/001_local_tenant_foundation.sql');
     unlink($directory.'/002_local_tenant_permissions.sql');
@@ -119,6 +131,10 @@ try {
     if(is_file($directory.'/034_local_tenant_shared_entry_domains.sql'))unlink($directory.'/034_local_tenant_shared_entry_domains.sql');
     if(is_file($directory.'/033_local_tenant_mssql_address_links.sql'))unlink($directory.'/033_local_tenant_mssql_address_links.sql');
     if(is_file($directory.'/026_local_tenant_offer_structure.sql'))unlink($directory.'/026_local_tenant_offer_structure.sql');
+    if(is_file($directory.'/044_local_tenant_tender_reply_documents.sql'))unlink($directory.'/044_local_tenant_tender_reply_documents.sql');
+    if(is_file($directory.'/043_local_tenant_tender_request_changes.sql'))unlink($directory.'/043_local_tenant_tender_request_changes.sql');
+    if(is_file($directory.'/042_local_tenant_tender_requests.sql'))unlink($directory.'/042_local_tenant_tender_requests.sql');
+    if(is_file($directory.'/041_local_tenant_tender_document_versions.sql'))unlink($directory.'/041_local_tenant_tender_document_versions.sql');
     if(is_file($directory.'/040_local_tenant_tender_document_removals.sql'))unlink($directory.'/040_local_tenant_tender_document_removals.sql');
     if(is_file($directory.'/039_local_tenant_tender_documents.sql'))unlink($directory.'/039_local_tenant_tender_documents.sql');
     if(is_file($directory.'/038_local_tenant_tender_writes.sql'))unlink($directory.'/038_local_tenant_tender_writes.sql');

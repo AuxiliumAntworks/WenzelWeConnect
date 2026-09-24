@@ -5,7 +5,7 @@ namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Database;
 use App\Tenancy\TenantAdministrationAvailability;
-use App\Tenancy\{TenantRegistry,PermissionFormContext,PermissionConflict};
+use App\Tenancy\{TenantRegistry,TenantSetupTemplates,PermissionFormContext,PermissionConflict};
 use DomainException;
 use InvalidArgumentException;
 
@@ -29,17 +29,24 @@ final class TenantRegistryController extends AbstractController
                 if(($c['type']??null)!=='tenant_master'||($c['scope']??null)!=='registry'||!is_int($c['subject']??null)||!is_int($c['expected']??null))throw new DomainException('Falscher Formularbezug.');
                 $id=$c['subject'];
                 // Reject privilege and identity changes, even if injected into the form.
-                if(array_diff(array_keys($_POST),['_csrf','context','signature','code','name','entry_domain']))throw new InvalidArgumentException('Nicht unterstützte Formularfelder.');
+                if(array_diff(array_keys($_POST),['_csrf','context','signature','code','name','entry_domain','template']))throw new InvalidArgumentException('Nicht unterstützte Formularfelder.');
+                $template=filter_var($_POST['template']??'0',FILTER_VALIDATE_INT);
+                if($template===false || $template<0)throw new InvalidArgumentException('Ungültige Einrichtungsvorlage.');
+                $templateHash=$c['templates'][$template]??'';
+                if($template>0 && !is_string($c['templates'][$template]??null))throw new DomainException('Die Vorlage gehört nicht zu diesem Formular.');
                 try {
-                    $id=$service->save($actor,$id,$c['expected'],$_POST['code'],$_POST['name'],$_POST['entry_domain']);
+                    $id=$service->save($actor,$id,$c['expected'],$_POST['code'],$_POST['name'],$_POST['entry_domain'],$template,$templateHash);
                     $this->redirect('/system/settings/tenants?id='.$id.'&saved=1',303);
-                } catch(InvalidArgumentException $e){http_response_code(422);$error=$e->getMessage();$submitted=['code'=>$_POST['code'],'name'=>$_POST['name'],'entry_domain'=>$_POST['entry_domain']];}
+                } catch(InvalidArgumentException $e){http_response_code(422);$error=$e->getMessage();$submitted=['code'=>$_POST['code'],'name'=>$_POST['name'],'entry_domain'=>$_POST['entry_domain'],'template'=>$template];}
                 catch(PermissionConflict $e){http_response_code(409);$error=$e->getMessage();}
             }
             $panel=$service->load($actor,$id);
+            $templates=$id?[]:(new TenantSetupTemplates(Database::pdo()))->available($actor);
+            $templateHashes=[];
+            foreach($templates as $templateRow)$templateHashes[(int)$templateRow['id']]=$templateRow['hash'];
         } catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
         catch(InvalidArgumentException $e){http_response_code(422);return \e($e->getMessage());}
-        $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$id,'scope'=>'registry','type'=>'tenant_master','subject'=>$id,'expected'=>(int)$panel['target']['revision']],$secret);
-        return $this->render('tenancy/registry',compact('panel','id','fields','error','submitted'));
+        $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$id,'scope'=>'registry','type'=>'tenant_master','subject'=>$id,'expected'=>(int)$panel['target']['revision'],'templates'=>$templateHashes],$secret);
+        return $this->render('tenancy/registry',compact('panel','id','fields','error','submitted','templates'));
     }
 }

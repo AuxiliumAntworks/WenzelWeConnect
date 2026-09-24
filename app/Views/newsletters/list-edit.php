@@ -1,4 +1,4 @@
-<?php use App\Admin\Ui; \page_start('Excel-Liste bearbeiten','Bezeichnung ändern oder Empfänger durch einen neuen Excel-Import ersetzen',null,'Newsletter · Empfängerliste'); ?>
+<?php use App\Admin\Ui; \page_start('Excel-Liste bearbeiten','Bezeichnung ändern oder Empfänger durch einen neuen Excel-Import ersetzen'); ?>
 <link rel="stylesheet" href="/assets/admin/newsletters.css?v=5">
 <?php if (!empty($flash)): ?><?= Ui::alert((string)$flash['message'],$flash['type']==='danger'?'danger':'success') ?><?php endif; ?>
 <form method="post" action="/system/newsletters/lists/edit" enctype="multipart/form-data" class="wc-newsletter-list-form">

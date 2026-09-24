@@ -6,8 +6,8 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
  try{
   const page=await browser.newPage({viewport:{width:1440,height:1100}});
   let state='normal';
-  const sample=(id,title,type,due,overdue=false)=>({id,title,type,label:{lead:'Lead',offer:'Angebot',tender:'Ausschreibung'}[type],meta:'MUS · Muster Logistik GmbH · Graz',due_at:due,overdue,url:'/system/'+type+'/show?id='+id});
-  const items=[sample(1,'Transportangebot nachfassen','lead','2026-09-21 10:00:00',true),sample(2,'Jahresausschreibung 2027 · Region Süd','tender','2026-09-21 16:00:00',true),sample(3,'Rückruf: Zustellung und Zeitfenster abstimmen','lead','2026-09-22 09:30:00'),sample(4,'Ausschreibung Lagerlogistik – Unterlagen einreichen','tender','2026-09-22 14:00:00'),sample(5,'A-2026-1042 · Transport Graz–Hamburg','offer',null)];
+  const sample=(id,title,type,due,overdue=false)=>({id,title,type,label:{lead:'Lead',offer:'Angebot',tender:'Ausschreibung',tender_request:'Preisabfrage'}[type],meta:'MUS · Muster Logistik GmbH · Graz',due_at:due,overdue,url:'/system/'+type+'/show?id='+id});
+  const items=[sample(1,'Transportangebot nachfassen','lead','2026-09-21 10:00:00',true),sample(2,'Jahresausschreibung 2027 · Region Süd','tender','2026-09-21 16:00:00',true),sample(3,'Rückruf: Zustellung und Zeitfenster abstimmen','lead','2026-09-22 09:30:00'),sample(4,'Ausschreibung Lagerlogistik – Unterlagen einreichen','tender','2026-09-22 14:00:00'),sample(5,'A-2026-1042 · Transport Graz–Hamburg','offer',null),sample(6,'Neue interne Preisabfrage <b>Test</b>','tender_request','2026-12-04 10:00:00'),{...sample(7,'Erhaltene Antwort prüfen','tender_request','2026-12-05 11:00:00'),attention:'review'}];
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());
    if(url.pathname.startsWith('/system/workspace/')){
@@ -24,9 +24,10 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
   await page.goto('http://workspace.test/system/test-workspace');
   await page.waitForSelector('.wc-agenda__row');
   await page.evaluate(()=>document.querySelector('table').remove());
-  assert.deepEqual(await page.locator('.wc-agenda__group-title .wc-badge').allTextContents(),['Überfällig','Heute','Freigaben']);
-  assert.equal(await page.locator('.wc-agenda__row').count(),5);
+  assert.deepEqual(await page.locator('.wc-agenda__group-title .wc-badge').allTextContents(),['Überfällig','Heute','Freigaben','Preisabfragen · Antwort ausstehend','Preisabfragen · Ergebnisübernahme ausstehend']);
+  assert.equal(await page.locator('.wc-agenda__row').count(),7);
   assert.equal(await page.locator('.wc-agenda__row .wc-pin-action [uk-icon*="plus"]').count(),5);
+  const requestRow=page.locator('.wc-agenda__row').filter({hasText:'Neue interne Preisabfrage'});assert.match(await requestRow.innerText(),/04.12.2026/);assert.equal(await requestRow.locator('b').count(),0);assert.equal(await requestRow.locator('.wc-pin-action').count(),0);assert.notEqual(await requestRow.getAttribute('draggable'),'true');
   for(const width of [1920,1440,768,390]){
    await page.setViewportSize({width,height:1100});
    await page.waitForTimeout(80);

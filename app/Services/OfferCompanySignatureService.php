@@ -9,6 +9,8 @@ use Throwable;
 final class OfferCompanySignatureService
 {
     public static function values(PDO $pdo, array $offer, array $fallbackValues = [], array $server = []): array {
+        $tenantContacts=new \App\Tenancy\TenantCompanyContacts($pdo);
+        if($tenantContacts->ready())return $tenantContacts->signatureValues($offer,$fallbackValues,$server);
         $values = $fallbackValues;
         $offerId = (int)($offer['id'] ?? $offer['offer_id'] ?? 0);
         $companyId = (int)($offer['offer_company_id'] ?? 0);

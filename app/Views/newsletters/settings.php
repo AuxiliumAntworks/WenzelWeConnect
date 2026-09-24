@@ -1,4 +1,4 @@
-<?php use App\Admin\Ui; \page_start('Newsletter-Einstellungen', 'Versand, Mailingbreite und Grunddesign festlegen', null, 'Einstellungen · Kommunikation'); ?>
+<?php use App\Admin\Ui; \page_start('Newsletter-Einstellungen', 'Versand, Mailingbreite und Grunddesign festlegen'); ?>
 <link rel="stylesheet" href="/assets/admin/newsletters.css?v=18"><link rel="stylesheet" href="/vendor/jodit/jodit.min.css">
 <?php if (!empty($flash)): ?><?= Ui::alert((string)$flash['message'], $flash['type'] === 'danger' ? 'danger' : 'success') ?><?php endif; ?>
 <form method="post" class="wc-newsletter-settings-form"><?= \csrf_field() ?><section class="wc-section"><div class="wc-section__header"><div><h2 class="wc-section__title">Versandbegrenzung</h2><p class="wc-section__subtitle">Das Stundenlimit gilt global und wird in einem rollierenden 60-Minuten-Fenster berechnet.</p></div></div><div class="wc-section__body"><div class="wc-newsletter-settings-grid">

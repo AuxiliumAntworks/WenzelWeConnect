@@ -12,7 +12,7 @@ use App\Services\MonthlyVatCheckService;
 use App\Services\MssqlAddressJobService;
 use App\Services\TrustedNetworkService;
 
-page_start('Hilfesystem', 'Kontextbezogene Hilfe und Hilfe-Center kontrolliert freischalten.', null, 'System & Kontrolle');
+page_start('Hilfesystem', 'Kontextbezogene Hilfe und Hilfe-Center kontrolliert freischalten.');
     if (isset($_GET['saved'])) echo '<div class="uk-alert-success" uk-alert>Die Sichtbarkeit des Hilfesystems wurde gespeichert.</div>';
     if (isset($_GET['error'])) echo '<div class="uk-alert-danger" uk-alert>Die Einstellung konnte nicht gespeichert werden.</div>';
     echo '<div class="uk-grid-medium" uk-grid><div class="uk-width-2-3@m"><form method="post" class="w-form-panel">'.csrf_field().'<h2 class="w-card-title">Sichtbarkeit</h2><p class="w-card-subtitle">Die Auswahl gilt serverseitig für Hilfe-Button, Hilfe-Center, Kontext-Endpunkt und direkte Artikel-URLs.</p><div class="w-help-mode-options uk-margin-top">';

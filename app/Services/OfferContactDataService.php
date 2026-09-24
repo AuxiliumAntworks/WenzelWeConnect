@@ -27,7 +27,13 @@ final class OfferContactDataService
         ];
     }
 
-    public static function companyData(): array {
+    public static function companyData(array $offer=[]): array {
+        $pdo=Database::optionalPdo();
+        if($pdo && (new \App\Tenancy\TenantCompanyContacts($pdo))->ready()) {
+            $service=new \App\Tenancy\TenantCompanyContacts($pdo);
+            $profile=$service->load($service->tenantForOffer($offer));
+            return ['central'=>$profile['central'],'branches'=>$profile['branches']];
+        }
         $central = self::companyDefaults();
         $rawCentral = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'wenzel_company_contact_central_json', '');
         $decodedCentral = $rawCentral !== '' ? json_decode($rawCentral, true) : null;
@@ -57,7 +63,12 @@ final class OfferContactDataService
         return ['central' => $central, 'branches' => $branches];
     }
 
-    public static function companyPdfSettings(): array {
+    public static function companyPdfSettings(array $offer=[]): array {
+        $pdo=Database::optionalPdo();
+        if($pdo && (new \App\Tenancy\TenantCompanyContacts($pdo))->ready()) {
+            $service=new \App\Tenancy\TenantCompanyContacts($pdo);$profile=$service->load($service->tenantForOffer($offer));
+            return ['title'=>$profile['pdf_title'],'page_break_mode'=>$profile['page_break_mode']];
+        }
         $title = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'wenzel_company_contact_pdf_title', 'Firmenkontaktdaten Wenzel'));
         if ($title === '') {
             $title = 'Firmenkontaktdaten Wenzel';
@@ -71,6 +82,7 @@ final class OfferContactDataService
 
     public static function saveCompanyPdfSettings(string $title, string $pageBreakMode): void {
         $pdo = Database::pdo();
+        if((new \App\Tenancy\TenantCompanyContacts($pdo))->ready())throw new \DomainException('Firmendaten ausschließlich über die Mandantenpflege speichern.');
         $title = trim($title) !== '' ? trim($title) : 'Firmenkontaktdaten Wenzel';
         $pageBreakMode = \App\Services\OfferBlockPageFlowService::normalizeMode($pageBreakMode);
         $save = static function(string $key, string $value, string $type, string $label, string $description) use ($pdo): void {
@@ -81,13 +93,14 @@ final class OfferContactDataService
         $save('wenzel_company_contact_page_break_mode', $pageBreakMode, 'string', 'PDF-Seitenumbruch Firmenkontakt', 'Seitenumbruchsteuerung für den Pflichtbaustein Firmenkontakt.');
     }
 
-    public static function companyPageFlowMode(): string {
-        $settings = self::companyPdfSettings();
+    public static function companyPageFlowMode(array $offer=[]): string {
+        $settings = self::companyPdfSettings($offer);
         return (string)$settings['page_break_mode'];
     }
 
     public static function saveCompany(array $central, array $branches): void {
         $pdo = Database::pdo();
+        if((new \App\Tenancy\TenantCompanyContacts($pdo))->ready())throw new \DomainException('Firmendaten ausschließlich über die Mandantenpflege speichern.');
         $save = static function(string $key, string $value, string $label, string $description) use ($pdo): void {
             $stmt = $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at) VALUES (:k,:v,"json",:l,:d,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), label=VALUES(label), description=VALUES(description), is_active=1, updated_at=NOW()');
             $stmt->execute([':k'=>$key, ':v'=>$value, ':l'=>$label, ':d'=>$description]);

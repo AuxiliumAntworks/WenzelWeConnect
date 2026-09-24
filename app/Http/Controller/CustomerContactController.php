@@ -169,6 +169,25 @@ final class CustomerContactController extends AbstractController
         }
     }
 
+    public function createPage(): string
+    {
+        \require_login();
+        Auth::requirePermission('customers.edit');
+        $pdo = Database::pdo();
+        \App\Services\CustomerContactSchemaService::ensure($pdo);
+        $tablesUnavailable = !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')
+            || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_contacts');
+
+        if (!$tablesUnavailable && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->create($pdo);
+        }
+
+        return $this->render('customer-contacts/create', [
+            'tablesUnavailable' => $tablesUnavailable,
+            'error' => (string)($_GET['error'] ?? ''),
+        ]);
+    }
+
     public function edit(): string
     {
         \require_login();
@@ -533,11 +552,22 @@ final class CustomerContactController extends AbstractController
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
 
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $syncContext = [];
+            try {
+                $syncContext = (new CustomerContactAddressBookService())->listContext(
+                    array_map(static fn(array $row): int => (int)$row['id'], $rows),
+                    (int)\current_user_id()
+                );
+            } catch (Throwable $e) {
+                error_log('Customer contact search sync status failed: '.$e->getMessage());
+            }
             $items = [];
-            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            foreach ($rows as $row) {
                 $items[] = [
                     'id' => (int)($row['id'] ?? 0),
                     'customer_id' => (int)($row['customer_id'] ?? 0),
+                    'outlook_sync' => \App\Services\CustomerContactSyncStatusService::forContact($row, $syncContext),
                     'customer_name' => (string)($row['customer_name'] ?? ''),
                     'main_customer_number' => (string)($row['main_customer_number'] ?? ''),
                     'customer_city' => (string)($row['customer_city'] ?? ''),
@@ -588,7 +618,7 @@ final class CustomerContactController extends AbstractController
             $customerStmt = $pdo->prepare('SELECT id FROM customers WHERE id=:customer_id LIMIT 1');
             $customerStmt->execute([':customer_id' => $customerId]);
             if (!$customerStmt->fetchColumn()) {
-                $this->redirect('/system/customer-contacts?error=customer');
+                $this->redirect('/system/customer-contact/create?error=customer');
             }
 
             $contactColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts', true);
@@ -619,13 +649,13 @@ final class CustomerContactController extends AbstractController
                 'updated_by' => \current_user_id(),
             ];
             if (!filter_var($fieldValues['email'], FILTER_VALIDATE_EMAIL)) {
-                $this->redirect('/system/customer-contacts?error=email_required');
+                $this->redirect('/system/customer-contact/create?error=email_required');
             }
             if ($fieldValues['salutation'] === '' || $fieldValues['first_name'] === '' || $fieldValues['last_name'] === '') {
-                $this->redirect('/system/customer-contacts?error=required_fields');
+                $this->redirect('/system/customer-contact/create?error=required_fields');
             }
             if ($birthdayInput !== '' && $birthday === null) {
-                $this->redirect('/system/customer-contacts?error=birthday');
+                $this->redirect('/system/customer-contact/create?error=birthday');
             }
 
             $insertColumns = [];
@@ -657,7 +687,7 @@ final class CustomerContactController extends AbstractController
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT');
             error_log('['.$reference.'] Customer contact create failed: '.$e->getMessage());
-            $this->redirect('/system/customer-contacts?error=save&ref='.rawurlencode($reference));
+            $this->redirect('/system/customer-contact/create?error=save&ref='.rawurlencode($reference));
         }
     }
 

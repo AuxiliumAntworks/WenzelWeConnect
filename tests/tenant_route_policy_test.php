@@ -26,6 +26,9 @@ foreach(['/system/tenders/note-delete','/system/tenders/portals','/tender/reques
 }
 try{App\Tenancy\LegacyTenderAccess::requireLegacy();throw new RuntimeException('Direct legacy tender bypass');}catch(DomainException){}
 foreach([['GET','/system/tenders/document-group-download','groupDownload'],['GET','/system/tenders/documents','index'],['GET','/system/tenders/document-download','download'],['POST','/system/tenders/document-upload','upload'],['POST','/system/tenders/document-delete','remove']] as [$verb,$path,$method]){routeCheck($routes[$verb][$path]['tenantReady']===true&&$routes[$verb][$path]['handler']===[App\Http\Controller\TenantTenderDocumentController::class,$method],'Document route not tenant ready');}
+foreach([['GET','/system/tenders/requests','index'],['POST','/system/tenders/requests','index'],['GET','/system/tenders/request-people','people']] as [$verb,$path,$method]){routeCheck($routes[$verb][$path]['tenantReady']===true&&$routes[$verb][$path]['handler']===[App\Http\Controller\TenantTenderRequestController::class,$method],'Draft route not tenant ready');}
+routeCheck($routes['GET']['/system/tenders/inbox']['tenantReady']===true&&$routes['GET']['/system/tenders/inbox']['handler']===[App\Http\Controller\TenantTenderInboxController::class,'index'],'Inbox route not tenant ready');
+routeCheck($routes['GET']['/system/tenders/request-history']['tenantReady']===true&&$routes['GET']['/system/tenders/request-history']['handler']===[App\Http\Controller\TenantTenderRequestHistoryController::class,'index'],'History route not tenant ready');
 $unusedPdo=new PDO('sqlite::memory:');
 foreach([
  fn()=>App\Services\TenderWriteService::create($unusedPdo,[],1),

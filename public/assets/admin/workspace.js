@@ -295,23 +295,26 @@
       const [ymd, hms = ''] = item.due_at.split(' ');
       const [year, month, day] = ymd.split('-');
       const time = element('time', hms.slice(0, 5)); time.dateTime = item.due_at.replace(' ', 'T');
-      date.append(time, element('small', item.overdue ? `${day}.${month}.${year}` : 'Heute'));
-    } else date.append(element('span', 'Offen'), element('small', 'Freigabe'));
+      date.append(time, element('small', item.overdue || item.type === 'tender_request' ? `${day}.${month}.${year}` : 'Heute'));
+    } else date.append(element('span', 'Offen'), element('small', item.type === 'tender_request' ? (item.attention === 'review' ? 'Ergebnisübernahme ausstehend' : 'Antwort ausstehend') : 'Freigabe'));
     const content = element('div', undefined, 'wc-agenda__content');
     const title = element('a', item.title, 'wc-agenda__title'); title.href = item.url;
     content.append(title, element('span', item.meta, 'wc-agenda__meta'));
     const type = element('span', item.label, 'wc-badge wc-badge--neutral');
     const actions = element('div', undefined, 'wc-actions wc-agenda__actions');
     const open = element('a', item.type === 'offer' ? 'Prüfen' : 'Öffnen', 'wc-button wc-button--secondary'); open.href = item.url;
-    const pin = pinButton(item);
-    actions.append(open, pin); row.append(date, content, type, actions); draggable(row, item); return row;
+    actions.append(open);
+    if (item.type !== 'tender_request') { actions.append(pinButton(item)); draggable(row, item); }
+    row.append(date, content, type, actions); return row;
   }
   function renderToday(data, list) {
     list.replaceChildren();
     const groups = [
-      { title: 'Überfällig', tone: 'danger', icon: 'warning', items: data.items.filter(item => item.overdue) },
-      { title: 'Heute', tone: 'neutral', icon: 'clock', items: data.items.filter(item => !item.overdue && item.type !== 'offer') },
-      { title: 'Freigaben', tone: 'warning', icon: 'file-edit', items: data.items.filter(item => !item.overdue && item.type === 'offer') }
+      { title: 'Überfällig', tone: 'danger', icon: 'warning', items: data.items.filter(item => item.overdue && item.type !== 'tender_request') },
+      { title: 'Heute', tone: 'neutral', icon: 'clock', items: data.items.filter(item => !item.overdue && item.type !== 'offer' && item.type !== 'tender_request') },
+      { title: 'Freigaben', tone: 'warning', icon: 'file-edit', items: data.items.filter(item => !item.overdue && item.type === 'offer') },
+      { title: 'Preisabfragen · Antwort ausstehend', tone: 'warning', icon: 'comments', items: data.items.filter(item => item.type === 'tender_request' && item.attention !== 'review') },
+      { title: 'Preisabfragen · Ergebnisübernahme ausstehend', tone: 'warning', icon: 'check', items: data.items.filter(item => item.type === 'tender_request' && item.attention === 'review') }
     ];
     groups.filter(group => group.items.length).forEach((group, index) => {
       const block = element('div', undefined, 'wc-agenda__group');
@@ -340,7 +343,7 @@
       const alert = element('div', undefined, 'wc-alert wc-alert--warning'); alert.setAttribute('role', 'status');
       alert.append(element('span', '!'), element('span', `Nicht verfügbar: ${data.unavailable.join(', ')}. Die Übersicht ist unvollständig.`)); list.prepend(alert);
     }
-    if (data.more) list.append(element('p', 'Weitere fällige Vorgänge sind in den Fachlisten verfügbar.', 'wc-section__subtitle'));
+    if (data.more) list.append(element('p', 'Weitere Vorgänge sind in den Fachlisten und unter Meine Preisabfragen verfügbar.', 'wc-section__subtitle'));
   }
   let todayLoading = false;
   async function loadToday() {

@@ -511,7 +511,7 @@ final class OfferFreightSpotService
         $lines[] = self::boolValue($row['adr'] ?? '0') ? 'Gefahrengut (ADR)' : 'kein Gefahrengut (ADR)';
         $lines[] = self::boolValue($row['b2c'] ?? '0') ? 'Zustellung B2C' : 'Zustellung B2B';
         $lines[] = self::boolValue($row['aviso'] ?? '0') ? 'Aviso' : 'kein Aviso';
-        if (self::boolValue($row['pallet_exchange'] ?? '0')) { $lines[] = 'Lademitteltausch'; }
+        $lines[] = self::boolValue($row['pallet_exchange'] ?? '0') ? 'Lademitteltausch' : 'Kein Palettentausch';
         if ($type !== 'ftl') {
             $lines[] = self::boolValue($row['tail_lift'] ?? '0') ? 'Ladebordwand' : 'keine Ladebordwand';
         }

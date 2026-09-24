@@ -617,3 +617,42 @@ Ausschreibungen, ZIP-Ergänzung 23.09.2026: Gruppen-Download nun lokal mandanten
 
 
 Ausschreibungen, Ergänzung 23.09.2026: nachvollziehbares Entfernen ungenutzter neuer Dokumente lokal umgesetzt (Migration 040). Dateien/Belege bleiben erhalten; entfernte Einträge sind aus Liste, Einzel- und ZIP-Download ausgeschlossen. Verknüpfte sowie Ergebnis-/Archivstände geschützt; Altbestände, Wiederherstellungsoberfläche und physische Bereinigung weiterhin offen.
+
+
+Ausschreibungen, Versionierung 23.09.2026: lineare Dokumentfolge lokal umgesetzt (Migration 041), unveränderliche Vorversionen und feste Gruppe; nur jüngster ungenutzter Stand fortschreibbar. Rechte, Replay, Konflikte, Dateierhalt und Rollback nachgewiesen. Fachlich verwendete sowie geschützte Stände und Altbestände bleiben ausgeschlossen.
+
+
+Ausschreibungen, Preisabfrage-Entwürfe 23.09.2026: interne Benutzerempfänger, exakte Dokumentstände und transaktionale Anlage lokal nachgewiesen (Migration 042). Kein Versand/Linkfreigabe; Bearbeitung/Storno, Antworten und Anhänge weiter offen. Rechte bleiben konfigurierbar, keine festen Rollenzuweisungen.
+
+
+Preisabfrage-Entwürfe, Ergänzung 23.09.2026: Bearbeiten/Storno lokal geprüft (Migration 043), aktueller Empfänger-/Dokumentzugriff, signierte Version und atomare Änderungshistorie. Versand-/Antwortaktivität geschützt; Storno erhält Verknüpfungen. Wiedereröffnung, Versand/Antworten und Historienoberfläche bleiben offen.
+
+
+Preisabfragen, interne Bearbeitung 23.09.2026: Bereitstellung ohne Zustellung und Textantwort des zugeordneten Empfängers lokal nachgewiesen. Aktuelle Mandanten-/Dokumentrechte, Gesprächsversion, Replay und Audit-Rollback geprüft. Keine neue Migration. Benachrichtigung, Anhänge, Ergebnisübernahme und Abschluss/Widerruf bleiben offen.
+
+
+Preisabfragen, Ergebnisübernahme 23.09.2026: konkrete Empfängerantwort lokal als Ergebnis übernehmbar; signierter Gesprächsstand, aktuelle Schreibrechte, atomare Ergebnis-/Bearbeiter-/Zeitpunktzuordnung und Abschluss für weitere Antworten. Lesender Verlauf bleibt erhalten. Keine neue Migration; keine automatische Kalkulationsübernahme. Antwortanhänge, Versand und Wiedereröffnung weiterhin offen.
+
+
+Preisabfragen, Antwortanhänge 23.09.2026: mandantenbezogene feste Antwort-/Dokumentverknüpfungen mit Prüfsumme lokal umgesetzt (`tenant_tender_reply_documents`, Migration `044_local_tenant_tender_reply_documents.sql`). Maximal zehn bestehende Uploadstände pro neuer Textantwort; aktuelle Dokumentrechte, gleiche Ausschreibung, Integrität und Ergebnisübernahme nachgewiesen. Direkter Upload im Antwortformular und externe Zustellung bleiben offen.
+
+
+Preisabfragen, direkter Antwort-Upload 23.09.2026: neue Dateien können gemeinsam mit der Textantwort gespeichert werden, zusätzlich zu bestehenden Dokumentständen. Zuordnung bleibt mandanten-/ausschreibungsbezogen; Dokument-Schreibrecht für neue Dateien, feste Verwendung und Prüfsummen. Maximal zehn Anhänge, 20 MiB je neuer Datei/32 MiB neue Dateien insgesamt sowie niedrigere Servergrenzen. Lokal in MariaDB und Browser geprüft; keine neue Migration, keine Produktivfreigabe.
+
+
+Preisabfragen, persönlicher Posteingang 23.09.2026: ausschließlich zugeordnete interne offene/abgeschlossene Anfragen im aktiven Mandanten, einschließlich Suche und Zählung unter aktuellem Leserecht. Mandant und Elternbezug im Schreibbeleg müssen übereinstimmen. Keine Token-/Dokumentprojektion, keine automatische Benachrichtigung. Lokal implementiert und geprüft, keine neue Migration.
+
+
+Preisabfragen, Ereignishistorie 23.09.2026: mandantenbezogene Anlage-/Änderungsbelege in lesender Ansicht verfügbar, mit Aktion, Zeitpunkt und aktuellem Benutzernamen. Anfrage, Ausschreibung und Beleg strikt zugeordnet; Suche nach fremden IDs verschafft keinen Zugriff. Keine Rohpayloads oder Dokumentinformationen. Lokal geprüft, keine neue Migration. Historischer Feldvergleich weiterhin offen.
+
+
+Preisabfragen, Schreibtisch-Hinweise 23.09.2026: persönliche unbeantwortete interne Anfragen werden im aktiven Mandanten als aktuelle Arbeitshinweise angezeigt. Empfänger-/Eltern-/Schreibbeleg- und Lesefilter gemeinsam mit dem Posteingang; keine neue Datenhaltung, keine E-Mail oder Ungelesen-Semantik. Lokal in Datenbank, Controller und Browser geprüft.
+
+
+Preisabfragen, Ergebnishinweise 23.09.2026: ursprüngliche Ersteller erhalten im lokalen Schreibtisch Hinweise auf Antworten des zugeordneten Empfängers bis zur Ergebnisübernahme. Neue Posteingangsauswahl „Meine Anfragen mit Antwort“ nutzt dieselben Mandanten-/Eltern-/Lesefilter; mehrere Antworten erzeugen keine Duplikate. Kein Rechtezuwachs oder neuer Versandkanal.
+
+
+Preisabfragen, Rückzug 24.09.2026: lokale offene interne Anfragen unter bestehenden Schreibrechten mit Pflichtbegründung nach `withdrawn` abschließbar. Status/Beleg atomar, Antworten/Dateien erhalten; weitere Antworten und Ergebnisübernahme gesperrt. Lesender Empfängerfilter „Zurückgezogen“ ergänzt. Keine neue Migration, keine Wiedereröffnung oder externe Zustellung.
+
+
+Preisabfragen, Mehrbenutzer-Nachweis 24.09.2026: interner Ablauf zusätzlich mit normalen Ersteller-/Empfängerkonten in getrennten echten Browsersitzungen nachgewiesen. Gesperrter Benutzer, Mandantengrenze, CSRF-/Benutzerbindung, sofortiger Rechteentzug, Antwortanhang und Ergebnisabschluss geprüft. Lokaler synthetischer Nachweis, keine neue Produktivfreigabe.

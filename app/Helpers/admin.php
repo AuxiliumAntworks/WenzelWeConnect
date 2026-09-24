@@ -61,7 +61,7 @@ function view_footer(): void { Layout::htmlEnd(); }
 }
 
 if (!function_exists('page_start')) {
-function page_start(string $title, string $subtitle = ''): void { Layout::pageStart($title, $subtitle, Auth::user()); }
+function page_start(string $title, string $subtitle = '', bool $compact = false): void { Layout::pageStart($title, $subtitle, Auth::user(), null, $compact); }
 }
 
 if (!function_exists('page_end')) {

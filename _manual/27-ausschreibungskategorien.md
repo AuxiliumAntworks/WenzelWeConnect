@@ -66,3 +66,7 @@ Die Übersicht enthält keinen Löschen-Button mehr. Der Bleistift rechts öffne
 Unter `/system/settings/tender-categories` stehen bestehende Kategorien in einer gemeinsamen, direkt bearbeitbaren Übersicht. Jede Zeile speichert ausschließlich ihre eigene Kategorie; aktive und inaktive Einträge werden gezählt. Auf kleinen Bildschirmen werden die beschrifteten Felder untereinander dargestellt. Die Neuanlage hat einen getrennten Abschnitt. Rechte, Sortierlogik und Behandlung inaktiver Kategorien bleiben unverändert.
 
 Bereitstellung: aktualisierte View `app/Views/settings/tender-categories.php`; keine neue Migration oder Assets. Regression: `php tests/tender_category_settings_test.php` und `node tests/tender_category_settings_browser_test.js` (Playwright).
+
+## Abschlussstatus und Dashboard
+
+Unter Einstellungen → Ausschreibungsstati kann je Status „Abgeschlossen“ gesetzt oder entfernt werden. „Heute dran“ berücksichtigt diese Einstellung auch für eigene Statuswerte wie „Nicht angeboten“ und blendet abgeschlossene Ausschreibungen aus. Die Einstellung „Aktiv“ ist davon unabhängig. Die Änderung gilt nach Neuladen; bestehende Statusdefinitionen werden nicht automatisch geändert.

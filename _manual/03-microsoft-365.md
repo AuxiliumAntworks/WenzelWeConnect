@@ -140,6 +140,11 @@ Für Antworten und Weiterleiten aus einer Shared Mailbox werden zusätzlich `Mai
 
 Für den bewussten Kontaktabgleich wird `Contacts.ReadWrite` ergänzt. Die Queue läuft über `customer-contact-address-book-sync` minütlich. Nicht pauschal allen Benutzern zusätzliche Scopes erteilen.
 
+Beim Anlegen und Bearbeiten eines Kundenkontakts wird nach dem Speichern sofort die Queue für genau diesen Kontakt verarbeitet (bis 100 zugeordnete Benutzer). Die bestehende Außendienst-Zuordnung und persönliche Freigabe bleiben Voraussetzung. Ist der Queue-Worker bereits aktiv oder schlägt die Übertragung fehl, übernimmt weiterhin der minütliche Cronjob mit den bestehenden Wiederholungen. Der lokale Kontakt bleibt gespeichert; Outlook-Ausfälle dürfen keine erneute Kontaktanlage erfordern. Der Speichervorgang kann durch den unmittelbaren Microsoft-Aufruf länger dauern.
+
+Die Kontaktliste kennzeichnet den Status im **persönlichen Outlook-Adressbuch** auch in Livesuchergebnissen: grün „Synchronisiert“, gelb „Ausstehend“ bzw. „Änderungen ausstehend“, rot „Fehler“ sowie „Nicht synchronisiert“, „Nicht zugeordnet“ oder bei fehlgeschlagener Statusabfrage „Status unbekannt“. Der Status ist keine globale Bestätigung für alle Benutzer. Änderungen nach dem letzten Übertragungszeitpunkt gelten als ausstehend. Die Anzeige wird beim erneuten Laden bzw. Suchen aktualisiert. Fehlerdetails und Wiederholungen sind weiterhin unter der Adressbuch-Synchronisierung prüfbar. Keine Migration oder neue Berechtigung erforderlich.
+
+
 ### Tokenverwaltung
 
 Das neue Mehrkontenmodell speichert Access-/Refresh-Tokens AES-256-GCM-verschlüsselt in `user_m365_connections`. Der Schlüssel wird aus dauerhaftem Anwendungsschlüsselmaterial abgeleitet. Refresh-Anfragen senden absichtlich keinen neuen Scope und können Rechte dadurch nicht still erweitern.

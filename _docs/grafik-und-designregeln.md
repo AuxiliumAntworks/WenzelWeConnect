@@ -38,6 +38,23 @@ Referenzen in benannte, wiederverwendbare UI-Elemente.
 - Bedienoberflächen müssen auch mit langen echten Daten, vielen Einträgen und auf mobilen Geräten funktionieren.
 - Farbe darf nie der einzige Statusindikator sein.
 
+## Mandantenumschaltung in Einstellungen
+
+- Mandantenreiter verwenden die gemeinsame Kennzeichnung `wc-tenant-switcher` an der Navigation, kombiniert mit der globalen Tab-Komponente.
+- Der aktive Mandant erhält einen hellblauen Hintergrund über `--wc-color-record-highlight` und einen Rand über `--wc-color-record-accent`; die Schrift bleibt dunkel. Diese Markierung bleibt auch beim Hover erhalten.
+- Die aktive Auswahl wird zusätzlich mit `aria-current="page"` ausgezeichnet; Tastaturfokus bleibt sichtbar. Inaktive Mandanten verwenden die neutrale Tab-Darstellung.
+- Reiter sind bündig mit dem Seiteninhalt und haben den Abstand der globalen Tab-Komponente. Keine lokalen Farbwerte oder grünen Primärbuttons für die Mandantenauswahl.
+- Die Regel gilt für Unternehmensvorgaben, Mandantendesign/Musterseiten, Menüstruktur und operative Mandanteneinstellungen.
+
+## Grundwerte und Vererbung
+
+- Gemeinsame Vorgaben stehen im ersten Reiter „Grundwert“ vor den Mandanten. Die aktive Auswahl folgt derselben hellblauen Markierung wie die Mandantenreiter.
+- Grundwerte werden vererbt, solange ein Mandant keine eigene Vorgabe festgelegt hat. Änderungen wirken auf erbende Mandanten; explizit gespeicherte Mandantenwerte bleiben bestehen, auch wenn sie zufällig dem Grundwert entsprechen.
+- Die Oberfläche zeigt die Quelle ausdrücklich mit „Grundwert verwenden“ oder „Eigene Werte“. Bei Vererbung werden die wirksamen Werte angezeigt und die lokalen Eingaben deaktiviert. Ein Wechsel wird erst durch Speichern wirksam.
+- „Grundwert verwenden“ stellt die laufende Vererbung wieder her; es ist keine einmalige Kopie. Zusammengehörige kleine Einstellungsgruppen dürfen gemeinsam umgeschaltet werden (z. B. Zahlungsziel/Fakturenlauf), ansonsten ist die Quelle je Einstellung auszuweisen.
+- Bereits gespeicherte Geschäftsdaten werden durch eine Grundwertänderung nicht umgeschrieben. Zugangsdaten, Berechtigungen und Nummernkreis-Zähler sind von allgemeiner Vererbung ausgeschlossen.
+- Gemeinsame Grundwerte ändern nur ausdrücklich berechtigte Administratoren; bei den Unternehmensvorgaben SYSADMIN. Formularbindung und Versionsprüfung schließen die Version des Grundwerts ein.
+
 ## Globale Hilfsicons
 
 - Unterstützende Icon-Aktionen wie Schreibtisch-Plus und kontextbezogene Hilfe verwenden gemeinsam `wc-helper-icon` aus dem globalen Design-System.
@@ -99,6 +116,7 @@ Das Headerdesign der Ansprechpartnerübersicht ist das zulässige gemeinsame Sta
 - Links stehen ein kleiner, kräftiger Kicker in Großbuchstaben, darunter der dunkle, fette Seitentitel als einzige H1 und anschließend ein ruhiger Untertitel in der zentralen Sekundärtextfarbe. Die Dachzeile benennt den fachlichen Bereich, beispielsweise „Leads“ über „Meine Leads“ oder „Ansprechpartner“ über der Kontaktübersicht. „Admin-Bereich“ ist als Dachzeile grundsätzlich unpassend. Die Zuordnung erfolgt zentral in `App\Admin\PageHeaderContext` anhand des URL-Bereichs; explizite fachliche Dachzeilen (etwa das anbietende Unternehmen) haben Vorrang. „WeConnect“ dient nur als Rückfall für unbekannte Bereiche.
 - Rechts liegt das originale Wenzel-Icon als übergroßes, sehr hellgraues Hintergrundmotiv. Es darf an den Headergrenzen beschnitten werden; seine Proportionen und originale Geometrie bleiben erhalten. Markenasset und Farben werden zentral eingebunden, nicht pro Seite nachgezeichnet oder dupliziert.
 - Die gemeinsame Headerhöhe beträgt 160 px am Desktop und 220 px bis einschließlich 960 px Ansichtsbreite. Die daraus entstehende freie Fläche ist Teil des Standardmusters und kein Designverstoß.
+- Für kurze Einstellungsformulare ist die ausdrücklich aktivierte Variante `wc-page-header--compact` zulässig: inhaltsabhängige Höhe, kompakter Token-Abstand, unveränderte Titel-/Aktionsstruktur. Aktivierung über `page_start(..., compact: true)`; andere Seiten behalten die gemeinsame feste Headerhöhe.
 - Lange Titel, Untertitel und optionale Aktionen bleiben ohne Überlagerung lesbar beziehungsweise per Scrollen und Tastatur erreichbar. Mobil stehen Headeraktionen unter dem Titel über die volle Breite.
 - Das Motiv bleibt rein dekorativ, ist für assistive Technik ausgeblendet und fängt keine Zeigerereignisse ab. Textkontrast, Fokusmarkierungen und Bedienbarkeit dürfen nicht beeinträchtigt werden.
 - Filter und fachliche Inhalte folgen außerhalb des Headers. Das Motiv ist ausschließlich im gemeinsamen Seitenheader zugelassen, nicht als Dekoration weiterer Karten oder Arbeitsflächen.

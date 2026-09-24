@@ -13,7 +13,10 @@ namespace App\Auth {
  }
 }
 namespace App\Core {final class Database {public static function pdo():\PDO{return new class extends \PDO{public function __construct(){}};}}}
-namespace App\Tenancy {final class TenantCustomerRelation {public static ?array $scope=['tenant'=>1,'workspace'=>'rev'];public static function context(\PDO $pdo):?array{return self::$scope;}}}
+namespace App\Tenancy {
+ final class OfferReadMode {public static bool $enabled=true;public static function enabled():bool{return self::$enabled;}}
+ final class TenantTenderInbox {public static int $calls=0;public function __construct(\PDO $pdo){} public function attention(int $actor,int $tenant):array{self::$calls++;return ['items'=>[['type'=>'tender_request','id'=>12,'due_at'=>'2027-01-01 12:00:00','title'=>'Assigned request']],'more'=>true];}}
+ final class TenantCustomerRelation {public static ?array $scope=['tenant'=>1,'workspace'=>'rev'];public static function context(\PDO $pdo):?array{return self::$scope;}}}
 namespace App\Services {
  final class WorkspaceEntityService {
   public const TYPES=['lead'=>'Lead','contact'=>'Kontakt','offer'=>'Angebot','tender'=>'Ausschreibung','customer'=>'Kunde'];
@@ -52,6 +55,10 @@ namespace {
  request('pins',[],array_replace($body,['items'=>'{broken']),'POST');check(http_response_code()===422&&Pins::$items===$before,'Invalid JSON prevents mutation');
  Entities::$denied=[1];check(request('pins')['items']===[],'Revoked records disappear');
  request('pins',[],$body,'POST');check(http_response_code()===409&&Pins::$items===$before,'Unauthorized records cannot be pinned');
+ $today=request('today');check(count(array_filter($today['items'],fn($item)=>$item['type']==='tender_request'))===1&&$today['more'],'Tender attention merged into agenda');
+ $calls=App\Tenancy\TenantTenderInbox::$calls;Auth::$grants['tenders.view']=false;request('today');check(App\Tenancy\TenantTenderInbox::$calls===$calls,'Missing legacy tender grant bypassed');Auth::$grants['tenders.view']=true;
+ App\Tenancy\OfferReadMode::$enabled=false;request('today');check(App\Tenancy\TenantTenderInbox::$calls===$calls,'Pilot hints leaked to legacy mode');App\Tenancy\OfferReadMode::$enabled=true;
+ request('today',['workspace'=>'old']);check(http_response_code()===409&&App\Tenancy\TenantTenderInbox::$calls===$calls,'Stale workspace queried tender attention');
  Auth::$viewAs=true;request('search',['q'=>'Muster']);check(http_response_code()===403,'View-as denied');Auth::$viewAs=false;
  Auth::$impersonating=true;request('pins');check(http_response_code()===403,'Impersonation denied');Auth::$impersonating=false;
  Auth::$actor=0;request('pins');check(http_response_code()===403,'Anonymous denied');Auth::$actor=7;

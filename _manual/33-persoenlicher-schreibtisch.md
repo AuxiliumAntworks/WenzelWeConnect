@@ -30,9 +30,11 @@ Bei offenem Angebot wird zusätzlich geprüft, ob rechts daneben Schreibtischbre
 
 „Heute dran“ erscheint im Dashboard und im lokalen Mandanten-Arbeitsbereich. Grundlage ist der Kalendertag Europe/Vienna:
 
-- Leads: dem Benutzer verantwortlich zugeordnet, nicht gelöscht/abgeschlossen; Wiedervorlage, ersatzweise Starttermin, liegt spätestens heute. Individuell geschlossene Status werden berücksichtigt.
-- Ausschreibungen: Benutzer ist Eigentümer oder sein verknüpfter interner Kontakt ist als Innen-/Außendienst zugeordnet; Abgabefrist spätestens heute. Erledigte, abgegebene, gewonnene, verlorene und stornierte Vorgänge entfallen.
-- Freigaben: noch angeforderte Angebote mit einer offenen persönlichen Freigabe gemäß bestehender Kontaktzuordnung. Im lokalen Mandantenmodus bleibt diese bisher nicht freigegebene Fachfunktion ausgeschaltet.
+- Leads: dem Benutzer verantwortlich zugeordnet, nicht gelöscht/abgeschlossen; Wiedervorlage, ersatzweise Starttermin, liegt spätestens heute. Maßgeblich ist „Abgeschlossen“ im Leadstatus (`lead_statuses.is_closed`); ein gesetzter Abschlusszeitpunkt schließt den Lead ebenfalls aus.
+- Ausschreibungen: Benutzer ist Eigentümer oder sein verknüpfter interner Kontakt ist als Innen-/Außendienst zugeordnet; Abgabefrist spätestens heute. Die Einstellung „Abgeschlossen“ (`tender_statuses.is_final`) bestimmt, welche Stati entfallen; auch eigene und deaktivierte Abschlussstati werden berücksichtigt.
+- Freigaben: noch angeforderte Angebote mit einer offenen persönlichen Freigabe gemäß bestehender Kontaktzuordnung. Als abgeschlossen konfigurierte Angebotsstati (`offer_statuses.is_final`) entfallen auch bei noch offenen Freigabeanforderungen. Im lokalen Mandantenmodus bleibt diese bisher nicht freigegebene Fachfunktion ausgeschaltet.
+
+Die Statusverwaltung ist maßgeblich, nicht eine feste Liste technischer Statusschlüssel. Änderungen wirken beim nächsten Laden der Tagesübersicht. Unter **Einstellungen → Ausschreibungsstati** (`/system/settings/tender-statuses`) je Status „Abgeschlossen“ setzen oder entfernen. Für „Nicht angeboten“ das Häkchen setzen, wenn der Vorgang beendet ist. „Aktiv“ steuert separat die Auswahlverfügbarkeit. Bestehende Einstellungen werden nicht automatisch überschrieben; keine Migration nötig. Suche und persönliche angeheftete Verweise behalten abgeschlossene Vorgänge.
 
 Die globale Komponente `wc-agenda` zeigt „Überfällig“, „Heute“ und „Freigaben“ mit Zeit/Datum, Vorgang, Firmenbezug und Öffnen-/Prüfen-Aktion. Fünf Zeilen pro Gruppe sind zunächst sichtbar; weitere können eingeblendet werden. Die Datenabfrage begrenzt jede Vorgangsart auf 20 Einträge und meldet darüber hinausgehende Ergebnisse. Kein erfundener Vollständigkeitszähler. Bei Ladefehlern erscheint kein irreführender Erledigt-Zustand. „Aktualisieren“ lädt neu. Beispiel im Design-System-Katalog unter `#agenda`.
 
@@ -68,3 +70,17 @@ Der rechte Bereich steht auf allen internen Seiten mit dem gemeinsamen Seitenlay
 Die Ziele sind in `offer-pane.js` explizit freigegeben und benötigen eine positive Objekt-ID; Ansprechpartner und Kundenadressen zusätzlich eine positive Kunden-ID. Bestehende Zugriffsprüfungen laufen weiterhin beim Laden der originalen Seite. Anlage-, Lösch-, Versand-, Export- und andere Aktionslinks werden nicht als Detailaufruf behandelt. Links mit „neuer Tab“, Download oder gedrückten Modifikatortasten behalten ihre Browserfunktion. Für bewusst eigenständig navigierende Bereiche steht `data-detail-pane-disabled` zur Verfügung.
 
 Die rechte Ansicht merkt sich auch den Wechsel zu einer anderen Objektart, einschließlich Queryparametern und Sprungziel. Schließen oder Wechseln fragt bei ungespeicherten Eingaben nach. Unterhalb der Breitenregel erfolgt der normale Seitenwechsel; Verkleinern eines bereits offenen Bereichs erhält dessen Eingaben als Überlagerung. Die Browserregression `detail_pane_global_browser_test.js` gleicht sämtliche bestehenden `/show`- und `/edit`-Routen mit dem Verhalten ab und prüft zusätzlich Preisanfragen, Ansprechpartner, automatisch erkannte Zeilen, Kontextparameter und Eingabeschutz.
+
+
+## Interne Preisabfragen im lokalen Mandantenpilot
+
+„Heute dran“ ergänzt die Gruppe „Preisabfragen · Antwort ausstehend“. Dort erscheinen dem aktuellen Benutzer zugeordnete intern bereitgestellte Anfragen ohne eigene Antwort, auch vor ihrer Rückmeldefrist. „Öffnen“ führt direkt zur Unterhaltung. Nach Antwort entfällt der Hinweis; bis zur Ergebnisübernahme bleibt der Vorgang unter Ausschreibungen → Meine Preisabfragen → Offen sichtbar. Die Anzeige behauptet keinen Ungelesen- oder Zustellstatus.
+
+Voraussetzungen: aktiver lokaler Mandantenpilot, `tenders.view`, gültiger Arbeitsbereich und aktuelles Ausschreibungsleserecht. Zum Antworten gelten die zusätzlichen Schreibrechte des Fachablaufs. Es werden höchstens 20 Hinweise geladen; weitere Anfragen sind im Posteingang erreichbar. Hinweise werden beim Laden oder über Aktualisieren neu ermittelt, ohne Cronjob, E-Mail oder Benachrichtigungstabelle. Ein fehlgeschlagener Teilabruf wird als unvollständige Übersicht kenntlich gemacht. Keine neue Migration oder Produktivbereitstellung.
+
+
+### Eingegangene Antworten auf eigene Preisabfragen
+
+„Preisabfragen · Ergebnisübernahme ausstehend“ zeigt selbst erstellte interne Anfragen mit einer Antwort des zugeordneten Empfängers. Maßgeblich ist der ursprüngliche Anlagebeleg. Mehrere Antworten erzeugen keinen doppelten Hinweis. „Öffnen“ führt zur Unterhaltung; die Ergebnisübernahme selbst benötigt weiterhin die dort geprüften Schreib- und gegebenenfalls Dokumentrechte. Der Hinweis überträgt keine Rechte und macht den Ersteller nicht zum einzigen zulässigen Bearbeiter.
+
+Unter Ausschreibungen → Meine Preisabfragen → „Meine Anfragen mit Antwort“ steht die vollständige Liste mit Suche und Seiten zur Verfügung. Nach Ergebnisübernahme entfallen Hinweis und Eintrag in dieser Auswahl. Die Empfängeransichten bleiben unverändert. Maximal 20 Hinweise je Gruppe (Antwort beziehungsweise Ergebnisübernahme ausstehend), somit bis zu 40 Preisabfrage-Hinweise pro Abruf. Keine neue Migration oder Zustellung per E-Mail/Push; weiterhin ausschließlich lokaler Pilot.

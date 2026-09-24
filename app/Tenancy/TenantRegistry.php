@@ -36,9 +36,10 @@ final class TenantRegistry
         return ['tenants'=>$tenants,'target'=>$target,'history'=>$s->fetchAll(PDO::FETCH_ASSOC)];
     }
 
-    public function save(int $actor, int $id, int $expected, string $code, string $name, ?string $entryDomain=null): int
+    public function save(int $actor, int $id, int $expected, string $code, string $name, ?string $entryDomain=null, int $template=0, string $templateHash=''): int
     {
         $name=trim($name);
+        if ($template < 0 || ($id > 0 && $template !== 0)) throw new InvalidArgumentException('Einrichtungsvorlagen können nur bei der Anlage übernommen werden.');
         $domainProvided=$entryDomain!==null;
         $entryDomain=TenantDomain::normalize($entryDomain??'');
         if($name==='' || mb_strlen($name)>190 || preg_match('/[\x00-\x1f\x7f]/u',$name))throw new InvalidArgumentException('Bitte einen Namen mit höchstens 190 Zeichen eingeben.');
@@ -48,6 +49,7 @@ final class TenantRegistry
         try {
             $this->authorize($actor,true);
             $before=null;
+            $setup=null;
             if($id) {
                 $s=$this->pdo->prepare('SELECT code,name,entry_domain,access_enabled,revision FROM app_tenants WHERE id=? FOR UPDATE');$s->execute([$id]);$before=$s->fetch(PDO::FETCH_ASSOC);
                 if(!$before)throw new DomainException('Mandant nicht gefunden.');
@@ -61,8 +63,10 @@ final class TenantRegistry
                 $s=$this->pdo->prepare('INSERT INTO app_tenants (code,name,entry_domain,access_enabled) VALUES (?,?,?,0)');$s->execute([$code,$name,$entryDomain]);
                 // AuditedPDO can insert its own audit row after the tenant insert.
                 $s=$this->pdo->prepare('SELECT id FROM app_tenants WHERE code=?');$s->execute([$code]);$id=(int)$s->fetchColumn();
+                if ($template > 0) $setup=(new TenantSetupTemplates($this->pdo))->applyToNewTenant($actor,$id,$template,$templateHash);
             }
             $after=['code'=>$code,'name'=>$name,'entry_domain'=>$entryDomain,'access_enabled'=>(int)($before['access_enabled']??0),'revision'=>$before?((int)$before['revision']+1):0];
+            if ($setup !== null) $after['setup_template']=$setup;
             $s=$this->pdo->prepare('INSERT INTO tenant_registry_audit (tenant_id,actor_id,before_values,after_values) VALUES (?,?,?,?)');
             $s->execute([$id,$actor,$before?json_encode($before,JSON_THROW_ON_ERROR):null,json_encode($after,JSON_THROW_ON_ERROR)]);
             $this->pdo->commit();return $id;

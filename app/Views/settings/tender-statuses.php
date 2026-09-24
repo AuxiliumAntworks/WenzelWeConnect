@@ -18,7 +18,8 @@
             <button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button>
         </div>
     </div>
-    <div class="uk-alert-primary" uk-alert><strong>Automatik:</strong> <code>approval</code> wird nach erfolgreichem Versand zur Freigabe gesetzt, <code>submitted</code> nach Kundenversand oder dokumentiertem Portal-Upload. „Abgeschlossen“ stoppt die Ausschreibungs-Reminder.</div>
+    <div class="uk-alert-primary" uk-alert><strong>Abschlussstatus:</strong> Mit „Abgeschlossen“ legen Sie je Status fest, ob die Bearbeitung beendet ist. Diese Ausschreibungen entfallen in „Heute dran“ und erreichen 100 % Fortschritt. Kennzeichnen Sie beispielsweise „Nicht angeboten“ als abgeschlossen, wenn keine weitere Bearbeitung erforderlich ist. „Aktiv“ steuert die Verfügbarkeit des Status, nicht den Abschluss.</div>
+    <p class="w-muted">Nach erfolgreichem Versand zur Freigabe wird der Status „Zur Freigabe gesendet“ gesetzt, nach Kundenversand oder dokumentiertem Portal-Upload „Abgegeben“.</p>
     <div class="uk-overflow-auto">
         <table class="uk-table uk-table-divider uk-table-small w-admin-table">
             <thead><tr><th style="width:90px">Sort.</th><th>Technischer Schlüssel</th><th>Bezeichnung</th><th>Aktiv</th><th>Abgeschlossen</th></tr></thead>

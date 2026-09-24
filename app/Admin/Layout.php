@@ -612,6 +612,23 @@ final class Layout
                 echo '<a class="wc-nav-control wc-nav-mail" href="/mail" target="wenzel-wemail" title="WeMail öffnen" aria-label="WeMail öffnen"><span uk-icon="mail" aria-hidden="true"></span></a>';
             }
             echo \App\Views\TenantWorkspaceRenderer::render($user);
+            if (Auth::can('offers.templates')) {
+                echo '<div class="wc-nav-settings">';
+                echo '<button type="button" class="wc-nav-control' . ($settingsActive ? ' uk-active' : '') . '" title="Einstellungen" aria-label="Einstellungsmenü öffnen" aria-controls="wc-settings-menu" aria-haspopup="true"><span uk-icon="cog" aria-hidden="true"></span></button>';
+                echo '<div id="wc-settings-menu" class="uk-navbar-dropdown w-navbar-dropdown w-settings-dropdown wc-nav-panel" uk-drop="mode: click; pos: bottom-right">';
+                echo '<div class="w-dropdown-intro"><strong>Einstellungen</strong></div><ul class="uk-nav uk-navbar-dropdown-nav">';
+                echo SubmenuLinkRenderer::item('/system/settings/offers', 'Einstellungen', 'settings', $settingsActive);
+                echo '</ul><div class="w-settings-dropdown-grid">';
+                foreach ($settingsSections as $sectionLabel => $sectionItems) {
+                    echo '<div class="w-settings-dropdown-section"><div class="w-settings-dropdown-title">' . e($sectionLabel) . '</div><ul class="uk-nav uk-navbar-dropdown-nav">';
+                    foreach ($sectionItems as [$href, $label, $icon]) {
+                        if ($href === '/system/logout') { continue; }
+                        echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
+                    }
+                    echo '</ul></div>';
+                }
+                echo '</div></div></div>';
+            }
             echo '<details class="w-user-menu">';
             echo '<summary class="w-user-pill w-user-pill--initials" title="' . e($name) . '" aria-label="Benutzermenü öffnen: ' . e($name) . '">';
             echo '<span class="w-user-avatar" aria-hidden="true">' . e($initial) . '</span>';
@@ -619,7 +636,6 @@ final class Layout
             echo '<div class="w-user-dropdown">';
             echo '<div class="w-user-dropdown-head"><span class="w-user-avatar">' . e($initial) . '</span><div><strong>' . e($name) . '</strong><span>Angemeldeter Benutzer</span></div></div>';
             echo '<ul class="uk-nav uk-dropdown-nav">';
-            if (Auth::can('offers.templates')) { echo SubmenuLinkRenderer::item('/system/settings/offers', 'Einstellungen', 'settings', $settingsActive); }
             echo SubmenuLinkRenderer::item('/system/profile', 'Meine Benutzerdaten', 'user', $isActive('/system/profile'));
             echo SubmenuLinkRenderer::item('/system/signature', 'Signaturgenerator', 'pencil', $isActive('/system/signature'));
             echo SubmenuLinkRenderer::item('/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/system/leads/mail-accounts'));
@@ -643,7 +659,6 @@ final class Layout
         echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="Wenzel">';
         if ($user) {
             echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><ul class="uk-nav uk-nav-default uk-margin-small-top">';
-            if (Auth::can('offers.templates')) { echo SubmenuLinkRenderer::item('/system/settings/offers', 'Einstellungen', 'settings', $settingsActive); }
             echo SubmenuLinkRenderer::item('/system/profile', 'Meine Benutzerdaten', 'user', $isActive('/system/profile'));
             echo SubmenuLinkRenderer::item('/system/signature', 'Signaturgenerator', 'pencil', $isActive('/system/signature'));
             echo SubmenuLinkRenderer::item('/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/system/leads/mail-accounts'));
@@ -680,6 +695,10 @@ final class Layout
                 echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
         }
+        if ($user && Auth::can('offers.templates')) {
+            echo '<li class="uk-nav-header">Einstellungen</li>';
+            echo SubmenuLinkRenderer::item('/system/settings/offers', 'Einstellungen', 'settings', $settingsActive);
+        }
         echo '<li class="uk-nav-header">Tools</li>';
         foreach ($navigation['tools']['sections'] as $sectionLabel => $sectionItems) {
             if ($sectionLabel !== '') echo '<li class="w-offcanvas-section-label">'.e($sectionLabel).'</li>';
@@ -688,7 +707,7 @@ final class Layout
         echo '<li class="uk-nav-divider"></li><li><a href="/system/logout">Logout</a></li></ul></div></div>';
     }
 
-    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null): void
+    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null, bool $compact = false): void
     {
         $kicker = PageHeaderContext::kicker((string)($_SERVER['REQUEST_URI'] ?? '/system'), $kicker);
         self::htmlStart($title);
@@ -728,7 +747,7 @@ final class Layout
             $headerAsideHtml = trim($headerAsideHtml . ' ' . $helpButton);
         }
         echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';
-        echo '<header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';
+        echo '<header class="w-page-hero wc-page-header'.($compact ? ' wc-page-header--compact' : '').'"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';
         if ($subtitle !== '') {
             echo '<p class="w-page-subtitle wc-page-header__subtitle">' . e($subtitle) . '</p>';
         }

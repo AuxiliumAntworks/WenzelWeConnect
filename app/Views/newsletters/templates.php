@@ -1,4 +1,4 @@
-<?php use App\Admin\Ui; $categoryOptions=\App\Services\NewsletterService::campaignTemplateCategoryOptions(); \page_start('Newsletter-Vorlagen','Wiederverwendbare Ausgangspunkte für neue Kampagnen',null,'Newsletter · Vorlagen'); ?>
+<?php use App\Admin\Ui; $categoryOptions=\App\Services\NewsletterService::campaignTemplateCategoryOptions(); \page_start('Newsletter-Vorlagen','Wiederverwendbare Ausgangspunkte für neue Kampagnen'); ?>
 <link rel="stylesheet" href="/assets/admin/newsletters.css?v=8">
 <?php if (!empty($flash)): ?><?= Ui::alert((string)$flash['message'],$flash['type']==='danger'?'danger':'success') ?><?php endif; ?>
 <div class="wc-actions wc-newsletter-page-actions"><?= Ui::button('Zur Newsletter-Übersicht','/system/newsletters','ghost','arrow-left') ?><?= Ui::button('Neue Vorlage','/system/newsletters/templates/create','primary','plus') ?><?= Ui::button('Leere Kampagne','/system/newsletters/campaigns/edit','secondary','plus') ?></div>

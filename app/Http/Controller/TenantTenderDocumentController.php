@@ -60,20 +60,30 @@ final class TenantTenderDocumentController extends AbstractController
                 if(!is_array($upload)||($upload['error']??null)!==UPLOAD_ERR_OK||!is_string($upload['tmp_name']??null)||!is_string($upload['name']??null)||!is_uploaded_file($upload['tmp_name']))throw new \InvalidArgumentException('Eine vollständig übertragene Datei auswählen.');
                 if(filesize($upload['tmp_name'])>TenantTenderDocuments::LIMIT)throw new \InvalidArgumentException('Datei ist größer als 20 MiB.');
                 $bytes=file_get_contents($upload['tmp_name'],false,null,0,TenantTenderDocuments::LIMIT+1);if($bytes===false)throw new \InvalidArgumentException('Upload nicht lesbar.');
-                $service->store($actor,$tenant,$id,$signed['expected'],$signed['request'],$upload['name'],$_POST['group'],$bytes);
+                $previous=$signed['previous']??0;$versionExpected=$signed['version_expected']??'';
+                if(!is_int($previous)||!is_string($versionExpected))throw new \DomainException('Ungültiger Versionsbezug.');
+                $service->store($actor,$tenant,$id,$signed['expected'],$signed['request'],$upload['name'],$_POST['group'],$bytes,$previous,$versionExpected);
                 $this->redirect('/system/tenders/documents?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'saved'=>1]),303);
             }
             $documents=$service->listing($actor,$tenant,$id);
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
-            $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'tender_document','subject'=>$id,'workspace'=>$revision,'expected'=>TenantTenderWorkspace::version($row),'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
+            $versionSelection=null;$previous=0;$versionExpected='';
+            if(isset($_GET['version_of'])){
+                $previous=filter_var($_GET['version_of'],FILTER_VALIDATE_INT);if(!$previous||$previous<1)throw new \InvalidArgumentException('Ungültige Vorversion.');
+                if(!$canUpload)throw new \DomainException('Kein Dokument-Schreibrecht.');
+                $selection=$service->versionContext($actor,$tenant,$id,$previous);$versionSelection=$selection['document'];$versionExpected=$selection['expected'];
+            }
+            $fields=PermissionFormContext::sign(['previous'=>$previous,'version_expected'=>$versionExpected,'actor'=>$actor,'tenant'=>$tenant,'type'=>'tender_document','subject'=>$id,'workspace'=>$revision,'expected'=>TenantTenderWorkspace::version($row),'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             $removalForms=[];
             if($canUpload)foreach($documents as $document){
                 try{$expected=$service->removalVersion($actor,$tenant,$id,(int)$document['id']);}
                 catch(\DomainException){continue;}
                 $removalForms[$document['id']]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'tender_document_remove','subject'=>$id,'document'=>(int)$document['id'],'workspace'=>$revision,'expected'=>$expected,'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             }
+            $versionable=[];
+            if($canUpload)foreach($documents as $document){try{$service->versionContext($actor,$tenant,$id,(int)$document['id']);$versionable[$document['id']]=true;}catch(\DomainException){}}
             $groups=\App\Services\TenderDocumentService::documentGroups();
-            return $this->render('tenancy/tender-documents',compact('tenant','id','row','canUpload','documents','fields','groups','removalForms'));
+            return $this->render('tenancy/tender-documents',compact('tenant','id','row','canUpload','documents','fields','groups','removalForms','versionable','versionSelection'));
         }catch(\Throwable $error){
             $status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));
             if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());

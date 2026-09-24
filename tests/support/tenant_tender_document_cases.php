@@ -5,6 +5,10 @@ foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(
 $pdo->exec('CREATE TABLE tender_price_request_documents(document_id BIGINT UNSIGNED)');
 $pdo->exec('CREATE TABLE tender_price_request_message_attachments(tender_document_id BIGINT UNSIGNED)');
 $pdo->exec('CREATE TABLE tender_notes(document_id BIGINT UNSIGNED)');
+foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-document-versions.sql')) as $sql)$pdo->exec($sql);
+$pdo->exec('CREATE TABLE tender_price_requests(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,tender_id BIGINT UNSIGNED,request_type VARCHAR(50),reference_text VARCHAR(190),assigned_user_id INT UNSIGNED,status_code VARCHAR(40),accepted_message_id BIGINT UNSIGNED,accepted_by INT UNSIGNED,accepted_at DATETIME,internal_due_at DATETIME,description TEXT,access_token VARCHAR(96) UNIQUE,created_by INT,created_at DATETIME,updated_at DATETIME)');
+$pdo->exec('CREATE TABLE tender_price_request_messages(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,request_id BIGINT UNSIGNED,sender_user_id INT UNSIGNED,message_text TEXT,is_result TINYINT,created_at DATETIME)');
+foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-reply-documents.sql')) as $sql)$pdo->exec($sql);
 $root=sys_get_temp_dir().'/tender-documents-'.bin2hex(random_bytes(10));mkdir($root,0700);
 try{
  $docs=new App\Tenancy\TenantTenderDocuments($pdo,$root);
@@ -75,6 +79,7 @@ try{
  file_put_contents($zipFile,$docs->groupDownload(1,$w,$tid,'original')['bytes']);$zip=new ZipArchive();$zip->open($zipFile);repairAssert($zip->numFiles===1&&$zip->getFromName($doc.'_test.txt')===false,'Removed entry remained in ZIP');$zip->close();
  $finalDoc=$docs->store(1,$w,$tid,$version,bin2hex(random_bytes(16)),'final.txt','final','Protected final');
  $blocked(fn()=>$docs->removalVersion(1,$w,$tid,$finalDoc),'Final removal allowed');
+ require __DIR__.'/tenant_tender_version_cases.php';
  $pdo->exec("UPDATE tenders SET status_code='submitted' WHERE id=".$tid);
  $blocked(fn()=>$docs->store(1,$w,$tid,$version,bin2hex(random_bytes(16)),'test.txt','original','Protected bytes'),'Submitted document state modified');
  $blocked(fn()=>$docs->remove(1,$w,$tid,$second,$removal,bin2hex(random_bytes(16))),'Submitted document removed');
@@ -82,6 +87,7 @@ try{
  $blocked(fn()=>$docs->download(1,$w,$tid,$doc),'Document permission revocation ignored');
  $blocked(fn()=>$docs->groupDownload(1,$w,$tid,'original'),'ZIP permission revocation ignored');
  $pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE scope_code='tenders.documents'");
+ require __DIR__.'/tenant_tender_request_cases.php';
  echo "Tender documents: rights, tenant/parent binding, binary download, replay, traversal/symlink/integrity rejection, rollback cleanup and protected stages passed.\n";
 }finally{
  $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $entry){if($entry->isDir()&&!$entry->isLink())rmdir($entry->getPathname());else unlink($entry->getPathname());}rmdir($root);

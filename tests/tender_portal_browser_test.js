@@ -4,6 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));let credentialRequests=0;
  await page.route('**/*',route=>{const url=new URL(route.request().url());
   if(url.pathname==='/system/tenders/portals')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/tender_portal_page.php')])});
+  if(url.pathname==='/system/customer-contact/create')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/customer_contact_create_page.php')])});
   if(url.pathname==='/contacts')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/customer_contact_list_page.php')])});
   if(url.pathname==='/system/tenders/portals/customers')return route.fulfill({contentType:'application/json',body:execFileSync('php',[path.join(__dirname,'support/tender_portal_search.php'),url.searchParams.get('q')||''])});
   if(url.pathname==='/system/tenders/portals/credentials'){credentialRequests++;assert.equal(route.request().method(),'POST');return route.fulfill({json:{password:'test <img src=x> ä'}});}
@@ -54,7 +55,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await page.locator('#portal-customer-search').press('Escape');assert.equal(await page.locator('[data-customer-results]').isVisible(),false);
  await page.locator('#portal-customer-search').fill('Anderer');assert.equal(await form.locator('[name=customer_id]').inputValue(),'','Changing search clears stale customer');
  for(const width of [1440,390]){await page.setViewportSize({width,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:'/private/tmp/tender-portals-'+width+'.png',fullPage:true});await summary.click();assert.equal(await entry.locator('.wc-section__body').isVisible(),false);await page.screenshot({path:'/private/tmp/tender-portals-collapsed-'+width+'.png',fullPage:true});await summary.click();}
- await page.goto('http://portal.test/contacts');await page.locator('a[href="#customer-contact-create-form"]').click();assert.equal(await page.evaluate(()=>location.hash),'#customer-contact-create-form');
+ await page.goto('http://portal.test/contacts');await page.locator('a[href="/system/customer-contact/create"]').click();assert.equal(new URL(page.url()).pathname,'/system/customer-contact/create');
  assert.ok((await page.locator('#customer-contact-create-form').boundingBox()).y<1000,'Create form reached from button');
  assert.deepEqual(errors,[]);console.log('tender portals and customer contact button browser tests passed');
 }finally{await browser.close();}})().catch(error=>{console.error(error);process.exitCode=1;});

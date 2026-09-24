@@ -3,9 +3,10 @@
 <?= Ui::button('Zur Übersicht','/system/tenders?tenant='.$tenant,'secondary') ?>
 <?php if($canWrite): ?><?= Ui::button('Bearbeiten','/system/tenders/edit?'.http_build_query(['tenant'=>$tenant,'id'=>$id]),'primary','edit') ?><?php endif; ?>
 <?php if($canDocuments): ?><?= Ui::button('Dokumente','/system/tenders/documents?'.http_build_query(['tenant'=>$tenant,'id'=>$id]),'secondary','file-text') ?><?php endif; ?>
+<?= Ui::button('Preisabfragen','/system/tenders/requests?'.http_build_query(['id'=>$id,'tenant'=>$tenant]),'secondary') ?>
 </div></header><div class="wc-section__body">
 <?php if(isset($_GET['saved'])): ?><p role="status">Ausschreibung gespeichert.</p><?php endif; ?>
 <dl><dt>Unternehmen</dt><dd><?= e($customer['name']) ?></dd><dt>Status</dt><dd><?= e($statuses[$row['status_code']]??$row['status_code']) ?></dd><dt>Einreichfrist</dt><dd><?= e($row['submission_deadline']?date('d.m.Y H:i',strtotime($row['submission_deadline'])):'—') ?></dd></dl>
 <p><?= nl2br(e($row['description'])) ?></p>
-<p class="wc-field__help">Preisabfragen, Freigabe und Versand sind für den Mandantenbetrieb noch nicht freigegeben.</p>
+<p class="wc-field__help">Freigabe, Versand und Antworten auf Preisabfragen sind für den Mandantenbetrieb noch nicht freigegeben.</p>
 </div></section><?php page_end(); ?>

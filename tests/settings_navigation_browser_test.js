@@ -21,13 +21,9 @@ const patterns = '/system/settings/design-patterns';
   for (const width of [2680,1920,768,390]) {
    await page.setViewportSize({width,height:1000});
    await page.goto('http://settings.test'+overview);
-   const action = page.locator('.w-actionbar');
-   const style = await action.evaluate(el => ({background:getComputedStyle(el).backgroundImage,radius:getComputedStyle(el).borderRadius,after:getComputedStyle(el,'::after').content,color:getComputedStyle(el.querySelector('h2')).color}));
-   assert.match(style.background,/145deg/); assert.match(style.background,/radial-gradient/);
-   assert.equal(style.radius,'8px'); assert.equal(style.after,'none'); assert.equal(style.color,'rgb(255, 255, 255)');
-   const headerBox = await page.locator('main > header').boundingBox();
-   const actionBox = await action.boundingBox();
-   assert.equal(actionBox.x,headerBox.x); assert.equal(actionBox.width,headerBox.width);
+   assert.equal(await page.getByRole('heading',{name:'Einstellungsmenü',exact:true}).count(),0);
+   assert.equal(await page.getByText('Fachlich nach Stammdaten, Design, Kontakten, Bausteinen, Preisen und System gegliedert.',{exact:true}).count(),0);
+   assert(await page.locator('.w-settings-menu-board').isVisible());
    assert.equal(await page.locator('[data-settings-back]').count(),0);
    assert.equal(await page.locator('[href="/system/logout"]').getAttribute('data-settings-detail'),null);
    await page.locator(`[href="${patterns}"]`).click();
@@ -58,6 +54,6 @@ const patterns = '/system/settings/design-patterns';
    await page.screenshot({path:`/private/tmp/weconnect-settings-${width}.png`});
   }
   assert.deepEqual(errors,[]);
-  console.log('Settings: action surface, alignment, back navigation, right pane, reload, dirty guard and mobile passed.');
+  console.log('Settings: compact overview, back navigation, right pane, reload, dirty guard and mobile passed.');
  } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

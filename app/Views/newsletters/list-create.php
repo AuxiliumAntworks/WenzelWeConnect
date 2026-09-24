@@ -1,4 +1,4 @@
-<?php use App\Admin\Ui; \page_start('Empfängerliste erstellen', 'Gefilterte Kundendaten verwenden oder eine Excel-Liste hochladen', null, 'Newsletter'); ?>
+<?php use App\Admin\Ui; \page_start('Empfängerliste erstellen', 'Gefilterte Kundendaten verwenden oder eine Excel-Liste hochladen'); ?>
 <link rel="stylesheet" href="/assets/admin/newsletters.css?v=1">
 <?php if (!empty($flash)): ?><?= Ui::alert((string)$flash['message'], $flash['type'] === 'danger' ? 'danger' : 'success') ?><?php endif; ?>
 <form method="post" enctype="multipart/form-data" class="wc-newsletter-list-form" data-newsletter-source-form>

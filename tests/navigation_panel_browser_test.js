@@ -71,7 +71,7 @@ const {chromium}=require('playwright');
   for (const width of [2560,1920,1440,1024,390]) {
    await page.setViewportSize({width,height:844});
    const actions=await page.locator('.wc-nav-actions').evaluate(el=>{
-    const selectors=['[data-nav-search]','.wc-nav-mail','.wc-tenant-preview','.w-user-pill--initials'];
+    const selectors=['[data-nav-search]','.wc-nav-mail','.wc-tenant-preview','.wc-nav-settings > button','.w-user-pill--initials'];
     const boxes=selectors.map(selector=>{const node=el.querySelector(selector),box=node.getBoundingClientRect(),style=getComputedStyle(node);return {x:box.x,right:box.right,y:box.y,height:box.height,radius:style.borderRadius};});
     const parent=el.closest('.uk-navbar-right').getBoundingClientRect();
     return {boxes,right:parent.right};

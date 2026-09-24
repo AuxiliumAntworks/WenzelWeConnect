@@ -8,7 +8,7 @@ $imageById=[]; $activeImageCount=0; foreach((array)($images??[]) as $image){$ima
 $initialEditorBlocks=$blocks; foreach($initialEditorBlocks as &$initialBlock){if((string)($initialBlock['type']??'')!=='two_column')continue;foreach((array)($initialBlock['columns']??[]) as $columnIndex=>$initialColumn){$columnImage=$imageById[(int)($initialColumn['image_id']??0)]??null;$initialBlock['columns'][$columnIndex]['image_url']=(string)($columnImage['url']??'');$initialBlock['columns'][$columnIndex]['image_name']=(string)($columnImage['original_name']??'');}}unset($initialBlock);
 $categoryOptions=\App\Services\NewsletterService::campaignTemplateCategoryOptions();
 $category=(string)($template['category'] ?? 'general');
-\page_start($isNew?'Neue Vorlage':'Vorlage bearbeiten',$isNew?'Neue wiederverwendbare Vorlage anlegen':'Design, Betreff und Inhaltsbausteine der Vorlage pflegen',null,'Newsletter · Vorlagen');
+\page_start($isNew?'Neue Vorlage':'Vorlage bearbeiten',$isNew?'Neue wiederverwendbare Vorlage anlegen':'Design, Betreff und Inhaltsbausteine der Vorlage pflegen');
 ?>
 <link rel="stylesheet" href="/assets/admin/newsletters.css?v=18">
 <link rel="stylesheet" href="/vendor/jodit/jodit.min.css">

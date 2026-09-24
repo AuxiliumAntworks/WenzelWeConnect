@@ -7,7 +7,7 @@ $legalMigration = (string)file_get_contents($root.'/_database/migrations/281_off
 $service = (string)file_get_contents($root.'/app/Services/OfferCompanyService.php');
 $settings = (string)file_get_contents($root.'/app/Views/settings/company-contact.php');
 $numbering = (string)file_get_contents($root.'/app/Views/settings/offer-numbering.php');
-$controller = (string)file_get_contents($root.'/app/Http/Controller/CompanyContactSettingsController.php');
+$controller = (string)file_get_contents($root.'/app/Http/Controller/TenantCompanyContactController.php');
 $frontController = (string)file_get_contents($root.'/public/index.php');
 $frontController .= file_get_contents(dirname(__DIR__).'/app/Services/OfferMailTemplateDataService.php');
 $frontController .= file_get_contents($root.'/app/Services/OfferCompanySignatureService.php');
@@ -25,7 +25,7 @@ foreach (['signature_phone','signature_uid','signature_company_register','signat
     }
 }
 
-if (!str_contains($service, 'function saveSignatureSettings') || !str_contains($controller, 'OfferCompanyService::saveSignatureSettings')) {
+if (!str_contains($service, 'function saveSignatureSettings') || !str_contains($controller, '$service->save($actor,$tenant,')) {
     throw new RuntimeException('Company contact settings do not save offer-company signature values');
 }
 if (str_contains($numbering, 'company_signature_website_url') || str_contains($numbering, 'new_company_signature_website_url')) {

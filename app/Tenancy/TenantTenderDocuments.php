@@ -9,6 +9,7 @@ use InvalidArgumentException;
 final class TenantTenderDocuments
 {
     public const LIMIT=20*1024*1024;
+    private array $createdFiles=[];
     public function __construct(private PDO $pdo,private string $root) {}
     public function authorize(int $actor,int $tenant,int $tender,bool $write=false): array
     {
@@ -26,36 +27,76 @@ final class TenantTenderDocuments
     public function listing(int $actor,int $tenant,int $tender): array
     {
         $this->authorize($actor,$tenant,$tender);
-        $s=$this->pdo->prepare('SELECT id,original_name,document_group,size_bytes,version_no,created_at FROM tender_documents WHERE tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=tender_documents.id) ORDER BY id DESC');$s->execute([$tender]);return $s->fetchAll(PDO::FETCH_ASSOC);
+        $s=$this->pdo->prepare('SELECT id,original_name,document_group,size_bytes,version_no,created_at,(SELECT previous_document_id FROM tenant_tender_document_versions v WHERE v.document_id=tender_documents.id) AS previous_id,(SELECT document_id FROM tenant_tender_document_versions v WHERE v.previous_document_id=tender_documents.id) AS successor_id FROM tender_documents WHERE tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=tender_documents.id) ORDER BY id DESC');$s->execute([$tender]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
-    public function store(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $group,string $bytes): int
+    public function store(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $group,string $bytes,int $previous=0,string $versionExpected=''): int
+    {
+        return $this->persist($actor,$tenant,$tender,$expected,$request,$name,$group,$bytes,$previous,$versionExpected,true);
+    }
+    /** Caller owns commit/rollback and must run cleanupUnreferencedUploads after rollback. */
+    public function storeReplyUpload(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $bytes): int
+    {
+        if(!$this->pdo->inTransaction())throw new \LogicException('Reply upload requires a transaction.');
+        return $this->persist($actor,$tenant,$tender,$expected,$request,$name,'request',$bytes,0,'',false);
+    }
+    public function cleanupUnreferencedUploads(): void
+    {
+        if($this->pdo->inTransaction())throw new \LogicException('Rollback must precede file cleanup.');
+        foreach($this->createdFiles as $path=>$relative){
+            // A commit acknowledgement may fail after commit; preserve referenced files.
+            try{$s=$this->pdo->prepare('SELECT COUNT(*) FROM tender_documents WHERE storage_path=?');$s->execute([$relative]);if(!(int)$s->fetchColumn()&&is_file($path))unlink($path);}catch(\Throwable){}
+        }
+        $this->createdFiles=[];
+    }
+    private function persist(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $group,string $bytes,int $previous,string $versionExpected,bool $ownTransaction): int
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$request)||!in_array($group,['original','request','working','final','archive'],true))throw new InvalidArgumentException('Ungültiger Uploadbezug.');
         if($bytes===''||strlen($bytes)>self::LIMIT)throw new InvalidArgumentException('Dateien müssen 1 Byte bis 20 MiB groß sein.');
         $name=\App\Services\UploadFilename::normalize($name);
         $mime=(new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
         if(!in_array($mime,['application/pdf','image/jpeg','image/png','image/webp','text/plain','text/csv','application/zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/msword','application/vnd.ms-excel'],true))throw new InvalidArgumentException('Dateityp ist nicht zugelassen.');
-        $hash=hash('sha256',$bytes);$payload=hash('sha256',json_encode([$tender,$expected,$name,$group,$hash],JSON_THROW_ON_ERROR));$created=null;
-        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
+        if($previous<0)throw new InvalidArgumentException('Ungültige Vorversion.');
+        $hash=hash('sha256',$bytes);$payloadData=[$tender,$expected,$name,$group,$hash];if($previous)$payloadData[]=[$previous,$versionExpected];
+        $payload=hash('sha256',json_encode($payloadData,JSON_THROW_ON_ERROR));$created=null;
+        if($ownTransaction){$this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();}
         try{
             $row=$this->authorize($actor,$tenant,$tender,true);
             $s=$this->pdo->prepare('SELECT document_id,payload_hash FROM tenant_tender_document_writes WHERE tenant_id=? AND actor_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$request]);$prior=$s->fetch(PDO::FETCH_ASSOC);
-            if($prior){if(!hash_equals($prior['payload_hash'],$payload))throw new PermissionConflict('Dieses Uploadformular wurde bereits anders verwendet.');$this->pdo->commit();return (int)$prior['document_id'];}
+            if($prior){if(!hash_equals($prior['payload_hash'],$payload))throw new PermissionConflict('Dieses Uploadformular wurde bereits anders verwendet.');if($ownTransaction)$this->pdo->commit();return (int)$prior['document_id'];}
             if(!hash_equals(TenantTenderWorkspace::version($row),$expected))throw new PermissionConflict('Die Ausschreibung wurde geändert. Bitte neu laden.');
+            $nextVersion=1;$rootDocument=0;
+            if($previous){
+                $predecessor=$this->removable($tenant,$tender,$previous,true);
+                if(!hash_equals(hash('sha256',json_encode([$row,$predecessor],JSON_THROW_ON_ERROR)),$versionExpected))throw new PermissionConflict('Die Vorversion wurde inzwischen geändert. Bitte neu laden.');
+                if($predecessor['document_group']!==$group)throw new DomainException('Eine neue Version muss in derselben Dokumentgruppe bleiben.');
+                $s=$this->pdo->prepare('SELECT root_document_id FROM tenant_tender_document_versions WHERE document_id=? AND tenant_id=? AND tender_id=?');$s->execute([$previous,$tenant,$tender]);
+                $rootDocument=(int)($s->fetchColumn()?:$previous);$nextVersion=(int)$predecessor['version_no']+1;
+                if($nextVersion>10000)throw new DomainException('Versionsgrenze erreicht.');
+            }
             $relative=$tender.'/'.bin2hex(random_bytes(24)).'.bin';
             $directory=$this->directory($tender,true);$created=$directory.'/'.basename($relative);
             $handle=fopen($created,'xb');if(!$handle)throw new \RuntimeException('Datei konnte nicht angelegt werden.');
+            $this->createdFiles[$created]=$relative;
             try{if(fwrite($handle,$bytes)!==strlen($bytes)||!fflush($handle))throw new \RuntimeException('Datei konnte nicht vollständig gespeichert werden.');}finally{fclose($handle);}chmod($created,0440);
-            $s=$this->pdo->prepare('INSERT INTO tender_documents(tender_id,document_group,original_name,storage_path,mime_type,size_bytes,version_no,uploaded_by,created_at) VALUES(?,?,?,?,?,?,1,?,NOW())');$s->execute([$tender,$group,$name,$relative,$mime,strlen($bytes),$actor]);
+            $s=$this->pdo->prepare('INSERT INTO tender_documents(tender_id,document_group,original_name,storage_path,mime_type,size_bytes,version_no,uploaded_by,created_at) VALUES(?,?,?,?,?,?,?,?,NOW())');$s->execute([$tender,$group,$name,$relative,$mime,strlen($bytes),$nextVersion,$actor]);
             $s=$this->pdo->prepare('SELECT id FROM tender_documents WHERE tender_id=? AND storage_path=?');$s->execute([$tender,$relative]);$id=(int)$s->fetchColumn();
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_document_writes(tenant_id,tender_id,document_id,actor_id,request_key,payload_hash,sha256) VALUES(?,?,?,?,?,?,?)');$s->execute([$tenant,$tender,$id,$actor,$request,$payload,$hash]);
-            $this->pdo->commit();return $id;
+            if($previous){$s=$this->pdo->prepare('INSERT INTO tenant_tender_document_versions(document_id,tenant_id,tender_id,previous_document_id,root_document_id,version_no) VALUES(?,?,?,?,?,?)');$s->execute([$id,$tenant,$tender,$previous,$rootDocument,$nextVersion]);}
+            if($ownTransaction)$this->pdo->commit();return $id;
         }catch(\Throwable $error){
-            if($this->pdo->inTransaction())$this->pdo->rollBack();
-            // A commit acknowledgement can fail after committing. Never delete a referenced file.
-            if($created!==null){try{$s=$this->pdo->prepare('SELECT COUNT(*) FROM tender_documents WHERE storage_path=?');$s->execute([$tender.'/'.basename($created)]);if(!(int)$s->fetchColumn())unlink($created);}catch(\Throwable){}}
+            if($ownTransaction){if($this->pdo->inTransaction())$this->pdo->rollBack();$this->cleanupUnreferencedUploads();}
             throw $error;
         }
+    }
+    /** Verified attachment metadata under the caller's atomic message transaction. */
+    public function attachmentSnapshot(int $actor,int $tenant,int $tender,int $document): array
+    {
+        if(!$this->pdo->inTransaction())throw new \LogicException('Attachment snapshot requires a transaction.');
+        $this->authorize($actor,$tenant,$tender);
+        $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.id=? AND d.tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals r WHERE r.document_id=d.id)');$s->execute([$tenant,$document,$tender]);$row=$s->fetch(PDO::FETCH_ASSOC);
+        if(!$row)throw new DomainException('Dokumentstand ist nicht als Antwortanhang verfügbar.');
+        $this->readBytes($tender,$row);
+        return ['document_id'=>$document,'sha256'=>$row['sha256']];
     }
     public function download(int $actor,int $tenant,int $tender,int $document): array
     {
@@ -104,13 +145,20 @@ final class TenantTenderDocuments
         $row=$this->removable($tenant,$tender,$document);
         return hash('sha256',json_encode([$parent,$row],JSON_THROW_ON_ERROR));
     }
-    private function removable(int $tenant,int $tender,int $document): array
+    public function versionContext(int $actor,int $tenant,int $tender,int $document): array
+    {
+        $parent=$this->authorize($actor,$tenant,$tender,true);$row=$this->removable($tenant,$tender,$document,true);
+        return ['document'=>$row,'expected'=>hash('sha256',json_encode([$parent,$row],JSON_THROW_ON_ERROR))];
+    }
+    private function removable(int $tenant,int $tender,int $document,bool $forVersion=false): array
     {
         $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.tender_id=? AND d.id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals r WHERE r.document_id=d.id)');
         $s->execute([$tenant,$tender,$document]);$row=$s->fetch(PDO::FETCH_ASSOC);
         if(!$row||in_array($row['document_group'],['final','archive'],true)||!empty($row['source_message_attachment_id']))throw new DomainException('Dieser Dokumentstand kann hier nicht entfernt werden.');
+        $s=$this->pdo->prepare('SELECT 1 FROM tenant_tender_document_versions WHERE previous_document_id=?'.($forVersion?'':' OR document_id=?').' LIMIT 1');$s->execute($forVersion?[$document]:[$document,$document]);
+        if($s->fetchColumn())throw new DomainException($forVersion?'Es gibt bereits eine neuere Version. Bitte diese öffnen.':'Dokumente einer Versionsfolge können hier nicht entfernt werden.');
         // Never detach references or silently delete related reply attachments/notes.
-        foreach(['tender_price_request_documents'=>'document_id','tender_price_request_message_attachments'=>'tender_document_id','tender_notes'=>'document_id'] as $table=>$column){
+        foreach(['tenant_tender_reply_documents'=>'document_id','tender_price_request_documents'=>'document_id','tender_price_request_message_attachments'=>'tender_document_id','tender_notes'=>'document_id'] as $table=>$column){
             $s=$this->pdo->prepare('SELECT 1 FROM '.$table.' WHERE '.$column.'=? LIMIT 1');$s->execute([$document]);
             if($s->fetchColumn())throw new DomainException('Das Dokument wird bereits in einem Fachablauf verwendet.');
         }

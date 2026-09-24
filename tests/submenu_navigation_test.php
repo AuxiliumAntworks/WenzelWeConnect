@@ -18,14 +18,16 @@ foreach (['','restricted=1','no_settings=1','settings_active=1'] as $query) {
     if ($xpath->query('//a[@href="/system/tools/customer-data-compare"]')->length) { throw new RuntimeException('MSSQL comparison removed from desktop and mobile navigation'); }
     $settingsExpected=in_array($query,['restricted=1','no_settings=1'],true)?0:2;
     foreach (['//details[@class="w-user-menu"]','//div[@id="w-offcanvas"]//div[contains(@class,"w-small")]'] as $personalMenu) {
-        if ($xpath->query($personalMenu.'//a[@href="/system/settings/offers"]')->length!==$settingsExpected) throw new RuntimeException('Settings belong in permitted personal menus only');
-        if ($query==='settings_active=1' && $xpath->query($personalMenu.'//li[contains(@class,"uk-active")]/a[@href="/system/settings/offers"]')->length!==2) throw new RuntimeException('Settings subpages mark overview active');
+        if ($xpath->query($personalMenu.'//a[@href="/system/settings/offers"]')->length!==0) throw new RuntimeException('No settings in personal menus');
     }
+    if ($xpath->query('//div[@id="wc-settings-menu"]//a[@href="/system/settings/offers"]')->length!==$settingsExpected) throw new RuntimeException('Settings icon respects permission');
+    if ($xpath->query('//button[@aria-controls="wc-settings-menu"]')->length!==($settingsExpected ? 1 : 0)) throw new RuntimeException('Accessible settings trigger');
+    if ($query==='settings_active=1' && $xpath->query('//button[@aria-controls="wc-settings-menu" and contains(@class,"uk-active")]')->length!==1) throw new RuntimeException('Settings active marker');
     $mailExpected=$query==='restricted=1'?0:1;
     if ($xpath->query('//div[@class="wc-nav-actions"]/a[@href="/mail" and @target="wenzel-wemail" and @aria-label="WeMail öffnen"]/preceding-sibling::*[1][@data-nav-search]')->length!==$mailExpected) throw new RuntimeException('WeMail icon follows search with existing permission and named window');
     if ($xpath->query('//ul[@class="uk-navbar-nav"]//a[@href="/mail"]')->length) throw new RuntimeException('WeMail moved from main navigation to action icons');
     if ($xpath->query('//ul[@class="uk-navbar-nav"]//a[starts-with(@href,"/system/settings/")]')->length) throw new RuntimeException('No settings in main navigation');
-    if ($xpath->query('//div[@id="w-offcanvas"]//li[@class="uk-nav-header" and text()="Einstellungen"]')->length) throw new RuntimeException('No standalone mobile settings section');
+    if ($xpath->query('//div[@id="w-offcanvas"]//li[@class="uk-nav-header" and text()="Einstellungen"]')->length!==($settingsExpected ? 1 : 0)) throw new RuntimeException('No standalone mobile settings section');
     foreach (['customers','leads','tools'] as $panel) {
         $base='//div[contains(concat(" ",normalize-space(@class)," ")," wc-nav-panel--'.$panel.' ")]';
         if ($xpath->query($base.'/div[@class="w-dropdown-intro"]')->length!==1) throw new RuntimeException('Full-width title must be separate from columns: '.$panel);

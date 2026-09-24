@@ -31,7 +31,7 @@ $imageById=[]; $activeImageCount=0; foreach ((array)($images ?? []) as $libraryI
 $initialEditorBlocks=$blocks; foreach($initialEditorBlocks as &$initialBlock){if((string)($initialBlock['type']??'')!=='two_column')continue;foreach((array)($initialBlock['columns']??[]) as $columnIndex=>$initialColumn){$columnImage=$imageById[(int)($initialColumn['image_id']??0)]??null;$initialBlock['columns'][$columnIndex]['image_url']=(string)($columnImage['url']??'');$initialBlock['columns'][$columnIndex]['image_name']=(string)($columnImage['original_name']??'');}}unset($initialBlock);
 $GLOBALS['wenzel_page_header_aside_html']=Ui::button('Zur Übersicht','/system/newsletters','secondary','arrow-left',['class'=>'wc-page-header__back']).Ui::badge($statusLabel,$statusBadgeVariant);
 $templateCategoryOptions=\App\Services\NewsletterService::campaignTemplateCategoryOptions();
-\page_start($campaign ? (string)$campaign['title'] : 'Neue Newsletter-Kampagne', 'Inhalte in Blöcken aufbauen, personalisieren und vor dem Versand prüfen', null, 'Newsletter · Kampagne');
+\page_start($campaign ? (string)$campaign['title'] : 'Neue Newsletter-Kampagne', 'Inhalte in Blöcken aufbauen, personalisieren und vor dem Versand prüfen');
 ?>
 <link rel="stylesheet" href="/assets/admin/newsletters.css?v=18">
 <link rel="stylesheet" href="/vendor/jodit/jodit.min.css">

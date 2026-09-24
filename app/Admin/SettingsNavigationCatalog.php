@@ -27,8 +27,11 @@ final class SettingsNavigationCatalog
                 ['/system/settings/customer-portal','Kundenportal','Portal-Darstellung und Angebotslink-Funktionen pflegen.','sign-in'],
             ],
             'Kontaktdaten' => [
-                ['/system/settings/company-contact','Firmendaten','Firmendaten für Angebots-PDFs pflegen.','home'],
                 ['/system/settings/contacts','Ansprechpartner','Ansprechpartner, Fotos und Signaturen verwalten.','users'],
+                ['/system/settings/order-mail','Auftragsmail','Auftragsmail je Abteilung zuordnen.','mail'],
+                ['/system/settings/departments','Abteilungen','Abteilungen anlegen und pflegen.','users'],
+                ['/system/settings/responsibilities','Verantwortlichkeiten','Bereiche, Abteilungen und Bereichsleitungen zuordnen.','thumbnails'],
+                ['/system/settings/contact-roles','Rollen','Fachliche Rollen der Ansprechpartner pflegen.','tag'],
             ],
             'Bausteine & Preise' => [
                 ['/system/settings/blocks','Bausteine','Zentrale Bausteinbibliothek verwalten.','list'],
@@ -71,7 +74,7 @@ final class SettingsNavigationCatalog
         if (\App\Tenancy\TenantAdministrationAvailability::visible()) {
             $groups = ['Mandanten & Rechte' => [
                 ['/system/settings/tenant-rights','Mandanten & Rechte','Rollen, persönliche Rechte und Angebotsumfang je Mandant verwalten.','lock'],
-                ['/system/settings/tenants','Mandantenpflege','Mandanten, Firmenkürzel und Einstiegsdomains pflegen.','world'],
+                ['/system/settings/tenants','Mandantenpflege','Mandanten, Firmendaten, Firmenkürzel und Einstiegsdomains pflegen.','world'],
                 ['/system/settings/tenant-memberships','Benutzerzuordnung','Benutzer den Mandanten und ihren Rollen zuordnen.','users'],
             ]] + $groups;
         }

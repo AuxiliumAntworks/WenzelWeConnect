@@ -1,0 +1,31 @@
+<?php
+$vt=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$data);
+$ve=App\Tenancy\TenantTenderWorkspace::version($service->find(1,$w,$vt));
+$v1=$docs->store(1,$w,$vt,$ve,bin2hex(random_bytes(16)),'version.txt','working','Version one');
+$vc=$docs->versionContext(1,$w,$vt,$v1);$vk=bin2hex(random_bytes(16));
+$blocked(fn()=>$docs->store(1,$w,$vt,$ve,$vk,'version.txt','original','Version two',$v1,$vc['expected']),'Version moved groups');
+$blocked(fn()=>$docs->store(1,$w,$tid,$version,$vk,'version.txt','working','Version two',$v1,$vc['expected']),'Foreign parent version used');
+$blocked(fn()=>$docs->store(1,$w,$vt,$ve,$vk,'version.txt','working','Version two',$v1,str_repeat('0',64)),'Stale version accepted');
+$v2=$docs->store(1,$w,$vt,$ve,$vk,'version.txt','working','Version two',$v1,$vc['expected']);
+repairAssert($docs->store(1,$w,$vt,$ve,$vk,'version.txt','working','Version two',$v1,$vc['expected'])===$v2,'Version replay duplicated');
+$blocked(fn()=>$docs->store(1,$w,$vt,$ve,bin2hex(random_bytes(16)),'version.txt','working','Competing version',$v1,$vc['expected']),'Forked version chain');
+$blocked(fn()=>$docs->removalVersion(1,$w,$vt,$v1),'Historical version removable');
+$blocked(fn()=>$docs->removalVersion(1,$w,$vt,$v2),'Latest linked version removable');
+$vc2=$docs->versionContext(1,$w,$vt,$v2);
+$filesBefore=glob($root.'/storage/tender_documents/'.$vt.'/*');
+$pdo->exec("CREATE TRIGGER reject_version BEFORE INSERT ON tenant_tender_document_versions FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic version link failure'");
+try{$docs->store(1,$w,$vt,$ve,bin2hex(random_bytes(16)),'version.txt','working','Version three',$v2,$vc2['expected']);throw new RuntimeException('Version failure ignored');}catch(PDOException){}
+$pdo->exec('DROP TRIGGER reject_version');
+repairAssert(glob($root.'/storage/tender_documents/'.$vt.'/*')===$filesBefore&&count($docs->listing(1,$w,$vt))===2,'Failed version left file or document');
+$v3=$docs->store(1,$w,$vt,$ve,bin2hex(random_bytes(16)),'version.txt','working','Version three',$v2,$vc2['expected']);
+$versions=$docs->listing(1,$w,$vt);
+repairAssert(array_map('intval',array_column($versions,'version_no'))===[3,2,1],'Version numbering incorrect');
+repairAssert((int)$versions[0]['previous_id']===$v2&&(int)$versions[2]['successor_id']===$v2,'Version links missing');
+repairAssert($docs->download(1,$w,$vt,$v1)['bytes']==='Version one'&&$docs->download(1,$w,$vt,$v3)['bytes']==='Version three','Historical bytes changed');
+$zpath=$root.'/versions.zip';file_put_contents($zpath,$docs->groupDownload(1,$w,$vt,'working')['bytes']);$z=new ZipArchive();$z->open($zpath);repairAssert($z->numFiles===3,'Version history lost in ZIP');$z->close();
+$pdo->exec("UPDATE tenant_role_permissions SET access_level=2 WHERE tenant_id=$w AND scope_code='tenders.documents'");
+$blocked(fn()=>$docs->versionContext(1,$w,$vt,$v3),'Reader can version');
+$pdo->exec("UPDATE tenant_role_permissions SET access_level=3 WHERE tenant_id=$w AND scope_code='tenders.documents'");
+$pdo->exec("UPDATE tenders SET status_code='submitted' WHERE id=".$vt);
+$blocked(fn()=>$docs->versionContext(1,$w,$vt,$v3),'Submitted version can be changed');
+echo "Tender versioning: linear V1/V2/V3, immutable predecessors, replay/fork denial, rights, linkage rollback and complete ZIP history passed.\n";

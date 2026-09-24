@@ -1648,6 +1648,13 @@
   box-shadow: var(--wc-shadow-sm);
 }
 
+/* Active tenant: shared selection color for settings navigation, including hover. */
+.wc-tenant-switcher :is(.wc-tabs__item, .w-tab-button)[aria-current="page"] {
+  background: var(--wc-color-record-highlight);
+  border-color: var(--wc-color-record-accent);
+  color: var(--wc-color-dark);
+}
+
 /* Seiten-Header.
  * Genau ein Header pro Seite. Keine Filter, Tabellen oder dauerhaften Hinweise darin.
  */
@@ -3693,4 +3700,12 @@ body > main.w-container > header.wc-page-header > .wc-page-header__content { fle
 .wc-table tbody tr.wc-record-highlight > td:first-child,
 .wc-design-system .uk-table tbody tr.wc-record-highlight > td:first-child {
   box-shadow: inset 3px 0 var(--wc-color-record-accent);
+}
+
+/* Opt-in content-sized header for short settings forms. */
+body > main.w-container > header.wc-page-header--compact {
+  height:auto;
+  min-height:0;
+  max-height:none;
+  padding:var(--wc-space-4);
 }

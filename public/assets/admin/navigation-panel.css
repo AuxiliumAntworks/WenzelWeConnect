@@ -94,3 +94,9 @@
 
 .w-top .wc-nav-actions .wc-nav-mail { text-decoration:none; }
 .w-top .wc-nav-actions .wc-nav-mail:hover { background:rgba(255,255,255,.12); }
+
+.w-top .wc-nav-settings { display:flex; align-items:center; }
+.w-top .wc-nav-settings > .uk-active { background:rgba(255,255,255,.16); border-color:#82bc21; }
+@media(max-width:760px) {
+  .w-top .wc-nav-panel .w-settings-dropdown-grid { display:grid; grid-template-columns:1fr; }
+}

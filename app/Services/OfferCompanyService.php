@@ -281,6 +281,7 @@ final class OfferCompanyService
 
     public static function saveSignatureSettings(PDO $pdo, array $post): void
     {
+        if((new \App\Tenancy\TenantCompanyContacts($pdo))->ready())throw new \DomainException('Firmensignaturen ausschließlich über die Mandantenpflege speichern.');
         self::ensureSchema($pdo);
         $rows = is_array($post['company_signature'] ?? null) ? $post['company_signature'] : [];
         $stmt = $pdo->prepare('UPDATE offer_companies SET signature_website_url=:website_url,signature_logo_url=:logo_url,signature_address=:address,signature_extra=:extra,signature_phone=:phone,signature_uid=:uid,signature_company_register=:company_register,signature_court=:court,signature_legal_notes=:legal_notes,signature_certifications=:certifications,updated_at=NOW() WHERE id=:id');

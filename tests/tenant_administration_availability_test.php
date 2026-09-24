@@ -10,6 +10,7 @@ namespace App\Auth {
             self::$loginChecks++;
             if (!self::$loggedIn) throw new \RuntimeException('login-required');
         }
+        public static function requirePermission(string $permission): void {}
         public static function user(): array { return ['id'=>1]; }
         public static function isViewAsActive(): bool { return self::$viewAs; }
         public static function isImpersonating(): bool { return self::$impersonating; }
@@ -25,7 +26,7 @@ namespace {
     spl_autoload_register(static function(string $class): void {
         if (str_starts_with($class,'App\\')) require __DIR__.'/../app/'.str_replace('\\','/',substr($class,4)).'.php';
     });
-    $controllers = ['TenantAdministration','TenantRegistry','TenantMembership','TenantPermission','TenantAction','OfferScopeSettings','OfferRoleDraft'];
+    $controllers = ['TenantCompanyContact','TenantAdministration','TenantRegistry','TenantMembership','TenantPermission','TenantAction','OfferScopeSettings','OfferRoleDraft'];
     foreach (['local','production'] as $env) foreach ($controllers as $name) foreach (['GET','POST'] as $method) {
         $_ENV['APP_ENV']=$env; $_SERVER['REQUEST_METHOD']=$method;
         $class='App\\Http\\Controller\\'.$name.'Controller';

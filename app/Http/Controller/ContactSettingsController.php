@@ -10,9 +10,19 @@ use Throwable;
 
 final class ContactSettingsController extends AbstractController
 {
-    public function index(): void
+    public function orderMail(): void { $this->index('order-mail'); }
+    public function departments(): void { $this->index('departments'); }
+    public function responsibilities(): void { $this->index('responsibilities'); }
+    public function roles(): void { $this->index('contact-roles'); }
+
+    public function index(string $contactSection = 'contacts'): void
     {
             require_login(); Auth::requirePermission('offers.blocks'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
+
+            if ($contactSection === 'contacts' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+                $legacySection = ['area'=>'responsibilities', 'department_assignment'=>'responsibilities', 'department'=>'departments', 'role'=>'contact-roles'][$_GET['edit'] ?? ''] ?? null;
+                if ($legacySection !== null) $this->redirect('/system/settings/'.$legacySection.'?'.http_build_query($_GET), 303);
+            }
 
             // Self-healing guard: Die Ansprechpartner-Einstellungen muessen auch funktionieren,
             // wenn Migration 094 auf einem MySQL/MariaDB-Server mit eingeschraenkter IF-NOT-EXISTS-Syntax
@@ -153,32 +163,9 @@ final class ContactSettingsController extends AbstractController
                 }
 
                 if ($action === 'save_department') {
-                    $id = (int)($_POST['id'] ?? 0);
-                    $orderMailContactId = (int)($_POST['order_mail_contact_id'] ?? 0);
-                    if ($orderMailContactId > 0) {
-                        $mailStmt = $pdo->prepare('SELECT wc.id FROM wenzel_contacts wc
-                            JOIN wenzel_contact_roles cr ON cr.id=wc.role_id
-                            WHERE wc.id=:id AND wc.is_active=1 AND cr.is_active=1
-                              AND cr.code IN ("mailbox","booking_mailbox")
-                              AND TRIM(COALESCE(wc.email,""))<>"" LIMIT 1');
-                        $mailStmt->execute([':id'=>$orderMailContactId]);
-                        if (!$mailStmt->fetchColumn()) { $orderMailContactId = 0; }
-                    }
-                    $data = [
-                        ':name' => trim((string)($_POST['name'] ?? '')),
-                        ':sort_order' => (int)($_POST['sort_order'] ?? 100),
-                        ':order_mail_contact_id' => $orderMailContactId > 0 ? $orderMailContactId : null,
-                        ':is_active' => isset($_POST['is_active']) ? 1 : 0,
-                    ];
-                    if ($data[':name'] !== '') {
-                        if ($id > 0) {
-                            $data[':id'] = $id;
-                            $pdo->prepare('UPDATE wenzel_contact_departments SET name=:name, sort_order=:sort_order, order_mail_contact_id=:order_mail_contact_id, is_active=:is_active, updated_at=NOW() WHERE id=:id')->execute($data);
-                        } else {
-                            $pdo->prepare('INSERT INTO wenzel_contact_departments (name, sort_order, order_mail_contact_id, is_active, created_at, updated_at) VALUES (:name,:sort_order,:order_mail_contact_id,:is_active,NOW(),NOW())')->execute($data);
-                        }
-                    }
-                    redirect('/system/settings/contacts?saved=1#departments');
+                    csrf_check();
+                    \App\Services\ContactDepartmentSettingsService::save($pdo, $_POST, $contactSection);
+                    redirect('/system/settings/'.($contactSection === 'order-mail' ? 'order-mail' : 'departments').'?saved=1#departments');
                 }
 
 
@@ -188,10 +175,10 @@ final class ContactSettingsController extends AbstractController
                     } catch (Throwable $error) {
                         $_SESSION['contact_save_error']=$error instanceof \DomainException ? $error->getMessage() : 'Die Zuordnung konnte nicht gespeichert werden.';
                         error_log('Department responsibility save failed: '.$error->getMessage());
-                        redirect('/system/settings/contacts?edit=department_assignment&id='.(int)($_POST['department_id']??0).'&error=assignment#department-assignment-editor');
+                        redirect('/system/settings/responsibilities?edit=department_assignment&id='.(int)($_POST['department_id']??0).'&error=assignment#department-assignment-editor');
                     }
                     Audit::log('contact.department_responsibility_saved',current_user_id(),'wenzel_contact_department',(string)$departmentId,['area_id'=>(int)($_POST['area_id']??0)]);
-                    redirect('/system/settings/contacts?edit=department_assignment&id='.$departmentId.'&saved=1#department-assignment-editor');
+                    redirect('/system/settings/responsibilities?edit=department_assignment&id='.$departmentId.'&saved=1#department-assignment-editor');
                 }
 
                 if ($action === 'save_area' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) {
@@ -201,9 +188,9 @@ final class ContactSettingsController extends AbstractController
                     } catch (Throwable $error) {
                         $_SESSION['contact_save_error'] = $error instanceof \DomainException ? $error->getMessage() : 'Die Zuordnung konnte nicht gespeichert werden. Bitte erneut versuchen.';
                         error_log('Contact responsibility matrix save failed: '.$error->getMessage());
-                        redirect('/system/settings/contacts?edit=area&id='.(int)($_POST['id'] ?? 0).'&error=matrix#areas');
+                        redirect('/system/settings/responsibilities?edit=area&id='.(int)($_POST['id'] ?? 0).'&error=matrix#areas');
                     }
-                    redirect('/system/settings/contacts?saved=1#areas');
+                    redirect('/system/settings/responsibilities?saved=1#areas');
                 }
 
                 if ($action === 'save_contact_responsibilities') {
@@ -236,7 +223,7 @@ final class ContactSettingsController extends AbstractController
                         if ($id > 0) { $data[':id']=$id; $pdo->prepare('UPDATE wenzel_contact_roles SET code=:code, name=:name, sort_order=:sort_order, is_active=:is_active, updated_at=NOW() WHERE id=:id')->execute($data); }
                         else { $pdo->prepare('INSERT INTO wenzel_contact_roles (code, name, sort_order, is_active, created_at, updated_at) VALUES (:code,:name,:sort_order,:is_active,NOW(),NOW())')->execute($data); }
                     }
-                    redirect('/system/settings/contacts?saved=1#roles');
+                    redirect('/system/settings/contact-roles?saved=1#roles');
                 }
 
                 if ($action === 'save_contact') {

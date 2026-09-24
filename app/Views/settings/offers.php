@@ -4,7 +4,6 @@ page_start('Einstellungen', 'Zentrale Systemstruktur für Grundeinstellungen, De
 alert_saved();
 ?>
 <div class="w-settings-offers-center">
-    <div class="w-actionbar"><div><h2 class="w-card-title">Einstellungsmenü</h2><p class="w-card-subtitle">Fachlich nach Stammdaten, Design, Kontakten, Bausteinen, Preisen und System gegliedert.</p></div></div>
     <div class="w-settings-menu-board">
         <?php foreach ($settingsGroups as $groupTitle => $cards): ?>
             <section class="w-settings-menu-section">

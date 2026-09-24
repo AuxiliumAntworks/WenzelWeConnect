@@ -6,9 +6,9 @@ use PDO;
 /** Resolves contact output before the PDF renderer is entered. */
 final class OfferContactPresentationService
 {
-    public static function company(): array
+    public static function company(?int $offerId=null): array
     {
-        return OfferContactDataService::companyData() + ['baseFontSize'=>OfferPdfSettingsService::baseFontSize()];
+        return OfferContactDataService::companyData($offerId ? ['id'=>$offerId] : []) + ['baseFontSize'=>OfferPdfSettingsService::baseFontSize()];
     }
 
     public static function persons(PDO $pdo, ?int $offerId, array $outputData = []): array
@@ -27,7 +27,7 @@ final class OfferContactPresentationService
         foreach (['company','persons','booking'] as $key) {
             $suppressed[$key] = OfferContactBlockService::childDeletedOrSuppressed($pdo, $offerId, $key);
         }
-        return ['company'=>self::company(), 'persons'=>self::persons($pdo,$offerId,$outputData),
+        return ['company'=>self::company($offerId), 'persons'=>self::persons($pdo,$offerId,$outputData),
             'booking'=>self::booking($offerId), 'suppressed'=>$suppressed];
     }
 

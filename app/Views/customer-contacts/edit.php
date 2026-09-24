@@ -168,7 +168,7 @@ endif; ?>
         <div class="w-section-heading">
             <div>
                 <h3 class="uk-margin-remove">Microsoft-Adressbuch</h3>
-                <div class="w-small w-muted">Wird beim Speichern automatisch in die Queue gestellt und anschließend im Hintergrund übertragen.</div>
+                <div class="w-small w-muted">Wird beim Speichern mit Outlook synchronisiert. Bei belegter Synchronisierung oder Übertragungsfehlern wird der Abgleich im Hintergrund wiederholt.</div>
             </div>
             <span class="uk-label <?= e((string)($addressBookStateClasses[$addressBookState] ?? '')) ?>"><?= e((string)($addressBookStateLabels[$addressBookState] ?? 'Unbekannt')) ?></span>
         </div>

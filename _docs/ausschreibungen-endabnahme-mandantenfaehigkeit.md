@@ -75,3 +75,140 @@ Voraussetzung sind weiterhin Ausschreibungs-Schreibrecht und `tenders.documents`
 Geschützt bleiben Ergebnis-/Archivdokumente, Quellen aus Antwortanhängen, Dokumentverknüpfungen in Preisabfragen, Nachrichtenanhängen und Notizen sowie Ausschreibungen in Freigabe-/Abgabephasen. Altbestände ohne neuen Uploadbeleg bleiben von diesem Entfernungsablauf ausgeschlossen. Verknüpfungen werden niemals automatisch gelöst. Physische Löschung, Wiederherstellungsoberfläche und fachliche Versionierung sind nicht Bestandteil dieses Pakets.
 
 Nachweis: isolierte MariaDB prüft Rechte, fremde Ausschreibungen, Versionskonflikt, Verwendungen, Auditfehler/Rollback, Replay, Erhalt der Datei sowie Ausschluss aus Einzel-/ZIP-Download. Browser prüft Entfernen, leere aktive Liste, gesperrten Direktdownload, Replay und ungültige Signatur. Lokale Migration 040; keine Produktivbereitstellung.
+
+
+## Ergänzung: Dokumentversionierung (23.09.2026)
+
+Der lokale Pilot bietet für zulässige Dokumente „Neue Version“. Das Uploadformular bindet den Vorgänger signiert an Benutzer, Mandant, Ausschreibung und Arbeitsbereich. Die Dokumentgruppe bleibt unverändert. V2, V3 usw. erhalten eigene Dateien, Uploadbelege und eine unveränderliche Verknüpfung zum Vorgänger und zum ersten Stand. Alle Stände bleiben in der Dokumentliste sichtbar, Vorversionen sind gekennzeichnet und direkt abrufbar. Gruppen-ZIPs enthalten ausdrücklich auch die Vorversionen.
+
+Nur der neueste Stand einer linearen Folge kann fortgeschrieben werden. Der transaktionale Versionsvergleich und die eindeutige Vorgänger-/Versionszuordnung verhindern Verzweigungen; ein bereits verwendetes Formular bleibt idempotent. Datenbankbeleg, neue Datei und Versionsverknüpfung werden gemeinsam erfolgreich angelegt oder zurückgenommen. Kein bestehendes Dokument und keine frühere Datei werden überschrieben.
+
+Geschützt bleiben Dokumente in Freigabe-/Abgabeständen, Ergebnis-/Archivgruppen, Antwortquellen und bereits über Preisabfragen, Nachrichtenanhänge oder Notizen verwendete Dokumente. Alte Dokumente ohne neuen Uploadbeleg sind noch nicht freigegeben. Dokumente, die Teil einer Versionsfolge sind, können über den bisherigen Entfernen-Ablauf nicht ausgeblendet werden; auch ein vor Versionsanlage geöffnetes Entfernen-Formular umgeht das nicht. Wiederherstellung, Verwerfen ganzer Versionsfolgen und Fortschreiben bereits fachlich verwendeter Stände bleiben offen.
+
+Nachweise: isolierte MariaDB mit V1/V2/V3, unveränderten Bytes, Gruppen-/Ausschreibungsbindung, Replay und Verzweigungsschutz, Lese-/Schreibrechten, geschützten Zuständen, vollständigem ZIP-Verlauf sowie Rollback bei fehlerhafter Versionsverknüpfung. Browser: V1 anlegen, „Neue Version“, V2 speichern, V1 unverändert herunterladen, veralteten Zweitversuch abweisen; Desktop/Mobil geprüft. Lokale Migration 041; keine Produktionsfreigabe.
+
+
+## Ergänzung: interne Preisabfrage-Entwürfe (23.09.2026)
+
+An der Ausschreibung führt „Preisabfragen“ jetzt zur mandantenbezogenen Entwurfsliste und Anlage. Ein Entwurf enthält einen internen Benutzer als Empfänger, Betreff, Anfragetext, Rückmeldefrist und ausdrücklich ausgewählte Dokumentstände. Die Empfängersuche verwendet die gemeinsame Livesuche; Kandidaten benötigen aktive Mandanten-/Arbeitsbereichsfreigabe und Ausschreibungsleserecht. Namen und E-Mail sind durchsuchbar. Keine festen Rollenstandards oder automatischen Berechtigungen.
+
+Anlage erfordert Ausschreibungs-Schreibrecht und das bestehende HTTP-Recht `tenders.edit`. Für Dokumentauswahl gilt zusätzlich `tenders.documents` ab Lesestufe. Nur sichtbare, nicht entfernte Dokumente derselben Ausschreibung sind auswählbar. Die Anfrage referenziert genau diese Dokument-IDs, ohne sie später automatisch auf neue Versionen umzuhängen. Vorgemerkte Stände sind dadurch gegen Entfernen geschützt. Die Liste zeigt die ausgewählten Dokumentstände nur mit Dokumentleserecht als Downloadlinks.
+
+Signierter Bezug, CSRF, Arbeitsbereichsrevision, aktuelles Empfängerrecht, Versionsprüfung und transaktionaler Schreibbeleg sichern die Anlage. Gleiche Wiederholung erzeugt keinen zweiten Entwurf, andere Nutzdaten ergeben Konflikt. Auditfehler rollen Anfrage und Dokumentverknüpfungen gemeinsam zurück. Die Liste projiziert keine Zugangstoken.
+
+**Teilumfang:** Status ist ausschließlich „Entwurf – nicht versendet“. Kein E-Mail-Versand, keine Benachrichtigung, keine öffentliche Linkfreigabe. Bearbeitung/Stornierung von Entwürfen, mehrere Empfänger/Infoempfänger, Kontakt-Empfänger ohne Benutzerkonto, Antworten, Antwortanhänge, Ergebnisübernahme und Übergang in den Versand bleiben offen. Bestehende Legacy-Anfragen werden nicht über diese neue Entwurfsliste freigegeben. Vollständige Preisabfrage-Endabnahme bleibt ausstehend.
+
+Nachweis: isolierte MariaDB für Empfänger-/Dokumentzuordnung, Rechte, Fristen, Version, Replay, Verwendungsbindung und Rollback. Browser für Livesuche, Anlage, genaue Dokumentauswahl, Status, HTML-Escaping, Wiederholung, Mandantengrenze und Desktop/Mobil. Lokale Migration 042, keine Produktionsbereitstellung.
+
+
+## Ergänzung: Entwürfe bearbeiten und stornieren (23.09.2026)
+
+Lokale Preisabfrage-Entwürfe lassen sich über die Entwurfsliste bearbeiten oder stornieren. Bearbeitung übernimmt Betreff, Text, Frist, Empfänger und ausgewählte Dokumentstände in das Formular. Empfänger und neue Dokumentauswahl werden erneut gegen aktuelle Rechte geprüft. Hat ein Entwurf Dokumentverknüpfungen, verhindert fehlendes Dokumentleserecht auch ein stilles Entfernen der Auswahl.
+
+Nur lokal belegte Anfragen im Status `draft` ohne Versandprotokoll und ohne Antwortnachrichten sind zugelassen. Die Ausschreibung muss weiterhin bearbeitbar sein. Signierter Entwurfsbezug, CSRF, Arbeitsbereichsrevision und ein Versionswert aus Ausschreibung, Anfrage, Dokumentzuordnung und Änderungsfolge schützen den POST. Auch Änderungen innerhalb derselben Sekunde werden durch die fortlaufenden Änderungsbelege erkannt.
+
+Bearbeitung und Storno protokollieren Benutzer, Operation und Vorher-/Nachher-Daten atomar. Fehler in der Protokollierung setzen Status, Inhalt und Dokumentlinks zurück. Identische Wiederholung verändert den Entwurf nicht erneut. Storno setzt `cancelled`, erhält Anfrage und genaue Dokumentzuordnung; erneute Bearbeitung, Wiedereröffnung und physische Löschung sind nicht freigegeben. Versand-/Antwortvorgänge werden nicht zurückgenommen.
+
+Nachweis: MariaDB prüft Bearbeitung, Storno, Wiederholung, veraltete Formulare, Widerruf, Versand-/Antwortschutz und Audit-Rollback. Browser prüft vorausgefülltes Formular einschließlich Empfänger und Dokumentauswahl, Änderung, Konfliktantwort, Storno und wiederholten POST. Lokale Migration 043. Versand, Antworten/Anhänge, Ergebnisübernahme und sichtbare Historienoberfläche bleiben offen. Keine Produktionsbereitstellung.
+
+
+## Ergänzung: interne Bereitstellung und Textantworten (23.09.2026)
+
+Lokale Preisabfrage-Entwürfe können über „Intern bereitstellen“ in `internal_open` überführt werden. Dies ist ein interner Arbeitszustand, keine E-Mail-Zustellung. Die Bereitstellung prüft erneut Mandanten-/Empfängerzugang sowie bei vorgemerkten Dokumenten die bestehenden Dokumentleserechte von Bearbeiter und Empfänger. Dokumente werden exakt referenziert; es werden keine Zugriffsrechte erweitert. Der Entwurf ist danach gegen Bearbeitung und Entwurfsstorno gesperrt.
+
+„Antworten ansehen“ zeigt die interne Unterhaltung unter dem aktuellen Ausschreibungsleserecht. Nur der zugeordnete Empfänger mit aktuellem Ausschreibungs-Schreibrecht und bestehendem HTTP-Bearbeitungsrecht kann eine Textantwort anlegen. Namen und Texte werden escaped ausgegeben. Antworten sind append-only; Änderung/Löschung von Antworten ist nicht freigegeben.
+
+Bereitstellung und Antwort sind an signierte Anfrage-/Mandanten-/Arbeitsbereichs- und Versionsbezüge gebunden. Gesprächsstand und Änderungshistorie fließen in die Versionsprüfung ein. Transaktionale Belege verhindern doppelte Antworten und rollen den Geschäftsvorgang bei Protokollierungsfehlern zurück. Ersteller oder andere Benutzer können nicht im Namen des zugeordneten Empfängers antworten.
+
+Nachweis: MariaDB mit getrenntem Ersteller/Empfänger, Dokumentrechtsentzug beim Empfänger, Aktivierungsrollback, Antwortberechtigung, falscher Ausschreibungszuordnung, veraltetem Gespräch, Replay und Antwortrollback. Browser: Entwurf → intern bereitstellen → Textantwort, Klartext-Escaping, Wiederholung ohne Duplikat und Desktop/Mobil. Keine neue Migration; vorhandene Schreib-/Änderungsbelege und Nachrichtentabelle werden genutzt.
+
+Weiter offen: Benachrichtigung/Empfängerposteingang, E-Mail-Versand, öffentliche Rückmeldungen, Antwortanhänge, Ergebnisübernahme sowie Abschluss/Widerruf intern bereitgestellter Anfragen. Ohne Benachrichtigung erfolgt der Einstieg über die Ausschreibungs-Preisabfrageliste. Keine Produktionsbereitstellung.
+
+
+## Ergänzung: Ergebnis aus interner Antwort übernehmen (23.09.2026)
+
+In einer intern bereitgestellten Anfrage kann ein Benutzer mit aktuellem Ausschreibungs-Schreibrecht eine konkrete Antwort des zugeordneten Empfängers als Ergebnis übernehmen. Formular, Anfrage und Nachrichten-ID sind signiert gebunden. Der aktuelle Gesprächsstand wird vor der Übernahme erneut geprüft; neue Antworten oder andere Änderungen machen ein altes Formular ungültig.
+
+Die Transaktion markiert genau die gewählte Nachricht als Ergebnis und speichert `accepted_message_id`, `accepted_by`, `accepted_at` sowie Status `accepted`. Der Änderungsbeleg enthält den bisherigen Anfragestand und die Ergebniszuordnung samt Prüfsumme des Antworttexts. Antwort anderer Anfrage/anderem Absender, fehlendes Schreibrecht und nachträglicher Austausch eines bereits übernommenen Ergebnisses werden abgewiesen. Identische Übermittlungen bleiben idempotent.
+
+Die abgeschlossene Unterhaltung bleibt lesbar. Ergebnis ist gekennzeichnet; weitere Antworten, Entwurfsbearbeitung und erneute Ergebniswahl sind gesperrt. Die Übernahme verändert weder Angebotskalkulation noch Ausschreibungsstatus und versendet keine Nachricht. Wiedereröffnung/Korrektur und Widerruf sind nicht freigegeben.
+
+Nachweis: isolierte MariaDB prüft Nachrichtenzuordnung, Rechte, veralteten Gesprächsstand, atomaren Rollback einschließlich Ergebnisflag, Replay und Antwortsperre nach Abschluss. Browser prüft Bereitstellung → Antwort → Ergebnisübernahme, Ergebniskennzeichnung, verschwundene Schreibaktionen, gesperrtes altes Antwortformular und wiederholte Übernahme. Bestehende Tabellen reichen aus, keine neue Migration. Antwortanhänge, externe Zustellung, öffentliche Rückmeldungen und Wiedereröffnung bleiben offen; keine Produktivbereitstellung.
+
+
+## Ergänzung: feste Anhänge an internen Antworten (23.09.2026)
+
+Eine neue Textantwort kann bis zu zehn bereits hochgeladene Dokumentstände derselben Ausschreibung referenzieren. Neue Dateien werden zuerst auf der Dokumentseite hochgeladen und anschließend im Antwortformular ausgewählt; direkter Datei-Upload im Antwortformular ist noch nicht enthalten. Zulässig sind nur aktive Dokumente mit lokalem Uploadbeleg und gültiger Datei samt Prüfsumme. Aktuelle Ausschreibungs-Schreibrechte und Dokumentleserechte bleiben erforderlich.
+
+Antwort, genaue Dokument-IDs, SHA-256 und Änderungsbeleg werden in einer Transaktion gespeichert. Die Zuordnung bleibt unveränderlich und wird in die Gesprächsversion einbezogen. Verwendete Dokumentstände sind gegen Entfernen und weitere Versionierung geschützt. Downloadlinks erscheinen nur unter aktuellem Dokumentleserecht; der Download prüft Mandant und Ausschreibung erneut. Bei Ergebnisübernahme werden auch Dokumentrechte, Dateiintegrität und die gespeicherten Prüfsummen der gewählten Antwort geprüft.
+
+Nachweis: isolierte MariaDB prüft fremde Ausschreibung, Rechteentzug bei Antwort und Ergebnisübernahme, beschädigte Datei, unveränderliche Verwendung, Replay und Audit-Rollback. Browser prüft Auswahl, Antwort, bytegleichen Download und Ergebnisübernahme sowie Desktop/Mobil. Lokale Migration `044_local_tenant_tender_reply_documents.sql`; keine Produktivbereitstellung. Externe Zustellung, öffentlicher Rückmeldeweg, direkter Antwort-Upload und Wiedereröffnung bleiben offen.
+
+
+## Ergänzung: Dateien direkt mit interner Antwort hochladen (23.09.2026)
+
+Das Antwortformular erlaubt nun zusätzlich die direkte Auswahl neuer Dateien. Vorhandene Dokumentstände und neue Dateien dürfen kombiniert werden; insgesamt maximal zehn Anhänge, neue Dateien maximal 20 MiB einzeln und 32 MiB zusammen. Zusätzlich gelten die im Formular angezeigten PHP-Grenzen. Neue Dateien benötigen aktuelles Dokument-Schreibrecht (`tenders.documents` Stufe 3), bestehende Dokumentstände weiterhin Dokumentleserecht. Die Antwortberechtigung bleibt beim zugeordneten Empfänger mit Ausschreibungs-Schreibrecht.
+
+Neue Dateien verwenden dieselbe Inhaltsprüfung, Namensnormalisierung, zufällige geschützte Ablage und Uploadbelege wie die Dokumentseite. Sie werden als Dokumentgruppe `request` angelegt und fest mit der Antwort verbunden. Dokumente, Uploadbelege, Antwort, Links und Workflowbeleg liegen in einer gemeinsamen Datenbanktransaktion. Bei abgefangenen Fehlern werden zurückgerollte neue Dateien nach Prüfung auf verbliebene Datenbankreferenzen entfernt. Ein unklarer Commit-Ausgang darf keine bereits referenzierte Datei löschen. Wiederholte Übermittlung erzeugt weder zweite Antwort noch zweite Datei; geänderte Dateiinhalte im selben Formular werden abgewiesen.
+
+Nachweise: MariaDB für gemischte Anhänge, Upload-Schreibrechte, Anzahl/Einzel-/Gesamtgröße, ungültigen zweiten Dateityp, Audit-Rollback mit Dateibereinigung, Replay und bytegleichen Download. HTTP-Eingang separat gegen fehlerhafte Arrays, Teilübertragung und vorgetäuschte lokale Dateien geprüft. Browser: direkter Multipart-Upload, bestehender und neuer Anhang, Wiederholung, Download und Ergebnisübernahme; Uploadformular auf Desktop/Mobil geprüft. Keine neue Migration und keine Produktionsbereitstellung. Externe Zustellung, öffentliche Rückmeldungen und Wiedereröffnung bleiben offen.
+
+
+## Ergänzung: persönlicher Preisabfrage-Posteingang (23.09.2026)
+
+Unter Ausschreibungen → „Meine Preisabfragen“ und über denselben Einstieg an der Preisabfrageliste sind persönlich zugeordnete interne Anfragen erreichbar. Standardansicht ist „Offen“ (`internal_open`); „Ergebnis übernommen“ (`accepted`) zeigt abgeschlossene Vorgänge. Entwürfe, stornierte Anfragen, fremde Empfänger und Anfragen ohne passenden lokalen Schreibbeleg sind ausgeschlossen. Suche umfasst Betreff, Ausschreibung und Unternehmen. Sortierung nach Rückmeldefrist, bei gleicher Frist nach Anfrage-ID; 25 Einträge je Seite.
+
+`TenantTenderInbox` bindet Daten und Zählung an den Mandanten der Ausschreibung, denselben Mandanten/Elternbezug im Schreibbeleg, den aktuellen Empfänger und den gemeinsamen Leserechtefilter. Der Controller nutzt den zentralen Arbeitsmandantenkontext und `tenders.view`; die neue GET-Route `/system/tenders/inbox` ist ausdrücklich als mandantenfähig registriert. Kein Empfängerparameter und keine zusätzliche Rollenfreigabe. Die Liste enthält weder Zugangstoken noch Dokumentinformationen. Der Link öffnet die bestehende Unterhaltung, deren Schreib- und Dokumentrechte weiterhin separat geprüft werden.
+
+MariaDB-Nachweis: Empfänger-/Mandantengrenzen, abweichender Elternbezug, Statusfilter, Rechteentzug, reines Leserecht, maskierte Suchzeichen und Seitennavigation. Browsernachweis: Einstieg, Suche, Unterhaltung, Abschlusswechsel, ungültiger Filter, fremder Mandant und Desktop/Mobil. Keine neue Migration; lokaler Pilot, keine Produktivbereitstellung. Automatische Benachrichtigungen, externe Zustellung, öffentliche Rückmeldungen und Wiedereröffnung bleiben offen. „Offen“ bedeutet bis zur Ergebnisübernahme offen, auch wenn bereits Antworten vorliegen; keine Ungelesen-Markierung.
+
+
+## Ergänzung: sichtbare Ereignishistorie der Preisabfrage (23.09.2026)
+
+Jede lokal belegte Preisabfrage bietet „Historie“, einschließlich Entwürfen und Stornos. Die Ansicht zeigt Anlage, Bearbeitung, Storno, interne Bereitstellung, Antwort und Ergebnisübernahme mit Zeitpunkt und handelndem Benutzer. Neueste Ereignisse zuerst, bei gleicher Mikrosekunde stabile Reihenfolge anhand der Beleg-ID; 25 Einträge je Seite. Benutzernamen stammen aus dem aktuellen Benutzerstamm, nicht aus einem historischen Namenssnapshot.
+
+`TenantTenderRequestHistory` projiziert ausschließlich Aktion, Zeitpunkt und heutigen Benutzernamen aus bestehenden Schreib-/Änderungsbelegen. Keine Rohdaten, Antworttexte, Dokumentinformationen, Zugangstoken, Formularschlüssel oder Prüfsummen werden ausgegeben. Ausschreibung, Anfrage und Belege müssen denselben Mandanten-/Elternbezug haben. Aktuelles Ausschreibungsleserecht und `tenders.view` genügen; Schreibrechte werden nicht benötigt oder erteilt. Controller und GET-Route `/system/tenders/request-history` verwenden den zentralen Mandantenkontext und ausdrückliche Routenfreigabe.
+
+MariaDB prüft Ereignisreihenfolge, unveränderte Anzahl bei Replay, Stornohistorie, Rechteentzug, reines Leserecht, fremde Mandanten/Eltern, Payload-Ausschluss und Pagination. Browserprüfung umfasst Einstieg nach Ergebnisübernahme, vier Ereignisse, Mandantensperre, ungültige Seite und Desktop/Mobil. Keine neue Migration und keine Produktivbereitstellung. Historische Vorher-/Nachher-Feldvergleiche, automatische Benachrichtigungen, externe Zustellung und Wiedereröffnung bleiben offen.
+
+
+## Ergänzung: interne Arbeitshinweise auf dem Schreibtisch (23.09.2026)
+
+Der persönliche Schreibtisch zeigt im lokalen Mandantenpilot die Gruppe „Preisabfragen · Antwort ausstehend“. Grundlage sind eigene intern bereitgestellte Anfragen ohne Antwort des zugeordneten Empfängers. Sie erscheinen unabhängig davon, ob die Frist bereits erreicht ist; künftige Fristen werden mit tatsächlichem Datum ausgegeben. Nach eigener Antwort verschwindet der Hinweis, während die Anfrage bis zur Ergebnisübernahme im offenen Posteingang bleibt.
+
+Die Hinweise werden aus dem aktuellen Workflowstand abgeleitet; es gibt keine Benachrichtigungs- oder Gelesen-Tabelle und keine doppelten Einträge durch Aktivierungs-Replay. `TenantTenderInbox::attention()` verwendet dieselben Empfänger-, Mandanten-, Eltern-/Schreibbeleg- und Lesefilter wie der Posteingang. Maximal 20 Hinweise pro Abruf; weitere Vorgänge stehen im Posteingang. `WorkspaceController` prüft zusätzlich `tenders.view`, aktuellen Arbeitsbereich und Pilotmodus. Bei Ladefehlern wird die Teilübersicht als unvollständig markiert. Das Öffnen der Unterhaltung führt weiterhin die dortigen Prüfungen aus.
+
+Keine zusätzlichen Anheft-/Drag-Aktionen für Preisabfragen; bestehende Vorgangsarten behalten diese Funktionen. Keine E-Mail, Push-Zustellung, Ungelesen-Markierung oder automatische Aktualisierung im Hintergrund. Aktualisierung erfolgt beim Laden der Tagesübersicht oder über deren Aktualisieren-Schaltfläche.
+
+Nachweise: MariaDB für Zuordnung, Rechteentzug, Begrenzung und Entfernen nach Antwort bei erhaltenem Posteingangseintrag; Controller für Pilot-/Modulrecht und veralteten Arbeitsbereich; echter HTTP-Ablauf Bereitstellung → Hinweis → Antwort → kein Hinweis. Browserdesign auf 1920/1440/768/390 Pixel einschließlich Zukunftsdatum, Escaping und unveränderter bestehender Aktionen geprüft. Keine neue Migration oder Produktivbereitstellung. Externe Zustellung, öffentliche Rückmeldungen und Wiedereröffnung bleiben offen.
+
+
+## Ergänzung: Rückmeldungen für Anfrageersteller (23.09.2026)
+
+Der Schreibtisch zeigt dem Ersteller einer intern bereitgestellten Preisabfrage „Preisabfragen · Ergebnisübernahme ausstehend“, sobald mindestens eine Antwort des zugeordneten Empfängers vorliegt. Ersteller ist der Benutzer des unveränderlichen Anlagebelegs, nicht der letzte Bearbeiter. Mehrere Antworten ergeben einen Hinweis je Anfrage. Nach Ergebnisübernahme entfällt er. Bei Ersteller und Empfänger in Personalunion wechselt derselbe Vorgang von „Antwort ausstehend“ zu „Ergebnisübernahme ausstehend“.
+
+Im Posteingang ergänzt „Meine Anfragen mit Antwort“ die vollständige Liste dieser selbst erstellten offenen Vorgänge mit Suche und Seitennavigation. Bestehende Ansichten „Offen“ und „Ergebnis übernommen“ bleiben auf empfangene Anfragen bezogen. Mandant, Eltern-/Schreibbeleg, aktueller Benutzer und Leserecht werden gemeinsam geprüft; fremde Absendernachrichten lösen keinen Ergebnishinweis aus. Angezeigt werden keine Antwortinhalte oder Dokumentdaten. Zum Übernehmen gelten weiterhin die bestehenden Schreib- und Dokumentrechte. Es wird keine ausschließliche Ergebniszuständigkeit des Erstellers eingeführt.
+
+Je Hinweisgruppe werden maximal 20 Vorgänge geladen, der Posteingang bietet 25 pro Seite. MariaDB prüft Ersteller-/Mandantenzuordnung, Rechteentzug, Leserecht, mehrere Antworten, Pagination und Wegfall nach Abschluss. Browser prüft beide Schreibtischgruppen sowie den HTTP-Ablauf Antwort → neue Ansicht → Ergebnisübernahme → kein Hinweis. Keine Migration, E-Mail-/Push-Zustellung oder Produktivbereitstellung.
+
+
+## Ergänzung: interne Preisabfrage begründet zurückziehen (24.09.2026)
+
+Intern bereitgestellte offene Preisabfragen lassen sich in der Unterhaltung über „Interne Preisabfrage zurückziehen“ abschließen. Voraussetzung sind die bestehenden Ausschreibungs-Schreibrechte und `tenders.edit`; es wird keine feste Rolle oder Erstellerbeschränkung eingeführt. Die Begründung ist Pflicht (1–1.000 Zeichen). Entwürfe behalten ihren eigenen Stornoablauf, bereits übernommene Ergebnisse sind ausgeschlossen. Geschützte Ausschreibungsstände bleiben schreibgesperrt.
+
+Der signierte Anfrage-/Mandanten-/Arbeitsbereichsbezug und die Gesprächsversion sichern den POST. Neue Antworten machen ein altes Rückzugsformular ungültig. Status `withdrawn` und Änderungsbeleg mit Begründung werden atomar gespeichert; Auditfehler rollen den Status zurück. Identische Wiederholung bleibt idempotent, veränderte Begründung mit demselben Formular wird abgewiesen. Aktuelle Schreibrechte gelten auch bei Wiederholung.
+
+Unterhaltung, genaue Anhänge, Dateien und Historie bleiben erhalten und unter den bestehenden Leserechten zugänglich. Rückzugsgrund, Zeitpunkt und heutiger Benutzername erscheinen in der Unterhaltung; die Ereignishistorie zeigt „Intern zurückgezogen“. Weitere Antworten und Ergebnisübernahme sind gesperrt. Aktive Schreibtischhinweise entfallen, Empfänger finden den Vorgang im Posteingang unter „Zurückgezogen“ wieder. Keine Wiedereröffnung, nachträgliche Änderung der Begründung oder physische Löschung.
+
+Nachweise: MariaDB für Pflichtgrund, Rechte-/Mandanten-/Elternbezug, veraltetes Formular, Audit-Rollback, Replay, Erhalt von Antwort/Anhang und geschlossene Schreibwege. Browser prüft Formular, Klartext-Escaping, Signaturmanipulation, Konflikt nach neuer Antwort, Rückzug, alte Antwortformulare und lesenden Posteingang sowie Desktop/Mobil. Bestehende Tabellen genügen, keine neue Migration. Nur lokaler interner Pilot; kein Versandwiderruf für externe Anfragen und keine Produktivbereitstellung.
+
+
+## Ergänzung: Browserabnahme mit getrennten normalen Benutzern (24.09.2026)
+
+`tests/tenant_tender_multiuser_browser_test.js` prüft den internen Preisabfrageablauf mit drei getrennten Browserkontexten und temporären synthetischen Benutzern: normaler Ersteller, normaler Empfänger und Benutzer mit ausdrücklich gesperrtem Mandantenscope. Ersteller/Empfänger besitzen ausschließlich die erforderlichen globalen Ausschreibungsrechte und gezielte lokale Mandantenrechte, keine Sysadmin-/Superadminrolle.
+
+Erfolgreich geprüft: Ausschreibung/Anfrage anlegen, intern bereitstellen, persönlicher Empfängerposteingang, Ersteller kann nicht als Empfänger antworten, Mandantengrenze, gesperrter Benutzer, direkter Antwortanhang, bytegleicher Download durch Ersteller, Downloadverweigerung für gesperrten Benutzer, Erstelleransicht mit Rückmeldung, Ergebnisübernahme und anschließende Antwortsperre. Die Historie zeigt die beiden unterschiedlichen handelnden Benutzer.
+
+Zusätzliche Sitzungsnachweise: Kopiertes fremdes Formular scheitert mit 419 am CSRF-Schutz; mit eigenem gültigem CSRF-Wert scheitert dessen fremder signierter Benutzerbezug mit 403. Ein bereits geöffnetes Empfängerformular wird nach Rechteentzug in derselben Sitzung sofort gesperrt. Nach Wiederherstellung der Testrechte ist der berechtigte Ablauf möglich.
+
+Der Test legt fehlende globale Rechtedefinitionen ausschließlich im synthetischen Bestand an und bereinigt Vorgänge, Dateien, Konten, Rollen und eigens erzeugte ungenutzte Rechte. Keine Produktivdaten, externen Zustellungen oder realen Benutzer betroffen. Dies ergänzt die Abnahme des internen lokalen Ablaufs; externe Preisabfragen, Ausschreibungsfreigabe/Abgabe und produktiver Rollout sind damit nicht freigegeben.
