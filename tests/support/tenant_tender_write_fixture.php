@@ -17,13 +17,18 @@ if($action==='setup') {
     if(($docScope!==false&&(int)$docScope!==1)||($docOverride!==false&&(int)$docOverride!==3))throw new RuntimeException('Explicit document restriction');
     if($docScope===false)$pdo->exec("INSERT INTO tenant_permission_scopes VALUES(1,'tenders.documents',1)");
     if($docOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.documents',3)");
-    file_put_contents($marker,json_encode(['doc_scope_created'=>$docScope===false,'doc_override_created'=>$docOverride===false,'scope_created'=>$scope===false,'override_created'=>$override===false]));chmod($marker,0600);
+    $approvalOverride=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.approval'")->fetchColumn();
+    if($approvalOverride!==false&&(int)$approvalOverride!==3)throw new RuntimeException('Explicit approval restriction');
+    if($approvalOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.approval',3)");
+    file_put_contents($marker,json_encode(['approval_override_created'=>$approvalOverride===false,'doc_scope_created'=>$docScope===false,'doc_override_created'=>$docOverride===false,'scope_created'=>$scope===false,'override_created'=>$override===false]));chmod($marker,0600);
     $pdo->commit();
 } elseif($action==='cleanup' && is_file($marker)) {
     $pdo->beginTransaction();
     $statement=$pdo->prepare("SELECT id FROM tenders WHERE tenant_id=1 AND title LIKE ?");
     $statement->execute(['LOCAL-TENDER-'.$key.'%']);
     foreach($statement->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $pdo->prepare('DELETE d FROM tenant_tender_approval_decisions d JOIN tenant_tender_approvals a ON a.id=d.approval_id WHERE a.tenant_id=1 AND a.tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tenant_tender_approvals WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tenant_tender_reply_documents WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $requestIds=$pdo->prepare('SELECT id FROM tender_price_requests WHERE tender_id=?');$requestIds->execute([$id]);
         foreach($requestIds->fetchAll(PDO::FETCH_COLUMN) as $requestId){$pdo->prepare('DELETE FROM tender_price_request_messages WHERE request_id=?')->execute([$requestId]);$pdo->prepare('DELETE FROM tender_price_request_documents WHERE request_id=?')->execute([$requestId]);}
@@ -40,6 +45,7 @@ if($action==='setup') {
         $pdo->prepare('DELETE FROM tenders WHERE tenant_id=1 AND id=?')->execute([$id]);
     }
     $restore=json_decode(file_get_contents($marker),true,512,JSON_THROW_ON_ERROR);
+    if($restore['approval_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.approval'");
     if($restore['doc_override_created'])$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.documents'");
     if($restore['doc_scope_created'])$pdo->exec("DELETE FROM tenant_permission_scopes WHERE tenant_id=1 AND scope_code='tenders.documents'");
     if($restore['override_created'])$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders'");

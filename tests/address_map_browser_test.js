@@ -24,6 +24,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await page.goto('http://map.test/system/tools/address-map');assert.equal(await page.locator('[name=country]').inputValue(),'AT');
  await page.locator('[name=list]').fill('PLZ\tOrt\tLand\tName des Standortes\n1010\tWien\tAT\tZentrale\n80331\tMünchen\tDE\tLager\n1010\tWien\t\tZweite Adresse\n1010\tFalsch\tAT\tPrüfen');
  await page.locator('[type=submit]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Fertig.'));
+ assert.equal(await page.locator('[data-country-filter] option[value=AT]').textContent(),'Österreich');
+ assert.equal(await page.locator('[data-country-filter] option[value=DE]').textContent(),'Deutschland');
  const markerCanvas=page.locator('[data-map-canvas] .leaflet-overlay-pane canvas');
  async function assertVisiblePoints(){
   await page.waitForFunction(()=>{const c=document.querySelector("[data-map-canvas] .leaflet-overlay-pane canvas");return c&&Math.abs(c.getBoundingClientRect().width-parseFloat(c.style.width))<.01;});

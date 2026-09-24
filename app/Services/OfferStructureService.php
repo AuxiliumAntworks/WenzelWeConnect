@@ -147,6 +147,12 @@ final class OfferStructureService
 
     /** Pure normalization of explicitly supplied rules; does not add global defaults. */
     public static function canonicalRules(array $rules): array {
+        // Die Sortierhierarchie bleibt auch dann erhalten, wenn ein Bereich im
+        // Dokument keinen eigenen Überbaustein bekommt (z. B. Zuschläge).
+        foreach ($rules as &$rule) {
+            $rule['order_parent_key'] ??= (string)($rule['parent_key'] ?? '');
+        }
+        unset($rule);
         // Kritische Parent-Beziehungen kanonisieren. Historische DB-Regeln dürfen
         // Mehrkosten/Zuschläge nicht wieder einem Überbaustein zuordnen.
         foreach (['charges_extra','charges_surcharge','charges_insurance'] as $standaloneArea) {

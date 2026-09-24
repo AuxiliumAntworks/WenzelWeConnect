@@ -1,0 +1,40 @@
+#offerTours { min-width: 0; container-type:inline-size; }
+.w-tour-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+.w-tour-heading h3, .w-tour-heading h4 { margin:0; }
+.w-tour-card { display:grid; gap:16px; min-width:0; margin-top:16px; padding:16px; border:1px solid var(--wc-color-border,#ddd); border-radius:12px; }
+.w-tour-card fieldset { min-width:0; padding:12px; border:1px solid var(--wc-color-border,#ddd); }
+.w-tour-card legend { font-weight:700; }
+.w-tour-fields, .w-tour-stop { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px; align-items:end; }
+.w-tour-stop { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr); margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--wc-color-border,#ddd); }
+.w-tour-card label { display:block; min-width:0; }
+.w-tour-card input, .w-tour-card select, .w-tour-card textarea { max-width:100%; box-sizing:border-box; }
+.w-tour-card [hidden] { display:none !important; }
+.w-tour-card output { font-weight:700; overflow-wrap:anywhere; }
+
+.w-tour-card fieldset { margin:0; border-radius:12px; background:#f8fafc; }
+.w-tour-card .w-spot-relation-options { align-items:center; }
+.w-tour-card label.w-tour-flag { display:flex; align-items:center; gap:7px; }
+.w-tour-stop-actions { display:flex; flex-wrap:wrap; gap:8px; grid-column:1 / -1; }
+.w-tour-address-choices, .w-tour-address-status { grid-column:1 / -1; overflow-wrap:anywhere; }
+.w-tour-address-choices { display:grid; gap:6px; }
+.w-tour-address-choices button { white-space:normal; text-align:left; line-height:1.5; padding:8px 12px; }
+.w-tour-address-choices strong, .w-tour-address-choices span { display:block; }
+.w-tour-address-status:empty { display:none; }
+
+@container (max-width:760px) { .w-tour-stop { grid-template-columns:1fr; } }
+
+/* Structured tour addresses use the same field order and card treatment as FTL. */
+.w-tour-stop { display:block; margin:12px 0 0; padding:16px; border:0; border-radius:12px; background:#fff; box-shadow:0 4px 16px rgba(17,20,41,.06); }
+.w-tour-stop-kind { max-width:240px; margin-bottom:12px; }
+.w-tour-address-row { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) auto; gap:12px; align-items:end; }
+.w-tour-address-row .w-tour-stop-actions { grid-column:auto; flex-wrap:nowrap; }
+.w-tour-address-row .w-tour-stop-actions button { padding:0 12px; }
+.w-tour-stop.is-area .w-tour-address-row { grid-template-columns:minmax(0,1fr) minmax(0,3fr) auto; }
+.w-tour-stop [data-legacy-address] { margin-top:12px; }
+@container (max-width:1000px) {
+    .w-tour-address-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container (max-width:560px) {
+    .w-tour-address-row, .w-tour-stop.is-area .w-tour-address-row { grid-template-columns:minmax(0,1fr); }
+    .w-tour-stop-kind { max-width:none; }
+}

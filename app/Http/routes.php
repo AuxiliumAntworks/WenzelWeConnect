@@ -736,6 +736,9 @@ $router->get('/system/tenders/customer-search', [\App\Http\Controller\TenantTend
 $router->get('/system/tenders/contact-search', [\App\Http\Controller\TenantTenderController::class, 'contacts'], ['tenders.view','tenders.edit'], true);
 
 $router->get('/system/tenders/documents', [\App\Http\Controller\TenantTenderDocumentController::class, 'index'], 'tenders.view', true);
+$router->get('/system/tenders/approval-workflow', [\App\Http\Controller\TenantTenderApprovalController::class,'index'], 'tenders.view', true);
+$router->post('/system/tenders/approval-workflow', [\App\Http\Controller\TenantTenderApprovalController::class,'index'], 'tenders.view', true);
+$router->get('/system/tenders/approval-check', [\App\Http\Controller\TenantTenderApprovalCheckController::class,'index'], 'tenders.view', true);
 $router->get('/system/tenders/request-history', [\App\Http\Controller\TenantTenderRequestHistoryController::class,'index'], 'tenders.view', true);
 $router->get('/system/tenders/inbox', [\App\Http\Controller\TenantTenderInboxController::class,'index'], 'tenders.view', true);
 $router->get('/system/tenders/requests', [\App\Http\Controller\TenantTenderRequestController::class,'index'], 'tenders.view', true);

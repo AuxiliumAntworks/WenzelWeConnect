@@ -157,7 +157,9 @@ final class OfferServiceOptionsRenderer
         if ($view === 'edit-form') {
             $model['uid'] = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $prefix).'_'.substr(md5($prefix.microtime(true)), 0, 8);
         }
-        return (new ViewRenderer())->render('offers/service-options/'.$view, $model);
+        $renderer = new ViewRenderer();
+        $filters = isset($model['serviceFilters']) ? $renderer->render('offers/service-options/filters', $model) : '';
+        return $filters.$renderer->render('offers/service-options/'.$view, $model);
     }
 
     public static function rowHtml(array $item, int|string $index, string $prefix): string

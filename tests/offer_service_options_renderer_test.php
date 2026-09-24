@@ -29,7 +29,10 @@ $assert(Renderer::descriptionHtml('Zeile <A>') === 'Zeile &lt;A&gt;', 'Plain des
 $transitBlock = ['id'=>11,'offer_id'=>1,'block_code'=>'surcharge.transit_time'];
 $transitForm = Renderer::optionsFormHtml(App\Services\OfferServiceOptionsService::formData([], 'service', $transitBlock, ['selected_service_id'=>2]));
 $dom = new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$transitForm, LIBXML_NOERROR|LIBXML_NOWARNING);$xpath = new DOMXPath($dom);
-$assert($xpath->query('//select[@name="selected_service_id"]/option')->length === 1 && $xpath->query('//option[@selected]')->item(0)->getAttribute('value') === '1', 'Transit editor exposed invalid services.');
+$assert($xpath->query('//select[@name="selected_service_id"]/option')->length === 1 && $xpath->query('//select[@name="selected_service_id"]/option[@selected]')->item(0)->getAttribute('value') === '1', 'Transit editor exposed invalid services.');
+$assert($xpath->query('//select[@data-service-filter="country" and @data-country-select="1" and @disabled]/option[@selected and @value="AT"]')->length === 1, 'Country filter must show the effective country using the common country control.');
+$assert($xpath->query('//select[@data-service-filter="freight-type"]/option[@selected and @value="ltl"]')->length === 1, 'Freight filter differs from the service query.');
+$assert($xpath->query('//select[@data-service-filter="service-type"]/option[@selected and @value="transit_time"]')->length === 1, 'Transit type filter is missing.');
 $assert(str_contains($transitForm,'data-transit-time-service-preview="1"') && !str_contains($transitForm,'data-transit-time-service-preview="2"'), 'Transit preview bypassed country filter.');
 $central = Renderer::optionsFormHtml(App\Services\OfferServiceOptionsService::formData([], 'service', $block, []));
 $assert(str_contains($central, 'Leistungen übernehmen und bearbeiten') && str_contains($central, 'Ladehilfe') && !str_contains($central,'FTL Extra'), 'Central takeover view changed.');

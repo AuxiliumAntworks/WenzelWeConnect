@@ -68,7 +68,7 @@ final class TenantOfferPdfParties
             $query=$this->pdo->prepare('SELECT name FROM freight_countries WHERE country_code=?');$query->execute([$countryName]);
             $name=$query->fetchColumn();if(is_string($name)&&trim($name)!=='')$countryName=trim($name);
         }
-        return ['recipient_country_name'=>$countryName,'customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'company'=>$company];
+        return ['recipient_country_name'=>\App\Services\CountryDisplayService::name($countryName),'customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'company'=>$company];
     }
 
     private function row(string $table,int $id,array $fields): array

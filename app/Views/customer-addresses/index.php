@@ -70,7 +70,7 @@ foreach ($addresses as $address) {
     $title = $addressTitle($address);
     $street = trim((string)($address['street'] ?? ''));
     $place = trim(trim((string)($address['zip'] ?? '')).' '.trim((string)($address['city'] ?? '')));
-    $country = strtoupper(trim((string)($address['country_code'] ?? '')));
+    $country = \App\Services\CountryDisplayService::name((string)($address['country_code'] ?? ''));
     $qualityStatus = trim((string)($address['address_quality_status'] ?? ''));
     $qualityReason = trim((string)($address['address_quality_reason'] ?? ''));
     $editUrl = '/system/customer-address/edit?customer_id='.(int)$address['customer_id'].'&id='.(int)$address['id'];

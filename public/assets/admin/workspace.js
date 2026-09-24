@@ -32,25 +32,30 @@
   }
   const pageHeader = document.querySelector('main > .wc-page-header, main > header');
   const offerPane = document.querySelector('[data-offer-pane]');
-  let docked = false, dockDismissed = false, manualOpen = false;
+  const toggles = Array.from(document.querySelectorAll('[data-nav-workspace]'));
+  let docked = false, manualOpen = false, manuallyClosed = false;
   function renderOpen() {
-    const open = manualOpen || (docked && !dockDismissed);
+    const open = manualOpen || (docked && !manuallyClosed);
     panel.hidden = !open;
     document.body.classList.toggle('wc-workspace-open', open);
+    toggles.forEach(toggle => toggle.setAttribute('aria-expanded', String(open)));
   }
   function syncDock() {
     const rootStyle = getComputedStyle(document.documentElement);
     const gap = parseFloat(rootStyle.getPropertyValue('--wc-page-gutter')) || 0;
     const deskWidth = parseFloat(rootStyle.getPropertyValue('--wc-desk-width')) || 292;
-    const right = offerPane ? offerPane.offsetLeft + offerPane.offsetWidth : 0;
-    const fits = !!offerPane && !offerPane.hidden && offerPane.dataset.layout === 'split'
+    const main = document.querySelector('main.w-container');
+    const split = offerPane && !offerPane.hidden && offerPane.dataset.layout === 'split';
+    const mainBox = main?.getBoundingClientRect();
+    const right = split ? offerPane.getBoundingClientRect().right
+      : mainBox ? mainBox.right - (parseFloat(getComputedStyle(main).paddingRight) || 0) : 0;
+    const fits = !!mainBox && (!offerPane || offerPane.hidden || split)
       && document.documentElement.clientWidth >= right + gap + deskWidth + gap;
-    if (fits !== docked) dockDismissed = false;
     docked = fits;
     panel.classList.toggle('wc-workspace-pins--docked', docked);
     if (docked) {
       panel.style.setProperty('--wc-workspace-left', `${right + gap}px`);
-      panel.style.setProperty('--wc-workspace-top', `${offerPane.offsetTop}px`);
+      if (split) panel.style.setProperty('--wc-workspace-top', `${offerPane.getBoundingClientRect().top}px`);
     }
     renderOpen();
   }
@@ -82,7 +87,7 @@
   window.addEventListener('scroll', alignWorkspace, {passive:true});
   function setOpen(open) {
     manualOpen = open;
-    if (docked) dockDismissed = !open;
+    manuallyClosed = !open;
     renderOpen();
     alignWorkspace();
   }
@@ -90,7 +95,14 @@
     new MutationObserver(alignWorkspace).observe(offerPane, {attributes:true, attributeFilter:['hidden','style','data-layout']});
     new ResizeObserver(alignWorkspace).observe(offerPane);
   }
-  setOpen(false);
+  toggles.forEach(toggle => {
+    toggle.disabled = false;
+    toggle.addEventListener('click', event => {
+      event.stopPropagation();
+      setOpen(panel.hidden);
+    });
+  });
+  alignWorkspace();
   root.querySelector('[data-workspace-close]').addEventListener('click', () => { setOpen(false); });
   document.addEventListener('click', event => {
     if (!docked && !panel.hidden && !panel.contains(event.target)) setOpen(false);
@@ -125,8 +137,18 @@
   function itemCard(item, pinned = false) {
     const card = element('div', undefined, 'wc-workspace-item');
     card.dataset.entityKey = key(item);
+    card.dataset.entityType = item.type;
+    if (pinned) card.classList.add('wc-workspace-item--pinned');
     const link = element('a'); link.href = item.url;
-    link.append(element('span', item.label, 'wc-badge wc-badge--neutral'), element('strong', item.title), element('small', item.meta));
+    const badge = element('span', item.label, 'wc-badge wc-badge--neutral');
+    if (pinned) {
+      const icon = element('span');
+      const icons = { lead: 'receiver', contact: 'user', customer: 'home', offer: 'file-text', tender: 'list' };
+      icon.setAttribute('uk-icon', `icon: ${icons[item.type] || 'bookmark'}; ratio: .7`);
+      icon.setAttribute('aria-hidden', 'true');
+      badge.prepend(icon);
+    }
+    link.append(badge, element('strong', item.title), element('small', item.meta));
     card.append(link);
     const actions = element('div', undefined, 'wc-workspace-item-actions');
     if (pinned) {

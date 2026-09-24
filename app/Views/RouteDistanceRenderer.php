@@ -24,9 +24,9 @@ final class RouteDistanceRenderer
         echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Route</th><th>Absender</th><th>Empfänger</th><th>Entfernung</th><th>Berechnet</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
         foreach ($routes as $route) {
             $sender = trim((string)($route['sender_company'] ?? ''));
-            $senderSub = trim((string)($route['sender_street'] ?? '').', '.(string)($route['sender_zip'] ?? '').' '.(string)($route['sender_city'] ?? '')).' · '.(string)($route['sender_country_code'] ?? '');
+            $senderSub = trim((string)($route['sender_street'] ?? '').', '.(string)($route['sender_zip'] ?? '').' '.(string)($route['sender_city'] ?? '')).' · '.\App\Services\CountryDisplayService::name((string)($route['sender_country_code'] ?? ''));
             $recipient = trim((string)($route['recipient_company'] ?? ''));
-            $recipientSub = trim((string)($route['recipient_street'] ?? '').', '.(string)($route['recipient_zip'] ?? '').' '.(string)($route['recipient_city'] ?? '')).' · '.(string)($route['recipient_country_code'] ?? '');
+            $recipientSub = trim((string)($route['recipient_street'] ?? '').', '.(string)($route['recipient_zip'] ?? '').' '.(string)($route['recipient_city'] ?? '')).' · '.\App\Services\CountryDisplayService::name((string)($route['recipient_country_code'] ?? ''));
             $distance = number_format(((int)($route['distance_m'] ?? 0))/1000, 1, ',', '.').' km';
             $calculated = !empty($route['calculated_at']) ? date('d.m.Y H:i', strtotime((string)$route['calculated_at'])) : '—';
             echo '<tr><td><strong>'.e((string)($route['route_name'] ?? 'Route')).'</strong><div class="w-small w-muted">'.e((string)($route['route_provider'] ?? RouteDistanceService::PROVIDER)).'</div></td>';

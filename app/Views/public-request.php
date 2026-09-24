@@ -48,7 +48,7 @@
                 trim((string)($address['name'] ?? '')),
                 trim((string)($address['street'] ?? '')),
                 trim((string)($address['zip'] ?? '').' '.(string)($address['city'] ?? '')),
-                strtoupper(trim((string)($address['country_code'] ?? ''))),
+                \App\Services\CountryDisplayService::name((string)($address['country_code'] ?? '')),
             ], static fn(string $line): bool => $line !== '')));
         };
         $pickupEquipmentLabel = \App\Services\PublicRequestFormatter::equipmentLabel((string)($orderPickupAddress['default_delivery_equipment'] ?? ''));
@@ -130,7 +130,7 @@
         echo '<div class="w-address-copy-row"><div><label for="publicCustomerPickupAddress">Kundenadresse auswählen</label><select class="uk-select" id="publicCustomerPickupAddress">';
         foreach ($accessAddresses as $addressRow) {
             $place = trim((string)($addressRow['zip'] ?? '').' '.(string)($addressRow['city'] ?? ''));
-            $addressText = implode(', ', array_values(array_filter([trim((string)($addressRow['street'] ?? '')), $place, strtoupper(trim((string)($addressRow['country_code'] ?? '')))], static fn($value): bool => $value !== '')));
+            $addressText = implode(', ', array_values(array_filter([trim((string)($addressRow['street'] ?? '')), $place, \App\Services\CountryDisplayService::name((string)($addressRow['country_code'] ?? ''))], static fn($value): bool => $value !== '')));
             echo '<option value="'.(int)($addressRow['id'] ?? 0).'" data-company="'.e((string)($addressRow['name'] ?? $accessContext['name'] ?? '')).'" data-street="'.e((string)($addressRow['street'] ?? '')).'" data-zip="'.e((string)($addressRow['zip'] ?? '')).'" data-city="'.e((string)($addressRow['city'] ?? '')).'" data-country="'.e((string)($addressRow['country_code'] ?? 'AT')).'" data-loading-from="'.e(\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($addressRow['default_loading_time_from'] ?? ''))).'" data-loading-to="'.e(\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($addressRow['default_loading_time_to'] ?? ''))).'">'.e((string)($addressRow['label'] ?? 'Adresse').($addressText !== '' ? ' · '.$addressText : '')).'</option>';
         }
         echo '</select></div><button class="uk-button uk-button-default w-button-secondary" type="button" id="copyCustomerAddressToPickup"><span uk-icon="copy"></span> Kundenadresse übernehmen</button></div><div class="w-request-note uk-margin-small-top">Hauptadresse, Niederlassung oder eine andere gespeicherte Kundenadresse als Absender übernehmen.</div>';
@@ -156,7 +156,7 @@
         echo '<div class="w-col-12"><div class="w-address-copy-row"><div><label for="publicCustomerDeliveryAddress">Kundenadresse auswählen</label><select class="uk-select" id="publicCustomerDeliveryAddress">';
         foreach ($accessAddresses as $addressRow) {
             $place = trim((string)($addressRow['zip'] ?? '').' '.(string)($addressRow['city'] ?? ''));
-            $addressText = implode(', ', array_values(array_filter([trim((string)($addressRow['street'] ?? '')), $place, strtoupper(trim((string)($addressRow['country_code'] ?? '')))], static fn($value): bool => $value !== '')));
+            $addressText = implode(', ', array_values(array_filter([trim((string)($addressRow['street'] ?? '')), $place, \App\Services\CountryDisplayService::name((string)($addressRow['country_code'] ?? ''))], static fn($value): bool => $value !== '')));
             echo '<option value="'.(int)($addressRow['id'] ?? 0).'" data-company="'.e((string)($addressRow['name'] ?? $accessContext['name'] ?? '')).'" data-street="'.e((string)($addressRow['street'] ?? '')).'" data-zip="'.e((string)($addressRow['zip'] ?? '')).'" data-city="'.e((string)($addressRow['city'] ?? '')).'" data-country="'.e((string)($addressRow['country_code'] ?? 'AT')).'" data-equipment="'.e(\App\Services\PublicRequestFormatter::equipmentNormalize((string)($addressRow['default_delivery_equipment'] ?? ''))).'" data-loading-from="'.e(\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($addressRow['default_loading_time_from'] ?? ''))).'" data-loading-to="'.e(\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($addressRow['default_loading_time_to'] ?? ''))).'">'.e((string)($addressRow['label'] ?? 'Adresse').($addressText !== '' ? ' · '.$addressText : '')).'</option>';
         }
         echo '</select></div><button class="uk-button uk-button-default w-button-secondary" type="button" id="copyCustomerAddressToDelivery"><span uk-icon="copy"></span> Kundenadresse übernehmen</button></div><div class="w-request-note uk-margin-small-top">Hauptadresse, Niederlassung oder eine andere gespeicherte Kundenadresse als Empfänger übernehmen. Die Angaben bleiben frei bearbeitbar.</div></div>';

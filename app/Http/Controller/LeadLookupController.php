@@ -318,12 +318,7 @@ final class LeadLookupController extends AbstractController
         } catch (Throwable) {
         }
 
-        return match ($code) {
-            'AT' => 'Österreich',
-            'DE' => 'Deutschland',
-            'PL' => 'Polen',
-            default => $code,
-        };
+        return \App\Services\CountryDisplayService::name($code);
     }
 
     private function findWenzelCustomer(PDO $pdo): ?array

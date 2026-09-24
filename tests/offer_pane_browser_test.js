@@ -64,6 +64,7 @@ const localHeaders = {'X-Frame-Options':'SAMEORIGIN', 'Content-Security-Policy':
    const desk=page.locator('#wc-workspace-pins');
    assert.equal(await desk.isVisible(),width>=3012,'Desk opens automatically only when all three areas fit');
    if(width>=3012) {
+    await page.waitForFunction(() => document.getElementById('wc-workspace-pins').getBoundingClientRect().x === 2680);
     const deskBox=await desk.boundingBox();
     assert.equal(deskBox.x,2680);assert.equal(deskBox.width,292);assert.equal(deskBox.y,box.y);
     assert.equal(deskBox.x-(box.x+box.width),40,'Shared gap before desk');
@@ -142,6 +143,7 @@ const localHeaders = {'X-Frame-Options':'SAMEORIGIN', 'Content-Security-Policy':
   await page.setViewportSize({width:3012,height:1000});
   await page.goto('http://pane.test/system/offers');
   await page.locator('.w-offer-list-open-action').click();
+  await page.frameLocator('iframe').locator('[data-offer-pane-close]').waitFor({state:'visible'});
   await page.locator('#wc-workspace-pins').waitFor({state:'visible'});
   await page.setViewportSize({width:3011,height:1000});
   await page.locator('#wc-workspace-pins').waitFor({state:'hidden'});
@@ -151,10 +153,14 @@ const localHeaders = {'X-Frame-Options':'SAMEORIGIN', 'Content-Security-Policy':
   await page.evaluate(()=>scrollTo(0,20));
   assert.equal(await page.locator('#wc-workspace-pins').isVisible(),false,'Explicit close survives layout updates');
   await closePane();
+  await page.reload();
   await page.locator('.w-offer-list-open-action').click();
+  await page.frameLocator('iframe').locator('[data-offer-pane-close]').waitFor({state:'visible'});
   await page.locator('#wc-workspace-pins').waitFor({state:'visible'});
   await closePane();
-  await page.locator('#wc-workspace-pins').waitFor({state:'hidden'});
+  await page.locator('#wc-workspace-pins').waitFor({state:'visible'});
+  await page.waitForFunction(() => document.getElementById('wc-workspace-pins').getBoundingClientRect().x === 1360);
+  assert.equal((await page.locator('#wc-workspace-pins').boundingBox()).x,1360,'Desk returns alongside the main content');
   await page.setViewportSize({width:2680,height:1000});
   await page.goto('http://pane.test/system/offers');
   const row=page.locator('#offer-1');

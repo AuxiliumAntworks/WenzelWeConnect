@@ -141,7 +141,8 @@ body.w-lead-editor-page {
 .w-lead-type-cell .w-lead-type-icon svg { width: 1.75rem; height: 1.75rem; }
 .w-lead-live-search { min-width: 0; }
 .w-lead-live-meta { white-space: nowrap; }
-/* The live responsible picker needs room for its selection and metadata. */
+/* Break by available filter width, including embedded/narrow content areas. */
+.w-lead-filter-surface { container: lead-filters / inline-size; }
 .w-lead-list-filters { grid-template-columns: minmax(17.5rem, 2fr) repeat(2, minmax(9rem, 1fr)) minmax(12rem, 1.2fr); align-items: start; flex-basis: 100%; }
 .w-lead-list-filters .w-lead-responsible-filter { grid-column: span 2; }
 .w-lead-list-filters .w-lead-filter-submit { grid-column: span 2; align-self: start; padding-top: 2rem; }
@@ -152,10 +153,11 @@ body.w-lead-editor-page {
 .w-lead-list-actions-bar { width: 100%; justify-content: flex-start; }
 .w-lead-list-actions-bar .w-lead-live-meta:empty { display: none; }
 .w-lead-list-actions-bar .w-lead-live-meta:not(:empty) { flex-basis: 100%; }
-@media (max-width: 65rem) {
+@container lead-filters (max-width: 52rem) {
   .w-lead-list-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 48.75rem) {
+@container lead-filters (max-width: 38rem) {
+  .w-lead-list-filters { grid-template-columns: minmax(0, 1fr); }
   .w-lead-list-filters .w-lead-responsible-filter,
   .w-lead-list-filters .w-lead-filter-submit { grid-column: 1; }
   .w-lead-list-filters .w-lead-filter-submit { padding-top: 0; }
@@ -338,7 +340,6 @@ body.w-lead-editor-page {
 
 @media (max-width: 48.75rem) {
   .wc-actionbar.w-filter-grid,
-  .w-lead-list-filters,
   .w-lead-flow,
   .w-lead-entity-grid,
   .w-lead-appointment-grid,

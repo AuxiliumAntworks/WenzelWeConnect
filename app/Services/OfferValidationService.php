@@ -788,8 +788,18 @@ final class OfferValidationService
                     self::addIssue($result,'red','Frachtkosten Tagespreis falsch eingeordnet','„'.$name.'“ muss als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'daily_price']);
                 }
                 $rows = self::spotRows($dailyBlock);
-                if (!$rows) {
-                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/LTL- noch eine FTL-Relation mit Angebotswerten erfasst.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
+                $tourData = OfferBlockDataService::effectiveInstanceData($dailyBlock);
+                $tours = OfferFreightTourService::normalize($tourData['spot_tours'] ?? []);
+                if ($tours) {
+                    try {
+                        OfferFreightTourService::fromPost(['spot_tours_marker'=>1, 'spot_tours'=>$tours], [], CountryCatalogService::options(\App\Core\Database::pdo()));
+                        self::addIssue($result,'green','Tourangebot vollständig','Start- und Endpunkt, Lade- und Entladestellen sowie Tourtarife sind erfasst.','','',['module'=>'daily_price']);
+                    } catch (\InvalidArgumentException $exception) {
+                        self::addIssue($result,'red','Tourangebot unvollständig',$exception->getMessage(),'/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tour ergänzen',['module'=>'daily_price']);
+                    }
+                }
+                if (!$rows && !$tours) {
+                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/LTL- oder FTL-Relation noch eine Tour mit Angebotswerten erfasst.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
                 } else {
                     $rowsByArea = ['ltl' => [], 'ftl' => [], 'other' => []];
                     foreach ($rows as $row) {

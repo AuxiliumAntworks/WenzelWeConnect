@@ -212,3 +212,45 @@ Erfolgreich geprüft: Ausschreibung/Anfrage anlegen, intern bereitstellen, pers�
 Zusätzliche Sitzungsnachweise: Kopiertes fremdes Formular scheitert mit 419 am CSRF-Schutz; mit eigenem gültigem CSRF-Wert scheitert dessen fremder signierter Benutzerbezug mit 403. Ein bereits geöffnetes Empfängerformular wird nach Rechteentzug in derselben Sitzung sofort gesperrt. Nach Wiederherstellung der Testrechte ist der berechtigte Ablauf möglich.
 
 Der Test legt fehlende globale Rechtedefinitionen ausschließlich im synthetischen Bestand an und bereinigt Vorgänge, Dateien, Konten, Rollen und eigens erzeugte ungenutzte Rechte. Keine Produktivdaten, externen Zustellungen oder realen Benutzer betroffen. Dies ergänzt die Abnahme des internen lokalen Ablaufs; externe Preisabfragen, Ausschreibungsfreigabe/Abgabe und produktiver Rollout sind damit nicht freigegeben.
+
+
+## Ergänzung: lesende Freigabevorprüfung (24.09.2026)
+
+Die Ausschreibungsdetailseite bietet unter aktuellem Dokumentleserecht „Freigabevorprüfung“. Die Seite kontrolliert finale Dokumentstände anhand Uploadbeleg, Dateizuordnung, Größe und Prüfsumme sowie den Abschluss der Preisabfragen. Fehlende finale Unterlagen, nicht verifizierbare Dateien, offene Anfragen und nicht lokal belegte Altanfragen verhindern ein positives Prüfergebnis. Bei `accepted` müssen Ergebnisnachricht, zugeordneter Absender, Ergebnisflag, Bearbeiter und Übernahmezeit vorhanden sein. Stornierte beziehungsweise zurückgezogene lokale Anfragen gelten als beendet. Geschützte Freigabe-/Abgabestände werden nicht als bereit für einen neuen Vorgang ausgegeben.
+
+`TenantTenderApprovalReadiness` arbeitet rein lesend in einer Transaktion. Maximal 100 finale Dokumente werden geprüft; darüber ist der beabsichtigte Umfang zu klären. `tenders.view`, aktueller Mandantenkontext, Ausschreibungs- und Dokumentleserecht werden benötigt. Die ausdrückliche GET-Route `/system/tenders/approval-check` erteilt keine Freigabe, sperrt keinen Stand und sendet keine Nachricht. Ein positives Ergebnis ist eine Momentaufnahme; beim späteren Freigabevorgang sind alle Voraussetzungen erneut zu prüfen und unveränderliche Belege anzulegen.
+
+Befund zum Bestand: `TenderMailService::sendForApproval()` versendet eine Nachricht und setzt nach erfolgreicher Zustellung `approval`. Daraus ist keine vollständige Genehmigen-/Ablehnen-Entscheidung mehrerer Prüfer ableitbar. Die bestehende Hilfe beschreibt weitergehendes Sollverhalten. Inzwischen fachlich festgelegt: Die Regel wird je Angebot beziehungsweise Ausschreibung ausgewählt, entweder „1 von X“ oder „X von X“. Umsetzung und Nachweise siehe folgende Ergänzung.
+
+Nachweise: MariaDB prüft fehlende/korrekte/geänderte finale Dateien, offene Anfragen, unbelegte Legacy-Abschlüsse, fehlende Ergebnisantwort, Rechte, Mandantengrenze und unveränderten Workflow. Browser prüft Einstieg, Blocker, finalen Upload, positives Prüfergebnis und Desktop/Mobil. Keine neue Migration, keine echte Freigabeentscheidung und keine Produktivbereitstellung.
+
+
+## Ergänzung: Freigaberegel je Ausschreibung (24.09.2026)
+
+Unter „Ausschreibung → Freigabe“ werden berechtigte Prüfer per Livesuche und die Regel für die jeweilige Runde ausgewählt. `any` / **1 von X**: Erste Zustimmung erteilt die Freigabe; erst die letzte Ablehnung aller Prüfer lehnt ab. `all` / **X von X**: Alle müssen zustimmen; die erste Ablehnung beendet die Runde. Weitere offene Entscheidungen werden dann „Nicht mehr erforderlich“. Ablehnungen benötigen eine Begründung. Nach Ablehnung wird der frühere bearbeitbare Status wiederhergestellt; eine neue Runde darf eine neue Regel und Prüferliste haben. Frühere Runden bleiben gespeichert.
+
+`TenantTenderApproval` bindet die Runde an den Mandanten, die Ausschreibung, ausgewählte Benutzer, den fachlichen Stand, abgeschlossene Preisabfragen und ein Manifest der finalen Dokumentversionen mit Prüfsummen. Start und Entscheidung sind transaktional, gegen veraltete Formulare und abweichende Wiederholungen geschützt. Aktuelle Rechte und Dateiintegrität werden erneut geprüft. Während einer offenen oder erteilten Freigabe bleiben Bearbeitung und Dokumentänderungen gesperrt. Eine erteilte interne Freigabe hält den technischen Status `approval`; sie setzt ausdrücklich keinen Abgabe-/Versandstatus.
+
+Lokale Migration `046_local_tenant_tender_approvals.sql`: Tabellen `tenant_tender_approvals`, `tenant_tender_approval_decisions` und Scope `tenders.approval`, ohne automatische Rollen- oder Benutzerfreigaben. Start: Ausschreibungs-Schreibrecht und global `tenders.edit`. Entscheidung: ausgewählter Prüfer mit `tenders.approval` Stufe 3, Ausschreibungs-/Dokumentleserecht und global `tenders.view`; kein pauschales Ausschreibungs-Schreibrecht erforderlich. Ansicht-als-/Impersonationssitzungen dürfen keine Freigaben verändern.
+
+Nachweise: MariaDB prüft beide Mehrprüferregeln einschließlich früher Zustimmung/Ablehnung, neue Runde nach Ablehnung, Berechtigungsentzug, Mandantengrenzen, geänderte Dateien, veraltete Formulare, Wiederholungen, Rollback sowie Bearbeitungs-/Dokumentsperren. Der lokale Browsertest prüft Livesuche, Auswahl, CSRF, Fremdmandant, Start, unveränderliche Regel, Zustimmung und Desktop/Mobil. Angebotsfreigaben mit bestehenden `any`/`all`-Regeln ebenfalls regressionsgeprüft; deren Bezeichnungen und Anzeige der gespeicherten Regel vereinheitlicht.
+
+Weiter offen: produktiver Rollout, Prüferbenachrichtigungen, externe Ausschreibungsabgabe und deren Fachabnahme. Keine externe Nachricht wurde versendet.
+
+
+## Mehrbenutzer-Abnahme der Freigaben (24.09.2026)
+
+`tests/tenant_tender_multiuser_browser_test.js` prüft nun zusätzlich zwei Freigaberunden mit getrennten Sitzungen normaler Benutzer ohne Administratorrolle. Beide Prüfer werden per Livesuche ausgewählt. „X von X“ bleibt nach der ersten Zustimmung offen; eine begründete Ablehnung des zweiten Prüfers beendet die Runde. Anschließend startet der Ersteller „1 von X“: Die Zustimmung des zweiten Prüfers genügt, die erste Entscheidung wird als nicht mehr erforderlich angezeigt. Die interne Freigabe bewirkt keine externe Einreichung.
+
+Der zweite Prüfer besitzt während dieser Schritte nur Stufe 2 für Ausschreibungen und Dokumente, aber ausdrücklich Stufe 3 für Ausschreibungsfreigaben. Er kann entscheiden, jedoch keine neue Runde starten. Die normalen globalen Ausschreibungsrechte bleiben im Test vorhanden. Zusätzlich nachgewiesen: Fremdmandant und gesperrter Benutzer 403, fremde Sitzung 419, fremder signierter Benutzerbezug trotz eigenem CSRF 403, veraltete Entscheidung 409, fehlende Ablehnungsbegründung 422, Entzug des Freigaberechts bei geöffnetem Formular 403. Eine identische Wiederholung der abgeschlossenen Ablehnung verändert die folgende Runde nicht.
+
+Der vollständige lokale Mehrbenutzertest einschließlich Preisabfrage, Antwortdatei, Ergebnisübernahme und Freigaben ist erfolgreich. Temporäre Rollenrechte, Konten, Vorgänge, Runden und Dateien werden bereinigt. Keine zusätzliche Laufzeitänderung, Migration, Produktivbereitstellung oder externe Nachricht.
+
+
+### 24.09.2026 – Sichtbarer Freigabeverlauf für Ausschreibungen
+
+Unter „Ausschreibung → Freigabe“ zeigt der Abschnitt „Freigabeverlauf“ die aktuelle und frühere Runden, neueste zuerst. Jede Runde lässt sich aufklappen: gespeicherte Regel (1 von X / X von X), Ergebnis, Anfordernder, Beginn/Abschluss, ausgewählte Prüfer, einzelne Entscheidungen, Begründungen und Entscheidungszeitpunkte. Benutzernamen entsprechen dem heutigen Benutzerbestand. Nach Ablehnung und erneuter Vorlage bleiben die getrennten Runden sichtbar.
+
+`TenantTenderApprovalHistory` liefert eine rein lesende Projektion mit zehn Runden je Seite. Aktuelle Ausschreibungs- und Dokumentleserechte sowie der Mandanten-/Ausschreibungsbezug werden auch für ältere Runden geprüft; ein Entscheidungsrecht ist zum Lesen nicht notwendig. Anfragekennungen, interne Prüfsummen und Dokumentmanifeste werden nicht ausgegeben. Der Verlauf verändert keine Freigabe und ersetzt keinen externen Abgabenachweis.
+
+MariaDB-Regression deckt Reihenfolge, frühere Regeln/Entscheidungen/Zeitpunkte, Mandanten-/Objektgrenzen, Rechteentzug, Ausschluss technischer Daten, Seitengrenzen und unveränderten Workflow ab. Der Mehrbenutzer-Browsertest öffnet die frühere abgelehnte Runde nach erfolgreicher neuer Freigabe und prüft Benutzer, Begründung, Zeitangaben sowie Desktop/Mobil. Keine neue Migration oder Berechtigungsvergabe; lokale Webkopie aktualisiert. Keine Produktivbereitstellung.

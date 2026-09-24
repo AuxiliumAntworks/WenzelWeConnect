@@ -15,7 +15,7 @@ $downloadFilename = $contact ? \App\Services\ContactVCardService::filename($cont
 $contactUrl = $contact ? \App\Services\SignatureContactService::publicUrl($linkEmail) : '';
 $qrCode = $contact ? \App\Views\QrCodeRenderer::dataUri($contactUrl, 200) : '';
 $address = $contact ? implode("\n", array_filter([
-    $contact['street'] ?? '', trim(($contact['zip'] ?? '').' '.($contact['city'] ?? '')), $contact['country'] ?? '',
+    $contact['street'] ?? '', trim(($contact['zip'] ?? '').' '.($contact['city'] ?? '')), \App\Services\CountryDisplayService::name((string)($contact['country'] ?? '')),
 ])) : '';
 ?>
 <!doctype html>

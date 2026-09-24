@@ -1,3 +1,105 @@
+## 24.09.2026 – Start vor und Ende nach den Tourdaten
+
+In der Tourerfassung steht der Startpunkt vor den Tourdaten und der Endpunkt danach. Angebots-, Text- und PDF-Ausgabe verwenden dieselbe Reihenfolge. Views und Tour-Renderer gemeinsam bereitstellen; offene Erfassungen neu laden und bestehende PDFs bei Bedarf neu erzeugen. Keine Datenmigration. Regressionstests sichern die Reihenfolge für gespeicherte und neue Touren sowie die Ausgabe.
+
+## 24.09.2026 – Freigabeverlauf an Ausschreibungen
+
+Aktuelle und frühere Freigaberunden aufklappbar unter „Freigabe“ ergänzt: jeweilige Regel, Ergebnis, Anfordernder, Prüfer, Begründungen sowie Beginn-, Abschluss- und Entscheidungszeitpunkte. Zehn Runden pro Seite; aktueller Mandanten-/Dokumentlesezugriff erforderlich. Eigener lesender Service und View, keine Änderung am Freigabestatus. Datenbank- und Mehrbenutzer-Browsertests prüfen Berechtigungen, Seitengrenzen, frühere Entscheidungen und Desktop/Mobil. Betriebshinweise in Kapitel 29 ergänzt. Keine neue Migration oder Produktivbereitstellung.
+
+## 24.09.2026 – Monate in der kundenbezogenen Angebotsauswertung vergleichen
+
+Die Zeitraumauswahl unterstützt jetzt Jänner bis Dezember für Einzelzeiträume, Monatsvergleiche und denselben Monat verschiedener Jahre. Leere Kennzahlen erklären die Beschränkung auf versendete Angebote und die getrennte Umsatzdatenbasis. Service und View gemeinsam bereitstellen; keine Migration oder neue Berechtigung. Regressionen prüfen alle Monatsgrenzen, Dezember/Jahreswechsel, Schaltjahr, ungültige Eingaben sowie Versandkohorten und Ergebniszahlen.
+
+## 24.09.2026 – Touradressen wie FTL erfassen
+
+Definierte Lade-/Entladeadressen einer Tour verwenden einzelne Felder für Bezeichnung/Firma, Straße, Land, PLZ und Ort. Die Abschnittsköpfe bieten Absender-/Empfängerauswahl und Hinzufügen; Länder bleiben Livesuchen mit unverändert zulässigen ISO-Werten. Kundenadressübernahme befüllt die einzelnen Felder. Straße, PLZ und Ort werden für neue strukturierte Adressen geprüft; führende PLZ-Nullen bleiben erhalten. Bereichsangaben bleiben separat möglich, beim Speichern werden inaktive Adresswerte entfernt. Alte Freitextadressen bleiben im Feld „Bisherige Adresse“ erhalten, bis strukturierte Angaben oder eine Stammdatenadresse sie ersetzen. Angebots-/PDF-Ausgabe unterstützt beide Formate. Keine Datenmigration; Tour-Service, Renderer, Views und CSS/JS gemeinsam bereitstellen und offene Bearbeitungsseiten neu laden. PHP- und Browserregressionen für strukturierte Adressen, Bestandserhalt, Auswahl, Speichern/Wiederladen und Bildschirmbreiten ergänzt.
+
+## 24.09.2026 – Start- und Endpunkt jeder Tour
+
+Touren erhalten zwei eigene Pflichtfelder für Startpunkt und Endpunkt (z. B. Wenzel Werndorf). Beide Orte dürfen identisch sein und werden getrennt von Lade-/Entladestellen sowie optionalem Datum/Uhrzeit gespeichert. Angebots-, Text- und PDF-Ausgabe zeigen beide Orte. Die serverseitige Speicherung und Angebotsprüfung verlangen die Angaben; bestehende Touren bleiben lesbar, zeigen fehlende Orte als „Nicht angegeben“ und müssen beim nächsten Speichern ergänzt werden. Keine automatische Vorbelegung oder Datenmigration. Tour-Service, Renderer und Views gemeinsam bereitstellen; offene Bearbeitungsseiten neu laden, bestehende PDFs bei Bedarf neu erzeugen. Regressionen für Pflichtangaben, Rundtour, Speicherung/Wiederladen, Altbestand, Escaping und Darstellung ergänzt.
+
+## 24.09.2026 – Ausgeschriebene Ländernamen in Adressen
+
+Gemeinsame Länderanzeige für Touren, Destinationen, Kunden- und Leadadressen, Adressauswahlen, Routen, Kalendertexte sowie Angebots- und Karten-PDFs. Beispielsweise erscheint Österreich statt AT, ohne angehängtes Kürzel. Katalogbezeichnungen bleiben berücksichtigt; unbekannte Werte bleiben sichtbar. ISO-Werte in Speicherung, Formularen, Filtern und Schnittstellen bleiben erhalten. Karten- und Routenanzeigen im Browser ebenfalls angepasst. PHP-Dateien und die aktualisierten Frontend-Assets gemeinsam bereitstellen, geöffnete Seiten neu laden und bestehende PDFs bei Bedarf neu erzeugen. Keine Migration oder neue Konfiguration.
+
+## 24.09.2026 – Schreibtisch auch angedockt ein- und ausschalten
+
+Das Navbar-Icon schaltet den Schreibtisch jetzt bei jeder Fensterbreite ein und aus. Schließen und Escape blenden ihn auch bei ausreichend Platz aus; die Entscheidung bleibt während des Seitenaufrufs bei Layoutänderungen erhalten. Beim nächsten Seitenaufruf gilt wieder die automatische Platzprüfung. Karten auf Wunsch dezenter gestaltet: hellgrauer Hintergrund, feine Rahmen, neutrale Typkennzeichnung und keine Schatten. Browserregressionen und Kapitel 33 angepasst; keine Migration.
+
+## 24.09.2026 – Schreibtisch automatisch anzeigen und Karten gestalten
+
+Der persönliche Schreibtisch bleibt bei ausreichend freiem Platz rechts neben Hauptinhalt oder geteiltem Detailbereich automatisch sichtbar. Ein Desktop-Icon in der Navbar öffnet/schließt ihn auf schmalen Ansichten und fokussiert ihn im angedockten Zustand. Angeheftete Einträge erhalten Karten mit Typ-Icon, Farbakzent und separater Aktionszeile. Browserregressionen prüfen Breitenübergänge, Navbar, dauerhaftes Andocken, Detailbereich, Sortieren und Speicherung. Kapitel 33 aktualisiert. Frontend-Assets und Navbar-View gemeinsam bereitstellen; keine Migration oder neue externe Quelle.
+
+## 24.09.2026 – Ausschreibungsfreigaben mit mehreren Benutzern abgenommen
+
+Lokaler Browsernachweis mit zwei normalen Benutzersitzungen für „X von X“, begründete Ablehnung, neue „1 von X“-Runde und vorzeitige Freigabe. Prüfer mit Mandanten-Leserechten und separatem Freigaberecht, sofortiger Rechteentzug, CSRF-/Benutzerbindung, veraltete Formulare und wirkungslose Wiederholung einer alten Entscheidung geprüft. Der gesamte Mehrbenutzerablauf einschließlich interner Preisabfragen und Anhänge besteht. Dokumentation in Kapitel 29 und der Ausschreibungs-Endabnahme ergänzt. Nur Test-Fixture/-Abdeckung erweitert; keine neue Migration, externe Zustellung oder Produktivbereitstellung.
+
+## 24.09.2026 – Tourbeschreibung im PDF als lesbarer Inhalt
+
+Die gemeinsame Tourausgabe verarbeitet Editor.js-Beschreibungen mit der vorhandenen bereinigten HTML-/Textaufbereitung. Leere Editor-Dokumente blenden die Beschreibungszeile aus; Absätze und Listen erscheinen als Inhalt statt als JSON. Bestehende Klartextbeschreibungen bleiben unterstützt. Regressionen für leere und gefüllte Editordaten, Klartext und HTML-Bereinigung ergänzt. Renderer und Tour-Ausgabeview gemeinsam bereitstellen und betroffene PDFs neu erzeugen; keine Datenmigration erforderlich.
+
+## 24.09.2026 – Kundenadresse in gespeicherten Touren sichtbar übernehmen
+
+Touradressfelder sind jetzt ausdrücklich Klartextfelder. Der globale Editor.js hatte sie beim erneuten Öffnen gespeicherter Touren durch einen separaten Editor ersetzt: Die Kundenadressübernahme aktualisierte nur das verdeckte Originalfeld; beim Speichern konnte der Editor den übernommenen Wert wieder überschreiben. Die gemeinsame Stopp-View schließt gespeicherte und neu hinzugefügte Touradressen von dieser Umwandlung aus. Browserregression mit den echten globalen Editor-Skripten reproduziert den Fehler vor der Korrektur und prüft danach Sichtbarkeit, Adressübernahme, Länderanzeige und gespeicherte Ausgabe. `app/Views/offers/spot/tour-stop.php` bereitstellen und bereits offene Bearbeitungsseiten neu laden; keine Migration oder Konfigurationsänderung.
+
+## 24.09.2026 – Leistungsfilter für Touren und FTL sichtbar machen
+
+Laufzeiten und Zusatzleistungen zeigen Empfängerland, Frachtart und Typkategorie als schreibgeschützte Auswahlfelder. Die automatische Ermittlung berücksichtigt reale LTL-/FTL-Relationen und Touren; Touren zählen als FTL, ihr eindeutiges Entladeland ersetzt einen fehlenden Destinationseintrag. Leere Standardzeilen beeinflussen den Filter nicht. Regressionen für Tour Österreich/FTL, Katalogwechsel von Zusatzleistung zu Laufzeit, gruppengetrennte Ermittlung, gemischte Relationen, Übernahme und PDF-Daten ergänzt. Betriebshinweise in Kapitel 26; keine Migration erforderlich.
+
+## 24.09.2026 – Freigaberegel je Angebot und Ausschreibung
+
+„1 von X“ oder „X von X“ wird am einzelnen Vorgang festgelegt. Bestehende Angebotsfreigaben regressionsgeprüft und Beschriftung/Anzeige vereinheitlicht. Ausschreibungen erhalten eine interne Freigabeoberfläche mit Prüfer-Livesuche, gespeicherten Runden, Entscheidungen/Begründungen und Bindung an finale Dokumentversionen. Aktuelle Rechte, Mandant, unveränderter Inhalt, veraltete Formulare, Wiederholungen und atomare Speicherung werden geprüft. Ablehnung öffnet den vorherigen Bearbeitungsstand; Zustimmung hält den Stand gesperrt und bewirkt keine externe Einreichung.
+
+Lokale Migration `046_local_tenant_tender_approvals.sql`; neue konfigurierbare Berechtigung `tenders.approval` ohne automatische Rollenvergabe. Betriebshinweise in Kapitel 29, Fachnachweise in der Ausschreibungs-Endabnahme. Datenbank-, Angebotsworkflow-, Routen- und Browsertests einschließlich Desktop/Mobil bestanden. Keine Produktivbereitstellung oder externe Zustellung.
+
+## 24.09.2026 – Tourgestaltung, Preisformat und Kundenadressübernahme
+
+Tour-Erfassung an FTL-Karten angepasst; Kundenadresse an jeder Lade-/Entladestelle per Button übernehmbar, einschließlich Auswahl mehrerer Stammdatenadressen und Aktualisierung der Länder-Livesuche. Bestehender geschützter Adressendpunkt und zulässige Länder bleiben maßgeblich. Angebots-/PDF-Ausgabe mit FTL-Kopf, Lade-/Entladebereichen, Tarif-/Merkmalstabelle und hervorgehobenem Gesamtpreis; gemeinsame Währungsformatierung. Einzelne Touren ohne „Tour 1 ·“, mehrere weiterhin nummeriert. PHP- und Browserregression für Ausgabe, Berechnung, Adressübernahme, Speichern/Wiederladen und fünf Bildschirmbreiten erweitert. Keine Migration erforderlich.
+
+## 24.09.2026 – Alle Angebotsbausteine rechts öffnen
+
+Die gemeinsame Detailnavigation erkennt nun auch direkte Baustein-Bearbeitungslinks (einschließlich Mehrkosten und Mautzuschlägen). Bekannte Detailrouten funktionieren mit und ohne abschließenden Schrägstrich. Angebots- und Baustein-ID werden weiterhin geprüft; Aktionslinks bleiben normale Navigation. Browserregression für Maus, Tastatur, rechte Positionierung, Neuladen, Schließen, ungültige URLs und kleine Fenster ergänzt. `public/assets/admin/offer-pane.js` bereitstellen; keine Migration oder Konfiguration erforderlich.
+
+## 24.09.2026 – Irreführenden Hinweis zu Frachtkosten entfernt
+
+Den Hinweisblock „Spot-Angebotswerte“ einschließlich des Vergleichs mit der Schnell-Preisanfrage aus dem Frachtkosteneditor entfernt. Frachtkosten für LTL, FTL und Tour sind keine Tagespreise. Keine Migration oder Konfigurationsänderung erforderlich.
+
+## 24.09.2026 – Zeitabhängige Touren im Frachtbaustein
+
+Frachtkosten LTL/FTL (Tagespreis / `freight_spot`) um mehrere Touren mit Lade-/Entladestellen als Adresse oder Bereich ergänzt. Eigener Service, Views und Frontend-Assets für Eurotarif je angefangene Stunde, halbe Stunde oder berührtem Kalendertag; optionaler Zeitraum mit Berechnung in Europe/Vienna. ADR, B2C, Aviso, Lademitteltausch und Ladebordwand werden je Tour gespeichert und ausdrücklich ausgegeben. Vorhandene LTL-/FTL-Positionen und deren Summen bleiben getrennt.
+
+Speicherung im bestehenden Baustein-JSON, Wiederladen, Angebotsprüfung und gemeinsame PDF-/Textausgabe angebunden. Regressionen für Rundung, Mitternacht, Zeitumstellung, Validierung, negative/positive Parameter, HTML-Escaping, JSON-Roundtrip sowie dynamische Stellen und fünf Bildschirmbreiten ergänzt. Bestehende Fracht- und FTL-Browsertests bestanden. Keine Migration oder Produktivbereitstellung.
+
+## 24.09.2026 – Syntaxfehler im Toureneditor behoben
+
+In `app/Views/offers/spot/tour.php` fehlte der Abschluss der Schleife für Lade- und Entladestellen. Dadurch brach der Spot-Bausteineditor bereits beim Rendern der Vorlage für neue Touren mit „unexpected end of file“ ab, auch ohne gespeicherte Touren. Schleifenabschluss ergänzt; Renderregression für leere und gespeicherte Touren sowie einmalige Tarif-/Merkmalsausgabe ergänzt (`php tests/offer_freight_tour_view_test.php`). Zur Fehlerbehebung die korrigierte View bereitstellen; keine Datenbankmigration oder Konfigurationsänderung erforderlich.
+
+## 24.09.2026 – Tour-Erfassung im FTL-Design
+
+Der Tour-Bereich verwendet denselben Verlaufskopf, Hinzufügen-Button mit Pluszeichen und gestrichelten Leerzustand wie FTL. Die Beschreibungstexte in den Kopfbereichen Stückgut/LTL und FTL entfallen für eine geringere Höhe. Bestehende Tour-Erfassung und Berechnung bleiben unverändert. Browserregression prüft den gemeinsamen Stil und das Ein-/Ausblenden des Leerzustands beim Hinzufügen und Entfernen. Keine Migration erforderlich.
+
+## 24.09.2026 – Zuschläge nach hierarchischer Angebotsstruktur sortieren
+
+Die Angebotsdarstellung berücksichtigt beim Sortieren den Hauptbereich einer Unterbereichsnummer. Zuschläge im Bereich 30/330 erscheinen dadurch vor Kontakt im Bereich 50. Die Sortierzuordnung bleibt erhalten, obwohl Mehrkosten/Zuschläge im Dokument eigenständige Hauptpunkte sind. Gemeinsame Logik für Angebotsansicht und PDF; Regression für FTL mit nachträglicher Maut, ausgewählten/nicht ausgewählten Mehrkosten und umsortiertem Hauptbereich ergänzt. Vorlagenauswahl und bestehende Angebotsdaten werden durch diese Codeänderung nicht geändert. Keine Migration; beide Strukturservices gemeinsam bereitstellen.
+
+## 24.09.2026 – Angebotsübersicht links beim Rückweg aus Bausteindetails
+
+„Zurück zur Übersicht“ aus einem links geöffneten Bausteineditor lädt die Angebotsübersicht im Hauptbereich. Bei ausreichender Bildschirmbreite wird der gespeicherte Baustein rechts geöffnet; auf kleinen Bildschirmen bleibt die normale Seitennavigation erhalten. Die einmalige Übergabe erfolgt im aktuellen Browser-Tab, wird auf Angebotsbezug und lokale URLs geprüft und benötigt keine Migration oder Konfiguration. Browserregression für Maus, Tastatur, Neuladen, Schließen und nicht verfügbaren Browserspeicher ergänzt.
+
+## 24.09.2026 – Leadfilter umbrechen nach verfügbarer Breite
+
+Die Leadübersicht verwendet für ihre Filter einen eigenen Containerumbruch (vier, zwei oder eine Spalte). Die globale Einspaltenregel erzeugt damit keine implizite zweite Spalte mehr durch übergreifende Felder. CSS-Version erhöht; Browserregression prüft 13 Fensterbreiten und sieben eingeschränkte Inhaltsbreiten einschließlich Feldgrenzen und unveränderter Ansprechpartner-Entfernung. Keine Migration oder Konfigurationsänderung.
+
+## 24.09.2026 – Status von Angebotsversand-Leads bearbeiten
+
+Die Lead-Detailansicht zeigt „Status & Wiedervorlage“ auch für automatisch erstellte „Angebot gesendet“-Leads. Benutzer mit `customers.edit` können über die bestehende Statusverarbeitung speichern; geschützte Versand-Stammdaten bleiben unverändert. Formular in eine eigene View ausgelagert und Renderregression für Angebotsversand, manuelle Leads, Rechte und gelöschte Leads ergänzt. Keine Migration oder Konfigurationsänderung erforderlich.
+
+## 24.09.2026 – Lesende Freigabevorprüfung für Ausschreibungen
+
+Vorprüfung an der Ausschreibungsdetailseite ergänzt: finale Dokumente einschließlich Dateiintegrität und Uploadbeleg sowie belegte Abschlüsse der Preisabfragen. Fehlende Unterlagen, offene/unbelegte Vorgänge und Abschlussstatus ohne Ergebnisantwort werden erkannt. Bestehende Mandanten-/Leserechte gelten; kein Statuswechsel oder Freigabeversand.
+
+MariaDB- und Browserregression ergänzt, Betrieb und Projektunterlagen aktualisiert. Mehrprüfer-Entscheidungsregel zur Klärung gestellt; keine automatische Festlegung. Keine Migration, tatsächliche Freigabeerteilung oder Produktivbereitstellung.
+
 ## 24.09.2026 – Palettentausch in Angebots-Leistungsmerkmalen
 
 Stückgut-, LTL- und FTL-Angebote zeigen bei deaktiviertem Kontrollkästchen „Palettentausch“ unter Leistungsmerkmale ausdrücklich „Kein Palettentausch“. Bei aktiviertem Kontrollkästchen bleibt „Lademitteltausch“ erhalten. Die gemeinsame PDF-/Textausgabe berücksichtigt den gespeicherten Zustand und vermeidet doppelte oder veraltete Optionshinweise aus Beschreibungen. Keine Migration oder Konfigurationsänderung erforderlich. Regressionstest: `php tests/offer_freight_spot_pallet_exchange_test.php`.

@@ -6,7 +6,7 @@
   WenzelCompanyPicker.mount({input,value,kind:'contact',minLength:0,search:async query=>people.filter(p=>!selected.has(String(p.id))&&(p.name+' '+p.subline).toLocaleLowerCase().includes(query.toLocaleLowerCase())),onSelect:person=>{
    if(selected.has(String(person.id)))return;selected.add(String(person.id));
    const row=document.createElement('div'),hidden=document.createElement('input'),remove=document.createElement('button');
-   hidden.type='hidden';hidden.name='approver_contact_ids[]';hidden.value=person.id;
+   hidden.type='hidden';hidden.name=root.dataset.approvalField||'approver_contact_ids[]';hidden.value=person.id;
    remove.type='button';remove.className='wc-button wc-button--secondary';remove.textContent=person.name+' entfernen';
    remove.addEventListener('click',()=>{selected.delete(String(person.id));row.remove();});row.append(hidden,remove);list.append(row);
   }});

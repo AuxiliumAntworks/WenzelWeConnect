@@ -30,29 +30,7 @@ final class OfferDestinationRenderer
     }
 
     public static function countryLabel(?string $code, array $countries = []): string {
-        $code = strtoupper(trim((string)$code));
-        if ($code === '') { return ''; }
-
-        $label = trim((string)($countries[$code] ?? $code));
-        if ($label !== '') {
-            // Der vorbereitete Katalog liefert für Selects oft "Österreich (AT)".
-            // In der Ausgabe soll das Land ausgeschrieben erscheinen, ohne reines Kürzel.
-            $label = trim((string)preg_replace('/\s*\([A-Z]{2}\)\s*$/', '', $label));
-        }
-
-        $fallback = [
-            'AT' => 'Österreich', 'DE' => 'Deutschland', 'CH' => 'Schweiz', 'IT' => 'Italien',
-            'SI' => 'Slowenien', 'HU' => 'Ungarn', 'CZ' => 'Tschechien', 'SK' => 'Slowakei',
-            'HR' => 'Kroatien', 'PL' => 'Polen', 'NL' => 'Niederlande', 'BE' => 'Belgien',
-            'FR' => 'Frankreich', 'ES' => 'Spanien', 'PT' => 'Portugal', 'RO' => 'Rumänien',
-            'BG' => 'Bulgarien', 'DK' => 'Dänemark', 'SE' => 'Schweden', 'NO' => 'Norwegen',
-            'FI' => 'Finnland', 'IE' => 'Irland', 'GB' => 'Vereinigtes Königreich', 'UK' => 'Vereinigtes Königreich',
-        ];
-
-        if ($label === '' || $label === $code) {
-            $label = $fallback[$code] ?? $code;
-        }
-        return $label;
+        return \App\Services\CountryDisplayService::name($code, $countries);
     }
 
     public static function placeCountryLine(array $row, array $countries = []): string {

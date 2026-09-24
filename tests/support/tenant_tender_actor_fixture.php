@@ -22,7 +22,7 @@ if($action==='setup'){
    $pdo->prepare("INSERT INTO users(username,email,name,password_hash,status,two_factor_enabled,force_password_change,force_two_factor_setup,device_pairing_required,created_at,updated_at) VALUES(?,?,?,?,'active',0,0,0,0,NOW(),NOW())")->execute([$username,$username.'@example.invalid',$name,password_hash($password,PASSWORD_DEFAULT)]);$id=(int)$pdo->lastInsertId();
    $pdo->prepare('INSERT INTO user_roles(user_id,role_id) VALUES(?,?)')->execute([$id,$role]);
    $pdo->prepare("INSERT INTO user_tenant_memberships(user_id,tenant_id,status) VALUES(?,1,'active')")->execute([$id]);
-   foreach(['tenders','tenders.documents'] as $scope)$pdo->prepare('INSERT INTO tenant_user_permission_overrides(user_id,tenant_id,scope_code,access_level) VALUES(?,1,?,?)')->execute([$id,$scope,$kind==='blocked'?0:3]);
+   foreach(['tenders','tenders.documents','tenders.approval'] as $scope)$pdo->prepare('INSERT INTO tenant_user_permission_overrides(user_id,tenant_id,scope_code,access_level) VALUES(?,1,?,?)')->execute([$id,$scope,$kind==='blocked'?0:3]);
    $actors[$kind]=compact('id','username','password','name');
   }
   $data=['role'=>$role,'actors'=>$actors,'created_permissions'=>$createdPermissions];
@@ -33,6 +33,10 @@ if($action==='setup'){
  $data=json_decode(file_get_contents($marker),true,512,JSON_THROW_ON_ERROR);
  if(in_array($action,['revoke','restore'],true)){
   $pdo->prepare("UPDATE tenant_user_permission_overrides SET access_level=? WHERE user_id=? AND tenant_id=1 AND scope_code='tenders'")->execute([$action==='revoke'?0:3,$data['actors']['recipient']['id']]);
+ }elseif(in_array($action,['approval-revoke','approval-restore','approval-reader'],true)){
+  $id=$data['actors']['recipient']['id'];
+  if($action==='approval-reader')$pdo->prepare("UPDATE tenant_user_permission_overrides SET access_level=2 WHERE user_id=? AND tenant_id=1 AND scope_code IN ('tenders','tenders.documents')")->execute([$id]);
+  else $pdo->prepare("UPDATE tenant_user_permission_overrides SET access_level=? WHERE user_id=? AND tenant_id=1 AND scope_code='tenders.approval'")->execute([$action==='approval-revoke'?0:3,$id]);
  }elseif($action==='release'){
   foreach($data['actors'] as $actor)$pdo->prepare('DELETE FROM tenant_user_permission_overrides WHERE user_id=? AND tenant_id=1')->execute([$actor['id']]);
  }elseif($action==='cleanup'){

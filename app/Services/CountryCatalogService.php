@@ -47,7 +47,6 @@ final class CountryCatalogService
         $code = \App\Services\VatNumberService::countryCodeNormalize((string)$code);
         if ($code === '') { return ''; }
         $options = \App\Services\CountryCatalogService::options($pdo, false);
-        if (isset($options[$code])) { return (string)$options[$code]; }
-        return $code;
+        return CountryDisplayService::name($code, $options);
     }
 }

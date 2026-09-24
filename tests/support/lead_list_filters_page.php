@@ -11,7 +11,7 @@ namespace {
  function selected($value,$expected): string { return $value===$expected?' selected':''; }
  $scope='mine';$offerId=0;$pagination=['per_page'=>25];$query='';$type='';$status='';$completion='active';$softDeleteEnabled=false;$responsibleUserFilter='7';$leadFilterUsers=[['id'=>7,'display_name'=>'Muster, Michaela']];$leadStatusOptions=['open'=>'Offen'];$leadTotal=0;$leadListReturnParam='';
  $source=file_get_contents(__DIR__.'/../../app/Views/leads/index.php');
- $start=strpos($source,'<div class="wc-filter-surface">');
+ $start=strpos($source,'<div class="wc-filter-surface w-lead-filter-surface">');
  $end=strpos($source,'<?= \\App\\Views\\PaginationRenderer::render',$start);
  echo '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
  foreach(['/vendor/uikit/uikit.min.css','/assets/admin/admin-pro.css','/assets/design-system/wc-design-system.css','/assets/admin/company-picker.css','/assets/admin/leads.css'] as $css) echo '<link rel="stylesheet" href="'.$css.'">';

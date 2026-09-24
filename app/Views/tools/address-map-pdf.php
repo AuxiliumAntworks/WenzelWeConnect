@@ -16,6 +16,6 @@ $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTI
 <?php endif; ?>
 <?php foreach(array_chunk($map['rows'],100) as $chunk): ?>
 <table class="address-map-legend"><thead><tr><th style="width:10%">Punkt</th><th style="width:40%">Name des Standortes</th><th style="width:50%">Adresse</th></tr></thead><tbody>
-<?php foreach($chunk as $row): ?><tr><td><?= isset($numbers[$row['line']])?$numbers[$row['line']]:'—' ?></td><td><?= $escape($row['label']) ?></td><td><?= $escape(implode(' · ',array_filter([$row['street'],$row['zip'].' '.$row['city'],$row['country_code']]))) ?><?php if(!isset($numbers[$row['line']])): ?><br><small>Nicht eingezeichnet: <?= $escape($row['message']) ?></small><?php endif; ?></td></tr><?php endforeach; ?>
+<?php foreach($chunk as $row): ?><tr><td><?= isset($numbers[$row['line']])?$numbers[$row['line']]:'—' ?></td><td><?= $escape($row['label']) ?></td><td><?= $escape(implode(' · ',array_filter([$row['street'],$row['zip'].' '.$row['city'],\App\Services\CountryDisplayService::name($row['country_code'])]))) ?><?php if(!isset($numbers[$row['line']])): ?><br><small>Nicht eingezeichnet: <?= $escape($row['message']) ?></small><?php endif; ?></td></tr><?php endforeach; ?>
 </tbody></table>
 <?php endforeach; ?>

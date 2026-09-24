@@ -18,6 +18,18 @@ final class CustomerOfferAnalysisService
         'q2' => 'Q2',
         'q3' => 'Q3',
         'q4' => 'Q4',
+        'm01' => 'Jänner',
+        'm02' => 'Februar',
+        'm03' => 'März',
+        'm04' => 'April',
+        'm05' => 'Mai',
+        'm06' => 'Juni',
+        'm07' => 'Juli',
+        'm08' => 'August',
+        'm09' => 'September',
+        'm10' => 'Oktober',
+        'm11' => 'November',
+        'm12' => 'Dezember',
     ];
 
     private const MODES = [
@@ -106,8 +118,13 @@ final class CustomerOfferAnalysisService
     {
         $period = isset(self::PERIODS[$period]) ? $period : 'year';
         $months = ['year' => [1, 1], 'q1' => [1, 4], 'q2' => [4, 7], 'q3' => [7, 10], 'q4' => [10, 1]];
-        [$startMonth, $endMonth] = $months[$period];
-        $endYear = $period === 'q4' || $period === 'year' ? $year + 1 : $year;
+        if (str_starts_with($period, 'm')) {
+            $startMonth = (int)substr($period, 1);
+            $endMonth = $startMonth === 12 ? 1 : $startMonth + 1;
+        } else {
+            [$startMonth, $endMonth] = $months[$period];
+        }
+        $endYear = $endMonth === 1 ? $year + 1 : $year;
         $label = $period === 'year' ? (string)$year : self::PERIODS[$period].' '.$year;
         return [
             'label' => $label,
@@ -215,6 +232,10 @@ final class CustomerOfferAnalysisService
 
     private static function previousPeriod(string $period): string
     {
+        if (str_starts_with($period, 'm') && isset(self::PERIODS[$period])) {
+            $month = (int)substr($period, 1);
+            return sprintf('m%02d', $month === 1 ? 12 : $month - 1);
+        }
         return ['q2' => 'q1', 'q3' => 'q2', 'q4' => 'q3'][$period] ?? 'year';
     }
 

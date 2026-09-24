@@ -1,0 +1,27 @@
+<?php
+$approvalHistory=new App\Tenancy\TenantTenderApprovalHistory($pdo,$root);
+$beforeHistory=$approval->version(1,$w,$at);
+$history=$approvalHistory->page(1,$w,$at);
+repairAssert($history['count']===2&&array_map('intval',array_column($history['rows'],'id'))===[$next,$roundId],'Round order or scope incorrect');
+repairAssert($history['rows'][0]['mode']==='any'&&$history['rows'][1]['mode']==='all'&&$history['rows'][1]['status']==='rejected','Previous round rule/outcome lost');
+repairAssert($history['rows'][1]['decisions'][0]['note']==='Test decision'&&$history['rows'][1]['decisions'][0]['decided_at']!==null,'Decision reason/time missing');
+repairAssert($approval->version(1,$w,$at)===$beforeHistory&&!$pdo->inTransaction(),'History mutated approval or left transaction open');
+foreach(['request_key','payload_hash','snapshot_hash','document_manifest','previous_status'] as $private)repairAssert(!str_contains(json_encode($history),$private),'History exposed private fields');
+$blocked(fn()=>$approvalHistory->page(1,$g,$at),'History crossed tenant');
+$blocked(fn()=>$approvalHistory->page(3,$w,$at),'Non-member read history');
+$blocked(fn()=>$approvalHistory->page(1,$w,$at,0),'Invalid history page accepted');
+$blocked(fn()=>$approvalHistory->page(1,$w,$at,100001),'Unbounded history page accepted');
+$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders.documents',0)");
+$blocked(fn()=>$approvalHistory->page(1,$w,$at),'History ignored revoked documents');
+$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND scope_code='tenders.documents'");
+$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders.approval',0)");
+repairAssert($approvalHistory->page(1,$w,$at)['count']===2,'History required decision permission');
+$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND scope_code='tenders.approval'");
+repairAssert($approvalHistory->page(1,$w,$rt)['count']===0,'History leaked other tender rounds');
+$copy=$pdo->prepare("INSERT INTO tenant_tender_approvals(tenant_id,tender_id,requested_by,request_key,payload_hash,mode,status,previous_status,snapshot_hash,document_manifest,completed_at) SELECT tenant_id,tender_id,requested_by,?,payload_hash,mode,status,previous_status,snapshot_hash,document_manifest,completed_at FROM tenant_tender_approvals WHERE id=?");
+for($i=0;$i<9;$i++)$copy->execute([bin2hex(random_bytes(16)),$roundId]);
+$firstPage=$approvalHistory->page(1,$w,$at);$secondPage=$approvalHistory->page(1,$w,$at,2);
+repairAssert($firstPage['count']===11&&count($firstPage['rows'])===10&&count($secondPage['rows'])===1,'History pagination wrong');
+repairAssert((int)$secondPage['rows'][0]['id']===$roundId&&!array_intersect(array_column($firstPage['rows'],'id'),array_column($secondPage['rows'],'id')),'History pages overlap');
+repairAssert($approvalHistory->page(1,$w,$at,3)['rows']===[],'History empty page failed');
+echo "Tender approval history: retained rules/decisions/times, tenant and document rights, private-field exclusion, pagination and read-only behavior passed.\n";

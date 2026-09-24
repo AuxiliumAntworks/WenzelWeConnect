@@ -39,7 +39,7 @@ final class CustomerAddressDuplicateService
                 $matches[] = [
                     'customer_id'=>(int)$row['customer_id'], 'address_id'=>$main ? null : (int)$row['id'],
                     'name'=>(string)$row['name'], 'customer_name'=>(string)$row['customer_name'],
-                    'address'=>implode(', ', array_filter([(string)$row['street'], (string)$row['street_addition'], trim($row['zip'].' '.$row['city']), (string)$row['country_code']])),
+                    'address'=>implode(', ', array_filter([(string)$row['street'], (string)$row['street_addition'], trim($row['zip'].' '.$row['city']), CountryDisplayService::name((string)$row['country_code'])])),
                     'type'=>CustomerAddressService::typeLabels()[(string)$row['address_type']] ?? 'Adresse',
                     'exact'=>$exact,
                     'url'=>'/system/customers/show?id='.(int)$row['customer_id'].($main ? '' : '#customer-tab-addresses'),

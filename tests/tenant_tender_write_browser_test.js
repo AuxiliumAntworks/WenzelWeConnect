@@ -162,6 +162,28 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   assert.equal((await page.request.post(requestsUrl,{form:withdrawBody})).status(),200);assert.equal((await page.request.post(requestsUrl,{form:oldReply})).status(),403);
   const withdrawnInbox=await page.request.get(base+'/system/tenders/inbox?tenant=1&state=withdrawn&q=Withdraw%20browser%20test');assert.equal(withdrawnInbox.status(),200);assert.match(await withdrawnInbox.text(),/data-tender-inbox/);
   for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:runtime+'/tender-withdrawn-'+width+'.png',fullPage:true});}
-  console.log('Tender HTTP/browser: company picker, create, replay, edit, status, search, escaping, conflict, signed forms, multipart upload/download/replay, document removal, immutable versions and stale-version denial, direct reply upload/replay/download/result, tenant and legacy boundaries, desktop/mobile passed.');
+  await page.goto(detail);await page.getByRole('main').getByRole('link',{name:'Freigabevorprüfung',exact:true}).click();const preflightUrl=page.url();assert.equal(await page.locator('[data-approval-blockers]').count(),1);assert.match(await page.locator('[data-approval-blockers]').innerText(),/kein finales Dokument/);
+  assert.equal((await page.request.get(preflightUrl.replace('tenant=1','tenant=2'))).status(),403);
+  await page.getByRole('main').getByRole('link',{name:'Dokumente prüfen',exact:true}).click();
+  await page.locator('[name=group]').selectOption('final');await page.locator('[name=document]').setInputFiles({name:'final-ready.txt',mimeType:'text/plain',buffer:Buffer.from('Final readiness test')});
+  await page.getByRole('button',{name:'Hochladen',exact:true}).click();await page.waitForURL(/saved=1/);
+  await page.goto(preflightUrl);assert.equal(await page.locator('[data-approval-ready]').count(),1);assert.match(await page.getByRole('main').innerText(),/final-ready.txt/);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.getByRole('main').screenshot({path:runtime+'/tender-approval-check-'+width+'.png',fullPage:true});}
+  await page.goto(detail);await page.getByRole('main').getByRole('link',{name:'Freigabe',exact:true}).click();
+  const approvalUrl=page.url();assert.equal((await page.request.get(approvalUrl.replace('tenant=1','tenant=2'))).status(),403);
+  await page.locator('[name=approval_mode]').selectOption('any');
+  const people=await page.locator('[data-approval-people]').getAttribute('data-approval-people');const admin=JSON.parse(people).find(p=>Number(p.id)===1);assert.ok(admin);
+  await page.locator('#approval-people').fill(admin.name);await page.locator('.wc-company-picker__results [role="option"]').filter({hasText:admin.name}).first().click();
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.getByRole('main').screenshot({path:runtime+'/tender-approval-form-'+width+'.png'});}
+  const approvalForm=page.locator('form').filter({has:page.getByRole('button',{name:'Freigabe starten',exact:true})});const requestData=await approvalForm.evaluate(f=>Object.fromEntries(new FormData(f)));
+  assert.equal((await page.request.post(approvalUrl,{form:{...requestData,_csrf:'invalid'}})).status(),419);
+  await page.getByRole('button',{name:'Freigabe starten',exact:true}).click();await page.waitForLoadState('networkidle');
+  assert.match(await page.locator('[data-approval-status]').innerText(),/Offen.*1 von X/);
+  assert.equal(await page.locator('[name=approval_mode]').count(),0);
+  await page.getByRole('button',{name:'Freigeben',exact:true}).click();await page.waitForLoadState('networkidle');
+  assert.match(await page.locator('[data-approval-status]').innerText(),/Freigegeben.*1 von X/);
+  assert.match(await page.getByRole('main').innerText(),/noch nicht eingereicht/);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.getByRole('main').screenshot({path:runtime+'/tender-approval-result-'+width+'.png'});}
+  console.log('Tender HTTP/browser: company picker, create, replay, edit, status, search, escaping, conflict, signed forms, multipart upload/download/replay, document removal, immutable versions and stale-version denial, direct reply upload/replay/download/result, tenant and legacy boundaries, per-round approval selection/start/decision/CSRF and desktop/mobile passed.');
  }finally{if(browser)await browser.close();if(setup)fixture('cleanup');}
 })().catch(error=>{console.error(error);process.exitCode=1;});

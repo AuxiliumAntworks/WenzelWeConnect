@@ -6,13 +6,14 @@ use App\Views\OfferContactRenderer as Renderer;
 
 contactTestSettings([
     'wenzel_company_contact_central_json'=>json_encode(['company_name'=>'Company & Partner','street'=>'Road <One>','zip'=>'00100','city'=>'Graz','country'=>'AT','legal_notes'=>"First\nSecond",'certifications'=>'ISO'],JSON_THROW_ON_ERROR),
-    'wenzel_company_contact_branches_json'=>json_encode([['name'=>'Branch <East>','city'=>'Wien'],['name'=>'Branch West','phone'=>'123']],JSON_THROW_ON_ERROR),
+    'wenzel_company_contact_branches_json'=>json_encode([['name'=>'Branch <East>','city'=>'Wien','country'=>'AT'],['name'=>'Branch West','phone'=>'123']],JSON_THROW_ON_ERROR),
     'wenzel_booking_contacts_json'=>json_encode([['title'=>'Booking & Orders','email'=>'orders@example.test','phone'=>'123','note'=>"First\nSecond",'is_active'=>1]],JSON_THROW_ON_ERROR),
 ]);
 $assert = static function(bool $ok,string $message): void { if (!$ok) { throw new RuntimeException($message); } };
 $company = Renderer::companyPdfHtml(App\Services\OfferContactPresentationService::company());
 $assert(str_contains($company,'Company &amp; Partner') && str_contains($company,'Road &lt;One&gt;') && str_contains($company,'Branch &lt;East&gt;'),'Company/branch output lost escaping.');
-$assert(str_contains($company,'00100 Graz, AT') && str_contains($company,'First<br />') && str_contains($company,'height:5mm'),'Postal code, multiline text or branch spacing changed.');
+$assert(str_contains($company,'00100 Graz, Österreich') && str_contains($company,'First<br />') && str_contains($company,'height:5mm'),'Postal code, multiline text or branch spacing changed.');
+$assert(str_contains($company,'Wien, Österreich') && !str_contains($company,', AT'), 'All company addresses use country names.');
 $persons = Renderer::personsPdfHtml(App\Services\OfferContactPresentationService::persons(App\Core\Database::pdo(), 1));
 $assert(str_contains($persons,'wenzel-contact-persons') && str_contains($persons,'Processor') && str_contains($persons,'Lead Four'),'Person or derived lead missing from output.');
 $assert(!str_contains($persons,'Sales Two') && !str_contains($persons,'Dispatcher Three') && !str_contains($persons,'Inactive') && !str_contains($persons,'Other Offer'),'Hidden, inactive or foreign contacts leaked into PDF.');

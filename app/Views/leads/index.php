@@ -33,7 +33,7 @@ $leadPeriodMeta = [
     'past' => ['label' => 'Vergangen', 'description' => 'Zeitlich zurückliegende Aktivitäten', 'icon' => 'history'],
 ];
 ?>
-<link rel="stylesheet" href="/assets/admin/leads.css?v=17">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=18">
 
 <?php if (isset($_GET['deleted'])): ?>
     <?= Ui::alert('Der Lead wurde gelöscht und aus der aktiven Übersicht entfernt.', 'success', 'Lead gelöscht') ?>
@@ -51,8 +51,8 @@ $leadPeriodMeta = [
     <?= Ui::alert('Diese Einträge sind ausgeblendet und bleiben zur Nachvollziehbarkeit erhalten.', 'warning', 'Gelöschte Leads') ?>
 <?php endif; ?>
 
-<div class="wc-filter-surface">
-    <form method="get" class="wc-filter-surface__form w-filter-grid w-lead-list-filters" id="leadFilterForm">
+<div class="wc-filter-surface w-lead-filter-surface">
+    <form method="get" class="wc-filter-surface__form w-lead-list-filters" id="leadFilterForm">
         <?php if ($scope === 'mine'): ?><input type="hidden" name="scope" value="mine"><?php endif; ?>
         <?php if ($offerId > 0): ?><input type="hidden" name="offer_id" value="<?= $offerId ?>"><?php endif; ?>
         <input type="hidden" name="page" value="1">

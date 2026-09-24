@@ -133,8 +133,8 @@ final class OfferFreightSpotService
         // Eine neu angelegte SPOT-Maske enthält technisch bereits eine leere LTL-/Stückgut-Relation.
         // Diese darf bei der Übernahme einer Schnell-Preisanfrage nicht als echte Angebotsposition mitgeschleppt werden.
         $values = [
-            \App\Services\SpotPriceRequestService::stopsCompactLabel((array)($row['sender_stops'] ?? [])),
-            \App\Services\SpotPriceRequestService::stopsCompactLabel((array)($row['recipient_stops'] ?? [])),
+            \App\Services\SpotPriceRequestService::stopsCompactLabel(array_filter((array)($row['sender_stops'] ?? []), static fn($stop): bool => is_array($stop) && SpotPriceRequestService::stopHasData($stop))),
+            \App\Services\SpotPriceRequestService::stopsCompactLabel(array_filter((array)($row['recipient_stops'] ?? []), static fn($stop): bool => is_array($stop) && SpotPriceRequestService::stopHasData($stop))),
             $row['sender_zip'] ?? '',
             $row['recipient_zip'] ?? '',
             $row['loading_unit_code'] ?? '',

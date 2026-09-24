@@ -1,1 +1,2 @@
+<button type="button" class="wc-nav-control" data-nav-workspace disabled title="Mein Schreibtisch" aria-label="Mein Schreibtisch" aria-controls="wc-workspace-pins" aria-expanded="false"><span uk-icon="desktop" aria-hidden="true"></span></button>
 <button type="button" class="wc-nav-control" data-nav-search disabled title="Schnellsuche (Strg/Cmd+K)" aria-label="Schnellsuche öffnen" aria-haspopup="dialog"><span uk-icon="search" aria-hidden="true"></span></button>

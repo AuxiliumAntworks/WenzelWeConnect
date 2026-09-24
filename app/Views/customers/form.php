@@ -561,7 +561,7 @@ if ($id > 0) {
         foreach ($addresses as $addressRow) {
             $addressId = (int)($addressRow['id'] ?? 0);
             $place = trim((string)($addressRow['zip'] ?? '').' '.(string)($addressRow['city'] ?? ''));
-            $label = trim((string)($addressRow['label'] ?? 'Adresse')).' · '.trim(implode(', ', array_filter([(string)($addressRow['street'] ?? ''),$place,(string)($addressRow['country_code'] ?? '')])));
+            $label = trim((string)($addressRow['label'] ?? 'Adresse')).' · '.trim(implode(', ', array_filter([(string)($addressRow['street'] ?? ''),$place,\App\Services\CountryDisplayService::name((string)($addressRow['country_code'] ?? ''))])));
             echo '<option value="'.$addressId.'"'.selected($selectedAddressId,$addressId).'>'.e(trim($label,' ·')).'</option>';
         }
     };

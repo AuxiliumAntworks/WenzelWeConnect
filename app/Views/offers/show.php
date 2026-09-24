@@ -370,7 +370,7 @@ use App\Views\OfferContactCardRenderer;
     $offerCustomerPhone = trim((string)($o['customer_phone'] ?? ''));
     $offerCustomerAddressLabel = trim((string)($o['customer_address_label'] ?? ''));
     $offerCustomerAddress = trim((string)($o['street'] ?? '').', '.trim((string)($o['zip'] ?? '').' '.(string)($o['city'] ?? '')), ' ,');
-    if (trim((string)($o['country_code'] ?? '')) !== '') { $offerCustomerAddress .= ($offerCustomerAddress !== '' ? ' · ' : '').trim((string)$o['country_code']); }
+    if (trim((string)($o['country_code'] ?? '')) !== '') { $offerCustomerAddress .= ($offerCustomerAddress !== '' ? ' · ' : '').\App\Services\CountryDisplayService::name((string)$o['country_code']); }
     $offerCustomerId = (int)($o['customer_id'] ?? 0);
     $offerCustomerContactId = (int)($o['customer_contact_id'] ?? 0);
 

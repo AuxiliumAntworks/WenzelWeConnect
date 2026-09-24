@@ -1,0 +1,24 @@
+<?php
+$preflight=new App\Tenancy\TenantTenderApprovalReadiness($pdo,$root);
+$before=$requests->context(1,$w,$rt);$auditCount=(int)$pdo->query('SELECT COUNT(*) FROM tenant_tender_request_changes')->fetchColumn();
+repairAssert(!$preflight->inspect(1,$w,$rt)['ready'],'Preflight accepted missing final documents');
+$finalId=$docs->store(1,$w,$rt,$re,bin2hex(random_bytes(16)),'final.txt','final','Verified final file');
+repairAssert($preflight->inspect(1,$w,$rt)['ready'],'Verified finals and closed requests did not pass preflight');
+$pdo->prepare('UPDATE tender_price_requests SET accepted_message_id=NULL WHERE id=?')->execute([$replyRequest]);
+repairAssert(!$preflight->inspect(1,$w,$rt)['ready'],'Accepted status without valid result passed preflight');
+$pdo->prepare('UPDATE tender_price_requests SET accepted_message_id=? WHERE id=?')->execute([$accepted['row']['accepted_message_id'],$replyRequest]);
+$openCheck=$requests->create(1,$w,$rt,$re,bin2hex(random_bytes(16)),2,'Open preflight blocker','','2026-12-04T10:00',[]);
+repairAssert($preflight->inspect(1,$w,$rt)['open_requests']===1&&!$preflight->inspect(1,$w,$rt)['ready'],'Open draft did not block preflight');
+$openContext=$requests->editable(1,$w,$rt,$openCheck);$requests->cancel(1,$w,$rt,$openCheck,$openContext['expected'],bin2hex(random_bytes(16)));
+$pdo->prepare("INSERT INTO tender_price_requests(tender_id,status_code) VALUES(?,'accepted')")->execute([$rt]);$legacyCheck=(int)$pdo->lastInsertId();
+repairAssert(!$preflight->inspect(1,$w,$rt)['ready'],'Unverified legacy completion passed preflight');$pdo->prepare('DELETE FROM tender_price_requests WHERE id=?')->execute([$legacyCheck]);
+$path=$root.'/storage/tender_documents/'.$pdo->query('SELECT storage_path FROM tender_documents WHERE id='.$finalId)->fetchColumn();chmod($path,0600);file_put_contents($path,'Tampered final file');
+repairAssert(!$preflight->inspect(1,$w,$rt)['ready'],'Changed final file passed preflight');file_put_contents($path,'Verified final file');chmod($path,0440);
+$blocked(fn()=>$preflight->inspect(1,$g,$rt),'Preflight crossed tenant');
+$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders.documents',0)");$blocked(fn()=>$preflight->inspect(1,$w,$rt),'Preflight ignored document rights');
+$pdo->exec("UPDATE tenant_user_permission_overrides SET access_level=2 WHERE user_id=1 AND scope_code='tenders.documents'");
+repairAssert($preflight->inspect(1,$w,$rt)['ready'],'Document read-only preflight denied');
+$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND scope_code='tenders.documents'");
+$pdo->prepare("UPDATE tenders SET status_code='approval' WHERE id=?")->execute([$rt]);repairAssert(!$preflight->inspect(1,$w,$rt)['ready'],'Existing approval stand passed as new');$pdo->prepare('UPDATE tenders SET status_code=? WHERE id=?')->execute([$before['status_code'],$rt]);
+repairAssert($requests->context(1,$w,$rt)===$before&&(int)$pdo->query('SELECT COUNT(*) FROM tenant_tender_request_changes')->fetchColumn()===$auditCount+1,'Read-only preflight changed workflow');
+echo "Tender approval preflight: final integrity, missing finals, open/legacy requests, rights, tenant boundary and read-only behavior passed.\n";

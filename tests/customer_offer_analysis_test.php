@@ -46,4 +46,31 @@ $assert(!\App\Services\CustomerOfferAnalysisService::isSentCohort(['status'=>'dr
 $assert(\App\Services\CustomerOfferAnalysisService::isSentCohort(['status'=>'archived','sent_at'=>'2025-03-04 10:00:00']), 'Versendetes, später archiviertes Angebot fehlt in der Kohorte.');
 $assert(\App\Services\CustomerOfferAnalysisService::cohortDate(['sent_at'=>'2025-03-04 10:00:00','accepted_at'=>'2025-05-01 09:00:00']) === '2025-03-04', 'Kohorte muss nach Versand- und nicht nach Ergebnisdatum gebildet werden.');
 
+$analysis = \App\Services\CustomerOfferAnalysisService::class;
+foreach (range(1, 12) as $month) {
+    $period = sprintf('m%02d', $month);
+    $range = $analysis::range(2026, $period);
+    $expectedEnd = $month === 12 ? '2027-01-01' : sprintf('2026-%02d-01', $month + 1);
+    $assert($range['start'] === sprintf('2026-%02d-01', $month) && $range['end'] === $expectedEnd, 'Monatsgrenzen falsch: '.$period);
+}
+$selection = $analysis::selection(['mode'=>'periods','year'=>2026,'period'=>'m04','compare_year'=>2026,'compare_period'=>'m07'], [2025,2026], 2026);
+$ranges = $analysis::comparisonRanges($selection);
+$assert($ranges[0]['label'] === 'April 2026' && $ranges[1]['label'] === 'Juli 2026', 'Unterschiedliche Monate müssen vergleichbar sein.');
+$selection['mode'] = 'years';
+$selection['compareYear'] = 2025;
+$ranges = $analysis::comparisonRanges($selection);
+$assert($ranges[1]['label'] === 'April 2025', 'Jahresvergleich muss denselben Monat verwenden.');
+$assert($analysis::range(2024, 'm02')['end'] === '2024-03-01', 'Februar im Schaltjahr muss vollständig enthalten sein.');
+$assert($analysis::range(2026, 'm13')['period'] === 'year', 'Ungültiger Monat muss auf Gesamtjahr zurückfallen.');
+$aggregate = new ReflectionMethod($analysis, 'aggregate');
+$dataset = $aggregate->invoke(new $analysis(), [
+    ['status'=>'sent','sent_at'=>'2026-03-31 23:59:59'],
+    ['status'=>'accepted','sent_at'=>'2026-04-01 00:00:00','accepted_at'=>'2026-07-01'],
+    ['status'=>'rejected','sent_at'=>'2026-04-30 23:59:59','rejection_reason_label'=>'Preis'],
+    ['status'=>'sent','sent_at'=>'2026-05-01 00:00:00'],
+    ['status'=>'draft','created_at'=>'2026-04-15'],
+], $analysis::range(2026, 'm04'));
+$assert($dataset['total'] === 2 && $dataset['won'] === 1 && $dataset['lost'] === 1 && $dataset['reasons'] === ['Preis'=>1], 'Monatsauswertung muss Versandgrenzen und Status korrekt berücksichtigen.');
+$assert(str_contains($view, 'Umsatzeinträge werden hier nicht ausgewertet.'), 'Leere Auswertung muss die Datenbasis erklären.');
+
 echo "customer offer analysis test passed\n";

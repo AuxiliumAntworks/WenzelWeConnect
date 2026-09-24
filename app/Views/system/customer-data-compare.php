@@ -28,7 +28,7 @@ use App\Support\CountryNormalizer;
                 if (!$row) { return ''; }
                 return trim(implode(', ', array_filter([
                     trim((string)($row['street'] ?? '')),
-                    trim(trim((string)($row['country'] ?? '')).' '.trim((string)($row['zip'] ?? ''))),
+                    trim(\App\Services\CountryDisplayService::name((string)($row['country'] ?? '')).' '.trim((string)($row['zip'] ?? ''))),
                     trim((string)($row['city'] ?? '')),
                 ], static fn(string $value): bool => $value !== '')));
             };

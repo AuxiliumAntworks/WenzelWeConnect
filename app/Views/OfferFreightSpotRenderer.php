@@ -177,6 +177,7 @@ final class OfferFreightSpotRenderer
     public static function html(array $data): string {
         $currencyPrefix=!empty($data['pdf_currency_prefix']);
         $rows = \App\Services\OfferFreightSpotService::normalizeRows($data['spot_rows'] ?? []);
+        if (!empty($data['spot_tours'])) $rows = \App\Services\OfferFreightSpotService::filterBusinessRows($rows);
         $dateFrom = trim((string)($data['spot_service_date_from'] ?? ''));
         $dateTo = trim((string)($data['spot_service_date_to'] ?? ''));
         $transitTime = trim((string)($data['spot_transit_time'] ?? ''));
@@ -244,7 +245,7 @@ final class OfferFreightSpotRenderer
                 }
             }
         }
-        if (!$rows) { return $html; }
+        if (!$rows) { return $html.OfferFreightTourRenderer::html($data['spot_tours'] ?? [], $currencyPrefix); }
 
         $groups = [];
         foreach ($rows as $rowIndex => $row) {
@@ -477,7 +478,7 @@ final class OfferFreightSpotRenderer
             }
             $html .= '</table>';
         }
-        return $html;
+        return $html.OfferFreightTourRenderer::html($data['spot_tours'] ?? [], $currencyPrefix);
     }
 
     public static function plain(array $data): string {
@@ -493,6 +494,7 @@ final class OfferFreightSpotRenderer
         $desc = \App\Views\OfferContentRenderer::removePageBreakTokensFromPlain($desc);
         if ($desc !== '') { $lines[] = 'Beschreibung: '.$desc; }
         $rows = \App\Services\OfferFreightSpotService::normalizeRows($data['spot_rows'] ?? []);
+        if (!empty($data['spot_tours'])) $rows = \App\Services\OfferFreightSpotService::filterBusinessRows($rows);
         $pdfTotalSettings = \App\Services\OfferFreightSpotService::pdfTotalSettings($data);
         $groups = [];
         foreach ($rows as $row) {
@@ -531,6 +533,7 @@ final class OfferFreightSpotRenderer
         }
         if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) { $lines[] = 'Gesamtpreis Stückgut / LTL: '.self::moneyText($categoryTotals['ltl'], $currencyPrefix); }
         if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) { $lines[] = 'Gesamtpreis FTL: '.self::moneyText($categoryTotals['ftl'], $currencyPrefix); }
+        $lines[] = OfferFreightTourRenderer::plain($data['spot_tours'] ?? [], $currencyPrefix);
         return implode("\n", array_filter($lines));
     }
 }

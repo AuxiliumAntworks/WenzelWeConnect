@@ -564,3 +564,16 @@ Preisabfragen, Rückzug 24.09.2026: `TenantTenderRequests::withdraw()` mit Gespr
 
 
 Preisabfragen, Mehrbenutzer-Abnahme 24.09.2026: neuer Browserregressionstest und geschützte temporäre Actor-Fixture. Normale globale Modulrechte und gezielte Mandantenrechte ersetzen im Test den bisherigen Administratorzugriff. Bereinigungsreihenfolge berücksichtigt Scope-Fremdschlüssel. Kein Anwendungscode-/Schemawechsel; normale Sitzungen, Rechtewiderruf und getrennte Akteure bis zum Ergebnisabschluss erfolgreich geprüft.
+
+
+Ausschreibungen, Freigabevorprüfung 24.09.2026: neuer `TenantTenderApprovalReadiness`, benannter Controller und View; ausdrückliche GET-Route `approval-check` und Einstieg in Detailansicht. Nutzt verifizierte Dokument-Snapshots und kontrolliert Anfrageabschluss einschließlich Ergebnisnachricht. Rein lesend; keine Mail-/Legacy-Freigabewege geöffnet. Datenbank-/Browserregression ergänzt. Keine Migration, automatische Prüferregel oder Produktivfreigabe.
+
+
+### 24.09.2026 – Freigaberegel am Angebot / an der Ausschreibung
+
+Regel **1 von X** / **X von X** wird je Vorgang und Runde gewählt, nicht zentral je Mandant. Angebotsfunktion bestätigt und Beschriftung vereinheitlicht. Neue mandantenbezogene Ausschreibungsrunden und Benutzerentscheidungen (`tenant_tender_approvals`, `tenant_tender_approval_decisions`, lokale Migration `046_local_tenant_tender_approvals.sql`) mit Dokumentmanifest, Integritäts-/Rechteprüfung, Formularbindung, atomarer Speicherung und geschütztem Bearbeitungsstand. Scope `tenders.approval` Stufe 3 ausdrücklich administrierbar, keine pauschalen Rollenzuweisungen. Controller/View unter `app/`, deklarative GET-/POST-Route `/system/tenders/approval-workflow`; keine neue Fachlogik im Monolithen.
+
+Nach Ablehnung neue Bearbeitung/Runde möglich, nach Zustimmung weiterhin gesperrter interner Stand ohne Abgabe. MariaDB-, Angebotsworkflow-, Routen- und lokale Browserregressionen erfolgreich. Produktivmigration, Benachrichtigung und externe Abgabe bleiben gesondert offen. Details: `_docs/ausschreibungen-endabnahme-mandantenfaehigkeit.md` und `_manual/29-lokaler-testserver.md`.
+
+
+24.09.2026 – Freigaberunden sind unter Ausschreibung → Freigabe lesend nachvollziehbar: Regel, Ergebnis, Prüfer, Begründungen und Zeitpunkte, zehn Runden je Seite. Eigener `TenantTenderApprovalHistory` mit aktuellen Mandanten-/Dokumentleserechten; keine internen Anfragekennungen oder Dokumentmanifeste in der Ausgabe. Frühere Runden nach erneuter Vorlage bleiben sichtbar. MariaDB- und Mehrbenutzer-Browsernachweise; keine Migration, Rechteausweitung oder Produktivbereitstellung.

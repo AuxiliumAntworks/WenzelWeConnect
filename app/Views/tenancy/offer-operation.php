@@ -25,7 +25,7 @@ if(!$available)continue;
 <div data-approval-people="<?= e(json_encode(array_values($approvers),JSON_THROW_ON_ERROR)) ?>">
 <?= Ui::textField('approver_search','Freigabeperson suchen','',['autocomplete'=>'off']) ?>
 <input type="hidden" data-approval-selected><div data-approval-selection class="wc-stack wc-stack--vertical"></div></div>
-<label class="wc-field"><span class="wc-field__label">Freigabemodus</span><select name="approval_mode" class="wc-select"><option value="all">Alle müssen freigeben</option><option value="any">Eine Freigabe genügt</option></select></label>
+<label class="wc-field"><span class="wc-field__label">Freigabemodus</span><select name="approval_mode" class="wc-select"><option value="all">X von X – alle ausgewählten Prüfer</option><option value="any">1 von X – eine Zustimmung genügt</option></select></label>
 <?php endif; ?>
 <?php if($mail): ?>
 <?= Ui::textField('to','Empfänger','',['type'=>'email','required'=>true,'maxlength'=>254]) ?>
@@ -37,6 +37,7 @@ if(!$available)continue;
 <?= Ui::button($labels[$action],'','primary','check',['type'=>'submit']) ?>
 </form></div></section>
 <?php endforeach; ?>
+<?php if($rows): ?><p>Gespeicherte Freigaberegel: <strong><?= e(($offer['approval_mode']??'all')==='any'?'1 von X – eine Zustimmung genügt':'X von X – alle ausgewählten Prüfer') ?></strong></p><?php endif; ?>
 <?php if($rows): ?><section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Freigabeverlauf</h2></header><div class="wc-section__body">
 <?php foreach($rows as $row): ?><p><strong><?= e($row['name']) ?></strong>: <?= e(['pending'=>'Offen','approved'=>'Freigegeben','rejected'=>'Abgelehnt','not_required'=>'Nicht mehr erforderlich'][$row['status']]??$row['status']) ?><br><?= nl2br(e($row['comment']??'')) ?></p><?php endforeach; ?>
 </div></section><?php endif; ?>

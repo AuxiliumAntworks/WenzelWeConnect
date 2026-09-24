@@ -1,5 +1,11 @@
 (function () {
     'use strict';
+function countryName(value){
+    var raw=String(value||'').trim(),code=raw.toUpperCase();
+    code=({UK:'GB',EL:'GR'})[code]||code;
+    if(!/^[A-Z]{2}$/.test(code)||code==='ZZ')return raw;
+    try{return new Intl.DisplayNames(['de'],{type:'region',fallback:'code'}).of(code)||raw;}catch(error){return ({AT:'Österreich',DE:'Deutschland',CH:'Schweiz'})[code]||raw;}
+}
     const form=document.getElementById('address-map-form');if(!form)return;
     const $=selector=>document.querySelector(selector), input=name=>form.elements[name];
     const status=$('[data-map-status]'), stop=$('[data-stop]'), submit=form.querySelector('[type=submit]');
@@ -43,7 +49,7 @@
         for(const group of groups.values()){
             const popup=document.createElement('div');popup.className='address-map-popup';
             const title=document.createElement('strong');title.textContent=group.length+' Einträge · ungefähre Position';popup.append(title);
-            for(const row of group){const item=document.createElement('p');item.textContent='#'+row.line+' · '+format(row)+' · '+row.country_code;popup.append(item);}
+            for(const row of group){const item=document.createElement('p');item.textContent='#'+row.line+' · '+format(row)+' · '+countryName(row.country_code);popup.append(item);}
             const marker=L.circleMarker([group[0].lat,group[0].lng],{radius:Math.min(16,7+Math.log2(group.length)*2),color:'#111429',weight:2,fillColor:'#82bc21',fillOpacity:.85}).addTo(layer).bindPopup(popup);
             marker.bindTooltip(group.length+' Einträge');for(const row of group)markers.set(row.line,marker);
         }
@@ -51,7 +57,7 @@
     function renderTable(){
         const filtered=visible(),pages=Math.max(1,Math.ceil(filtered.length/100));page=Math.min(page,pages-1);const table=$('[data-result-rows]');table.replaceChildren();
         for(const row of filtered.slice(page*100,page*100+100)){
-            const tr=document.createElement('tr');for(const value of [row.line,format(row),row.country_code,row.message+(row.suggestions?.length?' Vorschläge: '+row.suggestions.join(', '):'')]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+            const tr=document.createElement('tr');for(const value of [row.line,format(row),countryName(row.country_code),row.message+(row.suggestions?.length?' Vorschläge: '+row.suggestions.join(', '):'')]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
             const td=document.createElement('td');if(row.status==='located'){const button=document.createElement('button');button.type='button';button.className='wc-button wc-button--secondary';button.textContent='Zeigen';button.addEventListener('click',()=>{map.setView([row.lat,row.lng],12);markers.get(row.line)?.openPopup();$('[data-map-canvas]').scrollIntoView({block:'center',behavior:'smooth'});});td.append(button);}tr.append(td);table.append(tr);
         }
         $('[data-page]').textContent=filtered.length+' Einträge · Seite '+(page+1)+' / '+pages;
@@ -68,7 +74,7 @@
         status.textContent='Adressliste wird vorbereitet …';
         try{
             const result=await post('prepare',{source:input('source').value,customer_id:input('customer_id').value,list:input('list').value,country:input('country').value});rows=result.rows;preparedSource=result.source;dirty=false;page=0;$('[data-map-saved-info]').textContent='';
-            const countries=Array.from(new Set(rows.map(row=>row.country_code))).sort(),select=$('[data-country-filter]');select.replaceChildren(new Option('Alle Länder',''));for(const country of countries)select.add(new Option(country||'Land fehlt',country));
+            const countries=Array.from(new Set(rows.map(row=>row.country_code))).sort(),select=$('[data-country-filter]');select.replaceChildren(new Option('Alle Länder',''));for(const country of countries)select.add(new Option(countryName(country)||'Land fehlt',country));
             $('[data-result-filter]').value='';render();progress();
             for(const country of countries){
                 if(cancelled)break;const group=rows.filter(row=>row.status==='pending'&&row.country_code===country);if(!group.length)continue;
@@ -129,7 +135,7 @@
             if(!response.ok || result.error)throw Error(result.error||'Karte konnte nicht geladen werden.');
             const saved=result.map;rows=saved.rows;savedMapId=Number(saved.id);savedCustomerId=Number(saved.customer_id);savedContentCurrent=true;mapUrl();savedTitle=saved.title;page=0;
             input('customer_id').value=saved.customer_id;search.value=saved.customer_name;search.companyPicker.sync();preparedSource=saved.source;dirty=false;input('source').value='list';input('list').value=saved.source.text;input('country').value=saved.source.default_country;source();$('[data-map-title]').value=saved.title;
-            const select=$('[data-country-filter]');select.replaceChildren(new Option('Alle Länder',''));for(const country of Array.from(new Set(rows.map(r=>r.country_code))).sort())select.add(new Option(country,country));
+            const select=$('[data-country-filter]');select.replaceChildren(new Option('Alle Länder',''));for(const country of Array.from(new Set(rows.map(r=>r.country_code))).sort())select.add(new Option(countryName(country),country));
             $('[data-result-filter]').value='';render();fit();progress('Gespeicherte Karte. ');
             savedNotice('Gespeichert bei '+saved.customer_name+' · '+saved.created_at+'. Beim Speichern wird diese Karte aktualisiert.',saved.customer_id);
             await refreshSaved();

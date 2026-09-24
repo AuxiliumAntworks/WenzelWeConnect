@@ -95,5 +95,5 @@ window.wenzelRouteDistance = {
     canSave: <?= $canSaveRoutes ? 'true' : 'false' ?>
 };
 </script>
-<script src="/assets/admin/route-distance.js?v=1-system1" defer></script>
+<script src="/assets/admin/route-distance.js?v=2-system1" defer></script>
 <?php \page_end(); ?>

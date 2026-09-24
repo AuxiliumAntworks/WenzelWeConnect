@@ -82,6 +82,9 @@ page_start('Angebotsauswertung', (string)$customer['name'].' · versendete Angeb
     <?php foreach ($datasets as $dataset): ?>
         <article class="wc-card wc-offer-analysis__kpi-group">
             <h2><?= e((string)$dataset['label']) ?></h2>
+            <?php if ((int)$dataset['total'] === 0): ?>
+                <p class="w-muted">Für diesen Kunden wurden in diesem Zeitraum keine versendeten Angebote gefunden. Umsatzeinträge werden hier nicht ausgewertet.</p>
+            <?php endif; ?>
             <div class="wc-offer-analysis__kpi-grid">
                 <div><span>Versendet</span><strong><?= (int)$dataset['total'] ?></strong><small><?= $formatRate((int)$dataset['total'] > 0 ? 100.0 : 0.0) ?> · Vergleichsbasis</small></div>
                 <div class="is-won"><span>Gewonnen</span><strong><?= (int)$dataset['won'] ?></strong><small><?= $formatRate((float)$dataset['wonRate']) ?> von versendet</small></div>

@@ -78,6 +78,12 @@ final class OfferLogisticsContextService
     }
 
     public static function freightTypeFromBlock(array $block): ?string {
+        if (OfferBlockEditorRegistry::isFreightSpot($block)) {
+            $context = self::spotContext([$block]);
+            if ($context['types']) {
+                return count($context['types']) === 1 ? $context['types'][0] : 'general';
+            }
+        }
         $parts = [
             $block['block_code'] ?? '',
             $block['code'] ?? '',
@@ -112,6 +118,7 @@ final class OfferLogisticsContextService
                 // Nur spezialisierte LTL-/FTL-Bausteine definieren die Art allein
                 // durch ihren Typ. Bei der allgemeinen Frachtkosten-Tabelle hat die
                 // gespeicherte Auswahl Vorrang vor historischen Stückgut-Namen.
+                if (OfferBlockEditorRegistry::isFreightSpot((array)$freightBlock) && $blockType !== null) { return $blockType; }
                 if (in_array($blockType, ['ltl', 'ftl'], true)) { return $blockType; }
                 if ($freightStored !== '') {
                     return self::normalizeFreightType($freightStored, 'piece_goods');
@@ -157,6 +164,7 @@ final class OfferLogisticsContextService
             $blockType = self::freightTypeFromBlock($block);
             $data = \App\Services\OfferBlockDataService::effectiveInstanceData($block);
             $stored = trim((string)($data['freight_type'] ?? ''));
+            if (OfferBlockEditorRegistry::isFreightSpot($block) && $blockType !== null) { return $blockType; }
             if (in_array($blockType, ['ltl', 'ftl'], true)) { return $blockType; }
             if ($stored !== '') { return self::normalizeFreightType($stored); }
             if ($blockType !== null) { return $blockType; }
@@ -165,8 +173,13 @@ final class OfferLogisticsContextService
         }
         $fallbackTypes = [];
         foreach ($blocks as $freightBlock) {
-            if (!\App\Services\OfferBlockEditorRegistry::isFreightMatrix((array)$freightBlock)) { continue; }
+            $isSpot = OfferBlockEditorRegistry::isFreightSpot((array)$freightBlock);
+            if (!$isSpot && !\App\Services\OfferBlockEditorRegistry::isFreightMatrix((array)$freightBlock)) { continue; }
             $type = self::freightTypeFromBlock((array)$freightBlock);
+            if ($isSpot) {
+                if ($type !== null) { $fallbackTypes[$type] = true; }
+                continue;
+            }
             $freightData = \App\Services\OfferBlockDataService::effectiveInstanceData((array)$freightBlock);
             $stored = trim((string)($freightData['freight_type'] ?? ''));
             if (!in_array($type, ['ltl', 'ftl'], true) && $stored !== '') {
@@ -192,8 +205,42 @@ final class OfferLogisticsContextService
                 $country = \App\Services\OfferDestinationService::recipientCountryFromData(\App\Services\OfferBlockDataService::effectiveInstanceData((array)$destinationBlock));
                 if ($country !== '') { return $country; }
             }
+            $spot = self::spotContext((array)($sections['freight'] ?? []));
+            if ($spot['types']) { return count($spot['countries']) === 1 ? $spot['countries'][0] : ''; }
         }
+        $spot = self::spotContext($blocks);
+        if (!$parent && $spot['types']) { return count($spot['countries']) === 1 ? $spot['countries'][0] : ''; }
         return self::recipientCountryForOffer($offerId);
+    }
+
+    /** Actual transport rows only: an empty editor's default AT/LTL row is not context. */
+    private static function spotContext(array $blocks): array {
+        $types = [];
+        $countries = [];
+        foreach ($blocks as $block) {
+            if (!OfferBlockEditorRegistry::isFreightSpot($block)) { continue; }
+            $data = OfferBlockDataService::effectiveInstanceData($block);
+            foreach (OfferFreightSpotService::filterBusinessRows((array)($data['spot_rows'] ?? [])) as $row) {
+                $type = ['ltl'=>'ltl', 'ftl'=>'ftl', 'piecegut'=>'piece_goods'][$row['spot_type'] ?? ''] ?? null;
+                if ($type === null) { continue; }
+                $types[$type] = true;
+                $stops = $row['recipient_stops'] ?? [];
+                if (!$stops) { $stops = [['country'=>$row['recipient_country'] ?? '']]; }
+                foreach ($stops as $stop) {
+                    $country = strtoupper(trim((string)($stop['country'] ?? '')));
+                    if ($country !== '') { $countries[$country] = true; }
+                }
+            }
+            foreach ((array)($data['spot_tours'] ?? []) as $tour) {
+                // Dedicated vehicle tours use the FTL service catalog.
+                $types['ftl'] = true;
+                foreach ((array)($tour['unloading'] ?? []) as $stop) {
+                    $country = strtoupper(trim((string)($stop['country'] ?? '')));
+                    if ($country !== '') { $countries[$country] = true; }
+                }
+            }
+        }
+        return ['types'=>array_keys($types), 'countries'=>array_keys($countries)];
     }
 
     public static function selectedTransitServiceIdForLogisticsChild(int $offerId, int $childId): int {

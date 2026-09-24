@@ -24,12 +24,7 @@ final class VatReportFormatter
     }
 
     public static function reportCountryLabel(array $countries, string $countryCode): string {
-        $countryCode = \App\Services\VatNumberService::countryCodeNormalize($countryCode);
-        if ($countryCode === '') { return ''; }
-        $label = trim((string)($countries[$countryCode] ?? $countryCode));
-        if ($label === '') { return $countryCode; }
-        $clean = preg_replace('/\s*\([A-Z]{2}\)\s*$/u', '', $label);
-        return trim((string)($clean !== null && $clean !== '' ? $clean : $label));
+        return \App\Services\CountryDisplayService::name(\App\Services\VatNumberService::countryCodeNormalize($countryCode), $countries);
     }
 
     public static function reportFormatStreet(string $street): string {

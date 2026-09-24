@@ -130,6 +130,30 @@ final class OfferStructureLayout
         return (int)($this->rule($area)['sort_order'] ?? 8500);
     }
 
+    /** @return list<int> Sortierposition vom Hauptbereich bis zum Unterbereich. */
+    private function areaOrderPath(string $area): array {
+        $path = [];
+        $seen = [];
+        while ($area !== '' && !isset($seen[$area])) {
+            $seen[$area] = true;
+            $rule = $this->rule($area);
+            array_unshift($path, (int)($rule['sort_order'] ?? 8500));
+            $parent = (string)($rule['order_parent_key'] ?? $rule['parent_key'] ?? '');
+            $area = isset($this->rules[$parent]) ? $parent : '';
+        }
+        return $path;
+    }
+
+    private function compareAreas(string $a, string $b): int {
+        $left = $this->areaOrderPath($a);
+        $right = $this->areaOrderPath($b);
+        foreach ($left as $index => $position) {
+            if (!array_key_exists($index, $right)) { return 1; }
+            if ($position !== $right[$index]) { return $position <=> $right[$index]; }
+        }
+        return count($left) <=> count($right);
+    }
+
     public function parentAreaForChild(string $area): string {
         return OfferStructureService::superblockAreaForChild($area);
     }
@@ -156,9 +180,8 @@ final class OfferStructureLayout
     
             // Die zentrale Angebotsstruktur führt; manuelle Positionen ordnen
             // nur mehrere Bausteine desselben Strukturbereichs.
-            $wa = (int)($a['_structure_weight'] ?? 8500);
-            $wb = (int)($b['_structure_weight'] ?? 8500);
-            if ($wa !== $wb) { return $wa <=> $wb; }
+            $areaCompare = $this->compareAreas($areaA, $areaB);
+            if ($areaCompare !== 0) { return $areaCompare; }
 
             $ra = (int)($a['_structure_rank'] ?? 999999);
             $rb = (int)($b['_structure_rank'] ?? 999999);
@@ -360,9 +383,8 @@ final class OfferStructureLayout
             $frontB = $areaB === 'front';
             if ($frontA !== $frontB) { return $frontA ? -1 : 1; }
     
-            $weightA = $this->areaWeight($areaA);
-            $weightB = $this->areaWeight($areaB);
-            if ($weightA !== $weightB) { return $weightA <=> $weightB; }
+            $areaCompare = $this->compareAreas($areaA, $areaB);
+            if ($areaCompare !== 0) { return $areaCompare; }
 
             $rankA = OfferStructureService::effectiveRank($a['parent'] ?? []);
             $rankB = OfferStructureService::effectiveRank($b['parent'] ?? []);

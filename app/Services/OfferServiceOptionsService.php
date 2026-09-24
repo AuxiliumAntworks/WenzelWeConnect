@@ -386,7 +386,19 @@ final class OfferServiceOptionsService
     }
 
     public static function formData(array $items, string $prefix = 'service', array $contextBlock = [], array $contextData = []): array {
-        return self::formDataValues($items,$prefix,$contextBlock,$contextData) + ['countryOptions'=>OfferCountryChoiceService::options(\App\Core\Database::pdo())];
+        $model = self::formDataValues($items,$prefix,$contextBlock,$contextData) + ['countryOptions'=>OfferCountryChoiceService::options(\App\Core\Database::pdo())];
+        if (self::isTransitTimeBlock($contextBlock) || self::isAdditionalServicesBlock($contextBlock)) {
+            $offerId = (int)($contextBlock['offer_id'] ?? 0);
+            $childId = (int)($contextBlock['id'] ?? 0);
+            $freightType = OfferLogisticsContextService::freightTypeForChild($offerId, $childId);
+            if ($freightType === 'general' && self::additionalServicesHasFreightMatrixContext($contextBlock)) { $freightType = 'piece_goods'; }
+            $model['serviceFilters'] = [
+                'country' => OfferLogisticsContextService::recipientCountryForLogisticsChild($offerId, $childId),
+                'freight_type' => $freightType,
+                'service_type' => self::isTransitTimeBlock($contextBlock) ? 'transit_time' : 'additional_service',
+            ];
+        }
+        return $model;
     }
 
     private static function formDataValues(array $items, string $prefix = 'service', array $contextBlock = [], array $contextData = []): array {

@@ -26,7 +26,7 @@ final class IntermodalTransportDiagramRenderer
     private static function station(string $label,array $row,int $additional=0): array
     {
         $place=trim(trim((string)($row['zip'] ?? '')).' '.trim((string)($row['city'] ?? '')));
-        $country=strtoupper(trim((string)($row['country'] ?? $row['country_code'] ?? '')));
+        $country=\App\Services\CountryDisplayService::name((string)($row['country'] ?? $row['country_code'] ?? ''));
         return [
             'label'=>$label,'name'=>trim((string)($row['name'] ?? '')),
             'street'=>trim((string)($row['street'] ?? '')),

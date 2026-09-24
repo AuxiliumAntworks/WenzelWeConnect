@@ -42,6 +42,56 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   await recipient.goto(conversation);assert.match(await recipient.locator('article').innerText(),/Übernommenes Ergebnis/);assert.equal(await recipient.locator('[data-request-reply]').count(),0);assert.equal((await recipient.request.post(requests,{form:replyBody})).status(),403);
   await creator.locator('.wc-table tbody tr').filter({hasText:'Multiuser request '+key}).getByRole('link',{name:'Historie',exact:true}).click();
   const history=await creator.locator('[data-request-history]').innerText();assert.match(history,new RegExp(actors.creator.name));assert.match(history,new RegExp(actors.recipient.name));
+  // Approval rounds use two ordinary, independently authenticated users.
+  const approvalUrl=base+'/system/tenders/approval-workflow?'+new URLSearchParams({tenant:'1',id:tenderId});
+  await creator.goto(base+'/system/tenders/documents?'+new URLSearchParams({tenant:'1',id:tenderId}));
+  await creator.locator('[name=group]').selectOption('final');await creator.locator('[name=document]').setInputFiles({name:'multiuser-final.txt',mimeType:'text/plain',buffer:Buffer.from('Multiuser final stand')});
+  await creator.getByRole('button',{name:'Hochladen',exact:true}).click();await creator.waitForURL(/saved=1/);
+  fixture('tenant_tender_actor_fixture.php','approval-reader');
+  const startRound=async mode=>{
+   await creator.goto(approvalUrl);await creator.locator('[name=approval_mode]').selectOption(mode);
+   for(const actor of [actors.creator,actors.recipient]){
+    await creator.locator('#approval-people').fill(actor.name);
+    await creator.locator('.wc-company-picker__results [role=option]').filter({hasText:actor.name}).click();
+   }
+   assert.equal(await creator.locator('[name="approver_user_ids[]"]').count(),2);
+   await creator.getByRole('button',{name:'Freigabe starten',exact:true}).click();await creator.waitForLoadState('networkidle');
+   assert.match(await creator.locator('[data-approval-status]').innerText(),/Offen/);
+  };
+  const formData=async(page,label)=>page.locator('form').filter({has:page.getByRole('button',{name:label,exact:true})}).evaluate(f=>Object.fromEntries(new FormData(f)));
+  await startRound('all');await recipient.goto(approvalUrl);
+  const staleReject=await formData(recipient,'Ablehnen');
+  assert.equal((await blocked.request.get(approvalUrl)).status(),403);
+  assert.equal((await recipient.request.get(approvalUrl.replace('tenant=1','tenant=2'))).status(),403);
+  assert.equal((await creator.request.post(approvalUrl,{form:staleReject})).status(),419);
+  const approvalCsrf=await creator.locator('input[name=_csrf]').first().inputValue();
+  assert.equal((await creator.request.post(approvalUrl,{form:{...staleReject,_csrf:approvalCsrf,note:'Wrong actor'}})).status(),403);
+  await creator.getByRole('button',{name:'Freigeben',exact:true}).click();await creator.waitForLoadState('networkidle');
+  assert.match(await creator.locator('[data-approval-status]').innerText(),/Offen.*X von X/);
+  assert.equal((await recipient.request.post(approvalUrl,{form:{...staleReject,note:'Stale decision'}})).status(),409);
+  await recipient.goto(approvalUrl);const rejection=await formData(recipient,'Ablehnen');
+  assert.equal((await recipient.request.post(approvalUrl,{form:{...rejection,note:''}})).status(),422);
+  fixture('tenant_tender_actor_fixture.php','approval-revoke');
+  assert.equal((await recipient.request.post(approvalUrl,{form:{...rejection,note:'Requires revision'}})).status(),403);
+  fixture('tenant_tender_actor_fixture.php','approval-restore');
+  await recipient.locator('#note-rejected').fill('Requires revision');await recipient.getByRole('button',{name:'Ablehnen',exact:true}).click();await recipient.waitForLoadState('networkidle');
+  assert.match(await recipient.locator('[data-approval-status]').innerText(),/Abgelehnt.*X von X/);
+  assert.equal(await recipient.getByRole('button',{name:'Freigabe starten',exact:true}).count(),0,'Read-only approver could start a round');
+  await startRound('any');await recipient.goto(approvalUrl);
+  assert.equal((await recipient.request.post(approvalUrl,{form:{...rejection,note:'Requires revision'}})).status(),200,'Exact replay should be harmless');
+  await recipient.getByRole('button',{name:'Freigeben',exact:true}).click();await recipient.waitForLoadState('networkidle');
+  assert.match(await recipient.locator('[data-approval-status]').innerText(),/Freigegeben.*1 von X/);
+  await creator.goto(approvalUrl);assert.equal(await creator.getByRole('button',{name:'Freigeben',exact:true}).count(),0);
+  const decisions=await creator.locator('.wc-table').first().innerText();assert.match(decisions,/Nicht mehr erforderlich/);assert.match(decisions,new RegExp(actors.recipient.name));
+  assert.match(await creator.getByRole('main').innerText(),/noch nicht eingereicht/);
+  const approvalHistory=creator.locator('[data-approval-history]');
+  assert.equal(await approvalHistory.locator('[data-approval-round]').count(),2);
+  const priorRound=approvalHistory.locator('[data-approval-round]').nth(1);await priorRound.locator('summary').click();
+  assert.match(await priorRound.innerText(),/Abgelehnt.*X von X/);assert.match(await priorRound.innerText(),/Requires revision/);
+  assert.match(await priorRound.innerText(),new RegExp(actors.recipient.name));assert.match(await priorRound.innerText(),/\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}:\d{2}/);
+  assert.equal((await recipient.request.get(approvalUrl+'&history_page=0')).status(),422);
+  for(const width of [1440,390]){await creator.setViewportSize({width,height:1000});assert.ok(await creator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Approval history overflows viewport');await approvalHistory.screenshot({path:runtime+'/tender-approval-history-'+width+'.png'});}
+  console.log('Tender multiuser approvals: two ordinary users, all/any, rejection/restart, read-only approver, CSRF/actor binding, stale decisions, required reason, live approval revocation and harmless old-round replay passed.');
   console.log('Tender multiuser HTTP/browser: ordinary creator and recipient, blocked user, tenant boundary, actor-bound forms, live revocation, direct attachment, creator review and result passed.');
  }catch(error){console.error('Workflow failure:',error.message);throw error;}finally{
   if(browser)await browser.close();

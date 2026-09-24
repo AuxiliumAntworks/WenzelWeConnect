@@ -1,5 +1,23 @@
 # Angebote nach Typ und Erfolgsbilanz
 
+## Leistungsfilter in Laufzeiten und Zusatzleistungen
+
+Die Bausteinbearbeitung zeigt die wirksamen Filter Empfängerland, Frachtart und Typkategorie als schreibgeschützte Auswahlfelder. Das Land verwendet die gemeinsame Länderkomponente. Die Werte stammen aus den zugehörigen Destinationen und Frachtkosten; Änderungen erfolgen dort beziehungsweise in der Typkategorie der zentralen Leistung.
+
+Bei Frachtkosten LTL/FTL werden tatsächlich erfasste Relationen und Touren berücksichtigt. Touren verwenden die FTL-Kategorie; fehlt ein separates Empfängerland in den Destinationen, wird das eindeutige Land der Entladestellen verwendet. Technische leere LTL-Standardzeilen zählen nicht mit. Gemischte Transportarten oder Länder werden nicht willkürlich auf den ersten Eintrag reduziert. Die Ermittlung bleibt auf die zugehörige Logistik-Gruppe beschränkt. Sie gilt für Auswahl, Zusatzleistungsübernahme und neu erzeugte Angebots-/PDF-Ausgaben.
+
+Fehlt eine Leistung, alle drei Filter mit ihrem Katalogeintrag vergleichen: Eine Zusatzleistung erscheint nicht unter Laufzeiten, auch wenn Land und Frachtart passen. Für die Korrektur vom 24.09.2026 `OfferLogisticsContextService.php`, `OfferServiceOptionsService.php`, `OfferServiceOptionsRenderer.php` und die neue View `offers/service-options/filters.php` bereitstellen. Keine Migration erforderlich; archivierte PDFs bleiben unverändert.
+
+Bei ausreichender Breite für zwei Inhaltsbereiche öffnen alle Baustein-Bearbeitungslinks, auch Mehrkosten und Mautzuschläge, rechts neben der Angebotsansicht. Neuladen stellt die offene Detailansicht wieder her; auf schmalen Fenstern erfolgt die normale Seitennavigation.
+
+## Reihenfolge und Auswahl der Angebotsbausteine
+
+Die Reihenfolge folgt der Hierarchie unter `/system/settings/offer-structure`: Ein Unterbereich mit Nummer 330 im Hauptbereich 30 steht vor dem Hauptbereich 50. Mehrkosten und Zuschläge bleiben eigenständige Dokumentpunkte, behalten aber die Position ihres konfigurierten Strukturbereichs. Die gemeinsame Sortierung gilt für Angebotsansicht und neu erzeugte PDFs; manuelle Reihenfolgen innerhalb desselben Bereichs bleiben erhalten.
+
+Die Auswahl unter `/system/settings/block-templates` bestimmt, welche optionalen Bausteine beim Laden einer Vorlage eingefügt werden. Ist „Mehrkosten“ dort angehakt, wird es mitgeladen, auch wenn zuletzt nur „Mautzuschläge“ ergänzt wurde. Eine Abwahl in der Vorlage entfernt keine bereits geladenen Angebotsbausteine; diese müssen im betroffenen Angebot separat entfernt werden.
+
+Für die Sortierkorrektur vom 24.09.2026 `OfferStructureService.php` und `OfferStructureLayout.php` gemeinsam bereitstellen. Keine Migration erforderlich; vorhandene PDF-Originalstände bleiben unverändert.
+
 Der Seitenkopf der Angebotsdetailansicht zeigt den Kundennamen oberhalb von Angebotsnummer und Anfragetitel. Ohne Kundennamen erscheint „Kunde nicht zugeordnet“.
 
 Die Auswertung ist unter `/admin/offers/statistik` über „Angebote nach Typ“ in der Angebotsübersicht und der Statusauswertung erreichbar. Anmeldung sowie beide Berechtigungen `offers.view` und `offers.analytics` sind erforderlich. Sie umfasst den gesamten Angebotsbestand innerhalb der ausgewählten Filter, entsprechend der bestehenden Statusauswertung.
@@ -161,3 +179,19 @@ Im Tagespreis-Baustein lässt sich unter **PDF-Preisausgabe** für Stückgut/LTL
 ## FTL-Relationen im SPOT-Baustein duplizieren
 
 Im Kopf jeder FTL-Relation steht „Relation duplizieren“ neben „Relation entfernen“. Die Kopie wird direkt dahinter eingefügt und übernimmt auch noch nicht gespeicherte Eingaben: Adressstopps, Beschreibung, Optionen und alle Frachtpositionen. Sie lässt sich unabhängig bearbeiten. Mit „Baustein speichern“ werden die Änderungen gespeichert. „Weitere Frachtposition hinzufügen“ ergänzt dagegen eine Position innerhalb derselben Relation.
+
+### Tourbeschreibung in Angebot und PDF
+
+Tourbeschreibungen unterstützen Editor.js-Inhalte sowie bestehende Klartexte. Leere Beschreibungen werden ohne Beschreibungszeile ausgegeben; gespeicherte Editor-Metadaten erscheinen nicht im Dokument. Bereits erzeugte PDFs mit JSON-Ausgabe müssen nach Bereitstellung der Korrektur neu erzeugt werden. Eine erneute Eingabe der Beschreibung oder Datenmigration ist nicht erforderlich.
+
+### Ländernamen in Adressen
+
+Adressausgaben verwenden global ausgeschriebene Ländernamen (z. B. Österreich statt AT). Das gilt auch für Lade-/Entladestellen und Bereiche einer Tour. Technisch bleiben Länder als ISO-Code gespeichert; Länderauswahlen und fachliche Filter behalten ihre bisherigen Werte. Bereits erzeugte PDF-Dateien ändern sich erst bei erneuter Erstellung.
+
+### Start- und Endpunkt einer Tour
+
+Für jede Tour sind Startpunkt und Endpunkt anzugeben, beispielsweise jeweils „Wenzel Werndorf“. Bei Rundtouren dürfen beide Orte gleich sein. In der Erfassung sowie in Angebots-, Text- und PDF-Ausgabe steht der Startpunkt vor den Tourdaten und der Endpunkt nach allen Tourdaten. Datum/Uhrzeit für Beginn und Ende bleiben optional und werden separat für die zeitabhängige Preisberechnung verwendet. Bei bestehenden Touren ohne diese Angaben müssen beide Orte vor dem nächsten Speichern ergänzt werden; die Angebotsprüfung meldet sie als unvollständig.
+
+### Definierte Touradressen
+
+Die Eingabe entspricht FTL: Bezeichnung/Firma, Straße, Land, PLZ und Ort. Unter „Absender auswählen“ bzw. „Empfänger auswählen“ stehen weiterhin nur die Adressen des Angebotskunden bereit; mit „Hinzufügen“ lassen sich weitere Stellen anlegen. Das Adresssymbol an einer Stelle übernimmt eine Adresse gezielt dort. Straße, PLZ und Ort sind bei strukturierten Adressen erforderlich. Alternativ kann jede Stelle als Bereich erfasst werden. Bereits gespeicherte Freitextadressen bleiben unter „Bisherige Adresse“ sichtbar und werden unverändert weiterverwendet, bis die neuen Adressfelder ausgefüllt werden.

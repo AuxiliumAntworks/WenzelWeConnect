@@ -177,7 +177,7 @@ final class RouteAddressService
                 if (trim((string)($row['street'] ?? '')).trim((string)($row['zip'] ?? '')).trim((string)($row['city'] ?? '')) === '') {
                     continue;
                 }
-                $addressLine = trim((string)($row['street'] ?? '')).', '.trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')).' · '.strtoupper((string)($row['country_code'] ?? ''));
+                $addressLine = trim((string)($row['street'] ?? '')).', '.trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')).' · '.CountryDisplayService::name((string)($row['country_code'] ?? ''));
                 $qualityStatus = (string)($row['address_quality_status'] ?? '');
                 $qualityReason = trim((string)($row['address_quality_reason'] ?? ''));
                 $qualityWarning = $qualityStatus !== '' ? 'ACHTUNG Adresse pruefen'.($qualityReason !== '' ? ': '.$qualityReason : '') : '';
@@ -260,7 +260,7 @@ final class RouteAddressService
                 $typeLabel = $typeLabels[$type] ?? ucfirst($type);
                 $label = trim((string)($row['label'] ?? '')) ?: $typeLabel;
                 $company = trim((string)($row['name'] ?? '')) ?: (string)($row['customer_name'] ?? '');
-                $addressLine = trim((string)($row['street'] ?? '')).', '.trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')).' · '.strtoupper((string)($row['country_code'] ?? ''));
+                $addressLine = trim((string)($row['street'] ?? '')).', '.trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')).' · '.CountryDisplayService::name((string)($row['country_code'] ?? ''));
                 $qualityStatus = (string)($row['address_quality_status'] ?? '');
                 $qualityReason = trim((string)($row['address_quality_reason'] ?? ''));
                 $qualityWarning = $qualityStatus !== '' ? 'ACHTUNG Adresse pruefen'.($qualityReason !== '' ? ': '.$qualityReason : '') : '';

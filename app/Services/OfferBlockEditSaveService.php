@@ -268,6 +268,18 @@ final class OfferBlockEditSaveService
     
             if ($saveEditorKind === 'freight_spot') {
                 $dataJson['editor'] = 'freight_spot';
+                try {
+                    $dataJson['spot_tours'] = OfferFreightTourService::fromPost(
+                        $_POST, (array)($existingData['spot_tours'] ?? []), CountryCatalogService::options($pdo)
+                    );
+                } catch (\InvalidArgumentException $exception) {
+                    http_response_code(422);
+                    echo (new \App\Views\ViewRenderer())->render('offers/spot/tour-validation-error', [
+                        'message'=>$exception->getMessage(), 'offerId'=>$offerId, 'blockInstanceId'=>$blockInstanceId,
+                    ]);
+                    exit;
+                }
+
                 $validDispatcherIds = \App\Services\SpotPriceRequestService::filterDispatcherUserIds($pdo, [(int)($dataJson['spot_dispatcher_user_id'] ?? 0)]);
                 $dataJson['spot_dispatcher_user_id'] = (int)($validDispatcherIds[0] ?? 0);
                 if ($dataJson['spot_dispatcher_user_id'] > 0 && trim((string)$dataJson['spot_dispatcher_source']) === '') {

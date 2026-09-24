@@ -16,7 +16,7 @@ final class LeadCalendarDescriptionRenderer
             $address = self::join([
                 self::value($company, 'street'),
                 self::join([self::value($company, 'zip'), self::value($company, 'city')], ' '),
-                self::value($company, 'country_code'),
+                \App\Services\CountryDisplayService::name(self::value($company, 'country_code')),
             ]);
             if ($address !== '') { $lines[] = $address; }
             self::contactLines($lines, $company);

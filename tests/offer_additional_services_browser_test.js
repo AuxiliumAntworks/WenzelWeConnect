@@ -36,6 +36,10 @@ const render = mode => execFileSync('php', [path.join(__dirname, 'support/offer_
       }
       await page.goto('https://fixture.invalid/fixture');
       await ready();
+      assert.equal(await page.locator('[data-service-filter="country"]').inputValue(), 'AT');
+      assert.equal(await page.locator('[data-service-filter="freight-type"]').inputValue(), 'ltl');
+      assert.equal(await page.locator('[data-service-filter="service-type"]').inputValue(), 'additional_service');
+      assert.equal(await page.locator('[data-service-filter="country"]').isDisabled(), true);
       const takeover = await clickPost('Leistungen übernehmen und bearbeiten');
       assert.equal(takeover.url.pathname, '/system/offers/block-edit/', 'Takeover must avoid DirectorySlash redirects');
       assert.equal(takeover.url.searchParams.get('force_takeover_additional_services'), '1');

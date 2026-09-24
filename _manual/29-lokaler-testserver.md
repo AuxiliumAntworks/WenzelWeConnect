@@ -1223,3 +1223,39 @@ Keine Wiedereröffnung oder nachträgliche Änderung des Rückzugsgrunds vorgese
 Ablauf einschließlich Rollen-/Mandantenrechten, CSRF- und Benutzerbindung, Rechteentzug bei offenem Formular, Antwort-Upload, Download und Ergebnisübernahme wird über echte lokale HTTP-Anfragen geprüft. Die Fixture ergänzt fehlende Ausschreibungs-Rechtedefinitionen ausschließlich für den Test. Bereinigungsreihenfolge: temporäre Benutzer-Overrides lösen, markierte Vorgänge/Dateien bereinigen, dann Konten/Rollen und eigens erzeugte ungenutzte Rechte entfernen. Fremde Datensätze oder bestehende Rollenstandards werden nicht geändert. Bei unterbrochenem Lauf nur anhand der eigenen Fixture-Marker bereinigen.
 
 Keine Migration oder Produktivbereitstellung; keine externe Zustellung. Erfolgreiche lokale Abnahme ersetzt nicht die noch offene Produktiv- und externe Fachabnahme.
+
+
+### Freigabevorprüfung für Ausschreibungen
+
+Nach Aktualisierung der lokalen Webkopie steht an der Ausschreibung „Freigabevorprüfung“ zur Verfügung. Route `/system/tenders/approval-check?id=<Ausschreibung>&tenant=<Mandant>`. Voraussetzung sind aktuelles Ausschreibungs-/Dokumentleserecht und `tenders.view`. Keine neue Migration oder zusätzliche Rollenvergabe.
+
+Die Vorprüfung prüft finale Dateien samt Uploadbeleg/Integrität sowie abgeschlossene Preisabfragen. Ein Abschlussstatus ohne passende Ergebnisantwort und Übernahmeangaben reicht nicht. Unbelegte Altanfragen bleiben blockierend, auch wenn ihr Status bereits abgeschlossen erscheint. Höchstens 100 finale Dokumente werden geprüft. Fehlerhafte Dokumente sind über „Dokumente prüfen“, offene Vorgänge über „Preisabfragen prüfen“ erreichbar.
+
+Die Seite verändert weder Status noch Dateien und versendet nichts. Ein positives Ergebnis ist keine Freigabe und keine Berechtigung zum Kundenversand. Die Prüferentscheidung ist inzwischen separat unter „Freigabe“ umgesetzt, siehe folgenden Abschnitt. Keine Produktivbereitstellung.
+
+
+### Freigabe je Angebot oder Ausschreibung: 1 von X / X von X
+
+Die Regel wird am einzelnen Vorgang beim Anfordern der Freigabe gewählt. Für Angebote besteht die Speicherung bereits; die Oberfläche zeigt jetzt einheitlich „1 von X – eine Zustimmung genügt“ beziehungsweise „X von X – alle ausgewählten Prüfer“ und die gespeicherte Regel.
+
+Ausschreibungen: Webkopie aktualisieren und den geschützten Foundation-Installer ausführen. Dieser installiert `046_local_tenant_tender_approvals.sql` (vollständiger Dateiname maßgeblich). Unter „Einstellungen → Mandanten & Rechte“ den Scope **Ausschreibungsfreigaben** (`tenders.approval`) für die gewünschten Rollen oder Benutzer auf Stufe 3 setzen. Es gibt keine automatische Vergabe. Prüfer benötigen zusätzlich aktuelle Mandantenmitgliedschaft, Ausschreibungs-/Dokumentleserecht und global `tenders.view`. Der Anfordernde benötigt Ausschreibungs-Schreibrecht und global `tenders.edit`.
+
+Einstieg: Ausschreibung → Freigabe (`/system/tenders/approval-workflow`). Finale Dokumente und abgeschlossene, belegte Preisabfragen sind Voraussetzung. Prüfer und Regel werden mit dem Dokumentmanifest pro Runde gespeichert. Bei „1 von X“ genügt eine Zustimmung; erst alle Ablehnungen beenden die Runde negativ. Bei „X von X“ genügt eine Ablehnung; zur Zustimmung müssen alle freigeben. Ablehnung erfordert eine Begründung und öffnet den vorherigen Bearbeitungsstand für Korrektur und erneute Vorlage. Offene/erteilte Freigaben sperren den Stand. Die interne Zustimmung ist noch keine Einreichung, erzeugt keine Nachricht und lässt den technischen Ausschreibungsstatus `approval` bestehen.
+
+Prüfnachweise: `tests/tenant_customer_tenders_mariadb_test.php`, `tests/tenant_offer_workflow_mariadb_test.php`, `tests/tenant_route_policy_test.php` und `tests/tenant_tender_write_browser_test.js`. Browser-Fixture erteilt nur vorübergehende synthetische Testrechte und entfernt eigene Runden/Entscheidungen vor den zugehörigen Vorgängen. Bei Rechteentzug oder verändertem Dokument keine Entscheidung möglich; Rechte fachlich prüfen, keine direkten Datenbankänderungen als Freigabeersatz. Kein Produktivrollout.
+
+
+### Mehrbenutzertest der Ausschreibungsfreigaben
+
+`tests/tenant_tender_multiuser_browser_test.js` umfasst auch „X von X“ mit Zustimmung/Ablehnung und anschließender neuer „1 von X“-Runde. Die geschützte Actor-Fixture vergibt das Freigaberecht ausschließlich temporären Testbenutzern. Für den zweiten Prüfer werden die Mandantenscopes `tenders` und `tenders.documents` während der Freigabe auf Lesestufe 2 reduziert; `tenders.approval` wird separat entzogen und wiederhergestellt. Bestehende Sitzungen müssen den Entzug sofort beachten. Globale Ausschreibungsrechte bleiben in der Testrolle vorhanden.
+
+Zusätzlich geprüft werden fehlende Ablehnungsbegründung, veraltete Entscheidung, Mandanten-/Benutzerbindung und identische Wiederholung einer alten Entscheidung nach Start einer neuen Runde. Keine realen Rollenstandards werden angepasst. Vollständiger lokaler Test bestanden; keine neue Migration oder Produktivbereitstellung.
+
+
+### 24.09.2026 – Sichtbarer Freigabeverlauf für Ausschreibungen
+
+Unter „Ausschreibung → Freigabe“ zeigt der Abschnitt „Freigabeverlauf“ die aktuelle und frühere Runden, neueste zuerst. Jede Runde lässt sich aufklappen: gespeicherte Regel (1 von X / X von X), Ergebnis, Anfordernder, Beginn/Abschluss, ausgewählte Prüfer, einzelne Entscheidungen, Begründungen und Entscheidungszeitpunkte. Benutzernamen entsprechen dem heutigen Benutzerbestand. Nach Ablehnung und erneuter Vorlage bleiben die getrennten Runden sichtbar.
+
+`TenantTenderApprovalHistory` liefert eine rein lesende Projektion mit zehn Runden je Seite. Aktuelle Ausschreibungs- und Dokumentleserechte sowie der Mandanten-/Ausschreibungsbezug werden auch für ältere Runden geprüft; ein Entscheidungsrecht ist zum Lesen nicht notwendig. Anfragekennungen, interne Prüfsummen und Dokumentmanifeste werden nicht ausgegeben. Der Verlauf verändert keine Freigabe und ersetzt keinen externen Abgabenachweis.
+
+MariaDB-Regression deckt Reihenfolge, frühere Regeln/Entscheidungen/Zeitpunkte, Mandanten-/Objektgrenzen, Rechteentzug, Ausschluss technischer Daten, Seitengrenzen und unveränderten Workflow ab. Der Mehrbenutzer-Browsertest öffnet die frühere abgelehnte Runde nach erfolgreicher neuer Freigabe und prüft Benutzer, Begründung, Zeitangaben sowie Desktop/Mobil. Keine neue Migration oder Berechtigungsvergabe; lokale Webkopie aktualisiert. Keine Produktivbereitstellung.

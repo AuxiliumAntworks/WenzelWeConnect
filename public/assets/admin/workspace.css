@@ -26,3 +26,21 @@
 }
 
 .wc-workspace-pins--docked { left:var(--wc-workspace-left); right:auto; box-shadow:none; animation:none!important; }
+
+/* Pinned records are compact cards; search results retain their list layout. */
+[data-workspace-pin-list] { display:grid; gap:12px; }
+.wc-workspace-item--pinned { padding:14px; border:1px solid #e7e9ec; border-radius:12px; background:#f5f6f7; box-shadow:none; gap:10px; }
+.wc-workspace-item--pinned:hover, .wc-workspace-item--pinned:focus-within { border-color:#cdd2d8; background:#f0f2f4; box-shadow:none; }
+.wc-workspace-item--pinned > a { gap:8px; border-radius:4px; }
+.wc-workspace-item--pinned .wc-badge { display:inline-flex; align-items:center; gap:6px; padding:0; background:transparent; color:#687383; font-weight:500; }
+.wc-workspace-item--pinned strong { line-height:1.45; font-weight:600; }
+.wc-workspace-item--pinned small { line-height:1.5; }
+.wc-workspace-item--pinned .wc-workspace-item-actions { flex-wrap:nowrap; align-items:center; gap:4px; padding-top:4px; border-top:1px solid #e4e7eb; }
+.wc-workspace-item--pinned .wc-workspace-item-actions button { width:44px!important; min-width:44px; min-height:44px; padding:0; }
+.wc-workspace-item--pinned .wc-quiet-icon-action { margin-left:auto; }
+.wc-workspace-item--pinned button:disabled { opacity:.35; }
+.wc-workspace-pins [data-workspace-close][hidden] { display:none; }
+.w-top [data-nav-workspace][aria-expanded="true"] { background:rgba(255,255,255,.16); }
+
+.wc-workspace-pins header [data-workspace-close] { flex:0 0 44px; width:44px!important; min-width:44px; min-height:44px; padding:0; box-shadow:none; }
+.wc-workspace-item--pinned .wc-workspace-item-actions .wc-button { box-shadow:none; background:transparent; color:#687383; }

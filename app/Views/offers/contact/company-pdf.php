@@ -10,7 +10,7 @@
     $place = trim(trim((string)($central['zip'] ?? '')).' '.trim((string)($central['city'] ?? '')));
     $address = implode('<br>', array_filter([
         htmlspecialchars((string)($central['street'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-        htmlspecialchars($place . (trim((string)($central['country'] ?? '')) !== '' ? ', '.trim((string)$central['country']) : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        htmlspecialchars($place . (trim((string)($central['country'] ?? '')) !== '' ? ', '.\App\Services\CountryDisplayService::name((string)$central['country']) : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
     ], static fn($v) => trim(strip_tags($v)) !== ''));
     $legalParts = array_filter([
         trim((string)($central['uid'] ?? '')) !== '' ? 'UID: '.trim((string)$central['uid']) : '',
@@ -48,7 +48,7 @@
             $bPlace = trim(trim((string)($branch['zip'] ?? '')).' '.trim((string)($branch['city'] ?? '')));
             $bits = array_filter([
                 trim((string)($branch['street'] ?? '')),
-                trim($bPlace . (trim((string)($branch['country'] ?? '')) !== '' ? ', '.trim((string)$branch['country']) : '')),
+                trim($bPlace . (trim((string)($branch['country'] ?? '')) !== '' ? ', '.\App\Services\CountryDisplayService::name((string)$branch['country']) : '')),
                 trim((string)($branch['phone'] ?? '')),
                 trim((string)($branch['email'] ?? '')),
             ], static fn($v) => $v !== '');

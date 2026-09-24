@@ -218,6 +218,7 @@ final class OfferBlockDataService
             'spot_pdf_total_settings_v1' => $spotPdfTotalSettings['explicit'],
             'spot_show_unit_prices_pdf' => $spotPdfPriceSettings['ltl'] || $spotPdfPriceSettings['ftl'],
             'spot_rows' => \App\Services\OfferFreightSpotService::normalizeRows($data['spot_rows'] ?? []),
+            'spot_tours' => OfferFreightTourService::normalize($data['spot_tours'] ?? []),
             // v436: Zuordnungen des Überbausteins Logistik-Leistungen müssen beim erneuten Laden
             // und beim Speichern erhalten bleiben. Bisher wurden logistics_child_ids zwar in
             // data_json geschrieben, aber von self::instanceData() nicht zurückgegeben.
@@ -342,7 +343,7 @@ final class OfferBlockDataService
             $data['editor'] = 'sea_freight';
             $data['sea_freight'] = \App\Services\SeaFreightOfferService::effectiveData($merged['sea_freight'] ?? $merged);
         } elseif ($kind === 'freight_spot') {
-            $data = $mergeMissing($data, $defaults, ['spot_service_date_from', 'spot_service_date_to', 'spot_transit_time', 'spot_service_description', 'spot_dispatcher_user_id', 'spot_dispatcher_source', 'spot_price_request_id', 'spot_show_ltl_unit_prices_pdf', 'spot_show_ftl_unit_prices_pdf', 'spot_pdf_price_settings_v2', 'spot_show_ltl_relation_total_price_pdf', 'spot_show_ltl_total_price_pdf', 'spot_show_ftl_total_price_pdf', 'spot_pdf_total_settings_v1', 'spot_show_unit_prices_pdf', 'spot_rows']);
+            $data = $mergeMissing($data, $defaults, ['spot_service_date_from', 'spot_service_date_to', 'spot_transit_time', 'spot_service_description', 'spot_dispatcher_user_id', 'spot_dispatcher_source', 'spot_price_request_id', 'spot_show_ltl_unit_prices_pdf', 'spot_show_ftl_unit_prices_pdf', 'spot_pdf_price_settings_v2', 'spot_show_ltl_relation_total_price_pdf', 'spot_show_ltl_total_price_pdf', 'spot_show_ftl_total_price_pdf', 'spot_pdf_total_settings_v1', 'spot_show_unit_prices_pdf', 'spot_rows', 'spot_tours']);
             $spotPdfPriceSettings = \App\Services\OfferFreightSpotService::pdfPriceSettings($data);
             $spotPdfTotalSettings = \App\Services\OfferFreightSpotService::pdfTotalSettings($data);
             $data['spot_show_ltl_unit_prices_pdf'] = $spotPdfPriceSettings['ltl'];

@@ -44,6 +44,29 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => document.querySelectorAll('.wc-workspace-pin-action').length === 4);
     assert.equal(await page.locator('[data-workspace-toggle], [data-workspace-search], .wc-workspace-tools').count(), 0, 'Removed shortcut buttons leave no empty toolbar');
     assert.equal(await page.locator('.wc-workspace-pin-action').count(), 4);
+    assert.equal(await page.locator('[data-nav-workspace] [uk-icon="desktop"]').count(), 1);
+    assert.equal(await page.locator('[data-nav-workspace]').getAttribute('aria-expanded'), 'true');
+    await page.setViewportSize({width:1691,height:1080});
+    await page.waitForFunction(() => document.getElementById('wc-workspace-pins').hidden);
+    await page.locator('[data-nav-workspace]').click();
+    assert.equal(await page.locator('#wc-workspace-pins').isVisible(), true, 'Navbar opens overlay');
+    await page.locator('[data-nav-workspace]').click();
+    assert.equal(await page.locator('#wc-workspace-pins').isVisible(), false, 'Navbar closes overlay');
+    await page.setViewportSize({width:1692,height:1080});
+    await page.reload();
+    await page.waitForFunction(() => !document.getElementById('wc-workspace-pins').hidden);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#wc-workspace-pins').isVisible(), false, 'Escape closes even the docked desk');
+    await page.setViewportSize({width:1800,height:1080});
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    assert.equal(await page.locator('#wc-workspace-pins').isVisible(), false, 'Explicit close survives resizing');
+    await page.locator('[data-nav-workspace]').click();
+    assert.equal(await page.locator('#wc-workspace-pins').isVisible(), true, 'Navbar reopens docked desk');
+    await page.locator('[data-nav-workspace]').click();
+    assert.equal(await page.locator('[data-nav-workspace]').getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#wc-workspace-pins').isVisible(), false, 'Navbar closes docked desk');
+    await page.locator('[data-nav-workspace]').click();
+    await page.setViewportSize({width:1920,height:1080});
     for (const pin of await page.locator('.wc-workspace-pin-action').all()) {
       assert.equal((await pin.textContent()).trim(), '', 'Pin has no visible text');
       assert.equal(await pin.getAttribute('title'), 'Anheften');
@@ -54,7 +77,7 @@ const { chromium } = require('playwright');
       assert.equal(geometry.shadow, 'none'); assert.equal(geometry.border, '0px');
     }
 
-    assert.equal(await page.locator('#wc-workspace-pins').isVisible(), false, 'Desk starts closed even on wide screens');
+    assert.equal(await page.locator('#wc-workspace-pins').isVisible(), true, 'Desk opens automatically when it fits');
     await page.locator('#lead-row').dispatchEvent('dragstart', { dataTransfer: await page.evaluateHandle(() => new DataTransfer()) });
     await page.locator('#lead-row').dispatchEvent('dragend');
     await page.locator('#wc-workspace-pins').evaluate(el=>el.style.animation='none');
@@ -65,7 +88,7 @@ const { chromium } = require('playwright');
       return { navX: nav.x, mainX: main.x, navRight: nav.right, mainRight: main.right, panelX: panel.x };
     });
     assert.ok(Math.abs(aligned.navX - aligned.mainX) < 1 && Math.abs(aligned.navRight - aligned.mainRight) < 1, 'Logo/navigation and content share the left workspace width');
-    assert.ok(aligned.navRight < aligned.panelX, 'Navigation leaves space for the sidebar');
+    assert.ok(aligned.navRight <= aligned.panelX, 'Navigation leaves space for the sidebar');
     for (const width of [1800,1920,2560]) {
       await page.setViewportSize({width,height:1080});
       const spacing = await page.evaluate(() => {
@@ -86,7 +109,8 @@ const { chromium } = require('playwright');
     await page.setViewportSize({width:1920,height:1080});
     await page.waitForFunction(() => !document.getElementById('wc-workspace-pins').hidden);
 
-    await page.locator('[data-workspace-close]').click();
+    assert.equal(await page.locator('[data-workspace-close]').isVisible(), true, 'Docked desk has a close action');
+    await page.locator('[data-nav-workspace]').click();
     const closedNav = await page.locator('.w-top > .w-container').boundingBox();
     assert.equal(closedNav.x, 0, 'Closing keeps navigation left aligned');
     assert.equal((await page.locator('main.w-container').boundingBox()).x, 0, 'Closing keeps content left aligned');
@@ -99,6 +123,7 @@ const { chromium } = require('playwright');
       await page.waitForFunction(n => document.querySelectorAll('[data-workspace-pin-list] .wc-workspace-item').length === n, types.indexOf(type) + 1);
     }
     assert.deepEqual(pins.map(item => item.type), types, 'All four record types can be dragged to sidebar');
+    assert.equal(await page.locator('.wc-workspace-item--pinned .wc-badge [uk-icon]').count(), 4, 'Every pinned card has a type icon');
     const removeAction = page.locator('[data-workspace-pin-list]').getByRole('button', {name: 'Entfernen'}).first();
     assert.equal((await removeAction.textContent()).trim(), '', 'Remove uses a quiet icon');
     assert.equal(await removeAction.locator('[uk-icon*="close"]').count(), 1);
@@ -113,7 +138,7 @@ const { chromium } = require('playwright');
     await page.reload();
     await page.waitForFunction(() => document.querySelectorAll('[data-workspace-pin-list] .wc-workspace-item').length === 4);
     assert.equal(await page.locator('[data-workspace-pin-list] .wc-workspace-item').first().getAttribute('data-entity-key'), 'lead:1', 'Order persists over navigation');
-    assert.equal(await page.locator('#wc-workspace-pins').isVisible(),false,'Reload starts with the fly-in closed');
+    assert.equal(await page.locator('#wc-workspace-pins').isVisible(),true,'Reload automatically shows the desk when it fits');
     await page.locator('#lead-row').dispatchEvent('dragstart', { dataTransfer: await page.evaluateHandle(() => new DataTransfer()) });
     await page.locator('#lead-row').dispatchEvent('dragend');
     failure = true;

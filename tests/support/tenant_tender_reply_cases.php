@@ -78,5 +78,7 @@ $blocked(fn()=>$requests->acceptResult(1,$w,$rt,$replyRequest,$messageId,$accept
 echo "Tender result acceptance: message binding, permissions, stale conversation, audit rollback, replay and closed reply boundary passed.\n";
 require __DIR__.'/tenant_tender_history_cases.php';
 require __DIR__.'/tenant_tender_withdraw_cases.php';
+require __DIR__.'/tenant_tender_approval_check_cases.php';
+require __DIR__.'/tenant_tender_approval_cases.php';
 $pdo->exec("DELETE FROM tenant_user_roles WHERE user_id=2 AND tenant_id=$w");
 echo "Internal tender requests: recipient/document revalidation, activation, assigned-only replies, conflict/replay, revocation and audit rollback passed.\n";

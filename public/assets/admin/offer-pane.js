@@ -42,15 +42,28 @@
   const historyKey = ({offers:'wcOfferPane', customers:'wcCustomerPane', leads:'wcLeadPane',
     'customer-contacts':'wcCustomerContactPane'})[pane.dataset.offerPane || 'offers'] || 'wcDetailPane';
   const basePath = location.pathname.replace(/\/$/, '');
+  const overviewTransferKey = 'wcOfferOverviewTransfer';
+  function blockEditorUrl(raw) {
+    try {
+      const url = new URL(raw, location.href);
+      return url.origin === location.origin
+        && url.pathname.replace(/\/$/, '') === '/system/offers/block-edit'
+        && /^[1-9]\d*$/.test(url.searchParams.get('offer_id') || '')
+        && /^[1-9]\d*$/.test(url.searchParams.get('id') || '') ? url : null;
+    } catch { return null; }
+  }
   // Only the rendered settings menu opts into detail navigation, never action URLs.
   const settingsUrls = new Set(Array.from(document.querySelectorAll('a[data-settings-detail][href]')).map(link => link.href));
   function restorableUrl(raw) {
     try {
       const url = new URL(raw, location.href);
+      const block = blockEditorUrl(raw);
+      if (block) return block;
       if (url.origin === location.origin && settingsUrls.has(url.href)) return url;
-      const customerRequired = ['/system/customer-contact/edit', '/system/customer-address/edit'].includes(url.pathname);
+      const pathname = url.pathname.replace(/\/$/, '');
+      const customerRequired = ['/system/customer-contact/edit', '/system/customer-address/edit'].includes(pathname);
       return url.origin === location.origin
-        && restorablePaths.has(url.pathname)
+        && restorablePaths.has(pathname)
         && (!customerRequired || /^[1-9]\d*$/.test(url.searchParams.get('customer_id') || ''))
         && /^[1-9]\d*$/.test(url.searchParams.get('id') || '') ? url : null;
     } catch { return null; }
@@ -97,7 +110,8 @@
   function detailUrl(raw) {
     try {
       const url = new URL(raw, location.href);
-      return detailPaths.has(url.pathname) || settingsUrls.has(url.href) ? restorableUrl(url.href) : null;
+      return blockEditorUrl(url.href)
+        || (detailPaths.has(url.pathname.replace(/\/$/, '')) || settingsUrls.has(url.href) ? restorableUrl(url.href) : null);
     } catch { return null; }
   }
   function open(url, trigger, restoring = false) {
@@ -138,6 +152,18 @@
     if (anchor) {
       if (event.type === 'keydown' && event.key === ' ') return;
       if (anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) return;
+      if (anchor.hasAttribute('data-offer-overview-back')) {
+        // Return to the overview in the main document; reopen this editor on the right.
+        const block = blockEditorUrl(location.href), overview = new URL(anchor.href);
+        if (block && overview.origin === location.origin
+          && overview.pathname.replace(/\/$/, '') === '/system/offers/show'
+          && overview.searchParams.get('id') === block.searchParams.get('offer_id')) {
+          try {
+            sessionStorage.setItem(overviewTransferKey, JSON.stringify({overview:overview.href, detail:block.href, at:Date.now()}));
+          } catch { /* Ordinary back navigation remains available without storage. */ }
+        }
+        return;
+      }
       trigger = anchor; raw = anchor.href;
     } else {
       if (target.closest('button,input,select,textarea,label,summary,[contenteditable]')) return;
@@ -237,7 +263,17 @@
   window.addEventListener('resize', place);
   window.addEventListener('scroll', place, {passive:true});
   new ResizeObserver(place).observe(main);
-  const savedUrl = restorableUrl(history.state?.[historyKey]);
+  let transferredUrl = null;
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(overviewTransferKey) || 'null');
+    sessionStorage.removeItem(overviewTransferKey);
+    const block = transfer && blockEditorUrl(transfer.detail);
+    if (block && transfer.overview === location.href && Date.now() - transfer.at >= 0
+      && Date.now() - transfer.at < 30000 && geometry().split
+      && basePath === '/system/offers/show'
+      && new URL(location.href).searchParams.get('id') === block.searchParams.get('offer_id')) transferredUrl = block;
+  } catch { /* Storage may be disabled. */ }
+  const savedUrl = transferredUrl || restorableUrl(history.state?.[historyKey]);
   if (savedUrl) {
     const row = Array.from(document.querySelectorAll('tr[data-row-link]')).find(candidate => {
       const url = detailUrl(candidate.dataset.rowLink);

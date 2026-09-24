@@ -39,3 +39,8 @@ Immer auch `_manual/CHANGELOG.md` ergänzen. Keine echten Secrets, Tokens, Kennw
 ## Globale Länderauswahl
 
 Länderauswahlen als Livesuche mit `country-select.js` umsetzen. Fachlich erlaubte Länderoptionen beibehalten; abweichende Feldnamen mit `data-country-select="1"` markieren. Programmatische Änderungen am Länderwert müssen ein `change`-Ereignis auslösen.
+
+## Globale Länderanzeige in Adressen
+
+- Länder in Adressausgaben ausschreiben, z. B. „Österreich“ statt „AT“; keine zusätzlichen ISO-Kürzel in der Ausgabe. Für PHP-Ausgaben `App\Services\CountryDisplayService::name()` bzw. die darauf aufbauende Kataloganzeige verwenden.
+- Gespeicherte Werte, Formularwerte, Filter und Schnittstellen behalten ISO-Codes. Freie Straßen- und Adresstexte nicht pauschal ersetzen.
