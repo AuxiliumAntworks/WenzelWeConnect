@@ -99,7 +99,7 @@ $selectedOfferLabel = $selectedOffer
             <div class="uk-width-1-3@m"><label>Dokumentdatum *</label><input class="wc-input" type="date" name="document_date" required value="<?= e((string)$document['document_date']) ?>"><div class="w-small w-muted uk-margin-small-top">Wird für Ort/Datum und <code>{document.date}</code> im PDF verwendet.</div></div>
             <div class="uk-width-1-1">
                 <label>Brieftext *</label>
-                <textarea class="uk-textarea" id="customerDocumentBody" name="body_html" rows="22" data-editorjs="off"><?= e((string)$document['body_html']) ?></textarea>
+                <textarea class="uk-textarea" id="customerDocumentBody"<?= \App\Services\EditorVariableCatalogService::attributes('document') ?> name="body_html" rows="22" data-editorjs="off"><?= e((string)$document['body_html']) ?></textarea>
                 <div class="wc-actions uk-margin-small-top" aria-label="Variablen einfügen">
                     <?php foreach ([
                         '{customer_briefanrede}' => 'Briefanrede',
@@ -190,6 +190,7 @@ $selectedOfferLabel = $selectedOffer
     }
     if(textarea&&typeof Jodit!=='undefined'){
         var editor=Jodit.make(textarea,{height:520,language:'de',toolbarAdaptive:false,askBeforePasteHTML:false,askBeforePasteFromWord:false,defaultActionOnPaste:'insert_clear_html',enter:'P',buttons:['bold','italic','underline','strikethrough','|','ul','ol','|','paragraph','link','table','hr','|','left','center','right','justify','|','eraser','undo','redo','fullsize'],placeholder:'Brieftext eingeben …'});
+        window.WenzelEditorVariables?.jodit(editor,textarea);
         var form=textarea.closest('form');if(form)form.addEventListener('submit',function(){editor.synchronizeValues();});
         document.querySelectorAll('[data-document-variable]').forEach(function(button){button.addEventListener('click',function(){editor.s.focus();editor.s.insertHTML(button.getAttribute('data-document-variable')||'');});});
     }

@@ -13,6 +13,10 @@ final class OfferSignatureService
         if (!$contact) {
             return '';
         }
+        if ($field === 'salutation') {
+            $value = trim((string)($contact['salutation'] ?? ''));
+            return mb_strtoupper(mb_substr($value, 0, 1, 'UTF-8'), 'UTF-8').mb_substr($value, 1, null, 'UTF-8');
+        }
         if ($field === 'phone') {
             return (string)(($contact['phone'] ?? '') ?: ($contact['mobile'] ?? ''));
         }

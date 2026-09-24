@@ -8,7 +8,7 @@
     echo '<form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'">';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Kooperationsvereinbarung aus '.e((string)$offer['offer_number']).'</h2><p class="w-card-subtitle">Das ursprüngliche Angebot bleibt unverändert erhalten. Die neue Vereinbarung erhält einen eigenen KV-Nummernkreis.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)$offerId.'"><span uk-icon="arrow-left"></span> Zurück</a><button class="uk-button w-primary"><span uk-icon="check"></span> Erstellen</button></div></div>';
     echo '<div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-1"><label>Einleitung Kooperationsvereinbarung</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="intro_text" rows="7" data-editorjs="on">'.e($introText).'</textarea></div>';
+    echo '<div class="uk-width-1-1"><label>Einleitung Kooperationsvereinbarung</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="intro_text"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').' rows="7" data-editorjs="on">'.e($introText).'</textarea></div>';
     echo '<div class="uk-width-1-2@m"><label>Kunde / Unterschrift</label><select class="uk-select" name="customer_contact_id"><option value="0">Manuell eintragen</option>';
     foreach (\App\Services\PersonNameService::forList($customerContacts) as $contact) {
         $name = \App\Services\PersonNameService::listLabel($contact);

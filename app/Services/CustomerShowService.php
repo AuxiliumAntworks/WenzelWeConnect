@@ -59,7 +59,7 @@ final class CustomerShowService
 
     extract($sections->revenue($id,$query,$permissions));
     $customerOfferStatusLabels = \App\Services\OfferStatusService::options($pdo);
-    $customerOffers = \App\Views\OfferStatusRenderer::rows($customerOffers, $customerOfferStatusLabels);
+    $customerOffers = \App\Views\OfferStatusRenderer::rows($customerOffers, $customerOfferStatusLabels, \App\Services\OfferStatusColorService::load($pdo));
     $customerOfferContactsError=(string)($state['customer_offer_contacts_error']??'');
     unset($state['customer_offer_contacts_error']);
     $canManageSales=$salesAllowed || (int)($c['default_sales_contact_id'] ?? 0) === 0;

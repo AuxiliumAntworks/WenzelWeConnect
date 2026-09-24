@@ -17,15 +17,16 @@
         if (!input || !value) return null;
         if (input.companyPicker) return input.companyPicker;
         const contact = config.kind === 'contact';
-        const entity = contact ? 'Ansprechpartner' : 'Unternehmen';
-        const selectionMessage = contact ? 'Bitte einen Ansprechpartner aus der Trefferliste auswählen.' : 'Bitte ein Unternehmen aus der Trefferliste auswählen.';
+        const address = config.kind === 'address';
+        const entity = address ? 'Adresse' : (contact ? 'Ansprechpartner' : 'Unternehmen');
+        const selectionMessage = address ? 'Bitte eine Adresse aus der Trefferliste auswählen.' : contact ? 'Bitte einen Ansprechpartner aus der Trefferliste auswählen.' : 'Bitte ein Unternehmen aus der Trefferliste auswählen.';
         const itemMeta = config.meta || meta;
         const hasSelection = config.hasSelection || (id => !!id && id !== '0');
         if (!input.id) input.id = 'company-search-' + (++nextId);
         const existingLabel = input.labels?.[0] || input.closest('.wc-field')?.querySelector(':scope > label:not([for])');
         if (existingLabel && !existingLabel.contains(input)) existingLabel.htmlFor = input.id;
         const root = node('div', 'wc-company-picker');
-        root.dataset.pickerKind = contact ? 'contact' : 'company';
+        root.dataset.pickerKind = address ? 'address' : (contact ? 'contact' : 'company');
         input.before(root);
         const label = node('div', 'wc-company-picker__label');
         label.append(node('span', '', config.label || entity), node('span', 'wc-company-picker__badge', 'Livesuche'));
@@ -42,7 +43,7 @@
         const hint = node('div', 'wc-company-picker__hint', idleHint); hint.id = results.id + '-hint'; hint.setAttribute('role', 'status');
         root.append(label, control, selected, hint); control.append(icon, input, clear, results);
         input.classList.add('wc-company-picker__input'); input.autocomplete = 'off';
-        input.placeholder = contact ? 'Name, E-Mail oder Funktion …' : 'Firmenname, Kundennummer oder Ort …';
+        input.placeholder = address ? 'Adresse, Kunde, PLZ oder Ort suchen …' : contact ? 'Name, E-Mail oder Funktion …' : 'Firmenname, Kundennummer oder Ort …';
         input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-controls', results.id); input.setAttribute('aria-describedby', hint.id);
         let version = 0, timer, request, active = -1, currentItem = config.initial, dispatching = false;
         function emitChange() {
@@ -62,7 +63,7 @@
             selected.replaceChildren(); selected.hidden = !item; clear.hidden = config.canClear === false || (!item && !input.value);
             if (!item) return;
             const copy = node('span', 'wc-company-picker__copy'); copy.append(node('strong', '', item.name), node('span', '', itemMeta(item) || entity + ' ausgewählt'));
-            selected.append(node('span', 'wc-company-picker__mark', initials(item.name)), copy, node('span', '', '✓'));
+            selected.append(node('span', 'wc-company-picker__mark', initials(address ? (item.customer_name || item.name) : item.name)), copy, node('span', '', '✓'));
         }
         async function choose(item) {
             close(); const current = version;
@@ -88,20 +89,20 @@
             try {
                 const items = await config.search(q, request.signal);
                 if (current !== version) return;
-                if (!items.length) { state('Keine passenden ' + entity + ' gefunden.'); return; }
+                if (!items.length) { state(address ? 'Keine passende Adresse gefunden.' : 'Keine passenden ' + entity + ' gefunden.'); return; }
                 results.replaceChildren();
                 items.forEach((item, index) => {
                     const button = node('button', 'wc-company-picker__result'); button.type = 'button'; button.tabIndex = -1; button.id = results.id + '-' + index;
                     button.setAttribute('role', 'option'); button.setAttribute('aria-selected', 'false');
                     const copy = node('span', 'wc-company-picker__copy'); copy.append(node('strong', '', item.name), node('span', '', itemMeta(item) || entity));
-                    button.append(node('span', 'wc-company-picker__avatar', initials(item.name)), copy);
+                    button.append(node('span', 'wc-company-picker__avatar', initials(address ? (item.customer_name || item.name) : item.name)), copy);
                     button.addEventListener('click', () => choose(item)); results.append(button);
                 });
-            } catch (error) { if (current === version && error.name !== 'AbortError') state((contact ? 'Kontaktsuche' : 'Unternehmenssuche') + ' derzeit nicht verfügbar. Bitte erneut versuchen.'); }
+            } catch (error) { if (current === version && error.name !== 'AbortError') state((address ? 'Adresssuche' : contact ? 'Kontaktsuche' : 'Unternehmenssuche') + ' derzeit nicht verfügbar. Bitte erneut versuchen.'); }
         }
         function invalidate() {
             close(); currentItem = null; value.value = config.emptyValue ?? ''; renderSelected(null); config.onClear?.();
-            input.setCustomValidity(input.value || input.required ? selectionMessage : '');
+            input.setCustomValidity(config.requireSelection !== false && (input.value || input.required) ? selectionMessage : '');
             emitChange();
         }
         input.addEventListener('input', () => { invalidate(); hint.textContent = idleHint; timer = setTimeout(search, 180); });
@@ -115,7 +116,7 @@
             buttons.forEach((button, i) => { button.classList.toggle('is-keyboard-active', i === active); button.setAttribute('aria-selected', String(i === active)); });
             input.setAttribute('aria-activedescendant', buttons[active].id); buttons[active].scrollIntoView({block: 'nearest'});
         });
-        clear.addEventListener('click', () => { input.value = ''; invalidate(); hint.textContent = contact ? 'Bitte einen Ansprechpartner auswählen.' : 'Bitte ein Unternehmen auswählen.'; input.focus(); });
+        clear.addEventListener('click', () => { input.value = ''; invalidate(); hint.textContent = address ? 'Bitte eine Adresse auswählen.' : contact ? 'Bitte einen Ansprechpartner auswählen.' : 'Bitte ein Unternehmen auswählen.'; input.focus(); });
         results.addEventListener('pointerdown', event => { if (event.target.closest('button')) event.preventDefault(); });
         document.addEventListener('click', event => { if (!event.composedPath().includes(root)) close(); });
         root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });

@@ -7,11 +7,13 @@ function statusRequest(array $request): array {
     fwrite($pipes[0],json_encode($request));fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
     trashSame(0,proc_close($process),'Request process '.$err);return json_decode($out,true,512,JSON_THROW_ON_ERROR);
 }
-$settings=['path'=>'/system/settings/offer-statuses/','post'=>['_csrf'=>'request-token','status_key'=>['draft'],'label'=>['Entwurf & Prüfung'],'is_active'=>[0=>1],'rejection_reason_id'=>[1],'rejection_reason_label'=>['Preis & Größe'],'rejection_reason_active'=>[0=>1]]];
+$settings=['path'=>'/system/settings/offer-statuses/','post'=>['_csrf'=>'request-token','status_color'=>['#123456'],'status_key'=>['draft'],'label'=>['Entwurf & Prüfung'],'is_active'=>[0=>1],'rejection_reason_id'=>[1],'rejection_reason_label'=>['Preis & Größe'],'rejection_reason_active'=>[0=>1]]];
 $r=statusRequest($settings);trashSame('/system/settings/offer-statuses?saved=1',$r['redirect'],'Settings redirect');
+trashSame('#123456',$r['colors']['draft']??null,'HTTP saves status color');
 $catalog=array_column($r['statuses'],'label','status_key');trashSame('Entwurf & Prüfung',$catalog['draft'],'HTTP saves status label');
 trashSame('Preis & Größe',$r['reasons'][0]['label'],'HTTP saves reason catalog');
 $get=$settings;$get['method']='GET';$r=statusRequest($get);trashSame(true,str_contains($r['body'],'Ablehnungsgründe')&&str_contains($r['body'],'Zu spät abgegeben'),'Real settings view');
+trashSame(true,str_contains($r['body'],'name="status_color[]"'),'Settings color picker');
 trashSame(['offers.templates'],$r['permissions'],'Settings permission');
 foreach(['logged_in'=>401,'allowed'=>403]as$flag=>$status){$bad=$settings;$bad[$flag]=false;$r=statusRequest($bad);trashSame($status,$r['status'],'Settings access');trashSame([],$r['queries'],'Rejected before DB');}
 $bad=$settings;$bad['post']['_csrf']='wrong';$r=statusRequest($bad);trashSame(419,$r['status'],'Settings real CSRF');trashSame([],$r['queries'],'CSRF rejected before DB');

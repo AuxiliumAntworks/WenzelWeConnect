@@ -29,6 +29,9 @@ $mixed=[['  €  1,20  ','<b>0%</b>',''],"€ 1,30 | 2% | Grüße",[pdfGeneratio
 orderingAssertSame([['€ 1,20','0%',''],['€ 1,30','2%','Grüße'],['€ 1,40','3%','Åland']],Data::normalizeScaleRowsForOutput($mixed),'Mixed legacy/Editor.js scale rows changed.');
 $fuelData=['scale_rows'=>[['€ 1,20','0%','']],'source_url'=>'https://example.test/?a=1&b=2','adjustment_timing'=>'Monatlich','free_fields'=>['field_1'=>'Dąbek <Åström>','field_2'=>'0']];
 $fuelHtml=Renderer::structuredHtml($fuel,$fuelData);
+contactRoleAssert(str_contains($fuelHtml, 'border-bottom:0.2mm solid #999;margin-bottom:0;'), 'Fuel header divider must be on the table for mPDF simpleTables.');
+contactRoleAssert(str_contains($fuelHtml, '</thead></table><table class="data" style="margin-top:0;">'), 'Fuel divider must follow the headings without extra spacing.');
+contactRoleAssert(!str_contains(Renderer::structuredHtml($scale,$fuelData), 'margin-bottom:0;'), 'Fuel header layout must not change other scales.');
 contactRoleAssert(str_contains($fuelHtml,'Dieselpreis-Bereich') && str_contains($fuelHtml,'Dąbek &lt;Åström&gt;') && str_contains($fuelHtml,'?a=1&amp;b=2'),'Fuel table lost metadata or escaping.');
 orderingAssertSame("Dieselpreis-Bereich | Zuschlag | Hinweis\n€ 1,20 | 0%\n\nQuelle: https://example.test/?a=1&b=2\nPreisanpassung: Monatlich\nZusatzinfo 1: Dąbek <Åström>\nZusatzinfo 2: 0",Renderer::structuredPlain($fuel,$fuelData),'Fuel text lost prices, zero or metadata spacing.');
 contactRoleAssert(!str_contains(Renderer::structuredHtml($scale,$fuelData),'offer-block-additional-info'),'Fuel-only metadata leaked into an ordinary scale.');

@@ -133,6 +133,9 @@ final class OfferMailTemplateDataService
             '{wenzel_innendienst_telefon}' => \App\Services\OfferSignatureService::contactValue($processorContact, 'phone'),
             '{wenzel_aussendienst_name}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'name'),
             '{wenzel_aussendienst_funktion}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'role_title'),
+            '{wenzel_aussendienst_anrede}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'salutation'),
+            '{wenzel_aussendienst_nachname}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'last_name'),
+            '{wenzel_aussendienst_vorname}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'first_name'),
             '{wenzel_aussendienst_email}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'email'),
             '{wenzel_aussendienst_telefon}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'phone'),
         ];

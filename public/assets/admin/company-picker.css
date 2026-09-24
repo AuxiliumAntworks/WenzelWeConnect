@@ -47,3 +47,6 @@ body .w-offer-search-control:has(> input[placeholder]:not(:placeholder-shown)) >
 body .uk-inline:has(> input[placeholder]:not(:placeholder-shown)) > .uk-form-icon[uk-icon="search"] { display:none; }
 body .w-offer-search-control:has(> input[placeholder]:not(:placeholder-shown)) > input,
 body .uk-inline:has(> .uk-form-icon[uk-icon="search"]) > input[placeholder]:not(:placeholder-shown) { padding-left:var(--wc-space-3) !important; }
+
+/* Keep full address details readable on narrow screens. */
+.wc-company-picker[data-picker-kind="address"] .wc-company-picker__copy > span { white-space:normal; overflow-wrap:anywhere; }

@@ -254,3 +254,12 @@ Unter „Ausschreibung → Freigabe“ zeigt der Abschnitt „Freigabeverlauf“
 `TenantTenderApprovalHistory` liefert eine rein lesende Projektion mit zehn Runden je Seite. Aktuelle Ausschreibungs- und Dokumentleserechte sowie der Mandanten-/Ausschreibungsbezug werden auch für ältere Runden geprüft; ein Entscheidungsrecht ist zum Lesen nicht notwendig. Anfragekennungen, interne Prüfsummen und Dokumentmanifeste werden nicht ausgegeben. Der Verlauf verändert keine Freigabe und ersetzt keinen externen Abgabenachweis.
 
 MariaDB-Regression deckt Reihenfolge, frühere Regeln/Entscheidungen/Zeitpunkte, Mandanten-/Objektgrenzen, Rechteentzug, Ausschluss technischer Daten, Seitengrenzen und unveränderten Workflow ab. Der Mehrbenutzer-Browsertest öffnet die frühere abgelehnte Runde nach erfolgreicher neuer Freigabe und prüft Benutzer, Begründung, Zeitangaben sowie Desktop/Mobil. Keine neue Migration oder Berechtigungsvergabe; lokale Webkopie aktualisiert. Keine Produktivbereitstellung.
+
+
+### 24.09.2026 – Meine Freigaben für Ausschreibungen
+
+Die Ausschreibungsübersicht und die Freigabeseite bieten „Meine Freigaben“ (`/system/tenders/approvals`). Angezeigt werden persönlich zugewiesene, noch offene Entscheidungen der neuesten offenen Runde im aktiven Mandanten. Voraussetzung sind aktuelle Mandantenmitgliedschaft, Ausschreibungs-/Dokumentleserecht, Freigaberecht Stufe 3 sowie global `tenders.view`. Entzogene Dokument- oder Freigaberechte entfernen die Einträge auch aus Trefferzahl und Suche. Bereits abgegebene Entscheidungen und abgeschlossene Runden erscheinen nicht mehr.
+
+Suche nach Ausschreibung/Unternehmen, 25 Treffer je Seite, Sortierung nach Einreichfrist (ohne Frist zuletzt). Der Link öffnet den bestehenden Freigabevorgang mit Dokumentzugriff und Verlauf; dort werden Rechte und Stand erneut geprüft. Keine Nachrichten, Lesebestätigungen oder Statusänderungen beim Öffnen der Übersicht. Keine neue Migration oder Rollenvergabe.
+
+Nachweise: MariaDB prüft persönliche Zuordnung, Mandantengrenzen, aktuelle Rechte, offene Zustände, wörtliche Suchzeichen, Seitengrenzen und rein lesendes Verhalten. Mehrbenutzer-Browserprüfung deckt Einstieg, Öffnen der eigenen Entscheidung, Rechteentzug, Verschwinden abgeschlossener Entscheidungen sowie Desktop/Mobil ab. Lokale Webkopie aktualisiert; kein Produktivrollout.

@@ -7,7 +7,7 @@ use App\Services\OfferStatusService;
 
 final class OfferStatusRenderer
 {
-    public static function badge(string $status, array $labels, ?array $approvalDetails = null, ?string $downloadedAt = null, ?string $acceptedAt = null): string
+    public static function badge(string $status, array $labels, ?array $approvalDetails = null, ?string $downloadedAt = null, ?string $acceptedAt = null, array $colors = []): string
     {
         $statusKey = OfferStatusService::key($status);
         if (!$labels) {
@@ -19,6 +19,8 @@ final class OfferStatusRenderer
             'rejected','expired','cancelled','archived' => 'w-badge-disabled',
             default => 'w-badge-inactive',
         };
+        $background = \App\Services\OfferStatusColorService::color($statusKey, $colors);
+        $style = 'background-color:'.$background.';color:'.\App\Services\OfferStatusColorService::textColor($background);
         $label = OfferStatusService::label($status, $labels);
         $attributes = '';
         $eventAt = match ($statusKey) { 'downloaded' => $downloadedAt, 'accepted' => $acceptedAt, default => null };
@@ -48,10 +50,10 @@ final class OfferStatusRenderer
             $tooltip = json_encode(['title'=>implode('<br>', array_map('e', $lines)), 'pos'=>'top'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             $attributes = ' tabindex="0" title="'.e($plain).'" aria-label="'.e($label.'. '.$plain).'" uk-tooltip="'.e($tooltip).'"';
         }
-        return '<span class="uk-label '.$class.'"'.$attributes.'>'.e($label !== '' ? $label : '—').'</span>';
+        return '<span class="uk-label '.$class.'" style="'.$style.'"'.$attributes.'>'.e($label !== '' ? $label : '—').'</span>';
     }
 
-    public static function rows(array $offers, array $labels): array
+    public static function rows(array $offers, array $labels, array $colors = []): array
     {
         foreach ($offers as &$offer) {
             $offer['status_key'] = OfferStatusService::key((string)($offer['status'] ?? 'draft'));
@@ -59,7 +61,7 @@ final class OfferStatusRenderer
             if (!$acceptedAt && ($offer['customer_response_status'] ?? '') === 'accepted') {
                 $acceptedAt = $offer['customer_response_at'] ?? null;
             }
-            $offer['status_html'] = self::badge((string)($offer['status'] ?? ''), $labels, $offer['approval_details'] ?? null, $offer['downloaded_at'] ?? null, $acceptedAt);
+            $offer['status_html'] = self::badge((string)($offer['status'] ?? ''), $labels, $offer['approval_details'] ?? null, $offer['downloaded_at'] ?? null, $acceptedAt, $colors);
         }
         unset($offer);
         return $offers;

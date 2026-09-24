@@ -40,6 +40,9 @@
         }
       });
 
+      editor.isReady.then(function () {
+        window.WenzelEditorVariables?.editorjs(editor, textarea, holder);
+      });
       textarea._wenzelEditorJS = editor;
       var form = textarea.closest('form');
       if (form) {

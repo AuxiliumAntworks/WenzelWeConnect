@@ -1,5 +1,17 @@
 # Repository-Anweisungen
 
+## Änderungsumfang und Bestandsschutz
+
+- Bestehende Funktionen, Navigation, Einstellungen und Abläufe erhalten. Nur die vom Nutzer ausdrücklich beauftragten Änderungen durchführen.
+- Keine beiläufigen Umbauten, Umbenennungen, Verschiebungen oder Entfernungen bestehender Funktionen oder Menüpunkte.
+- Für Änderungen außerhalb des beauftragten Umfangs vorher nachfragen. Architekturregeln sind kein Auftrag für zusätzliche fachliche oder visuelle Umbauten.
+
+## Einheitliche Einstellungsnavigation
+
+- Die Einstellungsübersicht `/system/settings/offers` ist die verbindliche Referenz für das Einstellungsmenü auf Desktop und Mobilgeräten.
+- Menü und Übersicht müssen für denselben Benutzer und Mandanten dieselben Einträge, Ziele, Bezeichnungen, Gruppen und Reihenfolgen enthalten. Keine separaten Auslassungen oder Zusatzfilter im Menü.
+- Den gemeinsamen `SettingsNavigationCatalog` und dieselbe Mandantenaufbereitung verwenden. Änderungen durch einen Vergleich von Übersicht und beiden Menüvarianten absichern.
+
 ## Globale Firmenauswahl
 
 - Die Livesuche gilt ebenso für Kunden-Ansprechpartner und interne Wenzel-Ansprechpartner/Verantwortliche. Namen und verfügbare Kontaktangaben müssen durchsuchbar sein; Kundenkontakte bleiben auf den gewählten Kunden und interne Empfänger auf die jeweils zulässigen Personen beschränkt.

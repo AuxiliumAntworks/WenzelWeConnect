@@ -38,7 +38,8 @@ final class OfferBlockRenderer
                 return '';
             }
             $headers = \App\Services\OfferBlockDataService::scaleHeadersForOutput($data, $block);
-            $html = (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows'));
+            $headerDivider = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block);
+            $html = (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider'));
             if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
                 $html .= self::additionalInfoHtml($data);
             }

@@ -212,6 +212,15 @@
       if(rich||typeof window.Jodit==='undefined')return rich;
       var readOnly=text.disabled;
       rich=window.Jodit.make(text,{height:height||250,language:'de',readonly: readOnly,toolbarAdaptive:false,askBeforePasteHTML:false,askBeforePasteFromWord:false,defaultActionOnPaste:'insert_clear_html',enter:'P',buttons:['bold','italic','underline','strikethrough','|','ul','ol','|','paragraph','align','link','hr','|','eraser','undo','redo'],placeholder:'Newsletter-Text eingeben …'});
+      window.WenzelEditorVariables?.jodit(rich,text,function () {
+        var signatureItems = [];
+        if (text.closest('[data-newsletter-block]')?.querySelector('[data-block-type]')?.value === 'signature') {
+          try { signatureItems = JSON.parse(root.getAttribute('data-newsletter-signature-variables') || '[]'); } catch (ignore) {}
+        }
+        return signatureItems.concat(Array.from(root.querySelectorAll('[data-personalization-fields] code')).map(function (code) {
+          return {token:code.textContent,label:code.title || code.textContent,group:'Empfänger',description:code.title};
+        }));
+      });
       richEditors.set(text,rich);if(!readOnly)rich.e.on('change',renderPreview);return rich;
     }
 
@@ -482,7 +491,8 @@
   function settingsEditor() {
     var textarea=document.querySelector('[data-newsletter-template-editor]');
     if(!textarea||typeof window.Jodit==='undefined')return;
-    window.Jodit.make(textarea,{height:360,language:'de',toolbarAdaptive:false,askBeforePasteHTML:false,askBeforePasteFromWord:false,defaultActionOnPaste:'insert_clear_html',enter:'P',buttons:['bold','italic','underline','strikethrough','|','ul','ol','|','paragraph','align','link','hr','|','eraser','undo','redo'],placeholder:'Vorlage für die Unternehmensvorstellung eingeben …'});
+    var editor=window.Jodit.make(textarea,{height:360,language:'de',toolbarAdaptive:false,askBeforePasteHTML:false,askBeforePasteFromWord:false,defaultActionOnPaste:'insert_clear_html',enter:'P',buttons:['bold','italic','underline','strikethrough','|','ul','ol','|','paragraph','align','link','hr','|','eraser','undo','redo'],placeholder:'Vorlage für die Unternehmensvorstellung eingeben …'});
+    window.WenzelEditorVariables?.jodit(editor,textarea);
   }
 
   document.addEventListener('DOMContentLoaded', function () { sourceForm(); editor(); queue(); campaignProgress(); settingsEditor(); });

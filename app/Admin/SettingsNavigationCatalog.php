@@ -10,6 +10,7 @@ final class SettingsNavigationCatalog
             'Grundeinstellungen' => [
                 ['/system/settings/customer-defaults','Unternehmen','Standard-Zahlungsziel und Standard-Fakturenlauf für neue Unternehmen pflegen.','credit-card'],
                 ['/system/settings/offer-numbering','Nummernkreise','Angebotsnummern und Nummernkreise administrieren.','hashtag'],
+                ['/system/settings/offer-structure','Angebotsstruktur','Reihenfolge, Überbausteine und Nummerierung der Angebotsbausteine pflegen.','git-branch'],
                 ['/system/settings/offer-validation','Angebotsprüfung','Globale Grundprüfungen und modulare Prüfungslogik administrieren.','check'],
                 ['/system/settings/tariff-countries','Länder','Länder als Basis für Zonenmodelle pflegen.','world'],
                 ['/system/settings/country-regions','Bundesländer & Regionen','Regionen je europäischem Land verwalten.','location'],

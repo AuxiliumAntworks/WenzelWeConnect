@@ -30,9 +30,13 @@ foreach (['empty'=>[], 'saved'=>[$tour]] as $case=>$tours) {
         $prefix = 'name="spot_tours['.$index.']';
         $start = strpos($html, $prefix.'[start_location]');
         $end = strpos($html, $prefix.'[end_location]');
-        foreach (['title', 'rate', 'unit', 'start_at', 'end_at', 'description'] as $field) {
+        foreach (['title', 'loading][0][kind', 'unloading][0][kind'] as $field) {
             $position = strpos($html, $prefix.'['.$field.']');
             tourViewCheck($start !== false && $position !== false && $end !== false && $start < $position && $position < $end, $case.': endpoints must surround '.$field.' for tour '.$index);
+        }
+        foreach (array_merge(array_keys(App\Services\OfferFreightTourService::FLAGS), ['rate', 'unit', 'start_at', 'end_at', 'description']) as $field) {
+            $position = strpos($html, $prefix.'['.$field.']');
+            tourViewCheck($position !== false && $end < $position, $case.': end must precede '.$field);
         }
     }
     if ($tours) {
@@ -53,14 +57,39 @@ foreach (['complete'=>['start_location'=>'Start <Nord>', 'end_location'=>'Ende <
         $output = App\Views\OfferFreightSpotRenderer::$format($data);
         $start = strpos($output, 'Startpunkt');
         $end = strpos($output, 'Endpunkt');
-        foreach (['Ladestelle', 'Entladestelle', 'Tarif', 'Letzte Tourinformation'] as $detail) {
+        foreach (['Ladestelle', 'Entladestelle'] as $detail) {
             $position = strpos($output, $detail);
             tourViewCheck($start !== false && $position !== false && $end !== false && $start < $position && $position < $end, $case.': '.$format.' endpoints must surround '.$detail);
         }
+        foreach (['Tarif', 'Letzte Tourinformation'] as $detail) {
+            $position = strpos($output, $detail);
+            tourViewCheck($position !== false && $end < $position, $case.': '.$format.' end must precede '.$detail);
+        }
         if ($format === 'html') {
-            tourViewCheck(strpos($output, 'Gesamtpreis Tour') < $end, 'End follows total price.');
+            tourViewCheck(strpos($output, 'Gesamtpreis Tour') > $end, 'End precedes total price.');
+            $document = new DOMDocument();
+            @$document->loadHTML('<?xml encoding="UTF-8">'.$output);
+            $xpath = new DOMXPath($document);
+            $headers = $xpath->query('//thead/tr/th');
+            tourViewCheck($headers->length === 3, 'Three tariff column headings.');
+            $headerTable = $headers->item(0)->parentNode->parentNode->parentNode;
+            tourViewCheck(str_contains($headerTable->getAttribute('style'), 'border-bottom:0.2mm solid #cbd2da;'), 'PDF simpleTables requires a table-level divider below headings.');
+            $routeTables = $xpath->query('//table[contains(@style, "border-left:0.2mm solid #cbd2da;")]');
+            tourViewCheck($routeTables->length === 3, 'Start, stops and end have left vertical lines.');
+            foreach ($routeTables as $routeTable) {
+                tourViewCheck(!preg_match('/(?:^|;)border(?:-top|-right|-bottom)?:/', $routeTable->getAttribute('style')), 'Route blocks must not have surrounding frames.');
+            }
+            foreach ($headers as $index => $heading) {
+                $style = $heading->getAttribute('style');
+                tourViewCheck(str_contains($style, 'vertical-align:bottom;'), 'Headings share baseline alignment.');
+                $bodyCell = $xpath->query('ancestor::table/following-sibling::table[1]/tbody/tr[1]/td', $heading)->item($index);
+                foreach ($index === 0 ? ['padding-left:0;'] : ($index === 2 ? ['text-align:right;', 'padding-right:0;'] : ['padding:5px 7px;']) as $alignment) {
+                    tourViewCheck(str_contains($style, $alignment), 'Heading alignment matches its column.');
+                    if ($index !== 1) tourViewCheck(str_contains($bodyCell->getAttribute('style'), $alignment), 'Header and value edges align.');
+                }
+            }
             tourViewCheck($case === 'legacy' ? substr_count($output, 'Nicht angegeben') === 2 : str_contains($output, 'Start &lt;Nord&gt;') && str_contains($output, 'Ende &lt;Süd&gt;'), 'Endpoint escaping and legacy fallback remain intact.');
         }
     }
 }
-echo "Tour endpoints surround editor fields and offer output.\n";
+echo "Tour endpoints surround loading/unloading stops before tariff and other details.\n";

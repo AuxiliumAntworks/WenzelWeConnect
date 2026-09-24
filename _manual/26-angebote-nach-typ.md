@@ -1,5 +1,11 @@
 # Angebote nach Typ und Erfolgsbilanz
 
+## Statusfarben
+
+Unter **Einstellungen → Angebotsstati** (`/system/settings/offer-statuses`) kann für jeden Status eine Farbe gewählt und gespeichert werden. Standard: „Warte auf Freigabe“ orange (`#f59e0b`), „Heruntergeladen“ blau (`#2563eb`). Die Schriftfarbe wird für ausreichenden Kontrast automatisch schwarz oder weiß gewählt. Die Farben gelten in Angebotslisten einschließlich „Meine Angebote“ und Papierkorb sowie in Kundenansicht und Dashboard.
+
+Die Konfiguration liegt als `offer_status_colors_json` in der bestehenden Tabelle `offer_settings`; keine Migration erforderlich. Ohne Konfiguration gelten die Standardfarben. Service, Renderer, betroffene Controller und Einstellungsview gemeinsam bereitstellen und Seiten neu laden. Bestehende Status- und Reminder-Regeln bleiben erhalten.
+
 ## Leistungsfilter in Laufzeiten und Zusatzleistungen
 
 Die Bausteinbearbeitung zeigt die wirksamen Filter Empfängerland, Frachtart und Typkategorie als schreibgeschützte Auswahlfelder. Das Land verwendet die gemeinsame Länderkomponente. Die Werte stammen aus den zugehörigen Destinationen und Frachtkosten; Änderungen erfolgen dort beziehungsweise in der Typkategorie der zentralen Leistung.
@@ -190,8 +196,14 @@ Adressausgaben verwenden global ausgeschriebene Ländernamen (z. B. Österreich 
 
 ### Start- und Endpunkt einer Tour
 
-Für jede Tour sind Startpunkt und Endpunkt anzugeben, beispielsweise jeweils „Wenzel Werndorf“. Bei Rundtouren dürfen beide Orte gleich sein. In der Erfassung sowie in Angebots-, Text- und PDF-Ausgabe steht der Startpunkt vor den Tourdaten und der Endpunkt nach allen Tourdaten. Datum/Uhrzeit für Beginn und Ende bleiben optional und werden separat für die zeitabhängige Preisberechnung verwendet. Bei bestehenden Touren ohne diese Angaben müssen beide Orte vor dem nächsten Speichern ergänzt werden; die Angebotsprüfung meldet sie als unvollständig.
+Für jede Tour sind Startpunkt und Endpunkt anzugeben, beispielsweise jeweils „Wenzel Werndorf“. Bei Rundtouren dürfen beide Orte gleich sein. In der Erfassung sowie in Angebots-, Text- und PDF-Ausgabe steht der Startpunkt vor den Tourdaten und der Endpunkt direkt nach dem Block der Lade- und Entladestellen, vor Leistungsmerkmalen, Tarif und weiteren Angaben. Datum/Uhrzeit für Beginn und Ende bleiben optional und werden separat für die zeitabhängige Preisberechnung verwendet. Bei bestehenden Touren ohne diese Angaben müssen beide Orte vor dem nächsten Speichern ergänzt werden; die Angebotsprüfung meldet sie als unvollständig.
+
+Die Angebots-/PDF-Ausgabe markiert Startpunkt, Lade-/Entladestellen und Endpunkt jeweils mit einer linken vertikalen Linie; die Lade-/Entladestellen haben keinen umlaufenden Rahmen. Unter den Überschriften Abrechnung, Leistungsmerkmale und Tarif steht eine dünne durchgehende Trennlinie. Bestehende PDFs müssen für die neue Darstellung neu erzeugt werden.
 
 ### Definierte Touradressen
 
 Die Eingabe entspricht FTL: Bezeichnung/Firma, Straße, Land, PLZ und Ort. Unter „Absender auswählen“ bzw. „Empfänger auswählen“ stehen weiterhin nur die Adressen des Angebotskunden bereit; mit „Hinzufügen“ lassen sich weitere Stellen anlegen. Das Adresssymbol an einer Stelle übernimmt eine Adresse gezielt dort. Straße, PLZ und Ort sind bei strukturierten Adressen erforderlich. Alternativ kann jede Stelle als Bereich erfasst werden. Bereits gespeicherte Freitextadressen bleiben unter „Bisherige Adresse“ sichtbar und werden unverändert weiterverwendet, bis die neuen Adressfelder ausgefüllt werden.
+
+### Kundenadressen im Destinationen-Baustein
+
+Abhol- und Lieferadresse verwenden die gemeinsame Kunden-Adresslivesuche. Treffer zeigen Firmenkürzel und Adressdetails; Auswahl per Maus oder Pfeiltasten und Enter. Die Suche behält den Kundenbezug und schließt Rechnungsadressen sowie Sonstiges aus. Die Auswahl übernimmt nur die Felder der jeweiligen Adresse. Entfernen der Auswahl oder manuelles Ändern löst die Auswahlmarkierung; die übernommenen Adressfelder bleiben bearbeitbar und erhalten. Gespeichert werden weiterhin die Adressfelder, keine dauerhafte Verknüpfung zur Stammadresse. Für die Bereitstellung Destinationen-View, `offer-destination.js` und gemeinsame `company-picker.js`/`.css` zusammen ausrollen und offene Seiten neu laden. Keine Datenmigration erforderlich.

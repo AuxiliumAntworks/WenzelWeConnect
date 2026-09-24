@@ -669,3 +669,6 @@ Nach Ablehnung neue Bearbeitung/Runde möglich, nach Zustimmung weiterhin gesper
 
 
 24.09.2026 – Freigaberunden sind unter Ausschreibung → Freigabe lesend nachvollziehbar: Regel, Ergebnis, Prüfer, Begründungen und Zeitpunkte, zehn Runden je Seite. Eigener `TenantTenderApprovalHistory` mit aktuellen Mandanten-/Dokumentleserechten; keine internen Anfragekennungen oder Dokumentmanifeste in der Ausgabe. Frühere Runden nach erneuter Vorlage bleiben sichtbar. MariaDB- und Mehrbenutzer-Browsernachweise; keine Migration, Rechteausweitung oder Produktivbereitstellung.
+
+
+24.09.2026 – „Meine Freigaben“: persönliche offene Ausschreibungsentscheidungen unter `/system/tenders/approvals`, mit mandantenbezogener Suche/Zählung und 25 Treffern je Seite. `TenantTenderApprovalInbox` prüft aktuelle Ausschreibungs-, Dokument- und Freigaberechte direkt in den Abfragen. Nur neueste offene Runde und eigene offene Entscheidung; keine technischen Schlüssel oder Dokumentmetadaten. Lokale MariaDB-/Mehrbenutzer-Browsernachweise, keine Migration, automatische Rollenvergabe oder externe Zustellung.

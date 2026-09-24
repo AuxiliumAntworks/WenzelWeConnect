@@ -17,6 +17,7 @@ $view = new \App\Views\ViewRenderer();
         </div>
     </fieldset>
     <?php endforeach; ?>
+    <label>Endpunkt<input class="uk-input" required name="<?= e($base) ?>[end_location]" value="<?= e($tour['end_location'] ?? '') ?>" placeholder="z. B. Wenzel Werndorf"></label>
     <div class="w-spot-relation-options">
     <?php foreach (Tours::FLAGS as $flag => $label): ?>
         <label class="w-tour-flag"><input class="uk-checkbox" type="checkbox" name="<?= e($base) ?>[<?= e($flag) ?>]" value="1"<?= checked(($tour[$flag] ?? '0') === '1') ?>> <?= e($label) ?></label>
@@ -41,5 +42,4 @@ $view = new \App\Views\ViewRenderer();
     ?>
     <output data-tour-quote data-saved-key="<?= e($savedKey) ?>" data-saved-summary="<?= e($savedSummary) ?>" aria-live="polite"></output>
     <label>Beschreibung<textarea class="uk-textarea" name="<?= e($base) ?>[description]" rows="2"><?= e($tour['description'] ?? '') ?></textarea></label>
-    <label>Endpunkt<input class="uk-input" required name="<?= e($base) ?>[end_location]" value="<?= e($tour['end_location'] ?? '') ?>" placeholder="z. B. Wenzel Werndorf"></label>
 </section>

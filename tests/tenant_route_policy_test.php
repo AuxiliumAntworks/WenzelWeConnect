@@ -52,3 +52,5 @@ $_ENV['TENANT_OFFER_READS']='0';
 routeCheck(App\Http\TenantTenderRouteBoundary::enforce('/system/tenders/document-download',false),'Legacy mode changed');
 App\Tenancy\LegacyOfferAccess::requireLegacy();
 echo "Route metadata: reviewed paths, closed defaults, HEAD inheritance and direct legacy-service gates passed.\n";
+
+routeCheck($routes['GET']['/system/tenders/approvals']['tenantReady']===true&&$routes['GET']['/system/tenders/approvals']['handler']===[App\Http\Controller\TenantTenderApprovalInboxController::class,'index'],'Approval inbox route not tenant ready');

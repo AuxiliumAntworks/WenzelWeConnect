@@ -10,7 +10,13 @@
     var contactSearch = document.getElementById('leadMailContactSearch');
     var contactId = document.getElementById('leadMailContactId');
     var contactResults = document.getElementById('leadMailContactResults');
-    var customerTimer = null;
+    var offerSearch = document.getElementById('leadMailOfferSearch');
+    var offerId = document.getElementById('leadMailOfferId');
+    var offerResults = document.getElementById('leadMailOfferResults');
+    var offerClear = document.getElementById('leadMailOfferClear');
+    var offerRequest = 0;
+    var offerTimer = null;
+
     var contactTimer = null;
     var mailEditor = null;
 
@@ -27,6 +33,7 @@
             buttons: ['bold', 'italic', 'underline', 'strikethrough', '|', 'ul', 'ol', '|', 'paragraph', 'align', 'link', 'hr', '|', 'eraser', 'undo', 'redo'],
             placeholder: 'Kundenmail verfassen …'
         });
+        window.WenzelEditorVariables?.jodit(mailEditor, bodyTextarea);
     }
 
     function close(box) {
@@ -83,11 +90,67 @@
 
     customerResults.hidden=true;customerSearch.required=true;
     customerSearch.parentElement.querySelector('.uk-form-icon')?.remove();
-    function resetCustomerContact(){clearTimeout(contactTimer);contactId.value='';contactSearch.value='';contactSearch.disabled=!customerId.value;close(contactResults);}
+    function resetCustomerContact(){resetOffer();clearTimeout(contactTimer);contactId.value='';contactSearch.value='';contactSearch.disabled=!customerId.value;close(contactResults);}
     WenzelCompanyPicker.mount({input:customerSearch,value:customerId,label:'Unternehmen *',
         search:async(q,signal)=>{const response=await fetch('/system/leads/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
         onSelect:()=>{resetCustomerContact();contactSearch.focus();},onClear:resetCustomerContact
     });
+
+    function resetOffer() {
+        window.clearTimeout(offerTimer);
+        offerRequest++;
+        offerId.value = '';
+        offerSearch.value = '';
+        offerSearch.disabled = !(Number(customerId.value) > 0);
+        offerClear.hidden = true;
+        offerSearch.setCustomValidity('');
+        close(offerResults);
+    }
+
+    function renderOffers() {
+        var requestedCustomer = customerId.value;
+        var query = offerSearch.value.trim().toLocaleLowerCase('de');
+        var sequence = ++offerRequest;
+        if (!(Number(requestedCustomer) > 0)) return;
+        state(offerResults, 'Angebote werden gesucht …');
+        request('/system/leads/customer-context?customer_id=' + encodeURIComponent(requestedCustomer)).then(function (data) {
+            if (sequence !== offerRequest || requestedCustomer !== customerId.value) return;
+            var items = (data.offers || []).filter(function (item) {
+                return String(item.label || '').toLocaleLowerCase('de').includes(query);
+            });
+            offerResults.innerHTML = '';
+            if (!items.length) {
+                state(offerResults, 'Keine passenden Angebote gefunden.');
+                return;
+            }
+            items.forEach(function (item) {
+                offerResults.appendChild(resultButton({id: item.id, name: item.label, subline: 'Angebot des ausgewählten Kunden'}, 'offer', function () {
+                    offerRequest++;
+                    offerId.value = String(item.id);
+                    offerSearch.value = item.label;
+                    offerSearch.setCustomValidity('');
+                    offerClear.hidden = false;
+                    close(offerResults);
+                }));
+            });
+            offerResults.classList.add('is-open');
+        }).catch(function () {
+            if (sequence === offerRequest && requestedCustomer === customerId.value) state(offerResults, 'Angebotssuche derzeit nicht verfügbar.');
+        });
+    }
+
+    offerSearch.addEventListener('input', function () {
+        offerId.value = '';
+        offerRequest++;
+        offerClear.hidden = !offerSearch.value;
+        offerSearch.setCustomValidity(offerSearch.value.trim() ? 'Bitte ein Angebot aus der Trefferliste auswählen oder die Suche leeren.' : '');
+        window.clearTimeout(offerTimer);
+        offerTimer = window.setTimeout(renderOffers, 180);
+    });
+    offerSearch.addEventListener('focus', function () {
+        if (!(Number(offerId.value) > 0)) renderOffers();
+    });
+    offerClear.addEventListener('click', resetOffer);
 
     function renderContacts() {
         if (!customerId.value) {
@@ -126,6 +189,7 @@
         contactTimer = window.setTimeout(renderContacts, 80);
     });
     document.addEventListener('click', function (event) {
+        if (!offerResults.parentElement.contains(event.target)) { offerRequest++; close(offerResults); }
         if (!customerResults.parentElement.contains(event.target)) close(customerResults);
         if (!contactResults.parentElement.contains(event.target)) close(contactResults);
     });

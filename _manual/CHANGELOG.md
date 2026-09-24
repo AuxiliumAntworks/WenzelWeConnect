@@ -1,6 +1,50 @@
+## 24.09.2026 – Einstellungsmenü entspricht der Einstellungsübersicht
+
+Die Übersicht `/system/settings/offers` ist verbindliche Referenz für Desktop- und Mobilmenü. Gemeinsame Menüview zeigt alle Katalogeinträge einschließlich Logout; mobil sind die vollständigen Einstellungsgruppen erreichbar. Einträge, Ziele, Bezeichnungen und Reihenfolge bleiben aus dem bestehenden Katalog und der Mandantenaufbereitung abgeleitet. Globale Regel in AGENTS.md und Regression für beide Menüvarianten ergänzt. Layout und neue Menüview gemeinsam bereitstellen; keine Migration.
+
+## 24.09.2026 – Persönliche Übersicht offener Ausschreibungsfreigaben
+
+„Meine Freigaben“ in Ausschreibungsübersicht und Freigabeseite ergänzt. Eigene offene Entscheidungen mit aktueller Berechtigung, Suche nach Ausschreibung/Unternehmen und Seitennavigation. Abgegebene Entscheidungen, abgeschlossene Runden und entzogene Rechte entfernen die Einträge aus Liste und Trefferzahl. Eigener Service, Controller und View mit deklarativer geschützter GET-Route. Datenbank-, Routen- und Mehrbenutzer-Browsertests ergänzt; Betriebshinweise in Kapitel 29. Keine neue Migration, Produktivbereitstellung oder externe Nachricht.
+
+## 24.09.2026 – Außendienstvariablen vervollständigt
+
+Außendienst – Name, Funktion, Anrede, Nachname und Vorname im zentralen Variablenverzeichnis und den passenden Editor-Auswahlen ergänzt. Anrede, Nachname und Vorname werden in Angebotstexten und Angebots-Mails aus dem zugeordneten Kontakt aufgelöst, einschließlich einfacher/doppelter Klammern und bestehendem Innendienst-Fallback. Regressionen prüfen Werte, ausgeblendete Kontaktbausteine, Fallback und Kataloge. Keine Migration; Betriebshinweise in Kapitel 04.
+
+## 24.09.2026 – Zugang zur Angebotsstruktur wiederhergestellt
+
+Fehlenden Eintrag „Angebotsstruktur“ unter Einstellungen → Grundeinstellungen im gemeinsamen Navigationskatalog wiederhergestellt. Damit ist der bestehende Zugang wieder in Einstellungsübersicht und Einstellungsmenü enthalten. Route, Berechtigungen und Strukturverwaltung bleiben unverändert. Regression prüft den Eintrag bei ein- und ausgeschalteter Mandantenverwaltung. Keine Migration; Navigationskatalog bereitstellen und Seite neu laden. Bestandsschutz und Beschränkung auf ausdrücklich beauftragte Änderungen in AGENTS.md festgehalten.
+
+## 24.09.2026 – Kunden-Adressauswahl im Destinationen-Baustein vereinheitlicht
+
+Abhol- und Lieferadresse verwenden die gemeinsame Livesuche mit Firmenkürzel, Adressdetails, Auswahlmarkierung, Entfernen-Funktion und Tastaturbedienung. Der bestehende Suchendpunkt samt Kundenfilter und ausgeschlossenen Adresstypen bleibt erhalten. Entfernen oder manuelles Bearbeiten löst die Auswahlmarkierung, ohne Adressfelder zu löschen; unbestätigte Suchtexte verhindern das Speichern manueller Adressen nicht. View und Frontend-Assets gemeinsam bereitstellen, offene Bearbeitungsseiten neu laden; keine Migration. PHP-Renderer- und Browserregressionen ergänzt.
+
+## 24.09.2026 – Variablen direkt aus der Editor-Werkzeugleiste einfügen
+
+Gemeinsamer Button „{ } Variablen“ für unterstützte Jodit- und Editor.js-Felder ergänzt. Suchbarer, gruppierter Dialog mit Bezeichnungen, Platzhaltern und Erklärungen; Einfügen an der Cursorposition, Ersetzen markierten Texts und Tastaturbedienung. Feldbezogene Kataloge verhindern unpassende Variablen; Newsletter ergänzen aktuelle Empfängerfelder und Signaturvariablen. Mail-/Vorlagen-, Angebots-, Brief- und Signaturansichten angebunden. Bestehende Auflösung und Speicherformate bleiben erhalten. PHP-Katalog-/Mailregressionen und Browserprüfungen mit beiden Editor-Bibliotheken ergänzt. Service, Views und Assets gemeinsam bereitstellen; offene Seiten neu laden, keine Migration. Betriebshinweise in Kapitel 04.
+
+## 24.09.2026 – Angebotsstatusfarben einstellbar
+
+„Warte auf Freigabe“ und „Heruntergeladen“ verwenden standardmäßig Orange beziehungsweise Blau. Farbauswahl je Status unter Einstellungen → Angebotsstati ergänzt; automatische kontrastreiche Schriftfarbe und validierte Hexwerte. Gemeinsame Darstellung für Angebotslisten, Papierkorb, Kundenansicht und Dashboard. Speicherung in `offer_settings` ohne Migration. Betriebshinweise in Kapitel 26; Regressionen für Speicherung, Standardfarben, ungültige Werte und bestehende Tooltips.
+
+## 24.09.2026 – Kundenmail einem Angebot zuordnen
+
+Optionale Angebots-Livesuche im Formular „Mail an Kunde“ ergänzt. Der gespeicherte Angebotsbezug bleibt beim Wiederöffnen und Versand erhalten, lässt sich entfernen und wird beim Kundenwechsel zurückgesetzt. Bestehende kundenbezogene Auswahl und Mandantenleseregeln werden verwendet; fremde oder fehlende Angebote werden beim Speichern abgewiesen. Regressionen für Vorbelegung, Entwurfsbestand, Entfernen und Kundenzuordnung ergänzt. Betriebshinweise in Kapitel 04; keine Migration.
+
+## 24.09.2026 – Trennlinie unter Treibstoffstaffel-Überschriften
+
+Treibstoffzuschläge zeigen im PDF eine dünne durchgehende Linie unter den Staffelüberschriften (z. B. Dieselpreise, von, bis, Aufschlag). Die Linie liegt für mPDF simpleTables an der Überschriftentabelle; Kopf und Daten verwenden übereinstimmende Spaltenbreiten. Bestehende und mandantenbezogene PDF-Ausgabe angepasst, andere Tabellen bleiben unverändert. Renderer, gemeinsame Tabellenview und Mandantenadapter gemeinsam bereitstellen; bestehende PDFs neu erzeugen. Beide Ausgabewege durch Regressionstests und ein gerendertes Test-PDF geprüft.
+
+## 24.09.2026 – Tourlinien auch im PDF darstellen
+
+Der Rahmen um Lade-/Entladestellen entfällt. Startpunkt, Lade-/Entladestellen und Endpunkt erhalten jeweils links eine dünne vertikale Linie. Die Linie unter Abrechnung, Leistungsmerkmale und Tarif liegt an einer eigenen Überschriftentabelle, damit sie auch im produktiven mPDF-Modus simpleTables sichtbar ist. Spaltenbreiten und Textausrichtung bleiben aufeinander abgestimmt. Gemeinsame Ausgabeview bereitstellen und bestehende PDFs neu erzeugen; keine Migration. Regressionstest und visuelle PDF-Prüfung mit simpleTables durchgeführt.
+
+## 24.09.2026 – Tour-Abrechnung: Spaltenüberschriften ausrichten
+
+Abrechnung und Leistungsmerkmale sind linksbündig, Tarif rechtsbündig zu den jeweiligen Inhalten ausgerichtet. Unter der gemeinsamen Überschriftenzeile verläuft eine dünne durchgehende Linie. Gemeinsame Angebots-/PDF-View aktualisiert und Darstellungsvorgaben durch Regressionstest abgesichert; bestehende PDFs bei Bedarf neu erzeugen.
+
 ## 24.09.2026 – Start vor und Ende nach den Tourdaten
 
-In der Tourerfassung steht der Startpunkt vor den Tourdaten und der Endpunkt danach. Angebots-, Text- und PDF-Ausgabe verwenden dieselbe Reihenfolge. Views und Tour-Renderer gemeinsam bereitstellen; offene Erfassungen neu laden und bestehende PDFs bei Bedarf neu erzeugen. Keine Datenmigration. Regressionstests sichern die Reihenfolge für gespeicherte und neue Touren sowie die Ausgabe.
+In der Tourerfassung steht der Startpunkt vor den Tourdaten und der Endpunkt direkt nach dem Block der Lade- und Entladestellen, vor Leistungsmerkmalen, Tarif und weiteren Angaben. Angebots-, Text- und PDF-Ausgabe verwenden dieselbe Reihenfolge. Views und Tour-Renderer gemeinsam bereitstellen; offene Erfassungen neu laden und bestehende PDFs bei Bedarf neu erzeugen. Keine Datenmigration. Regressionstests sichern die Reihenfolge für gespeicherte und neue Touren sowie die Ausgabe.
 
 ## 24.09.2026 – Freigabeverlauf an Ausschreibungen
 

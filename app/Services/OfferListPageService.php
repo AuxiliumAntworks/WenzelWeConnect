@@ -97,7 +97,7 @@ final class OfferListPageService
             foreach ($offers as &$offer) { unset($offer['expected_revenue'], $offer['expected_revenue_period'], $offer['closing_probability']); }
             unset($offer);
         }
-        $offers = \App\Views\OfferStatusRenderer::rows($offers, $statusOptions);
+        $offers = \App\Views\OfferStatusRenderer::rows($offers, $statusOptions, \App\Services\OfferStatusColorService::load($pdo));
 
         return [
             'canViewOfferSalesPotential'=>$canViewOfferSalesPotential,

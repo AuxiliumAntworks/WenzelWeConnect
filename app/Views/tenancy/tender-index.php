@@ -1,6 +1,6 @@
 <?php use App\Admin\Ui; page_start('Ausschreibungen','Ausschreibungen'); ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Ausschreibungen</h2><?php if($canWrite): ?><?= Ui::button('Neue Ausschreibung','/system/tenders/create?'.http_build_query(['tenant'=>$tenant]+($customerId?['customer_id'=>$customerId]:[])),'primary','plus') ?><?php endif; ?></header><div class="wc-section__body">
-<p><?= Ui::button('Meine Preisabfragen','/system/tenders/inbox?'.http_build_query(['tenant'=>$tenant]),'secondary') ?></p>
+<p><?= Ui::button('Meine Freigaben','/system/tenders/approvals?'.http_build_query(['tenant'=>$tenant]),'secondary') ?> <?= Ui::button('Meine Preisabfragen','/system/tenders/inbox?'.http_build_query(['tenant'=>$tenant]),'secondary') ?></p>
 <form method="get" class="wc-stack"><?php if($customerId): ?><input type="hidden" name="customer_id" value="<?= (int)$customerId ?>"><?php endif; ?><input type="hidden" name="tenant" value="<?= (int)$tenant ?>"><?= Ui::textField('q','Titel oder Unternehmen',$q,['maxlength'=>120]) ?><?= Ui::button('Suchen','','secondary','search',['type'=>'submit']) ?></form>
 <p><?= (int)$result['count'] ?> Ausschreibungen</p>
 <div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Titel</th><th>Unternehmen</th><th>Status</th><th>Einreichfrist</th></tr></thead><tbody>

@@ -979,8 +979,9 @@ final class OfferController extends AbstractController
         $total = OfferTrashService::count($pdo, $q, $status);
         $pagination = \App\Services\PaginationService::state($_GET, $total, 25);
         $offers = OfferTrashService::forPage($pdo, $q, $status, (int)$pagination['per_page'], (int)$pagination['offset']);
+        $statusColors = \App\Services\OfferStatusColorService::load($pdo);
         foreach ($offers as &$offer) {
-            $offer['status_html'] = \App\Views\OfferStatusRenderer::badge((string)$offer['status'], $statusOptions);
+            $offer['status_html'] = \App\Views\OfferStatusRenderer::badge((string)$offer['status'], $statusOptions, colors: $statusColors);
             $offer['trash_badge_html'] = OfferTrashRenderer::badge($offer);
         }
         unset($offer);

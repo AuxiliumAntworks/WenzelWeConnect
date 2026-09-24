@@ -75,7 +75,7 @@ $id = (int)($tender['id'] ?? 0);
                 <h3 class="w-card-title">Nachricht</h3>
                 <div class="uk-grid-small" uk-grid>
                     <div class="uk-width-1-1"><label>Betreff *</label><input class="uk-input" name="subject" value="<?= \e($subjectDefault) ?>" required></div>
-                    <div class="uk-width-1-1"><label>Mailtext *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="body" rows="12" data-editorjs="on" data-editor-type="mail" required><?= \e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Die Standardvorlage wird unter <a href="/system/settings/mail-templates#tender-final-documents-template">Einstellungen → Mailvorlagen → Ausschreibungen</a> gepflegt. Der signierte Downloadlink ist gültig bis <?= \e(date('d.m.Y H:i', $expiresAt)) ?>.</div></div>
+                    <div class="uk-width-1-1"><label>Mailtext *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="body"<?= \App\Services\EditorVariableCatalogService::attributes('tender-documents') ?> rows="12" data-editorjs="on" data-editor-type="mail" required><?= \e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Die Standardvorlage wird unter <a href="/system/settings/mail-templates#tender-final-documents-template">Einstellungen → Mailvorlagen → Ausschreibungen</a> gepflegt. Der signierte Downloadlink ist gültig bis <?= \e(date('d.m.Y H:i', $expiresAt)) ?>.</div></div>
                 </div>
             </div>
         </div>

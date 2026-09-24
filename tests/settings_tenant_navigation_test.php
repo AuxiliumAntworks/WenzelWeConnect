@@ -5,6 +5,7 @@ namespace App\Http {
 }
 namespace App\Auth {
     final class Auth {
+        public static function can(string $permission): bool { return true; }
         public static function isSuperadmin(): bool { return true; }
         public static function isSysadmin(): bool { return true; }
         public static bool $viewAs = false;
@@ -25,6 +26,14 @@ namespace {
     require __DIR__.'/../app/Core/Env.php';
     require __DIR__.'/../app/Tenancy/TenantAdministrationAvailability.php';
     require __DIR__.'/../app/Admin/SettingsNavigationCatalog.php';
+    require __DIR__.'/../app/Admin/NavigationCatalog.php';
+    require __DIR__.'/../app/Views/ViewRenderer.php';
+    require __DIR__.'/../app/Views/SubmenuLinkRenderer.php';
+    require __DIR__.'/../app/Tenancy/TenantMenuStructure.php';
+    function e(string $text): string { return htmlspecialchars($text, ENT_QUOTES, 'UTF-8'); }
+    function page_start(...$args): void {}
+    function page_end(): void {}
+    function alert_saved(): void {}
     require __DIR__.'/../app/Http/Controller/OfferSettingsController.php';
     function current_user_is_superadmin(): bool { return true; }
     function current_user_is_sysadmin(): bool { return true; }
@@ -36,6 +45,32 @@ namespace {
         $groups = json_decode((new \App\Http\Controller\OfferSettingsController())->index(), true, 512, JSON_THROW_ON_ERROR);
         if (isset($groups['Mandanten & Rechte']) !== $visible) throw new \RuntimeException('Unexpected tenant navigation visibility');
         if (!isset($groups['Grundeinstellungen'], $groups['System'])) throw new \RuntimeException('Existing navigation lost');
+        $structure = array_values(array_filter($groups['Grundeinstellungen'], static fn(array $card): bool => $card[0] === '/system/settings/offer-structure'));
+        if (count($structure) !== 1 || $structure[0][1] !== 'Angebotsstruktur') throw new \RuntimeException('Existing offer structure settings entry lost');
+        $sections = \App\Admin\NavigationCatalog::groups(['id'=>1])['settings']['sections'];
+        $expected = array_map(static fn(array $cards): array => array_map(static fn(array $card): array => [$card[0],$card[1],$card[3]], $cards), $groups);
+        if ($sections !== $expected) throw new \RuntimeException('Menu catalog differs from settings overview');
+        $preferences = [hash('sha256', 'settings|/system/settings/offer-structure')=>['label'=>'Struktur & Reihenfolge','section'=>'Angebote','order'=>0,'hidden'=>0]];
+        foreach ([[], $preferences] as $values) {
+            $cards = \App\Tenancy\TenantMenuStructure::apply(['settings'=>['sections'=>$groups]], $values)['settings']['sections'];
+            $menu = \App\Tenancy\TenantMenuStructure::apply(['settings'=>['sections'=>$sections]], $values)['settings']['sections'];
+            $view = new \App\Views\ViewRenderer();
+            $overviewHtml = $view->render('settings/offers', ['settingsGroups'=>$cards]);
+            $dom = new \DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">'.$overviewHtml);
+            $xpath = new \DOMXPath($dom);
+            $expectedLinks = [];
+            foreach ($xpath->query('//a') as $link) $expectedLinks[] = [$link->getAttribute('href'), $xpath->query('.//strong', $link)->item(0)->textContent];
+            foreach ([false,true] as $mobile) {
+                $html = $view->render('navigation/settings-sections', ['settingsSections'=>$menu,'mobile'=>$mobile,'isActive'=>static fn(string $href): bool=>false]);
+                $dom = new \DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8"><div>'.$html.'</div>');
+                $xpath = new \DOMXPath($dom); $actualLinks = [];
+                foreach ($xpath->query('//a[@class="w-submenu-link"]') as $link) $actualLinks[] = [$link->getAttribute('href'), $link->textContent];
+                if ($actualLinks !== $expectedLinks) throw new \RuntimeException('Rendered settings menu differs from overview');
+                $headings = [];
+                foreach ($xpath->query('//*[@class="'.($mobile ? 'w-offcanvas-section-label' : 'w-settings-dropdown-title').'"]') as $heading) $headings[] = $heading->textContent;
+                if ($headings !== array_keys($cards)) throw new \RuntimeException('Settings group order differs');
+            }
+        }
         if ($visible) {
             if (array_key_first($groups) !== 'Mandanten & Rechte') throw new \RuntimeException('Tenant navigation must be easy to find');
             $paths = array_column($groups['Mandanten & Rechte'], 0);

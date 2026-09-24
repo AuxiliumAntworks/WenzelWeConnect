@@ -24,7 +24,7 @@ final class TenantOfferPdfTable
         return $this->renderGrid($data['table_headers']??[],$data['table_rows']??[]);
     }
 
-    public function renderGrid(mixed $headers,mixed $rows): string
+    public function renderGrid(mixed $headers,mixed $rows,bool $headerDivider = false): string
     {
         if(!is_array($headers)||!array_is_list($headers)||!is_array($rows)||!array_is_list($rows)||count($headers)>32||count($rows)>2000)throw new DomainException('Ungültige oder zu große PDF-Tabelle.');
         if(!$headers){if($rows)throw new DomainException('Tabellenüberschriften fehlen.');return '';}
@@ -40,6 +40,6 @@ final class TenantOfferPdfTable
             if(!is_array($row)||!array_is_list($row)||count($row)>count($headers))throw new DomainException('PDF-Tabellenzeile passt nicht zu den Spalten.');
             $row=array_pad(array_map($cell,$row),count($headers),'');
         }unset($row);
-        return (new ViewRenderer())->render('offers/blocks/table-pdf',compact('headers','rows'));
+        return (new ViewRenderer())->render('offers/blocks/table-pdf',compact('headers','rows','headerDivider'));
     }
 }

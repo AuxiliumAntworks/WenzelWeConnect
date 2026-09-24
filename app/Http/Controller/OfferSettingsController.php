@@ -190,10 +190,12 @@ final class OfferSettingsController extends AbstractController
             csrf_check();
             \App\Services\OfferStatusService::save($pdo, $_POST);
             \App\Services\OfferRejectionService::save($pdo, $_POST);
+            \App\Services\OfferStatusColorService::save($pdo, $_POST);
             redirect('/system/settings/offer-statuses?saved=1');
         }
         echo $this->render('settings/offer-statuses', [
             'rows'=>\App\Services\OfferStatusService::rows($pdo),
+            'statusColors'=>\App\Services\OfferStatusColorService::load($pdo),
             'rejectionReasons'=>\App\Services\OfferRejectionService::options($pdo, false),
         ]);
     }

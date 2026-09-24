@@ -44,11 +44,22 @@ $backUrl = $parentLeadId > 0 ? '/system/leads/show?id='.(int)$parentLeadId : '/s
             <div class="w-small w-muted uk-margin-small-top">Es können nur Ansprechpartner mit gültiger E-Mail-Adresse übernommen werden.</div>
         </div>
 
+        <div class="uk-width-1-1">
+            <label for="leadMailOfferSearch">Bezugnahme auf Angebot (optional) · Livesuche</label>
+            <div class="w-outlook-live-field">
+                <input class="uk-input" type="search" id="leadMailOfferSearch" value="<?= e($selectedOfferLabel) ?>" placeholder="Angebotsnummer oder Titel suchen …" autocomplete="off" aria-autocomplete="list" aria-controls="leadMailOfferResults"<?= $selectedCustomerId < 1 ? ' disabled' : '' ?>>
+                <input type="hidden" name="offer_id" id="leadMailOfferId" value="<?= (int)$selectedOfferId ?>">
+                <div class="w-lead-live-results" id="leadMailOfferResults" role="listbox"></div>
+            </div>
+            <button type="button" class="wc-button wc-button--ghost uk-margin-small-top" id="leadMailOfferClear"<?= $selectedOfferId < 1 ? ' hidden' : '' ?>>Angebotsbezug entfernen</button>
+            <div class="w-small w-muted uk-margin-small-top">Der Mail-Lead wird dem ausgewählten Angebot dieses Kunden zugeordnet. Für die Angebotsnummer im Nachrichtentext können Sie {offer.number} verwenden.</div>
+        </div>
+
         <div class="uk-width-1-1"><?= \App\Views\M365MailboxRenderer::senderSelect($senderOptions, $senderSelected) ?></div>
         <div class="uk-width-1-2@m"><label for="leadMailCc">CC</label><textarea class="uk-textarea" id="leadMailCc" name="cc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="cc@firma.at; weitere@firma.at"><?= e($ccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Mehrere Adressen mit Komma, Semikolon oder Zeilenumbruch trennen.</div></div>
         <div class="uk-width-1-2@m"><label for="leadMailBcc">BCC</label><textarea class="uk-textarea" id="leadMailBcc" name="bcc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="bcc@firma.at; weitere@firma.at"><?= e($bccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">BCC bleibt für die übrigen Empfänger unsichtbar. Das zentrale Archiv-BCC wird zusätzlich ergänzt.</div></div>
         <div class="uk-width-1-1"><label for="leadExternalSubject">Betreff *</label><input class="uk-input" id="leadExternalSubject" name="subject" value="<?= e($subjectDefault) ?>" required></div>
-        <div class="uk-width-1-1"><label for="leadExternalBody">Nachricht *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" id="leadExternalBody" name="body" rows="12" data-editorjs="off"><?= e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Rich-Text-Editor wie im Newsletterbereich. Der Standardtext wird unter <a href="/system/settings/mail-templates">Einstellungen → Mailvorlagen → Benutzer & Leads</a> gepflegt.</div></div>
+        <div class="uk-width-1-1"><label for="leadExternalBody">Nachricht *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" id="leadExternalBody"<?= \App\Services\EditorVariableCatalogService::attributes('lead') ?> name="body" rows="12" data-editorjs="off"><?= e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Rich-Text-Editor wie im Newsletterbereich. Der Standardtext wird unter <a href="/system/settings/mail-templates">Einstellungen → Mailvorlagen → Benutzer & Leads</a> gepflegt.</div></div>
 
         <div class="uk-width-1-2@m">
             <label for="leadMailDocuments">Anhänge</label>
@@ -74,5 +85,5 @@ $backUrl = $parentLeadId > 0 ? '/system/leads/show?id='.(int)$parentLeadId : '/s
     </div>
 </form>
 <script src="/vendor/jodit/jodit.min.js"></script>
-<script src="/assets/admin/lead-mail-compose.js?v=3-system1"></script>
+<script src="/assets/admin/lead-mail-compose.js?v=5-variables"></script>
 <?php page_end(); ?>

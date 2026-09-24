@@ -31,6 +31,8 @@ $assert($xpath->query('//input[@name="pickup_zip"]')->item(0)->getAttribute('val
 $assert($xpath->query('//input[@name="pickup_name"]')->item(0)->getAttribute('value') === 'Firma & Partner', 'Saved form value was not escaped correctly.');
 $assert($xpath->query('//select[@name="delivery_country"]/option[@selected]')->item(0)->getAttribute('value') === 'DE', 'Editor lost selected country.');
 $assert($xpath->query('//*[contains(@class,"js-destination-address-search")]')->length === 2, 'One of the separate address pickers is missing.');
+$assert($xpath->query('//input[@type="hidden" and contains(@class,"js-destination-address-value") and not(@name)]')->length === 2, 'Picker IDs must stay transient; saved addresses remain editable snapshots.');
+$assert($xpath->query('//label[@for="pickup-address-search"]')->length === 1 && $xpath->query('//input[@id="pickup-address-search"]')->length === 1, 'Address search needs an accessible label.');
 $default = Renderer::formHtml('default_delivery', $data['destinations']['delivery'], 'Standard <Ziel>', 0, $countryOptions);
 $assert(str_contains($default, 'name="default_delivery_city"') && str_contains($default, 'Standard &lt;Ziel&gt;') && str_contains($default, 'data-offer-customer-id="0"'), 'Default-block form prefix/escaping changed.');
 $assert(Renderer::iconAssetKey('pickup') === 'pdf_destination_pickup_icon_asset' && Renderer::iconFallbackGlyph('delivery') === '↘', 'Configured destination icon keys changed.');
@@ -38,6 +40,6 @@ $assert(str_contains(Renderer::pdfIconHtml('delivery', 100), 'font-size:28pt') &
 
 $root = dirname(__DIR__);
 $blockView = file_get_contents($root.'/app/Views/offers/block-edit.php');
-$assert(substr_count($blockView, '/assets/admin/offer-destination.js?v=1-system1') === 1 && !str_contains($blockView, 'function initCard(card)'), 'Address picker was not externalized.');
+$assert(substr_count($blockView, '/assets/admin/offer-destination.js?v=2') === 1 && !str_contains($blockView, 'function initCard(card)'), 'Address picker was not externalized.');
 $assert(str_contains($blockView, 'OfferDestinationRenderer::editorHtml($blockData, (int)$offerCustomerIdForBlock, $countryOptions)'), 'Editor does not use the customer ID already loaded by the controller.');
 echo "offer destination renderer test passed\n";

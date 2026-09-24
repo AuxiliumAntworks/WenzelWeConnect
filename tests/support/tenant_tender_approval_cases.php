@@ -46,3 +46,5 @@ foreach([['any','approved',null,'approved'],['all','approved','approved','approv
 echo "Tender approvals: per-round any/all, candidates, tenant boundaries, revocation, integrity, replay, atomic rollback, stale decisions, rejection/restart and parent locking passed.\n";
 
 require __DIR__.'/tenant_tender_approval_history_cases.php';
+
+require __DIR__.'/tenant_tender_approval_inbox_cases.php';

@@ -407,6 +407,7 @@ final class Layout
             echo '<link rel="stylesheet" href="/assets/admin/tenant-workspace.css"><script src="/assets/admin/tenant-workspace.js" defer></script>';
         }
         echo '<link rel="stylesheet" href="/assets/admin/helpdesk.css?v=' . self::staticAssetVersion('assets/admin/helpdesk.css', '1') . '">';
+        echo '<link rel="stylesheet" href="/assets/admin/editor-variables.css?v=' . self::staticAssetVersion('assets/admin/editor-variables.css', '1') . '"><script src="/assets/admin/editor-variables.js?v=' . self::staticAssetVersion('assets/admin/editor-variables.js', '1') . '"></script>';
         echo '<link rel="stylesheet" href="/assets/admin/company-picker.css?v=' . self::staticAssetVersion('assets/admin/company-picker.css', '1') . '"><script src="/assets/admin/company-picker.js?v=' . self::staticAssetVersion('assets/admin/company-picker.js', '1') . '"></script>';
         echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=' . self::staticAssetVersion('assets/design-system/wc-design-system.css', '1390') . '">';
         echo '<style>.uk-navbar-container.w-top,.w-top{background:' . $dark . ' !important;background-color:' . $dark . ' !important}.w-top .w-logo{height:' . $headerLogoHeight . 'px !important;width:auto !important;max-height:none !important;max-width:none !important}</style>';
@@ -426,7 +427,7 @@ final class Layout
         echo '<script src="/assets/admin/offer-pane.js?v=' . self::staticAssetVersion('assets/admin/offer-pane.js', '1') . '"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
         echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
-        echo '<script src="/assets/admin/country-select.js?v=3"></script><script src="/assets/admin/editorjs-init.js?v=1460"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=' . self::staticAssetVersion('assets/admin/file-picker.js', '3') . '"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/tag-picker.js?v=' . self::staticAssetVersion('assets/admin/tag-picker.js', '1') . '"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=' . self::staticAssetVersion('assets/admin/row-link.js', '1') . '"></script>';
+        echo '<script src="/assets/admin/country-select.js?v=3"></script><script src="/assets/admin/editorjs-init.js?v=1461"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=' . self::staticAssetVersion('assets/admin/file-picker.js', '3') . '"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/tag-picker.js?v=' . self::staticAssetVersion('assets/admin/tag-picker.js', '1') . '"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=' . self::staticAssetVersion('assets/admin/row-link.js', '1') . '"></script>';
         if (self::sysadminDebugModeActive()) {
             echo '<script src="/assets/admin/debug-mode.js?v=' . self::staticAssetVersion('assets/admin/debug-mode.js', '1') . '"></script>';
         }
@@ -619,14 +620,7 @@ final class Layout
                 echo '<div class="w-dropdown-intro"><strong>Einstellungen</strong></div><ul class="uk-nav uk-navbar-dropdown-nav">';
                 echo SubmenuLinkRenderer::item('/system/settings/offers', 'Einstellungen', 'settings', $settingsActive);
                 echo '</ul><div class="w-settings-dropdown-grid">';
-                foreach ($settingsSections as $sectionLabel => $sectionItems) {
-                    echo '<div class="w-settings-dropdown-section"><div class="w-settings-dropdown-title">' . e($sectionLabel) . '</div><ul class="uk-nav uk-navbar-dropdown-nav">';
-                    foreach ($sectionItems as [$href, $label, $icon]) {
-                        if ($href === '/system/logout') { continue; }
-                        echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
-                    }
-                    echo '</ul></div>';
-                }
+                echo (new \App\Views\ViewRenderer())->render('navigation/settings-sections', ['settingsSections'=>$settingsSections, 'mobile'=>false, 'isActive'=>$isActive]);
                 echo '</div></div></div>';
             }
             echo '<details class="w-user-menu">';
@@ -698,6 +692,7 @@ final class Layout
         if ($user && Auth::can('offers.templates')) {
             echo '<li class="uk-nav-header">Einstellungen</li>';
             echo SubmenuLinkRenderer::item('/system/settings/offers', 'Einstellungen', 'settings', $settingsActive);
+            echo (new \App\Views\ViewRenderer())->render('navigation/settings-sections', ['settingsSections'=>$settingsSections, 'mobile'=>true, 'isActive'=>$isActive]);
         }
         echo '<li class="uk-nav-header">Tools</li>';
         foreach ($navigation['tools']['sections'] as $sectionLabel => $sectionItems) {

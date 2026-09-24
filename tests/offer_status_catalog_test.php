@@ -12,7 +12,7 @@ foreach (['created','sent','accepted','rejected','unknown',''] as $key) { trashS
 foreach (['review','Prüfung','In Prüfung'] as $raw) {
     trashSame('In Prüfung',Status::selection(['draft'=>'Entwurf'],$raw)['label'],'Review label without catalog entry');
     trashSame('In Prüfung',Status::selection(['review'=>'review'],$raw)['options']['review'],'Technical labels normalized');
-    trashSame('<span class="uk-label w-badge-locked">In Prüfung</span>',Renderer::badge($raw,['sent'=>'Gesendet']),'Review badge with old catalog');
+    trashSame('<span class="uk-label w-badge-locked" style="background-color:#f59e0b;color:#000000">In Prüfung</span>',Renderer::badge($raw,['sent'=>'Gesendet']),'Review badge with old catalog');
 }
 $missing = statusFixture(false);
 $fallback = Status::options($missing);
@@ -29,10 +29,10 @@ $options = Status::options($pdo);
 trashSame(false, isset($options['accepted']), 'Inactive entries excluded from selection');
 trashSame('created', $options['created'], 'Blank label uses key');
 trashSame('Freigabe & Prüfung', $options['approved'], 'Catalog labels trimmed');
-trashSame('<span class="uk-label w-badge-active">Freigabe &amp; Prüfung</span>', Renderer::badge('freigegeben', $options), 'Badge uses prepared custom label');
-trashSame('<span class="uk-label w-badge-active">angenommen</span>', Renderer::badge('angenommen', $options), 'Inactive status retains raw historical label fallback');
-trashSame('<span class="uk-label w-badge-inactive">&lt;b&gt;Ö&lt;/b&gt;</span>', Renderer::badge('<b>Ö</b>', $options), 'Unknown label escaped');
-trashSame('<span class="uk-label w-badge-inactive">—</span>', Renderer::badge('', $options), 'Empty status');
+trashSame('<span class="uk-label w-badge-active" style="background-color:#82bc21;color:#000000">Freigabe &amp; Prüfung</span>', Renderer::badge('freigegeben', $options), 'Badge uses prepared custom label');
+trashSame('<span class="uk-label w-badge-active" style="background-color:#82bc21;color:#000000">angenommen</span>', Renderer::badge('angenommen', $options), 'Inactive status retains raw historical label fallback');
+trashSame('<span class="uk-label w-badge-inactive" style="background-color:#d1d5db;color:#000000">&lt;b&gt;Ö&lt;/b&gt;</span>', Renderer::badge('<b>Ö</b>', $options), 'Unknown label escaped');
+trashSame('<span class="uk-label w-badge-inactive" style="background-color:#d1d5db;color:#000000">—</span>', Renderer::badge('', $options), 'Empty status');
 $selection = Status::selection($options, 'angenommen');
 trashSame('accepted', array_key_first($selection['options']), 'Unknown current selection prepended');
 trashSame('angenommen', $selection['label'], 'Original label of inactive current status');

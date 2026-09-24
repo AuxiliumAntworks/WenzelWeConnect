@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/offer_status_bootstrap.php';
+use App\Services\OfferStatusColorService as Colors;
+use App\Views\OfferStatusRenderer;
+$pdo = statusFixture();
+trashSame([], Colors::load($pdo), 'Missing setting uses defaults');
+trashSame('#f59e0b', Colors::color('Warte auf Freigabe'), 'Waiting default');
+trashSame('#2563eb', Colors::color('Heruntergeladen'), 'Downloaded default differs');
+Colors::save($pdo, ['status_key'=>['downloaded','approval_pending','custom'], 'label'=>['Download','Freigabe','Eigen'], 'status_color'=>['#ABCDEF','#000000','red;display:none']]);
+$colors = Colors::load($pdo);
+trashSame('#abcdef', $colors['downloaded'], 'Color persisted and normalized');
+trashSame('#d1d5db', $colors['custom'], 'Invalid CSS rejected');
+Colors::save($pdo, ['status_key'=>['downloaded'], 'label'=>['Download'], 'status_color'=>['#ffffff']]);
+$colors = Colors::load($pdo);
+trashSame('#ffffff', $colors['downloaded'], 'Existing setting updated');
+trashSame('#000000', $colors['approval_pending'], 'Other colors preserved');
+trashSame('#ffffff', Colors::textColor('#000000'), 'Dark background');
+trashSame('#000000', Colors::textColor('#ffffff'), 'Light background');
+trashSame('#2563eb', Colors::color('downloaded', ['downloaded'=>['invalid']]), 'Malformed stored color falls back');
+$rows = OfferStatusRenderer::rows([['status'=>'downloaded', 'downloaded_at'=>'2026-09-24 12:00:00']], [], $colors);
+trashSame(true, str_contains($rows[0]['status_html'], 'background-color:#ffffff;color:#000000'), 'Saved colors rendered');
+trashSame(true, str_contains($rows[0]['status_html'], 'Zuletzt heruntergeladen'), 'Tooltip preserved');
+Colors::save($pdo, ['status_key'=>['downloaded'], 'label'=>['Download']]);
+trashSame($colors, Colors::load($pdo), 'Legacy form preserves colors');
+echo "offer status colors test passed\n";

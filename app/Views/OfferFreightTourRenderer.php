@@ -15,6 +15,7 @@ final class OfferFreightTourRenderer
                 $lines[] = $label.' '.($i+1).' · '.($kind === 'area' ? 'Bereich' : 'Adresse').': '.\App\Services\CountryDisplayService::name($stop['country']).' · '.($kind === 'area' ? $stop['area'] : Tours::addressText($stop));
             }
         }
+        $lines[] = 'Endpunkt: '.(trim((string)($tour['end_location'] ?? '')) ?: 'Nicht angegeben');
         $flags = [];
         foreach (Tours::FLAGS as $key => $label) $flags[] = $label.': '.($tour[$key] === '1' ? 'Ja' : 'Nein');
         $lines[] = implode(' · ', $flags);
@@ -34,7 +35,6 @@ final class OfferFreightTourRenderer
         $description = editorjs_is_json($tour['description'])
             ? editorjs_plain_text($tour['description']) : $tour['description'];
         if ($description !== '') $lines[] = $description;
-        $lines[] = 'Endpunkt: '.(trim((string)($tour['end_location'] ?? '')) ?: 'Nicht angegeben');
         return $lines;
     }
 

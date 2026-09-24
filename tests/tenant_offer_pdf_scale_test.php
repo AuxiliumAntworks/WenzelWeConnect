@@ -8,6 +8,7 @@ $scale['data_json']=json_encode($data);
 $scales=$stand;$scales['content']['offer_block_instances'][]=$scale;
 $adapter=new App\Tenancy\TenantOfferPdfScale();$prepared=$adapter->prepare($scale,$data);
 $html=$adapter->render($scale,$prepared);
+documentAssert(str_contains($html,'border-bottom:0.2mm solid #999;margin-bottom:0;'),'Captured fuel PDF header divider missing');
 documentAssert(str_contains($html,'Dieselpreis-Bereich')&&str_contains($html,'0 %')&&str_contains($html,'-2 %')&&str_contains($html,'Test &amp; Hinweis')&&str_contains($html,'Monatlich'),'Scale values missing');
 $default=$scale;$default['library_default_data_json']=json_encode($data);
 documentAssert($adapter->prepare($default,[])['scale_rows']===$data['scale_rows'],'Captured default scale missing');

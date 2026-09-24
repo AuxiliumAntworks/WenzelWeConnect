@@ -80,6 +80,7 @@ register_shutdown_function(static function()use($pdo):void{
     $out['queries']=$pdo->queries;$pdo->failure='';
     $out['offer']=trashOffer($pdo);$out['statuses']=App\Services\OfferStatusService::rows($pdo);$out['reasons']=App\Services\OfferRejectionService::options($pdo,false);
     $out['approvals']=$pdo->query('SELECT * FROM offer_approvals ORDER BY offer_id')->fetchAll();
+    $out['colors']=App\Services\OfferStatusColorService::load($pdo);
     $out['audit']=App\Core\Audit::$events;$out['permissions']=App\Auth\Auth::$permissions;
     echo json_encode($out,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
 });

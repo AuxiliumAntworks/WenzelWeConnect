@@ -20,7 +20,7 @@ final class DashboardController extends AbstractController
         $dashboard['dataDashboard']=$dashboard['isSuperadmin']?SuperadminDataDashboard::snapshot($pdo,isset($_GET['data_refresh'])):null;
         $dashboard['fuelPriceData']=\App\Services\DashboardFuelPriceService::load($pdo,isset($_GET['fuel_refresh'])&&$dashboard['isSuperadmin']);
         $dashboard['usdEurRateData']=\App\Services\DashboardExchangeRateService::usd($pdo,isset($_GET['fx_refresh'])&&$dashboard['isSuperadmin']);
-        $dashboard['offers'] = \App\Views\OfferStatusRenderer::rows($dashboard['offers'], \App\Services\OfferStatusService::options($pdo));
+        $dashboard['offers'] = \App\Views\OfferStatusRenderer::rows($dashboard['offers'], \App\Services\OfferStatusService::options($pdo), \App\Services\OfferStatusColorService::load($pdo));
         $dashboard['greetingData'] = \App\Services\DashboardGreetingPageService::data($pdo, $user);
         $dashboard['offerAchievements'] = \App\Services\DashboardOfferAchievementService::load($pdo, $user);
         $dashboard['holidayRows'] = \App\Services\EuropeanHolidayService::upcoming($pdo, 30, 14);

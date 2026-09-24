@@ -22,5 +22,6 @@ $hidden=static function(array $fields):void { echo csrf_field(); foreach($fields
 <?php foreach(['approved'=>'Freigeben','rejected'=>'Ablehnen'] as $operation=>$label): if(!isset($forms[$operation]))continue; ?>
 <form method="post" class="wc-stack wc-stack--vertical"><?php $hidden($forms[$operation]); ?><div class="wc-field"><label class="wc-field__label" for="note-<?= e($operation) ?>">Begründung <?= $operation==='rejected'?'(Pflichtfeld)':'(optional)' ?></label><textarea class="wc-textarea" id="note-<?= e($operation) ?>" name="note" maxlength="1000" <?= $operation==='rejected'?'required':'' ?>></textarea></div><button type="submit" class="wc-button wc-button--<?= $operation==='approved'?'primary':'secondary' ?>"><?= e($label) ?></button></form>
 <?php endforeach; ?>
+<?= Ui::button('Meine Freigaben','/system/tenders/approvals?'.http_build_query(['tenant'=>$tenant]),'secondary') ?>
 <?= Ui::button('Dokumente ansehen','/system/tenders/documents?'.http_build_query(['tenant'=>$tenant,'id'=>$id]),'secondary') ?>
 </div></section><?php require __DIR__.'/tender-approval-history.php'; ?><script src="/assets/admin/tenant-offer-approval.js" defer></script><?php page_end(); ?>

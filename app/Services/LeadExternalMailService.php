@@ -42,6 +42,8 @@ final class LeadExternalMailService
         $selectedCustomerId = max(0, (int)($_POST['customer_id'] ?? ($draft['customer_id'] ?? ($parentLead['customer_id'] ?? 0))));
         $selectedContactId = max(0, (int)($_POST['customer_contact_id'] ?? ($draft['customer_contact_id'] ?? ($parentLead['customer_contact_id'] ?? 0))));
         [$selectedCustomerLabel, $selectedContactLabel] = $this->selectionLabels($pdo, $selectedCustomerId, $selectedContactId);
+        $selectedOfferId = LeadMailOfferReferenceService::selectedId($_POST, $draft, $parentLead, $selectedCustomerId);
+        $selectedOfferLabel = LeadMailOfferReferenceService::label(LeadMailOfferReferenceService::find($pdo, $selectedCustomerId, $selectedOfferId));
         $ccDefault = (string)($_POST['cc_email'] ?? ($draftMetadata['cc_email'] ?? ''));
         $bccDefault = (string)($_POST['bcc_email'] ?? ($draftMetadata['bcc_email'] ?? ''));
         $senderMailboxId = max(0, (int)($_POST['sender_mailbox_id'] ?? ($draftMetadata['sender_mailbox_id'] ?? 0)));
@@ -131,6 +133,9 @@ final class LeadExternalMailService
             throw new RuntimeException('Nachrichtentext fehlt.');
         }
         $recipient = $this->resolveRecipient($pdo, $customerId, $contactId);
+        $existingDraft = $mailLeadId > 0 ? \App\Services\LeadDataService::find($pdo, $mailLeadId) : null;
+        $offerId = LeadMailOfferReferenceService::validatedId($pdo, $customerId,
+            LeadMailOfferReferenceService::selectedId($_POST, $existingDraft, $parentLead, $customerId));
         $sameCustomerParentId = $parentLeadId > 0 && (int)($parentLead['customer_id'] ?? 0) === $customerId ? $parentLeadId : 0;
         $metadata = json_encode([
             'direction' => 'outgoing',
@@ -150,7 +155,7 @@ final class LeadExternalMailService
             $statement->execute([
                 ':customer_id' => $customerId,
                 ':contact_id' => $contactId,
-                ':offer_id' => $sameCustomerParentId > 0 ? ((int)($parentLead['offer_id'] ?? 0) ?: null) : null,
+                ':offer_id' => $offerId,
                 ':responsible_user_id' => $userId ?: null,
                 ':updated_by' => $userId ?: null,
                 ':subject' => $subject,
@@ -173,7 +178,7 @@ final class LeadExternalMailService
             $statement->execute([
                 ':customer_id' => $customerId,
                 ':contact_id' => $contactId,
-                ':offer_id' => $sameCustomerParentId > 0 ? ((int)($parentLead['offer_id'] ?? 0) ?: null) : null,
+                ':offer_id' => $offerId,
                 ':responsible_user_id' => $userId ?: null,
                 ':created_by' => $userId ?: null,
                 ':updated_by' => $userId ?: null,

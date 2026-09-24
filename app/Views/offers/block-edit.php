@@ -201,7 +201,7 @@
         echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ftl'])).'><span><strong>Gesamtpreis FTL</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aus FTL-Anzahl × Einzelpreis im PDF aus.</span></span></label></div>';
         echo '<div><input type="hidden" name="spot_pdf_relation_total_settings_present" value="1"><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_relation_total_price_pdf" value="1"'.checked(!empty($blockData['spot_show_ltl_relation_total_price_pdf'])).'><span><strong>Gesamtpreis je Relation für Stückgut / LTL</strong><span class="w-small w-muted uk-display-block">Zeigt die Summe aus Anzahl × Einzelpreis direkt unter jeder Relation, unabhängig von Einzelpreisen und Gesamtsumme.</span></span></label></div>';
         echo '</div></div></div>';
-        echo '<div class="uk-width-1-1"><label>Einleitender Text vor der Spot-Matrix</label><textarea class="uk-textarea js-offer-block-content" rows="4" name="content">'.e($block['content']).'</textarea></div>';
+        echo '<div class="uk-width-1-1"><label>Einleitender Text vor der Spot-Matrix</label><textarea class="uk-textarea js-offer-block-content" rows="4" name="content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e($block['content']).'</textarea></div>';
         echo '</div></div></section></div>';
         $ltlGroups = \App\Services\OfferFreightSpotService::ltlGroups($spotRows);
         $ftlRows = \App\Services\OfferFreightSpotService::ftlGroups($spotRows);
@@ -244,7 +244,7 @@
         echo '<template id="spotFtlPositionTemplate">'.(new \App\Views\ViewRenderer())->render('offers/spot/ftl-position', ['relationIndex'=>'__REL__', 'positionIndex'=>'__POS__', 'position'=>[], 'defaultTrailerName'=>$defaultTrailerName ?? 'Standard-Planentrailer']).'</template>';
         echo '<script src="/assets/admin/offer-ftl-positions.js?v=1"></script>';
         echo (new \App\Views\ViewRenderer())->render('offers/spot/tours', compact('blockData', 'countryOptions'));
-        echo '<div class="uk-width-1-1"><label>Ausleitender Text nach der Spot-Matrix</label><textarea class="uk-textarea" rows="4" name="post_content">'.e((string)($blockData['post_content'] ?? '')).'</textarea></div>';
+        echo '<div class="uk-width-1-1"><label>Ausleitender Text nach der Spot-Matrix</label><textarea class="uk-textarea" rows="4" name="post_content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e((string)($blockData['post_content'] ?? '')).'</textarea></div>';
         $optionsHtml = '<option value="">Lademittel wählen</option>';
         foreach ($loadingUnits as $code=>$label) { $optionsHtml .= '<option value="'.e((string)$code).'">'.e((string)$label).'</option>'; }
         $spotLoadingUnitOptionsJson = json_encode($optionsHtml, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
@@ -618,14 +618,14 @@ HTML;
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Dynamischer Systeminhalt</strong><br>Die Zahlungsbedingungen werden aus dem Kundenstamm ermittelt und über die Variable <code>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</code> innerhalb der Offert- und Übernahmebedingungen ausgegeben. Dieser Systembaustein erscheint nicht eigenständig im PDF.</div></div>';
-        echo '<div class="uk-width-1-1"><label>Inhaltsvariable</label><textarea class="uk-textarea" rows="2" name="content" readonly>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</textarea><div class="w-small w-muted">Die Variable wird in den Offertbedingungen durch die aktuell gültigen Kundenwerte ersetzt.</div></div>';
+        echo '<div class="uk-width-1-1"><label>Inhaltsvariable</label><textarea class="uk-textarea" rows="2" name="content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').' readonly>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</textarea><div class="w-small w-muted">Die Variable wird in den Offertbedingungen durch die aktuell gültigen Kundenwerte ersetzt.</div></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif ($isPlainTextEditor) {
-        echo '<div class="uk-width-1-1"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockContent">Text / Inhalt</label></h3></div></header><div class="wc-section__body"><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="8" name="content">'.e($block['content']).'</textarea></div></section></div>';
+        echo '<div class="uk-width-1-1"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockContent">Text / Inhalt</label></h3></div></header><div class="wc-section__body"><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="8" name="content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e($block['content']).'</textarea></div></section></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif ($editorKind !== 'sea_freight') {
         $introLabel = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block) ? 'Einleittext vor der Treibstoffzuschlags-Tabelle' : 'Einleittext';
-        echo '<div class="uk-width-1-1" data-priority-step="2"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockContent">'.e($introLabel).'</label></h3></div></header><div class="wc-section__body"><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="5" name="content">'.e($block['content']).'</textarea></div></section></div>';
+        echo '<div class="uk-width-1-1" data-priority-step="2"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockContent">'.e($introLabel).'</label></h3></div></header><div class="wc-section__body"><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="5" name="content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e($block['content']).'</textarea></div></section></div>';
         $deferStructuredPostContent = true;
     }
     if ($editorKind === 'scale') {
@@ -674,7 +674,7 @@ HTML;
         echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($serviceOptionsForm);
     }
     if ($deferStructuredPostContent) {
-        echo '<div class="uk-width-1-1" data-priority-step="4"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockPostContent">Ausleittext</label></h3></div></header><div class="wc-section__body"><textarea id="blockPostContent" class="uk-textarea" rows="5" name="post_content">'.e((string)($blockData['post_content'] ?? '')).'</textarea></div></section></div>';
+        echo '<div class="uk-width-1-1" data-priority-step="4"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockPostContent">Ausleittext</label></h3></div></header><div class="wc-section__body"><textarea id="blockPostContent" class="uk-textarea" rows="5" name="post_content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e((string)($blockData['post_content'] ?? '')).'</textarea></div></section></div>';
     }
     echo '</div></div>';
 
@@ -742,7 +742,7 @@ HTML;
 })();
 
 </script>
-<script src="/assets/admin/offer-destination.js?v=1-system1"></script>
+<script src="/assets/admin/offer-destination.js?v=2"></script>
 HTML;
 
     page_end();

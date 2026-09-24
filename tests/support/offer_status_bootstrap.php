@@ -33,7 +33,7 @@ final class OfferStatusTestPdo extends \Pdo\Sqlite
         preg_match_all('/:[a-zA-Z_]\w*/', $query, $matches);
         trashSame(count($matches[0]), count(array_unique($matches[0])), 'Unique native PDO placeholders');
         if (str_contains($query, 'ON DUPLICATE KEY UPDATE')) {
-            $query = str_replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT(status_key) DO UPDATE SET', $query);
+            $query = str_replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT('.(str_starts_with($query, 'INSERT INTO offer_settings') ? 'setting_key' : 'status_key').') DO UPDATE SET', $query);
             $query = preg_replace('/VALUES\((\w+)\)/', 'excluded.$1', $query);
         }
         $query=preg_replace('/ FOR UPDATE\b/','',$query);
@@ -55,6 +55,7 @@ function statusFixture(bool $catalog = true, bool $editColumns = true): OfferSta
     $pdo->exec('CREATE TABLE offers (id INTEGER PRIMARY KEY, status TEXT, updated_at TEXT, sent_at TEXT, delivered_at TEXT, downloaded_at TEXT, customer_response_at TEXT'.($editColumns?',sent_edit_unlocked_at TEXT,sent_edit_unlocked_by INTEGER':'').')');
     $pdo->exec("INSERT INTO offers (id,status,updated_at,sent_at) VALUES (11,'draft','2026-01-01 10:00:00',NULL),(12,'accepted','2026-01-01 10:00:00','2026-01-01 10:00:00')");
     if ($catalog) { $pdo->exec('CREATE TABLE offer_statuses (status_key TEXT PRIMARY KEY,label TEXT,sort_order INTEGER,is_active INTEGER,is_final INTEGER,reminder_customer_enabled INTEGER,reminder_sales_enabled INTEGER,created_at TEXT,updated_at TEXT)'); }
+    $pdo->exec('CREATE TABLE offer_settings (setting_key TEXT PRIMARY KEY,setting_value TEXT,setting_type TEXT,label TEXT,description TEXT,is_active INTEGER,created_at TEXT,updated_at TEXT)');
     $pdo->queries = []; App\Core\Audit::$events = [];
     return $pdo;
 }
