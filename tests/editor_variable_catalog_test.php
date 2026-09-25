@@ -50,4 +50,15 @@ mailCheck(!str_contains(json_encode($offerText),'PRIVATE_VALUE'),'Catalog does n
 mailCheck(!in_array('{custom.disabled}',array_column($offerText,'token'),true),'Inactive variables excluded');
 mailCheck(in_array('{company.name}',array_column($offerText,'token'),true),'Own company variable remains available in text context');
 mailCheck(!in_array('{custom.transport}',array_column(Catalog::items('lead'),'token'),true),'Custom offer variables not offered in unrelated renderers');
+$cooperation = Catalog::items('cooperation');
+foreach ($offerText as $item) {
+    mailCheck(in_array($item, $cooperation, true), 'Cooperation includes identical offer-text metadata: '.$item['token']);
+}
+$cooperationTokens = array_column($cooperation, 'token');
+foreach (['{offer_number}', '{customer_name}', '{offer_title}', '{custom.transport}'] as $token) {
+    mailCheck(in_array($token, $cooperationTokens, true), 'Cooperation preserves legacy and custom token: '.$token);
+}
+mailSame(count($cooperationTokens), count(array_unique($cooperationTokens)), 'Cooperation has no duplicate variables');
+mailCheck(!in_array('{custom.disabled}', $cooperationTokens, true), 'Cooperation excludes inactive custom variables');
+mailCheck(!str_contains(json_encode($cooperation), 'PRIVATE_VALUE'), 'Cooperation catalog exposes no stored values');
 echo "editor_variable_catalog_test: ok\n";

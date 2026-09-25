@@ -31,6 +31,7 @@ namespace {
         throw new \ErrorException($message, 0, $severity, $file, $line);
     });
     $cases = [
+        ['settings/fuel-surcharges', ['types'=>[], 'fuelBlock'=>null], 'Zuschlagsarten'],
         ['newsletters/index', [], 'Newsletter'],
         ['newsletters/attachments', [], 'Globale Anhänge'],
         ['newsletters/settings', [], 'Newsletter-Einstellungen'],

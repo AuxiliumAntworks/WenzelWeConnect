@@ -1268,3 +1268,12 @@ Die Ausschreibungsübersicht und die Freigabeseite bieten „Meine Freigaben“ 
 Suche nach Ausschreibung/Unternehmen, 25 Treffer je Seite, Sortierung nach Einreichfrist (ohne Frist zuletzt). Der Link öffnet den bestehenden Freigabevorgang mit Dokumentzugriff und Verlauf; dort werden Rechte und Stand erneut geprüft. Keine Nachrichten, Lesebestätigungen oder Statusänderungen beim Öffnen der Übersicht. Keine neue Migration oder Rollenvergabe.
 
 Nachweise: MariaDB prüft persönliche Zuordnung, Mandantengrenzen, aktuelle Rechte, offene Zustände, wörtliche Suchzeichen, Seitengrenzen und rein lesendes Verhalten. Mehrbenutzer-Browserprüfung deckt Einstieg, Öffnen der eigenen Entscheidung, Rechteentzug, Verschwinden abgeschlossener Entscheidungen sowie Desktop/Mobil ab. Lokale Webkopie aktualisiert; kein Produktivrollout.
+
+
+### Ausschreibungsfreigaben im persönlichen Schreibtisch
+
+„Heute dran“ zeigt im lokalen Mandantenpilot die neue Gruppe „Ausschreibungen · Freigabe ausstehend“. Sie enthält persönlich zugewiesene offene Entscheidungen mit aktuellen Ausschreibungs-/Dokumentleserechten und Freigaberecht Stufe 3. Zusätzlich gelten `tenders.view`, aktive Mitgliedschaft und gültiger Arbeitsbereich. Die Anzeige basiert auf derselben Abfrage wie „Meine Freigaben“ und erweitert keine Berechtigung.
+
+„Prüfen“ öffnet den bestehenden Freigabevorgang. Angezeigt werden Ausschreibung, Unternehmen, Regel und Einreichfrist; ohne Frist erscheint „Offen“. Auch zukünftige und überfällige Einreichfristen bleiben in dieser Freigabegruppe mit ihrem tatsächlichen Datum. Die Hinweise lassen sich nicht als dauerhafte Favoriten anheften. Bestehende Aufgaben-, Angebots- und Preisabfragegruppen bleiben erhalten.
+
+Höchstens 20 Freigabehinweise je Abruf; weitere Vorgänge stehen unter Ausschreibungen → Meine Freigaben bereit. Beim Laden oder Aktualisieren verschwinden entschiedene Runden und entzogene Rechte. Es gibt kein automatisches Live-Polling und keinen Versand. Fehler beim Teilabruf kennzeichnen die Übersicht als unvollständig. Keine neue Migration, Rechtevergabe oder Produktivbereitstellung.

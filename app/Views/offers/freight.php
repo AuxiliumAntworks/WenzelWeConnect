@@ -396,4 +396,13 @@
   [zone,row].forEach(el => el && el.addEventListener("change", updatePrice));
   updatePrice();
 })();</script>';
+    if (!empty($freightNextUrl)) {
+        echo '<div class="w-actions uk-margin-top" data-freight-next>';
+        if ($lines && $zones && $customerRows) {
+            echo '<button class="uk-button w-primary" type="submit" name="matrix_submit_action" value="save_offer_matrix_and_next" form="customerMatrixForm"><span uk-icon="arrow-right"></span> Speichern und weiter</button>';
+        } else {
+            echo '<a class="uk-button uk-button-default" href="'.e($freightNextUrl).'">Weiter →</a>';
+        }
+        echo '</div>';
+    }
     page_end();

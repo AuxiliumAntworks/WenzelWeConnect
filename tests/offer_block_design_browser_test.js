@@ -38,8 +38,22 @@ const {chromium} = require('playwright');
   for (const side of ['sender','recipient']) for (const field of ['name','street','zip','city','country']) assert.equal(names.filter(n=>n===`spot_request_ftl_relations[0][${side}_stops][0][${field}]`).length,1,'FTL input occurs once in save form');
   for (const width of [1440,1024,768,390]) {
    await page.setViewportSize({width,height:1100});
+   assert.equal(await page.locator('[data-block-details=text-tools], #blockTextTemplate, .js-insert-text-template').count(),0,'Text tools removed from structured blocks');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${width}: no horizontal overflow`);
-   if (width===390) { const title=await page.locator('.wc-card__title').boundingBox(),actions=await page.locator('.wc-card .w-actions').boundingBox();assert.ok(actions.y>=title.y+title.height,'Mobile navigation below title'); }
+   const surface = await page.locator('[data-block-action-surface]').evaluate(el=>{
+    const reference=document.createElement('div');
+    reference.className='w-offer-action-surface tone-info';
+    document.body.append(reference);
+    const actual=getComputedStyle(el), expected=getComputedStyle(reference);
+    const result={background:actual.backgroundImage,reference:expected.backgroundImage,titleColor:getComputedStyle(el.querySelector('h2')).color};
+    reference.remove();
+    return result;
+   });
+   assert.match(surface.background,/gradient/);
+   assert.equal(surface.background,surface.reference,'Uses the global action surface');
+   assert.equal(surface.titleColor,'rgb(255, 255, 255)','Heading remains readable on the dark surface');
+   assert.equal(await page.getByRole('button',{name:'Bausteinstandard laden',exact:true}).isVisible(),true,`${width}: standard action directly visible`);
+   if (width===390) { const title=await page.locator('[data-block-action-surface] h2').boundingBox(),actions=await page.locator('[data-block-action-surface] .w-actions').boundingBox();assert.ok(actions.y>=title.y+title.height,'Mobile navigation below title'); }
    if (width >= 1024) {
     const bounds = await Promise.all(['from','to'].map(f=>page.locator(`.js-spot-ftl-relations [name$="[${f}_terminal_id]"]`).boundingBox()));
     assert.ok(Math.max(...bounds.map(b=>b.y))-Math.min(...bounds.map(b=>b.y))<2,`${width}: long labels retain aligned controls`);
@@ -60,12 +74,43 @@ const {chromium} = require('playwright');
   assert.equal(submitted.has('intermodal_show_map_pdf'),false);
   for (const mode of ['block-text','block-empty']) {
    await page.goto(`http://layout.test/fixture?mode=${mode}`);
+   assert.equal(await page.locator('[data-block-details=text-tools], #blockTextTemplate, .js-insert-text-template').count(),0,`${mode}: text tools removed`);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${mode}: mobile overflow`);
    if (mode==='block-text') assert.match(await page.locator('textarea[name=content]').inputValue(),/Österreich, Straße, Übergabe/);
    else {assert.equal(await page.locator('.js-spot-ftl-relations [data-intermodal-terminal-fields] select').count(),2);assert.equal(await page.locator('.leaflet-container').count(),0);}
    await page.locator('[data-block-details=advanced-settings] summary').click();
    await page.locator('#blockTitle').fill('Geänderter Titel mit Umlauten');
    assert.equal(await page.locator('#blockTitle').evaluate(el=>el.form.hasAttribute('data-block-edit-form')),true);
+  }
+  const loadStandard = page.getByRole('button',{name:'Bausteinstandard laden',exact:true});
+  assert.equal(await loadStandard.locator('xpath=ancestor::details').count(),0);
+  submitted = undefined;
+  page.once('dialog', dialog => dialog.dismiss());
+  await loadStandard.click();
+  assert.equal(submitted,undefined,'Cancelling must not submit or replace the block');
+  page.once('dialog', dialog => {assert.match(dialog.message(),/Inhalt.*ersetzt/);return dialog.accept();});
+  await loadStandard.click();
+  await page.waitForURL('**/system/offers/block-edit/');
+  assert.equal(submitted.get('offer_id'),'486');
+  assert.equal(submitted.get('id'),'7340');
+  assert.equal(submitted.get('w_save_action'),'load_current_block_template');
+  assert.equal(submitted.get('load_current_block_template'),'1');
+  assert.equal(submitted.has('content'),false,'Reload uses its separate form');
+  await page.addInitScript({path:path.join(__dirname,'../public/assets/admin/country-select.js')});
+  await page.goto('http://layout.test/fixture?mode=block-freight');
+  assert.equal(await page.getByRole('link',{name:'Nächster →',exact:true}).getAttribute('href'),'/system/offers/freight?offer_id=486&block_instance_id=7340','Freight step is reachable even for the last block');
+  for (const name of ['Speichern und weiter','Fertig, Speichern und weiter']) {
+   assert.match(await page.getByRole('button',{name,exact:true}).getAttribute('title'),/Frachtkosten-Seite/);
+  }
+  const picker = page.locator('form[method=get]').filter({has:page.locator('[name=tariff_set_id]')});
+  for (const width of [1440,1024,768,390]) {
+   await page.setViewportSize({width,height:1100});
+   const controls = picker.locator('.w-country-combobox-input, select:not([name=country_code])');
+   assert.equal(await controls.count(),4);
+   const bounds = await controls.evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();return {y:r.y,bottom:r.bottom};}));
+   if (width>=1024) assert.ok(Math.max(...bounds.map(b=>b.y))-Math.min(...bounds.map(b=>b.y))<2,`${width}: matrix controls align despite country hint`);
+   else for (let i=1;i<bounds.length;i++) assert.ok(bounds[i].y>=bounds[i-1].bottom,`${width}: matrix controls stack without overlap`);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${width}: freight picker has no horizontal overflow`);
   }
   assert.deepEqual(errors,[]);
   console.log('offer block design browser tests passed');

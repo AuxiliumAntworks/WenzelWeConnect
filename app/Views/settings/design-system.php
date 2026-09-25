@@ -193,7 +193,7 @@ use App\Admin\Ui;
             <div class="wc-card__header">
                 <div>
                     <h2 class="wc-card__title">Fokusbereich</h2>
-                    <p class="wc-card__subtitle">Verbindliche dunkle Schwerpunktfläche für Identität, Kernfakten und Hauptaktionen einer Detailseite.</p>
+                    <p class="wc-card__subtitle">Verbindliche hellblaue Inhaltsfläche für die wesentliche fachliche Information einer Detailseite.</p>
                 </div>
                 <?= Ui::badge('Global aktiv', 'success', 'check') ?>
             </div>
@@ -214,8 +214,8 @@ use App\Admin\Ui;
             </section>
             <ul class="wc-guideline-list">
                 <li><code>wc-focus-surface</code> wird auf Detailseiten für den wichtigsten fachlichen Überblick verwendet.</li>
-                <li>Der Bereich bündelt Identität, Status, wenige Kernfakten und die häufigsten Aktionen; längere Inhalte bleiben außerhalb.</li>
-                <li>Pro Seite gibt es höchstens einen Fokusbereich. Er ersetzt weder den Seiten-Header noch den Filterbereich.</li>
+                <li>Hintergrund und Rand verwenden die Tokens der Datensatzmarkierung. Dunkle Texte, kein Verlauf und kein Flächenschatten unterscheiden den Inhaltsfokus von Aktionsflächen.</li>
+                <li>Pro Seite gibt es höchstens einen Fokusbereich. Kerninformation und zugehörige Auswahl stehen im Vordergrund; Aktionen ergänzen den Inhalt. Er ersetzt weder Seiten-Header noch Filterbereich.</li>
                 <li>Primäraktionen sind grün, sekundäre Aktionen weiß. Administrative oder seltene Aktionen gehören in ein Mehr-Menü.</li>
                 <li>Vertikale Trennlinien in mehrspaltigen Untermenüs reichen bis zur letzten Zeile der längsten Spalte. Einspaltige Menüs haben keine vertikalen Trennlinien.</li>
                 <li>„In neuem Tab öffnen“ steht rechts im Untermenü als randloses Icon ohne Schatten oder dauerhafte Hintergrundfläche. Dezentes Hover, sichtbarer Tastaturfokus und ausreichend große Klickflächen bleiben erhalten.</li>

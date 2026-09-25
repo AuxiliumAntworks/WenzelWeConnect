@@ -482,15 +482,32 @@
   box-shadow: var(--wc-focus-ring) !important;
 }
 
-.wc-input[disabled],
-.wc-select[disabled],
-.wc-textarea[disabled],
-.wc-design-system .uk-input[disabled],
-.wc-design-system .uk-select[disabled],
-.wc-design-system .uk-textarea[disabled] {
+.wc-input:disabled,
+.wc-select:disabled,
+.wc-textarea:disabled,
+.wc-design-system .uk-input:disabled,
+.wc-design-system .uk-select:disabled,
+.wc-design-system .uk-textarea:disabled {
   background: var(--wc-color-neutral-surface);
-  color: var(--wc-color-text-muted);
+  border-color: var(--wc-color-border);
+  color: var(--wc-color-neutral);
+  -webkit-text-fill-color: currentColor;
+  opacity: 1;
+  box-shadow: none;
   cursor: not-allowed;
+}
+
+/* UIkit setzt für deaktivierte Selects ein eigenes Pfeilbild. Die höhere
+   Spezifität verhindert, dass es nach dem Background-Reset gekachelt wird. */
+.wc-select:disabled:not([multiple]):not([size]),
+.wc-design-system .uk-select:disabled:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: none;
+  padding-inline-end: var(--wc-space-3);
+}
+
+.wc-design-system .w-country-combobox:has(.w-country-combobox-input:disabled)::after {
+  content: none;
 }
 
 .wc-field__help {
@@ -1320,16 +1337,17 @@
   justify-content: flex-end;
 }
 
-/* Dunkler Fokusbereich fuer Identitaet, Kernfakten und Hauptaktionen auf Detailseiten. */
+/* Heller Inhaltsfokus: gemeinsame Datensatzmarkierung, getrennt von Aktionsflächen. */
 .wc-focus-surface {
   display: grid;
   gap: var(--wc-space-4);
   padding: var(--wc-space-4);
-  border: 1px solid var(--wc-color-dark);
+  border: 1px solid var(--wc-color-record-accent);
+  border-inline-start-width: 4px;
   border-radius: var(--wc-radius-lg);
-  background: var(--wc-surface-action-background);
-  color: var(--wc-color-surface);
-  box-shadow: var(--wc-shadow-md);
+  background: var(--wc-color-record-highlight);
+  color: var(--wc-color-dark);
+  box-shadow: none;
 }
 
 .wc-focus-surface__main {
@@ -1348,7 +1366,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--wc-space-2);
-  color: var(--wc-color-primary);
+  color: var(--wc-color-dark);
   font-size: var(--wc-font-size-xs);
   font-weight: var(--wc-font-weight-bold);
   letter-spacing: 0.06em;
@@ -1357,7 +1375,7 @@
 
 .wc-focus-surface__title {
   margin: var(--wc-space-2) 0;
-  color: var(--wc-color-surface);
+  color: var(--wc-color-dark);
   font-size: var(--wc-font-size-lg);
   font-weight: var(--wc-font-weight-heavy);
   line-height: var(--wc-line-height-tight);
@@ -1375,13 +1393,13 @@
 
 .wc-focus-surface__summary,
 .wc-focus-surface__summary a {
-  color: var(--wc-color-surface);
+  color: var(--wc-color-dark);
   font-weight: var(--wc-font-weight-medium);
 }
 
 .wc-focus-surface__meta {
   margin-top: var(--wc-space-3);
-  color: var(--wc-color-surface);
+  color: var(--wc-color-dark);
   font-size: var(--wc-font-size-xs);
   opacity: 0.78;
 }
@@ -1398,7 +1416,7 @@
 }
 
 .wc-focus-surface__actions .wc-button--secondary {
-  border-color: var(--wc-color-surface) !important;
+  border-color: var(--wc-color-record-accent) !important;
   background: var(--wc-color-surface) !important;
   color: var(--wc-color-dark) !important;
   box-shadow: none;

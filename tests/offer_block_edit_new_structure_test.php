@@ -33,8 +33,11 @@ foreach ([
         throw new RuntimeException('cover customer master-data loading missing: '.$coverCustomerLoadInvariant);
     }
 }
+if (str_contains($view, 'Dynamische Kundendaten')
+    || str_contains($view, 'Dieser Systembaustein wird direkt aus dem Kundenstamm')) {
+    throw new RuntimeException('removed dynamic customer data notice must not reappear');
+}
 foreach ([
-    'Dynamische Kundendaten',
     'Vorschau der geladenen Stammdaten',
     'Kundenstamm bearbeiten',
     '$isCoverCustomerBlock',

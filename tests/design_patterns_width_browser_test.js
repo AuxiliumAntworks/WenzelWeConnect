@@ -18,7 +18,7 @@ const {chromium} = require('playwright');
    await page.setViewportSize({width,height:1000});
    await page.goto('http://patterns.test/system/settings/design-patterns');
    assert.equal((await page.locator('main.w-container').boundingBox()).x, 0, `Page stays left aligned at ${width}px`);
-   for (const selector of ['.w-design-patterns__top', '.w-public-hero-pattern', '.wc-filter-surface', '.wc-focus-surface']) {
+   for (const selector of ['.w-design-patterns__top', '.w-public-hero-pattern', '.wc-filter-surface']) {
    if (!await page.locator(selector).count()) await page.evaluate(className => {
     const surface = document.createElement('div'); surface.className = className.slice(1); document.body.append(surface);
    }, selector);

@@ -88,3 +88,10 @@ if (!str_contains($saveService, 'COALESCE(NULLIF(r.row_label,""), NULLIF(l.from_
 }
 
 echo "offer freight new structure test passed\n";
+
+if (!str_contains($view, 'value="save_offer_matrix_and_next" form="customerMatrixForm"')
+    || !str_contains($view, 'data-freight-next')
+    || !str_contains($controller, 'OfferBlockNavigationService::nextUrl')
+    || !str_contains($saveService, "'save_offer_matrix_and_next'")) {
+    throw new RuntimeException('freight continuation must save the matrix and use canonical block navigation');
+}

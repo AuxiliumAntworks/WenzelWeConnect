@@ -44,7 +44,7 @@ if (($argv[1] ?? '')==='alternatives') {
  $connections[]=['id'=>4,'name'=>'Mitte → Nord','terminals'=>array_slice($stations,1)];
 }
 if (($argv[1] ?? '')==='new-offer') { $data=App\Services\IntermodalOfferService::emptyData(); }
-if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spot'], true)) {
+if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spot', 'block-freight'], true)) {
  $automaticIntroTemplateApplied=0;$offerId=486;$blockInstanceId=7340;$prevId=7339;$nextId=7341;
  $isFreightBlock=false;$isCoverCustomerBlock=false;$sentEditOverride=false;$offerCustomerIdForBlock=1;
  $editorKind=($argv[1] ?? '')==='block-text'?'free_text':'intermodal_route';
@@ -62,6 +62,11 @@ if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spo
   $defaultTrailerName=(new App\Services\TransportVehicleService($pdo))->defaultTrailerName();
   $positionParts=[];$loadingUnits=['EUR'=>'Europalette'];$spotDispatcherUsers=[];$selectedSpotDispatcherUserId=0;
  }
+ if (($argv[1] ?? '')==='block-freight') {
+  $isFreightBlock=true;$editorKind='table';$block['block_code']='freight.table';$block['title']='Frachtkosten-Tabelle';
+  $freightMatrixPicker=['ready'=>true,'country_options'=>['AT'=>'AT'],'selected_country'=>'AT','zone_model_options'=>[1=>'Österreich'],'selected_zone_model'=>1,'pallet_options'=>['EUR'=>'Europalette 120 × 80 cm'],'selected_pallet'=>'EUR','weight_options'=>[1=>'EUP * Österreich · 0–1.000 kg'],'selected_set_id'=>1];$nextId=0;
+ }
+ $positionParts=['Angebot', 'Transportleistungen'];
  $textTemplates=[];$globalVariables=[];
  require __DIR__.'/../../app/Views/offers/block-edit.php';exit;
 }

@@ -319,6 +319,8 @@ Der authentifizierte Reporting-Endpunkt schreibt die Rückmeldung vor dem Mailve
 
 ### Variablen direkt im Editor
 
+„Textvorschlag Kooperationsvereinbarung“ in der Bausteinverwaltung bietet denselben vollständigen Variablenkatalog wie „Einleitender Standardtext / Inhalt vor der Struktur“, einschließlich eigener aktiver Variablen. Die bisherigen Platzhalter {offer_number}, {customer_name} und {offer_title} bleiben verfügbar. Weitere Platzhalter bleiben im Entwurf sichtbar und werden bei der PDF-Ausgabe mit dem Angebotskontext aufgelöst.
+
 Für Angebotstexte und Angebots-Mails stehen unter „Wenzel“ die Variablen `{wenzel_aussendienst_name}`, `{wenzel_aussendienst_funktion}`, `{wenzel_aussendienst_anrede}`, `{wenzel_aussendienst_nachname}` und `{wenzel_aussendienst_vorname}` bereit. Sie verwenden den zugeordneten Außendienstkontakt; die Anrede enthält beispielsweise „Herr“ oder „Frau“, keine Briefanrede. Ohne Außendienst gilt der bestehende Innendienst-/Verfasser-Fallback, fehlende Einzelangaben bleiben leer. Auch doppelte Klammern werden unterstützt. Keine Migration erforderlich; nach Bereitstellung der Services offene Editoren neu laden.
 
 - Unterstützte Jodit- und Editor.js-Felder bieten in ihrer Werkzeugleiste **„{ } Variablen“**. Der Dialog sucht in Bezeichnungen, Platzhaltern, Gruppen und Erklärungen. Klick oder Enter fügt den Platzhalter an der Cursorposition ein und ersetzt eine Markierung; Escape schließt ohne Änderung. Die Platzhalter bleiben beim Bearbeiten sichtbar und werden wie bisher beim Versand bzw. Rendern ersetzt.
@@ -326,3 +328,9 @@ Für Angebotstexte und Angebots-Mails stehen unter „Wenzel“ die Variablen `{
 - Zentrale Zuordnung: `app/Services/EditorVariableCatalogService.php`; explizite Feldmetadaten über `data-editor-variables`. Neue Platzhalter nur in den Katalog des tatsächlich unterstützenden Renderers aufnehmen. Die Auswahl liefert Bezeichnungen und Schlüssel, keine aufgelösten Kundendaten oder Geheimnisse. Eigene Textvariablen werden ausschließlich im Angebots-Textkontext angeboten.
 - Bereitstellung: Katalogservice, betroffene Views, `app/Admin/Layout.php` sowie `editor-variables.js/.css`, `editorjs-init.js`, `lead-mail-compose.js` und `newsletters.js` gemeinsam ausliefern. Offene Editorseiten anschließend neu laden. Keine Migration, zusätzliche Berechtigung oder neue externe Runtime-URL erforderlich.
 - Regressionen: `php tests/editor_variable_catalog_test.php` und `node tests/editor_variables_browser_test.js` (lokale Playwright-Installation erforderlich). Die Browserprüfung verwendet die mitgelieferten Editor-Bibliotheken und prüft Markierung, Cursor, Formularwert, Rückgängig, mehrere Editoren, Kontexttrennung, Tastatur und schmale Ansichten.
+
+### Globaler Inhaltsfokus (25.09.2026)
+
+Die gemeinsame Komponente `wc-focus-surface` hebt zentrale fachliche Informationen hellblau hervor. Hintergrund und Rahmen verwenden `--wc-color-record-highlight` und `--wc-color-record-accent`; Aktionsflächen behalten ihren dunklen Verlauf. Verbindliche Definition: `_docs/grafik-und-designregeln.md`, Abschnitt „Fokusbereiche“; sichtbares Beispiel in der Designsystem-Musterseite.
+
+Bei Bereitstellung `public/assets/design-system/wc-design-system.css`, `public/assets/admin/leads.css` und `app/Views/settings/design-system.php` gemeinsam aktualisieren. Offene Seiten neu laden. Stichproben: enthaltene Leistung im Laufzeiten-Baustein, Lead-Überblick und Newsletter-Status; jeweils dunkle, lesbare Texte auf Hellblau und unveränderte Bedienelemente. Keine Migration oder neue Einstellung erforderlich.

@@ -8,18 +8,17 @@
 
     $blockDisplayTitle = trim((string)($block['title'] ?: $block['library_name']));
     $blockContextHint = trim((string)($block['library_name'] ?: $blockDisplayTitle)).' · '.trim((string)($block['group_name'] ?: $block['group_code']));
-    echo '<div class="wc-card uk-margin-bottom"><div class="wc-stack wc-stack--vertical"><div class="wc-stack"><h2 class="wc-card__title">'.e($blockDisplayTitle).'</h2><span class="uk-margin-small-left" data-block-context-info role="img" tabindex="0" aria-label="Bausteininformation: '.e($blockContextHint).'" title="'.e($blockContextHint).'" uk-icon="info" uk-tooltip></span></div><div class="w-actions">';
+    echo '<div class="w-offer-action-surface tone-info uk-margin-bottom" data-block-action-surface><div class="wc-stack wc-stack--vertical"><div class="w-offer-action-surface__identity"><h2>'.e($blockDisplayTitle).'</h2><span class="uk-margin-small-left" data-block-context-info role="img" tabindex="0" aria-label="Bausteininformation: '.e($blockContextHint).'" title="'.e($blockContextHint).'" uk-icon="info" uk-tooltip></span></div><div class="w-actions">';
     echo '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/offers/pdf?id='.(int)$offerId.'" target="_blank" rel="noopener" title="Angebots-PDF öffnen" aria-label="Angebots-PDF öffnen" uk-tooltip><span uk-icon="file-pdf"></span></a>';
     echo '<a class="uk-button uk-button-default" data-offer-overview-back href="/system/offers/show?id='.(int)$offerId.'" title="Öffnet die Übersicht; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a>';
     if ($prevId) echo '<a class="uk-button uk-button-default" href="/system/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$prevId.'">← Vorheriger</a>';
-    if ($nextId) echo '<a class="uk-button uk-button-default" href="/system/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$nextId.'">Nächster →</a>';
+    if ($nextId || $isFreightBlock) echo '<a class="uk-button uk-button-default" href="'.e(\App\Services\OfferBlockNavigationService::nextUrl((int)$offerId, (int)$blockInstanceId, (int)$nextId, $isFreightBlock)).'">Nächster →</a>';
     if ($isFreightBlock) echo '<a class="uk-button w-primary" href="/system/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'"><span uk-icon="table"></span> Matrix laden</a>';
-    echo '</div></div></div>';
     if ((int)($block['block_id'] ?? 0) > 0) {
-        echo '<details class="wc-accordion uk-margin-bottom"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="settings" aria-hidden="true"></span><span class="wc-accordion__title">Bausteinvorlage</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body">';
-        echo '<form method="post" action="/system/offers/block-edit/" class="uk-margin-remove" onsubmit="return confirm(&quot;Aktuelle Bausteinvorlage laden? Der Inhalt dieses Angebotsbausteins wird durch den aktuellen Vorlagenstand ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="w_save_action" value="load_current_block_template"><button class="uk-button uk-button-default" name="load_current_block_template" value="1"><span uk-icon="refresh"></span> Aktuelle Bausteinvorlage laden</button></form>';
-        echo '</div></details>';
+        echo '<form method="post" action="/system/offers/block-edit/" class="uk-margin-remove" onsubmit="return confirm(&quot;Bausteinstandard laden? Der Inhalt dieses Angebotsbausteins wird durch den aktuellen Vorlagenstand ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="w_save_action" value="load_current_block_template"><button type="submit" class="uk-button uk-button-default" name="load_current_block_template" value="1"><span uk-icon="refresh"></span> Bausteinstandard laden</button></form>';
     }
+    echo '</div></div></div>';
+
 
     if ($isFreightBlock) {
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><h3 class="w-section-title uk-margin-remove">Frachtkosten-Matrix laden</h3><p class="w-card-subtitle uk-margin-small-top">Matrix direkt aus diesem Frachtkosten-Baustein öffnen oder vollständig in den Baustein übernehmen.</p></div><a class="uk-button uk-button-default" href="/system/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'">Frachtkosten-Seite öffnen</a></div>';
@@ -28,7 +27,7 @@
         } elseif (empty($freightMatrixPicker['ready'])) {
             echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Keine aktive Tarifmatrix vorhanden. Bitte zuerst eine Tarifmatrix anlegen.</div>';
         } else {
-            echo '<form method="get" action="/system/offers/block-edit/" class="uk-margin-top"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><div class="uk-grid-small uk-flex-bottom" uk-grid>';
+            echo '<form method="get" action="/system/offers/block-edit/" class="uk-margin-top"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><div class="uk-grid-small uk-flex-top" uk-grid>';
             echo '<div class="uk-width-1-5@m"><label>Land</label><select class="uk-select" name="country_code" onchange="const t=this.form.querySelector(&quot;[name=tariff_set_id]&quot;); if(t){t.value=&quot;0&quot;;} const z=this.form.querySelector(&quot;[name=zone_model_id]&quot;); if(z){z.value=&quot;&quot;;} this.form.submit();">';
             foreach (($freightMatrixPicker['country_options'] ?? []) as $code=>$label) echo '<option value="'.e((string)$code).'"'.selected($freightMatrixPicker['selected_country'] ?? '', $code).'>'.e((string)$label).'</option>';
             echo '</select><div class="w-small w-muted uk-margin-small-top">Land aus Destinationen.</div></div>';
@@ -147,16 +146,6 @@
     // v198: Seitenhinweis wird nicht mehr aktiv gepflegt. Der vorhandene Wert bleibt technisch erhalten, ist aber kein UI-Feld mehr.
     echo '<input type="hidden" name="page_hint" value="'.e((string)($block['page_hint'] ?? '')).'">';
     $currentAlign = \App\Services\OfferTextAlignmentService::normalize($blockData['text_align'] ?? ($block['default_text_align'] ?? 'left'));
-    $templateTargetHint = '';
-    if ($textTemplates) {
-        $templateTargetHint = ($editorKind === 'free_text' || $editorKind === 'text')
-            ? 'Fügt nur Text in das Inhaltsfeld ein. Die PDF-Ausrichtung oben bleibt unverändert und steuert den gesamten Baustein.'
-            : 'Fügt nur Text in den einleitenden Text vor dem strukturierten Inhalt ein. Tabelle/Staffelwerte bleiben unverändert.';
-    }
-    $systemVariableChips = ['{customer_name}', '{offer_number}', '{offer.valid_until}', '{wenzel_signatur_innendienst}', '{wenzel_signatur_aussendienst}', '{pdf_pagebreak}'];
-    if (\App\Services\OfferPaymentTermsService::isOfferTermsBlock($block)) {
-        array_unshift($systemVariableChips, \App\Services\OfferPaymentTermsService::customerPaymentTermsVariable());
-    }
     $isPlainTextEditor = ($editorKind === 'free_text' || $editorKind === 'text');
     $deferStructuredPostContent = false;
     if ($editorKind === 'freight_spot') {
@@ -599,7 +588,6 @@ HTML;
         $coverPreviewLines = (array)($coverCustomerPreview['customer_lines'] ?? []);
         $coverPreviewAddress = trim((string)($coverCustomerPreview['address'] ?? ''));
         $coverPreviewEmail = trim((string)(($coverCustomerPreview['contact_email'] ?? '') ?: ($coverCustomerPreview['customer_email'] ?? '')));
-        echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Dynamische Kundendaten</strong><br>Dieser Systembaustein wird direkt aus dem Kundenstamm und den Angebotsdaten erzeugt. Änderungen am Kunden werden beim nächsten Öffnen und bei der PDF-Erstellung berücksichtigt.</div></div>';
         if (!empty($coverCustomerPreview['error']) || !$coverPreviewOffer) {
             echo '<div class="uk-width-1-1"><div class="uk-alert-danger" uk-alert>'.e((string)($coverCustomerPreview['error'] ?? 'Für dieses Angebot konnten keine Kundenstammdaten geladen werden.')).'</div></div>';
         } else {
@@ -678,15 +666,6 @@ HTML;
     }
     echo '</div></div>';
 
-    echo '<details class="wc-accordion" data-block-details="text-tools"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="file-text" aria-hidden="true"></span><span class="wc-accordion__title">Texthilfen &amp; Variablen</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body"><div class="uk-grid-small" uk-grid>';
-    if ($textTemplates) {
-        echo '<div class="uk-width-1-1"><div><label for="blockTextTemplate"><strong>Mustertext einfügen</strong></label><div class="w-small w-muted uk-margin-small-bottom">'.e($templateTargetHint).'</div><div class="uk-grid-small" uk-grid><div class="uk-width-expand"><select class="uk-select js-text-template-select" id="blockTextTemplate"><option value="">Mustertext wählen …</option>';
-        foreach ($textTemplates as $tpl) { echo '<option value="'.(int)$tpl['id'].'" data-content="'.e((string)$tpl['content']).'">'.e($tpl['title']).' · '.e(\App\Services\OfferTextTemplateService::freightTypes()[$tpl['freight_type']] ?? $tpl['freight_type']).'</option>'; }
-        echo '</select></div><div class="uk-width-auto"><button type="button" class="uk-button uk-button-default js-insert-text-template">Text einfügen</button></div></div><div class="w-small w-muted uk-margin-small-top">Mustertexte werden unter Einstellungen → Mustertexte administriert.</div></div></div>';
-    }
-    echo '<div class="uk-width-1-1"><strong>Variablen für Textbereiche</strong><div class="uk-margin-small-top">'; $chips=[]; foreach($globalVariables as $gv){ $chips[]='<code>{'.e($gv['variable_key']).'}</code>'; } foreach($systemVariableChips as $chip){ $chips[]='<code>'.e($chip).'</code>'; } echo implode(' ', array_unique($chips)).'</div></div>';
-    echo '</div></div></details>';
-
     echo '<details class="wc-accordion" data-block-details="advanced-settings"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="settings" aria-hidden="true"></span><span class="wc-accordion__title">Weitere Einstellungen</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label for="blockTitle">Bausteintitel</label><input class="uk-input" id="blockTitle" name="title" value="'.e($block['title']).'" placeholder="z.B. Frachtmatrix Österreich 2026"><div class="w-small w-muted">Erscheint unter der Bausteinbezeichnung in der Angebotsübersicht und wird für PDF/Inhaltsverzeichnis vorbereitet.</div></div>';
     echo '<div class="uk-width-1-2@m"><label for="blockTextAlign">PDF-Textausrichtung</label><select class="uk-select" id="blockTextAlign" name="text_align">';
@@ -708,8 +687,8 @@ HTML;
     echo '<a class="uk-button w-block-action w-block-action--close" href="/system/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="close"></span><span>Schließen</span></a>';
     echo '<button class="uk-button w-block-action w-block-action--save" type="submit" name="save_action" value="save" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'save\';}" title="Speichert und bleibt in diesem Baustein"><span uk-icon="check"></span><span>Baustein speichern</span></button>';
     echo '<button class="uk-button w-block-action w-block-action--overview" type="submit" name="save_action" value="save_overview" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'save_overview\';}" title="Speichert und öffnet die Angebotsübersicht"><span uk-icon="list"></span><span>Speichern und zur Übersicht</span></button>';
-    echo '<button class="uk-button w-block-action w-block-action--next" type="submit" name="save_action" value="save_next" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'save_next\';}" title="Speichert mit aktuellem Status und öffnet den nächsten Baustein"><span uk-icon="arrow-right"></span><span>Speichern und weiter</span></button>';
-    echo '<button class="uk-button w-block-action w-block-action--finish" type="submit" name="save_action" value="finish_save_next" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'finish_save_next\';}" title="Setzt den Status auf fertig, speichert und öffnet den nächsten Baustein"><span uk-icon="check"></span><span>Fertig, Speichern und weiter</span></button>';
+    echo '<button class="uk-button w-block-action w-block-action--next" type="submit" name="save_action" value="save_next" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'save_next\';}" title="'.($isFreightBlock ? 'Speichert mit aktuellem Status und öffnet die Frachtkosten-Seite' : 'Speichert mit aktuellem Status und öffnet den nächsten Baustein').'"><span uk-icon="arrow-right"></span><span>Speichern und weiter</span></button>';
+    echo '<button class="uk-button w-block-action w-block-action--finish" type="submit" name="save_action" value="finish_save_next" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'finish_save_next\';}" title="'.($isFreightBlock ? 'Setzt den Status auf fertig, speichert und öffnet die Frachtkosten-Seite' : 'Setzt den Status auf fertig, speichert und öffnet den nächsten Baustein').'"><span uk-icon="check"></span><span>Fertig, Speichern und weiter</span></button>';
     echo '</div></div></form>';
     echo <<<'HTML'
 <script>
@@ -727,20 +706,6 @@ HTML;
     syncPreview();
   });
 })();
-(function(){
-  const sel=document.querySelector(".js-text-template-select"), btn=document.querySelector(".js-insert-text-template"), ta=document.querySelector(".js-offer-block-content");
-  if(btn&&sel&&ta){
-    btn.addEventListener("click",function(){
-      const opt=sel.options[sel.selectedIndex];
-      if(!opt||!opt.dataset.content){return;}
-      const text=opt.dataset.content;
-      const prefix=ta.value.trim()?"\n\n":"";
-      ta.value=(ta.value||"")+prefix+text;
-      ta.dispatchEvent(new Event("input",{bubbles:true}));
-    });
-  }
-})();
-
 </script>
 <script src="/assets/admin/offer-destination.js?v=2"></script>
 HTML;

@@ -48,8 +48,10 @@ final class WorkspaceController extends AbstractController
                 if($tenant!==null&&$permissions['tenders.view']&&\App\Tenancy\OfferReadMode::enabled()){
                     try{$attention=(new \App\Tenancy\TenantTenderInbox($pdo))->attention((int)$user['id'],$tenant);$items=array_merge($items,$attention['items']);$more=$more||$attention['more'];}
                     catch(\Throwable $e){error_log('Workspace price requests: '.$e->getMessage());$unavailable[]='Preisabfragen';}
+                    try{$attention=(new \App\Tenancy\TenantTenderApprovalInbox($pdo))->attention((int)$user['id'],$tenant);$items=array_merge($items,$attention['items']);$more=$more||$attention['more'];}
+                    catch(\Throwable $e){error_log('Workspace tender approvals: '.$e->getMessage());$unavailable[]='Ausschreibungsfreigaben';}
                 }
-                foreach($items as &$item){$item['overdue']=$item['due_at']!==null&&substr($item['due_at'],0,10)<$now->format('Y-m-d');$item['reason']=$item['type']==='tender_request'?(($item['attention']??'reply')==='review'?'Ergebnisübernahme ausstehend':'Antwort ausstehend'):($item['type']==='offer'?'Freigabe ausstehend':($item['overdue']?'Überfällig':'Heute fällig'));}unset($item);
+                foreach($items as &$item){$item['overdue']=$item['due_at']!==null&&substr($item['due_at'],0,10)<$now->format('Y-m-d');$item['reason']=$item['type']==='tender_request'?(($item['attention']??'reply')==='review'?'Ergebnisübernahme ausstehend':'Antwort ausstehend'):(in_array($item['type'],['offer','tender_approval'],true)?'Freigabe ausstehend':($item['overdue']?'Überfällig':'Heute fällig'));}unset($item);
                 usort($items,static fn($a,$b)=>strcmp($a['due_at']??'9999',$b['due_at']??'9999'));
                 $data=['items'=>$items,'unavailable'=>$unavailable,'more'=>$more,'date'=>$now->format('d.m.Y')];
             } else {

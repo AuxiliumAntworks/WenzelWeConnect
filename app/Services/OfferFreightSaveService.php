@@ -13,7 +13,7 @@ final class OfferFreightSaveService
     {
             $action = (string)($_POST['action'] ?? 'save_line');
             $matrixSubmitAction = (string)($_POST['matrix_submit_action'] ?? '');
-            if (in_array($matrixSubmitAction, ['save_offer_matrix', 'save_offer_matrix_and_close', 'sort_offer_matrix_rows_by_label', 'delete_offer_matrix'], true)) {
+            if (in_array($matrixSubmitAction, ['save_offer_matrix', 'save_offer_matrix_and_next', 'save_offer_matrix_and_close', 'sort_offer_matrix_rows_by_label', 'delete_offer_matrix'], true)) {
                 $action = $matrixSubmitAction;
             }
             if (isset($_POST['move_row_up'])) { $action = 'move_offer_matrix_row'; $_POST['price_row_id'] = $_POST['move_row_up']; $_POST['direction'] = 'up'; }
@@ -430,7 +430,7 @@ final class OfferFreightSaveService
                 redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_row_deleted=1#customer-matrix');
             }
     
-            if (in_array($action, ['save_offer_matrix', 'save_offer_matrix_and_close'], true)) {
+            if (in_array($action, ['save_offer_matrix', 'save_offer_matrix_and_next', 'save_offer_matrix_and_close'], true)) {
                 $saveAndClose = $action === 'save_offer_matrix_and_close';
                 $tariffSetIdForRows = (int)($_POST['tariff_set_id'] ?? 0);
                 if (isset($_POST['matrix_basis_present'])) {
@@ -465,6 +465,10 @@ final class OfferFreightSaveService
                 }
                 if ($tariffSetIdForRows > 0) {
                     \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId, current_user_id());
+                }
+                if ($action === 'save_offer_matrix_and_next') {
+                    $nextBlockId = $blockInstanceId > 0 ? OfferStructureService::nextBlockId($pdo, $offerId, $blockInstanceId) : 0;
+                    redirect(OfferBlockNavigationService::nextUrl($offerId, $blockInstanceId, $nextBlockId, false, true));
                 }
                 if ($saveAndClose) {
                     redirect('/system/offers/show?id='.$offerId.'&freight_matrix_saved=1');

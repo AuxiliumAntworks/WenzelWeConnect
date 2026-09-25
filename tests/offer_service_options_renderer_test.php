@@ -33,6 +33,10 @@ $assert($xpath->query('//select[@name="selected_service_id"]/option')->length ==
 $assert($xpath->query('//select[@data-service-filter="country" and @data-country-select="1" and @disabled]/option[@selected and @value="AT"]')->length === 1, 'Country filter must show the effective country using the common country control.');
 $assert($xpath->query('//select[@data-service-filter="freight-type"]/option[@selected and @value="ltl"]')->length === 1, 'Freight filter differs from the service query.');
 $assert($xpath->query('//select[@data-service-filter="service-type"]/option[@selected and @value="transit_time"]')->length === 1, 'Transit type filter is missing.');
+$assert($xpath->query('//*[@data-transit-time-service-editor]/*[contains(concat(" ",normalize-space(@class)," ")," wc-focus-surface ")]')->length === 1, 'Included service must use exactly one shared focus surface.');
+$assert($xpath->query('//*[@data-transit-time-service-preview]//*[contains(concat(" ",normalize-space(@class)," ")," uk-card ")]')->length === 0, 'Focus surface must not contain nested preview cards.');
+$heading = $xpath->query('//select[@name="selected_service_id"]')->item(0)->getAttribute('aria-labelledby');
+$assert($xpath->query('//*[@id="'.$heading.'"]')->length === 1, 'Included service select must have an accessible heading.');
 $assert(str_contains($transitForm,'data-transit-time-service-preview="1"') && !str_contains($transitForm,'data-transit-time-service-preview="2"'), 'Transit preview bypassed country filter.');
 $central = Renderer::optionsFormHtml(App\Services\OfferServiceOptionsService::formData([], 'service', $block, []));
 $assert(str_contains($central, 'Leistungen übernehmen und bearbeiten') && str_contains($central, 'Ladehilfe') && !str_contains($central,'FTL Extra'), 'Central takeover view changed.');

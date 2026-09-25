@@ -59,6 +59,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
    assert.match(await creator.locator('[data-approval-status]').innerText(),/Offen/);
   };
   const formData=async(page,label)=>page.locator('form').filter({has:page.getByRole('button',{name:label,exact:true})}).evaluate(f=>Object.fromEntries(new FormData(f)));
+  const approvalHints=async page=>{const workspace=await page.locator('#wc-workspace').getAttribute('data-workspace');const response=await page.request.get(base+'/system/workspace/today?'+new URLSearchParams({tenant:'1',workspace}));assert.equal(response.status(),200);return (await response.json()).items.filter(item=>item.type==='tender_approval'&&item.title==='LOCAL-TENDER-'+key);};
   const inboxUrl=base+'/system/tenders/approvals?tenant=1&q='+key;
   await startRound('all');await recipient.goto(base+'/system/tenders?tenant=1');
   await recipient.getByRole('main').getByRole('link',{name:'Meine Freigaben',exact:true}).click();
@@ -66,6 +67,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   assert.match(await recipient.locator('[data-approval-inbox-count]').innerText(),/^1 /);
   for(const width of [1440,390]){await recipient.setViewportSize({width,height:1000});assert.ok(await recipient.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await recipient.getByRole('main').screenshot({path:runtime+'/tender-approval-inbox-'+width+'.png'});}
   await recipient.locator('[data-approval-inbox]').getByRole('link',{name:'LOCAL-TENDER-'+key,exact:true}).click();await recipient.waitForLoadState('networkidle');
+  const hints=await approvalHints(recipient);assert.equal(hints.length,1);assert.equal(new URL(hints[0].url,base).searchParams.get('id'),tenderId);assert.equal(hints[0].reason,'Freigabe ausstehend');
   const staleReject=await formData(recipient,'Ablehnen');
   assert.equal((await blocked.request.get(approvalUrl)).status(),403);
   assert.equal((await recipient.request.get(approvalUrl.replace('tenant=1','tenant=2'))).status(),403);
@@ -78,6 +80,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   await recipient.goto(approvalUrl);const rejection=await formData(recipient,'Ablehnen');
   assert.equal((await recipient.request.post(approvalUrl,{form:{...rejection,note:''}})).status(),422);
   fixture('tenant_tender_actor_fixture.php','approval-revoke');
+  assert.equal((await approvalHints(recipient)).length,0);
   assert.match(await (await recipient.request.get(inboxUrl)).text(),/0 offene Entscheidung/);
   assert.equal((await recipient.request.post(approvalUrl,{form:{...rejection,note:'Requires revision'}})).status(),403);
   fixture('tenant_tender_actor_fixture.php','approval-restore');
@@ -91,6 +94,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   await creator.goto(approvalUrl);assert.equal(await creator.getByRole('button',{name:'Freigeben',exact:true}).count(),0);
   assert.match(await (await recipient.request.get(inboxUrl)).text(),/0 offene Entscheidung/);
   assert.match(await (await creator.request.get(inboxUrl)).text(),/0 offene Entscheidung/);
+  assert.equal((await approvalHints(recipient)).length,0);assert.equal((await approvalHints(creator)).length,0);
   const decisions=await creator.locator('.wc-table').first().innerText();assert.match(decisions,/Nicht mehr erforderlich/);assert.match(decisions,new RegExp(actors.recipient.name));
   assert.match(await creator.getByRole('main').innerText(),/noch nicht eingereicht/);
   const approvalHistory=creator.locator('[data-approval-history]');

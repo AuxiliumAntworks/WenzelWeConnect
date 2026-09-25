@@ -1,1 +1,52 @@
 .w-editor-variable-button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:5px;background:transparent;color:#273044;padding:7px 10px;cursor:pointer;white-space:nowrap;margin:3px}.w-editor-variable-button:hover,.w-editor-variable-button:focus-visible{background:#e8edf3;outline:2px solid #82bc21;outline-offset:-2px}.w-editor-variable-toolbar{padding:4px;border-bottom:1px solid #dfe5ec;background:#f8fafc}.jodit-toolbar__box:has(>.w-editor-variable-button){display:flex;flex-wrap:wrap;align-items:center}.jodit-toolbar__box>.jodit-toolbar-editor-collection{flex:1 1 auto}.w-editor-variable-dialog{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:80vh;padding:18px;border:1px solid #dfe5ec;border-radius:12px;background:#fff;color:#252a35;box-shadow:0 16px 60px #0003;font:14px/1.5 Arial,sans-serif}.w-editor-variable-dialog::backdrop{background:#11142966}.w-editor-variable-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.w-editor-variable-header strong{font-size:18px}.w-editor-variable-header button{background:transparent;border:0;color:#465369;cursor:pointer;padding:6px}.w-editor-variable-dialog input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #bcc6d2;border-radius:6px;font:inherit}.w-editor-variable-results{max-height:50vh;overflow:auto;margin-top:8px}.w-editor-variable-results h3{font:600 12px/1.4 Arial,sans-serif;color:#687385;margin:16px 6px 5px;text-transform:uppercase}.w-editor-variable-choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;padding:9px;border:0;border-radius:6px;background:#fff;color:#252a35;cursor:pointer;font:inherit}.w-editor-variable-choice:hover,.w-editor-variable-choice:focus-visible{background:#f0f5e8;outline:2px solid #82bc21;outline-offset:-2px}.w-editor-variable-choice code{font-size:12px;color:#647084;overflow-wrap:anywhere;white-space:normal}.w-editor-variable-status{font-size:12px;color:#687385;margin-top:8px}
+
+/* Keep the variable tools and block controls inside one editor surface. */
+.w-editorjs-holder:has(> .w-editor-variable-toolbar){
+  padding:0;
+  border-color:var(--w-border,#e7e9ee);
+  box-shadow:none;
+}
+.w-editorjs-holder > .w-editor-variable-toolbar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:48px;
+  padding:7px 12px;
+  border-bottom:1px solid var(--w-border,#e7e9ee);
+  border-radius:13px 13px 0 0;
+  background:var(--w-soft,#f7f8fa);
+}
+.w-editor-variable-toolbar > .w-editor-variable-button{
+  margin:0;
+  padding:6px 11px;
+  min-height:32px;
+  border:1px solid var(--w-border,#e7e9ee);
+  border-radius:8px;
+  background:#fff;
+  color:var(--w-dark,#111429);
+  line-height:1.4;
+  transition:background-color .15s,border-color .15s;
+}
+.w-editor-variable-toolbar > .w-editor-variable-button:hover,
+.w-editor-variable-toolbar > .w-editor-variable-button[aria-expanded="true"]{
+  background:#f0f5e8;
+  border-color:var(--w-primary,#82bc21);
+}
+.w-editorjs-holder:has(> .w-editor-variable-toolbar) > .codex-editor{
+  padding:12px 18px 0 72px;
+}
+.w-editorjs-holder:has(> .w-editor-variable-toolbar) .ce-toolbar__plus:hover,
+.w-editorjs-holder:has(> .w-editor-variable-toolbar) .ce-toolbar__settings-btn:hover{
+  background:#f0f5e8;
+}
+@media(max-width:650px){
+  .w-editorjs-holder:has(> .w-editor-variable-toolbar) > .codex-editor{
+    padding:12px 12px 0 88px;
+  }
+}
+@media(min-width:651px){
+  .w-editorjs-holder:has(> .w-editor-variable-toolbar) .ce-toolbar{
+    left:72px;
+    right:18px;
+  }
+}

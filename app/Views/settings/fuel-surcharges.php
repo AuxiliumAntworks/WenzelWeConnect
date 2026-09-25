@@ -7,9 +7,7 @@ use App\Admin\Ui;
 
 \page_start(
     'Zuschlagsarten',
-    'Zentrale Definitionen für Mehrkosten, Maut, Zusatzleistungen, SVS und Gefahrgut.',
-    null,
-    'Angebote & Preise'
+    'Zentrale Definitionen für Mehrkosten, Maut, Zusatzleistungen, SVS und Gefahrgut.'
 );
 ?>
 

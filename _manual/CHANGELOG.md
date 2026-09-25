@@ -1,3 +1,59 @@
+## 25.09.2026 – Globaler Fokusbereich als hellblaue Inhaltsfläche
+
+`wc-focus-surface` verwendet jetzt das Hellblau und den Randakzent der Datensatzmarkierungen mit dunkler Schrift, verstärktem linkem Rand und ohne Verlauf oder Flächenschatten. Der fachliche Inhalt ist damit von den weiterhin dunklen Aktionsflächen unterscheidbar. Gilt gemeinsam für enthaltene Leistungen, Lead-Überblicke und Newsletter-Status. Lead-spezifische Textfarben sind angepasst; Designregeln und Musterseite aktualisiert. Designsystem-CSS, `admin/leads.css` und Designsystem-View gemeinsam bereitstellen, Browserseiten neu laden; keine Migration oder Änderung der Funktionen. Browserprüfungen sichern Farben, Kontrast, Token-Vererbung und responsive Darstellung.
+
+## 25.09.2026 – Enthaltene Leistung als Fokusbereich
+
+Im Laufzeiten-Baustein werden Auswahl und Beschreibung der enthaltenen Leistung mit der vorhandenen globalen `wc-focus-surface` hervorgehoben. Keine eigenen Farben oder verschachtelten Vorschaukarten. Filter, zulässige Leistungen, Auswahl und Speicherung bleiben unverändert. View `offers/service-options/transit-form.php` bereitstellen und Seite neu laden; keine Migration. Renderer- und Browserregression sichern Struktur, Kontrast und mobile Darstellung ab.
+
+## 25.09.2026 – Deaktivierte Formularfelder beruhigt
+
+Deaktivierte Eingaben verwenden im gemeinsamen Designsystem eine dezente graue Fläche, einen feinen Rahmen und gut lesbare Schrift ohne zusätzliche Transparenz. Deaktivierte Auswahlfelder zeigen keine Dropdown-Pfeile mehr; die Länder-Livesuche blendet im deaktivierten Zustand das Suchsymbol aus. Damit entfällt auch das gekachelte Pfeilmuster der Leistungsfilter. `public/assets/design-system/wc-design-system.css` bereitstellen und Seiten neu laden; keine Migration. Browserregression prüft Darstellung, Feldsperre und erneute Aktivierung auf Desktop und Mobilgeräten.
+
+## 25.09.2026 – Funktionsleiste in den Texteditor integriert
+
+Die Variablenleiste schließt bündig mit dem Editorrahmen ab und verwendet die gemeinsamen Flächen- und Rahmenfarben. Die kompakte Variablen-Schaltfläche erhält einen grünen Aktivzustand; Blockwerkzeuge bleiben innerhalb der Editorfläche. Variablenauswahl und Textverarbeitung bleiben unverändert. `public/assets/admin/editor-variables.css` bereitstellen und offene Seiten neu laden; keine Migration. Browserregression prüft Desktop-/Mobilgeometrie, Blockmenü und Variableneinfügen einschließlich Rückgängig.
+
+## 25.09.2026 – Hauptadresse für Abholung und Lieferung auswählbar
+
+Die Kundenadress-Livesuche im Destinationen-Baustein berücksichtigt jetzt auch die Hauptadresse des ausgewählten Angebotskunden. Zuvor blieb die Trefferliste bei Kunden ohne zusätzliche Adressen leer. Bestehende Zusatzadressfilter, Zugriffsrechte und frei bearbeitbare Adress-Snapshots bleiben erhalten. Suchlogik in `CustomerAddressSearchService` ausgelagert; Controller, Service und Adressformular gemeinsam bereitstellen. Keine Migration. Service-Regressionen prüfen Hauptadresssuche, Kundenbegrenzung und Ausschlüsse; Browserregression prüft die Übernahme beider Adressseiten mit synthetischer Hauptadress-ID. Ablauf und Bereitstellung in Kapitel 26 dokumentiert.
+
+## 25.09.2026 – Formularfelder der Frachtmatrix ausgerichtet
+
+In der Bausteinbearbeitung sind Land, Zonenmodell, Lademittel und Gewicht / Matrix oben bündig ausgerichtet. Der Hinweis unter Land verschiebt die übrigen Felder nicht mehr. View bereitstellen und Seite neu laden; keine Migration. Browserregression prüft die Ausrichtung mit Länder-Livesuche auf Desktop sowie die gestapelte Darstellung auf Mobilgeräten.
+
+## 25.09.2026 – Frachtseite als Schritt nach der Frachtkosten-Tabelle
+
+Weiter-Aktionen in Frachtmatrix-Bausteinen öffnen zuerst die bausteinbezogene Frachtseite. Dort führt „Speichern und weiter“ nach dem Speichern zum nächsten aktiven Baustein oder am Ende zur Angebotsübersicht; ohne Matrix steht ein Weiter-Link bereit. Bestehende Speichern-/Schließen-Aktionen bleiben erhalten. Navigationsservice, betroffene Controller, Speicherservices und Views gemeinsam bereitstellen; keine Migration. Regressionen für Ziele, letzten Baustein, Matrixspeicherung und Angebots-/Bausteinbegrenzung ergänzt. Ablauf in Kapitel 26 dokumentiert.
+
+## 25.09.2026 – Hinweisblock zu dynamischen Kundendaten entfernt
+
+In der Bausteinbearbeitung entfällt der Hinweis „Dynamische Kundendaten“ samt Erklärungstext. Stammdatenvorschau, Kundenstamm-Bearbeitung und dynamische Datenübernahme bleiben erhalten. View bereitstellen, Seite neu laden; keine Migration. Bestehende Strukturregression angepasst.
+
+## 25.09.2026 – Vollständige Variablenauswahl im Kooperationsvorschlag
+
+Der Textvorschlag zur Kooperationsvereinbarung bietet alle Variablen des einleitenden Standardtexts einschließlich eigener aktiver Variablen sowie der bisherigen drei Platzhalter. Gemeinsamer Katalog statt separater eingeschränkter Auswahl; bestehende PDF-Auflösung bleibt erhalten. Service und Bausteinverwaltungs-View bereitstellen, offene Editoren neu laden; keine Migration. Katalogregression prüft Vollständigkeit, Metadaten, Altvariablen, Duplikate und inaktive Variablen. Betriebshinweise in Kapitel 04 ergänzt.
+
+## 25.09.2026 – Bausteinkopf als globale Aktionsfläche
+
+Der obere Bereich mit Bausteintitel (z. B. „Einleitung“) und Aktionen verwendet die globale Detailseiten-Aktionsfläche aus dem Designkatalog einschließlich gemeinsamem Hintergrundverlauf. View bereitstellen und Bearbeitungsseiten neu laden; keine Migration. Browserregression prüft Verlauf, Titelkontrast, mobile Umbrüche und bestehende Aktionen.
+
+## 25.09.2026 – Texthilfen aus allen Angebotsbausteinen entfernt
+
+Der Bereich „Texthilfen & Variablen“ mit Mustertext-Auswahl und Variablenübersicht entfällt in der gemeinsamen Bausteinbearbeitung für alle Bausteintypen. Variablen bleiben direkt über die Editor-Werkzeugleiste verfügbar. View bereitstellen und offene Bearbeitungsseiten neu laden; keine Migration. Layout- und Browserregression entsprechend angepasst.
+
+## 25.09.2026 – Geladene Einleitung vor automatischem Überschreiben geschützt
+
+Beim ausdrücklichen Laden des Bausteinstandards wird für Einleitungsbausteine die aktuelle Angebotsart im neuen Snapshot festgehalten. Damit ersetzt die automatische Einleitung den gerade geladenen Inhalt beim Redirect oder späteren Öffnen nicht erneut. Ein tatsächlicher Wechsel zwischen Standard- und Tagespreisangebot übernimmt weiterhin die zugehörige automatische Einleitung. Regression reproduziert Laden und wiederholte Seitenpflege für beide Angebotsarten sowie den anschließenden Profilwechsel. `OfferBlockTemplateService.php` bereitstellen; keine Migration. Bereits überschriebene Inhalte anschließend über „Bausteinstandard laden“ erneut übernehmen.
+
+## 25.09.2026 – Bausteinstandard direkt laden
+
+Der Button „Bausteinstandard laden“ ist in der Bausteinbearbeitung direkt in der oberen Aktionsleiste sichtbar, statt im eingeklappten Bereich „Bausteinvorlage“. Bestehender POST-Ablauf mit CSRF-Schutz und Rückfrage vor dem Ersetzen bleibt erhalten. View bereitstellen und geöffnete Bearbeitungsseiten neu laden; keine Migration. Browserregression für Desktop/Mobil sowie Abbrechen und bestätigtes Laden ergänzt.
+
+## 24.09.2026 – Ausschreibungsfreigaben im persönlichen Schreibtisch
+
+„Heute dran“ um persönlich zugewiesene offene Ausschreibungsfreigaben ergänzt. Eigene Gruppe mit Regel, Einreichfrist und direktem Prüfzugang; bestehende Gruppen bleiben erhalten. Aktuelle Mandanten-/Dokument-/Freigaberechte gelten auch für diese Hinweise. Maximal 20 Einträge, weitere unter „Meine Freigaben“. Beim erneuten Abruf entfallen abgeschlossene oder nicht mehr berechtigte Entscheidungen. Datenbank-, Mehrbenutzer-API- und responsive Frontendtests ergänzt. Betriebshinweise in Kapiteln 29 und 33; keine Migration, externe Nachricht oder Produktivbereitstellung.
+
 ## 24.09.2026 – Einstellungsmenü entspricht der Einstellungsübersicht
 
 Die Übersicht `/system/settings/offers` ist verbindliche Referenz für Desktop- und Mobilmenü. Gemeinsame Menüview zeigt alle Katalogeinträge einschließlich Logout; mobil sind die vollständigen Einstellungsgruppen erreichbar. Einträge, Ziele, Bezeichnungen und Reihenfolge bleiben aus dem bestehenden Katalog und der Mandantenaufbereitung abgeleitet. Globale Regel in AGENTS.md und Regression für beide Menüvarianten ergänzt. Layout und neue Menüview gemeinsam bereitstellen; keine Migration.
@@ -3199,3 +3255,6 @@ Die MariaDB-Regression prüft Upgrade nach 340, wiederholte Ausführung, doppelt
 Ergänzung zum operativen PDF-Ablauf: Bei angeforderter/erteilter Freigabe liefern auch PDF öffnen und PDF herunterladen den festgehaltenen Stand. Öffnungs- und Downloadrecht bleiben getrennt; keine Neugenerierung aus inzwischen geänderten Darstellungsgrundlagen. HTTP-Test vergleicht diese Bytes mit dem Freigabe-/Archivstand.
 
 Lokaler Initialisierer: Die unabhängig parallel umbenannte Menü-Migration bleibt für Instanzen mit bereits ausgeführtem `036_local_tenant_menu_structure.sql` unter diesem historischen Namen erhalten; neue Instanzen verwenden 037. Keine Änderung von Prüfsummen oder ausgeführten SQL-Inhalten und keine Manipulation der Migrationshistorie.
+## 25.09.2026 – HTTP 500 beim Öffnen der Zuschlagsarten behoben
+
+Die View für `/system/offers/surcharges` ruft `page_start()` jetzt mit Titel und Untertitel auf und verwendet den Standardwert `false` für die kompakte Darstellung. Die bisherigen zusätzlichen Argumente verursachten einen TypeError (`null` statt `bool`). Für die Bereitstellung genügt `app/Views/settings/fuel-surcharges.php`; keine Migration oder Konfigurationsänderung erforderlich. Der View-Vertragstest reproduziert den gemeldeten Fehler vor der Korrektur und sichert den gültigen Aufruf danach ab.

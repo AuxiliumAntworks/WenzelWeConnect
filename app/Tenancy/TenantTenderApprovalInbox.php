@@ -22,4 +22,16 @@ final class TenantTenderApprovalInbox
         $s=$this->pdo->prepare('SELECT a.id,a.tender_id,a.mode,a.created_at,t.title,c.name AS customer_name,t.submission_deadline'.$from.$where.' ORDER BY t.submission_deadline IS NULL,t.submission_deadline,a.id LIMIT 25 OFFSET '.(($page-1)*25));$s->execute($params);
         return ['count'=>$count,'rows'=>$s->fetchAll(PDO::FETCH_ASSOC)];
     }
+    public function attention(int $actor,int $tenant): array
+    {
+        if(!(new TenantTenderWorkspace($this->pdo))->allowed($actor,$tenant))return ['items'=>[],'more'=>false];
+        $result=$this->page($actor,$tenant);$items=[];
+        foreach(array_slice($result['rows'],0,20) as $row){
+            $items[]=['type'=>'tender_approval','id'=>(int)$row['id'],'label'=>'Ausschreibungsfreigabe','title'=>$row['title'],
+                'meta'=>$row['customer_name'].' · '.($row['mode']==='any'?'1 von X':'X von X'),'due_at'=>$row['submission_deadline'],
+                'url'=>'/system/tenders/approval-workflow?'.http_build_query(['tenant'=>$tenant,'id'=>$row['tender_id']])];
+        }
+        return ['items'=>$items,'more'=>$result['count']>20];
+    }
+
 }

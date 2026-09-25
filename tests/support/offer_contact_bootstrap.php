@@ -67,6 +67,11 @@ final class ContactTestPdo extends \Pdo\Sqlite
     public function prepare(string $query, array $options = []): PDOStatement|false {
         $this->queryCount++;
         $query=preg_replace('/ FOR UPDATE\b/', '', $query);
+        // Unique fixture IDs keep the MySQL reload UPDATE limited to one row.
+        if (str_starts_with($query, 'UPDATE offer_block_instances SET ')
+            && str_ends_with($query, ' WHERE id=:id AND offer_id=:offer_id LIMIT 1')) {
+            $query = substr($query, 0, -strlen(' LIMIT 1'));
+        }
         // SQLite expresses MySQL's joined UPDATE as an ID subquery. Preserve the
         // original LEFT JOIN and every offer/enabled/status/classification filter.
         if (preg_match('/^UPDATE offer_block_instances obi\s+LEFT JOIN offer_blocks ob ON ob.id=obi.block_id\s+SET (.*?)\s+WHERE (.*)$/s', $query, $match)) {

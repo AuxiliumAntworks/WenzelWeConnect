@@ -263,3 +263,10 @@ Die Ausschreibungsübersicht und die Freigabeseite bieten „Meine Freigaben“ 
 Suche nach Ausschreibung/Unternehmen, 25 Treffer je Seite, Sortierung nach Einreichfrist (ohne Frist zuletzt). Der Link öffnet den bestehenden Freigabevorgang mit Dokumentzugriff und Verlauf; dort werden Rechte und Stand erneut geprüft. Keine Nachrichten, Lesebestätigungen oder Statusänderungen beim Öffnen der Übersicht. Keine neue Migration oder Rollenvergabe.
 
 Nachweise: MariaDB prüft persönliche Zuordnung, Mandantengrenzen, aktuelle Rechte, offene Zustände, wörtliche Suchzeichen, Seitengrenzen und rein lesendes Verhalten. Mehrbenutzer-Browserprüfung deckt Einstieg, Öffnen der eigenen Entscheidung, Rechteentzug, Verschwinden abgeschlossener Entscheidungen sowie Desktop/Mobil ab. Lokale Webkopie aktualisiert; kein Produktivrollout.
+
+
+## 24.09.2026 – Freigabehinweise im Schreibtisch
+
+Offene persönliche Ausschreibungsentscheidungen sind jetzt in „Heute dran“ eingebunden. `TenantTenderApprovalInbox::attention()` verwendet die bestehende berechtigte Freigabeübersicht, begrenzt auf 20 Hinweise. Aktueller Arbeitsbereich, globales Ausschreibungsleserecht und lokaler Mandantenpilot bleiben Voraussetzung. Hinweise tragen die Regel, Einreichfrist und den direkten Link zum Freigabevorgang. Abgegebene Entscheidungen oder entzogene Rechte verschwinden bei erneuter Abfrage.
+
+Nachweise: MariaDB prüft Empfängerbindung, Obergrenze/Mehranzeige und Rechteentzug. Der Mehrbenutzer-Browsertest ruft die echte lokale Schreibtisch-API vor und nach Entzug sowie abgeschlossener Freigabe ab. Die isolierte Frontendregression prüft eine eigene Gruppe, zukünftige/fehlende/überfällige Fristen, keine doppelten Einträge, HTML-Escaping, fehlende Anheft-/Drag-Aktionen und vier Bildschirmbreiten. Keine zusätzliche Migration oder externe Nachricht.

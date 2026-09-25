@@ -48,6 +48,14 @@ final class EditorVariableCatalogService
 
     public static function items(string $context): array
     {
+        if ($context === 'cooperation') {
+            $items = self::items('offer-text');
+            $used = array_column($items, 'token');
+            foreach (explode(' ', self::KEYS['cooperation']) as $key) {
+                if (!in_array('{'.$key.'}', $used, true)) $items[] = self::item($key);
+            }
+            return $items;
+        }
         $keys = self::KEYS[$context] ?? '';
         $extra = match ($context) {
             'offer-sales' => 'sales.name sales.email mail.to mail.subject',

@@ -10,6 +10,10 @@ const base = path.join(__dirname, '../public');
   page.setDefaultTimeout(10000);
   const errors=[]; page.on('pageerror', e=>errors.push(e.message));
   await page.setContent('<form><textarea id="one"></textarea><textarea id="two"></textarea><textarea id="none"></textarea><textarea id="block" class="uk-textarea"></textarea><button type="submit">Speichern</button></form>');
+  await page.addStyleTag({path:path.join(base,'vendor/uikit/uikit.min.css')});
+  await page.addStyleTag({path:path.join(base,'assets/admin/admin-pro.css')});
+  await page.addStyleTag({path:path.join(base,'assets/design-system/wc-design-system.css')});
+  await page.evaluate(()=>document.body.classList.add('wc-design-system'));
   await page.addStyleTag({path:path.join(base,'vendor/jodit/jodit.min.css')});
   await page.addStyleTag({path:path.join(base,'assets/admin/editor-variables.css')});
   for (const file of ['vendor/jodit/jodit.min.js','vendor/editorjs/editorjs.umd.js','vendor/editorjs/header.umd.js','vendor/editorjs/list.umd.js','assets/admin/editor-variables.js']) await page.addScriptTag({path:path.join(base,file)});
@@ -30,6 +34,28 @@ const base = path.join(__dirname, '../public');
   await page.evaluate(()=>document.dispatchEvent(new Event('DOMContentLoaded')));
   await page.waitForFunction(()=>!!document.querySelector('.w-editor-variable-toolbar button'), null, {timeout:10000}).catch(async e=>{console.error(await page.locator('.w-editorjs-holder').innerHTML(),errors);throw e;});
   assert.equal(await page.locator('[data-editor-variable-button]').count(),3);
+  for (const width of [1280,390]) {
+    await page.setViewportSize({width,height:850});
+    const holder=page.locator('.w-editorjs-holder');
+    const frame=await holder.boundingBox();
+    const toolbar=await holder.locator('.w-editor-variable-toolbar').boundingBox();
+    assert.ok(Math.abs(toolbar.x-frame.x-1)<2 && Math.abs(toolbar.width-frame.width+2)<2,'Toolbar sits flush inside editor border');
+    assert.ok(Math.abs(toolbar.y-frame.y-1)<2,'No inset above toolbar');
+    await holder.locator('.ce-paragraph').click();
+    await holder.locator('.ce-paragraph').hover();
+    const plus=holder.locator('.ce-toolbar__plus');
+    await plus.waitFor({state:'visible'});
+    const control=await plus.boundingBox();
+    assert.ok(control.x>=frame.x && control.x+control.width<=frame.x+frame.width,`Block controls stay inside the editor: ${width} ${JSON.stringify({frame,control})}`);
+    const text=await holder.locator('.ce-paragraph').boundingBox();
+    const settings=await holder.locator('.ce-toolbar__settings-btn').boundingBox();
+    assert.ok(text.x>=settings.x+settings.width,'Text stays clear of block controls');
+    await plus.click();
+    await holder.locator('.ce-popover--opened .ce-popover-item__title').first().waitFor({state:'visible'});
+    await page.keyboard.press('Escape');
+    await holder.screenshot({path:'/tmp/editor-toolbar-'+width+'.png'});
+  }
+
   async function selectText(index,start,end){await page.evaluate(({index,start,end})=>{
     const root=editors[index].editor; root.focus(); const node=root.querySelector('p').firstChild;
     const range=document.createRange();range.setStart(node,start);range.setEnd(node,end);

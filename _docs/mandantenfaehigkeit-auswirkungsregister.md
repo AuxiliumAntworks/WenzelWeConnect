@@ -580,3 +580,6 @@ Nach Ablehnung neue Bearbeitung/Runde möglich, nach Zustimmung weiterhin gesper
 
 
 24.09.2026 – „Meine Freigaben“: persönliche offene Ausschreibungsentscheidungen unter `/system/tenders/approvals`, mit mandantenbezogener Suche/Zählung und 25 Treffern je Seite. `TenantTenderApprovalInbox` prüft aktuelle Ausschreibungs-, Dokument- und Freigaberechte direkt in den Abfragen. Nur neueste offene Runde und eigene offene Entscheidung; keine technischen Schlüssel oder Dokumentmetadaten. Lokale MariaDB-/Mehrbenutzer-Browsernachweise, keine Migration, automatische Rollenvergabe oder externe Zustellung.
+
+
+24.09.2026 – Offene persönliche Ausschreibungsfreigaben im Schreibtisch: bis zu 20 Hinweise aus derselben mandanten- und rechtegeprüften Abfrage wie „Meine Freigaben“. Eigene Anzeigegruppe, tatsächliche Einreichfrist und direkter Prüfzugang; abgeschlossene Entscheidungen/Rechteentzug werden beim nächsten Abruf berücksichtigt. Datenbank-, API-Mehrbenutzer- und responsive Frontendregression ergänzt. Keine Migration, automatische Rollenvergabe oder Zustellung.

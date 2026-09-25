@@ -17,6 +17,7 @@ const {chromium} = require('playwright');
             if (url.pathname === '/system/customer-addresses/search') {
                 queries.push(Object.fromEntries(url.searchParams));
                 const q = url.searchParams.get('q');
+                if (q === 'Hauptadresse') return route.fulfill({json:{ok:true,items:[{id:'main-42',name:'Muster & Partner',customer_name:'Muster & Partner',label:'Hauptadresse',type_label:'Hauptadresse',street:'Hauptstraße 1',zip:'01234',city:'Berlin',country:'DE',display:'Hauptadresse — Hauptstraße 1, 01234 Berlin',subline:'Muster & Partner · K042 · Hauptadresse'}]}});
                 if (q === 'error') return route.fulfill({json:{ok:false,items:[]}});
                 return route.fulfill({json:{ok:true,items:q === 'none' ? [] : [{id:7,name:'Muster & Partner',customer_name:'Muster Partner',label:'Werk <Nord>',type_label:'Abholung',street:'Teststraße 1',zip:'01234',city:'Berlin',country:'DE',display:'Werk <Nord> — Teststraße 1, 01234 Berlin',subline:'Muster & Partner · K007 · Abholung'}]}});
             }
@@ -55,6 +56,23 @@ const {chromium} = require('playwright');
         await search.fill('none'); await card.getByText('Keine passende Adresse gefunden.').waitFor();
         assert.equal(await page.locator('form').evaluate(el=>el.checkValidity()),true,'Optional search cannot block saving manual addresses');
         await search.fill('error'); await card.getByText(/Adresssuche derzeit nicht verfügbar/).waitFor();
+        // Main addresses have a synthetic ID, and both sides must remain independent.
+        for (const side of ['pickup', 'delivery']) {
+            const target = page.locator('[data-destination-prefix="'+side+'"]');
+            await target.getByRole('combobox', {name:'Adresse aus Kundenadressen übernehmen'}).fill('Hauptadresse');
+            await target.locator('.wc-company-picker').getByRole('option').click();
+            assert.equal(queries.at(-1).customer_id,'42');
+            assert.equal(await target.locator('.js-destination-address-value').inputValue(),'main-42');
+            assert.equal(await target.locator('[name="'+side+'_street"]').inputValue(),'Hauptstraße 1');
+            assert.equal(await target.locator('[name="'+side+'_country"]').inputValue(),'DE');
+            assert.match(await target.locator('.wc-company-picker__selected').innerText(),/Hauptadresse/);
+        }
+        await page.locator('[name="delivery_city"]').fill('Manuelles Ziel');
+        assert.equal(await card.locator('[name="pickup_city"]').inputValue(),'Berlin');
+        const saved = await page.locator('form').evaluate(form=>Object.fromEntries(new FormData(form)));
+        assert.equal(saved.pickup_zip,'01234');
+        assert.equal(saved.delivery_city,'Manuelles Ziel');
+        assert.equal(Object.values(saved).includes('main-42'),false,'Main address ID remains transient');
         assert.deepEqual(errors,[]);
         console.log('offer destination picker browser test passed');
     } finally { await browser.close(); }

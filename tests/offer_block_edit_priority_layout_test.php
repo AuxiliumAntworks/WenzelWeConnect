@@ -14,8 +14,6 @@ foreach ([
     'data-priority-step="1"',
     'data-priority-step="2"',
     'data-priority-step="4"',
-    'data-block-details="text-tools"',
-    'Variablen für Textbereiche',
     'data-block-details="advanced-settings"',
     'id="blockEditStatus" name="edit_status"',
 ] as $invariant) {
@@ -29,10 +27,9 @@ $pageBreak = strpos($view, 'name="page_break_mode"');
 $intro = strpos($view, 'data-priority-step="2"');
 $details = strpos($view, "if (\$editorKind === 'scale')");
 $outro = strpos($view, 'data-priority-step="4"');
-$textTools = strpos($view, 'data-block-details="text-tools"');
 $advanced = strpos($view, 'data-block-details="advanced-settings"');
-if ($position === false || $pageBreak === false || $intro === false || $details === false || $outro === false || $textTools === false || $advanced === false
-    || !($position < $pageBreak && $pageBreak < $intro && $intro < $details && $details < $outro && $outro < $textTools && $textTools < $advanced)) {
+if ($position === false || $pageBreak === false || $intro === false || $details === false || $outro === false || $advanced === false
+    || !($position < $pageBreak && $pageBreak < $intro && $intro < $details && $details < $outro && $outro < $advanced)) {
     throw new RuntimeException('offer block priority order is incorrect');
 }
 
@@ -44,12 +41,11 @@ if (str_contains($view, '>Automatische Nummerierung<')) {
     throw new RuntimeException('automatic numbering must be replaced by page-break controls in the position section');
 }
 
-if (str_contains($view, 'data-block-details="text-tools" open')
-    || str_contains($view, 'data-block-details="advanced-settings" open')) {
+if (str_contains($view, 'data-block-details="advanced-settings" open')) {
     throw new RuntimeException('secondary offer block sections must remain collapsed initially');
 }
 
-foreach (['Status &amp; Prüfhinweis', 'name="required_hint"', 'Änderungen sicher übernehmen', 'Wählen Sie, wie es nach dem Speichern weitergehen soll.'] as $removedStatusContent) {
+foreach (['Texthilfen &amp; Variablen', 'data-block-details="text-tools"', 'blockTextTemplate', 'js-insert-text-template', 'Variablen für Textbereiche', 'Status &amp; Prüfhinweis', 'name="required_hint"', 'Änderungen sicher übernehmen', 'Wählen Sie, wie es nach dem Speichern weitergehen soll.'] as $removedStatusContent) {
     if (str_contains($view, $removedStatusContent)) {
         throw new RuntimeException('obsolete status content remains visible: '.$removedStatusContent);
     }

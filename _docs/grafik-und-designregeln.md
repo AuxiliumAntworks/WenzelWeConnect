@@ -1,6 +1,6 @@
 # Grafik- und Designregeln
 
-Stand: 2026-09-22
+Stand: 2026-09-25
 
 Wenzel WeConnect ist eine Arbeitsanwendung. Oberflächen sollen ruhig, scanbar, dicht genug für wiederholte Nutzung und fachlich klar sein.
 
@@ -183,7 +183,7 @@ Verbindliche Muster: `/admin/settings/design-patterns#bereich-tabellenkopf`.
 ### Filter und Suche
 
 - Verbindliche Verlaufsvorlage ist ausschließlich „Aktionsbereich“ auf der Design-Musterseite (`w-offer-action-surface.tone-info`): dunkelblauer 145°-Verlauf (`#111429`, `#171d38` bei 65 %, `#202746`) mit blauem radialem Lichtakzent (`#4da3ff`, 25 %) rechts oben. Kein grüner Auslauf und keine statusabhängigen Hintergrundvarianten.
-- Der gemeinsame Token `--wc-surface-action-background` steuert Detail-Aktionsbereiche, Aktionsflächen (`w-actionbar`), Filterbereiche (`wc-filter-surface`), Fokusbereiche (`wc-focus-surface`), Design-Bereich und Public-Hero-Muster. Statusfarben bleiben auf ihre Statuskennzeichnungen beschränkt.
+- Der gemeinsame Token `--wc-surface-action-background` steuert Detail-Aktionsbereiche, Aktionsflächen (`w-actionbar`), Filterbereiche (`wc-filter-surface`), Design-Bereich und Public-Hero-Muster. Statusfarben bleiben auf ihre Statuskennzeichnungen beschränkt.
 
 - Suche und Filter wirken auf den Gesamtbestand; erst danach wird paginiert.
 - Treffer, Einträge pro Seite und Seitennavigation stehen in dieser Reihenfolge.
@@ -232,14 +232,15 @@ Verbindliches sichtbares Muster: `/admin/settings/design-patterns#bereich-pagini
 
 ### Fokusbereiche
 
-Wichtige Detailseiten dürfen genau einen dunklen Fokusbereich als visuellen und funktionalen Schwerpunkt verwenden. Die globale Komponente heißt `wc-focus-surface`.
+Wichtige Detailseiten dürfen höchstens einen zentralen Fokusbereich für ihre wesentliche fachliche Information verwenden. Die globale Komponente heißt `wc-focus-surface`.
 
-- Der Hintergrund übernimmt über `--wc-surface-action-background` denselben Verlauf wie Aktionsfläche und Filterbereich. Helle Texte und kontrastreiche Bedienelemente bleiben erhalten.
-- Identität, Status und wenige zentrale Kernfakten sind dort direkt sichtbar.
-- Hauptaktionen bleiben dauerhaft sichtbar.
-- Administrative Sonderfunktionen werden eingeklappt oder separat gruppiert.
-- Der Fokusbereich ersetzt weder den Seiten-Header noch den dunklen Filterbereich.
-- Fokusbereiche müssen auf Tablet und Mobil sauber umbrechen.
+- Der Fokusbereich ist eine helle Inhaltsfläche: Hintergrund über `--wc-color-record-highlight`, Rahmen und verstärkter linker Rand über `--wc-color-record-accent`. Damit verwendet er dasselbe Hellblau wie Datensatzmarkierungen. Keine eigenen Farbwerte, kein Verlauf und kein Flächenschatten.
+- Überschrift, Kerninformation, Beschreibung und ergänzende Angaben sind dunkel und gut lesbar. Die Überschrift benennt die konkrete Information, etwa „Enthaltene Leistung“. Farbe ist nur eine zusätzliche Hervorhebung.
+- Fachlich notwendige Auswahlfelder stehen direkt bei der Information; helle Eingabeflächen, sichtbarer Tastaturfokus und bestehende Button-Semantik bleiben erhalten.
+- Informationen haben Vorrang vor Aktionen. Zugehörige Aktionen dürfen ergänzend sichtbar bleiben; administrative Sonderfunktionen werden separat gruppiert.
+- Aktionsflächen und Seitenköpfe behalten ihre eigene Gestaltung. Der Fokusbereich verwendet ausdrücklich nicht `--wc-surface-action-background` und ersetzt weder Seiten-Header noch Filterbereich.
+- Keine verschachtelten Karten oder zusätzlichen dunklen Kopfstreifen im Fokusbereich. Bestehende Statuskennzeichnungen behalten ihre Semantik.
+- Auf Tablet und Mobil umbrechen Inhalte und Aktionen sauber; wesentliche Informationen bleiben direkt sichtbar.
 
 ### Button- und Aktionssemantik
 

@@ -487,12 +487,9 @@ final class OfferBlockEditSaveService
                 redirect('/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&spot_request_disabled=1');
             }
             if (in_array($requestedSaveAction, ['save_next', 'finish_save_next'], true)) {
-                $nextBlockId = \App\Services\OfferStructureService::nextBlockId($pdo, (int)$offerId, (int)$blockInstanceId);
-                if ($nextBlockId > 0) {
-                    $finishQuery = $requestedSaveAction === 'finish_save_next' ? '&previous_completed=1' : '';
-                    redirect('/system/offers/block-edit/?offer_id='.$offerId.'&id='.$nextBlockId.'&saved=1&from_previous=1&previous_id='.(int)$blockInstanceId.$finishQuery);
-                }
-                redirect('/system/offers/show?id='.$offerId.'&saved=1&last_block=1'.($requestedSaveAction === 'finish_save_next' ? '&block_completed=1' : ''));
+                $freightStep = OfferBlockEditorRegistry::isFreightMatrix($block);
+                $nextBlockId = $freightStep ? 0 : OfferStructureService::nextBlockId($pdo, $offerId, $blockInstanceId);
+                redirect(OfferBlockNavigationService::nextUrl($offerId, $blockInstanceId, $nextBlockId, $freightStep, true, $requestedSaveAction === 'finish_save_next'));
             }
             if ($requestedSaveAction === 'save_overview') {
                 redirect('/system/offers/show?id='.$offerId.'&saved=1&block_saved=1');

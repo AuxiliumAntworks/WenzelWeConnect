@@ -64,6 +64,16 @@ final class OfferBlockTemplateService
         }
 
         $data = self::currentLibrarySnapshot($block, $post, $userId);
+        // An explicit intro reload is the chosen content for the current profile.
+        // Otherwise page maintenance treats the fresh snapshot as uninitialized
+        // and immediately replaces it with the automatic text template.
+        if (($block['library_code'] ?? $block['block_code'] ?? '') === 'intro.signature'
+            || ($block['library_group_code'] ?? '') === 'intro'
+            || ($block['block_type'] ?? '') === 'intro_text') {
+            $data['auto_intro_template_profile'] = OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)
+                ? 'daily_price' : 'standard';
+            $data['auto_intro_template_manually_edited'] = true;
+        }
         $content = (string)($block['library_default_content'] ?? '');
         if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
             $data = array_replace($data, [

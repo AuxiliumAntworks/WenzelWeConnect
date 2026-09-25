@@ -86,3 +86,12 @@ Voraussetzungen: aktiver lokaler Mandantenpilot, `tenders.view`, gültiger Arbei
 „Preisabfragen · Ergebnisübernahme ausstehend“ zeigt selbst erstellte interne Anfragen mit einer Antwort des zugeordneten Empfängers. Maßgeblich ist der ursprüngliche Anlagebeleg. Mehrere Antworten erzeugen keinen doppelten Hinweis. „Öffnen“ führt zur Unterhaltung; die Ergebnisübernahme selbst benötigt weiterhin die dort geprüften Schreib- und gegebenenfalls Dokumentrechte. Der Hinweis überträgt keine Rechte und macht den Ersteller nicht zum einzigen zulässigen Bearbeiter.
 
 Unter Ausschreibungen → Meine Preisabfragen → „Meine Anfragen mit Antwort“ steht die vollständige Liste mit Suche und Seiten zur Verfügung. Nach Ergebnisübernahme entfallen Hinweis und Eintrag in dieser Auswahl. Die Empfängeransichten bleiben unverändert. Maximal 20 Hinweise je Gruppe (Antwort beziehungsweise Ergebnisübernahme ausstehend), somit bis zu 40 Preisabfrage-Hinweise pro Abruf. Keine neue Migration oder Zustellung per E-Mail/Push; weiterhin ausschließlich lokaler Pilot.
+
+
+### Ausschreibungsfreigaben im persönlichen Schreibtisch
+
+„Heute dran“ zeigt im lokalen Mandantenpilot die neue Gruppe „Ausschreibungen · Freigabe ausstehend“. Sie enthält persönlich zugewiesene offene Entscheidungen mit aktuellen Ausschreibungs-/Dokumentleserechten und Freigaberecht Stufe 3. Zusätzlich gelten `tenders.view`, aktive Mitgliedschaft und gültiger Arbeitsbereich. Die Anzeige basiert auf derselben Abfrage wie „Meine Freigaben“ und erweitert keine Berechtigung.
+
+„Prüfen“ öffnet den bestehenden Freigabevorgang. Angezeigt werden Ausschreibung, Unternehmen, Regel und Einreichfrist; ohne Frist erscheint „Offen“. Auch zukünftige und überfällige Einreichfristen bleiben in dieser Freigabegruppe mit ihrem tatsächlichen Datum. Die Hinweise lassen sich nicht als dauerhafte Favoriten anheften. Bestehende Aufgaben-, Angebots- und Preisabfragegruppen bleiben erhalten.
+
+Höchstens 20 Freigabehinweise je Abruf; weitere Vorgänge stehen unter Ausschreibungen → Meine Freigaben bereit. Beim Laden oder Aktualisieren verschwinden entschiedene Runden und entzogene Rechte. Es gibt kein automatisches Live-Polling und keinen Versand. Fehler beim Teilabruf kennzeichnen die Übersicht als unvollständig. Keine neue Migration, Rechtevergabe oder Produktivbereitstellung.
