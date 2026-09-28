@@ -324,9 +324,7 @@
     content.append(title, element('span', item.meta, 'wc-agenda__meta'));
     const type = element('span', item.label, 'wc-badge wc-badge--neutral');
     const actions = element('div', undefined, 'wc-actions wc-agenda__actions');
-    const open = element('a', ['offer', 'tender_approval'].includes(item.type) ? 'Prüfen' : 'Öffnen', 'wc-button wc-button--secondary'); open.href = item.url;
-    actions.append(open);
-    if (!['tender_request', 'tender_approval'].includes(item.type)) { actions.append(pinButton(item)); draggable(row, item); }
+    if (!['tender_request', 'tender_approval'].includes(item.type)) { row.classList.add('wc-agenda__row--pinnable'); actions.append(pinButton(item)); draggable(row, item); }
     row.append(date, content, type, actions); return row;
   }
   function renderToday(data, list) {

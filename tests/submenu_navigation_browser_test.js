@@ -34,8 +34,10 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  assert.equal(await header.locator('a[href="/system/settings/offers"]').count(),0,'Settings removed from main navigation');
  await settings.click();await page.waitForURL('**/system/settings/offers');
  await page.goto('http://nav.test/fixture');
- await page.setViewportSize({width:375,height:900});await page.locator('.wc-nav-settings > button').click();await page.locator('#wc-settings-menu').waitFor({state:'visible'});assert.ok(await page.locator('#wc-settings-menu').evaluate(e=>e.scrollWidth<=e.clientWidth),'Mobile settings without overflow');await page.keyboard.press('Escape');await page.locator('#wc-settings-menu').waitFor({state:'hidden'});await page.locator('.w-mobile-btn').click();await page.locator('#w-offcanvas').waitFor({state:'visible'});
+ await page.setViewportSize({width:375,height:900});await page.locator('.w-mobile-btn').click();await page.locator('#w-offcanvas').waitFor({state:'visible'});
+ await page.locator('.wc-nav-settings > button').click();
  await page.locator('#w-offcanvas a.w-submenu-link[href="/system/settings/offers"]').waitFor({state:'visible'});
+ await page.locator('[data-mobile-nav-group="customers"] > summary').click();
  const mobile=page.locator('#w-offcanvas a.w-submenu-new-tab[href="/system/customers"]');await mobile.scrollIntoViewIfNeeded();const size=await mobile.boundingBox();assert.ok(size.width>=44&&size.height>=44,'Mobile target 44px');
  const mobilePage=context.waitForEvent('page');await mobile.focus();await page.keyboard.press('Enter');const target=await mobilePage;await target.waitForLoadState();await target.close();assert.equal(await page.locator('#draft').inputValue(),'Entwurf erhalten');
  assert.equal(await page.locator('.uk-offcanvas-bar').evaluate(e=>e.scrollWidth<=e.clientWidth),true,'Mobile menu without horizontal overflow');

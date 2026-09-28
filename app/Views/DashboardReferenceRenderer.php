@@ -18,7 +18,7 @@ final class DashboardReferenceRenderer
         $error = trim((string)($fuelData['error'] ?? ''));
 
         echo '<div class="uk-margin-large-top" id="treibstoffpreise">';
-        echo '<div class="w-section-head"><div><h2 class="uk-margin-remove">Treibstoffpreise aktuell</h2><div class="w-muted">BMWET-Daten · letzte 5 Wochen auf dem Dashboard</div></div><div class="w-actions">';
+        echo '<div class="w-section-head"><div><h2 class="uk-margin-remove">Treibstoffpreise aktuell</h2><div class="w-muted">BMWET-Daten · <span class="w-dashboard-fuel-history-label">letzte 5 Wochen auf dem Dashboard</span><span class="w-dashboard-fuel-current-label">aktueller Eintrag</span></div></div><div class="w-actions">';
         if ($canRefresh) {
             echo '<a class="uk-button uk-button-default uk-button-small" href="'.e($refreshHref).'"><span uk-icon="refresh"></span> Aktualisieren</a>';
         }
@@ -39,7 +39,7 @@ final class DashboardReferenceRenderer
         if ($fetchedAt !== '') { $meta[] = 'Zuletzt eingelesen: '.date('d.m.Y H:i', strtotime($fetchedAt) ?: time()).' Uhr'; }
         $meta[] = $isStale ? 'Cache älter als 1 Stunde / Fallback' : 'Cache aktuell';
         echo '<div class="uk-card-header"><div class="w-small w-muted">'.e(implode(' · ', $meta)).'</div></div>';
-        echo '<div class="w-table-wrap"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Stichtag</th><th class="uk-text-right">Diesel</th><th class="uk-text-right">Eurosuper 95</th><th class="uk-text-right">Super Plus</th><th class="uk-text-right">Heizöl Extraleicht<br><span class="w-small w-muted">ab 2.000 Liter</span></th><th class="uk-text-right">Heizöl Extraleicht<br><span class="w-small w-muted">Tankstelle</span></th></tr></thead><tbody>';
+        echo '<div class="w-table-wrap"><table class="uk-table uk-table-divider uk-table-small uk-table-middle w-dashboard-fuel-table"><thead><tr><th>Stichtag</th><th class="uk-text-right">Diesel</th><th class="uk-text-right">Eurosuper 95</th><th class="uk-text-right">Super Plus</th><th class="uk-text-right">Heizöl Extraleicht<br><span class="w-small w-muted">ab 2.000 Liter</span></th><th class="uk-text-right">Heizöl Extraleicht<br><span class="w-small w-muted">Tankstelle</span></th></tr></thead><tbody>';
         $count = 0;
         foreach ($rows as $row) {
             if ($maxRows > 0 && $count++ >= $maxRows) { break; }

@@ -10,12 +10,13 @@ const {chromium} = require('playwright');
   const context = vm.createContext({});
   vm.runInContext(source.slice(source.indexOf('  function paginationHtml(meta){'), source.indexOf('  function renderSearchResult')), context);
   const pager = context.paginationHtml({total:328, page:1, pages:14, from:1, to:25, per_page:25});
+  const phpPager = require('node:child_process').execFileSync('php', ['-r', 'require $argv[1]; echo App\\Views\\PaginationRenderer::render([], \"/system/offers\", [\"total\"=>356,\"page\"=>1,\"pages\"=>15,\"per_page\"=>25]);', path.join(__dirname, '../app/bootstrap.php')], {encoding:'utf8'});
   const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
   try {
     const page = await browser.newPage();
-    for (const width of [1280, 768, 390, 320]) {
+    for (const width of [1280, 768, 640, 474, 390, 320]) {
       await page.setViewportSize({width, height:900});
-      await page.setContent('<body class="wc-design-system"><div id="standalone">'+pager+'</div><div class="uk-card uk-card-default uk-card-body w-card"><div id="top">'+pager+'</div><div id="bottom"></div></div><div class="wc-card"><div id="modern">'+pager+'</div></div></body>');
+      await page.setContent('<body class="wc-design-system"><div id="offers">'+phpPager+'</div><div id="standalone">'+pager+'</div><div class="uk-card uk-card-default uk-card-body w-card"><div id="top">'+pager+'</div><div id="bottom"></div></div><div class="wc-card"><div id="modern">'+pager+'</div></div></body>');
       for (const file of ['vendor/uikit/uikit.min.css', 'assets/admin/admin-pro.css', 'assets/design-system/wc-design-system.css']) {
         await page.addStyleTag({path:path.join(__dirname, '../public', file)});
       }
@@ -30,13 +31,37 @@ const {chromium} = require('playwright');
       }
       assert.equal(await page.locator('#standalone .wc-pagination').evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `No overflow at ${width}px`);
+      if (width <= 640) {
+        for (const id of ['offers', 'standalone', 'top', 'bottom', 'modern']) {
+          const geometry = await page.locator('#'+id+' .wc-pagination').evaluate(el => {
+            const rect = selector => el.querySelector(selector).getBoundingClientRect().toJSON();
+            const label=el.querySelector('label'), range=document.createRange();
+            range.selectNodeContents(Array.from(label.childNodes).find(n=>n.nodeType===Node.TEXT_NODE && n.textContent.trim()));
+            return {bar:el.getBoundingClientRect().toJSON(), meta:rect('.wc-pagination__meta'), label:range.getBoundingClientRect().toJSON(), select:rect('select'), links:rect('.wc-pagination__links')};
+          });
+          assert.ok(geometry.label.bottom <= geometry.select.top, 'Label above selection at '+width);
+          assert.ok(Math.abs(geometry.label.left-geometry.select.left)<1, 'Label aligned with selection');
+          assert.ok(geometry.meta.right<=geometry.label.left && geometry.meta.top>=geometry.label.top && geometry.meta.bottom<=geometry.select.bottom, 'Count shares the first row with size control');
+          assert.ok(geometry.links.top>=geometry.select.bottom, 'Page buttons follow on second row');
+          if (width >= 390) assert.ok(geometry.bar.height<150, 'Compact two-row pagination under 150px');
+        }
+        if ([320,390,474].includes(width)) await page.screenshot({path:'/tmp/weconnect-pagination-mobile-'+width+'.png'});
+      } else {
+        const geometry = await page.locator('#standalone .wc-pagination__size').evaluate(el => {
+          const range=document.createRange();
+          range.selectNodeContents(Array.from(el.querySelector('label').childNodes).find(n=>n.nodeType===Node.TEXT_NODE && n.textContent.trim()));
+          const label=range.getBoundingClientRect(), select=el.querySelector('select').getBoundingClientRect();
+          return {labelRight:label.right, selectLeft:select.left, labelTop:label.top, selectBottom:select.bottom};
+        });
+        assert.ok(geometry.labelRight<=geometry.selectLeft && geometry.labelTop<geometry.selectBottom, 'Desktop/tablet label remains beside selector');
+      }
       await page.locator('#top select').focus();
       assert.equal(await page.locator('#top select').evaluate(el => el === document.activeElement), true);
       if (width === 1280) await page.screenshot({path:require('node:os').tmpdir()+'/weconnect-pagination-card.png'});
     }
     // Check the actual contact view, not just isolated component markup.
     const html = require('node:child_process').execFileSync('php', [path.join(__dirname, 'support/customer_contact_list_page.php')], {encoding:'utf8'});
-    for (const width of [1280, 768, 390, 320]) {
+    for (const width of [1280, 768, 640, 474, 390, 320]) {
       await page.setViewportSize({width, height:900});
       await page.setContent(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<link\b[^>]*>/gi, ''));
       for (const file of ['vendor/uikit/uikit.min.css', 'assets/design-system/wc-design-system.css', 'assets/admin/admin-pro.css']) {

@@ -221,6 +221,8 @@ Verbindliches sichtbares Muster: `/admin/settings/design-patterns#bereich-pagini
 ### Navigation
 
 - Hauptnavigation bleibt kompakt und fachlich gruppiert.
+- In der mobilen Navbar stehen Logo, Mandantenumschaltung und Hauptmenü-Schalter. Die übrigen Aktionsicons stehen im mobilen Hauptmenü; beim Wechsel zum Desktop kehren dieselben Bedienelemente in die Navbar zurück. Das Logo bleibt innerhalb der verfügbaren Breite, alle Aktionsflächen sind mindestens 44 × 44 px groß. Menüeinträge und Berechtigungen bleiben unverändert; auch die Mandantenauswahl öffnet innerhalb des Viewports.
+- Mobile Hauptpunkte verwenden kompakte dunkle Menüzeilen (`wc-mobile-nav`) mit kleinen Icons, dezenter Trennung und eingerückten Unterpunkten. Dashboard, WeMail und Umsätze sind gleichwertige direkte Hauptpunkte. Aufklappbare Navigationsgruppen bleiben native `details`/`summary`; die hellen `wc-accordion`-Inhaltskarten werden hier gemäß der beauftragten Menügestaltung nicht verwendet.
 - Die Navbar bleibt auf Desktop und Mobilgeräten am oberen Viewportrand stehen; der Seiteninhalt scrollt darunter durch. Sie behält im normalen Layout ihren Platz, damit der Seitenanfang sichtbar bleibt. Untermenüs öffnen unterhalb der Navbar; mobile Offcanvas-Menüs liegen darüber. Die gemeinsame Umsetzung liegt in `public/assets/admin/navigation-panel.css`.
 - Administrative Detailpunkte gehören in Einstellungen oder in fachlich passende Unterbereiche.
 - Seltene oder administrative Aktionen werden in einen getrennten Verwaltungsbereich oder ein geordnetes Mehr-Menü verschoben.

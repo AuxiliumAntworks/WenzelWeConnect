@@ -2219,17 +2219,22 @@
   .wc-page-header__actions > * { width: 100%; }
   .wc-pagination,
   .wc-design-system .w-paginationbar {
-    grid-template-columns: 1fr;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     padding: var(--wc-space-3);
   }
   .wc-pagination__size,
-  .wc-design-system .w-pagination-size {
-    justify-content: space-between;
+  .wc-design-system .w-pagination-size,
+  .wc-pagination__size label:has(select),
+  .wc-design-system .w-pagination-size label:has(select) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--wc-space-1);
   }
   .wc-pagination__links,
   .wc-design-system .w-pagination-links {
-    grid-column: auto;
+    grid-column: 1 / -1;
     justify-content: flex-start;
   }
   .wc-pagination__link--direction span:not([aria-hidden]) { display: none; }
@@ -3626,7 +3631,7 @@ body.wc-design-system { background: var(--wc-color-background); }
 .wc-agenda__group-title { display: flex; align-items: center; gap: var(--wc-gap-inline); margin: 0 0 var(--wc-gap-inline); font-size: var(--wc-font-size-sm); }
 .wc-agenda__count { color: var(--wc-color-text-muted); font-size: var(--wc-font-size-sm); font-weight: var(--wc-font-weight-semibold); font-variant-numeric: tabular-nums; }
 .wc-agenda__list { list-style: none; padding: 0; margin: 0; }
-.wc-agenda__row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto auto; align-items: center; gap: var(--wc-gap-block); padding: var(--wc-gap-field) var(--wc-gap-inline); border-bottom: 1px solid var(--wc-color-border); }
+.wc-agenda__row { position: relative; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto auto; align-items: start; gap: var(--wc-gap-block); padding: var(--wc-gap-field) var(--wc-gap-inline); border-bottom: 1px solid var(--wc-color-border); }
 .wc-agenda__row:hover { background: var(--wc-color-surface-subtle); }
 .wc-agenda__row > .wc-badge { justify-self: start; }
 .wc-agenda__when { display: grid; gap: var(--wc-space-1); font-size: var(--wc-font-size-sm); font-weight: var(--wc-font-weight-semibold); font-variant-numeric: tabular-nums; }
@@ -3634,9 +3639,11 @@ body.wc-design-system { background: var(--wc-color-background); }
 .wc-agenda__content { display: grid; gap: var(--wc-space-1); min-width: 0; }
 .wc-agenda__title { color: var(--wc-color-dark); font-size: var(--wc-font-size-sm); font-weight: var(--wc-font-weight-semibold); overflow-wrap: anywhere; line-height: var(--wc-line-height-normal); }
 .wc-agenda__title:hover { color: var(--wc-color-dark); text-decoration: underline; }
-.wc-agenda__title:focus-visible { outline: none; box-shadow: var(--wc-focus-ring); }
+.wc-agenda__title::after { content: ''; position: absolute; inset: 0; }
+.wc-agenda__title:focus-visible { outline: none; }
+.wc-agenda__title:focus-visible::after { box-shadow: var(--wc-focus-ring); }
 .wc-agenda__meta { font-size: var(--wc-font-size-xs); color: var(--wc-color-text-muted); overflow-wrap: anywhere; line-height: var(--wc-line-height-normal); }
-.wc-agenda__actions { flex-wrap: nowrap; }
+.wc-agenda__actions { position: relative; z-index: 1; flex-wrap: nowrap; align-self: start; }
 .wc-agenda__more { margin-top: var(--wc-gap-inline); }
 @media (max-width: 1000px) {
   .wc-agenda__row { grid-template-columns: 6.5rem minmax(0, 1fr) auto; }
@@ -3648,8 +3655,8 @@ body.wc-design-system { background: var(--wc-color-background); }
   .wc-agenda__when { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--wc-gap-inline); }
   .wc-agenda__row > .wc-badge { grid-column: 2; grid-row: 1; }
   .wc-agenda__content { grid-column: 1 / -1; grid-row: 2; }
-  .wc-agenda__actions { grid-column: 1 / -1; grid-row: 3; }
-  .wc-agenda__actions > .wc-button:not(.wc-button--icon) { flex: 1 1 0; }
+  .wc-agenda__row--pinnable .wc-agenda__content { padding-right: calc(44px + var(--wc-gap-inline)); min-height: 44px; }
+  .wc-agenda__actions { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
 }
 
 /* Shared personal workspace surfaces, composed with standard wc-button/input/badge. */

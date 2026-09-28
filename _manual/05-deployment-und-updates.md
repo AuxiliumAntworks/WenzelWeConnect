@@ -1,5 +1,21 @@
 # Deployment, Migrationen und Tests
 
+## 28.09.2026 – Lead-Ereignis und Außendienstinformation nach Angebotsversand
+
+Nach Migration 057 zusätzlich `tools/local-test/tenant-offer-sent-followups.sql` als Migration 058 ausführen. Sie ergänzt die eindeutige Mandant-/ID-Bindung von `tenant_offer_deliveries` und legt `tenant_offer_sent_notifications` an. `TenantOfferSentLead`, `TenantOfferSentNotification`, den angepassten `TenantOfferDelivery`, Controller und View sowie `tools/process-tenant-offer-sent-notifications.php` gemeinsam bereitstellen. Anschließend den Worker minütlich als PHP-CLI-Aufgabe einrichten.
+
+Vor Aktivierung Einstiegsdomain, Mandantenabsender/-transport, aktive Außendienstzuordnungen und den persönlichen Schalter „Außendienstinformation nach Kundenversand“ prüfen. Lead-Ereignis und Benachrichtigungsaufträge entstehen atomar mit bestätigtem Versand, Versandarchiv und Audit. Der externe Folgetransport erfolgt nach dem Commit. `sending`/`uncertain` nie automatisch wiederholen. Nach Code-Rollback die Nachweistabelle und Lead-Ereignisse erhalten und den Worker deaktivieren.
+
+Regression: `php tests/tenant_offer_workflow_mariadb_test.php`, `php tests/tenant_route_policy_test.php`, `php tests/router_declarative_permissions_test.php` und der lokale Angebots-Browserlauf. Die lokale Migration ist installiert; Produktivmigration, reale Mailabnahme und Produktivbereitstellung stehen aus.
+
+## 28.09.2026 – Angebotsfreigabebenachrichtigungen je Mandant
+
+Nach Migration 056 zusätzlich `tools/local-test/tenant-offer-approval-notifications.sql` als Migration 057 ausführen. Sie legt `tenant_offer_approval_notifications` an. `TenantOfferApprovalNotification`, den angepassten Freigabeworkflow, Controller und View sowie den CLI-Worker `tools/process-tenant-offer-approval-notifications.php` gemeinsam bereitstellen. Anschließend den Worker minütlich als PHP-CLI-Aufgabe einrichten; er benötigt keinen HTTP- oder Cron-Schlüssel.
+
+Vor Aktivierung Einstiegsdomain, Absender und Mailtransport jedes Mandanten sowie die persönlichen Schalter „Freigabe angefordert“ und „Freigabe erteilt“ prüfen. Anforderungen gehen an die ausdrücklich gewählten Prüfer; nach vollständiger Freigabe werden Anforderer und aktuelle Angebots-Außendienstzuordnungen benachrichtigt. Aktive Mitgliedschaft und wirksame Objekt-/Aktionsrechte werden unmittelbar vor dem Versand erneut geprüft. Der Ablauf verwendet keine globalen Mail-/Microsoft-Fallbacks und derzeit bewusst keine globalen HTML-Vorlagen.
+
+`tenant_offer_approval_notifications`, Freigaben, unveränderliche Freigabe-PDFs und Workflow-Audit konsistent sichern. `pending` mit hohem Alter sowie `failed`, `sending` und `uncertain` überwachen; `sending`/`uncertain` niemals automatisch wiederholen. Nach Code-Rollback die Nachweistabelle erhalten und den neuen Worker deaktivieren. Regression: `php tests/tenant_offer_workflow_mariadb_test.php`, `php tests/offer_approval_controller_test.php`, `php tests/tenant_route_policy_test.php`, `php tests/router_declarative_permissions_test.php` und der lokale Angebots-Browserlauf. Keine echte Nachricht im lokalen Testbetrieb.
+
 ## 28.09.2026 – Interner Angebotsversand je Mandant
 
 Nach Migration 055 zusätzlich `tools/local-test/tenant-offer-internal-deliveries.sql` als Migration 056 ausführen. Sie legt `tenant_offer_internal_deliveries` an. `TenantOfferInternalDelivery`, `TenantOfferInternalDeliveryController`, View, deklarative GET-/POST-/Klärungsroute und die aktualisierten Frontend-/Betriebsunterlagen gemeinsam bereitstellen. Neue Rollenrechte entstehen nicht: Versand benötigt `offers.mail` und `action.offers.internal.send`; Klärung zusätzlich den vorhandenen Scope `offers.delivery.reconcile` auf Stufe 3. Der ausgewählte Empfänger benötigt aktive Mitgliedschaft im selben Mandanten und `action.offers.pdf.open` am konkreten Angebot.

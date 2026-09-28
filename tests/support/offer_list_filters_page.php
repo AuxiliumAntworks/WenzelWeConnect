@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+namespace App\Auth { final class Auth { public static function can(string $permission): bool { return $permission === 'offers.analytics' && empty($_GET['no_analytics']); } } }
 namespace App\Services { final class SalesAssignmentPolicy { public static function canManage(): bool { return empty($_GET['no_manage']); } } }
 namespace {
 require __DIR__.'/../../app/bootstrap.php';
@@ -11,6 +12,7 @@ function wenzel_admin_list_return_url($uri,$allowed,$fallback):string {return $u
 function wenzel_admin_pagination_controls(array $state):string {return '';}
 $_SESSION=[];
 parse_str($argv[1]??'',$_GET);$_SERVER['REQUEST_URI']='/system/offers?'.http_build_query($_GET);
+$tenantId=(int)($_GET['tenant']??0);$tenant=['name'=>'Testmandant'];$canCreateTenantOffer=empty($_GET['no_create']);
 $title='Angebote';$subtitle='';$scope=$_GET['scope']??'all';$offerListScope=null;$approvalScopeActive=false;$approvalSchemaReady=true;$approvalContactIds=[];$approvalContactLabels=[];
 $q=$_GET['q']??'';$status=$_GET['status']??'';$offerCompanyId=(int)($_GET['offer_company_id']??0);$offerCompanies=[['id'=>1,'name'=>'Wenzel Logistics']];$statusOptions=['draft'=>'Entwurf','sent'=>'Versendet'];$total=0;$offers=[];$pagination=['per_page'=>25];
 if (!empty($_GET['layout_rows'])) {

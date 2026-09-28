@@ -1,3 +1,85 @@
+## 28.09.2026 – Kompaktere mobile Paginierung
+
+Bis 640 Pixel steht „Einträge pro Seite“ oberhalb des Auswahlfelds rechts neben der Trefferzahl. Die Seitenlinks bleiben in einer gemeinsamen Zeile darunter, mit Umbruch bei Platzmangel. Die gemeinsame Komponente unterstützt sowohl separate Labels im PHP-Renderer als auch das umschließende Label der dynamischen Ansprechpartnerliste. Desktop-/Tabletaufteilung und Bedienverhalten bleiben erhalten.
+
+`public/assets/design-system/wc-design-system.css` bereitstellen; die vorhandene Asset-Versionierung übernimmt die Aktualisierung. Keine Migration oder Konfiguration. Browserregression bei 320/390/474/640/768/1280 Pixeln für den PHP-Renderer, dynamische Paginierung und echte Ansprechpartneransicht bestanden; mobile Labelposition, gemeinsame obere Zeile, Höhe und Überlauf geprüft und visuell kontrolliert. Bestehende Kunden-/Ansprechpartner-Paginierungstests bestanden. Lokal umgesetzt und geprüft; noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Folgeaktionen nach bestätigtem Angebots-PDF-Versand mandantenbezogen
+
+Ein bestätigter PDF-Kundenversand legt jetzt atomar mit Angebotsstatus, Versandarchiv und Audit ein abgeschlossenes mandantenbezogenes Lead-Ereignis sowie dauerhafte Informationsaufträge für aktuelle Angebots-Außendienstzuordnungen an. Das gilt ebenso, wenn ein ungewisser Versand nach externer Prüfung als versendet bestätigt wird. Wiederholte Aufrufe erzeugen weder Lead noch Informationsauftrag doppelt.
+
+Migration `058_local_tenant_offer_sent_followups.sql` ergänzt `tenant_offer_sent_notifications`. Empfänger, Betreff und Nachrichtentext-Hash werden gespeichert, Nachrichtentext und PDF nicht. Vor dem Transport werden Benutzer, Mitgliedschaft, Zuordnung, `action.offers.view`, persönliche Präferenz `offer_sent`, Kundenempfänger und bestätigter Versand erneut geprüft. Versand erfolgt erst nach dem Commit ausschließlich über Mandantenabsender und Mandantentransport; globale Vorlagen und globale Mail-/Microsoft-Fallbacks werden nicht verwendet.
+
+`tools/process-tenant-offer-sent-notifications.php` verarbeitet höchstens 50 noch nicht begonnene `pending`-Aufträge je Lauf. `sending` und `uncertain` werden nicht automatisch wiederholt. MariaDB-Workflow einschließlich Opt-out, Worker, ungewissem Transport, Rollback und Klärungs-Replay sowie echte responsive Browserprüfung des Lead-Ereignisses bestanden. Migration 058 lokal installiert; keine reale Nachricht, Produktivmigration oder Produktivbereitstellung.
+
+## 28.09.2026 – Mobile Angebotsaktionen ausgerichtet
+
+„Suche & Filter“ ist in der Angebotsübersicht vertikal zentriert. Die mobilen Ansichts- und Aktionsbuttons einschließlich „Angebot anlegen“ sowie die Filteraktionen stehen in zwei Spalten; längere Beschriftungen dürfen umbrechen. „Auswertung“ steht links in einer gemeinsamen unteren Zeile mit „Verwalten“ rechts, auch am Desktop. Bestehende Ziele, Analyseberechtigung, Mandantengrenzen und Filterzustände bleiben erhalten.
+
+`app/Views/offers/index.php` und `public/assets/admin/mobile-entity-lists.css` gemeinsam bereitstellen; CSS-Version in der Angebotsview auf 15 erhöht. Keine Migration oder Konfigurationsänderung. Bedienhinweis in Kapitel 01 aktualisiert. Browserregression prüft Zentrierung, zwei gleich breite Spalten, Buttonhöhen und Überlauf bei 320/390/474/600/760 Pixeln, Analyseberechtigung, Mandantenvarianten sowie Filterbedienung und Verwaltungsaktionen auf Desktop und Mobil. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Benutzermenü am Ende der mobilen Navigation
+
+Das vollständige Benutzermenü steht mobil als letzter aufklappbarer Hauptpunkt „Benutzermenü“. Die bisherigen separaten persönlichen Links oberhalb der Hauptnavigation und das Benutzericon in der mobilen Aktionsleiste entfallen. Benutzerdaten, Microsoft-Mailkonten, Adressbuch-Synchronisierung, weitere berechtigte Benutzerfunktionen und Abmelden bleiben innerhalb der Gruppe erreichbar. Desktop und Mobil verwenden dieselbe Liste mit denselben Berechtigungen; der aktive Benutzerbereich startet geöffnet. Auf dem Desktop bleibt das Benutzericon erhalten.
+
+`app/Admin/Layout.php`, `app/Views/navigation/mobile-groups.php` und `public/assets/admin/navigation-panel.js`/`.css` gemeinsam bereitstellen. Bestehende Asset-Versionierung verwenden; keine Migration oder Konfigurationsänderung. Kapitel 01 aktualisiert. PHP-Menü-/Berechtigungsregression einschließlich aktiver Benutzergruppe sowie Einstellungsnavigation bestanden. Browserprüfungen bei 320–600 Pixeln mit Touch/Tastatur, Mandantenumschaltung und responsiver Rückkehr zum Desktop sowie bestehende Desktop-Panel- und Einstellungsnavigationstests bestanden. Mobile Darstellung visuell geprüft. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Dashboard: verlinkte Einträge in „Heute dran“
+
+Jeder Eintrag in „Heute dran“ ist als ganzer Bereich verlinkt; die separaten Öffnen-/Prüfen-Buttons entfallen. Das Schreibtisch-Plus bleibt separat bedienbar am rechten Rand auf Höhe der Bezeichnung. Lange Bezeichnungen umbrechen daneben, auch mobil. Die gemeinsame Komponente gilt ebenso im lokalen Mandanten-Arbeitsbereich; Ziele und Anheftbarkeit bleiben erhalten. Design-System-Beispiel und Kapitel 33 aktualisiert.
+
+`public/assets/admin/workspace.js`, `public/assets/design-system/wc-design-system.css` und das Design-System-Beispiel gemeinsam bereitstellen. Keine Migration oder Konfigurationsänderung. Browserregression bei 320/390/640/768/1000/1440/1920 Pixeln bestanden: Bereichslinks, Tastatur, eigenständiges Anheften, Position des Plus, lange Bezeichnungen, weitere Einträge sowie Leer-/Fehlerzustände. Dashboard-Strukturtest, JavaScript-/PHP-Syntax und Diff-Prüfung bestanden. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Dezentes mobiles Hauptmenü und kompakte Navbar
+
+Die mobilen Hauptpunkte verwenden dunkle, kompakte Zeilen mit kleinen Icons und eingerückten Unterpunkten anstelle heller Inhaltskarten. Dashboard, WeMail und Umsätze erscheinen als gleichwertige direkte Hauptpunkte. Kunden, Leads, Angebote, Einstellungen und Tools bleiben aufklappbar; der aktive Bereich startet geöffnet.
+
+In der mobilen Navbar bleiben Logo, Mandantenumschaltung und Hauptmenü-Schalter. Die übrigen Aktionsicons wechseln ins Hauptmenü. Die originalen DOM-Elemente einschließlich ihrer Ereignisbindung werden beim Wechsel zum Desktop an ihre bisherigen Positionen zurückgesetzt. Das Einstellungsicon öffnet mobil die vorhandene Einstellungsgruppe. Suche und Schreibtisch schließen zuerst das Menü und übernehmen danach den Fokus. Berechtigungen, Ziele und Mandantenumfang bleiben erhalten.
+
+`app/Admin/Layout.php`, `app/Views/navigation/mobile-groups.php` sowie `public/assets/admin/navigation-panel.css` und `.js` gemeinsam bereitstellen; vorhandene Asset-Versionierung verwenden. Keine Migration oder Konfigurationsänderung. Browserregression bei 320–600 px für Navbar, Mandantenmenü, Aktionsicons, Benutzer- und Einstellungsmenü, direkte Umsatznavigation, Touch/Tastatur, responsive Rückverschiebung sowie echte Suche/Schreibtisch-Komponenten bestanden. Bestehende Scroll- und Desktop-Navigationspaneltests sowie PHP-Menü-/Berechtigungs- und Einstellungsübersichtsvergleiche bestanden. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Vollständige Ländernamen am Feiertags-Badge
+
+Die Länder-Badges der Dashboard-Feiertage zeigen per Tooltip den vollständigen deutschen Ländernamen, bei Ländergruppen alle Namen. Die Namen stammen aus `CountryDisplayService`; Länderkennungen und mobile Platzierung bleiben erhalten. Der Tooltip ist über Maus und Tastaturfokus erreichbar; die Namen stehen zusätzlich als zugängliche Beschriftung bereit. `app/Views/DashboardHolidayRenderer.php` bereitstellen, keine Migration oder Konfigurationsänderung. Browserregression prüft Einzel- und Gruppen-Tooltips bei 390/1440 Pixeln sowie das bestehende responsive Layout. PHP-Syntax-, Ländernamen- und Dashboard-Strukturprüfung bestanden. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Länder-Badges im Dashboard korrigiert
+
+Die Länder-Badges der kommenden Feiertage sind wieder vertikal und horizontal zentriert. Bis 760 Pixel stehen sie rechts neben dem Datum, der Feiertagsname darunter. Lange Ländergruppen umbrechen bei Platzmangel vollständig unter das Datum. Die zweispaltigen Feiertagskarten im mobilen Hochformat und die Desktop-Tabellenspalten bleiben erhalten.
+
+`app/Views/DashboardHolidayRenderer.php` und `public/assets/admin/admin-pro.css` gemeinsam bereitstellen; vorhandene Asset-Versionierung verwenden. Keine Migration oder Konfigurationsänderung. Bedienhinweis in Kapitel 01 ergänzt. Browserregression bei 320/390/430/640/760/768/1440 Pixeln sowie 600 Pixeln im Querformat bestanden, einschließlich Badge-Zentrierung, Überlauf, Platzierung und Desktop-Spaltenreihenfolge. Schmale Ansichten zusätzlich visuell geprüft; Dashboard-/Feiertags-Strukturtests und PHP-Syntaxprüfung bestanden. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Angebotsfreigabebenachrichtigungen mandantenbezogen abgesichert
+
+Freigabeanforderungen und vollständig erteilte Angebotsfreigaben legen ihre Benachrichtigungsaufträge jetzt atomar mit Freigabe, unveränderlichem PDF-Bezug und Workflow-Audit an. Anforderungen gehen an die ausdrücklich gewählten berechtigten Prüfer; die erteilte Gesamtfreigabe an den Anforderer und aktuelle Angebots-Außendienstzuordnungen. Gleiche Adressen werden je Ereignis dedupliziert. Direkt vor dem Versand werden aktiver Benutzer, Mandantenmitgliedschaft, persönliche Benachrichtigungspräferenz und aktuelles Objekt-/Aktionsrecht erneut geprüft.
+
+Migration `057_local_tenant_offer_approval_notifications.sql` ergänzt `tenant_offer_approval_notifications`. Die Tabelle speichert Mandant, Angebot, Workflow-Auftrag, Benutzerempfänger, Betreff, Nachrichtentext-Hash und Transportstatus, aber keinen Nachrichtentext. Versand erfolgt nach dem Commit ausschließlich über Mandantenabsender und Mandantentransport; globale Mail-/Microsoft-Fallbacks und globale HTML-Vorlagen werden nicht verwendet. Mailfehler rollen die fachliche Freigabe nicht zurück. `sending` und `uncertain` werden nicht automatisch wiederholt.
+
+Der neue reine CLI-Worker `tools/process-tenant-offer-approval-notifications.php` verarbeitet minütlich noch nicht begonnene `pending`-Aufträge, begrenzt auf 50 pro Lauf. Betriebs-, Deployment-, Integrations-, Benutzer-, Domain- und Mandantendokumentation wurden ergänzt. MariaDB-Workflow, persönliche Abwahl, Empfängerdeduplizierung, Transaktionsrollback, Worker, bestehende Freigabeservices, deklarative Routen und responsive Browseransicht werden ohne reale Nachricht geprüft. Migration lokal installiert; keine Produktivmigration oder Produktivbereitstellung.
+
+## 28.09.2026 – Weitere Dashboard-Bereiche mobil kompakt
+
+Feiertagseinträge und die Superadmin-Kacheln im Datendashboard stehen im Hochformat bis 640 Pixel in zwei Spalten. Lange Länderlisten umbrechen innerhalb des Eintrags; große Kennzahlen verwenden eine angepasste Schriftgröße. Die Treibstoffpreisübersicht zeigt bis 640 Pixel nur den obersten aktuellen Eintrag mit allen Preisarten; die Desktopansicht behält fünf Einträge. Der Link zur vollständigen Treibstoffpreisseite und Cache-/Fehlerhinweise bleiben sichtbar.
+
+`DashboardHolidayRenderer.php`, `DashboardReferenceRenderer.php` und `public/assets/admin/admin-pro.css` gemeinsam bereitstellen. Keine Migration, Datenänderung oder neue Berechtigung. Bedienhinweis in Kapitel 01 ergänzt. Browserregression der echten Dashboard-View mit dem gemeinsamen Tabellen-Script bei 320/390/430/640/768/1440 Pixeln sowie 600 Pixeln im Querformat bestanden; Dashboard-/Feiertags-Strukturtests und PHP-Syntaxprüfung bestanden. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Persönliche Menüeinträge bereinigt
+
+„Signaturgenerator“ und „Kompatibilitätsprüfung“ aus dem Benutzermenü entfernt; der Signaturgenerator entfällt auch im persönlichen Bereich des mobilen Menüs. Dort heißt „Adressbuch-Synchronisierung“ jetzt „Adressbuch-Sync“. Zielseiten, Berechtigungen und die vollständige Bezeichnung im Benutzermenü bleiben erhalten. `app/Admin/Layout.php` bereitstellen; keine Migration oder Konfigurationsänderung. DOM-Regression prüft beide Menüvarianten einschließlich Berechtigungen und zugänglicher Linkbezeichnungen. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Mobile Hauptmenüpunkte aufklappbar
+
+Kunden, Leads, Angebote, Einstellungen und Tools stehen im mobilen Hauptmenü als native `wc-accordion`-Gruppen. Der aktive Bereich ist beim Laden geöffnet; alle anderen starten geschlossen. Touch, Enter und Leertaste schalten die Gruppen unabhängig voneinander um. Unterpunkte, Reihenfolge, Mandantenaufbereitung, Berechtigungen und Neuer-Tab-Links bleiben erhalten. Die Darstellung liegt in `app/Views/navigation/mobile-groups.php`; diese View gemeinsam mit `app/Admin/Layout.php` und `public/assets/admin/navigation-panel.css` bereitstellen. Keine Migration oder neue Einstellung. Browserprüfung bei 320–600 px mit Touch/Tastatur und Vergleich aller mobilen Unterpunkte zur Desktopnavigation bestanden; Einstellungsübersicht und beide Menüvarianten sowie Berechtigungs- und Aktivzustände per PHP-Regression geprüft. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Navbar für Smartphone-Breiten
+
+Bis 600 px verwendet die Navbar zwei kompakte Reihen: Logo und Hauptmenü oben, die vorhandenen Aktionen darunter. Logo und Schaltflächen überlappen sich auch bei 320 px nicht; alle Aktionsflächen einschließlich Hauptmenü sind mindestens 44 × 44 px groß. Das Mandantenmenü öffnet innerhalb der Bildschirmbreite. Menüeinträge, Berechtigungen, Desktopdarstellung und fixierte Kopfzeile bleiben erhalten. `public/assets/admin/navigation-panel.css` und `app/Admin/Layout.php` gemeinsam bereitstellen; die bestehende Asset-Versionierung aktualisiert den CSS-Cache. Keine Migration oder Einstellungsänderung. Browserregression mit geladenem Logo und echtem Mandantenmenü bei 320/360/375/390/430/600 px sowie bestehende Navbar-Scroll- und Navigationspaneltests bestanden. Einstellungsübersicht und beide Menüvarianten per Regression verglichen. Noch nicht produktiv bereitgestellt.
+
+Der zusätzliche bestehende `submenu_navigation_browser_test.js` bricht an der Erwartung von null Logout-Links mit Neuer-Tab-Klasse ab (tatsächlich zwei). Mit unverändertem `Layout.php` aus HEAD ebenfalls reproduziert; unabhängig von dieser mobilen Layoutkorrektur.
+
+## 28.09.2026 – Dashboard-Kennzahlen mobil zweispaltig
+
+Im Hochformat bis 640 Pixel stehen die Kennzahlen-Kacheln des Dashboards in zwei Spalten, beginnend mit „Meine Angebote“ und „Offene Angebote“. Kompakte Innenabstände und flexible Text-/Iconumbrüche halten die Inhalte auch bei 320 Pixeln sichtbar. Die letzte Kachel bleibt eine halbe Zeile breit. Bereitstellung: `public/assets/admin/admin-pro.css` aktualisieren; vorhandene Asset-Versionierung übernimmt die Cache-Aktualisierung. Keine Migration oder Konfigurationsänderung. Browserregression mit der echten Dashboard-View bei 320/390/430/640/768/1440 Pixeln sowie im Querformat bestanden; Dashboard-Strukturtest bestanden. Noch nicht produktiv bereitgestellt.
+
 ## 28.09.2026 – Interner Angebotsversand je Mandant abgesichert
 
 „Angebot intern senden“ läuft im Mandantenmodus über `TenantOfferInternalDelivery`, einen benannten Controller und eine eigene wc-Oberfläche. Zulässig sind nur aktive Mitglieder des aktuellen Mandanten mit gültiger E-Mail-Adresse und aktuellem PDF-Leserecht am konkreten Angebot. Der Absender benötigt weiterhin `offers.mail` und `action.offers.internal.send`. Freie Empfängeradressen, globale Mail-/Microsoft-Fallbacks und die globale Benutzerkopie werden in diesem Ablauf nicht verwendet. Angehängt wird das erneut geprüfte Mandanten-PDF; der Nachrichtentext enthält einen authentifizierten Angebotslink.

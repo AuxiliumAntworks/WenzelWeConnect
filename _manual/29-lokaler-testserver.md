@@ -15,6 +15,18 @@ Stand: 17.09.2026. Installiert ist MariaDB **10.11.18** über [Homebrew mariadb@
 
 Die macOS-Dateisystemumgebung verwendet bei dieser Instanz `lower_case_table_names=2`; Linux-Produktivverhalten, Last und Sperrzeiten sind damit nicht vollständig reproduziert. Für die spätere Gesamtfreigabe ist ein Linux-Probelauf mit passender Konfiguration nötig.
 
+## Angebotsfreigabebenachrichtigungen
+
+`prepare-tenant-foundation.php` installiert in der isolierten Datenbank Migration 057 und legt `tenant_offer_approval_notifications` an. Der Angebotsworkflow testet Anforderungen und vollständige Freigaben mit einem kontrollierten In-Memory-Transport, Empfängerdeduplizierung, persönlichen Präferenzen, erneuter Rechteprüfung, Transaktionsrollback und Verarbeitung liegen gebliebener `pending`-Aufträge. Nachrichtentexte werden nicht in der Datenbank gespeichert.
+
+Die lokale Webkopie besitzt keinen freigegebenen externen Transport. Im Browser erzeugen beide Freigabeereignisse daher einen sichtbaren Nachweis mit Status `blocked`; es wird keine reale Nachricht gesendet. Die responsive Abnahme hält die Freigabeansicht unter `offer-operation-approval-1440.png` und `offer-operation-approval-390.png` fest. Den Produktionsworker in dieser Testumgebung nicht gegen die normale Projekt-`.env` starten; die isolierte Workflowprüfung stellt ihre eigene Socket-Verbindung und synthetischen Daten bereit.
+
+## Folgeaktionen nach bestätigtem Angebotsversand
+
+`prepare-tenant-foundation.php` installiert Migration 058 und legt `tenant_offer_sent_notifications` an. Der MariaDB-Angebotsworkflow prüft den atomaren Lead-Eintrag, den dauerhaften Informationsauftrag, Mandantenabsender/-link, persönliche Abwahl, Worker, Wiederholungsschutz und einen ungeklärten Informationstransport. Der Browserlauf bestätigt einen zuvor ungewissen Kundenversand als gesendet und prüft anschließend den sichtbaren Abschnitt „Versand-Folgeaktionen“ mit dem Lead-Ereignis.
+
+Alle echten externen Transporte bleiben lokal gesperrt; kontrollierte Transportfälle verwenden nur In-Memory-Adapter. Die responsive Versandansicht liegt unter `offer-delivery-reconciliation-1440.png` und `offer-delivery-reconciliation-390.png`. Den Worker `tools/process-tenant-offer-sent-notifications.php` nicht gegen die normale Projekt-`.env` starten; die MariaDB-Regression verwendet ausschließlich die isolierte Socket-Datenbank.
+
 ## Start, Status, Zugriff, Ende
 
 Im Projektverzeichnis, erstes Terminal:

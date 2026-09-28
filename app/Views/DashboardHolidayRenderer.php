@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Views;
 
+use App\Services\CountryDisplayService;
+
 final class DashboardHolidayRenderer
 {
     public static function render(array $rows, bool $ready): void {
@@ -13,11 +15,16 @@ final class DashboardHolidayRenderer
             echo '<div class="w-empty">In den nächsten 14 Tagen sind keine europäischen Feiertage hinterlegt.</div></section>';
             return;
         }
-        echo '<div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Datum</th><th>Feiertag</th><th>Länder</th></tr></thead><tbody>';
+        echo '<div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-middle w-dashboard-holidays"><thead><tr><th>Datum</th><th>Feiertag</th><th>Länder</th></tr></thead><tbody>';
         foreach ($rows as $row) {
             $dateLabel = date('d.m.Y', strtotime((string)$row['holiday_date']));
             $codes = trim((string)($row['country_codes'] ?? $row['country_code'] ?? ''));
-            echo '<tr><td><strong>'.e($dateLabel).'</strong></td><td>'.e((string)$row['holiday_name']).'</td><td><span class="uk-label w-badge-inactive">'.e($codes).'</span></td></tr>';
+            $countryNames = implode(', ', array_map(
+                static fn(string $code): string => CountryDisplayService::name($code),
+                preg_split('/\s*,\s*/', $codes, -1, PREG_SPLIT_NO_EMPTY) ?: []
+            ));
+            $tooltip = json_encode(['title' => e($countryNames), 'pos' => 'top'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+            echo '<tr><td class="w-dashboard-holiday-date"><strong>'.e($dateLabel).'</strong></td><td class="w-dashboard-holiday-name">'.e((string)$row['holiday_name']).'</td><td class="w-dashboard-holiday-countries"><span class="uk-label w-badge-inactive" tabindex="0" title="'.e($countryNames).'" aria-label="'.e($countryNames).'" uk-tooltip="'.e($tooltip).'">'.e($codes).'</span></td></tr>';
         }
         echo '</tbody></table></div></section>';
     }

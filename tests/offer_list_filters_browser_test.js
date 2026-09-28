@@ -45,11 +45,13 @@ const assert=require('node:assert/strict');const path=require('node:path');const
   await page.setViewportSize({width,height:1000});
   const position=await admin.evaluate(el=>{
    const button=el.querySelector('summary').getBoundingClientRect();
-   const footer=el.parentElement.querySelector('.w-offer-list-footer').getBoundingClientRect();
-   return {right:button.right,expectedRight:el.getBoundingClientRect().right,top:button.top,footerBottom:footer.bottom};
+   const footer=el.closest('.w-offers-actionbar').querySelector('.w-offer-list-footer').getBoundingClientRect();
+   const analysis=el.parentElement.querySelector('.w-offer-list-analysis').getBoundingClientRect();
+   return {right:button.right,expectedRight:el.getBoundingClientRect().right,top:button.top,footerBottom:footer.bottom,analysisTop:analysis.top,analysisLeft:analysis.left,left:footer.left};
   });
   assert.ok(Math.abs(position.right-position.expectedRight)<1,'Management button aligned right at '+width+': '+JSON.stringify(position));
   assert.ok(position.top>=position.footerBottom,'Management button below other actions at '+width);
+  assert.ok(Math.abs(position.analysisTop-position.top)<1 && Math.abs(position.analysisLeft-position.left)<1, 'Analysis aligns left on management row at '+width);
   await admin.locator('summary').focus();
   await page.keyboard.press('Enter');
   assert.equal(await admin.locator('a[href="/system/settings/offer-numbering"]').isVisible(),true);
@@ -82,5 +84,33 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  assert.equal(await page.locator('.w-offer-list-admin-actions form').count(),0,'Bulk action stays permission-gated');
  assert.equal(await page.locator('.w-offer-list-admin-actions a[href="/system/sales-assignment-requests"]').count(),0,'Sales requests stay permission-gated');
  assert.equal(await page.locator('.w-offer-list-admin-actions a[href="/system/settings/offer-numbering"]').isVisible(),true,'Existing settings access remains available');
+ for (const query of ['scope=mine', 'scope=all', 'scope=approvals', 'scope=mine&q=Transport', 'scope=mine&no_analytics=1', 'scope=mine&tenant=5', 'scope=mine&tenant=5&no_create=1']) {
+  for (const width of [320,390,474,600,760]) {
+   await page.setViewportSize({width,height:1000});
+   await page.goto('http://offers.test/system/offers?'+query);
+   const toggle = page.locator('label[for=offersMobileFilterToggle]');
+   const alignment = await toggle.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return {center:rect.y+rect.height/2, children:Array.from(el.children).map(child=>{const r=child.getBoundingClientRect();return r.y+r.height/2;})};
+   });
+   assert.ok(alignment.children.every(center=>Math.abs(center-alignment.center)<1), 'Filter label and chevron vertically centered at '+width);
+   const buttons = await page.locator('.w-offer-list-footer .uk-button').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,overflow:el.scrollWidth>el.clientWidth+1};}));
+   const footer = await page.locator('.w-offer-list-footer').boundingBox();
+   for (let i=0;i<buttons.length;i++) {
+    const box=buttons[i];
+    assert.ok(Math.abs(box.width-(footer.width-8)/2)<1, 'Mobile actions take half a row at '+width);
+    assert.ok(box.height>=44 && !box.overflow, 'Button text fits full touch target at '+width);
+    if(i%2) assert.ok(Math.abs(box.y-buttons[i-1].y)<1 && box.x>buttons[i-1].x, 'Buttons appear in two columns at '+width);
+   }
+   const analysis = page.locator('.w-offer-list-analysis');
+   assert.equal(await analysis.count(), query.includes('no_analytics')||query.includes('tenant=') ? 0 : 1, 'Analytics permission and tenant gate preserved');
+   if (await analysis.count()) {
+    const a=await analysis.boundingBox(), m=await admin.locator('summary').boundingBox();
+    assert.ok(Math.abs(a.y-m.y)<1 && Math.abs(a.x-footer.x)<1 && a.x+a.width<=m.x, 'Analysis left of management on same row');
+   }
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No toolbar overflow at '+width);
+   if (query==='scope=mine' && [320,390,474].includes(width)) await page.screenshot({path:'/tmp/weconnect-offer-toolbar-'+width+'.png'});
+  }
+ }
  assert.deepEqual(errors,[]);console.log('offer list filters browser tests passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

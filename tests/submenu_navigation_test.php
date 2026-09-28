@@ -10,24 +10,48 @@ if($links[0]->getAttribute('href')!==$links[1]->getAttribute('href'))throw new R
 if(!str_contains($html,'Größe &amp; &lt;Test&gt;')||!str_contains($html,'uk-active'))throw new RuntimeException('Escaping and active state');
 if($links[1]->getAttribute('aria-label')!=='Größe & <Test> – In neuem Tab öffnen')throw new RuntimeException('Accessible link label');
 $fixture=__DIR__.'/support/submenu_navigation_page.php';
-foreach (['','restricted=1','no_settings=1','settings_active=1'] as $query) {
+foreach (['','restricted=1','no_settings=1','settings_active=1','user_active=1'] as $query) {
     $output=[];$code=0;
     exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg($fixture).' '.escapeshellarg($query),$output,$code);
     if ($code!==0) { throw new RuntimeException('Navigation fixture failed'); }
     $nav=new DOMDocument();@$nav->loadHTML('<?xml encoding="UTF-8">'.implode("\n",$output));$xpath=new DOMXPath($nav);
     if ($xpath->query('//a[@href="/system/tools/customer-data-compare"]')->length) { throw new RuntimeException('MSSQL comparison removed from desktop and mobile navigation'); }
     $settingsExpected=in_array($query,['restricted=1','no_settings=1'],true)?0:2;
-    foreach (['//details[@class="w-user-menu"]','//div[@id="w-offcanvas"]//div[contains(@class,"w-small")]'] as $personalMenu) {
+    foreach (['//details[@class="w-user-menu"]','//details[@data-mobile-nav-group="user"]'] as $personalMenu) {
         if ($xpath->query($personalMenu.'//a[@href="/system/settings/offers"]')->length!==0) throw new RuntimeException('No settings in personal menus');
+        foreach (['/system/signature', '/system/system/compatibility'] as $removedTarget) {
+            if ($xpath->query($personalMenu.'//a[@href="'.$removedTarget.'"]')->length!==0) throw new RuntimeException('Removed personal menu entry: '.$removedTarget);
+        }
+        $syncLinks = $xpath->query($personalMenu.'//a[@href="/system/address-book-sync"]');
+        if ($syncLinks->length!==($query==='restricted=1' ? 0 : 2)) throw new RuntimeException('Address book menu permission preserved');
+        if ($syncLinks->length) {
+            $syncLabel = 'Adressbuch-Synchronisierung';
+            if (trim($syncLinks[0]->textContent)!==$syncLabel || $syncLinks[1]->getAttribute('aria-label')!==$syncLabel.' – In neuem Tab öffnen') throw new RuntimeException('Address book label and accessible new-tab label match menu variant');
+        }
     }
     if ($xpath->query('//div[@id="wc-settings-menu"]//a[@href="/system/settings/offers"]')->length!==$settingsExpected) throw new RuntimeException('Settings icon respects permission');
     if ($xpath->query('//button[@aria-controls="wc-settings-menu"]')->length!==($settingsExpected ? 1 : 0)) throw new RuntimeException('Accessible settings trigger');
     if ($query==='settings_active=1' && $xpath->query('//button[@aria-controls="wc-settings-menu" and contains(@class,"uk-active")]')->length!==1) throw new RuntimeException('Settings active marker');
+    $openGroups = [];
+    foreach ($xpath->query('//details[@data-mobile-nav-group and @open]') as $group) $openGroups[] = $group->getAttribute('data-mobile-nav-group');
+    if ($openGroups !== [$query === 'settings_active=1' ? 'settings' : ($query === 'user_active=1' ? 'user' : 'offers')]) throw new RuntimeException('Only the current mobile group starts open');
+    if ($xpath->query('//div[@id="w-offcanvas"]/div/ul/li[last()]/details[@data-mobile-nav-group="user"]/summary/span[text()="Benutzermenü"]')->length !== 1) throw new RuntimeException('User menu is the final mobile main item');
+    $desktopUser = $xpath->query('//details[@class="w-user-menu"]//a');
+    $mobileUser = $xpath->query('//details[@data-mobile-nav-group="user"]//a');
+    $linkValues = static function ($links): array {
+        $result = [];
+        foreach ($links as $link) $result[] = [$link->getAttribute('href'), trim($link->textContent), $link->getAttribute('target'), $link->getAttribute('aria-label')];
+        return $result;
+    };
+    if ($linkValues($desktopUser) !== $linkValues($mobileUser)) throw new RuntimeException('Entire user menu keeps desktop links, permissions and order');
+    foreach (['/system/profile', '/system/leads/mail-accounts', '/system/address-book-sync'] as $href) {
+        if ($xpath->query('//div[@id="w-offcanvas"]//a[@href="'.$href.'" and not(ancestor::details[@data-mobile-nav-group="user"])]')->length) throw new RuntimeException('No duplicate personal entries outside user group');
+    }
     $mailExpected=$query==='restricted=1'?0:1;
     if ($xpath->query('//div[@class="wc-nav-actions"]/a[@href="/mail" and @target="wenzel-wemail" and @aria-label="WeMail öffnen"]/preceding-sibling::*[1][@data-nav-search]')->length!==$mailExpected) throw new RuntimeException('WeMail icon follows search with existing permission and named window');
     if ($xpath->query('//ul[@class="uk-navbar-nav"]//a[@href="/mail"]')->length) throw new RuntimeException('WeMail moved from main navigation to action icons');
     if ($xpath->query('//ul[@class="uk-navbar-nav"]//a[starts-with(@href,"/system/settings/")]')->length) throw new RuntimeException('No settings in main navigation');
-    if ($xpath->query('//div[@id="w-offcanvas"]//li[@class="uk-nav-header" and text()="Einstellungen"]')->length!==($settingsExpected ? 1 : 0)) throw new RuntimeException('No standalone mobile settings section');
+    if ($xpath->query('//div[@id="w-offcanvas"]//details[@data-mobile-nav-group="settings"]/summary/span[@class="wc-mobile-nav__title" and text()="Einstellungen"]')->length!==($settingsExpected ? 1 : 0)) throw new RuntimeException('Mobile settings accordion respects permission');
     foreach (['customers','leads','tools'] as $panel) {
         $base='//div[contains(concat(" ",normalize-space(@class)," ")," wc-nav-panel--'.$panel.' ")]';
         if ($xpath->query($base.'/div[@class="w-dropdown-intro"]')->length!==1) throw new RuntimeException('Full-width title must be separate from columns: '.$panel);

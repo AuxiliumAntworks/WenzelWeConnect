@@ -33,6 +33,7 @@ const {chromium}=require('playwright');
   for(const width of [1920,1440,1180]){
    await page.setViewportSize({width,height:1000});await page.goto('http://nav.test/fixture');
    await page.waitForFunction(()=>document.querySelectorAll('.wc-nav-recent a').length===6);
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.uk-navbar-nav .wc-nav-panel')).every(panel=>panel.classList.contains('uk-drop')));
    for(const label of ['Kunden','Leads','Angebote','Tools']){
     await page.mouse.move(0,900);
     const trigger=page.locator('.uk-navbar-nav > li > a').filter({hasText:label});await trigger.hover();
@@ -68,9 +69,9 @@ const {chromium}=require('playwright');
   await page.mouse.move(0,900);await page.locator('.wc-nav-panel--customers').waitFor({state:'hidden'});fail=true;await trigger.hover();
   await page.waitForFunction(()=>document.querySelector('.wc-nav-recent').textContent.includes('Arbeitsbereich wurde gewechselt'));
   assert.equal(await page.locator('.wc-nav-recent a').count(),0,'Stale links cleared on scope conflict');
-  for (const width of [2560,1920,1440,1024,390]) {
+  for (const width of [2560,1920,1440]) {
    await page.setViewportSize({width,height:844});
-   const actions=await page.locator('.wc-nav-actions').evaluate(el=>{
+   const actions=await page.locator('nav .wc-nav-actions').evaluate(el=>{
     const selectors=['[data-nav-search]','.wc-nav-mail','.wc-tenant-preview','.wc-nav-settings > button','.w-user-pill--initials'];
     const boxes=selectors.map(selector=>{const node=el.querySelector(selector),box=node.getBoundingClientRect(),style=getComputedStyle(node);return {x:box.x,right:box.right,y:box.y,height:box.height,radius:style.borderRadius};});
     const parent=el.closest('.uk-navbar-right').getBoundingClientRect();
@@ -81,7 +82,7 @@ const {chromium}=require('playwright');
    assert.ok(Math.abs(actions.boxes.at(-1).right-actions.right)<1,'Actions align with right navigation edge');
   }
   await page.setViewportSize({width:390,height:844});
-  for (const selector of ['.wc-tenant-preview','[data-nav-search]','.wc-nav-mail','.w-user-pill--initials']) {
+  for (const selector of ['.wc-tenant-preview','.w-mobile-btn']) {
    const control=page.locator('nav '+selector);assert.ok(await control.isVisible());
    const box=await control.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=390&&box.height>=44,'Header action fits mobile viewport');
   }
@@ -89,6 +90,11 @@ const {chromium}=require('playwright');
   await page.screenshot({path:'/tmp/weconnect-header-mobile.png'});
   await page.locator('.w-mobile-btn').click();
   await page.locator('#w-offcanvas').waitFor({state:'visible'});
+  for (const selector of ['[data-nav-search]','.wc-nav-mail']) {
+   const control=page.locator('[data-mobile-nav-actions] '+selector);assert.ok(await control.isVisible());
+   await control.scrollIntoViewIfNeeded();
+   const box=await control.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=390&&box.height>=44,'Moved action fits mobile menu');
+  }
   assert.ok(await page.locator('.uk-offcanvas-bar').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.deepEqual(errors,[]);console.log('Navigation panels: full content width for all five menus, recent entries, scope errors and mobile passed');
  }finally{await browser.close();}

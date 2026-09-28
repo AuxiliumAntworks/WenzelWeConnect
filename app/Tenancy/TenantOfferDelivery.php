@@ -10,7 +10,11 @@ use PDO;
 /** Durable attempt before external I/O. Ambiguous outcomes never trigger automatic retry. */
 final class TenantOfferDelivery
 {
-    public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?MailTransport $transport=null) {}
+    private string $followUpStatus='none';
+
+    public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?MailTransport $transport=null,private readonly ?TenantOfferSentNotification $notifications=null,private readonly ?TenantOfferSentLead $leads=null) {}
+
+    public function followUpStatus(): string {return $this->followUpStatus;}
 
     public function allowedToReconcile(int $actor,int $tenant,int $offer): bool
     {
@@ -42,7 +46,7 @@ final class TenantOfferDelivery
         foreach([$subject,$body] as $text)if(!mb_check_encoding($text,'UTF-8')||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$text))throw new \InvalidArgumentException('Ungültiger Nachrichtentext.');
         if(!filter_var($to,FILTER_VALIDATE_EMAIL)||strlen($to)>254||preg_match('/[\r\n]/',$subject)||$subject===''||mb_strlen($subject)>255||mb_strlen($body)>100000)throw new \InvalidArgumentException('Empfänger, Betreff oder Nachricht ungültig.');
         if(!$this->transport&&Env::get('APP_ENV')==='local')throw new DomainException('Externer Versand ist in der lokalen Testinstallation gesperrt.');
-        $payload=hash('sha256',json_encode([$actor,$offer,$expected,$to,$subject,$body],JSON_THROW_ON_ERROR));
+        $payload=hash('sha256',json_encode([$actor,$offer,$expected,$to,$subject,$body],JSON_THROW_ON_ERROR));$notifications=$this->notifications??new TenantOfferSentNotification($this->pdo);$leads=$this->leads??new TenantOfferSentLead($this->pdo);
         if($this->pdo->inTransaction())throw new \LogicException('Delivery owns transaction.');
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try {
@@ -61,6 +65,7 @@ final class TenantOfferDelivery
             try{$prepared=TenantMailDelivery::prepare($this->pdo,$tenant,$message);}catch(\RuntimeException $error){throw new DomainException('Mailversand dieses Mandanten ist nicht verfügbar. Bitte die mandanteneigenen Maileinstellungen prüfen.',0,$error);}
             $s=$this->pdo->prepare("INSERT INTO tenant_offer_deliveries(tenant_id,offer_id,actor_id,request_key,payload_hash,document_id,status,recipient,subject) VALUES(?,?,?,?,?,?,'sending',?,?)");
             $s->execute([$tenant,$offer,$actor,$request,$payload,$binding['document_id'],$to,$subject]);
+            $delivery=(int)$this->pdo->lastInsertId();if($delivery<1)throw new \RuntimeException('Versandnachweis konnte nicht verifiziert werden.');
             $this->pdo->commit();
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
         $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);
@@ -69,25 +74,29 @@ final class TenantOfferDelivery
             if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Nachricht nicht bestätigt.');
             $this->pdo->beginTransaction();
             $s=$this->pdo->prepare('SELECT id FROM tenant_offer_deliveries WHERE tenant_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$request]);
+            $delivery=(int)$s->fetchColumn();if($delivery<1)throw new \RuntimeException('Versandnachweis ist nach dem Transport nicht verfügbar.');
             $this->pdo->prepare("UPDATE offers SET status='sent',sent_at=NOW(),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=?")->execute([$actor,$tenant,$offer]);
             $document=$archive->append($actor,$tenant,$offer,'sent',$pdf);
             $this->pdo->prepare("UPDATE tenant_offer_deliveries SET status='sent',completed_at=NOW(),document_id=? WHERE tenant_id=? AND request_key=?")->execute([$document,$tenant,$request]);
+            $lead=$leads->record($actor,$tenant,$offer,$delivery);$notifications->plan($actor,$tenant,$offer,$delivery);
             $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit(tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES(?,?,?,?,?,NULL,?)')
-                ->execute([$tenant,$offer,$actor,'pdf.send',$request,json_encode(['recipient'=>$to,'document_id'=>$document,'sha256'=>hash('sha256',$pdf)],JSON_THROW_ON_ERROR)]);
-            $this->pdo->commit();$archive->committed();return 'sent';
+                ->execute([$tenant,$offer,$actor,'pdf.send',$request,json_encode(['recipient'=>$to,'document_id'=>$document,'sha256'=>hash('sha256',$pdf),'lead_id'=>$lead],JSON_THROW_ON_ERROR)]);
+            $this->pdo->commit();$archive->committed();
         }catch(\Throwable $error){
             if($this->pdo->inTransaction())$this->pdo->rollBack();$archive->rollback();
             $this->pdo->prepare("UPDATE tenant_offer_deliveries SET status='uncertain' WHERE tenant_id=? AND request_key=? AND status='sending'")->execute([$tenant,$request]);
             error_log('Tenant offer delivery needs reconciliation: '.$tenant.'/'.$offer.' '.get_class($error));
             return 'uncertain';
         }
+        try{$this->followUpStatus=$notifications->dispatchDelivery($tenant,$offer,$delivery);}catch(\Throwable $error){$this->followUpStatus='failed';error_log('Tenant offer sent notification dispatch failed: '.$tenant.'/'.$offer.' '.get_class($error));}
+        return 'sent';
     }
 
     public function reconcile(int $actor,int $tenant,int $offer,int $delivery,string $resolution,string $reason,string $request): string
     {
         $reason=trim($reason);
         if($delivery<1||!in_array($resolution,['confirmed_sent','confirmed_failed'],true)||!preg_match('/^[a-f0-9]{32}$/D',$request)||$reason===''||!mb_check_encoding($reason,'UTF-8')||mb_strlen($reason)>1000||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$reason))throw new \InvalidArgumentException('Klärung und Begründung prüfen (maximal 1.000 Zeichen).');
-        $payload=hash('sha256',json_encode([$offer,$delivery,$resolution,$reason],JSON_THROW_ON_ERROR));$archive=null;
+        $payload=hash('sha256',json_encode([$offer,$delivery,$resolution,$reason],JSON_THROW_ON_ERROR));$archive=null;$notifications=$this->notifications??new TenantOfferSentNotification($this->pdo);$leads=$this->leads??new TenantOfferSentLead($this->pdo);$dispatch=false;
         if($this->pdo->inTransaction())throw new \LogicException('Reconciliation owns transaction.');
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
@@ -110,9 +119,13 @@ final class TenantOfferDelivery
             }
             $s=$this->pdo->prepare('UPDATE tenant_offer_deliveries SET status=?,document_id=?,reconciled_by=?,reconciliation=?,reconciliation_reason=?,reconciliation_request_key=?,reconciliation_payload_hash=?,reconciled_at=NOW(6),completed_at=NOW(6) WHERE id=?');
             $s->execute([$status,$document,$actor,$resolution,$reason,$request,$payload,$delivery]);
+            $lead=null;
+            if($resolution==='confirmed_sent'){$lead=$leads->record((int)$row['actor_id'],$tenant,$offer,$delivery);$notifications->plan((int)$row['actor_id'],$tenant,$offer,$delivery);$dispatch=true;}
             $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit(tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES(?,?,?,?,?,?,?)')
-                ->execute([$tenant,$offer,$actor,'pdf.send.reconcile',$request,json_encode(['delivery_id'=>$delivery,'status'=>$row['status']],JSON_THROW_ON_ERROR),json_encode(['delivery_id'=>$delivery,'resolution'=>$resolution,'status'=>$status,'document_id'=>$document,'sha256'=>$sha256],JSON_THROW_ON_ERROR)]);
-            $this->pdo->commit();if($archive)$archive->committed();return $status;
+                ->execute([$tenant,$offer,$actor,'pdf.send.reconcile',$request,json_encode(['delivery_id'=>$delivery,'status'=>$row['status']],JSON_THROW_ON_ERROR),json_encode(['delivery_id'=>$delivery,'resolution'=>$resolution,'status'=>$status,'document_id'=>$document,'sha256'=>$sha256,'lead_id'=>$lead],JSON_THROW_ON_ERROR)]);
+            $this->pdo->commit();if($archive)$archive->committed();
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();if($archive)$archive->rollback();throw $error;}
+        if($dispatch)try{$this->followUpStatus=$notifications->dispatchDelivery($tenant,$offer,$delivery);}catch(\Throwable $error){$this->followUpStatus='failed';error_log('Tenant offer sent notification dispatch failed after reconciliation: '.$tenant.'/'.$offer.' '.get_class($error));}
+        return $status;
     }
 }

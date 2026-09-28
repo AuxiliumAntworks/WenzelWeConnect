@@ -3,6 +3,8 @@
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-delivery.sql')) as $sql)$pdo->exec($sql);
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-delivery-reconciliation.sql')) as $sql)$pdo->exec($sql);
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-internal-deliveries.sql')) as $sql)$pdo->exec($sql);
+foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-approval-notifications.sql')) as $sql)$pdo->exec($sql);
+foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-sent-followups.sql')) as $sql)$pdo->exec($sql);
 $pdo->prepare("INSERT INTO tenant_user_permission_overrides(user_id,tenant_id,scope_code,access_level) VALUES(?,?,'offers.delivery.reconcile',3)")->execute([1,$w]);
 $pdo->exec('ALTER TABLE offer_documents MODIFY id INT NOT NULL AUTO_INCREMENT,ADD mime_type VARCHAR(100),ADD created_by INT,ADD created_at DATETIME');
 $pdo->exec('CREATE TABLE tenant_mail_settings(tenant_id INT PRIMARY KEY,values_json LONGTEXT,smtp_password_encrypted TEXT)');
@@ -12,7 +14,9 @@ $pdo->exec("DELETE FROM tenant_user_action_overrides WHERE user_id=1 AND action_
 $root=sys_get_temp_dir().'/tenant-delivery-'.bin2hex(random_bytes(8));mkdir($root,0700);
 $binary="%PDF-1.7\nsynthetic immutable workflow fixture\n%%EOF\n";
 $pdf=static fn()=>['binary'=>$binary,'content_hash'=>(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1)];
-$flow=new App\Tenancy\TenantOfferApprovalWorkflow($pdo,$root,$pdf);
+$notificationTransport=new class implements App\Services\MailTransport {public array $messages=[];public bool $fail=false;public function send(App\Services\MailMessage $message):bool{$this->messages[]=$message;if($this->fail)throw new RuntimeException('Synthetic notification ambiguity');return true;}};
+$salesTransport=new class implements App\Services\MailTransport {public array $messages=[];public bool $fail=false;public function send(App\Services\MailMessage $message):bool{$this->messages[]=$message;if($this->fail)throw new RuntimeException('Synthetic sales notification ambiguity');return true;}};
+$notifier=new App\Tenancy\TenantOfferApprovalNotification($pdo,$notificationTransport);$flow=new App\Tenancy\TenantOfferApprovalWorkflow($pdo,$root,$pdf,$notifier);
 $run=static function(string $action,array $input=[])use($flow,$approval,$w):string{return $flow->execute(1,$w,1,$action,$approval->version(1,$w,1,$action),bin2hex(random_bytes(16)),$input);};
 $transport=new class implements App\Services\MailTransport {
  public array $messages=[];public bool $fail=false;
@@ -21,12 +25,17 @@ $transport=new class implements App\Services\MailTransport {
 try{
  $pdo->exec("UPDATE offers SET status='review',approval_status='rejected',sent_at=NULL WHERE id=1");
  repairAssert($run('request',['approver_contact_ids'=>[11]])==='requested','Operational request failed');
+ repairAssert(count($notificationTransport->messages)===1&&$notificationTransport->messages[0]->to==='synthetic@example.invalid'&&$notificationTransport->messages[0]->fromEmail==='tenant@example.invalid'&&str_contains($notificationTransport->messages[0]->body,'/system/offers/approval?id=1&tenant='.$w),'Tenant approval request notification mismatch');
+ $notificationRow=$pdo->query("SELECT * FROM tenant_offer_approval_notifications WHERE event_type='requested' ORDER BY id LIMIT 1")->fetch(PDO::FETCH_ASSOC);repairAssert($notificationRow['status']==='sent'&&!array_key_exists('body',$notificationRow)&&preg_match('/^[a-f0-9]{64}$/D',$notificationRow['body_sha256']),'Approval request notification proof incomplete');
+ $pdo->prepare("UPDATE tenant_offer_approval_notifications SET status='pending',started_at=NULL,completed_at=NULL WHERE id=?")->execute([$notificationRow['id']]);$pendingBefore=count($notificationTransport->messages);$pendingResult=$notifier->dispatchPending(1);repairAssert($pendingResult['sent']===1&&count($notificationTransport->messages)===$pendingBefore+1,'Pending notification worker did not deliver exactly once');repairAssert($notifier->dispatchPending(1)['selected']===0,'Sent notification remained pending');
  $requestDoc=(int)$pdo->query('SELECT document_id FROM tenant_offer_approval_documents WHERE offer_id=1')->fetchColumn();
  repairAssert($requestDoc>0,'Request PDF missing');
  $pdo->exec("UPDATE offers SET title='Changed after request' WHERE id=1");
  try{$run('approve');throw new RuntimeException('Changed business data approved');}catch(App\Tenancy\PermissionConflict){}
  $pdo->exec("UPDATE offers SET status='review',approval_status='rejected' WHERE id=1");
+ $pdo->exec("CREATE TABLE user_preferences(user_id INT UNSIGNED NOT NULL,preference_key VARCHAR(190) NOT NULL,preference_value VARCHAR(20) NOT NULL,created_at DATETIME,updated_at DATETIME,PRIMARY KEY(user_id,preference_key));INSERT INTO user_preferences VALUES(1,'notifications.offer_approval_requested','0',NOW(),NOW())");$notificationCount=count($notificationTransport->messages);
  $run('request',['approver_contact_ids'=>[11]]);
+ repairAssert(count($notificationTransport->messages)===$notificationCount&&$pdo->query("SELECT status FROM tenant_offer_approval_notifications WHERE event_type='requested' ORDER BY id DESC LIMIT 1")->fetchColumn()==='skipped','Approval notification preference or pre-send recheck ignored');
  $pdo->exec("CREATE TRIGGER reject_operational_audit BEFORE INSERT ON tenant_offer_workflow_audit FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback archive and approval'");
  $fileCount=static fn()=>iterator_count(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS)));
  $filesBefore=$fileCount();
@@ -36,8 +45,11 @@ try{
  repairAssert((int)$pdo->query('SELECT COUNT(*) FROM offer_documents')->fetchColumn()===$before,'Rollback left archive row');
  repairAssert($pdo->query('SELECT status FROM offers WHERE id=1')->fetchColumn()==='approval_pending','Rollback left approval');
  $pdo->exec('DROP TRIGGER reject_operational_audit');
+ $grantedBefore=count($notificationTransport->messages);
  repairAssert($run('approve')==='approved','Operational approve failed');
- $send=new App\Tenancy\TenantOfferDelivery($pdo,$root,$transport);
+ repairAssert(count($notificationTransport->messages)===$grantedBefore+1&&str_contains($notificationTransport->messages[$grantedBefore]->subject,'Freigabe erteilt'),'Granted notification missing: '.json_encode($pdo->query('SELECT event_type,status,recipient,error_message FROM tenant_offer_approval_notifications ORDER BY id')->fetchAll(),JSON_THROW_ON_ERROR));
+ repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_approval_notifications WHERE event_type='granted' AND status='sent'")->fetchColumn()===1,'Granted notification proof missing');
+ $sentNotifier=new App\Tenancy\TenantOfferSentNotification($pdo,$salesTransport);$send=new App\Tenancy\TenantOfferDelivery($pdo,$root,$transport,$sentNotifier);
  $expected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);$key=bin2hex(random_bytes(16));$mail=['to'=>'customer@example.invalid','subject'=>'Synthetic offer','body'=>'Attached approved PDF'];
  $fails(fn()=>$send->send(1,$g,1,$expected,$key,$mail));
  repairAssert(count($transport->messages)===0,'Foreign tenant contacted transport');
@@ -47,15 +59,22 @@ try{
  repairAssert(count($transport->messages)===0&&(int)$pdo->query('SELECT COUNT(*) FROM tenant_offer_deliveries')->fetchColumn()===0,'Disabled tenant mail created a delivery attempt');
  $pdo->prepare('UPDATE tenant_mail_settings SET values_json=? WHERE tenant_id=?')->execute([json_encode($settings),$w]);
  repairAssert($send->send(1,$w,1,$expected,$key,$mail)==='sent','Send failed');
+ $deliveryId=(int)$pdo->query('SELECT id FROM tenant_offer_deliveries ORDER BY id DESC LIMIT 1')->fetchColumn();repairAssert((int)$pdo->query("SELECT COUNT(*) FROM leads WHERE tenant_id=$w AND offer_id=1 AND source='tenant_offer_delivery' AND source_reference='$w:$deliveryId'")->fetchColumn()===1,'Tenant lead event missing after customer delivery');
+ repairAssert(count($salesTransport->messages)===1&&$salesTransport->messages[0]->to==='synthetic@example.invalid'&&$salesTransport->messages[0]->fromEmail==='tenant@example.invalid'&&str_contains($salesTransport->messages[0]->body,'/system/offers/show?id=1&tenant='.$w),'Tenant sales notification mismatch');
+ $sentNotice=$pdo->query('SELECT * FROM tenant_offer_sent_notifications ORDER BY id DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);repairAssert($sentNotice['status']==='sent'&&!array_key_exists('body',$sentNotice)&&preg_match('/^[a-f0-9]{64}$/D',$sentNotice['body_sha256']),'Sales notification proof incomplete');
+ $pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='pending',started_at=NULL,completed_at=NULL WHERE id=?")->execute([$sentNotice['id']]);$salesBefore=count($salesTransport->messages);repairAssert($sentNotifier->dispatchPending(1)['sent']===1&&count($salesTransport->messages)===$salesBefore+1,'Sales notification worker failed');repairAssert($sentNotifier->dispatchPending(1)['selected']===0,'Sent sales notification remained pending');
+ $pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='pending',started_at=NULL,completed_at=NULL WHERE id=?")->execute([$sentNotice['id']]);$pdo->exec("DELETE FROM tenant_offer_assignments WHERE tenant_id=$w AND offer_id=1 AND user_id=2");$salesBefore=count($salesTransport->messages);$revoked=$sentNotifier->dispatchPending(1);repairAssert($revoked['skipped']===1&&count($salesTransport->messages)===$salesBefore,'Revoked sales assignment reached transport');$pdo->exec("INSERT INTO tenant_offer_assignments VALUES($w,1,2)");
  repairAssert($send->send(1,$w,1,$expected,$key,$mail)==='sent'&&count($transport->messages)===1,'Replay resent mail');
  repairAssert($transport->messages[0]->fromEmail==='tenant@example.invalid','Wrong tenant sender');
  repairAssert($transport->messages[0]->attachments[0]['content']===$binary,'Sent PDF differs from approved snapshot');
  try{$send->send(1,$w,1,$expected,bin2hex(random_bytes(16)),$mail);throw new RuntimeException('Stale new request resent');}catch(App\Tenancy\PermissionConflict){}
  repairAssert($pdo->query('SELECT status FROM offers WHERE id=1')->fetchColumn()==='sent','Accepted transport not recorded');
- $resendVersion=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);
- repairAssert($send->send(1,$w,1,$resendVersion,bin2hex(random_bytes(16)),$mail)==='sent'&&count($transport->messages)===2,'Explicit resend with fresh form denied');
+ $salesTransport->fail=true;$salesBefore=count($salesTransport->messages);$resendVersion=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);
+ repairAssert($send->send(1,$w,1,$resendVersion,bin2hex(random_bytes(16)),$mail)==='sent'&&count($transport->messages)===2,'Customer delivery failed when sales notification became ambiguous');repairAssert(count($salesTransport->messages)===$salesBefore+1&&$pdo->query("SELECT status FROM tenant_offer_sent_notifications ORDER BY id DESC LIMIT 1")->fetchColumn()==='uncertain','Ambiguous sales notification was not preserved');repairAssert($sentNotifier->dispatchPending(50)['selected']===0,'Uncertain sales notification was automatically retried');$salesTransport->fail=false;
+ $pdo->prepare("INSERT INTO user_preferences VALUES(2,'notifications.offer_sent','0',NOW(),NOW()) ON DUPLICATE KEY UPDATE preference_value='0'")->execute();$salesBefore=count($salesTransport->messages);$resendVersion=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);
+ repairAssert($send->send(1,$w,1,$resendVersion,bin2hex(random_bytes(16)),$mail)==='sent'&&count($transport->messages)===3,'Explicit resend with fresh form denied');repairAssert(count($salesTransport->messages)===$salesBefore&&$pdo->query("SELECT status FROM tenant_offer_sent_notifications ORDER BY id DESC LIMIT 1")->fetchColumn()==='skipped','Sales notification opt-out ignored');$pdo->prepare("DELETE FROM user_preferences WHERE user_id=2 AND preference_key='notifications.offer_sent'")->execute();
  // Reset this disposable fixture to exercise ambiguous delivery; no production recovery path is bypassed.
- $pdo->exec('DELETE FROM tenant_offer_deliveries');$pdo->exec("UPDATE offers SET status='approved',sent_at=NULL WHERE id=1");
+ $pdo->exec("DELETE FROM tenant_offer_sent_notifications;DELETE FROM leads WHERE source='tenant_offer_delivery';DELETE FROM tenant_offer_deliveries");$pdo->exec("UPDATE offers SET status='approved',sent_at=NULL WHERE id=1");
  $expected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);$key=bin2hex(random_bytes(16));$transport->fail=true;
  repairAssert($send->send(1,$w,1,$expected,$key,$mail)==='uncertain','Transport exception not recorded');
  $count=count($transport->messages);
@@ -72,24 +91,28 @@ try{
  $transport->fail=false;$count=count($transport->messages);
  repairAssert($send->send(1,$w,1,$expected,bin2hex(random_bytes(16)),$mail)==='sent'&&count($transport->messages)===$count+1,'Confirmed failed attempt did not release fresh send');
  // Accepted message followed by a failed audit commit must never be sent again.
- $pdo->exec('DELETE FROM tenant_offer_deliveries');$pdo->exec("UPDATE offers SET status='approved',sent_at=NULL WHERE id=1");$expected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);$transport->fail=false;
+ $pdo->exec("DELETE FROM tenant_offer_sent_notifications;DELETE FROM leads WHERE source='tenant_offer_delivery';DELETE FROM tenant_offer_deliveries");$pdo->exec("UPDATE offers SET status='approved',sent_at=NULL WHERE id=1");$expected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);$transport->fail=false;
  $pdo->exec("CREATE TRIGGER reject_delivery_audit BEFORE INSERT ON tenant_offer_workflow_audit FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic post-send failure'");
  $key=bin2hex(random_bytes(16));$count=count($transport->messages);
  repairAssert($send->send(1,$w,1,$expected,$key,$mail)==='uncertain','Post-send audit failure lost ambiguous state');
  repairAssert(count($transport->messages)===$count+1,'Accepted message was not attempted exactly once');
+ repairAssert((int)$pdo->query("SELECT COUNT(*) FROM leads WHERE tenant_id=$w AND offer_id=1 AND source='tenant_offer_delivery'")->fetchColumn()===0&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_sent_notifications WHERE tenant_id=$w AND offer_id=1")->fetchColumn()===0,'Failed finalization left follow-up rows');
  repairAssert($send->send(1,$w,1,$expected,$key,$mail)==='uncertain'&&count($transport->messages)===$count+1,'Post-send failure caused resend');
  $delivery=(int)$pdo->query('SELECT id FROM tenant_offer_deliveries ORDER BY id DESC LIMIT 1')->fetchColumn();$reconcileKey=bin2hex(random_bytes(16));$filesBefore=$fileCount();
  try{$send->reconcile(1,$w,1,$delivery,'confirmed_sent','Transportannahme extern belegt.',$reconcileKey);throw new RuntimeException('Reconciliation audit failure did not roll back');}catch(PDOException){}
  repairAssert($pdo->query('SELECT status FROM tenant_offer_deliveries WHERE id='.$delivery)->fetchColumn()==='uncertain','Failed reconciliation changed delivery');
  repairAssert($pdo->query('SELECT status FROM offers WHERE id=1')->fetchColumn()==='approved','Failed reconciliation changed offer');
  repairAssert($fileCount()===$filesBefore,'Failed reconciliation left archive file');
+ repairAssert((int)$pdo->query("SELECT COUNT(*) FROM leads WHERE tenant_id=$w AND offer_id=1 AND source='tenant_offer_delivery'")->fetchColumn()===0&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_sent_notifications WHERE tenant_id=$w AND offer_id=1")->fetchColumn()===0,'Failed reconciliation left follow-up rows');
  $pdo->exec('DROP TRIGGER reject_delivery_audit');
  $archivesBefore=(int)$pdo->query("SELECT COUNT(*) FROM offer_documents WHERE offer_id=1 AND archive_event='sent'")->fetchColumn();
  repairAssert($send->reconcile(1,$w,1,$delivery,'confirmed_sent','Transportannahme extern belegt.',$reconcileKey)==='sent','Confirmed sent reconciliation failed');
+ repairAssert((int)$pdo->query("SELECT COUNT(*) FROM leads WHERE tenant_id=$w AND offer_id=1 AND source='tenant_offer_delivery'")->fetchColumn()===1&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_sent_notifications WHERE tenant_id=$w AND offer_id=1")->fetchColumn()===1,'Confirmed sent reconciliation missed follow-ups');
  repairAssert($pdo->query('SELECT status FROM offers WHERE id=1')->fetchColumn()==='sent','Confirmed sent reconciliation did not close offer');
  repairAssert((int)$pdo->query("SELECT COUNT(*) FROM offer_documents WHERE offer_id=1 AND archive_event='sent'")->fetchColumn()===$archivesBefore+1,'Confirmed sent reconciliation archive missing');
  repairAssert($send->reconcile(1,$w,1,$delivery,'confirmed_sent','Transportannahme extern belegt.',$reconcileKey)==='sent','Confirmed sent reconciliation replay failed');
  repairAssert((int)$pdo->query("SELECT COUNT(*) FROM offer_documents WHERE offer_id=1 AND archive_event='sent'")->fetchColumn()===$archivesBefore+1,'Reconciliation replay duplicated archive');
+ repairAssert((int)$pdo->query("SELECT COUNT(*) FROM leads WHERE tenant_id=$w AND offer_id=1 AND source='tenant_offer_delivery'")->fetchColumn()===1&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_sent_notifications WHERE tenant_id=$w AND offer_id=1")->fetchColumn()===1,'Reconciliation replay duplicated follow-ups');
  repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='pdf.send.reconcile'")->fetchColumn()===2,'Reconciliation audit count mismatch');
  $_ENV['APP_ENV']='local';$pdo->exec("UPDATE users SET email=CASE id WHEN 1 THEN 'sender@example.invalid' WHEN 2 THEN 'colleague@example.invalid' ELSE 'foreign@example.invalid' END");$pdo->exec("INSERT IGNORE INTO tenant_user_roles VALUES(2,$w,1)");$pdo->exec("INSERT IGNORE INTO tenant_offer_assignments VALUES($w,1,2)");
  $internalPdf=static fn(int $actor,int $tenant,int $offer):array=>['binary'=>$binary,'filename'=>'internal-offer.pdf','content_hash'=>(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($tenant,$offer)];$internal=new App\Tenancy\TenantOfferInternalDelivery($pdo,$root,$transport,$internalPdf);
@@ -107,7 +130,7 @@ try{
  repairAssert($internal->reconcile(1,$w,1,$internalDelivery,'confirmed_failed','Extern geprüft: nicht angenommen.',$internalReconcile)==='failed','Internal reconciliation failed');repairAssert($internal->reconcile(1,$w,1,$internalDelivery,'confirmed_failed','Extern geprüft: nicht angenommen.',$internalReconcile)==='failed','Internal reconciliation replay failed');$transport->fail=false;
  repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='internal.send.delivery'")->fetchColumn()===1&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='internal.send.reconcile'")->fetchColumn()===1,'Internal delivery audit incomplete');
  require __DIR__.'/tenant_offer_public_link_cases.php';
- echo "Operational approval/delivery: immutable requested and approved bytes, business drift, atomic archive rollback, own sender, accepted customer/internal delivery, replay, ambiguous-send suppression and evidenced reconciliation passed.\n";
+ echo "Operational approval/delivery: immutable requested and approved bytes, durable approval/sales notifications, tenant lead follow-up, business drift, atomic archive rollback, rights recheck, own sender, accepted customer/internal delivery, replay, ambiguous-send suppression and evidenced reconciliation passed.\n";
 }finally{
  $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
  foreach($iterator as $file){if($file->isDir())rmdir($file->getPathname());else unlink($file->getPathname());}rmdir($root);

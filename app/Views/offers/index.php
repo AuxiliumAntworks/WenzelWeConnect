@@ -11,7 +11,7 @@ if ($tenantId) {
     echo \App\Admin\Ui::badge($tenant['name'], 'neutral', 'world');
     if(!empty($canViewTenantTrash))echo \App\Admin\Ui::button('Papierkorb','/system/offers/trash?tenant='.(int)$tenantId,'secondary','trash');
 }
-echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=14">';
+echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=15">';
 \alert_saved();
 if (!$tenantId && isset($_GET['sales_defaults_assigned'])) {
     echo '<div class="uk-alert-success" uk-alert><strong>Außendienst übernommen.</strong><br>'.(int)$_GET['sales_defaults_assigned'].' von '.(int)($_GET['sales_defaults_missing'] ?? 0).' Angeboten ohne aktiven Außendienst wurden aus den Unternehmensstammdaten ergänzt.';
@@ -31,7 +31,11 @@ if ($approvalScopeActive) {
     }
 }
 $scopeButtons = '';
-if (!$tenantId && \App\Auth\Auth::can('offers.analytics')) { $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers/analysis"><span uk-icon="table"></span> Auswertung</a><a class="uk-button uk-button-default" href="/system/offers/statistik"><span uk-icon="ratio"></span> Angebote nach Typ</a>'; }
+$analysisButton = '';
+if (!$tenantId && \App\Auth\Auth::can('offers.analytics')) {
+    $analysisButton = '<a class="uk-button uk-button-default w-offer-list-analysis" href="/system/offers/analysis"><span uk-icon="table"></span> Auswertung</a>';
+    $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers/statistik"><span uk-icon="ratio"></span> Angebote nach Typ</a>';
+}
 if ($scope !== '') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers?scope=all'.$tenantSuffix.'"><span uk-icon="list"></span> Alle Angebote</a>'; }
 if ($scope !== 'mine') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers?scope=mine'.$tenantSuffix.'"><span uk-icon="user"></span> Meine Angebote</a>'; }
 if (!$tenantId && $scope !== 'approvals') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers?scope=approvals"><span uk-icon="check"></span> Meine Freigaben</a>'; }
@@ -65,7 +69,7 @@ if ($tenantId) {
 } else {
 echo '<div class="w-offer-list-footer"><nav class="w-actions w-offer-list-views" aria-label="Angebotsansichten">'.$scopeButtons.'<a class="uk-button uk-button-default" href="/system/offers/trash"><span uk-icon="trash"></span> Papierkorb</a></nav><div class="w-actions w-offer-list-primary-actions"><a class="uk-button w-primary" href="/system/offers/create?return_to='.$returnParam.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div>';
 }
-if (!$tenantId) { echo '<details class="w-offer-list-admin-actions"><summary class="uk-button uk-button-default"><span uk-icon="settings"></span> Verwalten <span uk-icon="chevron-down"></span></summary><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/offer-numbering">Einstellungen</a>'.$salesDefaultAction.'</div></details>'; }
+if (!$tenantId) { echo '<div class="w-offer-list-secondary-actions">'.$analysisButton.'<details class="w-offer-list-admin-actions"><summary class="uk-button uk-button-default"><span uk-icon="settings"></span> Verwalten <span uk-icon="chevron-down"></span></summary><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/offer-numbering">Einstellungen</a>'.$salesDefaultAction.'</div></details></div>'; }
 echo '</div><div class="w-muted w-small w-mobile-list-feedback" id="offersLiveSearchInfo">'.($q !== '' ? ((int)$total.' Treffer im Gesamtbestand') : '').'</div>';
 echo \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination);
 $ownerInitials = static function (string $name): string {

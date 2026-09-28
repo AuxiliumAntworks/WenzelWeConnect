@@ -85,6 +85,8 @@ Die folgenden Kennungen sind vorgeschlagene Zielrechte. Gleichnamige bestehende 
 | Auswertungen ansehen | `action.offers.analytics.view` | `offers.analytics` und teilweise `offers.view` |
 | Auswertungen exportieren | `action.offers.analytics.export` | exportCustomers/exportOffers; künftig getrennt vom Anzeigen |
 
+Die automatischen Nachrichten „Freigabe angefordert“ und „Freigabe erteilt“ erhalten kein eigenes Rollenrecht. Sie übernehmen die wirksamen Rechte am konkreten Angebot, prüfen sie unmittelbar vor dem Transport erneut und beachten zusätzlich die persönlichen Benachrichtigungsschalter. Ein Mailfehler ändert die fachliche Freigabeentscheidung nicht.
+
 Vollständige Pfade und Quellcodebelege stehen im [Routenregister](funktionsrechte-routen.md#angebote). Bausteine, Frachtmatrizen, Kalkulation, Preisanfragen und Katalogpflege sind dort sowie im Unteraktionsregister zusätzlich erfasst.
 
 **PDF öffnen und herunterladen:** Beide Bedienaktionen bekommen getrennte Rechte. Ein im Browser angezeigtes PDF kann technisch trotzdem gespeichert werden; das getrennte Downloadrecht ist eine Anwendungsfunktion, kein Kopierschutz für bereits ausgelieferte Inhalte.
@@ -161,3 +163,6 @@ python3 tools/permissions/build-catalog.py
 Die Erhebung lädt ausschließlich den Router und seine deklarativen Registrierungen, liest Handler-Dateien sowie statische Formularwerte und direkte `$action`-Vergleiche. Die deutschen Bezeichnungen stehen in den zugehörigen JSON-Dateien. Änderungen im Quellcode erfordern erneute Erhebung und fachliche Prüfung neuer Einträge; der Generator bricht bei fehlenden Bezeichnungen ab.
 
 **Vollständigkeit:** Das Routenregister ist vollständig für die tatsächlich registrierten Routen des erhobenen Quellstands. Die statische Unteraktionssuche ist keine vollständige Programmanalyse: dynamisch erzeugte Werte, anders benannte Kommandofelder, JavaScript-Zustände, Laufzeitkonfigurationen und nicht über den Router laufende PHP-Einstiege müssen beim Anschluss des jeweiligen Bereichs zusätzlich geprüft werden. Sammel-Endpunkte bleiben sichtbar markiert. Die technische Rechte-Durchsetzung und die produktive Rollenzuordnung sind mit diesem Katalog nicht abgenommen.
+## Folgeaktionen nach Angebots-PDF-Versand, 28.09.2026
+
+Der bestätigte Kundenversand legt das Lead-Ereignis als Bestandteil des bereits berechtigten `action.offers.pdf.send`-Ablaufs an. Dafür entsteht kein neues Rollenrecht. Die automatische Außendienstinformation erweitert ebenfalls keine Sichtbarkeit: Vorgesehene Empfänger sind nur aktuelle `tenant_offer_assignments`; unmittelbar vor dem Transport müssen aktive Mandantenmitgliedschaft und `action.offers.view` am konkreten Angebot bestehen. Die persönliche Präferenz `offer_sent` kann die Nachricht unterdrücken, gewährt aber nie Zugriff. Die manuelle Bestätigung eines ungewissen Versands benötigt weiterhin zusätzlich `offers.delivery.reconcile` Stufe 3.

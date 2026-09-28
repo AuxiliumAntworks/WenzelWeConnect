@@ -1468,6 +1468,111 @@ html.mail-editor-ready .w-mail-editor-textarea[data-mail-editor="1"]{display:non
   }
 }
 
+.w-dashboard-fuel-current-label{display:none;}
+.w-table-card .w-dashboard-holidays .uk-label{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+  min-height:24px;
+  padding:4px 8px;
+  box-sizing:border-box;
+  line-height:1.2;
+  white-space:normal;
+  text-align:center;
+}
+@media(max-width:760px){
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-holidays tr{
+    display:flex;
+    flex-wrap:wrap;
+    align-content:flex-start;
+    align-items:center;
+    column-gap:4px;
+    box-sizing:border-box;
+    width:auto;
+  }
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-holidays td{
+    min-width:0;
+    width:auto;
+  }
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-holidays .w-dashboard-holiday-date{
+    flex:0 0 auto;
+    font-size:12px;
+    white-space:nowrap;
+  }
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-holidays .w-dashboard-holiday-countries{
+    flex:1 1 auto;
+    max-width:100%;
+    text-align:right;
+  }
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-holidays .w-dashboard-holiday-name{
+    order:1;
+    flex:0 0 100%;
+  }
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-holidays .w-dashboard-holiday-date::before,
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-holidays .w-dashboard-holiday-countries::before{
+    display:none;
+  }
+  .w-table-card .w-dashboard-holidays .uk-label{
+    padding:4px 6px;
+    font-size:12px;
+  }
+}
+@media(max-width:640px){
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-fuel-table tbody > tr ~ tr,
+  .w-dashboard-fuel-history-label{
+    display:none;
+  }
+  .w-dashboard-fuel-current-label{display:inline;}
+}
+@media(max-width:640px) and (orientation:portrait){
+  .w-dashboard-kpi-grid,
+  .w-dashboard-data-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:var(--wc-space-3,12px);
+  }
+  .w-dashboard-kpi-grid > *,
+  .w-dashboard-data-grid > *{
+    width:auto;
+    min-width:0;
+  }
+  .w-dashboard-kpi-grid > .uk-grid-margin,
+  .w-dashboard-data-grid > .uk-grid-margin{
+    margin-top:0!important;
+  }
+  .w-dashboard-kpi-grid .w-kpi,
+  .w-dashboard-data-grid .w-kpi{
+    padding:var(--wc-space-3,12px);
+    overflow-wrap:anywhere;
+  }
+  .w-dashboard-kpi-grid .w-kpi > .uk-flex,
+  .w-dashboard-data-grid .w-kpi > .uk-flex{
+    flex-wrap:wrap;
+    gap:var(--wc-space-2,8px);
+  }
+  .w-dashboard-data-grid .w-kpi-label{
+    font-size:11px;
+    letter-spacing:.04em;
+  }
+  .w-dashboard-data-grid .w-kpi-value{
+    font-size:clamp(20px,6vw,32px);
+  }
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-holidays tbody{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:var(--wc-space-3,12px);
+    padding:var(--wc-space-3,12px);
+    box-sizing:border-box;
+  }
+  .w-table-card:not(.w-block-table-card) table.w-dashboard-holidays tr{
+    width:auto;
+    min-width:0;
+    margin:0;
+    overflow-wrap:anywhere;
+  }
+}
+
 /* v261: stabile Icon-Eingabe ohne externe Google-Font-Abhängigkeit */
 .w-icon-setting-card{min-width:0}
 .w-icon-input-row{display:flex;align-items:center;gap:10px;min-width:0}

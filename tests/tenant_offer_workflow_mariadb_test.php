@@ -44,8 +44,9 @@ try {
     foreach (['tenant-foundation.sql','tenant-permissions.sql','tenant-permission-administration.sql','tenant-action-permissions.sql','tenant-offer-ownership.sql','tenant-offer-scopes.sql','tenant-action-administration.sql'] as $file) {
         foreach (MigrationRunner::splitStatements((string)file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql) { $pdo->exec($sql); }
     }
+    $pdo->exec("ALTER TABLE app_tenants ADD entry_domain VARCHAR(253) NULL; UPDATE app_tenants SET entry_domain=CASE code WHEN 'wenzel' THEN 'weconnect.wenzel-logistics.com' WHEN 'globalmind' THEN 'weconnect.global-mind.at' ELSE CONCAT(code,'.example.invalid') END");
     // Additional legacy list columns. No production data or schemas are used.
-    $pdo->exec("ALTER TABLE offers ADD project_name VARCHAR(100), ADD offer_date DATE, ADD valid_until DATE, ADD created_at DATETIME DEFAULT CURRENT_TIMESTAMP, ADD spot_dispatcher_user_id INT, ADD offer_company_id INT");
+    $pdo->exec("ALTER TABLE offers ADD project_name VARCHAR(100), ADD offer_date DATE, ADD valid_until DATE, ADD created_at DATETIME DEFAULT CURRENT_TIMESTAMP, ADD spot_dispatcher_user_id INT, ADD offer_company_id INT, ADD customer_contact_id INT NULL");
     $pdo->exec("ALTER TABLE customers ADD main_customer_number VARCHAR(30)");
     $pdo->exec("ALTER TABLE users ADD name VARCHAR(100), ADD email VARCHAR(100)");
     $pdo->exec("CREATE TABLE offer_companies (id INT PRIMARY KEY,name VARCHAR(100),number_prefix VARCHAR(10))");
@@ -54,7 +55,7 @@ try {
     $pdo->exec("CREATE TABLE offer_items (id INT PRIMARY KEY,offer_id INT UNSIGNED NOT NULL,item_type VARCHAR(20),title VARCHAR(240),description TEXT,quantity DECIMAL(12,3),unit VARCHAR(40),unit_price DECIMAL(12,2),discount_percent DECIMAL(5,2),tax_rate DECIMAL(5,2),net_total DECIMAL(12,2),is_optional TINYINT,sort_order INT,unit_cost DECIMAL(12,2),calculation_json TEXT,FOREIGN KEY(offer_id) REFERENCES offers(id))");
     $pdo->exec("CREATE TABLE offer_block_instances (id INT PRIMARY KEY,offer_id INT UNSIGNED,title VARCHAR(220),sort_order INT,document_sort_order INT,is_enabled TINYINT,data_json TEXT,FOREIGN KEY(offer_id) REFERENCES offers(id))");
     $pdo->exec("CREATE TABLE offer_freight_tariff_lines (id INT PRIMARY KEY,offer_id INT UNSIGNED,block_instance_id INT NULL,route_label VARCHAR(220),from_text VARCHAR(220),to_text VARCHAR(220),pallet_count INT,quantity DECIMAL(12,3),net_price DECIMAL(12,2),net_total DECIMAL(12,2),sort_order INT,note TEXT,FOREIGN KEY(offer_id) REFERENCES offers(id))");
-    $pdo->exec("CREATE TABLE leads (id INT PRIMARY KEY,offer_id INT,customer_id INT,source VARCHAR(40),lead_type_code VARCHAR(40),description TEXT,created_at DATETIME,created_by INT,deleted_at DATETIME NULL)");
+    $pdo->exec("CREATE TABLE leads (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,tenant_id INT UNSIGNED NULL,customer_id INT UNSIGNED NOT NULL,customer_contact_id INT UNSIGNED NULL,offer_id INT UNSIGNED NULL,responsible_user_id INT UNSIGNED NOT NULL,created_by INT UNSIGNED NULL,updated_by INT UNSIGNED NULL,lead_type_code VARCHAR(40) NOT NULL,status_code VARCHAR(40) NOT NULL,subject VARCHAR(255) NOT NULL,location VARCHAR(255) NULL,is_teams_meeting TINYINT NOT NULL DEFAULT 0,description LONGTEXT NULL,result_text LONGTEXT NULL,start_at DATETIME NULL,end_at DATETIME NULL,follow_up_at DATETIME NULL,completed_at DATETIME NULL,source VARCHAR(40) NOT NULL,source_reference VARCHAR(190) NULL,metadata_json LONGTEXT NULL,created_at DATETIME NOT NULL,updated_at DATETIME NULL,deleted_at DATETIME NULL,UNIQUE KEY(source,source_reference)) ENGINE=InnoDB");
     $tenants=$pdo->query('SELECT code,id FROM app_tenants')->fetchAll(PDO::FETCH_KEY_PAIR);
     $w=(int)$tenants['wenzel']; $g=(int)$tenants['globalmind'];
     $pdo->exec('UPDATE app_tenants SET access_enabled=1');

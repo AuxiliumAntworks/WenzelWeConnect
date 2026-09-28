@@ -769,6 +769,8 @@ Diese Dateien können wegen der `-f`/`-d`-Regeln in `public/.htaccess` direkt er
 | [public/cron/shippingnet-companies-worker/index.php](../../public/cron/shippingnet-companies-worker/index.php) | Cron-/CLI-Wrapper | Z07; Schlüssel und Jobkontext, beide Aufrufarten prüfen. |
 | [public/index.php](../../public/index.php) | Technischer Frontcontroller | Z01/Z02; Kontext vor fachlicher Verarbeitung. |
 | [public/signatur/index.php](../../public/signatur/index.php) | Separater Kontakttool-Bootstrap | Z06; eigene Oberfläche, Firmenprofil und öffentliche Projektion. |
+| [tools/process-tenant-offer-approval-notifications.php](../../tools/process-tenant-offer-approval-notifications.php) | Reiner CLI-Worker | Z07; nur `pending`, Mandanten-/Objekt-/Präferenzprüfung vor Transport, keine automatische Wiederholung unklarer Ausgänge. |
+| [tools/process-tenant-offer-sent-notifications.php](../../tools/process-tenant-offer-sent-notifications.php) | Reiner CLI-Worker | Z07; nur `pending`, aktuelle Außendienstzuordnung, Mandantenmitgliedschaft, Angebotsleserecht und persönliche Präferenz vor Mandantentransport; keine automatische Wiederholung unklarer Ausgänge. |
 ## Sichere Angebots-Kundenlinks, 28.09.2026
 
 - Intern: `GET/POST /system/offers/send-link-mail` über `TenantOfferPublicLinkController`, bestehendes Routerrecht `offers.mail`, wirksames Recht `action.offers.link.send`, aktiver Arbeitsmandant und Angebotsobjektprüfung. Anlage und Widerruf verwenden CSRF, signierten Arbeitsbereich, Angebotsfingerabdruck und wiederholungsfeste Anfragekennungen.

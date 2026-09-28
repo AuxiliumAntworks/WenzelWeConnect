@@ -4,6 +4,69 @@
   if (!nav) return;
   const container = nav.querySelector('.w-container');
   const panels = Array.from(nav.querySelectorAll('.wc-nav-panel'));
+  const actions = nav.querySelector('.wc-nav-actions');
+  const mobileActions = document.querySelector('[data-mobile-nav-actions]');
+  const mobileToggle = nav.querySelector('.w-mobile-btn');
+  const drawer = document.getElementById('w-offcanvas');
+  const originalActions = actions ? Array.from(actions.children) : [];
+  const movableActions = originalActions.filter(node => !node.matches('.wc-tenant-switch, .wc-tenant-preview, .wc-tenant-label, .w-user-menu'));
+  let actionsInMenu = false;
+  function placeActions() {
+    if (!actions || !mobileActions || !mobileToggle) return;
+    const mobile = getComputedStyle(mobileToggle).display !== 'none';
+    if (mobile === actionsInMenu) return;
+    const settingsPanel = document.getElementById('wc-settings-menu');
+    if (settingsPanel?.classList.contains('uk-open')) window.UIkit?.drop(settingsPanel).hide(false);
+    const settingsButton = document.querySelector('.wc-nav-settings > button');
+    if (settingsButton) {
+      settingsButton.setAttribute('aria-controls', mobile ? 'wc-mobile-nav-settings' : 'wc-settings-menu');
+      settingsButton.removeAttribute('aria-expanded');
+      if (mobile) settingsButton.removeAttribute('aria-haspopup');
+      else settingsButton.setAttribute('aria-haspopup', 'true');
+    }
+    originalActions.forEach(node => node.querySelectorAll('details[open]').forEach(detail => { detail.open = false; }));
+    actions.querySelectorAll('details[open]').forEach(detail => { detail.open = false; });
+    mobileActions.querySelectorAll('details[open]').forEach(detail => { detail.open = false; });
+    const userMenu = actions.querySelector('.w-user-menu');
+    if (userMenu) userMenu.hidden = mobile;
+    if (mobile) movableActions.forEach(node => mobileActions.append(node));
+    else {
+      originalActions.forEach(node => actions.append(node));
+      if (drawer?.classList.contains('uk-open')) window.UIkit?.offcanvas(drawer).hide();
+    }
+    actionsInMenu = mobile;
+  }
+  placeActions();
+  window.addEventListener('resize', placeActions);
+  let activatingWorkspace = false;
+  mobileActions?.addEventListener('click', event => {
+    const settings = event.target.closest('.wc-nav-settings > button');
+    if (settings) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const group = drawer.querySelector('[data-mobile-nav-group="settings"]');
+      if (group) {
+        group.open = true;
+        group.scrollIntoView({block:'start'});
+        group.querySelector('summary').focus({preventScroll:true});
+      }
+      return;
+    }
+    const workspace = event.target.closest('[data-nav-search], [data-nav-workspace]');
+    if (!workspace || workspace.disabled || activatingWorkspace) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    // Activate the original control after the drawer releases its focus trap.
+    Promise.resolve(window.UIkit?.offcanvas(drawer).hide()).then(() => {
+      activatingWorkspace = true;
+      workspace.click();
+      activatingWorkspace = false;
+      if (workspace.hasAttribute('data-nav-workspace')) {
+        const desk = document.getElementById('wc-workspace-pins');
+        if (desk && !desk.hidden) { desk.tabIndex = -1; desk.focus({preventScroll:true}); }
+      }
+    });
+  }, true);
   function position() {
     const content = document.querySelector('main.w-container') || container;
     const rect = content.getBoundingClientRect();

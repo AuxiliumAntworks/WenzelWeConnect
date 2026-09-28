@@ -7,7 +7,11 @@ use DomainException;
 
 final class TenantOfferApprovalWorkflow
 {
-    public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?\Closure $pdf=null) {}
+    private string $notificationStatus='none';
+
+    public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?\Closure $pdf=null,private readonly ?TenantOfferApprovalNotification $notifications=null) {}
+
+    public function notificationStatus(): string {return $this->notificationStatus;}
 
     public static function businessHash(array $snapshot): string
     {
@@ -22,8 +26,8 @@ final class TenantOfferApprovalWorkflow
     {
         $prepared=null;
         if($action==='request')$prepared=$this->pdf!==null?($this->pdf)($actor,$tenant,$offer,'approval.request'):(new TenantOfferPdfOutput($this->pdo,$this->root))->create($actor,$tenant,$offer,'approval.request');
-        $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);
-        $effect=function(array $before,array $after,string $action,string $outcome) use($actor,$tenant,$offer,$prepared,$expected,$archive): void {
+        $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);$notifications=$this->notifications??new TenantOfferApprovalNotification($this->pdo);
+        $effect=function(array $before,array $after,string $action,string $outcome) use($actor,$tenant,$offer,$prepared,$expected,$archive,$notifications,$request): void {
             $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offer);
             $hash=self::businessHash($snapshot);
             if($action==='request') {
@@ -40,10 +44,13 @@ final class TenantOfferApprovalWorkflow
                     $this->pdo->prepare('UPDATE tenant_offer_approval_documents SET document_id=? WHERE tenant_id=? AND offer_id=?')->execute([$document,$tenant,$offer]);
                 }
             }
+            $notifications->plan($actor,$tenant,$offer,$action,$outcome,$request);
         };
         try {
             $result=(new TenantOfferApproval($this->pdo,$effect))->execute($actor,$tenant,$offer,$action,$expected,$request,$input);
-            $archive->committed();return $result;
+            $archive->committed();
         }catch(\Throwable $error){$archive->rollback();throw $error;}
+        try{$this->notificationStatus=$notifications->dispatchRequest($tenant,$offer,$request);}catch(\Throwable $error){$this->notificationStatus='failed';error_log('Tenant offer approval notification dispatch failed: '.$tenant.'/'.$offer.' '.get_class($error));}
+        return $result;
     }
 }

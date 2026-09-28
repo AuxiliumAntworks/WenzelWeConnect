@@ -1,5 +1,21 @@
 # Betrieb, Cronjobs und Backups
 
+## Folgeaktionen nach bestätigtem Angebotsversand
+
+`tenant_offer_sent_notifications` und die Lead-Einträge mit `source='tenant_offer_delivery'` gehören zusammen mit `offers`, `tenant_offer_deliveries`, `offer_documents`, `tenant_offer_workflow_audit` und `storage/offer_pdf_archive` in einen konsistenten Sicherungs- und Wiederherstellungsstand. Der Benachrichtigungsauftrag bindet Mandant, Angebot, Versandnachweis, ursprünglichen Absender und Empfängerbenutzer. Gespeichert werden Empfänger, Betreff und SHA-256 des Nachrichtentexts, aber weder Nachrichtentext noch PDF.
+
+Der unmittelbare Versand nach dem Commit und der minütliche CLI-Worker `tools/process-tenant-offer-sent-notifications.php` verwenden nur den Mailtransport des Angebotsmandanten. Der Worker benötigt keinen HTTP- oder Cron-Schlüssel und verarbeitet höchstens 50 `pending`-Zeilen je Lauf. Vor dem Transport werden aktiver Benutzer, aktive Mandantenmitgliedschaft, aktuelle Angebots-Außendienstzuordnung, `action.offers.view`, die persönliche Präferenz `offer_sent` und der bestätigte Kundenversand erneut geprüft. Entfallene Empfänger wechseln auf `skipped`.
+
+`sending` und `uncertain` dürfen wegen möglicher Transportannahme nie automatisch wiederholt werden. Mailserver-/Transportprotokoll und Empfänger fachlich prüfen; Status nicht direkt per SQL ändern. `failed` bezeichnet einen Fehler vor dem externen Transport, `blocked` die lokale Versandsperre. Alte `pending` sowie alle `failed`, `sending` und `uncertain` überwachen. Der Worker liefert bei `failed` oder `uncertain` einen von null abweichenden Exitcode. Ein solcher Zustand ändert den bereits bestätigten Kundenversand und das Lead-Ereignis nicht.
+
+## Automatische Angebotsfreigabebenachrichtigungen je Mandant
+
+`tenant_offer_approval_notifications` gehört zusammen mit `offers`, `offer_approvals`, `tenant_offer_approval_documents` und `tenant_offer_workflow_audit` vollständig in Datenbanksicherung und Wiederherstellung. Der Datensatz bindet den Auftrag an Mandant, Angebot, Workflow-Anfrage und Benutzerempfänger. Gespeichert werden Empfänger, Betreff und SHA-256 des Nachrichtentexts, jedoch kein Nachrichtentext.
+
+Der unmittelbar nach einer Freigabeaktion gestartete Versand und der minütliche CLI-Worker `tools/process-tenant-offer-approval-notifications.php` verwenden ausschließlich den Mailtransport des gebundenen Mandanten. Der Worker benötigt keinen HTTP- oder Cron-Schlüssel und verarbeitet höchstens 50 noch nicht begonnene `pending`-Zeilen je Lauf. Vor jedem Transport werden aktiver Benutzer, aktive Mandantenmitgliedschaft, persönliche Benachrichtigungseinstellung sowie aktuelles Objekt- und Aktionsrecht erneut geprüft. Nicht mehr zulässige Empfänger wechseln auf `skipped`.
+
+`sending` oder `uncertain` bedeutet einen ungeklärten Transportausgang. Diese Zeilen werden absichtlich nicht automatisch wiederholt. Mailserver und Empfänger prüfen und den Fall fachlich klären; bis eine eigene Klärungsfunktion bereitsteht, Status nicht direkt per SQL ändern. `failed` bezeichnet einen Fehler vor dem externen Transport, `blocked` die lokale Versandsperre. Für die Überwachung `pending` mit hohem Alter sowie alle `failed`, `sending` und `uncertain` erfassen. Der Worker liefert bei `failed` oder `uncertain` einen von null abweichenden Exitcode.
+
 ## Interner Angebotsversand im Mandantenmodus
 
 `tenant_offer_internal_deliveries` gehört zusammen mit `offers`, `tenant_offer_workflow_audit` und den für die PDF-Erzeugung benötigten Angebotsdaten vollständig in Datenbanksicherung und Wiederherstellung. Die Tabelle enthält Versandnachweise mit Empfänger, Betreff, Inhalts- und PDF-SHA-256, aber weder Nachrichtentext noch PDF-Datei. Das PDF wird für den Versand aus dem erneut geprüften Angebotsstand erzeugt.
@@ -63,6 +79,8 @@ Aktueller Sollplan:
 | BMD-UID-Import | `public/cron/address0-bmd-import/index.php` | `*/5 * * * *` |
 | Shipping.net-Queue-Worker | `public/cron/shippingnet-companies-worker/index.php` | `* * * * *` |
 | Globale 500-Fehlerberichte (CLI, ohne Schlüsselargument) | `tools/process-system-errors.php` | `* * * * *` |
+| Angebotsfreigabebenachrichtigungen (CLI, ohne Schlüsselargument) | `tools/process-tenant-offer-approval-notifications.php` | `* * * * *` |
+| Angebotsversand-Folgeinformationen (CLI, ohne Schlüsselargument) | `tools/process-tenant-offer-sent-notifications.php` | `* * * * *` |
 | Shipping.net-Unternehmensabgleich | `public/cron/shippingnet-companies/index.php` | `0 * * * *` |
 | Außendienst-Reminder | `public/cron/sales-reminders/index.php` | `0 7 * * *` |
 

@@ -17,6 +17,20 @@
 
 Die verbindliche Liste externer URLs und Auslöser steht in `_docs/externe-quellen.md`.
 
+## Angebotsfreigabebenachrichtigungen im Mandantenmodus
+
+Freigabeanforderungen und die endgültige Freigabe erzeugen ihren Benachrichtigungsauftrag atomar mit dem fachlichen Workflow. Der externe Transport beginnt erst nach dem Commit. Anforderungen gehen an die ausdrücklich im Angebot gewählten, aktuell berechtigten Prüfer. „Freigabe erteilt“ geht an den Anforderer und die aktuellen Außendienstzuordnungen des Angebots; identische E-Mail-Adressen werden je Ereignis nur einmal angeschrieben.
+
+Absender, Reply-To, Archiv-BCC und Transport werden ausschließlich über `TenantMailDelivery` aus `tenant_mail_settings` des Angebotsmandanten aufgelöst. Es gibt keinen Rückfall auf globale SMTP-, PHP-Mail- oder Microsoft-Einstellungen. Die Nachricht enthält einen kanonischen Freigabelink aus der gespeicherten Einstiegsdomain des Mandanten. Fehlt Domain oder Mailkonfiguration, wird der Auftrag als Fehler nachgewiesen; die bereits abgeschlossene Freigabe bleibt erhalten.
+
+Diese Mandantenstrecke erzeugt derzeit bewusst schlichte Textnachrichten und verwendet keine globalen HTML-Vorlagen, weil diese noch nicht mandantenbezogen gepflegt werden. Vor dem Versand werden Benutzerstatus, Mitgliedschaft, persönliche Präferenz und aktuelles Angebotsrecht erneut geprüft. `sending` und `uncertain` werden wegen eines möglicherweise bereits angenommenen Transports nicht automatisch wiederholt. Betrieb und Worker sind in Kapitel 04 beschrieben.
+
+## Außendienstinformation nach bestätigtem Angebotsversand
+
+Der Mandantenablauf für den PDF-Kundenversand verwendet weder den globalen `OfferSalesNotificationService` noch den globalen `LeadOfferMailEventService`. Nach bestätigter Transportannahme werden ein mandantengebundener Lead-Eintrag und dauerhafte Informationsaufträge für aktuelle Angebots-Außendienstzuordnungen atomar mit Versandstatus, Archiv und Audit gespeichert. Der Lead-Eintrag löst keine globale Kalender- oder Aktivitätssynchronisierung aus.
+
+Die interne Information wird erst nach dem Commit über `TenantMailDelivery` und damit ausschließlich mit Absender, Reply-To, Archiv-BCC und Transport aus `tenant_mail_settings` versendet. Sie enthält den kanonischen Angebotslink der gespeicherten Mandantendomain. Globale SMTP-/Microsoft-Fallbacks und globale HTML-Vorlagen werden nicht verwendet. Die schlichte Textnachricht bleibt bis zur fachlichen Freigabe mandanteneigener HTML-Mailvorlagen verbindlich. Ungewisse Transporte werden nicht automatisch wiederholt.
+
 ## MSSQL
 
 Direkter Modus:

@@ -45,6 +45,7 @@ const {chromium} = require('playwright');
         assert.equal(geometry.foreground, true, `${width}: navbar covers passing content`);
         assert.equal(geometry.overflow, false, `${width}: no horizontal page overflow`);
       }
+      if (width > 1100) {
       await page.locator('.wc-nav-settings > button').click();
       const settings = page.locator('#wc-settings-menu');
       await settings.waitFor({state: 'visible'});
@@ -54,9 +55,11 @@ const {chromium} = require('playwright');
       assert.ok(panelBox.y + panelBox.height <= 844, `${width}: dropdown fits viewport`);
       await page.keyboard.press('Escape');
       await settings.waitFor({state: 'hidden'});
-      if (width === 390) {
+      } else {
         await page.locator('.w-mobile-btn').click();
         await page.locator('#w-offcanvas').waitFor({state: 'visible'});
+        await page.locator('.wc-nav-settings > button').click();
+        assert.ok(await page.locator('#wc-mobile-nav-settings').evaluate(el => el.open), 'Settings icon opens the mobile settings group');
         assert.ok(await page.locator('.uk-offcanvas-bar').evaluate(el => {
           const box = el.getBoundingClientRect();
           return el.contains(document.elementFromPoint(box.left + 30, box.top + 30));

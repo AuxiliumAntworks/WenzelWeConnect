@@ -7,7 +7,7 @@ $legacy=file_get_contents($root.'/public/index.php');
 if(!is_string($controller)||!is_string($routes)||!is_string($legacy)){throw new RuntimeException('approval sources unavailable');}
 foreach(['request'=>'approvalRequest','approve'=>'approvalApprove','reject'=>'approvalReject'] as $action=>$method){
     if(!str_contains($controller,"public function {$method}(): void { \$this->handleApprovalAction('{$action}'); }")){throw new RuntimeException("approval action not owned by controller: {$action}");}
-    if(!str_contains($routes,"[OfferController::class, '{$method}'], 'offers.edit'")){throw new RuntimeException("approval permission missing: {$action}");}
+    if(!str_contains($routes,"[\\App\\Http\\Controller\\TenantOfferOperationController::class, '{$action}'], 'offers.edit', tenantReady: true")){throw new RuntimeException("tenant approval route or permission missing: {$action}");}
 }
 $service=file_get_contents($root.'/app/Services/OfferApprovalActionService.php');
 foreach(['OfferApprovalNotificationService::request','OfferApprovalNotificationService::granted','OfferApprovalLogService::record','OfferPdfArchiveService::snapshot'] as $operation){

@@ -79,9 +79,9 @@ Im lokalen Mandantenpilot delegiert `ApplicationUrlService::offer()` an `TenantO
 
 Die zentrale Methode wird unter anderem von Angebots-Mailvorlagen und Erinnerungsvorlagen benutzt. Die neue URL-Klasse kann kanonische HTTPS-Links aus der gespeicherten Domain bilden. Bei `APP_ENV=local` erzeugt sie ausschließlich `http://127.0.0.1:8088/admin/offers/show?id=…&tenant=…`, damit synthetische IDs niemals ins Livesystem führen. Die Domain muss auch hierfür hinterlegt sein. Die produktive Altimplementierung außerhalb des Mandantenpiloten bleibt unverändert.
 
-Dies stellt nicht sämtliche Benachrichtigungen um und gibt keinen Versand frei. Direkt zusammengesetzte Links über `absoluteAdmin`/`publicBase`, Freigabe-Workflows, öffentliche Kundenlinks und andere Module benötigen weiterhin eigene Umstellung bzw. Freigabe. Domainbindung der Anmeldung, produktives Deployment und GlobalMind-Aktivierung bleiben offen.
+Die automatischen Angebotsfreigabebenachrichtigungen und die Außendienstinformation nach bestätigtem PDF-Kundenversand verwenden denselben mandantengebundenen Link und ausschließlich den Mailtransport des Angebotsmandanten. Direkt zusammengesetzte Links über `absoluteAdmin`/`publicBase` und andere Module benötigen weiterhin eigene Umstellung bzw. Freigabe. Domainbindung der Anmeldung, produktives Deployment und GlobalMind-Aktivierung bleiben offen.
 
-Geprüft: Domainwechsel, Wenzel/GlobalMind-Zuordnung, fehlende/falsche Kundenzuordnung, Papierkorb/Freigaben, ungültige Domain, manipulierter Request-Host, globale URL-Überschreibungsversuche und lokales Ziel. Bestehende Vorlagen-, Erinnerungs- und Freigabebenachrichtigungstests bleiben unverändert erfolgreich.
+Geprüft: Domainwechsel, Wenzel/GlobalMind-Zuordnung, fehlende/falsche Kundenzuordnung, Papierkorb/Freigaben, ungültige Domain, manipulierter Request-Host, globale URL-Überschreibungsversuche und lokales Ziel. Die mandantenbezogenen Freigabebenachrichtigungen prüfen zusätzlich den kanonischen Link, Rechte und Transport; andere bestehende Vorlagen- und Erinnerungswege bleiben unverändert.
 
 
 ## Anmeldung und laufende Sitzungen, 21.09.2026

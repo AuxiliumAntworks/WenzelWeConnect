@@ -8,6 +8,10 @@ Benutzer können dieselben Werte unter **Mein Profil → Persönliche Einstellun
 
 Der ausdrücklich ausgelöste Ablauf **Angebot → Intern senden** ist keine automatische Benachrichtigung und wird daher nicht über diese persönlichen Schalter aktiviert oder deaktiviert. Der Absender wählt genau einen aktiven Benutzer des aktuellen Mandanten, der das Angebots-PDF öffnen darf. Die frühere globale Option „eigene Kopie“ erzeugt in diesem Mandantenweg keine zusätzliche Nachricht; für eine Nachricht an sich selbst den eigenen Benutzer als Empfänger wählen.
 
+Im mandantenbezogenen Angebotsfreigabeablauf gelten die Schalter **Freigabe angefordert** und **Freigabe erteilt** unmittelbar vor jedem Versand. Die Anforderung erreicht nur die ausdrücklich am Angebot gewählten Prüfer, die weiterhin zuständig sind und freigeben oder ablehnen dürfen. Die endgültige Freigabe erreicht den Anforderer und die aktuellen Außendienstzuordnungen, sofern sie das Angebot noch sehen dürfen. Eine identische E-Mail-Adresse wird je Workflow-Ereignis nur einmal angeschrieben. Abschalten unterdrückt allein die Nachricht; der Freigabeauftrag und die Entscheidung bleiben wirksam.
+
+Im mandantenbezogenen PDF-Kundenversand steuert **Außendienstinformation nach Kundenversand** (`offer_sent`) die Information der aktuellen Angebots-Außendienstzuordnungen. Direkt vor dem Transport werden aktive Mitgliedschaft, fortbestehende Zuordnung und `action.offers.view` erneut geprüft. Abschalten unterdrückt nur die interne Nachricht. Der bestätigte Kundenversand, das Versandarchiv, der Auditnachweis und das mandantenbezogene Lead-Ereignis bleiben bestehen. Ein Benutzer erhält keine Information, wenn seine Adresse mit der Kundenempfängeradresse übereinstimmt.
+
 ## Mailarten
 
 | Bereich | Einzeln schaltbare Benachrichtigungen |
@@ -52,7 +56,7 @@ Bestehende Zuordnungen behalten ihre gespeicherte Sichtbarkeit, auch wenn das An
 
 ## Betrieb und Auslieferung
 
-Die Einstellungen liegen in der vorhandenen Tabelle `user_preferences` aus Migration **299_user_preferences.sql**. Es ist keine neue Migration, kein Secret, Cronjob oder externer Dienst erforderlich. Präferenzschlüssel: `notifications.*` und `offers.contact_pdf_visible`. Das allgemeine Präferenzsystem bleibt `UserPreferenceService`; Katalog, Empfängerzuordnung und Auswertung liegen in `UserNotificationPreferenceService`.
+Die Einstellungen liegen in der vorhandenen Tabelle `user_preferences` aus Migration **299_user_preferences.sql**. Für die Präferenzen selbst ist keine neue Migration und kein neues Secret erforderlich. Präferenzschlüssel: `notifications.*` und `offers.contact_pdf_visible`. Das allgemeine Präferenzsystem bleibt `UserPreferenceService`; Katalog, Empfängerzuordnung und Auswertung liegen in `UserNotificationPreferenceService`. Der mandantenbezogene Angebotsfreigabeablauf ergänzt mit Migration 057 die dauerhafte Tabelle `tenant_offer_approval_notifications`; der bestätigte Kundenversand ergänzt mit Migration 058 `tenant_offer_sent_notifications`. Beide besitzen getrennte minütliche CLI-Worker aus Kapitel 04.
 
 Alle geänderten Services, Controller, Views und die Routentabelle gemeinsam ausliefern. Die Benachrichtigungen für Verbesserungsvorschläge wurden aus `public/index.php` nach `ImprovementSuggestionNotificationService` verschoben; im Frontcontroller bleiben nur Kompatibilitätsaufrufe. Keine neue Fachlogik im Monolithen oder in Übergangs-Handlern.
 

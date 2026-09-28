@@ -27,9 +27,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   await page.locator('[data-approval-people] [role="option"]').first().click();
   await page.getByRole('button',{name:'Freigabe anfordern',exact:true}).click();
   await page.waitForURL(/result=requested/);
+  assert.match(page.url(),/notification=blocked/);assert.equal(await page.locator('[data-offer-approval-notifications]').count(),1);assert.match(await page.locator('[data-offer-approval-notifications]').innerText(),/Lokal gesperrt/);
   const frozen=await page.request.get(url('approval/pdf'));assert.equal(frozen.status(),200);const frozenBytes=await frozen.body();
   const approveForm=page.locator('form[action*="approval/approve"]');const stale=await approveForm.evaluate(f=>Object.fromEntries(new FormData(f)));const approvalUrl=await approveForm.getAttribute('action');
-  await approveForm.getByRole('button',{name:'Freigeben',exact:true}).click();await page.waitForURL(/result=approved/);
+  await approveForm.getByRole('button',{name:'Freigeben',exact:true}).click();await page.waitForURL(/result=approved/);assert.match(page.url(),/notification=blocked/);assert.equal(await page.locator('[data-offer-approval-notifications] article').count(),2);
   const approvedDownload=await page.request.get(url('pdf-download'));assert.equal(approvedDownload.status(),200);assert.ok((await approvedDownload.body()).equals(frozenBytes),'Approved download regenerated PDF');
   assert.equal((await page.request.post(base+approvalUrl,{form:stale})).status(),409);
   await page.goto(url('pdf-archives'));assert.equal(await page.locator('a[href*="pdf-archive-download"]').count(),2);
@@ -56,9 +57,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   fixture('operation_seed_uncertain');await page.goto(url('send-mail'));assert.match(await page.locator('body').innerText(),/Ausgang ungeklärt/);
   let reconcile=page.locator('form[data-offer-delivery-reconcile]').filter({hasText:'Als nicht versendet bestätigen'});await reconcile.locator('[name="reconciliation_reason"]').fill('Extern geprüft: Nachricht wurde nicht angenommen.');await reconcile.getByRole('button',{name:'Als nicht versendet bestätigen',exact:true}).click();await page.waitForURL(/result=failed/);assert.match(await page.locator('body').innerText(),/neuer Versuch ist wieder möglich/);assert.equal(await page.getByRole('button',{name:'PDF erneut versenden',exact:true}).count(),1);
   fixture('operation_seed_uncertain');await page.goto(url('send-mail'));reconcile=page.locator('form[data-offer-delivery-reconcile]').filter({hasText:'Als versendet bestätigen'});await reconcile.locator('[name="reconciliation_reason"]').fill('Transportannahme anhand des externen Protokolls bestätigt.');await reconcile.getByRole('button',{name:'Als versendet bestätigen',exact:true}).click();await page.waitForURL(/result=sent/);assert.match(await page.locator('body').innerText(),/als versendet bestätigt/);
+  assert.equal(await page.locator('[data-offer-sent-followups]').count(),1);assert.match(await page.locator('[data-offer-sent-followups]').innerText(),/Lead-Ereignis angelegt/);
   await page.goto(url('pdf-archives'));assert.equal(await page.locator('a[href*="pdf-archive-download"]').count(),3,'Reconciled delivery archive missing');
-  await page.goto(url('approval'));await page.screenshot({path:runtime+'/offer-operation-approval.png',fullPage:true});
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await page.goto(url('approval'));assert.equal(await page.locator('[data-offer-approval-notifications] article').count(),2);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:runtime+'/offer-operation-approval-'+width+'.png',fullPage:true});}
   for(const width of [1440,390]){await page.setViewportSize({width,height:900});await page.goto(url('send-mail'));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:runtime+'/offer-delivery-reconciliation-'+width+'.png',fullPage:true});}
-  console.log('Offer operations HTTP/browser: captured PDF, approval/archive, secure one-time customer link, public PDF, revocation, tenant boundary, internal recipient selection, local external-mail block and evidenced customer/internal delivery reconciliation passed.');
+  console.log('Offer operations HTTP/browser: captured PDF, approval/archive, durable locally blocked approval notifications, secure one-time customer link, public PDF, revocation, tenant boundary, internal recipient selection, local external-mail block, evidenced customer/internal delivery reconciliation and tenant lead follow-up passed.');
  }finally{if(browser)await browser.close();if(setup)fixture('cleanup');}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -603,6 +603,23 @@ final class Layout
         $helpVisible = false;
         try { $helpVisible = HelpService::canView($user); } catch (Throwable) { $helpVisible = false; }
 
+        $userItems = [];
+        $userActive = false;
+        if ($user) {
+            $userItems = [
+                ['/system/profile', 'Meine Benutzerdaten', 'user'],
+                ['/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail'],
+            ];
+            if (Auth::can('customers.view')) { $userItems[] = ['/system/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh']; }
+            if ($helpVisible) { $userItems[] = ['/system/help', 'Hilfe & Handbuch', 'question']; }
+            if ($isSysadmin && \App\Http\Controller\TenantDesignController::enabled()) { $userItems[] = ['/system/settings/tenant-design', 'Mandantendesign & Menüstruktur', 'paint-bucket']; }
+            if ($isSuperadmin) { $userItems[] = ['/system/system/view-as-role', 'Ansicht als Funktion', 'eye']; }
+            if ($isSysadmin) { $userItems[] = ['/system/system/test-500', '500-Fehlerseite testen', 'bolt']; }
+            foreach ($userItems as [$href]) {
+                if ($isActive($href)) { $userActive = true; break; }
+            }
+        }
+
         if ($user) {
             $name = trim((string)($user['name'] ?? $user['username'] ?? 'A'));
             $nameParts = preg_split('/\s+/u', $name !== '' ? $name : 'A');
@@ -630,76 +647,36 @@ final class Layout
             echo '<div class="w-user-dropdown">';
             echo '<div class="w-user-dropdown-head"><span class="w-user-avatar">' . e($initial) . '</span><div><strong>' . e($name) . '</strong><span>Angemeldeter Benutzer</span></div></div>';
             echo '<ul class="uk-nav uk-dropdown-nav">';
-            echo SubmenuLinkRenderer::item('/system/profile', 'Meine Benutzerdaten', 'user', $isActive('/system/profile'));
-            echo SubmenuLinkRenderer::item('/system/signature', 'Signaturgenerator', 'pencil', $isActive('/system/signature'));
-            echo SubmenuLinkRenderer::item('/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/system/leads/mail-accounts'));
-            if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/system/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/system/address-book-sync')); }
-            if ($helpVisible) { echo SubmenuLinkRenderer::item('/system/help', 'Hilfe & Handbuch', 'question', $isActive('/system/help')); }
-            if ($isSysadmin && \App\Http\Controller\TenantDesignController::enabled()) { echo SubmenuLinkRenderer::item('/system/settings/tenant-design', 'Mandantendesign & Menüstruktur', 'paint-bucket', false); }
-            if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) {
-                echo SubmenuLinkRenderer::item('/system/system/view-as-role', 'Ansicht als Funktion', 'eye', $isActive('/system/system/view-as-role'));
-                echo SubmenuLinkRenderer::item('/system/system/compatibility', 'Kompatibilitätsprüfung', 'check', $isActive('/system/system/compatibility'));
+            foreach ($userItems as [$href, $label, $icon]) {
+                echo SubmenuLinkRenderer::item($href, $label, $icon, $href !== '/system/settings/tenant-design' && $isActive($href));
             }
-            if ($isSysadmin) { echo SubmenuLinkRenderer::item('/system/system/test-500', '500-Fehlerseite testen', 'bolt', $isActive('/system/system/test-500')); }
             echo '<li class="uk-nav-divider"></li><li><a class="w-user-logout" href="/system/logout"><span uk-icon="sign-out"></span><span>Abmelden</span></a></li>';
             echo '</ul>';
             echo '</div></details></div>';
         }
 
-        echo '<a class="uk-navbar-toggle w-mobile-btn" uk-navbar-toggle-icon href="#w-offcanvas" uk-toggle></a>';
+        echo '<a class="uk-navbar-toggle w-mobile-btn" uk-navbar-toggle-icon href="#w-offcanvas" uk-toggle aria-label="Hauptmenü öffnen" aria-controls="w-offcanvas"></a>';
         echo '</div></div></nav>';
 
         echo '<div id="w-offcanvas" uk-offcanvas="overlay:true; flip:true"><div class="uk-offcanvas-bar">';
         echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="Wenzel">';
-        if ($user) {
-            echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><ul class="uk-nav uk-nav-default uk-margin-small-top">';
-            echo SubmenuLinkRenderer::item('/system/profile', 'Meine Benutzerdaten', 'user', $isActive('/system/profile'));
-            echo SubmenuLinkRenderer::item('/system/signature', 'Signaturgenerator', 'pencil', $isActive('/system/signature'));
-            echo SubmenuLinkRenderer::item('/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/system/leads/mail-accounts'));
-            if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/system/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/system/address-book-sync')); }
-            if ($helpVisible) { echo SubmenuLinkRenderer::item('/system/help', 'Hilfe & Handbuch', 'question', $isActive('/system/help')); }
-            if ($isSysadmin && \App\Http\Controller\TenantDesignController::enabled()) { echo SubmenuLinkRenderer::item('/system/settings/tenant-design', 'Mandantendesign & Menüstruktur', 'paint-bucket', false); }
-            echo '</ul></div>';
-        }
+        echo '<div class="wc-mobile-nav-actions"><div class="wc-nav-actions" data-mobile-nav-actions></div></div>';
         echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
-        foreach ($mainItems as [$href, $label, $icon]) {
-            $newWindow = $href === '/mail' ? ' target="wenzel-wemail"' : '';
-            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"'.$newWindow.'><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
-        }
-        echo '<li class="uk-nav-header">Kunden</li>';
-        foreach ($navigation['customers']['sections'] as $sectionLabel => $sectionItems) {
-            if ($sectionLabel !== '') echo '<li class="uk-nav-header">'.e($sectionLabel).'</li>';
-            foreach ($sectionItems as [$href, $label, $icon]) echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
-        }
-        echo '<li class="uk-nav-header">Leads</li>';
-        foreach ($leadSections as $sectionLabel => $sectionItems) {
-            if ($sectionLabel !== '') {
-                echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
-            }
-            foreach ($sectionItems as [$href, $label, $icon]) {
-                echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
-            }
-        }
-        echo '<li class="uk-nav-header">Angebote</li>';
-        foreach ($offerSections as $sectionLabel => $sectionItems) {
-            if ($sectionLabel !== '') {
-                echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
-            }
-            foreach ($sectionItems as [$href, $label, $icon]) {
-                echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
-            }
-        }
+        $mobileGroups = [
+            'customers' => ['title'=>'Kunden', 'icon'=>'users', 'active'=>$customerActive, 'sections'=>$navigation['customers']['sections']],
+            'leads' => ['title'=>'Leads', 'icon'=>'comments', 'active'=>$leadActive, 'sections'=>$leadSections],
+            'offers' => ['title'=>'Angebote', 'icon'=>'file-text', 'active'=>$offerActive, 'sections'=>$offerSections],
+        ];
         if ($user && Auth::can('offers.templates')) {
-            echo '<li class="uk-nav-header">Einstellungen</li>';
-            echo SubmenuLinkRenderer::item('/system/settings/offers', 'Einstellungen', 'settings', $settingsActive);
-            echo (new \App\Views\ViewRenderer())->render('navigation/settings-sections', ['settingsSections'=>$settingsSections, 'mobile'=>true, 'isActive'=>$isActive]);
+            $mobileGroups['settings'] = ['title'=>'Einstellungen', 'icon'=>'settings', 'active'=>$settingsActive, 'sections'=>$settingsSections];
         }
-        echo '<li class="uk-nav-header">Tools</li>';
-        foreach ($navigation['tools']['sections'] as $sectionLabel => $sectionItems) {
-            if ($sectionLabel !== '') echo '<li class="w-offcanvas-section-label">'.e($sectionLabel).'</li>';
-            foreach ($sectionItems as [$href, $label, $icon]) echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
+        $mobileGroups['tools'] = ['title'=>'Tools', 'icon'=>'grid', 'active'=>$toolsActive, 'sections'=>$navigation['tools']['sections']];
+        if ($user) {
+            $mobileGroups['user'] = ['title'=>'Benutzermenü', 'icon'=>'user', 'active'=>$userActive, 'sections'=>[''=>$userItems], 'userName'=>$name];
         }
-        echo '<li class="uk-nav-divider"></li><li><a href="/system/logout">Logout</a></li></ul></div></div>';
+        echo (new \App\Views\ViewRenderer())->render('navigation/mobile-groups', ['mainItems'=>$mainItems, 'groups'=>$mobileGroups, 'isActive'=>$isActive]);
+        if (!$user) { echo '<li class="uk-nav-divider"></li><li><a href="/system/logout">Logout</a></li>'; }
+        echo '</ul></div></div>';
     }
 
     public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null, bool $compact = false): void

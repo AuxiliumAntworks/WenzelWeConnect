@@ -38,7 +38,7 @@ Bei offenem Angebot wird zusätzlich geprüft, ob rechts daneben Schreibtischbre
 
 Die Statusverwaltung ist maßgeblich, nicht eine feste Liste technischer Statusschlüssel. Änderungen wirken beim nächsten Laden der Tagesübersicht. Unter **Einstellungen → Ausschreibungsstati** (`/system/settings/tender-statuses`) je Status „Abgeschlossen“ setzen oder entfernen. Für „Nicht angeboten“ das Häkchen setzen, wenn der Vorgang beendet ist. „Aktiv“ steuert separat die Auswahlverfügbarkeit. Bestehende Einstellungen werden nicht automatisch überschrieben; keine Migration nötig. Suche und persönliche angeheftete Verweise behalten abgeschlossene Vorgänge.
 
-Die globale Komponente `wc-agenda` zeigt „Überfällig“, „Heute“ und „Freigaben“ mit Zeit/Datum, Vorgang, Firmenbezug und Öffnen-/Prüfen-Aktion. Fünf Zeilen pro Gruppe sind zunächst sichtbar; weitere können eingeblendet werden. Die Datenabfrage begrenzt jede Vorgangsart auf 20 Einträge und meldet darüber hinausgehende Ergebnisse. Kein erfundener Vollständigkeitszähler. Bei Ladefehlern erscheint kein irreführender Erledigt-Zustand. „Aktualisieren“ lädt neu. Beispiel im Design-System-Katalog unter `#agenda`.
+Die globale Komponente `wc-agenda` zeigt „Überfällig“, „Heute“ und „Freigaben“ mit Zeit/Datum, Vorgang und Firmenbezug. Jeder Eintrag ist als ganzer Bereich verlinkt; ein separater Öffnen-/Prüfen-Button entfällt. Das Schreibtisch-Plus bleibt eine eigenständige Aktion am rechten Rand auf Höhe der Bezeichnung. Lange Bezeichnungen umbrechen daneben, auch mobil. Fünf Zeilen pro Gruppe sind zunächst sichtbar; weitere können eingeblendet werden. Die Datenabfrage begrenzt jede Vorgangsart auf 20 Einträge und meldet darüber hinausgehende Ergebnisse. Kein erfundener Vollständigkeitszähler. Bei Ladefehlern erscheint kein irreführender Erledigt-Zustand. „Aktualisieren“ lädt neu. Beispiel im Design-System-Katalog unter `#agenda`.
 
 ## Speicherung und Berechtigungen
 
@@ -76,7 +76,7 @@ Die rechte Ansicht merkt sich auch den Wechsel zu einer anderen Objektart, einsc
 
 ## Interne Preisabfragen im lokalen Mandantenpilot
 
-„Heute dran“ ergänzt die Gruppe „Preisabfragen · Antwort ausstehend“. Dort erscheinen dem aktuellen Benutzer zugeordnete intern bereitgestellte Anfragen ohne eigene Antwort, auch vor ihrer Rückmeldefrist. „Öffnen“ führt direkt zur Unterhaltung. Nach Antwort entfällt der Hinweis; bis zur Ergebnisübernahme bleibt der Vorgang unter Ausschreibungen → Meine Preisabfragen → Offen sichtbar. Die Anzeige behauptet keinen Ungelesen- oder Zustellstatus.
+„Heute dran“ ergänzt die Gruppe „Preisabfragen · Antwort ausstehend“. Dort erscheinen dem aktuellen Benutzer zugeordnete intern bereitgestellte Anfragen ohne eigene Antwort, auch vor ihrer Rückmeldefrist. Der verlinkte Eintrag führt direkt zur Unterhaltung. Nach Antwort entfällt der Hinweis; bis zur Ergebnisübernahme bleibt der Vorgang unter Ausschreibungen → Meine Preisabfragen → Offen sichtbar. Die Anzeige behauptet keinen Ungelesen- oder Zustellstatus.
 
 Voraussetzungen: aktiver lokaler Mandantenpilot, `tenders.view`, gültiger Arbeitsbereich und aktuelles Ausschreibungsleserecht. Zum Antworten gelten die zusätzlichen Schreibrechte des Fachablaufs. Es werden höchstens 20 Hinweise geladen; weitere Anfragen sind im Posteingang erreichbar. Hinweise werden beim Laden oder über Aktualisieren neu ermittelt, ohne Cronjob, E-Mail oder Benachrichtigungstabelle. Ein fehlgeschlagener Teilabruf wird als unvollständige Übersicht kenntlich gemacht. Keine neue Migration oder Produktivbereitstellung.
 

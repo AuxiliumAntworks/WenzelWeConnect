@@ -7,6 +7,8 @@
 
 **Arbeitsstand 17.09.2026:** Die statische [Bestandsmatrix mit Codebereichen](mandantenfaehigkeit-bestandsmatrix.md) und das [Auswirkungsregister](mandantenfaehigkeit-auswirkungsregister.md) liegen vor. Sie unterscheiden belegten Quellcodebestand, geplante G/M/F-Zuordnung und offene Betriebs-/Fachnachweise. Der Produktivabgleich und die technische Umsetzung sind damit nicht abgeschlossen. Hinweise zur Betriebsübergabe stehen in [Handbuch Kapitel 28](../_manual/28-mandantenfaehigkeit-bestandsaufnahme.md).
 
+**Arbeitsstand 28.09.2026 – Angebote:** Der lokale Standardablauf umfasst Freigabe, unveränderlichen PDF-Stand, Kunden-/Link-/Internversand, begründete Klärung ungewisser Transporte, automatische Freigabebenachrichtigungen sowie nach bestätigtem PDF-Kundenversand ein mandantenbezogenes Lead-Ereignis und die Information aktueller Außendienstzuordnungen. Folgeaufträge entstehen atomar, Versand erfolgt nach Commit über den Mandanten-Mailtransport und ungewisse Ausgänge werden nicht automatisch wiederholt. Produktivmigration, reale Mailabnahme, historische Übernahme und vollständige PDF-Spezialbausteine bleiben offen.
+
 ## 1. Projektziel
 
 **Lokaler Umsetzungsstand 17.09.2026:** Mandantenregister und Benutzerzugehörigkeiten sind als isolierter Prototyp installiert und mit MariaDB getestet. GlobalMind und WeCombi bleiben deaktiviert; ausschließlich Wenzel ist in der optionalen synthetischen UI-Testfixture freigeschaltet. Rollenstandards und persönliche Ausnahmen werden je Mandant/Datenbereich separat ausgewertet und sind mit MariaDB getestet. Administrative Schreibdienste für Rollenstandards und persönliche Ausnahmen mit Delegationsprüfung und transaktionalem Audit sind ebenfalls lokal getestet. Die lokale Verwaltungsoberfläche für Rollenstandards, persönliche Ausnahmen und Audit ist angebunden und per HTTP geprüft. Delegations-/Rollenzuordnungsabläufe, konkrete produktive Rollenbelegung, gesonderte Aktionsrechte, operative HTTP-Anbindung und Datenzuordnung stehen aus. Betrieb und Prüfungen: [Handbuch Kapitel 29](../_manual/29-lokaler-testserver.md).
@@ -1033,6 +1035,10 @@ PDF öffnen/downloaden, Freigabe anfordern/entscheiden, Freigabe-PDF prüfen, Ar
 ### 28.09.2026 – Interner Angebotsversand mandantenbezogen
 
 „Angebot intern senden“ verwendet im Mandantenmodus ausschließlich aktive Mitglieder des aktuellen Mandanten, die das konkrete Angebots-PDF öffnen dürfen. Freie Empfängeradressen sowie globale Mail-/Microsoft- und Benutzerkopie-Fallbacks entfallen in diesem Ablauf. Angehängt wird das erneut geprüfte Mandanten-PDF; Absender und Transport stammen aus den Mandanteneinstellungen. Migration 056 hält den Versuch vor externem I/O mit Empfänger, Inhalts- und PDF-Hash fest, ohne Nachrichtentext oder PDF-Bytes zu speichern. Ungewisse Ergebnisse werden nicht automatisch wiederholt und können nur mit `offers.delivery.reconcile` Stufe 3 begründet geklärt werden. MariaDB-, Routen- und Browserprüfung bestanden; lokal wurde keine Nachricht versendet. Details: [Angebotsabnahme](angebot-operative-abnahme.md).
+
+### 28.09.2026 – Automatische Freigabebenachrichtigungen mandantenbezogen
+
+Freigabeanforderung und endgültige Zustimmung legen ihre Benachrichtigungsaufträge mit Migration 057 atomar im Freigabetransakt an. Anforderungen gehen an die ausdrücklich gewählten berechtigten Prüfer; die erteilte Gesamtfreigabe an Anforderer und zugeordnete Außendienstbenutzer. Vor dem Transport werden Mitgliedschaft, persönliche Präferenz und aktueller Angebotszugriff erneut geprüft. Versand erfolgt erst nach Commit ausschließlich über den Mandanten-Mailtransport. Doppelte Adressen werden vermieden, Nachrichtentexte nicht gespeichert und ungeklärte Transporte nicht automatisch wiederholt. Der CLI-Worker verarbeitet sicher noch nicht begonnene `pending`-Aufträge. Mailfehler rollen die fachliche Freigabe nicht zurück. Keine neue Rollenberechtigung; lokal keine reale Nachricht.
 
 
 ### Ausschreibungen – Nachweisstand 23.09.2026

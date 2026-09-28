@@ -1,5 +1,11 @@
 # Systemüberblick
 
+## Dashboard auf Mobilgeräten
+
+In der mobilen Feiertagsansicht bis 760 Pixel steht das Länder-Badge rechts neben dem Datum; der Feiertagsname folgt darunter. Reicht der Platz für eine längere Ländergruppe nicht aus, bricht sie vollständig unter das Datum um. Die Länderkennungen sind im Badge zentriert. Beim Überfahren oder Tastaturfokus zeigt ein Tooltip die vollständigen deutschen Ländernamen; bei Ländergruppen werden alle Namen angezeigt. Auf dem Desktop bleiben Datum, Feiertag und Länder separate Tabellenspalten.
+
+Im Hochformat bis 640 Pixel erscheinen Angebotskennzahlen, Feiertagseinträge und die Kacheln des Datendashboards jeweils zweispaltig. Das Datendashboard bleibt ausschließlich für Superadmins sichtbar. Bei den Treibstoffpreisen zeigt das Dashboard bis 640 Pixel nur den aktuellen obersten Eintrag mit allen Preisarten; über **Alle Treibstoffpreise** bleibt die vollständige Übersicht erreichbar. Cache-Stand und Hinweise auf einen fehlgeschlagenen Abruf gelten weiterhin für die angezeigten Werte.
+
 ## Verbesserungsvorschläge: Anlage und Screenshot-Auslieferung (Paket 22a)
 
 Die bestehenden URLs `/admin/improvement-suggestions/create` und `/admin/settings/improvement-suggestions/screenshot` werden direkt durch `ImprovementSuggestionController` verarbeitet. Anlage benötigt Anmeldung und CSRF; Screenshot-Zugriff bleibt Sysadmins vorbehalten. Der Create-Service erhält PDO, Eingaben, Benutzer und Request-Kontext ausdrücklich. Repository, Screenshotablage, URL-Prüfung und Fehler-View haben getrennte Zuständigkeiten. Antwort- und Antwortbildfunktionen bleiben erhalten.
@@ -597,7 +603,13 @@ Die Angebotsdetailseite zeigt den zuletzt gespeicherten Änderungswunsch aus dem
 
 ### Untermenüs öffnen, ohne die aktuelle Maske zu verlassen
 
+Im mobilen Hauptmenü stehen die Hauptpunkte als kompakte dunkle Zeilen mit kleinen Icons. **Dashboard, WeMail und Umsätze** öffnen ihre Zielseite direkt; **Kunden, Leads, Angebote, Einstellungen, Tools und Benutzermenü** lassen sich auf- und zuklappen. Unterpunkte sind eingerückt. Der Bereich der aktuellen Seite ist beim Laden bereits geöffnet. Mehrere Gruppen können gleichzeitig geöffnet bleiben. Die Bedienung funktioniert per Antippen sowie mit Enter oder Leertaste; sämtliche bisherigen Unterpunkte und Berechtigungen bleiben erhalten.
+
+In der mobilen Kopfzeile bleiben **Logo, Mandantenumschaltung und Hauptmenü-Schalter**. Die übrigen Aktionsicons (Schreibtisch, Suche, WeMail, Einstellungen) stehen oben im mobilen Hauptmenü. Das Einstellungsicon klappt dort die Einstellungsgruppe auf; Suche und Schreibtisch schließen zuerst das Menü und öffnen anschließend ihren Bereich. Auf dem Desktop kehren dieselben Bedienelemente in die Navbar zurück. Alle Aktionsflächen bleiben mindestens 44 × 44 px groß. Die Kopfzeile bleibt beim Scrollen oben stehen; die Mandantenauswahl passt innerhalb der Bildschirmbreite.
+
 Am rechten Rand jedes Navigationseintrags in den Untermenüs steht ein **Extern-öffnen-Icon (↗)**. Ein Klick auf den Menütext öffnet die Seite im aktuellen Tab. Das Icon mit Tooltip **In neuem Tab öffnen** öffnet dasselbe Ziel separat; die aktuelle Maske und ungespeicherte Eingaben bleiben erhalten. Ob ein neuer Tab oder ein Fenster erscheint, bestimmt der Browser. Beide Links sind per Tastatur erreichbar. Die Funktion gilt auch für das Benutzermenü und die mobile Navigation; Abmelden bleibt eine einzelne Aktion. Vorhandene Berechtigungen gelten unverändert.
+
+Das **Benutzermenü** ist der letzte aufklappbare Hauptpunkt im mobilen Menü. Es enthält dieselben berechtigten Einträge wie das Desktop-Benutzermenü einschließlich Abmelden und zeigt den angemeldeten Benutzer. „Meine Benutzerdaten“, „Microsoft-Mailkonten“ und „Adressbuch-Synchronisierung“ stehen darin; die separaten persönlichen Links oberhalb der Hauptpunkte und das mobile Benutzericon entfallen. „Signaturgenerator“ und „Kompatibilitätsprüfung“ bleiben aus dem Benutzermenü entfernt; ihre Zielseiten behalten die bestehenden Adressen und Berechtigungen.
 
 
 ## Monolith-Abschluss: technischer Frontcontroller und Modulgrenzen (16.09.2026)
@@ -621,7 +633,7 @@ Die Bausteinverwaltung zeigt die Strukturnummer statt der alten Vorlagennummer. 
 
 ## Verwaltung in der Angebotsübersicht
 
-In der Angebotsübersicht öffnet „Verwalten“ rechts unten in der Aktionsfläche die Einstellungen zur Angebotsnummerierung. Berechtigte Benutzer finden dort zusätzlich „Außendienst übernehmen“ und „Außendienst-Änderungsanforderungen“. Die Übernahme bleibt eine gesondert zu bestätigende Aktion. Im Mandantenmodus werden diese globalen Verwaltungsaktionen nicht angeboten.
+In der Angebotsübersicht steht „Auswertung“ für berechtigte Benutzer links in der unteren Aktionszeile auf derselben Höhe wie „Verwalten“ rechts. Mobil sind die Ansichts- und Aktionsbuttons einschließlich „Angebot anlegen“ sowie „Filtern“/„Zurücksetzen“ zweispaltig angeordnet. „Suche & Filter“ ist mit Icon und Chevron vertikal zentriert. „Verwalten“ öffnet die Einstellungen zur Angebotsnummerierung. Berechtigte Benutzer finden dort zusätzlich „Außendienst übernehmen“ und „Außendienst-Änderungsanforderungen“. Die Übernahme bleibt eine gesondert zu bestätigende Aktion. Im Mandantenmodus werden diese globalen Verwaltungsaktionen nicht angeboten.
 
 ### Navigation in den Einstellungen
 
@@ -652,3 +664,7 @@ Die Anzeige nach dem Speichern sowie PDF-/Textausgabe enthalten Tarif und gegebe
 ### Einleitungsbaustein: Bausteinstandard ausdrücklich laden
 
 „Bausteinstandard laden“ (bisher „Aktuelle Bausteinvorlage laden“) übernimmt den Standardinhalt aus der verknüpften Bausteinbibliothek. Bei Einleitungen gilt diese ausdrückliche Auswahl für die aktuelle Angebotsart und bleibt beim erneuten Öffnen der Bearbeitung oder Angebotsübersicht erhalten. Erst ein tatsächlicher Wechsel zwischen Standard- und reinem Tagespreisangebot aktiviert erneut die passende automatische Einleitung. Für die Korrektur `app/Services/OfferBlockTemplateService.php` bereitstellen; keine Migration nötig. Bei zuvor automatisch überschriebenen Einleitungen den Bausteinstandard nach der Bereitstellung erneut laden und prüfen.
+
+### Mobile Paginierung
+
+Bis 640 Pixel steht „Einträge pro Seite“ über dem Auswahlfeld. Trefferzahl und Seitengrößenauswahl teilen sich die obere Zeile; die Seitenzahlen folgen darunter. Dadurch benötigt die Paginierungsfläche zwei statt drei Zeilen. Die Darstellung gilt auch nach einer Livesuche für nachgeladene Paginierungen. Desktop- und Tabletansicht sowie Filterübernahme und Seitenwechsel bleiben unverändert.
