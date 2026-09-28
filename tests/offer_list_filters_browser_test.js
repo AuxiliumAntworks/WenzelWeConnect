@@ -4,6 +4,8 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.pathname==='/system/offers')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/offer_list_filters_page.php'),u.search.slice(1)])});const file=path.join(__dirname,'../public',u.pathname);if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});return route.abort();});
  await page.goto('http://offers.test/system/offers?scope=mine&status=sent&q=Transport&sales_id=contact%3A2');
+ const expectedStyleVersion=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'../public/assets/admin/mobile-entity-lists.css'))).digest('hex').slice(0,16);
+ assert.equal(await page.locator('link[href*="mobile-entity-lists.css"]').getAttribute('href'), '/assets/admin/mobile-entity-lists.css?v='+expectedStyleVersion, 'CSS URL follows actual file content to bypass stale CDN entries');
  const actionbar=page.locator('.w-offers-actionbar');
  for (const width of [1440,375]) {
   await page.setViewportSize({width,height:1000});
@@ -39,6 +41,9 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  await page.setViewportSize({width:1440,height:1000});
  const admin=page.locator('.w-offer-list-admin-actions');
  assert.equal(await admin.locator('summary').innerText(),'Verwalten');
+ assert.equal(await page.locator('.w-offer-list-footer a[href="/system/offers/trash"]').count(),0,'Trash removed from main action row');
+ assert.equal(await admin.locator('a[href="/system/offers/trash"]').count(),1,'Trash appears exactly once in management');
+ assert.equal(await admin.locator('a[href="/system/offers/trash"]').isVisible(),false,'Trash starts inside collapsed management');
  assert.equal(await page.locator('.w-offer-list-primary-actions a[href="/system/settings/offer-numbering"]').count(),0,'Settings moved out of primary actions');
  assert.equal(await admin.locator('a[href="/system/settings/offer-numbering"]').count(),1,'Settings is available in management');
  for (const width of [1440,768,375]) {
@@ -55,6 +60,7 @@ const assert=require('node:assert/strict');const path=require('node:path');const
   await admin.locator('summary').focus();
   await page.keyboard.press('Enter');
   assert.equal(await admin.locator('a[href="/system/settings/offer-numbering"]').isVisible(),true);
+  assert.equal(await admin.locator('a[href="/system/offers/trash"]').isVisible(),true,'Trash available in management on desktop and mobile');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Open management has no overflow at '+width);
   await page.keyboard.press('Enter');
  }
@@ -82,12 +88,15 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  await page.goto('http://offers.test/system/offers?no_manage=1');
  await page.locator('.w-offer-list-admin-actions summary').click();
  assert.equal(await page.locator('.w-offer-list-admin-actions form').count(),0,'Bulk action stays permission-gated');
+ assert.equal(await admin.locator('a[href="/system/offers/trash"]').isVisible(),true,'Existing trash access does not require sales-management permission');
  assert.equal(await page.locator('.w-offer-list-admin-actions a[href="/system/sales-assignment-requests"]').count(),0,'Sales requests stay permission-gated');
  assert.equal(await page.locator('.w-offer-list-admin-actions a[href="/system/settings/offer-numbering"]').isVisible(),true,'Existing settings access remains available');
  for (const query of ['scope=mine', 'scope=all', 'scope=approvals', 'scope=mine&q=Transport', 'scope=mine&no_analytics=1', 'scope=mine&tenant=5', 'scope=mine&tenant=5&no_create=1']) {
   for (const width of [320,390,474,600,760]) {
    await page.setViewportSize({width,height:1000});
    await page.goto('http://offers.test/system/offers?'+query);
+   await page.locator('label[for=offersMobileFilterToggle] [uk-icon="settings"] svg').waitFor();
+   await page.evaluate(() => document.fonts.ready);
    const toggle = page.locator('label[for=offersMobileFilterToggle]');
    const alignment = await toggle.evaluate(el => {
     const rect = el.getBoundingClientRect();
@@ -99,7 +108,7 @@ const assert=require('node:assert/strict');const path=require('node:path');const
    for (let i=0;i<buttons.length;i++) {
     const box=buttons[i];
     assert.ok(Math.abs(box.width-(footer.width-8)/2)<1, 'Mobile actions take half a row at '+width);
-    assert.ok(box.height>=44 && !box.overflow, 'Button text fits full touch target at '+width);
+    assert.ok(box.height>=44 && !box.overflow, 'Button text fits full touch target at '+width+' ('+query+'): '+JSON.stringify(box));
     if(i%2) assert.ok(Math.abs(box.y-buttons[i-1].y)<1 && box.x>buttons[i-1].x, 'Buttons appear in two columns at '+width);
    }
    const analysis = page.locator('.w-offer-list-analysis');

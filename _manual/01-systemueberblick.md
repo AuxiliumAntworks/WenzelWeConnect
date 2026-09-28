@@ -633,7 +633,7 @@ Die Bausteinverwaltung zeigt die Strukturnummer statt der alten Vorlagennummer. 
 
 ## Verwaltung in der Angebotsübersicht
 
-In der Angebotsübersicht steht „Auswertung“ für berechtigte Benutzer links in der unteren Aktionszeile auf derselben Höhe wie „Verwalten“ rechts. Mobil sind die Ansichts- und Aktionsbuttons einschließlich „Angebot anlegen“ sowie „Filtern“/„Zurücksetzen“ zweispaltig angeordnet. „Suche & Filter“ ist mit Icon und Chevron vertikal zentriert. „Verwalten“ öffnet die Einstellungen zur Angebotsnummerierung. Berechtigte Benutzer finden dort zusätzlich „Außendienst übernehmen“ und „Außendienst-Änderungsanforderungen“. Die Übernahme bleibt eine gesondert zu bestätigende Aktion. Im Mandantenmodus werden diese globalen Verwaltungsaktionen nicht angeboten.
+In der Angebotsübersicht steht „Auswertung“ für berechtigte Benutzer links in der unteren Aktionszeile auf derselben Höhe wie „Verwalten“ rechts. Mobil sind die Ansichts- und Aktionsbuttons einschließlich „Angebot anlegen“ sowie „Filtern“/„Zurücksetzen“ zweispaltig angeordnet. „Suche & Filter“ ist mit Icon und Chevron vertikal zentriert. „Verwalten“ enthält den Papierkorb und die Einstellungen zur Angebotsnummerierung. Der Papierkorb steht nicht mehr in der oberen Aktionszeile. Berechtigte Benutzer finden dort zusätzlich „Außendienst übernehmen“ und „Außendienst-Änderungsanforderungen“. Die Übernahme bleibt eine gesondert zu bestätigende Aktion. Im Mandantenmodus werden diese globalen Verwaltungsaktionen nicht angeboten.
 
 ### Navigation in den Einstellungen
 
@@ -667,4 +667,4 @@ Die Anzeige nach dem Speichern sowie PDF-/Textausgabe enthalten Tarif und gegebe
 
 ### Mobile Paginierung
 
-Bis 640 Pixel steht „Einträge pro Seite“ über dem Auswahlfeld. Trefferzahl und Seitengrößenauswahl teilen sich die obere Zeile; die Seitenzahlen folgen darunter. Dadurch benötigt die Paginierungsfläche zwei statt drei Zeilen. Die Darstellung gilt auch nach einer Livesuche für nachgeladene Paginierungen. Desktop- und Tabletansicht sowie Filterübernahme und Seitenwechsel bleiben unverändert.
+Bis 640 Pixel stehen Trefferzahl und „Einträge pro Seite“ in der oberen Zeile. Darunter liegen die Seitenbuttons links auf gleicher Höhe wie das Auswahlfeld rechts; beide sind mindestens 44 Pixel hoch. Bei Platzmangel lässt sich die Seitenbuttonzeile horizontal verschieben, statt zusätzliche Zeilen zu erzeugen. Alle Seiten bleiben per Touch und Tastatur erreichbar. Die Darstellung gilt auch nach einer Livesuche für nachgeladene Paginierungen. Desktop- und Tabletansicht sowie Filterübernahme und Seitenwechsel bleiben unverändert.

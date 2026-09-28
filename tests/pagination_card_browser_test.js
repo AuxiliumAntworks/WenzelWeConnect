@@ -37,13 +37,18 @@ const {chromium} = require('playwright');
             const rect = selector => el.querySelector(selector).getBoundingClientRect().toJSON();
             const label=el.querySelector('label'), range=document.createRange();
             range.selectNodeContents(Array.from(label.childNodes).find(n=>n.nodeType===Node.TEXT_NODE && n.textContent.trim()));
-            return {bar:el.getBoundingClientRect().toJSON(), meta:rect('.wc-pagination__meta'), label:range.getBoundingClientRect().toJSON(), select:rect('select'), links:rect('.wc-pagination__links')};
+            return {bar:el.getBoundingClientRect().toJSON(), meta:rect('.wc-pagination__meta'), button:rect('.wc-pagination__link'), label:range.getBoundingClientRect().toJSON(), select:rect('select'), links:rect('.wc-pagination__links')};
           });
           assert.ok(geometry.label.bottom <= geometry.select.top, 'Label above selection at '+width);
           assert.ok(Math.abs(geometry.label.left-geometry.select.left)<1, 'Label aligned with selection');
-          assert.ok(geometry.meta.right<=geometry.label.left && geometry.meta.top>=geometry.label.top && geometry.meta.bottom<=geometry.select.bottom, 'Count shares the first row with size control');
-          assert.ok(geometry.links.top>=geometry.select.bottom, 'Page buttons follow on second row');
-          if (width >= 390) assert.ok(geometry.bar.height<150, 'Compact two-row pagination under 150px');
+          assert.ok(geometry.meta.right<=geometry.label.left && geometry.meta.bottom<=geometry.select.top, 'Count sits above page buttons, beside the size label');
+          assert.ok(Math.abs(geometry.button.top-geometry.select.top)<1 && Math.abs(geometry.button.bottom-geometry.select.bottom)<1, 'Page buttons align with selection field at '+width+' / '+id+': '+JSON.stringify(geometry));
+          assert.ok(geometry.links.right<geometry.select.left, 'Page buttons remain left of selection');
+          assert.ok(geometry.bar.height<110, 'Compact aligned pagination under 110px at '+width);
+          const last=page.locator('#'+id+' .wc-pagination__links > :last-child');
+          await last.scrollIntoViewIfNeeded();
+          assert.ok(await last.evaluate(el=>{const r=el.getBoundingClientRect(), p=el.parentElement.getBoundingClientRect();return r.left>=p.left-1 && r.right<=p.right+1;}), 'Last page control stays reachable in the horizontal strip');
+          await page.locator('#'+id+' .wc-pagination__links').evaluate(el=>{el.scrollLeft=0;});
         }
         if ([320,390,474].includes(width)) await page.screenshot({path:'/tmp/weconnect-pagination-mobile-'+width+'.png'});
       } else {

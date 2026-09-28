@@ -1,3 +1,19 @@
+## 28.09.2026 – Angebots-Papierkorb unter Verwalten
+
+In der globalen Angebotsübersicht steht „Papierkorb“ jetzt im aufklappbaren Bereich „Verwalten“ statt in der Hauptaktionszeile. Ziel und bestehende Zugriffsregeln bleiben erhalten; der gesonderte Mandanten-Papierkorb bleibt unverändert. `app/Views/offers/index.php` bereitstellen, keine Migration oder Konfigurationsänderung. Kapitel 01 und die Browserregression für Desktop/Mobil sowie Zugriff ohne Außendienst-Verwaltungsrecht angepasst. Lokal umgesetzt; Livebereitstellung durch Upload.
+
+## 28.09.2026 – Seitenbuttons auf Höhe der Seitengrößenauswahl
+
+Die mobile Paginierung bis 640 Pixel zeigt Trefferzahl und Feldbeschriftung oben sowie Seitenbuttons und Seitengrößenauswahl auf gleicher Höhe darunter. Beide Bedienbereiche haben mindestens 44 Pixel Höhe. Bei Platzmangel sind die Seitenbuttons innerhalb der linken Spalte horizontal verschiebbar; das Auswahlfeld bleibt rechts sichtbar. PHP- und dynamisch erzeugte Paginierungen verwenden dieselbe Darstellung.
+
+`public/assets/design-system/wc-design-system.css` bereitstellen; die vorhandene dateibasierte Asset-Versionierung verwenden. Keine Migration oder Konfigurationsänderung. Kapitel 01 angepasst. Browserregression prüft gemeinsame Ober-/Unterkante, kompakte Höhe, Erreichbarkeit des letzten Seitenbuttons, Überlauf sowie Desktop-/Tabletbestand bei 320/390/474/640/768/1280 Pixeln. Lokal umgesetzt; die Livebereitstellung erfolgt durch den Upload.
+
+## 28.09.2026 – Veralteten CSS-Cache der Angebotsübersicht umgehen
+
+Der Upload war vollständig: Ein Abruf von `mobile-entity-lists.css` mit neuer Query-Adresse entsprach per SHA-256 dem lokalen Stand. Die feste URL `?v=15` lieferte dagegen nachweislich einen älteren Cloudflare-Cachetreffer mit vier Stunden Cachelaufzeit. Deshalb blieben Buttons einspaltig und die Ausrichtung veraltet.
+
+`app/Views/offers/index.php` verwendet jetzt den CSS-Inhaltshash als Versionskennung. Die lokale Browserregression prüft die daraus gebildete URL sowie das mobile Layout. Deploymenthinweis in Kapitel 05 ergänzt. Für diese Korrektur die aktualisierte Angebotsview bereitstellen; das zugehörige CSS muss ebenfalls vorhanden sein. Keine Migration oder Konfigurationsänderung. Die kompakte Paginierung aus dem vorherigen Arbeitspaket wurde auf der Live-Seite bestätigt; die neue Hash-Versionierung ist zunächst lokal umgesetzt.
+
 ## 28.09.2026 – Kompaktere mobile Paginierung
 
 Bis 640 Pixel steht „Einträge pro Seite“ oberhalb des Auswahlfelds rechts neben der Trefferzahl. Die Seitenlinks bleiben in einer gemeinsamen Zeile darunter, mit Umbruch bei Platzmangel. Die gemeinsame Komponente unterstützt sowohl separate Labels im PHP-Renderer als auch das umschließende Label der dynamischen Ansprechpartnerliste. Desktop-/Tabletaufteilung und Bedienverhalten bleiben erhalten.
