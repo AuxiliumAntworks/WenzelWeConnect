@@ -2,6 +2,7 @@
   'use strict';
   var sequence = 0;
   var bound = new WeakSet();
+  var expanders = new WeakMap();
   // The view loads this asset after the saved cards, before binding their controls.
   // Keep only the first card in document order open; later additions start open.
   var initiallyCollapsed = new WeakSet(Array.from(document.querySelectorAll(
@@ -78,7 +79,13 @@
           priceSummary.textContent = 'Preis der Relation: ' + (hasPrice ? total.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €' : '—');
         }
       }
-      function expand(open) {
+      function expand(open, exclusive) {
+        if (open && exclusive !== false) {
+          var scope = relation.closest('form') || document;
+          scope.querySelectorAll('.w-collapsible-relation:not(.is-relation-collapsed)').forEach(function (other) {
+            if (other !== relation && expanders.has(other)) expanders.get(other)(false);
+          });
+        }
         relation.classList.toggle('is-relation-collapsed', !open);
         button.setAttribute('aria-expanded', String(open));
         var label = open ? 'Relation zuklappen' : 'Relation aufklappen';
@@ -88,9 +95,13 @@
         updateSummary();
         if (open && window.UIkit && window.UIkit.update) window.UIkit.update(relation);
       }
+      expanders.set(relation, expand);
       // New relations and duplicates always start open, even when copied from a closed card.
       expand(!initiallyCollapsed.has(relation));
-      button.addEventListener('click', function () {
+      button.addEventListener('click', function (event) {
+        // Replacing the icon detaches the click target before it reaches the head.
+        // Do not let the same click toggle the relation a second time there.
+        event.stopPropagation();
         expand(button.getAttribute('aria-expanded') !== 'true');
       });
       head.addEventListener('click', function (event) {
@@ -102,7 +113,9 @@
       // Position buttons add/remove rows before this listener runs.
       if (isFtl) relation.addEventListener('click', updateSummary);
       // Browser validation must be able to focus fields in a closed relation.
-      relation.addEventListener('invalid', function () { expand(true); }, true);
+      // Native validation checks every field before focusing the first invalid one.
+      // Keep all invalid cards visible during that pass so focus is never hidden.
+      relation.addEventListener('invalid', function () { expand(true, false); }, true);
     }
   };
 })();

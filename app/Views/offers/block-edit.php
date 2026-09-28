@@ -235,7 +235,7 @@
         echo '<template id="spotFtlPositionTemplate">'.(new \App\Views\ViewRenderer())->render('offers/spot/ftl-position', ['relationIndex'=>'__REL__', 'positionIndex'=>'__POS__', 'position'=>[], 'defaultTrailerName'=>$defaultTrailerName ?? 'Standard-Planentrailer']).'</template>';
         echo '<template id="spotRelationPageBreakTemplate">'.(new \App\Views\ViewRenderer())->render('offers/spot/relation-page-break', ['fieldPrefix'=>'spot_ltl_relations[__REL__]', 'row'=>[]]).'</template>';
         echo '<script src="/assets/admin/offer-ftl-positions.js?v=1"></script>';
-        echo '<link rel="stylesheet" href="/assets/admin/offer-relation-collapse.css?v=9"><script src="/assets/admin/offer-relation-collapse.js?v=6"></script>';
+        echo '<link rel="stylesheet" href="/assets/admin/offer-relation-collapse.css?v=10"><script src="/assets/admin/offer-relation-collapse.js?v=8"></script>';
         echo (new \App\Views\ViewRenderer())->render('offers/spot/tours', compact('blockData', 'countryOptions'));
         echo '<div class="uk-width-1-1"><label>Ausleitender Text nach der Spot-Matrix</label><textarea class="uk-textarea" rows="4" name="post_content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e((string)($blockData['post_content'] ?? '')).'</textarea></div>';
         $optionsHtml = '<option value="">Lademittel wählen</option>';

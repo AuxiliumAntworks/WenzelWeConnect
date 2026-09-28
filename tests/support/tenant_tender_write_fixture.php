@@ -26,13 +26,20 @@ if($action==='setup') {
     $resultOverride=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.result'")->fetchColumn();
     if($resultOverride!==false&&(int)$resultOverride!==3)throw new RuntimeException('Explicit result restriction');
     if($resultOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.result',3)");
-    file_put_contents($marker,json_encode(['result_override_created'=>$resultOverride===false,'submission_override_created'=>$submissionOverride===false,'approval_override_created'=>$approvalOverride===false,'doc_scope_created'=>$docScope===false,'doc_override_created'=>$docOverride===false,'scope_created'=>$scope===false,'override_created'=>$override===false]));chmod($marker,0600);
+    $resultCorrectionOverride=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.result.correction'")->fetchColumn();
+    $submissionCorrectionOverride=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.submission.correction'")->fetchColumn();
+    if(($resultCorrectionOverride!==false&&(int)$resultCorrectionOverride!==3)||($submissionCorrectionOverride!==false&&(int)$submissionCorrectionOverride!==3))throw new RuntimeException('Explicit correction restriction');
+    if($resultCorrectionOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.result.correction',3)");
+    if($submissionCorrectionOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.submission.correction',3)");
+    file_put_contents($marker,json_encode(['submission_correction_override_created'=>$submissionCorrectionOverride===false,'result_correction_override_created'=>$resultCorrectionOverride===false,'result_override_created'=>$resultOverride===false,'submission_override_created'=>$submissionOverride===false,'approval_override_created'=>$approvalOverride===false,'doc_scope_created'=>$docScope===false,'doc_override_created'=>$docOverride===false,'scope_created'=>$scope===false,'override_created'=>$override===false]));chmod($marker,0600);
     $pdo->commit();
 } elseif($action==='cleanup' && is_file($marker)) {
     $pdo->beginTransaction();
     $statement=$pdo->prepare("SELECT id FROM tenders WHERE tenant_id=1 AND title LIKE ?");
     $statement->execute(['LOCAL-TENDER-'.$key.'%']);
     foreach($statement->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $pdo->prepare('DELETE FROM tenant_tender_result_withdrawals WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tenant_tender_submission_withdrawals WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tenant_tender_results WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tenant_tender_submissions WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE d FROM tenant_tender_approval_decisions d JOIN tenant_tender_approvals a ON a.id=d.approval_id WHERE a.tenant_id=1 AND a.tender_id=?')->execute([$id]);
@@ -53,6 +60,8 @@ if($action==='setup') {
         $pdo->prepare('DELETE FROM tenders WHERE tenant_id=1 AND id=?')->execute([$id]);
     }
     $restore=json_decode(file_get_contents($marker),true,512,JSON_THROW_ON_ERROR);
+    if($restore['submission_correction_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.submission.correction'");
+    if($restore['result_correction_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.result.correction'");
     if($restore['result_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.result'");
     if($restore['submission_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.submission'");
     if($restore['approval_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.approval'");

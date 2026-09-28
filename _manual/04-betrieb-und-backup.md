@@ -32,7 +32,7 @@ Wöchentlich:
 
 Mindestens quartalsweise eine vollständige Wiederherstellung in isolierter Umgebung testen.
 
-Die Tabellen `tenant_tender_submissions` und `tenant_tender_results` gehören vollständig in Datenbanksicherung und Wiederherstellung. Der Abgabenachweis enthält freigegebene Runde, Abgabeweg, Ziel, externe Referenz, Zeitpunkt und SHA-256-Prüfsumme des damals erzeugten Pakets. Der Ergebnisnachweis bindet `won` beziehungsweise `lost` an genau diese Abgabe. Bei einer Wiederherstellungsprobe müssen beide Nachweise weiterhin zu Ausschreibung, Freigaberunde und Benutzer auflösbar sein; `submitted`, `won` oder `lost` ohne zugehörigen Nachweis ist unvollständig.
+Die Tabellen `tenant_tender_submissions`, `tenant_tender_results`, `tenant_tender_submission_withdrawals` und `tenant_tender_result_withdrawals` gehören vollständig in Datenbanksicherung und Wiederherstellung. Der Abgabenachweis enthält freigegebene Runde, Abgabeweg, Ziel, externe Referenz, Zeitpunkt und SHA-256-Prüfsumme des damals erzeugten Pakets. Der Ergebnisnachweis bindet `won` beziehungsweise `lost` an genau diese Abgabe; Rücknahmen erhalten die früheren Nachweise samt Pflichtgrund. Bei einer Wiederherstellungsprobe müssen aktive und zurückgenommene Nachweise weiterhin zu Ausschreibung, Freigaberunde und Benutzer auflösbar sein. Ein Status ohne passenden aktiven Nachweis oder ein ersetzter Beleg ohne Rücknahmedatensatz ist unvollständig.
 
 ## Cronjobs
 

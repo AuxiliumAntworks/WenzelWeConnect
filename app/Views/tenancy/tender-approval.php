@@ -37,7 +37,9 @@ $hidden=static function(array $fields):void { echo csrf_field(); foreach($fields
 <dt>Abgabeweg</dt><dd><?= e(['portal'=>'Ausschreibungsportal','email'=>'E-Mail','other'=>'Sonstiger Weg'][$submission['channel']]??$submission['channel']) ?></dd>
 <dt>Ziel</dt><dd><?= e($submission['destination']) ?></dd><dt>Externer Nachweis</dt><dd><?= e($submission['external_reference']) ?></dd>
 <dt>Abgegeben am</dt><dd><?= e(date('d.m.Y H:i',strtotime($submission['submitted_at']))) ?></dd><dt>Dokumentiert von</dt><dd><?= e($submission['submitted_by_name']??'Nicht mehr verfügbar') ?></dd>
-<?php if($submission['note']): ?><dt>Interne Notiz</dt><dd><?= nl2br(e($submission['note'])) ?></dd><?php endif; ?></dl></div></section>
+<?php if($submission['note']): ?><dt>Interne Notiz</dt><dd><?= nl2br(e($submission['note'])) ?></dd><?php endif; ?></dl>
+<?php if(isset($forms['withdraw_submission'])): ?><form method="post" class="wc-stack wc-stack--vertical" data-tender-submission-withdraw><?php $hidden($forms['withdraw_submission']); ?><label class="wc-field"><span class="wc-field__label">Begründung der Rücknahme</span><textarea class="wc-textarea" name="correction_reason" maxlength="1000" required></textarea><span class="wc-field__help">Die Abgabe bleibt im Verlauf erhalten. Der Status kehrt zur internen Freigabe zurück und eine neue Abgabe kann dokumentiert werden.</span></label><button class="wc-button wc-button--secondary" type="submit">Abgabe zurücknehmen</button></form><?php endif; ?>
+</div></section>
 <?php endif; ?>
 <?php if(isset($forms['result'])): ?>
 <section class="wc-section"><header class="wc-section__header"><h3 class="wc-section__title">Ausschreibungsergebnis dokumentieren</h3></header><div class="wc-section__body">
@@ -53,8 +55,15 @@ $hidden=static function(array $fields):void { echo csrf_field(); foreach($fields
 <section class="wc-section" data-tender-result-record><header class="wc-section__header"><h3 class="wc-section__title">Dokumentiertes Ausschreibungsergebnis</h3></header><div class="wc-section__body"><dl>
 <dt>Ergebnis</dt><dd><?= $resultRecord['outcome']==='won'?'Gewonnen':'Verloren' ?></dd><dt>Externer Nachweis</dt><dd><?= e($resultRecord['external_reference']) ?></dd>
 <dt>Entschieden am</dt><dd><?= e(date('d.m.Y H:i',strtotime($resultRecord['decided_at']))) ?></dd><dt>Dokumentiert von</dt><dd><?= e($resultRecord['recorded_by_name']??'Nicht mehr verfügbar') ?></dd>
-<?php if($resultRecord['reason']): ?><dt>Begründung</dt><dd><?= nl2br(e($resultRecord['reason'])) ?></dd><?php endif; ?><?php if($resultRecord['note']): ?><dt>Interne Notiz</dt><dd><?= nl2br(e($resultRecord['note'])) ?></dd><?php endif; ?></dl></div></section>
+<?php if($resultRecord['reason']): ?><dt>Begründung</dt><dd><?= nl2br(e($resultRecord['reason'])) ?></dd><?php endif; ?><?php if($resultRecord['note']): ?><dt>Interne Notiz</dt><dd><?= nl2br(e($resultRecord['note'])) ?></dd><?php endif; ?></dl>
+<?php if(isset($forms['withdraw_result'])): ?><form method="post" class="wc-stack wc-stack--vertical" data-tender-result-withdraw><?php $hidden($forms['withdraw_result']); ?><label class="wc-field"><span class="wc-field__label">Begründung der Rücknahme</span><textarea class="wc-textarea" name="correction_reason" maxlength="1000" required></textarea><span class="wc-field__help">Das Ergebnis bleibt im Verlauf erhalten. Der Status kehrt zu „Abgegeben“ zurück und ein korrigiertes Ergebnis kann dokumentiert werden.</span></label><button class="wc-button wc-button--secondary" type="submit">Ergebnis zurücknehmen</button></form><?php endif; ?>
+</div></section>
 <?php endif; ?>
+<?php $withdrawnResults=array_values(array_filter($correctionHistory['results'],static fn(array $entry):bool=>!empty($entry['withdrawn_at'])));$withdrawnSubmissions=array_values(array_filter($correctionHistory['submissions'],static fn(array $entry):bool=>!empty($entry['withdrawn_at']))); ?>
+<?php if($withdrawnResults||$withdrawnSubmissions): ?><section class="wc-section" data-tender-correction-history><header class="wc-section__header"><h3 class="wc-section__title">Korrekturverlauf</h3></header><div class="wc-section__body">
+<?php foreach($withdrawnResults as $entry): ?><article><strong>Ergebnis <?= $entry['outcome']==='won'?'„Gewonnen“':'„Verloren“' ?> zurückgenommen</strong><p><?= nl2br(e($entry['withdrawal_reason'])) ?></p><p><?= e($entry['withdrawn_by_name']??'Nicht mehr verfügbar') ?> · <?= e(date('d.m.Y H:i',strtotime($entry['withdrawn_at']))) ?></p></article><?php endforeach; ?>
+<?php foreach($withdrawnSubmissions as $entry): ?><article><strong>Abgabe zurückgenommen</strong><p><?= e($entry['external_reference']) ?> · <?= e(date('d.m.Y H:i',strtotime($entry['submitted_at']))) ?></p><p><?= nl2br(e($entry['withdrawal_reason'])) ?></p><p><?= e($entry['withdrawn_by_name']??'Nicht mehr verfügbar') ?> · <?= e(date('d.m.Y H:i',strtotime($entry['withdrawn_at']))) ?></p></article><?php endforeach; ?>
+</div></section><?php endif; ?>
 <?= Ui::button('Meine Freigaben','/system/tenders/approvals?'.http_build_query(['tenant'=>$tenant]),'secondary') ?>
 <?= Ui::button('Dokumente ansehen','/system/tenders/documents?'.http_build_query(['tenant'=>$tenant,'id'=>$id]),'secondary') ?>
 </div></section><?php require __DIR__.'/tender-approval-history.php'; ?><script src="/assets/admin/tenant-offer-approval.js" defer></script><?php page_end(); ?>

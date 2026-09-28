@@ -10,20 +10,37 @@ const {chromium} = require('playwright');
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    async function assertFlushHeader(card) {
+      const edges = await card.evaluate(el => {
+        const card = el.getBoundingClientRect(), head = el.querySelector('.w-spot-relation-head').getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return [head.left - card.left - parseFloat(style.borderLeftWidth),
+          card.right - head.right - parseFloat(style.borderRightWidth),
+          head.top - card.top - parseFloat(style.borderTopWidth)];
+      });
+      assert.ok(edges.every(gap => Math.abs(gap) <= 1), 'Header is flush left, right and top: ' + edges);
+    }
     async function assertAccordion(card, open) {
+      await assertFlushHeader(card);
       const button = card.locator('.js-toggle-relation');
       assert.equal(await button.textContent(), '', 'Accordion toggle has no visible text');
+      const buttonBox = await button.boundingBox();
+      assert.ok(buttonBox.width >= 48 && buttonBox.height >= 48, 'Icon has a minimum 48 × 48 px hit area');
+      assert.equal(await button.evaluate(el => getComputedStyle(el).borderRightWidth), '1px', 'Icon and text have a vertical divider');
       assert.equal(await button.getAttribute('aria-expanded'), String(open));
       assert.equal(await button.getAttribute('aria-label'), open ? 'Relation zuklappen' : 'Relation aufklappen');
       const icon = button.locator('[uk-icon="' + (open ? 'chevron-down' : 'chevron-right') + '"][aria-hidden="true"]');
       assert.equal(await icon.count(), 1);
       await icon.locator('svg').waitFor();
+      const iconBox = await icon.boundingBox(), textBox = await card.locator('.js-relation-route-summary').boundingBox();
+      assert.ok(textBox.x - iconBox.x - iconBox.width >= 23, 'Chevron has at least 24 px spacing to text');
       assert.equal(await button.evaluate(el => el.getAttribute('aria-controls').split(' ').every(id => {
         const content = document.getElementById(id);
         return content && content.parentElement === el.closest('.w-collapsible-relation');
       })), true, 'Accordion controls its own content');
     }
     async function assertRelationActions(card) {
+      await assertFlushHeader(card);
       for (const [name, icon] of [['Relation duplizieren', 'copy'], ['Relation entfernen', 'trash']]) {
         const button = card.getByRole('button', {name, exact:true});
         assert.equal((await button.textContent()).trim(), '', 'Relation action shows only its icon');
@@ -45,15 +62,15 @@ const {chromium} = require('playwright');
       assert.ok(priceBox.y >= routeBox.y + routeBox.height - 1);
     }
     async function assertAddressAlignment(card) {
-      const heading = await card.locator('.w-spot-relation-head').boundingBox();
+      const contentLeft = await card.evaluate(el => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).borderLeftWidth) + parseFloat(getComputedStyle(el).paddingLeft));
       const editors = await card.locator('.w-spot-stop-editor').all();
       assert.equal(editors.length, 2);
       for (const editor of editors) {
         const title = await editor.locator('strong').boundingBox();
-        assert.ok(Math.abs(title.x - heading.x) <= 1, 'Address heading aligns with relation content');
+        assert.ok(Math.abs(title.x - contentLeft) <= 1, 'Address heading aligns with relation content');
         for (const stop of await editor.locator('.js-spot-stop').all()) {
           const surface = await stop.boundingBox();
-          assert.ok(Math.abs(surface.x - heading.x) <= 1, 'Address surface aligns with relation content');
+          assert.ok(Math.abs(surface.x - contentLeft) <= 1, 'Address surface aligns with relation content');
           assert.deepEqual(await stop.evaluate(el => {
             const style = getComputedStyle(el);
             return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft, style.backgroundColor, style.borderTopWidth];
@@ -94,13 +111,39 @@ const {chromium} = require('playwright');
           assert.equal(await card.locator('.js-ftl-positions, .js-ltl-positions').isVisible(), index === 0);
         }
         if (count > 1) {
-          await initialCards.nth(1).locator('.js-toggle-relation').click({position:{x:70, y:15}});
+          await initialCards.nth(1).locator('.js-relation-route-summary').click();
           await assertAccordion(initialCards.nth(1), true);
+          await initialCards.nth(1).locator('.js-toggle-relation svg polyline').click();
+          await assertAccordion(initialCards.nth(1), false);
+          await initialCards.nth(1).locator('.js-toggle-relation svg').click();
+          await assertAccordion(initialCards.nth(1), true);
+          await assertAccordion(initialCards.first(), false);
+          assert.equal(await initialCards.first().locator('.js-ftl-positions, .js-ltl-positions').isVisible(), false);
           await initialCards.nth(1).locator('.js-toggle-relation').focus();
           await page.keyboard.press('Space');
           await assertAccordion(initialCards.nth(1), false);
           await page.keyboard.press('Enter');
           await assertAccordion(initialCards.nth(1), true);
+          await initialCards.last().locator('.js-toggle-relation').click({position:{x:4, y:4}});
+          await assertAccordion(initialCards.last(), true);
+          await assertAccordion(initialCards.nth(1), false);
+          assert.equal(await page.locator('.js-toggle-relation[aria-expanded="true"]').count(), 1);
+          // Creating or duplicating a card also switches the active accordion panel.
+          await initialCards.last().getByRole('button', {name:'Relation duplizieren', exact:true}).click();
+          assert.equal(await page.locator('.js-toggle-relation[aria-expanded="true"]').count(), 1);
+          await assertAccordion(initialCards.last(), true);
+          await page.locator('#addSpotFtlRelation').click();
+          assert.equal(await page.locator('.js-toggle-relation[aria-expanded="true"]').count(), 1);
+          await assertAccordion(page.locator('.js-spot-ftl-relation').last(), true);
+          if (scenario === 'ftl') {
+            for (const card of [initialCards.first(), initialCards.nth(1)]) {
+              await card.locator('[name$="[description]"]').first().evaluate(input => {input.required=true; input.value='';});
+            }
+            await page.getByRole('button', {name:'Baustein speichern', exact:true}).click();
+            assert.equal(await initialCards.first().locator('[name$="[description]"]').first().evaluate(el => el === document.activeElement), true);
+            await assertAccordion(initialCards.first(), true);
+            await assertAccordion(initialCards.nth(1), true);
+          }
           await page.reload();
           assert.equal(await initialCards.nth(1).locator('.js-toggle-relation').getAttribute('aria-expanded'), 'false');
         } else {

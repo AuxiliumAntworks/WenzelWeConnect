@@ -1,28 +1,48 @@
+.w-spot-relation-card.w-collapsible-relation {
+  --relation-card-padding: 30px;
+  padding: var(--relation-card-padding);
+}
+@media (min-width: 1200px) {
+  .w-spot-relation-card.w-collapsible-relation { --relation-card-padding: 40px; }
+}
+.w-spot-relation-card.is-relation-collapsed { padding-bottom: 0; }
 .w-collapsible-relation.is-relation-collapsed > :not(.w-spot-relation-head) { display: none !important; }
 .w-collapsible-relation.is-relation-collapsed > .w-spot-relation-head { border-bottom: 0; }
 .w-collapsible-relation > .w-spot-relation-head {
   flex-wrap: wrap;
   position: relative;
   padding: 16px;
+  margin-top: calc(-1 * var(--relation-card-padding));
+  margin-left: calc(-1 * var(--relation-card-padding));
+  margin-right: calc(-1 * var(--relation-card-padding));
   border-bottom: 0;
-  border-radius: 12px;
+  border-radius: inherit;
   background: #f3f4f6;
 }
-.w-collapsible-relation > .w-spot-relation-head > :first-child { padding-left: 32px; position: relative; flex: 1; }
-.w-collapsible-relation > .w-spot-relation-head > :first-child > :not(.js-toggle-relation) { pointer-events: none; }
+.w-collapsible-relation > .w-spot-relation-head > :first-child {
+  padding-left: 64px;
+  min-height: 48px;
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
 .w-relation-accordion-toggle {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 auto 0 0;
+  width: 48px;
+  min-height: 48px;
   border: 0;
-  padding: 16px;
+  border-right: 1px solid #cbd2da;
+  padding: 0;
   background: transparent;
   color: inherit;
   cursor: pointer;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
   text-align: left;
 }
+.w-relation-accordion-toggle:hover { background: rgba(17, 20, 41, .05); }
 .w-relation-accordion-toggle:focus-visible { outline: 2px solid var(--w-primary, #82bc21); outline-offset: 4px; }
 .w-collapsible-relation > .w-spot-relation-head > .w-actions { position: relative; z-index: 1; }
 .w-collapsible-relation > .w-spot-relation-head > div { min-width: 0; }

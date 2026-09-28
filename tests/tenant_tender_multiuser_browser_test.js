@@ -130,6 +130,31 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   const packageAfterResult=await creator.request.get(packageUrl);assert.equal(packageAfterResult.status(),200);assert.equal((await packageAfterResult.body()).subarray(0,2).toString(),'PK');
   assert.match(await (await creator.request.get(base+'/system/tenders/show?tenant=1&id='+tenderId)).text(),/Gewonnen/);
   for(const width of [1440,390]){await creator.setViewportSize({width,height:1000});assert.ok(await creator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Result proof overflows viewport');await resultRecord.screenshot({path:runtime+'/tender-result-record-'+width+'.png'});}
+  await recipient.goto(approvalUrl);assert.equal(await recipient.locator('[data-tender-result-withdraw]').count(),0,'Read-only approver could withdraw result');
+  await creator.goto(approvalUrl);const withdrawResultForm=creator.locator('[data-tender-result-withdraw]');assert.equal(await withdrawResultForm.count(),1);
+  const withdrawResultData=await withdrawResultForm.evaluate(f=>Object.fromEntries(new FormData(f)));
+  assert.equal((await recipient.request.post(approvalUrl,{form:{...withdrawResultData,_csrf:await recipient.locator('input[name=_csrf]').first().inputValue(),correction_reason:'Wrong result'}})).status(),403,'Result withdrawal crossed actor');
+  assert.equal((await creator.request.post(approvalUrl,{form:{...withdrawResultData,correction_reason:''}})).status(),422,'Empty result correction reason accepted');
+  await withdrawResultForm.locator('[name=correction_reason]').fill('Award notice was assigned incorrectly');await withdrawResultForm.getByRole('button',{name:'Ergebnis zurücknehmen',exact:true}).click();await creator.waitForLoadState('networkidle');
+  assert.equal(await creator.locator('[data-tender-result]').count(),1);assert.match(await creator.locator('[data-tender-correction-history]').innerText(),/Ergebnis „Gewonnen“ zurückgenommen.*Award notice was assigned incorrectly/s);
+  assert.equal((await creator.request.post(approvalUrl,{form:{...withdrawResultData,correction_reason:'Award notice was assigned incorrectly'}})).status(),200);
+  assert.equal((await creator.request.post(approvalUrl,{form:{...withdrawResultData,correction_reason:'Changed correction'}})).status(),409);
+  const withdrawSubmissionForm=creator.locator('[data-tender-submission-withdraw]');assert.equal(await withdrawSubmissionForm.count(),1);
+  const withdrawSubmissionData=await withdrawSubmissionForm.evaluate(f=>Object.fromEntries(new FormData(f)));
+  assert.equal((await creator.request.post(approvalUrl,{form:{...withdrawSubmissionData,correction_reason:''}})).status(),422,'Empty submission correction reason accepted');
+  await withdrawSubmissionForm.locator('[name=correction_reason]').fill('Receipt belongs to another upload');await withdrawSubmissionForm.getByRole('button',{name:'Abgabe zurücknehmen',exact:true}).click();await creator.waitForLoadState('networkidle');
+  assert.equal(await creator.locator('[data-tender-submission]').count(),1);assert.match(await creator.locator('[data-tender-correction-history]').innerText(),/Abgabe zurückgenommen.*Receipt belongs to another upload/s);
+  assert.equal((await creator.request.post(approvalUrl,{form:{...withdrawSubmissionData,correction_reason:'Receipt belongs to another upload'}})).status(),200);
+  assert.equal((await creator.request.post(approvalUrl,{form:{...withdrawSubmissionData,correction_reason:'Changed correction'}})).status(),409);
+  const correctedSubmissionForm=creator.locator('[data-tender-submission]');await correctedSubmissionForm.locator('[name=channel]').selectOption('email');await correctedSubmissionForm.locator('[name=destination]').fill('Customer procurement mailbox');
+  await correctedSubmissionForm.locator('[name=external_reference]').fill('Corrected receipt '+key);await correctedSubmissionForm.locator('[name=submission_note]').fill('Replacement evidence');
+  await correctedSubmissionForm.getByRole('button',{name:'Abgabe verbindlich dokumentieren',exact:true}).click();await creator.waitForLoadState('networkidle');
+  const correctedResultForm=creator.locator('[data-tender-result]');await correctedResultForm.locator('[name=result_outcome]').selectOption('lost');await correctedResultForm.locator('[name=result_reference]').fill('Loss notice '+key);
+  await correctedResultForm.locator('[name=result_reason]').fill('Commercial decision');await correctedResultForm.locator('[name=result_note]').fill('Corrected final outcome');
+  await correctedResultForm.getByRole('button',{name:'Ergebnis verbindlich dokumentieren',exact:true}).click();await creator.waitForLoadState('networkidle');
+  assert.match(await creator.locator('[data-tender-result-record]').innerText(),/Verloren.*Loss notice/s);assert.match(await (await creator.request.get(base+'/system/tenders/show?tenant=1&id='+tenderId)).text(),/Verloren/);
+  const correctionHistory=creator.locator('[data-tender-correction-history]');for(const width of [1440,390]){await creator.setViewportSize({width,height:1100});assert.ok(await creator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Correction history overflows viewport');await correctionHistory.screenshot({path:runtime+'/tender-correction-history-'+width+'.png'});}
+  const packageAfterCorrection=await creator.request.get(packageUrl);assert.equal(packageAfterCorrection.status(),200);assert.equal((await packageAfterCorrection.body()).subarray(0,2).toString(),'PK');
   const approvalHistory=creator.locator('[data-approval-history]');
   assert.equal(await approvalHistory.locator('[data-approval-round]').count(),2);
   const priorRound=approvalHistory.locator('[data-approval-round]').nth(1);await priorRound.locator('summary').click();
@@ -138,7 +163,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   assert.equal((await recipient.request.get(approvalUrl+'&history_page=0')).status(),422);
   for(const width of [1440,390]){await creator.setViewportSize({width,height:1000});assert.ok(await creator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Approval history overflows viewport');await approvalHistory.screenshot({path:runtime+'/tender-approval-history-'+width+'.png'});}
   console.log('Tender multiuser approvals: two ordinary users, all/any, rejection/restart, read-only approver, CSRF/actor binding, stale decisions, required reason, live approval revocation and harmless old-round replay passed.');
-        console.log('Tender multiuser HTTP/browser: ordinary creator and recipient, blocked user, tenant boundary, actor-bound forms, live revocation, direct attachment, approvals, submission/result proofs, replay protection and retained package passed.');
+        console.log('Tender multiuser HTTP/browser: ordinary users, tenant/actor boundaries, approvals, submission/result proofs, append-only corrections, replay protection, re-entry and retained package passed.');
  }catch(error){console.error('Workflow failure:',error.message);throw error;}finally{
   if(browser)await browser.close();
   if(actorsSetup)fixture('tenant_tender_actor_fixture.php','release');

@@ -20,7 +20,7 @@ final class TenantTenderSubmission
     public function current(int $actor,int $tenant,int $tender): ?array
     {
         (new TenantTenderDocuments($this->pdo,$this->root))->authorize($actor,$tenant,$tender);
-        $s=$this->pdo->prepare('SELECT s.id,s.approval_id,s.channel,s.destination,s.external_reference,s.note,s.submitted_at,s.recorded_at,u.name AS submitted_by_name FROM tenant_tender_submissions s LEFT JOIN users u ON u.id=s.submitted_by WHERE s.tenant_id=? AND s.tender_id=?');
+        $s=$this->pdo->prepare('SELECT s.id,s.approval_id,s.channel,s.destination,s.external_reference,s.note,s.submitted_at,s.recorded_at,u.name AS submitted_by_name FROM tenant_tender_submissions s LEFT JOIN users u ON u.id=s.submitted_by LEFT JOIN tenant_tender_submission_withdrawals w ON w.submission_id=s.id WHERE s.tenant_id=? AND s.tender_id=? AND w.id IS NULL ORDER BY s.id DESC LIMIT 1');
         $s->execute([$tenant,$tender]);return $s->fetch(PDO::FETCH_ASSOC)?:null;
     }
     public function record(int $actor,int $tenant,int $tender,int $round,string $expected,string $key,string $channel,string $destination,string $reference,string $note,string $submittedAt): int

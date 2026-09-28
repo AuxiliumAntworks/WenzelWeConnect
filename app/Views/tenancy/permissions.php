@@ -1,7 +1,7 @@
 <?php
 use App\Admin\Ui;
 $labels=[0=>'Kein Zugriff',1=>'Nur Info',2=>'Leserecht',3=>'Schreibrecht'];
-$scopeLabel=static fn(string $code): string=>['leads'=>'Leads','offers'=>'Angebote','tenders'=>'Ausschreibungen','tenders.documents'=>'Ausschreibungsdokumente','tenders.approval'=>'Ausschreibungsfreigaben','tenders.submission'=>'Ausschreibungsabgabe','tenders.result'=>'Ausschreibungsergebnis'][$code]??$code;
+$scopeLabel=static fn(string $code): string=>['leads'=>'Leads','offers'=>'Angebote','tenders'=>'Ausschreibungen','tenders.documents'=>'Ausschreibungsdokumente','tenders.approval'=>'Ausschreibungsfreigaben','tenders.submission'=>'Ausschreibungsabgabe','tenders.result'=>'Ausschreibungsergebnis','tenders.submission.correction'=>'Ausschreibungsabgabe korrigieren','tenders.result.correction'=>'Ausschreibungsergebnis korrigieren'][$code]??$code;
 $statusLabels=['active'=>'Aktiv','locked'=>'Gesperrt','disabled'=>'Deaktiviert','invited'=>'Eingeladen'];
 $editor=static function(string $type,int $subject,?int $current,bool $disabled,string $name) use($form,$labels,$panel): void {
     if ($disabled) { echo Ui::badge('Nicht bearbeitbar', 'neutral', 'lock');return; }

@@ -2,6 +2,7 @@
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-approvals.sql')) as $sql)$pdo->exec($sql);
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-submissions.sql')) as $sql)$pdo->exec($sql);
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-results.sql')) as $sql)$pdo->exec($sql);
+foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-corrections.sql')) as $sql)$pdo->exec($sql);
 $approval=new App\Tenancy\TenantTenderApproval($pdo,$root);
 repairAssert(!$approval->decisionAllowed(1,$w,$rt),'Approval permission automatically granted');
 $pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,1,'tenders.approval',3)");
@@ -50,6 +51,7 @@ echo "Tender approvals: per-round any/all, candidates, tenant boundaries, revoca
 require __DIR__.'/tenant_tender_approval_package_cases.php';
 require __DIR__.'/tenant_tender_submission_cases.php';
 require __DIR__.'/tenant_tender_result_cases.php';
+require __DIR__.'/tenant_tender_correction_cases.php';
 require __DIR__.'/tenant_tender_approval_history_cases.php';
 
 require __DIR__.'/tenant_tender_approval_inbox_cases.php';
