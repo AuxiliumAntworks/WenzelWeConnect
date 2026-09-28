@@ -183,3 +183,36 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Lead overview is an action surface; its background comes from w-actionbar. */
+.w-lead-action-surface { color: var(--wc-color-surface); }
+.w-lead-action-surface__main {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wc-space-5);
+}
+.w-lead-action-surface__copy { min-width: 0; }
+.w-lead-action-surface__title {
+  margin: var(--wc-space-2) 0;
+  color: inherit;
+  font-size: var(--wc-font-size-lg);
+  font-weight: var(--wc-font-weight-heavy);
+  line-height: var(--wc-line-height-tight);
+}
+.w-lead-action-surface__badges,
+.w-lead-action-surface__meta,
+.w-lead-action-surface__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wc-space-2);
+}
+.w-lead-action-surface__meta { margin-top: var(--wc-space-3); font-size: var(--wc-font-size-xs); }
+.w-lead-action-surface__meta > span { display: inline-flex; align-items: center; gap: var(--wc-space-1); }
+.w-lead-action-surface__actions { max-width: 36rem; justify-content: flex-end; }
+@media (max-width: 48rem) {
+  .w-lead-action-surface__main { flex-direction: column; }
+  .w-lead-action-surface__actions { width: 100%; max-width: none; justify-content: flex-start; }
+}

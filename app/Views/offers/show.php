@@ -264,6 +264,9 @@ use App\Views\OfferContactCardRenderer;
         echo '<a class="w-offer-action-button" href="/system/offers/edit?id='.(int)$o['id'].'"><span uk-icon="pencil"></span><span>Bearbeiten</span></a>';
     }
     echo '<a class="w-offer-action-button" href="/system/offers/approval?id='.(int)$o['id'].'"><span uk-icon="git-branch"></span><span>Freigabe</span></a>';
+    if (!empty($offerPreviousVersions)) {
+        echo '<button class="w-offer-action-button" type="button" uk-toggle="target: #offer-previous-versions"><span uk-icon="history"></span><span>Die vorigen Angebote zeigen</span></button>';
+    }
     if (empty($o['hidden_at']) && Auth::can('offers.edit')) {
         echo '<a class="w-offer-action-button'.($offerBlocksLocked ? ' is-primary' : '').'" href="/system/offers/reuse-logistics?source_id='.(int)$o['id'].'"><span uk-icon="forward"></span><span>Logistik übernehmen</span></a>';
     }
@@ -337,6 +340,7 @@ use App\Views\OfferContactCardRenderer;
     }
     echo '</div></details></div>';
     echo '</section>';
+    if (!empty($offerPreviousVersions)) { require __DIR__.'/previous-versions.php'; }
 
     echo '<div id="offer-rejection-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-modal-body uk-margin-auto-vertical" style="max-width:620px;border-radius:18px"><button class="uk-modal-close-default" type="button" uk-close></button><div class="w-page-kicker">Statusänderung</div><h2 class="uk-modal-title">Angebot ablehnen</h2><p class="w-muted">Wählen Sie einen Ablehnungsgrund. Der Zusatztext ist optional und wird gemeinsam mit dem Angebot protokolliert.</p><form method="post" action="/system/offers/status-update" id="offerRejectionForm">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><input type="hidden" name="status" value="rejected"><div class="uk-margin"><label class="uk-form-label" for="offerRejectionReason"><strong>Ablehnungsgrund *</strong></label><select class="uk-select" id="offerRejectionReason" name="rejection_reason_id" required><option value="">Bitte auswählen</option>';
     foreach ($offerRejectionReasons as $reason) { echo '<option value="'.(int)$reason['id'].'">'.e((string)$reason['label']).'</option>'; }

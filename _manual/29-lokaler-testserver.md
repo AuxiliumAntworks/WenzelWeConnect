@@ -1277,3 +1277,32 @@ Nachweise: MariaDB prüft persönliche Zuordnung, Mandantengrenzen, aktuelle Rec
 „Prüfen“ öffnet den bestehenden Freigabevorgang. Angezeigt werden Ausschreibung, Unternehmen, Regel und Einreichfrist; ohne Frist erscheint „Offen“. Auch zukünftige und überfällige Einreichfristen bleiben in dieser Freigabegruppe mit ihrem tatsächlichen Datum. Die Hinweise lassen sich nicht als dauerhafte Favoriten anheften. Bestehende Aufgaben-, Angebots- und Preisabfragegruppen bleiben erhalten.
 
 Höchstens 20 Freigabehinweise je Abruf; weitere Vorgänge stehen unter Ausschreibungen → Meine Freigaben bereit. Beim Laden oder Aktualisieren verschwinden entschiedene Runden und entzogene Rechte. Es gibt kein automatisches Live-Polling und keinen Versand. Fehler beim Teilabruf kennzeichnen die Übersicht als unvollständig. Keine neue Migration, Rechtevergabe oder Produktivbereitstellung.
+
+
+### 25.09.2026 – Paket der freigegebenen Ausschreibungsunterlagen
+
+Nach erteilter interner Freigabe steht unter „Ausschreibung → Freigabe“ der Link „Freigegebene Unterlagen herunterladen“ zur Verfügung. Die GET-Route `/system/tenders/approval-package?id=<Ausschreibung>&tenant=<Mandant>&round=<Runde>` liefert ein ZIP mit den finalen Dokumenten der aktuellen genehmigten Runde. Der Dateiname enthält Ausschreibungs- und Runden-ID; die enthaltenen Dateien tragen Dokument-ID und ursprünglichen Dateinamen, sodass gleiche Dateinamen nichts überschreiben.
+
+Vor Erstellung werden aktuelle Ausschreibungs-/Dokumentleserechte, Mandanten- und Rundenbezug, Genehmigungsstatus, gesperrter Ausschreibungsstatus sowie der gespeicherte fachliche Fingerabdruck und das Dokumentmanifest erneut geprüft. Offene, abgelehnte oder alte Runden sind kein gültiger Freigabedownload. Veränderte Dateien, Metadaten oder fachliche Inhalte verhindern das gesamte Paket. Die bestehenden ZIP-Grenzen gelten: maximal 100 Dateien und insgesamt 32 MiB unkomprimierte Dokumente. ZIP-Erstellung und Validierung erfolgen innerhalb einer gemeinsamen Transaktion; temporäre Dateien werden auch bei Fehlern entfernt.
+
+Es gelten dieselben Leserechte wie beim vorhandenen Dokumentdownload; Freigabe- oder Schreibrechte werden zum Herunterladen nicht zusätzlich verlangt. Das Paket enthält nur finale Dokumente, keine internen Freigabebegründungen, Benutzerlisten oder technischen Manifeste. Der Download erteilt keine neue Freigabe, verändert keinen Status und bestätigt weder Versand noch Einreichung.
+
+MariaDB-Prüfung: bytegleiche freigegebene Datei im ZIP, Runden-/Mandanten-/Objektgrenzen, entzogene Dokumentrechte, reine Leser, offene/abgelehnte Runden, manipuliertes Manifest, veränderter fachlicher Stand und Dateiintegrität, unveränderter Workflow sowie Transaktionsbesitz. Mehrbenutzer-Browserprüfung: Download durch berechtigten Leser, ZIP-/Attachment-Header, gesperrter Benutzer, Fremdmandant und ungültige Runde. Keine neue Migration oder Produktivbereitstellung; externer Versand/Abgabenachweis bleibt separat offen.
+
+### Extern erfolgte Ausschreibungsabgabe dokumentieren
+
+Webkopie aktualisieren und den geschützten Foundation-Installer ausführen. Dieser installiert `047_local_tenant_tender_submissions.sql` mit `tenant_tender_submissions` und dem Scope `tenders.submission`. Es werden keine Rollen- oder Benutzerrechte automatisch gesetzt. Unter „Einstellungen → Mandanten & Rechte“ heißt der Scope „Ausschreibungsabgabe“ und ist für die zuständigen Rollen beziehungsweise Benutzer auf Stufe 3 zu vergeben. Zusätzlich gelten global `tenders.edit`, Ausschreibungs-Schreibrecht und Dokumentleserecht.
+
+Nach einer genehmigten Runde erscheint unter Ausschreibung → Freigabe „Abgabe dokumentieren“. Das Formular ist ausschließlich für eine bereits tatsächlich extern vorgenommene Einreichung bestimmt. Portal-/Empfängerziel, Fremdsystem-Referenz oder anderer Nachweis und tatsächlicher Zeitpunkt sind Pflicht; interne Notiz ist optional. Der Zeitpunkt darf nicht in der Zukunft liegen, abgesehen von fünf Minuten Toleranz. Das System sendet dabei keine E-Mail und bedient kein Portal.
+
+Die Speicherung prüft den kompletten freigegebenen Stand erneut, hält die Prüfsumme des erzeugten Freigabepakets fest und setzt die Ausschreibung atomar auf `submitted`. Der Nachweis wird danach auf der Freigabeseite angezeigt. Zum Lesen reichen Ausschreibungs- und Dokumentleserecht; das Abgaberecht ist nur für die schreibende Bestätigung nötig. Korrekturen erfolgen nicht durch direkte Datenbankänderungen. Ein fachlicher Storno-/Korrekturablauf für falsch dokumentierte Abgaben ist vor Produktivaktivierung separat festzulegen.
+
+Lokale Prüfung: `php tests/tenant_customer_tenders_mariadb_test.php` und `node tests/tenant_tender_multiuser_browser_test.js` mit den im Kapitel beschriebenen isolierten Laufzeiten. Keine reale Einreichung oder Produktivbereitstellung.
+
+### Ausschreibungsergebnis dokumentieren
+
+Der geschützte Foundation-Installer installiert zusätzlich `048_local_tenant_tender_results.sql` mit `tenant_tender_results` und dem Scope `tenders.result`. Es gibt keine automatische Rollen- oder Benutzerfreigabe. Unter „Einstellungen → Mandanten & Rechte“ heißt der Scope „Ausschreibungsergebnis“ und benötigt für die zuständigen Benutzer Stufe 3. Zusätzlich gelten global `tenders.edit`, Ausschreibungs-Schreibrecht und Dokumentleserecht.
+
+Nach dokumentierter Abgabe erscheint unter Ausschreibung → Freigabe „Ausschreibungsergebnis dokumentieren“. Der externe Nachweis und Entscheidungszeitpunkt sind Pflicht. Bei „Verloren“ ist zusätzlich eine Begründung erforderlich. Die Speicherung prüft Abgabe, genehmigte Runde, fachlichen Stand und finale Dateien erneut und setzt atomar `won` oder `lost`. Das freigegebene Paket bleibt abrufbar.
+
+`tenant_tender_results` vollständig sichern und bei Restore gemeinsam mit `tenant_tender_submissions`, Freigaberunden und Ausschreibungen wiederherstellen. Direkte Datenbankkorrekturen vermeiden; ein fachlicher Korrektur-/Widerrufsablauf ist noch nicht produktiv freigegeben. Lokale Prüfung erfolgt mit denselben MariaDB- und Mehrbenutzer-Browsertests wie der Abgabeablauf; Ergebnisdarstellung wurde bei 1440 und 390 Pixel geprüft.

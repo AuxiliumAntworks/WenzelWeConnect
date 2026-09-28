@@ -22,6 +22,9 @@ final class CustomerAddressSchemaService
         if (DatabaseSchema::tableExists($pdo, 'customers') && !DatabaseSchema::hasColumn($pdo, 'customers', 'default_loading_schedule_json')) {
             $pdo->exec('ALTER TABLE customers ADD COLUMN default_loading_schedule_json JSON NULL AFTER default_loading_time_to');
         }
+        if (DatabaseSchema::tableExists($pdo, 'customers') && !DatabaseSchema::hasColumn($pdo, 'customers', 'default_loading_note')) {
+            $pdo->exec('ALTER TABLE customers ADD COLUMN default_loading_note TEXT NULL');
+        }
         if (DatabaseSchema::tableExists($pdo, 'customers')) { DatabaseSchema::columns($pdo, 'customers', true); }
         if (!DatabaseSchema::tableExists($pdo, 'customer_addresses')) { return; }
         try {
@@ -36,6 +39,9 @@ final class CustomerAddressSchemaService
             }
             if (!DatabaseSchema::hasColumn($pdo, 'customer_addresses', 'default_loading_schedule_json')) {
                 $pdo->exec('ALTER TABLE customer_addresses ADD COLUMN default_loading_schedule_json JSON NULL AFTER default_loading_time_to');
+            }
+            if (!DatabaseSchema::hasColumn($pdo, 'customer_addresses', 'default_loading_note')) {
+                $pdo->exec('ALTER TABLE customer_addresses ADD COLUMN default_loading_note TEXT NULL');
             }
             $stmt = $pdo->query("SHOW COLUMNS FROM customer_addresses LIKE 'address_type'");
             $column = $stmt ? ($stmt->fetch() ?: []) : [];

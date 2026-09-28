@@ -46,10 +46,11 @@
   function blockEditorUrl(raw) {
     try {
       const url = new URL(raw, location.href);
+      const idKey = ({'/system/offers/block-edit':'id', '/system/offers/freight':'block_instance_id'})[url.pathname.replace(/\/$/, '')];
       return url.origin === location.origin
-        && url.pathname.replace(/\/$/, '') === '/system/offers/block-edit'
+        && idKey
         && /^[1-9]\d*$/.test(url.searchParams.get('offer_id') || '')
-        && /^[1-9]\d*$/.test(url.searchParams.get('id') || '') ? url : null;
+        && /^[1-9]\d*$/.test(url.searchParams.get(idKey) || '') ? url : null;
     } catch { return null; }
   }
   // Only the rendered settings menu opts into detail navigation, never action URLs.
@@ -114,13 +115,18 @@
         || (detailPaths.has(url.pathname.replace(/\/$/, '')) || settingsUrls.has(url.href) ? restorableUrl(url.href) : null);
     } catch { return null; }
   }
+  function fullPageUrl(raw) {
+    const url = new URL(raw, location.href);
+    if (blockEditorUrl(raw)) url.searchParams.set('detail_full', '1');
+    return url.href;
+  }
   function open(url, trigger, restoring = false) {
     if (!pane.hidden && current === url.href) { pane.focus({preventScroll:true}); return; }
     if (!canDiscard()) return;
     dirty = false;
     current = url.href;
     opener = trigger;
-    full.href = url.href;
+    full.href = fullPageUrl(url.href);
     document.querySelectorAll('.wc-offer-pane-selected').forEach(row => row.classList.remove('wc-offer-pane-selected'));
     trigger?.closest('tr')?.classList.add('wc-offer-pane-selected');
     pane.setAttribute('aria-label', 'Detailansicht');
@@ -203,7 +209,7 @@
       current = frame.contentWindow.location.href;
       const restoreUrl = restorableUrl(current);
       if (restoreUrl) remember(restoreUrl);
-      full.href = current;
+      full.href = fullPageUrl(current);
       doc.documentElement.classList.add('wc-offer-pane-document');
       const header = doc.querySelector('main > .wc-page-header');
       const back = doc.querySelector('.wc-page-header__back') || Array.from(doc.querySelectorAll('a[href]')).find(link => {
@@ -219,7 +225,7 @@
         const openTab = settingsBack ? full.cloneNode(true) : back || full.cloneNode(true);
         openTab.classList.remove('wc-page-header__back');
         openTab.textContent = 'In neuem Tab öffnen';
-        openTab.href = current; openTab.target = '_blank'; openTab.rel = 'noopener';
+        openTab.href = fullPageUrl(current); openTab.target = '_blank'; openTab.rel = 'noopener';
         openTab.title = 'In neuem Tab öffnen'; openTab.setAttribute('aria-label', 'In neuem Tab öffnen');
         openTab.setAttribute('data-offer-pane-full', '');
         if (!back || settingsBack) host.append(openTab);
@@ -263,6 +269,20 @@
   window.addEventListener('resize', place);
   window.addEventListener('scroll', place, {passive:true});
   new ResizeObserver(place).observe(main);
+  // A direct editor URL uses the same overview/detail arrangement as a link click.
+  const directBlock = blockEditorUrl(location.href);
+  if (directBlock && !directBlock.searchParams.has('detail_full') && geometry().split) {
+    const overview = new URL('/system/offers/show', location.origin);
+    overview.searchParams.set('id', directBlock.searchParams.get('offer_id'));
+    for (const key of ['tenant', 'workspace']) {
+      if (directBlock.searchParams.has(key)) overview.searchParams.set(key, directBlock.searchParams.get(key));
+    }
+    try {
+      sessionStorage.setItem(overviewTransferKey, JSON.stringify({overview:overview.href, detail:directBlock.href, at:Date.now()}));
+      location.replace(overview.href);
+      return;
+    } catch { /* Without storage the standalone editor remains usable. */ }
+  }
   let transferredUrl = null;
   try {
     const transfer = JSON.parse(sessionStorage.getItem(overviewTransferKey) || 'null');

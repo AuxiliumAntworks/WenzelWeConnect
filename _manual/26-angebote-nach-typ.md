@@ -1,5 +1,39 @@
 # Angebote nach Typ und Erfolgsbilanz
 
+## Detailansicht bei schmalem Fenster
+
+Wird eine geöffnete rechte Detailspalte durch Verkleinern des Fensters einspaltig angezeigt oder nach Neuladen in einem schmalen Fenster wiederhergestellt, verdeckt sie die Übersicht vollständig. Nur die Detailansicht scrollt. Beim Schließen erscheint die Übersicht wieder mit ihren Filtern; beim Verbreitern werden beide Spalten wieder sichtbar. Der Größenwechsel lädt die Detailseite nicht neu und erhält ungespeicherte Eingaben.
+
+Bereitstellung der Darstellungskorrektur: `public/assets/admin/offer-pane.css` aktualisieren und die Seite neu laden. Keine Migration. Der gemeinsame Detailbereich verwendet diese Darstellung auch für andere bestehende Detailseiten.
+
+## Vorige Angebotsversionen
+
+In der Angebotsansicht unter **Bearbeitung & Freigabe → Die vorigen Angebote zeigen** stehen frühere und spätere Versionen derselben Angebotsfamilie, absteigend nach Versionsnummer. Ein Klick auf die Angebotsnummer öffnet die jeweilige Version. Angebote im Papierkorb und eigenständige Duplikate werden nicht aufgenommen. Ohne weitere sichtbare Versionen wird der Button ausgeblendet.
+
+Bereitstellung: `app/Http/Controller/OfferController.php`, `app/Services/OfferPreviousVersionsService.php`, `app/Views/offers/show.php` und `app/Views/offers/previous-versions.php` gemeinsam ausliefern. Keine Migration; bestehende Versionszuordnung wird verwendet. Gilt für die bisherige Angebotsansicht; der lokale Mandantenpilot bleibt unverändert.
+
+## Seitenumbrüche vor und nach Relationen
+
+Im SPOT-Baustein besitzt jede Stückgut-/LTL- und FTL-Relation im Relationskopf zwischen „Zuklappen“/„Aufklappen“ und „Duplizieren“ die kompakte Auswahl für den PDF-Seitenumbruch in gleicher Höhe wie die Aktionsbuttons ohne sichtbares Label (Tooltip „Seitenumbruch im PDF“): kein Umbruch (Standard), vor der Relation, nach der Relation oder vor und nach. Der Relationskopf ist im offenen und zugeklappten Zustand hellgrau hinterlegt. Die einzelnen Absender-/Empfänger-Adressflächen sind ebenfalls hellgrau hinterlegt, dezent umrandet und besitzen rundum 16 px Innenabstand. Die Auswahl bleibt auch bei zugeklappter Relation bedienbar. Die Auswahl mit „Baustein speichern“ sichern und das PDF neu erzeugen. Alle Positionen einer Relation teilen diese Einstellung; automatische Seitenwechsel bei langen Tabellen bleiben möglich. Bei einem erzwungenen Wechsel erscheint der Relationskopf erneut, auch bei gleicher Strecke. „Nach“ und „Vor“ an direkt benachbarten Relationen erzeugen zusammen nur einen Umbruch. Duplizieren übernimmt die Auswahl; neue Relationen beginnen ohne Umbruch. Bestehende Angebote bleiben ohne ausdrückliche Auswahl unverändert.
+
+Bereitstellung: `app/Services/OfferFreightSpotService.php`, `app/Views/OfferFreightSpotRenderer.php`, `app/Views/offers/block-edit.php`, `app/Views/offers/spot/ftl-relation.php` und die neue Teilansicht `app/Views/offers/spot/relation-page-break.php` gemeinsam ausliefern. Speicherung im bestehenden Baustein-JSON (`spot_rows[].relation_page_break`), keine Migration. Vorhandene PDF-Archive werden nicht verändert.
+
+## Relationen zur Übersicht zuklappen
+
+In der SPOT-Bausteinbearbeitung sind LTL-/Stückgut- und FTL-Relationen als Accordion bedienbar: Ein Klick auf den Relationskopf öffnet oder schließt den Inhalt. Das UIkit-Icon `chevron-right` kennzeichnet geschlossene, `chevron-down` geöffnete Relationen. Der Kopf ist auch per Tab erreichbar und mit Enter oder Leertaste bedienbar. Mehrere Relationen können gleichzeitig geöffnet bleiben; PDF-Seitenumbruch, Duplizieren und Entfernen sind separate Bedienelemente und klappen die Relation nicht um. Relationsnummer, Strecke, Duplizieren und Entfernen bleiben sichtbar. Das Zuklappen ändert keinen Bearbeitungsstatus; sämtliche Eingaben werden beim Speichern weiterhin übernommen. Neue und duplizierte Relationen sowie Relationen mit ungültigen Formularfeldern öffnen sich automatisch. Beim Öffnen und erneuten Laden der Seite ist nur die erste Relation in der angezeigten Reihenfolge geöffnet; alle weiteren sind zugeklappt, auch bei gemischten LTL-/FTL-Bausteinen.
+
+FTL-Relationsköpfe zeigen „FTL | Relation N“, darunter die Strecke in Fettschrift und „Preis der Relation: … €“. Der Preis summiert Anzahl × Positionspreis aller Frachtpositionen und aktualisiert sich bei Eingaben sowie beim Hinzufügen oder Entfernen von Positionen. Ohne erfassten Preis erscheint „—“. Diese Angaben bleiben auch zugeklappt sichtbar und gelten ebenso für neue und duplizierte FTL-Relationen.
+
+Bereitstellung: `app/Views/offers/block-edit.php`, `app/Views/offers/spot/ftl-relation.php`, `public/assets/admin/offer-relation-collapse.js` und `.css` gemeinsam aktualisieren und die Seite neu laden. Keine Migration erforderlich.
+
+## Frachtmatrix bei neuen Versionen und Duplikaten
+
+„Neue Version anlegen“ und „Duplizieren“ übernehmen im bisherigen Angebotsablauf die gespeicherten Frachtmatrizen einschließlich individueller Preise, Zeilen, Zellen und Preisaufschläge. Sie übernehmen die Werte des ausgewählten Ursprungsangebots, ohne aktuelle Katalogpreise neu einzulesen. Änderungen an der Kopie verändern das Original nicht. Ein Fehler bei der Übernahme rollt die neu angelegte Version vollständig zurück.
+
+Für die Fehlerkorrektur vom 28.09.2026 `app/Services/OfferCloneService.php` und `app/Services/OfferFreightCloneService.php` gemeinsam bereitstellen; keine Datenbankmigration erforderlich. Bereits zuvor ohne Matrix angelegte Versionen werden nicht automatisch repariert. Bei solchen Fällen eine neue Version aus dem letzten vollständigen Angebot erstellen und vor Versand die Frachtmatrix in der Angebotsansicht und im neu erzeugten PDF prüfen. Der bestehende mandantenbezogene Kopierablauf bleibt unverändert.
+
+Einzelfallkorrektur am 28.09.2026: Angebot 577 (AN26-00038-V4), Baustein 8226, wurde über phpMyAdmin aus dem belegten Ursprungsangebot 378, Baustein 4577, ergänzt. Übernommen wurden Matrixkopf 59 als neue Matrix 67 und 117 gespeicherte Fracht-Tarifzeilen (13 Matrixzeilen × 9 Zonen). Im Ursprung waren keine separaten Snapshot-Zeilen/-Zellen oder Preisaufschläge vorhanden. Die Transaktion prüfte Entwurfsstatus, Quellbezug, identische Bausteindaten und leere Zieldaten; gespeichert wurde nur bei vollständiger Anzahl. Abschließend waren alle 117 Werte einschließlich Mengen, Summen, Texten und Sortierung identisch; die Bearbeitungsseite zeigte alle 13 Zeilen von 3 bis 40 CBM. Keine Katalogpreise neu importiert, keine Quellwerte verändert. Kein PDF neu erzeugt oder versandt.
+
 ## Statusfarben
 
 Unter **Einstellungen → Angebotsstati** (`/system/settings/offer-statuses`) kann für jeden Status eine Farbe gewählt und gespeichert werden. Standard: „Warte auf Freigabe“ orange (`#f59e0b`), „Heruntergeladen“ blau (`#2563eb`). Die Schriftfarbe wird für ausreichenden Kontrast automatisch schwarz oder weiß gewählt. Die Farben gelten in Angebotslisten einschließlich „Meine Angebote“ und Papierkorb sowie in Kundenansicht und Dashboard.
@@ -14,7 +48,7 @@ Bei Frachtkosten LTL/FTL werden tatsächlich erfasste Relationen und Touren ber�
 
 Fehlt eine Leistung, alle drei Filter mit ihrem Katalogeintrag vergleichen: Eine Zusatzleistung erscheint nicht unter Laufzeiten, auch wenn Land und Frachtart passen. Für die Korrektur vom 24.09.2026 `OfferLogisticsContextService.php`, `OfferServiceOptionsService.php`, `OfferServiceOptionsRenderer.php` und die neue View `offers/service-options/filters.php` bereitstellen. Keine Migration erforderlich; archivierte PDFs bleiben unverändert.
 
-Bei ausreichender Breite für zwei Inhaltsbereiche öffnen alle Baustein-Bearbeitungslinks, auch Mehrkosten und Mautzuschläge, rechts neben der Angebotsansicht. Neuladen stellt die offene Detailansicht wieder her; auf schmalen Fenstern erfolgt die normale Seitennavigation.
+Bei ausreichender Breite für zwei Inhaltsbereiche öffnen alle Baustein-Bearbeitungslinks, auch Mehrkosten und Mautzuschläge, rechts neben der Angebotsansicht. Neuladen stellt die offene Detailansicht wieder her; auf schmalen Fenstern erfolgt die normale Seitennavigation. Dies gilt auch für die Frachtkostenerfassung (`/system/offers/freight` mit `offer_id` und `block_instance_id`). Direkte Aufrufe der Frachtkostenerfassung oder des Bausteineditors stellen bei ausreichender Breite das Angebot links und die Einstellungen rechts dar. Angebots-, Baustein- und Mandantenkontext sowie weitere Parameter und Sprungmarken bleiben erhalten. „In neuem Tab öffnen“ verwendet `detail_full=1` für eine eigenständige Ansicht. Bei gesperrtem Sitzungsspeicher bleibt der direkte Seitenaufruf erhalten. Keine Migration erforderlich; `public/assets/admin/offer-pane.js` mit ausliefern.
 
 ## Reihenfolge und Auswahl der Angebotsbausteine
 
@@ -184,7 +218,7 @@ Im Tagespreis-Baustein lässt sich unter **PDF-Preisausgabe** für Stückgut/LTL
 
 ## FTL-Relationen im SPOT-Baustein duplizieren
 
-Im Kopf jeder FTL-Relation steht „Relation duplizieren“ neben „Relation entfernen“. Die Kopie wird direkt dahinter eingefügt und übernimmt auch noch nicht gespeicherte Eingaben: Adressstopps, Beschreibung, Optionen und alle Frachtpositionen. Sie lässt sich unabhängig bearbeiten. Mit „Baustein speichern“ werden die Änderungen gespeichert. „Weitere Frachtposition hinzufügen“ ergänzt dagegen eine Position innerhalb derselben Relation.
+Im Kopf jeder FTL-Relation steht das Kopieren-Icon für „Relation duplizieren“ neben dem Papierkorb-Icon für „Relation entfernen“. Beide Aktionen haben einen Tooltip und eine Screenreader-Beschriftung; dies gilt auch für Stückgut-/LTL-Relationen. Die Kopie wird direkt dahinter eingefügt und übernimmt auch noch nicht gespeicherte Eingaben: Adressstopps, Beschreibung, Optionen und alle Frachtpositionen. Sie lässt sich unabhängig bearbeiten. Mit „Baustein speichern“ werden die Änderungen gespeichert. „Weitere Frachtposition hinzufügen“ ergänzt dagegen eine Position innerhalb derselben Relation.
 
 ### Tourbeschreibung in Angebot und PDF
 
@@ -211,3 +245,29 @@ Abhol- und Lieferadresse verwenden die gemeinsame Kunden-Adresslivesuche. Treffe
 ### Weiter über die Frachtkosten-Tabelle
 
 In der Bearbeitung eines Frachtmatrix-Bausteins führen „Nächster“, „Speichern und weiter“ und „Fertig, Speichern und weiter“ zuerst zur Frachtseite desselben Angebots und Bausteins. Dort speichert „Speichern und weiter“ die Matrix samt Grunddaten und öffnet anschließend den nächsten aktiven Baustein in der Angebotsstruktur. Ohne vorhandene Matrix steht „Weiter“ zur Verfügung. Nach dem letzten Baustein wird die Angebotsübersicht geöffnet. „Speichern“ und „Speichern & Schließen“ behalten ihre bisherigen Ziele.
+
+
+### Lade- und Entladezeiten zur Empfängeradresse (28.09.2026)
+
+Unter „Empfängeradresse“ erscheint im Angebotsformular ein Hinweis mit den hinterlegten Wochentagen und allen gültigen Zeitfenstern. Bei „Hauptadresse des Unternehmens“ stammen diese aus dem Kundenstamm; bei einer auswählbaren Zusatzadresse ausschließlich aus deren eigenen Einstellungen. Ohne Zeiten erscheint „Für die gewählte Adresse sind keine Lade- & Entladezeiten hinterlegt.“. Ohne gewählten Kunden sowie während des Ladens oder bei einem Ladefehler bleibt der Hinweis ausgeblendet. Die Anzeige aktualisiert sich beim Adress-/Kundenwechsel sowie bei der Adressübernahme aus einem Ansprechpartner. Sie ist eine Formularhilfe und wird nicht als neuer Angebots- oder PDF-Inhalt gespeichert. Das Hinweisfeld verwendet den globalen Innenabstand für UIkit-Hinweise (`--w-alert-padding: 16px` in `public/assets/admin/admin-pro.css`); Änderungen dort gelten zentral für die Hinweisvarianten.
+
+Pflege unter Kunden bearbeiten bzw. Adresse bearbeiten → „Ladezeiten je Werktag“. Im zusätzlichen Feld „Ladezeiten – ergänzende Hinweise“ kann mehrzeiliger Freitext hinterlegt werden, beispielsweise Voranmeldung, Pausen oder Ausnahmen. Dieser erscheint unter den Zeitfenstern der gewählten Adresse, auch wenn keine festen Zeiten vorhanden sind. Editor.js-Inhalte werden für diese Anzeige in lesbaren Text mit Zeilenumbrüchen und Listen umgewandelt; auch bereits gespeicherte Editor-Daten erscheinen ohne JSON-Struktur. Für diese Korrektur `app/Services/OfferAddressScheduleService.php` bereitstellen; keine Datenmigration erforderlich. Zusatzadressen übernehmen keinen Freitext der Hauptadresse. Die Hinweise sind eine Formularhilfe bei der Angebotserstellung. Bestehende einfache Von-/Bis-Zeiten werden als werktägliche Zeitfenster unterstützt.
+
+Bereitstellung für den Freitext: Migration `351_customer_address_loading_note.sql` ausführen; sie ergänzt nullable `TEXT`-Spalten `default_loading_note` in `customers` und `customer_addresses`, bestehende Datensätze bleiben leer. `CustomerAddressSchemaService`, `CustomerFormService`, `CustomerAddressEditService`, `OfferAddressScheduleService` und beide Kunden-/Adressformular-Views gemeinsam bereitstellen. Die vorhandene Schema-Nachrüstung kann die Spalten ebenfalls anlegen. Keine neue Berechtigung oder Runtime-URL; bestehende Kandidaten- und Mandantenprüfung bleiben erhalten.
+
+Bereitstellung: `app/Services/OfferAddressScheduleService.php`, `app/Services/OfferFormDataService.php`, `app/Services/OfferLookupService.php`, `app/Http/Controller/TenantOfferLookupController.php`, `app/Views/offers/form.php`, `public/assets/admin/offer-create-livesearch.js`. Der Asset-Versionsparameter im Formular ist erhöht. Produktivbereitstellung steht aus.
+
+Prüfung: `php tests/offer_address_schedule_test.php`, `php tests/offer_form_data_service_test.php`, `php tests/offer_form_save_service_test.php`, `php tests/offer_default_sales_backfill_test.php`; Browser: `tests/offer_address_schedule_browser_test.js` mit synthetischen Daten für Hauptadresse, Niederlassung, mehrere Fenster, leere Zeiten, Kundenwechsel, Entfernen und verspätete Antworten bei Desktop-/Mobilbreite.
+
+### Auftragskontakt ohne hinterlegte Auftragsmail
+
+Im Angebots-PDF bleibt jede Abteilung der gewählten Disponenten auch ohne aktive Auftragsmail sichtbar: Unter „Beauftragung“ wird ihre Bezeichnung zusammen mit „Wird bei Beauftragung bekanntgegben.“ ausgegeben. Ein im Angebot gespeicherter Ersatztext bleibt gültig. Vorhandene Auftragsmails anderer Abteilungen und Lagerkontakte bleiben daneben erhalten. Für Ersatztexte wird kein QR-Code ausgegeben. Keine Migration erforderlich.
+
+
+### Ablehnungsgründe pflegen
+
+Unter **Einstellungen → Grundeinstellungen → Ablehnungsgründe** (`/system/settings/offer-rejection-reasons`) lassen sich Gründe anlegen, umbenennen, sortieren sowie aktivieren und deaktivieren. Neue Gründe in die drei leeren Zeilen eintragen und speichern; danach stehen erneut leere Zeilen bereit. Kleine Sortierwerte erscheinen zuerst. Die Berechtigung bleibt wie bei „Angebotsstati“ `offers.templates`. Die bisherige Pflege unter „Angebotsstati“ bleibt verfügbar und verwendet denselben globalen Katalog.
+
+Nur aktive Gründe stehen bei neuen Angebotsablehnungen zur Auswahl. Deaktivieren ersetzt das Löschen; bereits am Angebot gespeicherte Bezeichnungen, IDs und Zusatztexte bleiben erhalten. Der bestehende automatische Tagespreis-Ablauf verwaltet seinen Grund „Keine Rückmeldung“ weiterhin selbst und kann diesen erneut aktivieren/anlegen.
+
+Bereitstellung: `OfferSettingsController`, `app/Http/routes.php`, `SettingsNavigationCatalog` und die Views `offer-rejection-reasons.php`, `offer-rejection-reason-fields.php`, `offer-statuses.php` gemeinsam ausrollen. Keine neue Migration oder Umgebungsvariable; der vorhandene Katalog aus Migration 178 wird weiterverwendet.

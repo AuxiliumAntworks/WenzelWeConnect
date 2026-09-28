@@ -1,0 +1,21 @@
+<?php
+$beforePackage=$approval->version(1,$w,$at);
+$package=$approval->approvedDownload(1,$w,$at,$next);
+repairAssert($package['name']==='ausschreibung-'.$at.'-freigabe-'.$next.'.zip','Package lacks round identity');
+$packagePath=$root.'/approved.zip';file_put_contents($packagePath,$package['bytes']);$packageZip=new ZipArchive();
+repairAssert($packageZip->open($packagePath)===true&&$packageZip->numFiles===1&&$packageZip->getFromName($ad.'_approval.txt')==='Approval content','Approved package differs from approved document');$packageZip->close();
+repairAssert($approval->version(1,$w,$at)===$beforePackage&&!$pdo->inTransaction(),'Package changed approval or left transaction open');
+$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$roundId),'Rejected old round downloadable as approved');
+$blocked(fn()=>$approval->approvedDownload(1,$g,$at,$next),'Package crossed tenant');
+$blocked(fn()=>$approval->approvedDownload(1,$w,$rt,$next),'Package crossed tender');
+$blocked(fn()=>$approval->approvedDownload(3,$w,$at,$next),'Package available to non-member');
+$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders.documents',0)");$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Package ignored revoked document access');$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND scope_code='tenders.documents'");
+$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders.documents',2),(1,$w,'tenders.approval',0)");
+repairAssert(str_starts_with($approval->approvedDownload(1,$w,$at,$next)['bytes'],'PK'),'Document reader required decision rights');$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND scope_code IN ('tenders.documents','tenders.approval')");
+$pdo->prepare("UPDATE tenant_tender_approvals SET status='pending' WHERE id=?")->execute([$next]);$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Pending round package allowed');$pdo->prepare("UPDATE tenant_tender_approvals SET status='approved' WHERE id=?")->execute([$next]);
+$manifest=$pdo->query('SELECT document_manifest FROM tenant_tender_approvals WHERE id='.$next)->fetchColumn();$pdo->prepare("UPDATE tenant_tender_approvals SET document_manifest='[]' WHERE id=?")->execute([$next]);$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Changed manifest accepted');$pdo->prepare('UPDATE tenant_tender_approvals SET document_manifest=? WHERE id=?')->execute([$manifest,$next]);
+$originalTitle=$service->find(1,$w,$at)['title'];$pdo->prepare("UPDATE tenders SET title='Changed approval title' WHERE id=?")->execute([$at]);$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Changed business stand accepted');$pdo->prepare('UPDATE tenders SET title=? WHERE id=?')->execute([$originalTitle,$at]);
+$beforeTemps=glob(sys_get_temp_dir().'/tender-zip-*');chmod($ap,0600);file_put_contents($ap,'Corrupted bytes!');$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Changed file accepted');file_put_contents($ap,'Approval content');chmod($ap,0440);
+repairAssert(glob(sys_get_temp_dir().'/tender-zip-*')===$beforeTemps&&!$pdo->inTransaction(),'Rejected package left temporary files/transaction');
+$pdo->beginTransaction();$docs->groupDownload(1,$w,$at,'final');repairAssert($pdo->inTransaction(),'Nested ZIP committed caller transaction');$pdo->rollBack();
+echo "Tender approval package: exact final bytes, round/tenant/parent binding, rights, pending/rejected denial, manifest/business/file integrity, read-only behavior and transaction ownership passed.\n";

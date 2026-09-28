@@ -29,10 +29,6 @@
     $html .= '</td></tr></table>';
 
     foreach ($rows as $index => $row) {
-        if (isset($row['fallback_text'])) {
-            $html .= '<div data-offer-booking-fallback="1" style="font-size:'.$baseFontSizeCss.';line-height:1.4;margin:0 0 4mm 0;">'.nl2br(htmlspecialchars((string)$row['fallback_text'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')).'</div>';
-            continue;
-        }
         $title = trim((string)($row['title'] ?? '')) ?: 'Auftragsbuchungen';
         $area = trim((string)($row['area_name'] ?? ''));
         $phone = trim((string)($row['phone'] ?? ''));
@@ -53,6 +49,9 @@
         }
         $html .= '</td>';
         $html .= '<td style="width:52%;vertical-align:top;padding:0 5mm 0 0;">';
+        if (isset($row['fallback_text'])) {
+            $html .= '<div data-offer-booking-fallback="1" style="font-size:'.$baseFontSizeCss.';line-height:1.4;">'.nl2br(htmlspecialchars((string)$row['fallback_text'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')).'</div>';
+        }
         if ($email !== '') {
             $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.15;letter-spacing:.10em;text-transform:uppercase;color:#82BC21;font-weight:bold;margin:0 0 1.2mm 0;">E-Mail</div>';
             $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.25;color:#111429;font-weight:bold;margin:0 0 2.4mm 0;overflow-wrap:anywhere;word-break:break-all;">'.htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
@@ -62,14 +61,16 @@
         }
         $html .= '</td>';
         $html .= '<td style="width:'.$qrColumnWidth.';vertical-align:top;text-align:right;padding:0;">';
-        $html .= '<div style="display:inline-block;width:'.$qrBoxSize.';min-width:'.$qrBoxSize.';max-width:'.$qrBoxSize.';text-align:center;opacity:.82;">';
-        if ($qrUri !== '') {
-            $html .= '<img src="'.$qrUri.'" style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';min-width:'.$qrBoxSize.';min-height:'.$qrBoxSize.';max-width:'.$qrBoxSize.';max-height:'.$qrBoxSize.';display:block;margin:0 auto;" alt="QR-Code">';
-        } else {
-            $html .= '<div style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';min-width:'.$qrBoxSize.';min-height:'.$qrBoxSize.';max-width:'.$qrBoxSize.';max-height:'.$qrBoxSize.';box-sizing:border-box;border:0.16mm solid #edf0f5;color:#c6ccd6;text-align:center;font-size:'.$labelFontSizeCss.';line-height:'.$qrBoxSize.';">QR</div>';
+        if (!isset($row['fallback_text'])) {
+            $html .= '<div style="display:inline-block;width:'.$qrBoxSize.';min-width:'.$qrBoxSize.';max-width:'.$qrBoxSize.';text-align:center;opacity:.82;">';
+            if ($qrUri !== '') {
+                $html .= '<img src="'.$qrUri.'" style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';min-width:'.$qrBoxSize.';min-height:'.$qrBoxSize.';max-width:'.$qrBoxSize.';max-height:'.$qrBoxSize.';display:block;margin:0 auto;" alt="QR-Code">';
+            } else {
+                $html .= '<div style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';min-width:'.$qrBoxSize.';min-height:'.$qrBoxSize.';max-width:'.$qrBoxSize.';max-height:'.$qrBoxSize.';box-sizing:border-box;border:0.16mm solid #edf0f5;color:#c6ccd6;text-align:center;font-size:'.$labelFontSizeCss.';line-height:'.$qrBoxSize.';">QR</div>';
+            }
+            $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.1;color:#b0b8c4;margin-top:.8mm;text-align:center;letter-spacing:.08em;text-transform:uppercase;">QR</div>';
+            $html .= '</div>';
         }
-        $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.1;color:#b0b8c4;margin-top:.8mm;text-align:center;letter-spacing:.08em;text-transform:uppercase;">QR</div>';
-        $html .= '</div>';
         $html .= '</td>';
         $html .= '</tr></table>';
         $html .= '</div>';

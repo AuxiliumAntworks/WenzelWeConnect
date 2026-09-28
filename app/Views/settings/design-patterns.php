@@ -54,6 +54,7 @@ $nameTag = static function (string $name, string $code = ''): string {
         <a href="#bereich-token">Definitionen</a>
         <a href="#bereich-header">Header</a>
         <a href="#bereich-aktionen">Buttons</a>
+        <a href="#bereich-fokus">Fokusbereich</a>
         <a href="#bereich-formulare">Formulare</a>
         <a href="#bereich-tabs-filter">Tabs & Filter</a>
         <a href="#bereich-paginierung">Paginierung</a>
@@ -189,6 +190,32 @@ $nameTag = static function (string $name, string $code = ''): string {
                 </div>
             </section>
         </div>
+    </section>
+
+    <section id="bereich-fokus" aria-labelledby="focus-pattern-title">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title" id="focus-pattern-title">Bereich: Zentraler Fokusbereich</h2>
+                <p class="wc-card__subtitle">Die wesentliche fachliche Information einer Detailseite steht direkt sichtbar im Mittelpunkt.</p>
+            </div>
+        </div>
+        <?= $nameTag('Zentraler Fokusbereich', 'wc-focus-surface') ?>
+        <section class="wc-focus-surface" aria-label="Muster Fokusbereich">
+            <div class="wc-focus-surface__content">
+                <h3 class="wc-focus-surface__title"><label for="focus-pattern-service">Enthaltene Leistung</label></h3>
+                <select class="wc-select" id="focus-pattern-service">
+                    <option>Standardzustellung · Österreich</option>
+                </select>
+                <p class="wc-focus-surface__summary">Zustellung während der regulären Geschäftszeiten.</p>
+                <div class="wc-focus-surface__meta">Im Angebot enthalten · kein Aufpreis</div>
+            </div>
+        </section>
+        <ul class="wc-guideline-list">
+            <li>Höchstens ein zentraler Fokusbereich pro Seite. Die Überschrift benennt die konkrete Kerninformation; zugehörige Auswahlfelder stehen direkt dabei.</li>
+            <li>Hellblauer Hintergrund über <code>--wc-color-record-highlight</code>, Rahmen und verstärkter linker Rand über <code>--wc-color-record-accent</code>: dieselben Farben wie bei Datensatzmarkierungen.</li>
+            <li>Dunkle, lesbare Texte; kein Verlauf, kein Flächenschatten und keine verschachtelten Karten. Aktionsflächen und Seitenköpfe behalten ihre eigene Gestaltung.</li>
+            <li>Informationen haben Vorrang. Zugehörige Aktionen ergänzen den Inhalt; auf Mobilgeräten bleibt alles sichtbar und bedienbar.</li>
+        </ul>
     </section>
 
     <section class="wc-card" id="bereich-formulare">

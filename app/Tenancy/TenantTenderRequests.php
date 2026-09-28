@@ -12,7 +12,7 @@ final class TenantTenderRequests
     public function context(int $actor,int $tenant,int $tender,bool $write=false): array
     {
         $w=new TenantTenderWorkspace($this->pdo);$row=$w->find($actor,$tenant,$tender,$write);
-        if($write){$w->requireWrite($actor,$tenant);if(in_array($row['status_code'],['approval','done','submitted'],true))throw new DomainException('Dieser Ausschreibungsstand ist geschützt.');}
+        if($write){$w->requireWrite($actor,$tenant);if(TenantTenderWorkspace::workflowLocked((string)$row['status_code']))throw new DomainException('Dieser Ausschreibungsstand ist geschützt.');}
         return $row;
     }
     public function people(int $actor,int $tenant,int $tender,string $query='',int $person=0): array

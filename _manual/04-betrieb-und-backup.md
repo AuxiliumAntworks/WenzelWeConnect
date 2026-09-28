@@ -32,6 +32,8 @@ Wöchentlich:
 
 Mindestens quartalsweise eine vollständige Wiederherstellung in isolierter Umgebung testen.
 
+Die Tabellen `tenant_tender_submissions` und `tenant_tender_results` gehören vollständig in Datenbanksicherung und Wiederherstellung. Der Abgabenachweis enthält freigegebene Runde, Abgabeweg, Ziel, externe Referenz, Zeitpunkt und SHA-256-Prüfsumme des damals erzeugten Pakets. Der Ergebnisnachweis bindet `won` beziehungsweise `lost` an genau diese Abgabe. Bei einer Wiederherstellungsprobe müssen beide Nachweise weiterhin zu Ausschreibung, Freigaberunde und Benutzer auflösbar sein; `submitted`, `won` oder `lost` ohne zugehörigen Nachweis ist unvollständig.
+
 ## Cronjobs
 
 Alle Anwendungscronjobs verwenden einen gemeinsamen System-Cron-Schlüssel. Er wird unter `/admin/system/cron-jobs` verwaltet. Schlüssel nie in URLs oder Webserver-Access-Logs verwenden; bevorzugt direkte CLI-Aufrufe über Plesk „PHP-Skript ausführen“.
@@ -331,6 +333,6 @@ Für Angebotstexte und Angebots-Mails stehen unter „Wenzel“ die Variablen `{
 
 ### Globaler Inhaltsfokus (25.09.2026)
 
-Die gemeinsame Komponente `wc-focus-surface` hebt zentrale fachliche Informationen hellblau hervor. Hintergrund und Rahmen verwenden `--wc-color-record-highlight` und `--wc-color-record-accent`; Aktionsflächen behalten ihren dunklen Verlauf. Verbindliche Definition: `_docs/grafik-und-designregeln.md`, Abschnitt „Fokusbereiche“; sichtbares Beispiel in der Designsystem-Musterseite.
+Die gemeinsame Komponente `wc-focus-surface` hebt zentrale fachliche Informationen hellblau hervor. Hintergrund und Rahmen verwenden `--wc-color-record-highlight` und `--wc-color-record-accent`; Aktionsflächen behalten ihren dunklen Verlauf. Verbindliche Definition: `_docs/grafik-und-designregeln.md`, Abschnitt „Fokusbereiche“; sichtbare Beispiele unter `/system/settings/design-system` sowie `/system/settings/design-patterns#bereich-fokus` (mit Sprunglink und Verwendungsregeln).
 
 Bei Bereitstellung `public/assets/design-system/wc-design-system.css`, `public/assets/admin/leads.css` und `app/Views/settings/design-system.php` gemeinsam aktualisieren. Offene Seiten neu laden. Stichproben: enthaltene Leistung im Laufzeiten-Baustein, Lead-Überblick und Newsletter-Status; jeweils dunkle, lesbare Texte auf Hellblau und unveränderte Bedienelemente. Keine Migration oder neue Einstellung erforderlich.

@@ -51,6 +51,7 @@ foreach ($fieldGroups as $fieldGroup) {
         }
         echo '</select><div class="w-small w-muted uk-margin-small-top">Voreinstellung für Lieferungen an die Hauptadresse.</div></div>';
         echo '<div class="uk-width-1-1"><label>Ladezeiten je Werktag – Hauptadresse</label><div class="w-small w-muted uk-margin-small-bottom">Pro Werktag können mehrere Zeitfenster hinterlegt werden. Diese werden im Bestellformular passend zum gewählten Datum angeboten.</div>'.\App\Views\LoadingScheduleRenderer::editor((string)($customer['default_loading_schedule_json'] ?? ''),(string)($customer['default_loading_time_from'] ?? ''),(string)($customer['default_loading_time_to'] ?? '')).'<input type="hidden" name="default_loading_time_from" value="'.e((string)($customer['default_loading_time_from'] ?? '')).'"><input type="hidden" name="default_loading_time_to" value="'.e((string)($customer['default_loading_time_to'] ?? '')).'"></div>';
+        echo '<div class="uk-width-1-1"><label for="default-loading-note">Ladezeiten – ergänzende Hinweise</label><textarea class="uk-textarea" id="default-loading-note" name="default_loading_note" rows="3" placeholder="z. B. Freitags nur nach Voranmeldung">'.e((string)($customer['default_loading_note'] ?? '')).'</textarea><div class="w-small w-muted">Wird bei der Angebotserstellung zur gewählten Adresse angezeigt.</div></div>';
     }
 }
 $companyRegisterNumber = \App\Services\CustomerProfileService::registerNumber($customer['company_register_number'] ?? '');

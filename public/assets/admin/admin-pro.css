@@ -10,6 +10,7 @@
   --w-soft:#f7f8fa;
   --w-radius:22px;
   --w-radius-sm:14px;
+  --w-alert-padding:16px;
   --w-shadow:0 18px 52px rgba(17,20,41,.09);
   --w-shadow-soft:0 10px 30px rgba(17,20,41,.06);
   --w-shadow-hover:0 24px 64px rgba(17,20,41,.14);
@@ -275,6 +276,7 @@ label{font-weight:750;font-size:13px;color:#20263a}
 .uk-checkbox:checked,.uk-checkbox:indeterminate{
   background-color:var(--w-primary);border-color:var(--w-primary);
 }
+.uk-alert,.uk-alert-primary,.uk-alert-success,.uk-alert-warning,.uk-alert-danger{padding:var(--w-alert-padding)}
 .uk-alert{border-radius:16px;border:1px solid rgba(0,0,0,.05)}
 .uk-alert-success{background:#f0f9e8;color:#284610}
 .uk-alert-danger{background:#fff1f1;color:#8a1111}

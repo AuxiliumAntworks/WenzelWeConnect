@@ -1,0 +1,58 @@
+.w-collapsible-relation.is-relation-collapsed > :not(.w-spot-relation-head) { display: none !important; }
+.w-collapsible-relation.is-relation-collapsed > .w-spot-relation-head { border-bottom: 0; }
+.w-collapsible-relation > .w-spot-relation-head {
+  flex-wrap: wrap;
+  position: relative;
+  padding: 16px;
+  border-bottom: 0;
+  border-radius: 12px;
+  background: #f3f4f6;
+}
+.w-collapsible-relation > .w-spot-relation-head > :first-child { padding-left: 32px; position: relative; flex: 1; }
+.w-collapsible-relation > .w-spot-relation-head > :first-child > :not(.js-toggle-relation) { pointer-events: none; }
+.w-relation-accordion-toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  padding: 16px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  text-align: left;
+}
+.w-relation-accordion-toggle:focus-visible { outline: 2px solid var(--w-primary, #82bc21); outline-offset: 4px; }
+.w-collapsible-relation > .w-spot-relation-head > .w-actions { position: relative; z-index: 1; }
+.w-collapsible-relation > .w-spot-relation-head > div { min-width: 0; }
+.w-collapsible-relation .js-relation-route-summary { overflow-wrap: anywhere; margin-top: 4px; }
+.js-spot-ftl-relation .js-relation-route-summary { display: block; font-weight: 700; }
+.w-spot-relation-card .w-spot-stop-editor {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.w-spot-relation-card .w-spot-stop-editor .js-spot-stop {
+  padding: 16px !important;
+  background: #f3f4f6;
+  border: 1px solid #dfe4ea;
+  box-shadow: none;
+}
+@media (max-width: 640px) {
+  .w-collapsible-relation > .w-spot-relation-head > .w-actions { width: 100%; flex-wrap: wrap; }
+}
+
+.w-collapsible-relation > .w-spot-relation-head > .w-actions {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.w-spot-relation-head .js-relation-page-break {
+  flex: 0 1 236px;
+  width: 236px;
+  max-width: 100%;
+  min-width: 0;
+}
+.w-spot-relation-head .js-relation-page-break > .uk-select {
+  height: var(--wc-control-height-sm, 36px);
+  min-height: var(--wc-control-height-sm, 36px);
+}

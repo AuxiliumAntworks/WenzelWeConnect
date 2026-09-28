@@ -13,11 +13,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   for(const [kind,actor] of Object.entries(actors)){
    const context=await browser.newContext();const page=await context.newPage();pages[kind]=page;
    const login=await page.request.get(base+'/system/login/');const csrf=(await login.text()).match(/name="_csrf"[^>]*value="([^"]+)"/)[1];
-   await page.request.post(base+'/system/login/',{form:{_csrf:csrf,login:actor.username,password:actor.password}});
+   const loginResult=await page.request.post(base+'/system/login/',{form:{_csrf:csrf,login:actor.username,password:actor.password}});
+   assert.equal(loginResult.status(),200);assert.ok(!new URL(loginResult.url()).pathname.startsWith('/system/login'),kind+' login failed');
   }
   const {creator,recipient,blocked}=pages;console.log('Separate sessions signed in.');
   const createResponse=await creator.goto(base+'/system/tenders/create?tenant=1');assert.equal(createResponse.status(),200,(await creator.locator('body').innerText()).slice(-500));
-  const companies=(await (await creator.request.get(base+'/system/tenders/customer-search?tenant=1&q=')).json()).items;
+  const companiesResponse=await creator.request.get(base+'/system/tenders/customer-search?tenant=1&q=');const companiesText=await companiesResponse.text();
+  assert.equal(companiesResponse.status(),200,companiesText.slice(-1000));const companies=JSON.parse(companiesText).items;
   await creator.locator('#tenant-tender-customer-search').fill(companies[0].name);await creator.locator('.wc-company-picker__results [role=option]').first().click();
   const tenderForm=creator.locator('[data-tenant-tender-form]');await tenderForm.locator('[name=title]').fill('LOCAL-TENDER-'+key);await tenderForm.getByRole('button',{name:'Speichern',exact:true}).click();await creator.waitForURL(/tenders\/show/);console.log('Tender created.');
   const tenderId=new URL(creator.url()).searchParams.get('id');const requests=base+'/system/tenders/requests?'+new URLSearchParams({tenant:'1',id:tenderId});
@@ -97,6 +99,37 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   assert.equal((await approvalHints(recipient)).length,0);assert.equal((await approvalHints(creator)).length,0);
   const decisions=await creator.locator('.wc-table').first().innerText();assert.match(decisions,/Nicht mehr erforderlich/);assert.match(decisions,new RegExp(actors.recipient.name));
   assert.match(await creator.getByRole('main').innerText(),/noch nicht eingereicht/);
+  const packageLink=creator.getByRole('link',{name:'Freigegebene Unterlagen herunterladen',exact:true});const packageUrl=base+await packageLink.getAttribute('href');
+  const packageResponse=await recipient.request.get(packageUrl);assert.equal(packageResponse.status(),200);assert.equal(packageResponse.headers()['content-type'],'application/zip');assert.match(packageResponse.headers()['content-disposition'],/freigabe-\d+\.zip/);assert.equal((await packageResponse.body()).subarray(0,2).toString(),'PK');
+  assert.equal((await blocked.request.get(packageUrl)).status(),403);assert.equal((await recipient.request.get(packageUrl.replace('tenant=1','tenant=2'))).status(),403);
+  assert.equal((await recipient.request.get(packageUrl.replace(/round=\d+/,'round=0'))).status(),422);
+  assert.equal(await recipient.locator('[data-tender-submission]').count(),0,'Read-only approver could document submission');
+  const submissionForm=creator.locator('[data-tender-submission]');assert.equal(await submissionForm.count(),1);
+  const submissionData=await submissionForm.evaluate(f=>Object.fromEntries(new FormData(f)));
+  assert.equal((await recipient.request.post(approvalUrl,{form:{...submissionData,_csrf:await recipient.locator('input[name=_csrf]').first().inputValue()}})).status(),403,'Submission form crossed actor');
+  await submissionForm.locator('[name=channel]').selectOption('portal');await submissionForm.locator('[name=destination]').fill('Synthetic procurement portal');
+  await submissionForm.locator('[name=external_reference]').fill('Receipt '+key);await submissionForm.locator('[name=submission_note]').fill('Recorded after manual portal upload');
+  await submissionForm.getByRole('button',{name:'Abgabe verbindlich dokumentieren',exact:true}).click();await creator.waitForLoadState('networkidle');
+  const submissionRecord=creator.locator('[data-tender-submission-record]');assert.match(await submissionRecord.innerText(),/Ausschreibungsportal/);assert.match(await submissionRecord.innerText(),new RegExp('Receipt '+key));
+  assert.match(await creator.getByRole('main').innerText(),/externe Abgabe wurde dokumentiert/);assert.equal(await creator.locator('[data-tender-submission]').count(),0);
+  const replaySubmission=await creator.request.post(approvalUrl,{form:{...submissionData,channel:'portal',destination:'Synthetic procurement portal',external_reference:'Receipt '+key,submission_note:'Recorded after manual portal upload'}});assert.equal(replaySubmission.status(),200);
+  const changedSubmission=await creator.request.post(approvalUrl,{form:{...submissionData,channel:'email',destination:'Synthetic procurement portal',external_reference:'Receipt '+key,submission_note:'Recorded after manual portal upload'}});assert.equal(changedSubmission.status(),409);
+  const packageAfterSubmission=await creator.request.get(packageUrl);assert.equal(packageAfterSubmission.status(),200);assert.equal((await packageAfterSubmission.body()).subarray(0,2).toString(),'PK');
+  assert.match(await (await creator.request.get(base+'/system/tenders/show?tenant=1&id='+tenderId)).text(),/Abgegeben|Eingereicht|submitted/i);
+  for(const width of [1440,390]){await creator.setViewportSize({width,height:1000});assert.ok(await creator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Submission proof overflows viewport');await submissionRecord.screenshot({path:runtime+'/tender-submission-record-'+width+'.png'});}
+  await recipient.goto(approvalUrl);assert.equal(await recipient.locator('[data-tender-result]').count(),0,'Read-only approver could document result');
+  await creator.goto(approvalUrl);const resultForm=creator.locator('[data-tender-result]');assert.equal(await resultForm.count(),1);
+  const resultData=await resultForm.evaluate(f=>Object.fromEntries(new FormData(f)));
+  assert.equal((await recipient.request.post(approvalUrl,{form:{...resultData,_csrf:await recipient.locator('input[name=_csrf]').first().inputValue(),result_outcome:'won',result_reference:'Award '+key,result_reason:'',result_note:'Customer award received'}})).status(),403,'Result form crossed actor');
+  await resultForm.locator('[name=result_outcome]').selectOption('won');await resultForm.locator('[name=result_reference]').fill('Award '+key);await resultForm.locator('[name=result_note]').fill('Customer award received');
+  await resultForm.getByRole('button',{name:'Ergebnis verbindlich dokumentieren',exact:true}).click();await creator.waitForLoadState('networkidle');
+  const resultRecord=creator.locator('[data-tender-result-record]');assert.match(await resultRecord.innerText(),/Gewonnen/);assert.match(await resultRecord.innerText(),new RegExp('Award '+key));
+  assert.match(await creator.getByRole('main').innerText(),/Ausschreibungsergebnis wurde dokumentiert/);assert.equal(await creator.locator('[data-tender-result]').count(),0);
+  const replayResult=await creator.request.post(approvalUrl,{form:{...resultData,result_outcome:'won',result_reference:'Award '+key,result_reason:'',result_note:'Customer award received'}});assert.equal(replayResult.status(),200);
+  const changedResult=await creator.request.post(approvalUrl,{form:{...resultData,result_outcome:'lost',result_reference:'Award '+key,result_reason:'Price',result_note:'Customer award received'}});assert.equal(changedResult.status(),409);
+  const packageAfterResult=await creator.request.get(packageUrl);assert.equal(packageAfterResult.status(),200);assert.equal((await packageAfterResult.body()).subarray(0,2).toString(),'PK');
+  assert.match(await (await creator.request.get(base+'/system/tenders/show?tenant=1&id='+tenderId)).text(),/Gewonnen/);
+  for(const width of [1440,390]){await creator.setViewportSize({width,height:1000});assert.ok(await creator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Result proof overflows viewport');await resultRecord.screenshot({path:runtime+'/tender-result-record-'+width+'.png'});}
   const approvalHistory=creator.locator('[data-approval-history]');
   assert.equal(await approvalHistory.locator('[data-approval-round]').count(),2);
   const priorRound=approvalHistory.locator('[data-approval-round]').nth(1);await priorRound.locator('summary').click();
@@ -105,7 +138,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   assert.equal((await recipient.request.get(approvalUrl+'&history_page=0')).status(),422);
   for(const width of [1440,390]){await creator.setViewportSize({width,height:1000});assert.ok(await creator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Approval history overflows viewport');await approvalHistory.screenshot({path:runtime+'/tender-approval-history-'+width+'.png'});}
   console.log('Tender multiuser approvals: two ordinary users, all/any, rejection/restart, read-only approver, CSRF/actor binding, stale decisions, required reason, live approval revocation and harmless old-round replay passed.');
-  console.log('Tender multiuser HTTP/browser: ordinary creator and recipient, blocked user, tenant boundary, actor-bound forms, live revocation, direct attachment, creator review and result passed.');
+        console.log('Tender multiuser HTTP/browser: ordinary creator and recipient, blocked user, tenant boundary, actor-bound forms, live revocation, direct attachment, approvals, submission/result proofs, replay protection and retained package passed.');
  }catch(error){console.error('Workflow failure:',error.message);throw error;}finally{
   if(browser)await browser.close();
   if(actorsSetup)fixture('tenant_tender_actor_fixture.php','release');

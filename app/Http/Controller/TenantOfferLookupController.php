@@ -50,7 +50,7 @@ final class TenantOfferLookupController extends AbstractController
                     }
                 }
             }
-            return json_encode(['ok'=>true,'items'=>$items],JSON_THROW_ON_ERROR);
+            return json_encode(['ok'=>true,'items'=>$items]+($kind==='addresses'?['schedule_hints'=>\App\Services\OfferAddressScheduleService::hints($pdo,$customer,$items)]:[]),JSON_THROW_ON_ERROR);
         }catch(\DomainException $e){http_response_code(403);return '{"ok":false,"items":[]}';}
         catch(\InvalidArgumentException $e){http_response_code(422);return '{"ok":false,"items":[]}';}
         catch(\RuntimeException $e){if($e->getCode()!==403)throw $e;http_response_code(403);return '{"ok":false,"items":[]}';}

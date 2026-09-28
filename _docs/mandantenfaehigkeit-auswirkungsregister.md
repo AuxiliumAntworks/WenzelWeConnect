@@ -583,3 +583,10 @@ Nach Ablehnung neue Bearbeitung/Runde möglich, nach Zustimmung weiterhin gesper
 
 
 24.09.2026 – Offene persönliche Ausschreibungsfreigaben im Schreibtisch: bis zu 20 Hinweise aus derselben mandanten- und rechtegeprüften Abfrage wie „Meine Freigaben“. Eigene Anzeigegruppe, tatsächliche Einreichfrist und direkter Prüfzugang; abgeschlossene Entscheidungen/Rechteentzug werden beim nächsten Abruf berücksichtigt. Datenbank-, API-Mehrbenutzer- und responsive Frontendregression ergänzt. Keine Migration, automatische Rollenvergabe oder Zustellung.
+
+
+25.09.2026 – Freigegebenes Ausschreibungspaket: aktuelle genehmigte Runde explizit im Downloadlink, erneute Rechte-/Mandanten-/Manifest-/Integritätsprüfung, gemeinsame Transaktion mit bestehender ZIP-Erstellung. Ausgabe ausschließlich finale Dokumente; keine internen Entscheidungsdaten, Statusänderung oder Zustellung. Bestehende Dokumentleserechte und ZIP-Grenzen bleiben maßgeblich. Datenbank- und Mehrbenutzer-HTTP-Nachweise ergänzt; keine Migration oder Produktivbereitstellung.
+
+28.09.2026 – Ausschreibungsabgabe ergänzt `tenant_tender_submissions`, Scope `tenders.submission`, Formular/Anzeige in der Freigabeoberfläche und den Fachstatus `submitted`. Auswirkungen: Migration und explizite Rechtevergabe vor Aktivierung; Backups müssen den Nachweis enthalten. Externe Übertragung bleibt außerhalb dieses Ablaufs. Fehlbuchungen besitzen noch keinen produktiv freigegebenen Stornoablauf. Mandanten-, Runden-, Arbeitsbereichs-, Dokument- und Wiederholungsgrenzen lokal geprüft.
+
+28.09.2026 – Ausschreibungsergebnis ergänzt `tenant_tender_results`, Scope `tenders.result` und den Abschluss `won`/`lost` nach dokumentierter Abgabe. Auswirkungen: lokale Migration 048, ausdrückliche Rechtevergabe und Aufnahme der Ergebnistabelle in Backup/Restore. Der Abschluss sperrt weitere fachliche Schreibwege, hält Freigabe-/Abgabeunterlagen lesbar und entfernt `won`/`lost` aus der manuellen Statusauswahl des Mandanteneditors. Korrektur/Widerruf bleiben eigener offener Fachablauf. Datenbank-, Routen-, Mehrbenutzer- und responsive Browserprüfung bestanden; keine Produktivbereitstellung.

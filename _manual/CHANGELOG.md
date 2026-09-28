@@ -1,3 +1,119 @@
+## 28.09.2026 – Einheitliche Höhe, hellgrauer Relationskopf und klare Adressflächen
+
+Die PDF-Seitenumbruch-Auswahl im SPOT-Relationskopf verwendet dieselbe kompakte Höhe wie die benachbarten Aktionsbuttons. Der gesamte Relationskopf ist mit Innenabstand hellgrau hinterlegt, auch bei zugeklappten, neuen und duplizierten FTL-/LTL-Relationen. Die einzelnen Absender-/Empfänger-Adressflächen erhalten rundum 16 px Innenabstand, hellgrauen Hintergrund und einen dezenten Rahmen; ihre Außenkanten bleiben bündig zum Relationsinhalt. `public/assets/admin/offer-relation-collapse.css` und `app/Views/offers/block-edit.php` (CSS-Version 9) gemeinsam bereitstellen; keine Migration. Browserregressionen bei 1440/390 px um Höhenvergleich, Hintergrundfarbe und Innenabstände der Adressflächen ergänzt. Bedienung siehe Kapitel 26. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Relations-Accordion mit UIkit-Chevrons
+
+Die Relationsköpfe in der SPOT-Bausteinbearbeitung öffnen und schließen ihren Inhalt als Accordion. Statt sichtbarer Auf-/Zuklappen-Texte zeigen sie `chevron-right` beziehungsweise `chevron-down`. Tastaturbedienung, Screenreader-Beschriftung und Verknüpfung mit den Inhaltsbereichen sind vorhanden. Nur die erste Relation startet geöffnet; neue/duplizierte Relationen und ungültige Felder öffnen weiterhin automatisch. PDF-Auswahl und Relationsaktionen bleiben separat bedienbar. `offer-relation-collapse.js` (Version 6), `.css` (Version 8) und `app/Views/offers/block-edit.php` gemeinsam bereitstellen; keine Migration. Beide Browserregressionen für Accordion und PDF-Seitenumbruch bei 1440/390 px bestanden, einschließlich Icons, Kopfklick, Enter/Leertaste, Startzustand, Duplizieren, Validierung und Speichern. Darstellung visuell und Syntax geprüft. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – PDF-Seitenumbruch im Relationskopf
+
+Die Auswahl für den PDF-Seitenumbruch steht ohne sichtbares Label zwischen „Zuklappen“/„Aufklappen“ und „Duplizieren“. Tooltip und Screenreader-Name bleiben erhalten. Die Auswahl bleibt zugeklappt bedienbar; die bisherige graue Fußzeile entfällt. Gilt auch für neue und duplizierte FTL-/LTL-Relationen. `offers/spot/relation-page-break.php`, `offers/block-edit.php` und `offer-relation-collapse.js`/`.css` gemeinsam bereitstellen (JS-Version 5, CSS-Version 7); keine Migration. Browserregression bei 1440/390 px für Position, Bedienung bei zugeklappter Relation, neue/duplizierte Relationen und Speichern sowie Syntaxprüfungen bestanden. Bedienung siehe Kapitel 26. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Nur erste Relation beim Öffnen aufgeklappt
+
+Die SPOT-Bausteinbearbeitung öffnet beim Laden nur die erste Relation in der angezeigten Reihenfolge und klappt alle weiteren zu, auch bei gemischten LTL-/FTL-Bausteinen. Der Schließen-Button heißt „Zuklappen“. Neue und duplizierte Relationen sowie ungültige Formularfelder öffnen sich weiterhin automatisch. `public/assets/admin/offer-relation-collapse.js` und `app/Views/offers/block-edit.php` (JavaScript-Version 4) gemeinsam bereitstellen; keine Migration. Browserregression bei 1440/390 px für FTL-, LTL-, gemischte und leere Bausteine, Neuladen, Duplizieren, Hinzufügen, Formularvalidierung und Speichern sowie Syntaxprüfungen bestanden. Bedienung siehe Kapitel 26. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – PDF-Seitenumbruch als durchgehende Fußzeile
+
+Die hellgraue Fläche für „Seitenumbruch im PDF“ reicht über die gesamte Breite bis an den unteren Rand der SPOT-Relationskarte. Das Auswahlfeld bleibt kompakt. Gilt für bestehende, neue und duplizierte FTL-/LTL-Relationen auf Desktop und Mobilgeräten. `public/assets/admin/offer-relation-collapse.css` und `app/Views/offers/block-edit.php` (CSS-Version 6) gemeinsam bereitstellen; keine Migration. Browserregression bei 1440/390 px für bündige Seiten-/Unterkanten, neue und duplizierte Relationen sowie Speichern bestanden. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Kompakte Relationsaktionen
+
+Die SPOT-Bausteinbearbeitung zeigt Entfernen als Papierkorb-Icon und Duplizieren nur als Kopieren-Icon, jeweils mit Tooltip und Screenreader-Beschriftung. Die Schaltfläche zum Öffnen heißt „Aufklappen“. Gilt für bestehende, neue und duplizierte FTL-/LTL-Relationen. Beide Views (`offers/block-edit.php`, `offers/spot/ftl-relation.php`) und `offer-relation-collapse.js` gemeinsam bereitstellen; JavaScript-Version erhöht, keine Migration. Browserregression bei 1440/390 px für Icon-Beschriftungen, Aufklappen, Duplizieren, Entfernen und Speichern sowie Syntaxprüfungen bestanden. Bedienung siehe Kapitel 26. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – FTL-Relationskopf mit Strecke und Preis
+
+Der FTL-Relationskopf zeigt „FTL | Relation N“ in einer Zeile, die Strecke darunter fett und anschließend den berechneten „Preis der Relation“. Die Summe aus Anzahl × Positionspreis aktualisiert sich bei Eingaben und Positionsänderungen und bleibt zugeklappt sichtbar. Neue und duplizierte Relationen verwenden dieselbe Darstellung. Beide Views (`offers/block-edit.php`, `offers/spot/ftl-relation.php`) und `offer-relation-collapse.js`/`.css` gemeinsam bereitstellen; Asset-Versionen erhöht, keine Migration. Browserregression bei 1440/390 px für Darstellung, Preisberechnung, Positionsänderungen, Duplizieren und Formularübermittlung sowie Syntaxprüfungen bestanden. Bedienung siehe Kapitel 26. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Adressbereiche ohne zusätzliche Einrückung
+
+Im SPOT-Bausteineditor stehen „Absender / Abholstellen“ und „Empfänger / Zustellstellen“ einschließlich ihrer Adressfelder bündig zum Relationsinhalt. Seitliche Innenabstände der verschachtelten Adresskarten entfallen für bestehende, neue und duplizierte LTL-/FTL-Relationen. `public/assets/admin/offer-relation-collapse.css` und `app/Views/offers/block-edit.php` (CSS-Version erhöht) gemeinsam bereitstellen; keine Migration. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – PDF-Seitenumbruch hellgrau hinterlegt
+
+Der kompakte Bereich „Seitenumbruch im PDF“ am Ende der SPOT-Relationen erhält einen hellgrauen Hintergrund mit Innenabstand und abgerundeten Ecken. Gilt auch für neue und duplizierte Relationen auf Desktop und Mobilgeräten. `public/assets/admin/offer-relation-collapse.css` und `app/Views/offers/block-edit.php` (CSS-Version erhöht) gemeinsam bereitstellen; keine Migration. Browserregression bei 1440/390 px bestanden. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Ladezeiten-Hinweise ohne Editor-JSON
+
+Die ergänzenden Lade-/Entladehinweise werden im Angebotsformular vor der Anzeige aus Editor.js-Daten in lesbaren Text umgewandelt. Gilt für Haupt- und Zusatzadressen sowie initiales Laden und Adresssuche; einfache Texte bleiben erhalten. Regression mit dem gemeldeten JSON-Beispiel, formatierten Absätzen, Listen und leerem Editor ergänzt. `app/Services/OfferAddressScheduleService.php` bereitstellen; keine Migration oder Änderung gespeicherter Daten. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Freitext zu Ladezeiten an Kundenadressen
+
+Hauptadresse und Zusatzadressen erhalten „Ladezeiten – ergänzende Hinweise“. Der mehrzeilige Text wird zusätzlich zu den Wochenzeitfenstern im Hinweis zur gewählten Empfängeradresse bei der Angebotserstellung angezeigt, auch ohne feste Zeitfenster. Migration `351_customer_address_loading_note.sql` ergänzt `default_loading_note` als nullable TEXT in `customers` und `customer_addresses`; die bestehende Schema-Nachrüstung berücksichtigt beide Spalten ebenfalls. Services und Views gemeinsam bereitstellen. PHP-Regressionen für Hinweise, Adresszuordnung, Altschema und sichere Formularausgabe sowie Browserregression bei 1440/390 px bestanden; PHP-Syntax und Klassenimporte geprüft. Bedienung und Bereitstellung siehe Kapitel 26. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Globaler Innenabstand für Hinweisfelder
+
+UIkit-Hinweisfelder erhalten zentral über `--w-alert-padding` in `public/assets/admin/admin-pro.css` 16 px Innenabstand auf allen Seiten, einschließlich der Lade- und Entladezeiten im Angebotsformular. Gilt auch für Varianten ohne UIkit-Initialisierung auf Desktop und Mobilgeräten. CSS bereitstellen; das Adminlayout versioniert die Datei automatisch. Designregeln und Kapitel 26 ergänzt; keine Migration. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Eigener Einstellungspunkt für Angebots-Ablehnungsgründe
+
+„Ablehnungsgründe“ unter Grundeinstellungen ergänzt: Anlegen, Umbenennen, Sortieren und Aktivieren/Deaktivieren über den bestehenden Katalog. Übersicht und Desktop-/Mobilmenü verwenden den gemeinsamen Navigationseintrag. Die bisherige Pflege unter „Angebotsstati“ bleibt bestehen und nutzt dieselben Formularfelder. Angebotsstatus und historische Ablehnungsangaben werden durch die neue Seite nicht verändert. Berechtigung `offers.templates`, CSRF-Prüfung und bestehende Schema-Voraussetzungen bleiben erhalten. Keine neue Migration; Bedienung und Bereitstellung siehe Kapitel 26. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Hinweis bei fehlenden Adresszeiten
+
+Das Angebotsformular zeigt für gewählte Haupt- und Zusatzadressen ohne Zeiten einen ausdrücklichen Hinweis. Während der Adressabfrage, bei Ladefehlern und ohne Kunden bleibt dieser ausgeblendet. Browserregression für Adresswechsel und leere Haupt-/Zusatzadressen ergänzt. View und `public/assets/admin/offer-create-livesearch.js` gemeinsam bereitstellen (Asset-Version erhöht); keine Migration. Bedienung siehe Kapitel 26. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Beschriftung der Adresszeiten präzisiert
+
+Im Angebotsformular lautet die Überschrift nun „Lade- & Entladezeiten der gewählten Adresse“. Reine Textänderung in `app/Views/offers/form.php`; noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – PDF-Seitenumbruch kompakt am Relationsende
+
+Die Auswahl „Seitenumbruch im PDF“ steht bei Stückgut/LTL und FTL hinter den Positionen und deren Hinzufügen-Button, mit begrenzter Breite und kleiner Darstellung. Gilt auch für neue und duplizierte Relationen. Views und `offer-relation-collapse.css` gemeinsam bereitstellen; keine Migration. Bedienung siehe Kapitel 26. PHP-Syntax, PDF-Regression und Browserregression bei 1440/390 px für Position, Breite, Duplizieren und Speichern bestanden. Noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – Bereich bei fehlender Auftragsmail im PDF erhalten
+
+Auftragskontakte ohne Abteilungsmail zeigen die Bereichs-/Abteilungsbezeichnung neben dem bisherigen Ersatztext. Die Prüfung erfolgt je Abteilung, sodass vorhandene Auftragsmails anderer Abteilungen den Hinweis nicht mehr unterdrücken. Bestehende individuelle Ersatztexte bleiben erhalten; kein QR-Platzhalter für fehlende Mail. Regressionen für fehlende, inaktive, leere und gemischte Auftragsmails erweitert. Keine Migration; Bedienung siehe Kapitel 26.
+
+## 28.09.2026 – Einspaltige Detailansicht ohne durchscheinende Übersicht
+
+Die gemeinsame Detailansicht erhält im Overlay-Modus einen deckenden Hintergrund. Die darunterliegende Übersicht wird währenddessen ausgeblendet und ihr Scrollen gesperrt. Schließen und Rückkehr zur Zweispaltenansicht stellen die Übersicht wieder her. Reine CSS-Korrektur in `public/assets/admin/offer-pane.css`; keine Migration. Browserregression für Größenwechsel, Eingabeerhalt, Wiederherstellung nach Neuladen und Schließen sowie die bestehenden Tests für Detailnavigation und Rückkehr zur Übersicht bestanden. Noch nicht produktiv bereitgestellt. Bereitstellung und Bedienung siehe Kapitel 26.
+
+## 28.09.2026 – Lade- und Entladezeiten bei der Angebotsadresse
+
+Das Angebotsformular zeigt unter der Empfängeradresse die gespeicherten Zeitfenster je Werktag: Kundenzeiten für die Hauptadresse, eigene Zeiten für die gewählte Zusatzadresse. Ohne eigene Zeiten bleibt der Hinweis leer; kein Rückgriff auf die Hauptadresse bei gewählter Niederlassung. Kundenwechsel und Entfernen löschen alte Hinweise sofort; verspätete Suchantworten werden verworfen. Gemeinsamer lesender Service für Formular und bestehende Adresssuche einschließlich Mandantenpfad. Keine Migration und keine Erweiterung der zulässigen Adressauswahl. PHP-Regressionen und Browserregression bei 1440/390 px bestanden. Noch nicht produktiv bereitgestellt; Dateien und Bedienung siehe Kapitel 26.
+
+## 28.09.2026 – Vorige Angebotsversionen öffnen
+
+## 28.09.2026 – Angebotsbausteine in der rechten Detailspalte
+
+- Frachtkostenerfassung mit Angebots- und Baustein-ID in die vorhandene Detailnavigation aufgenommen; allgemeine Bausteineinstellungen verwenden weiterhin denselben Mechanismus.
+- Direkte Baustein- und Frachtseitenaufrufe zeigen bei ausreichender Breite das Angebot links und den Editor rechts. Neuladen stellt die Detailseite einschließlich Parametern und Sprungmarken wieder her.
+- Schmale Fenster und gesperrter Sitzungsspeicher behalten die eigenständige Seite; „In neuem Tab öffnen“ bleibt ausdrücklich als vollständige Ansicht verfügbar. Keine Migration oder Berechtigungsänderung.
+- Browserregressionen für Maus/Tastatur, Direktaufrufe, Wiederherstellung, Rücknavigation, vollständige Ansicht und ungültige bzw. Download-/Aktions-URLs erweitert.
+
+
+Unter „Bearbeitung & Freigabe“ öffnet „Die vorigen Angebote zeigen“ eine Liste früherer und späterer sichtbarer Versionen derselben Angebotsfamilie. Auswahl öffnet die jeweilige Angebotsansicht; ohne weitere Versionen wird der Button ausgeblendet. Lesender Service und eigene Teilansicht, keine neue Route oder Migration. Regression für Versionsreihenfolge, Familien-/Mandantengrenze, Papierkorb, Links und sichere Textausgabe. Bereitstellung siehe Kapitel 26; noch nicht produktiv bereitgestellt.
+
+## 28.09.2026 – PDF-Seitenumbrüche je SPOT-Relation
+
+Stückgut-/LTL- und FTL-Relationen erhalten eine gespeicherte Auswahl für Seitenumbrüche vor, nach oder auf beiden Seiten. Die Einstellung gilt für die gesamte Relation mit allen Positionen, bleibt beim Duplizieren erhalten und verwendet die bestehende segmentierte PDF-Ausgabe. Benachbarte Nach-/Vor-Umbrüche werden zusammengefasst; der Relationskopf wird auf der neuen Seite wieder ausgegeben. Kein Umbau des Frontcontrollers, keine Migration, keine Änderung bestehender Angebotswerte. Bereitstellungsdateien und Bedienung in Kapitel 26. Regression prüft JSON-Rundlauf, alle Modi für Stückgut/LTL/FTL, mehrere Positionen, Kopf-Wiederholung und echte mPDF-Seitenzahlen. PHP-Regressionen und Browserprüfung bei 1440/390 px für Auswahl, Duplizieren, Zuklappen und Formularübermittlung bestanden; PDF-Sichtprüfung abgeschlossen. Produktivbereitstellung noch ausstehend.
+
+## 28.09.2026 – Fehlende Frachtmatrix in Angebot 577 nachgetragen
+
+Produktive Einzelfallkorrektur über phpMyAdmin: Matrixkopf und 117 gespeicherte Preiswerte aus Angebot 378/Baustein 4577 nach Angebot 577/Baustein 8226 kopiert. Transaktion mit Vorbedingungen und vollständiger Anzahlprüfung; anschließend 117 identische Datensätze und die sichtbare Matrix mit 13 Zeilen × 9 Zonen bestätigt. Ursprungsangebot unverändert; kein Neuimport aktueller Tarife, kein PDF-Versand. Details in Kapitel 26. Diese Datenkorrektur ersetzt nicht die Bereitstellung der bereits vorbereiteten Kopierkorrektur.
+
+## 28.09.2026 – Relationen im Angebotsbaustein zuklappen
+
+LTL-/Stückgut- und FTL-Relationen in der SPOT-Bausteinbearbeitung lassen sich einzeln zu- und aufklappen. Nummer, Strecke und Relationsaktionen bleiben sichtbar. Eingaben werden auch zugeklappt gespeichert; neue und duplizierte Relationen starten geöffnet. Ungültige Formularfelder öffnen ihre Relation für die Browservalidierung. Der Klappzustand gilt für die aktuelle Seitenansicht und verändert keinen Bearbeitungsstatus. `app/Views/offers/block-edit.php` und beide Assets `offer-relation-collapse.js`/`.css` gemeinsam bereitstellen; keine Migration. Browserregression für Desktop/Mobil, Tastatur, Duplizieren, Validierung und Speicherung ergänzt.
+
+## 28.09.2026 – Frachtmatrizen bei neuen Angebotsversionen erhalten
+
+Der bisherige Angebotsablauf kopiert bei „Neue Version anlegen“ und „Duplizieren“ jetzt auch gespeicherte Fracht-Tarifzeilen, Matrizen, Matrixzeilen, Zellen und Preisaufschläge. Angebotsinterne Verweise zeigen auf die neuen Datensätze; gespeicherte Preise bleiben unabhängig vom aktuellen Tarifkatalog erhalten. Die Übernahme läuft in der bestehenden Kopiertransaktion und bricht bei fremden Referenzen vollständig ab. `OfferCloneService.php` und den neuen `OfferFreightCloneService.php` gemeinsam bereitstellen; keine Migration. Bereits unvollständig angelegte Versionen werden nicht automatisch nachgefüllt. Vorgehen in Kapitel 26; Regressionen für Folgeversionen, Duplikate, Preis-Isolation und Rollback ergänzt.
+
+## 25.09.2026 – Freigegebene Ausschreibungsunterlagen als Paket
+
+Downloadlink an der aktuellen genehmigten Freigaberunde ergänzt. Vor Ausgabe werden Mandant, Runde, Leserechte, fachlicher Stand, gespeichertes Dokumentmanifest und Dateiintegrität erneut geprüft. ZIP enthält nur die finalen Dokumente; bestehende Größen-/Dateigrenzen gelten. ZIP-Service unterstützt hierfür die Transaktion des aufrufenden Freigabeservices, ohne sie selbst abzuschließen. Datenbank- und Mehrbenutzer-HTTP-Regressionen ergänzt. Keine neue Migration, externe Zustellung, Statusänderung oder Produktivbereitstellung; Betriebshinweise in Kapitel 29.
+
+## 25.09.2026 – Fokusbereich auf der Design-Musterseite ergänzt
+
+`/system/settings/design-patterns` zeigt den globalen hellblauen Fokusbereich jetzt als eigenen Abschnitt mit Sprunglink, dem Beispiel „Enthaltene Leistung“ und verbindlichen Verwendungshinweisen. Die bestehende globale Komponente wird ohne eigene Stilvariante verwendet. View bereitstellen; keine Migration. Browserregression prüft den tatsächlich gerenderten Abschnitt, Navigation, Farben, Tastaturfokus und die Darstellung bei 390 bis 1920 px.
+
+## 25.09.2026 – Lead-Überblick als Aktionsfläche
+
+„Lead im Überblick“ auf der Lead-Detailseite verwendet die gemeinsame dunkle Aktionsfläche statt des hellblauen Fokusbereichs. Aktionen, Berechtigungen und Inhalte bleiben erhalten. `app/Admin/lead_detail_view.php` und `public/assets/admin/lead-detail-design-system.css` gemeinsam bereitstellen; keine Migration. Browserregression prüft Aktionshintergrund, helle Texte und Umbruch auf Desktop und Mobilgeräten.
+
 ## 25.09.2026 – Globaler Fokusbereich als hellblaue Inhaltsfläche
 
 `wc-focus-surface` verwendet jetzt das Hellblau und den Randakzent der Datensatzmarkierungen mit dunkler Schrift, verstärktem linkem Rand und ohne Verlauf oder Flächenschatten. Der fachliche Inhalt ist damit von den weiterhin dunklen Aktionsflächen unterscheidbar. Gilt gemeinsam für enthaltene Leistungen, Lead-Überblicke und Newsletter-Status. Lead-spezifische Textfarben sind angepasst; Designregeln und Musterseite aktualisiert. Designsystem-CSS, `admin/leads.css` und Designsystem-View gemeinsam bereitstellen, Browserseiten neu laden; keine Migration oder Änderung der Funktionen. Browserprüfungen sichern Farben, Kontrast, Token-Vererbung und responsive Darstellung.
@@ -3258,3 +3374,12 @@ Lokaler Initialisierer: Die unabhängig parallel umbenannte Menü-Migration blei
 ## 25.09.2026 – HTTP 500 beim Öffnen der Zuschlagsarten behoben
 
 Die View für `/system/offers/surcharges` ruft `page_start()` jetzt mit Titel und Untertitel auf und verwendet den Standardwert `false` für die kompakte Darstellung. Die bisherigen zusätzlichen Argumente verursachten einen TypeError (`null` statt `bool`). Für die Bereitstellung genügt `app/Views/settings/fuel-surcharges.php`; keine Migration oder Konfigurationsänderung erforderlich. Der View-Vertragstest reproduziert den gemeldeten Fehler vor der Korrektur und sichert den gültigen Aufruf danach ab.
+## 28.09.2026 – Externe Ausschreibungsabgabe dokumentieren
+
+Nach interner Freigabe kann eine tatsächlich außerhalb von WeConnect erfolgte Abgabe mit Weg, Ziel, Fremdsystemreferenz, Zeitpunkt und Notiz dokumentiert werden. Der Ablauf prüft Freigaberunde, Arbeitsmandant, aktuellen fachlichen Stand und finale Dateien erneut, hält die Paketprüfsumme fest und setzt atomar `submitted`. Er löst keinen Versand und keinen Portalzugriff aus. Neuer Scope `tenders.submission` ohne automatische Vergabe; lokale Migration `047_local_tenant_tender_submissions.sql`. Datenbank- und Mehrbenutzer-Browsertests ergänzt. Betriebshinweise in Kapitel 29; keine Produktivbereitstellung.
+
+## 28.09.2026 – Ausschreibung als gewonnen oder verloren abschließen
+
+Nach dokumentierter Abgabe kann das tatsächliche Ausschreibungsergebnis mit externem Nachweis, Entscheidungszeitpunkt, Bearbeiter, Notiz und Pflichtbegründung bei „Verloren“ festgehalten werden. Neuer Service `TenantTenderResult`, Scope `tenders.result` ohne automatische Vergabe und lokale Migration `048_local_tenant_tender_results.sql`. Abgabe, Freigaberunde, fachlicher Stand und finale Dateien werden vor dem atomaren Statuswechsel auf `won` oder `lost` erneut geprüft. Die manuelle Statusauswahl kann diese Workflowstatus nicht setzen; abgeschlossene Ausschreibungen bleiben gesperrt, während Abgabe-, Ergebnis- und Paketnachweise lesbar bleiben.
+
+MariaDB-Integration, Routenrichtlinie und vollständiger Mehrbenutzer-Browserablauf einschließlich Benutzer-/Mandantengrenzen, Wiederholungsschutz, Paketdownload und Ansichten mit 1440/390 Pixel bestanden. Backup- und lokale Betriebsunterlagen ergänzt. Fachliche Ergebnisberichtigung bleibt vor Produktivaktivierung separat zu definieren; keine Produktivbereitstellung oder externe Nachricht.

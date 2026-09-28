@@ -70,6 +70,14 @@ final class OfferController extends AbstractController
         // Sonst fehlen `sent_edit_unlocked_at`/`sent_edit_unlocked_by` im bereits vorher geholten Array
         // und die Versandbuttons bleiben trotz Entsperrung gesperrt.
         try{$o=$dataService->offer($pdo,$id);}catch(Throwable){}
+        $offerPreviousVersionsError = false;
+        try {
+            $offerPreviousVersions = (new \App\Services\OfferPreviousVersionsService())->forOffer($pdo, $o);
+        } catch (Throwable $e) {
+            $offerPreviousVersions = [];
+            $offerPreviousVersionsError = true;
+            error_log('Offer previous versions: '.$e->getMessage());
+        }
         $offerBlocksLocked = \App\Services\OfferEditLockService::isLocked($o);
         $offerEditLockReason = \App\Services\OfferEditLockService::reason($o);
         try{$maintenance=(new OfferShowMaintenanceService())->run($pdo,$o,$offerBlocksLocked);}catch(Throwable $e){$maintenance=['automaticIntroTemplateApplied'=>0,'automaticIntroTemplateTitle'=>'','errors'=>['Wartungsaktionen: '.$e->getMessage()]];}

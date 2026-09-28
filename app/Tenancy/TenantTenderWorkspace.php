@@ -9,6 +9,7 @@ use InvalidArgumentException;
 /** Explicit tenant authority for the tender register and its manual editing workflow. */
 final class TenantTenderWorkspace
 {
+    private const WORKFLOW_LOCKED_STATUSES=['approval','done','submitted','won','lost'];
     public const FIELDS=['title','description','status_code','priority_code','submission_deadline','customer_contact_id'];
     public function __construct(private PDO $pdo) {}
     public function allowed(int $actor,int $tenant,int $minimum=2): bool
@@ -61,11 +62,14 @@ final class TenantTenderWorkspace
         $s=$this->pdo->prepare("SELECT id,TRIM(CONCAT_WS(' ',first_name,last_name)) AS name,CONCAT_WS(' · ',email,phone,mobile) AS subline FROM customer_contacts WHERE customer_id=? AND (status IS NULL OR status='' OR status='active') AND CONCAT_WS(' ',first_name,last_name,email,phone,mobile) LIKE ? ESCAPE '!'".($id?' AND id=?':'').' ORDER BY last_name,first_name,id LIMIT 20');
         $s->execute([$customer,'%'.strtr(trim($query),['!'=>'!!','%'=>'!%','_'=>'!_']).'%',...($id?[$id]:[])]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
-    public function statuses(): array
+    public static function workflowLocked(string $status): bool {return in_array($status,self::WORKFLOW_LOCKED_STATUSES,true);}
+    public function statuses(bool $editable=true): array
     {
         $s=$this->pdo->query('SELECT code,name FROM tender_statuses WHERE is_active=1 ORDER BY sort_order,id');
-        // These states require a completed delivery/approval workflow, not a manual selection.
-        return array_diff_key($s->fetchAll(PDO::FETCH_KEY_PAIR),array_flip(['approval','done','submitted']));
+        $statuses=$s->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach(\App\Services\TenderCatalogService::statusDefaults() as $code=>$definition)if(!isset($statuses[$code]))$statuses[$code]=$definition['name'];
+        // These states require a completed approval, submission or result workflow.
+        return $editable?array_diff_key($statuses,array_flip(self::WORKFLOW_LOCKED_STATUSES)):$statuses;
     }
     public function save(int $actor,int $tenant,int $id,int $customer,string $expected,string $request,array $input): int
     {
@@ -89,7 +93,7 @@ final class TenantTenderWorkspace
             $row=$id?$this->find($actor,$tenant,$id,true):null;
             $s=$this->pdo->prepare('SELECT tender_id,new_data FROM tenant_tender_write_audit WHERE tenant_id=? AND actor_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$request]);$prior=$s->fetch(PDO::FETCH_ASSOC);
             if($prior){if($prior['new_data']!==$payload)throw new PermissionConflict('Dieses Formular wurde bereits anders gespeichert.');$this->find($actor,$tenant,(int)$prior['tender_id']);$this->pdo->commit();return (int)$prior['tender_id'];}
-            if($row&&in_array($row['status_code'],['approval','done','submitted'],true))throw new \DomainException('Dieser Stand benötigt den Freigabe- oder Abgabeablauf und ist hier nicht bearbeitbar.');
+            if($row&&self::workflowLocked((string)$row['status_code']))throw new \DomainException('Dieser Stand benötigt den Freigabe-, Abgabe- oder Ergebnisablauf und ist hier nicht bearbeitbar.');
             if($row&&((int)$row['customer_id']!==$customer||!hash_equals(self::version($row),$expected)))throw new PermissionConflict('Die Ausschreibung wurde inzwischen geändert. Bitte neu laden.');
             if(!$row&&$expected!=='')throw new InvalidArgumentException('Ungültiger Anlagebezug.');
             if(!isset($this->statuses()[$data['status_code']])&&(!$row||$data['status_code']!==$row['status_code']))throw new InvalidArgumentException('Dieser Status muss über den zugehörigen Fachablauf gesetzt werden oder ist inaktiv.');

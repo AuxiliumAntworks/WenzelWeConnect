@@ -31,6 +31,7 @@
   var customerAbort = null;
   var contactAbort = null;
   var addressAbort = null;
+  var addressRequest = 0;
   var customerTimer = null;
   var contactTimer = null;
   var customerActiveIndex = -1;
@@ -352,18 +353,34 @@
     renderSelected();
   }
 
-  function renderAddressOptions(items, preferredAddressId) {
+  function renderAddressSchedule() {
+    var hint = document.getElementById('offer-address-schedule-hint');
+    if (!hint) return;
+    var option = selectedOption(addressSelect);
+    var hasAddress = Boolean(customerSelect.value && option && option.hasAttribute('data-loading-schedule'));
+    var schedule = hasAddress ? text(option.dataset.loadingSchedule) : '';
+    hint.querySelector('[data-loading-schedule-text]').textContent = hasAddress
+      ? (schedule || 'Für die gewählte Adresse sind keine Lade- & Entladezeiten hinterlegt.')
+      : '';
+    hint.hidden = !hasAddress;
+  }
+
+  function renderAddressOptions(items, preferredAddressId, scheduleHints) {
+    var schedulesLoaded = scheduleHints != null;
+    scheduleHints = scheduleHints || {};
     [addressSelect].forEach(function (select) {
       if (!select) return;
       var current = String(preferredAddressId || 0);
       select.innerHTML = '';
       var main = document.createElement('option');
       main.value = '0';
+      if (schedulesLoaded) main.dataset.loadingSchedule = text(scheduleHints[0]);
       main.textContent = select === addressSelect ? 'Hauptadresse des Unternehmens' : 'Hauptadresse / keine feste Niederlassung';
       select.appendChild(main);
       (items || []).forEach(function (item) {
         var option = document.createElement('option');
         option.value = String(item.id);
+        if (schedulesLoaded) option.dataset.loadingSchedule = text(scheduleHints[item.id]);
         option.textContent = text(item.display || item.label);
         select.appendChild(option);
       });
@@ -374,16 +391,19 @@
 
   function loadAddresses(customerId, preferredAddressId) {
     if (!addressSelect) return Promise.resolve();
+    var request = ++addressRequest;
     if (addressAbort) addressAbort.abort();
+    renderAddressOptions([], 0);
     if (!customerId) { renderAddressOptions([], 0); return Promise.resolve(); }
     addressAbort = new AbortController();
     return fetchJson(addressUrl + '?customer_id=' + encodeURIComponent(String(customerId)), addressAbort)
       .then(function (data) {
         if (!data || data.ok !== true) throw new Error('Ungültige Antwort');
-        renderAddressOptions(Array.isArray(data.items) ? data.items : [], preferredAddressId || 0);
+        if (request !== addressRequest || String(customerSelect.value || '') !== String(customerId)) return;
+        renderAddressOptions(Array.isArray(data.items) ? data.items : [], preferredAddressId || 0, data.schedule_hints);
       })
       .catch(function (error) {
-        if (error && error.name === 'AbortError') return;
+        if (request !== addressRequest || (error && error.name === 'AbortError')) return;
         renderAddressOptions([], 0);
       });
   }
@@ -663,6 +683,9 @@
     }
   });
   contactInput.addEventListener('invalid', function () { contactInput.setAttribute('aria-invalid', 'true'); });
+
+  if (addressSelect) addressSelect.addEventListener('change', renderAddressSchedule);
+  renderAddressSchedule();
 
   var initialCustomer = selectedOption(customerSelect);
   var initialContact = selectedOption(contactSelect);

@@ -54,3 +54,5 @@ App\Tenancy\LegacyOfferAccess::requireLegacy();
 echo "Route metadata: reviewed paths, closed defaults, HEAD inheritance and direct legacy-service gates passed.\n";
 
 routeCheck($routes['GET']['/system/tenders/approvals']['tenantReady']===true&&$routes['GET']['/system/tenders/approvals']['handler']===[App\Http\Controller\TenantTenderApprovalInboxController::class,'index'],'Approval inbox route not tenant ready');
+
+routeCheck($routes['GET']['/system/tenders/approval-package']['tenantReady']===true&&$routes['GET']['/system/tenders/approval-package']['handler']===[App\Http\Controller\TenantTenderApprovalPackageController::class,'download'],'Approval package route not tenant ready');

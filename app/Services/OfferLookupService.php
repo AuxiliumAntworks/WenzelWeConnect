@@ -52,7 +52,7 @@ final class OfferLookupService
                     'is_default'=>(int)($row['is_default'] ?? 0),
                 ];
             }
-            echo json_encode(['ok'=>true,'items'=>$items], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            echo json_encode(['ok'=>true,'items'=>$items,'schedule_hints'=>OfferAddressScheduleService::hints($pdo,$customerId,$items)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (Throwable $e) {
             error_log('Offer address search failed: '.$e->getMessage());
             http_response_code(500);

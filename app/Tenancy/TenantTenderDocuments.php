@@ -20,7 +20,7 @@ final class TenantTenderDocuments
         if(!$s->fetchColumn())throw new DomainException('Kein Dokumentrecht für diese Ausschreibung.');
         if($write){
             $workspace->requireWrite($actor,$tenant);
-            if(in_array($row['status_code'],['approval','done','submitted'],true))throw new DomainException('Dokumentstand ist durch Freigabe oder Abgabe geschützt.');
+            if(TenantTenderWorkspace::workflowLocked((string)$row['status_code']))throw new DomainException('Dokumentstand ist durch Freigabe, Abgabe oder Ergebnis geschützt.');
         }
         return $row;
     }
@@ -115,7 +115,8 @@ final class TenantTenderDocuments
         if(!in_array($group,['original','request','working','final','archive'],true))throw new InvalidArgumentException('Ungültige Dokumentgruppe.');
         if(!class_exists(\ZipArchive::class))throw new DomainException('ZIP-Download ist auf diesem Server nicht verfügbar.');
         $temporary=null;$zip=null;$open=false;
-        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
+        $ownsTransaction=!$this->pdo->inTransaction();
+        if($ownsTransaction){$this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();}
         try{
             $this->authorize($actor,$tenant,$tender);
             $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d LEFT JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.tender_id=? AND d.document_group=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=d.id) ORDER BY d.id LIMIT 101');
@@ -135,8 +136,8 @@ final class TenantTenderDocuments
             if(!$zip->close())throw new \RuntimeException('ZIP konnte nicht abgeschlossen werden.');$open=false;
             $bytes=file_get_contents($temporary,false,null,0,33*1024*1024+1);
             if($bytes===false||strlen($bytes)>33*1024*1024)throw new DomainException('ZIP-Ausgabe überschreitet die zulässige Größe.');
-            $this->pdo->commit();return ['name'=>'ausschreibung-'.$tender.'-'.$group.'.zip','bytes'=>$bytes];
-        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
+            if($ownsTransaction)$this->pdo->commit();return ['name'=>'ausschreibung-'.$tender.'-'.$group.'.zip','bytes'=>$bytes];
+        }catch(\Throwable $error){if($ownsTransaction&&$this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
         finally{if($open&&$zip!==null)$zip->close();if(is_string($temporary)&&is_file($temporary))unlink($temporary);}
     }
     public function removalVersion(int $actor,int $tenant,int $tender,int $document): string

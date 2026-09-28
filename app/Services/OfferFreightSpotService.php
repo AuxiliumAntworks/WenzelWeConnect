@@ -6,6 +6,10 @@ namespace App\Services;
 /** Normalizes Tagespreis rows and calculates relation prices without request globals. */
 final class OfferFreightSpotService
 {
+    public static function relationPageBreak(mixed $value): string {
+        return is_string($value) && in_array($value, ['none', 'before', 'after', 'both'], true) ? $value : 'none';
+    }
+
     public static function emptyRow(): array {
         return [
             'spot_type'=>'ltl',
@@ -99,6 +103,7 @@ final class OfferFreightSpotService
             $out[] = [
                 'spot_type' => $spotType,
                 'relation_uid' => $relationUid,
+                'relation_page_break' => self::relationPageBreak($row['relation_page_break'] ?? null),
                 'sender_stops' => $senderStops,
                 'recipient_stops' => $recipientStops,
                 'sender_country' => $senderCountry !== '' ? $senderCountry : 'AT',
@@ -225,6 +230,7 @@ final class OfferFreightSpotService
                     $row = [
                         'spot_type' => (string)($relFlags['spot_type'] ?? 'ltl'),
                         'relation_uid' => 'ltl-'.(string)$relIndex,
+                        'relation_page_break' => self::relationPageBreak($rel['relation_page_break'] ?? null),
                         'sender_stops' => $senderStops,
                         'recipient_stops' => $recipientStops,
                         'sender_country' => $senderCountry,
@@ -289,6 +295,7 @@ final class OfferFreightSpotService
                     $row = [
                         'spot_type' => 'ftl',
                         'relation_uid' => 'ftl-'.(string)$relIndex,
+                        'relation_page_break' => self::relationPageBreak($rel['relation_page_break'] ?? null),
                         'sender_stops' => $senderStops,
                         'recipient_stops' => $recipientStops,
                         'sender_country' => $senderCountry,
@@ -407,6 +414,7 @@ final class OfferFreightSpotService
                 $groups[$key] = [
                     'spot_type' => (string)($row['spot_type'] ?? 'ltl'),
                     'relation_uid' => (string)($row['relation_uid'] ?? ''),
+                    'relation_page_break' => self::relationPageBreak($row['relation_page_break'] ?? null),
                     'sender_stops' => \App\Services\SpotPriceRequestService::relationStops($row, 'sender'),
                     'recipient_stops' => \App\Services\SpotPriceRequestService::relationStops($row, 'recipient'),
                     'sender_country' => (string)($row['sender_country'] ?? 'AT'),

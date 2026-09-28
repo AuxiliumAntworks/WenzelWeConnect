@@ -230,6 +230,8 @@ Verbindliches sichtbares Muster: `/admin/settings/design-patterns#bereich-pagini
 - Der „Design-Bereich“ am Anfang der Design-Musterseite übernimmt denselben dunklen Verlauf wie die Aktionsfläche. Er verwendet `w-actionbar` und damit den gemeinsamen Hintergrundtoken `--wc-surface-action-background`.
 - Titel, Beschreibung und Verknüpfungen zu Designwerten, Design-System und Aktionsfarben bleiben auf der dunklen Fläche lesbar. Die Verknüpfungen umbrechen auf schmalen Bildschirmen.
 
+Die Aktionsfläche „Lead im Überblick“ auf `/system/leads/show` verwendet `w-actionbar` mit dem gemeinsamen dunklen Aktionshintergrund und heller Schrift. Sie ist kein Fokusbereich.
+
 ### Fokusbereiche
 
 Wichtige Detailseiten dürfen höchstens einen zentralen Fokusbereich für ihre wesentliche fachliche Information verwenden. Die globale Komponente heißt `wc-focus-surface`.
@@ -282,6 +284,7 @@ Farbsemantik der Bausteinbearbeitung:
 - Aktions-Badges enthalten immer Icon und Verb.
 - Status-Badges müssen ausreichend Kontrast haben, insbesondere auf dunklen Aktionsflächen.
 - Toasts bestätigen kurzfristige Benutzeraktionen; dauerhafte Hinweise bleiben als Alert im Inhalt.
+- UIkit-Hinweisfelder (`uk-alert` und die Varianten `primary`, `success`, `warning`, `danger`) erhalten global 16 px Innenabstand auf allen Seiten über `--w-alert-padding` in `admin-pro.css`, auch ohne UIkit-JavaScript-Initialisierung und auf Mobilgeräten.
 - Toasts:
   - maximal vier gleichzeitig,
   - unten rechts,

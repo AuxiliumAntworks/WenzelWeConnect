@@ -5,7 +5,7 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const view = fs.readFileSync(path.join(__dirname, '../app/Views/offers/block-edit.php'), 'utf8');
 assert.match(view, /data-offer-overview-back href="\/system\/offers\/show\?id=/);
-const editor = '/system/offers/block-edit/?offer_id=562&id=8038';
+const editor = '/system/offers/block-edit/?offer_id=562&id=8038&detail_full=1';
 const overview = '/system/offers/show?id=562';
 (async () => {
  const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});

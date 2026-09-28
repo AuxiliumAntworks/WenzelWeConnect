@@ -12,6 +12,7 @@ contactTestSettings(['wenzel_booking_contacts_json'=>'[{"email":"unrelated@examp
 $html=Renderer::bookingPdfHtml(App\Services\OfferContactPresentationService::booking(1));
 orderingAssertSame(true,str_contains($html,Fallback::DEFAULT_TEXT),'Missing department mail must print default text.');
 foreach(['unrelated@example.test','contact5@example.test','mailto:','alt="QR-Code"'] as $forbidden){orderingAssertSame(false,str_contains($html,$forbidden),'Fallback must not print unrelated mail or a fake QR.');}
+orderingAssertSame(true,str_contains($html,'Transport'),'Missing mailbox must retain the department label.');
 $text="Kontakt wird nach Abstimmung übermittelt.\nGröße & <script>Hinweis</script>";
 Fallback::save($contactPdo,1,['booking_fallback_present'=>1,'booking_fallback_text'=>$text]);
 orderingAssertSame($text,Fallback::text($contactPdo,1),'Save and reload offer text.');
@@ -36,4 +37,18 @@ orderingAssertSame(2000,mb_strlen(Fallback::text($contactPdo,1),'UTF-8'),'Server
 orderingAssertSame($before,$contactPdo->query('SELECT * FROM offer_contact_assignments ORDER BY offer_id,contact_id')->fetchAll(),'Changing text must not alter contacts or PDF role flags.');
 $controls=(new App\Views\ViewRenderer())->render('offers/contact/booking-fallback',['bookingFallbackText'=>$text]);
 orderingAssertSame(true,str_contains($controls,'name="booking_fallback_text"') && str_contains($controls,'data-editorjs="off"') && str_contains($controls,'&lt;script&gt;'),'Editable plain-text field safely restores saved content.');
+// Available mail in one department must not suppress another department's fallback.
+$contactPdo->exec("UPDATE wenzel_contacts SET email='contact6@example.test' WHERE id=6");
+$contactPdo->exec("INSERT INTO wenzel_contact_departments (id,name,sort_order,is_active) VALUES (20,'Luft & See',20,1)");
+$contactPdo->exec("UPDATE wenzel_contacts SET department_id=20 WHERE id=8");
+$contactPdo->exec("INSERT INTO offer_contact_assignments (offer_id,contact_id,assignment_role,show_on_pdf) VALUES (1,8,'dispatcher',0)");
+Fallback::save($contactPdo,1,['booking_fallback_present'=>1,'booking_fallback_text'=>'']);
+$rows=Data::bookingRowsForPdf(1);
+orderingAssertSame(['Luft & See','Transport'],array_column($rows,'area_name'),'Mixed departments must retain both missing and available booking contacts.');
+orderingAssertSame(['','contact6@example.test'],array_column($rows,'email'),'Existing department email remains unchanged.');
+$html=Renderer::bookingPdfHtml(App\Services\OfferContactPresentationService::booking(1));
+orderingAssertSame(true,str_contains($html,'Luft &amp; See') && str_contains($html,Fallback::DEFAULT_TEXT),'Fallback includes escaped department label and standard text.');
+orderingAssertSame(1,substr_count($html,'data-offer-booking-fallback="1"'),'One fallback per missing department.');
+$contactPdo->exec("UPDATE wenzel_contact_departments SET order_mail_contact_id=NULL WHERE id=10");
+orderingAssertSame(['Transport','Luft & See'],array_column(Data::bookingRowsForPdf(1),'area_name'),'All missing departments remain individually visible.');
 echo "offer booking fallback tests passed\n";

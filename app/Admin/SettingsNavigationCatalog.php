@@ -16,6 +16,7 @@ final class SettingsNavigationCatalog
                 ['/system/settings/country-regions','Bundesländer & Regionen','Regionen je europäischem Land verwalten.','location'],
                 ['/system/settings/global-variables','Zentrale Variablen','Variablen für Textbausteine, PDF und Mailvorlagen verwalten.','code'],
                 ['/system/settings/offer-statuses','Angebotsstati','Statuswerte und Reminder-Freigaben pflegen.','tag'],
+                ['/system/settings/offer-rejection-reasons','Ablehnungsgründe','Gründe für abgelehnte Angebote anlegen, sortieren und aktivieren.','ban'],
                 ['/system/settings/tender-statuses','Ausschreibungsstati','Statuswerte für Ausschreibungen pflegen.','tag'],
                 ['/system/settings/tender-categories','Ausschreibungskategorien','Kategorien für Ausschreibungen und Auswertungen verwalten.','tag'],
                 ['/system/settings/lead-statuses','Leadstati','Statuswerte für Leads pflegen.','tag'],

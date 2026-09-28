@@ -133,11 +133,12 @@ final class OfferCloneService
                     $csql=[];$vsql=[];$p2=[];
                     foreach($k2 as $k){ $csql[]='`'.$k.'`'; if($k==='created_at'||$k==='updated_at'){ $vsql[]='NOW()'; } else { $vsql[]=':'.$k; $p2[':'.$k]=$copy[$k]; } }
                     $pdo->prepare('INSERT INTO offer_block_instances ('.implode(',',$csql).') VALUES ('.implode(',',$vsql).')')->execute($p2);
-                    if($tenantId!==null)$blockMap[(int)$r['id']]=(int)(method_exists($pdo,'lastInsertIdForTable')?$pdo->lastInsertIdForTable('offer_block_instances'):$pdo->lastInsertId());
+                    $blockMap[(int)$r['id']]=(int)(method_exists($pdo,'lastInsertIdForTable')?$pdo->lastInsertIdForTable('offer_block_instances'):$pdo->lastInsertId());
                 }
             }
 
             if($tenantId!==null)(new \App\Tenancy\TenantOfferCloneChildren($pdo))->copy($tenantId,$sourceId,$newId,$blockMap,(int)$actorId);
+            else OfferFreightCloneService::copy($pdo,$sourceId,$newId,$blockMap,$actorId);
             if ($startedTransaction) { $pdo->commit(); }
         } catch (Throwable $e) {
             if ($startedTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }

@@ -72,6 +72,23 @@ final class TenantTenderApproval
             $this->pdo->commit();return $id;
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }
+    /** Downloads only the latest approved, still locked and unchanged document stand. */
+    public function approvedDownload(int $actor,int $tenant,int $tender,int $roundId): array
+    {
+        if($roundId<1)throw new InvalidArgumentException('Ungültige Freigaberunde.');
+        $ownsTransaction=!$this->pdo->inTransaction();
+        if($ownsTransaction){$this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();}
+        try{
+            $documents=new TenantTenderDocuments($this->pdo,$this->root);$parent=$documents->authorize($actor,$tenant,$tender);
+            $s=$this->pdo->prepare('SELECT id,status,snapshot_hash,document_manifest FROM tenant_tender_approvals WHERE tenant_id=? AND tender_id=? ORDER BY id DESC LIMIT 1');$s->execute([$tenant,$tender]);$round=$s->fetch(PDO::FETCH_ASSOC);
+            if(!$round||(int)$round['id']!==$roundId||$round['status']!=='approved'||!in_array($parent['status_code'],['approval','submitted','won','lost'],true))throw new DomainException('Dieser Dokumentstand ist nicht als aktuelle Freigabe verfügbar.');
+            $snapshot=$this->snapshot($actor,$tenant,$tender);
+            if(!hash_equals($round['snapshot_hash'],$snapshot['hash'])||$round['document_manifest']!==json_encode($snapshot['manifest'],JSON_THROW_ON_ERROR))throw new PermissionConflict('Der freigegebene Stand wurde verändert. Kein Paketdownload möglich.');
+            $file=$documents->groupDownload($actor,$tenant,$tender,'final');
+            $file['name']='ausschreibung-'.$tender.'-freigabe-'.$roundId.'.zip';
+            if($ownsTransaction)$this->pdo->commit();return $file;
+        }catch(\Throwable $error){if($ownsTransaction&&$this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
+    }
     public function decide(int $actor,int $tenant,int $tender,int $roundId,string $expected,string $key,string $decision,string $note): string
     {
         $note=trim($note);

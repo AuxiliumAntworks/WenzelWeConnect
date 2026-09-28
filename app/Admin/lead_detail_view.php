@@ -221,27 +221,27 @@ if ($leadIsDeleted) {
 <link rel="stylesheet" href="/assets/admin/lead-detail-workspace-v1442.css?v=1444">
 <link rel="stylesheet" href="/assets/admin/lead-imported-mail.css?v=1">
 <link rel="stylesheet" href="/assets/admin/leads.css?v=11">
-<link rel="stylesheet" href="/assets/admin/lead-detail-design-system.css?v=4">
+<link rel="stylesheet" href="/assets/admin/lead-detail-design-system.css?v=5">
 <style>.wc-lead-presentation-choice{display:inline-flex;align-items:center;gap:6px;margin:0}.wc-lead-presentation-choice .wc-select{width:auto;min-width:190px;max-width:260px;min-height:40px}@media(max-width:760px){.wc-lead-presentation-choice{display:flex;width:100%;flex-wrap:wrap}.wc-lead-presentation-choice .wc-select,.wc-lead-presentation-choice .wc-button{width:100%;max-width:none}}</style>
 
 <div class="w-lead-workspace">
-    <section class="wc-focus-surface w-lead-action-surface" aria-label="Lead im Überblick">
-        <div class="wc-focus-surface__main w-lead-action-surface__main">
-            <div class="wc-focus-surface__content w-lead-action-surface__copy">
-                <div class="wc-focus-surface__badges w-lead-action-surface__badges">
+    <section class="w-actionbar w-lead-action-surface" aria-label="Lead im Überblick">
+        <div class="w-lead-action-surface__main">
+            <div class="w-lead-action-surface__copy">
+                <div class="w-lead-action-surface__badges">
                     <span class="w-lead-badge type"><span uk-icon="<?= e($leadTypeIcon) ?>"></span><?= e($leadTypeCaption) ?></span>
                     <span class="w-lead-badge status <?= e($statusClass) ?>"><?= e($statusLabel) ?></span>
                     <?php if ($leadIsDeleted): ?><span class="w-lead-badge status is-cancelled">Gelöscht</span><?php endif; ?>
                     <?php if ($leadParent): ?><a class="w-lead-badge relation" href="/system/leads/show?id=<?= (int)$leadParent['id'] ?>"><span uk-icon="link"></span> Folgelead von #<?= (int)$leadParent['id'] ?></a><?php endif; ?>
                 </div>
-                <h2 class="wc-focus-surface__title">Lead im Überblick</h2>
-                <div class="wc-focus-surface__meta w-lead-action-surface__meta">
+                <h2 class="w-lead-action-surface__title">Lead im Überblick</h2>
+                <div class="w-lead-action-surface__meta">
                     <span><span uk-icon="calendar"></span>Angelegt <?= e($createdAt !== '' ? date('d.m.Y H:i', strtotime($createdAt)) : '—') ?></span>
                     <span><span uk-icon="history"></span>Aktualisiert <?= e(!empty($lead['updated_at']) ? date('d.m.Y H:i', strtotime((string)$lead['updated_at'])) : '—') ?></span>
                     <span><span uk-icon="hashtag"></span>Lead #<?= (int)$leadId ?></span>
                 </div>
             </div>
-            <div class="wc-focus-surface__actions w-lead-action-surface__actions">
+            <div class="w-lead-action-surface__actions">
                 <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
                     <button class="wc-button wc-button--secondary js-lead-open-master-edit" type="button"><span uk-icon="pencil"></span> Stammdaten bearbeiten</button>
                 <?php endif; ?>

@@ -1,6 +1,6 @@
 <?php $view = new \App\Views\ViewRenderer(); ?>
 <div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card" data-rel-index="<?= e((string)$relationIndex) ?>">
-    <div class="w-spot-relation-head"><div><div class="w-small w-muted">FTL</div><h4 class="uk-margin-remove js-spot-relation-title">Relation <?= is_numeric($relationIndex) ? (int)$relationIndex + 1 : '' ?></h4></div><div class="w-actions"><button type="button" class="uk-button uk-button-default uk-button-small js-duplicate-ftl-relation"><span uk-icon="copy"></span> Relation duplizieren</button><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ftl-relation">× Relation entfernen</button></div></div>
+    <div class="w-spot-relation-head"><div><div class="w-small w-muted">FTL | <span class="js-spot-relation-title">Relation <?= is_numeric($relationIndex) ? (int)$relationIndex + 1 : '' ?></span></div></div><div class="w-actions"><button type="button" class="uk-button uk-button-default uk-button-small js-duplicate-ftl-relation" aria-label="Relation duplizieren" title="Relation duplizieren"><span uk-icon="copy" aria-hidden="true"></span></button><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ftl-relation" aria-label="Relation entfernen" title="Relation entfernen"><span uk-icon="trash" aria-hidden="true"></span></button></div></div>
     <div class="uk-grid-small uk-margin-small-top" uk-grid>
         <?= \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ftl_relations['.$relationIndex.']', 'sender', \App\Services\SpotPriceRequestService::relationStops($row, 'sender', true), true) ?>
         <?= \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ftl_relations['.$relationIndex.']', 'recipient', \App\Services\SpotPriceRequestService::relationStops($row, 'recipient', true), true) ?>
@@ -17,4 +17,5 @@
     <?php endforeach; ?>
     </div>
     <button type="button" class="uk-button uk-button-default uk-button-small uk-margin-small-top js-add-ftl-position"><span uk-icon="plus"></span> Weitere Frachtposition hinzufügen</button>
+    <?= $view->render('offers/spot/relation-page-break', ['fieldPrefix'=>'spot_ftl_relations['.$relationIndex.']', 'row'=>$row]) ?>
 </div>

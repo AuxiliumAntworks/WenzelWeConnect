@@ -18,7 +18,7 @@ final class TenantTenderApprovalReadiness
             $s->execute([$tender,$tenant]);$openRequests=(int)$s->fetchColumn();
             $finals=array_values(array_filter($documents->listing($actor,$tenant,$tender),static fn($document)=>$document['document_group']==='final'));
             $blockers=[];
-            if(in_array($row['status_code'],['approval','done','submitted'],true))$blockers[]='Die Ausschreibung befindet sich bereits in einem geschützten Freigabe- oder Abgabestand.';
+            if(TenantTenderWorkspace::workflowLocked((string)$row['status_code']))$blockers[]='Die Ausschreibung befindet sich bereits in einem geschützten Freigabe-, Abgabe- oder Ergebnisstand.';
             if($openRequests)$blockers[]=$openRequests.' Preisabfrage(n) sind noch offen oder haben keinen verifizierten Abschluss im Mandantenablauf.';
             if(!$finals)$blockers[]='Es ist kein finales Dokument vorhanden.';
             if(count($finals)>100)$blockers[]='Mehr als 100 finale Dokumente: Bitte den vorgesehenen Freigabeumfang klären.';

@@ -55,6 +55,23 @@ if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spo
  if (($argv[1] ?? '')==='block-spot') {
   $editorKind='freight_spot';$block['block_code']='freight.spot';$block['title']='FTL-Test';
   $blockData=['spot_rows'=>[['spot_type'=>'ftl','quantity'=>'1','price'=>'150','loading_unit_label'=>'Planentrailer','sender_stops'=>[['country'=>'AT','zip'=>'8401','city'=>'Kalsdorf','name'=>'Absender']],'recipient_stops'=>[['country'=>'DE','zip'=>'80331','city'=>'München','name'=>'Empfänger']]]]];
+  $relationTypes = match ($argv[2] ?? '') {
+   'ftl' => ['ftl', 'ftl', 'ftl'],
+   'ltl' => ['ltl', 'ltl', 'ltl'],
+   'mixed' => ['ltl', 'ltl', 'ftl', 'ftl'],
+   'empty' => [],
+   default => null,
+  };
+  if ($relationTypes !== null) {
+   $baseRow = $blockData['spot_rows'][0];
+   $blockData['spot_rows'] = [];
+   foreach ($relationTypes as $index => $type) {
+    $row = $baseRow;
+    $row['spot_type'] = $type;
+    $row['sender_stops'][0]['city'] = 'Start ' . $index;
+    $blockData['spot_rows'][] = $row;
+   }
+  }
   $pdo->exec('CREATE TABLE transport_vehicles (id INTEGER PRIMARY KEY,name TEXT,vehicle_type TEXT,is_active INTEGER)');
   $pdo->exec("INSERT INTO transport_vehicles VALUES (1,'Katalog-Megatrailer','trailer',1)");
   $pdo->exec('CREATE TABLE offer_settings (setting_key TEXT PRIMARY KEY,setting_value TEXT,is_active INTEGER)');

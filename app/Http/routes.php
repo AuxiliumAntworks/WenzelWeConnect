@@ -708,6 +708,8 @@ $router->get('/system/settings/service-categories', [OfferSettingsController::cl
 $router->post('/system/settings/service-categories', [OfferSettingsController::class, 'serviceCategories'], 'offers.services');
 $router->get('/system/settings/offer-statuses', [OfferSettingsController::class, 'offerStatuses'], 'offers.templates');
 $router->post('/system/settings/offer-statuses', [OfferSettingsController::class, 'offerStatuses'], 'offers.templates');
+$router->get('/system/settings/offer-rejection-reasons', [OfferSettingsController::class, 'offerRejectionReasons'], 'offers.templates');
+$router->post('/system/settings/offer-rejection-reasons', [OfferSettingsController::class, 'offerRejectionReasons'], 'offers.templates');
 $router->get('/system/settings/freight-costs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');
 $router->post('/system/settings/freight-costs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');
 $router->get('/system/settings/text-templates', [OfferSettingsController::class, 'textTemplates'], 'offers.templates');
@@ -736,6 +738,7 @@ $router->get('/system/tenders/customer-search', [\App\Http\Controller\TenantTend
 $router->get('/system/tenders/contact-search', [\App\Http\Controller\TenantTenderController::class, 'contacts'], ['tenders.view','tenders.edit'], true);
 
 $router->get('/system/tenders/documents', [\App\Http\Controller\TenantTenderDocumentController::class, 'index'], 'tenders.view', true);
+$router->get('/system/tenders/approval-package', [\App\Http\Controller\TenantTenderApprovalPackageController::class,'download'], 'tenders.view', true);
 $router->get('/system/tenders/approvals', [\App\Http\Controller\TenantTenderApprovalInboxController::class,'index'], 'tenders.view', true);
 $router->get('/system/tenders/approval-workflow', [\App\Http\Controller\TenantTenderApprovalController::class,'index'], 'tenders.view', true);
 $router->post('/system/tenders/approval-workflow', [\App\Http\Controller\TenantTenderApprovalController::class,'index'], 'tenders.view', true);

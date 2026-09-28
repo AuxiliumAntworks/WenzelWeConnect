@@ -37,7 +37,7 @@ final class TenantTenderController extends AbstractController
                 return json_encode(['items'=>$items],JSON_THROW_ON_ERROR);
             }
             $canWrite=Auth::can('tenders.edit')&&!Auth::isViewAsActive()&&!Auth::isImpersonating()&&$service->allowed($actor,$tenant,3);
-            $statuses=$service->statuses();
+            $statuses=$service->statuses(!in_array($action,['index','show'],true));
             if($action==='index'){
                 $q=$_GET['q']??'';if(!is_string($q))throw new \InvalidArgumentException('Ungültige Suche.');
                 $page=self::id($_GET['page']??1);$customerId=isset($_GET['customer_id'])?self::id($_GET['customer_id']):0;$result=$service->page($actor,$tenant,$q,$page,$customerId);
@@ -45,9 +45,9 @@ final class TenantTenderController extends AbstractController
             }
             $edit=$action==='edit';$id=$action==='create'?0:self::id($_GET['id']??null);
             $row=$id?$service->find($actor,$tenant,$id):['title'=>'','description'=>'','status_code'=>'draft','priority_code'=>'normal','customer_id'=>(int)($_GET['customer_id']??0),'customer_contact_id'=>null,'submission_deadline'=>null];
-            if($id&&in_array($row['status_code'],['approval','done','submitted'],true)){
+            if($id&&TenantTenderWorkspace::workflowLocked((string)$row['status_code'])){
                 $canWrite=false;
-                if($edit)throw new \DomainException('Dieser Stand benötigt den Freigabe- oder Abgabeablauf und ist hier nicht bearbeitbar.');
+                if($edit)throw new \DomainException('Dieser Stand benötigt den Freigabe-, Abgabe- oder Ergebnisablauf und ist hier nicht bearbeitbar.');
             }
             if($action==='show'){
                 $canDocuments=false;try{(new \App\Tenancy\TenantTenderDocuments(Database::pdo(),dirname(__DIR__,3)))->authorize($actor,$tenant,$id);$canDocuments=true;}catch(\DomainException){}

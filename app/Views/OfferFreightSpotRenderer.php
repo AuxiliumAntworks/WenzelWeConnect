@@ -275,8 +275,13 @@ final class OfferFreightSpotRenderer
 
         $relationNumber = 0;
         $previousRelationHeader = null;
+        $previousBreakAfter = false;
         foreach ($groups as $group) {
             $headRow = (array)($group['head'] ?? []);
+            $pageBreak = \App\Services\OfferFreightSpotService::relationPageBreak($headRow['relation_page_break'] ?? null);
+            $breakBefore = in_array($pageBreak, ['before', 'both'], true);
+            if ($breakBefore && !$previousBreakAfter) { $html .= OfferContentRenderer::pageBreakHtml(); }
+            if ($breakBefore || $previousBreakAfter) { $previousRelationHeader = null; }
             $groupType = strtolower(trim((string)($headRow['spot_type'] ?? 'ltl')));
             if (in_array($groupType, ['stueckgut','stückgut','sg'], true)) { $groupType = 'piecegut'; }
             $typeLabel = self::typeLabel($groupType);
@@ -445,6 +450,8 @@ final class OfferFreightSpotRenderer
                 $html .= '</tbody></table>';
             }
             $html .= '</div>';
+            $previousBreakAfter = in_array($pageBreak, ['after', 'both'], true);
+            if ($previousBreakAfter) { $html .= OfferContentRenderer::pageBreakHtml(); }
         }
 
         $visibleTotals = [];

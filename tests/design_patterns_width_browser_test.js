@@ -34,6 +34,16 @@ const {chromium} = require('playwright');
    assert.match(designBackground.actual, /linear-gradient/, selector+' has an action gradient');
    assert.equal(designBackground.actual, designBackground.expected, selector+' uses the shared action background');
    }
+   const focus=page.getByRole('region',{name:'Muster Fokusbereich',exact:true});
+   assert.equal(await focus.count(),1,'The real pattern page renders the shared focus surface');
+   await page.locator('.w-design-jump a[href="#bereich-fokus"]').click();
+   assert.equal(new URL(page.url()).hash,'#bereich-fokus');
+   const focusStyle=await focus.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,image:s.backgroundImage,color:s.color,border:s.borderLeftColor,shadow:s.boxShadow};});
+   assert.deepEqual(focusStyle,{background:'rgb(231, 242, 255)',image:'none',color:'rgb(17, 20, 41)',border:'rgb(100, 155, 214)',shadow:'none'});
+   const service=focus.getByRole('combobox',{name:'Enthaltene Leistung'});
+   await service.focus();
+   assert.notEqual(await service.evaluate(el=>getComputedStyle(el).boxShadow),'none');
+   await page.locator('#bereich-fokus').screenshot({path:require('node:os').tmpdir()+`/weconnect-focus-pattern-${width}.png`});
    assert.equal(await page.locator('.wc-card .wc-pagination').count(), 0, 'Pagination stays outside cards');
    assert.equal(await page.locator('#bereich-paginierung [aria-current="page"]').textContent(), '1');
    assert.ok(await page.locator('#bereich-paginierung button').isDisabled());

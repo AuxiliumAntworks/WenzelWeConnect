@@ -34,19 +34,35 @@ final class OfferBookingFallbackService
     }
 
     /** Use exactly the department-mail availability shown in the offer editor. */
-    public static function rowWhenMissing(PDO $pdo, int $offerId, bool $hasWarehouseMail = false): ?array
+    public static function rowsWhenMissing(PDO $pdo, int $offerId, bool $hasWarehouseMail = false): array
     {
-        if ($offerId <= 0) { return null; }
+        if ($offerId <= 0) { return []; }
         $ids = [];
         if (DatabaseSchema::tableExists($pdo, 'offer_contact_assignments')) {
             $stmt = $pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=:id AND assignment_role="dispatcher"');
             $stmt->execute([':id'=>$offerId]);
             $ids = array_values(array_unique(array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [])));
         }
-        if (OfferContactAreaService::orderMailContextsForDispatchers($pdo, $ids)) { return null; }
-        // A warehouse offer with its own booking address needs no dispatcher fallback.
-        if (!$ids && $hasWarehouseMail) { return null; }
-        return ['title'=>'Beauftragung', 'area_name'=>'', 'email'=>'', 'phone'=>'', 'note'=>'',
-            'is_active'=>1, 'fallback_text'=>self::text($pdo, $offerId)];
+        $contexts = OfferContactAreaService::orderMailContextsForDispatchers($pdo, $ids, true);
+        $names = [];
+        foreach ($contexts as $context) {
+            if (trim((string)($context['email'] ?? '')) === '') {
+                $names[] = (string)$context['department_name'];
+            }
+        }
+        if (!$contexts) {
+            $areaIds = OfferContactAreaService::dispatcherAreaIds($pdo, $ids);
+            if ($areaIds && DatabaseSchema::tableExists($pdo, 'wenzel_contact_areas')) {
+                $stmt = $pdo->prepare('SELECT name FROM wenzel_contact_areas WHERE is_active=1 AND id IN ('.implode(',', array_fill(0, count($areaIds), '?')).') ORDER BY sort_order,name');
+                $stmt->execute($areaIds);
+                $names = $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            }
+            if (!$names && ($ids || !$hasWarehouseMail)) { $names = ['']; }
+        }
+        $text = self::text($pdo, $offerId);
+        return array_map(static fn(string $name): array => [
+            'title'=>'Beauftragung', 'area_name'=>$name, 'email'=>'', 'phone'=>'', 'note'=>'',
+            'is_active'=>1, 'fallback_text'=>$text,
+        ], array_values(array_unique($names)));
     }
 }

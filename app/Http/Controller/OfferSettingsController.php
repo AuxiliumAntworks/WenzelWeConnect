@@ -179,6 +179,20 @@ final class OfferSettingsController extends AbstractController
         echo $this->render('settings/code-catalog',['pageTitle'=>'Leistungskategorien','subtitle'=>'Kategorien für zentrale Leistungen wie Stückgut, LTL und FTL.','description'=>'Kategorien steuern die Sichtbarkeit zentraler Leistungen in speziellen Baustein-Kontexten.','basePath'=>'/system/settings/service-categories','entityLabel'=>'Kategorie','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_service_categories ORDER BY is_active DESC,sort_order,name')->fetchAll(),'deleteAction'=>'delete_category']);
     }
 
+    public function offerRejectionReasons(): void
+    {
+        \App\Http\OfferModuleAccess::requireReady();
+        $pdo = Database::pdo();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            csrf_check();
+            \App\Services\OfferRejectionService::save($pdo, $_POST);
+            redirect('/system/settings/offer-rejection-reasons?saved=1');
+        }
+        echo $this->render('settings/offer-rejection-reasons', [
+            'rejectionReasons'=>\App\Services\OfferRejectionService::options($pdo, false),
+        ]);
+    }
+
     public function offerStatuses(): void
     {
         \App\Http\OfferModuleAccess::requireReady();

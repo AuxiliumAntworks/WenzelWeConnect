@@ -9,10 +9,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   fixture('setup');setup=true;
   browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||undefined});const page=await browser.newPage();
   const login=await page.request.get(base+'/system/login/');const csrf=(await login.text()).match(/name="_csrf"[^>]*value="([^"]+)"/)[1];
-  await page.request.post(base+'/system/login/',{form:{_csrf:csrf,login:'local-admin',password:fs.readFileSync(runtime+'/ACCESS.txt','utf8').match(/^Passwort: (.+)$/m)[1]}});
+  const loginResult=await page.request.post(base+'/system/login/',{form:{_csrf:csrf,login:'local-admin',password:fs.readFileSync(runtime+'/ACCESS.txt','utf8').match(/^Passwort: (.+)$/m)[1]}});
+  assert.equal(loginResult.status(),200);assert.ok(!new URL(loginResult.url()).pathname.startsWith('/system/login'),'Local administrator login failed');
   const create=await page.goto(base+'/system/tenders/create?tenant=1');assert.equal(create.status(),200,(await page.locator('body').innerText()).slice(-1500));
   assert.equal(await page.locator('[data-tenant-tender-picker] .wc-company-picker__badge').textContent(),'Livesuche');
-  const search=await page.request.get(base+'/system/tenders/customer-search?tenant=1&q=');assert.equal(search.status(),200);const items=(await search.json()).items;assert.ok(items.length);
+  const search=await page.request.get(base+'/system/tenders/customer-search?tenant=1&q=');const searchText=await search.text();assert.equal(search.status(),200,searchText.slice(-1000));const items=JSON.parse(searchText).items;assert.ok(items.length);
   await page.locator('#tenant-tender-customer-search').fill(items[0].name);await page.locator('.wc-company-picker__results [role="option"]').first().click();
   const form=page.locator('[data-tenant-tender-form]');
   await form.locator('[name=title]').fill('LOCAL-TENDER-'+key);

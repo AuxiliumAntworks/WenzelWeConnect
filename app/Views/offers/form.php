@@ -83,13 +83,13 @@
     }
     echo '</select><div class="w-offer-contact-help" id="offer-contact-help"><span uk-icon="info"></span><span>Mindestens einen Kontakt auswählen. Der erste Kontakt ist der Hauptansprechpartner; weitere werden persönlich angesprochen und beim Versand als CC vorgeschlagen.</span></div></div>';
     if ($hasCustomerAddress) {
-        echo '<div class="w-offer-live-field" id="offerAddressPicker"><div class="w-offer-live-label"><label for="offer-address-select">Empfängeradresse</label><span><span uk-icon="location"></span> Niederlassung</span></div><select class="uk-select" name="customer_address_id" id="offer-address-select"><option value="0">Hauptadresse des Unternehmens</option>';
+        echo '<div class="w-offer-live-field" id="offerAddressPicker"><div class="w-offer-live-label"><label for="offer-address-select">Empfängeradresse</label><span><span uk-icon="location"></span> Niederlassung</span></div><select class="uk-select" name="customer_address_id" id="offer-address-select"><option value="0" data-loading-schedule="'.e((string)($addressScheduleHints[0] ?? '')).'">Hauptadresse des Unternehmens</option>';
         foreach ($branchAddresses as $branch) {
             $label = trim((string)($branch['label'] ?: $branch['name'] ?: ('Niederlassung #'.(int)$branch['id'])));
             $place = trim((string)($branch['street'] ?? '').', '.trim((string)($branch['zip'] ?? '').' '.(string)($branch['city'] ?? '')), ' ,');
-            echo '<option value="'.(int)$branch['id'].'"'.selected((int)($offer['customer_address_id'] ?? 0),(int)$branch['id']).'>'.e($label.($place!==''?' · '.$place:'')).'</option>';
+            echo '<option data-loading-schedule="'.e((string)($addressScheduleHints[(int)$branch['id']] ?? '')).'" value="'.(int)$branch['id'].'"'.selected((int)($offer['customer_address_id'] ?? 0),(int)$branch['id']).'>'.e($label.($place!==''?' · '.$place:'')).'</option>';
         }
-        echo '</select><div class="w-offer-contact-help"><span uk-icon="info"></span><span>Die gewählte Adresse erscheint als Empfängeranschrift im Angebot und PDF.</span></div></div>';
+        echo '</select><div class="w-offer-contact-help"><span uk-icon="info"></span><span>Die gewählte Adresse erscheint als Empfängeranschrift im Angebot und PDF.</span></div><div id="offer-address-schedule-hint" class="uk-alert-primary uk-margin-small-top" role="status" aria-live="polite" hidden><strong>Lade- &amp; Entladezeiten der gewählten Adresse</strong><div data-loading-schedule-text style="white-space:pre-line"></div></div></div>';
     }
     echo '</div><div class="w-offer-party-actions">'.(!$id ? '<a class="uk-button w-primary uk-button-small" href="/system/leads/mail-inbox?target=offer"><span uk-icon="mail"></span> Kundenmail aus Posteingang</a>' : '').'<a class="uk-button uk-button-default uk-button-small" id="offer-new-contact-button" href="/system/offers/customer-contact/create?customer_id='.(int)($offer['customer_id'] ?? 0).'" target="_blank" rel="noopener"><span uk-icon="plus"></span> Neuen Ansprechpartner anlegen</a><a class="uk-button uk-button-text uk-button-small" id="offer-open-customer-button" href="/system/customers" target="_blank" rel="noopener"><span uk-icon="database"></span> Kundenstamm öffnen</a></div></div>';
 
@@ -308,7 +308,7 @@
 })();
 </script>';
 
-    echo '<script src="/assets/admin/offer-create-livesearch.js?v=1433-system1" defer></script>';
+    echo '<script src="/assets/admin/offer-create-livesearch.js?v=20260928-schedules-empty" defer></script>';
 
 
 page_end();

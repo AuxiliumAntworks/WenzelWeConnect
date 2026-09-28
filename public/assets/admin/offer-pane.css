@@ -8,6 +8,12 @@
   border:0; outline:0; border-radius:0; box-shadow:none;
 }
 .wc-offer-pane[hidden],.wc-offer-pane [hidden] { display:none!important; }
+/* A restored or resized detail replaces the overview on narrow screens. */
+.wc-offer-pane[data-layout="overlay"] { background:var(--wc-color-background,var(--w-light,#f5f5f5)); }
+@media screen {
+  body:has(> .wc-offer-pane[data-layout="overlay"]:not([hidden])) { overflow:hidden; }
+  body:has(> .wc-offer-pane[data-layout="overlay"]:not([hidden])) > main.w-container { visibility:hidden; }
+}
 .wc-offer-pane__fallback { display:flex; justify-content:flex-end; align-items:center; gap:6px; padding:12px 16px; }
 .wc-offer-pane__fallback > *, .wc-page-header__actions [data-offer-pane-close] { width:auto!important; }
 [data-offer-pane-close] { min-width:44px; min-height:44px; }

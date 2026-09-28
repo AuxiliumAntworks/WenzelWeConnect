@@ -67,7 +67,7 @@ $expect(!str_contains($view, 'js-lead-followup-appointment'), 'Folgetermin-Butto
 
 $masterView = (string)file_get_contents($root.'/app/Admin/lead_master_details.php');
 $expect(str_contains($masterView, 'id="leadMasterResult"'), 'Das Ergebnisfeld in den Stammdaten bleibt erhalten.');
-$actionStart = strpos($view, 'wc-focus-surface__actions w-lead-action-surface__actions');
+$actionStart = strpos($view, 'w-lead-action-surface__actions');
 $editButton = strpos($view, '> Stammdaten bearbeiten</button>');
 $moreMenu = strpos($view, 'w-lead-more-menu');
 $expect($actionStart !== false && $editButton > $actionStart && $editButton < $moreMenu, 'Stammdaten bearbeiten muss direkt in der Aktionsfläche stehen.');

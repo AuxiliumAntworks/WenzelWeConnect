@@ -211,7 +211,7 @@ final class OfferContactAreaService
         return $contexts;
     }
 
-    public static function orderMailContextsForDispatchers(PDO $pdo, array $dispatcherContactIds): array {
+    public static function orderMailContextsForDispatchers(PDO $pdo, array $dispatcherContactIds, bool $includeMissing = false): array {
         $dispatcherContactIds = array_values(array_unique(array_filter(array_map('intval', $dispatcherContactIds))));
         if (!$dispatcherContactIds
             || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments')
@@ -227,21 +227,21 @@ final class OfferContactAreaService
                     COALESCE(d.sort_order,999) AS department_sort
                 FROM wenzel_contacts dispatcher
                 JOIN wenzel_contact_departments d ON d.id=dispatcher.department_id AND d.is_active=1
-                JOIN wenzel_contacts mail ON mail.id=d.order_mail_contact_id AND mail.is_active=1
-                WHERE dispatcher.id IN ('.$placeholders.') AND dispatcher.is_active=1
+                '.($includeMissing ? 'LEFT JOIN' : 'JOIN').' wenzel_contacts mail ON mail.id=d.order_mail_contact_id AND mail.is_active=1
                   AND TRIM(COALESCE(mail.email,""))<>""
+                WHERE dispatcher.id IN ('.$placeholders.') AND dispatcher.is_active=1
                 ORDER BY COALESCE(d.sort_order,999), d.name, mail.name, mail.id');
             $stmt->execute($dispatcherContactIds);
             $contexts = [];
             foreach ($stmt->fetchAll() ?: [] as $row) {
                 $contactId = (int)($row['id'] ?? 0);
-                if ($contactId <= 0) { continue; }
+                if ($contactId <= 0 && !$includeMissing) { continue; }
                 $row['display_name'] = \App\Services\PersonNameService::display(
                     (string)($row['first_name'] ?? ''),
                     (string)($row['last_name'] ?? ''),
                     (string)($row['name'] ?? '')
                 ) ?: 'Auftragsmail';
-                $contexts[$contactId] = $row;
+                $contexts[$includeMissing ? (int)$row['department_id'] : $contactId] = $row;
             }
             return $contexts;
         } catch (Throwable $e) {
