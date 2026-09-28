@@ -2940,6 +2940,7 @@
 .wc-code-list{display:flex;flex-wrap:wrap;gap:var(--wc-space-2)}
 .wc-code-list code{padding:var(--wc-space-1) var(--wc-space-2);border:1px solid var(--wc-color-border);border-radius:var(--wc-radius-sm);background:var(--wc-color-surface-muted)}
 .wc-code-block{max-height:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.wc-integrity-hash{display:block;overflow-wrap:anywhere;word-break:break-word}
 
 /* v1376 · Jahresfilter für Umsätze im Kundenakt */
 .wc-revenue-year-filter {

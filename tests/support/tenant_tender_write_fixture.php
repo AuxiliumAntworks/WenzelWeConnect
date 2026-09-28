@@ -31,13 +31,34 @@ if($action==='setup') {
     if(($resultCorrectionOverride!==false&&(int)$resultCorrectionOverride!==3)||($submissionCorrectionOverride!==false&&(int)$submissionCorrectionOverride!==3))throw new RuntimeException('Explicit correction restriction');
     if($resultCorrectionOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.result.correction',3)");
     if($submissionCorrectionOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.submission.correction',3)");
-    file_put_contents($marker,json_encode(['submission_correction_override_created'=>$submissionCorrectionOverride===false,'result_correction_override_created'=>$resultCorrectionOverride===false,'result_override_created'=>$resultOverride===false,'submission_override_created'=>$submissionOverride===false,'approval_override_created'=>$approvalOverride===false,'doc_scope_created'=>$docScope===false,'doc_override_created'=>$docOverride===false,'scope_created'=>$scope===false,'override_created'=>$override===false]));chmod($marker,0600);
+    $archiveOverride=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.archive'")->fetchColumn();
+    if($archiveOverride!==false&&(int)$archiveOverride!==3)throw new RuntimeException('Explicit archive restriction');
+    if($archiveOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.archive',3)");
+    $deliveryOverride=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.delivery'")->fetchColumn();
+    $deliveryReconcileOverride=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.delivery.reconcile'")->fetchColumn();
+    if(($deliveryOverride!==false&&(int)$deliveryOverride!==3)||($deliveryReconcileOverride!==false&&(int)$deliveryReconcileOverride!==3))throw new RuntimeException('Explicit delivery restriction');
+    if($deliveryOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.delivery',3)");
+    if($deliveryReconcileOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.delivery.reconcile',3)");
+    $publicLinkOverride=$pdo->query("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.public_link'")->fetchColumn();
+    if($publicLinkOverride!==false&&(int)$publicLinkOverride!==3)throw new RuntimeException('Explicit public-link restriction');
+    if($publicLinkOverride===false)$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,1,'tenders.public_link',3)");
+    $customer=(int)$pdo->query('SELECT id FROM customers ORDER BY name,id LIMIT 1')->fetchColumn();
+    $pdo->prepare("INSERT INTO customer_contacts(customer_id,first_name,last_name,email,created_at,updated_at) VALUES(?,'Synthetic','Tender Recipient',?,NOW(),NOW())")->execute([$customer,'tender-recipient-'.$key.'@example.invalid']);$deliveryContact=(int)$pdo->lastInsertId();
+    file_put_contents($marker,json_encode(['delivery_contact_id'=>$deliveryContact,'public_link_override_created'=>$publicLinkOverride===false,'delivery_reconcile_override_created'=>$deliveryReconcileOverride===false,'delivery_override_created'=>$deliveryOverride===false,'archive_override_created'=>$archiveOverride===false,'submission_correction_override_created'=>$submissionCorrectionOverride===false,'result_correction_override_created'=>$resultCorrectionOverride===false,'result_override_created'=>$resultOverride===false,'submission_override_created'=>$submissionOverride===false,'approval_override_created'=>$approvalOverride===false,'doc_scope_created'=>$docScope===false,'doc_override_created'=>$docOverride===false,'scope_created'=>$scope===false,'override_created'=>$override===false]));chmod($marker,0600);
     $pdo->commit();
 } elseif($action==='cleanup' && is_file($marker)) {
     $pdo->beginTransaction();
     $statement=$pdo->prepare("SELECT id FROM tenders WHERE tenant_id=1 AND title LIKE ?");
     $statement->execute(['LOCAL-TENDER-'.$key.'%']);
     foreach($statement->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $publicPackagePaths=$pdo->prepare('SELECT storage_path FROM tenant_tender_public_links WHERE tenant_id=1 AND tender_id=?');$publicPackagePaths->execute([$id]);
+        foreach($publicPackagePaths->fetchAll(PDO::FETCH_COLUMN) as $path){if(preg_match('~^\d{4}/\d{2}/'.$id.'/[a-f0-9]{48}\.zip$~D',$path)){ $file=dirname($marker).'/site/storage/tender_public_packages/'.$path;if(is_file($file))unlink($file); }}
+        $pdo->prepare('DELETE a FROM tenant_tender_public_link_accesses a JOIN tenant_tender_public_links l ON l.id=a.link_id WHERE l.tenant_id=1 AND l.tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tenant_tender_public_links WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
+        $archivePaths=$pdo->prepare('SELECT storage_path FROM tenant_tender_archives WHERE tenant_id=1 AND tender_id=?');$archivePaths->execute([$id]);
+        foreach($archivePaths->fetchAll(PDO::FETCH_COLUMN) as $path){if(preg_match('~^\d{4}/\d{2}/'.$id.'/[a-f0-9]{48}\.zip$~D',$path)){ $file=dirname($marker).'/site/storage/tender_archives/'.$path;if(is_file($file))unlink($file); }}
+        $pdo->prepare('DELETE FROM tenant_tender_archives WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tenant_tender_deliveries WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tenant_tender_result_withdrawals WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tenant_tender_submission_withdrawals WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tenant_tender_results WHERE tenant_id=1 AND tender_id=?')->execute([$id]);
@@ -60,6 +81,11 @@ if($action==='setup') {
         $pdo->prepare('DELETE FROM tenders WHERE tenant_id=1 AND id=?')->execute([$id]);
     }
     $restore=json_decode(file_get_contents($marker),true,512,JSON_THROW_ON_ERROR);
+    if(!empty($restore['delivery_contact_id']))$pdo->prepare("DELETE FROM customer_contacts WHERE id=? AND email LIKE 'tender-recipient-%@example.invalid'")->execute([(int)$restore['delivery_contact_id']]);
+    if($restore['public_link_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.public_link'");
+    if($restore['delivery_reconcile_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.delivery.reconcile'");
+    if($restore['delivery_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.delivery'");
+    if($restore['archive_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.archive'");
     if($restore['submission_correction_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.submission.correction'");
     if($restore['result_correction_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.result.correction'");
     if($restore['result_override_created']??false)$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='tenders.result'");

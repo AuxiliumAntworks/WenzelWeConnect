@@ -57,6 +57,14 @@ final class TenantOfferPdfParties
                 }
             }
         }unset($contact);
+        $assignmentDepartments=[];
+        foreach ($snapshot['offer_contact_assignments'] as $assignment) {
+            $role=$assignment['assignment_role']??'';
+            if (!isset(\App\Services\ContactDepartmentService::ROLES[$role]) || !isset($assignment['department_id'])) continue;
+            $meta=\App\Services\OfferContactDepartmentService::metadata($this->pdo,(int)$assignment['department_id']);
+            if (!$meta) throw new DomainException('Referenzierte Angebotsabteilung fehlt.');
+            $assignmentDepartments[$role][(int)$assignment['contact_id']]=$meta;
+        }
         $userSignatures=(new TenantOfferPdfUserSignatures($this->pdo))->capture($tenant,array_keys($internal));
         foreach($internal as $id=>&$contact)$contact['signature_user']=$userSignatures[$id];
         unset($contact);
@@ -68,7 +76,7 @@ final class TenantOfferPdfParties
             $query=$this->pdo->prepare('SELECT name FROM freight_countries WHERE country_code=?');$query->execute([$countryName]);
             $name=$query->fetchColumn();if(is_string($name)&&trim($name)!=='')$countryName=trim($name);
         }
-        return ['recipient_country_name'=>\App\Services\CountryDisplayService::name($countryName),'customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'company'=>$company];
+        return ['recipient_country_name'=>\App\Services\CountryDisplayService::name($countryName),'customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'internal_contact_departments'=>$assignmentDepartments,'company'=>$company];
     }
 
     private function row(string $table,int $id,array $fields): array

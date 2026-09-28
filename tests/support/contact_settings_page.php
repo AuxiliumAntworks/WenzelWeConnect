@@ -17,6 +17,11 @@ if (isset($_GET['hierarchy'])) {
     departmentResponsibilityTestSchema($pdo);
     App\Services\DepartmentResponsibilityService::save($pdo,['department_id'=>10,'area_id'=>2,'lead_contact_ids'=>[4], 'version'=>App\Services\DepartmentResponsibilityService::version([],[],10)]);
 }
+if (isset($_GET['departments'])) {
+    require __DIR__.'/contact_department_schema.php';
+    contactDepartmentTestSchema($pdo);
+    $pdo->exec("INSERT INTO wenzel_contact_departments(id,name,sort_order,is_active) VALUES(11,'Intermodal',20,1)");
+}
 $contactAreas=$pdo->query('SELECT * FROM wenzel_contact_areas')->fetchAll();
 $departments=$activeDepartments=$pdo->query('SELECT * FROM wenzel_contact_departments')->fetchAll();
 $contactRoles=$pdo->query('SELECT * FROM wenzel_contact_roles')->fetchAll();
@@ -31,4 +36,6 @@ $linkedUsersByContact=[];
 if (isset($_GET['linked'])) $linkedUsersByContact[(int)$contactForm['id']]=[['id'=>100,'first_name'=>'Jörg','last_name'=>'Müller','name'=>'Jörg Müller','email'=>'user@example.test','signature_text'=>'Signatur aus Benutzerprofil']];
 $orderMailContacts=[];$hasContactSoftDelete=true;$showDeletedContacts=false;$contactStatusFilter='';
 $responsibilityMatrix=App\Services\ContactResponsibilityMatrixService::prepare($pdo,$contactAreas,$departments,$contacts,(int)($editArea['id']??0));
+$contactDepartmentsReady=App\Services\ContactDepartmentService::ready($pdo);
+$contactDepartmentAssignments=App\Services\ContactDepartmentService::additional($pdo,(int)$contactForm['id']);
 echo (new App\Views\ViewRenderer())->render('settings/contacts',get_defined_vars());

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-ob_start();require dirname(__DIR__,2).'/tools/local-test/prepare-tenant-foundation.php';ob_end_clean();
+ob_start();require dirname(__DIR__,2).'/tools/local-test/prepare-tenant-operations.php';ob_end_clean();
 $action=$argv[1]??'';$key=$argv[2]??'';
 if(!preg_match('/^[a-f0-9]{32}$/D',$key))throw new RuntimeException('Synthetic key required');
 $name='LOCAL-OFFER-CUSTOMER-'.$key;
@@ -107,21 +107,43 @@ if($action==='setup'){
  $marker='/private/tmp/weconnect-web-'.posix_geteuid().'/offer-operation-'.$key.'.json';
  if(is_file($marker))throw new RuntimeException('Operation fixture already exists');
  $old=$pdo->query('SELECT wenzel_contact_id FROM users WHERE id=1')->fetchColumn();
- file_put_contents($marker,json_encode(['contact'=>$old]));chmod($marker,0600);
+ $q=$pdo->prepare("SELECT access_level FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='offers.delivery.reconcile'");$q->execute();$oldGrant=$q->fetchColumn();
+ file_put_contents($marker,json_encode(['contact'=>$old,'reconcile_grant'=>$oldGrant===false?null:(int)$oldGrant]));chmod($marker,0600);
+ $pdo->prepare("INSERT INTO tenant_user_permission_overrides(user_id,tenant_id,scope_code,access_level) VALUES(1,1,'offers.delivery.reconcile',3) ON DUPLICATE KEY UPDATE access_level=VALUES(access_level)")->execute();
+ App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
+ $pdo->exec("INSERT IGNORE INTO tenant_offer_resources(resource_kind,resource_id,owner_tenant_id) SELECT 'structure_rule',id,1 FROM offer_structure_rules");
  $q=$pdo->prepare('SELECT id FROM wenzel_contacts WHERE name=?');$q->execute(['LOCAL-PROCESSOR-'.$key]);$contact=(int)$q->fetchColumn();
  if(!$contact)throw new RuntimeException('Synthetic processor missing');
  $pdo->prepare('UPDATE users SET wenzel_contact_id=? WHERE id=1')->execute([$contact]);
-}elseif($action==='cleanup'){
+	}elseif($action==='operation_seed_uncertain'){
+ $s=$pdo->prepare('SELECT id FROM offers WHERE title=? AND tenant_id=1');$s->execute(['LOCAL-OFFER-'.$key]);$offer=(int)$s->fetchColumn();if(!$offer)throw new RuntimeException('Synthetic offer missing');
+ $s=$pdo->prepare('SELECT document_id FROM tenant_offer_approval_documents WHERE tenant_id=1 AND offer_id=?');$s->execute([$offer]);$document=(int)$s->fetchColumn();if(!$document)throw new RuntimeException('Approved document missing');
+ $s=$pdo->prepare('SELECT COUNT(*) FROM tenant_offer_deliveries WHERE tenant_id=1 AND offer_id=?');$s->execute([$offer]);$sequence=(int)$s->fetchColumn()+1;
+ $request=substr(hash('sha256',$key.':uncertain:'.$sequence),0,32);$payload=hash('sha256',$key.':payload:'.$sequence);
+	 $pdo->prepare("INSERT INTO tenant_offer_deliveries(tenant_id,offer_id,actor_id,request_key,payload_hash,document_id,status,recipient,subject,created_at) VALUES(1,?,1,?,?,?,'uncertain','customer@example.invalid','Synthetic uncertain delivery',NOW(6))")->execute([$offer,$request,$payload,$document]);
+	 echo (string)$pdo->lastInsertId();
+	}elseif($action==='operation_seed_link_uncertain'){
+	 $s=$pdo->prepare('SELECT id FROM offers WHERE title=? AND tenant_id=1');$s->execute(['LOCAL-OFFER-'.$key]);$offer=(int)$s->fetchColumn();if(!$offer)throw new RuntimeException('Synthetic offer missing');
+	 $s=$pdo->prepare('SELECT id,document_id,document_sha256,recipient_email FROM tenant_offer_customer_links WHERE tenant_id=1 AND offer_id=? AND revoked_at IS NULL ORDER BY id DESC LIMIT 1');$s->execute([$offer]);$link=$s->fetch(PDO::FETCH_ASSOC);if(!$link)throw new RuntimeException('Synthetic customer link missing');
+	 $request=substr(hash('sha256',$key.':link-uncertain'),0,32);$payload=hash('sha256',$key.':link-payload');
+	 $pdo->prepare("INSERT INTO tenant_offer_customer_link_deliveries(tenant_id,offer_id,link_id,actor_id,request_key,payload_hash,document_id,document_sha256,status,recipient,subject,created_at) VALUES(1,?,?,1,?,?,?,?, 'uncertain',?,'Synthetic uncertain link delivery',NOW(6))")->execute([$offer,$link['id'],$request,$payload,$link['document_id'],$link['document_sha256'],$link['recipient_email']]);
+	 echo (string)$pdo->lastInsertId();
+	}elseif($action==='operation_seed_internal_uncertain'){
+	 $s=$pdo->prepare('SELECT id FROM offers WHERE title=? AND tenant_id=1');$s->execute(['LOCAL-OFFER-'.$key]);$offer=(int)$s->fetchColumn();if(!$offer)throw new RuntimeException('Synthetic offer missing');$user=$pdo->query('SELECT email FROM users WHERE id=1')->fetchColumn();if(!filter_var($user,FILTER_VALIDATE_EMAIL))throw new RuntimeException('Synthetic recipient missing');
+	 $request=substr(hash('sha256',$key.':internal-uncertain'),0,32);$payload=hash('sha256',$key.':internal-payload');$content=hash('sha256',$key.':internal-content');$document=hash('sha256',$key.':internal-document');
+	 $pdo->prepare("INSERT INTO tenant_offer_internal_deliveries(tenant_id,offer_id,actor_id,recipient_user_id,request_key,payload_hash,content_hash,document_sha256,status,recipient,subject,created_at) VALUES(1,?,1,1,?,?,?,?,'uncertain',?,'Synthetic uncertain internal delivery',NOW(6))")->execute([$offer,$request,$payload,$content,$document,$user]);echo (string)$pdo->lastInsertId();
+	}elseif($action==='cleanup'){
  $pdo->exec('DROP TRIGGER IF EXISTS offer_audit_test_'.$key);
  $marker='/private/tmp/weconnect-web-'.posix_geteuid().'/offer-operation-'.$key.'.json';
- if(is_file($marker)){$old=json_decode(file_get_contents($marker),true);$pdo->prepare('UPDATE users SET wenzel_contact_id=? WHERE id=1')->execute([$old['contact']]);unlink($marker);}
+ if(is_file($marker)){$old=json_decode(file_get_contents($marker),true);$pdo->prepare('UPDATE users SET wenzel_contact_id=? WHERE id=1')->execute([$old['contact']]);$pdo->prepare("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=1 AND scope_code='offers.delivery.reconcile'")->execute();if($old['reconcile_grant']!==null)$pdo->prepare("INSERT INTO tenant_user_permission_overrides(user_id,tenant_id,scope_code,access_level) VALUES(1,1,'offers.delivery.reconcile',?)")->execute([(int)$old['reconcile_grant']]);unlink($marker);}
  $s=$pdo->prepare('SELECT id FROM customers WHERE name=?');$s->execute([$name]);
  foreach($s->fetchAll(PDO::FETCH_COLUMN) as $customer){
   $pdo->beginTransaction();$q=$pdo->prepare('SELECT id FROM offers WHERE customer_id=?');$q->execute([$customer]);
   foreach($q->fetchAll(PDO::FETCH_COLUMN) as $id){
    $paths=$pdo->prepare('SELECT file_path FROM offer_documents WHERE offer_id=? AND is_immutable=1');$paths->execute([$id]);
    foreach($paths->fetchAll(PDO::FETCH_COLUMN) as $path){if(preg_match('~^storage/offer_pdf_archive/[0-9]{4}/[0-9]{2}/'.(int)$id.'/[a-z0-9_-]+\.pdf$~D',$path))@unlink('/private/tmp/weconnect-web-'.posix_geteuid().'/site/'.$path);}
-   foreach(['tenant_offer_deliveries','tenant_offer_approval_documents','offer_approvals','offer_documents'] as $table)$pdo->prepare("DELETE FROM $table WHERE offer_id=?")->execute([$id]);
+	   if(App\Core\DatabaseSchema::tableExists($pdo,'tenant_offer_customer_links')){$links=$pdo->prepare('SELECT id,storage_path FROM tenant_offer_customer_links WHERE offer_id=?');$links->execute([$id]);foreach($links->fetchAll() as $link){if(App\Core\DatabaseSchema::tableExists($pdo,'tenant_offer_customer_link_deliveries'))$pdo->prepare('DELETE FROM tenant_offer_customer_link_deliveries WHERE link_id=?')->execute([$link['id']]);$pdo->prepare('DELETE FROM tenant_offer_customer_link_accesses WHERE link_id=?')->execute([$link['id']]);if(preg_match('~^[0-9]{4}/[0-9]{2}/'.(int)$id.'/[a-f0-9]{48}\.pdf$~D',$link['storage_path']))@unlink('/private/tmp/weconnect-web-'.posix_geteuid().'/site/storage/offer_public_documents/'.$link['storage_path']);}$pdo->prepare('DELETE FROM tenant_offer_customer_links WHERE offer_id=?')->execute([$id]);}
+	   foreach(['tenant_offer_internal_deliveries','tenant_offer_deliveries','tenant_offer_approval_documents','offer_approvals','offer_documents'] as $table)if(App\Core\DatabaseSchema::tableExists($pdo,$table))$pdo->prepare("DELETE FROM $table WHERE offer_id=?")->execute([$id]);
    foreach(['offer_freight_matrix_cells','offer_freight_matrix_rows'] as $table)$pdo->prepare("DELETE FROM $table WHERE offer_matrix_id IN (SELECT id FROM offer_freight_matrices WHERE offer_id=?)")->execute([$id]);
    $pdo->prepare('DELETE FROM offer_freight_matrices WHERE offer_id=?')->execute([$id]);
    foreach(['tenant_offer_workflow_audit','tenant_offer_creators','tenant_offer_assignments','offer_contact_assignments','offer_customer_contacts'] as $table)$pdo->prepare("DELETE FROM $table WHERE ".($table==='tenant_offer_creators'||str_starts_with($table,'tenant_')?'offer_id':'offer_id')."=?")->execute([$id]);

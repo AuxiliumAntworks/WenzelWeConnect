@@ -47,6 +47,25 @@
         });
     }, 220);
   }
+  var country = document.getElementById('customerCountryFilter');
+  var region = document.getElementById('customerRegionFilter');
+  function syncRegions() {
+    if (!country || !region) return;
+    Array.from(region.options).forEach(function (option) {
+      var available = !option.value || !country.value || option.dataset.country === country.value;
+      option.hidden = !available;
+      option.disabled = !available;
+    });
+    if (region.selectedOptions.length && region.selectedOptions[0].disabled) {
+      region.value = '';
+      region.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+  }
+  if (country) country.addEventListener('change', syncRegions);
+  syncRegions();
+  form.querySelectorAll('[data-customer-address-search]').forEach(function (field) {
+    field.addEventListener('input', function () { run(true); });
+  });
   input.addEventListener('input', function () { clearAlphabet(); run(true); });
   form.querySelectorAll('select, input[type="checkbox"], input[type="date"]').forEach(function (field) {
     field.addEventListener('change', function () { run(true); });

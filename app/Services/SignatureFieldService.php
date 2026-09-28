@@ -62,6 +62,7 @@ final class SignatureFieldService
     public static function logoOptions(PDO $pdo): array {
         $options = [
             '/system/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo' => 'Design: Logo Standard',
+            '/asset/mail-logo' => 'Design: Logo für Mail',
             '/system/asset?key=main_logo_dark&fallback=%2Fasset%2Fpublic-logo-dark' => 'Design: Logo dunkle Navbar',
             '/asset/portal-logo' => 'Design: Kundenportal-Logo',
             '/asset/public-logo' => 'Fallback: Public Logo',

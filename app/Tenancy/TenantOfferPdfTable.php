@@ -21,7 +21,7 @@ final class TenantOfferPdfTable
         foreach(['table_headers','table_rows'] as $key){
             if((!array_key_exists($key,$data)||$data[$key]===null||$data[$key]===''||$data[$key]===[])&&array_key_exists($key,$defaults))$data[$key]=$defaults[$key];
         }
-        return $this->renderGrid($data['table_headers']??[],$data['table_rows']??[]);
+        return $this->renderGrid($data['table_headers']??[],$data['table_rows']??[],OfferBlockEditorRegistry::isAdditionalCosts($block)||OfferBlockEditorRegistry::isLengthSurcharge($block));
     }
 
     public function renderGrid(mixed $headers,mixed $rows,bool $headerDivider = false): string

@@ -303,7 +303,7 @@ final class OfferContactDataService
             if ($fallbackRows) {
                 $hasDepartmentMail = OfferContactAreaService::orderMailContextsForDispatchers(Database::pdo(), array_column(
                     OfferContactAssignmentService::contactsByRole($offerId, 'dispatcher'), 'id'
-                ));
+                ), false, OfferContactDepartmentService::stored(Database::pdo(),$offerId)['dispatcher']??[]);
                 $dispatcherRows = $hasDepartmentMail ? OfferContactAssignmentService::dispatcherBookingContacts($offerId) : [];
                 return array_merge($fallbackRows, $dispatcherRows, $warehouseBookingRows);
             }

@@ -15,7 +15,7 @@ final class PublicOfferAssetController
     }
     public function download(): void
     {
-        if(\App\Tenancy\OfferReadMode::enabled()){\App\Tenancy\TenantPublicOfferAccess::headers();http_response_code(403);return;}
+        if(\App\Tenancy\OfferReadMode::enabled()){echo (new TenantPublicOfferController())->download();return;}
         $pdo=Database::pdo();$offer=OfferPortalTokenService::find($pdo,(string)($_GET['token']??''));
         if(!$offer){http_response_code(404);echo 'Angebot nicht gefunden oder Link nicht mehr aktiv.';return;}
         try {

@@ -39,6 +39,18 @@
             var file = input.files && input.files[0];
             var target = document.getElementById(input.getAttribute('data-preview-target'));
             if (!file || !target) return;
+            if (target.hasAttribute('data-mail-logo-preview')) {
+                target.querySelectorAll('[data-mail-logo-sample]').forEach(function (sample) {
+                    var previewUrl = URL.createObjectURL(file);
+                    var preview = document.createElement('img');
+                    preview.alt = 'Neues Logo für Mail';
+                    preview.style.cssText = 'width:min(220px,80%);height:72px;object-fit:contain';
+                    preview.onload = preview.onerror = function () { URL.revokeObjectURL(previewUrl); };
+                    preview.src = previewUrl;
+                    sample.replaceChildren(preview);
+                });
+                return;
+            }
             var url = URL.createObjectURL(file);
             var image = document.createElement('img');
             image.alt = 'Neue Icon-Vorschau';

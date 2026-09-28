@@ -15,6 +15,24 @@ final class CustomerListService
         $source=new \App\Tenancy\TenantCustomerQuerySource($tenant);
         $q = trim((string)($input['q'] ?? ''));
         $status = trim((string)($input['status'] ?? ''));
+        $addressFilters = [];
+        foreach (['zip'=>'PLZ', 'city'=>'Ort', 'country_code'=>'Land', 'region_id'=>'Bundesland'] as $field => $label) {
+            if (isset($input[$field]) && !is_string($input[$field]) && !is_int($input[$field])) {
+                throw new InvalidArgumentException('Bitte einen gültigen Wert für '.$label.' eingeben.');
+            }
+            $addressFilters[$field] = trim((string)($input[$field] ?? ''));
+            if (mb_strlen($addressFilters[$field], 'UTF-8') > 255) {
+                throw new InvalidArgumentException('Die Eingabe für '.$label.' ist zu lang.');
+            }
+        }
+        $addressFilters['country_code'] = strtoupper($addressFilters['country_code']);
+        if ($addressFilters['country_code'] !== '' && !preg_match('/^[A-Z]{2}$/D', $addressFilters['country_code'])) {
+            throw new InvalidArgumentException('Bitte ein gültiges Land auswählen.');
+        }
+        if ($addressFilters['region_id'] !== '' && (!ctype_digit($addressFilters['region_id']) || strlen($addressFilters['region_id']) > 10 || (int)$addressFilters['region_id'] <= 0)) {
+            throw new InvalidArgumentException('Bitte ein gültiges Bundesland auswählen.');
+        }
+
         $tagIds = array_values(array_unique(array_filter(array_map('intval', (array)($input['tag_ids'] ?? [])), static fn (int $id): bool => $id > 0)));
         $legacyTagId = max(0, (int)($input['tag_id'] ?? 0));
         if ($legacyTagId > 0 && !in_array($legacyTagId, $tagIds, true)) { $tagIds[] = $legacyTagId; }
@@ -59,6 +77,16 @@ final class CustomerListService
             $like = '%'.$q.'%';
             foreach ([':q_name',':q_main',':q_uid',':q_city',':q_system',':q_sn_customer',':q_sn_address'] as $parameter) { $params[$parameter] = $like; }
             if ($customerTagsReady) { $params[':q_tag'] = $like; }
+        }
+        foreach (['zip', 'city'] as $field) {
+            if ($addressFilters[$field] === '') { continue; }
+            $where[] = "c.".$field." LIKE :address_".$field." ESCAPE '!'";
+            $params[':address_'.$field] = '%'.strtr($addressFilters[$field], ['!'=>'!!', '%'=>'!%', '_'=>'!_']).'%';
+        }
+        foreach (['country_code', 'region_id'] as $field) {
+            if ($addressFilters[$field] === '') { continue; }
+            $where[] = 'c.'.$field.'=:address_'.$field;
+            $params[':address_'.$field] = $addressFilters[$field];
         }
         if ($status !== '') { $where[] = $source->field('status').'=:status'; $params[':status'] = $status; }
         if ($customerTagsReady && $tagIds !== []) {
@@ -117,6 +145,9 @@ final class CustomerListService
         $customers = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         return [
+            'addressFilters' => $addressFilters,
+            'countryOptions' => CountryCatalogService::options($pdo, false),
+            'regionOptions' => CountryRegionService::options($pdo),
             'tenantContext'=>$tenantContext,
             'salesContactId' => $salesContactId,
             'createdSince' => $createdSince,

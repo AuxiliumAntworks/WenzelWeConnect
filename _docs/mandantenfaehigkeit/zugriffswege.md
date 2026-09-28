@@ -256,12 +256,14 @@ Erhebung: ausschließlich `app/Http/Router.php` laden, `app/Http/routes.php` ein
 | main | GET | `/admin/offers/reuse-logistics` | [OfferController](../../app/Http/Controller/OfferController.php)::reuseLogistics | `offers.edit` | Z02 | G + M |
 | main | POST | `/admin/offers/reuse-logistics` | [OfferController](../../app/Http/Controller/OfferController.php)::reuseLogistics | `offers.edit` | Z02 | G + M |
 | main | GET | `/admin/offers/reuse-logistics-targets` | [OfferController](../../app/Http/Controller/OfferController.php)::reuseLogisticsTargets | `offers.edit` | Z02 | G + M |
-| main | GET | `/admin/offers/send-internal-mail` | [OfferController](../../app/Http/Controller/OfferController.php)::sendInternalMail | `offers.mail` | Z02 | G + M |
-| main | POST | `/admin/offers/send-internal-mail` | [OfferController](../../app/Http/Controller/OfferController.php)::sendInternalMail | `offers.mail` | Z02 | G + M |
+| main | GET | `/system/offers/send-internal-mail` | [TenantOfferInternalDeliveryController](../../app/Http/Controller/TenantOfferInternalDeliveryController.php)::index | `offers.mail`; Mandanten-, Objekt- und `action.offers.internal.send`-Prüfung | Z02 | M |
+| main | POST | `/system/offers/send-internal-mail` | [TenantOfferInternalDeliveryController](../../app/Http/Controller/TenantOfferInternalDeliveryController.php)::index | `offers.mail`; signierter Arbeitsbereich, CSRF, Mandanten-/Objekt-/Empfängerprüfung | Z02 | M |
+| main | POST | `/system/offers/send-internal-mail/reconcile` | [TenantOfferInternalDeliveryController](../../app/Http/Controller/TenantOfferInternalDeliveryController.php)::reconcile | zusätzlich `offers.delivery.reconcile` Stufe 3 und Pflichtbegründung | Z02 | M |
 | main | GET | `/admin/offers/send-link-mail` | [OfferController](../../app/Http/Controller/OfferController.php)::sendLinkMail | `offers.mail` | Z02 | G + M |
 | main | POST | `/admin/offers/send-link-mail` | [OfferController](../../app/Http/Controller/OfferController.php)::sendLinkMail | `offers.mail` | Z02 | G + M |
-| main | GET | `/admin/offers/send-mail` | [OfferController](../../app/Http/Controller/OfferController.php)::sendMail | `offers.mail` | Z02 | G + M |
-| main | POST | `/admin/offers/send-mail` | [OfferController](../../app/Http/Controller/OfferController.php)::sendMail | `offers.mail` | Z02 | G + M |
+| main | GET | `/system/offers/send-mail` | [TenantOfferOperationController](../../app/Http/Controller/TenantOfferOperationController.php)::mail | `offers.mail`; Mandanten-, Objekt- und `action.offers.pdf.send`-Prüfung | Z02 | M |
+| main | POST | `/system/offers/send-mail` | [TenantOfferOperationController](../../app/Http/Controller/TenantOfferOperationController.php)::mail | `offers.mail`; Mandanten-, Objekt- und `action.offers.pdf.send`-Prüfung | Z02 | M |
+| main | POST | `/system/offers/send-mail/reconcile` | [TenantOfferOperationController](../../app/Http/Controller/TenantOfferOperationController.php)::reconcile | zusätzlich `offers.delivery.reconcile` Stufe 3, signierter Arbeitsbereich und Pflichtbegründung | Z02 | M |
 | main | GET | `/admin/offers/services` | [OfferSettingsController](../../app/Http/Controller/OfferSettingsController.php)::legacyServices | `offers.services` | Z02 | G + M |
 | main | POST | `/admin/offers/services` | [OfferSettingsController](../../app/Http/Controller/OfferSettingsController.php)::legacyServices | `offers.services` | Z02 | G + M |
 | main | GET | `/admin/offers/settings` | [OfferSettingsController](../../app/Http/Controller/OfferSettingsController.php)::numbering | `offers.templates` | Z02 | G + M |
@@ -503,6 +505,8 @@ Erhebung: ausschließlich `app/Http/Router.php` laden, `app/Http/routes.php` ein
 | main | GET | `/admin/tenders/edit` | [TenderController](../../app/Http/Controller/TenderController.php)::edit | `tenders.edit` | Z02 | G + M |
 | main | POST | `/admin/tenders/edit` | [TenderController](../../app/Http/Controller/TenderController.php)::edit | `tenders.edit` | Z02 | G + M |
 | main | GET | `/admin/tenders/final-documents-mail` | [TenderController](../../app/Http/Controller/TenderController.php)::finalDocumentsMail | `tenders.view` | Z02 | G + M |
+| main | GET | `/system/tenders/public-links` | [TenantTenderPublicLinkController](../../app/Http/Controller/TenantTenderPublicLinkController.php)::index | `tenders.view` | Z02 | M + F |
+| main | POST | `/system/tenders/public-links` | [TenantTenderPublicLinkController](../../app/Http/Controller/TenantTenderPublicLinkController.php)::index | `tenders.view` + fachliche Schreib-/Linkprüfung | Z02 | M + F |
 | main | GET | `/admin/tenders/message-attachment-download` | [TenderController](../../app/Http/Controller/TenderController.php)::messageAttachmentDownload | `tenders.view` | Z04 | M + F |
 | main | POST | `/admin/tenders/note-create` | [TenderController](../../app/Http/Controller/TenderController.php)::noteCreate | `tenders.edit` | Z02 | G + M |
 | main | POST | `/admin/tenders/note-delete` | [TenderController](../../app/Http/Controller/TenderController.php)::noteDelete | `tenders.edit` | Z02 | G + M |
@@ -660,6 +664,9 @@ Erhebung: ausschließlich `app/Http/Router.php` laden, `app/Http/routes.php` ein
 | main | GET | `/storage/fonts/*` | [PublicAssetController](../../app/Http/Controller/PublicAssetController.php)::font | `@public` | Z06 | G + M + F |
 | main | GET | `/tender/final-document` | [TenderController](../../app/Http/Controller/TenderController.php)::publicFinalDocument | `@public` | Z05 | M + F |
 | main | GET | `/tender/final-documents` | [TenderController](../../app/Http/Controller/TenderController.php)::publicFinalDocuments | `@public` | Z05 | M + F |
+| main | GET | `/tender/package` | [TenantTenderPublicLinkController](../../app/Http/Controller/TenantTenderPublicLinkController.php)::page | `@public` | Z05 | M + F |
+| main | POST | `/tender/package-access` | [TenantTenderPublicLinkController](../../app/Http/Controller/TenantTenderPublicLinkController.php)::access | `@public` | Z05 | M + F |
+| main | GET | `/tender/package-download` | [TenantTenderPublicLinkController](../../app/Http/Controller/TenantTenderPublicLinkController.php)::download | `@public` | Z05 | M + F |
 | main | GET | `/tender/info-document` | [TenderController](../../app/Http/Controller/TenderController.php)::publicInfoDocument | `@public` | Z05 | M + F |
 | main | GET | `/tender/request` | [TenderController](../../app/Http/Controller/TenderController.php)::publicRequest | `@public` | Z05 | M + F |
 | main | POST | `/tender/request` | [TenderController](../../app/Http/Controller/TenderController.php)::publicRequest | `@public` | Z05 | M + F |
@@ -762,3 +769,11 @@ Diese Dateien können wegen der `-f`/`-d`-Regeln in `public/.htaccess` direkt er
 | [public/cron/shippingnet-companies-worker/index.php](../../public/cron/shippingnet-companies-worker/index.php) | Cron-/CLI-Wrapper | Z07; Schlüssel und Jobkontext, beide Aufrufarten prüfen. |
 | [public/index.php](../../public/index.php) | Technischer Frontcontroller | Z01/Z02; Kontext vor fachlicher Verarbeitung. |
 | [public/signatur/index.php](../../public/signatur/index.php) | Separater Kontakttool-Bootstrap | Z06; eigene Oberfläche, Firmenprofil und öffentliche Projektion. |
+## Sichere Angebots-Kundenlinks, 28.09.2026
+
+- Intern: `GET/POST /system/offers/send-link-mail` über `TenantOfferPublicLinkController`, bestehendes Routerrecht `offers.mail`, wirksames Recht `action.offers.link.send`, aktiver Arbeitsmandant und Angebotsobjektprüfung. Anlage und Widerruf verwenden CSRF, signierten Arbeitsbereich, Angebotsfingerabdruck und wiederholungsfeste Anfragekennungen.
+- Extern: `GET /angebot?link=<id>#token=<secret>` gibt das Fragment nicht an den Server weiter. Das Frontend tauscht es über `POST /angebot/access` gegen eine 30 Minuten gültige Sitzung. `GET /angebot/download?link=<id>` akzeptiert nur diese Sitzung und prüft Domain, aktiven Mandanten/Arbeitsbereich, Ablauf, Widerruf, unveränderlichen Archivbeleg, Dateipfad, Größe und SHA-256 erneut.
+- Der Linkinhalt ist eine geschützte Kopie genau des freigegebenen PDF-Archivstands. Empfänger stammen ausschließlich aus aktiven Ansprechpartnern des Angebotskunden. Fremde Kontakte, Mandanten und Domains werden abgewiesen.
+- Versand: `POST /system/offers/send-link-mail/deliver` ist ausschließlich unmittelbar nach der einmaligen Tokenanzeige möglich. Der Dienst verwendet die Mailkonfiguration des aktiven Mandanten und speichert vor dem Transport einen Einmalversuch. Token und Nachrichtentext werden nicht persistiert. `POST …/reconcile` klärt ungewisse Ergebnisse mit `offers.delivery.reconcile`, Pflichtgrund und Audit; ein automatischer Wiederholungsversand findet nicht statt.
+- Das Token wird nur einmal angezeigt und ausschließlich gehasht gespeichert. Zugriffsnachweise enthalten Zeitpunkt, Ereignis und ein HMAC-basiertes Clientmerkmal, keine IP-Adresse, Browserkennung oder Token im Klartext.
+- Der frühere Pilot mit `offers.public_access_token` bleibt getrennt und wird weder übernommen noch automatisch reaktiviert. Kundenrückmeldungen und Kontaktfotos bleiben im Mandantenmodus gesperrt.

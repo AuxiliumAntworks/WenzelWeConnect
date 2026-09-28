@@ -12,6 +12,28 @@ final class TenantOfferDelivery
 {
     public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?MailTransport $transport=null) {}
 
+    public function allowedToReconcile(int $actor,int $tenant,int $offer): bool
+    {
+        $filter=TenantScopeReadFilter::forUser($actor,$tenant,'offers.delivery.reconcile','offer_delivery_',3);
+        $s=$this->pdo->prepare('SELECT '.$filter['where']);$s->execute($filter['params']);
+        if(!$s->fetchColumn())return false;
+        try{(new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,'pdf.send');return true;}
+        catch(DomainException){return false;}
+    }
+
+    public function history(int $actor,int $tenant,int $offer): array
+    {
+        (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,'pdf.send');
+        $s=$this->pdo->prepare('SELECT d.id,d.status,d.recipient,d.subject,d.created_at,d.completed_at,d.reconciliation,d.reconciliation_reason,d.reconciled_at,a.name AS actor_name,r.name AS reconciled_by_name FROM tenant_offer_deliveries d LEFT JOIN users a ON a.id=d.actor_id LEFT JOIN users r ON r.id=d.reconciled_by WHERE d.tenant_id=? AND d.offer_id=? ORDER BY d.id DESC');
+        $s->execute([$tenant,$offer]);return $s->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public static function reconcilable(array $delivery): bool
+    {
+        if(($delivery['status']??'')==='uncertain')return true;
+        return ($delivery['status']??'')==='sending'&&strtotime((string)($delivery['created_at']??''))<=time()-900;
+    }
+
     public function send(int $actor,int $tenant,int $offer,string $expected,string $request,array $input): string
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$request))throw new \InvalidArgumentException('Ungültiger Versandauftrag.');
@@ -59,5 +81,38 @@ final class TenantOfferDelivery
             error_log('Tenant offer delivery needs reconciliation: '.$tenant.'/'.$offer.' '.get_class($error));
             return 'uncertain';
         }
+    }
+
+    public function reconcile(int $actor,int $tenant,int $offer,int $delivery,string $resolution,string $reason,string $request): string
+    {
+        $reason=trim($reason);
+        if($delivery<1||!in_array($resolution,['confirmed_sent','confirmed_failed'],true)||!preg_match('/^[a-f0-9]{32}$/D',$request)||$reason===''||!mb_check_encoding($reason,'UTF-8')||mb_strlen($reason)>1000||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$reason))throw new \InvalidArgumentException('Klärung und Begründung prüfen (maximal 1.000 Zeichen).');
+        $payload=hash('sha256',json_encode([$offer,$delivery,$resolution,$reason],JSON_THROW_ON_ERROR));$archive=null;
+        if($this->pdo->inTransaction())throw new \LogicException('Reconciliation owns transaction.');
+        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
+        try{
+            if(!$this->allowedToReconcile($actor,$tenant,$offer))throw new DomainException('Kein Recht, einen Angebotsversand zu klären.');
+            $offerRow=(new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,'pdf.send',true);
+            $s=$this->pdo->prepare('SELECT * FROM tenant_offer_deliveries WHERE id=? AND tenant_id=? AND offer_id=? FOR UPDATE');$s->execute([$delivery,$tenant,$offer]);$row=$s->fetch(PDO::FETCH_ASSOC);
+            if(!$row)throw new DomainException('Versandversuch nicht verfügbar.');
+            if((string)($row['reconciliation_request_key']??'')===$request){
+                if(!is_string($row['reconciliation_payload_hash']??null)||!hash_equals($row['reconciliation_payload_hash'],$payload))throw new PermissionConflict('Klärungsformular bereits anders verwendet.');
+                $this->pdo->commit();return (string)$row['status'];
+            }
+            if(!self::reconcilable($row))throw new DomainException('Dieser Versandversuch ist nicht oder noch nicht klärbar.');
+            $status=$resolution==='confirmed_sent'?'sent':'failed';$document=(int)$row['document_id'];$sha256=null;
+            if($resolution==='confirmed_sent'){
+                if(($offerRow['approval_status']??'')!=='approved'||!in_array($offerRow['status'],['approved','sent'],true))throw new PermissionConflict('Der freigegebene Angebotsstand ist nicht mehr aktiv.');
+                $pdf=(new TenantOfferArchive($this->pdo,$this->root))->forWorkflow($actor,$tenant,$offer,$document,'pdf.send');$sha256=hash('sha256',$pdf);
+                $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);$document=$archive->append($actor,$tenant,$offer,'sent',$pdf);
+                $s=$this->pdo->prepare("UPDATE offers SET status='sent',sent_at=COALESCE(sent_at,NOW()),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=? AND approval_status='approved' AND status IN ('approved','sent')");
+                $s->execute([$actor,$tenant,$offer]);if($s->rowCount()!==1)throw new PermissionConflict('Der Angebotsstand wurde inzwischen geändert.');
+            }
+            $s=$this->pdo->prepare('UPDATE tenant_offer_deliveries SET status=?,document_id=?,reconciled_by=?,reconciliation=?,reconciliation_reason=?,reconciliation_request_key=?,reconciliation_payload_hash=?,reconciled_at=NOW(6),completed_at=NOW(6) WHERE id=?');
+            $s->execute([$status,$document,$actor,$resolution,$reason,$request,$payload,$delivery]);
+            $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit(tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES(?,?,?,?,?,?,?)')
+                ->execute([$tenant,$offer,$actor,'pdf.send.reconcile',$request,json_encode(['delivery_id'=>$delivery,'status'=>$row['status']],JSON_THROW_ON_ERROR),json_encode(['delivery_id'=>$delivery,'resolution'=>$resolution,'status'=>$status,'document_id'=>$document,'sha256'=>$sha256],JSON_THROW_ON_ERROR)]);
+            $this->pdo->commit();if($archive)$archive->committed();return $status;
+        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();if($archive)$archive->rollback();throw $error;}
     }
 }

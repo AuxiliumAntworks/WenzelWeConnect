@@ -24,7 +24,7 @@ final class CustomerListTestPdo extends \Pdo\Sqlite
 }
 function customerListFixture():CustomerListTestPdo {
     $pdo=new CustomerListTestPdo();
-    $pdo->exec('CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT,main_customer_number TEXT,uid_number TEXT,city TEXT,street TEXT,zip TEXT,country_code TEXT,phone TEXT,email TEXT,status TEXT,created_at TEXT,default_sales_contact_id INTEGER)');
+    $pdo->exec('CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT,main_customer_number TEXT,uid_number TEXT,city TEXT,street TEXT,zip TEXT,country_code TEXT,phone TEXT,email TEXT,status TEXT,created_at TEXT,default_sales_contact_id INTEGER,region_id INTEGER)');
     $pdo->exec('CREATE TABLE wenzel_contacts(id INTEGER PRIMARY KEY,name TEXT,is_active INTEGER,is_sales INTEGER)');
     $pdo->exec('CREATE TABLE customer_system_numbers(customer_id INTEGER,system_code TEXT,customer_number TEXT)');
     $pdo->exec('CREATE TABLE customer_external_ids(customer_id INTEGER,source TEXT,is_active INTEGER,source_customer_number TEXT,external_address_id TEXT)');
@@ -32,7 +32,7 @@ function customerListFixture():CustomerListTestPdo {
     $pdo->exec('CREATE TABLE customer_tag_assignments(customer_id INTEGER,tag_id INTEGER)');
     $pdo->exec("INSERT INTO wenzel_contacts VALUES(11,'Jörg Müller',1,1),(12,'Özlem Groß',1,1),(13,'Ehemaliger Außendienst',0,1)");
     $pdo->exec("INSERT INTO customer_tags VALUES(1,'Logistik','#82BC21',1,1,''),(2,'Neukunde','#123456',2,1,'')");
-    $insert=$pdo->prepare('INSERT INTO customers VALUES(:id,:name,:number,:uid,:city,:street,:zip,:country,:phone,:email,:status,:created,:sales)');
+    $insert=$pdo->prepare('INSERT INTO customers(id,name,main_customer_number,uid_number,city,street,zip,country_code,phone,email,status,created_at,default_sales_contact_id) VALUES(:id,:name,:number,:uid,:city,:street,:zip,:country,:phone,:email,:status,:created,:sales)');
     foreach([
         [1,'Äpfel & Söhne','2026-09-09 00:00:00',11,'active'],
         [2,'Alt GmbH','2026-09-08 23:59:59',11,'active'],
@@ -44,5 +44,16 @@ function customerListFixture():CustomerListTestPdo {
     $pdo->exec("INSERT INTO customer_system_numbers VALUES(1,'TL','001'),(1,'TL','002')");
     $pdo->exec("INSERT INTO customer_external_ids VALUES(1,'shippingnet',1,'0003','AB-01'),(1,'shippingnet',1,'0003','AB-01')");
     $pdo->exec('INSERT INTO customer_tag_assignments VALUES(1,1),(1,2),(2,1),(3,2)');
+    return $pdo;
+}
+
+function customerAddressListFixture(): CustomerListTestPdo {
+    $pdo = customerListFixture();
+    $pdo->exec('CREATE TABLE freight_country_regions(id INTEGER PRIMARY KEY,country_code TEXT,region_code TEXT,name TEXT,is_active INTEGER,sort_order INTEGER)');
+    $pdo->exec("INSERT INTO freight_country_regions VALUES(1,'AT','6','Steiermark',1,1),(2,'AT','9','Wien',1,2),(3,'DE','BY','Bayern',1,3)");
+    $pdo->exec("UPDATE customers SET zip='8010',city='Graz',region_id=1 WHERE id IN (1,3)");
+    $pdo->exec("UPDATE customers SET zip='1010',city='Wien',region_id=2 WHERE id=2");
+    $pdo->exec("UPDATE customers SET zip='80331',city='München',country_code='DE',region_id=3 WHERE id=4");
+    $pdo->exec("UPDATE customers SET zip='08000',city='Ort_100%',country_code='PL' WHERE id=5");
     return $pdo;
 }

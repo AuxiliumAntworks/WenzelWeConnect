@@ -1,5 +1,13 @@
 # Unternehmensadressen verwalten
 
+## Unternehmensliste nach Adresse filtern
+
+Unter **Unternehmen → Suche & Filter** stehen PLZ, Ort, Land und Bundesland zur Verfügung. PLZ und Ort suchen nach Teilbegriffen in der Hauptadresse des Unternehmens; führende Nullen bleiben erhalten. Land wird über die gemeinsame Länder-Livesuche gewählt. Bundesländer/Regionen können auch ohne Land ausgewählt werden; nach einer Länderauswahl stehen nur passende Regionen zur Verfügung. Ein Länderwechsel entfernt eine nicht mehr passende Bundeslandauswahl. Unternehmen ohne zugeordnetes Bundesland erscheinen nur bei ungefilterter Bundeslandauswahl.
+
+Die vier Filter werden miteinander und mit den bisherigen Filtern kombiniert. Livesuche, Sortierung, Alphabet, Seitenwechsel, gespeicherte Filter und **Ergebnis als Excel** übernehmen sie. **Suche zurücksetzen** entfernt sie wieder. Die Suche bezieht sich auf Unternehmensstammdaten, nicht auf zusätzliche Lade-/Lieferadressen.
+
+Bereitstellung: `CustomerListService`, `AdminFilterRouteService`, `app/Views/customers/index.php` und `public/assets/admin/customer-list.js` (Version 3) sowie `public/assets/admin/mobile-entity-lists.css` (Version 15) gemeinsam ausliefern. Die Unternehmensebene der Filter liegt über den folgenden Aktionsbuttons, damit Auswahllisten anklickbar bleiben. Die vorhandenen Länder-/Bundeslandkataloge und `customers.region_id` werden genutzt; keine neue Migration oder Route.
+
 ## Routen im Register Adressen
 
 Gespeicherte Unternehmensrouten stehen unter **Adressen**, unmittelbar nach der Adressliste. Der separate Reiter „Routen“ entfällt. Die Routen-Kachel in der Übersicht und bisherige Links mit `#customer-routes` oder `#customer-tab-routes` öffnen weiterhin diesen Bereich. Bei schmalen Fenstern bricht die Unternehmensregisterleiste um; horizontales Scrollen ist nicht erforderlich. Routenfunktionen und Berechtigungen bleiben unverändert.

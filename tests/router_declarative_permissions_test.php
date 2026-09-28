@@ -193,6 +193,7 @@ foreach ($offerRouteExpectations as [$method, $path, $handler, $access]) {
     $migrated=[
         '/system/offers/pdf-download'=>[\App\Http\Controller\TenantOfferPdfController::class,'download','offers.view'],
         '/system/offers/send-mail'=>[\App\Http\Controller\TenantOfferOperationController::class,'mail','offers.mail'],
+        '/system/offers/send-link-mail'=>[\App\Http\Controller\TenantOfferPublicLinkController::class,'index','offers.mail'],
         '/system/offers/approval/request'=>[\App\Http\Controller\TenantOfferOperationController::class,'request','offers.edit'],
         '/system/offers/approval/approve'=>[\App\Http\Controller\TenantOfferOperationController::class,'approve','offers.edit'],
         '/system/offers/approval/reject'=>[\App\Http\Controller\TenantOfferOperationController::class,'reject','offers.edit'],
@@ -214,6 +215,14 @@ foreach ($offerRouteExpectations as [$method, $path, $handler, $access]) {
     if (($definition['access'] ?? null) !== $access) {
         $fail($method.' '.$path.' must require '.$access);
     }
+}
+
+foreach ([
+    ['/system/offers/send-link-mail/deliver', 'deliver'],
+    ['/system/offers/send-link-mail/reconcile', 'reconcile'],
+] as [$path, $handler]) {
+    $definition=$routes['POST'][$path]??null;
+    if(!is_array($definition)||($definition['handler']??null)!==[\App\Http\Controller\TenantOfferPublicLinkController::class,$handler]||($definition['access']??null)!=='offers.mail'||($definition['tenantReady']??false)!==true)$fail('POST '.$path.' must be a tenant-ready offers.mail route');
 }
 
 $offerSettingsRouteExpectations = [
@@ -295,13 +304,16 @@ foreach (['GET', 'POST'] as $method) {
 foreach (['GET', 'POST'] as $method) {
     $sendInternalMail = $routes[$method]['/system/offers/send-internal-mail'] ?? null;
     if (!is_array($sendInternalMail)) { $fail($method.' /system/offers/send-internal-mail must be declaratively registered'); }
-    if (($sendInternalMail['handler'] ?? null) !== [OfferController::class, 'sendInternalMail']) {
-        $fail($method.' /system/offers/send-internal-mail must use OfferController::sendInternalMail');
+    if (($sendInternalMail['handler'] ?? null) !== [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'index']) {
+        $fail($method.' /system/offers/send-internal-mail must use TenantOfferInternalDeliveryController::index');
     }
     if (($sendInternalMail['access'] ?? null) !== 'offers.mail') {
         $fail($method.' /system/offers/send-internal-mail must require offers.mail');
     }
+    if (($sendInternalMail['tenantReady'] ?? false) !== true) { $fail($method.' /system/offers/send-internal-mail must be tenant ready'); }
 }
+$internalReconcile=$routes['POST']['/system/offers/send-internal-mail/reconcile']??null;
+if(!is_array($internalReconcile)||($internalReconcile['handler']??null)!==[\App\Http\Controller\TenantOfferInternalDeliveryController::class,'reconcile']||($internalReconcile['access']??null)!=='offers.mail'||($internalReconcile['tenantReady']??false)!==true)$fail('Internal offer reconciliation route must be declarative and tenant ready');
 
 $offerTrash = $routes['GET']['/system/offers/trash'] ?? null;
 if (!is_array($offerTrash)) { $fail('GET /system/offers/trash must be declaratively registered'); }

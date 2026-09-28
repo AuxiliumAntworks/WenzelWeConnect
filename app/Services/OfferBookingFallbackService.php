@@ -43,7 +43,7 @@ final class OfferBookingFallbackService
             $stmt->execute([':id'=>$offerId]);
             $ids = array_values(array_unique(array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [])));
         }
-        $contexts = OfferContactAreaService::orderMailContextsForDispatchers($pdo, $ids, true);
+        $contexts = OfferContactAreaService::orderMailContextsForDispatchers($pdo, $ids, true, OfferContactDepartmentService::stored($pdo,$offerId)['dispatcher']??[]);
         $names = [];
         foreach ($contexts as $context) {
             if (trim((string)($context['email'] ?? '')) === '') {
@@ -51,7 +51,7 @@ final class OfferBookingFallbackService
             }
         }
         if (!$contexts) {
-            $areaIds = OfferContactAreaService::dispatcherAreaIds($pdo, $ids);
+            $areaIds = OfferContactAreaService::dispatcherAreaIds($pdo, $ids, OfferContactDepartmentService::stored($pdo,$offerId)['dispatcher']??[]);
             if ($areaIds && DatabaseSchema::tableExists($pdo, 'wenzel_contact_areas')) {
                 $stmt = $pdo->prepare('SELECT name FROM wenzel_contact_areas WHERE is_active=1 AND id IN ('.implode(',', array_fill(0, count($areaIds), '?')).') ORDER BY sort_order,name');
                 $stmt->execute($areaIds);

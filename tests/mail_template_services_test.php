@@ -42,12 +42,15 @@ mailCheck(str_contains($frame, 'Angebot &lt;Größe&gt;'), 'Subject escaped in f
 mailCheck(!str_contains($frame,'__WENZEL_NO_BADGE__') && !str_contains($frame,'text-transform:uppercase'), 'Explicit no-badge setting');
 mailCheck(str_contains($frame,'href="https://example.test/angebot?x=1&amp;y=2"'), 'Standalone URL rendered as escaped link');
 mailSame([$frame, true], SystemMailTemplateService::prepare('Subject', $frame, true), 'Repeated preparation does not duplicate wrapper');
+mailCheck(!str_contains($frame, 'background:#eef2f6;'), 'All system mails omit the gray outer background');
 [$offerFrame] = SystemMailTemplateService::prepare(
     'Angebot versendet: WEL26-00534 · langer Betreff',
     MailBadgeService::withBadge('<p>Angebot öffnen</p>', 'Neues Angebot'),
     true,
     ['customer'=>'Kunde & Partner <GmbH>', 'title'=>'Transportanfrage <Schwerte> // 3033510']
 );
+mailCheck(!str_contains($offerFrame, 'background:#eef2f6;'), 'New-offer mail has no gray outer background');
+mailCheck(str_contains($offerFrame, 'background:#111429;') && str_contains($offerFrame, 'background:#ffffff;'), 'Header and content backgrounds remain unchanged');
 mailCheck(str_contains($offerFrame, '>Neues Angebot</div>'), 'New offer badge rendered');
 mailCheck((bool)preg_match('~<h1[^>]*>Kunde &amp; Partner &lt;GmbH&gt;</h1>~', $offerFrame), 'Customer is the escaped heading');
 mailCheck(str_contains($offerFrame, 'Transportanfrage &lt;Schwerte&gt; // 3033510</p>'), 'Offer designation is a separate escaped line');

@@ -102,6 +102,8 @@ final class OfferServiceOptionsRenderer
             if ($minimum !== '') { $label .= ', mind. € ' . self::priceDisplay($minimum); }
         } elseif ($mode === 'percent') {
             $label = $displayValue . ' % je Lieferung';
+        } elseif ($mode === 'per_booking') {
+            $label = '€ ' . $displayValue . ' je Buchung';
         } elseif ($mode === 'man_15') {
             $label = '€ ' . $displayValue . ' pro Mann und angefangenen 15 Minuten';
         } elseif ($mode === 'man_30') {

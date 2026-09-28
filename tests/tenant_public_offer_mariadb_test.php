@@ -60,9 +60,10 @@ try {
     $pdo->exec("UPDATE app_tenants SET entry_domain='weconnect.wenzel-logistics.com' WHERE id=2");
     repairAssert($find('weconnect.wenzel-logistics.com')!==null,'Shared canonical host denied');
     $pdo->exec("UPDATE app_tenants SET entry_domain='weconnect.global-mind.at' WHERE id=2");
-    foreach([['offers','hidden_at=NOW()','hidden_at=NULL'],['offers','public_access_enabled=0','public_access_enabled=1'],['offers','customer_id=2','customer_id=1'],['app_tenants','access_enabled=0','access_enabled=1'],['tenant_workspace_releases','is_ready=0','is_ready=1']] as [$table,$deny,$restore]){
+    foreach([['offers','hidden_at=NOW()','hidden_at=NULL'],['offers','public_access_enabled=0','public_access_enabled=1'],['app_tenants','access_enabled=0','access_enabled=1'],['tenant_workspace_releases','is_ready=0','is_ready=1']] as [$table,$deny,$restore]){
         $pdo->exec("UPDATE $table SET $deny");repairAssert($find()===null,'Revocation failed: '.$deny);$pdo->exec("UPDATE $table SET $restore");repairAssert($find()!==null,'Restore failed');
     }
+    $pdo->exec('UPDATE offers SET customer_id=2');repairAssert($find()!==null,'Shared customer identity was treated as tenant ownership');$pdo->exec('UPDATE offers SET customer_id=1');
     $pdo->exec("UPDATE offers SET public_access_token=REPEAT('a',48)");repairAssert($find()===null,'Rotated token accepted');
     foreach(['','bad',strtoupper($token),$token.'x'] as $invalid)repairAssert(App\Tenancy\TenantPublicOfferAccess::find($pdo,$invalid,'127.0.0.1:8088')===null,'Invalid token accepted');
     $s=$pdo->prepare('UPDATE offers SET public_access_token=?');$s->execute([$token]);
@@ -74,5 +75,5 @@ try {
     repairAssert(App\Services\OfferPortalActionService::apply($pdo,$token,['action'=>'accept'],[],null,$callback,$callback)===['error'=>'tenant_workflow_unavailable']&&!$called,'Legacy action side effects allowed');
     foreach(['TENANT_PUBLIC_OFFER_LINKS','TENANT_OFFER_READS'] as $flag){$_ENV[$flag]='0';repairAssert($find()===null,'Flag bypass');$_ENV[$flag]='1';}
     $_ENV['APP_ENV']='production';repairAssert($find()===null,'Production pilot enabled');
-    echo "Public links: explicit binding, host, tenant, workspace, customer, token, trash and pilot gates passed.\n";
+    echo "Public links: explicit binding, host, tenant, workspace, shared customer identity, token, trash and pilot gates passed.\n";
 } finally { if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`'); }

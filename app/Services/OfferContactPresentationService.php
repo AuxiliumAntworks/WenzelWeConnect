@@ -57,7 +57,7 @@ final class OfferContactPresentationService
         $isPureDailyPriceOffer=$offerId>0 && OfferContactRoleService::isPureDailyPriceOffer($pdo,$offerId);
         $state=OfferContactAssignmentService::state($pdo,$offerId,$offer,$userId);
         $selected=$state['contacts'];$pdf=$state['pdf'];
-        $derivedAreaLeadContexts=$isPureDailyPriceOffer?[]:OfferContactAreaService::leadContextsForDispatchers($pdo,(array)($selected['dispatcher']??[]));
+        $derivedAreaLeadContexts=$isPureDailyPriceOffer?[]:OfferContactAreaService::leadContextsForDispatchers($pdo,(array)($selected['dispatcher']??[]),OfferContactDepartmentService::stored($pdo,$offerId)['dispatcher']??[]);
         return compact('roles','isPureDailyPriceOffer','selected','pdf','derivedAreaLeadContexts','canManageSales');
     }
 }

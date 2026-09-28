@@ -1030,6 +1030,10 @@ Auftrag „vollständige Fachabläufe und Endabnahme“ begonnen. Der lokale Man
 
 PDF öffnen/downloaden, Freigabe anfordern/entscheiden, Freigabe-PDF prüfen, Archiv und PDF-Kundenversand sind lokal über benannte Controller und vorhandene Aktionsrechte verbunden. Die Freigabe hält ein unveränderliches PDF fest; fachliche Änderungen verhindern die Entscheidung. Kundenversand nutzt genau den freigegebenen Stand und mandanteneigene Maileinstellungen. Dauerhafte Versuchserfassung verhindert Doppelversand und automatische Wiederholungen bei ungeklärtem Ausgang. Datenbank-, echte Browser- und visuelle PDF-Prüfungen bestanden; reale externe Übermittlung lokal gesperrt. Keine Produktivbereitstellung oder Gesamtfreigabe: [Abnahmestand und verbindliche Restliste](angebot-operative-abnahme.md).
 
+### 28.09.2026 – Interner Angebotsversand mandantenbezogen
+
+„Angebot intern senden“ verwendet im Mandantenmodus ausschließlich aktive Mitglieder des aktuellen Mandanten, die das konkrete Angebots-PDF öffnen dürfen. Freie Empfängeradressen sowie globale Mail-/Microsoft- und Benutzerkopie-Fallbacks entfallen in diesem Ablauf. Angehängt wird das erneut geprüfte Mandanten-PDF; Absender und Transport stammen aus den Mandanteneinstellungen. Migration 056 hält den Versuch vor externem I/O mit Empfänger, Inhalts- und PDF-Hash fest, ohne Nachrichtentext oder PDF-Bytes zu speichern. Ungewisse Ergebnisse werden nicht automatisch wiederholt und können nur mit `offers.delivery.reconcile` Stufe 3 begründet geklärt werden. MariaDB-, Routen- und Browserprüfung bestanden; lokal wurde keine Nachricht versendet. Details: [Angebotsabnahme](angebot-operative-abnahme.md).
+
 
 ### Ausschreibungen – Nachweisstand 23.09.2026
 

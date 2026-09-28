@@ -48,14 +48,14 @@ Die folgenden Kennungen sind vorgeschlagene Zielrechte. Gleichnamige bestehende 
 | Angebotsliste / Angebot ansehen | `action.offers.view` | `offers.view`; OfferController::index/show |
 | Angebot neu anlegen | `action.offers.create` | `offers.edit`; create |
 | Angebot bearbeiten | `action.offers.edit` | `offers.edit`; edit |
-| Link an Kunden senden | `action.offers.link.send` | `offers.mail`; sendLinkMail |
+| Link an Kunden senden | `action.offers.link.send` | `offers.mail`; `TenantOfferPublicLinkController`; Anlage, einmaliger Mandanten-Mailversand und Widerruf operativ |
 | PDF an Kunden senden | `action.offers.pdf.send` | `offers.mail`; sendMail |
-| Kundenlink öffnen / offenlegen | `action.offers.customer_link.open` | Link in [show.php](../../app/Views/offers/show.php); Ziel ist tokengebundenes Portal, keine eigene interne Aktionsroute |
+| Kundenlink öffnen / offenlegen | `action.offers.customer_link.open` | Link in [show.php](../../app/Views/offers/show.php); externe Offenlegung erfolgt nur einmal bei der Anlage unter `action.offers.link.send`; keine erneute Tokenanzeige |
 | PDF öffnen | `action.offers.pdf.open` | `offers.view`; pdf |
 | PDF herunterladen | `action.offers.pdf.download` | `offers.view`; pdfDownload |
 | Kommentare lesen | `action.offers.comments.view` | Teil der Angebotsansicht |
 | Kommentar schreiben | `action.offers.comment.create` | `offers.edit`; commentCreate |
-| Intern senden | `action.offers.internal.send` | `offers.mail`; sendInternalMail |
+| Intern senden | `action.offers.internal.send` | `offers.mail`; mandantenbezogener `TenantOfferInternalDelivery`-Ablauf. Empfänger benötigt aktive Mandantenmitgliedschaft und `action.offers.pdf.open` am Angebot. |
 | Neue Version anlegen | `action.offers.version.create` | `offers.edit`; createVersion |
 | Duplizieren | `action.offers.duplicate` | `offers.edit`; duplicate |
 | In den Papierkorb legen | `action.offers.trash.move` | Router: `offers.view`; hide; nachgelagerte Prüfungen separat beachten |
@@ -91,6 +91,8 @@ Vollständige Pfade und Quellcodebelege stehen im [Routenregister](funktionsrech
 
 **Kundenlink:** Das interne Offenlegen/Öffnen des Links und der externe Zugriff mit einem Token sind getrennte Sicherheitsgrenzen. Das Sperren des internen Buttons widerruft keinen bereits versandten Link. Erzeugung, Gültigkeit und Widerruf von Freigaben müssen zusätzlich abgesichert werden.
 
+**Ungewissen PDF-Versand klären:** Diese administrative Nachweisfunktion gehört nicht zu den 39 fachlichen Angebotsaktionen. Sie benötigt weiterhin `action.offers.pdf.send`, den konkreten Angebotszugriff und zusätzlich den getrennt vergebbaren Mandanten-Scope `offers.delivery.reconcile` auf Stufe 3. Es gibt keine automatische Rollenfreigabe. Eine Klärung sendet keine E-Mail; sie bestätigt nach externer Prüfung entweder den Versand und erzeugt den Versandarchivstand oder bestätigt den Fehlschlag und gibt einen neuen manuellen Versuch frei.
+
 ## Funktionsumfang der weiteren Bereiche
 
 Jeder durch Semikolon getrennte Eintrag ist fachlich gesondert zu beurteilen. Der verlinkte Katalog enthält die einzelnen technischen Funktionen und Unteraktionen; übergreifende Sammelrechte dürfen daraus nicht ungeprüft abgeleitet werden.
@@ -111,7 +113,7 @@ Jeder durch Semikolon getrennte Eintrag ist fachlich gesondert zu beurteilen. De
 | Termine / Outlook | Einzeltermin synchronisieren; alle synchronisieren; Änderungen einzeln/gesammelt übernehmen; Outlook-Termin neu erzeugen; Termine erneut abgleichen; automatische Webhook-/Cron-Verarbeitung separat absichern |
 | WeMail / Posteingang | Posteingang öffnen; Nachricht/Anhang öffnen; E-Mail verfassen; versenden; verschieben; löschen; erledigt markieren beziehungsweise Erledigt-Ordner anlegen; Anhänge zuordnen; Nachricht als Vorgang übernehmen; Zuordnungsziele suchen; Outlook-Eingang aktualisieren; Eintrag bearbeiten; ignorieren |
 | Postfächer / Microsoft | Verbindung herstellen; trennen; Postfach hinzufügen; entfernen; ändern; Standardpostfach wählen; Standardabsender wählen. Tatsächliche Microsoft-Sende-/Postfachberechtigungen bleiben zusätzlich erforderlich |
-| Ausschreibungen | Liste/Detail ansehen; anlegen; bearbeiten; löschen; Freigabeansicht öffnen; Freigabe senden; Zugangsdaten offenlegen; Anfrage erstellen; ändern; erneut senden; löschen; Anfrageergebnis erfassen; Nachricht senden; Anfragedokumente ändern; Erinnerung speichern; löschen |
+| Ausschreibungen | Liste/Detail ansehen; anlegen; bearbeiten; löschen; Freigabeansicht öffnen; Freigabe senden; Kundenlink zum genehmigten Paket anlegen; Linkhistorie ansehen; Kundenlink begründet widerrufen; Zugangsdaten offenlegen; Anfrage erstellen; ändern; erneut senden; löschen; Anfrageergebnis erfassen; Nachricht senden; Anfragedokumente ändern; Erinnerung speichern; löschen |
 | Ausschreibungsdokumente | Hochladen; im Portal hochladen; einzeln herunterladen; Gruppe herunterladen; löschen; Nachrichtenanhang herunterladen; Ergebnisdokument-Versand vorbereiten; Ergebnisdokumente versenden |
 | Ausschreibungsnotizen | Erstellen; bearbeiten; aktualisieren; löschen; Notizbild hochladen; Notizbild anzeigen. Keine automatische Mitfreigabe bei fremden Ausschreibungsdokumentrechten |
 | Ausschreibungsportale | Portale anzeigen/verwalten; zugehörige Kunden abrufen; Portal-Anmeldung öffnen; Zugangsdaten offenlegen. Geheimnisse anzeigen ist ein eigenes besonders begrenztes Recht |

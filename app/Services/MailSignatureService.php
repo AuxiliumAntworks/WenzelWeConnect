@@ -16,6 +16,7 @@ final class MailSignatureService
         if (trim((string)($companySignatureValues['logo_url'] ?? '')) !== '') {
             $logoUrl = trim((string)$companySignatureValues['logo_url']);
         }
+        $logoUrl = MailLogoService::signatureUrl($logoUrl);
         $logoHeight = max(20, min(180, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_signature_logo_height', '52')));
     
         $textHtml = '';

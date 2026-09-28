@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 $root=dirname(__DIR__);
 $form=file_get_contents($root.'/app/Views/offers/form.php');
+$internalChoices=file_get_contents($root.'/app/Views/offers/contact/internal-choices.php');
+if (!str_contains($form, "/contact/internal-choices.php")) throw new RuntimeException('Offer form must render the shared internal-contact view.');
 $block=file_get_contents($root.'/app/Views/offers/block-edit.php');
 $blockSave=file_get_contents($root.'/app/Services/OfferBlockEditSaveService.php');
 $contacts=file_get_contents($root.'/app/Views/settings/contact-settings-departments.php');
@@ -13,7 +15,7 @@ foreach (compact('form','block','blockSave','contacts','controller','areaService
     if (!is_string($source)) { throw new RuntimeException($name.' source missing'); }
 }
 foreach (['wenzel_contacts_present','Interne Ansprechpartner','data-offer-dispatcher','derivedAreaLeadContexts','derivedOrderMailContexts'] as $needle) {
-    if (!str_contains($form,$needle)) { throw new RuntimeException('offer base contact UI incomplete: '.$needle); }
+    if (!str_contains($internalChoices,$needle)) { throw new RuntimeException('offer base contact UI incomplete: '.$needle); }
 }
 if (!str_contains($block, '#offer-contact-pdf') || str_contains($block, 'name="contact_output_roles[') || str_contains($block, 'OfferContactRenderer::assignmentEditorHtml')) {
     throw new RuntimeException('Contact block must link to offer-wide PDF settings without editable output controls.');

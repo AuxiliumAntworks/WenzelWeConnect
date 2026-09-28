@@ -1,3 +1,14 @@
+/* Clip horizontal overflow without creating a scroll ancestor for the sticky navbar. */
+html:has(body > .w-top),
+body:has(> .w-top) {
+  overflow-x: clip;
+}
+body > .w-top {
+  position: sticky;
+  top: 0;
+  z-index: 980;
+}
+
 /* Shared content-aligned panels. Coordinates follow the actual page container. */
 .w-top .uk-navbar-dropdown.w-navbar-dropdown.wc-nav-panel {
   position: fixed !important;

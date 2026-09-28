@@ -29,9 +29,11 @@ final class OfferFormDataService
         $branches=\App\Services\CustomerAddressService::branches($pdo,$selectedCustomerId);if($offerId<=0&&(int)($offer['customer_address_id']??0)<=0&&!empty($selectedContact['customer_address_id']))$offer['customer_address_id']=(int)$selectedContact['customer_address_id'];
         $templates=$pdo->query('SELECT id,name FROM offer_templates WHERE is_active=1 ORDER BY is_default DESC,name')->fetchAll();
         [$roles,$assigned,$pdf]=$this->internalContacts($pdo,$offerId,$offer,$canManageSales,$tenantId);
+        $offerContactDepartments=OfferContactDepartmentService::form($pdo,$offerId,$roles,$tenantId===null);
+        $dispatcherDepartments=$offerContactDepartments['selected']['dispatcher']??[];
         $derivedAreaLeadContexts=$offerId>0&&!\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)
-            ? \App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, (array)($assigned['dispatcher']??[])) : [];
-        $derivedOrderMailContexts=\App\Services\OfferContactAreaService::orderMailContextsForDispatchers($pdo, (array)($assigned['dispatcher']??[]));
+            ? \App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, (array)($assigned['dispatcher']??[]), $dispatcherDepartments) : [];
+        $derivedOrderMailContexts=\App\Services\OfferContactAreaService::orderMailContextsForDispatchers($pdo, (array)($assigned['dispatcher']??[]), false, $dispatcherDepartments);
         $ownerUsers=$this->ownerUsers($pdo,$offerId,$offer);
         if($tenantId!==null){
             $resource=new \App\Tenancy\TenantOfferResources($pdo);
@@ -46,7 +48,7 @@ final class OfferFormDataService
             foreach($offerCompanies as &$company)$company['number_preview']=$offerId?$offer['offer_number']:\App\Tenancy\TenantNumberService::preview($range['prefix'],$range['format'],(int)$range['next_value']);unset($company);
             if(!$offerId)$offer['offer_number']=\App\Tenancy\TenantNumberService::preview($range['prefix'],$range['format'],(int)$range['next_value']);
         }
-        return ['bookingFallbackText' =>OfferBookingFallbackService::text($pdo,$offerId),'contactPdfRoles'=>OfferContactPdfService::forForm($pdo,$offerId),'canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'addressScheduleHints'=>OfferAddressScheduleService::hints($pdo,$selectedCustomerId,$branches),'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
+        return ['offerContactDepartments'=>$offerContactDepartments,'bookingFallbackText' =>OfferBookingFallbackService::text($pdo,$offerId),'contactPdfRoles'=>OfferContactPdfService::forForm($pdo,$offerId),'canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'addressScheduleHints'=>OfferAddressScheduleService::hints($pdo,$selectedCustomerId,$branches),'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
     }
 
     private function ownerUsers(PDO $pdo,int $offerId,array $offer): array

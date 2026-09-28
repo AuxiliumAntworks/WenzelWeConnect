@@ -86,6 +86,19 @@ final class DepartmentResponsibilityService
             $contact['contact_id']=(int)$contact['id'];
             $dispatchers[(int)($contact['department_id']??0)][(int)$contact['id']]=$contact;
         }
+        $processors=[];
+        if (ContactDepartmentService::ready($pdo)) {
+            $dispatchers=[];
+            $allowedContactIds=array_fill_keys(array_map('intval',array_column($contacts,'id')),true);
+            foreach (['dispatcher','processor'] as $role) foreach (OfferContactRoleService::options($pdo,$role) as $contact) {
+                if (!isset($allowedContactIds[(int)$contact['id']]) || !empty($contact['deleted_at'])) continue;
+                $contact['contact_id']=(int)$contact['id'];
+                foreach (ContactDepartmentService::options($pdo,(int)$contact['id'],$role) as $department) {
+                    if ($role==='dispatcher') $dispatchers[(int)$department['id']][(int)$contact['id']]=$contact;
+                    else $processors[(int)$department['id']][(int)$contact['id']]=$contact;
+                }
+            }
+        }
         $rows=[];
         foreach ($departments as $department) {
             $id=(int)$department['id'];$areaId=(int)($assignments[$id]['area_id']??0);
@@ -93,6 +106,7 @@ final class DepartmentResponsibilityService
             $rows[]=['department'=>$department,'area_id'=>$areaId,'area_name'=>$area['name']??($areaId?'Inaktiver Bereich':'Noch nicht zugeordnet'),
                 'leaders'=>array_key_exists($id,$leaders)?$leaders[$id]:PersonNameService::sorted(array_values($legacyLeads[$id]??[])),
                 'legacy_leaders'=>!array_key_exists($id,$leaders),'dispatchers'=>PersonNameService::sorted(array_values($dispatchers[$id]??[])),
+                'processors'=>PersonNameService::sorted(array_values($processors[$id]??[])),
                 'version'=>self::version($assignments,$leaders,$id)];
         }
         usort($rows,static fn(array $a,array $b): int => (($a['area_id']===0)<=>($b['area_id']===0)) ?: strnatcasecmp($a['area_name'],$b['area_name']) ?: strnatcasecmp($a['department']['name'],$b['department']['name']));

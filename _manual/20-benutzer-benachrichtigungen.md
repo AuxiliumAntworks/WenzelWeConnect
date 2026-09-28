@@ -6,6 +6,8 @@ Unter **Benutzerverwaltung → Benutzer bearbeiten → Benachrichtigungen & Ange
 
 Benutzer können dieselben Werte unter **Mein Profil → Persönliche Einstellungen** selbst ändern. Ohne gespeicherte Vorgabe ist **Angebot für meinen Kunden angelegt (zusätzliche Vorabinformation)** ausgeschaltet. Die **Außendienstinformation nach Kundenversand**, die übrigen Benachrichtigungen und die PDF-Anzeige sind standardmäßig eingeschaltet. Bereits gespeicherte persönliche Werte haben Vorrang. Wer zuvor beide Angebotsmeldungen aktiviert gespeichert hat, schaltet die Vorabinformation hier ausdrücklich aus. Es handelt sich um Filter für bereits vorgesehene Empfänger, nicht um zusätzliche Zugriffsrechte oder eine freie Empfängerauswahl. Globale Mail-/Reminder-Einstellungen gelten weiterhin zusätzlich.
 
+Der ausdrücklich ausgelöste Ablauf **Angebot → Intern senden** ist keine automatische Benachrichtigung und wird daher nicht über diese persönlichen Schalter aktiviert oder deaktiviert. Der Absender wählt genau einen aktiven Benutzer des aktuellen Mandanten, der das Angebots-PDF öffnen darf. Die frühere globale Option „eigene Kopie“ erzeugt in diesem Mandantenweg keine zusätzliche Nachricht; für eine Nachricht an sich selbst den eigenen Benutzer als Empfänger wählen.
+
 ## Mailarten
 
 | Bereich | Einzeln schaltbare Benachrichtigungen |
@@ -37,6 +39,8 @@ Sicherheitsmails, Einladungen zur Anmeldung, ausdrücklich versendete Kunden-/Ko
 ## Darstellung der Angebots-Versandinformation
 
 Die Außendienstinformation nach dem Kundenversand zeigt im Systemmail-Rahmen den Badge **Neues Angebot**, darunter den **Kundennamen** als Überschrift und die **Angebotsbezeichnung** als separate Zeile. Der E-Mail-Betreff bleibt für Suche und Zuordnung erhalten, wird aber nicht erneut als lange Überschrift ausgegeben. Eine fehlende Bezeichnung erzeugt keine leere Zeile. Bestehende Nachrichtenvorlagen und Versandregeln bleiben erhalten.
+
+Der graue Außenhintergrund entfällt bei allen von WeConnect erzeugten Mailrahmen: Kundenmails (einschließlich „Ihr Link zum Angebot“ und PDF-Versand), internen Benachrichtigungen, Kopien, Formularbestätigungen/-meldungen und Newslettern. Kopf, Inhaltsfläche, Signaturtext, Fußzeile und bewusst hinterlegte Inhaltsblöcke bleiben erhalten. Standardlogos am Ende der Mails verwenden die zentrale Variante **Logo für Mail** aus den Markenmedien; eigene Firmenlogos bleiben erhalten (Details in Kapitel 25). Keine Migration oder Einstellungsänderung erforderlich; die Änderung gilt für neu erzeugte Nachrichten. Bereits versendete Nachrichten werden nicht verändert.
 
 Der bisherige Standardwert `Angebot versendet` für `offer_sales_sent_notice_eyebrow` wird bei dieser Mail als `Neues Angebot` dargestellt; individuell abweichende Badge-Texte bleiben erhalten. Die Änderung benötigt keine Migration. Bei deaktiviertem Systemmail-Rahmen bleibt die konfigurierte Nachricht ohne den neuen Rahmen bestehen. Anlege- und Versandbenachrichtigung bleiben separate, persönlich schaltbare Ereignisse.
 

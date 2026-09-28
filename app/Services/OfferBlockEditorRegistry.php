@@ -42,6 +42,15 @@ final class OfferBlockEditorRegistry
         return $code === 'surcharge.fuel';
     }
 
+    public static function isAdditionalCosts(array $block): bool {
+        return (new OfferStructureLayout([]))->area($block) === 'charges_extra';
+    }
+
+    public static function isLengthSurcharge(array $block): bool {
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? '')));
+        return $code === 'surcharge.length';
+    }
+
     public static function isContactPlaceholder(array $block): bool {
         if (method_exists(self::class, 'isContactGroup') && self::isContactGroup($block)) { return false; }
         $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? $block['library_code'] ?? '')));

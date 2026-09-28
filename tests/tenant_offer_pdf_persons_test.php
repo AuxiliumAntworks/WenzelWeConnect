@@ -27,6 +27,14 @@ foreach(['foreign','missing','group','flag','roles','source'] as $case){
  if($case==='source')$badBlock['block_code']='wenzel.booking_contact_placeholder';
  try{$adapter->render($bad,$badBlock,[]);throw new RuntimeException('Invalid person stand accepted: '.$case);}catch(DomainException){}
 }
+$departmentStand=$persons;
+$departmentStand['content']['offer']['contact_pdf_roles_json']='{"processor":1,"sales":0,"dispatcher":0}';
+$departmentStand['content']['offer_contact_assignments'][0]['department_id']=25;
+$departmentStand['parties']['internal_contact_departments']['processor'][17]=['department_id'=>25,'department_name'=>'Zweite Abteilung','department_sort'=>20,'area_id'=>2,'area_name'=>'Zweiter Bereich','area_sort'=>20];
+$departmentHtml=$adapter->render($departmentStand,$block,[]);
+documentAssert(str_contains($departmentHtml,'Zweiter Bereich')&&!str_contains($departmentHtml,'Transport'),'Captured role-specific department was not used');
+$missingDepartment=$departmentStand;unset($missingDepartment['parties']['internal_contact_departments']);
+try{$adapter->render($missingDepartment,$block,[]);throw new RuntimeException('Missing captured department accepted');}catch(DomainException){}
 $pdf=$renderer->render($sign($persons));documentAssert($guard->calls===0,'Persons renderer performed live queries: '.json_encode($guard->traces));
 if($path=getenv('TENANT_PERSONS_TEST_PDF'))file_put_contents($path,$pdf);
 echo "Captured persons: explicit assignments, visibility, role overrides, grouping, deduplication and zero live reads passed.\n";

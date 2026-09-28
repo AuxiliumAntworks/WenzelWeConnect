@@ -38,6 +38,11 @@ final class TenantOfferPdfPersons
             $id=(int)$assignment['contact_id'];$contact=$stand['parties']['internal_contacts'][$id]??null;
             if(!$contact||(int)$contact['id']!==$id)throw new DomainException('Erfasster PDF-Ansprechpartner fehlt.');
             if(!array_key_exists('area_name',$contact)||!array_key_exists('department_name',$contact))throw new DomainException('PDF-Kontaktgruppierung wurde nicht erfasst.');
+            if (isset(\App\Services\ContactDepartmentService::ROLES[$role]) && isset($assignment['department_id'])) {
+                $department=$stand['parties']['internal_contact_departments'][$role][$id]??null;
+                if (!$department || (int)$department['department_id']!==(int)$assignment['department_id']) throw new DomainException('Erfasste Angebotsabteilung fehlt.');
+                $contact=array_replace($contact,$department);
+            }
             $contact['assignment_role']=$role;$rows[]=$contact;
         }
         if(!$rows)return '';

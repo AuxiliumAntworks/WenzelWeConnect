@@ -2,8 +2,9 @@
 use App\Admin\Ui;
 $mail=$operation==='pdf.send';
 page_start($mail?'Angebot als PDF versenden':'Angebotsfreigabe',$offer['offer_number']);
-$unresolved=count(array_filter($deliveries,static fn($row)=>$row['status']!=='sent'))>0;
+$unresolved=count(array_filter($deliveries,static fn($row)=>in_array($row['status'],['sending','uncertain'],true)))>0;
 $labels=['approval.request'=>'Freigabe anfordern','approval.approve'=>'Freigeben','approval.reject'=>'Ablehnen','pdf.send'=>$deliveries?'PDF erneut versenden':'PDF versenden'];
+$deliveryLabels=['sending'=>'Übertragung läuft','sent'=>'Versendet','uncertain'=>'Ausgang ungeklärt','failed'=>'Nicht versendet'];
 ?>
 <?= Ui::button('Zum Angebot','/system/offers/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant]),'secondary','arrow-left') ?>
 <?php if(in_array($offer['approval_status']??'', ['requested','approved'],true)): ?>
@@ -11,6 +12,7 @@ $labels=['approval.request'=>'Freigabe anfordern','approval.approve'=>'Freigeben
 <?php endif; ?>
 <?php if($mail): ?>
 <?= Ui::alert('Versendet wird ausschließlich der unveränderte freigegebene PDF-Stand. Bei ungeklärtem Versandstatus zuerst den tatsächlichen Versand prüfen.','info') ?>
+<?php if(isset($_GET['result'])): ?><?= Ui::alert(match((string)$_GET['result']){'sent'=>'Der Versand wurde als versendet bestätigt.','failed'=>'Der Versandversuch wurde als nicht versendet geklärt; ein neuer Versuch ist wieder möglich.','uncertain','sending'=>'Der Ausgang des Versandversuchs ist ungeklärt. Vor einem neuen Versuch muss er geprüft werden.',default=>'Der Vorgang wurde verarbeitet.'},in_array((string)$_GET['result'],['sent','failed'],true)?'success':'warning') ?><?php endif; ?>
 <?php endif; ?>
 <?php foreach($forms as $action=>$fields):
 $path=$action==='pdf.send'?'send-mail':'approval/'.substr($action,9);
@@ -41,8 +43,10 @@ if(!$available)continue;
 <?php if($rows): ?><section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Freigabeverlauf</h2></header><div class="wc-section__body">
 <?php foreach($rows as $row): ?><p><strong><?= e($row['name']) ?></strong>: <?= e(['pending'=>'Offen','approved'=>'Freigegeben','rejected'=>'Abgelehnt','not_required'=>'Nicht mehr erforderlich'][$row['status']]??$row['status']) ?><br><?= nl2br(e($row['comment']??'')) ?></p><?php endforeach; ?>
 </div></section><?php endif; ?>
-<?php foreach($deliveries as $delivery): ?>
-<?= Ui::alert(($delivery['status']==='sent'?'Vom Mailtransport angenommen.':'Versandergebnis ungeklärt – nicht erneut absenden.').' Empfänger: '.$delivery['recipient'], $delivery['status']==='sent'?'success':'warning') ?>
-<?php endforeach; ?>
+<?php if($deliveries): ?><section class="wc-section" data-offer-delivery-history><header class="wc-section__header"><h2 class="wc-section__title">Versandverlauf</h2></header><div class="wc-section__body wc-stack wc-stack--vertical">
+<?php foreach($deliveries as $delivery): ?><article class="wc-card" data-offer-delivery-attempt><div class="wc-card__body wc-stack wc-stack--vertical"><p><strong><?= e($deliveryLabels[$delivery['status']]??$delivery['status']) ?></strong> · <?= e($delivery['recipient']) ?> · <?= e(date('d.m.Y H:i',strtotime($delivery['created_at']))) ?></p><p><?= e($delivery['subject']) ?> · <?= e($delivery['actor_name']??'Nicht mehr verfügbar') ?></p>
+<?php if(!empty($delivery['reconciliation'])): ?><p>Geklärt von <?= e($delivery['reconciled_by_name']??'Nicht mehr verfügbar') ?>: <?= nl2br(e($delivery['reconciliation_reason'])) ?></p><?php endif; ?>
+<?php foreach(($reconcileForms[(int)$delivery['id']]??[]) as $resolution=>$fields): ?><form method="post" action="/system/offers/send-mail/reconcile?<?= e(http_build_query(['id'=>$id,'tenant'=>$tenant])) ?>" class="wc-stack wc-stack--vertical" data-offer-delivery-reconcile><?= csrf_field() ?><?php foreach($fields as $key=>$value): ?><input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>"><?php endforeach; ?><label class="wc-field"><span class="wc-field__label">Begründung der Klärung</span><textarea class="wc-textarea" name="reconciliation_reason" maxlength="1000" required></textarea></label><?= Ui::button($resolution==='confirmed_sent'?'Als versendet bestätigen':'Als nicht versendet bestätigen','','secondary','check',['type'=>'submit']) ?></form><?php endforeach; ?>
+</div></article><?php endforeach; ?></div></section><?php endif; ?>
 <script src="/assets/admin/tenant-offer-approval.js" defer></script>
 <?php page_end(); ?>

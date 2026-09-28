@@ -72,6 +72,11 @@ final class OfferContactSchemaService
     }
 
     public static function ensureAreaRoles(PDO $pdo): void {
+        // Contact/offer writes must not be implicitly committed by MySQL DDL.
+        if ($pdo->inTransaction()) {
+            if (!self::areaRolesReady($pdo)) throw new \RuntimeException("Bereichsrollen müssen vor dem Speichern eingerichtet sein.");
+            return;
+        }
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) { return; }
         try {
             $pdo->exec("CREATE TABLE IF NOT EXISTS wenzel_contact_area_roles (

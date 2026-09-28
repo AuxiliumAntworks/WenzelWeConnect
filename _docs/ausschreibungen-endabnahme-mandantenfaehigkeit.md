@@ -1,6 +1,6 @@
 # Ausschreibungen – Umsetzungs- und Abnahmenachweis
 
-Stand: 23.09.2026. **Keine vollständige Fachabnahme und keine Produktionsfreigabe.**
+Stand: 28.09.2026. **Keine vollständige Fachabnahme und keine Produktionsfreigabe.**
 
 Die bisherige mandantenbezogene Kundenvorschau belegt keinen durchgängigen Ausschreibungsablauf. Die bisherigen Detail-, Schreib-, Dokument-, Portal- und Versandwege arbeiten weitgehend über globale IDs. Das folgende Paket ersetzt deshalb zunächst das Register und die manuelle Bearbeitung im lokalen Mandantenpilot.
 
@@ -15,6 +15,9 @@ Die bisherige mandantenbezogene Kundenvorschau belegt keinen durchgängigen Auss
 | Schreibnachweis | Daten und Audit in derselben Transaktion; Protokollfehler hinterlassen keine angelegte Ausschreibung |
 | Status | Aktiver Statuskatalog; `approval`, `done`, `submitted` nicht manuell setzbar; bestehende Stände in diesen Phasen nicht über das Basisformular veränderbar |
 | Oberfläche | Gemeinsame Design-System-Komponenten, Firmen-/Kontakt-Livesuche, Desktop und Mobil, Einstieg aus Unternehmensdetail |
+| Abschlussarchiv | Unveränderliches ZIP je Ergebnis mit freigegebenen Unterlagen, Freigabe-, Abgabe-, Ergebnis- und Korrekturbeleg; alte Version bleibt nach Korrektur erhalten |
+| Einreichung per E-Mail | Freigegebenes ZIP über ausschließlich mandanteneigene Maileinstellungen; dauerhafter Versuch vor Transport, automatischer Abgabenachweis nach Bestätigung und begründungspflichtige Klärung ungewisser Ausgänge |
+| Kundenlink zum Freigabepaket | Widerrufbarer, ablaufender Bearer-Link auf eine unveränderliche Kopie der genehmigten ZIP-Datei; Mandanten-Domain, Empfänger, Zugriffsnachweis und Einmalanzeige des Tokens sind nachgewiesen |
 | Ungeprüfte Wege | Lokale HTTP-Grenze für alte Ausschreibungs-, Portal-, öffentliche Token- und Cronrouten; zusätzliche Servicesperren für bisherige Schreib-/Detail-/Mail-/Reminder-Einstiege |
 
 Rechte werden über die vorhandenen konfigurierbaren Datenrechte `tenders` ausgewertet: Lesen ab Stufe 2, Bearbeiten ab Stufe 3, zusätzlich bestehende HTTP-Berechtigungen `tenders.view`/`tenders.edit`. Keine festen Rollennamen, keine automatisch vergebenen Rechte. Die vollständige feinere Aktionsmatrix ist mit den nachfolgenden Fachabläufen zu verbinden.
@@ -27,8 +30,8 @@ Rechte werden über die vorhandenen konfigurierbaren Datenrechte `tenders` ausge
 | Dokumente und Versionen | Gruppen-ZIP, Entfernen, fachliche Versionierung und Antwortanhänge; Mandant und Ausschreibung entlang jeder Verknüpfung, Dateipfade und Rollback (`TenderDocumentService`) |
 | Notizen / Bilder | Anlage, Bearbeitung, Entfernen und eingebettete Dateien mit eindeutiger Ausschreibungsbindung (`TenderNoteService`) |
 | Preisabfragen | Empfängerauswahl, Anlage/Änderung, Dokumentfreigabe, Antworten und Ergebnisübernahme (`TenderController`, `TenderPublicRequestActionService`) |
-| Freigabe / Abgabe | Unveränderlicher Dokumentstand, berechtigte Entscheider, Ablehnung, erneute Freigabe und nachvollziehbare Portalabgabe |
-| Versand / öffentliche Links | Mandanteneigener Absender, freigegebene Inhalte, idempotente Zustellung, Fehlerklärung, Ablauf/Widerruf und externe Rückmeldungen (`TenderMailService`, `TenderPublicService`) |
+| Portalübertragung | Mandanteneigene Portalintegration, technische Empfangsbestätigung und Fehlerklärung; E-Mail-Einreichung und widerrufbarer Kundenlink des freigegebenen Pakets sind lokal nachgewiesen |
+| Weitere öffentliche Rückmeldungen | Alte Preisabfrage-, Antwort- und Ergebnislinkwege aus `TenderPublicService` bleiben gesperrt, bis ihre konkreten Freigaben, Antworten und Anhänge durchgängig mandantengebunden sind |
 | Hintergrundjobs / Portale | Mandantenspezifische Aufträge, Empfänger und Einstellungen; Wiederholungs-/Widerrufstest (`TenderReminderService`, `TenderPortalReminderService`, `TenderPortalService`) |
 | Auswertungen / Exporte | Potential, Statistik und Excel unter identischer Mandanten- und Rechteprüfung |
 
@@ -317,3 +320,37 @@ Beide Korrekturrechte benötigen Stufe 3, global `tenders.edit`, Ausschreibungs-
 Die Freigabeseite zeigt aktive Belege getrennt vom Korrekturverlauf. Der Verlauf enthält zurückgenommenen Typ, ursprünglichen Nachweis, Begründung, Zeitpunkt und handelnden Benutzer, jedoch keine Formularschlüssel, Payload-Hashes oder Dokumentmanifeste. Lesen folgt weiterhin den Ausschreibungs- und Dokumentleserechten; ein Korrekturrecht ist dafür nicht erforderlich. Das freigegebene Paket bleibt während und nach dem gesamten Korrekturzyklus verfügbar.
 
 Nachweise: MariaDB prüft Pflichtgrund, getrennte Rechte, Mandantenbindung, Reihenfolge, Audit-Rollback, unveränderte Wiederholung, abweichende Wiederholung, Ergebnisrücknahme, Abgaberücknahme, Ersatzabgabe, korrigiertes Ergebnis und erhaltenes Paket. Der Mehrbenutzer-Browsertest prüft fremde Benutzer, reine Leser, beide Rücknahmeformulare, erneute Anlage bis zum korrigierten Status `lost`, Korrekturverlauf und responsive Darstellung bei 1440/390 Pixel. Keine Produktivbereitstellung.
+
+## 28.09.2026 – Unveränderliches Abschlussarchiv je Ergebnis
+
+Nach einem aktiven Ergebnis `won` oder `lost` kann ein ausdrücklich berechtigter Benutzer unter Ausschreibung → Freigabe ein Abschlussarchiv erzeugen. Das ZIP enthält das erneut verifizierte Paket der finalen Unterlagen, einen maschinenlesbaren JSON-Nachweis und eine lesbare Textzusammenfassung. Der Nachweis bindet Ausschreibung, Mandant, Freigaberunde samt Entscheidungen, dokumentierte Abgabe, Ergebnis, Paketprüfsumme und den bis dahin vorhandenen Korrekturverlauf. Technische Formularschlüssel, Payload-Hashes und das interne Freigabe-Dokumentmanifest werden nicht ausgegeben.
+
+`TenantTenderArchive` verlangt für die Erstellung den neuen Scope `tenders.archive` auf Stufe 3, global `tenders.edit`, Ausschreibungs-Schreibrecht und Dokumentleserecht. Migration `050_local_tenant_tender_archives.sql` legt die Metadaten- und Integritätstabelle an; Rechte werden keiner Rolle automatisch erteilt. Lesen und Herunterladen folgen den aktuellen Ausschreibungs- und Dokumentleserechten, ohne das Erstellungsrecht zu verlangen. Die neue GET-Route `/system/tenders/archive-download` ist mandantenfähig registriert.
+
+Je Ergebnisdatensatz ist genau ein Archiv zulässig. Datei und Datenbankbeleg werden gemeinsam transaktional angelegt; ein fehlgeschlagener Datenbankeintrag entfernt die noch nicht referenzierte Datei. Gespeichert wird unter `storage/tender_archives/JJJJ/MM/<Ausschreibung>/<Zufallsname>.zip` mit SHA-256, Größe und Dateirechten 0440. Downloads prüfen Pfad, Symlinks, Größe, ZIP-Kennung und Prüfsumme erneut. Wird ein Ergebnis später begründet zurückgenommen, bleibt sein Archiv unverändert abrufbar und erscheint als durch Korrektur ersetzt. Für das neue aktive Ergebnis kann eine weitere Archivversion entstehen.
+
+Nachweise: MariaDB prüft ausdrückliche Rechte, Mandanten-/Ergebnisbindung, vollständige ZIP-Inhalte, Ausschluss interner Wiederholungsdaten, atomaren Rollback samt Dateibereinigung, Replay, Einmaligkeit je Ergebnis, Manipulationserkennung, Leserrechte und zwei erhaltene Archivversionen nach Korrektur. Die Mehrbenutzer-Browserabnahme prüft Ersteller, reinen Leser, fremden Benutzer-/Mandantenbezug, ZIP-Download und responsive Darstellung bei 1440/390 Pixel. Keine externe Übertragung oder Produktivbereitstellung.
+
+## 28.09.2026 – Mandanteneigene Einreichung per E-Mail
+
+Eine genehmigte, noch nicht abgegebene Ausschreibung kann über `/system/tenders/delivery` als freigegebenes ZIP-Paket an einen aktiven Ansprechpartner des zugeordneten Unternehmens gesendet werden. Die Empfängerauswahl verwendet die gemeinsame Kontakt-Livesuche; freie oder fremde Adressen werden nicht akzeptiert. Vor dem Transport werden Arbeitsmandant, Rechte, Ausschreibung, Unternehmen, Ansprechpartner, genehmigte Runde, fachlicher Freigabestand, Dokumentmanifest und jede finale Datei erneut geprüft.
+
+`TenantTenderDelivery` verwendet ausschließlich `TenantMailDelivery` und damit Absender, Antwortadresse, Archiv-BCC und SMTP/PHP-Transport des aktiven Mandanten. Es gibt keinen Rückfall auf globale Mail- oder Microsoft-Konten. Der Scope `tenders.delivery` auf Stufe 3, global `tenders.edit`, Ausschreibungs-Schreibrecht und Dokumentleserecht sind erforderlich. Migration `051_local_tenant_tender_deliveries.sql` legt das dauerhafte Versandprotokoll an; vorhandene Rollen und Benutzer erhalten keine automatische Freigabe.
+
+Der Versandversuch wird vor jedem externen I/O als `sending` festgehalten. Erst ein bestätigter Transport erzeugt atomar einen Abgabenachweis mit Kanal E-Mail, Empfänger, Versandreferenz und SHA-256 des gesendeten Pakets und setzt `submitted`. Identische Formularwiederholungen senden nicht erneut. Bei Transportausnahme oder Fehler nach möglicher Annahme bleibt der Versuch `uncertain`; neue Versuche sind gesperrt. Eine automatische Wiederholung findet nicht statt.
+
+Die getrennte Berechtigung `tenders.delivery.reconcile` erlaubt nach externer Prüfung die begründungspflichtige Festlegung „versendet“ oder „nicht versendet“. „Versendet“ erzeugt den Abgabenachweis ohne erneuten Transport; „nicht versendet“ hält die Klärung fest und gibt einen neuen, ausdrücklich ausgelösten Versuch frei. Hängende `sending`-Versuche werden erst nach 15 Minuten klärbar. Rücknahmen eines erzeugten Abgabenachweises bleiben über den bestehenden Korrekturablauf möglich; der Versandbeleg bleibt erhalten.
+
+Nachweise: MariaDB mit reinem In-Memory-Transport prüft Mandantenabsender, Empfänger-/Unternehmensbindung, exakt freigegebenes ZIP, deaktivierte Maileinstellungen, Speicherung vor Transport, automatischen Abgabenachweis, Replay, ungewissen Ausgang, Wiederholungssperre, Rollback der Klärung, beide Klärungsergebnisse und frischen Versand nach bestätigt fehlgeschlagenem Versuch. Der Mehrbenutzer-Browser prüft Route, fremden Mandanten, reinen Leser, Kontakt-Livesuche, signierte Benutzerbindung, lokale Echtversandsperre und responsive Darstellung bei 1440/390 Pixel. Es wurde keine reale Nachricht versendet und keine Produktivbereitstellung vorgenommen.
+
+## 28.09.2026 – Widerrufbarer Kundenlink zum freigegebenen Paket
+
+Unter Ausschreibung → Freigabe → Kundenlinks kann ein ausdrücklich berechtigter Benutzer einen aktiven Ansprechpartner des zugeordneten gemeinsamen Unternehmens und eine Laufzeit von 7 bis 90 Tagen wählen. `TenantTenderPublicLink` prüft Arbeitsmandant, Schreib- und Dokumentrechte, aktuellen genehmigten Freigabestand, Kontaktzugehörigkeit und E-Mail-Adresse erneut. Der Scope `tenders.public_link` benötigt Stufe 3; vorhandene Rollen und Benutzer erhalten durch Migration `052_local_tenant_tender_public_links.sql` keine automatische Freigabe.
+
+Für jeden Link wird eine eigene unveränderliche Kopie des genehmigten ZIP-Pakets unter `storage/tender_public_packages/JJJJ/MM/<Ausschreibung>/` mit Dateirechten 0440 gespeichert. Tabelle und Datei halten Größe und SHA-256 fest; der öffentliche Download prüft Pfad, Symlinks, Größe, ZIP-Kennung und Inhalt erneut. Änderungen am späteren Quelldokument können den bereits freigegebenen Kundenstand damit nicht verändern.
+
+Das zufällige 256-Bit-Token wird nur einmal nach der Anlage angezeigt. In `tenant_tender_public_links` steht ausschließlich sein SHA-256-Hash. Der versandte URL trägt das Geheimnis im Fragment `#token=…`; Fragmente werden bei einem HTTP-Aufruf nicht an Webserver oder Proxy übertragen. Die öffentliche Seite entfernt das Fragment sofort aus der Browserhistorie und tauscht das Token per POST gegen eine 30 Minuten gültige, sitzungsgebundene Downloadfreigabe. Seiten- und Download-URL enthalten damit kein Bearer-Token in protokollierbaren Querystrings. Der Zugriff verlangt zusätzlich aktive Mandanten- und Arbeitsbereichsfreigabe, die gespeicherte Einstiegsdomain, eine weiterhin genehmigte Runde, noch nicht erreichten Ablauf und fehlenden Widerruf. Seite, Austausch und Download senden `no-store`, `no-referrer`, `noindex` und `nosniff` für die ZIP-Ausgabe. Ungültige, fremde, abgelaufene oder widerrufene Zugangsdaten liefern neutralen Fehlertext.
+
+`tenant_tender_public_link_accesses` protokolliert Seitenaufruf beziehungsweise Download, Zeitpunkt und ein aus IP/Browserkennung mit dem Token-Hash abgeleitetes pseudonymisiertes Merkmal. Rohe IP-Adresse und Browserkennung werden nicht gespeichert. Die interne Historie zeigt Empfänger-Snapshot, Freigaberunde, Paketprüfsumme, Ablauf, Zugriffsanzahl, letzten Zugriff und einen begründungspflichtigen Widerruf. Der geheime Link kann aus der Historie nicht rekonstruiert werden.
+
+Nachweise: MariaDB prüft explizites Recht, Mandanten-/Domain-/Unternehmens-/Kontaktbindung, Einmal-Token, Rollback mit Dateibereinigung, Replay, Ablauf, Paketmanipulation, Zugriffsnachweis und Widerruf. Der Mehrbenutzer-Browser prüft fremden Mandanten, reinen Leser, Kontakt-Livesuche, Benutzerbindung, anonymen Seitenaufruf, bytegültigen ZIP-Download, Sicherheitsheader, Einmalanzeige, Zugriffsanzahl, Widerruf und responsive Darstellung bei 1440/390 Pixel. Die unsicheren Legacy-Routen `/tender/final-documents` und `/tender/final-document` bleiben im Mandantenpilot gesperrt. Keine Produktivbereitstellung oder externe Nachricht.

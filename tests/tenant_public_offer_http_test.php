@@ -19,7 +19,8 @@ try{
     [$headers,$body]=publicRequest($path);expectPublic(str_contains($headers[0],'200')&&str_contains($body,'Lokale Leseansicht'),'Read view failed');
     $joined=strtolower(implode("\n",$headers));expectPublic(str_contains($joined,'no-store')&&str_contains($joined,'referrer-policy: no-referrer')&&str_contains($joined,'noindex'),'Bearer privacy headers missing');
     expectPublic(!str_contains($body,'<form')&&!str_contains($body,'angebot/download?'),'Unsafe public action exposed');
-    foreach(['/angebot/download?token='.$token,'/angebot/contact-photo?token='.$token.'&contact_id=1'] as $asset){[$headers]=publicRequest($asset);expectPublic(str_contains($headers[0],'403'),'Legacy public asset not blocked');}
+    [$headers]=publicRequest('/angebot/download?token='.$token);expectPublic(str_contains($headers[0],'404'),'Legacy token download not neutrally blocked');
+    [$headers]=publicRequest('/angebot/contact-photo?token='.$token.'&contact_id=1');expectPublic(str_contains($headers[0],'403'),'Legacy contact photo not blocked');
     [$headers]=publicRequest($path,'POST');expectPublic(str_contains($headers[0],'419'),'Missing CSRF accepted');
     [$loginHeaders,$loginBody]=publicRequest('/system/login/');
     preg_match('/name="_csrf"[^>]*value="([^"]+)"/',$loginBody,$csrf);

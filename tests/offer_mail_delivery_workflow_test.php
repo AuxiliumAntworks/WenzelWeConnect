@@ -53,5 +53,8 @@ $count=count($transport->messages);$result=$service->send($pdo,21,$user,$offer,'
 mailSame('sent',$result['status'],'Log failure cannot undo accepted delivery');
 mailCheck(str_contains($result['log_error'],'log unavailable'),'Log failure exposed to HTTP controller');
 mailSame($count+1,count($transport->messages),'Log failure never retries customer delivery');
+foreach ($transport->messages as $sentMessage) {
+    mailCheck(!str_contains($sentMessage->body, 'background:#eef2f6;'), 'PDF, link, internal and copy deliveries have no gray outer background');
+}
 echo "offer mail delivery workflow test passed\n";
 }

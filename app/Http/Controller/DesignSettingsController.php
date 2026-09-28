@@ -78,7 +78,7 @@ final class DesignSettingsController extends AbstractController
     ];
 
     private const ASSET_KEYS = [
-        'main_logo', 'main_logo_dark', 'main_icon', 'site_favicon', 'login_background_image',
+        'main_logo', 'main_logo_mail', 'main_logo_dark', 'main_icon', 'site_favicon', 'login_background_image',
         'offer_letterhead_pdf', 'cooperation_letterhead_pdf', 'report_letterhead_pdf',
         'pdf_destination_pickup_icon_asset', 'pdf_destination_delivery_icon_asset',
         'pdf_intermodal_truck_icon_asset', 'pdf_intermodal_train_icon_asset',
@@ -500,11 +500,16 @@ final class DesignSettingsController extends AbstractController
     {
         $definitions = [
             'main_logo' => ['logo', 'Wenzel Hauptlogo'], 'main_logo_dark' => ['logo', 'Wenzel Logo dunkel'],
+            'main_logo_mail' => ['logo', 'Logo für Mail'],
             'main_icon' => ['icon', 'Wenzel Icon'], 'site_favicon' => ['icon', 'Favicon'],
             'login_background_image' => ['background', 'Login-Hintergrundbild'],
         ];
         foreach ($definitions as $key => [$type, $label]) {
-            $allowed = $key === 'site_favicon' ? ['svg'] : ['svg', 'png', 'jpg', 'jpeg', 'webp'];
+            $allowed = match ($key) {
+                'site_favicon' => ['svg'],
+                'main_logo_mail' => ['png', 'jpg', 'jpeg'],
+                default => ['svg', 'png', 'jpg', 'jpeg', 'webp'],
+            };
             $subDir = $key === 'login_background_image' ? 'login-backgrounds' : ($key === 'site_favicon' ? 'favicons' : 'logos');
             $this->storeUpload($pdo, $key, $key, $type, $label, $subDir, $allowed, 5 * 1024 * 1024, $errors);
         }
@@ -600,6 +605,9 @@ final class DesignSettingsController extends AbstractController
         $filename = preg_replace('/[^a-z0-9_-]+/i', '-', $assetKey).'-'.date('YmdHis').'-'.bin2hex(random_bytes(4)).'.'.$extension;
         $target = $dir.'/'.$filename;
         try {
+            if ($assetKey === 'main_logo_mail') {
+                \App\Services\BrandAssetService::validateMailLogo($tmpName, $extension);
+            }
             $stored = $extension === 'svg'
                 ? file_put_contents($target, SvgSanitizer::sanitizeFile($tmpName), LOCK_EX) !== false
                 : move_uploaded_file($tmpName, $target);

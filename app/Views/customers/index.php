@@ -1,18 +1,19 @@
 <?php
 
 $revenueOnly = false;
+$addressFilters = $addressFilters ?? ['zip'=>'', 'city'=>'', 'country_code'=>'', 'region_id'=>''];
 $salesContactId = $salesContactId ?? '';
 $createdSince = $createdSince ?? '';
 $salesOptions = $salesOptions ?? [];
-$filterParams = ['q'=>$q,'status'=>$status,'tag_ids'=>$tagIds,'sales_contact_id'=>$salesContactId,'created_since'=>$createdSince,'revenue_only'=>'0','initial'=>$initial,'sort'=>$sort,'direction'=>$direction];
+$filterParams = $addressFilters + ['q'=>$q,'status'=>$status,'tag_ids'=>$tagIds,'sales_contact_id'=>$salesContactId,'created_since'=>$createdSince,'revenue_only'=>'0','initial'=>$initial,'sort'=>$sort,'direction'=>$direction];
 $revenueFilterAvailable = !empty($revenueFilterAvailable);
 
 \page_start('Kunden', 'Interne Kundenverwaltung als Grundlage für Angebote und Kalkulationen.');
-echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=14">';
+echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=15">';
 
-$customerSortUrl = static function (string $column) use ($q, $status, $tagIds, $revenueOnly, $initial, $sort, $salesContactId, $createdSince, $direction, $pagination): string {
+$customerSortUrl = static function (string $column) use ($addressFilters, $q, $status, $tagIds, $revenueOnly, $initial, $sort, $salesContactId, $createdSince, $direction, $pagination): string {
     $nextDirection = ($sort === $column && $direction === 'asc') ? 'desc' : 'asc';
-    return '/system/customers?'.http_build_query(array_filter([
+    return '/system/customers?'.http_build_query(array_filter($addressFilters + [
         'q' => $q,
         'status' => $status,
         'sales_contact_id' => $salesContactId,
@@ -60,13 +61,23 @@ if (!empty($customerTagsReady)) {
     }
     $tagFilter .= '</div><div class="wc-tag-picker__footer"><span id="customerTagFilterHint">Nur Unternehmen mit allen ausgewählten Tags.</span><strong data-wc-tag-picker-count>'.$selectedTagLabel.'</strong></div></div></details></div>';
 }
-$activeCustomerFilterCount = ($q !== '' ? 1 : 0) + ($status !== '' ? 1 : 0) + ($tagIds ? 1 : 0) + ($salesContactId !== '' ? 1 : 0) + ($createdSince !== '' ? 1 : 0);
+$addressFilterHtml = '';
+foreach (['zip'=>'PLZ', 'city'=>'Ort'] as $field => $label) {
+    $addressFilterHtml .= '<div><label for="customerAddress-'.$field.'">'.$label.'</label><input class="uk-input" id="customerAddress-'.$field.'" name="'.$field.'" type="search" data-customer-address-search autocomplete="off" maxlength="255" placeholder="'.$label.' enthält …" value="'.e($addressFilters[$field]).'"></div>';
+}
+$addressFilterHtml .= '<div><label for="customerCountryFilter">Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions ?? [], 'country_code', $addressFilters['country_code'], false, true, 'Alle Länder', 'id="customerCountryFilter"').'</div>';
+$addressFilterHtml .= '<div><label for="customerRegionFilter">Bundesland</label><select class="uk-select" id="customerRegionFilter" name="region_id"><option value="">Alle Bundesländer / Regionen</option>';
+foreach ($regionOptions ?? [] as $region) {
+    $addressFilterHtml .= '<option value="'.(int)$region['id'].'" data-country="'.e($region['country_code']).'"'.selected($addressFilters['region_id'], (string)$region['id']).'>'.e($region['name'].' · '.\App\Services\CountryDisplayService::name($region['country_code'], $countryOptions ?? [])).'</option>';
+}
+$addressFilterHtml .= '</select></div>';
+$activeCustomerFilterCount = ($q !== '' ? 1 : 0) + ($status !== '' ? 1 : 0) + ($tagIds ? 1 : 0) + ($salesContactId !== '' ? 1 : 0) + ($createdSince !== '' ? 1 : 0) + count(array_filter($addressFilters, static fn(string $value): bool => $value !== ''));
 $customerFiltersOpen = $activeCustomerFilterCount > 0;
-echo '<div class="w-actionbar w-offers-actionbar w-mobile-list-toolbar w-customer-list-toolbar"><input class="w-mobile-list-filter-control" id="customerMobileFilterToggle" type="checkbox" aria-controls="customerLiveSearchForm"'.($customerFiltersOpen?' checked':'').'><label class="w-mobile-list-filter-toggle" for="customerMobileFilterToggle"><span class="w-mobile-list-filter-toggle__label"><span uk-icon="settings"></span> Suche &amp; Filter'.($activeCustomerFilterCount?'<span class="w-mobile-list-filter-toggle__count">'.$activeCustomerFilterCount.'</span>':'').'</span><span class="w-mobile-list-filter-toggle__chevron" uk-icon="chevron-down"></span></label><form class="w-filter-grid w-mobile-list-filters wc-filter-surface__form--extended" method="get" action="/system/customers" id="customerLiveSearchForm"><input type="hidden" name="revenue_only" value="0"><input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><input type="hidden" name="sort" id="customerLiveSearchSort" value="'.e($sort).'"><input type="hidden" name="direction" id="customerLiveSearchDirection" value="'.e($direction).'"><input type="hidden" name="initial" id="customerAlphabetInitial" value="'.e($initial).'"><div><label for="customerLiveSearchInput">Livesuche</label><input class="uk-input" id="customerLiveSearchInput" name="q" type="search" autocomplete="off" placeholder="Name, Nummer, UID, Ort oder Tag" value="'.e($q).'"></div><div><label for="customerLiveSearchStatus">Status</label><select class="uk-select" id="customerLiveSearchStatus" name="status"><option value="">Alle Stati</option><option value="active"'.selected($status,'active').'>aktiv</option><option value="inactive"'.selected($status,'inactive').'>inaktiv</option><option value="blocked"'.selected($status,'blocked').'>gesperrt</option><option value="archived"'.selected($status,'archived').'>archiviert</option></select></div>'.$salesFilter.$dateFilter.$tagFilter.'<div class="wc-filter-surface__actions"><button class="uk-button uk-button-default" type="submit"><span uk-icon="search"></span> Suchen</button><a class="uk-button uk-button-default" href="/system/customers?_filter_reset=1" id="customerLiveSearchReset" data-filter-reset="true"><span uk-icon="refresh"></span> Suche zurücksetzen</a></div></form><div class="w-actions"><button class="uk-button uk-button-default" type="submit" form="customerLiveSearchForm" formaction="/system/customers/export" formtarget="_blank" data-customer-export title="Alle gefilterten Unternehmen exportieren"><span uk-icon="download"></span> Ergebnis als Excel</button><a class="uk-button w-primary" href="/system/customers/create"><span uk-icon="plus"></span> Kunde anlegen</a></div></div>';
+echo '<div class="w-actionbar w-offers-actionbar w-mobile-list-toolbar w-customer-list-toolbar"><input class="w-mobile-list-filter-control" id="customerMobileFilterToggle" type="checkbox" aria-controls="customerLiveSearchForm"'.($customerFiltersOpen?' checked':'').'><label class="w-mobile-list-filter-toggle" for="customerMobileFilterToggle"><span class="w-mobile-list-filter-toggle__label"><span uk-icon="settings"></span> Suche &amp; Filter'.($activeCustomerFilterCount?'<span class="w-mobile-list-filter-toggle__count">'.$activeCustomerFilterCount.'</span>':'').'</span><span class="w-mobile-list-filter-toggle__chevron" uk-icon="chevron-down"></span></label><form class="w-filter-grid w-mobile-list-filters wc-filter-surface__form--extended" method="get" action="/system/customers" id="customerLiveSearchForm"><input type="hidden" name="revenue_only" value="0"><input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><input type="hidden" name="sort" id="customerLiveSearchSort" value="'.e($sort).'"><input type="hidden" name="direction" id="customerLiveSearchDirection" value="'.e($direction).'"><input type="hidden" name="initial" id="customerAlphabetInitial" value="'.e($initial).'"><div><label for="customerLiveSearchInput">Livesuche</label><input class="uk-input" id="customerLiveSearchInput" name="q" type="search" autocomplete="off" placeholder="Name, Nummer, UID, Ort oder Tag" value="'.e($q).'"></div><div><label for="customerLiveSearchStatus">Status</label><select class="uk-select" id="customerLiveSearchStatus" name="status"><option value="">Alle Stati</option><option value="active"'.selected($status,'active').'>aktiv</option><option value="inactive"'.selected($status,'inactive').'>inaktiv</option><option value="blocked"'.selected($status,'blocked').'>gesperrt</option><option value="archived"'.selected($status,'archived').'>archiviert</option></select></div>'.$salesFilter.$dateFilter.$addressFilterHtml.$tagFilter.'<div class="wc-filter-surface__actions"><button class="uk-button uk-button-default" type="submit"><span uk-icon="search"></span> Suchen</button><a class="uk-button uk-button-default" href="/system/customers?_filter_reset=1" id="customerLiveSearchReset" data-filter-reset="true"><span uk-icon="refresh"></span> Suche zurücksetzen</a></div></form><div class="w-actions"><button class="uk-button uk-button-default" type="submit" form="customerLiveSearchForm" formaction="/system/customers/export" formtarget="_blank" data-customer-export title="Alle gefilterten Unternehmen exportieren"><span uk-icon="download"></span> Ergebnis als Excel</button><a class="uk-button w-primary" href="/system/customers/create"><span uk-icon="plus"></span> Kunde anlegen</a></div></div>';
 
 echo '<p class="w-small w-muted" id="customerCreatedSinceHint">Neukunden: angelegt ab dem gewählten Stichtag, einschließlich dieses Tages.</p>';
 
-$alphabetBase = ['sales_contact_id'=>$salesContactId,'created_since'=>$createdSince,'status'=>$status,'tag_ids'=>$tagIds,'revenue_only'=>!empty($revenueOnly) ? '1' : '0','sort'=>$sort,'direction'=>$direction,'per_page'=>(int)$pagination['per_page'],'page'=>1];
+$alphabetBase = $addressFilters + ['sales_contact_id'=>$salesContactId,'created_since'=>$createdSince,'status'=>$status,'tag_ids'=>$tagIds,'revenue_only'=>!empty($revenueOnly) ? '1' : '0','sort'=>$sort,'direction'=>$direction,'per_page'=>(int)$pagination['per_page'],'page'=>1];
 echo '<nav class="w-customer-alpha" aria-label="Unternehmen nach Anfangsbuchstaben filtern">';
 $allAlphabetUrl = '/system/customers?'.http_build_query(array_filter($alphabetBase, static fn($value) => $value !== ''));
 echo '<a class="w-customer-alpha-all'.($initial === '' ? ' is-active' : '').'" href="'.e($allAlphabetUrl).'">Alle</a>';
@@ -91,7 +102,7 @@ foreach ($customers as $c) {
     foreach (array_filter(explode('|', (string)($c['customer_tag_data'] ?? ''))) as $tagData) {
         [$rowTagId, $rowTagName, $rowTagColor] = array_pad(explode('::', $tagData, 3), 3, '');
         if ($rowTagName === '') { continue; }
-        $tagUrl = '/system/customers?'.http_build_query(['sales_contact_id'=>$salesContactId,'created_since'=>$createdSince,'tag_ids'=>[(int)$rowTagId],'revenue_only'=>$revenueOnly ? '1' : '0','sort'=>'name','direction'=>'asc']);
+        $tagUrl = '/system/customers?'.http_build_query($addressFilters + ['sales_contact_id'=>$salesContactId,'created_since'=>$createdSince,'tag_ids'=>[(int)$rowTagId],'revenue_only'=>$revenueOnly ? '1' : '0','sort'=>'name','direction'=>'asc']);
         $customerTagHtml .= '<a class="uk-label uk-margin-small-right uk-margin-small-top" style="'.e(wenzel_tag_badge_style($rowTagColor)).'" href="'.e($tagUrl).'" title="Nach diesem Tag filtern">'.e($rowTagName).'</a>';
     }
 
@@ -109,5 +120,5 @@ if (!$customers) {
 }
 echo '</tbody></table></div><div data-customer-pagination>'.\App\Views\CustomerListPaginationRenderer::render($pagination,$filterParams).'</div>';
 echo (new \App\Views\ViewRenderer())->render('shared/detail-pane', ['paneEntity'=>'customers', 'paneTitle'=>'Kundendetails']);
-echo '<script src="/assets/admin/customer-list.js?v=2" defer></script>';
+echo '<script src="/assets/admin/customer-list.js?v=3" defer></script>';
 \page_end();

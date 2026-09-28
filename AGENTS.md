@@ -48,6 +48,13 @@ Das gilt insbesondere für:
 
 Immer auch `_manual/CHANGELOG.md` ergänzen. Keine echten Secrets, Tokens, Kennwörter oder personenbezogenen Zugangsdaten dokumentieren. Bei neuen externen Runtime-URLs zusätzlich `_docs/externe-quellen.md` aktualisieren.
 
+## Globaler Accordion-Stil
+
+- Aufklappbare Inhaltsbereiche verwenden verbindlich die globale Komponente `wc-accordion` aus `public/assets/design-system/wc-design-system.css`: hinterlegter Kopf, fachliches Icon, Titel und Chevron sowie ein abgesetzter Inhaltsbereich.
+- Referenz sind `/system/settings/design-system#akkordeon` und die Ansprechpartnerseite `/system/settings/contacts`. Die vollständigen Vorgaben stehen in `_docs/grafik-und-designregeln.md` unter „Akkordeons“.
+- Für neue und im Auftrag überarbeitete Akkordeons die gemeinsame Struktur `wc-accordion__summary`, `wc-accordion__icon`, `wc-accordion__title`, `wc-accordion__chevron` und `wc-accordion__body` verwenden. Keine seitenlokalen Ersatzstile oder pauschale Umformatierung aller `details`-Elemente; Auswahlelemente wie Tag-Picker bleiben eigenständige Komponenten.
+- Bestehende Öffnungszustände, Sprungziele, Formularvalidierung und Bedienabläufe erhalten. Die Designvorgabe ist kein Auftrag, unbeteiligte Bestandsseiten oder fachliche Accordion-Logik umzubauen.
+
 ## Globale Länderauswahl
 
 Länderauswahlen als Livesuche mit `country-select.js` umsetzen. Fachlich erlaubte Länderoptionen beibehalten; abweichende Feldnamen mit `data-country-select="1"` markieren. Programmatische Änderungen am Länderwert müssen ein `change`-Ereignis auslösen.

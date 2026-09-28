@@ -7,6 +7,12 @@
   display: none;
 }
 
+/* Keep filter dropdowns above the following action row as the form grows. */
+.w-actionbar.w-customer-list-toolbar > .w-mobile-list-filters {
+  position: relative;
+  z-index: 2;
+}
+
 /* Kundenliste: Desktop-Hierarchie getrennt von der mobilen Filtersteuerung. */
 @media (min-width: 761px) {
   .w-actionbar.w-customer-list-toolbar {

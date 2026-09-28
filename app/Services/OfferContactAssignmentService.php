@@ -25,6 +25,7 @@ final class OfferContactAssignmentService
         // erhalten, bis für die Abteilung des Disponenten eine Auftragsmail gepflegt ist.
         if($offerId>0&&\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_contact_assignments')){try{$legacyMailboxStmt=$pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role="mailbox"');$legacyMailboxStmt->execute([':offer_id'=>$offerId]);foreach($legacyMailboxStmt->fetchAll(PDO::FETCH_COLUMN)?:[] as $legacyMailboxId){$legacyMailboxId=(int)$legacyMailboxId;if($legacyMailboxId>0&&\App\Services\OfferContactRoleService::isValid($pdo, $legacyMailboxId, 'mailbox'))$assignments[]=['contact_id'=>$legacyMailboxId,'role'=>'mailbox','show_on_pdf'=>1];}}catch(Throwable){}}
         if(!array_filter($assignments,static fn(array $row): bool=>$row['role']==='processor')&&!$this->isPureDailyPriceOffer($pdo,$offerId)){try{$fallback=\App\Services\OfferContactDefaultService::authorContact($offerId);if($fallback&&(int)($fallback['id']??0)>0&&\App\Services\OfferContactRoleService::isValid($pdo, (int)$fallback['id'], 'processor'))$assignments[]=['contact_id'=>(int)$fallback['id'],'role'=>'processor','show_on_pdf'=>1];}catch(Throwable){}}
+        $assignments=OfferContactDepartmentService::attach($pdo,$offerId,$assignments,$post);
         $assignments=\App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $assignments, !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId));
         if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_contact_assignments'))self::saveAssignments($pdo, $offerId, $assignments, applyUserDefaults:true);
         OfferContactPdfService::save($pdo,$offerId,$post);
@@ -95,7 +96,7 @@ final class OfferContactAssignmentService
                 'intval',
                 $dispatcherStmt->fetchAll(PDO::FETCH_COLUMN) ?: []
             ))));
-            foreach (\App\Services\OfferContactAreaService::orderMailContextsForDispatchers($pdo, $dispatcherContactIds) as $departmentMail) {
+            foreach (\App\Services\OfferContactAreaService::orderMailContextsForDispatchers($pdo, $dispatcherContactIds, false, OfferContactDepartmentService::stored($pdo,$offerId)['dispatcher'] ?? []) as $departmentMail) {
                 $departmentMail['area_name'] = (string)($departmentMail['department_name'] ?? 'Auftragsmail');
                 $appendBookingContact($departmentMail);
             }
@@ -232,7 +233,8 @@ final class OfferContactAssignmentService
                         WHERE oca.offer_id=:offer_id
                           AND oca.assignment_role="dispatcher"');
                     $seedStmt->execute([':offer_id'=>(int)$offerId]);
-                    $expandedAssignments = \App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $seedStmt->fetchAll() ?: [], true);
+                    $seedAssignments = OfferContactDepartmentService::attach($pdo,(int)$offerId,$seedStmt->fetchAll() ?: []);
+                    $expandedAssignments = \App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $seedAssignments, true);
                     $existingAreaLeadIds = [];
                     // Hidden persisted area leads are not missing assignments.
                     $storedLeads=$pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=:id AND assignment_role="area_lead"');
@@ -284,7 +286,7 @@ final class OfferContactAssignmentService
                             $dispatcherContactIds[] = (int)($expandedAssignment['contact_id'] ?? 0);
                         }
                     }
-                    $areaLeadContexts = \App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, $dispatcherContactIds);
+                    $areaLeadContexts = \App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, $dispatcherContactIds, OfferContactDepartmentService::stored($pdo,(int)$offerId)['dispatcher'] ?? []);
                     $contextualRows = [];
                     $seenAreaLeadIds = [];
                     foreach ($rows as $row) {
@@ -341,7 +343,7 @@ final class OfferContactAssignmentService
         }
 
 
-        return $rows;
+        return OfferContactDepartmentService::contextualRows($pdo,(int)$offerId,$rows);
     }
 
     public static function visibleSql(PDO $pdo, string $alias = ''): string {
@@ -431,6 +433,7 @@ final class OfferContactAssignmentService
                 }
             } catch (Throwable) {}
         }
+        $assignments = OfferContactDepartmentService::attach($pdo,$offerId,$assignments,$post);
         if ($offerId > 0) {
             $assignments = \App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $assignments, !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId));
         }
@@ -475,6 +478,7 @@ final class OfferContactAssignmentService
     public static function saveAssignments(PDO $pdo, int $offerId, array $assignments, bool $canManageSales = false, bool $applyUserDefaults = false): void {
         if ($offerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')) { return; }
         \App\Services\OfferContactSchemaService::ensureAssignments($pdo);
+        $assignments = OfferContactDepartmentService::attach($pdo,$offerId,$assignments);
         $assignments = \App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $assignments, !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId));
         $supportedRoles = \App\Services\OfferContactSchemaService::supportedAssignmentRoles($pdo);
         $previousVisibility=[];
@@ -489,29 +493,40 @@ final class OfferContactAssignmentService
             }
             unset($assignment);
         }
-        $rolesSql=$canManageSales?'"processor","sales","dispatcher","area_lead","mailbox"':'"processor","dispatcher","area_lead","mailbox"';
-        $pdo->prepare('DELETE FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ('.$rolesSql.')')->execute([':offer_id'=>$offerId]);
-        $columns = ['offer_id','contact_id','assignment_role'];
-        $values = [':offer_id',':contact_id',':assignment_role'];
-        $hasSortOrder = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order');
-        $hasShowOnOffer = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer');
-        $hasShowOnPdf = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf');
-        $hasCreatedAt = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'created_at');
-        if ($hasSortOrder) { $columns[] = 'sort_order'; $values[] = ':sort_order'; }
-        if ($hasShowOnOffer) { $columns[] = 'show_on_offer'; $values[] = ':show_on_offer'; }
-        if ($hasShowOnPdf) { $columns[] = 'show_on_pdf'; $values[] = ':show_on_pdf'; }
-        if ($hasCreatedAt) { $columns[] = 'created_at'; $values[] = 'NOW()'; }
-        $stmt = $pdo->prepare('INSERT INTO offer_contact_assignments ('.implode(',', $columns).') VALUES ('.implode(',', $values).')');
-        $sort = 10;
-        foreach ($assignments as $row) {
-            if (!$canManageSales && ($row['role'] ?? '') === 'sales') { continue; }
-            if (empty($supportedRoles[(string)$row['role']])) { continue; }
-            $params = [':offer_id'=>$offerId, ':contact_id'=>(int)$row['contact_id'], ':assignment_role'=>(string)$row['role']];
-            if ($hasSortOrder) { $params[':sort_order'] = $sort; }
-            if ($hasShowOnOffer) { $params[':show_on_offer'] = (int)$row['show_on_pdf']; }
-            if ($hasShowOnPdf) { $params[':show_on_pdf'] = (int)$row['show_on_pdf']; }
-            $stmt->execute($params);
-            $sort += 10;
+        $ownsTransaction = !$pdo->inTransaction();
+        if ($ownsTransaction) $pdo->beginTransaction();
+        try {
+            $rolesSql=$canManageSales?'"processor","sales","dispatcher","area_lead","mailbox"':'"processor","dispatcher","area_lead","mailbox"';
+            $pdo->prepare('DELETE FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ('.$rolesSql.')')->execute([':offer_id'=>$offerId]);
+            $columns = ['offer_id','contact_id','assignment_role'];
+            $values = [':offer_id',':contact_id',':assignment_role'];
+            $hasDepartment = OfferContactDepartmentService::ready($pdo);
+            if ($hasDepartment) { $columns[]='department_id'; $values[]=':department_id'; }
+            $hasSortOrder = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order');
+            $hasShowOnOffer = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer');
+            $hasShowOnPdf = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf');
+            $hasCreatedAt = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'created_at');
+            if ($hasSortOrder) { $columns[] = 'sort_order'; $values[] = ':sort_order'; }
+            if ($hasShowOnOffer) { $columns[] = 'show_on_offer'; $values[] = ':show_on_offer'; }
+            if ($hasShowOnPdf) { $columns[] = 'show_on_pdf'; $values[] = ':show_on_pdf'; }
+            if ($hasCreatedAt) { $columns[] = 'created_at'; $values[] = 'NOW()'; }
+            $stmt = $pdo->prepare('INSERT INTO offer_contact_assignments ('.implode(',', $columns).') VALUES ('.implode(',', $values).')');
+            $sort = 10;
+            foreach ($assignments as $row) {
+                if (!$canManageSales && ($row['role'] ?? '') === 'sales') { continue; }
+                if (empty($supportedRoles[(string)$row['role']])) { continue; }
+                $params = [':offer_id'=>$offerId, ':contact_id'=>(int)$row['contact_id'], ':assignment_role'=>(string)$row['role']];
+                if ($hasDepartment) { $params[':department_id'] = $row['department_id'] ?? null; }
+                if ($hasSortOrder) { $params[':sort_order'] = $sort; }
+                if ($hasShowOnOffer) { $params[':show_on_offer'] = (int)$row['show_on_pdf']; }
+                if ($hasShowOnPdf) { $params[':show_on_pdf'] = (int)$row['show_on_pdf']; }
+                $stmt->execute($params);
+                $sort += 10;
+            }
+            if ($ownsTransaction) $pdo->commit();
+        } catch (Throwable $error) {
+            if ($ownsTransaction && $pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
         }
     }
 
@@ -530,7 +545,7 @@ final class OfferContactAssignmentService
                 LIMIT 1');
             $stmt->execute([':offer_id'=>$offerId, ':role'=>$role]);
             $row = $stmt->fetch();
-            return $row ?: null;
+            return $row ? OfferContactDepartmentService::contextualRows($pdo,(int)$offerId,[$row],$role)[0] : null;
         } catch (Throwable) {
             return null;
         }
@@ -548,7 +563,7 @@ final class OfferContactAssignmentService
                 WHERE oca.offer_id=:offer_id AND oca.assignment_role=:role AND wc.is_active=1
                 ORDER BY wc.sort_order, wc.name, wc.id');
             $stmt->execute([':offer_id'=>$offerId, ':role'=>$role]);
-            return $stmt->fetchAll() ?: [];
+            return OfferContactDepartmentService::contextualRows($connection ?? Database::pdo(),(int)$offerId,$stmt->fetchAll() ?: [],$role);
         } catch (Throwable) {
             return [];
         }
@@ -583,7 +598,7 @@ final class OfferContactAssignmentService
                 LIMIT 1');
             $stmt->execute([':offer_id'=>$offerId, ':role'=>$role]);
             $row = $stmt->fetch();
-            return $row ?: null;
+            return $row ? OfferContactDepartmentService::contextualRows($pdo,(int)$offerId,[$row],$role)[0] : null;
         } catch (Throwable) {
             return null;
         }

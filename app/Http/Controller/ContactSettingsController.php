@@ -304,6 +304,8 @@ final class ContactSettingsController extends AbstractController
                     }
                     if ($data[':name'] !== '') {
                         try {
+                            $departmentAssignments = \App\Services\ContactDepartmentService::validate($pdo, $_POST);
+                            $pdo->beginTransaction();
                             $contactCols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'wenzel_contacts');
                             $keep = [];
                             $map = [
@@ -404,8 +406,11 @@ final class ContactSettingsController extends AbstractController
                                 );
                                 \App\Services\OfferContactAreaService::syncPrimary($pdo, $newContactId, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
                             }
+                            \App\Services\ContactDepartmentService::save($pdo, $id > 0 ? $id : $newContactId, $departmentAssignments);
+                            $pdo->commit();
                             redirect('/system/settings/contacts?'.$deletedContactReturn.'saved=1#contacts');
                         } catch (Throwable $contactSaveException) {
+                            if ($pdo->inTransaction()) $pdo->rollBack();
                             $_SESSION['contact_save_error'] = $contactSaveException->getMessage();
                             redirect('/system/settings/contacts?'.$deletedContactReturn.'error=save#contact-editor');
                         }
@@ -517,6 +522,8 @@ final class ContactSettingsController extends AbstractController
             if (!isset($contactForm['signature_height_mm']) || (float)$contactForm['signature_height_mm'] <= 0) { $contactForm['signature_height_mm'] = \App\Views\OfferSignatureRenderer::graphicHeightMm($contactForm); }
             if (!isset($contactForm['signature_offset_y_mm']) || (float)$contactForm['signature_offset_y_mm'] < 0) { $contactForm['signature_offset_y_mm'] = 0; }
 
+        $contactDepartmentAssignments = \App\Services\ContactDepartmentService::additional($pdo, (int)$contactForm['id']);
+        $contactDepartmentsReady = \App\Services\ContactDepartmentService::ready($pdo);
         $responsibilityMatrix = \App\Services\ContactResponsibilityMatrixService::prepare($pdo, $allContactAreas, $departments, $contactResponsibilityContacts ?? $contacts, (int)($editArea['id'] ?? 0));
         echo $this->render('settings/contacts', get_defined_vars());
     }

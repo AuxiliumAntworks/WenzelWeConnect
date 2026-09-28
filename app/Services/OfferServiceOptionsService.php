@@ -25,6 +25,7 @@ final class OfferServiceOptionsService
     public static function priceModes(): array {
         return [
             'absolute' => 'Aufpreis je Lieferung in EUR',
+            'per_booking' => 'je Buchung',
             'percent' => 'Aufpreis je Lieferung in %',
             'percent_freight' => '% der Frachtkostentabelle',
             'man_15' => '€ pro Mann und angefangenen 15 Minuten',

@@ -32,14 +32,14 @@ $leaderSelect=static function(int $selectedId) use ($hierarchy): string {
     <div class="wc-hierarchy-search"><label for="departmentSearch">Abteilung oder Person suchen</label><input class="uk-input" id="departmentSearch" type="search" placeholder="Name eingeben" data-department-search></div>
     <div class="wc-hierarchy-table-wrap">
         <table class="uk-table uk-table-small uk-table-divider wc-hierarchy-table">
-            <thead><tr><th>Bereich</th><th>Abteilung</th><th>Bereichsleitung</th><th>Disponenten</th><th class="wc-hierarchy-actions">Aktion</th></tr></thead>
+            <thead><tr><th>Bereich</th><th>Abteilung</th><th>Bereichsleitung</th><th>Disponenten</th><th>Innendienst</th><th class="wc-hierarchy-actions">Aktion</th></tr></thead>
             <tbody>
             <?php foreach ($hierarchy['rows'] as $row): ?>
                 <tr data-department-row>
                     <td data-label="Bereich"><?= e($row['area_name']) ?></td>
                     <td data-label="Abteilung"><strong><?= e($row['department']['name']) ?></strong><?php if (empty($row['department']['is_active'])): ?><span class="w-small w-muted"> · inaktiv</span><?php endif; ?></td>
-                    <?php foreach (['leaders'=>'Bereichsleitung','dispatchers'=>'Disponenten'] as $key=>$label): ?>
-                        <td data-label="<?= $label ?>"><?php if (!$row[$key]): ?><span class="w-muted"><?= $key==='leaders'?'Nicht zugeordnet – kein Andruck':'Keine Disponenten in dieser Abteilung' ?></span><?php endif; ?><?php foreach ($row[$key] as $person): ?><div><a href="/system/settings/contacts?edit=contact&amp;id=<?= (int)$person['contact_id'] ?>#contact-editor" target="_blank" rel="noopener"><?= e(\App\Services\PersonNameService::admin($person)) ?></a></div><?php endforeach; ?></td>
+                    <?php foreach (['leaders'=>'Bereichsleitung','dispatchers'=>'Disponenten','processors'=>'Innendienst'] as $key=>$label): ?>
+                        <td data-label="<?= $label ?>"><?php if (!$row[$key]): ?><span class="w-muted"><?= $key==='leaders'?'Nicht zugeordnet – kein Andruck':'Keine Zuordnung in dieser Abteilung' ?></span><?php endif; ?><?php foreach ($row[$key] as $person): ?><div><a href="/system/settings/contacts?edit=contact&amp;id=<?= (int)$person['contact_id'] ?>#contact-editor" target="_blank" rel="noopener"><?= e(\App\Services\PersonNameService::admin($person)) ?></a></div><?php endforeach; ?></td>
                     <?php endforeach; ?>
                     <td class="wc-hierarchy-actions" data-label="Aktion" data-row-actions><?php if ($hierarchy['ready'] && !empty($row['department']['is_active'])): ?><a class="uk-button uk-button-default uk-button-small" href="/system/settings/responsibilities?edit=department_assignment&amp;id=<?= (int)$row['department']['id'] ?>#department-assignment-editor" title="Bearbeiten" aria-label="<?= e($row['department']['name']) ?> bearbeiten"><?php require dirname(__DIR__).'/shared/icons/pencil.php'; ?></a><?php endif; ?></td>
                 </tr>
@@ -49,7 +49,7 @@ $leaderSelect=static function(int $selectedId) use ($hierarchy): string {
         <?php if (!$hierarchy['rows']): ?><p class="w-muted">Noch keine Abteilungen angelegt.</p><?php endif; ?>
         <p class="w-muted" data-department-empty hidden>Keine passende Abteilung gefunden.</p>
     </div>
-    <p class="w-small w-muted">Disponenten werden anhand ihrer Mitarbeiter-Abteilung angezeigt. Zur Änderung den Namen öffnen.</p>
+    <p class="w-small w-muted">Disponenten und Innendienst werden anhand der Hauptabteilung und ihrer zusätzlichen Abteilungszuordnungen angezeigt. Zur Änderung den Namen öffnen.</p>
     <details class="wc-area-maintenance"<?= !empty($editArea)?' open':'' ?>><summary>Bereiche verwalten</summary>
         <form method="post" class="wc-form-grid">
             <?= csrf_field() ?><input type="hidden" name="action" value="save_area"><input type="hidden" name="area_metadata_only" value="1"><input type="hidden" name="id" value="<?= (int)$areaForm['id'] ?>">

@@ -259,9 +259,9 @@ use App\Admin\Ui;
             <div class="wc-card__header">
                 <div>
                     <h2 class="wc-card__title">Akkordeon</h2>
-                    <p class="wc-card__subtitle">Ein- und ausklappbare Inhaltsbereiche auf Basis der globalen Section.</p>
+                    <p class="wc-card__subtitle">Globaler Standard für neue und überarbeitete Inhaltsbereiche: hinterlegter Kopf, Icon und Chevron.</p>
                 </div>
-                <?= Ui::badge('Global aktiv', 'success', 'check') ?>
+                <?= Ui::badge('Verbindlicher Standard', 'success', 'check') ?>
             </div>
             <details class="wc-accordion" open>
                 <summary class="wc-accordion__summary">
@@ -294,11 +294,12 @@ use App\Admin\Ui;
             </details>
             <ul class="wc-guideline-list">
                 <li>Das Akkordeon verwendet natives <code>details</code>/<code>summary</code> mit <code>wc-accordion</code>, <code>wc-accordion__summary</code>, <code>wc-accordion__heading</code> und <code>wc-accordion__body</code>.</li>
-                <li>Gestaltung und Überschriftenhierarchie entsprechen der Section; Icon, Titel und kurze Beschreibung bleiben auch im geschlossenen Zustand sichtbar.</li>
+                <li>Der hinterlegte Kopf mit fachlichem Icon, Titel und Chevron ist verbindlich. Eine kurze Beschreibung ist optional. Farben und Abstände stammen aus dem globalen Design-System; keine seitenlokalen Ersatzstile.</li>
                 <li>Das Chevron ist die verbindliche Zustandsanzeige. Der gesamte Summary-Bereich ist mindestens 44 px hoch und per Tastatur bedienbar.</li>
-                <li>Beim Erstaufruf ist höchstens der wichtigste Bereich geöffnet. Bereiche mit Validierungsfehlern oder einem direkten Sprungziel werden automatisch geöffnet.</li>
-                <li>Inhalte, die gleichzeitig verglichen werden müssen, gehören nicht in getrennte Akkordeons. Akkordeons werden weder ineinander noch in Sections verschachtelt.</li>
+                <li>Bei neuen Abläufen ist zunächst der wichtigste Bereich geöffnet. Bei einer Stilanpassung bleiben vorhandene Öffnungszustände und Bedienabläufe erhalten. Bereiche mit Validierungsfehlern oder einem direkten Sprungziel werden automatisch geöffnet.</li>
+                <li>Inhalte, die gleichzeitig verglichen werden müssen, gehören nicht in getrennte geschlossene Akkordeons. Neue Strukturen bleiben flach; vorhandene fachliche Verschachtelungen werden durch eine reine Stilanpassung nicht umgebaut.</li>
                 <li>Buttons, Links und Formularfelder gehören in den Body, nicht in den klickbaren Summary-Bereich.</li>
+                <li>Bestehende Seiten werden bei beauftragten Überarbeitungen angepasst. Auswahlelemente wie Tag-Picker behalten ihre eigene Komponente.</li>
             </ul>
         </section>
 

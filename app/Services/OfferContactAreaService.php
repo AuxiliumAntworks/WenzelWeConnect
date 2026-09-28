@@ -67,20 +67,24 @@ final class OfferContactAreaService
         }
     }
 
-    public static function dispatcherAreaIds(PDO $pdo, array $dispatcherContactIds): array {
+    public static function dispatcherAreaIds(PDO $pdo, array $dispatcherContactIds, array $departments = []): array {
         $dispatcherContactIds = array_values(array_unique(array_filter(array_map('intval', $dispatcherContactIds), static fn(int $id): bool => $id > 0)));
         if (!$dispatcherContactIds || !\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'area_id')) { return []; }
 
         $areaIds = [];
         $departmentAssignments = DepartmentResponsibilityService::assignments($pdo);
-        if ($departmentAssignments && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','department_id')) {
+        if (($departmentAssignments || $departments) && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','department_id')) {
             $notDeleted = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','deleted_at') ? ' AND deleted_at IS NULL' : '';
-            $stmt=$pdo->prepare('SELECT id,department_id FROM wenzel_contacts WHERE is_active=1'.$notDeleted.' AND id IN ('.implode(',',array_fill(0,count($dispatcherContactIds),'?')).')');
+            $stmt=$pdo->prepare('SELECT wc.id,wc.department_id AS primary_department_id,'.OfferContactDepartmentService::departmentSql($departments,'wc').' AS department_id FROM wenzel_contacts wc WHERE is_active=1'.$notDeleted.' AND id IN ('.implode(',',array_fill(0,count($dispatcherContactIds),'?')).')');
             $stmt->execute($dispatcherContactIds);
             $handled=[];
             foreach ($stmt->fetchAll() as $contact) {
                 $assignment=$departmentAssignments[(int)$contact['department_id']]??null;
-                if (!$assignment) continue;
+                if (!$assignment) {
+                    // An extra department without an area must not inherit the home department's area.
+                    if ((int)$contact['department_id'] !== (int)$contact['primary_department_id']) $handled[(int)$contact['id']]=true;
+                    continue;
+                }
                 $handled[(int)$contact['id']]=true;
                 if (!empty($assignment['area_active']) && !empty($assignment['department_active'])) $areaIds[(int)$assignment['area_id']]=true;
             }
@@ -130,8 +134,8 @@ final class OfferContactAreaService
         return $ids;
     }
 
-    public static function leadContextsForDispatchers(PDO $pdo, array $dispatcherContactIds): array {
-        $areaIds = self::dispatcherAreaIds($pdo, $dispatcherContactIds);
+    public static function leadContextsForDispatchers(PDO $pdo, array $dispatcherContactIds, array $departments = []): array {
+        $areaIds = self::dispatcherAreaIds($pdo, $dispatcherContactIds, $departments);
         $configured = DepartmentAreaLeadService::configured($pdo);
         if (!$areaIds && !$configured) { return []; }
 
@@ -142,10 +146,10 @@ final class OfferContactAreaService
         if (!$ids) { return []; }
         if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'department_id') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments')) { return []; }
         $notDeleted = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'deleted_at') ? ' AND wc.deleted_at IS NULL' : '';
-        $stmt = $pdo->prepare('SELECT wc.id, wc.department_id FROM wenzel_contacts wc JOIN wenzel_contact_departments d ON d.id=wc.department_id AND d.is_active=1 WHERE wc.is_active=1'.$notDeleted.' AND wc.id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+        $stmt = $pdo->prepare('SELECT wc.id, '.OfferContactDepartmentService::departmentSql($departments,'wc').' AS department_id FROM wenzel_contacts wc JOIN wenzel_contact_departments d ON d.id='.OfferContactDepartmentService::departmentSql($departments,'wc').' AND d.is_active=1 WHERE wc.is_active=1'.$notDeleted.' AND wc.id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
         $stmt->execute($ids);
         foreach ($stmt->fetchAll() ?: [] as $dispatcher) {
-            foreach (self::dispatcherAreaIds($pdo, [(int)$dispatcher['id']]) ?: [0] as $areaId) {
+            foreach (self::dispatcherAreaIds($pdo, [(int)$dispatcher['id']], $departments) ?: [0] as $areaId) {
                 $departmentAreas[$areaId][(int)$dispatcher['department_id']] = true;
             }
         }
@@ -211,7 +215,7 @@ final class OfferContactAreaService
         return $contexts;
     }
 
-    public static function orderMailContextsForDispatchers(PDO $pdo, array $dispatcherContactIds, bool $includeMissing = false): array {
+    public static function orderMailContextsForDispatchers(PDO $pdo, array $dispatcherContactIds, bool $includeMissing = false, array $departments = []): array {
         $dispatcherContactIds = array_values(array_unique(array_filter(array_map('intval', $dispatcherContactIds))));
         if (!$dispatcherContactIds
             || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments')
@@ -226,7 +230,7 @@ final class OfferContactAreaService
                     mail.email, mail.phone, mail.mobile, d.id AS department_id, d.name AS department_name,
                     COALESCE(d.sort_order,999) AS department_sort
                 FROM wenzel_contacts dispatcher
-                JOIN wenzel_contact_departments d ON d.id=dispatcher.department_id AND d.is_active=1
+                JOIN wenzel_contact_departments d ON d.id='.OfferContactDepartmentService::departmentSql($departments,'dispatcher').' AND d.is_active=1
                 '.($includeMissing ? 'LEFT JOIN' : 'JOIN').' wenzel_contacts mail ON mail.id=d.order_mail_contact_id AND mail.is_active=1
                   AND TRIM(COALESCE(mail.email,""))<>""
                 WHERE dispatcher.id IN ('.$placeholders.') AND dispatcher.is_active=1
@@ -377,7 +381,7 @@ final class OfferContactAreaService
         $dispatcherContactIds = array_values(array_unique(array_filter($dispatcherContactIds)));
         if (!$dispatcherContactIds) { return $assignments; }
         try {
-            foreach (self::leadContextsForDispatchers($pdo, $dispatcherContactIds) as $contactId => $context) {
+            foreach (self::leadContextsForDispatchers($pdo, $dispatcherContactIds, OfferContactDepartmentService::dispatcherMap($assignments)) as $contactId => $context) {
                 $contactId = (int)$contactId;
                 if ($contactId > 0) {
                     $assignments[] = ['contact_id'=>$contactId, 'role'=>'area_lead', 'show_on_pdf'=>1];

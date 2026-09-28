@@ -177,6 +177,7 @@ $router->get('/asset/login-logo', [BrandAssetController::class, 'loginLogo'], Ro
 $router->get('/asset/public-logo', [BrandAssetController::class, 'publicLogo'], Router::PUBLIC);
 $router->get('/asset/public-logo-dark', [BrandAssetController::class, 'publicLogoDark'], Router::PUBLIC);
 $router->get('/asset/portal-logo', [BrandAssetController::class, 'portalLogo'], Router::PUBLIC);
+$router->get('/asset/mail-logo', [BrandAssetController::class, 'mailLogo'], Router::PUBLIC);
 $router->get('/asset/favicon', [BrandAssetController::class, 'favicon'], Router::PUBLIC);
 $router->get('/favicon.ico', [BrandAssetController::class, 'favicon'], Router::PUBLIC);
 $router->get('/asset/login-background', [BrandAssetController::class, 'loginBackground'], Router::PUBLIC);
@@ -609,8 +610,11 @@ $router->get('/system/offers/download-log', [OfferController::class, 'downloadLo
 $router->get('/system/offers/documents', [OfferController::class, 'documents'], 'offers.view');
 $router->get('/system/offers/send-mail', [\App\Http\Controller\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-mail', [\App\Http\Controller\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);
-$router->get('/system/offers/send-link-mail', [OfferController::class, 'sendLinkMail'], 'offers.mail');
-$router->post('/system/offers/send-link-mail', [OfferController::class, 'sendLinkMail'], 'offers.mail');
+$router->post('/system/offers/send-mail/reconcile', [\App\Http\Controller\TenantOfferOperationController::class, 'reconcile'], 'offers.mail', tenantReady: true);
+$router->get('/system/offers/send-link-mail', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'index'], 'offers.mail', tenantReady: true);
+$router->post('/system/offers/send-link-mail', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'index'], 'offers.mail', tenantReady: true);
+$router->post('/system/offers/send-link-mail/deliver', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'deliver'], 'offers.mail', tenantReady: true);
+$router->post('/system/offers/send-link-mail/reconcile', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'reconcile'], 'offers.mail', tenantReady: true);
 $router->get('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view');
 $router->post('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view');
 $router->get('/system/offers/load-block-check', [OfferController::class, 'loadBlockCheck'], 'offers.edit');
@@ -663,10 +667,12 @@ $router->get('/system/offers/cooperation-create', [OfferController::class, 'coop
 $router->post('/system/offers/cooperation-create', [OfferController::class, 'cooperationCreate'], 'offers.edit');
 $router->get('/system/offers/cooperation-pdf', [OfferController::class, 'cooperationPdf'], 'offers.view');
 $router->post('/system/offers/cooperation-delete', [OfferController::class, 'cooperationDelete'], 'offers.edit');
-$router->get('/system/offers/send-internal-mail', [OfferController::class, 'sendInternalMail'], 'offers.mail');
-$router->post('/system/offers/send-internal-mail', [OfferController::class, 'sendInternalMail'], 'offers.mail');
+$router->get('/system/offers/send-internal-mail', [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'index'], 'offers.mail', tenantReady: true);
+$router->post('/system/offers/send-internal-mail', [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'index'], 'offers.mail', tenantReady: true);
+$router->post('/system/offers/send-internal-mail/reconcile', [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'reconcile'], 'offers.mail', tenantReady: true);
 $router->get('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC);
 $router->post('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC);
+$router->post('/angebot/access', [\App\Http\Controller\TenantPublicOfferController::class, 'access'], Router::PUBLIC, tenantReady: true);
 $router->get('/system/offers/trash', [\App\Http\Controller\TenantOfferTrashController::class, 'index'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/price-requests', [OfferController::class, 'priceRequests'], 'offers.view');
 $router->get('/system/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit');
@@ -739,6 +745,14 @@ $router->get('/system/tenders/contact-search', [\App\Http\Controller\TenantTende
 
 $router->get('/system/tenders/documents', [\App\Http\Controller\TenantTenderDocumentController::class, 'index'], 'tenders.view', true);
 $router->get('/system/tenders/approval-package', [\App\Http\Controller\TenantTenderApprovalPackageController::class,'download'], 'tenders.view', true);
+$router->get('/system/tenders/archive-download', [\App\Http\Controller\TenantTenderArchiveController::class,'download'], 'tenders.view', true);
+$router->get('/system/tenders/delivery', [\App\Http\Controller\TenantTenderDeliveryController::class,'index'], 'tenders.view', true);
+$router->post('/system/tenders/delivery', [\App\Http\Controller\TenantTenderDeliveryController::class,'index'], 'tenders.view', true);
+$router->get('/system/tenders/public-links', [\App\Http\Controller\TenantTenderPublicLinkController::class,'index'], 'tenders.view', true);
+$router->post('/system/tenders/public-links', [\App\Http\Controller\TenantTenderPublicLinkController::class,'index'], 'tenders.view', true);
+$router->get('/tender/package', [\App\Http\Controller\TenantTenderPublicLinkController::class,'page'], Router::PUBLIC, true);
+$router->post('/tender/package-access', [\App\Http\Controller\TenantTenderPublicLinkController::class,'access'], Router::PUBLIC, true);
+$router->get('/tender/package-download', [\App\Http\Controller\TenantTenderPublicLinkController::class,'download'], Router::PUBLIC, true);
 $router->get('/system/tenders/approvals', [\App\Http\Controller\TenantTenderApprovalInboxController::class,'index'], 'tenders.view', true);
 $router->get('/system/tenders/approval-workflow', [\App\Http\Controller\TenantTenderApprovalController::class,'index'], 'tenders.view', true);
 $router->post('/system/tenders/approval-workflow', [\App\Http\Controller\TenantTenderApprovalController::class,'index'], 'tenders.view', true);

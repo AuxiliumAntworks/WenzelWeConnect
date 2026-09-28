@@ -84,6 +84,13 @@ try {
     copy(__DIR__.'/tenant-tender-submissions.sql',$directory.'/047_local_tenant_tender_submissions.sql');
     copy(__DIR__.'/tenant-tender-results.sql',$directory.'/048_local_tenant_tender_results.sql');
     copy(__DIR__.'/tenant-tender-corrections.sql',$directory.'/049_local_tenant_tender_corrections.sql');
+    copy(__DIR__.'/tenant-tender-archives.sql',$directory.'/050_local_tenant_tender_archives.sql');
+    copy(__DIR__.'/tenant-tender-deliveries.sql',$directory.'/051_local_tenant_tender_deliveries.sql');
+    copy(__DIR__.'/tenant-tender-public-links.sql',$directory.'/052_local_tenant_tender_public_links.sql');
+    copy(__DIR__.'/tenant-offer-delivery-reconciliation.sql',$directory.'/053_local_tenant_offer_delivery_reconciliation.sql');
+    copy(__DIR__.'/tenant-offer-customer-links.sql',$directory.'/054_local_tenant_offer_customer_links.sql');
+    copy(__DIR__.'/tenant-offer-customer-link-deliveries.sql',$directory.'/055_local_tenant_offer_customer_link_deliveries.sql');
+    copy(__DIR__.'/tenant-offer-internal-deliveries.sql',$directory.'/056_local_tenant_offer_internal_deliveries.sql');
     $runner=new App\Database\MigrationRunner($pdo,$directory);
     $executed=$runner->migrate();
     // Registry remains disabled until HTTP data isolation is implemented.
@@ -93,6 +100,13 @@ try {
         AND NOT EXISTS (SELECT 1 FROM user_tenant_memberships m WHERE m.user_id=1 AND m.tenant_id=t.id)");
     echo json_encode(['status'=>'ready','migrations_executed'=>count($executed),'registry'=>$pdo->query('SELECT code,access_enabled FROM app_tenants ORDER BY code')->fetchAll(),'http_activation'=>false],JSON_PRETTY_PRINT)."\n";
 } finally {
+    if(is_file($directory.'/056_local_tenant_offer_internal_deliveries.sql'))unlink($directory.'/056_local_tenant_offer_internal_deliveries.sql');
+    if(is_file($directory.'/055_local_tenant_offer_customer_link_deliveries.sql'))unlink($directory.'/055_local_tenant_offer_customer_link_deliveries.sql');
+    if(is_file($directory.'/054_local_tenant_offer_customer_links.sql'))unlink($directory.'/054_local_tenant_offer_customer_links.sql');
+    if(is_file($directory.'/053_local_tenant_offer_delivery_reconciliation.sql'))unlink($directory.'/053_local_tenant_offer_delivery_reconciliation.sql');
+    if(is_file($directory.'/052_local_tenant_tender_public_links.sql'))unlink($directory.'/052_local_tenant_tender_public_links.sql');
+    if(is_file($directory.'/051_local_tenant_tender_deliveries.sql'))unlink($directory.'/051_local_tenant_tender_deliveries.sql');
+    if(is_file($directory.'/050_local_tenant_tender_archives.sql'))unlink($directory.'/050_local_tenant_tender_archives.sql');
     if(is_file($directory.'/049_local_tenant_tender_corrections.sql'))unlink($directory.'/049_local_tenant_tender_corrections.sql');
     if(is_file($directory.'/048_local_tenant_tender_results.sql'))unlink($directory.'/048_local_tenant_tender_results.sql');
     if(is_file($directory.'/047_local_tenant_tender_submissions.sql'))unlink($directory.'/047_local_tenant_tender_submissions.sql');

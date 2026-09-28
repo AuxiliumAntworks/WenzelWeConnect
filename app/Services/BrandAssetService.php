@@ -44,6 +44,24 @@ final class BrandAssetService
         $this->outputAsset($asset,3600);
     }
 
+    public static function validateMailLogo(string $file, string $extension): void
+    {
+        $mime = @getimagesize($file)['mime'] ?? '';
+        $expected = match ($extension) { 'png'=>'image/png', 'jpg', 'jpeg'=>'image/jpeg', default=>'' };
+        if ($expected === '' || $mime !== $expected) {
+            throw new \RuntimeException('Für das Mail-Logo ist eine gültige PNG- oder JPEG-Datei erforderlich.');
+        }
+    }
+
+    public function mailLogo(): never
+    {
+        $asset = $this->asset('main_logo_mail');
+        if ($asset !== null && in_array((string)($asset['mime_type'] ?? ''), ['image/png', 'image/jpeg'], true)) {
+            $this->outputAsset($asset, 300);
+        }
+        $this->output($this->projectRoot().'/public/assets/branding/wenzel-logo-mail-v2.png', 'image/png', 300);
+    }
+
     public function loginBackground(): never
     {
         $asset=$this->asset('login_background_image');

@@ -242,6 +242,8 @@
         foreach ($loadingUnits as $code=>$label) { $optionsHtml .= '<option value="'.e((string)$code).'">'.e((string)$label).'</option>'; }
         $spotLoadingUnitOptionsJson = json_encode($optionsHtml, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         $spotCountryOptionsJson = json_encode($countryOptionsJs, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        echo (new \App\Views\ViewRenderer())->render('offers/spot/loading-import');
+        echo '<link rel="stylesheet" href="/assets/admin/offer-loading-import.css?v=1"><script src="/assets/admin/offer-loading-import.js?v=1"></script>';
         echo '<script src="/assets/admin/offer-spot-options.js?v=1"></script>';
         echo <<<HTML
 <script>(function(){
@@ -469,6 +471,7 @@
     rel.querySelectorAll(".js-ltl-position").forEach(function(row){bindPosition(row,rel);});
     updateLtlRelationPrice(rel);
     updateLtlRelationWeight(rel);
+    window.WenzelLoadingImport.bind(rel,luOpts,function(){updateLtlRelationPrice(rel);updateLtlRelationWeight(rel);});
     window.WenzelRelationCollapse.bind(rel);
   }
   function bindFtl(rel){bindStopEditors(rel,"spot_ftl_relations",Number(rel.dataset.relIndex||0)); window.WenzelFtlPositions.bind(rel); const duplicate=rel.querySelector(".js-duplicate-ftl-relation"); if(duplicate)duplicate.onclick=function(){duplicateFtlRelation(rel);}; const b=rel.querySelector(".js-remove-ftl-relation"); if(b)b.onclick=function(){rel.remove(); renumberAllFtl();}; window.WenzelRelationCollapse.bind(rel);}

@@ -49,7 +49,7 @@ $areaForm = $editArea ?: ['id'=>0,'name'=>'','sort_order'=>100,'is_active'=>1];
 
 $contactEditorOpen = !empty($contactForm['id']) || ($_GET['new'] ?? '') === 'contact' || ($_GET['open'] ?? '') === 'contact' || ($_GET['error'] ?? '') !== '';
 ?>
-<link rel="stylesheet" href="/assets/admin/contact-settings.css?v=1">
+<link rel="stylesheet" href="/assets/admin/contact-settings.css?v=3">
 <div class="wc-contact-settings" data-contact-settings>
     <div class="w-actionbar"><p class="w-card-subtitle">Ansprechpartner und ihre Einstellungen zentral pflegen.</p><a class="uk-button uk-button-default" href="/system/settings"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
     <nav class="wc-tabs uk-margin-bottom" aria-label="Kontaktdaten">
@@ -61,9 +61,11 @@ $contactEditorOpen = !empty($contactForm['id']) || ($_GET['new'] ?? '') === 'con
     <div id="contacts" data-contact-panel="contacts">
         <?php require __DIR__.'/contact-settings-editor.php'; ?>
         <?php require __DIR__.'/contact-settings-person-responsibilities.php'; ?>
-        <details id="contact-list" class="wc-contact-list"<?= $contactEditorOpen ? '' : ' open' ?>>
-            <summary>Ansprechpartnerliste</summary>
+        <details id="contact-list" class="wc-contact-list wc-accordion"<?= $contactEditorOpen ? '' : ' open' ?>>
+            <summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="users" aria-hidden="true"></span><span class="wc-accordion__title">Ansprechpartnerliste</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>
+            <div class="wc-accordion__body">
             <?php require __DIR__.'/contact-settings-list.php'; ?>
+            </div>
         </details>
     </div>
     <?php elseif (in_array($contactSection, ['departments', 'order-mail'], true)): ?>
@@ -74,7 +76,7 @@ $contactEditorOpen = !empty($contactForm['id']) || ($_GET['new'] ?? '') === 'con
         <?php require __DIR__.'/contact-settings-roles.php'; ?>
     <?php endif; ?>
 </div>
-<script src="/assets/admin/contact-settings-tabs.js?v=3" defer></script>
+<script src="/assets/admin/contact-settings-tabs.js?v=4" defer></script>
 <script src="/assets/admin/contact-settings-list.js?v=1-system1" defer></script>
 <link rel="stylesheet" href="/assets/admin/company-picker.css">
 <script src="/assets/admin/company-picker.js" defer></script>

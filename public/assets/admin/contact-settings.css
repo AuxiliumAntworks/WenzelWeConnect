@@ -4,11 +4,11 @@
 .wc-contact-tabs a { gap: var(--wc-gap-inline); white-space: normal; text-transform: none; font-weight: 700; }
 .wc-contact-tabs a:focus-visible { outline: 2px solid var(--wc-color-dark); outline-offset: 2px; }
 .wc-contact-editor, .wc-contact-list, .wc-contact-responsibilities { margin: 0 0 var(--wc-gap-section); }
-.wc-contact-settings details > summary { cursor: pointer; font-weight: 700; color: var(--wc-color-dark); padding: var(--wc-gap-block) 0; }
-.wc-contact-editor > summary { font-size: 1.15rem; }
 .wc-contact-editor-form { display: grid; gap: var(--wc-gap-block); }
 .wc-contact-editor-form .wc-section { margin: 0; }
-.wc-contact-extra { border-block: 1px solid var(--wc-color-border); padding-bottom: var(--wc-gap-block); }
+@media (min-width: 50rem) {
+    .wc-contact-editor-form .wc-form-grid > .wc-contact-phone { grid-column: 1 / span 4; }
+}
 .wc-contact-options { display: flex; flex-wrap: wrap; gap: var(--wc-gap-block); align-items: center; margin-bottom: var(--wc-gap-block); }
 .wc-contact-options label { display: inline-flex; align-items: center; gap: var(--wc-gap-inline); }
 .wc-contact-options input { width: auto; }

@@ -9,7 +9,7 @@
     });
     const tabs = [...root.querySelectorAll('[data-contact-tab]')];
     const panels = [...root.querySelectorAll('[data-contact-panel]')];
-    root.querySelector('[data-contact-tabs]').setAttribute('role', 'tablist');
+    root.querySelector('[data-contact-tabs]')?.setAttribute('role', 'tablist');
     tabs.forEach(tab => { tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', 'panel-' + tab.dataset.contactTab); });
     panels.forEach(panel => { panel.id ||= 'panel-' + panel.dataset.contactPanel; panel.setAttribute('role', 'tabpanel'); });
     // The contacts panel retains its existing anchor ID.

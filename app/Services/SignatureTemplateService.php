@@ -22,6 +22,7 @@ final class SignatureTemplateService
         $website = \App\Services\SignatureTemplateService::websiteValues($pdo, (string)($values['url'] ?? $values['website'] ?? ''));
         $values['website'] = $website['website'];
         $values['url'] = $website['url'];
+        $values['logo_url'] = MailLogoService::signatureUrl((string)($values['logo_url'] ?? ''));
         return \App\Views\UserSignatureRenderer::html($values, $template);
     }
 

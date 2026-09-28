@@ -1,5 +1,13 @@
 # Angebote nach Typ und Erfolgsbilanz
 
+## Längenzuschläge im PDF
+
+Unter dem Tabellenkopf „von / bis / Tarif“ der Längenzuschläge erscheint eine dünne durchgehende Trennlinie. Sie gilt für Tabellen- und Staffelbausteine in beiden PDF-Ausgabewegen. Bestehende PDFs neu erzeugen. `OfferBlockEditorRegistry`, `OfferBlockRenderer`, `TenantOfferPdfTable` und `TenantOfferPdfScale` gemeinsam bereitstellen; keine Migration oder Einstellungsänderung erforderlich.
+
+## Mehrkosten im PDF
+
+Unter dem Tabellenkopf der Mehrkosten (z. B. „Art / Ladezeit / Tarif“) erscheint eine dünne durchgehende Trennlinie. Die Darstellung gilt für Tabellen- und Staffelbausteine in beiden PDF-Ausgabewegen. Bestehende PDFs für die neue Darstellung neu erzeugen. `OfferBlockEditorRegistry`, `OfferBlockRenderer`, `TenantOfferPdfTable` und `TenantOfferPdfScale` gemeinsam bereitstellen; keine Migration oder Einstellungsänderung erforderlich.
+
 ## Detailansicht bei schmalem Fenster
 
 Wird eine geöffnete rechte Detailspalte durch Verkleinern des Fensters einspaltig angezeigt oder nach Neuladen in einem schmalen Fenster wiederhergestellt, verdeckt sie die Übersicht vollständig. Nur die Detailansicht scrollt. Beim Schließen erscheint die Übersicht wieder mit ihren Filtern; beim Verbreitern werden beide Spalten wieder sichtbar. Der Größenwechsel lädt die Detailseite nicht neu und erhält ungespeicherte Eingaben.
@@ -41,6 +49,10 @@ Unter **Einstellungen → Angebotsstati** (`/system/settings/offer-statuses`) ka
 Die Konfiguration liegt als `offer_status_colors_json` in der bestehenden Tabelle `offer_settings`; keine Migration erforderlich. Ohne Konfiguration gelten die Standardfarben. Service, Renderer, betroffene Controller und Einstellungsview gemeinsam bereitstellen und Seiten neu laden. Bestehende Status- und Reminder-Regeln bleiben erhalten.
 
 ## Leistungsfilter in Laufzeiten und Zusatzleistungen
+
+Unter **Einstellungen → Leistungen** (`/system/settings/services`) die Zusatzleistung **Zeitfenster-Buchung** bearbeiten: Im Abschnitt „Preislogik“ den Parameter **je Buchung** wählen und den EUR-Betrag im Feld „Aufpreis“ speichern. Der Parameter steht auch in angebotsspezifischen Zusatzleistungen zur Verfügung. Angebotsausgabe und PDF zeigen beispielsweise „€ 8,50 je Buchung“; die Übernahme in eine Kundenpreisliste behält die Einheit bei. Bereits übernommene Angebotsleistungen behalten ihren gespeicherten Stand und werden bei Bedarf direkt im Angebot bearbeitet.
+
+Bereitstellung: Migration `353_offer_service_per_booking.sql` ausführen und `OfferServiceOptionsService.php`, `OfferServiceCatalogService.php`, `OfferServiceOptionsRenderer.php` sowie `CustomerPriceListService.php` gemeinsam ausliefern. Die bestehende Schema-Nachrüstung berücksichtigt den neuen ENUM-Wert ebenfalls. Die Migration ergänzt nur die zulässigen Parameter; vorhandene Leistungen werden nicht automatisch umgestellt. Bei einer Rücknahme müssen verwendete `per_booking`-Werte in zentralen Leistungen und Angebotssnapshots zuerst fachlich geprüft werden; das ENUM nicht mit solchen Bestandswerten verkleinern.
 
 Die Bausteinbearbeitung zeigt die wirksamen Filter Empfängerland, Frachtart und Typkategorie als schreibgeschützte Auswahlfelder. Das Land verwendet die gemeinsame Länderkomponente. Die Werte stammen aus den zugehörigen Destinationen und Frachtkosten; Änderungen erfolgen dort beziehungsweise in der Typkategorie der zentralen Leistung.
 
@@ -271,3 +283,14 @@ Unter **Einstellungen → Grundeinstellungen → Ablehnungsgründe** (`/system/s
 Nur aktive Gründe stehen bei neuen Angebotsablehnungen zur Auswahl. Deaktivieren ersetzt das Löschen; bereits am Angebot gespeicherte Bezeichnungen, IDs und Zusatztexte bleiben erhalten. Der bestehende automatische Tagespreis-Ablauf verwaltet seinen Grund „Keine Rückmeldung“ weiterhin selbst und kann diesen erneut aktivieren/anlegen.
 
 Bereitstellung: `OfferSettingsController`, `app/Http/routes.php`, `SettingsNavigationCatalog` und die Views `offer-rejection-reasons.php`, `offer-rejection-reason-fields.php`, `offer-statuses.php` gemeinsam ausrollen. Keine neue Migration oder Umgebungsvariable; der vorhandene Katalog aus Migration 178 wird weiterverwendet.
+
+
+## Lademittel aus Text in eine SPOT-Relation importieren
+
+In der geöffneten Stückgut-/LTL-Relation öffnet **Lademittel importieren** neben **Position hinzufügen** den Textimport. Text einfügen, Vorschau prüfen und **Positionen übernehmen** wählen. Beispiel: `2x 120 x 80 x 125 cm, 144 kg` erzeugt eine Position mit Anzahl 2, Abmessungen 120 × 80 cm, Höhe 125 cm und Positionsgewicht 144 kg. Jede Textzeile wird eine eigene Position. Das Gewicht gilt standardmäßig für die gesamte Zeile; bei Auswahl **Gewicht je Lademittel** wird es mit der Anzahl multipliziert (im Beispiel 288 kg).
+
+Unterstützt sind `x`, `X`, `×` oder `*`, Dezimalkomma/-punkt mit bis zu zwei Nachkommastellen, deutsche Tausenderpunkte, cm und kg sowie kopierte Backslashes als Zeilentrenner. Maximal 100 Positionen und 20.000 Zeichen je Import. Fehlerhafte Zeilen sperren die gesamte Übernahme bis zur Korrektur. Die Lademittelart kann aus dem vorhandenen Katalog für alle importierten Zeilen gewählt oder anschließend je Position ergänzt werden; aus Abmessungen wird keine Art erraten.
+
+Vorhandene Positionen bleiben erhalten; eine einzelne vollständig leere Anfangsposition wird wiederverwendet. Eine bestehende Gesamtgewichtseingabe wird bei Übernahme auf **Gewicht je Position** umgestellt, damit importierte Gewichte erhalten bleiben. Darauf weist der Dialog hin; bisherige Positionsgewichte werden beibehalten. Die Preislogik bleibt wirksam, ein vorhandener Relationsgesamtpreis wird auf die neue Gesamtmenge verteilt. Abbrechen oder Escape verändert keine Position. Erst **Baustein speichern** speichert die übernommenen Werte dauerhaft.
+
+Bereitstellung: `app/Views/offers/block-edit.php`, `app/Views/offers/spot/loading-import.php` sowie `public/assets/admin/offer-loading-import.js` und `.css` gemeinsam ausliefern. Keine Migration, neue Route oder externe Abhängigkeit. Rücknahme durch Wiederherstellen der bisherigen View und Entfernen der neuen Teilansicht/Assets; bereits gespeicherte Positionen bleiben normale Angebotspositionen.

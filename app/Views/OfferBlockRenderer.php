@@ -38,7 +38,9 @@ final class OfferBlockRenderer
                 return '';
             }
             $headers = \App\Services\OfferBlockDataService::scaleHeadersForOutput($data, $block);
-            $headerDivider = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block);
+            $headerDivider = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)
+                || \App\Services\OfferBlockEditorRegistry::isAdditionalCosts($block)
+                || \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block);
             $html = (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider'));
             if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
                 $html .= self::additionalInfoHtml($data);
@@ -51,7 +53,9 @@ final class OfferBlockRenderer
             if (!is_array($headers) || !$headers || !is_array($rows)) {
                 return '';
             }
-            return (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows'));
+            $headerDivider = \App\Services\OfferBlockEditorRegistry::isAdditionalCosts($block)
+                || \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block);
+            return (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider'));
         }
         return '';
     }

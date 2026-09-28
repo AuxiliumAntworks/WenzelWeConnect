@@ -1,6 +1,6 @@
 # Grafik- und Designregeln
 
-Stand: 2026-09-25
+Stand: 2026-09-28
 
 Wenzel WeConnect ist eine Arbeitsanwendung. Oberflächen sollen ruhig, scanbar, dicht genug für wiederholte Nutzung und fachlich klar sein.
 
@@ -149,6 +149,19 @@ Dieses Standardmuster ist eine ausdrücklich erlaubte Ausnahme vom Verbot dekora
 - Sections bündeln zusammengehörige Formularfelder oder Detailinformationen und werden nicht ineinander verschachtelt.
 - Wiederholte Einzeldatensätze bleiben Karten; Sections strukturieren größere fachliche Bereiche einer Seite.
 
+### Akkordeons
+
+Verbindlicher globaler Standard für neue und im jeweiligen Auftrag überarbeitete aufklappbare Inhaltsbereiche ist der Stil der Ansprechpartnerseite (`/system/settings/contacts`). Das ausführbare Muster steht unter `/system/settings/design-system#akkordeon`.
+
+- Die gemeinsame Komponente `wc-accordion` aus `public/assets/design-system/wc-design-system.css` verwenden. Kopf und Inhalt bilden eine zusammenhängende Fläche mit globalem Rahmen, Radius und Abstand.
+- Der hinterlegte Kopf (`wc-accordion__summary`) enthält links ein fachliches Icon (`wc-accordion__icon`), den Titel (`wc-accordion__title`) und rechts ein Chevron (`wc-accordion__chevron`). Eine kurze Erklärung ist optional und wird mit dem Titel in `wc-accordion__heading` zusammengefasst. Icon und Chevron sind dekorativ und erhalten `aria-hidden="true"`.
+- Hintergrund, Farben, Abstände, Radius und Fokusdarstellung stammen aus den globalen Tokens. Keine lokalen Ersatzfarben, eigenen Kopfvarianten oder duplizierten Accordion-Styles ergänzen.
+- Der Inhalt steht in `wc-accordion__body`. Der gesamte Kopf ist anklickbar; natives `details`/`summary` liefert Enter-/Leertastenbedienung und den zugänglichen Öffnungszustand. Das Chevron zeigt den Zustand sichtbar an. Lange Titel müssen auf Mobilgeräten ohne Überlagerung umbrechen können.
+- Bestehende Öffnungszustände, Sprungziele, Formularwerte und fachliche Interaktionen erhalten. Bereiche mit Validierungsfehlern oder direktem Sprungziel müssen erreichbar sein und sich öffnen. Eine automatische gegenseitige Schließung oder Änderung der Startzustände ist nicht Teil der Formatierung.
+- Neue Strukturen flach halten; vorhandene fachliche Verschachtelungen werden durch eine reine Stilanpassung nicht umgebaut. Vergleiche, die gleichzeitige Sichtbarkeit benötigen, nicht auf getrennte geschlossene Bereiche verteilen.
+- Die Vorgabe gilt für Inhaltsakkordeons. `details`-basierte Auswahlelemente wie der Tag-Picker behalten ihre eigene globale Komponente. Deshalb keine pauschalen CSS-Regeln oder automatischen DOM-Umbauten für sämtliche `details`/`summary`-Elemente einführen.
+- Bestehende Seiten werden bei beauftragten Überarbeitungen angepasst; diese Vorgabe löst keine flächendeckende Bestandsmigration aus. Die Übernahme mit Desktop-/Mobilprüfung, Tastatur, Sprungzielen und gegebenenfalls Formularvalidierung absichern.
+
 ### Tabellen und Listen
 
 - Stehen innerhalb derselben Fläche Elemente oberhalb einer Tabelle (z. B. Zeitraum-Buttons oder Überschriften), hat der Tabellencontainer oben links und rechts keinen Radius und erhält oben eine Trennlinie (`1px solid var(--wc-color-border)`) wie unter dem grauen Kopfbereich der Leadliste. Ohne vorgelagerte Elemente bleibt die Rundung erhalten und die zusätzliche obere Linie entfällt; die unteren Ecken bleiben unverändert.
@@ -208,6 +221,7 @@ Verbindliches sichtbares Muster: `/admin/settings/design-patterns#bereich-pagini
 ### Navigation
 
 - Hauptnavigation bleibt kompakt und fachlich gruppiert.
+- Die Navbar bleibt auf Desktop und Mobilgeräten am oberen Viewportrand stehen; der Seiteninhalt scrollt darunter durch. Sie behält im normalen Layout ihren Platz, damit der Seitenanfang sichtbar bleibt. Untermenüs öffnen unterhalb der Navbar; mobile Offcanvas-Menüs liegen darüber. Die gemeinsame Umsetzung liegt in `public/assets/admin/navigation-panel.css`.
 - Administrative Detailpunkte gehören in Einstellungen oder in fachlich passende Unterbereiche.
 - Seltene oder administrative Aktionen werden in einen getrennten Verwaltungsbereich oder ein geordnetes Mehr-Menü verschoben.
 

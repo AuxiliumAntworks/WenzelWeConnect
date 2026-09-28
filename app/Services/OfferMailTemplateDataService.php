@@ -103,7 +103,7 @@ final class OfferMailTemplateDataService
             '{company.website}' => (string)($companySignatureValues['website'] ?? ''),
             '{company.url}' => (string)($companySignatureValues['url'] ?? ''),
             '{company.address}' => (string)($companySignatureValues['office'] ?? ''),
-            '{company.logo_url}' => (string)($companySignatureValues['logo_url'] ?? ''),
+            '{company.logo_url}' => MailLogoService::signatureUrl((string)($companySignatureValues['logo_url'] ?? '')),
             '{company.extra}' => (string)($companySignatureValues['extra'] ?? ''),
             '{company.phone}' => (string)($companySignatureValues['company_phone'] ?? ''),
             '{company.uid}' => (string)($companySignatureValues['company_uid'] ?? ''),

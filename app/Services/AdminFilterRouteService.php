@@ -8,7 +8,7 @@ final class AdminFilterRouteService
 {
     $common = ['q','search','status','type','scope','page','per_page','sort','direction','initial','month','year','from','to'];
     $routes = [
-        '/system/customers' => ['q','status','initial','sort','direction','revenue_only','page','per_page','tag_ids','tag_id','sales_contact_id','created_since'],
+        '/system/customers' => ['q','status','initial','sort','direction','revenue_only','page','per_page','tag_ids','tag_id','sales_contact_id','created_since','zip','city','country_code','region_id'],
         '/system/customer-contacts' => ['q','status','customer_id','page','per_page','sort','direction'],
         '/system/customer-addresses' => ['q','type','customer_id','page','per_page','sort','direction'],
         '/system/leads' => ['q','type','status','completion','responsible_user_id','scope','customer_id','offer_id','page','per_page'],
