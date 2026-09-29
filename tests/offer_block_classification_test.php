@@ -20,6 +20,8 @@ foreach (['freight.spot','freight_costs.spot','custom.freight.spot'] as $code) {
     $block = ['block_code'=>$code,'title'=>'Frachtkosten-Tabelle'];
     $assert(Registry::isFreightSpot($block) && !Registry::isFreightMatrix($block), 'Spot incorrectly became a matrix: '.$code);
 }
+$configuredLtlFtl = ['block_code'=>'freight.tl','title'=>'Frachtkosten LTL/FTL','config_json'=>'{"editor":"freight_spot"}'];
+$assert(Registry::kind($configuredLtlFtl) === 'freight_spot' && !Registry::isFreightMatrix($configuredLtlFtl), 'Configured LTL/FTL editor incorrectly requires a tariff matrix.');
 foreach ([['library_code'=>'route.destinations'], ['config_json'=>'{"editor":"destinationen"}']] as $block) {
     $block['title'] = 'Frachtkosten';
     $assert(Registry::isDestination($block) && !Registry::isFreightMatrix($block), 'Destination exclusion changed.');

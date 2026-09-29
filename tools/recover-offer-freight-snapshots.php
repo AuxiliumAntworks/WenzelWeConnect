@@ -5,6 +5,10 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit("Dieses Script ist nur fuer die CLI gedacht.\n");
 }
+if (PHP_VERSION_ID < 80500) {
+    fwrite(STDERR, "PHP 8.5 oder neuer ist erforderlich. Auf dem Plesk-Host verwenden: /opt/plesk/php/8.5/bin/php tools/recover-offer-freight-snapshots.php [Optionen]\n");
+    exit(1);
+}
 
 $root = dirname(__DIR__);
 require $root.'/app/bootstrap.php';
@@ -64,11 +68,12 @@ try {
             $result['lines_review_required']
         ));
         fwrite(STDOUT, sprintf(
-            "Mandantenzuordnungen offen/gesetzt: %d/%d; Zeilen angelegt: %d; Zellen verbunden/angelegt: %d/%d.\n",
+            "Mandantenzuordnungen offen/gesetzt: %d/%d; Zeilen angelegt: %d; Zellen verbunden/auf Matrixzeile umgesetzt/angelegt: %d/%d/%d.\n",
             $result['matrix_tenant_assignments_pending'],
             $result['matrix_tenant_assignments_applied'],
             $result['rows_created'],
             $result['cells_linked'],
+            $result['cell_rows_relinked'],
             $result['cells_created']
         ));
         foreach ($result['issue_counts'] as $code => $count) {

@@ -7,6 +7,7 @@ namespace App\Http\Controller;
 use App\Core\Database;
 use App\Core\ServerErrorMonitor;
 use App\Services\OfferFreightSnapshotRecoveryService;
+use App\Services\OfferFreightSnapshotReviewDisplayService;
 use DomainException;
 use Throwable;
 
@@ -28,6 +29,7 @@ final class OfferFreightSnapshotRecoveryController extends AbstractController
         $offerInput = trim((string) ($_GET['offer_id'] ?? ''));
         $offerId = null;
         $report = null;
+        $offerDetails = [];
         $error = '';
 
         if ($offerInput !== '') {
@@ -42,7 +44,9 @@ final class OfferFreightSnapshotRecoveryController extends AbstractController
 
         if ($requested && $error === '') {
             try {
-                $report = (new OfferFreightSnapshotRecoveryService(Database::pdo()))->run(false, $offerId);
+                $pdo = Database::pdo();
+                $report = (new OfferFreightSnapshotRecoveryService($pdo))->run(false, $offerId);
+                $offerDetails = (new OfferFreightSnapshotReviewDisplayService($pdo))->detailsForReport($report);
             } catch (DomainException $exception) {
                 http_response_code(404);
                 $error = $exception->getMessage();
@@ -58,6 +62,7 @@ final class OfferFreightSnapshotRecoveryController extends AbstractController
             'offerInput',
             'offerId',
             'report',
+            'offerDetails',
             'error'
         ));
     }

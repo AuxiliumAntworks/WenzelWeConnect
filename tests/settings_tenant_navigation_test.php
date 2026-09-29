@@ -7,7 +7,8 @@ namespace App\Auth {
     final class Auth {
         public static function can(string $permission): bool { return true; }
         public static function isSuperadmin(): bool { return true; }
-        public static function isSysadmin(): bool { return true; }
+        public static bool $sysadmin = true;
+        public static function isSysadmin(): bool { return self::$sysadmin; }
         public static bool $viewAs = false;
         public static bool $impersonating = false;
         public static function isViewAsActive(): bool { return self::$viewAs; }
@@ -79,5 +80,11 @@ namespace {
             if ($paths !== ['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships']) throw new \RuntimeException('Missing tenant destination');
         }
     }
+    $freightCheckPath = '/system/system/offer-freight-snapshot-check';
+    $sysadminCards = array_values(array_filter(\App\Admin\SettingsNavigationCatalog::groups()['System'], static fn(array $card): bool => $card[0] === $freightCheckPath));
+    if (count($sysadminCards) !== 1 || $sysadminCards[0][1] !== 'Angebots-Frachtprüfung') throw new \RuntimeException('Sysadmin freight check navigation missing');
+    \App\Auth\Auth::$sysadmin = false;
+    $restrictedPaths = array_column(\App\Admin\SettingsNavigationCatalog::groups()['System'], 0);
+    if (in_array($freightCheckPath, $restrictedPaths, true)) throw new \RuntimeException('Freight check navigation visible without Sysadmin access');
     echo "Settings tenant navigation and visibility gates passed.\n";
 }

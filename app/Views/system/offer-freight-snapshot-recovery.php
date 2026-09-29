@@ -5,6 +5,8 @@ declare(strict_types=1);
 $report = is_array($report ?? null) ? $report : null;
 $issues = $report !== null && is_array($report['issues'] ?? null) ? $report['issues'] : [];
 $reviewGroups = $report !== null && is_array($report['review_groups'] ?? null) ? $report['review_groups'] : [];
+$offerDetails = is_array($offerDetails ?? null) ? $offerDetails : [];
+$offerStatusLabels = array_column(\App\Services\OfferStatusService::defaults(), 1, 0);
 $visibleIssues = ($offerId ?? null) !== null ? $issues : array_slice($issues, 0, 500);
 $hiddenIssueCount = max(0, count($issues) - count($visibleIssues));
 $issueLabels = [
@@ -30,12 +32,44 @@ $issueLabels = [
     'shared_unassigned_matrix'=>'Nicht zugeordnete Matrix wird von mehreren Blöcken verwendet',
     'tariff_snapshot_mismatch'=>'Tarifbezug widerspricht dem Matrixstand',
 ];
+$issueGuidance = [
+    'ambiguous_matrix_row'=>'Gespeicherte Preiszeile sowie Bezeichnung und Palettenzahl im Frachtblock vergleichen und die historisch richtige Matrixzeile bestimmen.',
+    'ambiguous_saved_zone'=>'Zonennummer, Zonenbezeichnung und Währung der gleich bezeichneten Zone im gespeicherten Matrixstand vergleichen.',
+    'cell_linked_to_other_line'=>'Prüfen, welcher Angebotsposition die bereits belegte Matrixzelle fachlich zugeordnet werden muss.',
+    'conflicting_line_link'=>'Verknüpfte Matrixzeile, Zone und gespeicherten Preis mit der Angebotsposition vergleichen.',
+    'duplicate_line_link'=>'Mehrere Zellverknüpfungen derselben Angebotsposition prüfen und die historisch richtige Verbindung bestimmen.',
+    'duplicate_row_zone_cell'=>'Doppelte Matrixzellen derselben Zeilen-/Zonenkombination fachlich vergleichen.',
+    'foreign_matrix_tenant'=>'Mandant des Angebots und Mandant des gespeicherten Matrixstands prüfen.',
+    'invalid_block_tariff_reference'=>'Tarifbezug im gespeicherten Frachtblock anhand des damaligen Angebotsstands prüfen.',
+    'invalid_saved_cell_value'=>'Gespeicherte Bezeichnung und Preisangabe der Frachtposition anhand des Angebotsdokuments prüfen.',
+    'line_on_non_matrix_block'=>'Prüfen, welchem Fracht-Matrixblock die Position ursprünglich zugeordnet war.',
+    'missing_block_assignment'=>'Ursprünglichen Frachtblock der Position anhand des historischen Angebotsstands bestimmen.',
+    'missing_matrix_snapshot'=>'Den damals verwendeten Matrixstand aus archiviertem Angebot beziehungsweise gesicherten Quelldaten bestimmen.',
+    'missing_offer_block'=>'Prüfen, ob der referenzierte Frachtblock gelöscht oder durch eine Version ersetzt wurde.',
+    'missing_saved_matrix_row'=>'Ursprüngliche Preiszeile anhand Bezeichnung, Palettenzahl und archiviertem Angebotsstand bestimmen.',
+    'missing_saved_row_label'=>'Fehlende historische Zeilenbezeichnung anhand des archivierten Angebotsstands ergänzen.',
+    'missing_saved_zone'=>'Gespeicherte Zonen-ID mit dem damaligen Matrixstand vergleichen und die richtige Zone bestimmen.',
+    'missing_saved_zone_reference'=>'Ursprüngliche Zone der Frachtposition anhand des archivierten Angebotsstands bestimmen.',
+    'offer_without_tenant'=>'Angebot vor jeder weiteren Bearbeitung einem gültigen Mandanten zuordnen.',
+    'saved_price_mismatch'=>'Gespeicherten Positionspreis und Preis der zugeordneten Matrixzelle anhand des freigegebenen Angebotsstands vergleichen.',
+    'shared_unassigned_matrix'=>'Prüfen, welchem Frachtblock der gemeinsam verwendete Matrixstand historisch zugeordnet war.',
+    'tariff_snapshot_mismatch'=>'Tarifbezug der Position mit dem Herkunftstarif des gespeicherten Matrixstands vergleichen.',
+];
+$issueDetailLabels = [
+    'matrix_row_not_found'=>'Ursprungszeile nicht gefunden',
+    'matrix_row_link'=>'Andere Matrixzeile verknüpft',
+    'row_label'=>'Zeilenbezeichnung',
+    'pallet_count'=>'Palettenzahl',
+    'zone'=>'Zone',
+    'price'=>'Preis',
+];
 $summaryLabels = [
     'offers_scanned'=>'Geprüfte Angebote',
     'affected_offers'=>'Angebote mit Prüfbedarf',
     'active_freight_blocks'=>'Aktive Frachtblöcke',
     'lines_scanned'=>'Geprüfte Frachtpositionen',
     'lines_complete'=>'Vollständige Positionen',
+    'lines_with_stale_source_row_reference'=>'Davon mit veraltetem Tarifzeilen-Verweis',
     'lines_repairable'=>'Exakt reparierbare Positionen',
     'lines_inactive'=>'Inaktive historische Positionen',
     'lines_review_required'=>'Manuell zu prüfende Positionen',
@@ -119,20 +153,38 @@ page_start('Historische Angebots-Frachtstände', 'Produktivdaten sicher und auss
     <?php if ($reviewGroups): ?>
         <div class="uk-card uk-card-default uk-card-body w-card uk-margin-top">
             <h2 class="w-card-title">Fachprüfung nach Angebot</h2>
-            <p class="w-muted">Die Angebote sind nach Anzahl der Befunde priorisiert. Die Einzelprüfung zeigt sämtliche technischen Befunde des gewählten Angebots und bleibt ausschließlich lesend.</p>
+            <p class="w-muted">Die Angebote sind nach Anzahl der Befunde priorisiert. Angebotsnummer, Unternehmen, Titel, Status und Angebotsdatum dienen der fachlichen Zuordnung. Die Einzelprüfung zeigt sämtliche technischen Befunde des gewählten Angebots und bleibt ausschließlich lesend.</p>
             <div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small">
-                <thead><tr><th>Angebot</th><th>Befundart</th><th class="uk-text-right">Befunde</th><th class="uk-text-right">Positionen</th><th class="uk-text-right">Objektbefunde</th><th></th></tr></thead>
+                <thead><tr><th>Angebot</th><th>Befundart</th><th>Fachlicher Prüfschritt</th><th class="uk-text-right">Befunde</th><th class="uk-text-right">Positionen</th><th class="uk-text-right">Objektbefunde</th><th></th></tr></thead>
                 <tbody>
                 <?php foreach ($reviewGroups as $group): ?>
                     <?php $groupOfferId = (int)($group['offer_id'] ?? 0); ?>
+                    <?php $offerDetail = is_array($offerDetails[$groupOfferId] ?? null) ? $offerDetails[$groupOfferId] : []; ?>
+                    <?php
+                    $offerStatus = trim((string)($offerDetail['status'] ?? ''));
+                    $offerDateRaw = substr(trim((string)($offerDetail['offer_date'] ?? '')), 0, 10);
+                    $offerDateDisplay = '—';
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $offerDateRaw)) {
+                        $offerDateValue = \DateTimeImmutable::createFromFormat('!Y-m-d', $offerDateRaw);
+                        $offerDateErrors = \DateTimeImmutable::getLastErrors();
+                        if ($offerDateValue !== false && ($offerDateErrors === false || ($offerDateErrors['warning_count'] === 0 && $offerDateErrors['error_count'] === 0))) {
+                            $offerDateDisplay = $offerDateValue->format('d.m.Y');
+                        }
+                    }
+                    ?>
                     <?php foreach (is_array($group['codes'] ?? null) ? $group['codes'] : [] as $codeGroup): ?>
                         <?php $code = (string)($codeGroup['code'] ?? ''); ?>
                         <tr>
                             <td>
-                                <strong>#<?= $groupOfferId ?></strong><br>
+                                <strong><?= e(trim((string)($offerDetail['offer_number'] ?? '')) ?: ('#'.$groupOfferId)) ?></strong>
+                                <div class="w-small"><?= e(trim((string)($offerDetail['customer_name'] ?? '')) ?: 'Unternehmen nicht verfügbar') ?></div>
+                                <?php if (trim((string)($offerDetail['title'] ?? '')) !== ''): ?><div class="w-small w-muted"><?= e((string)$offerDetail['title']) ?></div><?php endif ?>
+                                <div class="uk-margin-small-top"><?php if ($offerStatus !== ''): ?><?= \App\Views\OfferStatusRenderer::badge($offerStatus, $offerStatusLabels) ?><?php else: ?><span class="uk-label w-badge-inactive">Status unbekannt</span><?php endif ?> <span class="w-small w-muted">vom <?= e($offerDateDisplay) ?></span></div>
+                                <div class="w-small w-muted">Interne ID #<?= $groupOfferId ?></div>
                                 <a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="/system/offers/show?id=<?= $groupOfferId ?>" target="_blank" rel="noopener noreferrer">Angebot öffnen</a>
                             </td>
                             <td><?= e($issueLabels[$code] ?? $code) ?><br><code><?= e($code) ?></code></td>
+                            <td><?= e($issueGuidance[$code] ?? 'Gespeicherte Angebots- und Matrixdaten fachlich vergleichen.') ?></td>
                             <td class="uk-text-right"><?= (int)($codeGroup['issue_count'] ?? 0) ?></td>
                             <td class="uk-text-right"><?= (int)($codeGroup['affected_line_count'] ?? 0) ?></td>
                             <td class="uk-text-right"><?= (int)($codeGroup['object_issue_count'] ?? 0) ?></td>
@@ -153,14 +205,17 @@ page_start('Historische Angebots-Frachtstände', 'Produktivdaten sicher und auss
                 <div class="uk-alert-warning" uk-alert>Es werden die ersten 500 von <?= count($issues) ?> Befunden angezeigt. <?= $hiddenIssueCount ?> weitere Befunde sind in dieser Ansicht ausgeblendet.</div>
             <?php endif ?>
             <div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small">
-                <thead><tr><th>Befund</th><th>Angebot</th><th>Block</th><th>Matrix</th><th>Position</th></tr></thead>
+                <thead><tr><th>Befund</th><th>Abweichung</th><th>Angebot</th><th>Block</th><th>Matrix</th><th>Position</th><th>Aktion</th></tr></thead>
                 <tbody><?php foreach ($visibleIssues as $issue): ?>
+                    <?php $issueOfferId = (int)($issue['offer_id'] ?? 0); $issueBlockId = (int)($issue['block_instance_id'] ?? 0); ?>
                     <tr>
                         <td><?= e($issueLabels[(string) ($issue['code'] ?? '')] ?? (string) ($issue['code'] ?? '')) ?></td>
-                        <td><?= (int) ($issue['offer_id'] ?? 0) ?: '—' ?></td>
-                        <td><?= (int) ($issue['block_instance_id'] ?? 0) ?: '—' ?></td>
+                        <td><?php $details = array_values(array_filter(array_map(static fn(string $detail): string => $issueDetailLabels[$detail] ?? '', is_array($issue['details'] ?? null) ? $issue['details'] : []))); ?><?= $details ? e(implode(', ', $details)) : '—' ?></td>
+                        <td><?= $issueOfferId ?: '—' ?></td>
+                        <td><?= $issueBlockId ?: '—' ?></td>
                         <td><?= (int) ($issue['matrix_id'] ?? 0) ?: '—' ?></td>
                         <td><?= (int) ($issue['line_id'] ?? 0) ?: '—' ?></td>
+                        <td><?php if ($issueOfferId > 0 && $issueBlockId > 0): ?><a class="uk-button uk-button-default uk-button-small" href="/system/offers/freight?offer_id=<?= $issueOfferId ?>&amp;block_instance_id=<?= $issueBlockId ?>" target="_blank" rel="noopener noreferrer">Fracht prüfen</a><?php else: ?>—<?php endif ?></td>
                     </tr>
                 <?php endforeach ?></tbody>
             </table></div>

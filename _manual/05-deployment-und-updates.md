@@ -669,7 +669,11 @@ php tools/recover-offer-freight-snapshots.php --local-test --json
 
 Wenn auf dem Produktivhost kein PHP-CLI installiert ist, als Sysadmin die bereitgestellte Seite `/system/system/offer-freight-snapshot-check` öffnen. Die Seite verwendet die Produktivverbindung der laufenden Anwendung. **Prüfung starten** ohne Angebots-ID entspricht dem lesenden Gesamtlauf; mit Angebots-ID wird nur dieses Angebot geprüft. Die Route akzeptiert ausschließlich GET, führt intern immer `run(false, ...)` aus und bietet keine Reparaturfunktion. Sie zeigt höchstens die ersten 500 Einzelbefunde, während die Summen den vollständigen Lauf wiedergeben. Browserausgaben enthalten keine Kundenbezeichnungen, Preise oder Angebotsinhalte. Für einen späteren Schreiblauf bleibt eine gesicherte PHP-CLI-Umgebung mit ausdrücklicher Bestätigung erforderlich; die Browserseite darf dafür nicht erweitert oder umgangen werden.
 
+Sysadmins finden die Seite zusätzlich unter **Einstellungen → System → Angebots-Frachtprüfung**. Der Eintrag stammt aus dem gemeinsamen Einstellungs-Navigationskatalog und erscheint deshalb übereinstimmend in Übersicht, Desktop-Menü und Mobilmenü. Die Prüfseite wird ausdrücklich als Einstellungsdetail behandelt und zeigt den gemeinsamen Rückweg **Zurück zu den Einstellungen**. `app/Admin/SettingsNavigationCatalog.php` und `app/Admin/SettingsNavigation.php` gemeinsam mit der Prüfseite bereitstellen. Für Benutzer ohne Sysadmin-Recht wird der Eintrag ausgefiltert; die Zielseite prüft den Sysadmin-Zugriff unabhängig davon erneut.
+
 Der Prüflauf verwendet eine `REPEATABLE READ, READ ONLY`-Transaktion. Er gibt keine Kundenbezeichnungen oder Preise aus, sondern Zählwerte, Angebots-/Baustein-/Matrix-/Zeilen-IDs und Fehlercodes. Exitcode `0` bedeutet, dass kein manueller Prüfpunkt verbleibt; `2` bedeutet fachlich zu prüfende Fälle; `1` bezeichnet einen technischen Fehler. Insbesondere `missing_block_assignment`, `missing_saved_zone`, `saved_price_mismatch`, `ambiguous_matrix_row` und `foreign_matrix_tenant` nicht automatisch korrigieren.
+
+Die Matrixprüfung klassifiziert Angebotsbausteine zusammen mit ihrer verknüpften Katalogkonfiguration. Ein manueller LTL/FTL- beziehungsweise `freight_spot`-Editor besitzt bewusst keinen Tarif-/Zonenmatrixstand und darf keinen Befund `missing_matrix_snapshot` erzeugen. Beim Bereitstellen dieser Korrektur `app/Services/OfferFreightSnapshotRecoveryService.php` mit ausliefern; es ist keine Migration und keine Datenbereinigung erforderlich.
 
 Nach fachlicher Prüfung den exakten Lauf bewusst starten:
 
@@ -716,6 +720,36 @@ Der fachliche schreibgeschützte Gesamtlauf wurde am 29.09.2026 über die Sysadm
 Für die Fachprüfung gruppiert die Seite Befunde nach Angebot und technischem Code. Der Einstieg „Einzelprüfung“ begrenzt denselben read-only Dienst auf eine Angebots-ID und zeigt sämtliche Befunde dieses Angebots; die Begrenzung der technischen Gesamtliste auf 500 Einträge gilt dort nicht. „Angebot“ öffnet die zugehörige Angebotsansicht. Beide Wege enthalten keine Übernahme- oder Reparaturaktion.
 
 Produktiv bereitgestellt wurden `app/Services/OfferFreightSnapshotRecoveryService.php` und `app/Views/system/offer-freight-snapshot-recovery.php`. Die Übertragung erfolgte mit vorheriger Sicherung der bestehenden Dateien, temporärem Upload, anschließendem Austausch und SHA-256-Rückprüfung. Die Gesamtseite bestätigte 36 Angebote mit Prüfbedarf in 43 Gruppen; die kontrollierte Einzelprüfung lieferte 226 vollständige technische Zeilen ohne Ausblendung. Die temporären Serverkopien wurden erst nach erfolgreicher Browser- und Prüfsummenkontrolle entfernt; die vorherigen Dateien liegen in der lokalen Deployment-Sicherung. Keine Datenbankänderung.
+
+Für die fachlich lesbare Zuordnung wurden `app/Services/OfferFreightSnapshotReviewDisplayService.php`, `app/Http/Controller/OfferFreightSnapshotRecoveryController.php` und `app/Views/system/offer-freight-snapshot-recovery.php` gemeinsam produktiv bereitgestellt. Der neue Dienst lädt Angebotsnummer, Unternehmen und Titel nur für die im Recovery-Bericht bereits enthaltenen Angebots-IDs. CLI-Ausgabe und Recovery-Fachlogik bleiben technisch und unverändert. Die produktive Browserprüfung bestätigte die Angaben und den sicheren Angebotsbutton in allen 43 Gruppen; die drei Serverdateien wurden per SHA-256 rückgeprüft. Keine Migration oder Konfigurationsänderung. Regressionen: `php tests/offer_freight_snapshot_review_display_service_test.php` und `php tests/offer_freight_snapshot_recovery_page_test.php`.
+
+Die View enthält außerdem feste Fachhinweise je Befundcode sowie einen sicheren neuen-Tab-Link zum betroffenen Frachtblock. Der Link verwendet ausschließlich die technischen IDs aus dem read-only Bericht; die Zielseite prüft ihre bestehenden Angebots- und Aktionsrechte selbst. Die Ergänzung ist produktiv bereitgestellt, im Gesamtbericht geprüft und per SHA-256 rückverifiziert. Keine zusätzliche Route und keine Schreibaktion.
+
+`OfferFreightSnapshotReviewDisplayService` und die Prüfview wurden für Status und Angebotsdatum gemeinsam produktiv ausgeliefert. Es werden nur zwei bereits vorhandene Angebotsspalten gelesen; Statusbeschriftung und -darstellung verwenden `OfferStatusService` und `OfferStatusRenderer`. Die produktive Prüfung bestätigte Statusbadge und formatiertes Datum in allen 43 Gruppen; beide Dateien wurden per SHA-256 rückverifiziert. Keine Migration oder Konfigurationsänderung.
+
+Nach Anschluss der Bausteinkatalog-Konfiguration an die Prüfung wurde `OfferFreightSnapshotRecoveryService` am 29.09.2026 produktiv aktualisiert und per SHA-256 rückgeprüft. Ein vollständiger manueller LTL/FTL-Baustein (`freight.tl` mit Editor `freight_spot`) benötigt keine Tarifmatrix. Die Einzelprüfung für Angebot 585 liefert daher korrekt 0 Matrixbausteine und 0 Befunde. Der wiederholte lesende Gesamtlauf enthält bei 588 Angeboten noch 24 betroffene Angebote in 25 Gruppen. Von 5 verbleibenden `missing_matrix_snapshot`-Befunden sind 4 als tatsächliche, noch offene Frachtkosten-Tabellen sichtbar; ein historischer gesperrter Baustein bleibt zur Einzelprüfung stehen. Es wurden keine Angebots- oder Matrixdaten geändert.
+
+### Eindeutig falsch gespeicherte Matrixzeilen-Verknüpfung
+
+Die Einzelprüfung für Angebot 567 weist 60 Frachtpositionen in zwei Matrixblöcken aus. Angebot, archivierter PDF-Stand, gespeicherte Angebotspositionen, Zonen und Preise sind vollständig. Jede Matrixzelle ist eindeutig mit ihrer Angebotsposition verbunden, ihre `offer_matrix_row_id` bezeichnet aber keine Zeile des eigenen Matrixstands. Im selben Matrixstand ist über den gespeicherten `source_price_row_id` jeweils genau eine passende Zielzeile vorhanden. Damit ist keine fachliche Auswahl erforderlich.
+
+Der Leselauf klassifiziert diesen Fall als `lines_repairable` und nicht als manuellen Befund. Ein Schreiblauf ändert ausschließlich die Zeilen-ID der bereits verknüpften Zelle und verwendet Angebots-, Matrix-, Zell-, Positions- und alte Zeilen-ID als optimistische Bedingung. Zone, Preis und sonstige Angebotsdaten werden nicht geändert. Ist die Zielkombination aus Matrixzeile und Zone bereits durch eine andere Zelle belegt, bleibt der Fall zur manuellen Prüfung stehen. Der gesamte Lauf bleibt transaktional und ist idempotent. Service, Sysadmin-Ansicht und CLI wurden produktiv bereitgestellt und per SHA-256 gegen den lokalen Stand geprüft.
+
+Vor einem produktiven Schreiblauf erneut lesend prüfen:
+
+```bash
+/opt/plesk/php/8.5/bin/php tools/recover-offer-freight-snapshots.php --offer=567 --json
+```
+
+Erwartet werden 60 exakt reparierbare und 0 manuell zu prüfende Positionen. Der ausdrücklich bestätigte Lauf lautet:
+
+```bash
+/opt/plesk/php/8.5/bin/php tools/recover-offer-freight-snapshots.php --offer=567 --apply --confirm=RECOVER_SAVED_OFFER_SNAPSHOTS --json
+```
+
+Das System verlangt laut Composer-Plattformprüfung PHP 8.5 oder neuer. `/usr/bin/php8.3` ist deshalb für diesen Lauf ungeeignet und beendet sich vor jedem Datenbankzugriff. Danach denselben Leselauf mit dem Plesk-PHP wiederholen. Erwartet werden 60 vollständige, 0 reparierbare und 0 manuell zu prüfende Positionen. Der Browserweg bleibt ausschließlich lesend und bietet absichtlich keine Schreibaktion.
+
+Der produktive Schreiblauf für Angebot 567 wurde am 29.09.2026 ausgeführt. Die unmittelbar danach über die Sysadmin-Seite wiederholte Nur-Lese-Prüfung bestätigt: 1 Angebot, 2 aktive Frachtblöcke, 60 geprüfte und vollständige Frachtpositionen, 0 reparierbare Positionen, 0 manuell zu prüfende Positionen und 0 fehlende Matrix-Mandantenzuordnungen. Es bestehen keine Befundcodes oder Prüfgruppen mehr.
 
 Der alternative reine Prüflauf auf dem Produktivhost lautet weiterhin:
 

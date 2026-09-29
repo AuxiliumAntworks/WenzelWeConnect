@@ -8,7 +8,9 @@ final class SettingsNavigation
     public static function backButton(string $uri): string
     {
         $path = rtrim((string)(parse_url($uri, PHP_URL_PATH) ?? ''), '/');
-        if (!preg_match('~^/(system|admin)/settings/[^/]+~', $path)
+        $isSettingsDetail = preg_match('~^/(system|admin)/settings/[^/]+~', $path) === 1
+            || $path === '/system/system/offer-freight-snapshot-check';
+        if (!$isSettingsDetail
             || in_array($path, ['/system/settings/offers', '/admin/settings/offers'], true)) {
             return '';
         }

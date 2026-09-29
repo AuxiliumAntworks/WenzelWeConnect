@@ -69,6 +69,7 @@ final class SettingsNavigationCatalog
                 ['/system/roles','Rollen & Berechtigungen','Rollen und Rechte administrieren.','lock'],
                 ['/system/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','shield'],
                 ['/system/settings/improvement-suggestions','Verbesserungsvorschläge','Vorschläge und Bearbeitungsstatus verwalten.','comments'],
+                ['/system/system/offer-freight-snapshot-check','Angebots-Frachtprüfung','Historische Angebots-Frachtstände ausschließlich lesend prüfen.','check'],
                 ['/system/system','System','Systemstatus und Wartung.','server'],
                 ['/system/logout','Logout','Aktuelle Admin-Sitzung beenden.','sign-out'],
             ],
@@ -84,7 +85,7 @@ final class SettingsNavigationCatalog
             $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/backups','/system/settings/shippingnet-companies'],true)));
         }
         if (!\App\Auth\Auth::isSysadmin()) {
-            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/improvement-suggestions','/system/system'],true)));
+            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/improvement-suggestions','/system/system/offer-freight-snapshot-check','/system/system'],true)));
         }
         if (\App\Http\Controller\TenantDesignController::enabled()) {
             $groups['Mandanten & Rechte'][] = ['/system/settings/tenant-design','Mandantendesign','Design je Mandant bearbeiten und prüfen.','paint-bucket'];

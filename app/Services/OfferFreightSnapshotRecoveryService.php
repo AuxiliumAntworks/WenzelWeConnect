@@ -37,7 +37,14 @@ final class OfferFreightSnapshotRecoveryService
             if ($offerId !== null && !$offers) {
                 throw new DomainException('Angebot nicht gefunden.');
             }
-            $blocks = $this->load('SELECT b.* FROM offer_block_instances b JOIN offers o ON o.id=b.offer_id', 'o.id', $offerId, $lock);
+            $blocks = $this->load(
+                'SELECT b.*,ob.config_json FROM offer_block_instances b '
+                .'LEFT JOIN offer_blocks ob ON ob.id=b.block_id '
+                .'JOIN offers o ON o.id=b.offer_id',
+                'o.id',
+                $offerId,
+                $lock
+            );
             $matrices = $this->load('SELECT m.* FROM offer_freight_matrices m JOIN offers o ON o.id=m.offer_id', 'o.id', $offerId, $lock);
             $rows = $this->load('SELECT r.* FROM offer_freight_matrix_rows r JOIN offer_freight_matrices m ON m.id=r.offer_matrix_id JOIN offers o ON o.id=m.offer_id', 'o.id', $offerId, $lock);
             $cells = $this->load('SELECT c.* FROM offer_freight_matrix_cells c JOIN offer_freight_matrices m ON m.id=c.offer_matrix_id JOIN offers o ON o.id=m.offer_id', 'o.id', $offerId, $lock);
@@ -50,6 +57,7 @@ final class OfferFreightSnapshotRecoveryService
                 'active_freight_blocks'=>0,
                 'lines_scanned'=>count($lines),
                 'lines_complete'=>0,
+                'lines_with_stale_source_row_reference'=>0,
                 'lines_repairable'=>0,
                 'lines_repaired'=>0,
                 'lines_inactive'=>0,
@@ -58,6 +66,7 @@ final class OfferFreightSnapshotRecoveryService
                 'matrix_tenant_assignments_applied'=>0,
                 'rows_created'=>0,
                 'cells_linked'=>0,
+                'cell_rows_relinked'=>0,
                 'cells_created'=>0,
                 'issue_counts'=>[],
                 'issues'=>[],
@@ -155,7 +164,8 @@ final class OfferFreightSnapshotRecoveryService
     {
         $required = [
             'offers'=>['id','tenant_id'],
-            'offer_block_instances'=>['id','offer_id'],
+            'offer_blocks'=>['id','config_json'],
+            'offer_block_instances'=>['id','offer_id','block_id'],
             'offer_freight_matrices'=>['id','tenant_id','offer_id'],
             'offer_freight_matrix_rows'=>['id','offer_matrix_id'],
             'offer_freight_matrix_cells'=>['id','offer_matrix_id','offer_matrix_row_id'],
@@ -338,11 +348,72 @@ final class OfferFreightSnapshotRecoveryService
             $this->reviewLine($report, 'duplicate_line_link', $offer, $blockId, $lineId, $matrixId);
             return;
         }
-        if ($row === null) {
-            if ($linked) {
-                $this->reviewLine($report, 'conflicting_line_link', $offer, $blockId, $lineId, $matrixId);
+        if (count($linked) === 1) {
+            $cell = $linked[0];
+            $linkedRowId = (int)($cell['offer_matrix_row_id'] ?? 0);
+            $conflicts = [];
+            if ((int)($cell['source_zone_id'] ?? 0) !== $zoneId) { $conflicts[] = 'zone'; }
+            if (!$this->samePrice($cell['price'] ?? null, $line['net_price'] ?? null)) { $conflicts[] = 'price'; }
+
+            if ($row !== null && $linkedRowId !== (int)$row['id']) {
+                if (!$conflicts) {
+                    $targetCells = array_values(array_filter($matrixCells, static fn(array $candidate): bool =>
+                        (int)($candidate['offer_matrix_row_id'] ?? 0) === (int)$row['id']
+                        && (
+                            (int)($candidate['source_zone_id'] ?? 0) === $zoneId
+                            || (int)($candidate['zone_no'] ?? 0) === (int)($cell['zone_no'] ?? 0)
+                        )
+                    ));
+                    if ($targetCells) {
+                        $this->reviewLine($report, 'duplicate_row_zone_cell', $offer, $blockId, $lineId, $matrixId);
+                        return;
+                    }
+                    $report['lines_repairable']++;
+                    if ($apply) {
+                        $update = $this->pdo->prepare(
+                            'UPDATE offer_freight_matrix_cells SET offer_matrix_row_id=:row,updated_at=NOW() '
+                            .'WHERE id=:id AND offer_matrix_id=:matrix AND offer_matrix_row_id=:old_row AND source_offer_line_id=:line'
+                        );
+                        $update->execute([
+                            ':row'=>(int)$row['id'], ':id'=>(int)$cell['id'], ':matrix'=>$matrixId,
+                            ':old_row'=>$linkedRowId, ':line'=>$lineId,
+                        ]);
+                        if ($update->rowCount() !== 1) {
+                            throw new RuntimeException('Matrixzeilen-Verknüpfung wurde parallel geändert.');
+                        }
+                        $report['cell_rows_relinked']++;
+                        $report['lines_repaired']++;
+                    }
+                    $this->markCellRow($cellsByMatrix[$matrixId], (int)$cell['id'], (int)$row['id']);
+                    return;
+                }
+                array_unshift($conflicts, 'matrix_row_link');
+            } elseif ($row === null) {
+                $linkedRow = $this->rowById($matrixRows, $linkedRowId);
+                if ($linkedRow === null) {
+                    $conflicts[] = 'matrix_row_not_found';
+                } else {
+                    $rowConflicts = $this->savedRowConflicts($linkedRow, $line);
+                    if ($rowConflicts) {
+                        $conflicts[] = 'matrix_row_link';
+                        array_push($conflicts, ...$rowConflicts);
+                    } elseif ($priceRowId > 0 && (int)($linkedRow['source_price_row_id'] ?? 0) !== $priceRowId) {
+                        // The stable offer-owned line/cell link and its saved values are
+                        // authoritative. A later tariff-row replacement may leave only
+                        // this historical source reference stale without affecting the PDF.
+                        $report['lines_with_stale_source_row_reference']++;
+                    }
+                }
+            }
+
+            if ($conflicts) {
+                $this->reviewLine($report, 'conflicting_line_link', $offer, $blockId, $lineId, $matrixId, $conflicts);
                 return;
             }
+            $report['lines_complete']++;
+            return;
+        }
+        if ($row === null) {
             if ($priceRowId < 1) {
                 $this->reviewLine($report, 'missing_saved_matrix_row', $offer, $blockId, $lineId, $matrixId);
                 return;
@@ -387,17 +458,6 @@ final class OfferFreightSnapshotRecoveryService
             return;
         }
         $rowId = (int)$row['id'];
-
-        if (count($linked) === 1) {
-            $cell = $linked[0];
-            if ((int)$cell['offer_matrix_row_id'] !== $rowId || (int)($cell['source_zone_id'] ?? 0) !== $zoneId
-                || !$this->samePrice($cell['price'] ?? null, $line['net_price'] ?? null)) {
-                $this->reviewLine($report, 'conflicting_line_link', $offer, $blockId, $lineId, $matrixId);
-                return;
-            }
-            $report['lines_complete']++;
-            return;
-        }
 
         $target = array_values(array_filter($matrixCells, static fn(array $cell): bool =>
             (int)($cell['offer_matrix_row_id'] ?? 0) === $rowId && (int)($cell['source_zone_id'] ?? 0) === $zoneId
@@ -524,6 +584,33 @@ final class OfferFreightSnapshotRecoveryService
         return $this->validPrice($a) && $this->validPrice($b) && round((float)$a, 2) === round((float)$b, 2);
     }
 
+    private function rowById(array $rows, int $rowId): ?array
+    {
+        if ($rowId < 1) {
+            return null;
+        }
+        foreach ($rows as $row) {
+            if ((int)($row['id'] ?? 0) === $rowId) {
+                return $row;
+            }
+        }
+        return null;
+    }
+
+    private function savedRowConflicts(array $row, array $line): array
+    {
+        $conflicts = [];
+        $lineLabel = trim((string)(($line['from_text'] ?? '') ?: ($line['route_label'] ?? '')));
+        if ($lineLabel === '' || trim((string)($row['row_label'] ?? '')) !== $lineLabel) {
+            $conflicts[] = 'row_label';
+        }
+        $linePallets = (int)($line['pallet_count'] ?? 0);
+        if ($linePallets > 0 && (int)($row['pallet_count'] ?? 0) !== $linePallets) {
+            $conflicts[] = 'pallet_count';
+        }
+        return $conflicts;
+    }
+
     private function markCellLinked(array &$cells, int $cellId, int $lineId): void
     {
         foreach ($cells as &$cell) {
@@ -535,19 +622,32 @@ final class OfferFreightSnapshotRecoveryService
         unset($cell);
     }
 
-    private function reviewLine(array &$report, string $code, int $offer, int $block, int $line, int $matrix = 0): void
+    private function markCellRow(array &$cells, int $cellId, int $rowId): void
     {
-        $report['lines_review_required']++;
-        $this->issue($report, $code, 'line', $offer, $block, $line, $matrix);
+        foreach ($cells as &$cell) {
+            if ((int)($cell['id'] ?? 0) === $cellId) {
+                $cell['offer_matrix_row_id'] = $rowId;
+                break;
+            }
+        }
+        unset($cell);
     }
 
-    private function issue(array &$report, string $code, string $entity, int $offer, int $block = 0, int $line = 0, int $matrix = 0): void
+    private function reviewLine(array &$report, string $code, int $offer, int $block, int $line, int $matrix = 0, array $details = []): void
+    {
+        $report['lines_review_required']++;
+        $this->issue($report, $code, 'line', $offer, $block, $line, $matrix, $details);
+    }
+
+    private function issue(array &$report, string $code, string $entity, int $offer, int $block = 0, int $line = 0, int $matrix = 0, array $details = []): void
     {
         $report['issue_counts'][$code] = ($report['issue_counts'][$code] ?? 0) + 1;
         $issue = ['code'=>$code, 'entity'=>$entity, 'offer_id'=>$offer];
         if ($block > 0) { $issue['block_instance_id'] = $block; }
         if ($line > 0) { $issue['line_id'] = $line; }
         if ($matrix > 0) { $issue['matrix_id'] = $matrix; }
+        $details = array_values(array_unique(array_intersect(['matrix_row_not_found','matrix_row_link','row_label','pallet_count','zone','price'], $details)));
+        if ($details) { $issue['details'] = $details; }
         $report['issues'][] = $issue;
     }
 

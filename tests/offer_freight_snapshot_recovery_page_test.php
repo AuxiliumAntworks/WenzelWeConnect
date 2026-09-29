@@ -28,6 +28,7 @@ function snapshotPageAssert(bool $condition, string $message): void
 
 $routes = (string) file_get_contents(__DIR__.'/../app/Http/routes.php');
 $controller = (string) file_get_contents(__DIR__.'/../app/Http/Controller/OfferFreightSnapshotRecoveryController.php');
+$tool = (string) file_get_contents(__DIR__.'/../tools/recover-offer-freight-snapshots.php');
 
 snapshotPageAssert(
     str_contains($routes, '$router->get(\'/system/system/offer-freight-snapshot-check\', [OfferFreightSnapshotRecoveryController::class, \'index\'], Router::LOGIN);'),
@@ -42,17 +43,28 @@ snapshotPageAssert(
     str_contains($controller, '->run(false, $offerId)') && !str_contains($controller, '->run(true,'),
     'Der Controller muss den Recovery-Service ausschließlich lesend ausführen.'
 );
+snapshotPageAssert(
+    str_contains($tool, 'PHP_VERSION_ID < 80500')
+    && str_contains($tool, '/opt/plesk/php/8.5/bin/php')
+    && strpos($tool, 'PHP_VERSION_ID < 80500') < strpos($tool, "require \$root.'/app/bootstrap.php'"),
+    'Das CLI-Werkzeug muss eine verständliche PHP-8.5-Prüfung vor dem Composer-Bootstrap ausführen.'
+);
 
 $html = (new App\Views\ViewRenderer())->render('system/offer-freight-snapshot-recovery', [
     'requested'=>true,
     'offerInput'=>'12\"><script>alert(1)</script>',
     'offerId'=>12,
     'error'=>'',
+    'offerDetails'=>[
+        12=>['offer_number'=>'WEL26-00012','customer_name'=>'Alpha & Söhne','title'=>'Linie <Nord>','status'=>'sent','offer_date'=>'2026-09-15'],
+        13=>['offer_number'=>'WEL26-00013','customer_name'=>'Beta AG','title'=>'','status'=>'draft','offer_date'=>'2026-09-20'],
+    ],
     'report'=>[
         'offers_scanned'=>1,
         'active_freight_blocks'=>1,
         'lines_scanned'=>2,
         'lines_complete'=>0,
+        'lines_with_stale_source_row_reference'=>1,
         'lines_repairable'=>1,
         'lines_inactive'=>0,
         'lines_review_required'=>1,
@@ -80,13 +92,13 @@ $html = (new App\Views\ViewRenderer())->render('system/offer-freight-snapshot-re
             ],
         ],
         'issues'=>[
-            ['code'=>'saved_price_mismatch', 'offer_id'=>12, 'block_instance_id'=>7, 'matrix_id'=>9, 'line_id'=>15],
+            ['code'=>'saved_price_mismatch', 'offer_id'=>12, 'block_instance_id'=>7, 'matrix_id'=>9, 'line_id'=>15, 'details'=>['matrix_row_link','zone','price']],
             ['code'=>'<script>issue</script>', 'offer_id'=>13],
         ],
     ],
 ]);
 
-foreach (['Nur-Lese-Prüfung', 'Exakt reparierbare Positionen', 'Gespeicherter Preis widerspricht dem Matrixstand', 'Fachprüfung nach Angebot', 'Einzelprüfung', 'Technische Zuordnung'] as $needle) {
+foreach (['Nur-Lese-Prüfung', 'Exakt reparierbare Positionen', 'Davon mit veraltetem Tarifzeilen-Verweis', 'Gespeicherter Preis widerspricht dem Matrixstand', 'Fachprüfung nach Angebot', 'Fachlicher Prüfschritt', 'Gespeicherten Positionspreis und Preis der zugeordneten Matrixzelle', 'Einzelprüfung', 'Technische Zuordnung', 'Abweichung', 'Andere Matrixzeile verknüpft, Zone, Preis', 'Fracht prüfen'] as $needle) {
     snapshotPageAssert(str_contains($html, $needle), 'Erwarteter Seiteninhalt fehlt: '.$needle);
 }
 snapshotPageAssert(!str_contains($html, '<script>'), 'Dynamische Werte werden nicht sicher maskiert.');
@@ -96,6 +108,9 @@ snapshotPageAssert(str_contains($html, '/system/offers/show?id=12'), 'Der sicher
 snapshotPageAssert(str_contains($html, '>Angebot öffnen</a>'), 'Der Button zum betroffenen Angebot fehlt.');
 snapshotPageAssert(str_contains($html, 'target="_blank" rel="noopener noreferrer"'), 'Das Angebot wird nicht sicher in einem neuen Fenster geöffnet.');
 snapshotPageAssert(str_contains($html, 'offer_id=12'), 'Der Einstieg in die vollständige Einzelprüfung fehlt.');
+snapshotPageAssert(str_contains($html, '/system/offers/freight?offer_id=12&amp;block_instance_id=7'), 'Der direkte Einstieg in den betroffenen Frachtblock fehlt.');
+snapshotPageAssert(str_contains($html, 'WEL26-00012')&&str_contains($html, 'Alpha &amp; Söhne')&&str_contains($html, 'Linie &lt;Nord&gt;'), 'Angebotsnummer, Unternehmen oder Titel fehlen beziehungsweise werden nicht sicher maskiert.');
+snapshotPageAssert(str_contains($html, 'Gesendet')&&str_contains($html, '15.09.2026'), 'Status oder Angebotsdatum fehlen.');
 
 $manyIssues=[];
 for($lineId=1;$lineId<=501;$lineId++){
@@ -106,6 +121,7 @@ $detailHtml=(new App\Views\ViewRenderer())->render('system/offer-freight-snapsho
     'offerInput'=>'12',
     'offerId'=>12,
     'error'=>'',
+    'offerDetails'=>[],
     'report'=>[
         'offers_scanned'=>1,'affected_offers'=>1,'active_freight_blocks'=>1,'lines_scanned'=>501,
         'lines_complete'=>0,'lines_repairable'=>0,'lines_inactive'=>0,'lines_review_required'=>501,
