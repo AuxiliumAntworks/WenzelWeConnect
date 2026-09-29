@@ -20,6 +20,7 @@ final class OfferFreightSpotService
             'recipient_country'=>'AT',
             'recipient_zip'=>'',
             'quantity'=>'1',
+            'price_up_to_quantity'=>'0',
             'loading_unit_code'=>'',
             'loading_unit_label'=>'',
             'loading_type'=>'',
@@ -111,6 +112,7 @@ final class OfferFreightSpotService
                 'recipient_country' => $recipientCountry !== '' ? $recipientCountry : 'AT',
                 'recipient_zip' => $recipientZip,
                 'quantity' => $quantity !== '' ? $quantity : '1',
+                'price_up_to_quantity' => self::priceUpToQuantity(array_replace($row, ['spot_type' => $spotType])) ? '1' : '0',
                 'loading_unit_code' => $loadingCode,
                 'loading_unit_label' => $loadingLabel,
                 'dimensions' => $dimensions,
@@ -134,12 +136,12 @@ final class OfferFreightSpotService
         return $out;
     }
 
-    public static function rowHasBusinessData(array $row): bool {
+    public static function rowHasBusinessData(array $row, ?array $countryOptions = null): bool {
         // Eine neu angelegte SPOT-Maske enthält technisch bereits eine leere LTL-/Stückgut-Relation.
         // Diese darf bei der Übernahme einer Schnell-Preisanfrage nicht als echte Angebotsposition mitgeschleppt werden.
         $values = [
-            \App\Services\SpotPriceRequestService::stopsCompactLabel(array_filter((array)($row['sender_stops'] ?? []), static fn($stop): bool => is_array($stop) && SpotPriceRequestService::stopHasData($stop))),
-            \App\Services\SpotPriceRequestService::stopsCompactLabel(array_filter((array)($row['recipient_stops'] ?? []), static fn($stop): bool => is_array($stop) && SpotPriceRequestService::stopHasData($stop))),
+            \App\Services\SpotPriceRequestService::stopsCompactLabel(array_filter((array)($row['sender_stops'] ?? []), static fn($stop): bool => is_array($stop) && SpotPriceRequestService::stopHasData($stop)), $countryOptions),
+            \App\Services\SpotPriceRequestService::stopsCompactLabel(array_filter((array)($row['recipient_stops'] ?? []), static fn($stop): bool => is_array($stop) && SpotPriceRequestService::stopHasData($stop)), $countryOptions),
             $row['sender_zip'] ?? '',
             $row['recipient_zip'] ?? '',
             $row['loading_unit_code'] ?? '',
@@ -158,11 +160,11 @@ final class OfferFreightSpotService
         return false;
     }
 
-    public static function filterBusinessRows(array $rows): array {
+    public static function filterBusinessRows(array $rows, ?array $countryOptions = null): array {
         $out = [];
         foreach ($rows as $row) {
             if (!is_array($row)) { continue; }
-            if (self::rowHasBusinessData($row)) { $out[] = $row; }
+            if (self::rowHasBusinessData($row, $countryOptions)) { $out[] = $row; }
         }
         return $out;
     }
@@ -238,6 +240,7 @@ final class OfferFreightSpotService
                         'recipient_country' => $recipientCountry,
                         'recipient_zip' => $recipientZip,
                         'quantity' => $qty !== '' ? $qty : '1',
+                        'price_up_to_quantity' => self::boolValue($pos['price_up_to_quantity'] ?? '0') ? '1' : '0',
                         'loading_unit_code' => $code,
                         'loading_unit_label' => (string)($labelsByCode[$code] ?? $code),
                         'dimensions' => $dimensions,
@@ -246,7 +249,11 @@ final class OfferFreightSpotService
                             : trim((string)($pos['weight_kg'] ?? '')),
                         'pallet_height_cm' => trim((string)($pos['height_cm'] ?? $pos['pallet_height_cm'] ?? '')),
                         'description' => implode("\n", $descParts),
-                        'price' => $relationPriceMode === 'total' && $relationTotalPrice !== '' ? $relationUnitPrice : trim((string)($pos['price'] ?? '')),
+                        'price' => $relationPriceMode === 'total' && $relationTotalPrice !== ''
+                            ? (self::boolValue($pos['price_up_to_quantity'] ?? '0')
+                                ? rtrim(rtrim(number_format(self::priceFloat($relationTotalPrice) * self::rowQuantity($pos) / $relationQuantity, 6, '.', ''), '0'), '.')
+                                : $relationUnitPrice)
+                            : trim((string)($pos['price'] ?? '')),
                         'relation_price_mode' => $relationPriceMode,
                         'relation_total_price' => $relationPriceMode === 'total' ? $relationTotalPrice : '',
                         'relation_weight_mode' => $relationWeightMode,
@@ -548,8 +555,14 @@ final class OfferFreightSpotService
         return 0.0;
     }
 
+    public static function priceUpToQuantity(array $row): bool {
+        $type = strtolower(trim((string)($row['spot_type'] ?? $row['type'] ?? 'ltl')));
+        return in_array($type, ['ltl', 'piecegut', 'stueckgut', 'stückgut', 'sg'], true)
+            && self::boolValue($row['price_up_to_quantity'] ?? '0');
+    }
+
     public static function totalPrice(array $row): float {
-        return self::unitPrice($row) * self::rowQuantity($row);
+        return self::unitPrice($row) * (self::priceUpToQuantity($row) ? 1.0 : self::rowQuantity($row));
     }
 
     public static function relationTotalPrice(array $rows): ?float {

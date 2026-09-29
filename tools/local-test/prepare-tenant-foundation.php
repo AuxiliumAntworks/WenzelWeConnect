@@ -93,6 +93,7 @@ try {
     copy(__DIR__.'/tenant-offer-internal-deliveries.sql',$directory.'/056_local_tenant_offer_internal_deliveries.sql');
     copy(__DIR__.'/tenant-offer-approval-notifications.sql',$directory.'/057_local_tenant_offer_approval_notifications.sql');
     copy(__DIR__.'/tenant-offer-sent-followups.sql',$directory.'/058_local_tenant_offer_sent_followups.sql');
+    copy(dirname(__DIR__,2).'/_database/migrations/354_tenant_warehouse_catalogs.sql',$directory.'/059_local_tenant_warehouse_catalogs.sql');
     $runner=new App\Database\MigrationRunner($pdo,$directory);
     $executed=$runner->migrate();
     // Registry remains disabled until HTTP data isolation is implemented.
@@ -102,6 +103,7 @@ try {
         AND NOT EXISTS (SELECT 1 FROM user_tenant_memberships m WHERE m.user_id=1 AND m.tenant_id=t.id)");
     echo json_encode(['status'=>'ready','migrations_executed'=>count($executed),'registry'=>$pdo->query('SELECT code,access_enabled FROM app_tenants ORDER BY code')->fetchAll(),'http_activation'=>false],JSON_PRETTY_PRINT)."\n";
 } finally {
+    if(is_file($directory.'/059_local_tenant_warehouse_catalogs.sql'))unlink($directory.'/059_local_tenant_warehouse_catalogs.sql');
     if(is_file($directory.'/058_local_tenant_offer_sent_followups.sql'))unlink($directory.'/058_local_tenant_offer_sent_followups.sql');
     if(is_file($directory.'/057_local_tenant_offer_approval_notifications.sql'))unlink($directory.'/057_local_tenant_offer_approval_notifications.sql');
     if(is_file($directory.'/056_local_tenant_offer_internal_deliveries.sql'))unlink($directory.'/056_local_tenant_offer_internal_deliveries.sql');

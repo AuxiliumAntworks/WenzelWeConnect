@@ -273,21 +273,24 @@ final class SpotPriceRequestService
         return isset($stops[0]) && is_array($stops[0]) ? \App\Services\SpotPriceRequestService::stopNormalize($stops[0]) : \App\Services\SpotPriceRequestService::stopNormalize([]);
     }
 
-    public static function stopLabel(array $stop): string {
+    public static function stopLabel(array $stop, ?array $countryOptions = null): string {
         $stop = \App\Services\SpotPriceRequestService::stopNormalize($stop);
         $parts = [];
         if ($stop['name'] !== '') { $parts[] = $stop['name']; }
         if ($stop['street'] !== '') { $parts[] = $stop['street']; }
-        $place = trim(\App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), $stop['country']).' '.$stop['zip'].' '.$stop['city']);
+        $countryName = $countryOptions === null
+            ? \App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), $stop['country'])
+            : \App\Services\CountryDisplayService::name($stop['country'], $countryOptions);
+        $place = trim($countryName.' '.$stop['zip'].' '.$stop['city']);
         if ($place !== '') { $parts[] = $place; }
         return implode(', ', array_values(array_filter($parts, static fn($v) => trim((string)$v) !== '')));
     }
 
-    public static function stopsCompactLabel(array $stops): string {
+    public static function stopsCompactLabel(array $stops, ?array $countryOptions = null): string {
         $labels = [];
         foreach ($stops as $stop) {
             if (!is_array($stop)) { continue; }
-            $label = \App\Services\SpotPriceRequestService::stopLabel($stop);
+            $label = \App\Services\SpotPriceRequestService::stopLabel($stop, $countryOptions);
             if ($label !== '') { $labels[] = $label; }
         }
         if (!$labels) { return ''; }
@@ -295,11 +298,11 @@ final class SpotPriceRequestService
         return $labels[0].' +'.(count($labels)-1);
     }
 
-    public static function stopsFullLabel(array $stops, string $separator = "\n"): string {
+    public static function stopsFullLabel(array $stops, string $separator = "\n", ?array $countryOptions = null): string {
         $labels = [];
         foreach ($stops as $stop) {
             if (!is_array($stop)) { continue; }
-            $label = \App\Services\SpotPriceRequestService::stopLabel($stop);
+            $label = \App\Services\SpotPriceRequestService::stopLabel($stop, $countryOptions);
             if ($label !== '') { $labels[] = (count($stops) > 1 ? (count($labels)+1).'. ' : '').$label; }
         }
         return implode($separator, $labels);

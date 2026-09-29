@@ -18,8 +18,8 @@ final class OfferFreightMatrixSchemaService
         try {
             $pdo->exec('CREATE TABLE IF NOT EXISTS offer_freight_matrices (
                 id INT AUTO_INCREMENT PRIMARY KEY,
-                tenant_id INT NULL,
-                offer_id INT NOT NULL,
+                tenant_id INT UNSIGNED NULL,
+                offer_id INT UNSIGNED NOT NULL,
                 block_instance_id INT NULL,
                 source_tariff_set_id INT NULL,
                 zone_model_id INT NULL,

@@ -1,0 +1,67 @@
+/* Reflow the LTL fields inside their actual available space, including side panes. */
+.w-ltl-positions {
+  container: ltl-positions / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.w-ltl-positions > .uk-table { table-layout: fixed; }
+.w-ltl-positions > .uk-table th,
+.w-ltl-positions > .uk-table td {
+  padding: 12px 6px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.w-ltl-positions th:nth-child(1) { width: 7%; }
+.w-ltl-positions th:nth-child(2) { width: 20%; }
+.w-ltl-positions th:nth-child(3) { width: 12%; }
+.w-ltl-positions th:nth-child(4) { width: 9%; }
+.w-ltl-positions th:nth-child(5) { width: 10%; }
+.w-ltl-positions th:nth-child(6) { width: 18%; }
+.w-ltl-positions th:nth-child(7) { width: 19%; }
+.w-ltl-positions th:nth-child(8) { width: 5%; }
+.w-ltl-positions .uk-input,
+.w-ltl-positions .uk-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.w-ltl-positions .w-ltl-price-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  white-space: normal;
+}
+.w-ltl-price-option .uk-checkbox { flex: 0 0 auto; }
+.w-ltl-price-option span { min-width: 0; }
+.w-ltl-positions .js-remove-ltl-position { min-width: 32px; padding: 0 8px; }
+@container ltl-positions (max-width: 1050px) {
+  .w-ltl-positions > .uk-table,
+  .w-ltl-positions .js-ltl-positions { display: block; width: 100%; }
+  .w-ltl-positions thead { display: none; }
+  .w-ltl-positions .js-ltl-position {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--wc-color-border, #e9edf2);
+  }
+  .w-ltl-positions > .uk-table td { display: block; width: auto; padding: 0; }
+  .w-ltl-positions td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 6px;
+    color: var(--wc-color-text-muted, #6d7785);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .w-ltl-positions td:last-child { align-self: end; justify-self: end; }
+}
+@container ltl-positions (max-width: 700px) {
+  .w-ltl-positions .js-ltl-position { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container ltl-positions (max-width: 360px) {
+  .w-ltl-positions .js-ltl-position { grid-template-columns: minmax(0, 1fr); }
+}

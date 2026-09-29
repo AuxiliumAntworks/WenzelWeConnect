@@ -1,5 +1,23 @@
 # Deployment, Migrationen und Tests
 
+## 28.09.2026 – Altpositionen und Standorte im Mandanten-PDF
+
+`TenantOfferPdfLegacyContent`, die View `app/Views/offers/pdf/legacy-content.php` sowie die angepassten `TenantOfferPdfCountries`, `TenantOfferPdfPreparation` und `TenantOfferPdfDocument` gemeinsam bereitstellen. Keine Migration, neue Runtime-URL oder zusätzlichen Dateirechte. Angebotsabschnitte, Positionen und Standorte werden aus dem erfassten Stand ausgegeben. Tarifzeilen und Preisänderungen dienen nur als geprüfter Matrixnachweis und werden nicht zusätzlich gedruckt.
+
+Vor Freigabe historischer Angebote prüfen, dass jede gespeicherte `offer_freight_tariff_lines`-Zeile über `offer_freight_matrix_cells.source_offer_line_id` in der für ihren Baustein ausgewählten Angebotsmatrix vertreten ist. Ein unvollständiger Altstand bricht die PDF-Erzeugung bewusst ab und benötigt eine fachlich geprüfte Übernahme; es gibt keinen Rückfall auf aktuelle Tarife oder lose Altpreise. Regression: `php tests/tenant_offer_pdf_legacy_content_test.php` und sämtliche `tests/tenant_offer_pdf_*_test.php`. Lokal geprüft; Produktivbereitstellung und historische Datenabnahme stehen aus.
+
+## 28.09.2026 – Intermodal im Mandanten-PDF
+
+`TenantOfferPdfIntermodal`, `TenantOfferPdfIntermodalPresentation`, die angepasste PDF-Vorbereitung/-Komposition sowie `IntermodalRenderer`, `IntermodalMapService` und `IntermodalTransportDiagramRenderer` gemeinsam bereitstellen. Die gebündelten Dateien `public/assets/pdf/intermodal/truck.svg` und `train.svg` sind verpflichtend; sie werden als bereinigte Bytes in den unveränderlichen PDF-Stand aufgenommen. Keine Migration, keine neue externe Runtime-URL und keine zusätzlichen Schreibrechte. Die Mandanten-PDF ruft für Intermodal weder OSRM, OSM-Kacheln noch Overpass auf und schreibt keinen Karten-Cache. Die operative Streckenverwaltung und Bildschirmvorschau verwenden ihre bisherigen Dienste unverändert.
+
+Regression: `php tests/tenant_offer_pdf_intermodal_test.php` sowie sämtliche `tests/intermodal_*_test.php`. Das synthetische zweiseitige A4-Dokument wurde mit Poppler gerendert und visuell geprüft. Lokal umgesetzt; Produktivbereitstellung steht aus.
+
+## 28.09.2026 – Lagerlogistik-Katalog und PDF je Mandant
+
+Vor Auslieferung des neuen Lagerlogistik-PDF-Adapters Migration `354_tenant_warehouse_catalogs.sql` ausführen. Sie legt `tenant_warehouse_catalogs` und `tenant_warehouse_catalog_audit` an und kopiert die bisherigen `warehouse_logistics_*`-Einstellungen einmalig ausschließlich zu Wenzel. Wiederholte Ausführung überschreibt keinen bestehenden Mandantenstand. Anschließend unter **Einstellungen → Lagerlogistik** den angezeigten Arbeitsmandanten und bei Wenzel Standorte, Auftragsmail, Leistungen, Modularten, Einheiten und Lagerarten prüfen. Jeden weiteren Mandanten ausdrücklich einrichten; es gibt keinen Rückfall auf Wenzel-Werte.
+
+Migration, `TenantWarehouseCatalogSettings`, beide `TenantOfferPdfWarehouse*`-Klassen, Vorbereitung/Komposition, Lagerlogistikservices/-renderer, Controller und Views gemeinsam bereitstellen. Datenbank einschließlich Katalog und Audit konsistent sichern. Bei Code-Rollback die neuen Tabellen und zwischenzeitliche Mandantenwerte erhalten. Regression: `php tests/tenant_warehouse_catalog_mariadb_test.php`, `php tests/tenant_offer_pdf_warehouse_test.php`, `php tests/offer_warehouse_service_test.php`, `php tests/offer_warehouse_renderer_test.php`, `php tests/tenant_offer_pdf_document_test.php` und der Angebotsworkflow. Lokal geprüft; Produktivmigration und Produktivbereitstellung stehen aus.
+
 ## 28.09.2026 – Lead-Ereignis und Außendienstinformation nach Angebotsversand
 
 Nach Migration 057 zusätzlich `tools/local-test/tenant-offer-sent-followups.sql` als Migration 058 ausführen. Sie ergänzt die eindeutige Mandant-/ID-Bindung von `tenant_offer_deliveries` und legt `tenant_offer_sent_notifications` an. `TenantOfferSentLead`, `TenantOfferSentNotification`, den angepassten `TenantOfferDelivery`, Controller und View sowie `tools/process-tenant-offer-sent-notifications.php` gemeinsam bereitstellen. Anschließend den Worker minütlich als PHP-CLI-Aufgabe einrichten.
@@ -33,6 +51,14 @@ Vor Aktivierung Mandantenabsender, Transport, Einstiegsdomain, Migrationen 054/0
 Die Verwaltungsoberfläche unterstützt jetzt auch den Produktionsbetrieb mit `TENANT_PERMISSION_UI=1`. Vor der Aktivierung Migration 340 ausführen und einen ausdrücklichen Mandantenadministrator einrichten. Anwendungscode, Navigation und Views gemeinsam ausliefern. Einrichtung, Grenzen und Rückfall: [Mandantenverwaltung im Produktivbetrieb](35-mandantenverwaltung-produktiv.md). Migration 340 laut Nutzer produktiv eingespielt; Codebereitstellung, Konfigurationsschalter und Administratorzuordnung noch zu bestätigen.
 
 > Adressumstellung vom 22.09.2026: Anwendungslinks verwenden jetzt `/system`; alte `/admin`-Links bleiben kompatibel. Microsoft-Redirect-URIs bleiben registriert wie bisher. Siehe [Kapitel 34 – Systemadressen](34-system-adressen.md).
+
+## LTL: Preis bis x Lademittel (28.09.2026)
+
+**Layoutkorrektur ohne Scrollbalken:** Zusätzlich `public/assets/admin/offer-ltl-positions.css` zusammen mit der aktuellen Bausteinview und `offers/spot/ltl-position.php` bereitstellen. Die Darstellung richtet sich über Container Queries nach der verfügbaren Breite; keine festen Mindestbreiten und kein horizontales Verschieben der Positionsfelder. Browserregression deckt 320 bis 1920 Pixel ab.
+
+Gemeinsam bereitstellen: `app/Services/OfferFreightSpotService.php`, `app/Views/OfferFreightSpotRenderer.php`, `app/Views/offers/block-edit.php`, die neuen Views `app/Views/offers/spot/ltl-position.php` und `app/Views/offers/spot/ltl-total.php`, das neue Asset `public/assets/admin/offer-ltl-pricing.js` und `public/assets/admin/offer-loading-import.js` (Cacheversion 2). Die Checkbox wird je Position als `price_up_to_quantity` in den vorhandenen JSON-Daten gespeichert; keine Migration oder neue Konfiguration. Bestandspositionen bleiben ohne Pauschaloption.
+
+Prüfung: `php tests/offer_ltl_price_up_to_test.php` sowie Browserregression `tests/offer_ltl_price_up_to_browser_test.js` für Speichern/Öffnen, neue Positionen, Kopieren, Zurücksetzen, Gesamtpreisverteilung und Import. Die vorhandenen SPOT-/FTL-/Mandanten-PDF- und Importregressionen ergänzen die Abnahme. Synthetische PDF visuell prüfen: „Bis 7 Lademeter“ und ein einmaliger Pauschalpreis. Lokal umgesetzt; Produktivbereitstellung und Aktivierung in bestehenden Angeboten erfolgen gesondert.
 
 ## Standard-Trailer für FTL (18.09.2026)
 
@@ -621,3 +647,79 @@ Regressionen: `php tests/contact_department_assignments_test.php`, `php tests/co
 Die Angebotsview versieht `mobile-entity-lists.css` mit den ersten 16 Zeichen des SHA-256-Dateihashes als Versionsparameter. Geänderte Dateiinhalte erzeugen dadurch eine neue URL, auch wenn beim Upload Dateizeitstempel erhalten bleiben. View und Stylesheet gemeinsam bereitstellen, das Stylesheet möglichst zuerst. Der Inhaltshash verhindert die Wiederverwendung alter Cloudflare- und Browsercache-Einträge unter einer festen Versionsnummer.
 
 Am 28.09.2026 lieferte die bisherige URL mit `?v=15` einen alten Cloudflare-Cachetreffer (`max-age=14400`), während dieselbe Datei mit einem zusätzlichen Prüfparameter exakt dem aktuellen lokalen Inhalt entsprach. Ein erfolgreicher Upload allein invalidiert solche vorhandenen Cache-Einträge nicht. Die Paginierung aus `wc-design-system.css` war zu diesem Zeitpunkt bereits live korrekt.
+
+## Historische Angebots-Frachtstände prüfen und übernehmen
+
+Mit dem Code gemeinsam `app/Services/OfferFreightSnapshotRecoveryService.php`, `app/Services/OfferFreightMatrixService.php`, `app/Tenancy/TenantOfferPdfLegacyContent.php`, `app/Http/Controller/OfferFreightSnapshotRecoveryController.php`, `app/Views/system/offer-freight-snapshot-recovery.php`, die deklarative Route und `tools/recover-offer-freight-snapshots.php` bereitstellen. Es gibt keine neue Migration und keinen automatischen Datenlauf.
+
+Vor jeder Änderung eine konsistente Datenbanksicherung erstellen. Danach zuerst ausschließlich prüfen:
+
+```bash
+php tools/recover-offer-freight-snapshots.php --json
+php tools/recover-offer-freight-snapshots.php --offer=123 --json
+```
+
+Für die über `tools/local-test/web.sh` bereitgestellte synthetische lokale Webdatenbank verwendet der normale `.env`-Zugang nicht den absichtlich separaten MariaDB-Socket. Dafür ausdrücklich ausführen:
+
+```bash
+php tools/recover-offer-freight-snapshots.php --local-test --json
+```
+
+`--local-test` akzeptiert ausschließlich die eigentümergeprüften Laufzeitverzeichnisse mit beiden Synthetic-only-Markierungen, gleicht Datenbank und Benutzer mit `ready.json` ab und verifiziert Socketbetrieb, Datenverzeichnis sowie deaktivierten Event-Scheduler. Der Modus kann nicht mit `--remote` kombiniert werden.
+
+Wenn auf dem Produktivhost kein PHP-CLI installiert ist, als Sysadmin die bereitgestellte Seite `/system/system/offer-freight-snapshot-check` öffnen. Die Seite verwendet die Produktivverbindung der laufenden Anwendung. **Prüfung starten** ohne Angebots-ID entspricht dem lesenden Gesamtlauf; mit Angebots-ID wird nur dieses Angebot geprüft. Die Route akzeptiert ausschließlich GET, führt intern immer `run(false, ...)` aus und bietet keine Reparaturfunktion. Sie zeigt höchstens die ersten 500 Einzelbefunde, während die Summen den vollständigen Lauf wiedergeben. Browserausgaben enthalten keine Kundenbezeichnungen, Preise oder Angebotsinhalte. Für einen späteren Schreiblauf bleibt eine gesicherte PHP-CLI-Umgebung mit ausdrücklicher Bestätigung erforderlich; die Browserseite darf dafür nicht erweitert oder umgangen werden.
+
+Der Prüflauf verwendet eine `REPEATABLE READ, READ ONLY`-Transaktion. Er gibt keine Kundenbezeichnungen oder Preise aus, sondern Zählwerte, Angebots-/Baustein-/Matrix-/Zeilen-IDs und Fehlercodes. Exitcode `0` bedeutet, dass kein manueller Prüfpunkt verbleibt; `2` bedeutet fachlich zu prüfende Fälle; `1` bezeichnet einen technischen Fehler. Insbesondere `missing_block_assignment`, `missing_saved_zone`, `saved_price_mismatch`, `ambiguous_matrix_row` und `foreign_matrix_tenant` nicht automatisch korrigieren.
+
+Nach fachlicher Prüfung den exakten Lauf bewusst starten:
+
+```bash
+php tools/recover-offer-freight-snapshots.php --apply --confirm=RECOVER_SAVED_OFFER_SNAPSHOTS --json
+```
+
+Der Schreiblauf setzt nur fehlende Matrix-Mandanten aus `offers.tenant_id`, verbindet preisgleiche vorhandene Zellen oder legt aus gespeicherten Angebotswerten eindeutig ableitbare Matrixzeilen/-zellen an. Er liest keine `freight_tariff_*`-Stammtabellen und überschreibt keine Preise. Danach denselben Prüflauf erneut ausführen und das JSON-Ergebnis zur Bereitstellungsdokumentation ablegen. Der Lauf ist idempotent; bereits vollständige Zeilen werden nur gezählt.
+
+Für einen Rückbau die Datenbanksicherung verwenden. Eine pauschale Gegenabfrage ist nicht vorgesehen, weil vorher vorhandene und neu ergänzte Matrixzeilen fachlich nicht allein anhand ihrer Zeitstempel sicher unterschieden werden dürfen. Produktivzugriff über getrennte Remote-Variablen ist mit `--remote` möglich; Zugangsdaten gehören ausschließlich in die bestehende geschützte Umgebungskonfiguration.
+
+## Angebots-Mandantenzuordnung vor der Frachtstand-Prüfung (Migration 355)
+
+Die Produktivprüfung vom 28.09.2026 hat 584 Angebote und 65 gespeicherte Frachtmatrizen ergeben. Alle Matrizen verweisen auf vorhandene Angebote, keine ID beziehungsweise Angebots-ID ist kleiner oder gleich null, und der primäre Mandant `wenzel` ist genau einmal mit ID 1 vorhanden. `offers.tenant_id` fehlt; deshalb beendet der Frachtstand-Prüflauf jetzt vor Transaktionsbeginn mit einem Hinweis auf `355_offer_tenant_ownership.sql`. Es werden dabei keine Daten geändert.
+
+Migration `355_offer_tenant_ownership.sql` ergänzt die verpflichtende Angebotszuordnung, ordnet den vorhandenen Bestand Wenzel zu und übernimmt den Angebotsmandanten in die Frachtmatrizen. Unternehmen, Ansprechpartner, Adressen und ihre Beziehungen bleiben gemeinsame Stammdaten. Fremdschlüssel sichern den Angebotsmandanten sowie die identische Mandanten-/Angebotskombination jeder Matrix. Neue Legacy-Angebote werden bis zur vollständigen Umschaltung ausdrücklich Wenzel zugeordnet; Kopien und Versionen übernehmen den Mandanten ihres Ursprungsangebots.
+
+Vor dem Lauf eine vollständige Datenbanksicherung erstellen und Anwendungscode sowie Migration gemeinsam bereitstellen. Die produktive `schema_migrations`-Tabelle enthält im geprüften Stand nur vier historische Einträge. Deshalb weder `php tools/migrate.php migrate` noch `baseline --yes` verwenden: Beide Vorgänge würden den ungeklärten historischen Migrationsbestand einbeziehen. Ausschließlich den Inhalt von `_database/migrations/355_offer_tenant_ownership.sql` ausführen. DDL-Anweisungen führen in MariaDB implizite Commits aus; bei einem Abbruch ist die Migration nach Fehlerbehebung wiederholbar, ersetzt aber keinen Restore-Nachweis.
+
+Nach der Migration müssen beide Abfragen `0` liefern:
+
+```sql
+SELECT COUNT(*) FROM offers WHERE tenant_id IS NULL;
+SELECT COUNT(*)
+FROM offer_freight_matrices m
+JOIN offers o ON o.id=m.offer_id
+WHERE m.tenant_id<>o.tenant_id;
+```
+
+Danach den exakten Dateinamen und SHA-256-Wert der ausgeführten Migration in `schema_migrations` erfassen, ohne andere historische Dateien zu baseline-buchen. Erst anschließend den schreibgeschützten Frachtstandlauf erneut starten:
+
+```bash
+php tools/recover-offer-freight-snapshots.php --json
+```
+
+Tests: `php tests/offer_tenant_ownership_migration_mariadb_test.php`, `php tests/offer_freight_snapshot_recovery_mariadb_test.php`, `php tests/offer_sales_potential_test.php`, `php tests/offer_clone_service_test.php` und `php tests/offer_freight_clone_service_test.php`. Der Migrationsnachweis prüft Wenzel-Backfill, gemeinsame Unternehmen, Pflichtzuordnung, Fremdmandantensperre der Matrix und einen zweiten idempotenten Lauf in der socketgebundenen synthetischen MariaDB-Instanz.
+
+### Produktive Ausführung am 29.09.2026
+
+Migration 355 wurde einzeln über phpMyAdmin ausgeführt. Ergebnis: 584 von 584 Angeboten und 65 von 65 Frachtmatrizen besitzen `tenant_id=1`; Angebote ohne Mandant und Matrix-/Angebotsabweichungen jeweils 0. `fk_offers_tenant` und `fk_offer_freight_matrices_tenant_offer` sowie beide verpflichtenden unsigned-Mandantenspalten wurden live bestätigt. Der erwartete Hinweis auf eine bereits vorhandene Spalte `offer_freight_matrices.tenant_id` war durch `ADD COLUMN IF NOT EXISTS` unschädlich. Der Protokolleintrag lautet `355_offer_tenant_ownership.sql`, SHA-256 `494abfd3bd45e93fe81d24a797a89b75ae1c1ec2e20129df3b1146ed734a6cdb`, Batch 2, Datenbankzeit `2026-09-29 04:53:29`. Der globale Migrationslauf und eine Baseline wurden nicht ausgeführt.
+
+Der fachliche schreibgeschützte Gesamtlauf wurde am 29.09.2026 über die Sysadmin-Seite ausgeführt. Er prüfte 584 Angebote, 54 aktive Frachtblöcke und 3.767 Frachtpositionen. 75 Positionen sind vollständig, 1.922 inaktiv-historisch und 1.770 fachlich zu prüfen. Es bestehen 0 exakt reparierbare Positionen und 0 fehlende Matrix-Mandantenzuordnungen. Die technischen Befunde lauten `ambiguous_saved_zone` 346, `conflicting_line_link` 237, `missing_matrix_snapshot` 24, `missing_saved_zone` 1.132 und `tariff_snapshot_mismatch` 55. Wegen 0 exakt reparierbarer Positionen wurde kein `--apply`-Lauf gestartet.
+
+Für die Fachprüfung gruppiert die Seite Befunde nach Angebot und technischem Code. Der Einstieg „Einzelprüfung“ begrenzt denselben read-only Dienst auf eine Angebots-ID und zeigt sämtliche Befunde dieses Angebots; die Begrenzung der technischen Gesamtliste auf 500 Einträge gilt dort nicht. „Angebot“ öffnet die zugehörige Angebotsansicht. Beide Wege enthalten keine Übernahme- oder Reparaturaktion.
+
+Produktiv bereitgestellt wurden `app/Services/OfferFreightSnapshotRecoveryService.php` und `app/Views/system/offer-freight-snapshot-recovery.php`. Die Übertragung erfolgte mit vorheriger Sicherung der bestehenden Dateien, temporärem Upload, anschließendem Austausch und SHA-256-Rückprüfung. Die Gesamtseite bestätigte 36 Angebote mit Prüfbedarf in 43 Gruppen; die kontrollierte Einzelprüfung lieferte 226 vollständige technische Zeilen ohne Ausblendung. Die temporären Serverkopien wurden erst nach erfolgreicher Browser- und Prüfsummenkontrolle entfernt; die vorherigen Dateien liegen in der lokalen Deployment-Sicherung. Keine Datenbankänderung.
+
+Der alternative reine Prüflauf auf dem Produktivhost lautet weiterhin:
+
+```bash
+cd ~/httpdocs
+/usr/bin/php8.3 tools/recover-offer-freight-snapshots.php --json
+```

@@ -436,7 +436,13 @@ final class NewsletterController extends AbstractController
         exit;
     }
 
-    public function prepareCustomerPresentation(): never
+    public function prepareLeadIntroduction(): never
+    {
+        Auth::requirePermission('customers.view');
+        $this->prepareCustomerPresentation(true);
+    }
+
+    public function prepareCustomerPresentation(bool $fromLeadIntroduction = false): never
     {
         $this->authorize();
         Auth::requirePermission('customers.edit');
@@ -445,6 +451,12 @@ final class NewsletterController extends AbstractController
         $contactId=max(0,(int)($_POST['customer_contact_id'] ?? 0));
         $templateId=max(0,(int)($_POST['template_id'] ?? 0));
         try {
+            if ($fromLeadIntroduction) {
+                $context = \App\Tenancy\TenantCustomerRelation::context(Database::pdo());
+                if ($context !== null && !(new \App\Tenancy\TenantLeadLookupScope(Database::pdo()))->customerAllowed($context['tenant'], $customerId)) {
+                    throw new RuntimeException('Das Unternehmen ist im aktuellen Arbeitsmandanten nicht verfügbar.');
+                }
+            }
             if ($templateId < 1) { throw new RuntimeException('Bitte eine Vorstellungsvorlage auswählen.'); }
             $this->service()->companyPresentationTemplatePreset([], $templateId);
             $lead=$this->service()->createCompanyPresentationLead($customerId,$contactId,$this->userId());
@@ -457,6 +469,10 @@ final class NewsletterController extends AbstractController
             $this->setFlash('success','Die Firmenvorstellung ist vorbereitet und wurde als offener Mail-Lead erfasst.');
             $this->redirect('/system/newsletters/campaigns/edit?preset=company_presentation&lead_id='.(int)$lead['lead_id'].'&template_id='.$templateId);
         } catch (Throwable $exception) {
+            if ($fromLeadIntroduction) {
+                $_SESSION['lead_introduction_flash'] = ['type'=>'danger','message'=>$exception->getMessage()];
+                $this->redirect('/system/leads/introduction');
+            }
             $_SESSION['customer_presentation_flash']=['type'=>'danger','message'=>$exception->getMessage()];
             $this->redirect($customerId>0 ? '/system/customers/show?id='.$customerId.'#customer-tab-leads' : '/system/customers');
         }

@@ -14,6 +14,6 @@ if ($post) {
 $o = $pdo->query('SELECT * FROM offers WHERE id=1')->fetch(PDO::FETCH_ASSOC);
 $canEditExternalOrders = ($argv[3] ?? '') !== 'readonly';
 $externalOrdersReady = true;
-echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"></head><body><main style="max-width:480px;margin:20px auto;padding:12px">';
+echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"></head><body class="wc-design-system"><main style="max-width:960px;margin:20px auto;padding:12px"><div class="w-offer-contact-grid"><div id="reference-contact-card" class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">Disponenten</div><div class="w-card-title">Testkontakt</div></div>';
 require __DIR__.'/../../app/Views/offers/external-orders.php';
-echo '</main></body></html>';
+echo '</div></main></body></html>';

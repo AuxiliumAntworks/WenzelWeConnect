@@ -29,17 +29,19 @@ final class OfferWarehouseRenderer
         return (new ViewRenderer())->render('offers/warehouse/form', compact('data', 'modules', 'defs', 'locationRows', 'selectedLocation', 'selectedOrderEmail', 'selectedOrderName', 'storageOptions'));
     }
 
-    public static function priceHtml(array $module): string {
+    public static function priceHtml(array $module, ?array $catalog = null): string {
         $price = trim((string)($module['price_value'] ?? ''));
         $unit = trim((string)($module['unit'] ?? ''));
         $type = trim((string)($module['type'] ?? ''));
         if ($price === '') { return ''; }
-        return 'EUR '.e($price).' <span style="color:#667085;">'.e(\App\Services\OfferWarehouseCatalogService::moduleUnitLabel($type, $unit)).'</span>';
+        return 'EUR '.e($price).' <span style="color:#667085;">'.e(\App\Services\OfferWarehouseCatalogService::moduleUnitLabel($type, $unit, $catalog['definitions'] ?? null)).'</span>';
     }
 
-    public static function pdfHtml(array $data): string {
-        $data = \App\Services\OfferWarehouseService::effectiveData($data);
-        $modules = array_values(array_filter(array_map(static fn($m, $i) => \App\Services\OfferWarehouseService::normalizeModule((array)$m, (int)$i), (array)($data['warehouse_modules'] ?? []), array_keys((array)($data['warehouse_modules'] ?? []))), static fn($m) => (bool)($m['is_active'] ?? true)));
+    public static function pdfHtml(array $data, ?array $catalog = null): string {
+        $data = \App\Services\OfferWarehouseService::effectiveData($data, $catalog);
+        $modules = array_values(array_filter(array_map(static fn($m, $i) => \App\Services\OfferWarehouseService::normalizeModule((array)$m, (int)$i, $catalog), (array)($data['warehouse_modules'] ?? []), array_keys((array)($data['warehouse_modules'] ?? []))), static fn($m) => (bool)($m['is_active'] ?? true)));
+        $definitions = $catalog['definitions'] ?? \App\Services\OfferWarehouseCatalogService::moduleDefinitions();
+        $storageTypes = $catalog['storage_types'] ?? \App\Services\OfferWarehouseCatalogService::storageTypeOptions();
         $location = trim((string)($data['warehouse_location'] ?? ''));
         $orderEmail = trim((string)($data['warehouse_order_email'] ?? ''));
         $date = trim((string)($data['warehouse_available_from'] ?? ''));
@@ -48,6 +50,6 @@ final class OfferWarehouseRenderer
         $hasContent = $location !== '' || $orderEmail !== '' || $date !== '' || $notes !== '' || !empty($modules);
         if (!$hasContent) { return ''; }
 
-        return (new ViewRenderer())->render('offers/warehouse/pdf', compact('modules', 'location', 'orderEmail', 'date', 'notes'));
+        return (new ViewRenderer())->render('offers/warehouse/pdf', compact('modules', 'location', 'orderEmail', 'date', 'notes', 'definitions', 'storageTypes'));
     }
 }

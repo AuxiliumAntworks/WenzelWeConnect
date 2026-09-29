@@ -15,6 +15,7 @@ use App\Services\OfferTariffCountrySettingsService;
 use App\Services\OfferPriceAdjustmentSettingsService;
 use App\Services\LoadEquipmentCatalogService;
 use App\Services\OfferWarehouseCatalogService;
+use App\Tenancy\TenantWarehouseCatalogSettings;
 
 use App\Auth\Auth;
 use App\Core\Audit;
@@ -84,14 +85,21 @@ final class OfferSettingsController extends AbstractController
 
     public function warehouseLogistics(): void
     {
-        $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-        if ($isPost) { csrf_check(); }
-        OfferWarehouseCatalogService::ensureBlock(Database::pdo(), (int)current_user_id());
-        if ($isPost) {
-            OfferWarehouseCatalogService::saveSettings($_POST);
-            redirect('/system/settings/warehouse-logistics?saved=1');
-        }
-        echo $this->render('settings/warehouse-logistics', OfferWarehouseCatalogService::settingsViewData());
+        $pdo=Database::pdo();$settings=new TenantWarehouseCatalogSettings($pdo);
+        if(!$settings->ready()){echo $this->render('settings/migration-required',['title'=>'Lagerlogistik je Mandant noch nicht installiert','subtitle'=>'Die Lagerlogistik-Kataloge benötigen ein Datenbankupdate.','migration'=>'354_tenant_warehouse_catalogs.sql']);return;}
+        try{
+            $tenant=$settings->currentTenant();$code=$pdo->prepare('SELECT code FROM app_tenants WHERE id=?');$code->execute([$tenant]);
+            $isWenzel=$code->fetchColumn()==='wenzel';
+            if($isWenzel&&\App\Core\DatabaseSchema::tableExists($pdo,'offer_block_categories')&&(int)$pdo->query('SELECT COUNT(*) FROM offer_block_categories')->fetchColumn()>0)OfferWarehouseCatalogService::ensureBlock($pdo,(int)current_user_id());
+            $error='';
+            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
+                csrf_check();$postedTenant=filter_var($_POST['tenant_id']??null,FILTER_VALIDATE_INT);$revision=filter_var($_POST['revision']??null,FILTER_VALIDATE_INT);
+                if($postedTenant!==$tenant||$revision===false||$revision<0)throw new \DomainException('Arbeitsmandant wurde gewechselt oder der Formularstand ist ungültig. Bitte neu laden.');
+                $settings->save((int)current_user_id(),$tenant,$revision,$_POST);redirect('/system/settings/warehouse-logistics?saved=1');
+            }
+            echo $this->render('settings/warehouse-logistics',$settings->load($tenant)+compact('error'));
+        }catch(\App\Tenancy\PermissionConflict $exception){http_response_code(409);$tenant=$settings->currentTenant();echo $this->render('settings/warehouse-logistics',$settings->load($tenant)+['error'=>$exception->getMessage()]);}
+        catch(\DomainException|\InvalidArgumentException $exception){http_response_code(422);$tenant=$settings->currentTenant();echo $this->render('settings/warehouse-logistics',$settings->load($tenant)+['error'=>$exception->getMessage()]);}
     }
 
     public function offerValidation(): void

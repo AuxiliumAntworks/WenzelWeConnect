@@ -40,9 +40,11 @@ final class TenantOfferPdfPreparation
             $result=['tenant_id'=>$tenant,'offer_id'=>$offerId,'content'=>$snapshot,'design'=>$design,'parties'=>$parties,'catalogs'=>$catalogs,'assets'=>$assets];
             $result['structure_rules']=(new TenantOfferPdfRules($this->pdo))->capture($tenant);
             $result['structure']=(new TenantOfferPdfStructure())->build($result);
+            $result['warehouse_catalog']=(new TenantOfferPdfWarehouseCatalog($this->pdo))->capture($tenant,$result['structure']);
+            $result['intermodal_presentation']=(new TenantOfferPdfIntermodalPresentation($this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$result['structure'],$design);
             $result['company_contact']=(new TenantOfferPdfCompanyContact())->capture($this->pdo,$tenant,$result['structure']);
             $result['service_references']=(new TenantOfferPdfServiceReferences($this->pdo))->capture($tenant,$result['structure']);
-            $result['destination_countries']=(new TenantOfferPdfCountries($this->pdo))->capture($result['structure']);
+            $result['destination_countries']=(new TenantOfferPdfCountries($this->pdo))->capture($result['structure'],$snapshot);
             $result['layout']=(new TenantOfferPdfLayout())->build($result);
             $result['cover_html']=(new TenantOfferPdfCover())->render($result);
             $result['sha256']=hash('sha256',json_encode($result,JSON_THROW_ON_ERROR));

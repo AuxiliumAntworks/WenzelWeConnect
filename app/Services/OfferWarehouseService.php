@@ -28,8 +28,8 @@ final class OfferWarehouseService
         ];
     }
 
-    public static function normalizeModule(array $row, int $index = 0): array {
-        $defs = \App\Services\OfferWarehouseCatalogService::moduleDefinitions();
+    public static function normalizeModule(array $row, int $index = 0, ?array $catalog = null): array {
+        $defs = $catalog['definitions'] ?? \App\Services\OfferWarehouseCatalogService::moduleDefinitions();
         $fallbackType = (string)(array_key_first($defs) ?: 'storage');
         $type = trim((string)($row['type'] ?? $row['module_type'] ?? ''));
         if ($type === '' || !isset($defs[$type])) { $type = $fallbackType; }
@@ -37,7 +37,7 @@ final class OfferWarehouseService
         $unit = \App\Services\OfferWarehouseCatalogService::normalizeModuleUnit($type, (string)($row['unit'] ?? $row['price_unit'] ?? ''));
         if ($unit === '' || !isset($units[$unit])) { $unit = (string)array_key_first($units); }
         $title = trim((string)($row['title'] ?? ''));
-        if ($title === '' || \App\Services\OfferWarehouseCatalogService::moduleTitleIsDefaultForOtherType($title, $type)) { $title = \App\Services\OfferWarehouseCatalogService::moduleTypeLabel($type); }
+        if ($title === '' || \App\Services\OfferWarehouseCatalogService::moduleTitleIsDefaultForOtherType($title, $type, $defs)) { $title = \App\Services\OfferWarehouseCatalogService::moduleTypeLabel($type, $defs); }
         $activeRaw = $row['is_active'] ?? $row['active'] ?? true;
         $isActive = !($activeRaw === false || $activeRaw === 0 || $activeRaw === '0');
         return [
@@ -47,7 +47,7 @@ final class OfferWarehouseService
             'unit' => $unit,
             'price_value' => self::cleanDecimal((string)($row['price_value'] ?? $row['price'] ?? $row['cost_value'] ?? '')),
             'quantity' => trim((string)($row['quantity'] ?? $row['amount'] ?? '')),
-            'storage_type' => \App\Services\OfferWarehouseCatalogService::normalizeStorageType((string)($row['storage_type'] ?? '')),
+            'storage_type' => \App\Services\OfferWarehouseCatalogService::normalizeStorageType((string)($row['storage_type'] ?? ''), $catalog['storage_types'] ?? null),
             'loading_unit' => trim((string)($row['loading_unit'] ?? '')),
             'storage_location' => trim((string)($row['storage_location'] ?? $row['location'] ?? '')),
             'sort_order' => (int)($row['sort_order'] ?? (($index + 1) * 10)),
@@ -55,9 +55,9 @@ final class OfferWarehouseService
         ];
     }
 
-    public static function modulesFromLegacy(array $data): array {
+    public static function modulesFromLegacy(array $data, ?array $catalog = null): array {
         $modules = [];
-        $addLegacy = static function(string $type, string $description, string $price, string $unit, array $extra = []) use (&$modules): void {
+        $addLegacy = static function(string $type, string $description, string $price, string $unit, array $extra = []) use (&$modules, $catalog): void {
             $description = trim($description);
             $price = trim($price);
             $hasExtra = false;
@@ -68,7 +68,7 @@ final class OfferWarehouseService
                 'description' => $description,
                 'price_value' => $price,
                 'unit' => $unit,
-            ], $extra), count($modules));
+            ], $extra), count($modules), $catalog);
         };
 
         $addLegacy('storage', '', (string)($data['warehouse_cost_value'] ?? ''), 'per_month', [
@@ -87,7 +87,7 @@ final class OfferWarehouseService
                 'title' => $service,
                 'description' => '',
                 'unit' => 'per_30min_started',
-            ], count($modules));
+            ], count($modules), $catalog);
         }
         return $modules;
     }
@@ -147,7 +147,7 @@ final class OfferWarehouseService
         ];
     }
 
-    public static function effectiveData(array $data): array {
+    public static function effectiveData(array $data, ?array $catalog = null): array {
         $sources = [$data];
         foreach (['warehouse', 'warehouse_data', 'lagerlogistik'] as $containerKey) {
             if (isset($data[$containerKey]) && is_array($data[$containerKey])) {
@@ -166,7 +166,7 @@ final class OfferWarehouseService
             if (isset($source['warehouse_available_from']) && trim((string)$source['warehouse_available_from']) !== '' && !isset($out['warehouse_available_from'])) { $out['warehouse_available_from'] = trim((string)$source['warehouse_available_from']); }
             if (isset($source['warehouse_notes']) && trim((string)$source['warehouse_notes']) !== '' && !isset($out['warehouse_notes'])) { $out['warehouse_notes'] = trim((string)$source['warehouse_notes']); }
             if (isset($source['warehouse_modules']) && is_array($source['warehouse_modules']) && $source['warehouse_modules']) {
-                $out['warehouse_modules'] = array_values(array_map(static fn($m, $i) => self::normalizeModule((array)$m, (int)$i), $source['warehouse_modules'], array_keys($source['warehouse_modules'])));
+                $out['warehouse_modules'] = array_values(array_map(static fn($m, $i) => self::normalizeModule((array)$m, (int)$i, $catalog), $source['warehouse_modules'], array_keys($source['warehouse_modules'])));
                 break;
             }
         }
@@ -203,24 +203,24 @@ final class OfferWarehouseService
             if (isset($legacy['warehouse_services']) && is_string($legacy['warehouse_services'])) {
                 $legacy['warehouse_services'] = array_values(array_filter(array_map('trim', preg_split('/[\r\n;,]+/', $legacy['warehouse_services']) ?: [])));
             }
-            $out['warehouse_modules'] = self::modulesFromLegacy($legacy);
+            $out['warehouse_modules'] = self::modulesFromLegacy($legacy, $catalog);
             if (!isset($out['warehouse_location']) && isset($legacy['warehouse_location'])) { $out['warehouse_location'] = (string)$legacy['warehouse_location']; }
             if (!isset($out['warehouse_available_from']) && isset($legacy['warehouse_available_from'])) { $out['warehouse_available_from'] = $legacy['warehouse_available_from']; }
         }
         if (!isset($out['warehouse_location'])) { $out['warehouse_location'] = ''; }
         if (!isset($out['warehouse_order_email'])) {
-            $locationMeta = \App\Services\OfferWarehouseCatalogService::locationByName((string)$out['warehouse_location']);
+            $locationMeta = \App\Services\OfferWarehouseCatalogService::locationByName((string)$out['warehouse_location'], $catalog['locations'] ?? null);
             $out['warehouse_order_email'] = trim((string)($locationMeta['order_email'] ?? ''));
         }
         if (!isset($out['warehouse_order_email_name'])) {
-            $locationMeta = \App\Services\OfferWarehouseCatalogService::locationByName((string)$out['warehouse_location']);
+            $locationMeta = \App\Services\OfferWarehouseCatalogService::locationByName((string)$out['warehouse_location'], $catalog['locations'] ?? null);
             $out['warehouse_order_email_name'] = trim((string)($locationMeta['order_email_name'] ?? ''));
             if ($out['warehouse_order_email_name'] === '' && $out['warehouse_location'] !== '' && $out['warehouse_order_email'] !== '') {
                 $out['warehouse_order_email_name'] = 'Auftragsbuchung '.$out['warehouse_location'];
             }
         }
         if (!$out['warehouse_modules']) {
-            $defs = \App\Services\OfferWarehouseCatalogService::moduleDefinitions();
+            $defs = $catalog['definitions'] ?? \App\Services\OfferWarehouseCatalogService::moduleDefinitions();
             $out['warehouse_modules'] = [self::emptyModule((string)(array_key_first($defs) ?: 'storage'))];
         }
         $out['warehouse_available_from'] = (string)($out['warehouse_available_from'] ?? '');

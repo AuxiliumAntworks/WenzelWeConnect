@@ -12,6 +12,7 @@ final class OfferFormSaveService
     {
         \App\Tenancy\LegacyOfferAccess::requireContext($tenantId);
         $isNew=$id<=0;
+        $ownershipTenantId=$isNew?\App\Tenancy\OfferTenantOwnershipService::forCreate($pdo,$tenantId):$tenantId;
         $salesPotential = OfferSalesPotentialService::fromPost($pdo, $post);
         if($tenantId===null)OfferCompanyService::ensureSchema($pdo);
         $previousOfferCompanyId=(int)($offer['offer_company_id']??0);
@@ -48,7 +49,7 @@ final class OfferFormSaveService
         }
         $data=[':offer_number'=>$offerNumber,':offer_company_id'=>$offerCompanyId,':customer_id'=>$customerId,':customer_address_id'=>$addressId?:null,':customer_contact_id'=>$contactId?:null,':template_id'=>(int)($post['template_id']??0)?:null,':title'=>trim(\App\Views\TextDisplay::decode((string)($post['title']??''))),':project_name'=>trim(\App\Views\TextDisplay::decode((string)($post['project_name']??''))),':status'=>trim((string)($post['status']??'draft')),':offer_date'=>($post['offer_date']??'')?:null,':valid_until'=>($post['valid_until']??'')?:null,':customer_reminder_days'=>max(0,(int)($post['customer_reminder_days']??0)),':sales_reminder_days'=>max(0,(int)($post['sales_reminder_days']??0)),':currency'=>strtoupper(substr(trim((string)($post['currency']??'EUR')),0,3)),':internal_note'=>trim((string)($post['internal_note']??'')),':customer_note'=>trim((string)($post['customer_note']??'')),':load_securing_mode'=>$loadSecuringMode,':load_securing_requirements'=>trim((string)($post['load_securing_requirements']??'')),':show_load_securing'=>!empty($post['show_load_securing'])?1:0,':uid'=>$userId];
         $optional=['customer_address_id'=>':customer_address_id','customer_contact_id'=>':customer_contact_id','template_id'=>':template_id','project_name'=>':project_name','status'=>':status','offer_date'=>':offer_date','valid_until'=>':valid_until','customer_reminder_days'=>':customer_reminder_days','sales_reminder_days'=>':sales_reminder_days','currency'=>':currency','internal_note'=>':internal_note','customer_note'=>':customer_note','load_securing_mode'=>':load_securing_mode','load_securing_requirements'=>':load_securing_requirements','show_load_securing'=>':show_load_securing','updated_by'=>':uid'];
-        if($tenantId!==null){$optional['tenant_id']=':tenant_id';$data[':tenant_id']=$tenantId;}
+        if($ownershipTenantId!==null){$optional['tenant_id']=':tenant_id';$data[':tenant_id']=$ownershipTenantId;}
         // Persist estimates in the same INSERT/UPDATE as the master data.
         foreach ($salesPotential ?? [] as $column => $value) {
             $optional[$column] = ':'.$column;

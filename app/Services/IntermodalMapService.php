@@ -61,13 +61,13 @@ final class IntermodalMapService
         return true;
     }
 
-    public static function mapPoints(array $rawData): array {
+    public static function mapPoints(array $rawData, ?array $countryOptions = null): array {
         $out = [];
         foreach (IntermodalMapService::orderedStations($rawData) as $i=>$row) {
             $station = is_array($row['station'] ?? null) ? $row['station'] : [];
             $point = IntermodalMapService::stationPoint($station, $i);
             $name = trim((string)($station['name'] ?? ''));
-            $address = IntermodalRenderer::addressLine($station);
+            $address = IntermodalRenderer::addressLine($station, $countryOptions);
             $out[] = [
                 'idx'=>(int)$row['idx'],
                 'key'=>(string)$row['key'],
@@ -84,9 +84,9 @@ final class IntermodalMapService
         return $out;
     }
     
-    public static function missingCoordinateLabels(array $rawData): array {
+    public static function missingCoordinateLabels(array $rawData, ?array $countryOptions = null): array {
         $missing = [];
-        foreach (IntermodalMapService::mapPoints($rawData) as $p) {
+        foreach (IntermodalMapService::mapPoints($rawData, $countryOptions) as $p) {
             if (empty($p['has_coords'])) { $missing[] = ((int)$p['idx']).'. '.(string)$p['label']; }
         }
         return $missing;
@@ -266,8 +266,8 @@ final class IntermodalMapService
     }
     
     
-    public static function pdfMapPngBinary(array $rawData): ?string {
-        $points = IntermodalMapService::mapPoints($rawData);
+    public static function pdfMapPngBinary(array $rawData, ?array $countryOptions = null): ?string {
+        $points = IntermodalMapService::mapPoints($rawData, $countryOptions);
         if (!$points) { return null; }
     
         $w = 1100; $h = 520; $pad = 78;
@@ -288,6 +288,9 @@ final class IntermodalMapService
         if (count($valid) >= 2) {
             $lats = array_map(static fn($p) => (float)$p['lat'], $valid);
             $lngs = array_map(static fn($p) => (float)$p['lng'], $valid);
+            foreach($points as $point)foreach($point['rail_coords']??[] as $coord){
+                if(is_array($coord)&&isset($coord[0],$coord[1])&&is_numeric($coord[0])&&is_numeric($coord[1])){$lats[]=(float)$coord[0];$lngs[]=(float)$coord[1];}
+            }
             $minLat = min($lats); $maxLat = max($lats); $minLon = min($lngs); $maxLon = max($lngs);
             $latSpan = max(0.2, $maxLat - $minLat); $lonSpan = max(0.2, $maxLon - $minLon);
             $minLat -= $latSpan * 0.18; $maxLat += $latSpan * 0.18; $minLon -= $lonSpan * 0.18; $maxLon += $lonSpan * 0.18;
@@ -298,6 +301,8 @@ final class IntermodalMapService
             };
             foreach ($points as &$p) {
                 if (!empty($p['has_coords'])) { [$p['x'],$p['y']] = $project((float)$p['lat'], (float)$p['lng']); }
+                $p['rail_route_px']=[];
+                foreach($p['rail_coords']??[] as $coord)if(is_array($coord)&&isset($coord[0],$coord[1])&&is_numeric($coord[0])&&is_numeric($coord[1]))$p['rail_route_px'][]=$project((float)$coord[0],(float)$coord[1]);
             }
             unset($p);
         }
@@ -326,7 +331,10 @@ final class IntermodalMapService
             // Bei echten Koordinaten werden Segmente mit fehlendem Punkt schematisch ergänzt,
             // statt den gesamten Kartenandruck zu verhindern.
             $color = (!$schematic && (empty($a['has_coords']) || empty($b['has_coords']))) ? $muted : ($isRail ? $rail : $road);
-            IntermodalMapService::pngLine($rows, $w, $h, (float)$a['x'], (float)$a['y'], (float)$b['x'], (float)$b['y'], $color, $isRail ? 8 : 9, $isRail);
+            $route=$isRail?($a['rail_route_px']??[]):[];
+            if(count($route)>=2){
+                for($r=0;$r<count($route)-1;$r++)IntermodalMapService::pngLine($rows,$w,$h,(float)$route[$r][0],(float)$route[$r][1],(float)$route[$r+1][0],(float)$route[$r+1][1],$color,8,true);
+            }else IntermodalMapService::pngLine($rows, $w, $h, (float)$a['x'], (float)$a['y'], (float)$b['x'], (float)$b['y'], $color, $isRail ? 8 : 9, $isRail);
         }
         foreach ($points as $p) {
             $x = (float)$p['x']; $y = (float)$p['y'];

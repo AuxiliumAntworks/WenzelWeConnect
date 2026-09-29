@@ -2098,6 +2098,10 @@
 .wc-stack--vertical { display: grid; gap: var(--wc-space-4); align-items: initial; }
 .wc-stack--vertical > .wc-accordion + .wc-accordion { margin-top: 0; }
 
+/* Breite Positionstabellen dürfen das Bausteinformular nicht aufweiten. */
+[data-block-edit-form].wc-stack--vertical { grid-template-columns: minmax(0, 1fr); }
+[data-block-edit-form] > * { min-width: 0; }
+
 /* Gemeinsame Bausteinaktionen: bestehende Reihenfolge und Farbsemantik,
    mit zentralen Tokens und ohne dekorative Unschärfe. */
 .wc-design-system .w-block-save-dock {

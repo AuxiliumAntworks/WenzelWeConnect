@@ -35,6 +35,7 @@ foreach ([[10,120,77],[10,220,78],[11,320,79],[10,0,80]] as [$offer,$block,$acto
 orderingAssertSame(4,count(array_unique($ids)),'Snapshots crossed offer/block boundaries.');
 $matrix = $pdo->query('SELECT * FROM offer_freight_matrices WHERE id='.$ids[120])->fetch();
 orderingAssertSame(77,$matrix['created_by'],'Snapshot creation used the ambient actor.');
+orderingAssertSame(1,(int)$matrix['tenant_id'],'Snapshot creation omitted the offer tenant.');
 orderingAssertSame(180.25,(float)$matrix['height_cm'],'Snapshot decimal height changed.');
 $otherSnapshots = $pdo->query('SELECT * FROM offer_freight_matrix_cells WHERE offer_matrix_id<>'.$ids[120].' ORDER BY id')->fetchAll();
 $pdo->exec("UPDATE offer_freight_tariff_lines SET net_price=123.45,from_text='Angebotszeile Größe' WHERE block_instance_id=120 AND price_row_id=701");

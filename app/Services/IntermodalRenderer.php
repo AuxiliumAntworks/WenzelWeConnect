@@ -11,12 +11,13 @@ use Throwable;
 
 final class IntermodalRenderer
 {
-    public static function addressLine(array $row): string {
+    public static function addressLine(array $row, ?array $countryOptions = null): string {
         $parts = [];
         if (trim((string)($row['street'] ?? '')) !== '') { $parts[] = trim((string)$row['street']); }
         $place = trim(trim((string)($row['zip'] ?? '')).' '.trim((string)($row['city'] ?? '')));
         if ($place !== '') { $parts[] = $place; }
-        $country = \App\Views\OfferDestinationRenderer::countryLabel((string)($row['country'] ?? ''), \App\Services\CountryCatalogService::options(\App\Core\Database::pdo()));
+        $countryOptions ??= \App\Services\CountryCatalogService::options(\App\Core\Database::pdo());
+        $country = \App\Views\OfferDestinationRenderer::countryLabel((string)($row['country'] ?? ''), $countryOptions);
         if ($country !== '') { $parts[] = $country; }
         return implode(', ', $parts);
     }
@@ -127,6 +128,17 @@ final class IntermodalRenderer
         return '<div style="page-break-inside:avoid;margin:6px 0">'.$svg.'<div style="font-size:7pt;color:#555b66">Kartendaten © OpenStreetMap-Mitwirkende · Grün: Straße · Dunkel: Schiene</div></div>';
     }
 
+    /** Snapshot-safe schematic map: saved stations/rail geometry only, no network, cache or database reads. */
+    public static function capturedPdfMapHtml(array $rawData, array $countryOptions): string {
+        $data=IntermodalOfferService::effectiveData($rawData);
+        if (empty($data['show_map_pdf'])) { return ''; }
+        $png=IntermodalMapService::pdfMapPngBinary($data, $countryOptions);
+        if ($png === null || strlen($png) < 500) {
+            return '<p style="font-size:8pt;color:#555b66">Karte derzeit nicht verfügbar.</p>';
+        }
+        return '<div style="page-break-inside:avoid;margin:6px 0"><img src="data:image/png;base64,'.base64_encode($png).'" style="width:100%;height:auto" alt="Schematische Intermodal-Route"><div style="font-size:7pt;color:#555b66">Schematischer Verlauf aus dem gespeicherten Angebotsstand · Grün: Straße · Dunkel: Schiene</div></div>';
+    }
+
     public static function svg(array $rawData, bool $forPdf = false): string {
         $points = IntermodalMapService::mapPoints($rawData);
         $valid = array_values(array_filter($points, static fn($p) => !empty($p['has_coords'])));
@@ -221,10 +233,20 @@ final class IntermodalRenderer
     }
     
     public static function pdfHtml(array $rawData): string {
+        return self::renderPdf($rawData, null, null, false);
+    }
+
+    /** Pure PDF path for a captured tenant stand. */
+    public static function capturedPdfHtml(array $rawData, array $countryOptions, array $diagramPresentation): string {
+        return self::renderPdf($rawData, $countryOptions, $diagramPresentation, true);
+    }
+
+    private static function renderPdf(array $rawData, ?array $countryOptions, ?array $diagramPresentation, bool $captured): string {
         $data = IntermodalOfferService::effectiveData($rawData);
         if (($data['entry_mode'] ?? '')==='ftl_terminals') {
-            return \App\Views\OfferFreightSpotRenderer::html(IntermodalQuickEntryService::freightData($data))
-                .\App\Views\IntermodalTransportDiagramRenderer::html(IntermodalQuickEntryService::relations($data), IntermodalDiagramPresentationService::data(\App\Core\Database::pdo()));
+            $presentation=$diagramPresentation ?? IntermodalDiagramPresentationService::data(\App\Core\Database::pdo());
+            return \App\Views\OfferFreightSpotRenderer::html(IntermodalQuickEntryService::freightData($data), $countryOptions)
+                .\App\Views\IntermodalTransportDiagramRenderer::html(IntermodalQuickEntryService::relations($data), $presentation);
         }
         $targetNumber = max(3, count($data['rail_connection']['terminals'] ?? []) + 1);
         $pickupCount=count(IntermodalFtlService::roadStops($data,'pickup'));
@@ -254,7 +276,7 @@ final class IntermodalRenderer
             $html .= '<td style="width:'.(count($rows)===2?'50':'25').'%;vertical-align:top;padding:6px;border:1px solid #e2e7ef;">';
             $html .= '<div style="font-size:7.4pt;text-transform:uppercase;letter-spacing:.04em;color:#555b66;font-weight:bold;">'.$r[0].' · '.e($r[1]).'</div>';
             $html .= '<div style="font-size:9pt;font-weight:bold;color:#111429;margin-top:3px;">'.e((string)($s['name'] ?: '—')).'</div>';
-            $addr = IntermodalRenderer::addressLine($s);
+            $addr = IntermodalRenderer::addressLine($s, $countryOptions);
             if ($addr !== '') { $html .= '<div style="font-size:8pt;line-height:1.25;color:#2d3340;margin-top:2px;">'.e($addr).'</div>'; }
             if (trim((string)($s['notes'] ?? '')) !== '') { $html .= '<div style="font-size:7.5pt;color:#555b66;margin-top:2px;">'.e((string)$s['notes']).'</div>'; }
             $html .= '</td>';
@@ -263,7 +285,7 @@ final class IntermodalRenderer
         if (!empty($data['rail_connection']['terminals'])) {
             $html .= '<p><strong>Bahnverbindung:</strong> '.e((string)$data['rail_connection']['name']).'<br>'.e(implode(' → ', array_column($data['rail_connection']['terminals'], 'name'))).'</p>';
         }
-        $html .= IntermodalRenderer::pdfMapHtml($data);
+        $html .= $captured ? IntermodalRenderer::capturedPdfMapHtml($data, $countryOptions ?? []) : IntermodalRenderer::pdfMapHtml($data);
         $html .= '</div>';
         return $html;
     }

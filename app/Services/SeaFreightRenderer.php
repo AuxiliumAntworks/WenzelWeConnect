@@ -200,7 +200,7 @@ HTML;
         return $html.'</div></article>';
     }
 
-    public static function pdfHtml(array $rawData): string
+    public static function pdfHtml(array $rawData, ?float $baseFontSize = null): string
     {
         $data = SeaFreightOfferService::effectiveData($rawData);
         $relations = array_values(array_filter($data['relations'], static fn(array $relation): bool => SeaFreightOfferService::hasBusinessData($relation)));
@@ -208,7 +208,8 @@ HTML;
         if (!$relations && !$blockCosts) {
             return '';
         }
-        $baseFontSize = is_callable('App\\Services\\SettingsReader::offer') ? \App\Services\OfferPdfSettingsService::baseFontSize() : 10.0;
+        $baseFontSize ??= is_callable('App\\Services\\SettingsReader::offer') ? \App\Services\OfferPdfSettingsService::baseFontSize() : 10.0;
+        if(!is_finite($baseFontSize)||$baseFontSize<6.0||$baseFontSize>30.0)throw new \DomainException('Ungültige PDF-Basisschriftgröße.');
         $baseFontSizeCss = number_format($baseFontSize, 2, '.', '').'pt';
         $html = '';
         foreach ($relations as $index => $relation) {

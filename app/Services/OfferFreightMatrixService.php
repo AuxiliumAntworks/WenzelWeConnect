@@ -42,6 +42,10 @@ final class OfferFreightMatrixService
         \App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrices')) { return 0; }
         try {
+            $tenantStmt = $pdo->prepare('SELECT tenant_id FROM offers WHERE id=:id LIMIT 1');
+            $tenantStmt->execute([':id'=>$offerId]);
+            $tenantId = (int)($tenantStmt->fetchColumn() ?: 0);
+            if ($tenantId <= 0) { return 0; }
             $setStmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
             $setStmt->execute([':id'=>$tariffSetId]);
             $set = $setStmt->fetch() ?: [];
@@ -66,6 +70,7 @@ final class OfferFreightMatrixService
             $find->execute($findParams);
             $matrixId = (int)($find->fetchColumn() ?: 0);
             $data = [
+                ':tenant_id'=>$tenantId,
                 ':offer_id'=>$offerId,
                 ':block_instance_id'=>$blockInstanceId ?: null,
                 ':source_tariff_set_id'=>$tariffSetId,
@@ -90,10 +95,10 @@ final class OfferFreightMatrixService
                 // have no placeholders in the UPDATE and must not be bound to it.
                 unset($data[':block_instance_id'], $data[':source_tariff_set_id']);
                 $data[':id'] = $matrixId;
-                $pdo->prepare('UPDATE offer_freight_matrices SET zone_model_id=:zone_model_id,name=:name,origin_label=:origin_label,destination_label=:destination_label,load_unit_code=:load_unit_code,load_unit_name=:load_unit_name,weight_from_kg=:weight_from_kg,weight_to_kg=:weight_to_kg,height_cm=:height_cm,stackable=:stackable,price_basis=:price_basis,currency=:currency,valid_from=:valid_from,valid_to=:valid_to,is_customized=1,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND offer_id=:offer_id')->execute($data);
+                $pdo->prepare('UPDATE offer_freight_matrices SET tenant_id=:tenant_id,zone_model_id=:zone_model_id,name=:name,origin_label=:origin_label,destination_label=:destination_label,load_unit_code=:load_unit_code,load_unit_name=:load_unit_name,weight_from_kg=:weight_from_kg,weight_to_kg=:weight_to_kg,height_cm=:height_cm,stackable=:stackable,price_basis=:price_basis,currency=:currency,valid_from=:valid_from,valid_to=:valid_to,is_customized=1,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND offer_id=:offer_id')->execute($data);
             } else {
                 $data[':created_by'] = $actorId;
-                $pdo->prepare('INSERT INTO offer_freight_matrices (offer_id,block_instance_id,source_tariff_set_id,zone_model_id,name,origin_label,destination_label,load_unit_code,load_unit_name,weight_from_kg,weight_to_kg,height_cm,stackable,price_basis,currency,valid_from,valid_to,is_customized,created_by,updated_by,created_at,updated_at) VALUES (:offer_id,:block_instance_id,:source_tariff_set_id,:zone_model_id,:name,:origin_label,:destination_label,:load_unit_code,:load_unit_name,:weight_from_kg,:weight_to_kg,:height_cm,:stackable,:price_basis,:currency,:valid_from,:valid_to,1,:created_by,:updated_by,NOW(),NOW())')->execute($data);
+                $pdo->prepare('INSERT INTO offer_freight_matrices (tenant_id,offer_id,block_instance_id,source_tariff_set_id,zone_model_id,name,origin_label,destination_label,load_unit_code,load_unit_name,weight_from_kg,weight_to_kg,height_cm,stackable,price_basis,currency,valid_from,valid_to,is_customized,created_by,updated_by,created_at,updated_at) VALUES (:tenant_id,:offer_id,:block_instance_id,:source_tariff_set_id,:zone_model_id,:name,:origin_label,:destination_label,:load_unit_code,:load_unit_name,:weight_from_kg,:weight_to_kg,:height_cm,:stackable,:price_basis,:currency,:valid_from,:valid_to,1,:created_by,:updated_by,NOW(),NOW())')->execute($data);
                 $matrixId = (int)$pdo->lastInsertId();
             }
             if ($matrixId <= 0) { return 0; }

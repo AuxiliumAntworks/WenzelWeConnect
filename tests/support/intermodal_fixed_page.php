@@ -78,6 +78,13 @@ if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spo
   $pdo->exec("INSERT INTO offer_settings VALUES ('transport_default_ftl_vehicle_id','1',1)");
   $defaultTrailerName=(new App\Services\TransportVehicleService($pdo))->defaultTrailerName();
   $positionParts=[];$loadingUnits=['EUR'=>'Europalette'];$spotDispatcherUsers=[];$selectedSpotDispatcherUserId=0;
+  if (($argv[2] ?? '') === 'ltl-up-to') {
+   $loadingUnits['LDM']='Lademeter';
+   parse_str(stream_get_contents(STDIN), $spotPost);
+   $blockData['spot_rows']=$spotPost
+    ? App\Services\OfferFreightSpotService::rowsFromPost($spotPost,$loadingUnits)
+    : [array_replace($blockData['spot_rows'][0],['spot_type'=>'ltl','quantity'=>'7','loading_unit_code'=>'LDM','loading_unit_label'=>'Lademeter','price'=>'500','price_up_to_quantity'=>'1'])];
+  }
  }
  if (($argv[1] ?? '')==='block-freight') {
   $isFreightBlock=true;$editorKind='table';$block['block_code']='freight.table';$block['title']='Frachtkosten-Tabelle';

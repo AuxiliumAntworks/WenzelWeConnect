@@ -126,5 +126,10 @@ $_ENV['TENANT_OFFER_READS']='0';
 check(App\Services\OfferSalesPotentialAccess::allowed(),'Legacy permission preserved');
 $_SESSION=[];
 check(!App\Services\OfferSalesPotentialAccess::allowed(),'Anonymous denied');
+$pdo->exec('ALTER TABLE offers ADD COLUMN tenant_id INTEGER NULL');
+$pdo->exec('CREATE TABLE app_tenants(id INTEGER PRIMARY KEY,code TEXT NOT NULL UNIQUE)');
+$pdo->exec("INSERT INTO app_tenants VALUES(3,'wenzel'),(4,'globalmind')");
+$owned=$service->save($pdo,0,[],$oldForm+['title'=>'Mandantenzuordnung'],7);
+check((int)$pdo->query('SELECT tenant_id FROM offers WHERE id='.(int)$owned['id'])->fetchColumn()===3,'Legacy creation does not assign the primary Wenzel tenant');
 echo "Offer sales potential migration, create/edit, validation, atomicity and view tests passed.\n";
 }

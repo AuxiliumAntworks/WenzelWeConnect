@@ -66,6 +66,7 @@ foreach (['complete'=>['start_location'=>'Start <Nord>', 'end_location'=>'Ende <
             tourViewCheck($position !== false && $end < $position, $case.': '.$format.' end must precede '.$detail);
         }
         if ($format === 'html') {
+            tourViewCheck(str_contains($output, 'page-break-inside:avoid;'), 'A complete tour should move together when it fits on the next PDF page.');
             tourViewCheck(strpos($output, 'Gesamtpreis Tour') > $end, 'End precedes total price.');
             $document = new DOMDocument();
             @$document->loadHTML('<?xml encoding="UTF-8">'.$output);

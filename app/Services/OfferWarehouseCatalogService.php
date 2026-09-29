@@ -46,6 +46,35 @@ final class OfferWarehouseCatalogService
         return $rows;
     }
 
+    /** Parse an already captured locations value without consulting application settings. */
+    public static function locationRowsFromJson(string $raw, array $fallback = []): array {
+        if ($raw === '') { return $fallback; }
+        try { $decoded = json_decode($raw, true, 32, JSON_THROW_ON_ERROR); }
+        catch (\JsonException) { return $fallback; }
+        if (!is_array($decoded) || !array_is_list($decoded)) { return $fallback; }
+        $rows = [];
+        $seen = [];
+        foreach ($decoded as $row) {
+            if (is_array($row)) {
+                $name = trim((string)($row['name'] ?? $row['label'] ?? $row['location'] ?? ''));
+                $email = trim((string)($row['order_email'] ?? $row['email'] ?? $row['mail'] ?? ''));
+                $label = trim((string)($row['order_email_name'] ?? $row['display_name'] ?? $row['title'] ?? ''));
+            } else {
+                $parsed = self::locationRowsFromText((string)$row);
+                if (!$parsed) { continue; }
+                $name = (string)$parsed[0]['name'];
+                $email = (string)$parsed[0]['order_email'];
+                $label = (string)$parsed[0]['order_email_name'];
+            }
+            if ($name === '') { continue; }
+            $key = mb_strtolower($name, 'UTF-8');
+            if (isset($seen[$key])) { continue; }
+            $seen[$key] = true;
+            $rows[] = ['name'=>$name, 'order_email'=>$email, 'order_email_name'=>$label];
+        }
+        return $rows ?: $fallback;
+    }
+
     public static function locationRows(): array {
         $raw = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'warehouse_logistics_locations_json', '');
         $decoded = $raw !== '' ? json_decode($raw, true) : null;
@@ -91,10 +120,10 @@ final class OfferWarehouseCatalogService
         return implode("\n", $lines);
     }
 
-    public static function locationByName(string $name): ?array {
+    public static function locationByName(string $name, ?array $locationRows = null): ?array {
         $needle = mb_strtolower(trim($name), 'UTF-8');
         if ($needle === '') { return null; }
-        foreach (self::locationRows() as $row) {
+        foreach ($locationRows ?? self::locationRows() as $row) {
             if (mb_strtolower(trim((string)$row['name']), 'UTF-8') === $needle) { return $row; }
         }
         return null;
@@ -102,6 +131,10 @@ final class OfferWarehouseCatalogService
 
     public static function settingsLines(string $key): array {
         $raw = (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, '');
+        return self::linesFromText($raw);
+    }
+
+    public static function linesFromText(string $raw): array {
         if ($raw === '') { return []; }
         $decoded = json_decode($raw, true);
         if (is_array($decoded)) { return array_values(array_map('strval', $decoded)); }
@@ -119,8 +152,13 @@ final class OfferWarehouseCatalogService
     }
 
     public static function parsePipeRows(string $key, int $minParts = 2): array {
+        $raw = (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, '');
+        return self::pipeRowsFromText($raw, $minParts);
+    }
+
+    public static function pipeRowsFromText(string $raw, int $minParts = 2): array {
         $rows = [];
-        foreach (self::settingsLines($key) as $line) {
+        foreach (self::linesFromText($raw) as $line) {
             $line = trim((string)$line);
             if ($line === '' || str_starts_with($line, '#')) { continue; }
             $parts = array_map(static fn($v) => trim((string)$v), explode('|', $line));
@@ -220,8 +258,15 @@ final class OfferWarehouseCatalogService
     }
 
     public static function moduleDefinitions(): array {
+        $moduleText = (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'warehouse_logistics_module_types_text', '');
+        $unitText = (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'warehouse_logistics_unit_options_text', '');
+        return self::moduleDefinitionsFromText($moduleText, $unitText);
+    }
+
+    /** Build a stable catalog from captured values; performs no database read. */
+    public static function moduleDefinitionsFromText(string $moduleText, string $unitText): array {
         $defaults = self::defaultModuleDefinitions();
-        $moduleRows = self::parsePipeRows('warehouse_logistics_module_types_text', 2);
+        $moduleRows = self::pipeRowsFromText($moduleText, 2);
         $defs = [];
         if ($moduleRows) {
             foreach ($moduleRows as $row) {
@@ -237,7 +282,7 @@ final class OfferWarehouseCatalogService
         }
         if (!$defs) { $defs = $defaults; }
 
-        $unitRows = self::parsePipeRows('warehouse_logistics_unit_options_text', 3);
+        $unitRows = self::pipeRowsFromText($unitText, 3);
         if ($unitRows) {
             foreach ($defs as $type => $def) { $defs[$type]['units'] = []; }
             foreach ($unitRows as $row) {
@@ -296,8 +341,8 @@ final class OfferWarehouseCatalogService
         return implode("\n", $lines);
     }
 
-    public static function moduleTypeLabel(string $type): string {
-        $defs = self::moduleDefinitions();
+    public static function moduleTypeLabel(string $type, ?array $definitions = null): string {
+        $defs = $definitions ?? self::moduleDefinitions();
         return (string)($defs[$type]['label'] ?? $type);
     }
 
@@ -309,22 +354,22 @@ final class OfferWarehouseCatalogService
         return $value;
     }
 
-    public static function moduleTitleMatchesDefault(string $title, string $type): bool {
-        return self::normalizeTitleCompare($title) === self::normalizeTitleCompare(self::moduleTypeLabel($type));
+    public static function moduleTitleMatchesDefault(string $title, string $type, ?array $definitions = null): bool {
+        return self::normalizeTitleCompare($title) === self::normalizeTitleCompare(self::moduleTypeLabel($type, $definitions));
     }
 
-    public static function moduleTitleIsDefaultForOtherType(string $title, string $type): bool {
+    public static function moduleTitleIsDefaultForOtherType(string $title, string $type, ?array $definitions = null): bool {
         $titleKey = self::normalizeTitleCompare($title);
         if ($titleKey === '') { return false; }
-        foreach (self::moduleDefinitions() as $candidateType => $def) {
+        foreach ($definitions ?? self::moduleDefinitions() as $candidateType => $def) {
             if ((string)$candidateType === $type) { continue; }
             if ($titleKey === self::normalizeTitleCompare((string)($def['label'] ?? $candidateType))) { return true; }
         }
         return false;
     }
 
-    public static function moduleUnitLabel(string $type, string $unit): string {
-        $defs = self::moduleDefinitions();
+    public static function moduleUnitLabel(string $type, string $unit, ?array $definitions = null): string {
+        $defs = $definitions ?? self::moduleDefinitions();
         $unit = self::normalizeModuleUnit($type, $unit);
         $units = (array)($defs[$type]['units'] ?? []);
         return (string)($units[$unit] ?? $unit);
@@ -443,13 +488,18 @@ final class OfferWarehouseCatalogService
     }
 
     public static function storageTypeOptions(): array {
+        $raw = (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'warehouse_logistics_storage_types_text', '');
+        return self::storageTypeOptionsFromText($raw);
+    }
+
+    public static function storageTypeOptionsFromText(string $raw): array {
         $defaults = [
             '' => 'Keine Angabe',
             'Blocklager' => 'Blocklager',
             'Regallager' => 'Regallager',
             'Freigelände' => 'Freigelände',
         ];
-        $rows = self::parsePipeRows('warehouse_logistics_storage_types_text', 1);
+        $rows = self::pipeRowsFromText($raw, 1);
         if (!$rows) { return $defaults; }
         $options = ['' => 'Keine Angabe'];
         foreach ($rows as $row) {
@@ -461,7 +511,7 @@ final class OfferWarehouseCatalogService
         return count($options) > 1 ? $options : $defaults;
     }
 
-    public static function normalizeStorageType(string $value): string {
+    public static function normalizeStorageType(string $value, ?array $options = null): string {
         $value = trim($value);
         if ($value === '') { return ''; }
         $normalized = mb_strtolower(str_replace(['ä','ö','ü','ß'], ['ae','oe','ue','ss'], $value), 'UTF-8');
@@ -482,7 +532,7 @@ final class OfferWarehouseCatalogService
             'auszenlager' => 'Freigelände',
         ];
         if (isset($map[$normalized])) { return $map[$normalized]; }
-        return array_key_exists($value, self::storageTypeOptions()) ? $value : '';
+        return array_key_exists($value, $options ?? self::storageTypeOptions()) ? $value : '';
     }
 
     /** Ensure the existing warehouse block and structure mapping are available. */

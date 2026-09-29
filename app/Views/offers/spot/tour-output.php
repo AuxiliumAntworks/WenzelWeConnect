@@ -8,8 +8,8 @@ foreach (Tours::FLAGS as $key => $label) $features[] = $label.': '.($tour[$key] 
 $cell = 'border-bottom:0.25mm solid #f0f3f6;padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;';
 $header = 'padding:5px 7px;vertical-align:bottom;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;';
 ?>
-<div style="margin:14px 0 9px 0;">
-    <table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;background:#f4f7f9;font-size:10pt;border-top:0.9mm solid #82BC21;page-break-inside:avoid;">
+<div style="margin:14px 0 9px 0;page-break-inside:avoid;">
+    <table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:10pt;border-top:0.9mm solid #82BC21;page-break-inside:avoid;">
         <tr><td style="width:72%;padding:7px 9px;vertical-align:middle;"><span style="font-size:7.6pt;color:#6d7785;text-transform:uppercase;letter-spacing:.45px;font-weight:bold;">Fracht Tour</span><br><span style="font-size:11.2pt;color:#111429;font-weight:700;line-height:1.3;"><?= $escape($heading) ?></span></td><td style="width:28%;padding:7px 9px;text-align:right;vertical-align:middle;"><span style="display:inline-block;padding:3px 8px;background:#111429;color:#ffffff;font-size:8pt;font-weight:bold;letter-spacing:.3px;">Tour</span></td></tr>
     </table>
     <table style="width:100%;border-collapse:separate;border-spacing:0;margin:0 0 7px 0;font-size:10pt;border-left:0.2mm solid #cbd2da;">
@@ -23,7 +23,7 @@ $header = 'padding:5px 7px;vertical-align:bottom;text-align:left;color:#7a8491;f
             <td style="width:46%;padding:8px 9px;vertical-align:top;">
                 <?php if (isset($tour[$side][$i])): $stop = $tour[$side][$i]; ?>
                 <span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;"><?= $escape($label.' '.($i+1).' · '.($stop['kind'] === 'area' ? 'Bereich' : 'Adresse')) ?></span><br>
-                <span style="color:#111429;font-weight:600;"><?= nl2br($escape($stop['kind'] === 'area' ? $stop['area'] : Tours::addressText($stop))) ?><br><?= $escape(\App\Services\CountryDisplayService::name($stop['country'])) ?></span>
+                <span style="color:#111429;font-weight:600;"><?= nl2br($escape($stop['kind'] === 'area' ? $stop['area'] : Tours::addressText($stop))) ?><br><?= $escape(\App\Services\CountryDisplayService::name($stop['country'], $countryOptions ?? [])) ?></span>
                 <?php endif; ?>
             </td>
             <?php endforeach; ?>

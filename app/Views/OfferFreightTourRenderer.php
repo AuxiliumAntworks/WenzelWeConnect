@@ -5,14 +5,14 @@ use App\Services\OfferFreightTourService as Tours;
 
 final class OfferFreightTourRenderer
 {
-    public static function lines(array $tour, int $number, bool $numbered = true, bool $currencyPrefix = false): array
+    public static function lines(array $tour, int $number, bool $numbered = true, bool $currencyPrefix = false, array $countryOptions = []): array
     {
         $lines = [self::heading($tour, $number, $numbered)];
         $lines[] = 'Startpunkt: '.(trim((string)($tour['start_location'] ?? '')) ?: 'Nicht angegeben');
         foreach (['loading'=>'Ladestelle', 'unloading'=>'Entladestelle'] as $side => $label) {
             foreach ($tour[$side] as $i => $stop) {
                 $kind = $stop['kind'] === 'area' ? 'area' : 'address';
-                $lines[] = $label.' '.($i+1).' · '.($kind === 'area' ? 'Bereich' : 'Adresse').': '.\App\Services\CountryDisplayService::name($stop['country']).' · '.($kind === 'area' ? $stop['area'] : Tours::addressText($stop));
+                $lines[] = $label.' '.($i+1).' · '.($kind === 'area' ? 'Bereich' : 'Adresse').': '.\App\Services\CountryDisplayService::name($stop['country'], $countryOptions).' · '.($kind === 'area' ? $stop['area'] : Tours::addressText($stop));
             }
         }
         $lines[] = 'Endpunkt: '.(trim((string)($tour['end_location'] ?? '')) ?: 'Nicht angegeben');
@@ -44,15 +44,15 @@ final class OfferFreightTourRenderer
         return $numbered ? 'Tour '.$number.($title !== '' ? ' · '.$title : '') : ($title !== '' ? $title : 'Tour');
     }
 
-    public static function plain(mixed $tours, bool $currencyPrefix = false): string
+    public static function plain(mixed $tours, bool $currencyPrefix = false, array $countryOptions = []): string
     {
         $tours = Tours::normalize($tours);
         $blocks = [];
-        foreach ($tours as $i => $tour) $blocks[] = implode("\n", self::lines($tour, $i+1, count($tours) > 1, $currencyPrefix));
+        foreach ($tours as $i => $tour) $blocks[] = implode("\n", self::lines($tour, $i+1, count($tours) > 1, $currencyPrefix, $countryOptions));
         return implode("\n\n", $blocks);
     }
 
-    public static function html(mixed $tours, bool $currencyPrefix = false): string
+    public static function html(mixed $tours, bool $currencyPrefix = false, array $countryOptions = []): string
     {
         $tours = Tours::normalize($tours);
         $html = '';
@@ -61,7 +61,7 @@ final class OfferFreightTourRenderer
             $heading = self::heading($tour, $i+1, count($tours) > 1);
             $quote = null;
             try { $quote = Tours::quote($tour); } catch (\InvalidArgumentException) {}
-            $html .= $view->render('offers/spot/tour-output', compact('tour', 'heading', 'quote', 'currencyPrefix'));
+            $html .= $view->render('offers/spot/tour-output', compact('tour', 'heading', 'quote', 'currencyPrefix', 'countryOptions'));
         }
         return $html;
     }

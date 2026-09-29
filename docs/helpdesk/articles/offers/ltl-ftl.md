@@ -60,6 +60,10 @@ Fracht LTL
 
 Die Bezeichnung **LTL Tagespreis** gehört nicht in den regulären Baustein **Frachtkosten LTL/FTL**. Tagespreise werden im eigenen Tagespreisbaustein gepflegt.
 
+## Pauschalpreis bis zu einer Menge
+
+Aktivieren Sie unter dem Lademittel **Preis bis x Lademittel**, wenn der Preis für jede Menge bis zur eingetragenen Anzahl gleich bleibt. Bei Anzahl **7** und Lademittel **Lademeter** erscheint im Angebot **Bis 7 Lademeter**. Der Preis wird einmal als Pauschalpreis berechnet. Ohne Häkchen wird wie bisher Anzahl × Einzelpreis berechnet.
+
 ## Prüfung
 
 - Jede Relation besitzt eine eindeutige Strecke.

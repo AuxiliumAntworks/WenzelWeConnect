@@ -1,0 +1,644 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\DatabaseSchema;
+use DomainException;
+use PDO;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Audits and repairs historical offer-owned freight snapshots from saved offer data only.
+ * Live tariff tables are deliberately never read.
+ */
+final class OfferFreightSnapshotRecoveryService
+{
+    private int $virtualId = -1;
+
+    public function __construct(private readonly PDO $pdo) {}
+
+    public function run(bool $apply = false, ?int $offerId = null): array
+    {
+        if ($offerId !== null && $offerId < 1) {
+            throw new \InvalidArgumentException('Ungültige Angebots-ID.');
+        }
+        if ($this->pdo->inTransaction()) {
+            throw new \LogicException('Die Frachtstand-Reparatur verwaltet ihre Transaktion selbst.');
+        }
+        $this->assertRequiredSchema();
+
+        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ'.($apply ? '' : ', READ ONLY'));
+        $this->pdo->beginTransaction();
+        try {
+            $lock = $apply ? ' FOR UPDATE' : '';
+            $offers = $this->load('SELECT o.id,o.tenant_id FROM offers o', 'o.id', $offerId, $lock);
+            if ($offerId !== null && !$offers) {
+                throw new DomainException('Angebot nicht gefunden.');
+            }
+            $blocks = $this->load('SELECT b.* FROM offer_block_instances b JOIN offers o ON o.id=b.offer_id', 'o.id', $offerId, $lock);
+            $matrices = $this->load('SELECT m.* FROM offer_freight_matrices m JOIN offers o ON o.id=m.offer_id', 'o.id', $offerId, $lock);
+            $rows = $this->load('SELECT r.* FROM offer_freight_matrix_rows r JOIN offer_freight_matrices m ON m.id=r.offer_matrix_id JOIN offers o ON o.id=m.offer_id', 'o.id', $offerId, $lock);
+            $cells = $this->load('SELECT c.* FROM offer_freight_matrix_cells c JOIN offer_freight_matrices m ON m.id=c.offer_matrix_id JOIN offers o ON o.id=m.offer_id', 'o.id', $offerId, $lock);
+            $lines = $this->load('SELECT l.* FROM offer_freight_tariff_lines l JOIN offers o ON o.id=l.offer_id', 'o.id', $offerId, $lock);
+
+            $report = [
+                'mode'=>$apply ? 'apply' : 'check',
+                'offer_filter'=>$offerId,
+                'offers_scanned'=>count($offers),
+                'active_freight_blocks'=>0,
+                'lines_scanned'=>count($lines),
+                'lines_complete'=>0,
+                'lines_repairable'=>0,
+                'lines_repaired'=>0,
+                'lines_inactive'=>0,
+                'lines_review_required'=>0,
+                'matrix_tenant_assignments_pending'=>0,
+                'matrix_tenant_assignments_applied'=>0,
+                'rows_created'=>0,
+                'cells_linked'=>0,
+                'cells_created'=>0,
+                'issue_counts'=>[],
+                'issues'=>[],
+                'affected_offers'=>0,
+                'review_groups'=>[],
+            ];
+
+            $offerMap = $this->groupById($offers);
+            $blockMap = $this->groupByOfferAndId($blocks);
+            $matrixMap = $this->groupByOfferAndId($matrices);
+            $lineMap = $this->groupByOffer($lines);
+            $rowsByMatrix = $this->groupBy($rows, 'offer_matrix_id');
+            $cellsByMatrix = $this->groupBy($cells, 'offer_matrix_id');
+            $invalidMatrices = [];
+
+            $assignTenant = $apply ? $this->pdo->prepare(
+                'UPDATE offer_freight_matrices SET tenant_id=:tenant_id,updated_at=COALESCE(updated_at,NOW()) '
+                .'WHERE id=:id AND offer_id=:offer_id AND tenant_id IS NULL'
+            ) : null;
+            foreach ($matrixMap as $offer => &$offerMatrices) {
+                $tenant = (int)($offerMap[$offer]['tenant_id'] ?? 0);
+                foreach ($offerMatrices as $id => &$matrix) {
+                    $assigned = (int)($matrix['tenant_id'] ?? 0);
+                    if ($tenant < 1) {
+                        $invalidMatrices[$id] = true;
+                        $this->issue($report, 'offer_without_tenant', 'offer', $offer);
+                        continue;
+                    }
+                    if ($assigned > 0 && $assigned !== $tenant) {
+                        $invalidMatrices[$id] = true;
+                        $this->issue($report, 'foreign_matrix_tenant', 'matrix', $offer, (int)($matrix['block_instance_id'] ?? 0), 0, $id);
+                        continue;
+                    }
+                    if ($assigned === 0) {
+                        $report['matrix_tenant_assignments_pending']++;
+                        if ($apply) {
+                            if (!$assignTenant) { throw new \LogicException('Schreibabfrage fehlt.'); }
+                            $assignTenant->execute([':tenant_id'=>$tenant, ':id'=>$id, ':offer_id'=>$offer]);
+                            if ($assignTenant->rowCount() !== 1) {
+                                throw new RuntimeException('Mandantenzuordnung der Angebotsmatrix wurde parallel geändert.');
+                            }
+                            $report['matrix_tenant_assignments_applied']++;
+                        }
+                        $matrix['tenant_id'] = $tenant;
+                    }
+                }
+                unset($matrix);
+            }
+            unset($offerMatrices);
+
+            foreach ($offerMap as $offer => $offerRow) {
+                $offerBlocks = array_values($blockMap[$offer] ?? []);
+                usort($offerBlocks, static fn(array $a, array $b): int =>
+                    ((int)($a['document_sort_order'] ?? $a['sort_order'] ?? 100) <=> (int)($b['document_sort_order'] ?? $b['sort_order'] ?? 100))
+                    ?: ((int)$a['id'] <=> (int)$b['id'])
+                );
+                $selection = $this->selectMatrices(
+                    $report,
+                    $offer,
+                    $offerBlocks,
+                    array_values($matrixMap[$offer] ?? []),
+                    $invalidMatrices
+                );
+                foreach ($lineMap[$offer] ?? [] as $line) {
+                    $this->reconcileLine(
+                        $report,
+                        $line,
+                        $blockMap[$offer] ?? [],
+                        $selection,
+                        $rowsByMatrix,
+                        $cellsByMatrix,
+                        $apply
+                    );
+                }
+            }
+
+            ksort($report['issue_counts']);
+            $report['review_groups'] = $this->buildReviewGroups($report['issues']);
+            $report['affected_offers'] = count($report['review_groups']);
+            if ($apply) {
+                $this->pdo->commit();
+            } else {
+                $this->pdo->rollBack();
+            }
+            return $report;
+        } catch (Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function assertRequiredSchema(): void
+    {
+        $required = [
+            'offers'=>['id','tenant_id'],
+            'offer_block_instances'=>['id','offer_id'],
+            'offer_freight_matrices'=>['id','tenant_id','offer_id'],
+            'offer_freight_matrix_rows'=>['id','offer_matrix_id'],
+            'offer_freight_matrix_cells'=>['id','offer_matrix_id','offer_matrix_row_id'],
+            'offer_freight_tariff_lines'=>['id','offer_id'],
+        ];
+        foreach ($required as $table => $columns) {
+            if (!DatabaseSchema::tableExists($this->pdo, $table)) {
+                throw new RuntimeException('Datenbankschema unvollständig: Tabelle '.$table.' fehlt. Es wurden keine Daten geändert.');
+            }
+            foreach ($columns as $column) {
+                if (!DatabaseSchema::hasColumn($this->pdo, $table, $column)) {
+                    $migration = $table === 'offers' && $column === 'tenant_id'
+                        ? ' Zuerst Migration 355_offer_tenant_ownership.sql einspielen.'
+                        : '';
+                    throw new RuntimeException('Datenbankschema unvollständig: '.$table.'.'.$column.' fehlt.'.$migration.' Es wurden keine Daten geändert.');
+                }
+            }
+        }
+    }
+
+    private function load(string $sql, string $filterColumn, ?int $offerId, string $lock): array
+    {
+        $params = [];
+        if ($offerId !== null) {
+            $sql .= ' WHERE '.$filterColumn.'=:offer_id';
+            $params[':offer_id'] = $offerId;
+        }
+        $sql .= ' ORDER BY '.$filterColumn.',1'.$lock;
+        $query = $this->pdo->prepare($sql);
+        $query->execute($params);
+        return $query->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    private function selectMatrices(array &$report, int $offer, array $blocks, array $matrices, array $invalidMatrices): array
+    {
+        usort($matrices, [self::class, 'newestMatrixFirst']);
+        $selection = [];
+        $used = [];
+        foreach ($blocks as $block) {
+            $blockId = (int)($block['id'] ?? 0);
+            if ($blockId < 1 || (int)($block['is_enabled'] ?? 1) !== 1 || !OfferBlockEditorRegistry::isFreightMatrix($block)) {
+                continue;
+            }
+            $report['active_freight_blocks']++;
+            $candidate = null;
+            foreach ($matrices as $matrix) {
+                $matrixId = (int)$matrix['id'];
+                if (!isset($invalidMatrices[$matrixId]) && (int)($matrix['block_instance_id'] ?? 0) === $blockId) {
+                    $candidate = $matrix;
+                    break;
+                }
+            }
+            if ($candidate === null) {
+                try {
+                    $tariff = $this->blockTariff($block);
+                } catch (DomainException) {
+                    $this->issue($report, 'invalid_block_tariff_reference', 'block', $offer, $blockId);
+                    $selection[$blockId] = null;
+                    continue;
+                }
+                if ($tariff > 0) {
+                    foreach ($matrices as $matrix) {
+                        $matrixId = (int)$matrix['id'];
+                        if (!isset($invalidMatrices[$matrixId])
+                            && (int)($matrix['block_instance_id'] ?? 0) === 0
+                            && (int)($matrix['source_tariff_set_id'] ?? 0) === $tariff) {
+                            $candidate = $matrix;
+                            break;
+                        }
+                    }
+                }
+            }
+            if ($candidate === null) {
+                $this->issue($report, 'missing_matrix_snapshot', 'block', $offer, $blockId);
+                $selection[$blockId] = null;
+                continue;
+            }
+            $matrixId = (int)$candidate['id'];
+            if (isset($used[$matrixId])) {
+                $this->issue($report, 'shared_unassigned_matrix', 'block', $offer, $blockId, 0, $matrixId);
+                $selection[$blockId] = null;
+                continue;
+            }
+            $used[$matrixId] = true;
+            $selection[$blockId] = $candidate;
+        }
+        return $selection;
+    }
+
+    private function reconcileLine(
+        array &$report,
+        array $line,
+        array $blocks,
+        array $selection,
+        array &$rowsByMatrix,
+        array &$cellsByMatrix,
+        bool $apply
+    ): void {
+        $offer = (int)($line['offer_id'] ?? 0);
+        $lineId = (int)($line['id'] ?? 0);
+        $blockId = (int)($line['block_instance_id'] ?? 0);
+        if ($offer < 1 || $lineId < 1) {
+            throw new DomainException('Ungültige gespeicherte Frachtposition.');
+        }
+        if ($blockId < 1) {
+            $this->reviewLine($report, 'missing_block_assignment', $offer, 0, $lineId);
+            return;
+        }
+        $block = $blocks[$blockId] ?? null;
+        if (!is_array($block)) {
+            $this->reviewLine($report, 'missing_offer_block', $offer, $blockId, $lineId);
+            return;
+        }
+        if ((int)($block['is_enabled'] ?? 1) !== 1) {
+            $report['lines_inactive']++;
+            return;
+        }
+        if (!OfferBlockEditorRegistry::isFreightMatrix($block)) {
+            $this->reviewLine($report, 'line_on_non_matrix_block', $offer, $blockId, $lineId);
+            return;
+        }
+        $matrix = $selection[$blockId] ?? null;
+        if (!is_array($matrix)) {
+            $this->reviewLine($report, 'missing_matrix_snapshot', $offer, $blockId, $lineId);
+            return;
+        }
+        $matrixId = (int)$matrix['id'];
+        $lineTariff = (int)($line['tariff_set_id'] ?? 0);
+        $matrixTariff = (int)($matrix['source_tariff_set_id'] ?? 0);
+        if ($lineTariff > 0 && $matrixTariff > 0 && $lineTariff !== $matrixTariff) {
+            $this->reviewLine($report, 'tariff_snapshot_mismatch', $offer, $blockId, $lineId, $matrixId);
+            return;
+        }
+
+        $matrixRows = $rowsByMatrix[$matrixId] ?? [];
+        $priceRowId = (int)($line['price_row_id'] ?? 0);
+        $matchingRows = [];
+        if ($priceRowId > 0) {
+            $matchingRows = array_values(array_filter($matrixRows, static fn(array $row): bool => (int)($row['source_price_row_id'] ?? 0) === $priceRowId));
+        } else {
+            $label = trim((string)($line['from_text'] ?? ''));
+            $pallets = (int)($line['pallet_count'] ?? 0);
+            if ($label !== '') {
+                $matchingRows = array_values(array_filter($matrixRows, static fn(array $row): bool =>
+                    trim((string)($row['row_label'] ?? '')) === $label
+                    && ($pallets < 1 || (int)($row['pallet_count'] ?? 0) === $pallets)
+                ));
+            }
+        }
+        if (count($matchingRows) > 1) {
+            $this->reviewLine($report, 'ambiguous_matrix_row', $offer, $blockId, $lineId, $matrixId);
+            return;
+        }
+
+        $zoneId = (int)($line['zone_id'] ?? 0);
+        if ($zoneId < 1) {
+            $this->reviewLine($report, 'missing_saved_zone_reference', $offer, $blockId, $lineId, $matrixId);
+            return;
+        }
+        $matrixCells = $cellsByMatrix[$matrixId] ?? [];
+        $zoneCells = array_values(array_filter($matrixCells, static fn(array $cell): bool => (int)($cell['source_zone_id'] ?? 0) === $zoneId));
+        $zoneMeta = [];
+        foreach ($zoneCells as $cell) {
+            $zoneNo = (int)($cell['zone_no'] ?? 0);
+            $currency = strtoupper(trim((string)($cell['currency'] ?? $matrix['currency'] ?? '')));
+            if ($zoneNo > 0 && preg_match('/^[A-Z]{3}$/D', $currency)) {
+                $key = $zoneNo.'|'.trim((string)($cell['zone_label'] ?? '')).'|'.$currency;
+                $zoneMeta[$key] = ['zone_no'=>$zoneNo, 'zone_label'=>trim((string)($cell['zone_label'] ?? '')), 'currency'=>$currency];
+            }
+        }
+        if (count($zoneMeta) !== 1) {
+            $this->reviewLine($report, count($zoneMeta) > 1 ? 'ambiguous_saved_zone' : 'missing_saved_zone', $offer, $blockId, $lineId, $matrixId);
+            return;
+        }
+        $zone = array_values($zoneMeta)[0];
+
+        $row = $matchingRows[0] ?? null;
+        $linked = array_values(array_filter($matrixCells, static fn(array $cell): bool => (int)($cell['source_offer_line_id'] ?? 0) === $lineId));
+        if (count($linked) > 1) {
+            $this->reviewLine($report, 'duplicate_line_link', $offer, $blockId, $lineId, $matrixId);
+            return;
+        }
+        if ($row === null) {
+            if ($linked) {
+                $this->reviewLine($report, 'conflicting_line_link', $offer, $blockId, $lineId, $matrixId);
+                return;
+            }
+            if ($priceRowId < 1) {
+                $this->reviewLine($report, 'missing_saved_matrix_row', $offer, $blockId, $lineId, $matrixId);
+                return;
+            }
+            $label = trim((string)($line['from_text'] ?? $line['route_label'] ?? ''));
+            if ($label === '' || mb_strlen($label) > 255) {
+                $this->reviewLine($report, 'missing_saved_row_label', $offer, $blockId, $lineId, $matrixId);
+                return;
+            }
+            $cellLabel = trim((string)($line['to_text'] ?? '')) ?: $zone['zone_label'];
+            if (mb_strlen($cellLabel) > 120 || !$this->validPrice($line['net_price'] ?? null)) {
+                $this->reviewLine($report, 'invalid_saved_cell_value', $offer, $blockId, $lineId, $matrixId);
+                return;
+            }
+            $row = [
+                'id'=>$this->virtualId--,
+                'offer_matrix_id'=>$matrixId,
+                'source_price_row_id'=>$priceRowId,
+                'row_label'=>$label,
+                'pallet_count'=>(int)($line['pallet_count'] ?? 0) ?: null,
+                'sort_order'=>(int)($line['sort_order'] ?? 100),
+            ];
+            if ($apply) {
+                $insert = $this->pdo->prepare(
+                    'INSERT INTO offer_freight_matrix_rows '
+                    .'(offer_matrix_id,source_price_row_id,row_label,pallet_count,sort_order,created_at,updated_at) '
+                    .'VALUES (:matrix,:source,:label,:pallets,:sort,NOW(),NOW())'
+                );
+                $insert->execute([
+                    ':matrix'=>$matrixId, ':source'=>$priceRowId, ':label'=>$label,
+                    ':pallets'=>$row['pallet_count'], ':sort'=>$row['sort_order'],
+                ]);
+                $row['id'] = (int)$this->pdo->lastInsertId();
+                if ((int)$row['id'] < 1) {
+                    throw new RuntimeException('Gespeicherte Matrixzeile konnte nicht angelegt werden.');
+                }
+                $report['rows_created']++;
+            }
+            $rowsByMatrix[$matrixId][] = $row;
+            $report['lines_repairable']++;
+            $cellsByMatrix[$matrixId][] = $this->createCell($report, $line, $zone, $cellLabel, $matrixId, (int)$row['id'], $zoneId, $apply);
+            return;
+        }
+        $rowId = (int)$row['id'];
+
+        if (count($linked) === 1) {
+            $cell = $linked[0];
+            if ((int)$cell['offer_matrix_row_id'] !== $rowId || (int)($cell['source_zone_id'] ?? 0) !== $zoneId
+                || !$this->samePrice($cell['price'] ?? null, $line['net_price'] ?? null)) {
+                $this->reviewLine($report, 'conflicting_line_link', $offer, $blockId, $lineId, $matrixId);
+                return;
+            }
+            $report['lines_complete']++;
+            return;
+        }
+
+        $target = array_values(array_filter($matrixCells, static fn(array $cell): bool =>
+            (int)($cell['offer_matrix_row_id'] ?? 0) === $rowId && (int)($cell['source_zone_id'] ?? 0) === $zoneId
+        ));
+        if (count($target) > 1) {
+            $this->reviewLine($report, 'duplicate_row_zone_cell', $offer, $blockId, $lineId, $matrixId);
+            return;
+        }
+        if (count($target) === 1) {
+            $cell = $target[0];
+            if ((int)($cell['source_offer_line_id'] ?? 0) > 0) {
+                $this->reviewLine($report, 'cell_linked_to_other_line', $offer, $blockId, $lineId, $matrixId);
+                return;
+            }
+            if (!$this->samePrice($cell['price'] ?? null, $line['net_price'] ?? null)) {
+                $this->reviewLine($report, 'saved_price_mismatch', $offer, $blockId, $lineId, $matrixId);
+                return;
+            }
+            $report['lines_repairable']++;
+            if ($apply) {
+                $update = $this->pdo->prepare(
+                    'UPDATE offer_freight_matrix_cells SET source_offer_line_id=:line,updated_at=NOW() '
+                    .'WHERE id=:id AND offer_matrix_id=:matrix AND (source_offer_line_id IS NULL OR source_offer_line_id=0)'
+                );
+                $update->execute([':line'=>$lineId, ':id'=>(int)$cell['id'], ':matrix'=>$matrixId]);
+                if ($update->rowCount() !== 1) {
+                    throw new RuntimeException('Matrixzelle wurde parallel geändert.');
+                }
+                $report['cells_linked']++;
+                $report['lines_repaired']++;
+            }
+            $this->markCellLinked($cellsByMatrix[$matrixId], (int)$cell['id'], $lineId);
+            return;
+        }
+
+        $label = trim((string)($line['to_text'] ?? '')) ?: $zone['zone_label'];
+        if (mb_strlen($label) > 120 || !$this->validPrice($line['net_price'] ?? null)) {
+            $this->reviewLine($report, 'invalid_saved_cell_value', $offer, $blockId, $lineId, $matrixId);
+            return;
+        }
+        $report['lines_repairable']++;
+        $cellsByMatrix[$matrixId][] = $this->createCell($report, $line, $zone, $label, $matrixId, $rowId, $zoneId, $apply);
+    }
+
+    private function createCell(
+        array &$report,
+        array $line,
+        array $zone,
+        string $label,
+        int $matrixId,
+        int $rowId,
+        int $zoneId,
+        bool $apply
+    ): array {
+        $cell = [
+            'id'=>$this->virtualId--,
+            'offer_matrix_id'=>$matrixId,
+            'offer_matrix_row_id'=>$rowId,
+            'source_zone_id'=>$zoneId,
+            'source_offer_line_id'=>(int)$line['id'],
+            'zone_no'=>$zone['zone_no'],
+            'zone_label'=>$label,
+            'price'=>$line['net_price'],
+            'currency'=>$zone['currency'],
+        ];
+        if (!$apply) { return $cell; }
+        $insert = $this->pdo->prepare(
+            'INSERT INTO offer_freight_matrix_cells '
+            .'(offer_matrix_id,offer_matrix_row_id,source_zone_id,source_offer_line_id,zone_no,zone_label,price,currency,created_at,updated_at) '
+            .'VALUES (:matrix,:row,:zone,:line,:zone_no,:label,:price,:currency,NOW(),NOW())'
+        );
+        $insert->execute([
+            ':matrix'=>$matrixId, ':row'=>$rowId, ':zone'=>$zoneId, ':line'=>(int)$line['id'],
+            ':zone_no'=>$zone['zone_no'], ':label'=>$label, ':price'=>$line['net_price'], ':currency'=>$zone['currency'],
+        ]);
+        $cell['id'] = (int)$this->pdo->lastInsertId();
+        if ((int)$cell['id'] < 1) {
+            throw new RuntimeException('Gespeicherte Matrixzelle konnte nicht angelegt werden.');
+        }
+        $report['cells_created']++;
+        $report['lines_repaired']++;
+        return $cell;
+    }
+
+    private function blockTariff(array $block): int
+    {
+        $json = trim((string)($block['data_json'] ?? ''));
+        if ($json === '') {
+            return 0;
+        }
+        try {
+            $data = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $error) {
+            throw new DomainException('Ungültiger Tarifbezug.', 0, $error);
+        }
+        if (!is_array($data)) {
+            throw new DomainException('Ungültiger Tarifbezug.');
+        }
+        $value = $data['freight_tariff_set_id'] ?? $data['tariff_set_id'] ?? $data['freight_matrix_id'] ?? $data['matrix_id'] ?? 0;
+        if ($value === null || $value === '' || $value === 0 || $value === '0') {
+            return 0;
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        if ($id === false) {
+            throw new DomainException('Ungültiger Tarifbezug.');
+        }
+        return (int)$id;
+    }
+
+    private static function newestMatrixFirst(array $a, array $b): int
+    {
+        $aStamp = (string)($a['updated_at'] ?? $a['created_at'] ?? '');
+        $bStamp = (string)($b['updated_at'] ?? $b['created_at'] ?? '');
+        return strcmp($bStamp, $aStamp) ?: ((int)$b['id'] <=> (int)$a['id']);
+    }
+
+    private function validPrice(mixed $value): bool
+    {
+        return is_scalar($value) && is_numeric((string)$value) && is_finite((float)$value) && abs((float)$value) <= 9999999999.99;
+    }
+
+    private function samePrice(mixed $a, mixed $b): bool
+    {
+        return $this->validPrice($a) && $this->validPrice($b) && round((float)$a, 2) === round((float)$b, 2);
+    }
+
+    private function markCellLinked(array &$cells, int $cellId, int $lineId): void
+    {
+        foreach ($cells as &$cell) {
+            if ((int)($cell['id'] ?? 0) === $cellId) {
+                $cell['source_offer_line_id'] = $lineId;
+                break;
+            }
+        }
+        unset($cell);
+    }
+
+    private function reviewLine(array &$report, string $code, int $offer, int $block, int $line, int $matrix = 0): void
+    {
+        $report['lines_review_required']++;
+        $this->issue($report, $code, 'line', $offer, $block, $line, $matrix);
+    }
+
+    private function issue(array &$report, string $code, string $entity, int $offer, int $block = 0, int $line = 0, int $matrix = 0): void
+    {
+        $report['issue_counts'][$code] = ($report['issue_counts'][$code] ?? 0) + 1;
+        $issue = ['code'=>$code, 'entity'=>$entity, 'offer_id'=>$offer];
+        if ($block > 0) { $issue['block_instance_id'] = $block; }
+        if ($line > 0) { $issue['line_id'] = $line; }
+        if ($matrix > 0) { $issue['matrix_id'] = $matrix; }
+        $report['issues'][] = $issue;
+    }
+
+    private function buildReviewGroups(array $issues): array
+    {
+        $groups = [];
+        foreach ($issues as $issue) {
+            $offerId = (int)($issue['offer_id'] ?? 0);
+            $code = (string)($issue['code'] ?? '');
+            if ($offerId < 1 || $code === '') {
+                continue;
+            }
+            if (!isset($groups[$offerId])) {
+                $groups[$offerId] = [
+                    'offer_id'=>$offerId,
+                    'issue_count'=>0,
+                    'affected_line_count'=>0,
+                    'object_issue_count'=>0,
+                    'line_ids'=>[],
+                    'codes'=>[],
+                ];
+            }
+            if (!isset($groups[$offerId]['codes'][$code])) {
+                $groups[$offerId]['codes'][$code] = [
+                    'code'=>$code,
+                    'issue_count'=>0,
+                    'affected_line_count'=>0,
+                    'object_issue_count'=>0,
+                    'line_ids'=>[],
+                ];
+            }
+
+            $groups[$offerId]['issue_count']++;
+            $groups[$offerId]['codes'][$code]['issue_count']++;
+            $lineId = (int)($issue['line_id'] ?? 0);
+            if ($lineId > 0) {
+                $groups[$offerId]['line_ids'][$lineId] = true;
+                $groups[$offerId]['codes'][$code]['line_ids'][$lineId] = true;
+            } else {
+                $groups[$offerId]['object_issue_count']++;
+                $groups[$offerId]['codes'][$code]['object_issue_count']++;
+            }
+        }
+
+        foreach ($groups as &$group) {
+            $group['affected_line_count'] = count($group['line_ids']);
+            unset($group['line_ids']);
+            foreach ($group['codes'] as &$codeGroup) {
+                $codeGroup['affected_line_count'] = count($codeGroup['line_ids']);
+                unset($codeGroup['line_ids']);
+            }
+            unset($codeGroup);
+            $group['codes'] = array_values($group['codes']);
+            usort($group['codes'], static fn(array $a, array $b): int =>
+                ((int)$b['issue_count'] <=> (int)$a['issue_count'])
+                ?: ((string)$a['code'] <=> (string)$b['code'])
+            );
+        }
+        unset($group);
+
+        $groups = array_values($groups);
+        usort($groups, static fn(array $a, array $b): int =>
+            ((int)$b['issue_count'] <=> (int)$a['issue_count'])
+            ?: ((int)$a['offer_id'] <=> (int)$b['offer_id'])
+        );
+        return $groups;
+    }
+
+    private function groupById(array $rows): array
+    {
+        $result = [];
+        foreach ($rows as $row) { $result[(int)$row['id']] = $row; }
+        return $result;
+    }
+
+    private function groupByOffer(array $rows): array
+    {
+        return $this->groupBy($rows, 'offer_id');
+    }
+
+    private function groupByOfferAndId(array $rows): array
+    {
+        $result = [];
+        foreach ($rows as $row) { $result[(int)$row['offer_id']][(int)$row['id']] = $row; }
+        return $result;
+    }
+
+    private function groupBy(array $rows, string $field): array
+    {
+        $result = [];
+        foreach ($rows as $row) { $result[(int)$row[$field]][] = $row; }
+        return $result;
+    }
+}

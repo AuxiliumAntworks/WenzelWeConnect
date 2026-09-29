@@ -2,7 +2,7 @@
 use App\Services\OfferExternalOrderService;
 $externalOrders = OfferExternalOrderService::rows($o);
 ?>
-<link rel="stylesheet" href="/assets/admin/offer-external-orders.css?v=2">
+<link rel="stylesheet" href="/assets/admin/offer-external-orders.css?v=3">
 <section class="uk-card uk-card-default uk-card-body w-card w-offer-info-card" id="offer-operational-data" aria-labelledby="externalOrdersTitle">
     <div class="w-kpi-label">Auftragsabwicklung</div>
     <h2 class="w-card-title" id="externalOrdersTitle">Externe Auftragsnummern</h2>

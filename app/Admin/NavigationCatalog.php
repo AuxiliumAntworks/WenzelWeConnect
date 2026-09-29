@@ -61,6 +61,9 @@ final class NavigationCatalog
                 ['/system/leads/outlook-inbox', 'Outlook-Termine', 'calendar'],
             ],
         ];
+        if (Auth::can('customers.view') && Auth::can('customers.edit') && Auth::can('newsletters.manage')) {
+            $leadSections['Leads'][] = ['/system/leads/introduction', 'Vorstellung senden', 'forward'];
+        }
         $leadItems = array_merge(...array_values($leadSections));
 
         $tenderStatuses = class_exists(\App\Services\TenderCatalogService::class) ? \App\Services\TenderCatalogService::statuses(false) : [];

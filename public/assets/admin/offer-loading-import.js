@@ -36,6 +36,7 @@
   function field(row, name) { return row.querySelector('[name$="[' + name + ']"]'); }
   function blank(row) {
     return Array.from(row.querySelectorAll('input, select')).every(input => {
+      if (input.type === 'checkbox') return !input.checked;
       if (input.name.endsWith('[quantity]')) return input.value === '' || input.value === '1';
       // A distributed price on the empty starter row is not user-entered data.
       if (input.name.endsWith('[price]') && input.readOnly) return true;

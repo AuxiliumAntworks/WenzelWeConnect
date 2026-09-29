@@ -2,6 +2,9 @@
 declare(strict_types=1);
 require_once __DIR__.'/offer_freight_pdf_bootstrap.php';
 
+$contactPdo->query('ALTER TABLE offers ADD COLUMN tenant_id INTEGER');
+$contactPdo->exec('UPDATE offers SET tenant_id=1');
+
 // Matrix writes use the real OfferBlockInstanceService for stored JSON values.
 foreach ([
     'freight_tariff_sets'=>['name TEXT','country_code TEXT','country_scope TEXT','pallet_type_code TEXT','pallet_type_name TEXT','loading_equipment_code TEXT','loading_equipment_name TEXT','pallet_height_cm TEXT','stackable TEXT','is_stackable TEXT','tariff_basis TEXT','currency TEXT','valid_from TEXT','valid_to TEXT','description TEXT','is_active INTEGER','origin_label TEXT'],
