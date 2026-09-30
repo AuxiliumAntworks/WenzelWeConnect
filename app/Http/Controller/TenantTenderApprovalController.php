@@ -69,7 +69,8 @@ final class TenantTenderApprovalController extends AbstractController
             $correctionHistory=$correctionService->history($actor,$tenant,$id);
             $historyPage=filter_var($_GET['history_page']??1,FILTER_VALIDATE_INT);if($historyPage===false)throw new \InvalidArgumentException('Ungültige Verlaufsseite.');
             $history=(new TenantTenderApprovalHistory($pdo,$root))->page($actor,$tenant,$id,$historyPage);
-            return $this->render('tenancy/tender-approval',compact('tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
+            $customer=(new TenantTenderWorkspace($pdo))->customer($actor,$tenant,(int)$row['customer_id']);
+            return $this->render('tenancy/tender-approval',compact('customer','tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
 }

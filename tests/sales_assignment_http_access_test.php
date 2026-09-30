@@ -42,6 +42,7 @@ foreach(['request','settings','review','userSettings'] as $method)mailThrows(fn(
 Auth::$loggedIn=true;Auth::$allowed=true;Auth::$superadmin=true;
 $pdo=mailFixture();
 $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY,name TEXT,email TEXT,status TEXT)');
+require __DIR__.'/support/tenant_administration_global_roles.php';
 $pdo->exec("INSERT INTO users VALUES (7,'Superadmin','super@example.test','active'),(8,'Definierter Benutzer','user@example.test','active')");
 App\Services\SalesAssignmentSettingsService::save($pdo,[8],8,7,true);
 $_SESSION=['user_id'=>7];Auth::$grants=['sales.assignments.edit'];

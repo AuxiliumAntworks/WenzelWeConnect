@@ -24,7 +24,7 @@ final class TenantWorkspace
     private function availableInDomain(int $actor,array $domain):array
     {
         if(!$domain['neutral']&&$domain['codes']===[])return [];
-        $s=$this->pdo->prepare("SELECT t.id,t.code,t.name FROM app_tenants t JOIN tenant_workspace_releases r ON r.tenant_id=t.id JOIN user_tenant_memberships m ON m.tenant_id=t.id JOIN users u ON u.id=m.user_id WHERE u.id=? AND u.status='active' AND m.status='active' AND t.access_enabled=1 AND r.is_ready=1 ORDER BY t.id");
+        $s=$this->pdo->prepare("SELECT t.id,t.code,t.name FROM users u JOIN app_tenants t ON t.access_enabled=1 JOIN tenant_workspace_releases r ON r.tenant_id=t.id LEFT JOIN user_tenant_memberships m ON m.tenant_id=t.id AND m.user_id=u.id WHERE u.id=? AND r.is_ready=1 AND ".TenantAccess::ACTIVE_ACCESS_SQL." ORDER BY t.id");
         $s->execute([$actor]);$rows=$s->fetchAll(PDO::FETCH_ASSOC);
         return $domain['neutral']?$rows:array_values(array_filter($rows,static fn($t)=>in_array($t['code'],$domain['codes'],true)));
     }
@@ -47,7 +47,7 @@ final class TenantWorkspace
         // Serialize against concurrent membership, account and workspace revocation.
         $this->pdo->beginTransaction();
         try {
-            $s=$this->pdo->prepare("SELECT t.id FROM app_tenants t JOIN tenant_workspace_releases r ON r.tenant_id=t.id JOIN user_tenant_memberships m ON m.tenant_id=t.id JOIN users u ON u.id=m.user_id WHERE u.id=? AND t.id=? AND u.status='active' AND m.status='active' AND t.access_enabled=1 AND r.is_ready=1 FOR UPDATE");
+            $s=$this->pdo->prepare("SELECT t.id FROM users u JOIN app_tenants t ON t.access_enabled=1 JOIN tenant_workspace_releases r ON r.tenant_id=t.id LEFT JOIN user_tenant_memberships m ON m.tenant_id=t.id AND m.user_id=u.id WHERE u.id=? AND t.id=? AND r.is_ready=1 AND ".TenantAccess::ACTIVE_ACCESS_SQL." FOR UPDATE");
             $s->execute([$actor,$tenant]);if(!$s->fetchColumn())throw new DomainException('Dieser Arbeitsmandant ist nicht freigegeben.');
             $state=$this->state($actor,$session);
             if(!in_array($tenant,array_map(static fn($t)=>(int)$t['id'],$state['available']),true))throw new DomainException('Dieser Arbeitsmandant gehört nicht zur aufgerufenen Domain.');

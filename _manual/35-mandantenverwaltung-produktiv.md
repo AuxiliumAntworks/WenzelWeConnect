@@ -28,6 +28,14 @@ Bei der ersten Rechtekonfiguration kann ein Sysadmin fehlende Angebotsbereichs-/
 
 Rollenentzug wirkt bei der nächsten Berechtigungsprüfung; erfolgreiche Schreibprüfungen sperren die betreffenden Datensätze innerhalb der Transaktion. Rückbau: vorherigen Anwendungscode gemeinsam wiederherstellen; der Audit-Fremdschlüssel auf `users` kann bestehen bleiben. Eine Rückkehr zur alten Mitgliedschaftsreferenz setzt voraus, dass alle historischen Bearbeiter eine passende Mitgliedschaft besitzen; keine historischen Protokolle löschen.
 
+## Mail- und Nummernkreisverwaltung (globale Sysadmin-Regel vom 30.09.2026)
+
+Bei aktiviertem `TENANT_OPERATION_UI=1` können aktive globale Sysadmins `/system/settings/tenant-operations?area=numbering` und `?area=mail` ohne zusätzliche Einträge in `tenant_operation_permissions` öffnen und bearbeiten. `TenantAdministrationAuthority` verwendet die gemeinsame Live-Prüfung `App\Auth\SysadminAccess`; Auswahl und Schreibprüfung berücksichtigen alle registrierten Mandanten, auch ohne Mitgliedschaft oder operative Freigabe. Unbekannte Mandanten und Einstellungsbereiche bleiben gesperrt. Die Verwaltung aktiviert keine Mandanten und verändert keine Nummernzähler. Noch nicht eingerichtete Profile/Nummernkreise müssen weiterhin separat vorbereitet werden.
+
+Andere Benutzer behalten ihre expliziten Lese-/Schreibfreigaben. Rollenentzug oder Kontosperre werden beim nächsten Zugriff und erneut innerhalb der Speichertransaktion geprüft; unabhängig vergebene explizite Rechte bleiben nach Rollenentzug bestehen. Ansichtswechsel-/Impersonationssperre, CSRF, signierter Formularbezug, Vorschau, Versionskonflikte und Audit gelten weiterhin.
+
+Bereitstellung gemeinsam mit der zentralen Autorität; die Einstellungsrechte benötigen keine zusätzliche Rechtevergabe oder eigene Migration. Die globale operative Erweiterung einschließlich Migration 366 ist in [Kapitel 07](07-sicherheit-und-notfall.md#globale-sysadmin-regel) beschrieben. Lokal geprüft, noch nicht produktiv bereitgestellt. Die isolierte MariaDB-Regression `tests/tenant_operations_mariadb_test.php` prüft Sysadmin per Code/Name, fehlende Delegationen, gesperrte/deaktivierte Benutzer, Admin-/Superadmin-Abweisung ohne Grant, Leserrechte, Rollenentzug zwischen Vorschau und Speichern, Audit und unveränderte Zähler. Die bestehende Oberfläche wurde nicht geändert.
+
 ## Gemeinsame Einstiegsdomains
 
 Migration `342_shared_tenant_entry_domains.sql` erlaubt dieselbe Einstiegsdomain bei mehreren Mandanten. Gemeinsam mit dem angepassten Anwendungscode bereitstellen; Einzelheiten zu Auflösung, Berechtigungsprüfung und Rückbau in Kapitel 32.

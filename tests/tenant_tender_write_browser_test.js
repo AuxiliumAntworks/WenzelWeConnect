@@ -176,9 +176,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   const people=await page.locator('[data-approval-people]').getAttribute('data-approval-people');const admin=JSON.parse(people).find(p=>Number(p.id)===1);assert.ok(admin);
   await page.locator('#approval-people').fill(admin.name);await page.locator('.wc-company-picker__results [role="option"]').filter({hasText:admin.name}).first().click();
   for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.getByRole('main').screenshot({path:runtime+'/tender-approval-form-'+width+'.png'});}
-  const approvalForm=page.locator('form').filter({has:page.getByRole('button',{name:'Freigabe starten',exact:true})});const requestData=await approvalForm.evaluate(f=>Object.fromEntries(new FormData(f)));
+  const approvalForm=page.locator('form').filter({has:page.getByRole('button',{name:'Zur Freigabe senden',exact:true})});const requestData=await approvalForm.evaluate(f=>Object.fromEntries(new FormData(f)));
   assert.equal((await page.request.post(approvalUrl,{form:{...requestData,_csrf:'invalid'}})).status(),419);
-  await page.getByRole('button',{name:'Freigabe starten',exact:true}).click();await page.waitForLoadState('networkidle');
+  await page.getByRole('button',{name:'Zur Freigabe senden',exact:true}).click();await page.waitForLoadState('networkidle');
   assert.match(await page.locator('[data-approval-status]').innerText(),/Offen.*1 von X/);
   assert.equal(await page.locator('[name=approval_mode]').count(),0);
   await page.getByRole('button',{name:'Freigeben',exact:true}).click();await page.waitForLoadState('networkidle');

@@ -204,6 +204,12 @@ Gespeichert werden `public_request_request_internal_to` und `public_request_orde
 
 Es ist keine Datenbankmigration erforderlich. Der bestehende Systemmail-Transport bleibt maßgeblich; den Versandstatus im Lead-Mailprotokoll prüfen.
 
+## SMTP in Maileinstellungen ausgeblendet (30.09.2026)
+
+In den zentralen Maileinstellungen und unter „Mailversand je Mandant“ entfallen SMTP-Eingabefelder, Kennwortpflege, die SMTP-Auswahl für neue Konfigurationen und der SMTP-Verbindungstest-Button. Microsoft 365, PHP-Systemmail und beim Mandanten „Kein Versand“ bleiben verfügbar. Ein bereits aktives SMTP-Profil zeigt in der Auswahl „Bestehenden Versandweg beibehalten“; das Speichern anderer Felder ändert weder diesen Transport noch seine gespeicherten SMTP-Werte und Zugangsdaten.
+
+Es handelt sich um eine Ausblendung der Konfiguration, nicht um eine Abschaltung des bestehenden SMTP-Transports. Diagnose und Änderungshistorie sowie tatsächlich betroffene Änderungen in Übernahmevorschauen bleiben nachvollziehbar. Die vorhandenen Regeln zum Entfernen gebundener Zugangsdaten bei einem ausdrücklichen Transportwechsel oder einer Kopie gelten weiterhin. Keine Migration erforderlich; Views, Controller und `TenantMailCatalog` gemeinsam ausliefern.
+
 ## Gemeinsamer Mailversand nach Paket 09 (07.09.2026)
 
 `MailDeliveryService` bereitet Text-, PDF- und Anhangsnachrichten auf und verwendet `MailTransportFactory` / `MailTransport`. `MailMessage` enthält Empfänger und Inhalt; `MailMimeBuilder` übernimmt MIME einschließlich UTF-8 und Inline-CIDs. `PhpMailTransport`, `SmtpMailTransport` und `GraphMailTransport` führen den ausgewählten Versand aus. SMTP verwendet eine getrennte `SmtpConnection`; Graph die gemeinsame HTTP-Grenze aus dem [Microsoft-Kapitel](03-microsoft-365.md).

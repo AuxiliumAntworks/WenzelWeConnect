@@ -1,5 +1,5 @@
 <?php
-$pdo->exec('CREATE TABLE tender_documents(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,tender_id BIGINT UNSIGNED NOT NULL,document_group VARCHAR(30),original_name VARCHAR(255),storage_path VARCHAR(500),mime_type VARCHAR(120),size_bytes BIGINT UNSIGNED,version_no INT,uploaded_by INT,created_at DATETIME)');
+$pdo->exec('CREATE TABLE tender_documents(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,tender_id BIGINT UNSIGNED NOT NULL,document_group VARCHAR(30),original_name VARCHAR(255),storage_path VARCHAR(500),mime_type VARCHAR(120),size_bytes BIGINT UNSIGNED,version_no INT,note TEXT,uploaded_by INT,created_at DATETIME)');
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-documents.sql')) as $sql)$pdo->exec($sql);
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-document-removals.sql')) as $sql)$pdo->exec($sql);
 $pdo->exec('CREATE TABLE tender_price_request_documents(document_id BIGINT UNSIGNED)');
@@ -79,6 +79,7 @@ try{
  file_put_contents($zipFile,$docs->groupDownload(1,$w,$tid,'original')['bytes']);$zip=new ZipArchive();$zip->open($zipFile);repairAssert($zip->numFiles===1&&$zip->getFromName($doc.'_test.txt')===false,'Removed entry remained in ZIP');$zip->close();
  $finalDoc=$docs->store(1,$w,$tid,$version,bin2hex(random_bytes(16)),'final.txt','final','Protected final');
  $blocked(fn()=>$docs->removalVersion(1,$w,$tid,$finalDoc),'Final removal allowed');
+ require __DIR__.'/tenant_tender_batch_upload_cases.php';
  require __DIR__.'/tenant_tender_version_cases.php';
  $pdo->exec("UPDATE tenders SET status_code='submitted' WHERE id=".$tid);
  $blocked(fn()=>$docs->store(1,$w,$tid,$version,bin2hex(random_bytes(16)),'test.txt','original','Protected bytes'),'Submitted document state modified');

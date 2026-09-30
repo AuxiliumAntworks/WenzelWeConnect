@@ -43,7 +43,7 @@ final class WorkspaceEntityService
                     $where[]=$filter['where']; $params += $filter['params'];
                 } else {
                     // Shared customer identities use the existing customers.view grant.
-                    $where[]="EXISTS(SELECT 1 FROM user_tenant_memberships m JOIN users u ON u.id=m.user_id JOIN app_tenants t ON t.id=m.tenant_id JOIN tenant_workspace_releases wr ON wr.tenant_id=t.id AND wr.is_ready=1 WHERE m.user_id=:customer_actor AND m.tenant_id=:customer_tenant AND ".\App\Tenancy\TenantAccess::ACTIVE_MEMBERSHIP_SQL.")";
+                    $where[]="EXISTS(SELECT 1 FROM users u JOIN app_tenants t ON t.id=:customer_tenant JOIN tenant_workspace_releases wr ON wr.tenant_id=t.id AND wr.is_ready=1 LEFT JOIN user_tenant_memberships m ON m.tenant_id=t.id AND m.user_id=u.id WHERE u.id=:customer_actor AND ".\App\Tenancy\TenantAccess::ACTIVE_ACCESS_SQL.")";
                     $params += [':customer_actor'=>$actor,':customer_tenant'=>$this->tenant];
                 }
                 $params[':entity_tenant']=$this->tenant;

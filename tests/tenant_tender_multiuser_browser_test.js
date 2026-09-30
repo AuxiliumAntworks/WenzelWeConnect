@@ -57,7 +57,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
     await creator.locator('.wc-company-picker__results [role=option]').filter({hasText:actor.name}).click();
    }
    assert.equal(await creator.locator('[name="approver_user_ids[]"]').count(),2);
-   await creator.getByRole('button',{name:'Freigabe starten',exact:true}).click();await creator.waitForLoadState('networkidle');
+   await creator.getByRole('button',{name:'Zur Freigabe senden',exact:true}).click();await creator.waitForLoadState('networkidle');
    assert.match(await creator.locator('[data-approval-status]').innerText(),/Offen/);
   };
   const formData=async(page,label)=>page.locator('form').filter({has:page.getByRole('button',{name:label,exact:true})}).evaluate(f=>Object.fromEntries(new FormData(f)));
@@ -88,7 +88,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   fixture('tenant_tender_actor_fixture.php','approval-restore');
   await recipient.locator('#note-rejected').fill('Requires revision');await recipient.getByRole('button',{name:'Ablehnen',exact:true}).click();await recipient.waitForLoadState('networkidle');
   assert.match(await recipient.locator('[data-approval-status]').innerText(),/Abgelehnt.*X von X/);
-  assert.equal(await recipient.getByRole('button',{name:'Freigabe starten',exact:true}).count(),0,'Read-only approver could start a round');
+  assert.equal(await recipient.getByRole('button',{name:'Zur Freigabe senden',exact:true}).count(),0,'Read-only approver could start a round');
   await startRound('any');await recipient.goto(approvalUrl);
   assert.equal((await recipient.request.post(approvalUrl,{form:{...rejection,note:'Requires revision'}})).status(),200,'Exact replay should be harmless');
   await recipient.getByRole('button',{name:'Freigeben',exact:true}).click();await recipient.waitForLoadState('networkidle');

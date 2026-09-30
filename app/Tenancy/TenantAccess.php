@@ -7,13 +7,14 @@ use DomainException;
 use PDO;
 
 /**
- * Membership gate only; does not replace authentication, module permissions or
- * tenant-scoped queries. Not wired into HTTP until those boundaries are ready.
+ * Membership/global Sysadmin gate; does not replace authentication, module availability or
+ * tenant-scoped queries.
  */
 final class TenantAccess
 {
     /** Trusted aliases u/m/t shared by standalone and query-embedded membership checks. */
     public const ACTIVE_MEMBERSHIP_SQL = "u.status='active' AND m.status='active' AND t.access_enabled=1";
+    public const ACTIVE_ACCESS_SQL = "u.status='active' AND t.access_enabled=1 AND (m.status='active' OR ".\App\Auth\SysadminAccess::USER_SQL.")";
     public function __construct(private readonly PDO $pdo) {}
 
     /** @return list<array{id:int,code:string,name:string}> */
@@ -23,10 +24,9 @@ final class TenantAccess
             return [];
         }
         $statement = $this->pdo->prepare(
-            "SELECT t.id,t.code,t.name FROM app_tenants t
-             JOIN user_tenant_memberships m ON m.tenant_id=t.id
-             JOIN users u ON u.id=m.user_id
-             WHERE u.id=:user_id AND ".self::ACTIVE_MEMBERSHIP_SQL." ORDER BY t.code"
+            "SELECT t.id,t.code,t.name FROM users u JOIN app_tenants t ON t.access_enabled=1
+             LEFT JOIN user_tenant_memberships m ON m.tenant_id=t.id AND m.user_id=u.id
+             WHERE u.id=:user_id AND ".self::ACTIVE_ACCESS_SQL." ORDER BY t.code"
         );
         $statement->execute(['user_id' => $userId]);
         return array_map(static fn(array $row): array => [

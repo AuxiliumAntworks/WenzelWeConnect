@@ -11,11 +11,7 @@ final class TenantAdministrationAuthority
 
     public function isSysadmin(int $actor, bool $lock=false): bool
     {
-        $s=$this->pdo->prepare("SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id=u.id
-            JOIN roles r ON r.id=ur.role_id WHERE u.id=? AND u.status='active'
-            AND (LOWER(r.code)='sysadmin' OR LOWER(r.name)='sysadmin')".($lock?' FOR UPDATE':''));
-        $s->execute([$actor]);
-        return (bool)$s->fetchColumn();
+        return \App\Auth\SysadminAccess::allows($this->pdo,$actor,$lock);
     }
 
     /** Called inside the writer's transaction; returns the administrative ceiling. */

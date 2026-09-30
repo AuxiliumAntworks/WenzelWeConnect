@@ -839,6 +839,7 @@ foreach ($tenderGetRoutes as $routePath => $method) {
     if (!array_key_exists($routePath, $tenderGetAccess)) { throw new RuntimeException('Tender-GET-Route ohne Access-Deklaration: '.$routePath); }
     if($method==='documentGroupDownload'){$router->get($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'groupDownload'],$tenderGetAccess[$routePath],true);continue;}
     if($method==='documentDownload'){$router->get($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'download'],$tenderGetAccess[$routePath],true);continue;}
+    if(in_array($method,['noteEdit','noteImage'],true)){$router->get($routePath,[\App\Http\Controller\TenantTenderNoteController::class,$method],$tenderGetAccess[$routePath],true);continue;}
     $tenantTender=in_array($method,['index','show','create','edit'],true);
     $router->get($routePath, [$tenantTender?\App\Http\Controller\TenantTenderController::class:TenderController::class, $method], $tenderGetAccess[$routePath], $tenantTender);
 }
@@ -891,6 +892,7 @@ foreach ($tenderPostRoutes as $routePath => $method) {
     if (!array_key_exists($routePath, $tenderPostAccess)) { throw new RuntimeException('Tender-POST-Route ohne Access-Deklaration: '.$routePath); }
     if($method==='documentDelete'){$router->post($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'remove'],$tenderPostAccess[$routePath],true);continue;}
     if($method==='documentUpload'){$router->post($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'upload'],$tenderPostAccess[$routePath],true);continue;}
+    if(in_array($method,['noteCreate','noteUpdate','noteDelete','noteImageUpload'],true)){$router->post($routePath,[\App\Http\Controller\TenantTenderNoteController::class,$method],$tenderPostAccess[$routePath],true);continue;}
     $tenantTender=in_array($method,['create','edit'],true);
     $router->post($routePath, [$tenantTender?\App\Http\Controller\TenantTenderController::class:TenderController::class, $method], $tenderPostAccess[$routePath], $tenantTender);
 }

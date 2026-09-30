@@ -5,6 +5,7 @@ use App\Tenancy\TenantLoginAccess as Gate;
 function loginAssert(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 $pdo=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('CREATE TABLE users(id INTEGER PRIMARY KEY,status TEXT); CREATE TABLE app_tenants(id INTEGER PRIMARY KEY,code TEXT,name TEXT,entry_domain TEXT,access_enabled INTEGER); CREATE TABLE tenant_workspace_releases(tenant_id INTEGER PRIMARY KEY,is_ready INTEGER); CREATE TABLE user_tenant_memberships(user_id INTEGER,tenant_id INTEGER,status TEXT)');
+require __DIR__.'/support/tenant_administration_global_roles.php';
 $pdo->exec("INSERT INTO users VALUES(1,'active'),(2,'active'),(3,'locked'); INSERT INTO app_tenants VALUES(1,'wenzel','Wenzel','wenzel.example.test',1),(2,'globalmind','GlobalMind','globalmind.example.test',1); INSERT INTO tenant_workspace_releases VALUES(1,1),(2,1); INSERT INTO user_tenant_memberships VALUES(1,1,'active'),(2,2,'active'),(3,1,'active')");
 $_ENV['APP_ENV']='local';$_ENV['TENANT_WORKSPACE_UI']='1';
 $w=['HTTP_HOST'=>'wenzel.example.test'];$g=['HTTP_HOST'=>'globalmind.example.test'];

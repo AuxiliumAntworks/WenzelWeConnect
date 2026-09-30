@@ -8,16 +8,15 @@ final class TenantScopeReadFilter
     {
         if(!in_array($minimum,[2,3],true))throw new \InvalidArgumentException('Invalid access level');
         if(!preg_match('/^[a-z_]*$/D',$prefix))throw new \InvalidArgumentException('Invalid parameter prefix');
-        $sql="EXISTS(SELECT 1 FROM user_tenant_memberships m
-              JOIN users u ON u.id=m.user_id
-              JOIN app_tenants t ON t.id=m.tenant_id
+        $sql="EXISTS(SELECT 1 FROM users u JOIN app_tenants t ON t.id=:permission_tenant
+              LEFT JOIN user_tenant_memberships m ON m.tenant_id=t.id AND m.user_id=u.id
               JOIN tenant_workspace_releases wr ON wr.tenant_id=t.id AND wr.is_ready=1
               JOIN tenant_permission_scopes s ON s.tenant_id=t.id AND s.scope_code=:scope AND s.is_enabled=1
               LEFT JOIN tenant_user_roles ur ON ur.user_id=m.user_id AND ur.tenant_id=m.tenant_id
               LEFT JOIN tenant_role_permissions rp ON rp.tenant_id=ur.tenant_id AND rp.role_id=ur.role_id AND rp.scope_code=s.scope_code
               LEFT JOIN tenant_user_permission_overrides ov ON ov.user_id=m.user_id AND ov.tenant_id=m.tenant_id AND ov.scope_code=s.scope_code
-              WHERE m.user_id=:actor AND m.tenant_id=:permission_tenant AND ".TenantAccess::ACTIVE_MEMBERSHIP_SQL."
-              HAVING COALESCE(MAX(ov.access_level),MAX(rp.access_level),0)>=".$minimum.")";
+              WHERE u.id=:actor AND ".TenantAccess::ACTIVE_ACCESS_SQL."
+              HAVING MAX(".\App\Auth\SysadminAccess::USER_SQL.")=1 OR COALESCE(MAX(ov.access_level),MAX(rp.access_level),0)>=".$minimum.")";
         $params=[':actor'=>$actor,':permission_tenant'=>$tenant,':scope'=>$scope];$mapping=[];$bound=[];
         foreach($params as $key=>$value){$mapping[$key]=':'.$prefix.substr($key,1);$bound[$mapping[$key]]=$value;}
         return ['where'=>strtr($sql,$mapping),'params'=>$bound];

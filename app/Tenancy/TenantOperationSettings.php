@@ -11,11 +11,21 @@ final class TenantOperationSettings
     public function __construct(private PDO $pdo){}
     public function authorize(int $actor,int $tenant,string $area,bool $write=false,bool $lock=false):void
     {
+        if(!in_array($area,['mail','numbering'],true))throw new InvalidArgumentException('Unbekannter Einstellungsbereich.');
+        if((new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor,$lock)) {
+            $s=$this->pdo->prepare('SELECT id FROM app_tenants WHERE id=?'.($lock?' FOR UPDATE':''));$s->execute([$tenant]);
+            if($s->fetchColumn()===false)throw new DomainException('Mandant nicht gefunden.');
+            return;
+        }
         $s=$this->pdo->prepare("SELECT p.can_write FROM tenant_operation_permissions p JOIN users u ON u.id=p.user_id WHERE p.user_id=? AND p.tenant_id=? AND p.area=? AND u.status='active'".($lock?' FOR UPDATE':''));$s->execute([$actor,$tenant,$area]);$v=$s->fetchColumn();
         if($v===false||($write&&!(int)$v))throw new DomainException('Keine Berechtigung für diese Mandanteneinstellungen.');
     }
     public function contexts(int $actor,string $area):array
     {
+        if(!in_array($area,['mail','numbering'],true))throw new InvalidArgumentException('Unbekannter Einstellungsbereich.');
+        if((new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor)) {
+            return $this->pdo->query('SELECT id,name,1 AS can_write FROM app_tenants ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+        }
         $s=$this->pdo->prepare("SELECT t.id,t.name,p.can_write FROM tenant_operation_permissions p JOIN users u ON u.id=p.user_id JOIN app_tenants t ON t.id=p.tenant_id WHERE p.user_id=? AND p.area=? AND u.status='active' ORDER BY t.id");$s->execute([$actor,$area]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
     public function load(int $actor,int $tenant,string $area):array

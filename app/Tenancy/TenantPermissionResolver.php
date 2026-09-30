@@ -6,7 +6,7 @@ namespace App\Tenancy;
 use InvalidArgumentException;
 use PDO;
 
-/** Member permissions only. Explicit cross-company grants need a separate gate. */
+/** Global Sysadmin authority or tenant member permissions, with live availability gates. */
 final class TenantPermissionResolver
 {
     public function __construct(private readonly PDO $pdo) {}
@@ -19,14 +19,13 @@ final class TenantPermissionResolver
         if ($userId <= 0 || $tenantId <= 0) {
             return $this->denied();
         }
-        // All gates and grants are read in one statement, without session defaults,
-        // global-role fallback or a cache surviving a membership/role revocation.
+        // Read authority, gates and grants in the same snapshot as the decision.
         $statement = $this->pdo->prepare(
             "SELECT r.id AS role_id,r.code AS role_code,r.name AS role_name,
-                    p.access_level AS role_level,o.access_level AS override_level
-             FROM user_tenant_memberships m
-             JOIN users u ON u.id=m.user_id AND u.status='active'
-             JOIN app_tenants t ON t.id=m.tenant_id AND t.access_enabled=1
+                    p.access_level AS role_level,o.access_level AS override_level,
+                    ".\App\Auth\SysadminAccess::USER_SQL." AS is_sysadmin
+             FROM users u JOIN app_tenants t ON t.id=:tenant_id AND t.access_enabled=1
+             LEFT JOIN user_tenant_memberships m ON m.tenant_id=t.id AND m.user_id=u.id
              JOIN tenant_permission_scopes s ON s.tenant_id=t.id
                   AND s.scope_code=:scope AND s.is_enabled=1
              LEFT JOIN tenant_user_roles ur ON ur.user_id=m.user_id AND ur.tenant_id=m.tenant_id
@@ -35,13 +34,16 @@ final class TenantPermissionResolver
                   AND p.role_id=r.id AND p.scope_code=s.scope_code
              LEFT JOIN tenant_user_permission_overrides o ON o.user_id=m.user_id
                   AND o.tenant_id=m.tenant_id AND o.scope_code=s.scope_code
-             WHERE m.user_id=:user_id AND m.tenant_id=:tenant_id AND m.status='active'
+             WHERE u.id=:user_id AND ".TenantAccess::ACTIVE_ACCESS_SQL."
              ORDER BY r.id"
         );
         $statement->execute(['scope'=>$scope, 'user_id'=>$userId, 'tenant_id'=>$tenantId]);
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         if ($rows === []) {
             return $this->denied();
+        }
+        if((bool)$rows[0]['is_sysadmin']) {
+            return new PermissionDecision(AccessLevel::Write,null,AccessLevel::Write,[],true);
         }
         $roleDefault = AccessLevel::None;
         $sources = [];

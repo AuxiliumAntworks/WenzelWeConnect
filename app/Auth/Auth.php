@@ -148,16 +148,7 @@ final class Auth
             return false;
         }
 
-        $sql = 'SELECT 1
-            FROM user_roles ur
-            JOIN roles r ON r.id = ur.role_id
-            WHERE ur.user_id = :uid
-              AND (LOWER(r.code) = "sysadmin" OR LOWER(r.name) = "sysadmin")
-            LIMIT 1';
-
-        $stmt = Database::pdo()->prepare($sql);
-        $stmt->execute([':uid' => $userId]);
-        return (bool)$stmt->fetchColumn();
+        return SysadminAccess::allows(Database::pdo(),$userId);
     }
 
     /**

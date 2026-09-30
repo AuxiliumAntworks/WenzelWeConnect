@@ -14,6 +14,7 @@ $db='weconnect_workspace_test_'.bin2hex(random_bytes(6));$pdo->exec('CREATE DATA
 try {
  $pdo->exec('USE `'.$db.'`');
  $pdo->exec("CREATE TABLE users(id INT UNSIGNED PRIMARY KEY,status VARCHAR(20)); INSERT INTO users VALUES(1,'active'),(2,'active')");
+    require __DIR__.'/support/tenant_administration_global_roles.php';
  $pdo->exec("CREATE TABLE customers(id INT UNSIGNED PRIMARY KEY,name VARCHAR(100),main_customer_number VARCHAR(30),city VARCHAR(50),email VARCHAR(100),phone VARCHAR(40))");
  $pdo->exec("CREATE TABLE offers(id INT UNSIGNED PRIMARY KEY,customer_id INT UNSIGNED,offer_number VARCHAR(40),title VARCHAR(100),project_name VARCHAR(100),status VARCHAR(40),hidden_at DATETIME NULL,approval_status VARCHAR(30))");
  foreach(['tenant-foundation.sql','tenant-permissions.sql','tenant-permission-administration.sql','tenant-action-permissions.sql','tenant-offer-ownership.sql','tenant-offer-scopes.sql','tenant-action-administration.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);

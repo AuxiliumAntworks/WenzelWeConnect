@@ -151,6 +151,10 @@
       var data = new FormData();
       data.append('_csrf', csrf.value);
       data.append('tender_id', tenderId.value);
+      ['context', 'signature'].forEach(function (name) {
+        var field = form.querySelector('input[name="' + name + '"]');
+        if (field) data.append(name, field.value);
+      });
       data.append('image', file, file.name || 'screenshot.png');
 
       try {

@@ -26,6 +26,7 @@ $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');
     $pdo->exec("CREATE TABLE users (id INT UNSIGNED PRIMARY KEY, status ENUM('invited','active','locked','disabled') NOT NULL) ENGINE=InnoDB");
+    require __DIR__.'/support/tenant_administration_global_roles.php';
     $pdo->exec("INSERT INTO users VALUES (1,'active'),(2,'active'),(3,'locked'),(4,'invited'),(5,'disabled')");
     $before=$pdo->query('SELECT * FROM users ORDER BY id')->fetchAll();
     foreach (MigrationRunner::splitStatements((string)file_get_contents(dirname(__DIR__).'/tools/local-test/tenant-foundation.sql')) as $sql) { $pdo->exec($sql); }

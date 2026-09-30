@@ -10,6 +10,22 @@
 - Vor Änderungen Backup und Rückweg festlegen.
 - Öffentliche Links und Cron-/Webhook-Endpunkte als sicherheitsrelevant behandeln.
 
+## Globale Sysadmin-Regel
+
+Seit 30.09.2026 gilt auf ausdrücklichen Nutzerauftrag: **Aktive globale Sysadmins haben Vollzugriff auf alle Bereiche, Funktionen und Datensätze aller Mandanten.** Einzelrechte, Mandantenmitgliedschaften, Verwaltungsdelegationen, persönliche Verweigerungen und Angebotszuordnungen schränken diese Rolle nicht ein. Die Regel ist auch für neue Funktionen in `AGENTS.md` verbindlich. Superadmin und normale Benutzer behalten ihre bisherigen Rechte.
+
+`App\Auth\SysadminAccess` prüft den aktiven Kontostatus und die aktuelle globale Rolle über Code oder Name `sysadmin`, ohne Sitzungs-Cache oder zusätzliche gespeicherte Grants. `Auth::isSysadmin()` und `TenantAdministrationAuthority` verwenden diese Prüfung. Mandantenzugang, Arbeitsmandanten, Datenstufen, Angebotsaktionen/-objekte, eingebettete SQL-Lesefilter, Mail-/Nummernkreisverwaltung und Außendienst-Anforderungsprüfung berücksichtigen dieselbe Autorität. Rollenentzug oder Kontosperre wirken beim nächsten Zugriff; Speicherabläufe prüfen erneut innerhalb ihrer Transaktion.
+
+Vollzugriff ersetzt keine erfolgreiche Anmeldung, Geräteprüfung, CSRF-/Formularprüfung, Versionsprüfung oder fachliche Freigabe-/Statusprüfung. Rollenansicht und Impersonation behalten ihre bewusste Einschränkung. Datensätze werden weiter mit ihrem tatsächlichen Mandanten geladen; ein Angebot aus Mandant B wird nicht als Angebot von A akzeptiert. Die Hostzuordnung, ausdrücklich gewählte Arbeitsmandanten sowie technische Betriebsfreigaben (`access_enabled`, `is_ready`, Bereichs-/Aktionsaktivierung und Feature-Schalter) bleiben wirksam. Sysadmins können sich auf registrierten Einstiegsdomains auch ohne freigegebenen Arbeitsmandanten zur Administration anmelden; unbekannte oder manipulierte Hosts bleiben gesperrt. Sie administrieren auch noch nicht operativ freigegebene Mandanten. Die neue Regel aktiviert keine abgeschalteten Abläufe und versendet keine Nachrichten.
+
+### Bereitstellung und Rückbau
+
+Den zusammengehörigen Berechtigungsstand mit `SysadminAccess`, Auth-/Mandantenadaptern, Resolvern, Filtern, Arbeitsplatz- und Einstellungsdiensten bereitstellen. Zuvor reguläre Migrationsvorschau und Sicherung durchführen; Migration `366_global_sysadmin_actors.sql` im regulären Runner ausführen. Sie ersetzt nur die Mitgliedschafts-Fremdschlüssel der Angebotsersteller und der handelnden Benutzer in internen Versand-/Benachrichtigungsprotokollen durch Fremdschlüssel auf `users`. Angebots-/Mandantenbezug, Empfängerreferenzen und historische Zeilen bleiben erhalten. So können Sysadmins ohne künstliche Mitgliedschaft handeln. Vorhandene optionale Tabellen werden angepasst; fehlen sie beim Lauf, die wiederholbare SQL-Migration nach ihrer späteren Einrichtung nochmals ausführen. Es werden keine Rollen, Benutzer, Mitgliedschaften, Einstellwerte oder Freigaben angelegt.
+
+Code-Rückbau ist möglich; die Benutzer-Fremdschlüssel können bestehen bleiben. Eine Rückkehr zur alten Mitgliedschaftsreferenz setzt voraus, dass sämtliche historischen Akteure eine passende Mitgliedschaft besitzen. Keine Protokolle löschen oder dafür pauschale Mitgliedschaften erzeugen. Reguläre Benutzerzugriffe bleiben durch die Anwendungsprüfungen begrenzt.
+
+Lokal geprüft, noch nicht produktiv bereitgestellt. `tests/sysadmin_global_access_mariadb_test.php` prüft die zentrale Regel einschließlich aller registrierten Angebotsaktionen, Rollen-Code/-Name, Filter, persönliche Sperren, Rollenansicht, Rollenentzug, gesperrte Konten, technische Sperren und wiederholbare Migration. 27 gezielte MariaDB-Regressionsprogramme für globale und normale Rechte, Kunden/Leads/Ausschreibungen, Angebote, Arbeitsmandanten, Mail, Administration und Lookup-/Exportabläufe liefen mit ausdrücklichen Abschlussnachweisen durch. Die Login-Regression prüft zusätzlich den Administrationszugang ohne operativen Arbeitsmandanten. Die Lookup-/Export-Testfixture erhielt den inzwischen erforderlichen synthetischen Gerätebeleg, damit der Test nicht vorzeitig am Login endet. Keine vollständige Testsuite oder authentifizierte Produktivprüfung; in diesem Arbeitspaket keine Oberflächenänderung.
+
 ## Schlüssel und Rotation
 
 | Schlüssel | Wirkung | Rotationshinweis |

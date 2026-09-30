@@ -34,7 +34,7 @@ $historyValues=static function(array $values)use($area):array{
 <?php endforeach;else:foreach(Numbers::KINDS as $kind=>$label):$old=$panel['values'][$kind];$new=$proposed['values'][$kind]; ?>
 <tr><td data-label="Einstellung"><?= e($label) ?></td><td data-label="Bisher"><?= e($old['prefix'].' · '.$old['format']) ?></td><td data-label="Vorschau"><?= e($new['prefix'].' · '.$new['format']) ?><br><?= e(Numbers::preview($new['prefix'],$new['format'],$old['next_value'])) ?></td></tr>
 <?php endforeach;endif; ?></tbody></table></div>
-<?php if($area==='mail'): ?><p>SMTP-Kennwort: <?= $proposed['clear_secret']?'wird entfernt':($proposed['secret']!==null?'wird neu verschlüsselt hinterlegt':'bleibt unverändert') ?>.</p><p>Microsoft Client Secret: <?= $proposed['clear_oauth_secret']?'wird entfernt':($proposed['oauth_secret']!==null?'wird neu verschlüsselt hinterlegt':'bleibt unverändert') ?>.<?= $proposed['clear_oauth_connection']?' Die bestehende Microsoft-Verbindung wird getrennt.':'' ?></p><?php else: ?><p>Laufende Zähler bleiben erhalten. Bestehende Nummern werden nicht umgeschrieben. Die Vorschau reserviert keine Nummer.</p><?php endif; ?>
+<?php if($area==='mail'): ?><?php if($proposed['clear_secret']||$proposed['secret']!==null): ?><p>SMTP-Kennwort: <?= $proposed['clear_secret']?'wird entfernt':($proposed['secret']!==null?'wird neu verschlüsselt hinterlegt':'bleibt unverändert') ?>.</p><?php endif; ?><p>Microsoft Client Secret: <?= $proposed['clear_oauth_secret']?'wird entfernt':($proposed['oauth_secret']!==null?'wird neu verschlüsselt hinterlegt':'bleibt unverändert') ?>.<?= $proposed['clear_oauth_connection']?' Die bestehende Microsoft-Verbindung wird getrennt.':'' ?></p><?php else: ?><p>Laufende Zähler bleiben erhalten. Bestehende Nummern werden nicht umgeschrieben. Die Vorschau reserviert keine Nummer.</p><?php endif; ?>
 <form method="post" action="/system/settings/tenant-operations"><?php $hidden(); ?><input type="hidden" name="operation" value="save"><input type="hidden" name="draft" value="<?= e($draftId) ?>"><div class="wc-stack"><?= Ui::button('Einstellungen speichern','','secondary','check',['type'=>'submit']) ?><?= Ui::button('Vorschau verwerfen','/system/settings/tenant-operations?tenant='.$tenant.'&area='.$area,'secondary','close') ?></div></form>
 </div></section>
 <?php else: ?>
@@ -42,16 +42,13 @@ $historyValues=static function(array $values)use($area):array{
 <?php $hidden(); ?><input type="hidden" name="operation" value="preview">
 <?php if($area==='mail'): ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Versandsystem und Absender</h2></header><div class="wc-section__body wc-form-grid">
-<?php foreach(Mail::FIELDS as $key=>$field): ?><div>
-<?php if(in_array($key,['transport','smtp_encryption'],true)): ?><label class="wc-field__label" for="mail-<?= e($key) ?>"><?= e($field[0]) ?></label><?= Ui::dropdown('values['.$key.']',$key==='transport'?Mail::TRANSPORTS:['tls'=>'STARTTLS','ssl'=>'SSL/TLS'],$panel['values'][$key],'mail-'.$key,['disabled'=>!$write]) ?>
+<?php foreach(Mail::FIELDS as $key=>$field): if(str_starts_with($key,'smtp_'))continue; ?><div>
+<?php if($key==='transport'): ?><label class="wc-field__label" for="mail-<?= e($key) ?>"><?= e($field[0]) ?></label><?= Ui::dropdown('values['.$key.']',Mail::formTransports($panel['values']['transport']),$panel['values'][$key],'mail-'.$key,['disabled'=>!$write]) ?>
 <?php else: ?><?= Ui::textField('values['.$key.']',$field[0],$panel['values'][$key],['disabled'=>!$write,'maxlength'=>190,'autocomplete'=>'off']) ?><?php endif; ?>
 </div><?php endforeach; ?>
 </div></section>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Zugang und Verbindungsstatus</h2></header><div class="wc-section__body wc-stack wc-stack--vertical">
-<?= Ui::badge($panel['hasPassword']?'SMTP-Kennwort hinterlegt':'Kein SMTP-Kennwort hinterlegt','neutral') ?>
 <?= Ui::badge($panel['m365']['connected']?'Microsoft verbunden: '.$panel['m365']['connected_email']:($panel['m365']['has_client_secret']?'Microsoft Client Secret hinterlegt':'Microsoft nicht verbunden'),$panel['m365']['connected']?'success':'neutral') ?>
-<?= Ui::textField('smtp_password','Neues SMTP-Kennwort','',['type'=>'password','autocomplete'=>'new-password','maxlength'=>4096,'disabled'=>!$write],'Leer lassen behält das Kennwort. Ein Wechsel von Server, Port, Verschlüsselung, Benutzername oder Versandsystem entfernt es, sofern kein neues eingegeben wird.') ?>
-<?= Ui::checkbox('clear_password','SMTP-Kennwort entfernen',false,'1','',['disabled'=>!$write]) ?>
 <?= Ui::textField('m365_client_secret','Neues Microsoft Client Secret','',['type'=>'password','autocomplete'=>'new-password','maxlength'=>4096,'disabled'=>!$write],'Den Secret-Wert eingeben, nicht die Secret-ID. Leer lassen behält das vorhandene Secret.') ?>
 <?= Ui::checkbox('clear_m365_client_secret','Microsoft Client Secret und Verbindung entfernen',false,'1','',['disabled'=>!$write]) ?>
 <p class="wc-field__help">Kennwörter, Client Secret und Tokens werden mandanten- und zweckgebunden verschlüsselt, nie angezeigt und nie kopiert. Rücksprungadresse für Microsoft Entra: <code><?= e($panel['m365']['redirect_uri']) ?></code>. Das verbundene Konto muss der Absenderadresse entsprechen.</p>

@@ -21,6 +21,8 @@ Diese Datei fasst die zentralen grafischen und gestalterischen Vorgaben aus `_do
 
 ## Grundsatz
 
+Bei jeder Umstellung – einschließlich Mandantenfähigkeit, Migrationen, Refactorings, Sicherheits- und Backendänderungen – bleibt das bestehende Design unverändert. Eine Designänderung ist dabei nur zulässig, wenn sie notwendig ist und der Nutzer sie vor der Umsetzung ausdrücklich genehmigt hat. Technische Notwendigkeit und die Angleichung an das Designsystem ersetzen diese Genehmigung nicht. Vor einer Ausnahme sind Ursache, betroffene Ansichten, konkreter Änderungsumfang und vorgeschlagene Lösung zu erläutern. Layout, Navigation, Beschriftungen, sichtbare Informationen und Bedienabläufe bleiben bis zur genehmigten Änderung erhalten.
+
 Neue Oberflächen werden nicht isoliert gestaltet. Zuerst ist zu prüfen, welche globale Komponente, welches Token oder welche bestehende Seitenstruktur verwendet werden kann.
 
 Verbindliche SOLL-Referenzen fuer Adminoberflaechen:
@@ -33,7 +35,7 @@ Die interne Musterseite `/admin/settings/design-patterns` uebersetzt diese
 Referenzen in benannte, wiederverwendbare UI-Elemente.
 
 - Neue UI-Komponenten verwenden bevorzugt `wc-*`.
-- Bestehende `w-*`- und UIkit-Komponenten bleiben kompatibel, sollen aber bei fachlichen Änderungen schrittweise an das globale Design-System angeglichen werden.
+- Bestehende `w-*`- und UIkit-Komponenten bleiben kompatibel. Eine sichtbare Angleichung an das globale Design-System erfolgt nur im Rahmen ausdrücklich beauftragter Oberflächenänderungen; bei Umstellungen gilt der vorstehende Bestandsschutz.
 - Neue Inline-Styles, neue Einzel-Hexfarben und seitenlokale Sonderlösungen sind zu vermeiden.
 - Bedienoberflächen müssen auch mit langen echten Daten, vielen Einträgen und auf mobilen Geräten funktionieren.
 - Farbe darf nie der einzige Statusindikator sein.

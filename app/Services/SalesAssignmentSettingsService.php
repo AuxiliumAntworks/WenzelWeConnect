@@ -22,6 +22,7 @@ final class SalesAssignmentSettingsService
     }
     public static function allows(PDO $pdo,int $userId): bool
     {
+        if(\App\Auth\SysadminAccess::allows($pdo,$userId))return true;
         if($userId<1 || !in_array($userId,self::config($pdo)['user_ids'],true))return false;
         $stmt=$pdo->prepare("SELECT id FROM users WHERE id=:id AND status='active'");
         $stmt->execute([':id'=>$userId]);return (bool)$stmt->fetchColumn();

@@ -16,6 +16,7 @@ contactTestSettings([SalesAssignmentSettingsService::CONFIG_KEY=>'{}']);
 
 $_SESSION=['user_id'=>101];
 orderingAssertSame(true,SalesAssignmentPolicy::canManage(),'Real Sysadmin role must grant rights without a configured user list.');
+orderingAssertSame(true,SalesAssignmentSettingsService::allows($pdo,101),'Request review must use the same global Sysadmin authority.');
 CustomerOfferContactService::save($pdo,10,['default_processor_contact_id'=>1,'default_sales_contact_id'=>8],SalesAssignmentPolicy::canManage(),101);
 orderingAssertSame(8,SalesAssignmentService::customerSalesId($pdo,10),'Sysadmin must replace an existing customer sales contact.');
 CustomerOfferContactService::save($pdo,10,['default_processor_contact_id'=>1,'default_sales_contact_id'=>0],SalesAssignmentPolicy::canManage(),101);
@@ -47,6 +48,10 @@ orderingAssertSame(false,SalesAssignmentPolicy::canManage(),'No session must rem
 $_SESSION=['user_id'=>101];
 $pdo->exec("UPDATE roles SET code='legacy',name='Sysadmin' WHERE id=4");
 orderingAssertSame(true,SalesAssignmentPolicy::canManage(),'Legacy Sysadmin role names must use the central Auth rule.');
+$pdo->exec("UPDATE users SET status='locked' WHERE id=101");
+orderingAssertSame(false,SalesAssignmentSettingsService::allows($pdo,101),'Locked Sysadmin must not retain request-review rights.');
+$pdo->exec("UPDATE users SET status='active' WHERE id=101");
 $pdo->exec('DELETE FROM user_roles WHERE user_id=101 AND role_id=4');
 orderingAssertSame(false,SalesAssignmentPolicy::canManage(),'Removing the Sysadmin role must revoke the exception immediately.');
+orderingAssertSame(false,SalesAssignmentSettingsService::allows($pdo,101),'Request review must observe role revocation.');
 echo "sales assignment sysadmin test passed\n";

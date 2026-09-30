@@ -21,6 +21,27 @@ final class TenantMailCatalog
         'm365_client_id'=>['Microsoft-Anwendungs-ID',''],
     ];
     public static function defaults():array{return array_map(static fn($f)=>$f[1],self::FIELDS);}
+    /** SMTP cannot be newly selected; existing profiles must not change on unrelated saves. */
+    public static function formTransports(string $current): array
+    {
+        $options = self::TRANSPORTS;
+        unset($options['smtp']);
+        if ($current === 'smtp') {
+            $options = ['smtp'=>'Bestehenden Versandweg beibehalten'] + $options;
+        }
+        return $options;
+    }
+
+    /** Restore only omitted SMTP fields from the authorized, revision-checked tenant panel. */
+    public static function withStoredSmtpValues(array $input, array $stored): array
+    {
+        foreach (self::FIELDS as $key => $_) {
+            if (str_starts_with($key, 'smtp_') && !array_key_exists($key, $input)) {
+                $input[$key] = $stored[$key];
+            }
+        }
+        return $input;
+    }
     public static function validate(array $v):array
     {
         if(array_diff(array_keys(self::FIELDS),array_keys($v))||array_diff(array_keys($v),array_keys(self::FIELDS)))throw new InvalidArgumentException('Unvollständige Maileinstellungen.');

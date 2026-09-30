@@ -27,11 +27,45 @@ final class TenantTenderDocuments
     public function listing(int $actor,int $tenant,int $tender): array
     {
         $this->authorize($actor,$tenant,$tender);
-        $s=$this->pdo->prepare('SELECT id,original_name,document_group,size_bytes,version_no,created_at,(SELECT previous_document_id FROM tenant_tender_document_versions v WHERE v.document_id=tender_documents.id) AS previous_id,(SELECT document_id FROM tenant_tender_document_versions v WHERE v.previous_document_id=tender_documents.id) AS successor_id FROM tender_documents WHERE tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=tender_documents.id) ORDER BY id DESC');$s->execute([$tender]);return $s->fetchAll(PDO::FETCH_ASSOC);
+        $s=$this->pdo->prepare('SELECT id,original_name,document_group,size_bytes,version_no,created_at,note,(SELECT previous_document_id FROM tenant_tender_document_versions v WHERE v.document_id=tender_documents.id) AS previous_id,(SELECT document_id FROM tenant_tender_document_versions v WHERE v.previous_document_id=tender_documents.id) AS successor_id FROM tender_documents WHERE tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=tender_documents.id) ORDER BY id DESC');$s->execute([$tender]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
     public function store(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $group,string $bytes,int $previous=0,string $versionExpected=''): int
     {
         return $this->persist($actor,$tenant,$tender,$expected,$request,$name,$group,$bytes,$previous,$versionExpected,true);
+    }
+    /** Restore the existing multi-file form as one atomic, replay-safe upload. */
+    public function storeBatch(int $actor,int $tenant,int $tender,string $expected,string $request,string $group,array $files,string $note): array
+    {
+        if(!preg_match('/^[a-f0-9]{32}$/D',$request)||!$files||count($files)>20||mb_strlen($note)>10000||!mb_check_encoding($note,'UTF-8'))throw new InvalidArgumentException('Bitte 1 bis 20 Dateien und eine Notiz mit maximal 10000 Zeichen übermitteln.');
+        $manifest=[];$total=0;
+        foreach($files as $file){
+            if(!is_array($file)||!is_string($file['name']??null)||!is_string($file['bytes']??null))throw new InvalidArgumentException('Ungültiger Upload.');
+            $total+=strlen($file['bytes']);
+            if($total>64*1024*1024)throw new InvalidArgumentException('Die ausgewählten Dateien dürfen zusammen maximal 64 MiB groß sein.');
+            $manifest[]=[$file['name'],hash('sha256',$file['bytes'])];
+        }
+        $payload=hash('sha256',json_encode([$expected,$group,$note,$manifest],JSON_THROW_ON_ERROR));
+        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
+        try{
+            $this->authorize($actor,$tenant,$tender,true);
+            $s=$this->pdo->prepare("SELECT metadata_json FROM tender_activity_log WHERE tender_id=? AND actor_user_id=? AND event_type='documents.uploaded' ORDER BY id DESC");$s->execute([$tender,$actor]);
+            foreach($s->fetchAll(PDO::FETCH_COLUMN) as $json){
+                $prior=json_decode($json,true);
+                if(($prior['request']??null)===$request){
+                    if(($prior['tenant']??null)!==$tenant||($prior['payload']??null)!==$payload)throw new PermissionConflict('Dieses Uploadformular wurde bereits anders verwendet.');
+                    $this->pdo->commit();return $prior['document_ids'];
+                }
+            }
+            $ids=[];
+            foreach(array_values($files) as $index=>$file){
+                $key=substr(hash('sha256','tender-document-batch:'.$request.':'.$index),0,32);
+                $id=$this->persist($actor,$tenant,$tender,$expected,$key,$file['name'],$group,$file['bytes'],0,'',false);
+                $this->pdo->prepare('UPDATE tender_documents SET note=? WHERE id=? AND tender_id=?')->execute([$note,$id,$tender]);$ids[]=$id;
+            }
+            $metadata=json_encode(['tenant'=>$tenant,'request'=>$request,'payload'=>$payload,'document_ids'=>$ids],JSON_THROW_ON_ERROR);
+            $this->pdo->prepare('INSERT INTO tender_activity_log(tender_id,actor_user_id,event_type,message,metadata_json,created_at) VALUES(?,?,?,?,?,NOW())')->execute([$tender,$actor,'documents.uploaded',count($ids).' Dokument(e) hochgeladen',$metadata]);
+            $this->pdo->commit();return $ids;
+        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();$this->cleanupUnreferencedUploads();throw $error;}
     }
     /** Caller owns commit/rollback and must run cleanupUnreferencedUploads after rollback. */
     public function storeReplyUpload(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $bytes): int

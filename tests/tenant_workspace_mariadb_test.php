@@ -37,6 +37,7 @@ $database = 'weconnect_workspace_test_'.bin2hex(random_bytes(6));
 $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');$pdo->exec("CREATE TABLE users(id INT UNSIGNED PRIMARY KEY,status VARCHAR(20)) ENGINE=InnoDB");$pdo->exec("INSERT INTO users VALUES(1,'active'),(2,'active'),(3,'locked')");
+    require __DIR__.'/support/tenant_administration_global_roles.php';
     foreach(['tenant-foundation.sql','tenant-workspace.sql','tenant-domains.sql','tenant-shared-entry-domains.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     $pdo->exec('UPDATE app_tenants SET access_enabled=1');
     $pdo->exec("INSERT INTO user_tenant_memberships(user_id,tenant_id,status) VALUES(1,1,'active'),(1,2,'active'),(1,3,'active'),(2,1,'active'),(3,1,'active')");

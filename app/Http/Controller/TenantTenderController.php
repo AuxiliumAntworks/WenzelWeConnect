@@ -50,9 +50,24 @@ final class TenantTenderController extends AbstractController
                 if($edit)throw new \DomainException('Dieser Stand benötigt den Freigabe-, Abgabe- oder Ergebnisablauf und ist hier nicht bearbeitbar.');
             }
             if($action==='show'){
-                $canDocuments=false;try{(new \App\Tenancy\TenantTenderDocuments(Database::pdo(),dirname(__DIR__,3)))->authorize($actor,$tenant,$id);$canDocuments=true;}catch(\DomainException){}
-                $customer=$service->customer($actor,$tenant,(int)$row['customer_id']);
-                return $this->render('tenancy/tender-detail',compact('tenant','id','row','customer','canWrite','statuses','canDocuments'));
+                $salesPotential=\App\Services\TenderSalesPotentialService::canView()&&\App\Services\TenderSalesPotentialService::ready(Database::pdo());
+                $detail=(new \App\Tenancy\TenantTenderDetail(Database::pdo()))->page($actor,$tenant,$id,$salesPotential);
+                $canUploadDocuments=false;$documentUploadFields=[];
+                if($canWrite&&$detail['canDocuments']){
+                    try{
+                        (new \App\Tenancy\TenantTenderDocuments(Database::pdo(),dirname(__DIR__,3)))->authorize($actor,$tenant,$id,true);
+                        $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+                        $documentUploadFields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision,'type'=>'tender_document_batch','subject'=>$id,'expected'=>TenantTenderWorkspace::version($row),'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
+                        $canUploadDocuments=true;
+                    }catch(\DomainException){}
+                }
+                $canEditNotes=Auth::can('tenders.edit')&&!Auth::isViewAsActive()&&!Auth::isImpersonating()&&$service->allowed($actor,$tenant,3);
+                $noteFields=$canEditNotes?TenantTenderNoteController::fields($actor,$tenant,$revision,$id,0,''):[];
+                if($canEditNotes){
+                    $notes=new \App\Tenancy\TenantTenderNotes(Database::pdo(),\App\Services\TenderDocumentService::storageRoot());
+                    foreach($detail['tenderNotes'] as &$noteRow){$full=$notes->note($actor,$tenant,(int)$noteRow['id']);$noteRow['form_fields']=TenantTenderNoteController::fields($actor,$tenant,$revision,$id,(int)$noteRow['id'],\App\Tenancy\TenantTenderNotes::version($full));}unset($noteRow);
+                }
+                return $this->render('tenancy/tender-detail',$detail+compact('canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields'));
             }
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
                 \csrf_check();

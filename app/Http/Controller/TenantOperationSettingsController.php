@@ -37,7 +37,8 @@ final class TenantOperationSettingsController extends AbstractController
                     if($area==='mail') {
                         if(!is_string($_POST['smtp_password']??''))throw new InvalidArgumentException('Ungültiges Kennwort.');
                         foreach(['m365_client_secret'] as $key)if(!is_string($_POST[$key]??''))throw new InvalidArgumentException('Ungültiger Microsoft-Zugang.');
-                        $proposal=$service->proposeMail($actor,$tenant,$_POST['values'],$_POST['smtp_password']??'',isset($_POST['clear_password']),$_POST['m365_client_secret']??'',isset($_POST['clear_m365_client_secret']));
+                        $values=\App\Tenancy\TenantMailCatalog::withStoredSmtpValues($_POST['values'],$panel['values']);
+                        $proposal=$service->proposeMail($actor,$tenant,$values,$_POST['smtp_password']??'',isset($_POST['clear_password']),$_POST['m365_client_secret']??'',isset($_POST['clear_m365_client_secret']));
                     }else $proposal=$service->proposeNumbers($actor,$tenant,$_POST['values']);
                 }else throw new InvalidArgumentException('Unbekannte Aktion.');
                 $draftId=bin2hex(random_bytes(16));$_SESSION['tenant_operation_drafts'][$draftId]=['actor'=>$actor,'tenant'=>$tenant,'area'=>$area,'expected'=>$panel['version'],'proposal'=>$proposal,'expires'=>time()+3600];

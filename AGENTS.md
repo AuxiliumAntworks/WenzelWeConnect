@@ -1,7 +1,17 @@
 # Repository-Anweisungen
 
+## Globale Sysadmin-Berechtigung
+
+- Ein aktiver globaler Sysadmin hat generell Vollzugriff auf alle Bereiche, Funktionen und Datensätze aller Mandanten. Zusätzliche Einzelrechte, Mandantenmitgliedschaften, Verwaltungsdelegationen, Objektzuordnungen oder persönliche Verweigerungen dürfen diesen Zugriff nicht einschränken. Das gilt auch für neue Funktionen.
+- Die gemeinsame Live-Prüfung `App\Auth\SysadminAccess` verwenden; `Auth::isSysadmin()` und `TenantAdministrationAuthority` bauen darauf auf. Bei SQL-basierten Datenfiltern die globale Berechtigung im selben Abfragestand berücksichtigen. Keine fest hinterlegten Benutzer-IDs, dauerhaften Hilfsgrants oder automatisch angelegten Mitgliedschaften.
+- Kontoaktivität und Rollenentzug bei jedem Zugriff prüfen, beim Schreiben innerhalb der Transaktion erneut. Superadmin und andere Rollen erhalten durch diese Regel keine zusätzlichen Rechte.
+- Vollzugriff betrifft Berechtigungen. Anmeldung/Geräteprüfung, bewusst gewählte Rollenansicht/Impersonation, CSRF, signierte Formulare, gültige Mandanten-/Datensatzbezüge, technische Betriebsfreigaben sowie fachliche Zustands-, Freigabe- und Integritätsprüfungen bleiben wirksam. Der Sysadmin darf jeden freigegebenen Bereich im passenden Kontext verwenden und alle Mandanten administrieren; technisch abgeschaltete Abläufe werden dadurch nicht automatisch aktiviert.
+- Neue oder geänderte Zugriffspfade mit Sysadmin ohne Einzelgrant/Mitgliedschaft, normalem Benutzer, gesperrtem Konto und Rollenentzug absichern. Anzeige, direkter Aufruf und Speichern müssen dieselbe Regel verwenden.
+
 ## Änderungsumfang und Bestandsschutz
 
+- Bei jeder Umstellung – einschließlich Mandantenfähigkeit, Migrationen, Refactorings, Sicherheits- und Backendänderungen – bleibt das bestehende Design unverändert. Eine Designänderung ist dabei nur zulässig, wenn sie notwendig ist und der Nutzer sie vor der Umsetzung ausdrücklich genehmigt hat. Technische Notwendigkeit allein ist keine Genehmigung.
+- Vor einer solchen Ausnahme Ursache, betroffene Ansichten, konkreten Änderungsumfang und vorgeschlagene Lösung erläutern; bis zur ausdrücklichen Genehmigung keine Designänderung umsetzen. Dies gilt auch für Angleichungen an das Designsystem. Bestehendes Layout, Navigation, Beschriftungen, sichtbare Informationen und Bedienabläufe erhalten.
 - Bestehende Funktionen, Navigation, Einstellungen und Abläufe erhalten. Nur die vom Nutzer ausdrücklich beauftragten Änderungen durchführen.
 - Keine beiläufigen Umbauten, Umbenennungen, Verschiebungen oder Entfernungen bestehender Funktionen oder Menüpunkte.
 - Für Änderungen außerhalb des beauftragten Umfangs vorher nachfragen. Architekturregeln sind kein Auftrag für zusätzliche fachliche oder visuelle Umbauten.

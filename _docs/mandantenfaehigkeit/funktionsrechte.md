@@ -26,6 +26,8 @@ Die Zahlen dürfen nicht addiert werden, um eine Anzahl unabhängiger Rechte zu 
 
 ## Verbindliche Trennung von Datenstufe und Aktionsrecht
 
+**Übergeordnete Regel vom 30.09.2026:** Aktive globale Sysadmins erhalten alle Berechtigungen ohne gesonderte Mitgliedschaft, Delegation, Einzelrechte oder Objektzuordnung; persönliche Verweigerungen schränken diese Rolle nicht ein. Die gemeinsame Live-Autorität `App\Auth\SysadminAccess` gilt auch für SQL-Datenfilter. Technische Betriebsfreigaben, gültige Mandanten-/Objektbezüge und fachliche Ablaufbedingungen bleiben erforderlich. Einzelheiten und Bereitstellung: [Globale Sysadmin-Regel](../../_manual/07-sicherheit-und-notfall.md#globale-sysadmin-regel). Die nachfolgenden Regeln zur rollen- und benutzerbezogenen Rechteauflösung gelten für Benutzer ohne diese globale Autorität.
+
 Eine Erlaubnis setzt den passenden Mandanten-/Objektkontext, einen aktiven Benutzer, eine zulässige Mitgliedschaft oder ausdrücklich vorgesehene Freigabe, das aktivierte Modul und das **konkrete Aktionsrecht** voraus. Bestehende Freigabe-, Status-, Verantwortlichkeits- und Integrationsprüfungen gelten zusätzlich.
 
 - Info/Lesen/Schreiben beschreibt den **Datenumfang**. Schreiben umfasst Info und Lesen innerhalb dieses Umfangs.
@@ -117,7 +119,7 @@ Jeder durch Semikolon getrennte Eintrag ist fachlich gesondert zu beurteilen. De
 | Postfächer / Microsoft | Verbindung herstellen; trennen; Postfach hinzufügen; entfernen; ändern; Standardpostfach wählen; Standardabsender wählen. Tatsächliche Microsoft-Sende-/Postfachberechtigungen bleiben zusätzlich erforderlich |
 | Ausschreibungen | Liste/Detail ansehen; anlegen; bearbeiten; löschen; Freigabeansicht öffnen; Freigabe senden; Kundenlink zum genehmigten Paket anlegen; Linkhistorie ansehen; Kundenlink begründet widerrufen; Zugangsdaten offenlegen; Anfrage erstellen; ändern; erneut senden; löschen; Anfrageergebnis erfassen; Nachricht senden; Anfragedokumente ändern; Erinnerung speichern; löschen |
 | Ausschreibungsdokumente | Hochladen; im Portal hochladen; einzeln herunterladen; Gruppe herunterladen; löschen; Nachrichtenanhang herunterladen; Ergebnisdokument-Versand vorbereiten; Ergebnisdokumente versenden |
-| Ausschreibungsnotizen | Erstellen; bearbeiten; aktualisieren; löschen; Notizbild hochladen; Notizbild anzeigen. Keine automatische Mitfreigabe bei fremden Ausschreibungsdokumentrechten |
+| Ausschreibungsnotizen | Erstellen; bearbeiten; aktualisieren; löschen; Notizbild hochladen; Notizbild anzeigen. Keine automatische Mitfreigabe bei fremden Ausschreibungsdokumentrechten. Lokal seit 30.09.2026 an konfigurierbare `tenders`-Datenrechte angebunden: Lesen/Bildabruf ab 2, Schreiben/Upload ab 3 plus bestehende HTTP-Rechte; keine festen Rollennamen. Separate Einzelaktionsrechte sind damit noch nicht eingeführt. Aktiver globaler Sysadmin gemäß gemeinsamer Live-Prüfung; technische Freigaben bleiben erforderlich |
 | Ausschreibungsportale | Portale anzeigen/verwalten; zugehörige Kunden abrufen; Portal-Anmeldung öffnen; Zugangsdaten offenlegen. Geheimnisse anzeigen ist ein eigenes besonders begrenztes Recht |
 | Ausschreibungsanalyse | Auswertung ansehen; Kategorien auswerten/exportieren; Kundenauswertung exportieren |
 | Newsletter | Kampagne erstellen/bearbeiten; Vorschau; Test senden; Versand einreihen; Warteschlange verarbeiten; Fortschritt sehen; Versand abbrechen; abgebrochene Kampagne duplizieren; löschen; erneut an Systemkontakt senden; Rückmeldung speichern; Kundenanlage aus Rückmeldung vorbereiten; Kundenpräsentation vorbereiten |

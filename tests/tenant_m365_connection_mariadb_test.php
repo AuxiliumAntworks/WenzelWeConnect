@@ -21,6 +21,7 @@ $user=posix_getpwuid($uid)['name'];$pdo=new PDO('mysql:unix_socket='.$runtime.'/
 $db='weconnect_tenant_m365_'.bin2hex(random_bytes(5));$pdo->exec('CREATE DATABASE `'.$db.'` CHARACTER SET utf8mb4');
 try{
     $pdo->exec('USE `'.$db.'`');$pdo->exec("CREATE TABLE users(id INT UNSIGNED PRIMARY KEY,status VARCHAR(20)) ENGINE=InnoDB");$pdo->exec("INSERT INTO users VALUES(1,'active')");
+    require __DIR__.'/support/tenant_administration_global_roles.php';
     foreach(['tenant-foundation.sql','tenant-domains.sql','tenant-operation-settings.sql','tenant-mail-m365-connections.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     $pdo->exec('UPDATE app_tenants SET access_enabled=1');$defaults=App\Tenancy\TenantMailCatalog::defaults();
     foreach([1,2] as $tenant){$pdo->prepare('INSERT INTO tenant_mail_settings(tenant_id,values_json) VALUES(?,?)')->execute([$tenant,json_encode($defaults,JSON_THROW_ON_ERROR)]);$pdo->prepare("INSERT INTO tenant_operation_permissions VALUES(1,?,'mail',1)")->execute([$tenant]);}

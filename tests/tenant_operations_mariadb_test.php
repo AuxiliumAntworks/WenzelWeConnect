@@ -38,6 +38,7 @@ $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');
     $pdo->exec("CREATE TABLE users(id INT UNSIGNED PRIMARY KEY,status VARCHAR(20)) ENGINE=InnoDB");$pdo->exec("INSERT INTO users VALUES(1,'active'),(2,'active'),(3,'locked')");
+    require __DIR__.'/support/tenant_administration_global_roles.php';
     foreach(['tenant-foundation.sql','tenant-domains.sql','tenant-operation-settings.sql','tenant-mail-m365-connections.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     $pdo->exec('UPDATE app_tenants SET access_enabled=1');
     $pdo->exec('CREATE TABLE offers(offer_number VARCHAR(100) UNIQUE)');$pdo->exec('CREATE TABLE customers(main_customer_number VARCHAR(100) UNIQUE)');$pdo->exec('CREATE TABLE cooperation_agreements(agreement_number VARCHAR(100) UNIQUE)');
@@ -52,6 +53,50 @@ try {
     $_ENV['TENANT_MAIL_KEY']='base64:'.base64_encode(random_bytes(32));$_ENV['APP_ENV']='local';
     $service=new App\Tenancy\TenantOperationSettings($pdo);
     $fails=static function(callable $fn,string $class):void{try{$fn();}catch(Throwable $e){repairAssert($e instanceof $class,'Unexpected '.$e::class.': '.$e->getMessage());return;}throw new RuntimeException('Expected '.$class);};
+    // Sysadmins administer numbering without persistent grants or memberships.
+    $pdo->exec("INSERT INTO users VALUES(4,'active'),(5,'active'),(6,'locked'),(7,'disabled'),(8,'active'),(9,'active')");
+    $pdo->exec("INSERT INTO roles VALUES(1,'sysadmin','System'),(2,'legacy','SYSADMIN'),(3,'superadmin','Superadmin'),(4,'admin','Admin')");
+    $pdo->exec('INSERT INTO user_roles VALUES(4,1),(5,2),(6,1),(7,1),(8,3),(9,4)');
+    foreach([4,5] as $actor) {
+        $contexts=$service->contexts($actor,'numbering');
+        repairAssert(array_map('intval',array_column($contexts,'id'))===[1,2,3],'Sysadmin has no numbering contexts without a grant');
+        repairAssert(array_map('intval',array_column($contexts,'can_write'))===[1,1,1],'Sysadmin numbering is not writable');
+        $service->authorize($actor,1,'numbering',true);
+        $fails(fn()=>$service->authorize($actor,99999,'numbering',true),DomainException::class);
+        repairAssert(count($service->contexts($actor,'mail'))===3,'Sysadmin mail contexts missing');
+        $service->authorize($actor,1,'mail',true);
+        $fails(fn()=>$service->authorize($actor,1,'unknown'),InvalidArgumentException::class);
+    }
+    foreach([2,6,7,8,9] as $actor) {
+        repairAssert($service->contexts($actor,'numbering')===[],'Unauthorized actor has numbering contexts');
+        $fails(fn()=>$service->load($actor,1,'numbering'),DomainException::class);
+    }
+    $pdo->exec("INSERT INTO tenant_operation_permissions VALUES(2,1,'numbering',0),(6,1,'numbering',1)");
+    $service->load(2,1,'numbering');
+    $fails(fn()=>$service->authorize(2,1,'numbering',true),DomainException::class);
+    $fails(fn()=>$service->authorize(6,1,'numbering',true),DomainException::class);
+    $pdo->exec('UPDATE app_tenants SET access_enabled=0 WHERE id=2');
+    $before=$service->load(4,2,'numbering');$values=$before['values'];
+    foreach($values as &$row)unset($row['next_value']);unset($row);
+    $values['offers']['format']='{prefix}{yyyy}-{number:5}';
+    $draft=$service->proposeNumbers(4,2,$values);
+    $service->save(4,2,'numbering',$before['version'],$draft);
+    $after=$service->load(4,2,'numbering');
+    repairAssert($after['values']['offers']['format']===$values['offers']['format'],'Sysadmin change not saved');
+    repairAssert(array_column($after['values'],'next_value')===array_column($before['values'],'next_value'),'Sysadmin changed counters');
+    repairAssert((int)$pdo->query('SELECT actor_id FROM tenant_operation_audit ORDER BY id DESC LIMIT 1')->fetchColumn()===4,'Sysadmin audit missing');
+    repairAssert((int)$pdo->query('SELECT access_enabled FROM app_tenants WHERE id=2')->fetchColumn()===0,'Administration enabled tenant');
+    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM user_tenant_memberships WHERE user_id IN(4,5)')->fetchColumn()===0,'Administration created memberships');
+    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_operation_permissions WHERE user_id IN(4,5)')->fetchColumn()===0,'Administration created permanent grants');
+    $fails(fn()=>$service->save(4,2,'numbering',$before['version'],$draft),App\Tenancy\PermissionConflict::class);
+    $pdo->exec('DELETE FROM user_roles WHERE user_id=4');
+    repairAssert($service->contexts(4,'numbering')===[],'Revoked Sysadmin retained numbering contexts');
+    $fails(fn()=>$service->save(4,2,'numbering',$after['version'],$draft),DomainException::class);
+    repairAssert(!$pdo->inTransaction(),'Denied save retained transaction');
+    repairAssert($service->load(5,2,'numbering')['values']===$after['values'],'Denied save changed settings');
+    $values['offers']['format']=$before['values']['offers']['format'];
+    $service->save(5,2,'numbering',$after['version'],$service->proposeNumbers(5,2,$values));
+    $pdo->exec('UPDATE app_tenants SET access_enabled=1 WHERE id=2');
     $fails(fn()=>$service->load(2,1,'mail'),DomainException::class);$fails(fn()=>$service->load(3,1,'mail'),DomainException::class);$fails(fn()=>$service->proposeCopy(2,2),DomainException::class);
     $mail=$defaults;$mail['transport']='smtp';$mail['from_email']='sender@example.invalid';$mail['smtp_host']='smtp.example.invalid';$mail['smtp_username']='user';
     $proposal=$service->proposeMail(1,1,$mail,'synthetic-secret-1');$service->save(1,1,'mail','0',$proposal);
@@ -105,5 +150,15 @@ try {
     $pending=$service->proposeCopy(1,2);$pdo->exec("DELETE FROM tenant_operation_permissions WHERE user_id=1 AND tenant_id=1 AND area='mail'");
     $fails(fn()=>$service->save(1,2,'mail','1',$pending),DomainException::class);
     $pdo->exec('UPDATE app_tenants SET access_enabled=0 WHERE id=2');$fails(fn()=>App\Tenancy\TenantNumberService::reserve($pdo,2,'offers'),RuntimeException::class);
+    // The global rule also applies to mail writes/copies, without a separate mail grant.
+    $mailPanel=$service->load(5,1,'mail');
+    $mailDraft=$service->proposeMail(5,1,array_replace($mailPanel['values'],['from_name'=>'Global Sysadmin']));
+    $service->save(5,1,'mail',$mailPanel['version'],$mailDraft);
+    repairAssert($service->load(5,1,'mail')['values']['from_name']==='Global Sysadmin','Sysadmin mail write denied');
+    repairAssert($service->load(5,2,'mail')['canCopy'],'Sysadmin source copy denied');
+    $mailTarget=$service->load(5,2,'mail');$mailCopy=$service->proposeCopy(5,2);
+    $pdo->exec('DELETE FROM user_roles WHERE user_id=5');
+    $fails(fn()=>$service->save(5,2,'mail',$mailTarget['version'],$mailCopy),DomainException::class);
+    repairAssert(!$pdo->inTransaction(),'Revoked Sysadmin mail save retained transaction');
     echo "Tenant operations: mail copy/credential isolation, permissions/revocation, audit rollback, local send block, separate counters, collision checks, prefix conflict and transaction rollback passed.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`');}

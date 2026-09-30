@@ -1,5 +1,7 @@
 # Wenzel: Rollen-Funktions-Matrix Angebote
 
+> **Übergeordnete Festlegung vom 30.09.2026:** Aktive globale Sysadmins besitzen generell Vollzugriff ohne Mandantenmitgliedschaft, Einzelrechte oder Objektzuordnung. Frühere Aussagen dieses historischen Erhebungsstands über einen fehlenden Sysadmin-Bypass oder gesonderte Sysadmin-Delegation sind damit ersetzt. Technische Betriebsfreigaben und fachliche Bedingungen bleiben bestehen; Superadmin erhält keine zusätzliche Mandantenautorität. Siehe [globale Sysadmin-Regel](../../_manual/07-sicherheit-und-notfall.md#globale-sysadmin-regel).
+
 Stand: 17.09.2026 · **Aktionsstandards aller fünf Fachrollen bestätigt; lokale Auswertung implementiert, operative Durchsetzung noch offen.**
 
 ## Zweck und Belegstand

@@ -150,18 +150,30 @@ final class MailSettingsController extends AbstractController
                 $save('offer_mail_m365_tenant_hint', trim((string)($_POST['offer_mail_m365_tenant_hint'] ?? 'common')), 'text', 'Microsoft 365 Tenant-ID', 'Tenant-ID oder common.');
                 $save('offer_mail_m365_connected_email', trim((string)($_POST['offer_mail_m365_connected_email'] ?? '')), 'email', 'Verbundenes Microsoft-Konto', 'Vorbereitung für User-Login.');
                 $save('offer_mail_test_mode', isset($_POST['offer_mail_test_mode']) ? '1' : '0', 'boolean', 'Mail-Testmodus', 'Kennzeichnung für Testbetrieb.');
-                $save('offer_mail_smtp_host', trim((string)($_POST['offer_mail_smtp_host'] ?? '')), 'text', 'SMTP-Host', 'Host des SMTP-Servers.');
-                $save('offer_mail_smtp_port', trim((string)($_POST['offer_mail_smtp_port'] ?? '587')), 'number', 'SMTP-Port', 'Typisch: 587 für STARTTLS, 465 für SSL.');
-                $save('offer_mail_smtp_encryption', (string)($_POST['offer_mail_smtp_encryption'] ?? 'tls'), 'select', 'SMTP-Verschlüsselung', 'none, tls oder ssl.');
-                $save('offer_mail_smtp_username', trim((string)($_POST['offer_mail_smtp_username'] ?? '')), 'text', 'SMTP-Benutzername', 'Benutzername für SMTP AUTH.');
+                if (array_key_exists('offer_mail_smtp_host', $_POST)) {
+                    $save('offer_mail_smtp_host', trim((string)($_POST['offer_mail_smtp_host'] ?? '')), 'text', 'SMTP-Host', 'Host des SMTP-Servers.');
+                }
+                if (array_key_exists('offer_mail_smtp_port', $_POST)) {
+                    $save('offer_mail_smtp_port', trim((string)($_POST['offer_mail_smtp_port'] ?? '587')), 'number', 'SMTP-Port', 'Typisch: 587 für STARTTLS, 465 für SSL.');
+                }
+                if (array_key_exists('offer_mail_smtp_encryption', $_POST)) {
+                    $save('offer_mail_smtp_encryption', (string)($_POST['offer_mail_smtp_encryption'] ?? 'tls'), 'select', 'SMTP-Verschlüsselung', 'none, tls oder ssl.');
+                }
+                if (array_key_exists('offer_mail_smtp_username', $_POST)) {
+                    $save('offer_mail_smtp_username', trim((string)($_POST['offer_mail_smtp_username'] ?? '')), 'text', 'SMTP-Benutzername', 'Benutzername für SMTP AUTH.');
+                }
                 $postedSmtpPassword = (string)($_POST['offer_mail_smtp_password'] ?? '');
                 if ($postedSmtpPassword !== '') {
                     $save('offer_mail_smtp_password', $postedSmtpPassword, 'password', 'SMTP-Passwort', 'Passwort/App-Passwort für SMTP AUTH.');
-                } elseif (\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_password', '') === '') {
+                } elseif (array_key_exists('offer_mail_smtp_password', $_POST) && \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_smtp_password', '') === '') {
                     $save('offer_mail_smtp_password', '', 'password', 'SMTP-Passwort', 'Passwort/App-Passwort für SMTP AUTH.');
                 }
-                $save('offer_mail_smtp_helo', trim((string)($_POST['offer_mail_smtp_helo'] ?? 'wenzel.auxilium.at')), 'text', 'SMTP-HELO/EHLO', 'Domain für SMTP HELO/EHLO.');
-                $save('offer_mail_smtp_timeout', trim((string)($_POST['offer_mail_smtp_timeout'] ?? '20')), 'number', 'SMTP-Timeout', 'Timeout in Sekunden.');
+                if (array_key_exists('offer_mail_smtp_helo', $_POST)) {
+                    $save('offer_mail_smtp_helo', trim((string)($_POST['offer_mail_smtp_helo'] ?? 'wenzel.auxilium.at')), 'text', 'SMTP-HELO/EHLO', 'Domain für SMTP HELO/EHLO.');
+                }
+                if (array_key_exists('offer_mail_smtp_timeout', $_POST)) {
+                    $save('offer_mail_smtp_timeout', trim((string)($_POST['offer_mail_smtp_timeout'] ?? '20')), 'number', 'SMTP-Timeout', 'Timeout in Sekunden.');
+                }
                 $save('tender_final_documents_link_valid_days', (string)max(1, min(365, (int)($_POST['tender_final_documents_link_valid_days'] ?? 14))), 'number', 'Ausschreibung Ergebnisdokumente Linkgültigkeit', 'Gültigkeitsdauer der signierten Downloadlinks für Ergebnisdokumente in Tagen.');
                 Audit::log('offer.mail_settings.updated', current_user_id(), 'offer_settings', 'mail');
                 if ($mailSettingsAction === 'test_smtp_connection') {

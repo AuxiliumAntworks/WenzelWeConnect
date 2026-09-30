@@ -12,6 +12,11 @@ final class TenantLoginAccess
         if (!TenantWorkspace::enabled()) { return true; }
         $host=$server['HTTP_HOST']??null;
         if ($actor<=0 || !is_string($host) || $host==='') { return false; }
+        // Administration must remain reachable before any operational workspace is ready.
+        // This does not activate a workspace or accept unregistered/forged hosts.
+        if(\App\Auth\SysadminAccess::allows($pdo,$actor)) {
+            return TenantDomain::tenants($host,\App\Core\Env::get('APP_ENV')==='local',$pdo)!==[];
+        }
         return (new TenantWorkspace($pdo,$host))->available($actor)!==[];
     }
 

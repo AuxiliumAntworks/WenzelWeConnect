@@ -1,0 +1,29 @@
+/* Existing tender approval recipient cards, now backed by authorized tenant users. */
+.w-tender-approval-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--wc-gap-field);
+}
+.w-tender-approval-option {
+    display: flex;
+    gap: var(--wc-gap-field);
+    align-items: flex-start;
+    min-width: 0;
+    border: 1px solid var(--wc-color-border);
+    border-radius: var(--wc-radius-sm);
+    background: var(--wc-color-surface);
+    padding: var(--wc-gap-field);
+    cursor: pointer;
+}
+.w-tender-approval-option input { margin-top: var(--wc-space-1); flex-shrink: 0; }
+.w-tender-approval-option > span { min-width: 0; }
+.w-tender-approval-option strong { display: block; color: var(--wc-color-dark); line-height: var(--wc-line-height-tight); }
+.w-tender-approval-option span { display: block; color: var(--wc-color-text-muted); font-size: var(--wc-font-size-sm); overflow-wrap: anywhere; }
+.w-tender-approval-option em { display: block; color: var(--wc-color-text-muted); font-size: var(--wc-font-size-xs); font-style: normal; margin-top: var(--wc-space-1); }
+.w-tender-approval-option:hover,
+.w-tender-approval-option:has(input:checked) { background: var(--wc-color-record-highlight); border-color: var(--wc-color-record-accent); }
+.w-tender-approval-option:focus-within { box-shadow: var(--wc-focus-ring); }
+[data-tender-approval-summary] > div { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+    .w-tender-approval-grid { grid-template-columns: minmax(0, 1fr); }
+}

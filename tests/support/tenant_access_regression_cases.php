@@ -3,7 +3,10 @@ function editorjs_plain_text(string $value): string { return $value; }
 $pdo->exec('DELETE FROM tenant_user_action_overrides');
 $_ENV['TENANT_WORKSPACE_UI']='1'; $_ENV['TENANT_PERMISSION_UI']='0';
 $_SERVER['HTTP_HOST']='127.0.0.1:8088';
-$_SESSION=['user_id'=>1,'2fa_passed'=>true]; $_GET=['tenant'=>$w];
+// Real Auth now requires a still-active device credential outside trusted networks.
+$pdo->exec('CREATE TABLE user_webauthn_credentials(id INT PRIMARY KEY,user_id INT,revoked_at DATETIME NULL)');
+$pdo->exec('INSERT INTO user_webauthn_credentials VALUES(1,1,NULL)');
+$_SESSION=['user_id'=>1,'2fa_passed'=>true,'device_credential_id'=>1]; $_GET=['tenant'=>$w];
 $workspace=new App\Tenancy\TenantWorkspace($pdo);
 $state=$workspace->state(1,$_SESSION); $workspace->select(1,$w,$state['revision'],$_SESSION);
 // Exercise the controller with a minimal view, independently of permission-admin UI.
