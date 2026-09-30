@@ -3,16 +3,16 @@ declare(strict_types=1);
 namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{OfferReadMode,TenantCustomerRelation,TenantTenderRequestHistory};
+use App\Tenancy\{TenantTenderMode,TenantCustomerRelation,TenantTenderRequestHistory};
 final class TenantTenderRequestHistoryController extends AbstractController
 {
     public function index(): string
     {
-        if(!OfferReadMode::enabled()){http_response_code(404);return '';}
+        if(!TenantTenderMode::enabled()){http_response_code(404);return '';}
         header('Cache-Control: no-store');
         try{
             Auth::requireLogin();Auth::requirePermission('tenders.view');
-            ['actor'=>$actor,'tenant'=>$tenant]=TenantCustomerRelation::context(Database::pdo());
+            ['actor'=>$actor,'tenant'=>$tenant]=TenantCustomerRelation::tenderContext(Database::pdo());
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);$request=filter_var($_GET['request']??null,FILTER_VALIDATE_INT);$page=filter_var($_GET['page']??1,FILTER_VALIDATE_INT);
             if(!$id||$id<1||!$request||$page===false)throw new \InvalidArgumentException('Ungültiger Historienbezug.');
             $result=(new TenantTenderRequestHistory(Database::pdo()))->page($actor,$tenant,$id,$request,$page);

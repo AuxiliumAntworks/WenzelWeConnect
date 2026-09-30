@@ -17,6 +17,9 @@ final class UserInvitationService
         $stmt->execute([':id'=>$userId]);
         $user = $stmt->fetch();
         if (!$user) { throw new RuntimeException('Benutzer wurde nicht gefunden.'); }
+        if (!empty($user['deleted_at']) || !in_array((string)($user['status'] ?? ''), ['active', 'invited'], true)) {
+            throw new RuntimeException('Gesperrte oder deaktivierte Benutzer können nicht eingeladen werden.');
+        }
         $email = trim((string)($user['email'] ?? ''));
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Benutzer hat keine gültige E-Mail-Adresse.'); }
 
@@ -29,11 +32,7 @@ final class UserInvitationService
         $pdo->prepare('INSERT INTO user_invitation_tokens (user_id, token_hash, created_by, expires_at, sent_at, created_at, updated_at) VALUES (:uid,:hash,:created_by,:expires_at,NOW(),NOW(),NOW())')
             ->execute([':uid'=>$userId, ':hash'=>$tokenHash, ':created_by'=>$actorId, ':expires_at'=>$expiresAt]);
 
-        if ((string)($user['status'] ?? '') !== 'active') {
-            $pdo->prepare('UPDATE users SET status="invited", force_password_change=1, updated_at=NOW() WHERE id=:id')->execute([':id'=>$userId]);
-        } else {
-            $pdo->prepare('UPDATE users SET force_password_change=1, updated_at=NOW() WHERE id=:id')->execute([':id'=>$userId]);
-        }
+        $pdo->prepare('UPDATE users SET force_password_change=0, updated_at=NOW() WHERE id=:id')->execute([':id'=>$userId]);
 
         $link = \App\Services\ApplicationUrlService::absoluteAdmin($server, '/system/login/invite?token=' . rawurlencode($rawToken));
         $subject = \App\Services\UserInvitationTemplateService::subject($pdo, $user);

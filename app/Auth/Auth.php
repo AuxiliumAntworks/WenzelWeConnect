@@ -3,6 +3,7 @@ namespace App\Auth;
 
 use App\Core\Database;
 use App\Services\BrowserTestAccessService;
+use App\Services\TrustedNetworkService;
 
 final class Auth
 {
@@ -39,10 +40,17 @@ final class Auth
     {
         $credentialId = $_SESSION['device_credential_id'] ?? null;
         if ($credentialId === null) {
-            return true;
+            // The existing explicit, short-lived browser test access remains separate.
+            if (!empty($_SESSION['browser_test_access_id'])) {
+                return BrowserTestAccessService::sessionStillValid($_SESSION, $_SERVER);
+            }
+            // Re-evaluate the current network: a former office login is no bypass outside it.
+            $clientIp = TrustedNetworkService::resolveClientIp($_SERVER);
+            return $clientIp !== '' && TrustedNetworkService::isTrusted($clientIp);
         }
+        $credentialUserId = self::impersonationOriginUserId() ?? (int)($_SESSION['user_id'] ?? 0);
         $stmt = Database::pdo()->prepare('SELECT 1 FROM user_webauthn_credentials WHERE id = :id AND user_id = :uid AND revoked_at IS NULL LIMIT 1');
-        $stmt->execute([':id' => (int)$credentialId, ':uid' => (int)($_SESSION['user_id'] ?? 0)]);
+        $stmt->execute([':id' => (int)$credentialId, ':uid' => $credentialUserId]);
         return (bool)$stmt->fetchColumn();
     }
 
@@ -64,7 +72,7 @@ final class Auth
             }
         }
         $target = $deviceRevoked
-            ? '/system/login/?device_error=' . rawurlencode('Dieses Gerät wurde von einem Administrator gesperrt. Bitte erneut anmelden.')
+            ? '/system/login/?device_error=' . rawurlencode('Eine gültige Geräte-Bestätigung ist erforderlich. Bitte erneut anmelden.')
             : '/system/login';
         header('Location: ' . $target);
         exit;

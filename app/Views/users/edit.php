@@ -11,21 +11,12 @@ use App\Auth\Auth;
     foreach (array_values(array_unique($loadWarnings)) as $message) {
         echo '<div class="uk-alert-warning" uk-alert>'.e($message).'</div>';
     }
+    if ($id > 0 && !empty($_GET['created'])) {
+        echo '<div class="uk-alert-success" uk-alert>Benutzer angelegt. Im Bereich „Geräte“ kann jetzt ein Registrierungslink erzeugt werden.</div>';
+    }
     if ($targetIsDeleted) {
         echo '<div class="uk-alert-warning" uk-alert><strong>Gelöschter oder deaktivierter Benutzer.</strong> Superadmins können die Stammdaten bearbeiten. Mit dem Status „aktiv“ wird ein nur deaktiviertes Konto wieder aktiviert; ein technisch soft-gelöschtes Konto bleibt gelöscht.</div>';
     }
-    if ($id > 0) {
-        $totpConfigured = trim((string)($u['two_factor_secret_encrypted'] ?? '')) !== '';
-        echo '<div class="uk-alert-primary" uk-alert><strong>2FA eingerichtet:</strong> '.($totpConfigured ? 'ja' : 'nein').'<br><span class="w-small">Bestehende TOTP-Secrets werden aus Sicherheitsgründen nicht angezeigt.</span></div>';
-    }
-    if ($totpSetupNotice !== null && trim((string)($totpSetupNotice['secret'] ?? '')) !== '') {
-        echo '<div class="uk-alert-warning" uk-alert><strong>Neuer TOTP-Secret - nur jetzt sichtbar.</strong><br>Bitte direkt in der Authenticator-App einrichten und danach diese Seite nicht erneut laden.<div class="uk-margin-small-top"><code>'.e((string)$totpSetupNotice['secret']).'</code></div>';
-        if (trim((string)($totpSetupNotice['uri'] ?? '')) !== '') {
-            echo '<details class="uk-margin-small-top"><summary>Authenticator-URI anzeigen</summary><code style="white-space:normal;word-break:break-all">'.e((string)$totpSetupNotice['uri']).'</code></details>';
-        }
-        echo '</div>';
-    }
-
     if (trim((string)($u['first_name'] ?? '')) === '' && trim((string)($u['last_name'] ?? '')) === '' && trim((string)($u['name'] ?? '')) !== '') {
         $userNameParts = \App\Services\PersonNameService::parts((string)$u['name']);
         $u['first_name'] = $userNameParts['first_name'];
@@ -65,7 +56,7 @@ use App\Auth\Auth;
         echo '<div class="uk-width-1-2@m"><div class="uk-alert-warning uk-margin-remove" uk-alert>Die Ansprechpartner-Verknüpfung ist in diesem Datenbankstand nicht verfügbar.</div></div>';
     }
 
-    echo '<div class="uk-width-1-2@m"><label>Passwort '.($id > 0 ? 'neu setzen' : '').'</label><input class="uk-input" type="password" name="password" autocomplete="new-password"'.($id > 0 ? '' : ' required').'></div>';
+    echo '<div class="uk-width-1-2@m"><div class="uk-alert-primary uk-margin-remove" uk-alert><strong>Anmeldung über Microsoft 365 (O365)</strong><br>Ein separates WeConnect-Passwort ist nicht erforderlich. Die Benutzer-E-Mail muss dem freigegebenen Microsoft-365-Konto entsprechen.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status">';
     $userStatusChoices = ['active'=>'aktiv','invited'=>'eingeladen','locked'=>'gesperrt','disabled'=>'gelöscht / deaktiviert'];
     if ($targetIsDeleted && in_array((string)($u['status'] ?? ''), ['archived', 'deleted'], true)) {
@@ -76,14 +67,9 @@ use App\Auth\Auth;
     }
     echo '</select></div>';
 
-    $totpConfigured = trim((string)($u['two_factor_secret_encrypted'] ?? '')) !== '';
-    echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="two_factor_enabled"'.checked(!empty($u['two_factor_enabled'])).'> 2FA aktiv</label>';
-    echo ' &nbsp; <label><input class="uk-checkbox" type="checkbox" name="reset_totp"> 2FA zurücksetzen</label><div class="w-small w-muted uk-margin-small-top">2FA eingerichtet: '.($totpConfigured ? 'ja' : 'nein').'. Beim Zurücksetzen wird ein neuer Secret erzeugt und nur einmalig nach dem Speichern angezeigt.</div>';
-    echo '<label class="uk-margin-small-top uk-display-block"><input class="uk-checkbox" type="checkbox" name="device_pairing_required"'.checked(!empty($u['device_pairing_required'])).'> Geräte-Authentifizierung erforderlich (zusätzlich zum Login muss ein registriertes Gerät bestätigt werden)</label>';
-    if (!empty($u['device_pairing_required']) && $id > 0) {
-        if (!$hasActiveDevice) {
-            echo '<div class="w-small" style="color:#d63638">Achtung: Für diesen Benutzer ist noch kein Gerät registriert. Der Login ist erst nach einer Geräte-Registrierung (siehe unten) wieder möglich.</div>';
-        }
+    echo '<div class="uk-width-1-1"><div class="uk-alert-primary uk-margin-remove" uk-alert><strong>Geräte-Authentifizierung ist Pflicht.</strong><br>Außerhalb des Firmennetzwerks muss jeder Benutzer ein registriertes Gerät bestätigen. Im freigegebenen Firmennetzwerk entfällt diese Prüfung. Eine zusätzliche TOTP-2FA ist nicht erforderlich.</div>';
+    if ($id > 0 && !$hasActiveDevice) {
+        echo '<div class="uk-alert-warning" uk-alert>Für diesen Benutzer ist noch kein Gerät registriert. Für die Anmeldung außerhalb des Firmennetzwerks zuerst einen Registrierungslink im Bereich „Geräte“ erzeugen und auf dem Zielgerät öffnen.</div>';
     }
     echo '</div>';
 
@@ -147,8 +133,8 @@ use App\Auth\Auth;
         }
 
         echo '<form method="post" class="uk-margin-top uk-grid-small uk-flex-bottom" uk-grid>'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="create_device_invite">';
-        echo '<div class="uk-width-expand"><label>Bezeichnung (optional, z. B. "iPhone Werner")</label><input class="uk-input" name="device_label" maxlength="150" onkeydown="if(event.key===\'Enter\'){event.preventDefault();}"></div>';
-        echo '<div class="uk-width-auto"><button class="uk-button uk-button-default" type="submit">Einladungslink erzeugen</button></div>';
+        echo '<div class="uk-width-1-1 uk-width-expand@m"><label>Bezeichnung (optional, z. B. "iPhone Werner")</label><input class="uk-input" name="device_label" maxlength="150" onkeydown="if(event.key===\'Enter\'){event.preventDefault();}"></div>';
+        echo '<div class="uk-width-1-1 uk-width-auto@m"><button class="uk-button uk-button-default" type="submit">Einladungslink erzeugen</button></div>';
         echo '</form></div>';
     }
 

@@ -42,7 +42,7 @@ foreach([
     'Erstellt',
     'date(\'d.m.Y\', strtotime((string)$row[\'created_at\']))',
     'w-tender-list-item__title',
-    'App\\Views\\PaginationRenderer::render($_GET, (string)($_SERVER[\'REQUEST_URI\'] ?? \'\'), $pagination)',
+    'App\\Views\\PaginationRenderer::render($paginationQuery, (string)($_SERVER[\'REQUEST_URI\'] ?? \'\'), $pagination)',
     'Frist, Bearbeitungsstand und Zuständigkeit auf einen Blick',
     'w-tender-list-item__people',
     'w-tender-list-item signal-<?= \\e($signal) ?>',

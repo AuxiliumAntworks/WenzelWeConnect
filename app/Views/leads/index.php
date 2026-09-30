@@ -150,7 +150,7 @@ $leadPeriodMeta = [
                     <th>Datum / Wiedervorlage</th>
                     <th>Lead</th>
                     <th>Kunde / Angebot</th>
-                    <th>Verantwortlich</th>
+                    <th scope="col" title="Verantwortlich">Verant.</th>
                     <th>Status</th>
                     <th class="uk-text-right">Aktionen</th>
                 </tr>
@@ -207,7 +207,7 @@ $leadPeriodMeta = [
                             ]) ?>
                         <?php else: ?>—<?php endif; ?>
                     </td>
-                    <td><?= Ui::badge(\App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode), $statusVariant) ?></td>
+                    <td class="uk-text-nowrap"><?= Ui::badge(\App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode), $statusVariant) ?></td>
                     <td>
                         <div class="w-lead-list-actions">
                             <div class="w-lead-list-actions__primary">

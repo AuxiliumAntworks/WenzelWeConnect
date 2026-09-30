@@ -7,7 +7,6 @@ use Throwable;
 use RuntimeException;
 use App\Core\DatabaseSchema;
 use App\Core\Audit;
-use App\Auth\Totp;
 
 final class UserAccountEditorService
 {
@@ -130,7 +129,7 @@ final class UserAccountEditorService
     $u = [
         'username'=>'', 'email'=>'', 'reply_to_email'=>'', 'send_as_email'=>'',
         'send_as_name'=>'', 'name'=>'', 'first_name'=>'', 'last_name'=>'', 'signature_text'=>'', 'status'=>'active',
-        'two_factor_enabled'=>1, 'device_pairing_required'=>0,
+        'two_factor_enabled'=>0, 'device_pairing_required'=>1,
         'two_factor_secret_encrypted'=>null, 'wenzel_contact_id'=>null,
     ];
     $userRoles = [];
@@ -245,7 +244,6 @@ final class UserAccountEditorService
         $firstName = trim((string)($input['first_name'] ?? ''));
         $lastName = trim((string)($input['last_name'] ?? ''));
         $name = \App\Services\PersonNameService::display($firstName, $lastName, trim((string)($input['name'] ?? '')));
-        $password = (string)($input['password'] ?? '');
         $status = (string)($input['status'] ?? 'active');
         $allowedUserStatuses = ['active','invited','locked','disabled'];
         $currentUserStatus = strtolower(trim((string)($u['status'] ?? '')));
@@ -267,8 +265,8 @@ final class UserAccountEditorService
             'send_as_name'=>trim((string)($input['send_as_name'] ?? '')),
             'signature_text'=>trim((string)($input['signature_text'] ?? '')),
             'status'=>$status,
-            'two_factor_enabled'=>isset($input['two_factor_enabled']) ? 1 : 0,
-            'device_pairing_required'=>isset($input['device_pairing_required']) ? 1 : 0,
+            'two_factor_enabled'=>0,
+            'device_pairing_required'=>1,
             'wenzel_contact_id'=>($hasContactLink && (int)($input['wenzel_contact_id'] ?? 0) > 0) ? (int)$input['wenzel_contact_id'] : null,
         ]);
         $userRoles = array_values(array_unique(array_filter(array_map('intval', (array)($input['roles'] ?? [])))));
@@ -310,27 +308,12 @@ final class UserAccountEditorService
                 $formErrors[] = 'Die E-Mail-Adresse konnte nicht auf bestehende Benutzer geprüft werden.';
             }
         }
-        if ($id <= 0 && $password === '') { $formErrors[] = 'Für einen neuen Benutzer ist ein Passwort erforderlich.'; }
         foreach (['reply_to_email'=>'Reply-To-Adresse', 'send_as_email'=>'Senden-als-Adresse'] as $field => $label) {
             $value = trim((string)($u[$field] ?? ''));
             if ($value !== '' && !filter_var($value, FILTER_VALIDATE_EMAIL)) { $formErrors[] = $label.' ist keine gültige E-Mail-Adresse.'; }
         }
 
         if (!$formErrors) {
-            $resetTotp = isset($input['reset_totp']);
-            $currentSecret = (string)($u['two_factor_secret_encrypted'] ?? '');
-            $totpSetup = null;
-            if ($resetTotp || $id <= 0 || (!empty($u['two_factor_enabled']) && $currentSecret === '')) {
-                $totpSetup = Totp::createSecret($email);
-                $secret = Totp::encryptSecret((string)$totpSetup['secret']);
-            } else {
-                // Auch ein noch nicht migrierter Bestandswert wird beim nächsten
-                // Speichern des Benutzers opportunistisch verschlüsselt.
-                $secret = $currentSecret !== ''
-                    ? Totp::encryptSecret(Totp::decryptSecret($currentSecret))
-                    : null;
-            }
-
             try {
                 $pdo->beginTransaction();
 
@@ -349,15 +332,15 @@ final class UserAccountEditorService
                     $setValue('first_name', $firstName);
                     $setValue('last_name', $lastName);
                     $setValue('status', $status);
-                    $setValue('two_factor_enabled', isset($input['two_factor_enabled']) ? 1 : 0);
-                    $setValue('device_pairing_required', isset($input['device_pairing_required']) ? 1 : 0);
-                    $setValue('two_factor_secret_encrypted', $secret);
+                    $setValue('two_factor_enabled', 0);
+                    $setValue('force_two_factor_setup', 0);
+                    $setValue('force_password_change', 0);
+                    $setValue('device_pairing_required', 1);
                     $setValue('reply_to_email', \App\Services\MailAddressService::validOrEmpty((string)$u['reply_to_email']) ?: null);
                     $setValue('send_as_email', \App\Services\MailAddressService::validOrEmpty((string)$u['send_as_email']) ?: null);
                     $setValue('send_as_name', trim((string)$u['send_as_name']) ?: null);
                     $setValue('signature_text', (string)$u['signature_text']);
                     $setValue('wenzel_contact_id', $u['wenzel_contact_id']);
-                    if ($password !== '') { $setValue('password_hash', password_hash($password, PASSWORD_DEFAULT)); }
                     if (isset($userColumns['updated_at'])) { $sets[] = 'updated_at=NOW()'; }
                     if (!$sets) { throw new RuntimeException('Keine beschreibbaren Benutzerspalten gefunden.'); }
                     $pdo->prepare('UPDATE users SET '.implode(', ', $sets).' WHERE id=:id')->execute($params);
@@ -377,17 +360,19 @@ final class UserAccountEditorService
                     $addValue('name', $name);
                     $addValue('first_name', $firstName);
                     $addValue('last_name', $lastName);
-                    $addValue('password_hash', password_hash($password, PASSWORD_DEFAULT));
+                    // Legacy NOT NULL column: no usable or distributed local credential.
+                    $addValue('password_hash', password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT));
+                    $addValue('force_password_change', 0);
                     $addValue('status', $status);
-                    $addValue('two_factor_enabled', isset($input['two_factor_enabled']) ? 1 : 0);
-                    $addValue('two_factor_secret_encrypted', $secret);
-                    $addValue('device_pairing_required', isset($input['device_pairing_required']) ? 1 : 0);
+                    $addValue('two_factor_enabled', 0);
+                    $addValue('force_two_factor_setup', 0);
+                    $addValue('two_factor_secret_encrypted', null);
+                    $addValue('device_pairing_required', 1);
                     $addValue('reply_to_email', \App\Services\MailAddressService::validOrEmpty((string)$u['reply_to_email']) ?: null);
                     $addValue('send_as_email', \App\Services\MailAddressService::validOrEmpty((string)$u['send_as_email']) ?: null);
                     $addValue('send_as_name', trim((string)$u['send_as_name']) ?: null);
                     $addValue('signature_text', (string)$u['signature_text']);
                     $addValue('wenzel_contact_id', $u['wenzel_contact_id']);
-                    if (isset($userColumns['two_factor_confirmed_at'])) { $insert[] = 'two_factor_confirmed_at'; $values[] = 'NOW()'; }
                     if (isset($userColumns['created_at'])) { $insert[] = 'created_at'; $values[] = 'NOW()'; }
                     if (isset($userColumns['updated_at'])) { $insert[] = 'updated_at'; $values[] = 'NOW()'; }
                     foreach (['username','email','name','password_hash'] as $requiredColumn) {
@@ -441,18 +426,8 @@ final class UserAccountEditorService
                     );
                 }
                 Audit::log('user.saved', $actorId, 'user', (string)$id);
-                if ($resetTotp && $id > 0) {
-                    Audit::log('user.2fa_reset', $actorId, 'user', (string)$id);
-                }
-                if ($totpSetup !== null && $id > 0) {
-                    $state['user_totp_setup'] = [
-                        'user_id' => $id,
-                        'secret' => (string)($totpSetup['secret'] ?? ''),
-                        'uri' => (string)($totpSetup['uri'] ?? ''),
-                        'reason' => $resetTotp ? 'reset' : 'created',
-                        'shown_at' => time(),
-                    ];
-                    return ['redirect'=>'/system/users/edit?id='.$id.'&totp_setup=1'];
+                if ((int)($input['id'] ?? 0) <= 0) {
+                    return ['redirect'=>'/system/users/edit?id='.$id.'&created=1'];
                 }
                 $remainsDeleted = $targetHasDeletedAt || in_array($status, ['disabled', 'archived', 'deleted'], true);
                 return ['redirect'=>'/system/users?'.($remainsDeleted && $isSuperadmin ? 'status=deleted&' : '').'saved=1'];
@@ -469,11 +444,7 @@ final class UserAccountEditorService
         }
     }
 
-    $totpSetupNotice = null;
-    if ($id > 0 && isset($state['user_totp_setup']) && is_array($state['user_totp_setup']) && (int)($state['user_totp_setup']['user_id'] ?? 0) === $id) {
-        $totpSetupNotice = $state['user_totp_setup'];
-        unset($state['user_totp_setup']);
-    }
+    unset($state['user_totp_setup']);
 
     return ['data'=>get_defined_vars()];
     }

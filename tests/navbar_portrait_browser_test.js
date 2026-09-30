@@ -132,6 +132,31 @@ const {chromium} = require('playwright');
     await page.locator('#wc-workspace-pins').waitFor({state:'visible'});
     assert.equal(await page.locator('#wc-workspace-pins').evaluate(el => el === document.activeElement), true, 'Desk receives focus after closing drawer');
     await page.locator('[data-workspace-close]').click();
+    // The tenant header is wider while the desk is visible. Closing it must
+    // align the actual navigation controls with the content edge immediately.
+    for (const width of [1920, 2560]) {
+      await page.setViewportSize({width, height:1080});
+      await page.goto('http://navbar.test/fixture?tenant_switch=1&workspace=1');
+      await page.locator('#wc-workspace-pins').waitFor({state:'visible'});
+      const nav = page.locator('.w-top > .w-container');
+      const openBox = await nav.boundingBox();
+      for (const closeVia of ['button', 'toggle', 'escape']) {
+        if (closeVia === 'button') await page.locator('[data-workspace-close]').click();
+        else if (closeVia === 'toggle') await page.locator('[data-nav-workspace]').click();
+        else await page.keyboard.press('Escape');
+        await page.locator('#wc-workspace-pins').waitFor({state:'hidden'});
+        const main = await page.locator('main.w-container').boundingBox();
+        const closedBox = await nav.boundingBox();
+        assert.equal(closedBox.x, main.x, 'Logo keeps the shared left edge');
+        assert.equal(closedBox.width, main.width, 'Closed desk aligns navigation to page width');
+        assert.ok(closedBox.width < openBox.width, 'Navigation moves left after closing desk');
+        assert.equal(await page.locator('[data-nav-workspace]').getAttribute('aria-expanded'), 'false');
+        assert.equal(await page.locator('#draft').inputValue(), 'Entwurf erhalten');
+        await page.locator('[data-nav-workspace]').click();
+        await page.locator('#wc-workspace-pins').waitFor({state:'visible'});
+        assert.equal((await nav.boundingBox()).width, openBox.width, 'Reopening restores wide tenant navigation');
+      }
+    }
     assert.deepEqual(errors, []);
     console.log('Navbar portrait: real logo, no overlap, touch targets, settings, user/tenant menus and drawer at 320–600px passed');
   } finally {

@@ -16,7 +16,7 @@ final class TenantWorkspace
         $codes=$neutral?[]:TenantDomain::tenants($host,false,$this->pdo);
         return ['neutral'=>$neutral,'codes'=>$codes,'key'=>hash('sha256',$host.'|'.($neutral?'local-neutral':implode(',', $codes)))];
     }
-    public static function enabled():bool{return Env::get('APP_ENV')==='local'&&Env::get('TENANT_WORKSPACE_UI')==='1';}
+    public static function enabled():bool{return Env::get('TENANT_WORKSPACE_UI')==='1';}
     public function available(int $actor):array
     {
         return $this->availableInDomain($actor,$this->domainContext());

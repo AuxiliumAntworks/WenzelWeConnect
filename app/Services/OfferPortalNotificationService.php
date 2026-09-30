@@ -10,11 +10,15 @@ use App\Services\OfferSettingStore;
 final class OfferPortalNotificationService
 {
     public static function recipients(PDO $pdo, int $offerId, string $action = ''): array {
+        return self::resolveRecipients($pdo, $offerId, $action, false);
+    }
+
+    private static function resolveRecipients(PDO $pdo, int $offerId, string $action, bool $applyPreferences): array {
         $recipients = [];
-        $addEmail = static function(mixed $value) use (&$recipients): bool {
+        $addEmail = static function(mixed $value, int $contactId = 0) use (&$recipients): bool {
             $email = trim(is_scalar($value) ? (string)$value : '');
             if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) { return false; }
-            $recipients[mb_strtolower($email, 'UTF-8')] = $email;
+            $recipients[] = ['email'=>$email, 'contact_id'=>$contactId];
             return true;
         };
     
@@ -23,18 +27,18 @@ final class OfferPortalNotificationService
         $processorAdded = false;
         try {
             $processor = \App\Services\OfferContactAssignmentService::contactByRole($offerId, 'processor', $pdo);
-            $processorAdded = $addEmail($processor['email'] ?? '');
+            $processorAdded = $addEmail($processor['email'] ?? '', (int)($processor['id'] ?? 0));
         } catch (Throwable) {}
         if (!$processorAdded) {
             try {
                 $author = \App\Services\OfferContactDefaultService::authorContact($offerId);
-                $addEmail($author['email'] ?? '');
+                $addEmail($author['email'] ?? '', (int)($author['id'] ?? 0));
             } catch (Throwable) {}
         }
     
         try {
             $sales = \App\Services\OfferContactAssignmentService::contactByRole($offerId, 'sales', $pdo);
-            $addEmail($sales['email'] ?? '');
+            $addEmail($sales['email'] ?? '', (int)($sales['id'] ?? 0));
         } catch (Throwable) {}
     
         if ($action === 'accepted') {
@@ -46,12 +50,20 @@ final class OfferPortalNotificationService
                 // den angebotsbezogenen Disponenten aus den Ansprechpartnern.
                 if (!$dispatcherRows) {
                     foreach (\App\Services\OfferContactAssignmentService::contactsByRole($offerId, 'dispatcher', $pdo) as $dispatcher) {
-                        $addEmail($dispatcher['email'] ?? '');
+                        $addEmail($dispatcher['email'] ?? '', (int)($dispatcher['id'] ?? 0));
                     }
                 }
             } catch (Throwable $e) { error_log('Offer acceptance dispatcher recipient failed: '.$e->getMessage()); }
         }
-        return array_values($recipients);
+        $emails = [];
+        foreach ($recipients as $recipient) {
+            // Erst den zugeordneten Kontakt prüfen, danach gemeinsame Adressen
+            // deduplizieren. Ein Opt-out darf keinen Verfasser-Fallback auslösen.
+            $email = $recipient['email'];
+            if ($applyPreferences && !UserNotificationPreferenceService::allowsEmail($pdo, $email, 'offer_customer_response', $recipient['contact_id'])) { continue; }
+            $emails[mb_strtolower($email, 'UTF-8')] = $email;
+        }
+        return array_values($emails);
     }
 
     public static function actionLabel(string $action): string {
@@ -64,7 +76,7 @@ final class OfferPortalNotificationService
     }
 
     public static function notify(PDO $pdo, array $offer, string $action, string $reason, string $customerName, string $customerEmail, ?MailTransport $transport = null, array $server = []): void {
-        $recipients = self::recipients($pdo, (int)$offer['id'], $action);
+        $recipients = self::resolveRecipients($pdo, (int)$offer['id'], $action, true);
         if (!$recipients) { return; }
         $fromEmail = OfferSettingStore::get($pdo, 'offer_mail_from_email', 'angebote@wenzel-logistics.com');
         $fromName = OfferSettingStore::get($pdo, 'offer_mail_from_name', 'Wenzel Logistics');
@@ -90,7 +102,6 @@ final class OfferPortalNotificationService
         }
         $body .= "Direkt zum Angebot: " . \App\Services\ApplicationUrlService::publicBase($server) . '/system/offers/show?id=' . (int)$offer['id'] . "\n";
         foreach ($recipients as $to) {
-            if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'offer_customer_response')) { continue; }
             try { \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport); } catch (Throwable $e) { error_log('Offer portal notification failed: '.$e->getMessage()); }
         }
     }

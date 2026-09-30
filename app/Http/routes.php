@@ -469,6 +469,9 @@ $router->get('/system/settings/help', [SystemAdministrationController::class, 'h
 $router->post('/system/settings/help', [SystemAdministrationController::class, 'help'], 'system.view');
 $router->get('/system/settings/logging', [SystemAdministrationController::class, 'logging'], 'logging.view');
 $router->get('/system/settings/ai-request-log', [\App\Http\Controller\AiRequestLogController::class, 'index'], Router::SUPERADMIN);
+$router->get('/system/settings/mail-log', [\App\Http\Controller\MailLogController::class, 'index'], Router::SUPERADMIN);
+$router->get('/system/settings/mail-log/show', [\App\Http\Controller\MailLogController::class, 'show'], Router::SUPERADMIN);
+$router->get('/system/settings/mail-log/attachment', [\App\Http\Controller\MailLogController::class, 'attachment'], Router::SUPERADMIN);
 $router->post('/system/settings/logging', [SystemAdministrationController::class, 'logging'], 'logging.view');
 $router->get('/system/settings/improvement-suggestions', [SystemAdministrationController::class, 'improvementSuggestions'], 'settings.view');
 $router->get('/system/system', [SystemAdministrationController::class, 'status'], 'system.view');

@@ -38,6 +38,22 @@ Die Verbindungen dürfen bei Fehlersuche nicht verwechselt werden. Ein funktioni
 
 ## A. Microsoft Login und persönliche Verbindungen
 
+### Onboarding neuer Benutzer (ab 30.09.2026)
+
+1. Unter `/system/users/edit` Benutzername, Namen und die E-Mail des freigegebenen Microsoft-365-Kontos erfassen, Rollen und benötigte Mandantenzuordnungen vergeben. Es gibt kein WeConnect-Passwortfeld und keine zusätzliche TOTP-Einrichtung.
+2. Nach dem Anlegen öffnet sich der gespeicherte Benutzer. Im Bereich **Geräte** einen Registrierungslink erzeugen und sicher an den Benutzer übergeben. Auf dem vorgesehenen Gerät öffnen und den Passkey mit Face ID, Fingerabdruck oder Geräte-PIN registrieren. Weitere Geräte werden über denselben bestehenden administrativen Ablauf registriert.
+3. Bei Verwendung des Status **eingeladen** die Einladung aus der Benutzerliste senden. Der einmalige Aktivierungslink führt nach Bestätigung direkt zur Microsoft-365-Anmeldung. Bereits aktive Konten bleiben beim erneuten Einladen aktiv. Gesperrte, deaktivierte oder gelöschte Konten können durch Einladungen nicht freigeschaltet werden.
+4. Anmeldung außerhalb des Firmennetzwerks prüfen: Microsoft 365, anschließend Bestätigung eines registrierten Geräts. Ohne registriertes Gerät bleibt der externe Login gesperrt. Innerhalb einer aktiven Standort-IP-Regel entfällt die Geräteprüfung. Keine zusätzliche TOTP-Abfrage.
+
+Die Gerätepflicht gilt unabhängig vom früheren benutzerbezogenen `device_pairing_required`-Wert für alle normalen Anmeldungen, auch Bestandskonten. `two_factor_enabled` steuert den normalen Login nicht mehr. Beim Speichern werden die Kompatibilitätswerte auf Gerätepflicht=1 und TOTP=0 gesetzt; historische TOTP-Secrets werden weder angezeigt noch neu erzeugt. Die technisch noch erforderliche `password_hash`-Spalte erhält bei Neuanlage einen Hash eines zufälligen, nicht ausgegebenen Werts. Übermittelte alte Passwort-/TOTP-Felder oder ein ausgeschalteter Geräte-Schalter werden serverseitig ignoriert. Keine Datenbankmigration erforderlich.
+
+Die aktuelle Standort-IP-Freigabe wird für Sitzungen ohne Gerätebeleg bei jedem geschützten Aufruf erneut geprüft. Ein Wechsel aus dem Firmennetzwerk oder das Deaktivieren der IP-Regel erzwingt eine erneute Anmeldung mit Gerät. Widerrufene Geräte beenden weiterhin laufende Sitzungen. Berechtigte Benutzer-Impersonation prüft den Gerätebeleg des ursprünglichen Administrators. Der bereits vorhandene, ausdrücklich erzeugte und zeitlich/IP-gebundene **Browser-Testzugang** bleibt als gesonderter administrativer Testweg bestehen; seine Widerrufs- und Ablaufprüfungen bleiben erhalten.
+
+Einladungsmails verwenden die vorhandenen Vorlagen, Absender und Versandwege. Die beiden bisher ausgelieferten Standardformulierungen zum Passwortfestlegen werden beim Versand und im Vorlageneditor auf Microsoft 365 umgestellt; individuelle Begrüßungen und Abschlüsse bleiben erhalten. Freie, selbst formulierte Passwortanweisungen in eigenen Vorlagen unter `/system/settings/mail-templates` prüfen. Bereits versendete, noch gültige Einladungslinks öffnen ebenfalls die neue passwortlose Aktivierung. Es werden keine echten Einladungen automatisch versendet.
+
+Vor Bereitstellung registrierte Geräte für extern arbeitende Bestandsbenutzer und aktive Standort-IP-Regeln prüfen. Die Regel greift auch bei bestehenden Sitzungen ohne Gerätebeleg. Rollen, Mandantenzugriff, OAuth-Domainprüfung und CSRF bleiben unverändert. Die bestehenden technischen Passwort-/TOTP-Altendpunkte werden in diesem Arbeitspaket nicht vollständig entfernt; neue Standardanmeldungen erzeugen keine TOTP-Sitzung.
+
+
 ### Fehler 500 beim Öffnen der Microsoft-Login-Einstellungen
 
 Bei `/admin/system/oauth-login` wurde eine fehlende lokale PDO-Initialisierung in `SystemAdministrationController::oauthLogin()` behoben. Vor dem Aufbau von Kalenderverbindung, Webhook-URL und Einstellungssnapshot wird nun dieselbe Datenbankverbindung initialisiert und übergeben. Der frühere Fehler ließ sich als `Undefined variable $pdo` reproduzieren und konnte anschließend beim typisierten Serviceaufruf zum HTTP-500 führen.

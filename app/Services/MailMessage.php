@@ -18,6 +18,7 @@ final class MailMessage
         public readonly bool $html = false,
         public readonly array $attachments = [],
         public readonly string $format = 'text',
+        public readonly ?int $tenantId = null,
     ) {}
 
     public function mime(bool $includeBcc): array

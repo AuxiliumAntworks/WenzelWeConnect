@@ -3,16 +3,16 @@ declare(strict_types=1);
 namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{OfferReadMode,TenantCustomerRelation,TenantTenderApprovalInbox};
+use App\Tenancy\{TenantTenderMode,TenantCustomerRelation,TenantTenderApprovalInbox};
 final class TenantTenderApprovalInboxController extends AbstractController
 {
     public function index(): string
     {
-        if(!OfferReadMode::enabled()){http_response_code(404);return '';}
+        if(!TenantTenderMode::enabled()){http_response_code(404);return '';}
         header('Cache-Control: no-store');
         try{
             Auth::requireLogin();Auth::requirePermission('tenders.view');
-            ['actor'=>$actor,'tenant'=>$tenant]=TenantCustomerRelation::context(Database::pdo());
+            ['actor'=>$actor,'tenant'=>$tenant]=TenantCustomerRelation::tenderContext(Database::pdo());
             $q=$_GET['q']??'';$page=filter_var($_GET['page']??1,FILTER_VALIDATE_INT);
             if(!is_string($q)||$page===false)throw new \InvalidArgumentException('Ungültiger Freigabefilter.');
             $result=(new TenantTenderApprovalInbox(Database::pdo()))->page($actor,$tenant,$q,$page);

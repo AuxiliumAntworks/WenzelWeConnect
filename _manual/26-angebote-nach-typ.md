@@ -1,5 +1,11 @@
 # Angebote nach Typ und Erfolgsbilanz
 
+## Zonenmodell-Import in der Einstellungsnavigation
+
+Der separate Eintrag **Zonenmodell-Import** entfällt in der Einstellungsübersicht sowie im Desktop- und Mobilmenü. Fehlende Zonen werden weiterhin beim Erstellen des Angebots angelegt. Der gemeinsame `SettingsNavigationCatalog` steuert die Entfernung auch bei mandantenspezifischen Menüeinstellungen; die bestehende Importseite und ihre Berechtigungen bleiben erhalten.
+
+Bereitstellung: `app/Admin/SettingsNavigationCatalog.php` aktualisieren und geöffnete Seiten neu laden. Keine Migration oder Konfigurationsänderung. Lokal umgesetzt, noch nicht produktiv bereitgestellt.
+
 ## Kunden-Livesuche beim Erstellen einer Preisanfrage
 
 Unter `/system/offers/price-requests/create` bleibt der eingegebene Suchtext erhalten, auch wenn eine bestehende Kundenauswahl überschrieben wird. Eine Änderung der Suche löst die bisherige Kunden- und Ansprechpartner-Auswahl; Ansprechpartner sind nach der erneuten Kundenauswahl wieder verfügbar. Die Entfernen-Schaltfläche leert das Suchfeld weiterhin vollständig.

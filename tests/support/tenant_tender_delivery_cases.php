@@ -53,3 +53,4 @@ repairAssert($delivery->reconcile(1,$w,$failedTender,$failedId,'confirmed_failed
 $transport->fail=false;repairAssert($delivery->send(1,$w,$failedTender,$failedRound,$approval->version(1,$w,$failedTender),bin2hex(random_bytes(16)),1,'Replacement tender','Approved package')==='sent','Fresh send after confirmed failure blocked');
 $pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders.documents',0)");$blocked(fn()=>$delivery->history(1,$w,$deliveryTender),'Delivery history ignored revoked document access');$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND scope_code='tenders.documents'");
 echo "Tender mail delivery: approved ZIP, tenant sender/contact, durable attempt, automatic submission, replay, ambiguity block, explicit sent/failed reconciliation and fresh retry passed.\n";
+require __DIR__.'/tenant_tender_graph_delivery_cases.php';

@@ -4,7 +4,7 @@ namespace App\Http\Controller;
 
 use App\Core\Database;
 use App\Auth\Auth;
-use App\Tenancy\{OfferReadMode,TenantCustomerRelation,TenantTenderWorkspace,PermissionFormContext,PermissionConflict};
+use App\Tenancy\{TenantTenderMode,TenantCustomerRelation,TenantTenderWorkspace,PermissionFormContext,PermissionConflict};
 
 final class TenantTenderController extends AbstractController
 {
@@ -16,7 +16,7 @@ final class TenantTenderController extends AbstractController
     public function contacts(): string {return $this->dispatch('contacts');}
     private function dispatch(string $action): string
     {
-        if(!OfferReadMode::enabled()){
+        if(!TenantTenderMode::enabled()){
             if(in_array($action,['customers','contacts'],true)){http_response_code(404);return '';}
             $legacy=new TenderController();return (string)$legacy->{$action}();
         }
@@ -27,7 +27,7 @@ final class TenantTenderController extends AbstractController
             Auth::requireLogin();Auth::requirePermission('tenders.view');
             $write=in_array($action,['create','edit','customers','contacts'],true);
             if($write){Auth::requirePermission('tenders.edit');if(Auth::isViewAsActive()||Auth::isImpersonating())throw new \DomainException('Bearbeitung ist im Ansichtswechsel gesperrt.');}
-            $context=TenantCustomerRelation::context(Database::pdo());
+            $context=TenantCustomerRelation::tenderContext(Database::pdo());
             ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=$context;
             $service=new TenantTenderWorkspace(Database::pdo());
             if($write)$service->requireWrite($actor,$tenant);
@@ -39,9 +39,9 @@ final class TenantTenderController extends AbstractController
             $canWrite=Auth::can('tenders.edit')&&!Auth::isViewAsActive()&&!Auth::isImpersonating()&&$service->allowed($actor,$tenant,3);
             $statuses=$service->statuses(!in_array($action,['index','show'],true));
             if($action==='index'){
-                $q=$_GET['q']??'';if(!is_string($q))throw new \InvalidArgumentException('Ungültige Suche.');
-                $page=self::id($_GET['page']??1);$customerId=isset($_GET['customer_id'])?self::id($_GET['customer_id']):0;$result=$service->page($actor,$tenant,$q,$page,$customerId);
-                return $this->render('tenancy/tender-index',compact('tenant','canWrite','statuses','q','page','result','customerId'));
+                $canViewTenderSalesPotential=\App\Services\TenderSalesPotentialService::canView()&&\App\Services\TenderSalesPotentialService::ready(Database::pdo());
+                $listing=(new \App\Tenancy\TenantTenderList(Database::pdo()))->page($actor,$tenant,$_GET,$canViewTenderSalesPotential);
+                return $this->render('tenders/index',$listing+compact('tenant','canWrite','canViewTenderSalesPotential'));
             }
             $edit=$action==='edit';$id=$action==='create'?0:self::id($_GET['id']??null);
             $row=$id?$service->find($actor,$tenant,$id):['title'=>'','description'=>'','status_code'=>'draft','priority_code'=>'normal','customer_id'=>(int)($_GET['customer_id']??0),'customer_contact_id'=>null,'submission_deadline'=>null];

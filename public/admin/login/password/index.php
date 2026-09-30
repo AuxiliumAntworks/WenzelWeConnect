@@ -22,13 +22,6 @@ try {
                 @session_regenerate_id(true);
             }
 
-            $twoFactorEnabled = !empty($user['two_factor_enabled']) && (string)$user['two_factor_enabled'] !== '0';
-
-            if ($twoFactorEnabled) {
-                direct_begin_two_factor((int)$user['id']);
-                direct_redirect('/system/2fa/');
-            }
-
             direct_finalize_login($user);
         }
 

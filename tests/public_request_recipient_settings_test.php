@@ -50,11 +50,14 @@ function require_offers_ready(): void {}
     $controller = new App\Http\Controller\MailTemplateSettingsController();
     if (($argv[1] ?? '') === 'save') {
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_POST = ['public_request_request_internal_to'=>'  intake@example.com  ', 'public_request_order_internal_to'=>'  orders@example.com  '];
+        $GLOBALS['saved']['lead_introduction_subject'] = 'Historischer Betreff';
+        $_POST = ['lead_introduction_subject'=>'Nicht mehr speichern', 'lead_introduction_body'=>'Nicht mehr speichern', 'lead_introduction_eyebrow'=>'Nicht mehr speichern', 'public_request_request_internal_to'=>'  intake@example.com  ', 'public_request_order_internal_to'=>'  orders@example.com  '];
         register_shutdown_function(function () use ($controller): void {
             check(($GLOBALS['saved']['public_request_request_internal_to'] ?? '') === 'intake@example.com', 'Recipient was not saved and trimmed');
             check(($GLOBALS['saved']['public_request_order_internal_to'] ?? '') === 'orders@example.com', 'Order recipient was not saved');
             check($GLOBALS['csrf_checked'] ?? false, 'CSRF check missing');
+            check($GLOBALS['saved']['lead_introduction_subject'] === 'Historischer Betreff', 'Retired settings must not overwrite historical values');
+            check(!isset($GLOBALS['saved']['lead_introduction_body']) && !isset($GLOBALS['saved']['lead_introduction_eyebrow']), 'Retired settings must not be created');
             $_SERVER['REQUEST_METHOD'] = 'GET';
             $html = $controller->index();
             check(str_contains($html, 'value="intake@example.com"'), 'Saved recipient not displayed');
@@ -80,6 +83,10 @@ function require_offers_ready(): void {}
     check(App\Services\PublicRequestSettingsService::validateRecipient('  intake@example.com ') === 'intake@example.com', 'Valid recipient');
     $_SERVER['REQUEST_METHOD'] = 'GET';
     $html = $controller->index();
+    foreach (['lead_introduction_subject', 'lead_introduction_body', 'lead_introduction_eyebrow'] as $retiredKey) {
+        check(!str_contains($html, 'name="'.$retiredKey.'"'), 'Retired introduction setting remains editable: '.$retiredKey);
+    }
+    check(str_contains($html, 'ausschließlich über das Newslettersystem'), 'Newsletter notice missing');
     check(str_contains($html, 'id="external-form-settings"'), 'Direct settings link target missing');
     foreach (['public_request_request_internal_to', 'public_request_order_internal_to'] as $key) {
         check(str_contains($html, 'type="email" id="'.$key.'"'), 'Email input missing: '.$key);

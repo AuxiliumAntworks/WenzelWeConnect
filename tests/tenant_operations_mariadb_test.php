@@ -65,6 +65,7 @@ try {
     $fails(fn()=>App\Tenancy\TenantMailDelivery::prepare($pdo,2,$message),RuntimeException::class);
     $prepared=App\Tenancy\TenantMailDelivery::prepare($pdo,1,$message);
     repairAssert($prepared['message']->fromEmail==='sender@example.invalid'&&$prepared['smtp']['password']==='synthetic-secret-1','Tenant transport used global or caller identity');
+    repairAssert($prepared['message']->tenantId===1,'Mail log lost explicit tenant context');
     $fails(fn()=>App\Services\MailDeliveryService::forTenant($pdo,1,$message),RuntimeException::class);
     $mail['smtp_host']='other.example.invalid';$change=$service->proposeMail(1,1,$mail);$service->save(1,1,'mail','1',$change);
     repairAssert(!$service->load(1,1,'mail')['hasPassword'],'Connection change retained old credential');

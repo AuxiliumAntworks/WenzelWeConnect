@@ -4,7 +4,7 @@ namespace App\Http\Controller;
 
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{OfferReadMode,TenantCustomerRelation,TenantTenderWorkspace,TenantTenderDocuments,PermissionFormContext,PermissionConflict};
+use App\Tenancy\{TenantTenderMode,TenantCustomerRelation,TenantTenderWorkspace,TenantTenderDocuments,PermissionFormContext,PermissionConflict};
 
 final class TenantTenderDocumentController extends AbstractController
 {
@@ -15,14 +15,14 @@ final class TenantTenderDocumentController extends AbstractController
     public function download(): string {return $this->handle('download');}
     private function handle(string $action): string
     {
-        if(!OfferReadMode::enabled()){
+        if(!TenantTenderMode::enabled()){
             if($action==='index'){http_response_code(404);return '';}
             $legacy=new TenderController();$method=match($action){'upload'=>'documentUpload','remove'=>'documentDelete','group'=>'documentGroupDownload',default=>'documentDownload'};$legacy->{$method}();return '';
         }
         header('Cache-Control: no-store');
         try{
             Auth::requireLogin();Auth::requirePermission('tenders.view');
-            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::context(Database::pdo());
+            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::tenderContext(Database::pdo());
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ausschreibungs-ID fehlt.');
             $service=new TenantTenderDocuments(Database::pdo(),dirname(__DIR__,3));
             if($action==='group'){

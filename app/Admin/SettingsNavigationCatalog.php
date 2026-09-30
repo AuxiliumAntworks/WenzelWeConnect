@@ -47,7 +47,6 @@ final class SettingsNavigationCatalog
                 ['/system/settings/service-categories','Leistungskategorien','Kategorien für zentrale Leistungen pflegen.','tag'],
                 ['/system/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
                 ['/system/settings/intermodal-terminals','Intermodal-Umschlagplätze','Intermodal-Terminals zentral pflegen.','location'],
-                ['/system/settings/zone-model-import','Zonenmodell-Import','Globale Zonenmodelle und PLZ-Zuordnungen importieren.','upload'],
                 ['/system/settings/fuel-surcharges','Zuschläge','SVS-, Treibstoff- und Zuschlagstabellen pflegen.','tag'],
                 ['/system/settings/price-adjustments','Preiswartung','Preisänderungen administrieren.','refresh'],
             ],
@@ -55,6 +54,8 @@ final class SettingsNavigationCatalog
                 '/system/settings/logging','Änderungsprotokoll','Änderungen nachvollziehen und unterstützte Änderungen rückgängig machen.','history',
             ], [
                 '/system/settings/ai-request-log','KI-Protokoll','KI-Anfragen, Laufzeiten, Tokenverbrauch und Fehler nachvollziehen.','bolt',
+            ], [
+                '/system/settings/mail-log','Mail-Log','Versand, alle Empfänger, Nachrichteninhalte und Anhänge nachvollziehen.','mail',
             ]],
             'System' => [
                 ['/system/settings/ai','KI-Einstellungen','OpenAI-Zugang, Erkennungsregeln und Abrechnung verwalten.','bolt'],
@@ -71,7 +72,7 @@ final class SettingsNavigationCatalog
                 ['/system/settings/shippingnet-companies','Shipping.net-Unternehmensabgleich','Adressdateien simulieren, zuordnen und unabhängig abgleichen.','database'],
                 ['/system/users','Benutzer','Benutzerkonten verwalten.','users'],
                 ['/system/roles','Rollen & Berechtigungen','Rollen und Rechte administrieren.','lock'],
-                ['/system/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','shield'],
+                ['/system/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','lock'],
                 ['/system/settings/improvement-suggestions','Verbesserungsvorschläge','Vorschläge und Bearbeitungsstatus verwalten.','comments'],
                 ['/system/system/offer-freight-snapshot-check','Angebots-Frachtprüfung','Historische Angebots-Frachtstände ausschließlich lesend prüfen.','check'],
                 ['/system/system','System','Systemstatus und Wartung.','server'],
@@ -86,7 +87,7 @@ final class SettingsNavigationCatalog
             ]] + $groups;
         }
         if (!\App\Auth\Auth::isSuperadmin()) {
-            $groups['Protokollierung']=array_values(array_filter($groups['Protokollierung'],static fn(array $card): bool=>$card[0]!=='/system/settings/ai-request-log'));
+            $groups['Protokollierung']=array_values(array_filter($groups['Protokollierung'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/ai-request-log','/system/settings/mail-log'],true)));
             $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/backups','/system/settings/shippingnet-companies','/system/settings/ai'],true)));
         }
         if (!\App\Auth\Auth::isSysadmin()) {

@@ -3,16 +3,16 @@ declare(strict_types=1);
 namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{OfferReadMode,TenantCustomerRelation,TenantTenderDelivery,TenantTenderApproval,TenantTenderSubmission,TenantTenderDocuments,TenantTenderWorkspace,PermissionFormContext,PermissionConflict};
+use App\Tenancy\{TenantTenderMode,TenantCustomerRelation,TenantTenderDelivery,TenantTenderApproval,TenantTenderSubmission,TenantTenderDocuments,TenantTenderWorkspace,PermissionFormContext,PermissionConflict};
 final class TenantTenderDeliveryController extends AbstractController
 {
     public function index(): string
     {
-        if(!OfferReadMode::enabled()){http_response_code(404);return '';}
+        if(!TenantTenderMode::enabled()){http_response_code(404);return '';}
         header('Cache-Control: no-store');
         try{
             Auth::requireLogin();Auth::requirePermission('tenders.view');
-            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::context(Database::pdo());
+            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::tenderContext(Database::pdo());
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ungültige Ausschreibung.');
             $pdo=Database::pdo();$root=dirname(__DIR__,3);$service=new TenantTenderDelivery($pdo,$root);$approval=new TenantTenderApproval($pdo,$root);
             $row=(new TenantTenderDocuments($pdo,$root))->authorize($actor,$tenant,$id);$round=$approval->current($actor,$tenant,$id);$submission=(new TenantTenderSubmission($pdo,$root))->current($actor,$tenant,$id);

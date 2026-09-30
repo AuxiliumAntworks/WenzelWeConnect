@@ -258,45 +258,15 @@ function direct_admin_html_end(): void
 }
 
 /**
- * Schliesst den Login ab: falls fuer den Benutzer Geraete-Authentifizierung
- * erforderlich ist, wird zur WebAuthn-Pruefung umgeleitet statt die Session
- * sofort zu vergeben. Ersetzt den zuvor dreifach duplizierten
- * "Session setzen + Redirect"-Block in login/, login/password/ und 2fa/.
+ * Schliesst den Login ueber die gemeinsame verpflichtende Geraetepruefung ab.
+ * Nur eine aktuell freigegebene Standort-IP erlaubt die direkte Session.
  */
 function direct_finalize_login(array $user): void
 {
-    $userId = (int)$user['id'];
-    $deviceRequired = !empty($user['device_pairing_required']) && (string)$user['device_pairing_required'] !== '0';
-
-    if ($deviceRequired) {
-        $clientIp = TrustedNetworkService::resolveClientIp($_SERVER);
-        if ($clientIp !== '' && TrustedNetworkService::isTrusted($clientIp)) {
-            direct_clear_two_factor();
-            unset($_SESSION['pre_device_user_id']);
-            $_SESSION['device_trusted_network_ip'] = $clientIp;
-            try {
-                Audit::log('login.device_trusted_network_bypass', $userId, 'users', (string)$userId, ['ip' => $clientIp]);
-            } catch (Throwable) {
-                // Der Login darf nicht an der optionalen Audit-Protokollierung scheitern.
-            }
-            direct_grant_session($user);
-            return;
-        }
-
-        $stmt = Database::pdo()->prepare('SELECT 1 FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL LIMIT 1');
-        $stmt->execute([':uid' => $userId]);
-        $hasCredential = (bool)$stmt->fetchColumn();
-
-        if (!$hasCredential) {
-            direct_clear_two_factor();
-            Audit::log('login.device_required_blocked', $userId);
-            direct_redirect('/system/login/?device_error=' . rawurlencode('Für dieses Konto ist eine Geräte-Registrierung erforderlich. Bitte einen Administrator um einen Registrierungslink bitten.'));
-        }
-
-        direct_clear_two_factor();
-        $_SESSION['pre_device_user_id'] = $userId;
-        direct_redirect('/system/device-verify/');
-    }
+    direct_clear_two_factor();
+    unset($_SESSION['user_id'], $_SESSION['2fa_passed'], $_SESSION['device_credential_id'], $_SESSION['device_trusted_network_ip']);
+    $next = \App\Services\LoginSessionService::deviceRedirect(Database::pdo(), $_SERVER, $_SESSION, $user);
+    if ($next !== null) { direct_redirect($next); }
 
     direct_grant_session($user);
 }

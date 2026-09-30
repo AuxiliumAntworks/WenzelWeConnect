@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Deliberately no front-controller globals or mail test bootstrap.
 require dirname(__DIR__).'/app/bootstrap.php';
+require __DIR__.'/support/mail_log_isolation.php';
 use App\Services\SystemErrorMailService;
 use App\Services\M365SystemConnectionService;
 use App\Services\PhpMailTransport;

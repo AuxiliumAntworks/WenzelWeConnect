@@ -14,27 +14,10 @@ final class LoginSessionService
         $userId = (int)$user['id'];
         \App\Tenancy\TenantLoginAccess::guardGrant($pdo,$userId,$server,$session);
         // Eine neue Anmeldung darf keine Freigabe eines vorherigen Kontos erben.
-        unset($session['user_id'], $session['2fa_passed'], $session['pre_2fa_user_id'],
+        unset($session['user_id'], $session['2fa_passed'], $session['pre_2fa_user_id'], $session['2fa_attempts'],
             $session['pre_device_user_id'], $session['device_credential_id'],
             $session['device_trusted_network_ip'], $session['browser_test_access_id'],
             $session['browser_test_access_bound_ip'], $session['browser_test_access_session_expires_at']);
-        $twoFactorEnabled = !empty($user['two_factor_enabled']) && (string)$user['two_factor_enabled'] !== '0';
-        if ($twoFactorEnabled) {
-            unset(
-                $session['user_id'],
-                $session['2fa_passed'],
-                $session['pre_device_user_id'],
-                $session['device_credential_id'],
-                $session['browser_test_access_id'],
-                $session['browser_test_access_bound_ip'],
-                $session['browser_test_access_session_expires_at']
-            );
-            $session['pre_2fa_user_id'] = $userId;
-            $session['2fa_attempts'] = 0;
-            Audit::log('login.microsoft_2fa_required', $userId, 'users', (string)$userId, ['email'=>$email]);
-            return '/system/2fa/';
-        }
-
         $deviceRedirect = \App\Services\LoginSessionService::deviceRedirect($pdo, $server, $session, $user);
         if ($deviceRedirect !== null) { return $deviceRedirect; }
 
@@ -52,8 +35,6 @@ final class LoginSessionService
     }
 
     public static function deviceRedirect(PDO $pdo, array $server, array &$session, array $user): ?string {
-        $deviceRequired = !empty($user['device_pairing_required']) && (string)$user['device_pairing_required'] !== '0';
-        if (!$deviceRequired) { return null; }
         $clientIp = TrustedNetworkService::resolveClientIp($server);
         if ($clientIp !== '' && TrustedNetworkService::isTrusted($clientIp)) {
             unset($session['pre_device_user_id']);

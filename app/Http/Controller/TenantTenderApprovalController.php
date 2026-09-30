@@ -3,16 +3,16 @@ declare(strict_types=1);
 namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{OfferReadMode,TenantCustomerRelation,TenantTenderApproval,TenantTenderApprovalHistory,TenantTenderSubmission,TenantTenderResult,TenantTenderCorrection,TenantTenderArchive,TenantTenderWorkspace,TenantTenderDocuments,PermissionFormContext,PermissionConflict};
+use App\Tenancy\{TenantTenderMode,TenantCustomerRelation,TenantTenderApproval,TenantTenderApprovalHistory,TenantTenderSubmission,TenantTenderResult,TenantTenderCorrection,TenantTenderArchive,TenantTenderWorkspace,TenantTenderDocuments,PermissionFormContext,PermissionConflict};
 final class TenantTenderApprovalController extends AbstractController
 {
     public function index(): string
     {
-        if(!OfferReadMode::enabled()){http_response_code(404);return '';}
+        if(!TenantTenderMode::enabled()){http_response_code(404);return '';}
         header('Cache-Control: no-store');
         try{
             Auth::requireLogin();Auth::requirePermission('tenders.view');
-            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::context(Database::pdo());
+            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::tenderContext(Database::pdo());
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ungültige Ausschreibung.');
             $pdo=Database::pdo();$root=dirname(__DIR__,3);$service=new TenantTenderApproval($pdo,$root);$submissionService=new TenantTenderSubmission($pdo,$root);$resultService=new TenantTenderResult($pdo,$root);$correctionService=new TenantTenderCorrection($pdo,$root);$archiveService=new TenantTenderArchive($pdo,$root);
             $row=(new TenantTenderDocuments($pdo,$root))->authorize($actor,$tenant,$id);

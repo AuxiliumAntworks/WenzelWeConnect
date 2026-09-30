@@ -101,6 +101,8 @@ rg -n "https?://|cdn.jsdelivr|unpkg|fonts.googleapis|fonts.gstatic" app public -
 Treffer sind entweder zu lokalisieren oder in dieser Datei zu begruenden.
 ## WeMail
 
+Seit dem zentralen Mail-Log (30.09.2026) liest `WeMailComposeService` den gerade vorbereiteten Entwurf über den vorhandenen Microsoft-Graph-Message-Endpunkt mit `?$expand=attachments` und gegebenenfalls `attachments@odata.nextLink`, bevor `/send` aufgerufen wird. Dies erhält auch übernommene Anhänge im privaten Archiv. Keine neue Runtime-Domain oder neue Berechtigung; die bestehende WeMail-Verbindung mit Lese-/Schreib- und Senderecht wird verwendet. Mail-Log-Ansichten laden keine externen Bilder oder Links aus Nachrichteninhalten.
+
 - Geplante Runtime-URL: `https://wemail.wenzel-logistics.com`
 - Technische Anwendung: identisch mit WeConnect; interner Einstieg `/mail`
 - Externe Abhängigkeit: Microsoft Graph für persönliche und freigegebene Postfächer

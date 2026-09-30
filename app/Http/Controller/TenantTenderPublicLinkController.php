@@ -4,17 +4,17 @@ namespace App\Http\Controller;
 
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{OfferReadMode,PermissionConflict,PermissionFormContext,TenantCustomerRelation,TenantTenderApproval,TenantTenderDocuments,TenantTenderPublicLink,TenantTenderWorkspace};
+use App\Tenancy\{TenantTenderMode,PermissionConflict,PermissionFormContext,TenantCustomerRelation,TenantTenderApproval,TenantTenderDocuments,TenantTenderPublicLink,TenantTenderWorkspace};
 
 final class TenantTenderPublicLinkController extends AbstractController
 {
     public function index(): string
     {
-        if(!OfferReadMode::enabled()){http_response_code(404);return '';}
+        if(!TenantTenderMode::enabled()){http_response_code(404);return '';}
         header('Cache-Control: no-store');
         try{
             Auth::requireLogin();Auth::requirePermission('tenders.view');
-            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::context(Database::pdo());
+            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::tenderContext(Database::pdo());
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ungültige Ausschreibung.');
             $pdo=Database::pdo();$root=dirname(__DIR__,3);$service=new TenantTenderPublicLink($pdo,$root);$approval=new TenantTenderApproval($pdo,$root);
             $row=(new TenantTenderDocuments($pdo,$root))->authorize($actor,$tenant,$id);$round=$approval->current($actor,$tenant,$id);
@@ -54,7 +54,7 @@ final class TenantTenderPublicLinkController extends AbstractController
     {
         $this->publicHeaders();
         $link=filter_var($_GET['link']??null,FILTER_VALIDATE_INT);
-        if(!OfferReadMode::enabled()||!$link||$link<1){http_response_code(404);return $this->render('tenancy/tender-public-package',['linkId'=>null]);}
+        if(!TenantTenderMode::enabled()||!$link||$link<1){http_response_code(404);return $this->render('tenancy/tender-public-package',['linkId'=>null]);}
         return $this->render('tenancy/tender-public-package',['linkId'=>$link]);
     }
 
@@ -63,7 +63,7 @@ final class TenantTenderPublicLinkController extends AbstractController
         $this->publicHeaders();header('Content-Type: application/json; charset=utf-8');
         $link=filter_var($_POST['link']??null,FILTER_VALIDATE_INT);$token=is_string($_POST['token']??null)?$_POST['token']:'';
         try{
-            if(!OfferReadMode::enabled()||!$link||$link<1)throw new \DomainException('Kundenlink nicht verfügbar.');
+            if(!TenantTenderMode::enabled()||!$link||$link<1)throw new \DomainException('Kundenlink nicht verfügbar.');
             $package=(new TenantTenderPublicLink(Database::pdo(),dirname(__DIR__,3)))->publicAccess($link,$token,'page',(string)($_SERVER['HTTP_HOST']??''),(string)($_SERVER['REMOTE_ADDR']??''),(string)($_SERVER['HTTP_USER_AGENT']??''));
             $_SESSION['tenant_tender_public_grants'][(string)$link]=['token_hash'=>hash('sha256',$token),'until'=>time()+1800];
             return (string)json_encode(['ok'=>true,'title'=>$package['title'],'tenant_name'=>$package['tenant_name'],'expires_label'=>(new \DateTimeImmutable($package['expires_at'],new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Europe/Vienna'))->format('d.m.Y H:i'),'package_sha256'=>$package['package_sha256'],'download_url'=>'/tender/package-download?'.http_build_query(['link'=>$link])],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);

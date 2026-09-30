@@ -60,7 +60,8 @@ assertTrue(str_contains($twoFactorPage, 'TwoFactorSessionThrottle::isAccountLock
 assertTrue(str_contains($twoFactorPage, 'direct_reset_two_factor_failures((int)$user[\'id\']);'), 'Nur ein gültiger 2FA-Schritt darf den Kontozähler zurücksetzen.');
 assertTrue(str_contains($twoFactorPage, 'direct_clear_two_factor();') && str_contains($twoFactorPage, 'two_factor_locked=1'), 'Beim Schwellwert muss die 2FA-Sitzung verworfen und zum Passwortlogin umgeleitet werden.');
 foreach ($loginPages as $loginPage) {
-    assertTrue(str_contains($loginPage, 'direct_begin_two_factor((int)$user[\'id\']);'), 'Jeder Passwortlogin muss eine neue, zurückgesetzte 2FA-Sitzung beginnen.');
+    assertTrue(!str_contains($loginPage, 'direct_begin_two_factor('), 'Neue Logins dürfen keine zusätzliche TOTP-Sitzung beginnen.');
+    assertTrue(str_contains($loginPage, 'direct_finalize_login($user)'), 'Jeder Login muss die verpflichtende Geräteprüfung durchlaufen.');
 }
 assertTrue(str_contains($browserTestAccess, "\$_SESSION['2fa_attempts']"), 'Auch der Browser-Testzugang muss einen eventuell verbliebenen 2FA-Zähler entfernen.');
 

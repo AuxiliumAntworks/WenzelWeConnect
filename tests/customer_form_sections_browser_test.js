@@ -7,7 +7,7 @@ const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '..');
 (async () => {
   const cases = ['edit', 'new', 'empty', 'restricted', 'populated'];
-  const pages = Object.fromEntries(cases.map(scenario => [scenario, execFileSync('php', ['-r', '$_GET["scenario"]=$argv[1]; require "tests/support/customer_form_sections_page.php";', scenario], {cwd:root, encoding:'utf8'})]));
+  const pages = Object.fromEntries(cases.map(scenario => [scenario, execFileSync('php', ['-r', '$_GET["scenario"]=$argv[1]; $_GET["sales_contacts"]=in_array($argv[1],["edit","restricted"],true); require "tests/support/customer_form_sections_page.php";', scenario], {cwd:root, encoding:'utf8'})]));
   pages['access-saved']=execFileSync('php',['-r','$_GET["scenario"]="populated"; $_GET["access_saved"]=1; require "tests/support/customer_form_sections_page.php";'],{cwd:root,encoding:'utf8'});
   const browser = await chromium.launch({headless:true, channel:process.env.PLAYWRIGHT_CHANNEL || 'chrome'});
   try {
@@ -88,6 +88,22 @@ const root = path.resolve(__dirname, '..');
           if(scenario==='edit' && [1440,390].includes(width)) {
             await page.locator('h1').scrollIntoViewIfNeeded();
             await page.screenshot({path:`/private/tmp/customer-tabs-${key}-${width}.png`});
+          }
+        }
+        if (['edit','restricted'].includes(scenario)) {
+          await choose('offers');
+          const sales=page.getByRole('combobox',{name:'Außendienst Standard',exact:true});
+          assert.equal(await sales.isEnabled(),scenario==='edit','Prepared assignment permission controls the shared contact picker');
+          assert.equal(await page.getByRole('link',{name:'Änderung anfordern',exact:true}).count(),scenario==='restricted'?1:0);
+          if (scenario==='edit') {
+            await sales.fill('max@example.test');
+            await page.getByRole('option',{name:/Mustermann mit langem Familiennamen/}).waitFor();
+            await sales.press('ArrowDown');
+            await sales.press('Enter');
+            assert.equal(await page.locator('[name=default_sales_contact_id]').inputValue(),'8');
+            await page.getByRole('button',{name:'Ansprechpartner entfernen',exact:true}).click();
+            assert.equal(await page.locator('[name=default_sales_contact_id]').inputValue(),'0');
+            await sales.press('Escape');
           }
         }
         if(scenario!=='new') assert.equal(await page.getByRole('tab',{name:'Zugänge',exact:true}).count(),1);

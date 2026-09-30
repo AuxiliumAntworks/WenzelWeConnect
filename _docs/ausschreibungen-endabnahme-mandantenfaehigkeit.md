@@ -1,8 +1,14 @@
 # Ausschreibungen – Umsetzungs- und Abnahmenachweis
 
-Stand: 28.09.2026. **Keine vollständige Fachabnahme und keine Produktionsfreigabe.**
+Stand: 30.09.2026. **Der mandantenbezogene Wenzel-Ausschreibungsbereich ist produktiv freigegeben. Das Wenzel-Mailprofil hat den echten internen und externen Versandtest bestanden; die getrennte Freischaltung von E-Mail-Einreichung und Versandklärung sowie die produktive Paketabnahme stehen noch aus.**
 
-Die bisherige mandantenbezogene Kundenvorschau belegt keinen durchgängigen Ausschreibungsablauf. Die bisherigen Detail-, Schreib-, Dokument-, Portal- und Versandwege arbeiten weitgehend über globale IDs. Das folgende Paket ersetzt deshalb zunächst das Register und die manuelle Bearbeitung im lokalen Mandantenpilot.
+Versandtest `WZ-MAIL-20260930-01`: Am 30.09.2026 um 13:07:38 UTC wurden zwei ausdrücklich beauftragte Text-Testmails über `MailDeliveryService::forTenant(...,1,...)` an die bestätigte interne Wenzel-Systemadresse und die benannte externe Testadresse gesendet. Beide Microsoft-Graph-Aufrufe meldeten Annahme; der Nutzer bestätigte anschließend den Eingang beider Mails. SQL-Mail-Log IDs 11 und 13 und die zugehörigen privaten Archive stimmen jeweils bei `status=accepted`, `tenant_id=1`, Wenzel-Absender und Empfänger überein. Das eingestellte Archiv-BCC wurde angewendet. Keine Anhänge oder Ausschreibungsdaten wurden versendet. Der Test belegt den Mailtransport, noch nicht die vollständige Ausschreibungs-Paketkette. Nachweis: `../private/tenant-primary-mail-import-20260930-1440/test-WZ-MAIL-20260930-01.result.json`. Beide Mail-Scopes wurden anschließend erneut mit 0 gelesen.
+
+Der Produktivnachweis umfasst 122 Wenzel-Ausschreibungen, 17/17 Fachablauftabellen, fünf Mandantenrollen mit 55 Rollenwerten und 19 aktuell aktive Wenzel-Mitglieder mit jeweils genau einer Ausschreibungsrolle. Neun Bereiche sind aktiv: Grundzugriff, Dokumente, Freigabe, Abgabe, Ergebnis, beide Korrekturwege, Abschlussarchiv und Kundenlink. `tenders.delivery` und `tenders.delivery.reconcile` bleiben deaktiviert. Produktiv lesend geprüft wurden Register mit 122 Datensätzen, ein bestehendes Ausschreibungsdetail und der Freigabeeingang. Der Arbeitsmandant Wenzel wird im Kopf angezeigt; die beiden Mail-Laufzeitaktionen werden mangels Scope nicht angeboten.
+
+Der Ausschreibungsmodus ist von der noch getrennten Angebotsumstellung entkoppelt. Produktiv gelten `TENANT_WORKSPACE_UI=1` und `TENANT_TENDER_WORKFLOWS=1`; `TENANT_OFFER_READS` wurde nicht aktiviert. Der transaktionale Aktivierungslauf ist wiederholbar, auditiert und besitzt private Vorher-/Nachher-, Rollback- und SHA-256-Nachweise. Erster Lauf: `../private/tenant-tender-activation-20260930-114451-04d177/`; Wiederholung ohne Änderung: `../private/tenant-tender-activation-20260930-114848-5044ea/`; `.env`-Sicherung: `../private/tenant-tender-env-20260930-1220/.env.before`.
+
+Die nachfolgenden Abschnitte dokumentieren den schrittweisen Aufbau. Aussagen wie „lokaler Pilot“, „keine Produktivbereitstellung“ oder frühere offene Fachabläufe sind historische Zwischenstände; der vorstehende Produktivstand ist maßgeblich.
 
 ## Nachgewiesen
 
@@ -22,7 +28,7 @@ Die bisherige mandantenbezogene Kundenvorschau belegt keinen durchgängigen Auss
 
 Rechte werden über die vorhandenen konfigurierbaren Datenrechte `tenders` ausgewertet: Lesen ab Stufe 2, Bearbeiten ab Stufe 3, zusätzlich bestehende HTTP-Berechtigungen `tenders.view`/`tenders.edit`. Keine festen Rollennamen, keine automatisch vergebenen Rechte. Die vollständige feinere Aktionsmatrix ist mit den nachfolgenden Fachabläufen zu verbinden.
 
-## Noch offen vor Endabnahme
+## Historischer Ausgangsstand vor der Endabnahme
 
 | Fachablauf | Erforderlicher Nachweis / betroffene Bereiche |
 | --- | --- |
@@ -35,7 +41,7 @@ Rechte werden über die vorhandenen konfigurierbaren Datenrechte `tenders` ausge
 | Hintergrundjobs / Portale | Mandantenspezifische Aufträge, Empfänger und Einstellungen; Wiederholungs-/Widerrufstest (`TenderReminderService`, `TenderPortalReminderService`, `TenderPortalService`) |
 | Auswertungen / Exporte | Potential, Statistik und Excel unter identischer Mandanten- und Rechteprüfung |
 
-Diese offenen Funktionen werden im lokalen Pilot nicht über die bisherigen ungescopten Routen freigegeben. Das ist eine Schutzgrenze, kein positiver Fachnachweis. Produktion bleibt unverändert; die bisherigen produktiven Abläufe sind durch dieses Paket nicht als mandantenfähig bestätigt.
+Diese Punkte waren zu Beginn des lokalen Piloten offen. Die nachfolgenden, datierten Ergänzungen dokumentieren ihre schrittweise Umsetzung und Prüfung; für den aktuellen Stand gilt ausschließlich der Produktivnachweis am Anfang dieses Dokuments. Alte ungescopte Routen bleiben auch nach der Freigabe gesperrt.
 
 ## Ausgeführte Prüfungen
 
@@ -44,7 +50,7 @@ Diese offenen Funktionen werden im lokalen Pilot nicht über die bisherigen unge
 - `tests/tenant_route_policy_test.php`: freigegebene Controller, geschlossene Standardrouten, öffentliche Aliaswege und Cron sowie direkte Legacy-Servicegrenze.
 - Bestehende Portalregistrierungs-, Portalreminder-, Edit-Fehler- und Statuskonsistenztests: Regression für den unveränderten Legacy-Modus; **keine** Mandantenendabnahme dieser Bereiche.
 
-Keine produktiven Daten, keine externen E-Mails und keine produktive Bereitstellung.
+Diese Prüfnotiz beschreibt den damaligen Pilotstand ohne produktive Daten, externe E-Mails oder produktive Bereitstellung. Der spätere Produktivnachweis steht am Anfang dieses Dokuments.
 
 
 ## Ergänzung: Dokumente (23.09.2026)
@@ -398,3 +404,11 @@ Die Rollenmatrix unter `mandantenfaehigkeit/rollenmatrix-ausschreibungen-wenzel.
 Der Installer erzeugt bei leerem Ausgangsstand fünf Mandantenrollen und 55 auditierte Rollenwerte, aber keine Benutzerzuordnung, persönliche Ausnahme, Administratorfreigabe, Scope-Aktivierung oder Arbeitsbereichsfreigabe. Vorhandene abweichende Werte werden nicht überschrieben. Ein aktiver globaler Sysadmin muss als Audit-Akteur ausdrücklich angegeben werden. Der isolierte MariaDB-Test belegt Matrix, Audit, Nachweise, begrenztes Rollback, Wiederholungsschutz und Konfliktstopps.
 
 Die produktive Vorbereitung ist abgeschlossen. Der erste Schreibversuch wurde nach einer Fremdschlüsselverletzung vollständig zurückgerollt; die anschließend korrigierte Rollen-ID-Ermittlung liest jede eingefügte Rolle eindeutig über Mandant und Code zurück. Nach erneut bestandenem MariaDB-Test legte der bestätigte Lauf fünf Rollen, 55 Rollenwerte und 55 Auditzeilen an. Die Stufenverteilung lautet 25/4/26 für 0/2/3. Der Wiederholungslauf erzeugte 0/0 neue Datensätze. Unabhängig bestätigt sind 17/17 Tabellen, 122/122 zugeordnete Ausschreibungen und gültige Kundenbezüge sowie jeweils 0 aktivierte Ausschreibungsbereiche, Benutzerrollen, persönliche Ausnahmen, Rechteadministratoren, bereite Arbeitsbereiche und Workflowzeilen. Bereitstellungsnachweis: `../private/tenant-tender-role-standards-deploy-20260930-1045/`, Manifest-SHA-256 `5e3506cfb075998c1d5454ea4c8920fc6915654cb20a8bf1683b39d821763d33`. Der Ausschreibungsbetrieb bleibt bis zur getrennten Benutzerzuordnung und Aktivierung gesperrt.
+
+## 30.09.2026 – Mandantengebundene Wenzel-Mailverbindung vorbereitet
+
+Das zuvor leere Mailprofil des Primärmandanten Wenzel verwendet produktiv Microsoft 365 / Graph mit dem vorhandenen Wenzel-Absender. Der Einmalimport prüft Primärmandant, aktive Wenzel-Domain, vollständige globale Quelle, leeres beziehungsweise identisch importiertes Ziel und die weiterhin deaktivierten Mailbereiche. Client Secret und OAuth-Tokens wurden nicht als gespeicherte Geheimtexte kopiert, sondern entschlüsselt und mit der mandanten- und zweckgebundenen Verschlüsselung des Zielprofils neu gespeichert. Audit und Werkzeugausgabe enthalten keine Geheimnisse.
+
+Die produktive Oberfläche zeigt das verbundene Konto, die Wenzel-Absenderadresse, die produktive Entra-Rücksprungadresse und den Übernahmebeleg. Ein serverseitiger Absenderabruf bestätigte verfügbare Berechtigungsangaben und ein nutzbares Token, ohne eine Nachricht auszulösen. Der MariaDB-Test `tests/tenant_primary_mail_import_mariadb_test.php` bestätigt Quellenprüfung, Sysadmin-Sperre, Neuverschlüsselung, Audit-Geheimnisschutz, deaktivierte Fachbereiche und idempotente Wiederholung.
+
+Der Ausschreibungsbetrieb bleibt bis zur letzten Abnahme `active_without_mail`: `tenders.delivery=0` und `tenders.delivery.reconcile=0`. Offen sind ein echter kontrollierter Testversand an eine ausdrücklich benannte Adresse, die Prüfung von Transportantwort und zentralem Mail-Log sowie anschließend die gesicherte, getrennte Freigabe beider Bereiche. Es wurde in diesem Schritt keine Nachricht versendet.

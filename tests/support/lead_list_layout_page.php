@@ -21,6 +21,7 @@ foreach (['current'=>'Aktuell / heute', 'future'=>'Zukünftig', 'past'=>'Vergang
     $leadPeriodMeta[$key] = ['label'=>$label, 'description'=>'Aktivitäten', 'icon'=>'calendar'];
 }
 $leadStatusLabels = ['open'=>'Offen'];
+if ($mode === 'long-status') { $leadStatusLabels['open'] = 'Kunde nicht erreicht'; }
 $showDeleted = $mode === 'deleted';
 $leadListReturnParam = '';
 $source = file_get_contents(dirname(__DIR__, 2).'/app/Views/leads/index.php');

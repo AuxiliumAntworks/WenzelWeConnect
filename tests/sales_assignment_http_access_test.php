@@ -5,11 +5,13 @@ namespace App\Auth {
         public static bool $loggedIn=true;
         public static bool $allowed=false;
         public static bool $superadmin=false;
+        public static bool $sysadmin=false;
         public static array $permissions=[];
         public static array $grants=[];
         public static function requireLogin(): void {if(!self::$loggedIn)throw new \RuntimeException('login-required');}
         public static function requirePermission(string $permission): void {self::$permissions[]=$permission;if(!self::$allowed)throw new \RuntimeException('permission-required');}
         public static function isSuperadmin(): bool {return self::$superadmin;}
+        public static function isSysadmin(?int $userId=null): bool {return self::$sysadmin;}
         public static function can(string $permission): bool {return in_array($permission,self::$grants,true);}
     }
 }
@@ -45,6 +47,11 @@ App\Services\SalesAssignmentSettingsService::save($pdo,[8],8,7,true);
 $_SESSION=['user_id'=>7];Auth::$grants=['sales.assignments.edit'];
 mailSame(false,Policy::canManage(),'Neither Superadmin nor the old role permission grants assignment rights.');
 mailSame('Zugriff verweigert.',$controller->review(),'Superadmin without explicit selection cannot review.');
+Auth::$sysadmin=true;
+mailSame(true,Policy::canManage(),'Sysadmin must not require explicit selection.');
+$_SESSION=[];
+mailSame(false,Policy::canManage(),'Missing session must not grant assignment rights.');
+Auth::$sysadmin=false;
 $_SESSION['user_id']=8;Auth::$superadmin=false;
 mailSame(true,Policy::canManage(),'Defined ordinary user has assignment rights.');
 mailSame('Zugriff verweigert.',$controller->settings(),'Defined user cannot configure.');

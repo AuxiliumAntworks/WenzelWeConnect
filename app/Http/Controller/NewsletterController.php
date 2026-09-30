@@ -295,9 +295,15 @@ final class NewsletterController extends AbstractController
             try { $campaignPreset=$service->campaignTemplatePreset((int)$_GET['template_id']); }
             catch (Throwable $exception) { $editorWarnings[]=$exception->getMessage(); }
         }
-        if (!$campaign && (string)($_GET['preset'] ?? '')==='company_presentation' && ($presetLeadId>0 || (int)($_GET['contact_id'] ?? 0)>0)) {
+        if (!$campaign && (string)($_GET['preset'] ?? '')==='company_presentation' && ($presetLeadId>0 || (int)($_GET['contact_id'] ?? 0)>0 || (int)($_GET['customer_id'] ?? 0)>0)) {
             try {
-                $preset=$presetLeadId>0 ? $service->leadContactPreset($presetLeadId) : $service->customerContactPreset((int)$_GET['contact_id']);
+                if ($presetLeadId>0) {
+                    $preset=$service->leadContactPreset($presetLeadId);
+                } elseif ((int)($_GET['customer_id'] ?? 0)>0) {
+                    $preset=$service->companyPresentationRecipientPreset((int)$_GET['customer_id'],(int)($_GET['contact_id'] ?? 0));
+                } else {
+                    $preset=$service->customerContactPreset((int)$_GET['contact_id']);
+                }
                 $contact=(array)$preset['contact'];
                 $campaignPreset=$service->companyPresentationTemplatePreset($contact, max(0,(int)($_GET['template_id'] ?? 0)));
                 $campaignPreset['title']='Unternehmensvorstellung · '.(string)$contact['customer_name'];
@@ -459,15 +465,15 @@ final class NewsletterController extends AbstractController
             }
             if ($templateId < 1) { throw new RuntimeException('Bitte eine Vorstellungsvorlage auswählen.'); }
             $this->service()->companyPresentationTemplatePreset([], $templateId);
-            $lead=$this->service()->createCompanyPresentationLead($customerId,$contactId,$this->userId());
-            Audit::log('newsletter.company_presentation_lead_created',$this->userId(),'lead',(string)$lead['lead_id'],[
+            $recipient=$this->service()->companyPresentationRecipientPreset($customerId,$contactId);
+            Audit::log('newsletter.company_presentation_prepared',$this->userId(),'customer',(string)$customerId,[
                 'customer_id'=>$customerId,
                 'customer_contact_id'=>$contactId,
                 'template_id'=>$templateId,
-                'recipient_email'=>$lead['recipient_email'],
+                'recipient_email'=>$recipient['recipient_context']['email'],
             ]);
-            $this->setFlash('success','Die Firmenvorstellung ist vorbereitet und wurde als offener Mail-Lead erfasst.');
-            $this->redirect('/system/newsletters/campaigns/edit?preset=company_presentation&lead_id='.(int)$lead['lead_id'].'&template_id='.$templateId);
+            $this->setFlash('success','Die Firmenvorstellung ist vorbereitet. Der Mail-Lead wird erst bei Übergabe an die Versandqueue angelegt.');
+            $this->redirect('/system/newsletters/campaigns/edit?preset=company_presentation&customer_id='.$customerId.'&contact_id='.$contactId.'&template_id='.$templateId);
         } catch (Throwable $exception) {
             if ($fromLeadIntroduction) {
                 $_SESSION['lead_introduction_flash'] = ['type'=>'danger','message'=>$exception->getMessage()];
@@ -600,7 +606,14 @@ final class NewsletterController extends AbstractController
         $this->authorize(); \verify_csrf();
         $id = (int)($_POST['id'] ?? 0);
         try {
-            $campaign = $this->service()->queueCampaign($id,(string)($_POST['scheduled_at'] ?? ''));
+            $service=$this->service();
+            $draft=$service->findCampaign($id) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
+            $createsLead=(int)($draft['system_lead_id'] ?? 0)<1 && $service->campaignTemplateFilterForCampaign($draft)==='presentation';
+            if ($createsLead && !Auth::can('customers.edit')) { throw new RuntimeException('Für die Leadanlage bei Übergabe der Vorstellung fehlt die Berechtigung, Kunden zu bearbeiten.'); }
+            $campaign = $service->queueCampaign($id,(string)($_POST['scheduled_at'] ?? ''));
+            if ($createsLead && (int)($campaign['system_lead_id'] ?? 0)>0) {
+                Audit::log('newsletter.company_presentation_lead_created',$this->userId(),'lead',(string)$campaign['system_lead_id'],['campaign_id'=>$id,'customer_id'=>(int)$campaign['system_customer_id']]);
+            }
             $scheduledAt=trim((string)($campaign['scheduled_at'] ?? ''));
             Audit::log('newsletter.campaign_queued', $this->userId(), 'newsletter_campaign', (string)$id, ['recipient_count'=>(int)$campaign['recipient_count'],'scheduled_at'=>$scheduledAt ?: null]);
             $message=$scheduledAt !== '' && strtotime($scheduledAt)>time()

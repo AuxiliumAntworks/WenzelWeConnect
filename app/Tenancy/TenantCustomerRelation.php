@@ -16,6 +16,18 @@ final class TenantCustomerRelation
     public static function context(PDO $pdo, ?int $signedTenant = null, ?string $expectedWorkspace = null, bool $requireExplicitTenant = false, bool $requireWorkspace = true): ?array
     {
         if(!OfferReadMode::enabled())return null;
+        return self::resolveContext($pdo, $signedTenant, $expectedWorkspace, $requireExplicitTenant, $requireWorkspace);
+    }
+
+    /** Tender rollout selects a workspace without enabling customer/offer overlays. */
+    public static function tenderContext(PDO $pdo): array
+    {
+        if (!TenantTenderMode::enabled()) throw new RuntimeException('Mandantenfähige Ausschreibungen sind nicht aktiviert.',403);
+        return self::resolveContext($pdo);
+    }
+
+    private static function resolveContext(PDO $pdo, ?int $signedTenant = null, ?string $expectedWorkspace = null, bool $requireExplicitTenant = false, bool $requireWorkspace = true): array
+    {
         $actor=(int)(Auth::user()['id']??0);
         $workspace=(new TenantWorkspace($pdo))->state($actor,$_SESSION);
         $current=(int)($workspace['current']['id']??0);

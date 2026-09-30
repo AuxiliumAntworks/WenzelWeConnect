@@ -692,12 +692,13 @@ if (filter_var($customerPresentationGeneralEmail,FILTER_VALIDATE_EMAIL)===false)
 $canPrepareCustomerPresentation=Auth::can('customers.edit') && Auth::can('newsletters.manage');
 $customerPresentationAction='';
 if ($canPrepareCustomerPresentation && ($customerPresentationContacts || $customerPresentationGeneralEmail!=='') && !empty($customerPresentationTemplates)) {
-    $customerPresentationOptions='';
-    foreach ($customerPresentationContacts as $presentationContact) {
-        $customerPresentationOptions.='<option value="'.(int)$presentationContact['id'].'">Empfänger · '.e((string)$presentationContact['label']).'</option>';
+    // Die Livesuche muss den gültigen Empfänger 0 von einer leeren Auswahl unterscheiden.
+    $customerPresentationOptions='<option value="">Empfänger auswählen</option>';
+    foreach ($customerPresentationContacts as $presentationContactIndex => $presentationContact) {
+        $customerPresentationOptions.='<option value="'.(int)$presentationContact['id'].'"'.($presentationContactIndex===0 ? ' selected' : '').'>Empfänger · '.e((string)$presentationContact['label']).'</option>';
     }
     if ($customerPresentationGeneralEmail!=='') {
-        $customerPresentationOptions.='<option value="0">Empfänger · Allgemeine Unternehmensadresse · '.e($customerPresentationGeneralEmail).'</option>';
+        $customerPresentationOptions.='<option value="0"'.(!$customerPresentationContacts ? ' selected' : '').'>Allgemeine Unternehmensadresse · '.e($customerPresentationGeneralEmail).'</option>';
     }
     $customerPresentationTemplateOptions='';
     foreach ((array)$customerPresentationTemplates as $presentationTemplate) {

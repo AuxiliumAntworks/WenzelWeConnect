@@ -7,7 +7,7 @@ const {chromium} = require('playwright');
  const browser = await chromium.launch({headless:true, channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
  try {
   const page = await browser.newPage();
-  for (const mode of ['rows', 'deleted', 'empty']) {
+  for (const mode of ['rows', 'deleted', 'long-status', 'empty']) {
    const html = execFileSync('php', [path.join(__dirname, 'support/lead_list_layout_page.php'), mode], {encoding:'utf8'});
    for (const width of [1920, 1440, 1024, 780, 390, 320]) {
     await page.setViewportSize({width, height:900});
@@ -18,9 +18,13 @@ const {chromium} = require('playwright');
     await page.addScriptTag({path:path.join(__dirname, '../public/assets/admin/row-link.js')});
     assert.equal(await page.getByText('Leadübersicht', {exact:true}).count(), 0);
     assert.equal(await page.locator('.wc-card__subtitle').count(), 0);
+    assert.equal(await page.locator('thead th').nth(4).textContent(), 'Verant.');
     assert.equal(await page.locator('.w-lead-period-jumps').count(), mode === 'empty' ? 0 : 1);
     assert.equal(await page.locator('a[href*="/leads/edit"], form[action*="/leads/delete"]').count(), 0);
     if (mode !== 'empty') {
+     const statusCell = page.locator('.js-lead-row td').nth(5);
+     assert.equal(await statusCell.evaluate(element => getComputedStyle(element).whiteSpace), 'nowrap');
+     assert.ok(await statusCell.evaluate(element => element.scrollWidth <= element.clientWidth));
      const responsible = page.getByRole('button', {name:'Muster, Maria', exact:true});
      assert.equal(await responsible.textContent(), 'MM');
      assert.equal(await responsible.getAttribute('title'), 'Muster, Maria');

@@ -9,6 +9,11 @@ body > .w-top {
   z-index: 980;
 }
 
+/* A closed desk leaves the page content as the right edge of the navigation. */
+body:has(#wc-workspace-pins[hidden]) > .w-top > .uk-container.w-container {
+  width: min(100%, var(--wc-page-container-width));
+}
+
 /* Shared content-aligned panels. Coordinates follow the actual page container. */
 .w-top .uk-navbar-dropdown.w-navbar-dropdown.wc-nav-panel {
   position: fixed !important;

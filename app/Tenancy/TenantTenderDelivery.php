@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Tenancy;
 
 use App\Core\Env;
-use App\Services\{MailMessage,MailTransport,SmtpMailTransport,PhpMailTransport};
+use App\Services\{MailMessage,MailTransport,SmtpMailTransport,PhpMailTransport,GraphMailTransport};
 use PDO;
 use DomainException;
 use InvalidArgumentException;
@@ -72,7 +72,12 @@ final class TenantTenderDelivery
             $this->pdo->commit();
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
         try{
-            $transport=$this->transport??($prepared['transport']==='smtp'?new SmtpMailTransport(settings:$prepared['smtp']):new PhpMailTransport());
+            $transport=$this->transport??match($prepared['transport']){
+                'smtp'=>new SmtpMailTransport(settings:$prepared['smtp']),
+                'microsoft_graph_system'=>new GraphMailTransport($prepared['graph_sender']),
+                'php_mail'=>new PhpMailTransport(),
+                default=>throw new \RuntimeException('Unbekannter Mandanten-Mailtransport.'),
+            };
             if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Nachricht nicht bestätigt.');
             $this->pdo->beginTransaction();
             $s=$this->pdo->prepare("SELECT * FROM tenant_tender_deliveries WHERE id=? AND tenant_id=? AND tender_id=? AND status='sending' FOR UPDATE");$s->execute([$delivery,$tenant,$tender]);$row=$s->fetch(PDO::FETCH_ASSOC);if(!$row)throw new PermissionConflict('Versandversuch ist nicht mehr offen.');

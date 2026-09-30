@@ -106,6 +106,16 @@ final class AiRequestLogService
         foreach (['operation'=>$operation,'status'=>$status,'user_id'=>$userId,'tenant_id'=>$tenantId] as $column=>$value) {
             if ($value !== '' && $value !== 0) { $where[] = 'l.'.$column.'=:'.$column; $params[$column] = $value; }
         }
+        // Summarize the full filtered result before applying the page cursor.
+        $aggregate = $pdo->prepare('SELECT COUNT(DISTINCT l.user_id) AS user_count, COUNT(*) AS request_count, AVG(l.total_tokens) AS average_tokens FROM ai_request_logs l'
+            .($where ? ' WHERE '.implode(' AND ', $where) : ''));
+        $aggregate->execute($params);
+        $totals = $aggregate->fetch(PDO::FETCH_ASSOC);
+        $summary = [
+            'user_count'=>(int)$totals['user_count'],
+            'request_count'=>(int)$totals['request_count'],
+            'average_tokens'=>$totals['average_tokens'] === null ? null : (float)$totals['average_tokens'],
+        ];
         if ($beforeId > 0) { $where[] = 'l.id<:before_id'; $params['before_id'] = $beforeId; }
         $statement = $pdo->prepare('SELECT l.*, u.name AS user_name FROM ai_request_logs l LEFT JOIN users u ON u.id=l.user_id'
             .($where ? ' WHERE '.implode(' AND ', $where) : '').' ORDER BY l.id DESC LIMIT 51');
@@ -113,7 +123,7 @@ final class AiRequestLogService
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         $hasMore = count($rows) > 50;
         $rows = array_slice($rows, 0, 50);
-        return compact('rows','hasMore','beforeId','operation','status','userId','tenantId') + [
+        return compact('rows','summary','hasMore','beforeId','operation','status','userId','tenantId') + [
             'nextBeforeId'=>$rows ? (int)$rows[array_key_last($rows)]['id'] : 0,
             'operations'=>self::OPERATIONS,
         ];

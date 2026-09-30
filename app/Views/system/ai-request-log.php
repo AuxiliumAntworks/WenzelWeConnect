@@ -21,6 +21,14 @@ page_start('KI-Protokoll', 'Alle ausgeführten KI-Anfragen einschließlich Fehle
         <div class="uk-width-1-5@m"><label for="ai-log-tenant">Mandanten-ID</label><input id="ai-log-tenant" class="uk-input" type="number" min="1" name="tenant_id" value="<?= $tenantId ?: '' ?>"></div>
         <div class="uk-width-auto"><button class="uk-button w-primary">Filtern</button></div>
     </form>
+    <section class="uk-margin-top" aria-label="Kennzahlen zur Filterauswahl">
+        <dl class="wc-form-grid">
+            <div class="wc-form-grid__third"><dt class="w-kpi-label">Unterschiedliche Benutzer</dt><dd class="wc-field__value uk-margin-remove uk-text-bold"><?= $number($summary['user_count']) ?></dd></div>
+            <div class="wc-form-grid__third"><dt class="w-kpi-label">KI-Anfragen</dt><dd class="wc-field__value uk-margin-remove uk-text-bold"><?= $number($summary['request_count']) ?></dd></div>
+            <div class="wc-form-grid__third"><dt class="w-kpi-label">Ø Tokens pro Anfrage</dt><dd class="wc-field__value uk-margin-remove uk-text-bold"><?= $summary['average_tokens'] === null ? '—' : number_format($summary['average_tokens'], 1, ',', '.') ?></dd></div>
+        </dl>
+        <p class="w-small w-muted">Gesamte Filterauswahl über alle Seiten. Anfragen einschließlich Fehlern und Kostenabfragen; Benutzer ohne Systemaufrufe. Token-Durchschnitt aus vorhandenen Gesamtwerten.</p>
+    </section>
     <div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle">
         <thead><tr><th>Zeitpunkt (UTC)</th><th>Benutzer / Mandant</th><th>Funktion / Verwendungszweck / Modell</th><th>Ergebnis</th><th>Dauer</th><th>Tokens<br><span class="w-small">Eingabe / Ausgabe / Gesamt</span></th></tr></thead>
         <tbody><?php foreach ($rows as $row): ?>

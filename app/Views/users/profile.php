@@ -13,7 +13,7 @@ use App\Services\UserPreferenceService;
     echo '<tr><th>Senden als</th><td>'.e((string)(($profile['send_as_email'] ?? '') ?: 'System-Absender')).'</td></tr>';
     echo '<tr><th>Status</th><td>'.status_label((string)($profile['status'] ?? '')).'</td></tr>';
     echo '<tr><th>Rollen</th><td>'.e($roleNames ? implode(', ', $roleNames) : '—').'</td></tr>';
-    echo '<tr><th>2FA</th><td>'.(!empty($profile['two_factor_enabled']) ? '<span class="uk-label w-badge-active">aktiv</span>' : '<span class="uk-label w-badge-inactive">aus</span>').'</td></tr>';
+    echo '<tr><th>Geräteprüfung</th><td>Pflicht außerhalb des Firmennetzwerks; keine zusätzliche TOTP-2FA.</td></tr>';
     echo '<tr><th>Letzter Login</th><td>'.e((string)($profile['last_login_at'] ?? '—')).'</td></tr>';
     echo '<tr><th>Angelegt</th><td>'.e((string)($profile['created_at'] ?? '—')).'</td></tr>';
     echo '<tr><th>Zuletzt geändert</th><td>'.e((string)($profile['updated_at'] ?? '—')).'</td></tr>';

@@ -6,7 +6,7 @@ const {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '..');
 (async () => {
-  const html = execFileSync('php', ['tests/support/ai_request_log_page.php'], {cwd:root, encoding:'utf8'});
+  let html = execFileSync('php', ['tests/support/ai_request_log_page.php'], {cwd:root, encoding:'utf8'});
   const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
   try {
     const page = await browser.newPage(); const errors=[];
@@ -22,6 +22,7 @@ const root = path.resolve(__dirname, '..');
       await page.goto('http://ai-log.test/system/settings/ai-request-log');
       assert.equal(await page.getByRole('heading',{name:'KI-Protokoll',exact:true}).count(),1);
       assert.equal(await page.locator('tbody tr').count(),2);
+      assert.deepEqual(await page.getByRole('region',{name:'Kennzahlen zur Filterauswahl'}).locator('dd').allTextContents(),['12','1.234','2.345,7']);
       assert.match(await page.getByRole('table').innerText(),/Erfolgreich/);
       assert.match(await page.getByRole('table').innerText(),/HTTP 429/);
       assert.equal(await page.getByText('Kontaktdaten aus Signatur oder Freitext erkennen und strukturieren.',{exact:true}).count(),2);
@@ -38,6 +39,17 @@ const root = path.resolve(__dirname, '..');
       await page.waitForLoadState();
       const query=new URL(page.url()).searchParams;
       assert.equal(query.get('status'),'error'); assert.equal(query.get('tenant_id'),'2'); assert.equal(query.has('before_id'),false);
+    }
+    for (const scenario of ['empty','large']) {
+      html = execFileSync('php', ['tests/support/ai_request_log_page.php','preview',scenario], {cwd:root, encoding:'utf8'});
+      for (const width of [1440,390]) {
+        await page.setViewportSize({width,height:1000});
+        await page.goto('http://ai-log.test/system/settings/ai-request-log');
+        const summary = page.getByRole('region',{name:'Kennzahlen zur Filterauswahl'});
+        assert.deepEqual(await summary.locator('dd').allTextContents(), scenario === 'empty' ? ['0','0','—'] : ['123.456.789','123.456.789.012','123.456.789.012,3']);
+        assert.ok(await summary.locator('dd').evaluateAll(nodes=>nodes.every(node=>node.scrollWidth <= node.clientWidth+1)));
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+      }
     }
     assert.deepEqual(errors,[]);
     console.log('AI log browser: desktop/mobile, table, filter submission and cursor navigation passed.');

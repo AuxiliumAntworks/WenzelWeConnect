@@ -47,8 +47,13 @@ namespace {
         $groups = json_decode((new \App\Http\Controller\OfferSettingsController())->index(), true, 512, JSON_THROW_ON_ERROR);
         if (isset($groups['Mandanten & Rechte']) !== $visible) throw new \RuntimeException('Unexpected tenant navigation visibility');
         if (!isset($groups['Grundeinstellungen'], $groups['System'])) throw new \RuntimeException('Existing navigation lost');
+        foreach ($groups as $cards) {
+            if (in_array('/system/settings/zone-model-import', array_column($cards, 0), true)) throw new \RuntimeException('Obsolete zone import entry still visible');
+        }
         $aiLog = array_values(array_filter($groups['Protokollierung'], static fn(array $card): bool => $card[0] === '/system/settings/ai-request-log'));
         if (count($aiLog) !== 1 || $aiLog[0][1] !== 'KI-Protokoll') throw new \RuntimeException('AI log navigation missing');
+        $mailLog = array_values(array_filter($groups['Protokollierung'], static fn(array $card): bool => $card[0] === '/system/settings/mail-log'));
+        if (count($mailLog) !== 1 || $mailLog[0][1] !== 'Mail-Log') throw new \RuntimeException('Mail log navigation missing');
         $aiSettings = array_values(array_filter($groups['System'], static fn(array $card): bool => $card[0] === '/system/settings/ai'));
         if (count($aiSettings) !== 1 || $aiSettings[0][1] !== 'KI-Einstellungen') throw new \RuntimeException('AI settings entry missing');
         $structure = array_values(array_filter($groups['Grundeinstellungen'], static fn(array $card): bool => $card[0] === '/system/settings/offer-structure'));
@@ -61,19 +66,23 @@ namespace {
         $expected = array_map(static fn(array $cards): array => array_map(static fn(array $card): array => [$card[0],$card[1],$card[3]], $cards), $groups);
         if ($sections !== $expected) throw new \RuntimeException('Menu catalog differs from settings overview');
         $preferences = [hash('sha256', 'settings|/system/settings/offer-structure')=>['label'=>'Struktur & Reihenfolge','section'=>'Angebote','order'=>0,'hidden'=>0]];
+        $preferences[hash('sha256', 'settings|/system/settings/zone-model-import')] = ['label'=>'Zonenmodell-Import','section'=>'Angebote','order'=>1,'hidden'=>0];
         foreach ([[], $preferences] as $values) {
             $cards = \App\Tenancy\TenantMenuStructure::apply(['settings'=>['sections'=>$groups]], $values)['settings']['sections'];
             $menu = \App\Tenancy\TenantMenuStructure::apply(['settings'=>['sections'=>$sections]], $values)['settings']['sections'];
             $view = new \App\Views\ViewRenderer();
             $overviewHtml = $view->render('settings/offers', ['settingsGroups'=>$cards]);
+            if (str_contains($overviewHtml, '/system/settings/zone-model-import')) throw new \RuntimeException('Tenant preference restored obsolete zone import entry');
             $dom = new \DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">'.$overviewHtml);
             $xpath = new \DOMXPath($dom);
+            if ($xpath->query('//a[@href="/system/networks"]//span[@uk-icon="lock"]')->length !== 1) throw new \RuntimeException('Settings overview lost the existing security lock icon');
             $expectedLinks = [];
             foreach ($xpath->query('//a') as $link) $expectedLinks[] = [$link->getAttribute('href'), $xpath->query('.//strong', $link)->item(0)->textContent];
             foreach ([false,true] as $mobile) {
                 $html = $view->render('navigation/settings-sections', ['settingsSections'=>$menu,'mobile'=>$mobile,'isActive'=>static fn(string $href): bool=>false]);
                 $dom = new \DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8"><div>'.$html.'</div>');
                 $xpath = new \DOMXPath($dom); $actualLinks = [];
+                if ($xpath->query('//a[@class="w-submenu-link" and @href="/system/networks"]//span[@uk-icon="lock"]')->length !== 1) throw new \RuntimeException('Settings menu lost the existing security lock icon');
                 foreach ($xpath->query('//a[@class="w-submenu-link"]') as $link) $actualLinks[] = [$link->getAttribute('href'), $link->textContent];
                 if ($actualLinks !== $expectedLinks) throw new \RuntimeException('Rendered settings menu differs from overview');
                 $headings = [];
@@ -97,6 +106,7 @@ namespace {
     $restrictedGroups = json_decode((new \App\Http\Controller\OfferSettingsController())->index(), true, 512, JSON_THROW_ON_ERROR);
     if (in_array('/system/settings/ai', array_column($restrictedGroups['System'], 0), true)) throw new \RuntimeException('AI settings visible without Superadmin access');
     if (in_array('/system/settings/ai-request-log', array_column($restrictedGroups['Protokollierung'], 0), true)) throw new \RuntimeException('AI log visible without Superadmin access');
+    if (in_array('/system/settings/mail-log', array_column($restrictedGroups['Protokollierung'], 0), true)) throw new \RuntimeException('Mail log visible without Superadmin access');
     $restrictedMenu = \App\Admin\NavigationCatalog::groups(['id'=>1])['settings']['sections'];
     $expectedRestricted = array_map(static fn(array $cards): array => array_map(static fn(array $card): array => [$card[0],$card[1],$card[3]], $cards), $restrictedGroups);
     if ($restrictedMenu !== $expectedRestricted) throw new \RuntimeException('Restricted menu differs from overview');

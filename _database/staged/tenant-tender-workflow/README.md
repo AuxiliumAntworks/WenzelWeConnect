@@ -129,3 +129,29 @@ Das Werkzeug ergänzt nur fehlende Rollen und exakt passende fehlende Rollenwert
 Die Vorschau bestätigte fünf fehlende Rollen, 55 fehlende Werte, keine Konflikte und einen vollständig inaktiven Ausschreibungsbetrieb. Der erste Schreibversuch wurde wegen einer Fremdschlüsselverletzung vollständig zurückgerollt; die Rollen-ID wird deshalb nach jedem Insert über Mandant und Rollencode eindeutig zurückgelesen. Der erneut lokal geprüfte Lauf legte anschließend fünf Rollen, 55 Werte und 55 Auditzeilen an. Ein identischer Wiederholungslauf erzeugte 0 Rollen und 0 Werte. Die unabhängige Nachprüfung bestätigt 17/17 Tabellen, 122/122 Wenzel-Ausschreibungen und gemeinsame Kundenbezüge sowie jeweils 0 aktivierte Bereiche, Benutzerzuordnungen, persönliche Ausnahmen, Rechteadministratoren, bereite Arbeitsbereiche und Workflowzeilen.
 
 Nachweise relativ zu `~/httpdocs`: zurückgerollter Erstversuch `../private/tenant-tender-role-standards-20260930-093957-8e83e2/`, erfolgreicher Lauf `../private/tenant-tender-role-standards-20260930-095243-a81bac/`, Wiederholung `../private/tenant-tender-role-standards-20260930-095326-bb8778/` und Bereitstellung `../private/tenant-tender-role-standards-deploy-20260930-1045/`. SHA-256 des Bereitstellungsmanifests: `5e3506cfb075998c1d5454ea4c8920fc6915654cb20a8bf1683b39d821763d33`; sämtliche Manifestzeilen wurden mit `OK` geprüft. Es wurde kein Ausschreibungszugriff aktiviert.
+
+## Bestehende Benutzer einmalig den Ausschreibungsrollen zuordnen
+
+Die Vorschau bildet ausschließlich aktive Benutzer mit aktiver Wenzel-Mitgliedschaft ab. Die einmalige Priorität lautet `sysadmin`/`superadmin` → Administrator, danach Innendienst, Außendienst, Disponent und Lesender Zugriff. Dies ist keine dauerhafte Vererbung globaler Rollen; jede Mandantenrolle bleibt anschließend unter **Einstellungen → Mandanten & Rechte → Mitgliedschaften** änderbar.
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/assign-tenant-tender-user-roles.php --json
+/opt/plesk/php/8.5/bin/php tools/assign-tenant-tender-user-roles.php --apply --actor=<SYSADMIN-ID> --confirm=ASSIGN_TENDER_USER_ROLES_V1 --json
+```
+
+Der Lauf stoppt bei fehlender aktiver Mitgliedschaft, unbekannter globaler Rolle, widersprüchlicher Mandantenrolle, abweichenden Rollenstandards, persönlichen Ausnahmen, Rechteadministratoren, Fremdzuordnungen, aktiven Ausschreibungsbereichen, aktivem Mandant oder bereitem Arbeitsbereich. Jede Zuordnung verwendet die vorhandene Mitgliedschaftsverwaltung samt Revision und Audit. Teilweise bereits exakt ausgeführte Läufe können sicher fortgesetzt werden; eine identische Wiederholung erzeugt keine weitere Zuordnung und keinen weiteren Auditdatensatz. Der Lauf aktiviert weder Mandant, Ausschreibungsbereiche noch Arbeitsbereich. Private Nachweise liegen unter `../private/tenant-tender-user-roles-<Zeit>-<Zufall>/`. Regression: `php tests/tenant_tender_user_role_assignment_mariadb_test.php`.
+
+### Produktive Benutzerzuordnung und Aktivierung 30.09.2026
+
+Der geschützte Benutzerlauf ordnete zunächst 20 aktive Wenzel-Mitglieder genau einer der fünf Mandantenrollen zu; eine bestätigte Wiederholung erzeugte keine weitere Zuordnung. Nach der späteren administrativen Deaktivierung eines Benutzers weist die Aktivierung 19 aktive Mitgliedschaften und 19 exakte Rollenbelegungen aus. Die Rollenzuordnung bleibt über die vorhandene Mandantenverwaltung änderbar und ist keine dauerhafte Ableitung aus globalen Rollen. Nachweise: `../private/tenant-tender-user-roles-20260930-105243-d1bec3/` und `../private/tenant-tender-user-roles-20260930-105336-69b497/`.
+
+Der Ausschreibungsmodus verwendet `TenantTenderMode` und den eigenen Laufzeitschalter `TENANT_TENDER_WORKFLOWS=1`. `TENANT_WORKSPACE_UI=1` schaltet den geprüften Arbeitsmandanten ein; der Angebots-Pilot bleibt davon getrennt und `TENANT_OFFER_READS` wurde produktiv nicht aktiviert.
+
+Vor der Freigabe prüft `tools/activate-tenant-tenders.php` Primärmandant, Einstiegsdomain, vollständige Ausschreibungszuordnung, den exakten 11er-Katalog, fünf Rollen, 55 Rollenwerte und je eine Rolle pro aktivem Mitglied. Der bestätigte, serialisierbare Lauf aktiviert Mandant, Arbeitsbereich und neun nicht-mailbezogene Ausschreibungsbereiche gemeinsam und schreibt einen Registry-Auditdatensatz. Die Bereiche `tenders.delivery` und `tenders.delivery.reconcile` bleiben bis zur einsatzbereiten Wenzel-Mailkonfiguration deaktiviert. Teilstände oder Drift stoppen den Lauf; identische Wiederholung ist wirkungslos.
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/activate-tenant-tenders.php --json
+/opt/plesk/php/8.5/bin/php tools/activate-tenant-tenders.php --apply --actor=<SYSADMIN-ID> --confirm=ACTIVATE_WENZEL_TENDERS_WITHOUT_MAIL_V1 --json
+```
+
+Der produktive Erstlauf endete mit `state=active_without_mail`; Register, Detail und Freigabeeingang wurden im angemeldeten Browser geprüft. Der Wiederholungslauf meldete `changed=false`. Nachweise: `../private/tenant-tender-activation-20260930-114451-04d177/`, `../private/tenant-tender-activation-20260930-114848-5044ea/` und `.env`-Sicherung `../private/tenant-tender-env-20260930-1220/.env.before`. Alle Dateien des Erstnachweises bestanden `sha256sum -c manifest.sha256`.

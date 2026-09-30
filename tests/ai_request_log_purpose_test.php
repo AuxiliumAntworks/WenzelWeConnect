@@ -35,6 +35,7 @@ checkPurpose(end($rows)['operation'] === 'unknown', 'Unknown operation must rema
 checkPurpose($rows[5]['status'] === 'error' && $rows[5]['total_tokens'] === 28, 'Failed response usage lost');
 
 $data = ['error'=>'', 'operations'=>$operations, 'rows'=>$rows, 'operation'=>'', 'status'=>'',
+    'summary'=>['user_count'=>0, 'request_count'=>7, 'average_tokens'=>15.2],
     'userId'=>0, 'tenantId'=>0, 'hasMore'=>false, 'nextBeforeId'=>0];
 $html = (new ViewRenderer())->render('system/ai-request-log', $data);
 $doc = new DOMDocument();

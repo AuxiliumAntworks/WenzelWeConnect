@@ -340,15 +340,19 @@ final class NewsletterService
         if (!$lead) { throw new RuntimeException('Lead nicht gefunden.'); }
         if ((int)($lead['contact_id'] ?? 0)>0) { return $this->customerContactPreset((int)$lead['contact_id']) + ['lead'=>$lead]; }
 
+        $metadata=json_decode((string)($lead['metadata_json'] ?? ''),true);
+        return $this->companyEmailPreset((int)$lead['customer_id'], is_array($metadata) ? ($metadata['recipient_email'] ?? null) : null) + ['lead'=>$lead];
+    }
+
+    private function companyEmailPreset(int $customerId, ?string $recipientEmail = null): array
+    {
         $customer=$this->pdo->prepare('SELECT id customer_id,name customer_name,main_customer_number,city customer_city,country_code customer_country_code,language_code customer_language_code,email FROM customers WHERE id=:id LIMIT 1');
-        $customer->execute([':id'=>(int)$lead['customer_id']]);
+        $customer->execute([':id'=>$customerId]);
         $contact=$customer->fetch() ?: [];
         if (!$contact) { throw new RuntimeException('Das Unternehmen des Leads wurde nicht gefunden.'); }
-        $metadata=json_decode((string)($lead['metadata_json'] ?? ''),true);
-        $metadata=is_array($metadata) ? $metadata : [];
-        $email=$this->normalizeEmail($metadata['recipient_email'] ?? $contact['email'] ?? '');
+        $email=$this->normalizeEmail($recipientEmail ?? $contact['email'] ?? '');
         if ($email==='') { throw new RuntimeException('Beim Unternehmen ist keine gültige allgemeine E-Mail-Adresse hinterlegt.'); }
-        $contact+=['id'=>0,'customer_id'=>(int)$lead['customer_id'],'salutation'=>'','title'=>'','first_name'=>'','last_name'=>'','position'=>'','department'=>'','phone'=>'','mobile'=>''];
+        $contact+=['id'=>0,'customer_id'=>$customerId,'salutation'=>'','title'=>'','first_name'=>'','last_name'=>'','position'=>'','department'=>'','phone'=>'','mobile'=>''];
         $contact['email']=$email;
         $briefanrede='Sehr geehrte Damen und Herren';
         $recipientContext=[
@@ -356,72 +360,66 @@ final class NewsletterService
             'country_code'=>(string)($contact['customer_country_code'] ?? ''),'language_code'=>(string)($contact['customer_language_code'] ?? ''),'department'=>'',
             'custom_fields'=>['briefanrede'=>$briefanrede,'anrede'=>$briefanrede,'titel'=>'','position'=>'','telefon'=>'','mobil'=>'','kundennummer'=>(string)($contact['main_customer_number'] ?? ''),'kundenort'=>(string)($contact['customer_city'] ?? '')],
         ];
-        return ['contact'=>$contact,'recipient_line'=>$email,'salutation_formal'=>$briefanrede,'recipient_context'=>$recipientContext,'lead'=>$lead];
+        return ['contact'=>$contact,'recipient_line'=>$email,'salutation_formal'=>$briefanrede,'recipient_context'=>$recipientContext];
     }
 
-    public function createCompanyPresentationLead(int $customerId, int $contactId, int $userId): array
+    public function companyPresentationRecipientPreset(int $customerId, int $contactId): array
     {
-        if ($customerId < 1 || $userId < 1) {
-            throw new RuntimeException('Unternehmen oder verantwortlicher Benutzer fehlt.');
+        if ($customerId < 1) { throw new RuntimeException('Das Unternehmen wurde nicht gefunden.'); }
+        if ($contactId > 0) {
+            $preset=$this->customerContactPreset($contactId);
+            if ((int)$preset['contact']['customer_id'] !== $customerId) {
+                throw new RuntimeException('Der gewählte Ansprechpartner gehört nicht zu diesem Unternehmen.');
+            }
+            return $preset;
         }
+        return $this->companyEmailPreset($customerId);
+    }
 
-        if ($contactId>0) {
-            $statement=$this->pdo->prepare('SELECT cc.id contact_id,cc.customer_id,cc.salutation,cc.title,cc.first_name,cc.last_name,cc.email,c.name customer_name FROM customer_contacts cc INNER JOIN customers c ON c.id=cc.customer_id WHERE cc.id=:contact_id AND cc.customer_id=:customer_id LIMIT 1');
-            $statement->execute([':contact_id'=>$contactId,':customer_id'=>$customerId]);
-        } else {
-            $statement=$this->pdo->prepare('SELECT 0 contact_id,c.id customer_id,"" salutation,"" title,"" first_name,"" last_name,c.email,c.name customer_name FROM customers c WHERE c.id=:customer_id LIMIT 1');
-            $statement->execute([':customer_id'=>$customerId]);
-        }
-        $contact=$statement->fetch() ?: [];
-        if (!$contact) { throw new RuntimeException($contactId>0 ? 'Der gewählte Ansprechpartner gehört nicht zu diesem Unternehmen.' : 'Das Unternehmen wurde nicht gefunden.'); }
-        $email=$this->normalizeEmail($contact['email'] ?? '');
-        if ($email==='') { throw new RuntimeException($contactId>0 ? 'Beim gewählten Ansprechpartner ist keine gültige E-Mail-Adresse hinterlegt.' : 'Beim Unternehmen ist keine gültige allgemeine E-Mail-Adresse hinterlegt.'); }
-
-        $contactName=trim((string)($contact['title'] ?? '').' '.(string)($contact['first_name'] ?? '').' '.(string)($contact['last_name'] ?? ''));
-        $subject='Unternehmensvorstellung · '.($contactName!=='' ? $contactName : (string)$contact['customer_name']);
+    /** Called only inside the successful queue transaction, using its immutable recipient snapshot. */
+    private function createCompanyPresentationLead(array $campaign): int
+    {
+        if ((int)($campaign['system_lead_id'] ?? 0)>0 || !$this->isPendingCompanyPresentation($campaign)) { return 0; }
+        $customerId=(int)($campaign['system_customer_id'] ?? 0);
+        $contactId=(int)($campaign['system_customer_contact_id'] ?? 0);
+        $userId=(int)($campaign['created_by'] ?? 0);
+        if ($customerId < 1 || $userId < 1) { throw new RuntimeException('Unternehmen oder verantwortlicher Benutzer fehlt.'); }
+        $recipient=$campaign['direct_recipients'][0];
+        $email=$this->normalizeEmail($recipient['email'] ?? '');
+        $custom=json_decode((string)($recipient['custom_fields_json'] ?? ''),true) ?: [];
+        $contactName=trim((string)($custom['titel'] ?? '').' '.(string)($recipient['first_name'] ?? '').' '.(string)($recipient['last_name'] ?? ''));
+        $subject='Unternehmensvorstellung · '.($contactName!=='' ? $contactName : (string)($recipient['company_name'] ?? ''));
         $sourceReference='company_presentation:'.bin2hex(random_bytes(16));
-        $metadata=json_encode([
+        $metadata=$this->json([
             'workflow'=>'company_presentation',
             'customer_id'=>$customerId,
             'customer_contact_id'=>$contactId ?: null,
             'recipient_email'=>$email,
-            'recipient_kind'=>$contactId>0 ? 'customer_contact' : 'company_email',
-        ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-        $startedTransaction=!$this->pdo->inTransaction();
+            'recipient_kind'=>(string)($recipient['presentation_recipient_kind'] ?? ($contactId>0 ? 'customer_contact' : 'company_email')),
+            'newsletter_campaign_id'=>(int)$campaign['id'],
+        ]);
+        $insert=$this->pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id,:contact_id,NULL,:user_id,:created_by,:updated_by,"mail","open",:subject,:description,NULL,NOW(),NULL,NULL,NULL,"company_presentation",:source_reference,:metadata_json,NOW(),NOW())');
+        $insert->execute([
+            ':customer_id'=>$customerId,':contact_id'=>$contactId ?: null,':user_id'=>$userId,
+            ':created_by'=>$userId,':updated_by'=>$userId,':subject'=>mb_substr($subject,0,255),
+            ':description'=>'Unternehmensvorstellung an die Newsletter-Versandqueue übergeben.',
+            ':source_reference'=>$sourceReference,':metadata_json'=>$metadata,
+        ]);
+        $resolve=$this->pdo->prepare('SELECT id FROM leads WHERE source="company_presentation" AND source_reference=:source_reference LIMIT 1');
+        $resolve->execute([':source_reference'=>$sourceReference]);
+        $leadId=(int)($resolve->fetchColumn() ?: 0);
+        if ($leadId < 1) { throw new RuntimeException('Der Lead wurde gespeichert, konnte aber nicht verifiziert werden.'); }
+        $entry=$this->pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())');
+        $entry->execute([':lead_id'=>$leadId,':user_id'=>$userId,':entry_text'=>'Firmenvorstellung für '.($contactName!=='' ? $contactName.' <'.$email.'>' : (string)($recipient['company_name'] ?? '').' <'.$email.'>').' an die Versandqueue übergeben.']);
+        $link=$this->pdo->prepare('UPDATE newsletter_campaigns SET system_lead_id=:lead_id WHERE id=:id');
+        $link->execute([':lead_id'=>$leadId,':id'=>(int)$campaign['id']]);
+        return $leadId;
+    }
 
-        try {
-            if ($startedTransaction) { $this->pdo->beginTransaction(); }
-            $insert=$this->pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id,:contact_id,NULL,:user_id,:created_by,:updated_by,"mail","open",:subject,:description,NULL,NOW(),NULL,NULL,NULL,"company_presentation",:source_reference,:metadata_json,NOW(),NOW())');
-            $insert->execute([
-                ':customer_id'=>$customerId,
-                ':contact_id'=>$contactId ?: null,
-                ':user_id'=>$userId,
-                ':created_by'=>$userId,
-                ':updated_by'=>$userId,
-                ':subject'=>$subject,
-                ':description'=>$contactId>0 ? 'Unternehmensvorstellung im Newsletter-System als persönliche Info-Mail vorbereitet.' : 'Unternehmensvorstellung an die allgemeine Unternehmensadresse im Newsletter-System vorbereitet.',
-                ':source_reference'=>$sourceReference,
-                ':metadata_json'=>$metadata,
-            ]);
-            $resolve=$this->pdo->prepare('SELECT id FROM leads WHERE source="company_presentation" AND source_reference=:source_reference LIMIT 1');
-            $resolve->execute([':source_reference'=>$sourceReference]);
-            $leadId=(int)($resolve->fetchColumn() ?: 0);
-            if ($leadId < 1) { throw new RuntimeException('Der Lead wurde gespeichert, konnte aber nicht verifiziert werden.'); }
-
-            $entry=$this->pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())');
-            $entry->execute([
-                ':lead_id'=>$leadId,
-                ':user_id'=>$userId,
-                ':entry_text'=>'Firmenvorstellung für '.($contactName!=='' ? $contactName.' <'.$email.'>' : (string)$contact['customer_name'].' <'.$email.'>').' vorbereitet. Der Versand erfolgt über das Newsletter-System.',
-            ]);
-            if ($startedTransaction && $this->pdo->inTransaction()) { $this->pdo->commit(); }
-
-            CustomerActivityNotificationService::notify($this->pdo,'customer_lead_created',$leadId,$userId);
-            return ['lead_id'=>$leadId,'contact'=>$contact,'recipient_email'=>$email];
-        } catch (Throwable $exception) {
-            if ($startedTransaction && $this->pdo->inTransaction()) { $this->pdo->rollBack(); }
-            throw $exception;
-        }
+    private function isPendingCompanyPresentation(array $campaign): bool
+    {
+        return (string)($campaign['recipient_mode'] ?? '')==='system'
+            && (string)($campaign['direct_recipients'][0]['workflow'] ?? '')==='company_presentation';
     }
 
     public function senderOptions(int $userId): array
@@ -769,6 +767,7 @@ final class NewsletterService
 
     public function campaignTemplateFilterForCampaign(array $campaign): ?string
     {
+        if ($this->isPendingCompanyPresentation($campaign)) { return 'presentation'; }
         $leadId=(int)($campaign['system_lead_id'] ?? 0);
         if ($leadId < 1 || !\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'leads')) { return null; }
         $statement=$this->pdo->prepare('SELECT source FROM leads WHERE id=:id LIMIT 1');
@@ -978,7 +977,7 @@ final class NewsletterService
                     $systemLeadId=max(0,(int)($existing['system_lead_id'] ?? 0));
                 } else {
                     if ($existing && (string)($existing['recipient_mode'] ?? '')==='system' && $systemContactId<1 && $systemLeadId<1) { throw new RuntimeException('Der gespeicherte Systemempfänger dieser Kampagne ist unvollständig. Bitte einen System-Kontakt auswählen.'); }
-                    $systemPreset=$systemContactId>0 ? $this->customerContactPreset($systemContactId) : $this->leadContactPreset($systemLeadId);
+                    $systemPreset=$systemLeadId>0 ? $this->leadContactPreset($systemLeadId) : $this->companyPresentationRecipientPreset($systemCustomerId,$systemContactId);
                     $systemContact=(array)$systemPreset['contact'];
                     if ($systemCustomerId<1 || (int)($systemContact['customer_id'] ?? 0)!==$systemCustomerId) { throw new RuntimeException('Der verknüpfte Systemempfänger gehört nicht zum angegebenen Unternehmen.'); }
                     if ($systemLeadId>0) {
@@ -1010,6 +1009,11 @@ final class NewsletterService
             }
         } elseif (!$this->findList($listId)) {
             throw new RuntimeException('Bitte eine gültige Empfängerliste auswählen.');
+        }
+        if ($recipientMode==='system' && (($existing && $this->isPendingCompanyPresentation($existing)) || (!$existing && (string)($input['preset'] ?? '')==='company_presentation'))) {
+            if (!$existing) { $this->companyPresentationTemplatePreset([], max(0,(int)($input['presentation_template_id'] ?? 0))); }
+            $directRecipients[0]['workflow']='company_presentation';
+            $directRecipients[0]['presentation_recipient_kind'] ??= $systemContactId>0 ? 'customer_contact' : 'company_email';
         }
         $blocks = $this->normalizeBlocks((string)($input['content_json'] ?? ''));
         $previewText = mb_substr(trim((string)($input['preview_text'] ?? '')), 0, 255);
@@ -1212,12 +1216,19 @@ final class NewsletterService
         if (!in_array((string)($campaign['status'] ?? ''),['sent','failed','cancelled'],true)) { throw new RuntimeException('Die Kampagne kann erst nach Abschluss oder Abbruch des bisherigen Versands erneut versendet werden.'); }
         if (!$this->systemRecipientLinkSchemaReady()) { throw new RuntimeException('Systemempfänger sind noch nicht vollständig installiert. Bitte Migration 291 ausführen.'); }
         $copyRecipientColumns=$this->campaignCopyRecipientSchemaReady() ? ',cc_recipients,bcc_recipients' : '';
+        $presentationCopy=$this->campaignTemplateFilterForCampaign($campaign)==='presentation';
         $this->pdo->beginTransaction();
         try {
             $insert=$this->pdo->prepare('INSERT INTO newsletter_campaigns (title,subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json,system_customer_id,system_customer_contact_id,system_lead_id,content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,status,created_by,updated_by,created_at,updated_at) SELECT CONCAT(LEFT(title,165)," – Erneuter Versand"),subject,preview_text,NULL,"system",design_style,NULL,NULL,NULL,NULL,content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,"draft",:created_by,:updated_by,NOW(),NOW() FROM newsletter_campaigns WHERE id=:id AND recipient_mode="system" AND status IN ("sent","failed","cancelled")');
             $insert->execute([':created_by'=>$userId?:null,':updated_by'=>$userId?:null,':id'=>$id]);
             if ($insert->rowCount()!==1) { throw new RuntimeException('Der neue Kampagnenentwurf konnte nicht erstellt werden.'); }
             $draftId=$this->insertIdForTable('newsletter_campaigns');
+            if ($presentationCopy) {
+                // Keep the workflow while the new recipient is still unselected.
+                $this->pdo->prepare('UPDATE newsletter_campaigns SET direct_recipients_json=:context WHERE id=:id')->execute([
+                    ':context'=>$this->json([['email'=>'','workflow'=>'company_presentation']]),':id'=>$draftId,
+                ]);
+            }
             if ($this->attachmentLinkSchemaReady()) {
                 $this->pdo->prepare('UPDATE newsletter_campaigns target JOIN newsletter_campaigns source ON source.id=:source_id SET target.attachments_as_links=source.attachments_as_links WHERE target.id=:draft_id')->execute([':source_id'=>$id,':draft_id'=>$draftId]);
                 $attachments=$this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,public_token,mime_type,size_bytes,created_by,created_at) SELECT :draft_id,original_name,storage_path,SHA2(CONCAT(UUID(),":",id,":",RAND()),256),mime_type,size_bytes,:created_by,NOW() FROM newsletter_campaign_attachments WHERE campaign_id=:source_id');
@@ -1290,8 +1301,12 @@ final class NewsletterService
         // Deren DDL-Prüfungen dürfen wegen impliziter MySQL-Commits nie in der Queue-Transaktion laufen.
         $senderSnapshot=$this->senderIdentity($campaign);
         $deliveryCustomerSchema=$this->feedbackCustomerSchemaReady();
+        $createdLeadId=0;
         $this->pdo->beginTransaction();
         try {
+            $claim=$this->pdo->prepare('UPDATE newsletter_campaigns SET status="queued" WHERE id=:id AND status="draft"');
+            $claim->execute([':id'=>$id]);
+            if ($claim->rowCount()!==1) { throw new RuntimeException('Diese Kampagne wurde bereits zum Versand übergeben.'); }
             $infoMail = (string)($campaign['design_style'] ?? '') === 'info_mail';
             if (in_array((string)($campaign['recipient_mode'] ?? 'list'),['direct','system'],true)) {
                 $customerColumn=$deliveryCustomerSchema ? ',customer_id' : '';
@@ -1299,6 +1314,7 @@ final class NewsletterService
                 $insert = $this->pdo->prepare('INSERT IGNORE INTO newsletter_deliveries (campaign_id,recipient_id,email,first_name,last_name,company_name,country_code,language_code,department,custom_fields_json'.$customerColumn.',unsubscribe_token,status,created_at,updated_at) VALUES (:campaign,NULL,:email,:first,:last,:company,:country,:language,:department,:custom_fields'.$customerValue.',:token,:status,NOW(),NOW())');
                 $suppression = $this->pdo->prepare('SELECT 1 FROM newsletter_suppressions WHERE email=:email LIMIT 1');
                 foreach ((array)$campaign['direct_recipients'] as $recipient) {
+                    if ($this->normalizeEmail($recipient['email'] ?? '')==='') { continue; }
                     $suppression->execute([':email'=>$recipient['email']]);
                     $deliveryParameters=[':campaign'=>$id,':email'=>$recipient['email'],':first'=>$recipient['first_name'] ?: null,':last'=>$recipient['last_name'] ?: null,':company'=>$recipient['company_name'] ?: null,':country'=>$recipient['country_code'] ?: null,':language'=>$recipient['language_code'] ?: null,':department'=>$recipient['department'] ?: null,':custom_fields'=>$recipient['custom_fields_json'] ?: null,':token'=>$infoMail ? null : bin2hex(random_bytes(32)),':status'=>(!$infoMail && $suppression->fetchColumn()) ? 'suppressed' : 'pending'];
                     if ($deliveryCustomerSchema) { $deliveryParameters[':customer_id']=(string)($campaign['recipient_mode'] ?? '')==='system' ? ((int)($campaign['system_customer_id'] ?? 0) ?: null) : null; }
@@ -1315,11 +1331,13 @@ final class NewsletterService
             if ($recipientCount < 1) { throw new RuntimeException('Die Kampagne enthält keine versandfähigen Empfänger.'); }
             $update = $this->pdo->prepare('UPDATE newsletter_campaigns SET status="queued",recipient_count=:count,sender_snapshot_json=:sender_snapshot,queued_at=NOW(),scheduled_at=:scheduled_at,updated_at=NOW() WHERE id=:id');
             $update->execute([':count'=>$recipientCount,':sender_snapshot'=>$this->json($senderSnapshot),':scheduled_at'=>$scheduledAt,':id'=>$id]);
+            $createdLeadId=$this->createCompanyPresentationLead($campaign);
             $this->pdo->commit();
         } catch (Throwable $exception) {
             if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); }
             throw $exception;
         }
+        if ($createdLeadId>0) { CustomerActivityNotificationService::notify($this->pdo,'customer_lead_created',$createdLeadId,(int)$campaign['created_by']); }
         return $this->findCampaign($id) ?? $campaign;
     }
 

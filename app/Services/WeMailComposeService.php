@@ -49,8 +49,22 @@ final class WeMailComposeService
                         '@odata.type'=>'#microsoft.graph.fileAttachment', 'name'=>$attachment['name'], 'contentType'=>$attachment['mime'], 'contentBytes'=>base64_encode($attachment['content']), 'isInline'=>true, 'contentId'=>$attachment['content_id'],
                     ]);
                 }
-                $sendAttempted = true;
-                \App\Services\GraphClient::request('POST', $draftUrl.'/send', $access);
+                // Read the prepared draft, including attachments inherited by forwards/replies.
+                $snapshot = GraphClient::request('GET', $draftUrl.'?$expand=attachments', $access);
+                if (!isset($snapshot['body']['content'], $snapshot['toRecipients'], $snapshot['subject'])) {
+                    throw new RuntimeException('Der vollständige Mailentwurf konnte nicht für das Mail-Log gelesen werden.');
+                }
+                $next = $snapshot['attachments@odata.nextLink'] ?? null;
+                while (is_string($next) && $next !== '') {
+                    $page = GraphClient::request('GET', $next, $access);
+                    $snapshot['attachments'] = array_merge($snapshot['attachments'] ?? [], $page['value'] ?? []);
+                    $next = $page['@odata.nextLink'] ?? null;
+                }
+                (new MailLogService())->sendGraph($snapshot, (string)$mailbox['mailbox_address'], static function () use ($draftUrl, $access, &$sendAttempted): bool {
+                    $sendAttempted = true;
+                    GraphClient::request('POST', $draftUrl.'/send', $access);
+                    return true;
+                }, actorId: (int)$context['user_id']);
                 Audit::log('wemail.message.'.$action.'.sent', (int)$context['user_id'], 'mail', $messageId, ['to'=>$to, 'cc'=>$cc, 'bcc_count'=>count($bcc), 'attachments'=>array_column($attachments, 'name'), 'inline_images'=>count($inlineAttachments), 'mailbox_id'=>(int)$context['selection']['mailbox_id']]);
                 $notice = ['reply'=>'Antwort gesendet.', 'reply_all'=>'Antwort an alle gesendet.', 'forward'=>'Nachricht weitergeleitet.'][$action];
                 return $notice;

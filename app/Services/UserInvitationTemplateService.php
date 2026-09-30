@@ -8,6 +8,10 @@ use App\Services\OfferSettingStore;
 
 final class UserInvitationTemplateService
 {
+    public static function defaultBody(): string {
+        return "Hallo {user.name},\n\nfür Sie wurde ein Zugang zum Wenzel Angebots- und Kalkulationstool angelegt.\n\nBitte aktivieren Sie Ihren Zugang über folgenden Link. Die Anmeldung erfolgt anschließend über Ihr freigegebenes Microsoft-365-Konto (O365); ein separates WeConnect-Passwort ist nicht erforderlich:\n{invite.link}\n\nDer Link ist {invite.expires_days} Tage gültig.\n\nFreundliche Grüße\nWenzel Logistics";
+    }
+
     public static function subject(PDO $pdo, array $user): string {
         return strtr((string)OfferSettingStore::get($pdo, 'user_invitation_mail_subject', 'Ihr Zugang zum Wenzel Angebots- und Kalkulationstool'), [
             '{user.name}' => (string)($user['name'] ?? ''),
@@ -24,6 +28,11 @@ final class UserInvitationTemplateService
     public static function templateSanitize(string $template): string {
         $template = trim($template);
         if ($template === '') { return ''; }
+        // Upgrade the shipped legacy instructions without replacing custom greetings/layouts.
+        $template = str_replace([
+            'Bitte öffnen Sie folgenden Link und legen Sie Ihr Passwort fest:',
+            'Bitte legen Sie Ihr Passwort fest:',
+        ], 'Bitte aktivieren Sie Ihren Zugang über folgenden Link. Die Anmeldung erfolgt anschließend über Ihr freigegebenes Microsoft-365-Konto (O365); ein separates WeConnect-Passwort ist nicht erforderlich:', $template);
         $template = (string)preg_replace('/\[[^\]]+\]\((https?:\/\/[^)\s]+\/(?:admin|system)\/login\/invite\?token=[A-Za-z0-9_\-=]+)\)/u', '{invite.link}', $template);
         $template = (string)preg_replace('~https?://[^\s<>()]+/system/login/invite\?token=[A-Za-z0-9_\-=]+~u', '{invite.link}', $template);
         return trim($template);
@@ -42,7 +51,7 @@ final class UserInvitationTemplateService
     }
 
     public static function bodyHtml(PDO $pdo, array $user, string $link): string {
-        $template = \App\Services\UserInvitationTemplateService::templateSanitize((string)OfferSettingStore::get($pdo, 'user_invitation_mail_body', "Hallo {user.name},\n\nfür Sie wurde ein Zugang zum Wenzel Angebots- und Kalkulationstool angelegt.\n\nBitte öffnen Sie folgenden Link und legen Sie Ihr Passwort fest:\n{invite.link}\n\nDer Link ist {invite.expires_days} Tage gültig.\n\nFreundliche Grüße\nWenzel Logistics"));
+        $template = self::templateSanitize((string)OfferSettingStore::get($pdo, 'user_invitation_mail_body', self::defaultBody()));
         $template = str_replace('Der Link ist 7 Tage gültig.', 'Der Link ist {invite.expires_days} Tage gültig.', $template);
         $template = \App\Services\MailEditorService::applyMap($template, \App\Services\UserInvitationTemplateService::templateMap($pdo, $user, $link));
         return \App\Services\MailBadgeService::withBadge('<div style="'.\App\Services\MailStyleService::base().'">'.\App\Services\MailEditorService::html($template).'</div>', \App\Services\MailBadgeService::value('user_invitation_mail_eyebrow'));

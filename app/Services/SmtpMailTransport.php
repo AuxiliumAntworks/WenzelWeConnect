@@ -11,12 +11,17 @@ final class SmtpMailTransport implements MailTransport
 {
     private Closure $connect;
 
-    public function __construct(?callable $connect = null, private readonly ?array $settings = null)
+    public function __construct(?callable $connect = null, private readonly ?array $settings = null, private readonly ?MailLogService $logger = null)
     {
         $this->connect = Closure::fromCallable($connect ?? static fn(array $settings): SmtpConnection => new SmtpSocketConnection($settings));
     }
 
     public function send(MailMessage $mail): bool
+    {
+        return ($this->logger ?? new MailLogService())->send($mail, 'smtp', fn(): bool => $this->deliver($mail));
+    }
+
+    private function deliver(MailMessage $mail): bool
     {
         $settings = $this->settings ?? self::settings();
         if ($mail->fromEmail === '' || !filter_var($mail->fromEmail, FILTER_VALIDATE_EMAIL)) {

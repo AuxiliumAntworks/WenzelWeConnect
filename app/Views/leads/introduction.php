@@ -35,7 +35,7 @@ page_start('Vorstellung senden', 'Unternehmen, Empfänger und Vorstellungsvorlag
     <?php if (!$templates): ?>
         <div class="uk-alert-warning" role="status">Es ist noch keine Vorlage der Kategorie „Vorstellung“ vorhanden. Legen Sie zuerst eine Vorstellungsvorlage an.</div>
     <?php endif; ?>
-    <p class="w-small w-muted">Beim Öffnen des Editors wird ein offener Mail-Lead angelegt. Prüfen Sie dort Inhalt, Absender und Anhänge und starten oder planen Sie anschließend den Versand.</p>
+    <p class="w-small w-muted">Der offene Mail-Lead wird erst bei erfolgreicher Übergabe an die Versandqueue angelegt. Entwürfe und Testmails erzeugen keinen Lead.</p>
     <div class="w-actions">
         <button class="uk-button w-primary" type="submit" <?= !$templates ? 'disabled' : '' ?>><span uk-icon="forward"></span> Im Editor öffnen</button>
         <a class="uk-button uk-button-default" href="/system/newsletters/templates/create?category=presentation"><span uk-icon="plus"></span> Neue Vorstellungsvorlage</a>

@@ -35,6 +35,13 @@ if (($_GET['scenario'] ?? '') !== 'empty') {
     $translogicaMain=['external_address_id'=>'TL-ADDRESS-0042'];
 }
 $canManageSales=($_GET['scenario'] ?? '') !== 'restricted';
+if (!empty($_GET['sales_contacts'])) {
+    $customer['default_sales_contact_id']=2;
+    $customerDefaultSalesOptions=[
+        ['id'=>2,'first_name'=>'Anna','last_name'=>'Beispiel','name'=>'Anna Beispiel','email'=>'anna@example.test','phone'=>'+43 123 456','is_sales'=>1],
+        ['id'=>8,'first_name'=>'Maximilian','last_name'=>'Mustermann mit langem Familiennamen','name'=>'Maximilian Mustermann mit langem Familiennamen','email'=>'max@example.test','phone'=>'+43 987 654','is_sales'=>1],
+    ];
+}
 $loadSecuringProfile=['text'=>"Antirutschmatten und Kantenschutz verwenden.\n".str_repeat('Lange Anweisung zur Ladungssicherung. ', 8), 'images'=>[]];
 $customerPriceLists=$customerPriceListOfferOptions=$customerOrderAddresses=$orderPackageOptions=[];
 $customerRequestAccess=$customerOrderAccess=null;

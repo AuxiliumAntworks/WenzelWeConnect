@@ -19,7 +19,7 @@ final class TenantMailDelivery
         if($v['transport']==='smtp'&&$v['smtp_username']!==''&&$password==='')throw new RuntimeException('SMTP-Kennwort des Mandanten fehlt.');
         $settings=['host'=>$v['smtp_host'],'port'=>(int)$v['smtp_port'],'encryption'=>$v['smtp_encryption'],'username'=>$v['smtp_username'],'password'=>$password,'helo'=>$v['smtp_helo'],'timeout'=>(int)$v['smtp_timeout']];
         $bcc=implode(', ',array_filter([$input->bcc,$v['archive_bcc']]));
-        $message=new MailMessage($input->to,$input->subject,$input->body,$v['from_email'],$v['from_name'],$v['reply_to_email'],$input->cc,$bcc,$input->html,$input->attachments,$input->format);
+        $message=new MailMessage($input->to,$input->subject,$input->body,$v['from_email'],$v['from_name'],$v['reply_to_email'],$input->cc,$bcc,$input->html,$input->attachments,$input->format,$tenant);
         return ['message'=>$message,'transport'=>$v['transport'],'smtp'=>$settings,'graph_sender'=>$sender];
     }
     public static function send(PDO $pdo,int $tenant,MailMessage $input):bool

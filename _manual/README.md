@@ -20,6 +20,7 @@ Dieses Verzeichnis ist die erste Anlaufstelle für eine technische Übernahme oh
 12. [Unternehmensadressen verwalten und löschen](24-unternehmensadressen.md)
 13. [Öffentliche Signatur-Kontaktseite](25-signatur-kontaktseite.md)
 14. [Mandantenfähigkeit – Bestandsaufnahme und Übergabe](28-mandantenfaehigkeit-bestandsaufnahme.md)
+15. [Zentrales Mail-Log – Inhalte, Empfänger und Versandstatus](40-mail-log.md)
 
 ## Übernahme-Checkliste
 

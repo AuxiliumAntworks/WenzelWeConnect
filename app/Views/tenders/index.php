@@ -11,6 +11,14 @@
 /** @var array<string,int> $pagination */
 
 $signal = $signal ?? '';
+$tenant = isset($tenant) ? (int)$tenant : 0;
+$paginationQuery = $_GET;
+if ($tenant > 0) { $paginationQuery['tenant'] = $tenant; }
+$canWrite = $canWrite ?? \App\Auth\Auth::can('tenders.edit');
+$tenderUrl = static function (string $path, array $params = []) use ($tenant): string {
+    if ($tenant > 0) { $params['tenant'] = $tenant; }
+    return $path.($params ? '?'.http_build_query($params) : '');
+};
 \page_start('Ausschreibungen', 'Tender Management für Fristen, Dokumente, Preisanfragen und interne Preisbeschaffung.');
 if (isset($_GET['deleted'])): ?>
     <div class="uk-alert-success" uk-alert>Ausschreibung wurde gelöscht.</div>
@@ -25,20 +33,29 @@ if (isset($_GET['deleted'])): ?>
         <p class="w-card-subtitle">Offene Ausschreibungen, Fristen und Preisabfragen im Überblick.</p>
     </div>
     <div class="w-actions">
-        <?php if (\App\Auth\Auth::can('tenders.analytics')): ?><a class="uk-button uk-button-default" href="/system/tenders/analysis"><span uk-icon="table"></span> Auswertung</a><?php endif; ?>
-        <a class="uk-button uk-button-default" href="/system/tenders/portals"><span uk-icon="link"></span> Portalliste</a>
-        <a class="uk-button uk-button-default" href="/system/tenders?send_reminders=1"><span uk-icon="bell"></span> Reminder prüfen</a>
-        <a class="uk-button w-primary" href="/system/tenders/create"><span uk-icon="plus"></span> Neue Ausschreibung</a>
+        <?php if ($tenant > 0): ?>
+            <?php if (\App\Auth\Auth::can('tenders.analytics')): ?><button type="button" class="uk-button uk-button-default" disabled title="Im Mandantenbetrieb noch nicht freigegeben"><span uk-icon="table"></span> Auswertung</button><?php endif; ?>
+            <button type="button" class="uk-button uk-button-default" disabled title="Im Mandantenbetrieb noch nicht freigegeben"><span uk-icon="link"></span> Portalliste</button>
+            <button type="button" class="uk-button uk-button-default" disabled title="Im Mandantenbetrieb noch nicht freigegeben"><span uk-icon="bell"></span> Reminder prüfen</button>
+            <a class="uk-button uk-button-default" href="<?= \e($tenderUrl('/system/tenders/approvals')) ?>">Meine Freigaben</a>
+            <a class="uk-button uk-button-default" href="<?= \e($tenderUrl('/system/tenders/inbox')) ?>">Meine Preisabfragen</a>
+        <?php else: ?>
+            <?php if (\App\Auth\Auth::can('tenders.analytics')): ?><a class="uk-button uk-button-default" href="/system/tenders/analysis"><span uk-icon="table"></span> Auswertung</a><?php endif; ?>
+            <a class="uk-button uk-button-default" href="/system/tenders/portals"><span uk-icon="link"></span> Portalliste</a>
+            <a class="uk-button uk-button-default" href="/system/tenders?send_reminders=1"><span uk-icon="bell"></span> Reminder prüfen</a>
+        <?php endif; ?>
+        <?php if ($canWrite): ?><a class="uk-button w-primary" href="<?= \e($tenderUrl('/system/tenders/create', $customerId > 0 ? ['customer_id'=>$customerId] : [])) ?>"><span uk-icon="plus"></span> Neue Ausschreibung</a><?php endif; ?>
     </div>
 </div>
 
 <form id="tenderLiveSearchForm" method="get" action="/system/tenders" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom w-tender-list-filter">
     <?php if ($customerId > 0): ?><input type="hidden" name="customer_id" value="<?= $customerId ?>"><?php endif; ?>
+    <?php if ($tenant > 0): ?><input type="hidden" name="tenant" value="<?= $tenant ?>"><?php endif; ?>
     <input type="hidden" name="page" value="1">
     <input type="hidden" name="signal" id="tenderSignalFilter" value="<?= \e($signal) ?>">
     <input type="hidden" name="per_page" value="<?= (int)$pagination['per_page'] ?>">
     <div class="uk-grid-small uk-flex-bottom" uk-grid>
-        <div class="uk-width-expand">
+        <div class="uk-width-1-1 uk-width-expand@m">
             <label for="tenderLiveSearchInput">Suche</label>
             <input class="uk-input" id="tenderLiveSearchInput" type="search" autocomplete="off" name="q" value="<?= \e($query) ?>" placeholder="Kunde, Titel, Kundennummer">
         </div>
@@ -54,13 +71,13 @@ if (isset($_GET['deleted'])): ?>
             <label for="tenderLiveSearchSort">Sortierung</label>
             <select class="uk-select" id="tenderLiveSearchSort" name="sort"><?= \App\Views\TenderRenderer::optionsHtml($sortOptions, $sort) ?></select>
         </div>
-        <div class="w-tender-list-filter__actions"><button type="submit" class="uk-button uk-button-default"><span uk-icon="search"></span> Filtern</button><a class="uk-button uk-button-default" href="/system/tenders?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div>
+        <div class="w-tender-list-filter__actions"><button type="submit" class="uk-button uk-button-default uk-width-1-1 uk-width-auto@s"><span uk-icon="search"></span> Filtern</button><a class="uk-button uk-button-default uk-width-1-1 uk-width-auto@s" href="<?= \e($tenderUrl('/system/tenders', ['_filter_reset'=>1] + ($customerId > 0 ? ['customer_id'=>$customerId] : []))) ?>" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div>
     </div>
 </form>
 
 <p id="tenderLiveSearchFeedback" class="w-small w-muted" role="status" aria-live="polite"></p>
 <div id="tenderLiveSearchResults" data-total="<?= (int)$total ?>" aria-busy="false">
-<?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
+<?= \App\Views\PaginationRenderer::render($paginationQuery, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 <?php
 $personInitials = static function (string $name): string {
     $parts = preg_split('/\s+/u', trim($name)) ?: [];
@@ -84,7 +101,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
                 $nextSignal = $signal === $key ? '' : $key;
                 $filterQuery = ['q'=>$query,'status'=>($nextSignal === 'grey' && $status === '' ? '_all' : $status),'category_code'=>$category ?? '', 'customer_id'=>$customerId,'sort'=>$sort,'per_page'=>(int)$pagination['per_page'],'signal'=>$nextSignal,'page'=>1];
             ?>
-            <a class="w-tender-signal-filter<?= $signal === $key ? ' is-active' : '' ?>" data-tender-signal="<?= \e($nextSignal) ?>" href="/system/tenders?<?= \e(http_build_query($filterQuery)) ?>"<?= $signal === $key ? ' aria-current="true"' : '' ?>><?php if ($key !== ''): ?><i class="w-tender-dot <?= \e($key) ?>" aria-hidden="true"></i><?php endif; ?><?= \e($label) ?></a>
+            <a class="w-tender-signal-filter<?= $signal === $key ? ' is-active' : '' ?>" data-tender-signal="<?= \e($nextSignal) ?>" href="/system/tenders?<?= \e(http_build_query($filterQuery + ($tenant > 0 ? ['tenant'=>$tenant] : []))) ?>"<?= $signal === $key ? ' aria-current="true"' : '' ?>><?php if ($key !== ''): ?><i class="w-tender-dot <?= \e($key) ?>" aria-hidden="true"></i><?php endif; ?><?= \e($label) ?></a>
             <?php endforeach; ?>
         </nav>
     </header>
@@ -110,11 +127,11 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
         $salesName = trim((string)($row['sales_name'] ?? ''));
     ?>
         <article class="w-tender-list-item signal-<?= \e($signal) ?> status-<?= \e($statusClass) ?>" title="<?= \e($signalTitle) ?>">
-            <div class="w-tender-list-item__number"><a href="/system/tenders/show?id=<?= (int)$row['id'] ?>" aria-label="<?= \e('Ausschreibung Nummer '.(int)$row['id']) ?>"><?= (int)$row['id'] ?></a></div>
+            <div class="w-tender-list-item__number"><a href="<?= \e($tenderUrl('/system/tenders/show', ['id'=>(int)$row['id']])) ?>" aria-label="<?= \e('Ausschreibung Nummer '.(int)$row['id']) ?>"><?= (int)$row['id'] ?></a></div>
             <div class="w-tender-list-item__main">
                 <div class="w-tender-list-item__identity">
                     <div class="w-tender-list-item__customer"><?= \e((string)$row['customer_name']) ?></div>
-                    <a class="w-tender-list-item__title" href="/system/tenders/show?id=<?= (int)$row['id'] ?>" title="<?= \e((string)$row['title']) ?>"><?= \e((string)$row['title']) ?></a>
+                    <a class="w-tender-list-item__title" href="<?= \e($tenderUrl('/system/tenders/show', ['id'=>(int)$row['id']])) ?>" title="<?= \e((string)$row['title']) ?>"><?= \e((string)$row['title']) ?></a>
                     <div class="w-small w-muted" data-tender-category><strong><?= \e(\App\Services\TenderCategoryService::label($row['category_code'] ?? null)) ?></strong></div>
                     <?php if ($canViewTenderSalesPotential ?? false):
                         $salesSummary = \App\Services\SalesPotentialValues::summary($row);
@@ -142,16 +159,16 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
                 </div>
             </div>
             <div class="w-tender-list-item__actions">
-                <a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/tenders/show?id=<?= (int)$row['id'] ?>" title="Ausschreibung öffnen" aria-label="Ausschreibung öffnen"><span uk-icon="pencil"></span></a>
+                <a class="uk-button uk-button-default uk-button-small w-icon-button" href="<?= \e($tenderUrl('/system/tenders/show', ['id'=>(int)$row['id']])) ?>" title="Ausschreibung öffnen" aria-label="Ausschreibung öffnen"><span uk-icon="pencil"></span></a>
 
             </div>
         </article>
     <?php endforeach; ?>
     <?php if (!$rows): ?><div class="w-empty">Keine Ausschreibungen für die gewählten Filter gefunden.</div><?php endif; ?>
 </section>
-<?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
+<?= \App\Views\PaginationRenderer::render($paginationQuery, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 </div>
-<script src="/assets/admin/tender-list.js?v=2" defer></script>
+<script src="/assets/admin/tender-list.js?v=3" defer></script>
 
 <style>
 .w-tender-list-filter__actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -178,7 +195,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
 .w-tender-list-item__actions{display:flex;justify-content:flex-end;align-items:center}.w-tender-list-item__actions .uk-button{width:44px;min-width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .w-tender-list-potential{margin-top:4px;overflow-wrap:anywhere}
 @media(max-width:1100px){.w-tender-list-item{grid-template-columns:46px minmax(150px,.85fr) minmax(120px,.8fr) minmax(165px,1fr) 44px;gap:12px;padding:14px}}
-@media(max-width:760px){.w-tender-list__head{align-items:flex-start;flex-direction:column}.w-tender-list-item{grid-template-columns:minmax(0,1fr) 44px;padding:15px}.w-tender-list-item__number,.w-tender-list-item__main,.w-tender-list-item__deadline,.w-tender-list-item__state{grid-column:1;min-width:0}.w-tender-list-item__actions{grid-column:2;grid-row:1/5;align-self:center}.w-tender-list__legend{gap:8px}.w-tender-list-filter__actions{width:100%}.w-tender-list-filter__actions>*{flex:1}}
+@media(max-width:760px){.w-tender-list__head{align-items:flex-start;flex-direction:column}.w-tender-list-item{grid-template-columns:minmax(0,1fr) 44px;padding:15px}.w-tender-list-item__number,.w-tender-list-item__main,.w-tender-list-item__deadline,.w-tender-list-item__state{grid-column:1;min-width:0}.w-tender-list-item__actions{grid-column:2;grid-row:1/5;align-self:center}.w-tender-list__legend{gap:8px}.w-tender-list-filter__actions{width:100%}}
 
 </style>
 <?php \page_end(); ?>

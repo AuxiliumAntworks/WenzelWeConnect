@@ -9,12 +9,17 @@ final class PhpMailTransport implements MailTransport
 {
     private Closure $sendMail;
 
-    public function __construct(?callable $sendMail = null)
+    public function __construct(?callable $sendMail = null, private readonly ?MailLogService $logger = null)
     {
         $this->sendMail = Closure::fromCallable($sendMail ?? 'mail');
     }
 
     public function send(MailMessage $message): bool
+    {
+        return ($this->logger ?? new MailLogService())->send($message, 'php_mail', fn(): bool => $this->deliver($message));
+    }
+
+    private function deliver(MailMessage $message): bool
     {
         [$headers, $mime] = $message->mime(true);
         $headers = array_values(array_filter($headers, static fn(string $header): bool =>

@@ -8,6 +8,7 @@ namespace App\Core {
     }
 }
 namespace {
+    require_once __DIR__.'/mail_log_isolation.php';
     $_ENV['APP_KEY'] ??= 'fixture-only-master-key-for-security-tests-2026';
     require_once dirname(__DIR__, 2).'/app/bootstrap.php';
 require_once __DIR__.'/settings_reader_stub.php';

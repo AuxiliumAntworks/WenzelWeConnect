@@ -11,7 +11,9 @@ final class SettingsNavigation
         $isSettingsDetail = preg_match('~^/(system|admin)/settings/[^/]+~', $path) === 1
             || $path === '/system/system/offer-freight-snapshot-check';
         if (!$isSettingsDetail
-            || in_array($path, ['/system/settings/offers', '/admin/settings/offers'], true)) {
+            || in_array($path, ['/system/settings/offers', '/admin/settings/offers',
+                '/system/settings/mail-log', '/admin/settings/mail-log',
+                '/system/settings/mail-log/show', '/admin/settings/mail-log/show'], true)) {
             return '';
         }
         return '<a class="wc-button wc-button--secondary wc-page-header__back" data-settings-back href="/system/settings/offers"><span uk-icon="arrow-left" aria-hidden="true"></span> Zurück zu den Einstellungen</a>';

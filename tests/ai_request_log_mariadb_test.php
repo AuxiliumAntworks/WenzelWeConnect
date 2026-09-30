@@ -26,11 +26,14 @@ try {
     try { $logger->run('openai_costs','',static function () { throw new RuntimeException('secret',429); }); } catch (RuntimeException) {}
     $data = $logger->pageData($pdo, []);
     aiDbCheck(count($data['rows']) === 50 && $data['hasMore'] && $data['nextBeforeId'] === 8, 'First page');
+    aiDbCheck($data['summary'] === ['user_count'=>2,'request_count'=>57,'average_tokens'=>null], 'MariaDB summary');
     $second = $logger->pageData($pdo, ['before_id'=>(string)$data['nextBeforeId']]);
     aiDbCheck(count($second['rows']) === 7 && !$second['hasMore'], 'Second page');
+    aiDbCheck($second['summary'] === $data['summary'], 'Summary must span all pages');
     aiDbCheck(count(array_unique(array_column([...$data['rows'],...$second['rows']], 'id'))) === 57, 'Pagination overlap');
     $filtered = $logger->pageData($pdo, ['operation'=>'contact_signature', 'status'=>'success','user_id'=>'42','tenant_id'=>'7']);
     aiDbCheck(count($filtered['rows']) === 50 && $filtered['hasMore'] && $filtered['rows'][0]['user_name'] === '<script>fixture</script>', 'Combined filters');
+    aiDbCheck($filtered['summary']['user_count'] === 1 && $filtered['summary']['request_count'] === 55, 'Filtered summary');
     aiDbCheck(count($logger->pageData($pdo, ['status'=>'error'])['rows']) === 1, 'Error filter');
     aiDbCheck(!$logger->pageData($pdo, ['tenant_id'=>'8','user_id'=>'42'])['rows'], 'Tenant/user filters crossed');
     aiDbCheck(count($logger->pageData($pdo, ['operation'=>"' OR 1=1 --", 'status'=>[], 'before_id'=>[], 'user_id'=>[]])['rows']) === 50, 'Malformed filters');
@@ -39,6 +42,8 @@ try {
     $html = (new App\Views\ViewRenderer())->render('system/ai-request-log',$filtered+['error'=>'']);
     aiDbCheck(!str_contains($html,'<script>fixture</script>') && str_contains($html,'&lt;script&gt;fixture&lt;/script&gt;'), 'Unescaped log metadata');
     aiDbCheck(str_contains($html,'before_id=') && str_contains($html,'tenant_id=7'), 'Pagination lost filters');
+    $pdo->exec('UPDATE ai_request_logs SET total_tokens=CASE id WHEN 1 THEN 0 WHEN 2 THEN 11 END WHERE id IN (1,2)');
+    aiDbCheck($logger->pageData($pdo, [])['summary']['average_tokens'] === 5.5, 'MariaDB average must include zero and exclude unknown usage');
     $pdo->exec('DELETE FROM users WHERE id=42');
     aiDbCheck(count($logger->pageData($pdo,['user_id'=>'42'])['rows']) === 50, 'Deleted user removed historical records');
     // The production default logger uses AuditedPDO without duplicating entries into change_logs.

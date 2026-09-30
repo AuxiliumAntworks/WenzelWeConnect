@@ -38,6 +38,7 @@ final class MailTemplateSettingsService
         foreach ($groups as &$group) foreach ($group['fields'] as $key=>&$meta) {
             $meta['value'] = $input === null ? OfferSettingStore::get($pdo, $key, $meta['default'])
                 : (is_scalar($input[$key] ?? null) ? (string)$input[$key] : $meta['default']);
+            if ($key === 'user_invitation_mail_body') { $meta['value'] = UserInvitationTemplateService::templateSanitize((string)$meta['value']); }
         }
         unset($group, $meta);
         return $groups;
@@ -45,7 +46,7 @@ final class MailTemplateSettingsService
 
     public static function fields(): array
     {
-        $intro=\App\Services\CustomerIntroductionTemplateService::defaults(); $tender=\App\Services\TenderMailService::finalDocumentsMailDefaults();
+        $tender=\App\Services\TenderMailService::finalDocumentsMailDefaults();
         $text=fn(string $label,string $default='',string $description=''):array=>compact('label','default','description')+['kind'=>'text'];
         $area=fn(string $label,string $default='',string $description=''):array=>compact('label','default','description')+['kind'=>'textarea'];
         return [
@@ -56,11 +57,10 @@ final class MailTemplateSettingsService
                 'offer_sales_sent_notice_subject'=>$text('Außendienst nach Versand · Betreff','Angebot versendet: {offer.number} · {offer.title} · {customer.name}'), 'offer_sales_sent_notice_body'=>$area('Außendienst nach Versand · Nachricht',"Hallo {sales.name},\n\ndas Angebot {offer.number} – {offer.title} wurde soeben an den Kunden versendet.\n\nAngebotstitel: {offer.title}\nKunde: {customer.name}\nEmpfänger: {mail.to}\nVersendet von: {user.name}\n\nAngebot öffnen:\n{offer.admin_url}\n\nFreundliche Grüße\nWenzel WeConnect"),
             ]],
             ['title'=>'Benutzer & Leads','fields'=>[
-                'user_invitation_mail_subject'=>$text('Benutzer-Einladung · Betreff','Ihr Zugang zu Wenzel WeConnect'), 'user_invitation_mail_body'=>$area('Benutzer-Einladung · Nachricht',"Hallo {user.name}\n\nBitte legen Sie Ihr Passwort fest:\n{invite.link}"), 'user_invitation_expires_days'=>$text('Einladungslink gültig (Tage)','3')+['type'=>'number'],
+                'user_invitation_mail_subject'=>$text('Benutzer-Einladung · Betreff','Ihr Zugang zu Wenzel WeConnect'), 'user_invitation_mail_body'=>$area('Benutzer-Einladung · Nachricht',UserInvitationTemplateService::defaultBody()), 'user_invitation_expires_days'=>$text('Einladungslink gültig (Tage)','3')+['type'=>'number'],
                 'lead_mail_internal_subject'=>$text('Lead intern · Betreff','Lead {lead.subject}'), 'lead_mail_internal_body'=>$area('Lead intern · Nachricht',"Hallo,\n\nbitte den Lead {lead.subject} bearbeiten.\n{lead.url}"),
                 'lead_mail_external_subject'=>$text('Kundenmail aus Lead · Betreff','Nachricht zu {lead.subject}'), 'lead_mail_external_body'=>$area('Kundenmail aus Lead · Standardtext',"Guten Tag,\n\nanbei erhalten Sie meine Nachricht zu {lead.subject}."),
                 'lead_responsible_update_subject'=>$text('Lead-Verantwortliche · Betreff','Neuerung bei Lead {lead.subject}'), 'lead_responsible_update_body'=>$area('Lead-Verantwortliche · Nachricht',"Hallo {responsible.name},\n\nÄnderung: {lead.change}\n{lead.url}"),
-                'lead_introduction_subject'=>$text('Vorstellungsmail · Betreff',$intro['subject'] ?? ''), 'lead_introduction_body'=>$area('Vorstellungsmail · Nachricht',$intro['body'] ?? ''),
             ]],
             ['title'=>'Preisanfragen & Ausschreibungen','fields'=>[
                 'spot_price_request_mail_subject'=>$text('Tagespreis-Preisanfrage · Betreff','Tagespreis-Preisanfrage {price_request.type} · {offer.number} {price_request.number}'), 'spot_price_request_mail_body'=>$area('Tagespreis-Preisanfrage · Nachricht',"Hallo,\n\n{price_request.summary}\n\nPreisantwort: {price_request.url}\nAblehnen: {price_request.reject_url}"),

@@ -3,18 +3,18 @@ declare(strict_types=1);
 namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{OfferReadMode,TenantCustomerRelation,TenantTenderRequests,TenantTenderWorkspace,TenantTenderDocuments,PermissionFormContext,PermissionConflict};
+use App\Tenancy\{TenantTenderMode,TenantCustomerRelation,TenantTenderRequests,TenantTenderWorkspace,TenantTenderDocuments,PermissionFormContext,PermissionConflict};
 final class TenantTenderRequestController extends AbstractController
 {
     public function index(): string {return $this->handle(false);}
     public function people(): string {return $this->handle(true);}
     private function handle(bool $json): string
     {
-        if(!OfferReadMode::enabled()){http_response_code(404);return '';}
+        if(!TenantTenderMode::enabled()){http_response_code(404);return '';}
         header('Cache-Control: no-store');if($json)header('Content-Type: application/json; charset=utf-8');
         try{
             Auth::requireLogin();Auth::requirePermission('tenders.view');
-            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::context(Database::pdo());
+            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::tenderContext(Database::pdo());
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ausschreibungs-ID fehlt.');
             $service=new TenantTenderRequests(Database::pdo());$row=$service->context($actor,$tenant,$id);$canWrite=false;
             if(Auth::can('tenders.edit')&&!Auth::isViewAsActive()&&!Auth::isImpersonating()){try{$service->context($actor,$tenant,$id,true);$canWrite=true;}catch(\DomainException){}}
