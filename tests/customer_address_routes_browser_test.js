@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const runtime='/private/tmp/weconnect-web-'+process.getuid();
  assert.equal(fs.readFileSync(runtime+'/instance-marker','utf8').trim(),'weconnect-local-web-synthetic-only-v1');
  const password=fs.readFileSync(runtime+'/ACCESS.txt','utf8').match(/^Passwort: (.+)$/m)[1];
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||undefined});
  try{
   const page=await browser.newPage();
   const loginPage=await page.request.get('http://127.0.0.1:8088/system/login/');
@@ -17,6 +17,11 @@ const {chromium}=require('playwright');
   assert.equal(await page.locator('[data-customer-tab="routes"]').count(),0);
   assert.equal(await page.locator('#customer-routes').isVisible(),true);
   assert.equal(await page.locator('#customer-tab-panel-addresses').isVisible(),true);
+  const addressRows=page.locator('#customer-tab-panel-addresses tbody tr').filter({has:page.locator('a[href*="/edit?"]')});
+  const addressCount=await addressRows.count();
+  assert.ok(addressCount>=1,'Main address must be displayed');
+  assert.equal(await page.locator('#customer-tab-button-addresses .w-tab-count').innerText(),String(addressCount),'Tab must count the main address and all additional addresses');
+  assert.equal(await page.locator('.w-customer-overview-kpi[href="#customer-tab-addresses"] strong').textContent(),String(addressCount),'Overview and tab must show the same address total');
   assert.equal(await page.locator('#customer-routes').getAttribute('aria-labelledby'),'customer-tab-button-addresses');
   for(const hash of ['customer-tab-routes','customer-routes']){
    await page.locator('[data-customer-tab="overview"]').click();

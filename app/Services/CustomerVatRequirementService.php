@@ -8,7 +8,7 @@ final class CustomerVatRequirementService
 {
     public static function reasons(): array
     {
-        return ['small_business'=>'Kleinunternehmer', 'public_organization'=>'Verwaltungsorganisation', 'association'=>'Verein'];
+        return ['small_business'=>'Kleinunternehmer', 'public_organization'=>'Verwaltungsorganisation', 'association'=>'Verein', 'private_person'=>'Privatperson'];
     }
 
     public static function validate(mixed $uid, mixed $reason, bool $required): ?string
@@ -22,7 +22,7 @@ final class CustomerVatRequirementService
             throw new RuntimeException('Bitte einen gültigen Grund für die fehlende UID auswählen.');
         }
         if ($required && $reason === '') {
-            throw new RuntimeException('Bitte eine UID eingeben oder Kleinunternehmer, Verwaltungsorganisation oder Verein auswählen.');
+            throw new RuntimeException('Bitte eine UID eingeben oder einen zutreffenden Ausnahmegrund auswählen.');
         }
         return $reason !== '' ? $reason : null;
     }

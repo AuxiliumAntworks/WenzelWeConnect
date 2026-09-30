@@ -19,8 +19,7 @@ foreach ([
     'Datum / Wiedervorlage',
     'w-lead-follow-up-label',
     'w-lead-list-actions__primary',
-    "Ui::button('Details', '/system/leads/show?id='.(int)\$row['id'], 'main-action'",
-    'w-lead-list-actions__secondary',
+    "Ui::button('', '/system/leads/show?id='.(int)\$row['id'], 'main-action'",
     "'Überfällige Wiedervorlage'",
 ] as $needle) {
     if (!str_contains($view, $needle)) {

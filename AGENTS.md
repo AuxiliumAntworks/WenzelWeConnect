@@ -6,6 +6,19 @@
 - Keine beiläufigen Umbauten, Umbenennungen, Verschiebungen oder Entfernungen bestehender Funktionen oder Menüpunkte.
 - Für Änderungen außerhalb des beauftragten Umfangs vorher nachfragen. Architekturregeln sind kein Auftrag für zusätzliche fachliche oder visuelle Umbauten.
 
+## Verbindliche Layoutprüfung bei jeder Oberflächenbearbeitung
+
+Diese Regel gilt projektweit für neue und bestehende Seiten, Formulare, Komponenten und Ausgaben, sobald eine Änderung Darstellung, Anordnung oder Bedienung berührt – auch bei kleinen Korrekturen und fachlichen Erweiterungen.
+
+- **Vor der Umsetzung** die einschlägigen Abschnitte von `_docs/grafik-und-designregeln.md` lesen und die betroffenen Bereiche mit den dort genannten Referenzmustern sowie vorhandenen globalen Komponenten vergleichen. Nicht erst auf einen Hinweis des Nutzers warten. Bestehende lokale Darstellung allein ist kein Nachweis der Richtlinienkonformität.
+- Insbesondere Position und Reihenfolge von Navigation und Buttons, Seitenkopf, Formularaktionen, Abstände, Größen, Farbsemantik und Verhalten auf Desktop und Mobilgeräten prüfen. Rücksprünge im gemeinsamen Seitenkopf über `page_back_action()` und die bestehende Header-Komponente umsetzen; keine frei gewählte Ersatzposition oder zusätzliche doppelte Rücksprungaktion ergänzen.
+- **Abweichungen aktiv ansprechen:** Vor einer betroffenen Umsetzung die konkrete Stelle, die einschlägige Richtlinie mit Dateipfad/Abschnitt und die vorgeschlagene konforme Lösung nennen. Nicht stillschweigend eine Ausnahme einführen oder eine Abweichung übernehmen.
+- Eindeutig richtlinienkonforme Anpassungen innerhalb des beauftragten Umfangs selbstständig ausführen. Widerspricht der gewünschte Aufbau einer Richtlinie, sind Vorgaben mehrdeutig oder widersprüchlich, fehlt ein passendes gemeinsames Muster oder erfordert die Korrektur zusätzliche Änderungen außerhalb des Auftrags, **vor diesem Teil der Umsetzung gezielt rückfragen**. Die Rückfrage benennt Konflikt, empfohlene Lösung und relevante Alternative. Unabhängige beauftragte Arbeit fortsetzen.
+- Bereits ausdrücklich vereinbarte Abweichungen beachten; nicht erneut um dieselbe Entscheidung bitten. Neue ausdrücklich gewählte Ausnahmen mit Umfang und Begründung im selben Arbeitspaket dokumentieren. Die Richtlinie nicht eigenmächtig ändern, um eine Implementierung nachträglich zu rechtfertigen.
+- Bestandsschutz gilt weiterhin: Die Prüfung des betroffenen Bereichs ist kein Auftrag zum Umbau unbeteiligter Seiten oder Funktionen. Dort bemerkte Abweichungen melden und vor zusätzlichen Änderungen klären.
+- **Nach der Umsetzung** die betroffene Darstellung auf Desktop und Mobilgeräten visuell prüfen und die einschlägigen technischen Prüfungen aus der Richtlinie durchführen. Relevante Zustände, lange Inhalte, Berechtigungen und vorhandene Abläufe berücksichtigen. Nicht durchgeführte Prüfungen und offene Abweichungen ausdrücklich nennen; keine ungeprüfte Richtlinienkonformität behaupten.
+- Im Abschluss knapp berichten, welches gemeinsame Muster verwendet und wie die Darstellung geprüft wurde; erforderliche Dokumentation und `_manual/CHANGELOG.md` aktualisieren.
+
 ## Einheitliche Einstellungsnavigation
 
 - Die Einstellungsübersicht `/system/settings/offers` ist die verbindliche Referenz für das Einstellungsmenü auf Desktop und Mobilgeräten.

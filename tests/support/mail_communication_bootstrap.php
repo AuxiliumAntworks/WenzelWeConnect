@@ -32,6 +32,7 @@ require_once __DIR__.'/settings_reader_stub.php';
     final class MailTestPdo extends \Pdo\Sqlite {
         public array $queries = [];
         public bool $noisyInsertId = false;
+        public function lastInsertIdForTable(string $table): string|false { return parent::lastInsertId(); }
         public function __construct() {
             parent::__construct('sqlite::memory:');
             $this->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);

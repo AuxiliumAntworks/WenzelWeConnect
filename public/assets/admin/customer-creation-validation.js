@@ -5,14 +5,40 @@
     const uid = form.querySelector('[name="uid_number"]');
     const reason = form.querySelector('[name="uid_absence_reason"]');
     const check = document.getElementById('customerVatCheckBtn');
+    const type = form.querySelector('[name="customer_type_code"]');
+    const groups = [...form.querySelectorAll('[data-register-kind]')];
     const updateUid = () => {
+        const customerType = type?.value || '';
+        const visible = {company: !['association', 'private_person'].includes(customerType), association: customerType === 'association'};
+        groups.forEach(group => {
+            const show = visible[group.dataset.registerKind];
+            group.hidden = !show;
+            group.classList.toggle('uk-hidden', !show);
+            const fieldsets = group.matches('fieldset') ? [group] : group.querySelectorAll('fieldset');
+            fieldsets.forEach(fieldset => { fieldset.disabled = !show; });
+        });
         const absent = reason.value !== '';
-        uid.disabled = absent;
-        uid.required = !absent && policy.dataset.uidRequired === '1';
+        uid.disabled = absent || !visible.company;
+        uid.required = visible.company && !absent && policy.dataset.uidRequired === '1';
         uid.setAttribute('aria-required', String(uid.required));
-        if (check) check.disabled = absent;
+        if (check) check.disabled = absent || !visible.company;
+        if (type && form.dataset.customerId === '0') {
+            type.setCustomValidity('');
+            if (!uid.matches(':disabled') && uid.value.trim() !== '') {
+                const company = [...type.options].find(option => option.value === 'company' && !option.disabled);
+                if (!company) {
+                    type.setCustomValidity('Für eine Neuanlage mit UID muss die Kundenart Unternehmen aktiv sein.');
+                } else if (type.value !== 'company') {
+                    type.value = 'company';
+                    type.dispatchEvent(new Event('change', {bubbles: true}));
+                }
+            }
+        }
     };
+    type?.addEventListener('change', updateUid);
     reason.addEventListener('change', updateUid);
+    uid.addEventListener('input', updateUid);
+    uid.addEventListener('change', updateUid);
     updateUid();
     if (form.dataset.customerId !== '0') return;
     const box = document.getElementById('customerAddressDuplicates');

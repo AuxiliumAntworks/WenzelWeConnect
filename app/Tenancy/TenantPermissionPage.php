@@ -9,13 +9,14 @@ final class TenantPermissionPage
     public function contexts(int $actor): array
     {
         if((new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor)) {
-            return $this->rows("SELECT t.id AS tenant_id,t.name,c.scope_code,3 AS max_access_level,1 AS is_sysadmin
+            return $this->rows("SELECT t.id AS tenant_id,t.name,c.scope_code,c.is_enabled,3 AS max_access_level,1 AS is_sysadmin
                 FROM app_tenants t JOIN (
-                    SELECT tenant_id,scope_code FROM tenant_permission_scopes
-                    UNION SELECT id,'offers' FROM app_tenants
+                    SELECT tenant_id,scope_code,is_enabled FROM tenant_permission_scopes
+                    UNION ALL SELECT fallback.id,'offers',0 FROM app_tenants fallback
+                    WHERE NOT EXISTS(SELECT 1 FROM tenant_permission_scopes s WHERE s.tenant_id=fallback.id AND s.scope_code='offers')
                 ) c ON c.tenant_id=t.id ORDER BY t.name,c.scope_code",[]);
         }
-        return $this->rows("SELECT t.id AS tenant_id,t.name,s.scope_code,a.max_access_level
+        return $this->rows("SELECT t.id AS tenant_id,t.name,s.scope_code,s.is_enabled,a.max_access_level
             FROM tenant_permission_administrators a
             JOIN users u ON u.id=a.user_id AND u.status='active'
             JOIN user_tenant_memberships m ON m.user_id=a.user_id AND m.tenant_id=a.tenant_id AND m.status='active'

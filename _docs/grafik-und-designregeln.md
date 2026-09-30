@@ -1,6 +1,6 @@
 # Grafik- und Designregeln
 
-Stand: 2026-09-28
+Stand: 2026-09-30
 
 Wenzel WeConnect ist eine Arbeitsanwendung. Oberflächen sollen ruhig, scanbar, dicht genug für wiederholte Nutzung und fachlich klar sein.
 
@@ -428,6 +428,7 @@ Hinweise verlieren.
 
 ## Implementierungsregeln
 
+- Für jede Bearbeitung einer neuen oder bestehenden Oberfläche gilt der verpflichtende Ablauf in `AGENTS.md`, Abschnitt „Verbindliche Layoutprüfung bei jeder Oberflächenbearbeitung“: Richtlinien und gemeinsame Muster vorab prüfen, Abweichungen von sich aus benennen, Konflikte oder zusätzliche Änderungsumfänge vor der Umsetzung klären und das Ergebnis auf Desktop und Mobilgeräten prüfen. Das gilt auch für kleine Layoutkorrekturen; ein Nutzerhinweis ist keine Voraussetzung.
 - Vor neuen Styles globale Tokens und Komponenten prüfen.
 - Neue UI-Komponenten im UI-Katalog dokumentieren.
 - Keine neuen Inline-Styles.

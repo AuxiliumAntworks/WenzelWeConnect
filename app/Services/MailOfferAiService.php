@@ -144,7 +144,7 @@ final class MailOfferAiService
             CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>45,
             CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,
             CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk) use(&$body): int { if(strlen($body)+strlen($chunk)>524288)return 0; $body.=$chunk; return strlen($chunk); }]);
-        $ok = curl_exec($handle); $status = (int)curl_getinfo($handle,CURLINFO_RESPONSE_CODE); curl_close($handle); $attempt->httpStatus=$status;
+        $ok = curl_exec($handle); $status = (int)curl_getinfo($handle,CURLINFO_RESPONSE_CODE); unset($handle); $attempt->httpStatus=$status;
         if ($ok === false || $status<200 || $status>=300) { throw new RuntimeException($status===429?'Das KI-Limit ist erreicht. Bitte später erneut versuchen.':'KI-Anfrage fehlgeschlagen. Bitte Zugang und Modellfreigabe prüfen oder später erneut versuchen.',$status===429?429:502); }
         $data=json_decode($body,true); if(!is_array($data))self::invalid(); return $data;
     }

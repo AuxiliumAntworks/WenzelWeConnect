@@ -8,6 +8,7 @@ final class SettingsNavigationCatalog
     {
         $groups = [
             'Grundeinstellungen' => [
+                ['/system/settings/customer-types','Kundenarten','Unternehmen, Verein, Privatperson und weitere Kundenarten pflegen.','users'],
                 ['/system/settings/customer-defaults','Unternehmen','Standard-Zahlungsziel und Standard-Fakturenlauf für neue Unternehmen pflegen.','credit-card'],
                 ['/system/settings/offer-numbering','Nummernkreise','Angebotsnummern und Nummernkreise administrieren.','hashtag'],
                 ['/system/settings/offer-structure','Angebotsstruktur','Reihenfolge, Überbausteine und Nummerierung der Angebotsbausteine pflegen.','git-branch'],

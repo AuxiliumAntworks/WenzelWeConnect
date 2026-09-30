@@ -71,7 +71,7 @@ final class CustomerFormService
         $recovery = $state['customer_form_recovery'];
         unset($state['customer_form_recovery']);
         if ((int)($recovery['customer_id'] ?? 0) === $id) {
-            if (!empty($recovery['customer']) && is_array($recovery['customer'])) { $customer = array_merge($customer, $recovery['customer']); }
+            if (!empty($recovery['customer']) && is_array($recovery['customer'])) { if ($id) { unset($recovery['customer']['main_customer_number']); } $customer = array_merge($customer, $recovery['customer']); }
             if (array_key_exists('system_TL', $recovery)) { $numbers['TL'] = (string)$recovery['system_TL']; }
             if (array_key_exists('shippingnet_customer_number', $recovery)) { $shippingnetMain['source_customer_number'] = (string)$recovery['shippingnet_customer_number']; }
             if (array_key_exists('shippingnet_address_number', $recovery)) { $shippingnetMain['external_address_id'] = (string)$recovery['shippingnet_address_number']; }
@@ -82,7 +82,7 @@ final class CustomerFormService
     if ($method==='POST') {
         $loadingScheduleJson = \App\Services\LoadingScheduleService::fromInput($input['default_loading_schedule'] ?? []);
         $loadingScheduleFirst = \App\Services\LoadingScheduleService::firstWindow($loadingScheduleJson);
-        $postedCustomerNumber = trim((string)($input['main_customer_number'] ?? ''));
+        $postedCustomerNumber = $id ? ($customer['main_customer_number'] ?? null) : trim((string)($input['main_customer_number'] ?? ''));
         $cols = \App\Core\DatabaseSchema::columns($pdo, 'customers');
         if (!$id && isset($cols['main_customer_number'])) {
             // Wichtig: Das Create-Formular zeigte bisher eine Vorschau im Feld. Wenn der Nummernkreis
@@ -92,9 +92,6 @@ final class CustomerFormService
             if ($postedCustomerNumber === '' || \App\Services\CustomerNumberService::exists($pdo, $postedCustomerNumber)) {
                 $postedCustomerNumber = \App\Services\CustomerNumberService::reserveUnique($pdo);
             }
-        } elseif ($id && $postedCustomerNumber !== '' && \App\Services\CustomerNumberService::exists($pdo, $postedCustomerNumber, $id)) {
-            $state['customer_upload_error'] = 'Diese Hauptkundennummer ist bereits vergeben. Bitte eine andere Nummer verwenden.';
-            return ['redirect'=>'/system/customers/edit?id='.$id.'&error=duplicate-number'];
         }
         $nowSql = 'NOW()';
         $customerData = [
@@ -136,10 +133,27 @@ final class CustomerFormService
             'created_by'=>$actorId,
             'updated_by'=>$actorId,
         ];
+        $requestedCustomerType = array_key_exists('customer_type_code', $input) ? $input['customer_type_code'] : ($customer['customer_type_code'] ?? null);
+        if (!$id && $customerData['uid_number'] !== '') { $requestedCustomerType = 'company'; }
+        try {
+            CustomerTypeService::requireSchema($pdo);
+            $customerData['customer_type_code'] = CustomerTypeService::assignment($requestedCustomerType, $customer['customer_type_code'] ?? null, $pdo);
+            if ($customerData['customer_type_code'] === null) {
+                throw new \InvalidArgumentException('Kundenart ist ein Pflichtfeld.');
+            }
+        } catch (\InvalidArgumentException $exception) {
+            $customerData['customer_type_code'] = is_string($requestedCustomerType) ? $requestedCustomerType : '';
+            $state['customer_upload_error'] = $exception->getMessage();
+            $state['customer_form_recovery'] = self::recovery($id, $customerData, $input);
+            return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=customer-type' : '/system/customers/create?error=customer-type'];
+        }
+        $registerType = array_key_exists('customer_type_code', $customerData) ? $customerData['customer_type_code'] : ($customer['customer_type_code'] ?? null);
+        $registerVisibility = CustomerRegisterPolicy::visibility($registerType);
+        $customerData = CustomerRegisterPolicy::preserveHidden($customerData, $customer, $registerType);
         try {
             $vatRequired = $id === 0 || trim((string)($customer['uid_number'] ?? '')) !== '' || !empty($customer['uid_absence_reason']);
-            $reasonInput = $input['uid_absence_reason'] ?? ($customer['uid_absence_reason'] ?? null);
-            $customerData['uid_absence_reason'] = CustomerVatRequirementService::validate($input['uid_number'] ?? '', $reasonInput, $vatRequired);
+            $reasonInput = $registerVisibility['company'] ? ($input['uid_absence_reason'] ?? ($customer['uid_absence_reason'] ?? null)) : $customerData['uid_absence_reason'];
+            $customerData['uid_absence_reason'] = CustomerVatRequirementService::validate($customerData['uid_number'], $reasonInput, $vatRequired);
             if ($customerData['uid_absence_reason'] !== null && !isset($cols['uid_absence_reason'])) {
                 throw new RuntimeException('Bitte zuerst Migration 326 für die UID-Ausnahmegründe ausführen.');
             }
@@ -205,11 +219,17 @@ final class CustomerFormService
         if (($customerData['financial_data'] ?? '') !== '' && (string)($customerData['financial_data'] ?? '') !== (string)($customer['financial_data'] ?? '')) {
             $customerData['financial_data_updated_at'] = date('Y-m-d H:i:s');
         }
+        foreach (['name'=>'Kundenbezeichnung', 'legal_name'=>'Rechtlicher Name'] as $field => $label) {
+            if ($customerData[$field] === '') {
+                $state['customer_upload_error'] = $label.' ist ein Pflichtfeld.';
+                $state['customer_form_recovery'] = self::recovery($id, $customerData, $input);
+                return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=validation' : '/system/customers/create?error=validation'];
+            }
+        }
         try { $uploadedLogo = !empty($files['customer_logo_file']) ? (new CustomerContactImageService())->store($files['customer_logo_file'], 'customer-logo') : null; } catch (Throwable $uploadException) { $state['customer_upload_error'] = $uploadException->getMessage(); return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=upload' : '/system/customers/create?error=upload']; }
         $removeLogo = !empty($input['remove_customer_logo']);
         if ($uploadedLogo !== null && isset($cols['customer_logo_path'])) { $customerData['customer_logo_path'] = $uploadedLogo; }
         elseif ($removeLogo && isset($cols['customer_logo_path'])) { $customerData['customer_logo_path'] = null; }
-        if (trim((string)$customerData['name']) === '') { $state['customer_upload_error'] = 'Kundenname ist ein Pflichtfeld.'; return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=validation' : '/system/customers/create?error=validation']; }
         $parentValidationError = \App\Services\CustomerHierarchyService::parentError($pdo, $id, (int)($customerData['parent_customer_id'] ?? 0));
         if ($parentValidationError !== null) {
             $state['customer_upload_error'] = $parentValidationError;
@@ -259,7 +279,7 @@ final class CustomerFormService
         if ($id) {
             unset($customerData['created_by'], $customerData['source']);
             $sets=[]; $params=[':id'=>$id];
-            foreach($customerData as $column=>$value){ if(isset($cols[$column])){ $sets[]='`'.$column.'`=:'.$column; $params[':'.$column]=$value; } }
+            foreach($customerData as $column=>$value){ if($column !== 'main_customer_number' && isset($cols[$column])){ $sets[]='`'.$column.'`=:'.$column; $params[':'.$column]=$value; } }
             if(isset($cols['updated_at'])){ $sets[]='`updated_at`='.$nowSql; }
             if(!$sets){ throw new RuntimeException('Keine passenden Kundenspalten zum Aktualisieren gefunden.'); }
             $pdo->prepare('UPDATE customers SET '.implode(',', $sets).' WHERE id=:id')->execute($params);
@@ -369,7 +389,10 @@ final class CustomerFormService
             return ['redirect'=>$requestedCustomerId > 0 ? '/system/customers/edit?id='.$requestedCustomerId.'&error=save' : '/system/customers/create?error=save'];
         }
         if ($id > 0) {
-            return ['redirect'=>'/system/customers/show?id='.$id.'&saved=1'];
+            $tabTargets = ['master'=>'customer-edit-master', 'register'=>'customer-edit-register', 'relationships'=>'customer-company-hierarchy', 'offers'=>'customer-edit-offers', 'logistics'=>'customer-edit-logistics', 'status'=>'customer-edit-status', 'access'=>'customer-edit-access'];
+            $tab = is_string($input['customer_form_tab'] ?? null) ? $input['customer_form_tab'] : '';
+            $fragment = isset($tabTargets[$tab]) ? '#'.$tabTargets[$tab] : '';
+            return ['redirect'=>'/system/customers/edit?id='.$id.'&saved=1'.$fragment];
         }
         return ['redirect'=>'/system/customers?saved=1'];
     }
@@ -378,6 +401,8 @@ final class CustomerFormService
     $parentCompany = $parentCompanyId > 0 ? CustomerHierarchyService::find($pdo, $parentCompanyId) : [];
     $customerDefaultProcessorOptions = $tenantContext!==null?$relation->contactOptions($tenantContext['tenant'],'processor'):OfferContactRoleService::options($pdo, 'processor');
     $customerDefaultSalesOptions = $tenantContext!==null?$relation->contactOptions($tenantContext['tenant'],'sales'):OfferContactRoleService::options($pdo, 'sales');
+    $customerTypeInstalled = CustomerTypeService::installed($pdo) && isset(\App\Core\DatabaseSchema::cachedColumns($pdo, 'customers')['customer_type_code']);
+    $customerTypeOptions = CustomerTypeService::options($customer['customer_type_code'] ?? null, $pdo);
     $customerNumberPreview = !$id ? CustomerNumberService::preview($pdo) : '';
     $requestAccessCode = (string)($customerRequestAccess['code'] ?? '');
     $orderAccessCode = (string)($customerOrderAccess['code'] ?? '');

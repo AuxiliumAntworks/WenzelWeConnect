@@ -478,6 +478,8 @@ $router->get('/system/system/cron-jobs', [SystemAdministrationController::class,
 $router->post('/system/system/cron-jobs', [SystemAdministrationController::class, 'cronJobs'], Router::SUPERADMIN);
 $router->get('/system/settings', [SystemAdministrationController::class, 'settings'], 'settings.view');
 $router->get('/system/settings/block-categories', [SystemAdministrationController::class, 'blockCategories'], 'offers.blocks');
+$router->get('/system/settings/customer-types', [\App\Http\Controller\CustomerTypeSettingsController::class, 'index'], 'settings.view');
+$router->post('/system/settings/customer-types', [\App\Http\Controller\CustomerTypeSettingsController::class, 'index'], ['settings.view','settings.edit']);
 $router->get('/system/settings/customer-defaults', [\App\Http\Controller\CustomerDefaultsController::class, 'index'], 'settings.view');
 $router->post('/system/settings/customer-defaults', [\App\Http\Controller\CustomerDefaultsController::class, 'index'], 'settings.edit');
 $router->get('/system/settings/european-holidays', [SystemAdministrationController::class, 'europeanHolidays'], Router::LOGIN);
@@ -519,6 +521,8 @@ $router->post('/system/tools/route-distance/delete', [RouteDistanceController::c
 $router->get('/system/leads/introduction', [LeadIntroductionController::class, 'show'], ['customers.view', 'customers.edit', 'newsletters.manage']);
 $router->post('/system/leads/introduction', [NewsletterController::class, 'prepareLeadIntroduction'], ['customers.view', 'customers.edit', 'newsletters.manage']);
 $router->get('/system/leads', [\App\Http\Controller\TenantLeadController::class, 'index'], 'customers.view');
+$router->get('/system/leads/statistics', [\App\Http\Controller\LeadStatisticsController::class, 'index'], 'customers.view');
+$router->get('/system/leads/statistics/companies', [\App\Http\Controller\LeadStatisticsController::class, 'companies'], 'customers.view');
 $router->get('/system/documents', [CustomerDocumentController::class, 'index'], 'customers.view');
 $router->get('/system/documents/offer-search', [CustomerDocumentController::class, 'offerSearch'], 'customers.view');
 $router->get('/system/documents/edit', [CustomerDocumentController::class, 'edit'], 'customers.edit');

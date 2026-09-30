@@ -7,7 +7,7 @@ $routes = (string)file_get_contents($root.'/app/Http/routes.php');
 $controller = (string)file_get_contents($root.'/app/Http/Controller/SystemAdministrationController.php');
 $service = (string)file_get_contents($root.'/app/Services/SystemCompatibilityService.php');
 $view = (string)file_get_contents($root.'/app/Views/system/compatibility.php');
-$layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
+$backups = (string)file_get_contents($root.'/app/Views/settings/backups.php');
 
 foreach ([
     [$routes, "'/system/system/compatibility'"],
@@ -17,7 +17,8 @@ foreach ([
     [$controller, 'SystemCompatibilityService'],
     [$controller, 'System compatibility report failed'],
     [$service, 'Prüfgruppe konnte nicht vollständig ausgeführt werden'],
-    [$service, "version_compare(PHP_VERSION, '8.4', '>')"],
+    [$service, 'PhpRuntime::supports(PHP_VERSION)'],
+    [$service, 'PhpRuntime::CONSTRAINT'],
     [$service, 'composer.lock'],
     [$service, 'schema_migrations'],
     [$service, 'Schema-Kompatibilität'],
@@ -53,7 +54,10 @@ foreach ([
     [$view, 'Bei Installationen mit Migrationsprotokoll'],
     [$view, 'direkt anhand der benötigten Tabellen und Spalten beurteilt'],
     [$view, 'verfügbare Updates sind Hinweise und keine Kompatibilitätsfehler'],
-    [$layout, 'Kompatibilitätsprüfung'],
+    [$view, "page_start('Kompatibilitätsprüfung'"],
+    [$controller, "\$this->render('system/compatibility', get_defined_vars())"],
+    [$backups, 'href="/system/system/compatibility"'],
+    [$backups, 'Voraussetzungen prüfen'],
 ] as [$source, $needle]) {
     if (!str_contains($source, $needle)) {
         throw new RuntimeException('system compatibility integration missing: '.$needle);

@@ -20,16 +20,16 @@ foreach ($scanPaths as $scanPath) {
             throw new RuntimeException('PHP-Datei konnte nicht gelesen werden: '.$file->getPathname());
         }
 
-        if (preg_match('/\bcurl_close\s*\(/', $source) === 1) {
-            $deprecatedCalls[] = substr($file->getPathname(), strlen($root) + 1);
+        if (preg_match_all('/\b(curl_close|curl_share_close|finfo_close|imagedestroy)\s*\(/', $source, $matches)) {
+            $deprecatedCalls[] = substr($file->getPathname(), strlen($root) + 1).': '.implode(', ', array_unique($matches[1]));
         }
     }
 }
 
 if ($deprecatedCalls !== []) {
     throw new RuntimeException(
-        'Seit PHP 8.5 veraltete curl_close()-Aufrufe gefunden: '.implode(', ', $deprecatedCalls)
+        'Seit PHP 8.5 veraltete Ressourcenfreigaben gefunden: '.implode(', ', $deprecatedCalls)
     );
 }
 
-echo "PHP 8.5 cURL compatibility test passed\n";
+echo "PHP 8.5 cURL/GD/Fileinfo compatibility test passed\n";

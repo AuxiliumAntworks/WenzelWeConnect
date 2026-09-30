@@ -170,7 +170,28 @@ try {
     try{$writer->save(1,$w,0,1,0,'',bin2hex(random_bytes(16)),'Rollback','');throw new RuntimeException('Audit failure not raised');}catch(PDOException $e){}
     repairAssert((int)$pdo->query('SELECT COUNT(*) FROM leads')->fetchColumn()===$before,'Audit failure left a lead behind');
     $pdo->exec('DROP TRIGGER deny_test_lead_audit');
+    // Statistics must use the same complete readable set as the tenant lead list.
+    $_ENV['APP_ENV']='local'; $_ENV['TENANT_OFFER_READS']='1';
+    $statistics=new \App\Services\LeadStatisticsService($pdo);
+    $statisticsPeriod=['from'=>'2020-01-01','to'=>'2100-12-31'];
+    $statisticsContext=['actor'=>1,'tenant'=>$w];
+    $statisticsReport=$statistics->report($statisticsPeriod,$statisticsContext);
+    repairAssert($statisticsReport['total']===$detail->page(1,$w)['count'] && $statisticsReport['total']>50,'Statistics scope or pagination differs from lead reader');
+    repairAssert($statistics->companies($statisticsPeriod,$statisticsContext)['total']===$statisticsReport['total'],'Company drilldown differs from tenant report');
+    foreach($statisticsReport['employees'] as $person) foreach($person['types'] as $type=>$count) {
+        repairAssert($statistics->companies($statisticsPeriod+['employee'=>(string)$person['id'],'type'=>$type],$statisticsContext)['total']===$count,'Company cell scope mismatch');
+    }
+    repairAssert($statistics->companies($statisticsPeriod,['actor'=>1,'tenant'=>$g])['total']===0,'Company drilldown foreign tenant');
+    repairAssert(array_sum($statisticsReport['types'])===$statisticsReport['total'],'Statistics type totals mismatch');
+    repairAssert(array_sum(array_column($statisticsReport['employees'],'total'))===$statisticsReport['total'],'Statistics employee totals mismatch');
+    repairAssert($statistics->report($statisticsPeriod,['actor'=>1,'tenant'=>$g])['total']===0,'Statistics leaked foreign tenant');
+    $pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'leads',1)");
+    repairAssert($statistics->report($statisticsPeriod,$statisticsContext)['total']===0,'Statistics leaked through information-only permission');
+    repairAssert($statistics->companies($statisticsPeriod,$statisticsContext)['total']===0,'Company drilldown information-only permission');
+    $pdo->exec('DELETE FROM tenant_user_permission_overrides');
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");repairAssert($reader->page(1,$w,1)['count']===0,'Revoked membership leaked');repairAssert($detail->find(1,$w,1)===null,'Revoked direct lead access');repairAssert($detail->page(1,$w)['count']===0,'Revoked lead list leaked');
     $mustFail(fn()=>$writer->save(1,$w,0,1,0,'',bin2hex(random_bytes(16)),'Revoked',''), 'Revoked member wrote lead');
+    repairAssert($statistics->report($statisticsPeriod,$statisticsContext)['total']===0,'Statistics leaked revoked membership');
+    repairAssert($statistics->companies($statisticsPeriod,$statisticsContext)['total']===0,'Company drilldown revoked membership');
     echo "Company leads and manual writes: tenant/customer ownership, linked offer/tender rights, contact/address consistency, trash, overrides, sensitive-field exclusion, limit/count and revocation passed.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`');}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Env;
+use App\Core\PhpRuntime;
 use PDO;
 use Throwable;
 
@@ -65,14 +66,14 @@ final class SystemCompatibilityService
     private function checkRuntime(string $root, callable $add): void
     {
         $composer = $this->jsonFile($root.'/composer.json');
-        $phpConstraint = trim((string)($composer['require']['php'] ?? '>8.4'));
-        $phpOk = version_compare(PHP_VERSION, '8.4', '>');
+        $phpConstraint = PhpRuntime::CONSTRAINT;
+        $phpOk = PhpRuntime::supports(PHP_VERSION);
         $add(
             'Laufzeit',
             'PHP-Version',
             $phpOk ? 'ok' : 'error',
             PHP_VERSION.' · Anforderung '.$phpConstraint,
-            $phpOk ? 'Die Grundsatzanforderung PHP > 8.4 ist erfüllt.' : 'PHP muss auf Version 8.5 oder neuer aktualisiert werden.'
+            $phpOk ? 'Die unterstützte Versionsreihe PHP 8.5.x ist installiert.' : 'Erforderlich ist eine stabile PHP-Version der Reihe 8.5.x. Andere Versionsreihen sind noch nicht freigegeben.'
         );
 
         $requiredExtensions = [];

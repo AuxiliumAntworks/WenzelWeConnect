@@ -43,13 +43,13 @@ final class CustomerExternalNumberService
         }
     }
 
-    public static function saveTranslogica(PDO $pdo, int $customerId, ?int $customerAddressId, string $customerNumber, string $addressNumber, string $customerName, int $userId): void {
+    public static function saveTranslogica(PDO $pdo, int $customerId, ?int $customerAddressId, string $customerNumber, string $addressNumber, string $customerName, int $userId, bool $replaceAddressMapping = false): void {
         $customerNumber = trim($customerNumber);
         $addressNumber = trim($addressNumber);
         if ($customerNumber === '' && $addressNumber === '') {
             CustomerExternalMappingService::clearAddressMapping($pdo, 'translogica', $customerId, $customerAddressId, $userId);
             return;
         }
-        CustomerExternalMappingService::saveMapping($pdo, 'translogica', $addressNumber, $customerId, $customerAddressId, $customerNumber, $customerName, $userId, false);
+        CustomerExternalMappingService::saveMapping($pdo, 'translogica', $addressNumber, $customerId, $customerAddressId, $customerNumber, $customerName, $userId, false, $replaceAddressMapping);
     }
 }

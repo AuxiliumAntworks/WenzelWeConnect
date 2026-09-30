@@ -6,6 +6,7 @@ $base='/system/leads?'.http_build_query(['tenant'=>$tenant]);
 ?>
 <section class="wc-section">
 <header class="wc-section__header"><h2 class="wc-section__title">Leads</h2>
+<?= Ui::button('Auswertung','/system/leads/statistics?tenant='.(int)$tenant,'secondary','table') ?>
 <?php if($canCreate): ?><?= Ui::button('Lead anlegen','/system/leads/create?tenant='.(int)$tenant,'primary','plus') ?><?php endif; ?>
 </header>
 <div class="wc-section__body wc-stack wc-stack--vertical">

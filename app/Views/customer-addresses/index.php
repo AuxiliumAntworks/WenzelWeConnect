@@ -64,7 +64,7 @@ echo '</select><div class="w-small w-muted uk-margin-small-top">Nach Unternehmen
 echo '<div class="w-actionbar uk-margin-top"><form class="w-filter-grid" id="customerAddressFilterForm" method="get"><div><label for="customerAddressLiveSearch">Suche</label><input id="customerAddressLiveSearch" class="uk-input" type="search" placeholder="Adresse, Unternehmen, SN-Nummer, Straße, PLZ, Ort ..." autocomplete="off"></div><div><button class="uk-button uk-button-default" type="button" id="customerAddressReset"><span uk-icon="refresh"></span> Suche zurücksetzen</button></div></form><div class="w-actions"><span id="customerAddressCount" class="uk-label w-badge-inactive">'.count($addresses).' Adressen</span></div></div>';
 echo '<div id="customerAddressEmpty" class="uk-alert-primary" uk-alert hidden>Keine Adressen zur aktuellen Suche gefunden.</div>';
 
-echo '<div class="uk-card uk-card-default w-card w-table-card"><div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Adresse</th><th>Unternehmen</th><th>Typ</th><th>SN-Kundennummer</th><th>SN-Adressnummer</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody id="customerAddressesBody">';
+echo '<div class="uk-card uk-card-default w-card w-table-card"><div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Adresse</th><th>Unternehmen</th><th>Typ</th><th>SN-Kundennummer</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody id="customerAddressesBody">';
 foreach ($addresses as $address) {
     $type = (string)($address['address_type'] ?? 'main');
     $title = $addressTitle($address);
@@ -81,7 +81,6 @@ foreach ($addresses as $address) {
     echo '<td><strong>'.$companyHtml.'</strong><div class="w-small w-muted">'.e(trim((string)($address['main_customer_number'] ?? '')) ?: '-').'</div></td>';
     echo '<td>'.e((string)($typeLabels[$type] ?? $type)).'</td>';
     echo '<td>'.(trim((string)($address['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$address['shippingnet_customer_number']).'</code>' : '-').'</td>';
-    echo '<td>'.(trim((string)($address['shippingnet_address_number'] ?? '')) !== '' ? '<code>'.e((string)$address['shippingnet_address_number']).'</code><div class="w-small w-muted">informativ</div>' : '-').'</td>';
     echo '<td>';
     if ($qualityStatus !== '') {
         echo '<span class="uk-label uk-label-warning">Adresse pruefen</span>';
@@ -96,7 +95,7 @@ foreach ($addresses as $address) {
     echo '</tr>';
 }
 if (!$addresses) {
-    echo '<tr><td colspan="7"><div class="w-empty">Noch keine Adressen angelegt.</div></td></tr>';
+    echo '<tr><td colspan="6"><div class="w-empty">Noch keine Adressen angelegt.</div></td></tr>';
 }
 echo '</tbody></table></div></div>';
 

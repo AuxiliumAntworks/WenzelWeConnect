@@ -19,6 +19,7 @@ final class CustomerShowService
     try { $loadSecuringProfile = LoadSecuringService::customerProfile($pdo, $id); } catch (Throwable $e) { $loadSecuringProfile=['text'=>'','images'=>[]]; error_log('Customer load securing show failed: '.$e->getMessage()); }
     $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $c=$stmt->fetch(); if(!$c){throw new \RuntimeException('Kunde nicht gefunden.', 404);}
     if($offerContext!==null)$c=(new \App\Tenancy\TenantCustomerRelation($pdo))->overlay($c,$offerContext['tenant']);
+    $customerTypeLabel = CustomerTypeService::label($c['customer_type_code'] ?? null, $pdo);
     $customerTags=[];
     if (\App\Core\DatabaseSchema::tableExists($pdo, 'customer_tags') && \App\Core\DatabaseSchema::tableExists($pdo, 'customer_tag_assignments')) {
         $stmt=$pdo->prepare('SELECT t.id,t.name,t.color,t.description,t.is_active FROM customer_tags t JOIN customer_tag_assignments a ON a.tag_id=t.id WHERE a.customer_id=:id ORDER BY t.is_active DESC,t.sort_order,t.name');

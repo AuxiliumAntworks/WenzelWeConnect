@@ -5,7 +5,7 @@
 ### Pflichtkomponenten
 
 - Linux-Webserver oder Hosting/Plesk mit Apache oder Nginx und PHP-FPM
-- PHP **größer als 8.4**, praktisch PHP 8.5 oder neuer
+- PHP **8.5.x**, technische Mindestversion **8.5.0**, obere Grenze **kleiner als 8.6.0** (`>=8.5.0 <8.6.0`)
 - MariaDB/MySQL mit InnoDB und `utf8mb4`
 - Composer 2 für reproduzierbare Abhängigkeiten
 - TLS-Zertifikat und ausschließlich HTTPS im Produktivbetrieb
@@ -34,6 +34,28 @@ Optional:
 - `pdo_sqlsrv` oder `sqlsrv` und Microsoft ODBC Driver für direkten MSSQL-Zugriff. Alternativ funktioniert der HTTP-Connector mit `curl`.
 
 Composer installiert insbesondere mPDF/FPDI, QR-Code, OTP und deren Abhängigkeiten. Node.js ist für den Webbetrieb nicht erforderlich; es wird nur für Playwright-/Entwicklungstests verwendet.
+
+### PHP-8.5-Kompatibilitätsprüfung
+
+Die unterstützte Versionsreihe ist ausschließlich **PHP 8.5.x** in einer stabilen Ausgabe. PHP 8.4.x, 8.6.x und spätere Hauptversionen sowie Vorabversionen sind nicht freigegeben. `composer.json`, die Plattformanforderung in `composer.lock` und `App\Core\PhpRuntime` verwenden denselben Versionsbereich. `composer check:php` prüft dessen Übereinstimmung und Grenzfälle; dieser Test ist auch Teil von `composer check`.
+
+**Tatsächlich geprüft: PHP 8.5.7 (CLI)** am 30.09.2026 mit den gezielten PHP-8.5-, KI-, Karten-/PDF- und Navigationsregressionen sowie der Versionsbereichsprüfung. Die technische Mindestversion 8.5.0 und andere Patchstände wurden nicht als eigene PHP-Laufzeit getestet. Für den Betrieb einen aktuellen stabilen Patchstand der Reihe 8.5 einsetzen und diesen vor der Bereitstellung in einer produktionsnahen Testumgebung prüfen; 8.5.7 ist ein Prüfnachweis, keine dauerhafte Patch-Empfehlung. CLI/Cron und PHP-FPM müssen beide die freigegebene Reihe und die erforderlichen Erweiterungen verwenden.
+
+Eine neue PHP-Versionsreihe benötigt eine ausdrückliche Erweiterung des Bereichs nach Prüfung der Abhängigkeiten und Regressionen. Die derzeit gesperrten Reihen werden nicht allein durch ihr höheres Versionskennzeichen unterstützt. Der Online-Updatehinweis der Systemprüfung ist keine Freigabe für einen Versionswechsel.
+
+Die Bereinigung vom 30.09.2026 ersetzt veraltete `curl_close()`- und `imagedestroy()`-Aufrufe durch die Freigabe der jeweiligen Objektreferenz. Gemeinsam bereitstellen: `app/Services/MailOfferAiService.php`, `ContactSignatureAiService.php`, `OfferLoadingImportAiService.php` und `IntermodalMapService.php` im selben Verzeichnis. Keine Migration, neuen Erweiterungen oder Konfigurationsänderungen erforderlich; API-Antworten, Fehlerbehandlung und Kartenbildausgabe bleiben erhalten.
+
+Lokale Regressionen unter PHP 8.5 mit installierten Composer-Paketen sowie cURL und GD:
+
+```sh
+php -d error_reporting=32767 tests/php85_curl_compatibility_test.php
+php -d error_reporting=32767 tests/php85_resource_runtime_test.php
+php -d error_reporting=32767 tests/endroid_qr_code_php85_compatibility_test.php
+php -d error_reporting=32767 tests/system_compatibility_check_test.php
+php -d error_reporting=32767 tests/php_runtime_policy_test.php
+```
+
+Der bestehende cURL-Quelltest verhindert jetzt zusätzlich veraltete Freigaben für cURL-Share, GD und Fileinfo in `app/` und `public/`. Der Laufzeittest prüft die drei KI-Transportmethoden mit synthetischen HTTP-Antworten und echten cURL-Objekten sowie die GD-Kachelkomposition pixelgenau einschließlich Fehlerfallbacks; er verwendet weder externe Anfragen noch den Dateicache der Anwendung. Deprecations lassen diesen Test fehlschlagen. Der Systemtest prüft die bestehende View, Controller-Anbindung und den Zugang über „Voraussetzungen prüfen“ in den Backup-Einstellungen; ein früherer persönlicher Menüeintrag wird nicht vorausgesetzt. Diese Prüfungen sind keine Freigabe für spätere PHP-Versionen.
 
 ### Empfohlene PHP-Grenzen
 

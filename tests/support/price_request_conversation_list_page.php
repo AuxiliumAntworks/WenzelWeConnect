@@ -4,7 +4,7 @@ $scenario=$argv[1] ?? '';
 ob_start(); $argv[1]='/system/offers/price-requests'; require __DIR__.'/settings_navigation_page.php'; ob_end_clean();
 require __DIR__.'/price_request_conversation_fixture.php';
 function selected(mixed $a, mixed $b): string { return (string)$a===(string)$b?' selected':''; }
-function current_user_is_superadmin(): bool { return false; }
+function current_user_is_superadmin(): bool { return true; }
 $pdo=conversationFixture();
 (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
 $service=new App\Services\PriceRequestConversationService();
@@ -26,4 +26,10 @@ $status=$type=$search='';
 $statusOptions=App\Services\SpotPriceRequestService::statuses();
 $conversationStatusLoadError=$scenario==='error';
 $conversationStatuses=$conversationStatusLoadError?[]:$service->statusesForRequests($pdo,array_column($requests,'id'));
-echo (new App\Views\ViewRenderer())->render('offers/price-requests',compact('requests','status','type','search','statusOptions','conversationStatuses','conversationStatusLoadError'));
+$tenant=1; $workspace='test-workspace'; $version='test';
+ob_start();
+require __DIR__.'/../../app/Views/workspace/shell.php';
+$workspaceHtml=ob_get_clean();
+$html=(new App\Views\ViewRenderer())->render('offers/price-requests',compact('requests','status','type','search','statusOptions','conversationStatuses','conversationStatusLoadError'));
+$html=str_replace('</main>', $workspaceHtml.'</main>', $html);
+echo str_replace('</body>', '<script src="/vendor/uikit/uikit-icons.min.js"></script></body>', $html);

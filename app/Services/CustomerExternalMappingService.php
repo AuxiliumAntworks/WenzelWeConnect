@@ -235,7 +235,7 @@ final class CustomerExternalMappingService
         return $mappingId;
     }
 
-    public static function saveMapping(PDO $pdo, string $source, string $externalAddressId, int $customerId, ?int $customerAddressId, string $sourceCustomerNumber, string $sourceCustomerName, int $userId, bool $preserveEmptyCustomerNumber = true): int
+    public static function saveMapping(PDO $pdo, string $source, string $externalAddressId, int $customerId, ?int $customerAddressId, string $sourceCustomerNumber, string $sourceCustomerName, int $userId, bool $preserveEmptyCustomerNumber = true, bool $replaceAddressMapping = false): int
     {
         $source = self::normalizeSource($source);
         $externalAddressId = trim($externalAddressId);
@@ -254,7 +254,7 @@ final class CustomerExternalMappingService
         }
 
         $existingAtAddress = self::addressMapping($pdo, $source, $customerId, $customerAddressId);
-        if ($source === 'translogica' && $externalAddressId !== '') {
+        if ($source === 'translogica' && $externalAddressId !== '' && !$replaceAddressMapping) {
             $pairSql = 'SELECT * FROM customer_external_ids WHERE source=:source AND customer_id=:customer_id AND is_active=1 AND external_address_id=:external_address_id';
             $pairParams = [':source'=>$source, ':customer_id'=>$customerId, ':external_address_id'=>$externalAddressId];
             if ($customerAddressId === null) { $pairSql .= ' AND customer_address_id IS NULL'; }

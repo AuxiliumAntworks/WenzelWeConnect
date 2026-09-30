@@ -161,7 +161,7 @@ final class ContactSignatureAiService
         $success = curl_exec($handle);
         $status = (int)curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $attempt->httpStatus = $status;
-        curl_close($handle);
+        unset($handle);
         // Never return or log upstream bodies, headers, input text or credentials.
         if ($success === false || $status < 200 || $status >= 300) {
             $message = match ($status) {

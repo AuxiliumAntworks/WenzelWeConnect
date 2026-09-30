@@ -28,6 +28,9 @@ final class CustomerAddressSchemaService
         if (DatabaseSchema::tableExists($pdo, 'customers')) { DatabaseSchema::columns($pdo, 'customers', true); }
         if (!DatabaseSchema::tableExists($pdo, 'customer_addresses')) { return; }
         try {
+            if (!DatabaseSchema::hasColumn($pdo, 'customer_addresses', 'name_addition')) {
+                $pdo->exec('ALTER TABLE customer_addresses ADD COLUMN name_addition VARCHAR(255) NULL AFTER name');
+            }
             if (!DatabaseSchema::hasColumn($pdo, 'customer_addresses', 'default_delivery_equipment')) {
                 $pdo->exec('ALTER TABLE customer_addresses ADD COLUMN default_delivery_equipment VARCHAR(80) NULL AFTER is_default');
             }

@@ -3,7 +3,7 @@
   "description": "Starter package for Wenzel offer and calculation backend",
   "type": "project",
   "require": {
-    "php": ">8.4",
+    "php": ">=8.5.0 <8.6.0",
     "ext-pdo": "*",
     "ext-json": "*",
     "ext-dom": "*",
@@ -19,6 +19,7 @@
   },
   "scripts": {
     "check:imports": "php tools/check-class-imports.php",
-    "check": "@check:imports"
+    "check:php": "php tests/php_runtime_policy_test.php",
+    "check": ["@check:imports", "@check:php"]
   }
 }

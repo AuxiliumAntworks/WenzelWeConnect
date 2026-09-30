@@ -44,9 +44,9 @@ snapshotPageAssert(
     'Der Controller muss den Recovery-Service ausschließlich lesend ausführen.'
 );
 snapshotPageAssert(
-    str_contains($tool, 'PHP_VERSION_ID < 80500')
+    str_contains($tool, 'PhpRuntime::supports(PHP_VERSION)')
     && str_contains($tool, '/opt/plesk/php/8.5/bin/php')
-    && strpos($tool, 'PHP_VERSION_ID < 80500') < strpos($tool, "require \$root.'/app/bootstrap.php'"),
+    && strpos($tool, 'PhpRuntime::supports(PHP_VERSION)') < strpos($tool, "require \$root.'/app/bootstrap.php'"),
     'Das CLI-Werkzeug muss eine verständliche PHP-8.5-Prüfung vor dem Composer-Bootstrap ausführen.'
 );
 

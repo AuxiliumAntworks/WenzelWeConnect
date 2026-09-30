@@ -24,6 +24,9 @@ namesCheck(Names::listLabel(['first_name'=>'Madonna'])==='Madonna','Single name'
 namesCheck(Names::listLabel(['email'=>'office@example.test'])==='office@example.test','Nameless email fallback');
 namesCheck(Names::listLabel(['name'=>'Booking Seefracht','contact_role_code'=>'mailbox'])==='Booking Seefracht','Mailbox is not a person');
 namesCheck(Names::display('Jörg','Müller')==='Jörg Müller','Correspondence format remains unchanged');
+foreach (['Werner Moritz'=>'WM', 'Moritz, Werner'=>'WM', '  älis  özdemir  '=>'ÄÖ', 'Müller-Schmidt, Anna Maria'=>'AM', 'Madonna'=>'M', ''=>'—', '   '=>'—', 'Müller,'=>'M'] as $name=>$initials) {
+ namesCheck(Names::initials($name)===$initials, 'Initials for '.$name);
+}
 namesCheck(array_column(Names::sorted([['id'=>8,'name'=>'Anna Müller'],['id'=>7,'name'=>'anna müller']]),'id')===[8,7],'Equal names retain stable order');
 // Render a real permission/recipient form and inspect selected IDs, order and labels.
 function page_start(...$args): void {}

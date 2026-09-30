@@ -1,5 +1,11 @@
 # Deployment, Migrationen und Tests
 
+## PHP-Versionsbereich seit 30.09.2026
+
+Unterstützt: stabile PHP-Versionen **8.5.x**, Bereich `>=8.5.0 <8.6.0`. Lokal geprüft ist **8.5.7 (CLI)**; andere Patchstände und PHP-FPM benötigen die jeweilige Bereitstellungsprüfung. Eine neuere Versionsreihe ist erst nach gesonderter Freigabe zulässig. Details und Testumfang: `02-webserver-installation.md`, Abschnitt „PHP-8.5-Kompatibilitätsprüfung“.
+
+`composer.json`, `composer.lock`, `app/Core/PhpRuntime.php`, `app/Services/SystemCompatibilityService.php` und `tools/recover-offer-freight-snapshots.php` gemeinsam bereitstellen. Paketversionen bleiben unverändert. Keine Datenbankmigration. Abhängigkeiten aus der Lockdatei installieren (`composer install --no-dev --optimize-autoloader`), anschließend mit der tatsächlich verwendeten PHP-CLI `composer check-platform-reqs --no-dev` ausführen; keine Umgehung mit `--ignore-platform-reqs`. Zusätzlich PHP-Version und Erweiterungen des Webservers in der System-Kompatibilitätsprüfung kontrollieren. In der Entwicklungs-/Testumgebung `composer check` ausführen; dies prüft jetzt auch Versionsgrenzen und Übereinstimmung mit der Lockdatei. Der generierte Composer-Autoloader allein ist kein Ersatz für die vollständige Plattformprüfung einschließlich Obergrenzen.
+
 **Einzelprüfung 29.09.2026:** [Angebote 3, 6 und 16: Daten-/PDF-Abgleich und offene Reparaturschritte](../_docs/angebot-fracht-einzelpruefung-3-6-16.md). Angebot 16 ist inzwischen repariert und mit 55 vollständigen Positionen sowie vollständiger PDF-Frachtmatrix geprüft. Bei 3 fehlen weiterhin PDF-Preiszeilen; bei 6 ist die Zuordnung eines zusätzlichen Tarifstands offen. Verbleibend: sechs Angebote, 110 Positionsbefunde und fünf Objektbefunde.
 
 
@@ -750,7 +756,7 @@ Erwartet werden 60 exakt reparierbare und 0 manuell zu prüfende Positionen. Der
 /opt/plesk/php/8.5/bin/php tools/recover-offer-freight-snapshots.php --offer=567 --apply --confirm=RECOVER_SAVED_OFFER_SNAPSHOTS --json
 ```
 
-Das System verlangt laut Composer-Plattformprüfung PHP 8.5 oder neuer. `/usr/bin/php8.3` ist deshalb für diesen Lauf ungeeignet und beendet sich vor jedem Datenbankzugriff. Danach denselben Leselauf mit dem Plesk-PHP wiederholen. Erwartet werden 60 vollständige, 0 reparierbare und 0 manuell zu prüfende Positionen. Der Browserweg bleibt ausschließlich lesend und bietet absichtlich keine Schreibaktion.
+Das System unterstützt ausschließlich stabile PHP-Versionen der Reihe 8.5.x (`>=8.5.0 <8.6.0`). Das Werkzeug prüft beide Versionsgrenzen vor dem Composer-Bootstrap. `/usr/bin/php8.3` ist deshalb für diesen Lauf ungeeignet und beendet sich vor jedem Datenbankzugriff; auch PHP 8.6 und spätere Reihen sind noch nicht freigegeben. Danach denselben Leselauf mit dem Plesk-PHP wiederholen. Erwartet werden 60 vollständige, 0 reparierbare und 0 manuell zu prüfende Positionen. Der Browserweg bleibt ausschließlich lesend und bietet absichtlich keine Schreibaktion.
 
 Der produktive Schreiblauf für Angebot 567 wurde am 29.09.2026 ausgeführt. Die unmittelbar danach über die Sysadmin-Seite wiederholte Nur-Lese-Prüfung bestätigt: 1 Angebot, 2 aktive Frachtblöcke, 60 geprüfte und vollständige Frachtpositionen, 0 reparierbare Positionen, 0 manuell zu prüfende Positionen und 0 fehlende Matrix-Mandantenzuordnungen. Es bestehen keine Befundcodes oder Prüfgruppen mehr.
 
@@ -1006,6 +1012,84 @@ Rückgabecode 2 ist der normale Befund bei fehlender oder abweichender Struktur 
 Die Schemaanlage ordnet keine historischen Ausschreibungen zu und erteilt keine Rechte. Eine belegte Wenzel-Zuordnung, die Scope-Einrichtung, Rollenrechte und die Arbeitsbereichsaktivierung erfolgen danach getrennt. Vor dem jeweiligen Schritt Sicherung und Prüflauf wiederholen. Regression: `php tests/tenant_tender_rollout_package_mariadb_test.php`.
 
 Produktiver Ausgangsstand vom 30.09.2026: Rückgabecode 2, `0/17` Workflowtabellen, alle vier `tenders`-Grundlagen fehlen, aber sämtliche sieben Abhängigkeitstabellen passen. Die 120 Ausschreibungen besitzen 120 gültige gemeinsame Kundenreferenzen und 0 verwaiste Referenzen. Ausschreibungs-Scopes und bereite Workspaces: jeweils 0. Bericht und vorherige Prüferfassungen liegen unter `../private/tenant-tender-rollout-20260930-0700/`; maßgeblicher Bericht `check-shared-correct.json`, SHA-256 `b221c61ce8a6045a78b34ad098fc4893ac539b01ac4db38b7eb53e843e5cc601`. Der zuvor öffentlich hochgeladene Prüfcontainer wurde in dieses private Nachweisverzeichnis verschoben.
+
+Für genau diesen vollständig leeren Ausgangsstand `TenantTenderSchemaInstaller` und `tools/apply-tenant-tender-rollout.php` gemeinsam mit Prüfer und Stagingverzeichnis bereitstellen. Zuerst ohne Schreiboption ausführen:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/apply-tenant-tender-rollout.php --json
+```
+
+Nur `can_apply=true` erlaubt den bestätigten Lauf:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/apply-tenant-tender-rollout.php --apply --confirm=INSTALL_TENANT_TENDER_SCHEMA_V1 --json
+```
+
+Der Installer hält einen Datenbank-Lock, prüft Paket-SHA-256, Abhängigkeiten, Migrationsregister, gemeinsamen Kundenbezug und vollständig fehlende Zielstruktur erneut. Vor DDL erzeugt er unter `../private/tenant-tender-schema-<Zeit>-<Zufall>/` Definitionen der acht Grundlagen, JSON-/SQL-Sicherung aller Ausschreibungen und eine Kopie des Pakets. Nach DDL müssen 17/17 Signaturen, exakt ein passender Migrationsnachweis, identische Anzahl und SHA-256 sämtlicher bisherigen Ausschreibungsfelder, 0 zugeordnete Ausschreibungen, 0 Workflowbelege, 0 Ausschreibungs-Scopes und 0 bereite Arbeitsbereiche vorliegen. `manifest.sha256` prüfen und danach den unabhängigen Nur-Lese-Prüfer erneut ausführen. Bei Teilbestand oder Fehler keine Einzelanweisung manuell fortsetzen; den privaten Fehlernachweis sichern und eine getestete Differenz-/Wiederanlaufentscheidung erstellen.
+
+Produktivlauf 30.09.2026 abgeschlossen: Die frische Vorschau bestätigte den weiterhin vollständig leeren Ausgangsstand und inzwischen 121 statt zuvor 120 Ausschreibungen; alle 121 Kundenreferenzen waren gültig. Das bereinigte Auslieferungsarchiv hatte SHA-256 `0ff4d2f99fdd9fb1348aa1c26bd089f25bd3b3dc261ab6e2fdaaa8060ed789f4`. 20 SQL-Anweisungen liefen in 188 ms. Nachprüfung: 17/17 Tabellensignaturen, ein passender Migrationsnachweis, Altbestands-Hash `d36da1120596eb1542cb22dd2c14575bc062eabb24294cefae46b8b344ae9103`, 121/121 Ausschreibungen unverändert und unzugeordnet, sämtliche Workflowzähler 0, Scopes 0, bereite Arbeitsbereiche 0. Der unabhängige Prüfer endete mit Rückgabecode 0; die Wiederholungsvorschau verweigert eine erneute Installation mit Rückgabecode 2 und `can_apply=false`.
+
+Nachweise relativ zu `~/httpdocs`: eigentliche Vorher-/Nachher-/Restore-Sicherung `../private/tenant-tender-schema-20260930-052834-c6bbe1/`; Deployment, Uploads, Zielprüfsummen, Vorschau, Ausführung, unabhängige Nachprüfung und Wiederholschutz `../private/tenant-tender-schema-deploy-20260930-0725/`. SHA-256 des Deployment-Manifests: `b2da84ff231b3b9996388192d33fe502b1a1fb73f59e75673420033f3798a0bf`; alle Einträge des Migrationsmanifests wurden mit `OK` geprüft. Keine öffentliche Paketdatei blieb liegen. Die Zuordnung der 121 Ausschreibungen, Rechtevergabe und Arbeitsbereichsaktivierung sind weiterhin getrennte, noch nicht ausgeführte Schritte.
+
+### Historische Ausschreibungen Wenzel zuordnen (30.09.2026)
+
+`app/Tenancy/TenantTenderHistoricalAssignment.php` und `tools/assign-existing-tenders-to-wenzel.php` gemeinsam mit dem vorhandenen Rolloutprüfer und dessen Signaturmanifest bereitstellen. Zuerst ausschließlich die Vorschau ausführen:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/assign-existing-tenders-to-wenzel.php --json
+```
+
+Nur bei `can_apply=true`, `owned_by_other=0`, vollständig leerem Workflow sowie jeweils null bereiten Arbeitsbereichen und aktiven Ausschreibungs-Scopes folgt der bestätigte Lauf:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/assign-existing-tenders-to-wenzel.php --apply --confirm=ASSIGN_EXISTING_TENDERS_TO_WENZEL_V1 --json
+```
+
+Das Werkzeug sperrt den Bestand serialisierbar, sichert die Ausgangszuordnungen privat und ändert ausschließlich `tenant_id` der noch unzugeordneten Ausschreibungen. Alle übrigen Ausschreibungsfelder werden vor und nach dem Update per SHA-256 verglichen. Eine Fremdzuordnung, ein anderer Primärmandant, verwaiste Kundenreferenzen, Workflowdaten, aktive Ausschreibungs-Scopes oder ein bereiter Arbeitsbereich brechen vor dem Update ab. Nach erfolgreichem Lauf das ausgegebene Nachweisverzeichnis einschließlich `manifest.sha256` prüfen, den Nur-Lese-Rolloutprüfer erneut ausführen und den bestätigten Zuordnungslauf einmal wiederholen; die Wiederholung muss `assigned: 0` melden. Rechtevergabe und Arbeitsbereichsaktivierung bleiben eigene spätere Schritte. Regression: `php tests/tenant_tender_historical_assignment_mariadb_test.php`.
+
+Produktivlauf 30.09.2026 abgeschlossen: Vorschau 121 insgesamt, 0 Wenzel, 121 unzugeordnet, 0 fremd; Struktur kompatibel, gemeinsame Kundenreferenzen vollständig, 17 Workflowtabellen leer, Scopes und bereite Arbeitsbereiche 0. Der bestätigte Lauf ordnete alle 121 Ausschreibungen Wenzel zu und bestätigte den Erhalt aller übrigen Felder mit SHA-256 `a75876b0b186a3d69599922b09ee8a31e10371e1876001613628da9d27470e1c`. Der unabhängige Prüfer meldete Rückgabecode 0, 17/17 Signaturen, 121 zugeordnete und 0 unzugeordnete Ausschreibungen. Die bestätigte Wiederholung meldete `assigned: 0`; Aktivierungszähler blieben 0.
+
+Nachweise relativ zu `~/httpdocs`: Erstlauf `../private/tenant-tender-assignment-20260930-072529-f04f96/` (Manifest-SHA-256 `924725527f3ba89dc620cf5bb0a0bfe5bf07f0219a2ed1a0e6a0134b33a3ae8`), Wiederholung `../private/tenant-tender-assignment-20260930-072701-202fdf/` (Manifest-SHA-256 `ee203af13e67e72e10ff38e488cd9b564c1729c86a8a603663b3f0ee6cf3052c`) und Bereitstellung `../private/tenant-tender-assignment-deploy-20260930-072356/` (Manifest-SHA-256 `434ede7db97e3cf79b8fd15042afae209b98ffd2fdefbef629fe4e072ea29a5b`). Sämtliche Manifesteinträge wurden mit `OK` geprüft. Vorschau-, Ausführungs-, unabhängiger Prüf- und Wiederholungsbericht besitzen zusätzlich eigene SHA-256 im Bereitstellungsnachweis.
+
+### Ausschreibungs-Rechtekatalog ohne Aktivierung vorbereiten
+
+Gemeinsam bereitstellen: `TenantTenderPermissionCatalog.php`, `TenantTenderPermissionCatalogInstaller.php`, `TenantPermissionPage.php`, die Rechte-View und `tools/prepare-tenant-tender-permission-catalog.php`. Vor dem Schreiben mit PHP 8.5 prüfen:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/prepare-tenant-tender-permission-catalog.php --json
+```
+
+Nur bei `can_apply=true`, vollständiger Wenzel-Zuordnung, null aktiven oder unbekannten Ausschreibungs-Scopes, null bestehenden Ausschreibungsrechten und null bereiten Arbeitsbereichen folgt:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/prepare-tenant-tender-permission-catalog.php --apply --confirm=PREPARE_TENDER_PERMISSION_CATALOG_V1 --json
+```
+
+Danach müssen exakt elf Katalogzeilen für Wenzel mit `is_enabled=0` vorhanden sein. Rollenrechte, Benutzer-Ausnahmen, Administratorfreigaben und Arbeitsbereich bleiben 0. In der zentralen Rechteverwaltung müssen alle elf Bereiche für den Sysadmin sichtbar und als **Vorbereitet, operativ gesperrt** markiert sein. Den bestätigten Lauf einmal wiederholen; `catalog_entries_created` muss 0 sein. Das private Nachweisverzeichnis und sein `manifest.sha256` prüfen. Eine spätere Rollenfestlegung erfolgt über die Rechteverwaltung und ist keine automatische Folge dieses Werkzeugs.
+
+Produktivlauf 30.09.2026 abgeschlossen: Zwischen der früheren Bestandszuordnung und dieser Vorschau war Ausschreibung 125 neu und noch ohne Mandant angelegt worden. Der Katalog-Installer verweigerte deshalb erwartungsgemäß jede Änderung. Das vorhandene, gesicherte Zuordnungswerkzeug ordnete ausschließlich diese eine Zeile Wenzel zu; danach waren 122/122 Ausschreibungen Wenzel zugeordnet, 0 unzugeordnet und 0 fremdzugeordnet. Der Rechtekataloglauf ergänzte anschließend exakt elf Zeilen mit `is_enabled=0`. Rollenrechte, Benutzer-Ausnahmen, Administratorfreigaben und bereite Arbeitsbereiche blieben 0.
+
+Der bestätigte Wiederholungslauf erzeugte 0 weitere Katalogzeilen und endete nach Korrektur der reinen CLI-Exit-Auswertung mit Rückgabecode 0. Der unabhängige Rolloutprüfer bestätigt 17/17 passende Tabellen, 122 gültige gemeinsame Kundenreferenzen sowie jeweils 0 Freigaben, Abgaben, Ergebnisse, Archive, Versandbelege und Kundenlinks. Nachweise relativ zu `~/httpdocs`: Nachzuordnung `../private/tenant-tender-assignment-20260930-082054-ac176c/` (Manifest-SHA-256 `e927b8e8f9e486147b62fc91347b53163fb26b38a322aefcf5da9db5cfc6cfda`), Erstlauf `../private/tenant-tender-permission-catalog-20260930-082129-a8e008/` (`358e4d0562be042e87670295a3a8eda99916b70d6ba66ef5add31e9baf65eaeb`), Wiederholung `../private/tenant-tender-permission-catalog-20260930-082809-d2b16d/` (`00ba0c72698afcbdbd128fc36035ff48c48173c3c85957415c2fa3576384ab52`) und Bereitstellung `../private/tenant-tender-permission-catalog-deploy-20260930-081914/` (Manifest-SHA-256 `03e2c4de77dede66227f5769c089ab82f1b392bf543a09a9b0bfa27ed73a0452`). Alle Manifestzeilen wurden mit `OK` geprüft. Die nachfolgend dokumentierten Rollenwerte sind inzwischen vorbereitet; die operative Aktivierung bleibt getrennt offen.
+
+### Ausschreibungs-Rollenstandards ohne Aktivierung vorbereiten
+
+`TenantTenderRoleStandardCatalog`, `TenantTenderRoleStandardInstaller` und `tools/prepare-tenant-tender-role-standards.php` gemeinsam bereitstellen. Die vollständige Matrix steht unter `_docs/mandantenfaehigkeit/rollenmatrix-ausschreibungen-wenzel.md`. Zuerst ausschließlich die Vorschau ausführen:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/prepare-tenant-tender-role-standards.php --json
+```
+
+Nur bei vollständigem deaktiviertem Katalog, vollständig Wenzel zugeordneten Ausschreibungen, null Benutzerzuordnungen/-ausnahmen/-administratoren und null bereiten Arbeitsbereichen folgt der bestätigte Lauf. Die Audit-ID muss zu einem aktuell aktiven globalen Sysadmin gehören:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/prepare-tenant-tender-role-standards.php --apply --actor=<SYSADMIN-ID> --confirm=PREPARE_TENDER_ROLE_STANDARDS_V1 --json
+```
+
+Erwartet werden fünf neu angelegte Mandantenrollen und 55 Rollenwerte, solange der Produktionsbestand noch leer ist. Jeder Wert wird im vorhandenen Rechteaudit erfasst. Alle elf Bereiche bleiben `is_enabled=0`; es entstehen keine Benutzerrollenzuordnungen, persönlichen Ausnahmen oder Administratorfreigaben. Den Lauf einmal identisch wiederholen; `roles_created` und `role_permissions_created` müssen beide 0 sein. Manifest prüfen und anschließend die zentrale Rechteverwaltung kontrollieren. Erst nach fachlicher Prüfung folgen Benutzerzuordnung, Scope-Aktivierung und Arbeitsbereichsfreigabe als eigene Schritte.
+
+Produktivlauf 30.09.2026 abgeschlossen: Die Vorschau meldete fünf fehlende Rollen, 55 fehlende Werte und keine Konflikte. Der erste Schreibversuch endete an der Fremdschlüsselprüfung für die über `lastInsertId()` ermittelte Rollen-ID; die Transaktion wurde vollständig zurückgerollt. Der Installer liest die eingefügte Rolle nun eindeutig über `tenant_id` und `code` zurück. Nach erneut bestandenem isoliertem MariaDB-Test und identischer sauberer Vorschau legte der bestätigte Lauf fünf Rollen, 55 Rollenwerte und 55 Auditzeilen an. Der Wiederholungslauf erzeugte 0 Rollen und 0 Werte.
+
+Die unabhängige Prüfung bestätigt 17/17 Workflowtabellen, 122/122 Wenzel-Ausschreibungen und 122/122 gültige gemeinsame Kundenbezüge. Alle elf Ausschreibungsbereiche bleiben deaktiviert; Benutzerrollen, persönliche Ausnahmen, Rechteadministratoren, bereite Arbeitsbereiche und Workflowzeilen bleiben jeweils 0. Nachweise relativ zu `~/httpdocs`: zurückgerollter Lauf `../private/tenant-tender-role-standards-20260930-093957-8e83e2/` (Manifest `d1feb651445433cce88dc9514e84592ae3abf20005df8616cccc029c71dddf21`), erfolgreicher Lauf `../private/tenant-tender-role-standards-20260930-095243-a81bac/` (`2ba85b8bd9b9315408e400c035a7407e2549d2d8c94ec6e4645a80157e517e86`), Wiederholung `../private/tenant-tender-role-standards-20260930-095326-bb8778/` (`06b4d65df57aa569cf2397772ad94dfdd75ad199738770baf04d10c763e41f1e`) und Bereitstellung `../private/tenant-tender-role-standards-deploy-20260930-1045/` (Manifest `5e3506cfb075998c1d5454ea4c8920fc6915654cb20a8bf1683b39d821763d33`). Alle Manifestzeilen wurden mit `OK` geprüft. Noch nicht ausführen: Benutzerzuordnung, Scope-Aktivierung und Arbeitsbereichsfreigabe.
 
 
 ### Preisanfrage: ausdrücklicher Gesprächsabschluss und Teilnehmerbenachrichtigung (30.09.2026)

@@ -348,11 +348,17 @@ In WeMail startet **Angebot aus Mail** die KI-Analyse der geöffneten Nachricht.
 
 In der Übersicht steht **Preisanfrage #Nummer** mit einem separaten Transportart-Badge. **Von** und **Nach** stehen auf Desktop nebeneinander und auf schmalen Mobilgeräten untereinander. Automatisch erzeugte Titel wiederholen die Strecke nicht mehr; individuelle Titel bleiben sichtbar. **Bearbeiten** ist ein Stift-Icon mit Tooltip und zugänglicher Beschriftung.
 
-Das **+** oben rechts im Überschriftenblock heftet die Preisanfrage an den persönlichen Schreibtisch. Der Rückfragestatus steht ebenfalls rechts. Von dort lässt sie sich nach einem Neuladen wieder öffnen und wie andere Einträge entfernen. Auch die Detailseite bietet das vorhandene Seiten-Anheften an. Gespeichert werden ausschließlich Typ und ID in den vorhandenen benutzerspezifischen Schreibtisch-Einstellungen; Titel und Zugriff werden beim Laden erneut geprüft. Tagespreis-Preisanfragen bleiben auf den bisherigen Arbeitsbereich ohne Mandantenkontext und `offers.view` beschränkt. Die globale Suche und Tagesagenda werden nicht erweitert.
+Das **+** oben rechts im Überschriftenblock heftet die Preisanfrage an den persönlichen Schreibtisch. Seine Höhe entspricht den kleinen Aktionsbuttons der Karte. Der Rückfragestatus steht ebenfalls rechts. Von dort lässt sie sich nach einem Neuladen wieder öffnen und wie andere Einträge entfernen. Auch die Detailseite bietet das vorhandene Seiten-Anheften an. Gespeichert werden ausschließlich Typ und ID in den vorhandenen benutzerspezifischen Schreibtisch-Einstellungen; Titel und Zugriff werden beim Laden erneut geprüft. Tagespreis-Preisanfragen bleiben auf den bisherigen Arbeitsbereich ohne Mandantenkontext und `offers.view` beschränkt. Die globale Suche und Tagesagenda werden nicht erweitert.
 
 Bereitstellung: `app/Views/offers/price-request-card-heading.php`, `app/Views/offers/price-request-conversation-badge.php`, `app/Services/SpotPriceRequestRenderer.php`, `app/Services/WorkspaceEntityService.php`, `public/assets/admin/admin-pro.css` und `public/assets/admin/workspace.js` gemeinsam aktualisieren. Keine Migration oder neue Route erforderlich. Lokal umgesetzt, noch nicht produktiv bereitgestellt.
 
 ## Tagespreis-Preisanfragen: Preisart und Adresszeiten
+
+Die Detailansicht fasst die Anfrage in der globalen hellen Fokusfläche zusammen: **Preisanfrage #ID**, Status, Transportart, getrennte **Von**-/ **Nach**-Angaben und Antwortzahlen. Automatisch aus der aktuellen Strecke erzeugte Titel werden nicht zusätzlich ausgegeben; individuelle Titel bleiben sichtbar. Lange Adressen brechen um, mobil stehen Von und Nach untereinander. Bei fehlender Strecke erscheint ein entsprechender Hinweis; vorhandene Hinweise auf weitere Relationen bleiben enthalten. Die gespeicherten Anfrage- und Adressdaten werden dadurch nicht verändert.
+
+Detailansicht und Bearbeitungsseite bieten **Zurück zur Übersicht** im gemeinsamen Seitenkopf über `page_back_action()`: auf Desktop rechts, mobil unter dem Titel. Der Rücksprung ist unabhängig von der Löschberechtigung verfügbar. Am Seitenende bleibt ausschließlich das optionale Löschformular.
+
+Preisanfragen lassen sich ausschließlich am Ende der Bearbeitungsseite `/system/offers/price-requests/edit?id=…` über **Preisanfrage löschen** entfernen. Der Button ist weiterhin nur für Superadmins sichtbar und verlangt eine ausdrückliche Bestätigung. Übersicht und Detailansicht bieten keinen Löschen-Button mehr an. Das separate Löschformular ist unabhängig von der Validierung des Bearbeitungsformulars.
 
 ### Rückfragen an den Innendienst
 

@@ -14,6 +14,7 @@ const root=path.resolve(__dirname,'..');
     await page.route('**/*',route=>{
       const url=new URL(route.request().url());
       if(pages[url.pathname.slice(1)]) return route.fulfill({contentType:'text/html',body:pages[url.pathname.slice(1)]});
+      if(url.pathname.startsWith('/system/workspace/')) return route.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,items:[],revision:'0'})});
       if(url.pathname.endsWith('/show')) return route.fulfill({contentType:'text/html',body:'<section id="rueckfragen">Gespräch</section>'});
       const file=path.join(root,'public',url.pathname);
       return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
@@ -23,6 +24,16 @@ const root=path.resolve(__dirname,'..');
       await page.goto('http://conversation-list.test/open');
       const cards=page.locator('.w-spot-request-card');
       assert.equal(await cards.count(),3);
+      assert.equal(await page.locator('form[action="/system/offers/price-requests/delete"]').count(),0,'Overview must not offer deletion even to superadmins');
+      const pin=cards.first().getByRole('button',{name:'Preisanfrage #18 anheften',exact:true});
+      await pin.waitFor();
+      await pin.locator('svg').waitFor();
+      const pinBox=await pin.boundingBox();
+      for(const label of ['Öffnen','Bearbeiten']) {
+        const buttonBox=await cards.first().getByRole('link',{name:label,exact:true}).boundingBox();
+        assert.ok(pinBox.height<=buttonBox.height+1,`Pin must not exceed ${label} button height at ${width}px`);
+        if(width>700) assert.ok(Math.abs(pinBox.y-buttonBox.y)<=1,'Desktop pin aligns with neighboring buttons');
+      }
       const badge=page.getByRole('link',{name:'Offene Rückfrage'});
       assert.equal(await badge.count(),1);
       assert.equal(await badge.isVisible(),true);

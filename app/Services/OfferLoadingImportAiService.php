@@ -188,7 +188,7 @@ final class OfferLoadingImportAiService
         $success = curl_exec($handle);
         $status = (int)curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $attempt->httpStatus = $status;
-        curl_close($handle);
+        unset($handle);
         if ($success === false || $status < 200 || $status >= 300) {
             throw new RuntimeException(match ($status) {
                 401,403=>'OpenAI-Zugang oder Modellfreigabe ungültig. Bitte die Administration kontaktieren.',

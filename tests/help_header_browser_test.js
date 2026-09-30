@@ -70,6 +70,7 @@ const {chromium} = require('playwright');
      await icon.evaluate(el => el.blur());
     }
     if(width===1280 && variant==='&help=1') await page.locator('main > header').screenshot({path:require('node:os').tmpdir()+'/weconnect-help-header.png'});
+    if(width===390 && variant==='&help=1') await page.locator('main > header').screenshot({path:require('node:os').tmpdir()+'/weconnect-help-header-mobile.png'});
    }
   }
   assert.deepEqual(errors,[]);

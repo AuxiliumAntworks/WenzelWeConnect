@@ -83,3 +83,4 @@ Das Zahnrad rechts in der Navbar öffnet das gruppierte Einstellungsmenü samt E
 - [34 – Anwendungsadressen unter /system](34-system-adressen.md)
 
 - [Mandantenverwaltung im Produktivbetrieb](35-mandantenverwaltung-produktiv.md)
+- [Lead-Auswertung nach Zeitraum, Art und Mitarbeiter](36-lead-auswertung.md)

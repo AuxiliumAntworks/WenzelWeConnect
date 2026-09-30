@@ -116,6 +116,7 @@ $leadPeriodMeta = [
             ? Ui::button('Alle Leads', '/system/leads?_filter_reset=1', 'secondary', 'list', ['data-filter-reset' => 'true'])
             : Ui::button('Meine Leads', '/system/leads?scope=mine', 'secondary', 'user') ?>
         <?= Ui::button('Kalender', '/system/leads/calendar', 'secondary', 'calendar') ?>
+        <?= Ui::button('Auswertung', '/system/leads/statistics', 'secondary', 'table') ?>
         <?= Ui::button('E-Mail einlesen', '/system/leads/mail-inbox', 'secondary', 'mail') ?>
         <?php if (\App\Auth\Auth::can('offers.mail') && \App\Auth\Auth::can('customers.edit')): ?><?= Ui::button('Mail an Kunde', '/system/leads/send-external', 'main-action', 'mail') ?><?php endif; ?>
         <?= Ui::button('Neuer Lead', '/system/leads/create?return_to='.$leadListReturnParam, 'primary', 'plus') ?>
@@ -196,32 +197,26 @@ $leadPeriodMeta = [
                     <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e($leadDisplayDate->format('d.m.Y')) ?></div><div class="w-small w-muted w-lead-date-time"><?= e($leadDisplayDate->format('H:i')) ?></div><?php if ($isFollowUpDate): ?><span class="w-lead-follow-up-label is-<?= e($followUpState) ?>"><span uk-icon="clock"></span><?= $followUpState==='overdue'?'Überfällige Wiedervorlage':($followUpState==='today'?'Wiedervorlage heute':'Wiedervorlage') ?><?= $followUpCount>1?' · '.$followUpCount:'' ?></span><?php endif; ?></td>
                     <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e(\App\Services\PersonNameService::admin(['name'=>$row['contact_name']])) : '' ?></div></td>
                     <td><a href="/system/customers/show?id=<?= (int)$row['customer_id'] ?>"><?= e((string)$row['customer_name']) ?></a><div class="w-small w-muted"><?= e((string)($row['offer_number'] ?: 'ohne Angebotsbezug')) ?></div></td>
-                    <td><?= e(\App\Services\PersonNameService::admin(['name'=>$row['user_name'] ?? '']) ?: '—') ?></td>
+                    <td>
+                        <?php $responsibleName = \App\Services\PersonNameService::admin(['name'=>$row['user_name'] ?? '']); ?>
+                        <?php if ($responsibleName !== ''): ?>
+                            <?= Ui::button(\App\Services\PersonNameService::initials($responsibleName), '', 'ghost', '', [
+                                'aria-label' => $responsibleName,
+                                'title' => $responsibleName,
+                                'uk-tooltip' => json_encode(['title' => e($responsibleName), 'pos' => 'top'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
+                            ]) ?>
+                        <?php else: ?>—<?php endif; ?>
+                    </td>
                     <td><?= Ui::badge(\App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode), $statusVariant) ?></td>
                     <td>
                         <div class="w-lead-list-actions">
                             <div class="w-lead-list-actions__primary">
-                                <?= Ui::button('Details', '/system/leads/show?id='.(int)$row['id'], 'main-action', 'search', ['class' => 'wc-button--small']) ?>
+                                <?= Ui::button('', '/system/leads/show?id='.(int)$row['id'], 'main-action', 'search', [
+                                    'class' => 'wc-button--small',
+                                    'aria-label' => 'Details',
+                                    'title' => 'Details',
+                                ]) ?>
                             </div>
-                            <?php if (!$showDeleted): ?>
-                                <div class="w-lead-list-actions__secondary">
-                                    <?= Ui::button('', '/system/leads/edit?id='.(int)$row['id'].'&return_to='.$leadListReturnParam, 'secondary', 'pencil', [
-                                        'class' => 'wc-button--small wc-button--icon',
-                                        'aria-label' => 'Lead bearbeiten',
-                                        'title' => 'Lead bearbeiten',
-                                    ]) ?>
-                                    <form method="post" action="/system/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead wird aus aktiven Listen entfernt, bleibt aber protokolliert.');">
-                                        <?= \csrf_field() ?>
-                                        <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
-                                        <?= Ui::button('', '', 'danger', 'trash', [
-                                            'type' => 'submit',
-                                            'class' => 'wc-button--small wc-button--icon',
-                                            'aria-label' => 'Lead löschen',
-                                            'title' => 'Lead löschen',
-                                        ]) ?>
-                                    </form>
-                                </div>
-                            <?php endif; ?>
                         </div>
                     </td>
                 </tr>

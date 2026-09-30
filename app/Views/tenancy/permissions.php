@@ -1,7 +1,7 @@
 <?php
 use App\Admin\Ui;
 $labels=[0=>'Kein Zugriff',1=>'Nur Info',2=>'Leserecht',3=>'Schreibrecht'];
-$scopeLabel=static fn(string $code): string=>['leads'=>'Leads','offers'=>'Angebote','offers.delivery.reconcile'=>'Angebotsversand klären','tenders'=>'Ausschreibungen','tenders.documents'=>'Ausschreibungsdokumente','tenders.approval'=>'Ausschreibungsfreigaben','tenders.submission'=>'Ausschreibungsabgabe','tenders.result'=>'Ausschreibungsergebnis','tenders.archive'=>'Ausschreibungs-Abschlussarchiv','tenders.delivery'=>'Ausschreibung per E-Mail einreichen','tenders.delivery.reconcile'=>'Ausschreibungsversand klären','tenders.public_link'=>'Ausschreibungs-Kundenlinks','tenders.submission.correction'=>'Ausschreibungsabgabe korrigieren','tenders.result.correction'=>'Ausschreibungsergebnis korrigieren'][$code]??$code;
+$scopeLabel=static fn(string $code): string=>['leads'=>'Leads','offers'=>'Angebote','offers.delivery.reconcile'=>'Angebotsversand klären'][$code]??\App\Tenancy\TenantTenderPermissionCatalog::label($code);
 $statusLabels=['active'=>'Aktiv','locked'=>'Gesperrt','disabled'=>'Deaktiviert','invited'=>'Eingeladen'];
 $editor=static function(string $type,int $subject,?int $current,bool $disabled,string $name) use($form,$labels,$panel): void {
     if ($disabled) { echo Ui::badge('Nicht bearbeitbar', 'neutral', 'lock');return; }
@@ -34,14 +34,15 @@ page_start('Mandantenrechte','Rollenstandards und persönliche Ausnahmen verwalt
 <?= Ui::button('Verwaltungsbereiche','/system/tenant-permissions','secondary','arrow-left') ?>
 </nav>
 <?php if(!$panel): ?>
-<section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Freigegebene Verwaltungsbereiche</h2><p class="wc-section__subtitle">Wählen Sie den Mandanten und Datenbereich.</p></div></header><div class="wc-section__body"><ul><?php foreach($contexts as $context): ?>
-<li><a href="/system/tenant-permissions?<?= e(http_build_query(['tenant'=>$context['tenant_id'],'scope'=>$context['scope_code']])) ?>"><?= e($context['name'].' · '.$scopeLabel($context['scope_code'])) ?></a> · bis <?= e($labels[(int)$context['max_access_level']]) ?></li>
+<section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Verwaltungsbereiche</h2><p class="wc-section__subtitle">Wählen Sie den Mandanten und Datenbereich. Vorbereitete Bereiche können konfiguriert werden, bleiben aber operativ gesperrt.</p></div></header><div class="wc-section__body"><ul><?php foreach($contexts as $context): ?>
+<li><a href="/system/tenant-permissions?<?= e(http_build_query(['tenant'=>$context['tenant_id'],'scope'=>$context['scope_code']])) ?>"><?= e($context['name'].' · '.$scopeLabel($context['scope_code'])) ?></a> · bis <?= e($labels[(int)$context['max_access_level']]) ?> · <?= Ui::badge(!empty($context['is_enabled'])?'Operativ freigegeben':'Vorbereitet, operativ gesperrt',!empty($context['is_enabled'])?'success':'neutral',!empty($context['is_enabled'])?'check':'lock') ?></li>
 <?php endforeach; ?></ul></div></section>
 <?php else: ?>
 <div class="wc-stack">
 <?= Ui::badge($panel['context']['name'],'neutral','world') ?>
 <?= Ui::badge($scopeLabel($scope),'neutral','folder') ?>
 <?= Ui::badge('Verwaltung bis '.$labels[(int)$panel['context']['max_access_level']],'neutral','lock') ?>
+<?= Ui::badge(!empty($panel['context']['is_enabled'])?'Operativ freigegeben':'Vorbereitet, operativ gesperrt',!empty($panel['context']['is_enabled'])?'success':'neutral',!empty($panel['context']['is_enabled'])?'check':'lock') ?>
 </div>
 <?php if($error!==''): ?><?= Ui::alert($error,'danger','Änderung nicht gespeichert') ?><?php elseif(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
 <section class="wc-section" aria-labelledby="permission-users">

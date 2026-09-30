@@ -5,12 +5,13 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit("Dieses Script ist nur fuer die CLI gedacht.\n");
 }
-if (PHP_VERSION_ID < 80500) {
-    fwrite(STDERR, "PHP 8.5 oder neuer ist erforderlich. Auf dem Plesk-Host verwenden: /opt/plesk/php/8.5/bin/php tools/recover-offer-freight-snapshots.php [Optionen]\n");
+$root = dirname(__DIR__);
+require_once $root.'/app/Core/PhpRuntime.php';
+if (!\App\Core\PhpRuntime::supports(PHP_VERSION)) {
+    fwrite(STDERR, "Eine stabile PHP-Version der Reihe 8.5.x ist erforderlich. Auf dem Plesk-Host verwenden: /opt/plesk/php/8.5/bin/php tools/recover-offer-freight-snapshots.php [Optionen]\n");
     exit(1);
 }
 
-$root = dirname(__DIR__);
 require $root.'/app/bootstrap.php';
 
 use App\Core\Database;

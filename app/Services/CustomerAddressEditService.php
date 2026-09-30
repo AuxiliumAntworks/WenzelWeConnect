@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Auth\Auth;
 use App\Core\Database;
+use App\Core\DatabaseSchema;
 use RuntimeException;
 use Throwable;
 
@@ -19,8 +20,9 @@ final class CustomerAddressEditService
         $customerAddressTypeLabels = \App\Services\CustomerAddressService::typeLabels();
         $customerId = (int)($_GET['customer_id'] ?? $_POST['customer_id'] ?? 0);
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
-        $addressData = ['address_type'=>'main','label'=>'','name'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'is_default'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','default_loading_note'=>'','note'=>''];
+        $addressData = ['address_type'=>'main','label'=>'','name'=>'','name_addition'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'is_default'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','default_loading_note'=>'','note'=>''];
         $shippingnetAddress = ['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+        $translogicaAddress = $shippingnetAddress;
 
         if ($customerId <= 0) {
             redirect('/system/customers?address_error=missing_customer');
@@ -41,6 +43,11 @@ final class CustomerAddressEditService
             }
             $addressData = $address;
             $shippingnetAddress = \App\Services\CustomerExternalNumberService::shippingnet($pdo, $customerId, $id);
+            $translogicaAddress = CustomerExternalNumberService::translogica($pdo, $customerId, $id);
+            if (empty($translogicaAddress['is_active'])) {
+                $translogicaAddress['source_customer_number'] = '';
+                $translogicaAddress['external_address_id'] = '';
+            }
         }
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -56,6 +63,10 @@ final class CustomerAddressEditService
                 ':address_type' => $submittedAddressType,
                 ':label' => trim((string)($_POST['label'] ?? '')),
                 ':name' => trim((string)($_POST['name'] ?? '')),
+                // Ältere geöffnete Formulare ohne das neue Feld erhalten den Bestand.
+                ':name_addition' => array_key_exists('name_addition', $_POST)
+                    ? trim((string)$_POST['name_addition'])
+                    : ($addressData['name_addition'] ?? null),
                 ':street' => trim((string)($_POST['street'] ?? '')),
                 ':zip' => trim((string)($_POST['zip'] ?? '')),
                 ':city' => trim((string)($_POST['city'] ?? '')),
@@ -71,6 +82,24 @@ final class CustomerAddressEditService
             ];
             $shippingnetCustomerNumber = trim((string)($_POST['shippingnet_customer_number'] ?? ''));
             $shippingnetAddressNumber = trim((string)($_POST['shippingnet_address_number'] ?? ''));
+            // Bereits geöffnete Formulare ohne TL-Felder dürfen Zuordnungen nicht löschen.
+            $translogicaSubmitted = array_key_exists('translogica_customer_number', $_POST)
+                && array_key_exists('translogica_address_number', $_POST);
+            $translogicaCustomerNumber = trim((string)($_POST['translogica_customer_number'] ?? ''));
+            $translogicaAddressNumber = trim((string)($_POST['translogica_address_number'] ?? ''));
+            // Leeren der sichtbaren TL-Nummer entfernt die aktive Adresszuordnung.
+            // Die verborgene technische Referenz darf diesen Vorgang nicht blockieren.
+            if ($translogicaSubmitted && $translogicaCustomerNumber === '') {
+                $translogicaAddressNumber = '';
+            }
+            if ($translogicaSubmitted && $translogicaCustomerNumber !== '') {
+                try {
+                    CustomerExternalMappingService::assertSourceCustomerNumberAvailable($pdo, 'translogica', $translogicaCustomerNumber, $customerId, $id > 0 ? $id : -1, (int)($translogicaAddress['id'] ?? 0));
+                } catch (Throwable $e) {
+                    $_SESSION['customer_address_error'] = $e->getMessage();
+                    redirect('/system/customer-address/edit?customer_id='.$customerId.($id > 0 ? '&id='.$id : '').'&error=translogica-number');
+                }
+            }
             if ($shippingnetCustomerNumber !== '') {
                 try {
                     CustomerExternalMappingService::assertShippingnetCustomerNumberAvailable($pdo, $shippingnetCustomerNumber, $customerId, $id > 0 ? $id : -1, (int)($shippingnetAddress['id'] ?? 0));
@@ -82,18 +111,27 @@ final class CustomerAddressEditService
 
             $wasNewAddress = $id <= 0;
             try {
+                // Eine noch ausstehende Migration darf Änderungen ohne Zusatznamen
+                // nicht blockieren. Eingegebenen Text dagegen niemals still verwerfen.
+                $hasNameAddition = DatabaseSchema::hasColumn($pdo, 'customer_addresses', 'name_addition');
+                if (!$hasNameAddition) {
+                    if (trim((string)$baseData[':name_addition']) !== '') {
+                        throw new RuntimeException('„Weiterer Firmenname“ kann noch nicht gespeichert werden. Bitte zuerst die Datenbankmigration 362_customer_address_name_addition.sql ausführen lassen.');
+                    }
+                    unset($baseData[':name_addition']);
+                }
                 $pdo->beginTransaction();
                 if ($id > 0) {
                     $updateData = $baseData;
                     $updateData[':updated_by'] = current_user_id();
                     $updateData[':id'] = $id;
-                    $statement = $pdo->prepare('UPDATE customer_addresses SET address_type=:address_type,label=:label,name=:name,street=:street,zip=:zip,city=:city,country_code=:country_code,region_id=:region_id,is_default=:is_default,default_delivery_equipment=:default_delivery_equipment,default_loading_time_from=:default_loading_time_from,default_loading_time_to=:default_loading_time_to,default_loading_schedule_json=:default_loading_schedule_json,default_loading_note=:default_loading_note,note=:note,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
+                    $statement = $pdo->prepare('UPDATE customer_addresses SET address_type=:address_type,label=:label,name=:name,'.($hasNameAddition ? 'name_addition=:name_addition,' : '').'street=:street,zip=:zip,city=:city,country_code=:country_code,region_id=:region_id,is_default=:is_default,default_delivery_equipment=:default_delivery_equipment,default_loading_time_from=:default_loading_time_from,default_loading_time_to=:default_loading_time_to,default_loading_schedule_json=:default_loading_schedule_json,default_loading_note=:default_loading_note,note=:note,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
                     $statement->execute($updateData);
                 } else {
                     $insertData = $baseData;
                     $insertData[':created_by'] = current_user_id();
                     $insertData[':updated_by'] = current_user_id();
-                    $statement = $pdo->prepare('INSERT INTO customer_addresses (customer_id,address_type,label,name,street,zip,city,country_code,region_id,is_default,default_delivery_equipment,default_loading_time_from,default_loading_time_to,default_loading_schedule_json,default_loading_note,note,created_by,updated_by,created_at,updated_at) VALUES (:customer_id,:address_type,:label,:name,:street,:zip,:city,:country_code,:region_id,:is_default,:default_delivery_equipment,:default_loading_time_from,:default_loading_time_to,:default_loading_schedule_json,:default_loading_note,:note,:created_by,:updated_by,NOW(),NOW())');
+                    $statement = $pdo->prepare('INSERT INTO customer_addresses (customer_id,address_type,label,name,'.($hasNameAddition ? 'name_addition,' : '').'street,zip,city,country_code,region_id,is_default,default_delivery_equipment,default_loading_time_from,default_loading_time_to,default_loading_schedule_json,default_loading_note,note,created_by,updated_by,created_at,updated_at) VALUES (:customer_id,:address_type,:label,:name,'.($hasNameAddition ? ':name_addition,' : '').':street,:zip,:city,:country_code,:region_id,:is_default,:default_delivery_equipment,:default_loading_time_from,:default_loading_time_to,:default_loading_schedule_json,:default_loading_note,:note,:created_by,:updated_by,NOW(),NOW())');
                     $statement->execute($insertData);
                     $id = (int)$pdo->lastInsertIdForTable('customer_addresses');
                 }
@@ -101,6 +139,9 @@ final class CustomerAddressEditService
                     throw new RuntimeException('Adress-ID konnte nach dem Speichern nicht ermittelt werden.');
                 }
                 \App\Services\CustomerExternalNumberService::saveShippingnet($pdo, $customerId, $id, $shippingnetCustomerNumber, $shippingnetAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id());
+                if ($translogicaSubmitted) {
+                    CustomerExternalNumberService::saveTranslogica($pdo, $customerId, $id, $translogicaCustomerNumber, $translogicaAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id(), replaceAddressMapping: true);
+                }
                 $pdo->commit();
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) {

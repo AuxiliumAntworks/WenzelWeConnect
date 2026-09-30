@@ -19,7 +19,7 @@ const {execFileSync} = require('node:child_process'), {chromium} = require('play
         const uid=page.locator('[name="uid_number"]'), reason=page.locator('[name="uid_absence_reason"]');
         assert.equal(await uid.evaluate(node=>node.required),true);
         assert.equal(await page.locator('form').evaluate(node=>node.checkValidity()),false);
-        for (const value of ['small_business','public_organization','association']) {
+        for (const value of ['small_business','public_organization','association','private_person']) {
             await reason.selectOption(value);
             assert(await uid.isDisabled());
             assert(await page.locator('#customerVatCheckBtn').isDisabled());

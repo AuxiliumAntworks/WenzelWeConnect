@@ -55,6 +55,7 @@ echo '<div class="w-offer-action-surface__head"><div class="w-offer-action-surfa
 echo '<div class="w-offer-action-status"><label>Primäre nächste Schritte</label><div><a class="uk-button w-primary" href="/system/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span> Angebot anlegen</span></a>'.(Auth::can('tenders.edit') ? '<a class="uk-button uk-button-default" href="/system/tenders/create?customer_id='.$id.'"><span uk-icon="plus-circle"></span><span> Ausschreibung anlegen</span></a>' : '').'<a class="uk-button uk-button-default" href="/system/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span> Lead erfassen</span></a></div></div></div>';
 echo '<div class="w-offer-action-facts" aria-label="Kundendaten">';
 echo '<div><span>Hauptnummer</span><strong>'.e((string)(($c['main_customer_number'] ?? '') ?: '—')).'</strong></div>';
+echo '<div><span>Kundenart</span><strong tabindex="0" uk-tooltip title="'.e($customerTypeLabel ?? 'Nicht zugeordnet').'">'.e($customerTypeLabel ?? 'Nicht zugeordnet').'</strong></div>';
 echo '<div><span>Branche</span><strong>'.e((string)(($c['industry'] ?? '') ?: 'offen')).'</strong></div>';
 echo '<div><span>Rechtlicher Name</span><strong>'.e((string)(($c['legal_name'] ?? '') ?: '—')).'</strong></div>';
 echo '<div><span>Ort</span><strong>'.e(trim((string)(($c['zip'] ?? '').' '.($c['city'] ?? ''))) ?: '—').'</strong></div>';
@@ -68,6 +69,7 @@ echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__ti
 echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="history"></span><span>Verlauf</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/system/leads?customer_id='.$id.'"><span uk-icon="history"></span><span>Leads</span></a><a class="w-offer-action-button" href="#customer-tab-offers"><span uk-icon="file-text"></span><span>Angebote &amp; Ausschreibungen</span><b>'.(int)$customerCommercialCount.'</b></a><a class="w-offer-action-button" href="#customer-tab-documents"><span uk-icon="folder"></span><span>Dokumente</span><b>'.(int)$customerDocumentCount.'</b></a></div></div>';
 echo '</div><div class="w-offer-action-surface__footer"><div class="w-offer-action-hint"><span uk-icon="info"></span><span>Alle zentralen Kundenaktionen sind hier gebündelt. Der Firmenname bleibt im Seitenkopf.</span></div></div></section>';
 echo '<div id="customerShowVatCheckResult" class="uk-margin-small-bottom"></div>';
+$customerAddressCount = 1 + count($addresses); // Hauptadresse aus dem Kundenstamm plus Zusatzadressen.
 echo '<nav class="w-tabs-shell w-customer-tabs" id="customerTabs" aria-label="Kundenakt Bereiche"><div class="w-tabs-nav" role="tablist" aria-label="Kundenakt">';
 $customerTabs = [
     ['overview','Übersicht','home',null,'customer-tab-panel-overview'],
@@ -76,7 +78,7 @@ $customerTabs = [
     ['documents','Dokumente','folder',$customerDocumentCount,'customer-tab-panel-documents'],
     ...($customerRevenueReady ? [['revenue','Umsätze','database',$customerRevenueCount,'customer-tab-panel-revenue']] : []),
     ['contacts','Ansprechpartner','users',count($contacts),'customer-tab-panel-contacts'],
-    ['addresses','Adressen','location',count($addresses),'customer-tab-panel-addresses'],
+    ['addresses','Adressen','location',$customerAddressCount,'customer-tab-panel-addresses'],
     ['financial','Finanzdaten','database',null,'customer-tab-panel-financial'],
     ['relationships','Beziehungen','link',$companyRelationshipCount,'w-customer-company-relationships'],
 ];
@@ -116,7 +118,7 @@ $customerOverviewTiles = [
     ['Dokumente', (string)$customerDocumentCount, 'Anschreiben, Uploads und Karten', 'folder', '#customer-tab-documents'],
     ['Umsatz', $customerOverviewRevenue, $customerOverviewBookings, 'database', $customerOverviewRevenueHref],
     ['Ansprechpartner', (string)count($contacts), 'Kontakte', 'users', '#customer-tab-contacts'],
-    ['Adressen', (string)count($addresses), 'Adressen', 'location', '#customer-tab-addresses'],
+    ['Adressen', (string)$customerAddressCount, 'Adressen', 'location', '#customer-tab-addresses'],
     ['Routen', (string)$customerRouteCount, 'Routen', 'world', '#customer-routes'],
 ];
 $customerOverviewSystemNumbers = [];
@@ -128,12 +130,9 @@ foreach ($numbers as $n) {
     }
 }
 $mainShippingnetCustomerNumber = trim((string)($shippingnetMainOverview['source_customer_number'] ?? ''));
-$mainShippingnetAddressNumber = trim((string)($shippingnetMainOverview['external_address_id'] ?? ''));
+
 if ($mainShippingnetCustomerNumber !== '') {
     $customerOverviewSystemNumbers[] = ['label'=>'SN Kundennummer', 'value'=>$mainShippingnetCustomerNumber, 'hint'=>'Hauptadresse'];
-}
-if ($mainShippingnetAddressNumber !== '') {
-    $customerOverviewSystemNumbers[] = ['label'=>'SN Adressnummer', 'value'=>$mainShippingnetAddressNumber, 'hint'=>'Hauptadresse'];
 }
 if ($customerBmdDebitorNumber !== '') {
     $customerOverviewSystemNumbers[] = ['label'=>'BMD-Debitorennummer', 'value'=>$customerBmdDebitorNumber, 'hint'=>'Finanzdaten'];
@@ -144,12 +143,9 @@ foreach ($addresses as $addressRow) {
     if ($addressLabel === '') { $addressLabel = trim((string)(($addressRow['zip'] ?? '').' '.($addressRow['city'] ?? ''))); }
     if ($addressLabel === '') { $addressLabel = 'Adresse #'.(int)($addressRow['id'] ?? 0); }
     $shippingnetCustomerNumber = trim((string)($addressRow['shippingnet_customer_number'] ?? ''));
-    $shippingnetAddressNumber = trim((string)($addressRow['shippingnet_address_number'] ?? ''));
+
     if ($shippingnetCustomerNumber !== '') {
         $customerOverviewSystemNumbers[] = ['label'=>'SN Kundennummer', 'value'=>$shippingnetCustomerNumber, 'hint'=>$addressLabel];
-    }
-    if ($shippingnetAddressNumber !== '') {
-        $customerOverviewSystemNumbers[] = ['label'=>'SN Adressnummer', 'value'=>$shippingnetAddressNumber, 'hint'=>$addressLabel];
     }
 }
 echo '<div id="customer-tab-panel-overview" class="w-tab-panel is-active w-customer-overview" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview">';
@@ -388,7 +384,7 @@ echo '</tbody></table></div></div>';
 $customerAddressTypeLabels = \App\Services\CustomerAddressService::typeLabels();
 $mainAddressQualityReason = trim((string)($c['address_quality_reason'] ?? ''));
 $mainAddressQualityHtml = trim((string)($c['address_quality_status'] ?? '')) !== '' ? '<div class="uk-alert-warning uk-padding-small uk-margin-small-top"><strong>Adresse pruefen:</strong> '.nl2br(e($mainAddressQualityReason !== '' ? $mainAddressQualityReason : 'Diese Hauptadresse ist als pruefpflichtig markiert.')).'</div>' : '';
-echo '<div id="customer-tab-panel-addresses" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="addresses" role="tabpanel" aria-labelledby="customer-tab-button-addresses" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Adressen</h3><a class="wc-button wc-button--secondary wc-button--small" href="/system/tools/address-map?customer_id='.$id.'">Adresskarten</a><div class="w-small w-muted">Hauptadresse, Niederlassungen, Projekt-, Liefer-, Abhol- und sonstige Zusatzadressen inklusive Shipping.net-Nummern.</div></div><a class="uk-button uk-button-small w-primary" href="/system/customer-address/edit?customer_id='.$id.'"><span uk-icon="plus"></span> Adresse anlegen</a></div><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Adresse</th><th>SN-Kundennummer</th><th>SN-Adressnummer</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+echo '<div id="customer-tab-panel-addresses" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="addresses" role="tabpanel" aria-labelledby="customer-tab-button-addresses" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Adressen</h3><a class="wc-button wc-button--secondary wc-button--small" href="/system/tools/address-map?customer_id='.$id.'">Adresskarten</a><div class="w-small w-muted">Hauptadresse, Niederlassungen, Projekt-, Liefer-, Abhol- und sonstige Zusatzadressen inklusive Shipping.net-Kundennummern.</div></div><a class="uk-button uk-button-small w-primary" href="/system/customer-address/edit?customer_id='.$id.'"><span uk-icon="plus"></span> Adresse anlegen</a></div><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Adresse</th><th>SN-Kundennummer</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
 $mainCustomerNameHtml = e((string)($c['name'] ?? '')).(!empty($c['name_addition']) ? '<br>'.e((string)$c['name_addition']) : '');
 $mainCustomerStreetHtml = implode('<br>', array_map(static fn(string $line): string => e($line), array_values(array_filter([
     trim((string)($c['street'] ?? '')),
@@ -396,7 +392,7 @@ $mainCustomerStreetHtml = implode('<br>', array_map(static fn(string $line): str
 ], static fn(string $line): bool => $line !== ''))));
 $mainCustomerPlace = trim((string)($c['zip'] ?? '').' '.(string)($c['city'] ?? ''));
 $mainCustomerAddressHtml = $mainCustomerStreetHtml.($mainCustomerStreetHtml !== '' && $mainCustomerPlace !== '' ? '<br>' : '').e($mainCustomerPlace);
-echo '<tr><td><strong>Hauptadresse</strong><div class="w-small w-muted">'.$mainCustomerNameHtml.'</div></td><td><span class="uk-label w-badge-inactive">Hauptadresse</span></td><td>'.($mainCustomerAddressHtml !== '' ? $mainCustomerAddressHtml : '—').'<div class="w-small w-muted">'.e(\App\Services\CountryDisplayService::name((string)($c['country_code'] ?? ''))).($customerRegionName!==''?' · '.e($customerRegionName):'').'</div>'.$mainAddressQualityHtml.'</td><td>'.(trim((string)($shippingnetMainAddress['source_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['source_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($shippingnetMainAddress['external_address_id'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['external_address_id']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/system/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
+echo '<tr><td><strong>Hauptadresse</strong><div class="w-small w-muted">'.$mainCustomerNameHtml.'</div></td><td><span class="uk-label w-badge-inactive">Hauptadresse</span></td><td>'.($mainCustomerAddressHtml !== '' ? $mainCustomerAddressHtml : '—').'<div class="w-small w-muted">'.e(\App\Services\CountryDisplayService::name((string)($c['country_code'] ?? ''))).($customerRegionName!==''?' · '.e($customerRegionName):'').'</div>'.$mainAddressQualityHtml.'</td><td>'.(trim((string)($shippingnetMainAddress['source_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['source_customer_number']).'</code>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/system/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
 foreach($addresses as $r) {
     $addressTypeCode=(string)($r['address_type'] ?? 'other');
     $addressTypeLabel=$customerAddressTypeLabels[$addressTypeCode] ?? $addressTypeCode;
@@ -404,11 +400,11 @@ foreach($addresses as $r) {
     $addressLine=trim((string)($r['street'] ?? '').', '.(string)($r['zip'] ?? '').' '.(string)($r['city'] ?? ''));
     $addressQualityReason = trim((string)($r['address_quality_reason'] ?? ''));
     $addressQualityHtml = trim((string)($r['address_quality_status'] ?? '')) !== '' ? '<div class="uk-alert-warning uk-padding-small uk-margin-small-top"><strong>Adresse pruefen:</strong> '.nl2br(e($addressQualityReason !== '' ? $addressQualityReason : 'Diese Adresse ist als pruefpflichtig markiert.')).'</div>' : '';
-    echo '<tr><td><strong>'.e($addressLabel).'</strong>'.(!empty($r['name'])?'<div class="w-small w-muted">'.e((string)$r['name']).'</div>':'').'</td><td><span class="uk-label w-badge-inactive">'.e($addressTypeLabel).'</span>'.(!empty($r['is_default'])?'<div class="w-small w-muted uk-margin-small-top">Standardadresse</div>':'').'</td><td>'.e($addressLine !== ',' ? $addressLine : '—').(!empty($r['country_code'])?'<div class="w-small w-muted">'.e(\App\Services\CountryDisplayService::name((string)$r['country_code'])).(($r['region_name'] ?? '')!==''?' · '.e(($r['region_name'] ?? '')):'').'</div>':'').$addressQualityHtml.'</td><td>'.(trim((string)($r['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($r['shippingnet_address_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_address_number']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/system/customer-address/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a>';
+    echo '<tr><td><strong>'.e($addressLabel).'</strong>'.(!empty($r['name'])?'<div class="w-small w-muted">'.e((string)$r['name']).'</div>':'').'</td><td><span class="uk-label w-badge-inactive">'.e($addressTypeLabel).'</span>'.(!empty($r['is_default'])?'<div class="w-small w-muted uk-margin-small-top">Standardadresse</div>':'').'</td><td>'.e($addressLine !== ',' ? $addressLine : '—').(!empty($r['country_code'])?'<div class="w-small w-muted">'.e(\App\Services\CountryDisplayService::name((string)$r['country_code'])).(($r['region_name'] ?? '')!==''?' · '.e(($r['region_name'] ?? '')):'').'</div>':'').$addressQualityHtml.'</td><td>'.(trim((string)($r['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_customer_number']).'</code>' : '—').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/system/customer-address/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a>';
     $deleteCustomerId=$id;$deleteAddressId=(int)$r['id'];$deleteReturnTo='customer';require __DIR__.'/../customer-addresses/delete-button.php';
     echo '</div></td></tr>';
 }
-if(!$addresses) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Zusatzadressen vorhanden.</div></td></tr>';
+if(!$addresses) echo '<tr><td colspan="5"><div class="w-empty">Noch keine Zusatzadressen vorhanden.</div></td></tr>';
 echo '</tbody></table></div></div>';
 
 echo $customerRoutesHtml;
@@ -625,18 +621,16 @@ if($customerRevenueReady && $offerContext!==null){require __DIR__.'/tenant-reven
     } else {
         echo '<tr><td colspan="5" class="w-muted">Für '.e($customerRevenuePeriodSentence).' sind keine Umsätze für dieses Unternehmen vorhanden.</td></tr>';
     }
-    echo '</tbody></table></div></div></div><div><div class="wc-card"><h4>Externe Kunden- & Adressnummern</h4><div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Quelle</th><th>Kundennummer</th><th>Adressnummer</th><th>Adresse</th></tr></thead><tbody>';
+    echo '</tbody></table></div></div></div><div><div class="wc-card"><h4>Externe Kundennummern</h4><div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Quelle</th><th>Kundennummer</th><th>Adresse</th></tr></thead><tbody>';
     foreach ($customerExternalIds as $extRow) {
         $addressLabel = trim((string)($extRow['address_label'] ?: $extRow['address_name'] ?: ''));
         if ($addressLabel === '') { $addressLabel = 'Hauptadresse'; }
         $addressMeta = trim((string)($extRow['address_street'] ?? '').' '.(string)($extRow['address_zip'] ?? '').' '.(string)($extRow['address_city'] ?? ''));
         $externalCustomerNumber = trim((string)($extRow['source_customer_number'] ?? ''));
-        $externalAddressNumber = trim((string)($extRow['external_address_id'] ?? ''));
         $isShippingnetExternal = (string)($extRow['source'] ?? '') === 'shippingnet';
-        $externalAddressHint = $isShippingnetExternal ? 'Nur informativ' : 'Umsatzabgleich';
-        echo '<tr><td>'.e(RevenueReportingService::sourceLabel((string)$extRow['source'])).'</td><td>'.($externalCustomerNumber !== ''?'<code>'.e($externalCustomerNumber).'</code>'.($isShippingnetExternal?'<div class="w-small w-muted">Primärschlüssel Umsatz</div>':''):'—').'</td><td>'.($externalAddressNumber !== ''?'<code>'.e($externalAddressNumber).'</code><div class="w-small w-muted">'.e($externalAddressHint).'</div>':'—').'</td><td><strong>'.e($addressLabel).'</strong>'.($addressMeta !== '' ? '<div class="w-small w-muted">'.e($addressMeta).'</div>' : '').'</td></tr>';
+        echo '<tr><td>'.e(RevenueReportingService::sourceLabel((string)$extRow['source'])).'</td><td>'.($externalCustomerNumber !== ''?'<code>'.e($externalCustomerNumber).'</code>'.($isShippingnetExternal?'<div class="w-small w-muted">Primärschlüssel Umsatz</div>':''):'—').'</td><td><strong>'.e($addressLabel).'</strong>'.($addressMeta !== '' ? '<div class="w-small w-muted">'.e($addressMeta).'</div>' : '').'</td></tr>';
     }
-    if (!$customerExternalIds) { echo '<tr><td colspan="4" class="w-muted">Noch keine Shipping.net- oder Translogica-Kunden-/Adressnummer zugeordnet.</td></tr>'; }
+    if (!$customerExternalIds) { echo '<tr><td colspan="3" class="w-muted">Noch keine Shipping.net- oder Translogica-Kundennummer zugeordnet.</td></tr>'; }
     echo '</tbody></table></div></div></div></div>';
     echo '<div class="wc-card uk-margin-top"><h4>Adressen und externe Nummern · '.e($customerRevenuePeriodLabel).'</h4><div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Adresse / Quelle</th><th class="uk-text-right">Buchungen</th><th class="uk-text-right">Umsatz</th><th class="uk-text-right">Kosten</th><th class="uk-text-right">DB</th><th class="uk-text-right">DB %</th></tr></thead><tbody>';
     foreach ($customerRevenueByAddress as $revRow) {

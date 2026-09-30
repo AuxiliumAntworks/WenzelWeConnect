@@ -1099,15 +1099,15 @@ final class IntermodalMapService
             $destX = (int)round($origTx * $tileSize - $originX);
             $destY = (int)round($origTy * $tileSize - $originY);
             imagecopy($canvas, $tileImg, $destX, $destY, 0, 0, $tileSize, $tileSize);
-            imagedestroy($tileImg);
+            unset($tileImg);
             $tileHit++;
         }
-        if ($tileHit === 0) { imagedestroy($canvas); return null; }
+        if ($tileHit === 0) { unset($canvas); return null; }
     
         ob_start();
         imagepng($canvas, null, 6);
         $png = ob_get_clean();
-        imagedestroy($canvas);
+        unset($canvas);
         return ($png !== false && $png !== '') ? $png : null;
     }
     

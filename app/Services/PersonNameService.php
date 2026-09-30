@@ -6,6 +6,20 @@ namespace App\Services;
 
 final class PersonNameService
 {
+    /** Compact display in first-name / last-name order, including admin labels. */
+    public static function initials(string $name): string {
+        $name = trim($name);
+        if ($name === '') { return '—'; }
+        if (str_contains($name, ',')) {
+            [$lastName, $firstName] = array_map('trim', explode(',', $name, 2));
+        } else {
+            $parts = self::parts($name);
+            $firstName = $parts['first_name'];
+            $lastName = $parts['last_name'];
+        }
+        return mb_strtoupper(mb_substr($firstName, 0, 1, 'UTF-8').mb_substr($lastName, 0, 1, 'UTF-8'), 'UTF-8') ?: '—';
+    }
+
     public static function parts(string $name): array {
         $name = trim(preg_replace('/\s+/', ' ', $name) ?? $name);
         if ($name === '') { return ['first_name'=>'', 'last_name'=>'']; }

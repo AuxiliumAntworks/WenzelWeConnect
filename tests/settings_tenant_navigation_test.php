@@ -55,6 +55,8 @@ namespace {
         if (count($structure) !== 1 || $structure[0][1] !== 'Angebotsstruktur') throw new \RuntimeException('Existing offer structure settings entry lost');
         $reasons = array_values(array_filter($groups['Grundeinstellungen'], static fn(array $card): bool => $card[0] === '/system/settings/offer-rejection-reasons'));
         if (count($reasons) !== 1 || $reasons[0][1] !== 'Ablehnungsgründe') throw new \RuntimeException('Missing rejection reason settings entry');
+        $types = array_values(array_filter($groups['Grundeinstellungen'], static fn(array $card): bool => $card[0] === '/system/settings/customer-types'));
+        if (count($types) !== 1 || $types[0][1] !== 'Kundenarten') throw new \RuntimeException('Customer types settings entry missing');
         $sections = \App\Admin\NavigationCatalog::groups(['id'=>1])['settings']['sections'];
         $expected = array_map(static fn(array $cards): array => array_map(static fn(array $card): array => [$card[0],$card[1],$card[3]], $cards), $groups);
         if ($sections !== $expected) throw new \RuntimeException('Menu catalog differs from settings overview');

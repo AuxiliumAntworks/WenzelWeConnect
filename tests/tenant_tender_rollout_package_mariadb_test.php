@@ -4,9 +4,11 @@ declare(strict_types=1);
 // Disposable synthetic schema only; no application bootstrap or environment credentials.
 require_once dirname(__DIR__).'/app/Database/MigrationRunner.php';
 require_once dirname(__DIR__).'/app/Tenancy/TenantTenderRolloutCheck.php';
+require_once dirname(__DIR__).'/app/Tenancy/TenantTenderSchemaInstaller.php';
 
 use App\Database\MigrationRunner;
 use App\Tenancy\TenantTenderRolloutCheck;
+use App\Tenancy\TenantTenderSchemaInstaller;
 
 function tenderRolloutAssert(bool $condition, string $message): void
 {
@@ -29,6 +31,21 @@ function tenderSchemaSignature(PDO $pdo, string $table): string
     return hash('sha256', json_encode([$columns, $indexes, $foreignKeys], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 }
 
+function tenderRemoveDirectory(string $directory): void
+{
+    if (!is_dir($directory)) {
+        return;
+    }
+    foreach (new FilesystemIterator($directory) as $item) {
+        if ($item->isDir() && !$item->isLink()) {
+            tenderRemoveDirectory($item->getPathname());
+        } else {
+            unlink($item->getPathname());
+        }
+    }
+    rmdir($directory);
+}
+
 $root = dirname(__DIR__);
 $package = $root.'/_database/staged/tenant-tender-workflow';
 $sources = json_decode((string)file_get_contents($package.'/sources.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -48,6 +65,8 @@ tenderRolloutAssert(realpath($server['datadir']) === realpath($runtime.'/data') 
 tenderRolloutAssert(str_starts_with($server['version'], '10.11.'), 'Expected MariaDB 10.11');
 
 $database = 'weconnect_tender_rollout_test_'.bin2hex(random_bytes(6));
+$evidenceParent = $runtime.'/tender-rollout-evidence-'.bin2hex(random_bytes(6));
+tenderRolloutAssert(mkdir($evidenceParent, 0700), 'Could not create isolated evidence directory');
 $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');
@@ -78,11 +97,29 @@ try {
     tenderRolloutAssert($beforeMigration['dependencies']['compatible'] === true, 'Compatible dependency schema was rejected');
     tenderRolloutAssert($beforeMigration['shared_customer_coverage']['mapped'] === 2 && $beforeMigration['shared_customer_coverage']['orphaned'] === 0, 'Shared customer coverage mismatch');
 
+    (new MigrationRunner($pdo, $package))->ensureTable();
+
     $beforeTenders = $pdo->query('SELECT id,customer_id,title FROM tenders ORDER BY id')->fetchAll();
     $beforeScopes = $pdo->query('SELECT * FROM tenant_permission_scopes ORDER BY tenant_id,scope_code')->fetchAll();
-    $runner = new MigrationRunner($pdo, $package);
-    tenderRolloutAssert(count($runner->migrate()) === 1, 'Expected one tender workflow migration');
-    tenderRolloutAssert($runner->migrate() === [], 'Successful tender migration reran');
+    $checker = new TenantTenderRolloutCheck($pdo, $package.'/schema-signatures.json');
+    $installer = new TenantTenderSchemaInstaller($pdo, $checker, $package, $evidenceParent);
+    $preview = $installer->inspect();
+    tenderRolloutAssert($preview['can_apply'] === true, 'Guarded installer rejected compatible starting state: '.json_encode($preview['preconditions'], JSON_THROW_ON_ERROR));
+    tenderRolloutAssert($preview['preconditions']['migration_ledger_compatible'] === true, 'Migration ledger was rejected');
+    $installation = $installer->apply();
+    tenderRolloutAssert($installation['tender_data_preserved'] === true, 'Installer did not attest tender data preservation');
+    tenderRolloutAssert($installation['statements_executed'] > 0, 'Installer executed no statements');
+    tenderRolloutAssert(is_dir($installation['evidence_directory']), 'Installer evidence directory missing');
+    foreach (['before-check.json', 'after-check.json', 'definitions-before.sql', 'tenders-before.json', 'tenders-before.sql', 'result.json', 'manifest.sha256'] as $file) {
+        tenderRolloutAssert(is_file($installation['evidence_directory'].'/'.$file), 'Missing installer evidence: '.$file);
+    }
+    $manifest = file($installation['evidence_directory'].'/manifest.sha256', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    tenderRolloutAssert(is_array($manifest) && $manifest !== [], 'Evidence manifest is empty');
+    foreach ($manifest as $line) {
+        tenderRolloutAssert(preg_match('/^([a-f0-9]{64})  ([^\/]+)$/D', $line, $parts) === 1, 'Invalid evidence manifest line');
+        tenderRolloutAssert(hash_file('sha256', $installation['evidence_directory'].'/'.$parts[2]) === $parts[1], 'Evidence checksum mismatch: '.$parts[2]);
+    }
+    tenderRolloutAssert($installer->inspect()['can_apply'] === false, 'Successful tender migration could be applied again');
     tenderRolloutAssert($pdo->query('SELECT id,customer_id,title FROM tenders ORDER BY id')->fetchAll() === $beforeTenders, 'Existing tender values changed');
     tenderRolloutAssert((int)$pdo->query('SELECT COUNT(*) FROM tenders WHERE tenant_id IS NOT NULL')->fetchColumn() === 0, 'Existing tenders were adopted implicitly');
     tenderRolloutAssert($pdo->query('SELECT * FROM tenant_permission_scopes ORDER BY tenant_id,scope_code')->fetchAll() === $beforeScopes, 'Tender rights were enabled implicitly');
@@ -147,4 +184,5 @@ try {
         $pdo->rollBack();
     }
     $pdo->exec('DROP DATABASE `'.$database.'`');
+    tenderRemoveDirectory($evidenceParent);
 }
