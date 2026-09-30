@@ -1,10 +1,24 @@
 <?php
 // Guarded disposable MariaDB fixture, in-memory transport; never contacts a mail server.
-foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-delivery.sql')) as $sql)$pdo->exec($sql);
-foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-delivery-reconciliation.sql')) as $sql)$pdo->exec($sql);
-foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-internal-deliveries.sql')) as $sql)$pdo->exec($sql);
-foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-approval-notifications.sql')) as $sql)$pdo->exec($sql);
-foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-sent-followups.sql')) as $sql)$pdo->exec($sql);
+if (defined('TENANT_OFFER_RELEASE_PACKAGE_TEST') && TENANT_OFFER_RELEASE_PACKAGE_TEST) {
+    $unchangedTables = ['offers','offer_documents','offer_approvals','tenant_role_permissions','tenant_role_action_permissions','tenant_user_permission_overrides'];
+    $beforePackage = [];
+    foreach ($unchangedTables as $table) $beforePackage[$table] = $pdo->query('SELECT * FROM '.$table)->fetchAll();
+    $packageRunner = new App\Database\MigrationRunner($pdo, dirname(__DIR__,2).'/_database/staged/tenant-offer-workflow');
+    $appliedPackage = $packageRunner->migrate();
+    repairAssert(count($appliedPackage)===1, 'Expected exactly one staged migration');
+    repairAssert($packageRunner->migrate()===[], 'Tracked migration reran');
+    foreach ($beforePackage as $table=>$rows) repairAssert($pdo->query('SELECT * FROM '.$table)->fetchAll()===$rows, 'Package changed existing data: '.$table);
+    foreach (['tenant_offer_approval_documents','tenant_offer_deliveries','tenant_offer_customer_links','tenant_offer_customer_link_accesses','tenant_offer_customer_link_deliveries','tenant_offer_internal_deliveries','tenant_offer_approval_notifications','tenant_offer_sent_notifications'] as $table) {
+        repairAssert((int)$pdo->query('SELECT COUNT(*) FROM '.$table)->fetchColumn()===0, 'Package adopted historical data: '.$table);
+    }
+} else {
+    foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-delivery.sql')) as $sql)$pdo->exec($sql);
+    foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-delivery-reconciliation.sql')) as $sql)$pdo->exec($sql);
+    foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-internal-deliveries.sql')) as $sql)$pdo->exec($sql);
+    foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-approval-notifications.sql')) as $sql)$pdo->exec($sql);
+    foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-sent-followups.sql')) as $sql)$pdo->exec($sql);
+}
 $pdo->prepare("INSERT INTO tenant_user_permission_overrides(user_id,tenant_id,scope_code,access_level) VALUES(?,?,'offers.delivery.reconcile',3)")->execute([1,$w]);
 $pdo->exec('ALTER TABLE offer_documents MODIFY id INT NOT NULL AUTO_INCREMENT,ADD mime_type VARCHAR(100),ADD created_by INT,ADD created_at DATETIME');
 $pdo->exec('CREATE TABLE tenant_mail_settings(tenant_id INT PRIMARY KEY,values_json LONGTEXT,smtp_password_encrypted TEXT)');

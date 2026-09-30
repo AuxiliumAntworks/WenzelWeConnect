@@ -19,8 +19,11 @@ $historyValues=static function(array $values)use($area):array{
 </nav></div>
 <div class="wc-stack"><?= Ui::badge($panel['target']['name'],'neutral','world') ?><?php if($panel['primary']): ?><?= Ui::badge('Primärer Mandant: '.$panel['primary']['name'],'neutral') ?><?php endif; ?></div>
 <nav class="wc-stack" aria-label="Einstellungsbereiche"><?= Ui::button('Mailversand','/system/settings/tenant-operations?tenant='.$tenant.'&area=mail','secondary','mail') ?><?= Ui::button('Nummernkreise','/system/settings/tenant-operations?tenant='.$tenant.'&area=numbering','secondary','list') ?><?= Ui::button('Mandantenpflege','/system/settings/tenants','secondary','world') ?></nav>
-<?= Ui::alert('Lokale Mandantenkonfiguration. Externer Versand bleibt gesperrt. Bestehende Fachabläufe werden noch an die neuen Mandantenprofile und Nummernkreise angeschlossen.','info','Lokale Testinstallation') ?>
+<?php if(\App\Core\Env::get('APP_ENV')==='local'): ?><?= Ui::alert('Lokale Mandantenkonfiguration. Externer Versand bleibt in dieser Testinstallation gesperrt.','info','Lokale Testinstallation') ?><?php else: ?><?= Ui::alert('Versandprofile, Zugangsdaten und Microsoft-Verbindungen gelten ausschließlich für den gewählten Mandanten.','info','Mandantengebundener Mailversand') ?><?php endif; ?>
 <?php if(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
+<?php if(isset($_GET['oauth_connected'])): ?><?= Ui::alert('Das Microsoft-Konto wurde mit dem Mandanten verbunden.','success','Microsoft 365 verbunden') ?><?php endif; ?>
+<?php if(isset($_GET['oauth_disconnected'])): ?><?= Ui::alert('Die Microsoft-Tokens dieses Mandanten wurden entfernt. Das Client Secret bleibt hinterlegt.','info','Microsoft 365 getrennt') ?><?php endif; ?>
+<?php if(is_string($_GET['oauth_error']??null)&&$_GET['oauth_error']!==''): ?><?= Ui::alert((string)$_GET['oauth_error'],'danger','Microsoft-Verbindung fehlgeschlagen') ?><?php endif; ?>
 <?php if($draft):$proposed=$draft['proposal']; ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Änderungen prüfen</h2></header><div class="wc-section__body">
 <p><?= e($proposed['reason']) ?> · <?= e($panel['target']['name']) ?></p>
@@ -31,7 +34,7 @@ $historyValues=static function(array $values)use($area):array{
 <?php endforeach;else:foreach(Numbers::KINDS as $kind=>$label):$old=$panel['values'][$kind];$new=$proposed['values'][$kind]; ?>
 <tr><td data-label="Einstellung"><?= e($label) ?></td><td data-label="Bisher"><?= e($old['prefix'].' · '.$old['format']) ?></td><td data-label="Vorschau"><?= e($new['prefix'].' · '.$new['format']) ?><br><?= e(Numbers::preview($new['prefix'],$new['format'],$old['next_value'])) ?></td></tr>
 <?php endforeach;endif; ?></tbody></table></div>
-<?php if($area==='mail'): ?><p>SMTP-Kennwort: <?= $proposed['clear_secret']?'wird entfernt':($proposed['secret']!==null?'wird neu verschlüsselt hinterlegt':'bleibt unverändert') ?>.</p><?php else: ?><p>Laufende Zähler bleiben erhalten. Bestehende Nummern werden nicht umgeschrieben. Die Vorschau reserviert keine Nummer.</p><?php endif; ?>
+<?php if($area==='mail'): ?><p>SMTP-Kennwort: <?= $proposed['clear_secret']?'wird entfernt':($proposed['secret']!==null?'wird neu verschlüsselt hinterlegt':'bleibt unverändert') ?>.</p><p>Microsoft Client Secret: <?= $proposed['clear_oauth_secret']?'wird entfernt':($proposed['oauth_secret']!==null?'wird neu verschlüsselt hinterlegt':'bleibt unverändert') ?>.<?= $proposed['clear_oauth_connection']?' Die bestehende Microsoft-Verbindung wird getrennt.':'' ?></p><?php else: ?><p>Laufende Zähler bleiben erhalten. Bestehende Nummern werden nicht umgeschrieben. Die Vorschau reserviert keine Nummer.</p><?php endif; ?>
 <form method="post" action="/system/settings/tenant-operations"><?php $hidden(); ?><input type="hidden" name="operation" value="save"><input type="hidden" name="draft" value="<?= e($draftId) ?>"><div class="wc-stack"><?= Ui::button('Einstellungen speichern','','secondary','check',['type'=>'submit']) ?><?= Ui::button('Vorschau verwerfen','/system/settings/tenant-operations?tenant='.$tenant.'&area='.$area,'secondary','close') ?></div></form>
 </div></section>
 <?php else: ?>
@@ -46,9 +49,12 @@ $historyValues=static function(array $values)use($area):array{
 </div></section>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Zugang und Verbindungsstatus</h2></header><div class="wc-section__body wc-stack wc-stack--vertical">
 <?= Ui::badge($panel['hasPassword']?'SMTP-Kennwort hinterlegt':'Kein SMTP-Kennwort hinterlegt','neutral') ?>
+<?= Ui::badge($panel['m365']['connected']?'Microsoft verbunden: '.$panel['m365']['connected_email']:($panel['m365']['has_client_secret']?'Microsoft Client Secret hinterlegt':'Microsoft nicht verbunden'),$panel['m365']['connected']?'success':'neutral') ?>
 <?= Ui::textField('smtp_password','Neues SMTP-Kennwort','',['type'=>'password','autocomplete'=>'new-password','maxlength'=>4096,'disabled'=>!$write],'Leer lassen behält das Kennwort. Ein Wechsel von Server, Port, Verschlüsselung, Benutzername oder Versandsystem entfernt es, sofern kein neues eingegeben wird.') ?>
 <?= Ui::checkbox('clear_password','SMTP-Kennwort entfernen',false,'1','',['disabled'=>!$write]) ?>
-<p class="wc-field__help">Kennwörter werden mandantengebunden verschlüsselt und nie angezeigt oder kopiert. Für Microsoft 365 ist zusätzlich eine eigene OAuth-Verbindung erforderlich; dieser Verbindungsablauf ist noch nicht angeschlossen. Es erfolgt kein Versand über das Konto eines anderen Mandanten.</p>
+<?= Ui::textField('m365_client_secret','Neues Microsoft Client Secret','',['type'=>'password','autocomplete'=>'new-password','maxlength'=>4096,'disabled'=>!$write],'Den Secret-Wert eingeben, nicht die Secret-ID. Leer lassen behält das vorhandene Secret.') ?>
+<?= Ui::checkbox('clear_m365_client_secret','Microsoft Client Secret und Verbindung entfernen',false,'1','',['disabled'=>!$write]) ?>
+<p class="wc-field__help">Kennwörter, Client Secret und Tokens werden mandanten- und zweckgebunden verschlüsselt, nie angezeigt und nie kopiert. Rücksprungadresse für Microsoft Entra: <code><?= e($panel['m365']['redirect_uri']) ?></code>. Das verbundene Konto muss der Absenderadresse entsprechen.</p>
 </div></section>
 <?php else: ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Präfixe und Nummernformate</h2></header><div class="wc-section__body">
@@ -62,6 +68,13 @@ $historyValues=static function(array $values)use($area):array{
 <?php endif; ?>
 <?php if($write): ?><?= Ui::button('Änderungen als Vorschau prüfen','','secondary','eye',['type'=>'submit']) ?><?php endif; ?>
 </form>
+<?php if($area==='mail'&&$write): ?>
+<section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Microsoft 365 verbinden</h2></header><div class="wc-section__body wc-stack wc-stack--vertical">
+<?php if($panel['m365']['connected']): ?><p>Verbundenes Konto: <strong><?= e($panel['m365']['connected_email']) ?></strong></p><form method="post" action="/system/settings/tenant-operations/oauth/disconnect"><?php $hidden(); ?><input type="hidden" name="tenant" value="<?= (int)$tenant ?>"><?= Ui::button('Microsoft-Verbindung trennen','','secondary','close',['type'=>'submit']) ?></form>
+<?php elseif($panel['m365']['has_client_secret']&&$panel['values']['m365_tenant_id']!==''&&$panel['values']['m365_client_id']!==''): ?><?= Ui::button('Microsoft-Konto verbinden','/system/settings/tenant-operations/oauth/start?tenant='.$tenant,'secondary','mail') ?>
+<?php else: ?><p>Verzeichnis-ID, Anwendungs-ID und Client Secret speichern. Danach kann das Konto verbunden werden.</p><?php endif; ?>
+</div></section>
+<?php endif; ?>
 <?php if($area==='mail'&&$panel['canCopy']): ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Vom primären Mandanten übernehmen</h2></header><div class="wc-section__body"><p>Eigenständige Kopie der Versandeinstellungen von <?= e($panel['primary']['name']) ?>. Zugangsdaten und OAuth-Verbindungen werden nicht übernommen. Vor dem Speichern werden alle Änderungen angezeigt.</p><form method="post" action="/system/settings/tenant-operations"><?php $hidden(); ?><input type="hidden" name="operation" value="copy"><?= Ui::button('Übernahme als Vorschau','','secondary','copy',['type'=>'submit']) ?></form></div></section>
 <?php endif; ?>

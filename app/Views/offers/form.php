@@ -2,7 +2,7 @@
     page_start($id?'Angebot bearbeiten':'Angebot anlegen','Angebotsdaten, Kunde und Ansprechpartner sauber erfassen.');
     alert_saved();
     if ($offerMailImportNotice !== '') {
-        echo '<div class="uk-alert-success" uk-alert><strong>Kundenmail übernommen.</strong><br>'.e($offerMailImportNotice).' Unternehmen, Ansprechpartner, Titel und interne Notiz können vor dem Speichern geändert werden.</div>';
+        echo '<div class="uk-alert-success" uk-alert><strong>Kundenmail übernommen.</strong><br>'.e($offerMailImportNotice).' Unternehmen, Ansprechpartner, Titel, KI-Auswertung und interne Notiz können vor dem Speichern geändert werden.</div>';
     }
     if ($offerMailImportError !== '') {
         echo '<div class="uk-alert-danger" uk-alert>'.e($offerMailImportError).'</div>';
@@ -14,7 +14,11 @@
         echo '<div class="uk-alert-danger" uk-alert><strong>Angebot wurde gespeichert, Ansprechpartner konnten jedoch nicht zugeordnet werden.</strong><br>Bitte Ansprechpartner erneut auswählen und speichern. Der technische Fehler wurde protokolliert.</div>';
     }
     $offerFormError = trim((string)($_GET['error'] ?? ''));
-    if ($offerFormError === 'sales_potential_forbidden') {
+    if ($offerFormError === 'ai_note_invalid') {
+        echo '<div class="uk-alert-danger" uk-alert>Die KI-Auswertung muss gültiger Text mit höchstens 100.000 Zeichen sein.</div>';
+    } elseif ($offerFormError === 'ai_note_schema') {
+        echo '<div class="uk-alert-danger" uk-alert>Das separate Feld für die KI-Auswertung fehlt. Bitte Migration 359 bereitstellen; es wurde nichts gespeichert.</div>';
+    } elseif ($offerFormError === 'sales_potential_forbidden') {
         echo '<div class="uk-alert-danger" uk-alert>Keine Berechtigung für die Angebots-Umsatzplanung. Die Änderungen wurden nicht gespeichert.</div>';
     } elseif ($offerFormError === 'sales_potential_invalid') {
         echo '<div class="uk-alert-danger" uk-alert>Bitte einen gültigen erwarteten Umsatz mit höchstens zwei Nachkommastellen, einen Zeitraum und eine Abschlusswahrscheinlichkeit von 10, 25, 50, 75 oder 100 % (oder keine Angabe) wählen.</div>';
@@ -122,14 +126,20 @@
     echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="valid_until" value="'.e($offer['valid_until']).'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Reminder Kunde nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="customer_reminder_days" value="'.e((string)($offer['customer_reminder_days'] ?? $customerReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>Reminder Außendienst nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="sales_reminder_days" value="'.e((string)($offer['sales_reminder_days'] ?? $salesReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
-    echo '<div class="uk-width-1-3@m"><label>Vorlage</label><select class="uk-select" name="template_id"><option value="">Keine Vorlage</option>';
-    foreach($templates as $t) echo '<option value="'.(int)$t['id'].'"'.selected($offer['template_id'],$t['id']).'>'.e($t['name']).'</option>';
-    echo '</select></div></div></div>';
+    if (isset($mailOfferTemplateName)) {
+        echo '<div class="uk-width-1-3@m"><label>Angebotsvorlage</label><div class="uk-input" style="height:auto;padding:8px">'.e($mailOfferTemplateName).'</div><p class="w-small w-muted">Vollständiger Bausteinsatz. Zum Ändern zurück zur Mailprüfung.</p></div>';
+    } else {
+        echo '<div class="uk-width-1-3@m"><label>Vorlage</label><select class="uk-select" name="template_id"><option value="">Keine Vorlage</option>';
+        foreach($templates as $t) echo '<option value="'.(int)$t['id'].'"'.selected($offer['template_id'],$t['id']).'>'.e($t['name']).'</option>';
+        echo '</select></div>';
+    }
+    echo '</div></div>';
 
     require __DIR__.'/sales-potential-fields.php';
+    require __DIR__.'/ai-note-field.php';
     echo '<div class="w-form-section"><h3 class="w-section-title">Notizen</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Kundennotiz</label><textarea class="uk-textarea" rows="5" name="customer_note">'.e($offer['customer_note']).'</textarea></div>';
-    echo '<div class="uk-width-1-2@m"><label>Interne Notiz</label><textarea class="uk-textarea" rows="5" name="internal_note">'.e($offer['internal_note']).'</textarea></div>';
+    echo '<div class="uk-width-1-2@m"><label>Interne Notiz</label><textarea class="uk-textarea" rows="5" name="internal_note">'.e(\App\Services\MailOfferNoteService::normalize((string)$offer['internal_note'])).'</textarea></div>';
     $loadSecuringMode = (string)($offer['load_securing_mode'] ?? 'customer');
     echo '<div class="uk-width-1-1"><hr><h3 class="w-section-title">Ladungssicherung</h3><div class="w-small w-muted uk-margin-small-bottom">Unternehmensstandard übernehmen, für dieses Angebot abweichend definieren oder deaktivieren.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>Vorgabe</label><select class="uk-select" name="load_securing_mode" id="offerLoadSecuringMode"><option value="customer"'.selected($loadSecuringMode,'customer').'>Unternehmensstandard übernehmen</option><option value="custom"'.selected($loadSecuringMode,'custom').'>Abweichend für dieses Angebot</option><option value="none"'.selected($loadSecuringMode,'none').'>Keine Ladungssicherungsanforderung</option></select></div>';

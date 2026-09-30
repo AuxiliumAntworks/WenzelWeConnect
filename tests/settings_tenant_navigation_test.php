@@ -6,7 +6,8 @@ namespace App\Http {
 namespace App\Auth {
     final class Auth {
         public static function can(string $permission): bool { return true; }
-        public static function isSuperadmin(): bool { return true; }
+        public static bool $superadmin = true;
+        public static function isSuperadmin(): bool { return self::$superadmin; }
         public static bool $sysadmin = true;
         public static function isSysadmin(): bool { return self::$sysadmin; }
         public static bool $viewAs = false;
@@ -46,6 +47,10 @@ namespace {
         $groups = json_decode((new \App\Http\Controller\OfferSettingsController())->index(), true, 512, JSON_THROW_ON_ERROR);
         if (isset($groups['Mandanten & Rechte']) !== $visible) throw new \RuntimeException('Unexpected tenant navigation visibility');
         if (!isset($groups['Grundeinstellungen'], $groups['System'])) throw new \RuntimeException('Existing navigation lost');
+        $aiLog = array_values(array_filter($groups['Protokollierung'], static fn(array $card): bool => $card[0] === '/system/settings/ai-request-log'));
+        if (count($aiLog) !== 1 || $aiLog[0][1] !== 'KI-Protokoll') throw new \RuntimeException('AI log navigation missing');
+        $aiSettings = array_values(array_filter($groups['System'], static fn(array $card): bool => $card[0] === '/system/settings/ai'));
+        if (count($aiSettings) !== 1 || $aiSettings[0][1] !== 'KI-Einstellungen') throw new \RuntimeException('AI settings entry missing');
         $structure = array_values(array_filter($groups['Grundeinstellungen'], static fn(array $card): bool => $card[0] === '/system/settings/offer-structure'));
         if (count($structure) !== 1 || $structure[0][1] !== 'Angebotsstruktur') throw new \RuntimeException('Existing offer structure settings entry lost');
         $reasons = array_values(array_filter($groups['Grundeinstellungen'], static fn(array $card): bool => $card[0] === '/system/settings/offer-rejection-reasons'));
@@ -86,5 +91,12 @@ namespace {
     \App\Auth\Auth::$sysadmin = false;
     $restrictedPaths = array_column(\App\Admin\SettingsNavigationCatalog::groups()['System'], 0);
     if (in_array($freightCheckPath, $restrictedPaths, true)) throw new \RuntimeException('Freight check navigation visible without Sysadmin access');
+    \App\Auth\Auth::$superadmin = false;
+    $restrictedGroups = json_decode((new \App\Http\Controller\OfferSettingsController())->index(), true, 512, JSON_THROW_ON_ERROR);
+    if (in_array('/system/settings/ai', array_column($restrictedGroups['System'], 0), true)) throw new \RuntimeException('AI settings visible without Superadmin access');
+    if (in_array('/system/settings/ai-request-log', array_column($restrictedGroups['Protokollierung'], 0), true)) throw new \RuntimeException('AI log visible without Superadmin access');
+    $restrictedMenu = \App\Admin\NavigationCatalog::groups(['id'=>1])['settings']['sections'];
+    $expectedRestricted = array_map(static fn(array $cards): array => array_map(static fn(array $card): array => [$card[0],$card[1],$card[3]], $cards), $restrictedGroups);
+    if ($restrictedMenu !== $expectedRestricted) throw new \RuntimeException('Restricted menu differs from overview');
     echo "Settings tenant navigation and visibility gates passed.\n";
 }

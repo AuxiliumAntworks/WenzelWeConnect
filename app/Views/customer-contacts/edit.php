@@ -76,6 +76,21 @@ endif; ?>
     <input type="hidden" name="customer_id" value="<?= (int)$customerId ?>">
     <input type="hidden" name="id" value="<?= (int)$contactId ?>">
 
+    <section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">
+        <div class="w-signature-parser-box js-contact-signature-parser">
+            <label for="customer-contact-signature">Signatur oder kopierten Text einfügen</label>
+            <textarea class="uk-textarea" rows="6" id="customer-contact-signature" data-signature-source data-editorjs="off" data-plain-text="1" placeholder="Kundensignatur hier einfügen, z. B. aus einer E-Mail …"></textarea>
+            <div class="w-signature-parser-actions">
+                <button class="uk-button uk-button-default uk-button-small" type="button" data-signature-parse><span uk-icon="bolt"></span> Kontaktdaten aus Signatur auslesen</button>
+                <span class="w-small w-muted" data-signature-status role="status" aria-live="polite">Die Felder darunter können danach manuell korrigiert werden.</span>
+            </div>
+            <?php
+            $signatureEndpoint = '/system/customer-contact/signature-extract';
+            require __DIR__.'/signature-ai-controls.php';
+            ?>
+        </div>
+    </section>
+
     <section class="uk-card uk-card-default uk-card-body w-card">
         <div class="w-section-heading">
             <div><h3 class="uk-margin-remove">Person</h3><div class="w-small w-muted">Anrede und vollständiger Name des Ansprechpartners.</div></div>
@@ -216,4 +231,5 @@ endif; ?>
 @media(max-width:640px){.w-address-book-definitions{grid-template-columns:1fr}}
 </style>
 
+<script src="/assets/admin/offer-contact-signature-parser.js?v=3" defer></script>
 <?php \page_end(); ?>

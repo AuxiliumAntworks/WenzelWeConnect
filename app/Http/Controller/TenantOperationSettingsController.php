@@ -8,7 +8,7 @@ use DomainException;
 use InvalidArgumentException;
 final class TenantOperationSettingsController extends AbstractController
 {
-    public static function enabled():bool{return Env::get('APP_ENV')==='local'&&Env::get('TENANT_OPERATION_UI')==='1';}
+    public static function enabled():bool{return Env::get('TENANT_OPERATION_UI')==='1';}
     public function index():string
     {
         if(!self::enabled()){http_response_code(404);return 'Nicht gefunden.';}
@@ -36,7 +36,8 @@ final class TenantOperationSettingsController extends AbstractController
                     if(!is_array($_POST['values']??null))throw new InvalidArgumentException('Ungültige Einstellungen.');
                     if($area==='mail') {
                         if(!is_string($_POST['smtp_password']??''))throw new InvalidArgumentException('Ungültiges Kennwort.');
-                        $proposal=$service->proposeMail($actor,$tenant,$_POST['values'],$_POST['smtp_password']??'',isset($_POST['clear_password']));
+                        foreach(['m365_client_secret'] as $key)if(!is_string($_POST[$key]??''))throw new InvalidArgumentException('Ungültiger Microsoft-Zugang.');
+                        $proposal=$service->proposeMail($actor,$tenant,$_POST['values'],$_POST['smtp_password']??'',isset($_POST['clear_password']),$_POST['m365_client_secret']??'',isset($_POST['clear_m365_client_secret']));
                     }else $proposal=$service->proposeNumbers($actor,$tenant,$_POST['values']);
                 }else throw new InvalidArgumentException('Unbekannte Aktion.');
                 $draftId=bin2hex(random_bytes(16));$_SESSION['tenant_operation_drafts'][$draftId]=['actor'=>$actor,'tenant'=>$tenant,'area'=>$area,'expected'=>$panel['version'],'proposal'=>$proposal,'expires'=>time()+3600];

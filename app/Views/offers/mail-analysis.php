@@ -1,0 +1,2 @@
+<?php declare(strict_types=1); ?>
+<details class="wc-accordion uk-margin-bottom"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="mail"></span><span class="wc-accordion__title">Angaben aus der Kundenmail</span><span class="wc-accordion__chevron" uk-icon="chevron-down"></span></summary><div class="wc-accordion__body"><p>Bitte diese Angaben bei der Bearbeitung berücksichtigen und fehlende Werte ergänzen.</p><?= nl2br(e((string)$blockData['mail_offer_analysis']['summary'])) ?></div></details>

@@ -1,0 +1,107 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+const {chromium} = require('playwright');
+const root = path.resolve(__dirname, '..');
+(async () => {
+  const pages = Object.fromEntries(['empty','review','clear','changed','created','pickers','price','notes'].map(mode => [mode,execFileSync('php',['tests/support/mail_offer_page.php',mode],{cwd:root,encoding:'utf8'})]));
+  const browser = await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL || 'chrome'});
+  try {
+    const page = await browser.newPage(); const errors=[]; let posted;
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', async route => {
+      const url=new URL(route.request().url());
+      if(url.hostname==='mail-offer.test' && url.pathname==='/fixture'){
+        if(route.request().method()==='POST')posted=new URLSearchParams(route.request().postData());
+        return route.fulfill({contentType:'text/html',body:pages[url.searchParams.get('mode')||'review']});
+      }
+      const file=path.join(root,'public',url.pathname);
+      return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
+    });
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:1000});
+      await page.goto('http://mail-offer.test/fixture?mode=empty');
+      assert.equal(await page.getByRole('button',{name:'Weiter zu den Angebotsdaten'}).count(),0);
+      await page.getByRole('button',{name:'Mail mit KI analysieren',exact:true}).click();
+      await page.waitForLoadState();assert.equal(posted.get('action'),'analyse');assert.ok(posted.get('_csrf'));
+      await page.goto('http://mail-offer.test/fixture?mode=clear');
+      const resolution=page.getByLabel('Meine Ergänzungen klären die offenen Fragen.',{exact:true});
+      const clarification=page.getByLabel('Klarstellung / Antworten auf Rückfragen');
+      assert.equal(await resolution.isVisible(),false,'No redundant manual confirmation for clear analysis');
+      assert.equal(await resolution.isDisabled(),true);
+      assert.equal(await page.getByLabel('Angaben und Angebotsvorlage sind korrekt.',{exact:true}).isVisible(),true);
+      await clarification.fill('Abholung am Vormittag.');
+      assert.equal(await resolution.isVisible(),true,'Changed clarification needs manual review');
+      await resolution.check();
+      await clarification.fill('Abholung am Nachmittag.');
+      assert.equal(await resolution.isChecked(),false,'Previous confirmation must not cover new edits');
+      await clarification.fill('');
+      assert.equal(await resolution.isVisible(),false,'Reverting edits removes unnecessary confirmation');
+      await page.locator('[name="block_template_id"][value="18"]').check();
+      assert.equal(await resolution.isVisible(),true,'Alternative template still needs manual clarification');
+      await page.locator('[name="block_template_id"][value="17"]').check();
+      assert.equal(await resolution.isVisible(),false);
+      await page.goto('http://mail-offer.test/fixture?mode=review');
+      assert.match(await page.locator('body').innerText(),/Ist ein einmaliger Tagespreis/);
+      assert.equal(await resolution.isVisible(),true,'Open questions require clarification confirmation');
+      assert.doesNotMatch(await page.locator('[data-mail-offer-form]').innerText(),/&#x20;|Rückfragen bzw\./);
+      assert.equal(await page.locator('[name="block_template_id"][value="17"]').isChecked(),true);
+      await page.locator('[data-mail-offer-filter]').fill('Lager');
+      assert.equal(await page.locator('.mail-offer-block:visible').count(),1);
+      await page.locator('[data-mail-offer-filter]').fill('');
+      await page.getByLabel('Klarstellung / Antworten auf Rückfragen').fill('Einmaliger Transport am 2. Oktober.');
+      await page.locator('[name="resolved"]').check();await page.locator('[name="reviewed"]').check();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile overflow');
+      await page.screenshot({path:'/private/tmp/mail-offer-'+width+'.png',fullPage:true});
+      await page.getByRole('button',{name:'Weiter zu den Angebotsdaten'}).click();await page.waitForLoadState();
+      assert.equal(posted.get('action'),'prepare');assert.equal(posted.get('resolved'),'1');assert.equal(posted.get('block_template_id'),'17');assert.deepEqual(posted.getAll('block_ids[]'),[]);
+      await page.goto('http://mail-offer.test/fixture?mode=created');
+      assert.match(await page.getByRole('link',{name:'Angebot öffnen'}).getAttribute('href'),/id=77/);
+      assert.match(await page.getByRole('link',{name:'LTL-/Stückgut-Preisanfrage vorbereiten'}).getAttribute('href'),/price-requests\/create\?mail_offer_token=/);
+    }
+    const noJs=await browser.newContext({javaScriptEnabled:false});
+    const fallback=await noJs.newPage();
+    await fallback.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      return route.fulfill({contentType:'text/html',body:pages[url.searchParams.get('mode')||'clear']});
+    });
+    await fallback.goto('http://mail-offer.test/fixture?mode=clear');
+    assert.equal(await fallback.locator('[name="resolved"]').isVisible(),false);
+    await fallback.goto('http://mail-offer.test/fixture?mode=changed');
+    assert.equal(await fallback.locator('[name="resolved"]').isVisible(),true,'Server redisplays confirmation after changed input even without JS');
+    await noJs.close();
+    await page.goto('http://mail-offer.test/fixture?mode=notes');
+    const internalBefore=await page.locator('[name="internal_note"]').inputValue();
+    const aiField=page.getByLabel('KI-Auswertung',{exact:true});
+    await page.getByRole('button',{name:'Bisherigen KI-Text kopieren'}).click();
+    assert.match(await aiField.inputValue(),/Fiktive Anfrage/);
+    assert.doesNotMatch(await aiField.inputValue(),/"blocks"/);
+    assert.equal(await page.locator('[name="internal_note"]').inputValue(),internalBefore,'Copy must preserve established internal note');
+    assert.equal(await page.getByRole('button',{name:'Bisherigen KI-Text kopieren'}).isDisabled(),true);
+    assert.equal(await page.locator('#offer-ai-analysis').getAttribute('open'),null,'AI note must not automatically open');
+    assert.equal(await page.locator('#offer-internal-note-modal').count(),0);
+    await page.goto('http://mail-offer.test/fixture?mode=price');
+    assert.equal(await page.locator('#spotQuickCustomer').inputValue(),'1');
+    assert.equal(await page.locator('#spotQuickContact').inputValue(),'2');
+    assert.equal(await page.locator('[name="spot_request_loading_date_from"]').inputValue(),'2026-10-02');
+    assert.equal(await page.locator('[name="spot_request_ltl_relations[0][sender_stops][0][city]"]').inputValue(),'Wien');
+    assert.equal(await page.locator('[name="spot_request_ltl_relations[0][sender_stops][0][country]"]').inputValue(),'','Missing country must not become AT');
+    assert.equal(await page.locator('[name="spot_request_ltl_relations[0][positions][0][quantity]"]').inputValue(),'2');
+    assert.equal(await page.locator('[name="spot_request_note"]').inputValue(),'Synthetic offer #77');
+    await page.goto('http://mail-offer.test/fixture?mode=pickers');
+    const contact=page.locator('.wc-company-picker').filter({has:page.locator('#spotQuickContactSearch')});
+    assert.match(await contact.locator('.wc-company-picker__selected').innerText(),/Anna Test/);
+    await page.locator('#spotQuickContactSearch').fill('berta@example.invalid');
+    await contact.getByRole('option').click();assert.equal(await page.locator('#spotQuickContact').inputValue(),'12');
+    const dispatcher=page.locator('.wc-company-picker').filter({hasText:'Disponenten hinzufügen'});
+    await dispatcher.getByRole('combobox').fill('nord@example.invalid');await dispatcher.getByRole('option').click();
+    assert.equal(await page.locator('[name="spot_dispatcher_user_ids[]"][value="21"]').isChecked(),true);
+    await dispatcher.getByRole('combobox').fill('sued@example.invalid');await dispatcher.getByRole('option').click();
+    assert.equal(await page.locator('[name="spot_dispatcher_user_ids[]"]:checked').count(),2);
+    await page.locator('[name="spot_dispatcher_user_ids[]"][value="21"]').uncheck();
+    assert.equal(await page.locator('[name="spot_dispatcher_user_ids[]"]:checked').count(),1);
+    assert.deepEqual(errors,[]);console.log('Mail offer browser: desktop/mobile, analysis/confirmation POST, escaping, conditional clarification confirmation with no-JS fallback, required template selection/filter, result links and contact/dispatcher livesearch passed.');
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exit(1);});

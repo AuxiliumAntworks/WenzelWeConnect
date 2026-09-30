@@ -21,9 +21,9 @@ final class SpotPriceRequestRenderer
         return $html;
     }
 
-    public static function countrySelectHtml(string $name, mixed $value = 'AT', string $attrs = ''): string {
-        $selected = \App\Services\SpotPriceRequestService::firstCountryCode($value, 'AT');
-        return \App\Views\CountrySelectRenderer::select(\App\Services\CountryCatalogService::options(\App\Core\Database::pdo()), $name, $selected, false, false, '', $attrs);
+    public static function countrySelectHtml(string $name, mixed $value = 'AT', string $attrs = '', bool $preserveEmpty = false): string {
+        $selected = $preserveEmpty && trim((string)$value) === '' ? '' : \App\Services\SpotPriceRequestService::firstCountryCode($value, 'AT');
+        return \App\Views\CountrySelectRenderer::select(\App\Services\CountryCatalogService::options(\App\Core\Database::pdo()), $name, $selected, false, $preserveEmpty, 'Bitte Land ergänzen', $attrs);
     }
 
     public static function loadingUnitSelectHtml(array $loadingUnitLabels, string $name, string $selected = '', string $attrs = ''): string {
@@ -36,8 +36,8 @@ final class SpotPriceRequestRenderer
         return $html;
     }
 
-    public static function stopRowHtml(string $base, string $side, string $index, array $stop = [], bool $compactOptions = false): string {
-        $stop = \App\Services\SpotPriceRequestService::stopNormalize($stop);
+    public static function stopRowHtml(string $base, string $side, string $index, array $stop = [], bool $compactOptions = false, bool $preserveMissingCountries = false): string {
+        $stop = \App\Services\SpotPriceRequestService::stopNormalize($stop, $preserveMissingCountries ? '' : 'AT');
         $name = $base.'['.$side.'_stops]['.$index.']';
         return '<div class="js-spot-stop uk-card uk-card-default uk-card-body uk-padding-small" style="border-radius:12px">'
             .'<div class="uk-grid-small uk-flex-bottom" uk-grid>'
@@ -45,17 +45,17 @@ final class SpotPriceRequestRenderer
             .'<div class="uk-width-1-4@m"><label>Straße</label><input class="uk-input" name="'.e($name).'[street]" value="'.e($stop['street']).'" placeholder="optional"></div>'
             .'<div class="uk-width-1-6@m"><label>Land</label>'.($compactOptions
                 ? '<select class="uk-select js-country-select js-spot-lazy-options" data-country-select="1" data-spot-options="country" data-selected="'.e((string)$stop['country']).'" name="'.e($name).'[country]"><option value="'.e((string)$stop['country']).'" selected>'.e(\App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), (string)$stop['country'])).'</option></select>'
-                : \App\Services\SpotPriceRequestRenderer::countrySelectHtml($name.'[country]', $stop['country']))
+                : \App\Services\SpotPriceRequestRenderer::countrySelectHtml($name.'[country]', $stop['country'], '', $preserveMissingCountries))
             .'</div>'
             .'<div class="uk-width-1-6@m"><label>PLZ</label><input class="uk-input" name="'.e($name).'[zip]" value="'.e($stop['zip']).'" placeholder="PLZ"></div>'
             .'<div class="uk-width-expand@m"><label>Ort</label><input class="uk-input" name="'.e($name).'[city]" value="'.e($stop['city']).'" placeholder="Ort"></div>'
             .'<div class="uk-width-auto@m"><button type="button" class="uk-button uk-button-default js-spot-stop-remove" title="Adresse entfernen" aria-label="Adresse entfernen">×</button></div>'
-            .'</div></div>';
+            .'</div>'.(new \App\Views\ViewRenderer())->render('offers/price-request-address-hours', compact('stop', 'side', 'name')).'</div>';
     }
 
-    public static function stopsEditorHtml(string $base, string $side, array $stops, bool $compactOptions = false): string {
+    public static function stopsEditorHtml(string $base, string $side, array $stops, bool $compactOptions = false, bool $preserveMissingCountries = false): string {
         $side = $side === 'recipient' ? 'recipient' : 'sender';
-        if (!$stops) { $stops = [\App\Services\SpotPriceRequestService::stopNormalize([])]; }
+        if (!$stops) { $stops = [\App\Services\SpotPriceRequestService::stopNormalize([], $preserveMissingCountries ? '' : 'AT')]; }
         $title = $side === 'sender' ? 'Absender / Abholstellen' : 'Empfänger / Zustellstellen';
         $button = $side === 'sender' ? 'Absender hinzufügen' : 'Empfänger hinzufügen';
         $loadLabel = $side === 'sender' ? 'Absender auswählen' : 'Empfänger auswählen';
@@ -63,8 +63,8 @@ final class SpotPriceRequestRenderer
             .'<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><div><strong>'.e($title).'</strong><div class="w-small w-muted">Mehrere Adressen innerhalb derselben Relation möglich.</div></div>'
             .'<div class="uk-flex uk-flex-wrap" style="gap:6px"><button type="button" class="uk-button uk-button-default uk-button-small js-spot-load-customer-address" data-stop-side="'.e($side).'" title="Hauptadresse, Niederlassung oder Projektadresse aus Kundenstammdaten auswählen"><span uk-icon="database"></span> '.e($loadLabel).'</button><button type="button" class="uk-button uk-button-default uk-button-small js-spot-stop-add"><span uk-icon="plus"></span> '.e($button).'</button></div></div>'
             .'<div class="js-spot-stops uk-margin-small-top" style="display:grid;gap:8px">';
-        foreach ($stops as $i => $stop) { $html .= \App\Services\SpotPriceRequestRenderer::stopRowHtml($base, $side, (string)$i, is_array($stop)?$stop:[], $compactOptions); }
-        $html .= '</div><template class="js-spot-stop-template">'.\App\Services\SpotPriceRequestRenderer::stopRowHtml($base, $side, '__STOP_INDEX__', [], $compactOptions).'</template></div></div>';
+        foreach ($stops as $i => $stop) { $html .= \App\Services\SpotPriceRequestRenderer::stopRowHtml($base, $side, (string)$i, is_array($stop)?$stop:[], $compactOptions, $preserveMissingCountries); }
+        $html .= '</div><template class="js-spot-stop-template">'.\App\Services\SpotPriceRequestRenderer::stopRowHtml($base, $side, '__STOP_INDEX__', [], $compactOptions, $preserveMissingCountries).'</template></div></div>';
         return $html;
     }
 
@@ -78,13 +78,13 @@ final class SpotPriceRequestRenderer
         $positions = (array)($relation['positions'] ?? []);
         if (!$positions) { $positions = [['quantity'=>'1','loading_unit_code'=>'','dimensions'=>'','height_cm'=>'','weight_kg'=>'','price'=>'']]; }
         $base = 'spot_request_ltl_relations['.$relationIndex.']';
-        $senderStops = \App\Services\SpotPriceRequestService::relationStops($relation, 'sender', true);
-        $recipientStops = \App\Services\SpotPriceRequestService::relationStops($relation, 'recipient', true);
+        $senderStops = !empty($relation['preserve_missing_countries']) ? (array)($relation['sender_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation, 'sender', true);
+        $recipientStops = !empty($relation['preserve_missing_countries']) ? (array)($relation['recipient_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation, 'recipient', true);
         $priceHeader = $includePrice ? '<th style="width:160px">Positionspreis</th>' : '';
         $html = '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card"><div class="w-spot-relation-head"><div><div class="w-small w-muted">LTL-/Stückgut-Relation</div><h5 class="uk-margin-remove">Relation</h5></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-remove-relation">×</button></div>';
         $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid>'
-            .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'sender', $senderStops)
-            .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'recipient', $recipientStops)
+            .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'sender', $senderStops, false, !empty($relation['preserve_missing_countries']))
+            .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'recipient', $recipientStops, false, !empty($relation['preserve_missing_countries']))
             .'</div>';
         $html .= '<div class="w-spot-relation-options uk-margin-small-top"><input type="hidden" name="'.e($base).'[adr]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[adr]" value="1"'.(!empty($relation['adr']) && (string)$relation['adr']==='1'?' checked':'').'> ADR</label><input type="hidden" name="'.e($base).'[b2c]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[b2c]" value="1"'.(!empty($relation['b2c']) && (string)$relation['b2c']==='1'?' checked':'').'> B2C</label><input type="hidden" name="'.e($base).'[aviso]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[aviso]" value="1"'.(!empty($relation['aviso']) && (string)$relation['aviso']==='1'?' checked':'').'> Aviso</label><input type="hidden" name="'.e($base).'[tail_lift]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[tail_lift]" value="1"'.(!empty($relation['tail_lift']) && (string)$relation['tail_lift']==='1'?' checked':'').'> Ladebordwand</label></div>';
         $html .= '<div class="w-spot-position-box uk-margin-small-top"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><strong>Positionen / Lademittel</strong><div class="w-small w-muted">Mehrere Lademittelpositionen innerhalb dieser Relation möglich.</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-add-position"><span uk-icon="plus"></span> Position hinzufügen</button></div><div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th style="width:90px">Anzahl</th><th style="min-width:240px">Lademittel</th><th style="min-width:170px">Abmessungen</th><th style="width:130px">Höhe cm</th><th style="width:140px">Gewicht kg</th>'.$priceHeader.'<th style="width:52px"></th></tr></thead><tbody class="js-spot-ltl-positions">';
@@ -109,14 +109,14 @@ final class SpotPriceRequestRenderer
         $loading = \App\Services\FreightLoadingTypeService::normalize((string)($relation['loading_type'] ?? 'side'));
         $loadingOther = trim((string)($relation['loading_type_other'] ?? ''));
         $base = 'spot_request_ftl_relations['.$relationIndex.']';
-        $senderStops = \App\Services\SpotPriceRequestService::relationStops($relation, 'sender', true);
-        $recipientStops = \App\Services\SpotPriceRequestService::relationStops($relation, 'recipient', true);
+        $senderStops = !empty($relation['preserve_missing_countries']) ? (array)($relation['sender_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation, 'sender', true);
+        $recipientStops = !empty($relation['preserve_missing_countries']) ? (array)($relation['recipient_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation, 'recipient', true);
         $fieldWidth = $includePrice ? 'uk-width-1-4@m' : 'uk-width-1-3@m';
         $priceField = $includePrice ? '<div class="uk-width-1-4@m"><label>Positionspreis</label><input class="uk-input uk-text-right js-spot-position-price" inputmode="decimal" name="'.e($base).'[price]" value="'.e((string)($relation['price'] ?? '')).'" placeholder="z. B. 850,00 EUR"></div>' : '';
         $html = '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card"><div class="w-spot-relation-head"><div><div class="w-small w-muted">FTL-Relation</div><h5 class="uk-margin-remove">Relation</h5></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-remove-relation">×</button></div>';
         $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid>'
-            .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'sender', $senderStops)
-            .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'recipient', $recipientStops)
+            .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'sender', $senderStops, false, !empty($relation['preserve_missing_countries']))
+            .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'recipient', $recipientStops, false, !empty($relation['preserve_missing_countries']))
             .'</div>';
         $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-6@m"><label>Anzahl</label><input class="uk-input uk-text-right" name="'.e($base).'[quantity]" value="'.e((string)($relation['quantity'] ?? '1')).'"></div><div class="'.$fieldWidth.'"><label>Trailer</label><input class="uk-input" name="'.e($base).'[trailer]" value="'.e((string)($relation['trailer'] ?? 'Standard-Planentrailer')).'"></div><div class="'.$fieldWidth.'"><label>Beladung</label><select class="uk-select js-ftl-loading-type" name="'.e($base).'[loading_type]"><option value="define"'.selected($loading,'define').'>nicht definiert</option><option value="side"'.selected($loading,'side').'>seitliche Beladung</option><option value="rear"'.selected($loading,'rear').'>Heckbeladung</option><option value="side_rear"'.selected($loading,'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected($loading,'crane').'>Kranbeladung</option><option value="other"'.selected($loading,'other').'>Sonstiges</option></select></div>'.$priceField.'<div class="uk-width-1-1 js-ftl-loading-other"'.($loading === 'other' ? '' : ' hidden').'><label>Beladung – Beschreibung</label><input class="uk-input" name="'.e($base).'[loading_type_other]" value="'.e($loadingOther).'" placeholder="Beladungsart beschreiben"></div><div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="'.e($base).'[description]" value="'.e((string)($relation['description'] ?? '')).'"></div></div>';
         $html .= '<div class="w-spot-relation-options uk-margin-small-top"><input type="hidden" name="'.e($base).'[adr]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[adr]" value="1"'.(!empty($relation['adr']) && (string)$relation['adr']==='1'?' checked':'').'> ADR</label><input type="hidden" name="'.e($base).'[b2c]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[b2c]" value="1"'.(!empty($relation['b2c']) && (string)$relation['b2c']==='1'?' checked':'').'> B2C</label><input type="hidden" name="'.e($base).'[aviso]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[aviso]" value="1"'.(!empty($relation['aviso']) && (string)$relation['aviso']==='1'?' checked':'').'> Aviso</label><input type="hidden" name="'.e($base).'[pallet_exchange]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[pallet_exchange]" value="1"'.(!empty($relation['pallet_exchange']) && (string)$relation['pallet_exchange']==='1'?' checked':'').'> Lademitteltausch</label></div>';
@@ -265,6 +265,7 @@ final class SpotPriceRequestRenderer
         setField(row,"country",address.country||"AT");
         setField(row,"zip",address.zip||"");
         setField(row,"city",address.city||"");
+        document.dispatchEvent(new CustomEvent("spot:address-selected",{detail:{row:row,address:address}}));
         renumberStops(editor.closest(".js-spot-ltl-relation,.js-spot-ftl-relation"));
         return true;
       }
@@ -383,6 +384,7 @@ final class SpotPriceRequestRenderer
       syncFtlLoadingOther(document);
       updateCalculatedPrice();
     })();</script>
+    <script src="/assets/admin/price-request-address-hours.js?v=1" defer></script>
     HTML;
     }
 
@@ -443,6 +445,7 @@ final class SpotPriceRequestRenderer
         if ($to !== '' && $to !== $from) { $date .= ($date!==''?' bis ':'').date('d.m.Y', strtotime($to)); }
         $rows = [
             'Art' => \App\Services\SpotPriceRequestService::typeLabel($type),
+            'Gewünschte Preisart' => SpotPriceResponseService::requestedLabel($payload),
             'Relationen / Bereiche' => (string)count($relations),
             'Route' => \App\Services\SpotPriceRequestService::routeLabel($payload),
             'Ladedatum' => $date,
@@ -579,6 +582,7 @@ final class SpotPriceRequestRenderer
         $createdAt = trim((string)($request['created_at'] ?? ''));
         $updatedAt = trim((string)($request['updated_at'] ?? ''));
         $items = [
+            ['Gewünschte Preisart', SpotPriceResponseService::requestedLabel($payload)],
             ['Ladedatum', $dateLabel !== '' ? $dateLabel : '—'],
             ['Laufzeit', trim((string)($payload['transit_time'] ?? '')) !== '' ? (string)$payload['transit_time'] : '—'],
             ['Umfang', (int)$counts['relations'].' Relation'.((int)$counts['relations'] === 1 ? '' : 'en').' · '.(int)$counts['positions'].' Position'.((int)$counts['positions'] === 1 ? '' : 'en')],
@@ -650,34 +654,27 @@ final class SpotPriceRequestRenderer
             $note = trim((string)($d['response_note'] ?? ''));
             $respondedAt = trim((string)($d['responded_at'] ?? ''));
             $meta = [];
-            if ($price !== '') { $meta[] = 'Preis: '.$price; }
+            $responsePayload = json_decode((string)($d['response_data_json'] ?? ''), true);
+            $responseMode = is_array($responsePayload) ? (string)($responsePayload['response_price_mode'] ?? '') : '';
+            $positionPrices = $responseMode === 'positions'
+                ? (new \App\Views\ViewRenderer())->render('offers/price-response-positions', compact('responsePayload')) : '';
+            if ($price !== '') { $meta[] = ($responseMode === 'total' ? 'Gesamtpreis: ' : ($responseMode === 'positions' ? 'Summe der Positionspreise: ' : 'Preis: ')).$price; }
             if ($respondedAt !== '') { $meta[] = 'am '.date('d.m.Y H:i', strtotime($respondedAt)); }
             if (!$meta && $mailStatus !== '') { $meta[] = 'Mail: '.$mailStatus; }
-            $html .= '<div class="w-pr-dispatcher"><div><strong>'.e((string)($d['name'] ?? '—')).'</strong><span>'.e((string)($d['email'] ?? '')).'</span>'.($meta ? '<span>'.e(implode(' · ', $meta)).'</span>' : '').($note !== '' ? '<span>'.e($note).'</span>' : '').'</div><em class="'.($responseStatus === 'answered' ? 'is-sent' : ($responseStatus === 'rejected' ? 'is-error' : '')).'">'.e(\App\Services\SpotPriceRequestService::responseStatusLabel($responseStatus)).'</em></div>';
+            $html .= '<div class="w-pr-dispatcher"><div><strong>'.e((string)($d['name'] ?? '—')).'</strong><span>'.e((string)($d['email'] ?? '')).'</span>'.($meta ? '<span>'.e(implode(' · ', $meta)).'</span>' : '').$positionPrices.($note !== '' ? '<span>'.e($note).'</span>' : '').'</div><em class="'.($responseStatus === 'answered' ? 'is-sent' : ($responseStatus === 'rejected' ? 'is-error' : '')).'">'.e(\App\Services\SpotPriceRequestService::responseStatusLabel($responseStatus)).'</em></div>';
         }
         return $html.'</div></div>';
     }
 
-    public static function responsePanelHtml(array $request, bool $lockedByOther = false): string {
+    public static function responsePanelHtml(array $request, bool $lockedByOther = false, ?array $post = null, string $error = ''): string {
         $id = (int)($request['id'] ?? 0);
         $uid = (int)(current_user_id() ?: 0);
         $own = [];
         foreach ((array)($request['dispatchers'] ?? []) as $d) {
             if ((int)($d['user_id'] ?? 0) === $uid) { $own = $d; break; }
         }
-        $price = trim((string)($own['response_price'] ?? ''));
-        $payload = is_array($request['payload'] ?? null) ? $request['payload'] : [];
-        $expected = \App\Services\SpotPriceRequestService::expectedPriceCount($payload);
-        $filled = count(\App\Services\SpotPriceRequestService::payloadPriceItems($payload));
-        $completion = $filled.' von '.$expected.' Positionspreisen in der Anfrage hinterlegt';
-        $status = (string)($own['response_status'] ?? 'pending');
-        if (!isset(\App\Services\SpotPriceRequestService::responseStatuses()[$status])) { $status = 'pending'; }
-        $html = '<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Meine Antwort</h3><p>Jeder Empfänger gibt seine eigene Preisantwort ab oder lehnt ab.</p></div></div>';
-        $html .= '<div class="w-pr-price-readout"><span>Meine Preisantwort</span><strong>'.e($price !== '' ? $price : 'offen').'</strong><small>'.e($completion).'</small></div>';
-        $html .= '<form method="post" action="/system/offers/price-requests/respond" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Status</label><select class="uk-select" name="response_status">';
-        foreach (\App\Services\SpotPriceRequestService::responseStatuses() as $k => $l) { $html .= '<option value="'.e($k).'"'.selected($status, $k).'>'.e($l).'</option>'; }
-        $html .= '</select></div><div class="uk-width-1-1"><label>Preisantwort</label><input class="uk-input uk-text-right" name="response_price" value="'.e($price).'" placeholder="z. B. 850,00 EUR"></div><div class="uk-width-1-1"><label>Antwort / Notiz</label><textarea class="uk-textarea" data-editorjs="off" rows="5" name="response_note">'.e((string)($own['response_note'] ?? '')).'</textarea></div><div class="uk-width-1-1 uk-text-right"><button class="uk-button w-primary"><span uk-icon="check"></span> Meine Antwort speichern</button></div></div></form>';
-        return $html.'</div>';
+        $form = SpotPriceResponseService::formData($request, $own, $post);
+        return (new \App\Views\ViewRenderer())->render('offers/price-response', compact('request', 'form', 'error'));
     }
 
     public static function takeoverCardHtml(array $request): string {

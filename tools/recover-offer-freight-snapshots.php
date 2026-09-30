@@ -60,24 +60,33 @@ try {
             $result['lines_scanned']
         ));
         fwrite(STDOUT, sprintf(
-            "Vollstaendig: %d; reparierbar: %d; repariert: %d; inaktiv: %d; manuell zu pruefen: %d.\n",
+            "Vollstaendig: %d; reparierbar: %d in %d Angeboten; repariert: %d; inaktiv-historisch: %d; manuell zu pruefen: %d.\n",
             $result['lines_complete'],
             $result['lines_repairable'],
+            $result['repairable_offers'],
             $result['lines_repaired'],
             $result['lines_inactive'],
             $result['lines_review_required']
         ));
         fwrite(STDOUT, sprintf(
-            "Mandantenzuordnungen offen/gesetzt: %d/%d; Zeilen angelegt: %d; Zellen verbunden/auf Matrixzeile umgesetzt/angelegt: %d/%d/%d.\n",
+            "Mandantenzuordnungen offen/gesetzt: %d/%d; Zeilen angelegt: %d; Zellen verbunden/auf Matrixzeile umgesetzt/verwaist uebernommen/angelegt: %d/%d/%d/%d.\n",
             $result['matrix_tenant_assignments_pending'],
             $result['matrix_tenant_assignments_applied'],
             $result['rows_created'],
             $result['cells_linked'],
             $result['cell_rows_relinked'],
+            $result['orphan_cells_adopted'],
             $result['cells_created']
         ));
         foreach ($result['issue_counts'] as $code => $count) {
             fwrite(STDOUT, 'Pruefpunkt '.$code.': '.$count."\n");
+        }
+        foreach ($result['repair_groups'] as $group) {
+            fwrite(STDOUT, sprintf(
+                "Exakt reparierbar in Angebot %d: %d Positionen.\n",
+                (int)$group['offer_id'],
+                (int)$group['affected_line_count']
+            ));
         }
         if ($result['issues']) {
             fwrite(STDOUT, "Konkrete IDs stehen in der Ausgabe mit --json; fachliche Werte werden nicht ausgegeben.\n");

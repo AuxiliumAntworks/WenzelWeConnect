@@ -1,0 +1,5 @@
+.mail-offer-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;max-height:32rem;overflow:auto}
+.mail-offer-blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:12px;margin:16px 0;max-height:30rem;overflow:auto}
+.mail-offer-block{display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid #dfe5ed;border-radius:10px;cursor:pointer}
+.mail-offer-block small{display:block;color:#64748b;overflow-wrap:anywhere}
+.mail-offer-block[hidden]{display:none}

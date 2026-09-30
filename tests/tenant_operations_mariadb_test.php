@@ -38,7 +38,7 @@ $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE `'.$database.'`');
     $pdo->exec("CREATE TABLE users(id INT UNSIGNED PRIMARY KEY,status VARCHAR(20)) ENGINE=InnoDB");$pdo->exec("INSERT INTO users VALUES(1,'active'),(2,'active'),(3,'locked')");
-    foreach(['tenant-foundation.sql','tenant-operation-settings.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
+    foreach(['tenant-foundation.sql','tenant-domains.sql','tenant-operation-settings.sql','tenant-mail-m365-connections.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     $pdo->exec('UPDATE app_tenants SET access_enabled=1');
     $pdo->exec('CREATE TABLE offers(offer_number VARCHAR(100) UNIQUE)');$pdo->exec('CREATE TABLE customers(main_customer_number VARCHAR(100) UNIQUE)');$pdo->exec('CREATE TABLE cooperation_agreements(agreement_number VARCHAR(100) UNIQUE)');
     $pdo->exec('INSERT INTO tenant_operation_primary VALUES(1,1)');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 $report = is_array($report ?? null) ? $report : null;
 $issues = $report !== null && is_array($report['issues'] ?? null) ? $report['issues'] : [];
+$repairGroups = $report !== null && is_array($report['repair_groups'] ?? null) ? $report['repair_groups'] : [];
 $reviewGroups = $report !== null && is_array($report['review_groups'] ?? null) ? $report['review_groups'] : [];
 $offerDetails = is_array($offerDetails ?? null) ? $offerDetails : [];
 $offerStatusLabels = array_column(\App\Services\OfferStatusService::defaults(), 1, 0);
@@ -11,10 +12,13 @@ $visibleIssues = ($offerId ?? null) !== null ? $issues : array_slice($issues, 0,
 $hiddenIssueCount = max(0, count($issues) - count($visibleIssues));
 $issueLabels = [
     'ambiguous_matrix_row'=>'Matrixzeile ist nicht eindeutig',
+    'ambiguous_orphan_matrix_source'=>'Verwaister Matrixstand ist nicht eindeutig',
     'ambiguous_saved_zone'=>'Gespeicherte Zone ist nicht eindeutig',
     'cell_linked_to_other_line'=>'Matrixzelle ist einer anderen Position zugeordnet',
     'conflicting_line_link'=>'Positionsverknüpfung widerspricht dem gespeicherten Stand',
+    'conflicting_orphan_line_link'=>'Verwaiste Zellverknüpfung widerspricht der Angebotsposition',
     'duplicate_line_link'=>'Position ist mehrfach mit Matrixzellen verknüpft',
+    'duplicate_orphan_line_link'=>'Position ist mehrfach mit verwaisten Matrixzellen verknüpft',
     'duplicate_row_zone_cell'=>'Matrix enthält mehrere Zellen für Zeile und Zone',
     'foreign_matrix_tenant'=>'Matrix gehört zu einem anderen Mandanten',
     'invalid_block_tariff_reference'=>'Tarifbezug des Blocks ist ungültig',
@@ -34,10 +38,13 @@ $issueLabels = [
 ];
 $issueGuidance = [
     'ambiguous_matrix_row'=>'Gespeicherte Preiszeile sowie Bezeichnung und Palettenzahl im Frachtblock vergleichen und die historisch richtige Matrixzeile bestimmen.',
+    'ambiguous_orphan_matrix_source'=>'Mehrere alte Matrixkennungen desselben aktiven Frachtblocks fachlich zuordnen.',
     'ambiguous_saved_zone'=>'Zonennummer, Zonenbezeichnung und Währung der gleich bezeichneten Zone im gespeicherten Matrixstand vergleichen.',
     'cell_linked_to_other_line'=>'Prüfen, welcher Angebotsposition die bereits belegte Matrixzelle fachlich zugeordnet werden muss.',
     'conflicting_line_link'=>'Verknüpfte Matrixzeile, Zone und gespeicherten Preis mit der Angebotsposition vergleichen.',
+    'conflicting_orphan_line_link'=>'Zone, Zonenbezeichnung, Währung und Preis der alten Zellverknüpfung mit der gespeicherten Angebotsposition vergleichen.',
     'duplicate_line_link'=>'Mehrere Zellverknüpfungen derselben Angebotsposition prüfen und die historisch richtige Verbindung bestimmen.',
+    'duplicate_orphan_line_link'=>'Mehrere verwaiste Zellverknüpfungen derselben Angebotsposition prüfen und die historisch richtige Verbindung bestimmen.',
     'duplicate_row_zone_cell'=>'Doppelte Matrixzellen derselben Zeilen-/Zonenkombination fachlich vergleichen.',
     'foreign_matrix_tenant'=>'Mandant des Angebots und Mandant des gespeicherten Matrixstands prüfen.',
     'invalid_block_tariff_reference'=>'Tarifbezug im gespeicherten Frachtblock anhand des damaligen Angebotsstands prüfen.',
@@ -63,9 +70,26 @@ $issueDetailLabels = [
     'zone'=>'Zone',
     'price'=>'Preis',
 ];
+$repairLabels = [
+    'relink_matrix_row'=>'Matrixzelle mit der eindeutig passenden Zeile neu verknüpfen',
+    'link_existing_cell'=>'Vorhandene Matrixzelle mit der Angebotsposition verbinden',
+    'create_missing_cell'=>'Fehlende Matrixzelle aus dem gespeicherten Angebotswert ergänzen',
+    'create_missing_row_and_cell'=>'Fehlende Matrixzeile und Zelle aus dem gespeicherten Angebotswert ergänzen',
+    'adopt_orphan_cell'=>'Verwaiste Matrixzelle in den Angebotsmatrixstand übernehmen',
+    'create_missing_row_and_adopt_orphan_cell'=>'Fehlende Matrixzeile ergänzen und verwaiste Zelle übernehmen',
+];
+$repairGuidance = [
+    'relink_matrix_row'=>'Zone und Preis stimmen bereits; ausschließlich die gespeicherte Zeilenverknüpfung wird berichtigt.',
+    'link_existing_cell'=>'Zeile, Zone und Preis stimmen; ausschließlich der fehlende Positionsbezug wird ergänzt.',
+    'create_missing_cell'=>'Zeile und Zone sind eindeutig; die fehlende Zelle wird mit dem gespeicherten Angebotspreis ergänzt.',
+    'create_missing_row_and_cell'=>'Preiszeile, Bezeichnung, Zone und Preis sind im Angebot eindeutig gespeichert und werden in den Matrixstand übernommen.',
+    'adopt_orphan_cell'=>'Zelle, Zone und Preis sind bereits gespeichert; ausschließlich Matrix- und Zeilenbezug werden auf den vorhandenen Angebotsstand umgesetzt.',
+    'create_missing_row_and_adopt_orphan_cell'=>'Die gespeicherte Zelle bleibt erhalten; ihre eindeutig bestimmte Matrixzeile wird ergänzt und beide werden dem vorhandenen Angebotsstand zugeordnet.',
+];
 $summaryLabels = [
     'offers_scanned'=>'Geprüfte Angebote',
     'affected_offers'=>'Angebote mit Prüfbedarf',
+    'repairable_offers'=>'Angebote mit exakt reparierbaren Positionen',
     'active_freight_blocks'=>'Aktive Frachtblöcke',
     'lines_scanned'=>'Geprüfte Frachtpositionen',
     'lines_complete'=>'Vollständige Positionen',
@@ -108,12 +132,23 @@ page_start('Historische Angebots-Frachtstände', 'Produktivdaten sicher und auss
 <?php if ($report !== null): ?>
     <?php
     $reviewRequired = (int) ($report['lines_review_required'] ?? 0);
+    $objectReviewRequired = count(array_filter($issues, static fn(array $issue): bool =>
+        (int)($issue['line_id'] ?? 0) < 1
+    ));
+    $hasReview = $reviewRequired > 0 || $issues !== [] || $reviewGroups !== []
+        || (int)($report['affected_offers'] ?? 0) > 0;
     $repairable = (int) ($report['lines_repairable'] ?? 0);
     $tenantAssignments = (int) ($report['matrix_tenant_assignments_pending'] ?? 0);
     ?>
-    <div class="<?= $reviewRequired > 0 ? 'uk-alert-warning' : ($repairable > 0 || $tenantAssignments > 0 ? 'uk-alert-primary' : 'uk-alert-success') ?> uk-margin-top" uk-alert>
-        <?php if ($reviewRequired > 0): ?>
-            <strong>Prüfbedarf gefunden.</strong> <?= $reviewRequired ?> Position<?= $reviewRequired === 1 ? '' : 'en' ?> benötigen eine fachliche Prüfung.
+    <div class="<?= $hasReview ? 'uk-alert-warning' : ($repairable > 0 || $tenantAssignments > 0 ? 'uk-alert-primary' : 'uk-alert-success') ?> uk-margin-top" uk-alert>
+        <?php if ($hasReview): ?>
+            <strong>Prüfbedarf gefunden.</strong>
+            <?php if ($reviewRequired > 0): ?>
+                <?= $reviewRequired ?> Position<?= $reviewRequired === 1 ? '' : 'en' ?> benötigen eine fachliche Prüfung.
+            <?php endif ?>
+            <?php if ($objectReviewRequired > 0): ?>
+                <?= $objectReviewRequired ?> Befund<?= $objectReviewRequired === 1 ? ' betrifft' : 'e betreffen' ?> Angebote, Bausteine oder Matrixstände unabhängig von einzelnen Positionen.
+            <?php endif ?>
         <?php elseif ($repairable > 0 || $tenantAssignments > 0): ?>
             <strong>Exakt behebbare Lücken gefunden.</strong> Die Prüfung hat keine Änderungen ausgeführt.
         <?php else: ?>
@@ -136,7 +171,53 @@ page_start('Historische Angebots-Frachtstände', 'Produktivdaten sicher und auss
                 </tbody>
             </table>
         </div>
+        <p class="w-small w-muted uk-margin-small-top">Inaktive historische Positionen gehören zu deaktivierten Angebotsbausteinen. Sie werden im aktuellen PDF nicht ausgegeben, bleiben aber für Historie, Kopieren, Versionieren und eine mögliche Reaktivierung unverändert erhalten.</p>
     </div>
+
+    <?php if ($repairGroups): ?>
+        <div class="uk-card uk-card-default uk-card-body w-card uk-margin-top">
+            <h2 class="w-card-title">Exakte Reparaturen nach Angebot</h2>
+            <p class="w-muted">Diese Fälle sind anhand des gespeicherten Angebotsstands eindeutig. Die Oberfläche bleibt ausschließlich lesend; Reparaturen werden kontrolliert je Angebot über das CLI-Werkzeug ausgeführt.</p>
+            <div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small">
+                <thead><tr><th>Angebot</th><th>Reparaturart</th><th>Änderungsumfang</th><th class="uk-text-right">Positionen</th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($repairGroups as $group): ?>
+                    <?php $groupOfferId = (int)($group['offer_id'] ?? 0); ?>
+                    <?php $offerDetail = is_array($offerDetails[$groupOfferId] ?? null) ? $offerDetails[$groupOfferId] : []; ?>
+                    <?php
+                    $offerStatus = trim((string)($offerDetail['status'] ?? ''));
+                    $offerDateRaw = substr(trim((string)($offerDetail['offer_date'] ?? '')), 0, 10);
+                    $offerDateDisplay = '—';
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $offerDateRaw)) {
+                        $offerDateValue = \DateTimeImmutable::createFromFormat('!Y-m-d', $offerDateRaw);
+                        $offerDateErrors = \DateTimeImmutable::getLastErrors();
+                        if ($offerDateValue !== false && ($offerDateErrors === false || ($offerDateErrors['warning_count'] === 0 && $offerDateErrors['error_count'] === 0))) {
+                            $offerDateDisplay = $offerDateValue->format('d.m.Y');
+                        }
+                    }
+                    ?>
+                    <?php foreach (is_array($group['codes'] ?? null) ? $group['codes'] : [] as $codeGroup): ?>
+                        <?php $code = (string)($codeGroup['code'] ?? ''); ?>
+                        <tr>
+                            <td>
+                                <strong><?= e(trim((string)($offerDetail['offer_number'] ?? '')) ?: ('#'.$groupOfferId)) ?></strong>
+                                <div class="w-small"><?= e(trim((string)($offerDetail['customer_name'] ?? '')) ?: 'Unternehmen nicht verfügbar') ?></div>
+                                <?php if (trim((string)($offerDetail['title'] ?? '')) !== ''): ?><div class="w-small w-muted"><?= e((string)$offerDetail['title']) ?></div><?php endif ?>
+                                <div class="uk-margin-small-top"><?php if ($offerStatus !== ''): ?><?= \App\Views\OfferStatusRenderer::badge($offerStatus, $offerStatusLabels) ?><?php else: ?><span class="uk-label w-badge-inactive">Status unbekannt</span><?php endif ?> <span class="w-small w-muted">vom <?= e($offerDateDisplay) ?></span></div>
+                                <div class="w-small w-muted">Interne ID #<?= $groupOfferId ?></div>
+                                <a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="/system/offers/show?id=<?= $groupOfferId ?>" target="_blank" rel="noopener noreferrer">Angebot öffnen</a>
+                            </td>
+                            <td><?= e($repairLabels[$code] ?? $code) ?><br><code><?= e($code) ?></code></td>
+                            <td><?= e($repairGuidance[$code] ?? 'Der gespeicherte Angebotsstand bestimmt die Änderung eindeutig.') ?></td>
+                            <td class="uk-text-right"><?= (int)($codeGroup['affected_line_count'] ?? 0) ?></td>
+                            <td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/system/system/offer-freight-snapshot-check?run=1&amp;offer_id=<?= $groupOfferId ?>">Einzelprüfung</a></td>
+                        </tr>
+                    <?php endforeach ?>
+                <?php endforeach ?>
+                </tbody>
+            </table></div>
+        </div>
+    <?php endif ?>
 
     <?php if (!empty($report['issue_counts'])): ?>
         <div class="uk-card uk-card-default uk-card-body w-card uk-margin-top">

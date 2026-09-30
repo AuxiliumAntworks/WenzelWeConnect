@@ -11,4 +11,4 @@ CREATE TABLE tenant_offer_status_audit (
  INDEX(tenant_id,offer_id,id),
  FOREIGN KEY(tenant_id,offer_id) REFERENCES offers(tenant_id,id) ON DELETE RESTRICT,
  FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

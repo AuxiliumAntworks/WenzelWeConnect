@@ -105,6 +105,42 @@
     }
     return Promise.resolve(direct);
   }
+  var contactFields=['salutation','title','first_name','last_name','position','department','email','phone','mobile'];
+  document.addEventListener('click',async function(ev){
+    var btn=ev.target.closest('[data-signature-ai]'); if(!btn || btn.disabled){return;}
+    var block=btn.closest('.js-contact-signature-parser'), form=btn.closest('form'); if(!block || !form){return;}
+    var source=block.querySelector('[data-signature-source]'), status=block.querySelector('[data-signature-status]');
+    var abort=new AbortController(), timeout;
+    function message(text,warn){if(status){status.textContent=text;status.className='w-small '+(warn?'w-signature-parser-warn':'w-muted');}}
+    btn.disabled=true; block.setAttribute('aria-busy','true');
+    try{
+      var text=await readSignatureText(source);
+      if(!text.trim() || Array.from(text).length>12000){throw new Error('Bitte eine Signatur oder einen Text mit höchstens 12.000 Zeichen einfügen.');}
+      var csrf=form.querySelector('[name="_csrf"]');
+      if(!csrf){throw new Error('Bitte die Seite neu laden und erneut versuchen.');}
+      var initial={}; contactFields.forEach(function(name){var field=form.querySelector('[name="'+name+'"]');if(field){initial[name]=field.value;}});
+      message('Kontaktdaten werden mit OpenAI erkannt …',false);
+      timeout=setTimeout(function(){abort.abort();},30000);
+      var response=await fetch(btn.getAttribute('data-signature-endpoint'),{
+        method:'POST',credentials:'same-origin',signal:abort.signal,
+        headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+        body:new URLSearchParams({_csrf:csrf.value,text:text}).toString()
+      });
+      var result;
+      try{result=await response.json();}catch(error){throw new Error('Die Erkennung ist nicht verfügbar. Bitte die Seite neu laden oder lokal auslesen.');}
+      if(!response.ok || !result.ok){throw new Error(result.error || 'Die Erkennung ist derzeit nicht verfügbar.');}
+      if(await readSignatureText(source)!==text){throw new Error('Der eingefügte Text wurde inzwischen geändert. Bitte die Erkennung erneut starten.');}
+      var count=0;
+      contactFields.forEach(function(name){
+        var field=form.querySelector('[name="'+name+'"]'), value=result.fields && result.fields[name];
+        if(field && initial[name]==='' && field.value==='' && typeof value==='string' && setField(form,name,value)){count++;}
+      });
+      message(count ? count+' leere Feld(er) ergänzt. Bitte prüfen und anschließend speichern.' : 'Keine leeren Felder konnten eindeutig ergänzt werden. Bitte den Text und die Kontaktfelder prüfen.',!count);
+      var salutation=form.querySelector('[name="salutation"]');
+      if(salutation && !salutation.value && status){status.textContent+=' Bitte die Anrede manuell auswählen.';}
+    }catch(error){message(error.name==='AbortError'?'OpenAI antwortet nicht rechtzeitig. Bitte später erneut versuchen oder lokal auslesen.':error.message,true);}
+    finally{clearTimeout(timeout);btn.disabled=false;block.removeAttribute('aria-busy');}
+  });
   document.addEventListener('click',function(ev){
     var btn=ev.target.closest('[data-signature-parse]'); if(!btn){return;}
     var block=btn.closest('.js-contact-signature-parser'); var form=btn.closest('form'); if(!block||!form){return;}

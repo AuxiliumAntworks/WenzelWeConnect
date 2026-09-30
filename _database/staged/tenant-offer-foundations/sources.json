@@ -1,0 +1,88 @@
+{
+  "sources": {
+    "tools/local-test/tenant-workspace.sql": {
+      "sha256": "7e7e776d3ec4b70c73d69e2476fc7eae7e40ab60e59a4ce41603e9ae43841365",
+      "tables": [
+        "tenant_workspace_releases"
+      ]
+    },
+    "tools/local-test/tenant-offer-scopes.sql": {
+      "sha256": "df0ce449cb61a1507635b430b36b62f9fcdb7414dc2314abd4630e6f35c3eb86",
+      "tables": [
+        "tenant_offer_assignments",
+        "tenant_offer_creators"
+      ]
+    },
+    "tools/local-test/tenant-customer-relations.sql": {
+      "sha256": "2d596604192eed8fe90b362a4d46ade06e7d07bfd189719eb73455e2ff13a2cb",
+      "tables": [
+        "tenant_internal_contacts"
+      ]
+    },
+    "tools/local-test/tenant-offer-resources.sql": {
+      "sha256": "a39cb6b88f536d7df14843688c56db46ef8ccd8aa186976d9f1883015b9615b9",
+      "tables": [
+        "tenant_offer_resources",
+        "tenant_offer_resource_grants",
+        "tenant_offer_workflow_audit"
+      ]
+    },
+    "tools/local-test/tenant-offer-status.sql": {
+      "sha256": "bfeb489e15076816efc5bbf9e34a41a9aef0932d95f86bbfa4772aabb90c223d",
+      "tables": [
+        "tenant_offer_status_audit"
+      ]
+    },
+    "tools/local-test/tenant-operation-settings.sql": {
+      "sha256": "01ac52ced5ca7063a5d42e8f4791ec15dce1f50bcd952b83e6dabeaf41b69f91",
+      "tables": [
+        "tenant_operation_primary",
+        "tenant_operation_permissions",
+        "tenant_mail_settings",
+        "tenant_number_ranges",
+        "tenant_number_reservations",
+        "tenant_operation_audit"
+      ]
+    },
+    "tools/local-test/tenant-mail-m365-connections.sql": {
+      "sha256": "682804eb403126675bbb19a54f50f86fdaff550e0dc241e8013eafc92e51ac58",
+      "tables": [
+        "tenant_mail_m365_connections"
+      ]
+    }
+  },
+  "tables": [
+    "tenant_workspace_releases",
+    "tenant_offer_assignments",
+    "tenant_offer_creators",
+    "tenant_internal_contacts",
+    "tenant_offer_resources",
+    "tenant_offer_resource_grants",
+    "tenant_offer_workflow_audit",
+    "tenant_offer_status_audit",
+    "tenant_operation_primary",
+    "tenant_operation_permissions",
+    "tenant_mail_settings",
+    "tenant_mail_m365_connections",
+    "tenant_number_ranges",
+    "tenant_number_reservations",
+    "tenant_operation_audit"
+  ],
+  "additional_ddl": [
+    "ALTER TABLE offers ADD tenant_status_revision INT UNSIGNED NOT NULL DEFAULT 0;"
+  ],
+  "production_differences": {
+    "production-differences/01_utf8mb4_general_ci.sql": {
+      "sha256": "8c0ad5ea2692e270c0bc33f95df722e0bea40ac4090968ef5c2cccc02daf5272",
+      "precondition": "six named tables exist and contain zero rows"
+    },
+    "production-differences/02_tenant_mail_m365_connections.sql": {
+      "sha256": "c9d5453ac95682e07fa5950b0068e4481e8721da871078128a0d1187f2a16e39",
+      "precondition": "table tenant_mail_m365_connections does not exist"
+    }
+  },
+  "package": {
+    "file": "offer_foundations_01_schema.sql",
+    "sha256": "9e55028211146234251c9984997f1ed657e6a8f160fd0d4959f527bbfd9e827d"
+  }
+}

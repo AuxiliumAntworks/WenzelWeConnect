@@ -67,7 +67,9 @@ use App\Views\OfferContactCardRenderer;
 
 
 
-    $offerInternalNoteText = trim(editorjs_plain_text((string)($o['internal_note'] ?? '')));
+    require __DIR__.'/ai-note-display.php';
+
+    $offerInternalNoteText = trim(editorjs_plain_text(\App\Services\MailOfferNoteService::normalize((string)($o['internal_note'] ?? ''))));
     if ($offerInternalNoteText !== '') {
         $offerInternalNoteUpdated = $fmtDateTime($o['updated_at'] ?? '');
         $offerInternalNoteJson = json_encode($offerInternalNoteText, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);

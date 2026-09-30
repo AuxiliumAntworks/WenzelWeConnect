@@ -1,0 +1,9 @@
+{
+  "tools/local-test/tenant-offer-delivery.sql": "996b788b8f2b32ab72ff8df8dcb16caaa0ba2f0e069cca5e140c7602eccd3025",
+  "tools/local-test/tenant-offer-delivery-reconciliation.sql": "14c276b52568cac95eac774d34a2f6c710ef9fa08a29902e605c59c6401c7265",
+  "tools/local-test/tenant-offer-customer-links.sql": "4ceba1e6b137c6b998bccf876fc25810deb34733da1ea17ec6e220b45a432654",
+  "tools/local-test/tenant-offer-customer-link-deliveries.sql": "de21f415fdcf790964bc3429943a782b88ae2776b09fdab1c90746d2ce6ce951",
+  "tools/local-test/tenant-offer-internal-deliveries.sql": "0759f2ec1ef9f9ff6272e2605e7c6e14579f95c2ac25368a32c7d4053244946f",
+  "tools/local-test/tenant-offer-approval-notifications.sql": "488837608fc594882092136e3524b1b6a5c4313d60a9cb43342150b1f7f76fbf",
+  "tools/local-test/tenant-offer-sent-followups.sql": "1310cbf27710030bebd5759aa22ac21d3bb3bdffe21e88f5db6ab12ea7d43c3c"
+}

@@ -2,6 +2,23 @@
 
 Stand: 2026-09-10
 
+## OpenAI-Verbrauchsanzeige im KI-Protokoll, 29.09.2026
+
+- `https://platform.openai.com/usage`: ausschließlich anklickbarer Link im KI-Protokoll; keine automatische Abfrage, eingebettete Ressource oder Übertragung des Protokolls, eines Schlüssels oder Verwendungszwecks. Anzeige erfolgt im angemeldeten OpenAI-Konto. Fachliche Zwecke werden lokal anhand der gespeicherten Funktion angezeigt.
+
+## OpenAI-Organisationskosten, 29.09.2026
+
+- `https://api.openai.com/v1/organization/costs`: serverseitiger HTTPS-GET aus `OpenAiCreditService` beim Aufruf der geschützten KI-Einstellungen, höchstens nach Ablauf des zehnminütigen Erfolgs-/Fehlercaches. Tages-Buckets über alle Seiten; keine Projektfilter.
+- Daten: Beginn des Kostenzeitraums, Bucketbreite, Seitenlimit und ggf. Pagination-Cursor; kein zusätzlicher `end_time`-Parameter; separater `OPENAI_ADMIN_API_KEY` ausschließlich im serverseitigen Authorization-Header. Keine Kontakt-, Kunden- oder Mandantendaten, keine direkten Browseraufrufe oder zusätzliche CSP-Freigabe.
+- Antwort: tatsächliche Organisationskosten; lokale Berechnung aus `OPENAI_PREPAID_INITIAL_CREDIT` und `OPENAI_CREDIT_START_DATE`. Timeouts, begrenzte Antwortgröße, keine Redirects. Betrieb, Schlüsseltrennung, Dateicache und Grenzen der Saldoanzeige: `_manual/06-integrationen.md`.
+
+## OpenAI-Kontakterkennung, 29.09.2026
+
+- `https://api.openai.com/v1/responses`: optionaler serverseitiger HTTPS-POST aus `ContactSignatureAiService`; ausgelöst ausschließlich durch **Mit OpenAI erkennen** beim Anlegen eines Kunden-Ansprechpartners. Aktivierung, Projekt-API-Key und Modell über `CONTACT_SIGNATURE_AI_ENABLED`, `CONTACT_SIGNATURE_OPENAI_API_KEY`, `CONTACT_SIGNATURE_OPENAI_MODEL` in der `.env`.
+- Daten: ausschließlich eingefügter Signatur-/Freitext, Extraktionsanweisung und Feldschema; keine Datenbankabfrage, automatischen Firmenzuordnungen, Websuche oder externen Browser-Assets. `store: false`, keine Inhaltsprotokollierung in WeConnect. Die OpenAI-Aufbewahrung für Missbrauchskontrollen bleibt davon unabhängig; siehe `_manual/06-integrationen.md`.
+- Lokal-Alternative: bestehender Button **Kontaktdaten aus Signatur auslesen** sowie manuelle Eingabe bleiben ohne API nutzbar.
+- Die Seite `/system/settings/ai` verwaltet Zugang und Regeln. `https://platform.openai.com/settings/organization/billing/overview` und `https://developers.openai.com/api/docs/guides/your-data` sind ausschließlich anklickbare Informationslinks; keine serverseitigen Abfragen, eingebetteten Ressourcen oder Übertragung des API-Keys an diese Links. Ein automatischer Guthabenabruf ist nicht eingerichtet.
+
 ## Signatur-Kontaktseite, 16.09.2026
 
 - `https://signatur.wenzel-logistics.com`: eigene öffentliche Subdomain derselben WeConnect-Installation, Document Root `public/signatur`. Keine externe API und keine Weitergabe an Drittanbieter; direkte Nutzung der lokalen Datenbank und Portraitdateien. Auslöser ist das Öffnen eines Signatur-Kontaktlinks.
@@ -43,8 +60,8 @@ in dieser Datei mit Zweck, Ausloeser und Lokal-Alternative dokumentiert werden.
 | OSRM `https://router.project-osrm.org` | `app/Services/IntermodalRoutingService.php`, `app/Http/Controller/RouteDistanceController.php`, `app/Services/RouteDistanceService.php` | Strassenrouting und Distanzen | Routenberechnung | Eigener OSRM-Server moeglich; konfigurierbar ueber `ROUTE_OSRM_BASE_URL`, `OSRM_BASE_URL` bzw. `intermodal_osrm_base_url`. |
 | Overpass API `https://overpass-api.de/api/interpreter` | `app/Services/IntermodalMapService.php` (`pdfRailOverpassFetch`, `overpassUrl`) | Bahnnetz-Vorschläge in der Streckenverwaltung; keine automatische Bahn-Neuberechnung im Angebot/PDF | Benutzeraktionen „Strecke automatisch ermitteln“ / „Verlauf aus Bahnnetz vorschlagen“ | Der öffentliche Server begrenzt die Rate stark (HTTP 429/504); Ausfälle werden jetzt als solche gemeldet. Konfigurierbar über `intermodal_overpass_url` – für den Betrieb einen weniger ausgelasteten Mirror (z. B. `https://overpass.kumi.systems/api/interpreter`, `https://overpass.private.coffee/api/interpreter`) oder eine eigene Instanz eintragen. |
 | Bahn-Router (OSRM-kompatibel, optional) | `app/Services/IntermodalRoutingService.php` (`railRoute`) | Optionales zweites Streckenvorschlagsverfahren in der Streckenverwaltung; keine automatische Bahn-Neuberechnung im Angebot/PDF | Benutzeraktion „Verlauf über Bahn-Router laden“ – nur wenn konfiguriert | **Standardmäßig aus** (`intermodal_rail_router_url` leer): `signal.eu.org` ist unzuverlässig erreichbar. Der Verlauf wird über das OpenStreetMap-/OpenRailwayMap-Schienennetz (Overpass) ermittelt. Für ein zweites Verfahren eine eigene OSRM-Rail-/OpenRailRouting-Instanz unter `intermodal_rail_router_url` (und `intermodal_rail_router_profile`) hinterlegen. |
-| Microsoft Login `https://login.microsoftonline.com/...` | `public/index.php` | OAuth fuer Microsoft 365 | Kalender/Mail/Profile verbinden | Fachlich extern erforderlich. |
-| Microsoft Graph `https://graph.microsoft.com/v1.0/...` | `public/index.php` | Mailversand, Kalender, Profilfoto, Shared Mailboxes | Microsoft-365-Funktionen | Fachlich extern erforderlich. |
+| Microsoft Login `https://login.microsoftonline.com/...` | `app/Http/Controller/TenantM365ConnectionController.php`, bestehende Microsoft-Controller | OAuth fuer Microsoft 365 | Mandantenmail, Kalender/Mail/Profile verbinden | Mandantenmail verwendet als Redirect `https://<entry_domain>/system/settings/tenant-operations/oauth/callback`; Entra muss jede verwendete Mandantendomain ausdrücklich kennen. |
+| Microsoft Graph `https://graph.microsoft.com/v1.0/...` | `app/Tenancy/TenantM365Connection.php`, `app/Services/GraphMailTransport.php`, bestehende Microsoft-Dienste | Mailversand, Kalender, Profilfoto, Shared Mailboxes | Microsoft-365-Funktionen | Mandantenmail nutzt nur den eigenen verschlüsselten Verbindungsdatensatz; kein globaler Fallback. |
 | VIES `https://ec.europa.eu/taxation_customs/vies/services/checkVatService` | `public/index.php`, `app/Services/ShippingnetCompanyImportService.php` | UID-/USt-Pruefung | UID-Pruefung, Firmenimport | Fachlich extern erforderlich; Ergebnisse werden im System dokumentiert/gecacht. |
 | HMRC VAT API `https://api.service.hmrc.gov.uk` / `https://test-api.service.hmrc.gov.uk` | `public/index.php` | UK-UID-/VAT-Pruefung | UID-Pruefung fuer GB/UK | Fachlich extern erforderlich. Test-Endpoint nur fuer Nicht-Produktion. |
 | EZB `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml` | `public/admin/index.php`, `public/index.php` | Tageskurse | Kursimport/-aktualisierung | Manuelle Pflege oder eigener Mirror moeglich. |
@@ -126,3 +143,10 @@ Die vorhandenen Bahn-Router- und Overpass-Endpunkte werden durch „Strecke auto
 ## GlobalMind-Mandantendomain, 21.09.2026
 
 `https://weconnect.global-mind.at` ist die eigene GlobalMind-Zugangsadresse derselben WeConnect-Installation. Auslöser sind spätere Benutzer- und Kundenlinkaufrufe; keine neue externe API oder eingebettete Drittanbieterressource. Cloudflare-DNS besteht bereits, gemeinsamer Server/Document Root vom Betreiber bestätigt. Lokal dient ausschließlich `http://127.0.0.1:8088` der synthetischen Wenzel-Vorschau. Domainzuordnung mit Einrichtungssperre vorbereitet; keine produktive Freigabe und keine Infrastrukturänderung durch Codex. Details in `_manual/32-mandantendomains.md`.
+
+
+## OpenAI-Lademittelimport, 29.09.2026
+
+- `https://api.openai.com/v1/responses`: zusätzlicher optionaler HTTPS-POST aus `OfferLoadingImportAiService`, ausschließlich nach **Mit KI erkennen** im Lademittelimport der Angebotsbausteinseite.
+- Daten: eingefügter Mailtext, Lademittelcodes/-bezeichnungen, Name und postalische Adressen des Angebotskunden, Extraktionsanweisung und JSON-Schema. Kein Versand von Kontaktpersonen, Preisen oder internen Notizen; keine Websuche. Kundenkontext stammt serverseitig aus dem gewählten Angebot.
+- Gemeinsame KI-Aktivierung, Modell und Projekt-Key aus `AiSettingsService`; `store: false`, keine Inhaltsprotokollierung, keine neuen externen Runtime-URLs. Limits und Bereitstellung siehe `_manual/06-integrationen.md`, Bedienung `_manual/26-angebote-nach-typ.md`.

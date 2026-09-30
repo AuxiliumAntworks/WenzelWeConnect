@@ -2,8 +2,10 @@
 // Runs inside the isolated offer-workflow database and reuses its immutable approved PDF fixture.
 $domainColumn=$pdo->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='app_tenants' AND column_name='entry_domain'")->fetchColumn();
 if(!(int)$domainColumn)foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-domains.sql')) as $sql)$pdo->exec($sql);
-foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-customer-links.sql')) as $sql)$pdo->exec($sql);
-foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-customer-link-deliveries.sql')) as $sql)$pdo->exec($sql);
+if (!defined('TENANT_OFFER_RELEASE_PACKAGE_TEST') || !TENANT_OFFER_RELEASE_PACKAGE_TEST) {
+    foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-customer-links.sql')) as $sql)$pdo->exec($sql);
+    foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-customer-link-deliveries.sql')) as $sql)$pdo->exec($sql);
+}
 $pdo->exec("CREATE TABLE customer_contacts(id INT UNSIGNED PRIMARY KEY,customer_id INT UNSIGNED NOT NULL,first_name VARCHAR(100),last_name VARCHAR(100),email VARCHAR(254),status VARCHAR(20)) ENGINE=InnoDB");
 $pdo->exec("INSERT INTO customer_contacts VALUES(21,1,'Synthetic','Recipient','recipient@example.invalid','active'),(22,2,'Foreign','Recipient','foreign@example.invalid','active')");
 $pdo->prepare("INSERT INTO tenant_role_action_permissions VALUES(?,1,'offers','action.offers.link.send',1)")->execute([$w]);

@@ -23,8 +23,10 @@ final class SpotPriceRequestService
             'Kunde: '.$customerLabel,
             'Angebot: '.$offerLabel,
             'Art: '.$typeLabel,
+            'Gewünschte Preisart: '.SpotPriceResponseService::requestedLabel($payload),
             $routeLabel !== '' ? 'Relation: '.$routeLabel : '',
             \App\Services\SpotPriceRequestService::dateLabel($payload) !== '' ? 'Ladedatum: '.\App\Services\SpotPriceRequestService::dateLabel($payload) : '',
+            self::addressScheduleSummary($payload),
         ], static fn($v) => trim((string)$v) !== '')));
         $userName = (string)($user['name'] ?? $user['username'] ?? '');
         $userEmail = (string)($user['email'] ?? '');
@@ -221,6 +223,7 @@ final class SpotPriceRequestService
             'country' => $country !== '' ? $country : $defaultCountry,
             'zip' => $zip,
             'city' => $city,
+            'loading_schedule_hint' => trim((string)($stop['loading_schedule_hint'] ?? '')),
         ];
     }
 
@@ -303,14 +306,35 @@ final class SpotPriceRequestService
         foreach ($stops as $stop) {
             if (!is_array($stop)) { continue; }
             $label = \App\Services\SpotPriceRequestService::stopLabel($stop, $countryOptions);
+            $schedule = trim((string)($stop['loading_schedule_hint'] ?? ''));
+            if ($label !== '' && $schedule !== '') { $label .= "\nLade- / Entladezeiten:\n".$schedule; }
             if ($label !== '') { $labels[] = (count($stops) > 1 ? (count($labels)+1).'. ' : '').$label; }
         }
         return implode($separator, $labels);
     }
 
+    public static function addressScheduleSummary(array $payload): string {
+        $lines = [];
+        $relations = self::formRelations($payload, (string)($payload['type'] ?? 'ltl'));
+        foreach ($relations as $index => $relation) {
+            foreach (['sender'=>'Ladezeiten', 'recipient'=>'Entladezeiten'] as $side => $label) {
+                foreach (self::relationStops($relation, $side) as $stop) {
+                    $hint = trim((string)($stop['loading_schedule_hint'] ?? ''));
+                    if ($hint !== '') {
+                        $lines[] = 'Relation '.($index + 1).' · '.$label.' · '.self::stopLabel($stop, [])."\n".$hint;
+                    }
+                }
+            }
+        }
+        return implode("\n\n", $lines);
+    }
+
     public static function customerMasterAddresses(PDO $pdo, int $customerId): array {
         if ($customerId <= 0) { return []; }
         $items = \App\Services\RouteAddressService::addressSearchItems($pdo, '', $customerId, 60);
+        $scheduleHints = OfferAddressScheduleService::hints($pdo, $customerId, array_map(
+            static fn(array $item): array => ['id'=>(int)($item['customer_address_id'] ?? 0)], $items
+        ));
         $addresses = [];
         foreach ($items as $item) {
             if (!is_array($item)) { continue; }
@@ -327,6 +351,7 @@ final class SpotPriceRequestService
                 'label' => trim((string)($item['display'] ?? $item['address_label'] ?? 'Kundenstammdaten')),
                 'subline' => trim((string)($item['subline'] ?? '')),
                 'type_label' => trim((string)($item['type_label'] ?? '')),
+                'loading_schedule_hint' => (string)($scheduleHints[(int)($item['customer_address_id'] ?? 0)] ?? ''),
                 'address_quality_status' => trim((string)($item['address_quality_status'] ?? '')),
                 'address_quality_warning' => trim((string)($item['address_quality_warning'] ?? '')),
             ];
@@ -522,6 +547,7 @@ final class SpotPriceRequestService
         $type = \App\Services\SpotPriceRequestService::typeNormalize($type);
         $payload = [
             'type' => $type,
+            'requested_price_mode' => isset($_POST['spot_request_price_mode']) ? SpotPriceResponseService::requestedMode($_POST) : (string)($dataJson['requested_price_mode'] ?? ''),
             'loading_date_from' => trim((string)($_POST['spot_request_loading_date_from'] ?? '')),
             'loading_date_to' => trim((string)($_POST['spot_request_loading_date_to'] ?? '')),
             'transit_time' => trim((string)($_POST['spot_request_transit_time'] ?? '')),
@@ -663,7 +689,8 @@ final class SpotPriceRequestService
         if ($requestId <= 0 || $userId <= 0) { throw new RuntimeException('Antwort konnte keinem User zugeordnet werden.'); }
         $statuses = \App\Services\SpotPriceRequestService::responseStatuses();
         if (!isset($statuses[$status])) { $status = 'pending'; }
-        if ($status === 'pending' && ($price !== '' || $note !== '')) { $status = 'answered'; }
+        $positionDraft = ($payload['response_price_mode'] ?? '') === 'positions' && !self::payloadPricesComplete($payload);
+        if ($status === 'pending' && !$positionDraft && ($price !== '' || $note !== '')) { $status = 'answered'; }
         $json = $payload ? json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) : null;
         $responded = ($status !== 'pending' || $price !== '' || $note !== '');
         \App\Services\SpotPriceRequestService::insertDispatcher($pdo, $requestId, $userId);

@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
-import runpy,re,html
+import re,html,os,http.cookiejar,urllib.error,urllib.parse,urllib.request
 from pathlib import Path
-s=runpy.run_path(str(Path(__file__).with_name('local_web_smoke_test.py')))
-get=s['get'];root=s['root'];path='/system/settings/tenant-operations'
+root=Path('/private/tmp')/f'weconnect-web-{os.getuid()}';assert root.is_dir() and not root.is_symlink() and root.stat().st_uid==os.getuid();assert (root/'instance-marker').read_text().strip()=='weconnect-local-web-synthetic-only-v1'
+base='http://127.0.0.1:8088';jar=http.cookiejar.CookieJar();opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+def get(path,data=None):
+    req=urllib.request.Request(base+path,data=urllib.parse.urlencode(data).encode() if data is not None else None)
+    try:
+        with opener.open(req,timeout=30) as r:return r.status,dict(r.headers),r.read().decode('utf-8','replace'),r.url
+    except urllib.error.HTTPError as r:return r.code,dict(r.headers),r.read().decode('utf-8','replace'),r.url
+status,_,login,_=get('/system/login/');assert status==200
+csrf=re.search(r'name="_csrf"[^>]*value="([^"]+)"',login).group(1);password=re.search(r'^Passwort: (.+)$',(root/'ACCESS.txt').read_text(),re.M).group(1)
+status,_,_,url=get('/system/login/',{'_csrf':csrf,'login':'local-admin','password':password});assert status==200 and '/system/login' not in url
+path='/system/settings/tenant-operations'
 def inputs(markup):
-    data={html.unescape(k):html.unescape(v) for k,v in re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"',markup) if k!='clear_password'}
+    data={html.unescape(k):html.unescape(v) for k,v in re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"',markup) if k not in ['clear_password','clear_m365_client_secret']}
     for name,options in re.findall(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>',markup,re.S):data[html.unescape(name)]=html.unescape(re.search(r'<option value="([^"]+)" selected',options).group(1))
     return data
 def form(tenant,area):
@@ -30,6 +39,7 @@ for area,key,new in [('mail','values[from_name]','Lokaler <Mandant>'),('numberin
     finally:
         fresh,_=form(2,area);fresh[key]=original[key];save,_,_=preview(fresh);assert get(path,save)[0]==200
 mail,page=form(2,'mail');copy={k:mail[k] for k in ['_csrf','context','signature']};copy['operation']='copy'
+assert 'Microsoft 365 verbinden' in page and 'tenant-operations/oauth/callback' in page and 'Neues Microsoft Client Secret' in page
 _,_,page=preview(copy);assert 'Zugangsdaten und OAuth-Verbindungen werden nicht übernommen' in page
 assert 'wird entfernt' in page
 numbers,_=form(2,'numbering');bad=dict(numbers);bad['values[offers][next_value]']='1';assert get(path,bad)[0]==422

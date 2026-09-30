@@ -1,0 +1,128 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+const {chromium} = require('playwright');
+const root = path.resolve(__dirname, '..');
+(async () => {
+  const html = execFileSync('php', ['tests/support/ai_settings_page.php'], {cwd: root, encoding: 'utf8'});
+  const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
+  try {
+    const page = await browser.newPage(); const errors = []; page.on('pageerror', error => errors.push(error.message));
+    let posted;
+    async function serve(route) {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/system/settings/ai') {
+        if (route.request().method() === 'POST') posted = new URLSearchParams(route.request().postData());
+        return route.fulfill({contentType:'text/html', body:html});
+      }
+      const asset = path.join(root, 'public', url.pathname);
+      return fs.existsSync(asset) && fs.statSync(asset).isFile() ? route.fulfill({path:asset}) : route.abort();
+    }
+    await page.route('**/*', serve);
+    const signature = page.locator('[data-ai-recognition="contact_signature"]');
+    const loading = page.locator('[data-ai-recognition="offer_loading"]');
+    for (const width of [1440,390]) {
+      await page.setViewportSize({width,height:1000});
+      await page.goto('http://ai-settings.test/system/settings/ai');
+      assert.equal(await page.getByRole('heading', {name:'KI-Einstellungen',exact:true}).count(), 1);
+      assert.equal(await page.locator('[name="api_key"]').inputValue(), '');
+      assert.equal(await signature.isVisible(),true); assert.equal(await loading.isVisible(),false);
+      assert.equal(await page.locator('textarea:visible').count(),1,'Only the current instruction should be exposed initially');
+      const credit = page.getByRole('table', {name:'OpenAI API-Guthaben'});
+      assert.match(await credit.innerText(), /19\.9993/);
+      const editor = signature.locator('[data-ai-editable-instructions]');
+      assert.equal(await editor.isEditable(), true);
+      assert.match(await editor.inputValue(), /Anna = frau/);
+      await editor.fill('UNSAVED SIGNATURE');
+      await page.getByRole('tab',{name:'Lademittelerkennung'}).click();
+      assert.equal(await signature.isVisible(),false); assert.equal(await loading.isVisible(),true);
+      await page.getByRole('tab',{name:'Lademittelerkennung'}).press('ArrowLeft');
+      assert.equal(await editor.inputValue(),'UNSAVED SIGNATURE','Switching tabs must preserve edits');
+      const history = signature.locator('[data-ai-version-history]');
+      await history.locator('summary').click();
+      await history.locator('[data-ai-version-select]').selectOption('2');
+      assert.match(await history.locator('[data-ai-version-preview]').inputValue(), /FIKTIVE VERSION/);
+      assert.match(await history.locator('[data-ai-version-options]').textContent(), /Vornamen vorschlagen: Nein/);
+      assert.equal(await editor.inputValue(),'UNSAVED SIGNATURE','Viewing history must not replace editor');
+      await history.getByRole('button',{name:'Als Vorlage bearbeiten',exact:true}).click();
+      assert.equal(await history.getAttribute('open'),null);
+      assert.match(await signature.locator('[data-ai-editor-status]').textContent(),/Version 2.*noch nicht gespeichert/);
+      assert.equal(await signature.locator('[name="recognitions[contact_signature][additional_instructions]"]').inputValue(),'FIKTIVE VERSION: Titel ausschreiben.');
+      assert.equal(await signature.locator('[name="recognitions[contact_signature][infer_salutation]"]').isChecked(),false);
+      assert.match(await editor.inputValue(),/nicht aus dem Namen ableiten/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1));
+      await page.screenshot({path:'/private/tmp/weconnect-ai-settings-'+width+'.png', fullPage:true});
+      await page.goto('http://ai-settings.test/system/settings/ai#ai-recognition-offer_loading');
+      assert.equal(await loading.isVisible(),true,'Existing anchor must open loading tab');
+      assert.equal(await signature.isVisible(),false);
+      assert.equal(await loading.locator('[data-ai-version-history]').getAttribute('open'),null,'Main instruction is the default focus');
+      await page.screenshot({path:'/private/tmp/weconnect-ai-settings-loading-'+width+'.png',fullPage:true});
+      await page.getByRole('tab',{name:'Angebot aus Mail'}).click();
+      const mail=page.locator('[data-ai-recognition="mail_offer"]');
+      await mail.locator('[data-ai-service-definitions] summary').click();
+      assert.match(await mail.locator('[name="recognitions[mail_offer][definition_ftl]"]').inputValue(),/maximal 24 t Nutzlast/);
+      assert.equal(await mail.locator('[data-ai-definition]:visible').count(),5);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1));
+      await page.screenshot({path:'/private/tmp/weconnect-ai-mail-definitions-'+width+'.png',fullPage:true});
+
+    }
+    await page.getByRole('tab',{name:'Signaturerkennung'}).click();
+    await signature.locator('[data-ai-options] summary').click();
+    await signature.locator('[name="recognitions[contact_signature][infer_salutation]"]').uncheck();
+    await signature.locator('[name="recognitions[contact_signature][normalize_phone]"]').uncheck();
+    await signature.locator('[name="recognitions[contact_signature][additional_instructions]"]').fill('Abteilung ohne Präfix übernehmen.');
+    await page.getByRole('tab',{name:'Lademittelerkennung'}).click();
+    await loading.locator('[data-ai-options] summary').click();
+    await loading.locator('[name="recognitions[offer_loading][additional_instructions]"]').fill('Lademeter durchgehend übernehmen.');
+    await loading.locator('[name="recognitions[offer_loading][use_customer_addresses]"]').uncheck();
+    await page.getByRole('tab',{name:'Angebot aus Mail'}).click();
+    await page.locator('[name="recognitions[mail_offer][definition_ftl]"]').fill('FTL_TEST: Tatsächliches Ladungsgewicht erfragen.');
+    await page.getByRole('tab',{name:'Lademittelerkennung'}).click();
+    await page.getByRole('button', {name:'KI-Einstellungen speichern',exact:true}).click();
+    await page.waitForLoadState();
+    assert.equal(posted.get('key_action'),'keep'); assert.equal(posted.get('api_key'),'');
+    assert.ok(posted.get('_csrf')); assert.equal(posted.get('ui_recognition'),'offer_loading');
+    assert.equal(posted.has('recognitions[contact_signature][infer_salutation]'),false);
+    assert.equal(posted.has('recognitions[contact_signature][normalize_phone]'),false);
+    assert.equal(posted.get('recognitions[contact_signature][additional_instructions]'),'Abteilung ohne Präfix übernehmen.');
+    assert.equal(posted.get('recognitions[offer_loading][additional_instructions]'),'Lademeter durchgehend übernehmen.');
+    assert.equal(posted.has('recognitions[offer_loading][use_customer_addresses]'),false);
+    assert.equal(posted.get('recognition_settings_present'),'1');
+    assert.equal(posted.get('recognitions[mail_offer][definition_ftl]'),'FTL_TEST: Tatsächliches Ladungsgewicht erfragen.');
+    await page.getByRole('tab',{name:'Signaturerkennung'}).click();
+    await signature.locator('[data-ai-editable-instructions]').fill('BEARBEITETE ANWEISUNG');
+    await signature.locator('[data-ai-version-history] summary').click();
+    await signature.locator('[name="version_names[contact_signature]"]').fill('Neue Signaturfassung');
+    await signature.getByRole('button', {name:'Als Entwurf speichern',exact:true}).click();
+    await page.waitForLoadState();
+    assert.equal(posted.get('instruction_action'),'create:contact_signature');
+    assert.equal(posted.get('version_names[contact_signature]'),'Neue Signaturfassung');
+    assert.equal(posted.get('recognitions[contact_signature][instructions]'),'BEARBEITETE ANWEISUNG');
+    await page.getByRole('tab',{name:'Signaturerkennung'}).click();
+    await signature.locator('[data-ai-version-history] summary').click();
+    await signature.locator('[data-ai-version-select]').selectOption('2');
+    await signature.getByRole('button',{name:'Diese Version aktivieren',exact:true}).click();
+    await page.waitForLoadState();
+    assert.equal(posted.get('instruction_action'),'activate:contact_signature');
+    assert.equal(posted.get('selected_versions[contact_signature]'),'2');
+    // Validation opens the correct tab and collapsed options; no unfocusable-field error.
+    await page.getByRole('tab',{name:'Signaturerkennung'}).click();
+    await signature.locator('[data-ai-options] summary').click();
+    await signature.locator('[name="recognitions[contact_signature][model]"]').fill('');
+    await signature.locator('[data-ai-options] summary').click();
+    await page.getByRole('tab',{name:'Lademittelerkennung'}).click();
+    posted = undefined;
+    await page.getByRole('button',{name:'KI-Einstellungen speichern',exact:true}).click();
+    assert.equal(posted,undefined); assert.equal(await signature.isVisible(),true);
+    assert.equal(await signature.locator('[data-ai-options]').getAttribute('open'),'');
+    assert.deepEqual(errors,[]);
+    const noJs = await browser.newContext({javaScriptEnabled:false});
+    const fallback = await noJs.newPage(); await fallback.route('**/*',serve);
+    await fallback.goto('http://ai-settings.test/system/settings/ai');
+    assert.equal(await fallback.locator('[data-ai-recognition]:visible').count(),3,'No-JS fallback must expose all recognitions');
+    await noJs.close();
+    console.log('AI settings browser: simple desktop/mobile editor, accessible tabs, deep links, retained edits, history, draft/activation payloads, hidden validation and no-JS fallback passed.');
+  } finally { await browser.close(); }
+})().catch(error => {console.error(error); process.exitCode=1;});

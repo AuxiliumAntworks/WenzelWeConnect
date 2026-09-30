@@ -65,12 +65,24 @@ $html = (new App\Views\ViewRenderer())->render('system/offer-freight-snapshot-re
         'lines_scanned'=>2,
         'lines_complete'=>0,
         'lines_with_stale_source_row_reference'=>1,
-        'lines_repairable'=>1,
+        'lines_repairable'=>2,
+        'repairable_offers'=>1,
         'lines_inactive'=>0,
         'lines_review_required'=>1,
         'matrix_tenant_assignments_pending'=>1,
         'affected_offers'=>2,
         'issue_counts'=>['saved_price_mismatch'=>1, '<script>issue</script>'=>1],
+        'repair_groups'=>[
+            [
+                'offer_id'=>12,
+                'repair_count'=>2,
+                'affected_line_count'=>2,
+                'codes'=>[
+                    ['code'=>'relink_matrix_row', 'repair_count'=>1, 'affected_line_count'=>1],
+                    ['code'=>'adopt_orphan_cell', 'repair_count'=>1, 'affected_line_count'=>1],
+                ],
+            ],
+        ],
         'review_groups'=>[
             [
                 'offer_id'=>12,
@@ -98,7 +110,7 @@ $html = (new App\Views\ViewRenderer())->render('system/offer-freight-snapshot-re
     ],
 ]);
 
-foreach (['Nur-Lese-Prüfung', 'Exakt reparierbare Positionen', 'Davon mit veraltetem Tarifzeilen-Verweis', 'Gespeicherter Preis widerspricht dem Matrixstand', 'Fachprüfung nach Angebot', 'Fachlicher Prüfschritt', 'Gespeicherten Positionspreis und Preis der zugeordneten Matrixzelle', 'Einzelprüfung', 'Technische Zuordnung', 'Abweichung', 'Andere Matrixzeile verknüpft, Zone, Preis', 'Fracht prüfen'] as $needle) {
+foreach (['Nur-Lese-Prüfung', 'Exakt reparierbare Positionen', 'Angebote mit exakt reparierbaren Positionen', 'Inaktive historische Positionen gehören zu deaktivierten Angebotsbausteinen', 'Davon mit veraltetem Tarifzeilen-Verweis', 'Exakte Reparaturen nach Angebot', 'Matrixzelle mit der eindeutig passenden Zeile neu verknüpfen', 'Verwaiste Matrixzelle in den Angebotsmatrixstand übernehmen', 'Zelle, Zone und Preis sind bereits gespeichert', 'Zone und Preis stimmen bereits', 'Gespeicherter Preis widerspricht dem Matrixstand', 'Fachprüfung nach Angebot', 'Fachlicher Prüfschritt', 'Gespeicherten Positionspreis und Preis der zugeordneten Matrixzelle', 'Einzelprüfung', 'Technische Zuordnung', 'Abweichung', 'Andere Matrixzeile verknüpft, Zone, Preis', 'Fracht prüfen'] as $needle) {
     snapshotPageAssert(str_contains($html, $needle), 'Erwarteter Seiteninhalt fehlt: '.$needle);
 }
 snapshotPageAssert(!str_contains($html, '<script>'), 'Dynamische Werte werden nicht sicher maskiert.');
@@ -124,12 +136,30 @@ $detailHtml=(new App\Views\ViewRenderer())->render('system/offer-freight-snapsho
     'offerDetails'=>[],
     'report'=>[
         'offers_scanned'=>1,'affected_offers'=>1,'active_freight_blocks'=>1,'lines_scanned'=>501,
-        'lines_complete'=>0,'lines_repairable'=>0,'lines_inactive'=>0,'lines_review_required'=>501,
+        'lines_complete'=>0,'lines_repairable'=>0,'repairable_offers'=>0,'lines_inactive'=>0,'lines_review_required'=>501,
         'matrix_tenant_assignments_pending'=>0,'issue_counts'=>['missing_saved_zone'=>501],
-        'review_groups'=>[],'issues'=>$manyIssues,
+        'repair_groups'=>[],'review_groups'=>[],'issues'=>$manyIssues,
     ],
 ]);
 snapshotPageAssert(str_contains($detailHtml,'<td>501</td>'),'Die Einzelprüfung schneidet technische Befunde ab.');
 snapshotPageAssert(!str_contains($detailHtml,'weitere Befunde sind in dieser Ansicht ausgeblendet'),'Die Einzelprüfung meldet fälschlich ausgeblendete Befunde.');
+
+// Object-only findings must never produce a green success banner.
+foreach ([
+    [0, [['code'=>'missing_matrix_snapshot','offer_id'=>166,'line_id'=>0]], false, true],
+    [1, [['code'=>'saved_price_mismatch','offer_id'=>3,'line_id'=>690], ['code'=>'missing_matrix_snapshot','offer_id'=>166,'line_id'=>0]], false, true],
+    [0, [], false, false],
+    [0, [], true, false],
+] as [$lineCount,$caseIssues,$repairCase,$warning]) {
+    $caseHtml=(new App\Views\ViewRenderer())->render('system/offer-freight-snapshot-recovery',[
+        'offerId'=>166,'error'=>'','report'=>[
+            'lines_review_required'=>$lineCount,'issues'=>$caseIssues,
+            'lines_repairable'=>$repairCase ? 1 : 0,
+        ],
+    ]);
+    snapshotPageAssert(str_contains($caseHtml,'uk-alert-warning')===$warning,'Object-level warning classification is incorrect');
+    snapshotPageAssert(str_contains($caseHtml,'Prüfung ohne offenen Befund abgeschlossen.')===(!$warning&&!$repairCase),'False successful summary for open findings');
+    if($caseIssues){snapshotPageAssert(str_contains($caseHtml,'1 Befund betrifft Angebote, Bausteine oder Matrixstände'),'Object-level findings missing from summary');}
+}
 
 echo "Offer freight snapshot recovery page: read-only route, sysadmin gate and safe technical report passed.\n";

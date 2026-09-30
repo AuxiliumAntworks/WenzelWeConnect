@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
     page_start('Baustein bearbeiten', 'Angebot #'.(int)$offerId); alert_saved();
+    if (!empty($blockData['mail_offer_analysis']['summary'])) { require __DIR__.'/mail-analysis.php'; }
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch übernommen.</div>'; }
     if (isset($_GET['spot_request_sent'])) { echo '<div class="uk-alert-success" uk-alert>Preisanfrage an die Disposition wurde gespeichert und per Mail versendet. <a href="/system/offers/price-requests/show?id='.(int)$_GET['spot_request_sent'].'">Preisanfrage öffnen</a></div>'; }
     if (isset($_GET['spot_request_error'])) { echo '<div class="uk-alert-danger" uk-alert>Preisanfrage konnte nicht gesendet werden: '.e((string)$_GET['spot_request_error']).'</div>'; }
@@ -245,7 +246,7 @@
         $spotLoadingUnitOptionsJson = json_encode($optionsHtml, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         $spotCountryOptionsJson = json_encode($countryOptionsJs, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         echo (new \App\Views\ViewRenderer())->render('offers/spot/loading-import');
-        echo '<link rel="stylesheet" href="/assets/admin/offer-loading-import.css?v=1"><script src="/assets/admin/offer-loading-import.js?v=2"></script>';
+        echo '<link rel="stylesheet" href="/assets/admin/offer-loading-import.css?v=2"><script src="/assets/admin/offer-loading-import.js?v=3"></script>';
         echo '<script src="/assets/admin/offer-spot-options.js?v=1"></script>';
         echo <<<HTML
 <script>(function(){

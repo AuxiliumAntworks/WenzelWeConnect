@@ -4,7 +4,7 @@ if ($metaHtml !== '') {
     $html .= '<p style="margin:10px 0 2px 0;font-weight:bold;">'.$metaHtml.'</p>';
 }
 if ($basisDescription !== '') {
-    $html .= '<p class="muted" style="margin:0 0 6px 0;">'.htmlspecialchars($basisDescription).'</p>';
+    $html .= '<p class="muted" style="margin:0 0 6px 0;">'.nl2br(htmlspecialchars($basisDescription)).'</p>';
 }
 $hasPlzRow = false;
 foreach ($group['zones'] as $zone) { if (trim((string)($zone['plz'] ?? '')) !== '') { $hasPlzRow = true; break; } }

@@ -16,3 +16,10 @@
   .w-loading-import { padding: 16px; }
   .js-loading-import-open { margin: 8px 0 0; }
 }
+
+.w-loading-ai-table { min-width: 960px; }
+.w-loading-ai-table input[type="number"] { min-width: 85px; }
+.w-loading-ai-table select { min-width: 160px; }
+.w-loading-ai-table input[data-ai-field="description"] { min-width: 200px; }
+.w-loading-import-address { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+@media (max-width: 640px) { .w-loading-import-address { grid-template-columns: 1fr; } }

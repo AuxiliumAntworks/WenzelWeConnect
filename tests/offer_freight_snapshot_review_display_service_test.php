@@ -19,15 +19,18 @@ $pdo->exec("INSERT INTO customers VALUES(1,'Alpha GmbH'),(2,'Beta AG')");
 $pdo->exec("INSERT INTO offers VALUES(12,1,'WEL26-00012','Linienverkehr','sent','2026-09-15'),(13,2,'WEL26-00013','Lagerlogistik','draft','2026-09-20'),(99,1,'WEL26-00099','Nicht betroffen','accepted','2026-09-01')");
 
 $details = (new App\Services\OfferFreightSnapshotReviewDisplayService($pdo))->detailsForReport([
-    'review_groups'=>[
+    'repair_groups'=>[
         ['offer_id'=>13],
+        ['offer_id'=>0],
+    ],
+    'review_groups'=>[
         ['offer_id'=>12],
         ['offer_id'=>12],
         ['offer_id'=>0],
     ],
 ]);
 
-snapshotReviewDisplayAssert(array_keys($details) === [12,13], 'Die Anzeige lädt nicht ausschließlich die betroffenen Angebote.');
+snapshotReviewDisplayAssert(array_keys($details) === [12,13], 'Die Anzeige lädt nicht ausschließlich Angebote mit Reparatur- oder Prüfbedarf.');
 snapshotReviewDisplayAssert($details[12]['offer_number'] === 'WEL26-00012', 'Die Angebotsnummer fehlt.');
 snapshotReviewDisplayAssert($details[12]['customer_name'] === 'Alpha GmbH', 'Das Unternehmen fehlt.');
 snapshotReviewDisplayAssert($details[13]['title'] === 'Lagerlogistik', 'Der Angebotstitel fehlt.');

@@ -23,3 +23,5 @@ node_modules/
 # Private runtime queues (diagnostics / cached company CSV rows).
 /storage/system-error-reports/
 /storage/shippingnet-companies-queue/
+/storage/cache/openai-credit/
+/storage/logs/ai/

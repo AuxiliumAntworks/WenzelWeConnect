@@ -10,6 +10,7 @@ final class OfferFormDataService
 {
     public function load(PDO $pdo,int $offerId,array &$offer,bool $canManageSales = false,?int $tenantId=null): array
     {
+        if(\App\Core\DatabaseSchema::hasColumn($pdo,'offers','ai_assistant_note'))$offer['ai_assistant_note']??='';
         OfferCompanyService::ensureSchema($pdo);
         $offerCompanies=OfferCompanyService::all($pdo,true);
         if((int)($offer['offer_company_id']??0)<=0)$offer['offer_company_id']=$offerId>0

@@ -35,18 +35,18 @@ final class GraphMailTransport implements MailTransport
                 $message['attachments'][] = $file;
             }
         }
-        self::applySender($message, $mail->fromEmail, $mail->fromName, $mail->replyTo);
+        self::applySender($message, $mail->fromEmail, $mail->fromName, $mail->replyTo, $this->sender['mailbox_address'] ?? null);
         if ($this->sender !== null) { return self::sendAs($message, $this->sender); }
         GraphClient::request('POST', 'https://graph.microsoft.com/v1.0/me/sendMail', M365SystemConnectionService::accessToken(\App\Core\Database::pdo()),
             ['message'=>$message, 'saveToSentItems'=>true]);
         return true;
     }
 
-    public static function applySender(array &$message, string $fromEmail, string $fromName, string $replyTo): void {
+    public static function applySender(array &$message, string $fromEmail, string $fromName, string $replyTo, ?string $connectedAddress = null): void {
         if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
             $message['replyTo'] = \App\Services\MailAddressService::graphRecipients($replyTo);
         }
-        $connected = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_connected_email', ''));
+        $connected = $connectedAddress === null ? trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_connected_email', '')) : trim($connectedAddress);
         $fromEmail = \App\Services\MailAddressService::validOrEmpty($fromEmail);
         if ($fromEmail !== '' && ($connected === '' || strcasecmp($connected, $fromEmail) !== 0)) {
             $message['from'] = ['emailAddress' => ['address' => $fromEmail]];

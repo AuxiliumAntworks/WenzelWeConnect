@@ -2544,7 +2544,7 @@ Zugangsdaten werden in dieser Dokumentation bewusst nicht ausgegeben.
 | --- | --- | --- | --- | --- | --- | --- |
 | `id` | `int(10) unsigned` | NO |  | PRI | auto_increment |  |
 | `setting_key` | `varchar(100)` | NO |  | UNI |  |  |
-| `setting_value` | `text` | YES | `NULL` |  |  |  |
+| `setting_value` | `longtext` | YES | `NULL` |  |  |  |
 | `setting_type` | `varchar(50)` | NO | `'text'` |  |  |  |
 | `label` | `varchar(150)` | NO |  |  |  |  |
 | `description` | `text` | YES | `NULL` |  |  |  |
@@ -3914,3 +3914,10 @@ Erweiterbare persönliche Anzeige- und Filtereinstellungen. Die fachlichen Defin
 | --- | --- | --- | --- |
 | `PRIMARY` | ja | BTREE | `id` |
 | `uq_wenzel_contact_roles_code` | ja | BTREE | `code` |
+
+### KI-Auswertung am Angebot (Migration 359)
+
+`offers.ai_assistant_note` (LONGTEXT NULL) enthält die getrennte Klartext-Auswertung der Kundenanfrage einschließlich Quellenmail und Vorlagenhinweis. `internal_note` behält seine bisherige operative Bedeutung. Die Migration ergänzt nur die Spalte; vorhandene Notizen werden weder umgezogen noch geleert. Ein ausgelassenes KI-Feld in älteren Formularen verändert den gespeicherten Wert nicht.
+### Mandanteneigene Microsoft-Mailverbindung
+
+`tenant_mail_m365_connections` enthält genau einen optionalen Microsoft-Graph-Verbindungsdatensatz je Mandant. `client_secret_encrypted`, `access_token_encrypted` und `refresh_token_encrypted` sind mit `TENANT_MAIL_KEY` beziehungsweise `APP_KEY` und zusätzlichem Kontext aus Mandanten-ID und Geheimnistyp verschlüsselt. `connected_email`, `granted_scopes`, Ablaufzeit und Revisions-/Zeitfelder enthalten ausschließlich Statuswerte. Die Tabelle besitzt nur einen restriktiven Fremdschlüssel zu `app_tenants`; globale Mailwerte werden nicht referenziert oder kopiert.

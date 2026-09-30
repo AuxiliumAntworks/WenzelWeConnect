@@ -15,10 +15,12 @@ final class OfferFreightSnapshotReviewDisplayService
     public function detailsForReport(array $report): array
     {
         $offerIds = [];
-        foreach (is_array($report['review_groups'] ?? null) ? $report['review_groups'] : [] as $group) {
-            $offerId = (int)($group['offer_id'] ?? 0);
-            if ($offerId > 0) {
-                $offerIds[$offerId] = $offerId;
+        foreach (['repair_groups', 'review_groups'] as $groupKey) {
+            foreach (is_array($report[$groupKey] ?? null) ? $report[$groupKey] : [] as $group) {
+                $offerId = (int)($group['offer_id'] ?? 0);
+                if ($offerId > 0) {
+                    $offerIds[$offerId] = $offerId;
+                }
             }
         }
         if (!$offerIds) {

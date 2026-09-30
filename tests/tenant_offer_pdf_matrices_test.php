@@ -25,6 +25,13 @@ matrixAssert($renderer->render($mutated)===$result,'Catalog price changed offer 
 $basis=$stand;$basis['content']['offer_block_instances'][0]['data_json']=json_encode(['freight_matrix_basis_weight_to'=>'800','freight_matrix_assistant_length_cm'=>'120','freight_matrix_assistant_width_cm'=>'80']);
 $basisHtml=$renderer->render($basis)[3]['html'];
 matrixAssert(str_contains($basisHtml,'800 kg')&&str_contains($basisHtml,'120 × 80 cm'),'Saved block basis ignored');
+$description=$stand;
+$description['content']['offer_freight_matrices'][0]['description']=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'<br>']]]]);
+matrixAssert($renderer->render($description)===$result,'Empty stored editor description leaked into tenant PDF');
+$description['content']['offer_freight_matrices'][0]['description']=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'Nur Österreich<br>Mit Aviso']]]]);
+$descriptionHtml=$renderer->render($description)[3]['html'];
+matrixAssert(str_contains($descriptionHtml,"Nur Österreich<br />\nMit Aviso"),'Stored editor description lost text or line breaks');
+matrixAssert($guard->calls===0,'Editor description accessed live database');
 $disabled=$stand;$disabled['content']['offer_block_instances'][0]['is_enabled']=0;
 matrixAssert($renderer->render($disabled)===[],'Disabled block rendered');
 foreach(['foreign','row','duplicate','missing_price','currency','label','schema','tenant','json'] as $case){

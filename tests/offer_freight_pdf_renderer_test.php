@@ -27,6 +27,26 @@ $dom = new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_N
 orderingAssertSame(0,$xpath->query('//script')->length,'Matrix description was not escaped.');
 orderingAssertSame(['1','1.457,65','-10,25','WP','0,00','—'],array_map(static fn($node)=>trim($node->textContent),iterator_to_array($xpath->query('//tbody/tr[td/strong]/td'))),'Rows, prices, zero and missing-cell output changed.');
 orderingAssertSame($originalPrepared,$prepared,'Renderer mutated prepared data.');
+
+// Descriptions copied from the tariff editor can contain Editor.js instead of plain text.
+$editorPrepared = $prepared;
+$editorPrepared['block_data']['freight_matrix_basis_description'] = json_encode([
+    'time'=>1779796028545,'version'=>'2.31.6',
+    'blocks'=>[['id'=>'empty','type'=>'paragraph','data'=>['text'=>'<br>']]],
+], JSON_THROW_ON_ERROR);
+$emptyDescription = $prepared;
+$emptyDescription['block_data']['freight_matrix_basis_description'] = '';
+orderingAssertSame(Renderer::html($emptyDescription),Renderer::html($editorPrepared),'Empty editor description leaked JSON or added empty output.');
+$editorPrepared['block_data']['freight_matrix_basis_description'] = json_encode(['blocks'=>[
+    ['type'=>'paragraph','data'=>['text'=>'<b>Nur Österreich</b><br>Termin &amp; Aviso']],
+    ['type'=>'paragraph','data'=>['text'=>'Fracht &lt; 3 &amp; Åland']],
+]], JSON_THROW_ON_ERROR);
+$editorOriginal = $editorPrepared;
+$editorHtml = Renderer::html($editorPrepared);
+contactRoleAssert(str_contains($editorHtml,"Nur Österreich<br />\nTermin &amp; Aviso"),'Editor text or line breaks were lost.');
+contactRoleAssert(str_contains($editorHtml,'Fracht &lt; 3 &amp; Åland'),'Editor text was not escaped.');
+contactRoleAssert(!str_contains($editorHtml,'"blocks"') && !str_contains($editorHtml,'<script>'),'Editor metadata or executable markup leaked.');
+orderingAssertSame($editorOriginal,$editorPrepared,'Description rendering mutated the saved content.');
 orderingAssertSame('<p class="muted">Keine Frachtkosten-Matrix vorhanden.</p>',Renderer::html(Data::prepare([])),'Empty matrix placeholder changed.');
 orderingAssertSame(['AT','EUP, Gewicht: 800 kg','Abmessungen: 120 × 80 cm'],Renderer::metaLines(['Zonenmodell: hidden','AT','Lademittel: EUP','Gewicht: 800 kg','Abmessungen: 120 × 80 cm']),'Native metadata line order changed.');
 

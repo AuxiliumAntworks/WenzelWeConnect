@@ -1,5 +1,11 @@
 # Angebote nach Typ und Erfolgsbilanz
 
+## Preisanfragen im SPOT-Baustein laden
+
+„Schnell-Preisanfrage suchen“ zeigt zunächst nur Anfragen zum Unternehmen des Zielangebots. Die Zuordnung verwendet die Kunden-ID: direkt an der Anfrage, ersatzweise über deren Angebot. Mit **In allen Preisanfragen suchen** werden auch andere Unternehmen und freie Anfragen durchsuchbar; **Nur dieses Unternehmen** schränkt wieder ein. Der Suchtext bleibt erhalten. Stornierte Anfragen bleiben ausgeschlossen. Ohne zugeordnetes Unternehmen startet die Gesamtsuche; ohne passende Unternehmenstreffer wird zur Erweiterung aufgefordert. Die Livesuche berücksichtigt den gesamten gewählten Bestand statt nur der ersten 100 Anfragen.
+
+Bereitstellung: `app/Services/OfferPriceRequestService.php`, `app/Services/SpotPriceRequestSearchService.php`, `app/Views/offers/price-request-search.php` und `public/assets/admin/spot-price-request-search.{css,js}` gemeinsam ausliefern. Keine Migration oder Konfiguration erforderlich. Lokal umgesetzt, noch nicht produktiv bereitgestellt.
+
 ## Längenzuschläge im PDF
 
 Unter dem Tabellenkopf „von / bis / Tarif“ der Längenzuschläge erscheint eine dünne durchgehende Trennlinie. Sie gilt für Tabellen- und Staffelbausteine in beiden PDF-Ausgabewegen. Bestehende PDFs neu erzeugen. `OfferBlockEditorRegistry`, `OfferBlockRenderer`, `TenantOfferPdfTable` und `TenantOfferPdfScale` gemeinsam bereitstellen; keine Migration oder Einstellungsänderung erforderlich.
@@ -293,4 +299,49 @@ Unterstützt sind `x`, `X`, `×` oder `*`, Dezimalkomma/-punkt mit bis zu zwei N
 
 Vorhandene Positionen bleiben erhalten; eine einzelne vollständig leere Anfangsposition wird wiederverwendet. Eine bestehende Gesamtgewichtseingabe wird bei Übernahme auf **Gewicht je Position** umgestellt, damit importierte Gewichte erhalten bleiben. Darauf weist der Dialog hin; bisherige Positionsgewichte werden beibehalten. Die Preislogik bleibt wirksam, ein vorhandener Relationsgesamtpreis wird auf die neue Gesamtmenge verteilt. Abbrechen oder Escape verändert keine Position. Erst **Baustein speichern** speichert die übernommenen Werte dauerhaft.
 
-Bereitstellung: `app/Views/offers/block-edit.php`, `app/Views/offers/spot/loading-import.php` sowie `public/assets/admin/offer-loading-import.js` und `.css` gemeinsam ausliefern. Keine Migration, neue Route oder externe Abhängigkeit. Rücknahme durch Wiederherstellen der bisherigen View und Entfernen der neuen Teilansicht/Assets; bereits gespeicherte Positionen bleiben normale Angebotspositionen.
+### Freie Mailtexte mit KI erkennen
+
+Im selben Dialog **Mit KI erkennen** wählen. Die KI schlägt Anzahl, passende Lademittelart aus dem bestehenden Katalog, Maße, Höhe, Gesamtgewicht je Position und Beschreibung vor. In der Vorschau lassen sich alle Werte korrigieren und einzelne Vorschläge entfernen. Eine fehlende Anzahl muss vor der Übernahme ergänzt werden; unbekannte Lademittelarten bleiben zur manuellen Auswahl offen. Nicht genannte Maße werden nicht aus Standard-Palettengrößen ergänzt. Der lokale Zeilenimport bleibt verfügbar.
+
+Beispiele für die Erkennungsanweisung (die tatsächlichen Vorschläge vor dem Speichern prüfen):
+
+| Mailtext | Formularwerte |
+| --- | --- |
+| `7 ldm // 4 to`, „Die ldm müssen durchgehend sein“ | Anzahl 7, Art Lademeter sofern im Katalog, Gewicht 4.000 kg, Hinweis in Beschreibung; keine erfundenen Maße |
+| `1x 120*80*70cm - 40 kg` | Anzahl 1, Abmessungen 120 × 80 cm, Höhe 70 cm, Gewicht 40 kg |
+| `2x EU Pal 1200x800x1600 mm - je 62kg` | Anzahl 2, Europalette, 120 × 80 cm, Höhe 160 cm, Positionsgewicht 124 kg |
+| `2x 1200x800x1150 mm`, `Gesamtgewicht ca. 102 kg` | Anzahl 2, 120 × 80 cm, Höhe 115 cm, Positionsgewicht einmalig 102 kg; „ca.“ bleibt Hinweis |
+| `1 Bund, 4750 x 200 x 200 mm, 300 kg` | Anzahl 1, Bund sofern im Katalog, 475 × 20 cm, Höhe 20 cm, Gewicht 300 kg |
+| `1 EWP 60x36x40 cm`, nächste Zeile `41 kg` | Anzahl 1, Einwegpalette, 60 × 36 cm, Höhe 40 cm, Gewicht 41 kg |
+| `3 Stellplätze (120x80x240 cm) – Gesamtgewicht: ca. 510 kg` | Anzahl 3, Stellplatz sofern im Katalog, 120 × 80 cm, Höhe 240 cm, Positionsgewicht einmalig 510 kg |
+
+Bei `Von Zeltweg / Nach D-14774 Brandenburg an der Havel` werden zusätzlich die erste Abhol- und Zustelladresse vorgeschlagen. Die KI erhält die Adressen ausschließlich des gespeicherten Angebotskunden. Eine eindeutige passende Kundenadresse wird serverseitig abgeglichen und kann Name, Straße, Land und PLZ ergänzen. Bei mehreren passenden Adressen oder widersprüchlichem Firmennamen/Land erfolgt keine automatische Kundenzuordnung. Bereits ausgefüllte Adressen werden nur bei ausdrücklich angehaktem Ersetzen übernommen; weitere Stopps bleiben erhalten. Ohne Land ist die Adressübernahme gesperrt, sie kann abgewählt werden. Änderungen am Text verwerfen laufende Ergebnisse; zwischenzeitlich geänderte Adressen werden nicht überschrieben.
+
+**Positionen übernehmen** füllt die gezeigte Tabelle im Bausteinformular; gespeichert wird erst mit **Baustein speichern**. Die bestehende Mengen-, Preis- und Gewichtsverteilung gilt weiterhin. Unklare Gewichtsbezüge oder Gesamtgewichte für mehrere Positionen werden zur Prüfung gemeldet, nicht still mehrfach verteilt.
+
+Bereitstellung: `OfferLoadingImportController`, `OfferLoadingImportAiService`, `OfferLoadingImportContextService`, `app/Http/routes.php`, beide Import-/Bausteinviews und die versionierten Import-Assets gemeinsam ausliefern. Zusätzlich müssen die gemeinsamen `AiSettingsService`-/`AiSettingsSecret`-Komponenten vorhanden sein. Keine Migration. Konfiguration und Betrieb siehe [KI-Lademittelimport](06-integrationen.md#ki-lademittelimport-aus-mailtext). Der neue POST-Endpunkt verwendet dieselbe Berechtigung und Mandantenfreigabegrenze wie die Bausteinbearbeitung. Ohne KI-Konfiguration bleibt die lokale Erkennung nutzbar. Bereits übernommene Positionen sind normale Angebotspositionen.
+
+
+### Nachtrag: Lademeter und eigene KI-Fachregeln
+
+Bei `7 ldm // 4 to` mit „Die ldm müssen durchgehend sein“ lautet die Position: Anzahl **7**, Lademittel **Lademeter**, Gewicht **4.000 kg** und der Durchgehend-Hinweis in der Beschreibung. Maße werden nicht erfunden. Die Art wird bei eindeutiger Quellenangabe zusätzlich zur KI serverseitig aus dem aktiven Katalog bestimmt. Fehlt ein aktiver Lademeter-Eintrag, wird dies ausdrücklich gemeldet; Migration 356 ergänzt einen bislang fehlenden Standard, ohne eigene/deaktivierte Einträge zu ändern.
+
+Die KI-Einstellungen haben einen eigenen Bereich **Lademittelerkennung** mit Aktivierung, Modell, Zusatzregeln und optionaler Übergabe von Kundenadressen. Signaturregeln gelten hier nicht. Die Importvorschau nennt, ob Kundenadressen übergeben werden. Die Übernahme in die vorhandene Positionstabelle und das anschließende **Baustein speichern** bleiben unverändert.
+
+
+### Angebotsentwurf aus einer Kundenmail
+
+In WeMail startet **Angebot aus Mail** die KI-Analyse der geöffneten Nachricht. Leistungen und Bausteine prüfen, Rückfragen klären und anschließend den Entwurf im Angebotsformular speichern. Bei Bedarf öffnet die Ergebnisansicht die vorhandene Preisanfrage mit vorbelegten Angaben; Disponenten zunächst manuell auswählen. Ablauf, KI-Einstellungen und Grenzen: [Angebot aus Kundenmail](angebot-aus-mail.md).
+
+
+## Tagespreis-Preisanfragen: Preisart und Adresszeiten
+
+Beim Anlegen und Bearbeiten wählt die anfragende Person unter **Gewünschte Preisart** verpflichtend **Positionspreise** oder **Gesamtpreis**. Die Auswahl steht in der Detailansicht und der Anfragemail. Bei älteren Anfragen ohne Vorgabe erscheint „Noch nicht festgelegt“; beim nächsten Bearbeiten muss die Auswahl nachgeholt werden.
+
+Unter **Meine Antwort** wird die gewünschte Preisart vorbelegt. Innendienst bzw. Disponent kann die Preisart der eigenen Antwort ändern. Einzelpreise je LTL-/Stückgut-Position bzw. FTL-Relation werden mit der jeweiligen Anzahl multipliziert und summiert. Auch bei **Gesamtpreis** bleiben diese Eingaben verfügbar: sobald mindestens ein Positionspreis erfasst ist, wird der Gesamtpreis berechnet. Der Zähler zeigt, wie viele Positionen bepreist sind. Sind alle Positionsfelder leer, kann der Gesamtpreis direkt eingegeben werden. Verschiedene Währungen werden nicht addiert. Unvollständige Positionsantworten können als „Offen“ gespeichert werden; für „Preis abgegeben“ müssen alle Positionen bepreist sein.
+
+Die persönliche Preisart und die Positionspreise liegen im bestehenden Antwort-Snapshot `spot_price_request_dispatchers.response_data_json`; `response_price` enthält die Summe. Andere Empfängerantworten und die gemeinsamen Transportdaten bleiben erhalten. Eine Gesamtpreisantwort zeigt in der Antwortübersicht nur die Summe; bei Positionspreisen werden die einzelnen Preise aufgeführt. Die vorhandene Übernahme gemeinsamer Anfragedaten in SPOT-Angebote wird dadurch nicht um eine Auswahl persönlicher Antworten erweitert.
+
+Beim Auswählen einer Kunden-Hauptadresse, Niederlassungs- oder Projektadresse als Lade-/Entladeadresse erscheinen hinterlegte Wochenzeiten und ergänzende Ladehinweise direkt unter der Adresse. Sie werden als `loading_schedule_hint` je Stopp im Anfrage-Snapshot gespeichert und in Detailansicht und Anfragemail ausgegeben. Spätere Stammdatenänderungen verändern den gespeicherten Hinweis nicht rückwirkend. Erneute Adressauswahl aktualisiert ihn; manuelle Änderungen an den Adressfeldern oder das Entfernen der Adresse löschen den bisherigen Hinweis, damit keine fremden Zeiten an einer geänderten Adresse verbleiben. Ohne hinterlegte Zeiten/Hinweise erscheint kein zusätzlicher Hinweis.
+
+Bereitstellung: geänderte Services, Views und die Assets `price-request-response.js` sowie `price-request-address-hours.js` gemeinsam ausliefern. Keine Datenbankmigration und keine neue externe Runtime-URL erforderlich.

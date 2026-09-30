@@ -104,7 +104,9 @@ declare(strict_types=1);
             }
             $leadMenu .= '</div></div>';
             $composeUrl = '/mail/compose?'.http_build_query($leadActionQuery);
-            echo '<div class="wemail-reader__toolbar"><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply').'"><span uk-icon="reply"></span> Antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply_all').'"><span uk-icon="users"></span> Allen antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=forward').'"><span uk-icon="forward"></span> Weiterleiten</a><span class="wemail-toolbar-spacer"></span>'.$leadMenu.'</div>';
+            $offerAction = \App\Auth\Auth::can('offers.edit') && !\App\Tenancy\OfferReadMode::enabled()
+                ? '<a class="wc-button wc-button--primary" href="'.\e('/mail/offer?'.http_build_query($leadActionQuery)).'"><span uk-icon="file-edit"></span> Angebot aus Mail</a>' : '';
+            echo '<div class="wemail-reader__toolbar"><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply').'"><span uk-icon="reply"></span> Antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply_all').'"><span uk-icon="users"></span> Allen antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=forward').'"><span uk-icon="forward"></span> Weiterleiten</a><span class="wemail-toolbar-spacer"></span>'.$offerAction.$leadMenu.'</div>';
             $body = is_array($selectedMessage['body'] ?? null) ? $selectedMessage['body'] : [];
             $bodyContent = (string)($body['content'] ?? '');
             $bodyIsHtml = strtolower((string)($body['contentType'] ?? '')) === 'html';

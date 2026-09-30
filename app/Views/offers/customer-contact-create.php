@@ -18,10 +18,11 @@ $value = static fn(string $key): string => is_scalar($input[$key] ?? '') ? (stri
     <input type="hidden" name="customer_id" value="<?= (int)$customer['id'] ?>">
     <h2><?= e($customer['name']) ?></h2>
     <div class="js-contact-signature-parser uk-margin-bottom">
-        <label for="new-contact-signature">Signatur des Kunden einfügen</label>
+        <label for="new-contact-signature">Signatur oder kopierten Text einfügen</label>
         <textarea class="uk-textarea" id="new-contact-signature" rows="5" data-signature-source data-editorjs="off" data-plain-text="1"></textarea>
         <button class="uk-button uk-button-default uk-button-small uk-margin-small-top" type="button" data-signature-parse>Kontaktdaten aus Signatur auslesen</button>
-        <span class="w-small w-muted" data-signature-status>Die Felder darunter können danach korrigiert werden.</span>
+        <span class="w-small w-muted" data-signature-status role="status" aria-live="polite">Die Felder darunter können danach korrigiert werden.</span>
+        <?php $signatureEndpoint = '/system/offers/customer-contact/signature-extract'; require __DIR__.'/../customer-contacts/signature-ai-controls.php'; ?>
     </div>
     <div class="uk-grid uk-grid-small" uk-grid>
         <div class="uk-width-1-2@m"><label for="new-contact-salutation">Anrede *</label><select class="uk-select" name="salutation" id="new-contact-salutation" required>
@@ -37,5 +38,5 @@ $value = static fn(string $key): string => is_scalar($input[$key] ?? '') ? (stri
     <div class="uk-margin-top"><label><input class="uk-checkbox" type="checkbox" name="is_primary"<?= !empty($input['is_primary'])?' checked':'' ?>> Hauptansprechpartner</label></div>
     <button class="uk-button w-primary uk-margin-top" type="submit">Ansprechpartner speichern</button>
 </form>
-<script src="/assets/admin/offer-contact-signature-parser.js?v=2" defer></script>
+<script src="/assets/admin/offer-contact-signature-parser.js?v=3" defer></script>
 <?php page_end(); ?>

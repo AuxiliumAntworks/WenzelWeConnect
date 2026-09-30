@@ -89,6 +89,9 @@ $router->get('/system/tenant-home', [\App\Http\Controller\TenantWorkspaceControl
 $router->post('/system/tenant-switch', [\App\Http\Controller\TenantWorkspaceController::class, 'index'], Router::LOGIN);
 $router->get('/system/settings/tenant-operations', [\App\Http\Controller\TenantOperationSettingsController::class, 'index'], Router::LOGIN);
 $router->post('/system/settings/tenant-operations', [\App\Http\Controller\TenantOperationSettingsController::class, 'index'], Router::LOGIN);
+$router->get('/system/settings/tenant-operations/oauth/start', [\App\Http\Controller\TenantM365ConnectionController::class, 'start'], Router::LOGIN);
+$router->get('/system/settings/tenant-operations/oauth/callback', [\App\Http\Controller\TenantM365ConnectionController::class, 'callback'], Router::LOGIN);
+$router->post('/system/settings/tenant-operations/oauth/disconnect', [\App\Http\Controller\TenantM365ConnectionController::class, 'disconnect'], Router::LOGIN);
 $router->get('/system/settings/tenant-menu', [\App\Http\Controller\TenantMenuController::class, 'index'], Router::LOGIN);
 $router->post('/system/settings/tenant-menu', [\App\Http\Controller\TenantMenuController::class, 'index'], Router::LOGIN);
 $router->get('/system/settings/tenant-design', [\App\Http\Controller\TenantDesignController::class, 'index'], Router::LOGIN);
@@ -272,6 +275,7 @@ $router->get('/system/address-book-sync', [CustomerContactController::class, 'ad
 $router->get('/system/customer-contacts/search', [CustomerContactController::class, 'search'], 'customers.view');
 $router->get('/system/customer-contact/create', [CustomerContactController::class, 'createPage'], 'customers.edit');
 $router->post('/system/customer-contact/create', [CustomerContactController::class, 'createPage'], 'customers.edit');
+$router->post('/system/customer-contact/signature-extract', [\App\Http\Controller\ContactSignatureController::class, 'customer'], 'customers.edit');
 $router->get('/system/customer-contact/edit', [CustomerContactController::class, 'edit'], 'customers.edit');
 $router->post('/system/customer-contact/edit', [CustomerContactController::class, 'edit'], 'customers.edit');
 $router->post('/system/customer-contact/delete', [CustomerContactController::class, 'delete'], 'customers.edit');
@@ -330,6 +334,8 @@ $router->post('/system/newsletters/images/archive', [NewsletterController::class
 $router->get('/system/settings/newsletters', [NewsletterController::class, 'settings'], 'newsletters.manage');
 $router->post('/system/settings/newsletters', [NewsletterController::class, 'settings'], 'newsletters.manage');
 $router->get('/system/settings/dashboard-greetings', [DashboardGreetingController::class, 'index'], 'settings.dashboard');
+$router->get('/system/settings/ai', [\App\Http\Controller\AiSettingsController::class, 'index'], Router::SUPERADMIN);
+$router->post('/system/settings/ai', [\App\Http\Controller\AiSettingsController::class, 'index'], Router::SUPERADMIN);
 $router->post('/system/settings/dashboard-greetings', [DashboardGreetingController::class, 'index'], 'settings.dashboard');
 $router->get('/system/settings/tenant-company-contact', [TenantCompanyContactController::class, 'index'], 'offers.templates');
 $router->post('/system/settings/tenant-company-contact', [TenantCompanyContactController::class, 'index'], 'offers.templates');
@@ -461,6 +467,7 @@ $router->post('/system/settings/trusted-networks', [SystemAdministrationControll
 $router->get('/system/settings/help', [SystemAdministrationController::class, 'help'], 'system.view');
 $router->post('/system/settings/help', [SystemAdministrationController::class, 'help'], 'system.view');
 $router->get('/system/settings/logging', [SystemAdministrationController::class, 'logging'], 'logging.view');
+$router->get('/system/settings/ai-request-log', [\App\Http\Controller\AiRequestLogController::class, 'index'], Router::SUPERADMIN);
 $router->post('/system/settings/logging', [SystemAdministrationController::class, 'logging'], 'logging.view');
 $router->get('/system/settings/improvement-suggestions', [SystemAdministrationController::class, 'improvementSuggestions'], 'settings.view');
 $router->get('/system/system', [SystemAdministrationController::class, 'status'], 'system.view');
@@ -540,6 +547,10 @@ $router->get('/system/leads/contact-search', [LeadLookupController::class, 'cont
 $router->get('/system/leads/customer-context', [LeadLookupController::class, 'customerContext'], 'customers.view');
 $router->get('/system/leads/mail-inbox', [LeadMailInboxController::class, 'index'], 'customers.edit');
 $router->get('/mail', [LeadMailInboxController::class, 'wemail'], 'customers.edit');
+$router->get('/mail/offer', [\App\Http\Controller\MailOfferController::class, 'review'], 'offers.edit');
+$router->post('/mail/offer', [\App\Http\Controller\MailOfferController::class, 'review'], 'offers.edit');
+$router->get('/system/offers/from-mail/create', [\App\Http\Controller\MailOfferController::class, 'create'], 'offers.edit');
+$router->post('/system/offers/from-mail/create', [\App\Http\Controller\MailOfferController::class, 'create'], 'offers.edit');
 $router->get('/mail/attachment', [LeadMailInboxController::class, 'attachment'], 'customers.edit');
 $router->get('/mail/compose', [LeadMailInboxController::class, 'compose'], 'customers.edit');
 $router->post('/mail/compose', [LeadMailInboxController::class, 'compose'], 'customers.edit');
@@ -648,6 +659,7 @@ $router->post('/system/offers/restore', [\App\Http\Controller\TenantOfferTrashCo
 $router->post('/system/offers/blocks-finish-all', [OfferController::class, 'blocksFinishAll'], 'offers.edit');
 $router->get('/system/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
 $router->post('/system/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
+$router->post('/system/offers/customer-contact/signature-extract', [\App\Http\Controller\ContactSignatureController::class, 'offer'], 'offers.edit');
 $router->get('/system/offers/customer-internal-note', [\App\Http\Controller\TenantOfferLookupController::class, 'note'], 'customers.view', tenantReady: true);
 $router->post('/system/offers/comment-create', [\App\Http\Controller\TenantOfferCommentController::class, 'create'], Router::LOGIN, tenantReady: true);
 $router->post('/system/offers/note-create', [OfferController::class, 'noteCreate'], 'offers.edit');
@@ -699,6 +711,7 @@ $router->get('/system/offers/edit', [\App\Http\Controller\TenantOfferFormControl
 $router->post('/system/offers/edit', [\App\Http\Controller\TenantOfferFormController::class, 'edit'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/block-edit', [OfferController::class, 'blockEdit'], 'offers.edit');
 $router->post('/system/offers/block-edit', [OfferController::class, 'blockEdit'], 'offers.edit');
+$router->post('/system/offers/loading-import/extract', [\App\Http\Controller\OfferLoadingImportController::class, 'extract'], 'offers.edit');
 $router->get('/system/offers/cooperations', [OfferController::class, 'cooperations'], 'offers.view');
 $router->get('/system/settings/offers', [OfferSettingsController::class, 'index'], 'offers.templates');
 $router->get('/system/settings/weight-classes', [OfferSettingsController::class, 'weightClasses'], 'offers.tariffs');

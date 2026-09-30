@@ -56,6 +56,7 @@ final class OfferFreightPdfRenderer
     }
 
     public static function html(array $prepared): string {
+        require_once dirname(__DIR__).'/Helpers/helpers.php';
         $groups = $prepared['groups'];
         $blockData = $prepared['block_data'];
         // v1027: Oberhalb der PDF-Matrix werden ausschließlich die im Angebot
@@ -71,7 +72,7 @@ final class OfferFreightPdfRenderer
         $basisStackable = \App\Services\FreightMatrixFormatService::stackableLabel($blockData['freight_matrix_basis_stackable'] ?? '');
         $basisWeightFrom = trim((string)($blockData['freight_matrix_basis_weight_from'] ?? ''));
         $basisWeightTo = trim((string)($blockData['freight_matrix_basis_weight_to'] ?? ''));
-        $basisDescription = trim((string)($blockData['freight_matrix_basis_description'] ?? ''));
+        $basisDescription = trim(editorjs_plain_text((string)($blockData['freight_matrix_basis_description'] ?? '')));
         $basisWeight = '';
         if ($basisWeightFrom !== '' || $basisWeightTo !== '') {
             $fmtWeight = static function(string $value): string {

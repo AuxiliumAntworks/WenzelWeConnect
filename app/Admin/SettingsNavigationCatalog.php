@@ -52,8 +52,11 @@ final class SettingsNavigationCatalog
             ],
             'Protokollierung' => [[
                 '/system/settings/logging','Änderungsprotokoll','Änderungen nachvollziehen und unterstützte Änderungen rückgängig machen.','history',
+            ], [
+                '/system/settings/ai-request-log','KI-Protokoll','KI-Anfragen, Laufzeiten, Tokenverbrauch und Fehler nachvollziehen.','bolt',
             ]],
             'System' => [
+                ['/system/settings/ai','KI-Einstellungen','OpenAI-Zugang, Erkennungsregeln und Abrechnung verwalten.','bolt'],
                 ['/system/settings/mail','Mail','Technische Maileinstellungen und Versandfunktionen.','mail'],
                 ['/system/settings/address-data-quality','Adressdaten & UID','Adress- und UID-Prüfungen überwachen.','database'],
                 ['/system/settings/contact-data-completion','Kontaktdaten-Prüfung','Ansprechpartner auf Pflichtfelder prüfen.','receiver'],
@@ -82,7 +85,8 @@ final class SettingsNavigationCatalog
             ]] + $groups;
         }
         if (!\App\Auth\Auth::isSuperadmin()) {
-            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/backups','/system/settings/shippingnet-companies'],true)));
+            $groups['Protokollierung']=array_values(array_filter($groups['Protokollierung'],static fn(array $card): bool=>$card[0]!=='/system/settings/ai-request-log'));
+            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/backups','/system/settings/shippingnet-companies','/system/settings/ai'],true)));
         }
         if (!\App\Auth\Auth::isSysadmin()) {
             $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/improvement-suggestions','/system/system/offer-freight-snapshot-check','/system/system'],true)));
