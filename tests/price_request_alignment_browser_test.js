@@ -40,9 +40,37 @@ const root = path.resolve(__dirname, '..');
       assert.equal(await page.locator('#spotQuickCustomer').inputValue(), '');
       assert.equal(await page.locator('#spotQuickContactSearch').isDisabled(), true);
       await check();
+      const customerInput = page.locator('#spotQuickCustomerSearch');
+      const customerPicker = page.locator('.wc-company-picker').filter({has: customerInput});
+      const contactInput = page.locator('#spotQuickContactSearch');
+      const contactPicker = page.locator('.wc-company-picker').filter({has: contactInput});
+      await customerInput.pressSequentially('Alpha');
+      assert.equal(await customerInput.inputValue(), 'Alpha', 'Typing must retain every character');
+      await customerPicker.getByRole('option', {name: /Alpha/}).click();
+      assert.equal(await page.locator('#spotQuickCustomer').inputValue(), '1');
+      assert.equal(await contactInput.isEnabled(), true);
+      await contactInput.fill('anna@example.invalid');
+      await contactPicker.getByRole('option', {name: /anna@example\.invalid/}).click();
+      assert.equal(await page.locator('#spotQuickContact').inputValue(), '2');
+      await customerInput.fill('No matching company');
+      assert.equal(await customerInput.inputValue(), 'No matching company', 'Replacing a selection preserves the query');
+      assert.equal(await page.locator('#spotQuickCustomer').inputValue(), '');
+      assert.equal(await page.locator('#spotQuickContact').inputValue(), '');
+      assert.equal(await contactInput.isDisabled(), true, 'Editing the customer clears and disables the old contact');
+      await customerPicker.getByText('Keine passenden Unternehmen gefunden.', {exact: true}).waitFor();
+      await customerInput.fill('T1');
+      await customerPicker.getByRole('option', {name: /Alpha/}).waitFor();
+      await customerInput.press('ArrowDown');
+      await customerInput.press('Enter');
+      assert.equal(await page.locator('#spotQuickCustomer').inputValue(), '1', 'Customer metadata search and keyboard selection work');
+      await check();
+      await customerPicker.getByRole('button', {name: 'Unternehmen entfernen', exact: true}).click();
+      assert.equal(await customerInput.inputValue(), '', 'Explicit removal still clears the search field');
+      assert.equal(await page.locator('#spotQuickCustomer').inputValue(), '');
+      assert.equal(await contactInput.isDisabled(), true);
     }
     assert.deepEqual(errors, []);
-    console.log('Price-request field alignment passed: 1440/1024/390px, selected and empty customer.');
+    console.log('Price-request livesearch and field alignment passed: 1440/1024/390px, typing, replacing, metadata search, mouse/keyboard selection, clearing and dependent contacts.');
   } finally {
     await browser.close();
   }

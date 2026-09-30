@@ -17,5 +17,11 @@ function spotSearchFixture(): PDO
         (5,1,331,'cancelled','',NULL,NULL,NULL,'Storniert','{}','ltl'),
         (6,2,331,'submitted','',NULL,NULL,NULL,'Direkter Kunde hat Vorrang','{}','ltl'),
         (7,1,333,'submitted','',NULL,NULL,NULL,'Direkt zugeordnet','{}','ltl')");
+    $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE spot_price_request_dispatchers (request_id INTEGER, user_id INTEGER, response_status TEXT, response_price TEXT, response_data_json TEXT)');
+    $payload = ['type'=>'ltl', 'relations'=>[['sender_zip'=>'1010','recipient_zip'=>'80331','positions'=>[['quantity'=>'2','loading_unit_code'=>'EUR']]]]];
+    $response = \App\Services\SpotPriceResponseService::prepare($payload, ['response_price_mode'=>'total','response_price'=>'850','response_status'=>'answered']);
+    $pdo->prepare('UPDATE spot_price_requests SET data_json=? WHERE id=1')->execute([json_encode($payload)]);
+    $pdo->exec("INSERT INTO users VALUES (7,'Test Disposition')");
+    $pdo->prepare('INSERT INTO spot_price_request_dispatchers VALUES (1,7,?,?,?)')->execute(['answered',$response['price'],json_encode($response['payload'])]);
     return $pdo;
 }

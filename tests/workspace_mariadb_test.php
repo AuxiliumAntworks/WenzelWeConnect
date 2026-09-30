@@ -43,6 +43,15 @@ try {
  $pdo->exec("INSERT INTO tenant_offer_creators(tenant_id,offer_id,user_id) VALUES(1,1,1)");
  $grants=['customers.view'=>true,'offers.view'=>true,'tenders.view'=>true];$user=['id'=>1,'wenzel_contact_id'=>7];
  $legacy=new WorkspaceEntityService($pdo,$user,null,$grants);$tenant=new WorkspaceEntityService($pdo,$user,1,$grants);$now=new DateTimeImmutable('2026-09-22 12:00',new DateTimeZone('Europe/Vienna'));
+ $pdo->exec("CREATE TABLE spot_price_requests(id INT PRIMARY KEY,customer_id INT NULL,offer_id INT NULL,title VARCHAR(100),status_code VARCHAR(30)); INSERT INTO spot_price_requests VALUES(19,NULL,NULL,'FTL Tagespreis','submitted')");
+ $requestPin=[['type'=>'price_request','id'=>19]];
+ $requestPins=new WorkspacePinService($pdo,2,0);
+ $requestPins->save($requestPin,WorkspacePinService::revision([]));
+ check((new WorkspacePinService($pdo,2,0))->read()===$requestPin,'Price request pin survives a new service instance');
+ check($legacy->rows('price_request',id:19)[0]['url']==='/system/offers/price-requests/show?id=19','Price request pin resolves without customer or offer');
+ check($tenant->rows('price_request',id:19)===[],'Legacy price requests cannot cross tenant boundary');
+ $pdo->exec('DELETE FROM spot_price_requests WHERE id=19');
+ check($legacy->rows('price_request',id:19)===[],'Deleted price request pin no longer resolves');
  check(count($legacy->rows('contact','Anna Muster'))===1,'Multi-token contact name');
  check(count($legacy->rows('contact','9876'))===1,'Mobile contact search');
  check(count($legacy->rows('contact','@example.test'))===2,'Email search and archived exclusion');

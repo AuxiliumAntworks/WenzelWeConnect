@@ -25,7 +25,7 @@ declare(strict_types=1);
                 <option value="total"<?= selected($form['mode'], 'total') ?>>Gesamtpreis</option>
             </select>
         </div>
-        <p class="w-small w-muted">Auch beim Gesamtpreis können Sie Einzelpreise je Position eingeben. Die Summe wird aus Einzelpreis × Anzahl berechnet. Ohne Positionspreise ist der Gesamtpreis frei eingebbar.</p>
+        <p class="w-small w-muted">Der Gesamtpreis ist direkt eingebbar und wird intern auf die Positionen verteilt. Alternativ berechnen Positionspreise × Anzahl den Gesamtpreis. Bei Preisart „Gesamtpreis“ zeigt das Angebot ausschließlich den Gesamtpreis; einzelne Positionen können nicht separat beauftragt werden.</p>
         <?php foreach ($form['rows'] as $row): $fieldId = 'response-position-'.str_replace('.', '-', $row['key']); ?>
             <div class="uk-margin-small">
                 <label for="<?= e($fieldId) ?>"><?= e($row['label']) ?> · <?= e((string)$row['quantity']) ?> × <?= e($row['unit']) ?></label>
@@ -45,4 +45,4 @@ declare(strict_types=1);
         <div class="uk-text-right"><button class="uk-button w-primary"><span uk-icon="check"></span> Meine Antwort speichern</button></div>
     </form>
 </div>
-<script src="/assets/admin/price-request-response.js?v=1" defer></script>
+<script src="/assets/admin/price-request-response.js?v=2" defer></script>

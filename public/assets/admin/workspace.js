@@ -272,13 +272,20 @@
     if (!raw) return null;
     try {
       const url = new URL(raw, location.href); if (url.origin !== location.origin) return null;
-      const map = { '/system/leads/show': 'lead', '/system/offers/show': 'offer', '/system/tenders/show': 'tender', '/system/customer-contact/edit': 'contact', '/system/customers/show': 'customer' };
+      const map = { '/system/leads/show': 'lead', '/system/offers/show': 'offer', '/system/offers/price-requests/show': 'price_request', '/system/tenders/show': 'tender', '/system/customer-contact/edit': 'contact', '/system/customers/show': 'customer' };
       const type = map[url.pathname]; const id = Number(url.searchParams.get('id'));
       if (!type || !Number.isSafeInteger(id) || id <= 0) return null;
       return { type, id };
     } catch { return null; }
   }
   function decorate() {
+    document.querySelectorAll('[data-price-request-pin]').forEach(host => {
+      if (host.dataset.workspaceDecorated) return;
+      const id = Number(host.dataset.priceRequestPin);
+      if (!Number.isSafeInteger(id) || id <= 0) return;
+      host.dataset.workspaceDecorated = '1';
+      host.append(pinButton({ type: 'price_request', id, title: `Preisanfrage #${id}` }, 'Am Schreibtisch anheften'));
+    });
     document.querySelectorAll('main tr, main [data-row-link], main .w-dashboard-list-item, main .w-mobile-entity-card').forEach(row => {
       if (row.dataset.workspaceDecorated || root.contains(row) || row.closest('[data-workspace-today]')) return;
       let item = entityFromUrl(row.dataset.rowLink);

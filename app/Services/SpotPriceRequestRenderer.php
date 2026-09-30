@@ -6,8 +6,21 @@ namespace App\Services;
 final class SpotPriceRequestRenderer
 {
     public static function mailTemplateHtml(string $template, array $request, array $payload, array $user): string {
-        $template = \App\Services\MailEditorService::applyMap($template, \App\Services\SpotPriceRequestService::mailTemplateMap($request, $payload, $user));
-        $body = \App\Services\MailEditorService::html($template);
+        $map = \App\Services\SpotPriceRequestService::mailTemplateMap($request, $payload, $user);
+        // Render the template before inserting values, so user text cannot be
+        // interpreted as HTML or Editor.js. The summary uses phrasing content
+        // and therefore also fits inside existing paragraphs and list items.
+        $prefix = 'WCPRMAIL'.bin2hex(random_bytes(12));
+        $markers = $replacements = [];
+        foreach ($map as $key => $value) {
+            $marker = $prefix.count($markers).'END';
+            $markers[$key] = $marker;
+            $replacements[$marker] = $key === '{price_request.summary}' && str_contains($template, $key)
+                ? (new \App\Views\ViewRenderer())->render('offers/price-request-mail-summary', compact('map', 'payload'))
+                : \App\Services\MailEditorService::blockValue((string)$value);
+        }
+        $body = \App\Services\MailEditorService::html(\App\Services\MailEditorService::applyMap($template, $markers));
+        $body = strtr($body, $replacements);
         return '<div style="'.\App\Services\MailStyleService::base().'">'.$body.'</div>';
     }
 
@@ -384,7 +397,7 @@ final class SpotPriceRequestRenderer
       syncFtlLoadingOther(document);
       updateCalculatedPrice();
     })();</script>
-    <script src="/assets/admin/price-request-address-hours.js?v=1" defer></script>
+    <script src="/assets/admin/price-request-address-hours.js?v=2" defer></script>
     HTML;
     }
 
@@ -612,10 +625,8 @@ final class SpotPriceRequestRenderer
             if ($options) { foreach ($options as $option) { $html .= '<em>'.e($option).'</em>'; } }
             else { $html .= '<em class="is-muted">keine Optionen</em>'; }
             $html .= '</div></header>';
-            $senderFull = \App\Services\SpotPriceRequestService::stopsFullLabel($senderStops);
-            $recipientFull = \App\Services\SpotPriceRequestService::stopsFullLabel($recipientStops);
-            if ($senderFull !== '' || $recipientFull !== '') {
-                $html .= '<div class="w-pr-facts"><div><span>Absender / Abholstellen</span><strong>'.($senderFull !== '' ? nl2br(e($senderFull)) : '—').'</strong></div><div><span>Empfänger / Zustellstellen</span><strong>'.($recipientFull !== '' ? nl2br(e($recipientFull)) : '—').'</strong></div></div>';
+            if ($senderStops || $recipientStops) {
+                $html .= (new \App\Views\ViewRenderer())->render('offers/price-request-stops', compact('senderStops', 'recipientStops'));
             }
             if ($type === 'ftl') {
                 $loadingType = \App\Services\FreightLoadingTypeService::label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
@@ -750,8 +761,9 @@ final class SpotPriceRequestRenderer
         elseif ($createdAt !== '') { $html .= '<span><strong>Erstellt</strong>'.e(date('d.m.Y H:i', strtotime($createdAt))).'</span>'; }
         $html .= '</div></div><div class="w-spot-search-actions">';
         $html .= '<a class="uk-button uk-button-default uk-button-small" target="_blank" rel="noopener" href="/system/offers/price-requests/show?id='.$id.'"><span uk-icon="search"></span> Details</a>';
+        $answerSelection = (new \App\Views\ViewRenderer())->render('offers/price-response-selection', ['answers'=>SpotPriceOfferTransferService::answers($request)]);
         if ($ready) {
-            $html .= '<form method="post" action="/system/offers/price-requests/apply-to-spot-block" class="w-spot-search-apply-form">'.csrf_field().'<input type="hidden" name="offer_id" value="'.$offerId.'"><input type="hidden" name="block_instance_id" value="'.$blockInstanceId.'"><input type="hidden" name="spot_request_id" value="'.$id.'"><input type="hidden" name="popup" value="1"><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="pull"></span> Übernehmen</button></form>';
+            $html .= '<form method="post" action="/system/offers/price-requests/apply-to-spot-block" class="w-spot-search-apply-form">'.csrf_field().'<input type="hidden" name="offer_id" value="'.$offerId.'"><input type="hidden" name="block_instance_id" value="'.$blockInstanceId.'"><input type="hidden" name="spot_request_id" value="'.$id.'"><input type="hidden" name="popup" value="1">'.$answerSelection.'<button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="pull"></span> Übernehmen</button></form>';
         } else {
             $html .= '<button class="uk-button uk-button-default uk-button-small" type="button" disabled>Nicht übernehmbar</button>';
         }
@@ -782,7 +794,8 @@ final class SpotPriceRequestRenderer
         $stateClass = $ready ? 'is-ready' : ('is-'.$status);
         $offerLabel = $offerNumber !== '' ? $offerNumber . ($offerTitle !== '' ? ' · '.$offerTitle : '') : 'noch keinem Angebot zugeordnet';
         $html = '<article class="w-spot-request-card '.$stateClass.'">';
-        $html .= '<div class="w-spot-request-main"><div class="w-spot-request-top"><div><div class="w-spot-request-title">'.e($title).'</div><div class="w-spot-request-sub">#'.$id.' · '.e($typeLabel).' · '.e($route !== '' ? $route : 'Relation nicht angegeben').'</div></div><div class="w-spot-request-actions"><span class="w-spot-request-status">'.e($ready ? 'Preis vorhanden' : $statusLabel).'</span><a class="uk-button uk-button-default uk-button-small" href="/system/offers/price-requests/show?id='.$id.'"><span uk-icon="search"></span> Öffnen</a><a class="uk-button uk-button-default uk-button-small" href="/system/offers/price-requests/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a>'.(current_user_is_superadmin()?'<form method="post" action="/system/offers/price-requests/delete" style="display:inline;margin-left:4px" onsubmit="return confirm(&quot;Preisanfrage endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><button class="uk-button uk-button-danger uk-button-small" type="submit" title="Preisanfrage löschen"><span uk-icon="trash"></span></button></form>':'').'</div></div>';
+        $html .= '<div class="w-spot-request-main"><div class="w-spot-request-top">'.(new \App\Views\ViewRenderer())->render('offers/price-request-card-heading', compact('r', 'payload', 'id', 'title', 'typeLabel', 'route')).'<div class="w-spot-request-actions"><span class="w-spot-request-status">'.e($ready ? 'Preis vorhanden' : $statusLabel).'</span><a class="uk-button uk-button-default uk-button-small" href="/system/offers/price-requests/show?id='.$id.'"><span uk-icon="search"></span> Öffnen</a><a class="uk-button uk-button-default uk-button-small" href="/system/offers/price-requests/edit?id='.$id.'" title="Bearbeiten" aria-label="Bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a>'.(current_user_is_superadmin()?'<form method="post" action="/system/offers/price-requests/delete" style="display:inline;margin-left:4px" onsubmit="return confirm(&quot;Preisanfrage endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><button class="uk-button uk-button-danger uk-button-small" type="submit" title="Preisanfrage löschen"><span uk-icon="trash"></span></button></form>':'').'</div></div>';
+        $html .= (new \App\Views\ViewRenderer())->render('offers/price-request-conversation-badge', compact('r'));
         $html .= '<div class="w-spot-request-meta"><span><strong>Kunde</strong>'.e($customer !== '' ? $customer : 'ohne Kunde').'</span><span><strong>Angebot</strong>'.e($offerLabel).'</span><span><strong>Disponenten</strong>'.e($dispatcherNames !== '' ? $dispatcherNames : '—').'</span><span><strong>Erstellt</strong>'.e($createdAt !== '' ? date('d.m.Y H:i', strtotime($createdAt)) : '—').($createdBy !== '' ? '<em>'.e($createdBy).'</em>' : '').'</span>';
         if ($lockedBy > 0 && $lockedAt !== '') { $html .= '<span><strong>Sperre</strong>'.e($lockedByName !== '' ? $lockedByName : ('User #'.$lockedBy)).'<em>'.e(date('d.m.Y H:i', strtotime($lockedAt))).'</em></span>'; }
         else { $html .= '<span><strong>Sperre</strong>—</span>'; }

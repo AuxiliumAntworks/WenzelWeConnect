@@ -1421,7 +1421,7 @@ final class SpotPriceRequestService
             ])) !== '';
             if ($meaningful) { $out[] = $row; }
         }
-        return $out;
+        return SpotPriceOfferTransferService::packageRows($out, $request);
     }
 
     public static function takeoverReady(array $request): bool {
@@ -1434,8 +1434,13 @@ final class SpotPriceRequestService
         if ($requestId <= 0) { return ['ok'=>false, 'error'=>'no_selection']; }
         $r = \App\Services\SpotPriceRequestService::full($pdo, $requestId);
         if (!$r) { return ['ok'=>false, 'error'=>'missing']; }
+        $answerUserId = (int)($post['response_user_id'] ?? 0);
+        if ($answerUserId > 0) {
+            try { $r = SpotPriceOfferTransferService::select($r, $answerUserId); }
+            catch (\InvalidArgumentException) { return ['ok'=>false, 'error'=>'response_unavailable']; }
+        }
         if (!\App\Services\SpotPriceRequestService::takeoverReady($r)) { return ['ok'=>false, 'error'=>'not_ready']; }
-        $dispatcherUserId = \App\Services\SpotPriceRequestService::responsibleDispatcherUserId($r);
+        $dispatcherUserId = $answerUserId > 0 ? $answerUserId : \App\Services\SpotPriceRequestService::responsibleDispatcherUserId($r);
 
         $bst = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE id=:id AND offer_id=:offer_id LIMIT 1');
         $bst->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);

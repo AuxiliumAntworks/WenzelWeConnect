@@ -479,12 +479,8 @@ final class OfferBlockEditSaveService
                 ]);
                 redirect('/system/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception));
             }
-            if ($saveEditorKind === 'freight_spot' && isset($_POST['spot_price_request_send'])) {
-                // Fachliche Korrektur v1279: Aus dem Angebotsbaustein heraus dürfen keine neuen Tagespreis-Preisanfragen
-                // mehr an die Disposition gesendet werden. Preisanfragen entstehen ausschließlich als eigenständige
-                // Schnell-Preisanfragen unter Angebote -> Preisanfragen. Im Baustein sind nur Direktwerte oder die
-                // Übernahme aus bestehenden Preisanfragen zulässig.
-                redirect('/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&spot_request_disabled=1');
+            if ($saveEditorKind === 'freight_spot' && (isset($_POST['spot_price_request_start']) || isset($_POST['spot_price_request_send']))) {
+                redirect('/system/offers/price-requests/create?source_offer_id='.$offerId.'&source_block_instance_id='.$blockInstanceId);
             }
             if (in_array($requestedSaveAction, ['save_next', 'finish_save_next'], true)) {
                 $freightStep = OfferBlockEditorRegistry::isFreightMatrix($block);

@@ -968,3 +968,58 @@ Gemeinsam ausliefern: `TenantMailOAuthSecret.php`, `TenantM365Connection.php`, `
 In Microsoft Entra für jeden verwendeten Einstiegshost die Redirect-URI `https://<entry_domain>/system/settings/tenant-operations/oauth/callback` registrieren. Erst danach `TENANT_OPERATION_UI=1` setzen, Mailprofil öffnen, Verzeichnis-ID, Anwendungs-ID, Absenderadresse und neuen Client-Secret-Wert als Vorschau speichern und **Microsoft-Konto verbinden** ausführen. Das verbundene Konto muss der Absenderadresse entsprechen. Die bestehende globale Graph-Verbindung nicht kopieren. Vor operativer Aktivierung Statusanzeige, Trennen/Neuverbinden und einen ausdrücklich kontrollierten Versand prüfen. Rollback: Flag entfernen und Code zurücksetzen; die additive leere/ungenutzte Tabelle kann bestehen bleiben. Bereits erzeugte Mandanten-Tokens vor einer endgültigen Rücknahme über die Oberfläche trennen.
 
 Produktivbereitstellung 30.09.2026 abgeschlossen: Die Tabelle und alle drei Routen waren bereits vorhanden, die Tabelle war leer und entsprach exakt der Sollsignatur. Deshalb wurde die Differenzdatei nicht erneut ausgeführt. Nach gesicherter, dateiweiser Codebereitstellung meldet der Strukturprüfer `23/23`, `nonmatching: 0`; `mail_settings`, `mail_m365_connections` und `ready_workspaces` bleiben 0. Routertests für 764 Routen, Mandanten-Routenrichtlinie, PHP-Syntax, Controller-Autoload und Login-HTTP 200 bestanden. `TENANT_OPERATION_UI` bleibt deaktiviert; kein Mailprofil, Client Secret, Token, OAuth-Zugriff und keine Nachricht wurden erzeugt. Sicherung und Vor-/Nachnachweise liegen relativ zu `~/httpdocs` unter `../private/tenant-m365-before-20260930-0500/`.
+
+Im anschließenden Bootstrap wurde ausschließlich für den Primärmandanten Wenzel ein Mailprofil mit `transport=disabled` und ein vollständig leerer Microsoft-Verbindungsdatensatz angelegt. Es wurden keine Zugangsdaten oder Tokens übernommen und kein Versand aktiviert. Vor-/Nachnachweise liegen unter `../private/tenant-mail-bootstrap-20260930-0530/`. Vor der Freischaltung der Administrationsoberfläche ist in der bestehenden Entra-App zusätzlich `https://weconnect.wenzel-logistics.com/system/settings/tenant-operations/oauth/callback` zu registrieren; danach erhält zunächst nur das ausdrücklich bestimmte Administratorkonto Zugriff.
+
+## Historische Angebotsfreigaben prüfen (30.09.2026)
+
+Gemeinsam bereitstellen: `app/Tenancy/TenantOfferApprovalTransitionInventory.php` und `tools/check-historical-offer-approvals.php`. Vor dem ersten Lauf beide produktiven Zielpfade prüfen und den bisherigen Stand beziehungsweise das Fehlen der Dateien im privaten Deployment-Nachweis festhalten. Es ist keine Migration erforderlich.
+
+Der produktive Prüflauf verwendet PHP 8.5 und besitzt absichtlich keinen Schreibmodus:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/check-historical-offer-approvals.php --json
+```
+
+Optional begrenzt `--tenant=<ID>` den Bericht auf einen Mandanten. Der Lauf öffnet eine eigene wiederholbare Nur-Lese-Transaktion und beendet sie mit Rollback. Er verändert keine Angebote, Prüferentscheidungen, Archive, Bindungen, Rechte oder Arbeitsbereichsfreigaben. Er liest die registrierten Freigabe-/Anforderungsarchive und prüft jede Datei gegen Pfad, PDF-Header, Größe und SHA-256.
+
+Für den bekannten Ausgangsbestand werden 32 Fälle erwartet: 29 `approved` und 3 `requested`. Da `tenant_offer_approval_documents` vor diesem Arbeitsschritt leer war, dürfen im ersten Bericht weder `already_bound_current` noch eine automatisch übernommene historische Freigabe erscheinen. Die 17 Angebote mit historischem Freigabearchiv, zwölf freigegebenen Angebote ohne solches Archiv und drei historischen Anforderungen müssen jeweils `request_new_approval` ausweisen. Abweichende Zahlen zuerst untersuchen; keine Bindung direkt in SQL ergänzen.
+
+Rückgabecode 0 bedeutet, dass der Prüflauf technisch abgeschlossen wurde und keine widersprüchliche bereits vorhandene neue Bindung gefunden hat. Er bedeutet nicht, dass die 32 Fälle fachlich freigegeben sind. Rückgabecode 2 weist `binding_review_required` aus, Rückgabecode 1 einen technischen Abbruch. Vor einer späteren Arbeitsbereichsaktivierung die ausgewiesenen neuen Freigaberunden über den regulären Ablauf durchführen. Regression vor Bereitstellung: `php tests/tenant_offer_approval_transition_inventory_mariadb_test.php` gegen die isolierte lokale MariaDB.
+
+Produktivlauf 30.09.2026 abgeschlossen: Beide neuen Dateien wurden aus einem Paket mit SHA-256 `8174bbd0940f084dfec9380683819da39266674cd1fead64d5e24acb77b9046e` bereitgestellt und auf dem Server per PHP 8.5 geprüft. Zielprüfsummen: Service `72ba93f96be65c3414ffce54e64541f05e4acbec41338aeed558833436608bfe`, CLI `b00d531edeaf015d8a0e9701f06fa94bafc72fe9846b9a151b927e10166026f6`.
+
+Der produktive Nur-Lese-Bericht endete mit Rückgabecode 0: 32 Fälle, 29 `approved`, 3 `requested`, 17 historische Freigabearchive, 12 freigegebene Fälle ohne Freigabearchiv, 0 aktuelle Bindungen, 0 Archivintegritätsbefunde und 0 widersprüchliche Bindungen. `requires_new_approval_round=32`. Nachweis und festgehaltener vorheriger Dateistand: `../private/tenant-offer-approval-inventory-20260930-0605/`; Berichts-SHA-256 `2a19b5db2190056a86df99e6d440f8d8eb2ba7645e5a09cd442502e9cd060d29`. Keine Angebots-, Freigabe-, Archiv-, Rechte- oder Arbeitsbereichsdaten wurden verändert.
+
+## Ausschreibungsstruktur vor Produktivrollout prüfen (30.09.2026)
+
+Zunächst nur `app/Tenancy/TenantTenderRolloutCheck.php`, `tools/check-tenant-tender-rollout.php` und `_database/staged/tenant-tender-workflow/schema-signatures.json` bereitstellen. Anschließend mit PHP 8.5 ausschließlich lesend prüfen:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/check-tenant-tender-rollout.php --json
+```
+
+Der Prüfer beginnt eine Nur-Lese-Transaktion und beendet sie mit Rollback. Er erwartet `tenders.tenant_id`, den eindeutigen Objektschlüssel `(tenant_id,id)`, die Fremdschlüssel zu `app_tenants` und zum gemeinsamen `customers(id)` sowie 17 exakt signierte Workflowtabellen. Zusätzlich prüft er Engines und Schlüsseltypen aller Abhängigkeitstabellen, zählt gültige beziehungsweise verwaiste Kundenreferenzen, zugeordnete und unzugeordnete Ausschreibungen, bereite Arbeitsbereiche, aktivierte Ausschreibungs-Scopes, Freigaben, Abgaben, Ergebnisse, Archive, Versandbelege und Kundenlinks. Ein Datensatz in `customer_tenant_relations` ist ausdrücklich keine Voraussetzung.
+
+Rückgabecode 2 ist der normale Befund bei fehlender oder abweichender Struktur und keine Aufforderung, das Gesamtpaket sofort auszuführen. Zuerst `SHOW CREATE TABLE` beziehungsweise gleichwertige Strukturbelege, Zeilenzahlen und `schema_migrations` sichern. `_database/staged/tenant-tender-workflow/tender_workflow_01_schema.sql` darf nur auf dem im README beschriebenen leeren Ausgangsstand ohne einzelne bereits vorhandene Paketobjekte verwendet werden. Bei Teilbestand eine eigene Differenzdatei erstellen und gegen die isolierte MariaDB testen.
+
+Die Schemaanlage ordnet keine historischen Ausschreibungen zu und erteilt keine Rechte. Eine belegte Wenzel-Zuordnung, die Scope-Einrichtung, Rollenrechte und die Arbeitsbereichsaktivierung erfolgen danach getrennt. Vor dem jeweiligen Schritt Sicherung und Prüflauf wiederholen. Regression: `php tests/tenant_tender_rollout_package_mariadb_test.php`.
+
+Produktiver Ausgangsstand vom 30.09.2026: Rückgabecode 2, `0/17` Workflowtabellen, alle vier `tenders`-Grundlagen fehlen, aber sämtliche sieben Abhängigkeitstabellen passen. Die 120 Ausschreibungen besitzen 120 gültige gemeinsame Kundenreferenzen und 0 verwaiste Referenzen. Ausschreibungs-Scopes und bereite Workspaces: jeweils 0. Bericht und vorherige Prüferfassungen liegen unter `../private/tenant-tender-rollout-20260930-0700/`; maßgeblicher Bericht `check-shared-correct.json`, SHA-256 `b221c61ce8a6045a78b34ad098fc4893ac539b01ac4db38b7eb53e843e5cc601`. Der zuvor öffentlich hochgeladene Prüfcontainer wurde in dieses private Nachweisverzeichnis verschoben.
+
+
+### Preisanfrage: ausdrücklicher Gesprächsabschluss und Teilnehmerbenachrichtigung (30.09.2026)
+
+Nach Migration 360 zusätzlich `_database/migrations/361_spot_price_request_conversation_completion.sql` bereitstellen/ausführen. Sie legt ausschließlich die Tabelle `spot_price_request_conversation_completion` an; die bestehende Laufzeit-Schemapflege erledigt dies ebenfalls idempotent. Die Tabelle verwendet InnoDB mit Fremdschlüssel auf `spot_price_requests` und Löschkaskade. Neue Tabelle in Sicherung und Restore einbeziehen. Vorhandene Nachrichten werden nicht umgeschrieben; ohne ausdrücklich gespeicherte Bestätigung erscheint ein Gespräch als offen, unabhängig von der alten automatischen Anzeige.
+
+`PriceRequestConversationService`, `PriceRequestConversationController`, `PriceRequestConversationNotificationService`, `OfferPriceRequestService`, Übersichtscontroller/-renderer, deklarative Route und Gesprächs-/Übersichts-Views gemeinsam aktualisieren (vollständiger Umfang in `26-angebote-nach-typ.md`). Keine neuen Umgebungsvariablen, Mailpostfächer oder externen Dienste. Die neue Statusroute bleibt im nicht freigegebenen Mandantenbetrieb gesperrt. Nach Bereitstellung mit synthetischen Daten prüfen: mehrere Antworten bleiben offen, ein anderer Bearbeiter schließt per Button ab, die Übersichtsmarkierung verschwindet, weitere Nachrichten öffnen nicht automatisch, ausdrückliches Wiederöffnen setzt die Markierung wieder. Ein dritter Verfasser informiert alle anderen bisherigen Gesprächspartner und wird bei weiteren Nachrichten selbst berücksichtigt; der aktuelle Absender erhält keine Selbstbenachrichtigung. Keine echten Benachrichtigungen für technische Tests auslösen.
+
+Bei Rücknahme des Codes die neue Tabelle samt Bestätigungen erhalten; ein alter Programmstand kann deren manuellen Status nicht darstellen. Keine destruktive Rückmigration. Lokal geprüft, noch nicht produktiv bereitgestellt.
+
+
+### Korrektur: Abschluss durch letzten Verfasser und Abschlussbenachrichtigung (30.09.2026)
+
+Gemeinsam aktualisieren: `PriceRequestConversationService`, `PriceRequestConversationNotificationService`, `PriceRequestConversationController`, `app/Views/offers/price-request-conversation.php` und `price-request-conversation-mail.php`. Keine neue Migration; vorhandene Tabelle aus Migration 361 weiterverwenden. Vor Austausch Serverfassungen sichern, nur diese fünf Dateien vergleichen und nach Übertragung per SHA-256 prüfen. Anschließend eine offene Preisanfrage als letzter Verfasser nur lesend öffnen: **Rückfrage abschließen** muss unter dem Verlauf sichtbar sein. Keinen tatsächlichen Abschluss zum Produktivtest auslösen, da dies eine Abschlussmail an alle anderen Beteiligten versendet. Lokale Tests verwenden ausschließlich simulierten Mailtransport.
+
+
+Produktiv bereitgestellt am 30.09.2026: ausschließlich die fünf betroffenen PHP-Dateien nach Vergleich mit dem Serverstand ausgetauscht und per SHA-256-Rücklesen verifiziert. Vorher-/Nachherfassungen, Manifest und Prüfergebnis liegen lokal unter `/private/tmp/weconnect-conversation-deploy-58piuipf/`. Live-Nachprüfung auf Preisanfrage 19 als Verfasser der letzten Nachricht bestätigt den sichtbaren Button **Rückfrage abschließen** unter dem Verlauf samt Abschlussmail-Hinweis. Kein Abschluss ausgelöst, keine produktiven Benachrichtigungen versendet.

@@ -34,7 +34,56 @@ foreach (['ltl','piecegut','ftl'] as $type) {
         if (str_contains($html, 'Gewünschte Preisart')) checkHours(str_contains($html, 'Gesamtpreis'));
         checkHours(str_contains($html,'&lt;script&gt;') && !str_contains($html,'<script>'));
     }
+    $detail = R::detailTransportHtml($payload);
+    checkHours(str_contains($detail, '<th scope="row">Montag</th><td>08:00–12:00, 13:00–16:00 Uhr</td>'));
+    checkHours(str_contains($detail, 'aria-label="Ladezeiten"') && str_contains($detail, 'aria-label="Entladezeiten"'));
+    checkHours(str_contains($detail, '<div>1020 Wien</div>') && str_contains($detail, '<div>Österreich</div>'));
+    checkHours(str_contains($detail, 'class="w-pr-stop-hint">Anmelden</td>'));
 }
+$view = new App\Views\ViewRenderer();
+$manualHint = "Dienstag: 06:00–13:00 Uhr\nDonnerstag: 08:00–12:00, 13:00–16:00 Uhr\nTor <3> & Anmeldung\n</textarea><script>alert(1)</script>";
+foreach (['ltl', 'piecegut', 'ftl'] as $type) {
+    $base = 'spot_request_'.($type === 'ftl' ? 'ftl' : 'ltl').'_relations';
+    $manualStop = S::stopNormalize(['name'=>'Manuelle Adresse', 'city'=>'Wien', 'country'=>'AT', 'loading_schedule_hint'=>$manualHint]);
+    $_POST = ['spot_request_type'=>$type, 'spot_request_price_mode'=>'total', $base=>[
+        ['sender_stops'=>[$manualStop], 'recipient_stops'=>[S::stopNormalize(['name'=>'Ohne Zeiten', 'city'=>'Linz'])], 'quantity'=>'1', 'positions'=>[['quantity'=>'1','loading_unit_code'=>'EUR']]],
+    ]];
+    $manualPayload = S::payloadFromPost([]);
+    $restored = S::formRelations(json_decode(json_encode($manualPayload), true), $type);
+    checkHours($restored[0]['sender_stops'][0]['loading_schedule_hint'] === $manualHint);
+    checkHours($restored[0]['recipient_stops'][0]['loading_schedule_hint'] === '');
+    foreach (['sender', 'recipient'] as $side) {
+        $savedStop = $restored[0][$side.'_stops'][0];
+        $fieldName = $base.'[0]['.$side.'_stops][0]';
+        $editor = $view->render('offers/price-request-address-hours', ['stop'=>$savedStop, 'side'=>$side, 'name'=>$fieldName]);
+        $editorDom = new DOMDocument();
+        @$editorDom->loadHTML('<?xml encoding="UTF-8">'.$editor);
+        $fields = $editorDom->getElementsByTagName('textarea');
+        checkHours($fields->length === 1 && $fields->item(0)->textContent === $savedStop['loading_schedule_hint']);
+        checkHours($fields->item(0)->getAttribute('name') === $fieldName.'[loading_schedule_hint]');
+        checkHours(!$fields->item(0)->hasAttribute('required') && !$fields->item(0)->hasAttribute('readonly'));
+        checkHours(!str_contains($editor, '<script>') && !str_contains($editor, ' hidden'));
+    }
+    foreach ([R::detailTransportHtml($manualPayload), R::emailSummaryHtml($manualPayload)] as $output) {
+        checkHours(str_contains($output, '06:00–13:00 Uhr') && str_contains($output, 'Tor &lt;3&gt; &amp; Anmeldung'));
+        checkHours(!str_contains($output, '<script>'));
+    }
+}
+$multiple = $view->render('offers/price-request-stops', [
+    'senderStops'=>[$stop, S::stopNormalize(['name'=>'Zweites Lager <Test>','country'=>'DE','city'=>'Berlin'])],
+    'recipientStops'=>[],
+]);
+$dom = new DOMDocument();
+@$dom->loadHTML('<?xml encoding="UTF-8">'.$multiple);
+$xpath = new DOMXPath($dom);
+checkHours($xpath->query('//article')->length === 2);
+checkHours($xpath->query('//article[1]//table')->length === 1);
+checkHours($xpath->query('//article[2]//table')->length === 0);
+checkHours(str_contains($multiple, 'Abholstelle 2') && str_contains($multiple, 'Zweites Lager &lt;Test&gt;'));
+checkHours(str_contains($multiple, 'Keine Zeiten hinterlegt.') && str_contains($multiple, 'Keine Adresse angegeben.'));
+checkHours(str_contains($multiple, '<div>Deutschland</div>'));
+$legacy = R::detailTransportHtml(['type'=>'ftl','relations'=>[['sender_name'=>'Altadresse','sender_country'=>'AT','sender_zip'=>'8740','sender_city'=>'Zeltweg']]]);
+checkHours(str_contains($legacy, 'Altadresse') && str_contains($legacy, '<div>8740 Zeltweg</div>'));
 checkHours(!str_contains(S::stopsCompactLabel([$stop], []),'08:00'));
 checkHours(str_contains(R::detailMetaHtml(['payload'=>$payload]), 'Gesamtpreis'));
 $modeHtml=(new App\Views\ViewRenderer())->render('offers/price-request-mode',['requestedPriceMode'=>'total']);

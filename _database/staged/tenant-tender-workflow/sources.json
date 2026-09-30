@@ -1,0 +1,28 @@
+{
+  "sources": {
+    "tools/local-test/tenant-tender-ownership.sql": "e7710cf9df55d2a74d0f02ffec3a038707cec59b32ae7930bf95788ba91ad267",
+    "tools/local-test/tenant-tender-writes.sql": "6656511cd5e4db5de5eaf69172245770fe39fda24a7926413802af371ed1a3a5",
+    "tools/local-test/tenant-tender-documents.sql": "3d509d1f803a7a51c4685b11afd4bb9a7faddd24305beb72e50bae2ff86241af",
+    "tools/local-test/tenant-tender-document-removals.sql": "2bea21bedcab05f7f1d3be22988bc030158d73a29df860381391f66498e35594",
+    "tools/local-test/tenant-tender-document-versions.sql": "3b32d323b25a8b8607d6bc2112848ec549779079a0e06801608c7a3651c8dfea",
+    "tools/local-test/tenant-tender-requests.sql": "688b07522f0d98d7790c8c0a17540136484d2f943f32e4b514db53c560a9dd65",
+    "tools/local-test/tenant-tender-request-changes.sql": "4644154e301f2be6bd110c3b29e10f15466a955828dcaa1786b3774aab04285e",
+    "tools/local-test/tenant-tender-reply-documents.sql": "62ea91a9ef39e74f0b1b121d228c28a6c3177e457bdb890cd8c7177115aad365",
+    "tools/local-test/tenant-tender-approvals.sql": "dc1ab7e282093686aaeb899128af5472a3bf18868294feaba37a317c15655005",
+    "tools/local-test/tenant-tender-submissions.sql": "f9bda552ca667226d73da1f3023ea8961e852f28bd549a94e2e9f9c669a207ee",
+    "tools/local-test/tenant-tender-results.sql": "d582766134897a635975d0e2f5483c922fd8f1f92336737c283d88f0db4ee034",
+    "tools/local-test/tenant-tender-corrections.sql": "462b5d186e222799621850b4cde19adc5c5de3cc554e58cdef06d4a2be668991",
+    "tools/local-test/tenant-tender-archives.sql": "b301b9eda59b965b72714fca6fda9e3c0aad094ae297dc40f4f55bf37795620d",
+    "tools/local-test/tenant-tender-deliveries.sql": "8e3af82e5f041d9374cb6b03c255387f386f67268d6ad0b6a771d21db36e1824",
+    "tools/local-test/tenant-tender-public-links.sql": "ff7e40b48b9eb850b658ea9825c871e8cba3da4655fa794124f4a77a19c7a60d"
+  },
+  "transformations": [
+    "The obsolete tenant-specific customer binding is replaced by the current shared customers(id) binding; optional tenant customer profiles are not required.",
+    "The historical Wenzel backfill is omitted; existing tenders remain unassigned until a separate evidenced adoption.",
+    "Permission-scope INSERT statements are omitted; schema rollout does not grant or enable rights."
+  ],
+  "package": {
+    "file": "tender_workflow_01_schema.sql",
+    "sha256": "0edd7e8a317cf6bce8cda0e03ae6fdf8b9923e661a2473eab1f72f8ce615de18"
+  }
+}

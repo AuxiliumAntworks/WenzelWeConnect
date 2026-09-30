@@ -1,0 +1,16 @@
+.w-pr-conversation { scroll-margin-top: 100px; }
+.w-pr-conversation .w-pr-panel-head { flex-wrap: wrap; gap: 16px; }
+.w-pr-conversation__messages { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 12px; }
+.w-pr-conversation__message { min-width: 0; padding: 16px; border: 1px solid var(--wc-border, #e2e8f0); border-radius: 10px; background: var(--wc-surface, #fff); }
+.w-pr-conversation__message.is-own { border-left: 3px solid var(--wc-primary, #82bc21); }
+.w-pr-conversation__meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
+.w-pr-conversation__meta strong { overflow-wrap: anywhere; }
+.w-pr-conversation__meta time { color: #64748b; font-size: .85rem; }
+.w-pr-conversation__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.w-pr-conversation__status { display: inline-block; padding: 3px 9px; margin-bottom: 8px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+.w-pr-conversation__status.is-unanswered { background: #fff4ce; color: #714b00; }
+.w-pr-conversation__status.is-answered { background: #eaf5d8; color: #355800; }
+.w-pr-conversation__status.is-empty { background: #f1f5f9; color: #475569; }
+.w-pr-conversation__form { padding-top: 16px; border-top: 1px solid var(--wc-border, #e2e8f0); }
+.w-pr-conversation__form textarea { resize: vertical; }
+.w-pr-conversation__footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }

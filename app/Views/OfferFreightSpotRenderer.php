@@ -247,6 +247,7 @@ final class OfferFreightSpotRenderer
         }
         if (!$rows) { return $html.OfferFreightTourRenderer::html($data['spot_tours'] ?? [], $currencyPrefix, $countryOptions ?? []); }
 
+        $packages = \App\Services\SpotPricePackageService::summaries($rows);
         $groups = [];
         foreach ($rows as $rowIndex => $row) {
             $rowType = strtolower(trim((string)($row['spot_type'] ?? 'ltl')));
@@ -275,7 +276,7 @@ final class OfferFreightSpotRenderer
         }
         foreach ($rows as $row) {
             $price = trim((string)($row['price'] ?? $row['unit_price'] ?? ''));
-            if ($price === '') { continue; }
+            if ($price === '' || !empty($row['price_package'])) { continue; }
             $rowType = mb_strtolower(trim((string)($row['spot_type'] ?? 'ltl')), 'UTF-8');
             if (in_array($rowType, ['stueckgut', 'stückgut', 'sg'], true)) { $rowType = 'piecegut'; }
             $bucket = $rowType === 'ftl' ? 'ftl' : 'ltl';
@@ -296,7 +297,7 @@ final class OfferFreightSpotRenderer
             if (in_array($groupType, ['stueckgut','stückgut','sg'], true)) { $groupType = 'piecegut'; }
             $typeLabel = self::typeLabel($groupType);
             $freightTypeLabel = trim('Fracht '.$typeLabel);
-            $showGroupUnitPrice = self::showUnitPriceColumn($pdfPriceSettings, $groupType);
+            $showGroupUnitPrice = self::showUnitPriceColumn($pdfPriceSettings, $groupType) && empty($headRow['price_package']);
             $relationWeightMode = strtolower(trim((string)($headRow['relation_weight_mode'] ?? 'positions')));
             $showRelationTotalWeight = $groupType !== 'ftl' && $relationWeightMode === 'total';
             $relationTotalWeightKg = trim((string)($headRow['relation_total_weight_kg'] ?? ''));
@@ -469,11 +470,14 @@ final class OfferFreightSpotRenderer
                     }
                 }
                 $relationTotal = \App\Services\OfferFreightSpotService::relationTotalPrice((array)($group['rows'] ?? []));
-                if (in_array($groupType, ['ltl', 'piecegut'], true) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
+                if (in_array($groupType, ['ltl', 'piecegut'], true) && empty($headRow['price_package']) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
                     $html .= '<tr><td colspan="'.($showGroupUnitPrice ? 4 : 3).'" style="border-top:0.35mm solid #111429;padding:8px 7px 0 0;color:#111429;font-weight:bold;">Gesamtpreis der Relation</td>';
                     $html .= '<td style="border-top:0.35mm solid #111429;padding:8px 0 0 7px;text-align:right;color:#111429;font-weight:bold;white-space:nowrap;">'.$ePdf(self::moneyText($relationTotal, $currencyPrefix)).'</td></tr>';
                 }
                 $html .= '</tbody></table>';
+            }
+            if (!empty($headRow['price_package'])) {
+                $html .= '<p style="font-size:9pt;">Teil der Gesamtleistung '.(int)$packages[$headRow['price_package']]['number'].' – nur gemeinsam beauftragbar.</p>';
             }
             $html .= '</div>';
             $previousBreakAfter = in_array($pageBreak, ['after', 'both'], true);
@@ -520,6 +524,7 @@ final class OfferFreightSpotRenderer
             }
             $html .= '</table>';
         }
+        $html .= (new ViewRenderer())->render('offers/spot/price-package-totals', compact('packages'));
         return $html.OfferFreightTourRenderer::html($data['spot_tours'] ?? [], $currencyPrefix, $countryOptions ?? []);
     }
 
@@ -538,6 +543,7 @@ final class OfferFreightSpotRenderer
         $rows = \App\Services\OfferFreightSpotService::normalizeRows($data['spot_rows'] ?? []);
         if (!empty($data['spot_tours'])) $rows = \App\Services\OfferFreightSpotService::filterBusinessRows($rows, $countryOptions);
         $pdfTotalSettings = \App\Services\OfferFreightSpotService::pdfTotalSettings($data);
+        $packages = \App\Services\SpotPricePackageService::summaries($rows);
         $groups = [];
         foreach ($rows as $row) {
             $key = \App\Services\OfferFreightSpotService::relationKey($row);
@@ -551,6 +557,7 @@ final class OfferFreightSpotRenderer
             $plainRelationNumber++;
             $head = (array)($group['head'] ?? []);
             $lines[] = 'Relation '.str_pad((string)$plainRelationNumber, 2, '0', STR_PAD_LEFT).' · '.self::pdfHeading($head, $countryOptions);
+            if (!empty($head['price_package'])) { $lines[] = 'Teil der Gesamtleistung '.$packages[$head['price_package']]['number'].' – nur gemeinsam beauftragbar.'; }
             foreach ((array)($group['rows'] ?? []) as $row) {
                 if (!is_array($row)) { continue; }
                 $meta = [];
@@ -558,7 +565,7 @@ final class OfferFreightSpotRenderer
                 if (trim((string)($row['pallet_height_cm'] ?? '')) !== '') { $meta[] = 'Höhe '.$row['pallet_height_cm'].' cm'; }
                 $descLines = array_values(array_unique(array_merge(\App\Services\OfferFreightSpotService::relationOptionLines($row), self::cleanDescriptionLines($row, $countryOptions))));
                 $price = trim((string)($row['price'] ?? $row['unit_price'] ?? ''));
-                if ($price !== '') {
+                if ($price !== '' && empty($row['price_package'])) {
                     $rowType = mb_strtolower(trim((string)($row['spot_type'] ?? 'ltl')), 'UTF-8');
                     if (in_array($rowType, ['stueckgut', 'stückgut', 'sg'], true)) { $rowType = 'piecegut'; }
                     $bucket = $rowType === 'ftl' ? 'ftl' : 'ltl';
@@ -572,12 +579,13 @@ final class OfferFreightSpotRenderer
                 $lines[] = trim($loadingText.' | '.implode(' · ', $meta).' | '.implode(' · ', $descLines));
             }
             $relationTotal = \App\Services\OfferFreightSpotService::relationTotalPrice((array)($group['rows'] ?? []));
-            if (in_array((string)($head['spot_type'] ?? 'ltl'), ['ltl', 'piecegut'], true) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
+            if (in_array((string)($head['spot_type'] ?? 'ltl'), ['ltl', 'piecegut'], true) && empty($head['price_package']) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
                 $lines[] = 'Gesamtpreis der Relation: '.self::moneyText($relationTotal, $currencyPrefix);
             }
         }
         if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) { $lines[] = 'Gesamtpreis Stückgut / LTL: '.self::moneyText($categoryTotals['ltl'], $currencyPrefix); }
         if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) { $lines[] = 'Gesamtpreis FTL: '.self::moneyText($categoryTotals['ftl'], $currencyPrefix); }
+        foreach ($packages as $package) { $lines[] = $package['label']; }
         $lines[] = OfferFreightTourRenderer::plain($data['spot_tours'] ?? [], $currencyPrefix, $countryOptions ?? []);
         return implode("\n", array_filter($lines));
     }

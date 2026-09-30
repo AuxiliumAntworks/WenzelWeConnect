@@ -24,8 +24,8 @@
         const fields = Array.from(form.querySelectorAll('[data-response-position]'));
         const hint = form.querySelector('[data-response-calculation]');
         const label = form.querySelector('[data-response-total-label]');
-        let manualTotal = fields.some(field => field.value.trim()) ? '' : total.value;
-        function update() {
+        let manualTotal = total.value;
+        function update(fromPositions = false) {
             let sum = 0, currency = null, filled = 0, invalid = false;
             fields.forEach(field => {
                 field.setCustomValidity('');
@@ -42,10 +42,11 @@
             });
             invalid = invalid || !Number.isFinite(sum);
             const positions = mode.value === 'positions';
-            total.readOnly = positions || filled > 0;
+            total.readOnly = positions;
             label.textContent = positions ? 'Summe der Positionspreise' : 'Gesamtpreis';
-            if (total.readOnly) {
+            if (positions || fromPositions || !manualTotal) {
                 total.value = filled && !invalid ? sum.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ' + currency : '';
+                if (!positions) manualTotal = total.value;
             } else {
                 total.value = manualTotal;
             }
@@ -53,9 +54,21 @@
                 ? `${filled} von ${fields.length} Positionspreisen erfasst · Summe aus Einzelpreis × Anzahl.`
                 : positions ? 'Bitte Preise je Position eingeben.' : 'Gesamtpreis frei eingeben oder aus Positionspreisen berechnen lassen.';
         }
-        total.addEventListener('input', () => { if (!total.readOnly) manualTotal = total.value; });
-        fields.forEach(field => field.addEventListener('input', update));
-        mode.addEventListener('change', update);
+        total.addEventListener('input', () => {
+            if (total.readOnly) return;
+            manualTotal = total.value;
+            const parsed = money(total.value);
+            const quantity = fields.reduce((sum, field) => sum + Number(field.dataset.quantity), 0);
+            if (parsed && quantity > 0) {
+                const unit = (parsed.amount / quantity).toFixed(8).replace(/\.?0+$/, '') + ' ' + parsed.currency;
+                fields.forEach(field => { field.value = unit; field.setCustomValidity(''); });
+            } else if (!total.value.trim()) {
+                fields.forEach(field => { field.value = ''; field.setCustomValidity(''); });
+            }
+            hint.textContent = 'Positionswerte dienen nur der internen Aufteilung. Im Angebot gilt ausschließlich der Gesamtpreis für die gesamte Leistung.';
+        });
+        fields.forEach(field => field.addEventListener('input', () => update(true)));
+        mode.addEventListener('change', () => update(true));
         update();
     });
 })();

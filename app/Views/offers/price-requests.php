@@ -2,6 +2,10 @@
 
 \page_start('Preisanfragen', 'Tagespreise aus Frachtkosten Spot: LTL/Stückgut/FTL-Anfragen an die Disposition.');
 \alert_saved();
+echo '<link rel="stylesheet" href="/assets/admin/price-request-conversation.css?v=3">';
+if (!empty($conversationStatusLoadError)) {
+    echo '<div class="uk-alert-warning" role="alert">Der Rückfragestatus konnte nicht geladen werden. Bitte die Übersicht erneut laden.</div>';
+}
 if (isset($_GET['deleted'])) {
     echo '<div class="uk-alert-success" uk-alert>Preisanfrage wurde gelöscht.</div>';
 }
@@ -16,6 +20,7 @@ foreach ($statusOptions as $key => $label) {
 echo '</select></div><div class="uk-width-1-6@m"><label>Art</label><select class="uk-select" name="type"><option value="">Alle</option><option value="ltl"'.selected($type, 'ltl').'>LTL</option><option value="piecegut"'.selected($type, 'piecegut').'>Stückgut</option><option value="ftl"'.selected($type, 'ftl').'>FTL</option></select></div><div class="uk-width-auto"><button class="uk-button w-primary"><span uk-icon="search"></span> Filtern</button></div><div class="uk-width-auto"><a class="uk-button uk-button-default" href="/system/offers/price-requests?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></div></form>';
 echo '<div class="w-spot-request-list">';
 foreach ($requests as $request) {
+    $request['conversation_status'] = !empty($conversationStatusLoadError) ? null : ($conversationStatuses[(int)$request['id']] ?? null);
     echo \App\Services\SpotPriceRequestRenderer::listCardHtml($request);
 }
 if (!$requests) {

@@ -38,11 +38,21 @@ final class SpotPriceRequestSearchService
             $statement->bindValue($name, $value, PDO::PARAM_INT);
         }
         $statement->execute();
+        $options = $statement->fetchAll(PDO::FETCH_ASSOC);
+        if ($options) {
+            $ids = array_column($options, 'id');
+            $answers = $pdo->prepare('SELECT d.*, u.name FROM spot_price_request_dispatchers d JOIN users u ON u.id=d.user_id WHERE d.request_id IN ('.implode(',', array_fill(0, count($ids), '?')).') ORDER BY u.name');
+            $answers->execute($ids);
+            $byRequest = [];
+            foreach ($answers->fetchAll(PDO::FETCH_ASSOC) as $answer) { $byRequest[(int)$answer['request_id']][] = $answer; }
+            foreach ($options as &$option) { $option['dispatchers'] = $byRequest[(int)$option['id']] ?? []; }
+            unset($option);
+        }
         return [
             'customerId' => $customerId,
             'customerName' => trim((string)($customer['customer_name'] ?? '')),
             'scope' => $scope,
-            'options' => $statement->fetchAll(PDO::FETCH_ASSOC),
+            'options' => $options,
         ];
     }
 }

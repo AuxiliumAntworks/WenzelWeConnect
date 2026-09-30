@@ -51,6 +51,7 @@ use App\Http\Controller\MonthlyVatCheckActionController;
 use App\Http\Controller\NewsletterController;
 use App\Http\Controller\OfferBlockTemplateController;
 use App\Http\Controller\OfferController;
+use App\Http\Controller\PriceRequestConversationController;
 use App\Http\Controller\OfferFreightSnapshotRecoveryController;
 use App\Http\Controller\OfferSettingsController;
 use App\Http\Controller\PublicOfferAssetController;
@@ -695,6 +696,8 @@ $router->get('/system/offers/price-requests', [OfferController::class, 'priceReq
 $router->get('/system/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit');
 $router->get('/system/offers/price-requests/edit', [OfferController::class, 'priceRequestEdit'], 'offers.edit');
 $router->get('/system/offers/price-requests/show', [OfferController::class, 'priceRequestShow'], 'offers.view');
+$router->post('/system/offers/price-requests/messages', [PriceRequestConversationController::class, 'create'], ['offers.view', 'offers.edit']);
+$router->post('/system/offers/price-requests/conversation-status', [PriceRequestConversationController::class, 'status'], ['offers.view', 'offers.edit']);
 $router->get('/system/offers/price-requests/reject', [OfferController::class, 'priceRequestReject'], 'offers.edit');
 $router->post('/system/offers/price-requests/reject', [OfferController::class, 'priceRequestReject'], 'offers.edit');
 $router->get('/system/offers/price-requests/search-for-spot', [OfferController::class, 'priceRequestSearchForSpot'], 'offers.edit');

@@ -155,6 +155,7 @@ final class SpotPriceRequestSchemaService
                 'uq_spot_request_dispatcher' => 'ALTER TABLE spot_price_request_dispatchers ADD UNIQUE KEY uq_spot_request_dispatcher (request_id, user_id)',
             ] as $idx => $sql) { try { $pdo->exec($sql); } catch (Throwable) {} }
             \App\Services\SpotPriceRequestSchemaService::roleEnsure($pdo);
+            PriceRequestConversationService::ensureSchema($pdo);
         } catch (Throwable $e) {
             error_log('spot price request schema ensure failed: '.$e->getMessage());
         }

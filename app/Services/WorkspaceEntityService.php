@@ -8,7 +8,7 @@ use PDO;
 /** Shared, permission-filtered projections for search, pins and the daily agenda. */
 final class WorkspaceEntityService
 {
-    public const TYPES = ['lead'=>'Lead','contact'=>'Kontakt','offer'=>'Angebot','tender'=>'Ausschreibung','customer'=>'Kunde'];
+    public const TYPES = ['lead'=>'Lead','contact'=>'Kontakt','offer'=>'Angebot','tender'=>'Ausschreibung','customer'=>'Kunde','price_request'=>'Preisanfrage'];
 
     public function __construct(private PDO $pdo, private array $user, private ?int $tenant, private array $permissions) {}
 
@@ -16,12 +16,15 @@ final class WorkspaceEntityService
     {
         if ($currentLeads && ($type !== 'lead' || $today || $id !== null)) throw new \InvalidArgumentException('Ungültige Lead-Auswahl.');
         if (!isset(self::TYPES[$type])) throw new \InvalidArgumentException('Unbekannter Eintragstyp.');
-        $permission = match ($type) { 'offer'=>'offers.view', 'tender'=>'tenders.view', default=>'customers.view' };
+        // Spot requests are still a legacy-only workflow. Resolve explicit pins only.
+        if ($type === 'price_request' && ($this->tenant !== null || $id === null || $today)) return [];
+        $permission = match ($type) { 'offer', 'price_request'=>'offers.view', 'tender'=>'tenders.view', default=>'customers.view' };
         if (empty($this->permissions[$permission])) return [];
         $actor = (int)($this->user['id'] ?? 0);
         if ($actor <= 0) return [];
         $params = []; $where = ['1=1']; $due = 'NULL';
         [$from,$alias,$title,$status,$extra,$fields] = match ($type) {
+            'price_request'=>['spot_price_requests spr LEFT JOIN offers o ON o.id=spr.offer_id LEFT JOIN customers c ON c.id=COALESCE(spr.customer_id,o.customer_id)','spr','spr.title','spr.status_code',"''",['spr.title']],
             'lead'=>['leads l LEFT JOIN customers c ON c.id=l.customer_id','l','l.subject','l.status_code',"''",['l.subject','c.name','c.main_customer_number']],
             'offer'=>['offers o JOIN customers c ON c.id=o.customer_id','o',"COALESCE(NULLIF(o.title,''),o.project_name,o.offer_number)",'o.status','o.offer_number',['o.offer_number','o.title','o.project_name','c.name','c.main_customer_number']],
             'tender'=>['tenders td JOIN customers c ON c.id=td.customer_id','td','td.title','td.status_code',"''",['td.title','c.name','c.main_customer_number']],
@@ -90,6 +93,7 @@ final class WorkspaceEntityService
     {
         $id=(int)$row['id']; $customer=(int)$row['customer_id'];
         $url=match($type){
+            'price_request'=>'/system/offers/price-requests/show?id='.$id,
             'contact'=>'/system/customers/show?id='.$customer.'&tab=contacts#customer-contact-'.$id,
             'customer'=>'/system/customers/show?id='.$id,
             default=>'/system/'.['lead'=>'leads','offer'=>'offers','tender'=>'tenders'][$type].'/show?id='.$id,

@@ -1043,13 +1043,24 @@ final class OfferController extends AbstractController
         $sql .= ' GROUP BY spr.id ORDER BY FIELD(spr.status_code,"submitted","in_progress","answered","cancelled"), spr.created_at DESC, spr.id DESC LIMIT 300';
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
+        $requests = $stmt->fetchAll() ?: [];
+        $conversationStatuses = [];
+        $conversationStatusLoadError = false;
+        try {
+            $conversationStatuses = (new \App\Services\PriceRequestConversationService())->statusesForRequests($pdo, array_column($requests, 'id'));
+        } catch (Throwable) {
+            $conversationStatusLoadError = true;
+            error_log('Price request overview conversation status load failed.');
+        }
 
         return $this->render('offers/price-requests', [
             'status' => $status,
             'type' => $type,
             'search' => $search,
             'statusOptions' => \App\Services\SpotPriceRequestService::statuses(),
-            'requests' => $stmt->fetchAll() ?: [],
+            'requests' => $requests,
+            'conversationStatuses' => $conversationStatuses,
+            'conversationStatusLoadError' => $conversationStatusLoadError,
         ]);
     }
 

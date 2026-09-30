@@ -104,6 +104,7 @@ final class OfferFreightSpotService
             $out[] = [
                 'spot_type' => $spotType,
                 'relation_uid' => $relationUid,
+                'price_package' => trim((string)($row['price_package'] ?? '')),
                 'relation_page_break' => self::relationPageBreak($row['relation_page_break'] ?? null),
                 'sender_stops' => $senderStops,
                 'recipient_stops' => $recipientStops,
@@ -232,6 +233,7 @@ final class OfferFreightSpotService
                     $row = [
                         'spot_type' => (string)($relFlags['spot_type'] ?? 'ltl'),
                         'relation_uid' => 'ltl-'.(string)$relIndex,
+                        'price_package' => trim((string)($rel['price_package'] ?? '')),
                         'relation_page_break' => self::relationPageBreak($rel['relation_page_break'] ?? null),
                         'sender_stops' => $senderStops,
                         'recipient_stops' => $recipientStops,
@@ -302,6 +304,7 @@ final class OfferFreightSpotService
                     $row = [
                         'spot_type' => 'ftl',
                         'relation_uid' => 'ftl-'.(string)$relIndex,
+                        'price_package' => trim((string)($rel['price_package'] ?? '')),
                         'relation_page_break' => self::relationPageBreak($rel['relation_page_break'] ?? null),
                         'sender_stops' => $senderStops,
                         'recipient_stops' => $recipientStops,
@@ -405,6 +408,7 @@ final class OfferFreightSpotService
 
     public static function relationKey(array $row): string {
         $type = strtolower((string)($row['spot_type'] ?? 'ltl'));
+        if (!empty($row['price_package'])) { $type .= '|package|'.$row['price_package']; }
         $relationUid = trim((string)($row['relation_uid'] ?? ''));
         if ($relationUid !== '') { return $type.'|uid|'.$relationUid; }
         $senderStops = \App\Services\SpotPriceRequestService::relationStops($row, 'sender');
@@ -421,6 +425,7 @@ final class OfferFreightSpotService
                 $groups[$key] = [
                     'spot_type' => (string)($row['spot_type'] ?? 'ltl'),
                     'relation_uid' => (string)($row['relation_uid'] ?? ''),
+                    'price_package' => (string)($row['price_package'] ?? ''),
                     'relation_page_break' => self::relationPageBreak($row['relation_page_break'] ?? null),
                     'sender_stops' => \App\Services\SpotPriceRequestService::relationStops($row, 'sender'),
                     'recipient_stops' => \App\Services\SpotPriceRequestService::relationStops($row, 'recipient'),
@@ -452,7 +457,7 @@ final class OfferFreightSpotService
         $groups = [];
         foreach (self::ftlRows($rows) as $index => $row) {
             $uid = trim((string)($row['relation_uid'] ?? ''));
-            $key = $uid !== '' ? 'uid:'.$uid : 'legacy:'.$index;
+            $key = $uid !== '' ? 'uid:'.$uid.'|package:'.($row['price_package'] ?? '') : 'legacy:'.$index;
             if (!isset($groups[$key])) {
                 $groups[$key] = $row;
                 $groups[$key]['positions'] = [];

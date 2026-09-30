@@ -3,9 +3,7 @@
     function display(row, text) {
         const box = row && row.querySelector('[data-spot-address-hours]');
         if (!box) return;
-        box.querySelector('input').value = text;
-        box.querySelector('[data-spot-address-hours-text]').textContent = text;
-        box.hidden = !text;
+        box.querySelector('[data-spot-address-hours-input]').value = text;
     }
     document.addEventListener('spot:address-selected', event => {
         display(event.detail.row, String(event.detail.address.loading_schedule_hint || '').trim());

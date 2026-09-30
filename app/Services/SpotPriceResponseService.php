@@ -123,7 +123,20 @@ final class SpotPriceResponseService
         }
         if (!is_finite($sum)) { throw new InvalidArgumentException('Die Preissumme ist zu groß.'); }
         $price = '';
-        if ($filled > 0 && ($mode === 'total' || $filled === count($rows))) {
+        if ($mode === 'total' && self::text($post['response_price'] ?? '') !== '') {
+            $rawTotal = self::text($post['response_price']);
+            $total = self::amount($rawTotal);
+            $totalCurrency = SpotPriceRequestService::priceCurrency($rawTotal);
+            $price = number_format($total, 2, ',', '.').' '.$totalCurrency;
+            // The explicit total is binding; position values are internal allocations.
+            if ($rows && ($filled !== count($rows) || abs($sum - $total) > 0.005 || $currency !== $totalCurrency)) {
+                $unit = rtrim(rtrim(number_format($total / array_sum(array_column($rows, 'quantity')), 8, '.', ''), '0'), '.').' '.$totalCurrency;
+                foreach ($rows as $row) {
+                    if ($payload['type'] === 'ftl') { $payload['relations'][$row['relation']]['price'] = $unit; }
+                    else { $payload['relations'][$row['relation']]['positions'][$row['position']]['price'] = $unit; }
+                }
+            }
+        } elseif ($filled > 0 && ($mode === 'total' || $filled === count($rows))) {
             $price = number_format($sum, 2, ',', '.').' '.($currency ?? 'EUR');
         } elseif ($mode === 'total') {
             $price = self::text($post['response_price'] ?? '');

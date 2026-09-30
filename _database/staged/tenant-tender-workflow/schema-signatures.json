@@ -1,0 +1,22 @@
+{
+  "algorithm": "sha256 of ordered information_schema columns, indexes and foreign keys; generated constraint and index names ignored",
+  "tables": {
+    "tenant_tender_write_audit": "b6950feaf05ae119a10c80c5423a8c262aa6c58b70d6397668b14bb0b96bff93",
+    "tenant_tender_document_writes": "39e69b6923969ca11224cb749dbb2622c37ac9104f582c72f6f0a3ba8acad18a",
+    "tenant_tender_document_removals": "392361b5d24fbdbbe2d326cf263febca49c96acafcb25dbe2e5cad67ba8c30f0",
+    "tenant_tender_document_versions": "edd8fb4d921d4020b976b4521c6643e7db0826cc87b584e684ed8cb750e7f1e3",
+    "tenant_tender_request_writes": "e64f55c047367eed6cccd97c73563075aaedea60cc9ed708b24c8ae514e14128",
+    "tenant_tender_request_changes": "1bf36c1dd8593d62efcbdb4d66284bdf3e0d7e552d337ae4ad495788c439e8b4",
+    "tenant_tender_reply_documents": "a4c5c670f279d1ef21ea1b10d1704b638121b8a6fa077d0b77a2f1190b8de092",
+    "tenant_tender_approvals": "f816626709d49b8ee2e96fa71adc801d133e91aac3f5e178f461623ab95550fd",
+    "tenant_tender_approval_decisions": "a9b2ff59a40a1dd74ffdf2ac26ed7e106923a07b890eb53ef9e0be8c6d6bd962",
+    "tenant_tender_submissions": "90e2206f8514e1633415d94c18e16a127bfe807ae8df862629eb7b99193b37e5",
+    "tenant_tender_results": "05051909604dcbbb3a2c5d39aa1a04a65042d517b2296949e4b961e0ee0f7bb3",
+    "tenant_tender_submission_withdrawals": "1e2652328403da1e64d06548f5dac02a6248dd59ab6f8fa573252d03c09027e8",
+    "tenant_tender_result_withdrawals": "bb061d8d0aba8950aff9e7b8ddc5881eadc16a4f22458945fa40d75c2cd52954",
+    "tenant_tender_archives": "a6846939fd4dba4e50a5a36b83628b9a725dcd95dcf304435aeadfc8887a1569",
+    "tenant_tender_deliveries": "f4103b4adf68b66444b271f4526dfd448b77c68a65445c08e29883b12e75068e",
+    "tenant_tender_public_links": "e87981d32e0aff67dad3cf71ae2eb4a892596a582fc35e70395007f973bac6d2",
+    "tenant_tender_public_link_accesses": "f42ed855a645c66efd12f9b3b6a32fb3a6ca5ed2c814df2d9012283188d6afbc"
+  }
+}

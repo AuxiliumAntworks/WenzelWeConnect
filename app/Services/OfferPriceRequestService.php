@@ -33,7 +33,10 @@ final class OfferPriceRequestService
     public function createPage(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
-        try { $mailPrefill = MailOfferPricePrefillService::load($pdo, $_SESSION, $_GET, (int)current_user_id()); }
+        try {
+            $blockPrefill = OfferBlockPriceRequestService::load($pdo, $_GET);
+            $mailPrefill = $blockPrefill ?? MailOfferPricePrefillService::load($pdo, $_SESSION, $_GET, (int)current_user_id());
+        }
         catch (\DomainException $e) { http_response_code(403); echo (new \App\Views\ViewRenderer())->render('mail/offer-error', ['error'=>$e->getMessage()]); return; }
         $customers = [];
         try {
@@ -64,6 +67,7 @@ final class OfferPriceRequestService
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         try {
+            $blockPrefill = OfferBlockPriceRequestService::load($pdo, $_POST);
             MailOfferPricePrefillService::validatePost($_POST);
             $payload = \App\Services\SpotPriceRequestService::payloadFromPost([]);
             $payload['requested_price_mode'] = SpotPriceResponseService::requestedMode($_POST);
@@ -80,13 +84,20 @@ final class OfferPriceRequestService
                     throw new RuntimeException('Der ausgewählte Ansprechpartner gehört nicht zum ausgewählten Kunden. Bitte Kunde und Ansprechpartner neu auswählen.');
                 }
             }
-            $id = \App\Services\SpotPriceRequestService::create($pdo, null, null, $payload, $dispatchers, $customerId ?: null, $contactId ?: null, 'quick');
+            $id = \App\Services\SpotPriceRequestService::create($pdo, $blockPrefill['offer_id'] ?? null, $blockPrefill['block_instance_id'] ?? null, $payload, $dispatchers, $customerId ?: null, $contactId ?: null, $blockPrefill ? 'offer' : 'quick');
             if ($id <= 0 || !\App\Services\SpotPriceRequestService::full($pdo, $id)) {
                 throw new RuntimeException('Preisanfrage wurde angelegt, konnte aber unmittelbar danach nicht geladen werden. Bitte Tabellenstruktur und Datenbankverbindung prüfen.');
             }
+            if ($blockPrefill) {
+                redirect('/system/offers/block-edit/?offer_id='.$blockPrefill['offer_id'].'&id='.$blockPrefill['block_instance_id'].'&spot_request_sent='.$id);
+            }
             redirect('/system/offers/price-requests/show?id='.$id.'&saved=1');
         } catch (Throwable $e) {
-            http_response_code($e instanceof \InvalidArgumentException ? 422 : 500); page_start('Preisanfrage konnte nicht gespeichert werden'); echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div><p><a class="uk-button uk-button-default" href="/system/offers/price-requests/create">Zurück</a></p>'; page_end(); exit;
+            $backUrl = '/system/offers/price-requests/create';
+            if (!empty($blockPrefill)) {
+                $backUrl .= '?source_offer_id='.$blockPrefill['offer_id'].'&source_block_instance_id='.$blockPrefill['block_instance_id'];
+            }
+            http_response_code($e instanceof \DomainException ? 403 : ($e instanceof \InvalidArgumentException ? 422 : 500)); page_start('Preisanfrage konnte nicht gespeichert werden'); echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div><p><a class="uk-button uk-button-default" href="'.e($backUrl).'">Zurück</a></p>'; page_end(); exit;
         }
     }
 
@@ -241,7 +252,27 @@ final class OfferPriceRequestService
         echo '<div class="w-actionbar"><div class="w-actions"><a class="uk-button uk-button-default" href="/system/offers/price-requests"><span uk-icon="arrow-left"></span> Preisanfragen</a></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/offers/price-requests/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a>'.$rejectAction.(((int)($r['offer_id'] ?? 0)>0)?'<a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)$r['offer_id'].'"><span uk-icon="file-text"></span> Angebot</a>':'').(current_user_is_superadmin()?'<form method="post" action="/system/offers/price-requests/delete" style="display:inline" onsubmit="return confirm(&quot;Preisanfrage endgültig löschen? Disponenten-Zuordnung und Mailstatus werden ebenfalls entfernt. Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><button class="uk-button uk-button-danger" type="submit"><span uk-icon="trash"></span> Löschen</button></form>':'').'</div></div>';
         echo '<div class="w-pr-detail-hero"><div class="w-pr-hero-main"><div class="w-pr-status-row"><span class="w-pr-status-chip">'.e($statusLabel).'</span><span class="w-pr-type-badge">'.e($typeLabel).'</span></div><h2>'.e((string)$r['title']).'</h2><p>'.e($routeLabel !== '' ? $routeLabel : 'Relation noch nicht vollständig angegeben').'</p></div><div class="w-pr-price-panel"><span>Antworten</span><strong>'.e($priceLabel).'</strong><small>'.e($responseCounts['rejected'].' abgelehnt · '.$responseCounts['pending'].' offen').'</small></div></div>';
         echo \App\Services\SpotPriceRequestRenderer::detailMetaHtml($r);
-        echo '<div class="uk-grid-large uk-margin-top" uk-grid><div class="uk-width-2-3@m">'.\App\Services\SpotPriceRequestRenderer::detailTransportHtml($payload).($loadSecuringHtml !== '' ? '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top">'.$loadSecuringHtml.'</div>' : '').'</div><div class="uk-width-1-3@m"><div class="w-pr-side-stack">'.\App\Services\SpotPriceRequestRenderer::responsePanelHtml($r).\App\Services\SpotPriceRequestRenderer::dispatchersPanelHtml($r).'<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Kontext</h3><p>Zuordnung und Historie.</p></div></div><div class="w-pr-context-list"><div><span>Kunde</span><strong>'.e(trim((string)($r['customer_name'] ?? '')) !== '' ? (string)$r['customer_name'] : 'ohne Kunde').'</strong></div><div><span>Angebot</span><strong>'.e($offerLabel).'</strong></div><div><span>Erstellt von</span><strong>'.e((string)($r['created_by_name'] ?? '—')).'</strong></div>'.(trim((string)($r['responded_by_name'] ?? '')) !== '' ? '<div><span>Letzte Antwort</span><strong>'.e((string)$r['responded_by_name']).'</strong></div>' : '').'</div></div></div></div></div>';
+        $conversationFlash = $_SESSION['price_request_conversation'][$id] ?? [];
+        unset($_SESSION['price_request_conversation'][$id]);
+        $conversationMessages = []; $conversationLoadError = false; $conversationState = [];
+        try {
+            $conversationService = new PriceRequestConversationService();
+            $conversationMessages = $conversationService->messages($pdo, $id);
+            $conversationState = $conversationService->state($pdo, $id, (int)current_user_id());
+            // The button must represent the messages actually displayed, even if a reply arrived during loading.
+            $displayedLastId = $conversationMessages ? (int)$conversationMessages[array_key_last($conversationMessages)]['id'] : 0;
+            if ($displayedLastId !== (int)$conversationState['last_message_id']) {
+                $conversationState['can_complete'] = $conversationState['can_reopen'] = false;
+            }
+        }
+        catch (Throwable $e) { $conversationLoadError = true; error_log('Price request conversation load failed: '.$e->getMessage()); }
+        $conversationHtml = (new \App\Views\ViewRenderer())->render('offers/price-request-conversation', [
+            'requestId' => $id, 'messages' => $conversationMessages, 'flash' => $conversationFlash,
+            'conversationState' => $conversationState,
+            'loadError' => $conversationLoadError, 'canWrite' => Auth::can('offers.edit'),
+            'currentUserId' => (int)current_user_id(),
+        ]);
+        echo (new \App\Views\ViewRenderer())->render('offers/price-request-detail-panels', compact('r', 'payload', 'loadSecuringHtml', 'offerLabel', 'conversationHtml'));
         page_end(); exit;
     }
 

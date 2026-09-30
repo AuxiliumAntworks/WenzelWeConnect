@@ -13,6 +13,8 @@ $service = new SpotPriceRequestSearchService();
 $company = $service->load($pdo, 331);
 checkSearch($company['scope'] === 'company' && $company['customerId'] === 1, 'Company scope is default');
 checkSearch(array_column($company['options'], 'id') === [1,7,2], 'Direct and inherited customer match, direct customer takes precedence, cancelled and unassigned excluded');
+checkSearch(count($company['options'][0]['dispatchers']) === 1, 'Price answers loaded for displayed request');
+checkSearch(($company['options'][1]['dispatchers'] ?? []) === [], 'Answers remain request-scoped');
 $all = $service->load($pdo, 331, 'all');
 checkSearch(array_column($all['options'], 'id') === [1,7,6,4,3,2], 'All includes other and unassigned customers, retains ordering and cancellation filter');
 checkSearch($service->load($pdo, 331, 'invalid')['scope'] === 'company', 'Unknown scope cannot widen default');
