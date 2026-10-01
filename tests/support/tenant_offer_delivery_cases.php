@@ -145,6 +145,7 @@ try{
  repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='internal.send.delivery'")->fetchColumn()===1&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='internal.send.reconcile'")->fetchColumn()===1,'Internal delivery audit incomplete');
  require __DIR__.'/tenant_offer_public_link_cases.php';
  echo "Operational approval/delivery: immutable requested and approved bytes, durable approval/sales notifications, tenant lead follow-up, business drift, atomic archive rollback, rights recheck, own sender, accepted customer/internal delivery, replay, ambiguous-send suppression and evidenced reconciliation passed.\n";
+ require __DIR__.'/tenant_offer_no_approval_cases.php';
 }finally{
  $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
  foreach($iterator as $file){if($file->isDir())rmdir($file->getPathname());else unlink($file->getPathname());}rmdir($root);

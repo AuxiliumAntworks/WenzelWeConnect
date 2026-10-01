@@ -25,6 +25,8 @@ final class TenantTenderDetail
         if($salesPotential)$fields.=',t.expected_revenue,t.expected_revenue_period,t.closing_probability';
         $s=$this->pdo->prepare('SELECT '.$fields.' FROM tenders t JOIN customers c ON c.id=t.customer_id LEFT JOIN customer_contacts cc ON cc.id=t.customer_contact_id AND cc.customer_id=t.customer_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id LEFT JOIN wenzel_contacts sc ON sc.id=t.sales_contact_id'.$where);
         $s->execute($params);$t=$s->fetch(PDO::FETCH_ASSOC)?:throw new DomainException('Ausschreibung nicht verfügbar.');
+        $contactParent=$workspace->find($actor,$tenant,$id);
+        $t['customer_contact_name']=implode(' · ',array_column((new TenantTenderContacts($this->pdo))->listing($actor,$tenant,$contactParent),'name'));
         if(!preg_match('~^https?://~i',(string)$t['tender_link']))$t['tender_link']='';
         $canDocuments=false;$documents=[];
         try{$documents=(new TenantTenderDocuments($this->pdo,dirname(__DIR__,2)))->listing($actor,$tenant,$id);$canDocuments=true;}catch(DomainException){}

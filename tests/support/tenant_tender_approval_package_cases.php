@@ -18,4 +18,32 @@ $originalTitle=$service->find(1,$w,$at)['title'];$pdo->prepare("UPDATE tenders S
 $beforeTemps=glob(sys_get_temp_dir().'/tender-zip-*');chmod($ap,0600);file_put_contents($ap,'Corrupted bytes!');$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Changed file accepted');file_put_contents($ap,'Approval content');chmod($ap,0440);
 repairAssert(glob(sys_get_temp_dir().'/tender-zip-*')===$beforeTemps&&!$pdo->inTransaction(),'Rejected package left temporary files/transaction');
 $pdo->beginTransaction();$docs->groupDownload(1,$w,$at,'final');repairAssert($pdo->inTransaction(),'Nested ZIP committed caller transaction');$pdo->rollBack();
+// Reproduce the exact pre-category fingerprint rather than relaxing content checks.
+$pdo->beginTransaction();
+$legacySnapshot=(new ReflectionMethod($approval,'snapshot'))->invoke($approval,1,$w,$at);
+$pdo->rollBack();
+repairAssert(isset($legacySnapshot['legacy_hash']),'Legacy empty-category fingerprint missing');
+$pdo->prepare('UPDATE tenant_tender_approvals SET snapshot_hash=? WHERE id=?')->execute([$legacySnapshot['legacy_hash'],$next]);
+repairAssert(str_starts_with($approval->approvedDownload(1,$w,$at,$next)['bytes'],'PK'),'Unchanged pre-category approval rejected');
+$pdo->prepare("UPDATE tenders SET category_code='legacy-changed-category' WHERE id=?")->execute([$at]);
+$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Populated category ignored for legacy approval');
+$pdo->prepare('UPDATE tenders SET category_code=NULL WHERE id=?')->execute([$at]);
+$pdo->prepare("UPDATE tenders SET title='Changed legacy title' WHERE id=?")->execute([$at]);
+$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Changed title accepted by legacy compatibility');
+$pdo->prepare('UPDATE tenders SET title=? WHERE id=?')->execute([$originalTitle,$at]);
+$pdo->prepare("UPDATE tenant_tender_approvals SET document_manifest='[]' WHERE id=?")->execute([$next]);
+$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Legacy compatibility ignored changed manifest');
+$pdo->prepare('UPDATE tenant_tender_approvals SET document_manifest=? WHERE id=?')->execute([$manifest,$next]);
+chmod($ap,0600);file_put_contents($ap,'Corrupt legacy file!');
+$blocked(fn()=>$approval->approvedDownload(1,$w,$at,$next),'Legacy compatibility ignored corrupt file');
+file_put_contents($ap,'Approval content');chmod($ap,0440);
+repairAssert($pdo->query('SELECT snapshot_hash FROM tenant_tender_approvals WHERE id='.$next)->fetchColumn()===$legacySnapshot['legacy_hash'],'Legacy hash was overwritten');
+$legacyPendingTender=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$data);
+$docs->store(1,$w,$legacyPendingTender,App\Tenancy\TenantTenderWorkspace::version($service->find(1,$w,$legacyPendingTender)),bin2hex(random_bytes(16)),'legacy-pending.txt','final','Synthetic old pending approval');
+$legacyPendingRound=$approval->request(1,$w,$legacyPendingTender,$approval->version(1,$w,$legacyPendingTender),bin2hex(random_bytes(16)),'any',[1]);
+$pdo->beginTransaction();$legacyPendingSnapshot=(new ReflectionMethod($approval,'snapshot'))->invoke($approval,1,$w,$legacyPendingTender);$pdo->rollBack();
+$pdo->prepare('UPDATE tenant_tender_approvals SET snapshot_hash=? WHERE id=?')->execute([$legacyPendingSnapshot['legacy_hash'],$legacyPendingRound]);
+repairAssert($approval->decide(1,$w,$legacyPendingTender,$legacyPendingRound,$approval->version(1,$w,$legacyPendingTender),bin2hex(random_bytes(16)),'approved','Historical empty-category approval')==='approved','Historic pending approval could not complete');
+// Keep the historic hash for the following submission/result/correction/archive regressions.
+echo "Tender legacy approval: unchanged empty-category projection accepted, populated category/title/manifest/file changes rejected; stored fingerprint preserved.\n";
 echo "Tender approval package: exact final bytes, round/tenant/parent binding, rights, pending/rejected denial, manifest/business/file integrity, read-only behavior and transaction ownership passed.\n";

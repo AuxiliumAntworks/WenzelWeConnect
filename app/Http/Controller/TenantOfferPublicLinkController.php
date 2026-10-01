@@ -45,7 +45,7 @@ final class TenantOfferPublicLinkController extends AbstractController
             }
             $links=$service->listing($actor,$tenant,$id);$recipients=[];$forms=[];
             if($deliveryForm)foreach($links as $link)if((int)$link['id']===(int)$once['link']){$deliveryRecipient=(string)$link['recipient_email'];break;}
-            if($canWrite&&($offer['approval_status']??'')==='approved'&&in_array((string)$offer['status'],['approved','sent'],true)){
+            if($canWrite&&\App\Services\OfferApprovalService::customerSendAllowed($offer,$pdo,$actor)){
                 $recipients=$service->recipients($actor,$tenant,$id);
                 $forms['create']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'offer_public_link','operation'=>'create','workspace'=>$revision,'expected'=>(new TenantOfferContentSnapshot($pdo))->fingerprint($tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
                 foreach($links as $link)if($link['revoked_at']===null)$forms['revoke'][(int)$link['id']]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'offer_public_link','operation'=>'revoke','link'=>(int)$link['id'],'workspace'=>$revision,'request'=>bin2hex(random_bytes(16))],$secret);

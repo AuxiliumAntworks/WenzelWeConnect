@@ -1,21 +1,24 @@
 <?php declare(strict_types=1);
 page_start('Ausschreibungsportale','Kundenportale, Zugangsdaten und regelmäßige Login-Erinnerungen.');
+$tenant=$tenant??0;
+$portalFields=$portalFields??static fn(string $operation,array $row=[]):string=>'';
+$portalUrl=static fn(string $path,array $params=[]):string=>$path.(($params+($tenant?['tenant'=>$tenant]:[]))?'?'.http_build_query($params+($tenant?['tenant'=>$tenant]:[])):'');
 $value=static fn(string $key,string $default=''): string=>is_scalar($record[$key] ?? $default)?(string)($record[$key] ?? $default):$default;
 $date=static fn(?string $v): string=>$v?date('d.m.Y',strtotime($v)):'—';
 ?>
 <link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css?v=2">
 <link rel="stylesheet" href="/assets/admin/tender-portals.css?v=2">
 <div class="w-actionbar"><h2 class="w-card-title">Portalliste</h2><div class="w-actions">
-<a class="uk-button uk-button-default" href="/system/tenders"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a>
-<?php if ($canEdit): ?><a class="uk-button w-primary" href="/system/tenders/portals#portal-editor"><span uk-icon="plus"></span> Portal anlegen</a><?php endif; ?>
+<a class="uk-button uk-button-default" href="<?= e($portalUrl('/system/tenders')) ?>"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a>
+<?php if ($canEdit): ?><a class="uk-button w-primary" href="<?= e($portalUrl('/system/tenders/portals')) ?>#portal-editor"><span uk-icon="plus"></span> Portal anlegen</a><?php endif; ?>
 </div></div>
 <?php if (isset($_GET['saved'])): ?><div class="uk-alert-success" role="status">Portal gespeichert.</div><?php endif; ?>
 <?php if (isset($_GET['login_saved'])): ?><div class="uk-alert-success" role="status">Login bestätigt. Der nächste Termin wurde anhand des Intervalls gesetzt.</div><?php endif; ?>
 <?php if ($error!==''): ?><div class="uk-alert-danger" role="alert"><?= e($error) ?> Ein neu eingegebenes Passwort bitte erneut eingeben.</div><?php endif; ?>
 <form method="get" class="wc-section uk-margin-bottom"><div class="wc-section__body wc-form-grid wc-form-grid--2">
-<label class="wc-field"><span>Suche</span><input class="wc-input" type="search" name="q" value="<?= e($query) ?>" placeholder="Portal, Kunde oder Benutzername"></label>
+<?php if($tenant): ?><input type="hidden" name="tenant" value="<?= (int)$tenant ?>"><?php endif; ?><label class="wc-field"><span>Suche</span><input class="wc-input" type="search" name="q" value="<?= e($query) ?>" placeholder="Portal, Kunde oder Benutzername"></label>
 <label class="wc-field"><span>Anzeige</span><select class="wc-select" name="due"><option value="0">Alle Portale</option><option value="1"<?= $dueOnly?' selected':'' ?>>Nur fällige Logins</option></select></label>
-<div class="wc-actions"><button class="wc-button wc-button--secondary" type="submit">Filtern</button><a class="wc-button wc-button--ghost" href="/system/tenders/portals">Zurücksetzen</a></div>
+<div class="wc-actions"><button class="wc-button wc-button--secondary" type="submit">Filtern</button><a class="wc-button wc-button--ghost" href="<?= e($portalUrl('/system/tenders/portals')) ?>">Zurücksetzen</a></div>
 </div></form>
 <p><?= (int)$listing['total'] ?> Portale · Seite <?= (int)$listing['page'] ?> von <?= (int)$listing['pages'] ?></p>
 <div class="wc-stack wc-stack--vertical" data-portal-list>
@@ -28,14 +31,14 @@ $date=static fn(?string $v): string=>$v?date('d.m.Y',strtotime($v)):'—';
         <div><strong>Kunde</strong><p><a href="/system/customers/show?id=<?= (int)$row['customer_id'] ?>"><?= e($row['customer_name']) ?></a></p>
         <a class="wc-button wc-button--secondary" href="<?= e($row['url']) ?>" target="_blank" rel="noopener noreferrer">Portal öffnen <span uk-icon="push" aria-hidden="true"></span></a></div>
         <div><strong>Zugangsdaten</strong><p>Benutzername: <?= e($row['username'] ?: '—') ?></p>
-        <?php if ($canReveal && $row['has_password']): ?><form method="post" action="/system/tenders/portals/credentials" data-portal-password-form><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><button class="wc-button wc-button--secondary" type="submit">Passwort anzeigen</button><output class="wc-field__help" data-password-output aria-live="polite"></output></form>
+        <?php if ($canReveal && $row['has_password']): ?><form method="post" action="<?= e($portalUrl('/system/tenders/portals/credentials')) ?>" data-portal-password-form><?= csrf_field() ?><?= $portalFields('credentials',$row) ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><button class="wc-button wc-button--secondary" type="submit">Passwort anzeigen</button><output class="wc-field__help" data-password-output aria-live="polite"></output></form>
         <?php else: ?><p><?= $row['has_password']?'Passwort hinterlegt · Anzeige nur mit Berechtigung':'Kein Passwort hinterlegt' ?></p><?php endif; ?></div>
         <div><strong>Zuständig</strong><p><?= e(\App\Services\PersonNameService::admin(['name'=>$row['responsible_name']])) ?></p></div>
         <div><strong>Login-Erinnerung</strong><p><?= $row['login_interval_days']?'Alle '.(int)$row['login_interval_days'].' Tage · nächster Login: '.e($date($row['next_login_due'])):'Keine regelmäßige Erinnerung' ?><br>Letzter bestätigter Login: <?= e($date($row['last_login_at'])) ?></p>
         <?php if ($row['mail_error']): ?><p class="wc-field__help"><?= e($row['mail_error']) ?></p><?php endif; ?></div>
     </div>
-    <?php if ($canEdit): ?><div class="wc-actions"><a class="wc-button wc-button--secondary" href="/system/tenders/portals?id=<?= (int)$row['id'] ?>#portal-editor">Bearbeiten</a>
-    <?php if ($row['is_active']): ?><form method="post" action="/system/tenders/portals/login"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><input type="hidden" name="revision" value="<?= (int)$row['revision'] ?>"><button class="wc-button wc-button--primary" type="submit">Login durchgeführt</button></form><?php endif; ?>
+    <?php if ($canEdit): ?><div class="wc-actions"><a class="wc-button wc-button--secondary" href="<?= e($portalUrl('/system/tenders/portals',['id'=>(int)$row['id']])) ?>#portal-editor">Bearbeiten</a>
+    <?php if ($row['is_active']): ?><form method="post" action="<?= e($portalUrl('/system/tenders/portals/login')) ?>"><?= csrf_field() ?><?= $portalFields('login',$row) ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><input type="hidden" name="revision" value="<?= (int)$row['revision'] ?>"><button class="wc-button wc-button--primary" type="submit">Login durchgeführt</button></form><?php endif; ?>
     </div><?php endif; ?>
     </div>
 </details>
@@ -43,13 +46,13 @@ $date=static fn(?string $v): string=>$v?date('d.m.Y',strtotime($v)):'—';
 </div>
 <?php if (!$listing['rows']): ?><div class="uk-alert-primary">Keine Portale zur aktuellen Auswahl vorhanden.</div><?php endif; ?>
 <nav class="wc-actions uk-margin" aria-label="Seiten der Portalliste">
-<?php foreach (['Vorherige Seite'=>$listing['page']-1,'Nächste Seite'=>$listing['page']+1] as $label=>$page): if ($page<1 || $page>$listing['pages']) { continue; } ?><a class="wc-button wc-button--secondary" href="?<?= e(http_build_query(['q'=>$query,'due'=>(int)$dueOnly,'page'=>$page])) ?>"><?= e($label) ?></a><?php endforeach; ?>
+<?php foreach (['Vorherige Seite'=>$listing['page']-1,'Nächste Seite'=>$listing['page']+1] as $label=>$page): if ($page<1 || $page>$listing['pages']) { continue; } ?><a class="wc-button wc-button--secondary" href="?<?= e(http_build_query(['q'=>$query,'due'=>(int)$dueOnly,'page'=>$page]+($tenant?['tenant'=>$tenant]:[]))) ?>"><?= e($label) ?></a><?php endforeach; ?>
 </nav>
 <?php if ($canEdit): ?>
-<form id="portal-editor" method="post" action="/system/tenders/portals" class="wc-section uk-margin-top" autocomplete="off">
+<form id="portal-editor" method="post" action="<?= e($portalUrl('/system/tenders/portals')) ?>" class="wc-section uk-margin-top" autocomplete="off">
 <div class="wc-section__header"><h2 class="wc-section__heading"><?= !empty($record['id'])?'Portal bearbeiten':'Portal anlegen' ?></h2></div>
 <div class="wc-section__body">
-<?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)($record['id'] ?? 0) ?>"><input type="hidden" name="revision" value="<?= (int)($record['revision'] ?? 0) ?>">
+<?= csrf_field() ?><?= $portalFields('index',$record) ?><input type="hidden" name="id" value="<?= (int)($record['id'] ?? 0) ?>"><input type="hidden" name="revision" value="<?= (int)($record['revision'] ?? 0) ?>">
 <div class="wc-form-grid wc-form-grid--2">
 <label class="wc-field"><span>Portalname *</span><input class="wc-input" name="name" maxlength="180" value="<?= e($value('name')) ?>" required></label>
 <div class="wc-field w-offer-live-field" data-portal-customer>
@@ -80,7 +83,7 @@ $date=static fn(?string $v): string=>$v?date('d.m.Y',strtotime($v)):'—';
 </div>
 <p class="wc-field__help">Das Intervall vor Ablauf der vom Portal erlaubten Inaktivität wählen. Eine E-Mail je fälligem Termin; die Erinnerung im Dashboard bleibt bis zur Bestätigung bestehen. „Login durchgeführt“ setzt den nächsten Termin ab heute.</p>
 <label><input class="uk-checkbox" type="checkbox" name="is_active" value="1"<?= !isset($record['is_active']) || !empty($record['is_active'])?' checked':'' ?>> Portal aktiv</label>
-<div class="wc-actions uk-margin-top"><button class="wc-button wc-button--primary" type="submit">Portal speichern</button><a class="wc-button wc-button--secondary" href="/system/tenders/portals">Abbrechen</a></div>
+<div class="wc-actions uk-margin-top"><button class="wc-button wc-button--primary" type="submit">Portal speichern</button><a class="wc-button wc-button--secondary" href="<?= e($portalUrl('/system/tenders/portals')) ?>">Abbrechen</a></div>
 </div></form>
 <?php endif; ?>
 <script src="/assets/admin/tender-portals.js?v=3-system1" defer></script>

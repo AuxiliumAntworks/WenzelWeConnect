@@ -50,4 +50,5 @@
     </div>
     <div class="uk-alert-warning" uk-alert><strong>Technischer Schlüssel:</strong> Die Standardschlüssel sind geschützt, weil automatische Prozessschritte darauf zugreifen. Eigene Statuswerte können ergänzt werden; ihr Schlüssel sollte nach dem ersten Einsatz nicht mehr geändert werden.</div>
 </form>
+<?php if(isset($reasonRows))require __DIR__.'/tender-round-reasons.php'; ?>
 <?php \page_end(); ?>

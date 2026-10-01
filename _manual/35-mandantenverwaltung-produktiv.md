@@ -156,3 +156,32 @@ Lokal als Migration 045 eingespielt. Im aktuellen synthetischen Webbestand gibt 
 ### Mandantenvariablen in der zentralen Übersicht
 
 Unter `/system/settings/global-variables` sind die vorhandenen Firmenplatzhalter als **Mandant – Angebots-Mail** mit Beispielen dokumentiert: `{company.name}` (Alias `{company}`), `{company.address}`, `{company.phone}`, `{company.website}`, `{company.url}`, `{company.logo_url}`, `{company.extra}`, `{company.uid}`, `{company.register}`, `{company.court}`, `{company.legal_notes}` und `{company.certifications}`. Auch doppelte Klammern werden unterstützt. Die Werte werden bei Angebots-Mailvorlagen aus dem Angebotsmandanten und dem zugeordneten anbietenden Unternehmen aufgelöst; Pflege über **Mandantenpflege → Firmendaten** mit bestehender Berechtigung. Die Übersicht zeigt Beispiele, keine mandantenübergreifenden Echtdaten. Diese Katalogergänzung erweitert nicht die Platzhalterauflösung in Mustertexten oder im PDF-Pilot und benötigt keine Migration.
+
+
+## Angebots-Ersteller im Bestandsbetrieb – 01.10.2026, Serverstand bestätigt
+
+Gemeinsamer geprüfter Umfang: `app/Tenancy/OfferCreatorRegistration.php`, `app/Services/OfferFormSaveService.php`, `app/Services/OfferCloneService.php`. Keine Migration, Konfiguration, Mitgliedschaft, neue Runtime-URL oder Aktivierung. Die vorhandene `tenant_offer_creators`-Tabelle wird bei Neuanlage, Duplikat und neuer Version mit dem tatsächlichen Akteur befüllt. Tabellenabfragefehler brechen ab; nur eine tatsächlich fehlende Tabelle behält das Verhalten vor Installation bei. Der direkte Benutzer-Fremdschlüssel aus Migration 366 ist Voraussetzung für die Registrierung globaler Sysadmins ohne Mandantenmitgliedschaft; nicht zum alten Mitgliedschafts-Fremdschlüssel zurückmigrieren.
+
+Vor Bereitstellung die zwei Bestandsdateien frisch per SHA-256 abgleichen, sichern und neue Dateien mit der produktiven PHP-8.5-CLI prüfen. Zuerst die additive Klasse installieren, anschließend die zwei Aufrufer jeweils atomar austauschen. Alte und neue Aufrufer funktionieren mit der zusätzlich vorhandenen Klasse; während des Übergangs keine unvollständige Abhängigkeit und keine Wartungssperre. Der lokal geprüfte Installer prüft ausschließlich die drei festgelegten Pfade und Vorher-/Nachher-Hashes, sichert Altdateien vor Austausch und stoppt bei fremden Änderungen. Die temporäre Arbeitskopie liegt unter `/private/tmp/weconnect-offer-creators.hP7dZ4/`; `install.php` und `delta.json.gz` sind ausschließlich Hilfsartefakte dieser Bereitstellung, keine öffentlichen Endpunkte.
+
+Geprüfte Ziel-Hashes:
+
+- `OfferCreatorRegistration.php`: `2d0f164acb7c10e18a74326812f728adfb417730a0c28059b6ba2e813672ffa8`
+- `OfferFormSaveService.php`: `08f2a12fd43953a6a67fcee14d5c06d6d93aebb448d2b4beb2a9ed8259c192ed`
+- `OfferCloneService.php`: `8ead0a32f6eece16c3635b51ade4783c09e54ac7d47b454b24f8056fbe4249e0`
+
+Rückweg: ausschließlich die beiden Aufrufer aus der vor Ort verifizierten Sicherung zurückstellen, sofern keine zwischenzeitliche Fremdänderung vorliegt. Die unbenutzte additive Klasse und vorhandene Erstellerdaten können erhalten bleiben. Keine Datenbank zurückspielen und keine Erstellerzuordnungen löschen. Während eines Rückwegs neu entstehende Zuordnungslücken gesondert dokumentieren.
+
+Historische Nachtragung getrennt behandeln: `offers.created_by` kann den heutigen Inhaber enthalten. Auf ausdrückliche Nutzerentscheidung nur eindeutige Anlage-/Versionsprotokolle verwenden. Für 605 ist das Versionsereignis 3068129 ein Beleg; zehn weitere Fälle bleiben ungeklärt. Weder `TenantOfferActorBootstrap` mit pauschaler `created_by`-Übernahme im laufenden Betrieb ausführen noch bestehende Ersteller überschreiben. Vor Nachtragung Datensatz/Mandant/Ereignis erneut unter Sperre prüfen, Wiederholung ohne Überschreiben erlauben und Sicherungs-/Änderungsnachweis führen. Die Nachtragung für 605 wurde am 01.10.2026 um 08:39 UTC gemäß eindeutigem Versionsereignis ausgeführt; Wiederholung meldet `already_present`, genau ein Auditnachweis vorhanden, Angebotsdatensatz unverändert. Die zehn übrigen Fälle bleiben offen.
+
+Status nach erneuter Anmeldung: Alle drei Produktivdateien entsprachen bereits den geprüften Ziel-Hashes; die Installervorschau brach sicher vor dem Dateiaustausch ab. Kein erneuter Austausch. Übertragungsweg vor dem Abgleich nicht belegt. PHP-8.5-Syntax, Autoload/Erstellertabelle und die Bestandsansichten Formular 599/Detail 608 bestätigt. Eine neue produktive Anlage/Kopie/Version wurde nicht als Test ausgelöst; ihr Laufzeitnachweis bleibt offen. Keine Aktivierung des Angebots-Mandantenpiloten, keine neue Freigabe oder Nachricht.
+
+Privat auf dem Server gesichert:
+
+- Geprüfter aktueller Code: `../private/offer-creators-confirmed-20261001-083507/` mit Manifest.
+- Geprüftes Bereitstellungspaket: `../private/offer-creators-verified-20261001/`; nicht erneut blind anwenden, der Zielstand liegt bereits vor.
+- Hashgeprüfte Altdateien für den begrenzten Rückweg: `../private/offer-creator-evidence-605/rollback/`. Das ist der zuvor abgeglichene Code-Ausgangsstand, keine pauschale Datenbankrücksicherung.
+- Einzelnachtragung: `../private/offer-creator-evidence-605/backfill605.php` (SHA-256 `8c09b72d9e430ad1872337eb3a142c50d694c0264451563e3b6a4eca4c26ab1d`), nur CLI. Die Vorschau prüft fest das Versionsereignis 3068129, Mandant 1, Quelle/Wurzel 41 und Version 2; fremde bestehende Zuordnungen werden niemals überschrieben. Lauf mit PHP 8.5 und Argumenten `<httpdocs-Pfad> <privates-Sicherungsverzeichnis>` bleibt ohne `--apply` lesend.
+- Historische Sicherung vor Einfügung: `../private/offer-creator-evidence-605/offer-605-before-20261001-083902-20e833.json`; vollständiger Datensatz bleibt ausschließlich privat. Prüfsumme und Details stehen in `_docs/angebot-operative-abnahme.md`.
+
+Korrektur des früheren Hinweises zu 605: Der frische Abgleich zeigt sowohl den ursprünglichen Ersteller als auch `created_by` mit Benutzer-ID 1. Die vorherige Inhaberangabe 6 war nicht belastbar. Die Nachtragung beruht ausschließlich auf dem geprüften Versionsprotokoll, nicht auf dem Inhaberfeld.

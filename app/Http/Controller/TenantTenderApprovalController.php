@@ -25,7 +25,20 @@ final class TenantTenderApprovalController extends AbstractController
                 $signed=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$_SESSION['tenant_permission_form_key']??'',$actor);
                 if(($signed['type']??null)!=='tender_approval'||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==$id||!is_string($signed['expected']??null)||!is_string($signed['request']??null))throw new \DomainException('Falscher Formularbezug.');
                 if(($signed['workspace']??null)!==$revision)throw new PermissionConflict('Arbeitsmandant wurde gewechselt. Bitte neu laden.');
-                if(($signed['operation']??null)==='request'){
+                if(($signed['operation']??null)==='new_round'){
+                    if(!$canWrite)throw new \DomainException('Kein Schreibrecht für diese Ausschreibung.');
+                    foreach(['round_title','round_deadline','round_reason'] as $key)if(!is_string($_POST[$key]??null))throw new \InvalidArgumentException('Angaben der neuen Kundenrunde prüfen.');
+                    $reasonCode=null;
+                    if(($signed['reason_catalog']??false)===true){
+                        if(!is_string($_POST['round_reason_code']??null))throw new \InvalidArgumentException('Anlass der neuen Kundenrunde auswählen.');
+                        $reasonCode=$_POST['round_reason_code'];
+                    }
+                    $next=(new \App\Tenancy\TenantTenderCustomerRound($pdo))->create($actor,$tenant,$id,$signed['expected'],$signed['request'],$_POST['round_title'],$_POST['round_deadline'],$_POST['round_reason'],$reasonCode);
+                    $this->redirect('/system/tenders/edit?'.http_build_query(['tenant'=>$tenant,'id'=>$next]),303);
+                }elseif(($signed['operation']??null)==='confirm_no_approval'){
+                    if(!$canWrite||($_POST['confirm_no_approval']??'')!=='1')throw new \DomainException('Bitte ausdrücklich bestätigen, dass keine Freigabe nötig ist.');
+                    $service->confirmNoApproval($actor,$tenant,$id,$signed['expected'],$signed['request']);
+                }elseif(($signed['operation']??null)==='request'){
                     if(!$canWrite)throw new \DomainException('Kein Schreibrecht für diese Ausschreibung.');
                     if(!is_string($_POST['approval_mode']??null)||!is_array($_POST['approver_user_ids']??null))throw new \InvalidArgumentException('Freigaberegel und Prüfer auswählen.');
                     $service->request($actor,$tenant,$id,$signed['expected'],$signed['request'],$_POST['approval_mode'],$_POST['approver_user_ids']);
@@ -45,6 +58,11 @@ final class TenantTenderApprovalController extends AbstractController
                     if(!$canWrite||!$correctionService->allowed($actor,$tenant,$id,'submission'))throw new \DomainException('Kein Recht, die dokumentierte Abgabe zurückzunehmen.');
                     if(!is_string($_POST['correction_reason']??null))throw new \InvalidArgumentException('Korrekturbegründung prüfen.');
                     $correctionService->withdrawSubmission($actor,$tenant,$id,$signed['submission'],$signed['expected'],$signed['request'],$_POST['correction_reason']);
+                }elseif(($signed['operation']??null)==='reopen'&&is_int($signed['round']??null)){
+                    if(!$canWrite)throw new \DomainException('Kein Schreibrecht für diese Ausschreibung.');
+                    if(!is_string($_POST['reopen_reason']??null))throw new \InvalidArgumentException('Begründung prüfen.');
+                    (new \App\Tenancy\TenantTenderReopen($pdo,$root))->reopen($actor,$tenant,$id,$signed['round'],$signed['expected'],$signed['request'],$_POST['reopen_reason']);
+                    $this->redirect('/system/tenders/show?'.http_build_query(['tenant'=>$tenant,'id'=>$id]),303);
                 }elseif(($signed['operation']??null)==='archive'&&is_int($signed['result']??null)){
                     if(!$canWrite||!$archiveService->allowed($actor,$tenant,$id))throw new \DomainException('Kein Recht, das Abschlussarchiv zu erstellen.');
                     $archiveService->create($actor,$tenant,$id,$signed['result'],$signed['expected'],$signed['request']);
@@ -58,19 +76,34 @@ final class TenantTenderApprovalController extends AbstractController
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
             $base=['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_approval','workspace'=>$revision,'expected'=>$service->version($actor,$tenant,$id)];
             $sign=fn($operation)=>PermissionFormContext::sign($base+['operation'=>$operation,'round'=>(int)($round['id']??0),'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
-            if($canWrite&&(!$round||$round['status']==='rejected')&&!in_array($row['status_code'],['approval','done','submitted'],true)){$people=$service->people($actor,$tenant,$id);$forms['request']=$sign('request');}
+            if($canWrite&&(!$round||in_array($round['status'],['rejected','withdrawn'],true))&&!in_array($row['status_code'],['approval','done','submitted'],true)){$people=$service->people($actor,$tenant,$id);$forms['request']=$sign('request');}
             if($canAct&&$round&&$round['status']==='pending'&&$service->decisionAllowed($actor,$tenant,$id))foreach($round['decisions'] as $decision)if((int)$decision['user_id']===$actor&&$decision['status']==='pending'){$forms['approved']=$sign('approved');$forms['rejected']=$sign('rejected');}
-            if($canAct&&$canWrite&&!$submission&&$round&&$round['status']==='approved'&&$row['status_code']==='approval'&&$submissionService->allowed($actor,$tenant,$id))$forms['submit']=$sign('submit');
+            $submissionRound=$service->submissionRound($actor,$tenant,$id);
+            if($canAct&&$canWrite&&!$submission&&$submissionRound!==null&&$submissionService->allowed($actor,$tenant,$id))$forms['submit']=PermissionFormContext::sign($base+['operation'=>'submit','round'=>$submissionRound,'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             if($canAct&&$canWrite&&$submission&&!$resultRecord&&$row['status_code']==='submitted'&&$resultService->allowed($actor,$tenant,$id))$forms['result']=PermissionFormContext::sign($base+['operation'=>'result','round'=>(int)($round['id']??0),'submission'=>(int)$submission['id'],'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             if($canAct&&$canWrite&&$resultRecord&&in_array($row['status_code'],['won','lost'],true)&&$correctionService->allowed($actor,$tenant,$id,'result'))$forms['withdraw_result']=PermissionFormContext::sign($base+['operation'=>'withdraw_result','result'=>(int)$resultRecord['id'],'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             if($canAct&&$canWrite&&$submission&&!$resultRecord&&$row['status_code']==='submitted'&&$correctionService->allowed($actor,$tenant,$id,'submission'))$forms['withdraw_submission']=PermissionFormContext::sign($base+['operation'=>'withdraw_submission','submission'=>(int)$submission['id'],'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
+            if($canAct&&$canWrite&&!$submission&&!$resultRecord&&(!$round||in_array($round['status'],['pending','approved','prepared'],true))&&$row['status_code']==='approval'&&(new \App\Tenancy\TenantTenderReopen($pdo,$root))->allowed($actor,$tenant,$id))$forms['reopen']=$sign('reopen');
             $activeArchived=$resultRecord&&array_filter($archives,static fn(array $archive):bool=>(int)$archive['result_id']===(int)$resultRecord['id']);
             if($canAct&&$canWrite&&$resultRecord&&!$activeArchived&&in_array($row['status_code'],['won','lost'],true)&&$archiveService->allowed($actor,$tenant,$id))$forms['archive']=PermissionFormContext::sign($base+['operation'=>'archive','result'=>(int)$resultRecord['id'],'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             $correctionHistory=$correctionService->history($actor,$tenant,$id);
             $historyPage=filter_var($_GET['history_page']??1,FILTER_VALIDATE_INT);if($historyPage===false)throw new \InvalidArgumentException('Ungültige Verlaufsseite.');
             $history=(new TenantTenderApprovalHistory($pdo,$root))->page($actor,$tenant,$id,$historyPage);
+            $workflow=(new \App\Tenancy\TenantTenderWorkflow($pdo,$root))->summary($actor,$tenant,$id);
+            if($canWrite&&$workflow['series']['latest_id']===$id){
+                $roundBase=$base;$roundBase['expected']=(new \App\Tenancy\TenantTenderCustomerRound($pdo))->version($actor,$tenant,$id);
+                $forms['new_round']=PermissionFormContext::sign($roundBase+['reason_catalog'=>true,'operation'=>'new_round','request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
+            }
+            $roundReasonOptions=\App\Services\TenderRoundReasonService::options($pdo);
+            $canEdit=$canWrite&&!TenantTenderWorkspace::workflowLocked((string)$row['status_code']);
+            $approvalRequired=(new \App\Services\ApprovalRequirementService($pdo))->required($actor,'tenders',$tenant);
+            $workflowDocuments=(new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id);
+            $hasReviewDocuments=(bool)array_filter($workflowDocuments,static fn(array $document):bool=>in_array($document['document_group'],['working','final'],true));
+            if(isset($forms['request'])&&$hasReviewDocuments&&(!$round||in_array($round['status'],['withdrawn','rejected'],true)))$forms['confirm_no_approval']=$sign('confirm_no_approval');
+            $portalUrl=null;
+            if(\App\Tenancy\TenantTenderPortalLink::ready($pdo))$portalUrl=(new \App\Tenancy\TenantTenderPortalLink($pdo))->read($actor,$tenant,$id)['tender_link']??null;
             $customer=(new TenantTenderWorkspace($pdo))->customer($actor,$tenant,(int)$row['customer_id']);
-            return $this->render('tenancy/tender-approval',compact('customer','tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
+            return $this->render('tenancy/tender-approval',compact('portalUrl','roundReasonOptions','hasReviewDocuments','approvalRequired','workflowDocuments','submissionRound','workflow','canWrite','canEdit','customer','tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
 }

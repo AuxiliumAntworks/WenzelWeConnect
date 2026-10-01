@@ -18,11 +18,20 @@ final class SystemCronController extends AbstractController
     public function mssqlAddressJobs(): never { $this->run(fn(): array=>$this->service()->mssqlAddressJobs(),null,true); }
     public function address0BmdImport(): never { $this->run(fn(): array=>$this->service()->address0BmdImport(),'address0_bmd_import'); }
     public function contactDataCompletion(): never { $this->run(fn(): array=>$this->service()->contactDataCompletion(),'contact_data_completion',true); }
+    public function tenderReminders(): never
+    {
+        $this->run(function():array{
+            $result=\App\Services\TenderReminderService::sendDueReminders(Database::pdo());
+            $status=!empty($result['disabled'])?'disabled':(($result['failed']??0)>0?'partial':'ok');
+            \App\Services\CronStatusService::record(Database::pdo(),'tender_reminders',['status'=>$status]+$result);
+            return ['ok'=>($result['failed']??0)===0,'status'=>$status]+$result;
+        },'tender_reminders',true);
+    }
     public function tenderPortalReminders(): never
     {
         $this->run(function(): array {
             $result=(new \App\Services\TenderPortalReminderService())->run(Database::pdo());
-            $status=!empty($result['migration_required'])?'migration_required':($result['failed']>0?'partial':'ok');
+            $status=!empty($result['disabled'])?'disabled':(!empty($result['migration_required'])?'migration_required':($result['failed']>0?'partial':'ok'));
             \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'tender_portal_reminders',['status'=>$status]+$result);
             return ['ok'=>true,'status'=>$status]+$result;
         },'tender_portal_reminders',true);

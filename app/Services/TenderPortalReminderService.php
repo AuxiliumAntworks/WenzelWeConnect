@@ -11,6 +11,7 @@ final class TenderPortalReminderService
     /** A short database lease prevents overlapping cron runs from delivering the same reminder. */
     public function run(PDO $pdo,?callable $deliver=null,?DateTimeImmutable $now=null): array
     {
+        if(\App\Tenancy\TenantTenderMode::enabled())return (new \App\Tenancy\TenantTenderReminderWorker($pdo))->run('portal',$now);
         \App\Tenancy\LegacyTenderAccess::requireLegacy();
         $result=['sent'=>0,'failed'=>0,'skipped'=>0];
         if (!TenderPortalService::ready($pdo)) { return $result+['migration_required'=>true]; }

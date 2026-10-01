@@ -1,0 +1,10 @@
+/* Match the global live-search heading height in mixed field pairs. */
+[data-tenant-tender-form] .wc-field__label {
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--wc-font-size-xs) * var(--wc-line-height-normal) + 2 * var(--wc-space-1));
+}
+[data-tenant-tender-form] [hidden] { display: none !important; }
+[data-tenant-tender-form] .wc-tender-form-pair > .wc-stack { align-content: start; }
+[data-tenant-tender-form] .wc-field__help { font-weight: var(--wc-font-weight-regular); }
+[data-tenant-tender-form] .wc-field__required { margin-left: var(--wc-space-1); }

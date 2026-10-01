@@ -14,7 +14,7 @@ final class TenantOfferArchiveWriter
     public function append(int $actor,int $tenant,int $offer,string $event,string $binary): int
     {
         if(!$this->pdo->inTransaction())throw new \LogicException('Archive requires transaction.');
-        if(!in_array($event,['approval_requested','approved','sent'],true)||!str_starts_with($binary,'%PDF-')||strlen($binary)>64*1024*1024)throw new DomainException('Ungültiger Archivstand.');
+        if(!in_array($event,['approval_requested','approved','prepared','sent'],true)||!str_starts_with($binary,'%PDF-')||strlen($binary)>64*1024*1024)throw new DomainException('Ungültiger Archivstand.');
         $s=$this->pdo->prepare('SELECT status FROM offers WHERE tenant_id=? AND id=? FOR UPDATE');$s->execute([$tenant,$offer]);
         $status=$s->fetchColumn();if($status===false)throw new DomainException('Angebot nicht verfügbar.');
         $relative='storage/offer_pdf_archive/'.date('Y/m').'/'.$offer;

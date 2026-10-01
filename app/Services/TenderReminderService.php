@@ -29,10 +29,10 @@ final class TenderReminderService
 
     public static function generalReminderRecipientLabel(string $code): string { if ($code === 'owner') { return 'Innendienst'; } $m=\App\Services\TenderReminderService::generalReminderRecipients(); return $m[$code] ?? 'Innendienst'; }
 
-    public static function generalReminderDueAt(array $tender, array $rule): ?DateTimeImmutable {
+    public static function generalReminderDueAt(array $tender, array $rule, ?\DateTimeZone $timezone = null): ?DateTimeImmutable {
         $deadline = trim((string)($tender['submission_deadline'] ?? ''));
         if ($deadline === '' || $deadline === '0000-00-00 00:00:00') { return null; }
-        try { $base = new DateTimeImmutable($deadline); } catch (Throwable) { return null; }
+        try { $base = new DateTimeImmutable($deadline, $timezone); } catch (Throwable) { return null; }
         $value = max(0, (int)($rule['offset_value'] ?? 0));
         $unit = (string)($rule['offset_unit'] ?? 'days');
         try { $interval = new DateInterval(($unit === 'months' ? 'P'.$value.'M' : 'P'.$value.'D')); } catch (Throwable) { $interval = new DateInterval('P0D'); }
@@ -130,6 +130,7 @@ final class TenderReminderService
     }
 
     public static function sendDueReminders(PDO $pdo): array {
+        if(\App\Tenancy\TenantTenderMode::enabled())return (new \App\Tenancy\TenantTenderReminderWorker($pdo))->run('deadline');
         \App\Tenancy\LegacyTenderAccess::requireLegacy();
         \App\Services\TenderSchemaService::schemaEnsure($pdo);
         if (\App\Services\ReminderDateService::isWeekend()) {

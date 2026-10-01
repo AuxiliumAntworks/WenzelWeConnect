@@ -1,5 +1,28 @@
 # Projektauftrag: Mandantenfähigkeit von WeConnect
 
+## Verbindliche Priorisierung 01.10.2026 – Angebote im laufenden Betrieb
+
+Der Nutzer priorisiert jetzt die Angebotsumstellung und verlangt ausdrücklich die Übernahme der Erfahrungen aus den Ausschreibungen: **keine Änderungen bestehender Workflows, Designs oder Layouts; paralleler Weiterbetrieb von WeConnect; saubere und effiziente Umsetzung bei engem Zeitplan.** Die verbindlichen Regeln stehen in [AGENTS.md – Echtbetriebsschutz](../AGENTS.md#verbindlicher-echtbetriebsschutz--insbesondere-angebotsumstellung), der konkrete Arbeits- und Prüfumfang in der [operativen Angebotsabnahme](angebot-operative-abnahme.md#verbindlicher-arbeitsauftrag-ab-01102026).
+
+Produktives Verhalten zuerst lesend als Referenz erfassen. Lokal bereits entwickelte neue Abläufe nicht ungeprüft als Zielvorgabe ausrollen. Kleine vollständige, kompatible Arbeitspakete isoliert testen; fachlichen und visuellen Bestand sowie laufende Bearbeitungen erhalten. Keine beiläufigen Umbauten oder wiederholten Entscheidungsrunden. Zurückgestellte Punkte separat führen und unabhängige Angebotsarbeit fortsetzen.
+
+## Offene Punkte – laufende Arbeitsliste
+
+Stand: 01.10.2026. Hier werden aktuell bestätigte offene bzw. bewusst zurückgestellte Aufgaben gesammelt. Historische Zwischenstände weiter unten sind keine zusätzliche aktuelle Aufgabenliste. Erledigung erst mit dokumentiertem Nachweis; eine Terminangabe allein schließt keinen Punkt ab.
+
+| ID | Bereich / Aufgabe | Status | Wiederaufnahme / Abschlusskriterium |
+| --- | --- | --- | --- |
+| OP-001 | Ausschreibungen: automatische Portal- und Fristerinnerungen im Echtbetrieb abnehmen | **Auf Nutzerwunsch zurückgestellt – später prüfen.** Zeitpläne und Versandfreigabe sind aktiv; Vorschauen bestanden. | Frühestens nach dem regulären Lauf am 02.10.2026 um 08:05 Europe/Vienna prüfbar; konkreter Prüftermin offen. Beide Jobläufe, richtige Empfänger, Transportübergabe, tatsächlichen Maileingang, korrekte Mandanten-/Vorgangslinks und Wiederholschutz nachweisen. |
+| OP-002 | Ausschreibungen: pflegbare Anlässe neuer Kundenrunden bereitstellen und produktiv prüfen | **Lokal umgesetzt und geprüft; Deployment durch automatische Freigabeprüfung gestoppt.** Ausdrückliche Produktivfreigabe ausstehend; kein Servereingriff. | Nach Freigabe aktuellen Serverstand erneut vergleichen, sieben geprüfte Dateien mit Sicherung und kompatibler Reihenfolge bereitstellen; Auswahl und Einstellungsbereich nach normalem Neuladen auf Desktop/Mobil abnehmen. Operative Kundenrunde nicht als Test anlegen. Nachweise und Paket: `_manual/ausschreibungsworkflow.md`, `/private/tmp/weconnect-round-reasons/`. |
+| OP-002 | Angebote: bestehende Oberfläche und Workflows an Mandantendienste anbinden | Offen; erster produktiver Referenzabgleich erfolgt. Lokale reduzierte Pilotansicht nicht aktivieren. | Vorhandene Felder, Aktionen, Darstellung und Fachbedingungen erhalten; verbleibende Referenzwege aufnehmen und Vorher-/Nachher-Abnahme durchführen. |
+| OP-003 | Angebote: Erstellerzuordnung im laufenden Betrieb fortführen | Anlage, Duplikat und Version lokal fachlich geprüft; alle drei geprüften Laufzeitdateien am 01.10.2026 produktiv hash-/syntaxbestätigt. Angebot 605 aus eindeutigem Versionsprotokoll gesichert und wiederholbar nachgetragen; Angebotsdaten unverändert. | Laufzeitnachweis bei regulärer produktiver Neuanlage/Kopie/Version noch offen. Zehn historische Fälle (600–604, 606–610) bleiben nach Nutzerentscheidung ungeklärt; zeitgleiche Speicherereignisse reichen nicht. Details: `angebot-operative-abnahme.md`. |
+| OP-004 | Angebote: Schema-Prüfbasis und konfigurierbare Aktionsrechte vorbereiten | Offen; 3 Signaturabweichungen mit Akteurs-Fremdschlüsseln entsprechend Sysadmin-Regel, Angebots-Scope/Aktionsrichtlinie/Rollendatenrechte im neuen System fehlen. | Beabsichtigten aktuellen Schemastand einschließlich Sysadmin ohne Mitgliedschaft prüfen; keine Rückmigration wegen veralteter Signaturen. Bereits vereinbarte Rollenstandards umsetzen und testen, bestehende effektive Zugriffe vergleichen. Keine implizite Gesamtaktivierung. |
+| OP-005 | Angebote: historisch freigegebene/angeforderte Stände kompatibel weiterführen | Offen; 29 genehmigte und 3 angeforderte Angebote ohne neue Dokumentbindung. | Bestehende Nachweise, Arbeitsmöglichkeiten und PDFs erhalten; keine fingierte historische Inhaltsbindung und kein pauschaler neuer Freigabezwang. Übergang ohne Workflowänderung nachweisen, konkrete verbleibende Unsicherheiten vor Umsetzung klären. |
+
+OP-001: Zur späteren Kontrolle die privaten Laufprotokolle `tender-portal-reminders.log` und `tender-deadline-reminders.log`, die Tabelle `tenant_tender_reminder_deliveries` und das zentrale Mailprotokoll abgleichen. Keine erneute Nachricht allein zur Kontrolle auslösen. Wenn kein Portal-Login fällig ist, belegt ein erfolgreicher Leerlauf nur den Jobstart; der Portal-Mailnachweis bleibt bis zu einem geeigneten Fall offen. Der Aufschub betrifft die Abnahme, nicht die bereits eingerichteten automatischen Jobs. Keine automatische Wiedervorlage durch diese Dokumentation eingerichtet.
+
+Nachweise und Betriebsdetails: [Ausschreibungsabnahme](ausschreibungen-endabnahme-mandantenfaehigkeit.md), [Betriebshandbuch – Portal-/Reminder-Erweiterung](../_manual/04-betrieb-und-backup.md#produktiver-stand-der-portal-reminder-erweiterung).
+
 **Stand:** 16.09.2026 · Entwurf 2.7
 **Status:** Anforderungen und lokale Umsetzung mit synthetischen Testdaten; keine Produktivumstellung.  
 **Mandanten:** Wenzel Logistics GmbH, Global Mind und WeCombi.  

@@ -1,4 +1,4 @@
-<?php use App\Admin\Ui; page_start('Dokumente – '.$row['title'],'Ausschreibungen'); ?>
+<?php use App\Admin\Ui; page_back_action('/system/tenders/approval-workflow?'.http_build_query(['id'=>$id,'tenant'=>$tenant]),'Zum Ablauf'); page_start('Dokumente – '.$row['title'],'Ausschreibungen'); ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Dokumente</h2><?= Ui::button('Zur Ausschreibung','/system/tenders/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant]),'secondary') ?></header><div class="wc-section__body">
 <?php if(isset($_GET['saved'])): ?><p role="status">Dokument gespeichert.</p><?php endif; ?>
 <?php if(isset($_GET['removed'])): ?><p role="status">Dokument aus der aktiven Liste entfernt.</p><?php endif; ?>
@@ -20,7 +20,7 @@
 <?= csrf_field() ?><?php foreach($fields as $key=>$value): ?><input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>"><?php endforeach; ?>
 <?php if($versionSelection): ?><p role="status">Neue Version von <strong><?= e($versionSelection['original_name']) ?></strong> (V<?= (int)$versionSelection['version_no'] ?>). Der bisherige Stand bleibt unverändert erhalten.</p><input type="hidden" name="group" value="<?= e($versionSelection['document_group']) ?>">
 <?= Ui::button('Versionsanlage abbrechen','/system/tenders/documents?'.http_build_query(['id'=>$id,'tenant'=>$tenant]),'secondary') ?>
-<?php else: ?><label class="wc-field" for="tender-document-group"><span class="wc-field__label">Dokumentgruppe</span><select id="tender-document-group" class="wc-select" name="group"><?php foreach($groups as $value=>$label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></label><?php endif; ?>
+<?php else: ?><label class="wc-field" for="tender-document-group"><span class="wc-field__label">Dokumentgruppe</span><select id="tender-document-group" class="wc-select" name="group"><?php foreach($groups as $value=>$label): ?><option value="<?= e($value) ?>" <?= ($selectedGroup??null)===$value?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></label><?php endif; ?>
 <label class="wc-field" for="tender-document-file"><span class="wc-field__label">Datei</span><input id="tender-document-file" type="file" name="document" required class="wc-input"><span class="wc-field__help">Bis 20 MiB: PDF, Bilder, Text, Office-Dokumente oder ZIP. Jeder Upload bleibt als eigene Datei erhalten.</span></label>
 <?= Ui::button($versionSelection?'Neue Version speichern':'Hochladen','','primary','upload',['type'=>'submit']) ?>
 </form><?php endif; ?>

@@ -85,7 +85,9 @@ use App\Auth\Auth;
     } else {
         echo '<div class="w-small w-muted">Keine Rollen verfügbar.</div>';
     }
-    echo '</div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/system/users">Abbrechen</a></div></form>';
+    echo '</div>';
+    $approvalPolicyRecord=$u;$approvalPolicyType='user';require __DIR__.'/approval-requirements.php';
+    echo '</div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/system/users">Abbrechen</a></div></form>';
 
     if ($id > 0) {
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h3 class="uk-margin-remove-bottom">Geräte</h3><p class="w-small w-muted uk-margin-small-top">Registrierte Geräte (Passkeys) für die Geräte-Authentifizierung. Neue Geräte können nur über einen hier erzeugten Einladungslink registriert werden, niemals durch den Benutzer selbst.</p>';

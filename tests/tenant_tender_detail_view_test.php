@@ -5,6 +5,7 @@ function detailHtml(string $query=''):string{$cmd=[PHP_BINARY,__DIR__.'/support/
 foreach(['','reader=1&no_documents=1','empty=1','long=1','tab=notes','locked=1','document_reader=1','legacy_recipients=null','legacy_recipients=empty','legacy_recipients=populated'] as $query){
     $html=detailHtml($query);$dom=Dom\HTMLDocument::createFromString($html,LIBXML_NOERROR);$x=new Dom\XPath($dom);$x->registerNamespace('h','http://www.w3.org/1999/xhtml');
     detailCheck($x->query('//h:h1')->length===1,'Single page header lost');
+    detailCheck($x->query('(//h:div[contains(concat(" ",normalize-space(@class)," ")," w-actionbar ")])[1]//h:h2 | (//h:div[contains(concat(" ",normalize-space(@class)," ")," w-actionbar ")])[1]//h:p')->length===0,'Duplicate title or customer/status summary in detail actions');
     detailCheck($x->query('//h:a[contains(@class,"wc-page-header__back") and @href="/system/tenders?tenant=1"]')->length===1,'Tenant-bound header return missing');
     detailCheck($x->query('//h:*[@data-tender-tab]')->length===6&&$x->query('//h:*[@data-tender-tab-panel]')->length===6,'Original six tabs lost');
     foreach(['Ampel','Abgabefrist','Offene Preisanfragen','Fortschritt','Basisdaten','Ansprechpartner Kunde','Verantwortlich / Innendienst','Außendienst','Benutzername Portal','Passwort Portal','Notizverlauf','Reminder','Dokumente','Preisanfragen &amp; Chat','Aktivitätsprotokoll'] as $label)detailCheck(str_contains($html,$label),'Missing detail information: '.$label);

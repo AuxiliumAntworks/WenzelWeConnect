@@ -22,7 +22,11 @@ final class TenantTenderApprovalHistory
                 $ids=array_map('intval',array_column($rows,'id'));$placeholders=implode(',',array_fill(0,count($ids),'?'));
                 $s=$this->pdo->prepare('SELECT d.approval_id,d.user_id,d.status,d.note,d.decided_at,u.name FROM tenant_tender_approval_decisions d JOIN tenant_tender_approvals a ON a.id=d.approval_id LEFT JOIN users u ON u.id=d.user_id WHERE a.tenant_id=? AND a.tender_id=? AND a.id IN ('.$placeholders.') ORDER BY d.approval_id DESC,d.user_id');$s->execute([$tenant,$tender,...$ids]);
                 $decisions=[];foreach($s->fetchAll(PDO::FETCH_ASSOC) as $decision){$round=(int)$decision['approval_id'];unset($decision['approval_id']);$decisions[$round][]=$decision;}
-                foreach($rows as &$row)$row['decisions']=$decisions[(int)$row['id']]??[];unset($row);
+                foreach($rows as &$row){
+                    $row['decisions']=$decisions[(int)$row['id']]??[];
+                    $reopened=(new TenantTenderReopen($this->pdo,$this->root))->record($tenant,$tender,(int)$row['id']);
+                    if($reopened){$row['status']='withdrawn';$row['reopened']=$reopened;}
+                }unset($row);
             }
             if($ownsTransaction)$this->pdo->commit();
             return ['count'=>$count,'rows'=>$rows,'page'=>$page,'page_size'=>self::PAGE_SIZE];

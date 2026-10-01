@@ -9,7 +9,8 @@ function page_start(string $title,string $subtitle=''):void{
 }
 function page_end():void{echo '</main><script>document.addEventListener("submit",event=>{if(event.defaultPrevented)return;event.preventDefault();const output=document.createElement("output");output.dataset.fixtureSubmit="1";output.textContent=JSON.stringify(Array.from(new FormData(event.target)));document.body.append(output);});</script></body></html>';}
 parse_str($argv[1]??($_SERVER['QUERY_STRING']??''),$options);
-$tenant=1;$id=125;
+$roundReasonOptions=array_column(App\Services\TenderRoundReasonService::defaults(),'name','code');
+$tenant=1;$id=125;$canWrite=true;
 $row=['title'=>'Teilladungen_Muster_Dispo_GESAMT – Testausschreibung'];
 $customer=['name'=>'Beispielunternehmen Logistik GmbH'];
 $people=[['id'=>11,'name'=>'Anna Muster','subline'=>'anna@example.invalid'],['id'=>12,'name'=>'Max Beispiel','subline'=>'max@example.invalid'],['id'=>13,'name'=>'Eva Test','subline'=>'eva@example.invalid']];
@@ -18,18 +19,34 @@ $fields=['context'=>'fixture-context','signature'=>'fixture-signature'];
 $forms=['request'=>$fields];$round=$submission=$resultRecord=null;$archives=[];$correctionHistory=['results'=>[],'submissions'=>[]];
 $history=['count'=>0,'rows'=>[],'page'=>1,'page_size'=>10];
 $state=$options['state']??'request';
-if(in_array($state,['pending','approved','rejected','submit','result','archive'],true)){
-    $status=in_array($state,['submit','result','archive'],true)?'approved':$state;
+if(in_array($state,['pending','approved','rejected','submit','result','archive','reopen','withdrawn'],true)){
+    $status=in_array($state,['submit','result','archive','reopen','withdrawn'],true)?'approved':$state;
     $round=['id'=>8,'status'=>$status,'mode'=>'all','created_at'=>'2026-09-30 10:00:00','completed_at'=>$status==='pending'?null:'2026-09-30 11:00:00','requested_by_name'=>'Eva Test','decisions'=>[['user_id'=>11,'name'=>$people[0]['name'],'status'=>$status,'note'=>$status==='rejected'?'Bitte Preise und Laufzeiten prüfen.':'','decided_at'=>null]]];
     $forms=$status==='pending'?['approved'=>$fields,'rejected'=>$fields]:($status==='rejected'?['request'=>$fields]:[]);
     if($state==='submit')$forms['submit']=$fields;
     if(in_array($state,['result','archive'],true)){$submission=['id'=>4,'channel'=>'portal','destination'=>'Beispielportal','external_reference'=>'Beleg-123','submitted_at'=>'2026-09-30 12:00:00','submitted_by_name'=>'Eva Test','note'=>'Einreichung bestätigt'];$forms['withdraw_submission']=$fields;}
     if($state==='result')$forms['result']=$fields;
     if($state==='archive'){$resultRecord=['outcome'=>'won','external_reference'=>'Zuschlag-123','decided_at'=>'2026-09-30 13:00:00','recorded_by_name'=>'Eva Test','reason'=>'','note'=>''];$forms=['archive'=>$fields,'withdraw_result'=>$fields];}
+    if($state==='reopen')$forms['reopen']=$fields;
+    if($state==='withdrawn'){$round['status']='withdrawn';$round['reopened']=['reason'=>'Erneute Bearbeitung der synthetischen Ausschreibung.','actor_name'=>'Eva Test','occurred_at'=>'2026-10-01 10:00:00'];$forms=['request'=>$fields];}
     $history['rows']=[$round];$history['count']=1;
 }
 if($state==='empty')$people=[];
 if($state==='reader')$forms=[];
+$canEdit=in_array($state,['request','empty','rejected','withdrawn'],true);
+$workflow=['status'=>$round?'Zur Freigabe gesendet':'Entwurf','approval'=>$round?(['pending'=>'Freigabe ausstehend','approved'=>'Intern freigegeben','rejected'=>'Abgelehnt','withdrawn'=>'Zur Bearbeitung geöffnet'][$round['status']]):'Keine Freigaberunde vorhanden','legacy'=>false,'legacy_sent'=>null,'submission'=>$submission?'Abgabe dokumentiert':'Keine Abgabe dokumentiert','series'=>['root_id'=>$id,'latest_id'=>$id,'rows'=>[['id'=>$id,'number'=>1,'title'=>$row['title'],'status_code'=>'draft','submission_deadline'=>null,'reason'=>'']]]];
+if($state==='legacy_status'){$forms=['reopen'=>$fields];$workflow['legacy']=true;$workflow['status']='Altstatus: Zur Freigabe gesendet';}
+if($state==='pending_reopen'){$round=['id'=>8,'status'=>'pending','mode'=>'all','created_at'=>'2026-09-30 10:00:00','decisions'=>[]];$forms=['reopen'=>$fields];$workflow['approval']='Freigabe ausstehend';}
+if($state==='new_round'){$forms=['new_round'=>$fields];$workflow['series']['rows']=[['id'=>124,'number'=>1,'title'=>$row['title'],'status_code'=>'submitted','submission_deadline'=>'2026-10-01 18:00:00','reason'=>''],['id'=>$id,'number'=>2,'title'=>$row['title'],'status_code'=>'draft','submission_deadline'=>'2026-11-01 18:00:00','reason'=>'Kunde bittet um eine neue Preisrunde']];}
+$portalUrl='https://example.invalid/tender';
+$approvalRequired=$state==='required';
+$workflowDocuments=[];
+foreach(['original','working','final'] as $group)$workflowDocuments[]=['id'=>20+count($workflowDocuments),'document_group'=>$group,'original_name'=>$group.'-Unterlagen.pdf','version_no'=>1,'successor_id'=>null,'created_at'=>'2026-10-01 12:00:00'];
+if($state==='no_documents')$workflowDocuments=[];
+if($state==='working_only')$workflowDocuments=array_values(array_filter($workflowDocuments,fn($d)=>$d['document_group']!=='final'));
+$hasReviewDocuments=(bool)array_filter($workflowDocuments,fn($d)=>in_array($d['document_group'],['working','final'],true));
+if($hasReviewDocuments&&isset($forms['request'])&&(!$round||$round['status']==='withdrawn'))$forms['confirm_no_approval']=$fields;
+if($state==='confirmed'){$round=['id'=>9,'status'=>'prepared','mode'=>'none','created_at'=>'2026-10-01 12:00:00','decisions'=>[]];$forms=['submit'=>$fields];}
 if(isset($options['legacy'])){
     $t=$row+['customer_name'=>$customer['name']];
     $recipients=array_map(static fn(array $person):array=>['email'=>$person['subline'],'label'=>$person['name'],'source'=>'Benutzer','default'=>false],$people);

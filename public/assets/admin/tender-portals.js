@@ -151,7 +151,7 @@
             timer=setTimeout(async()=>{
                 request=new AbortController(); state('Unternehmen werden gesucht …',false,true);
                 try {
-                    const response=await fetch('/system/tenders/portals/customers?q='+encodeURIComponent(query), {signal:request.signal,credentials:'same-origin',headers:{Accept:'application/json'}});
+                    const response=await fetch('/system/tenders/portals/customers?q='+encodeURIComponent(query)+(new URLSearchParams(location.search).has('tenant')?'&tenant='+encodeURIComponent(new URLSearchParams(location.search).get('tenant')):''), {signal:request.signal,credentials:'same-origin',headers:{Accept:'application/json'}});
                     if (!response.ok) throw new Error();
                     const data=await response.json();
                     if (generation!==version) return;

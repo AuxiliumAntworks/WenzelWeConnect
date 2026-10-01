@@ -39,8 +39,8 @@ final class TenantTenderSubmission
             $workspace=new TenantTenderWorkspace($this->pdo);$parent=$workspace->find($actor,$tenant,$tender,true);
             $s=$this->pdo->prepare('SELECT id,payload_hash FROM tenant_tender_submissions WHERE tenant_id=? AND submitted_by=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$key]);$prior=$s->fetch(PDO::FETCH_ASSOC);
             if($prior){if(!hash_equals($prior['payload_hash'],$payload))throw new PermissionConflict('Abgabeformular bereits anders verwendet.');$this->pdo->commit();return (int)$prior['id'];}
-            if($parent['status_code']!=='approval'||!hash_equals((new TenantTenderApproval($this->pdo,$this->root))->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Freigabestand geändert. Bitte neu laden.');
-            $package=(new TenantTenderApproval($this->pdo,$this->root))->approvedDownload($actor,$tenant,$tender,$round);
+            $round=(new TenantTenderApproval($this->pdo,$this->root))->prepareSubmission($actor,$tenant,$tender,$round,$expected,$key);
+            $package=(new TenantTenderApproval($this->pdo,$this->root))->packageDownload($actor,$tenant,$tender,$round);
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_submissions(tenant_id,tender_id,approval_id,submitted_by,request_key,payload_hash,channel,destination,external_reference,note,submitted_at,package_sha256) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$tenant,$tender,$round,$actor,$key,$payload,$channel,$destination,$reference,$note?:null,$storedAt,hash('sha256',$package['bytes'])]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_submissions WHERE tenant_id=? AND submitted_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();

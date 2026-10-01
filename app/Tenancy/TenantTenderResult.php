@@ -49,7 +49,7 @@ final class TenantTenderResult
             // Revalidate the approved business snapshot, manifest and every file. The ZIP
             // container itself is regenerated and may carry different archive metadata;
             // package_sha256 remains the immutable hash of the archive used at submission.
-            (new TenantTenderApproval($this->pdo,$this->root))->approvedDownload($actor,$tenant,$tender,(int)$submission['approval_id']);
+            (new TenantTenderApproval($this->pdo,$this->root))->packageDownload($actor,$tenant,$tender,(int)$submission['approval_id']);
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_results(tenant_id,tender_id,submission_id,recorded_by,request_key,payload_hash,outcome,external_reference,reason,note,decided_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$tenant,$tender,$submissionId,$actor,$key,$payload,$outcome,$reference,$reason?:null,$note?:null,$storedAt]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_results WHERE tenant_id=? AND recorded_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();

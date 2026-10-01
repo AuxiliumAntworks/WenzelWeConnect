@@ -5,10 +5,10 @@ use RuntimeException;
 
 final class OfferMailRequestService
 {
-    public static function prepare(array $input, array $offer, array $user, string $mode, string $replyToDefault, string $archiveBcc): array
+    public static function prepare(array $input, array $offer, array $user, string $mode, string $replyToDefault, string $archiveBcc, ?\PDO $pdo=null): array
     {
         if (!in_array($mode, ['pdf', 'link', 'internal'], true)) { throw new RuntimeException('Unbekannte Versandart.'); }
-        if ($mode !== 'internal' && !OfferApprovalService::customerSendAllowed($offer)) { throw new RuntimeException('Das Angebot ist noch nicht freigegeben.'); }
+        if ($mode !== 'internal' && !OfferApprovalService::customerSendAllowed($offer,$pdo,(int)($user['id']??0))) { throw new RuntimeException('Das Angebot ist noch nicht freigegeben.'); }
         $to = trim((string)($input['to_email'] ?? ''));
         $subject = trim((string)($input['subject'] ?? ''));
         if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Empfängeradresse fehlt oder ist ungültig.'); }

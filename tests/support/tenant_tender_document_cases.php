@@ -89,6 +89,7 @@ try{
  $blocked(fn()=>$docs->groupDownload(1,$w,$tid,'original'),'ZIP permission revocation ignored');
  $pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE scope_code='tenders.documents'");
  require __DIR__.'/tenant_tender_request_cases.php';
+ require __DIR__.'/tenant_tender_no_approval_cases.php';
  echo "Tender documents: rights, tenant/parent binding, binary download, replay, traversal/symlink/integrity rejection, rollback cleanup and protected stages passed.\n";
 }finally{
  $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $entry){if($entry->isDir()&&!$entry->isLink())rmdir($entry->getPathname());else unlink($entry->getPathname());}rmdir($root);

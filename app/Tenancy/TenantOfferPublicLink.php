@@ -17,7 +17,7 @@ final class TenantOfferPublicLink
     private const LIMIT=64*1024*1024;
     private array $createdFiles=[];
 
-    public function __construct(private PDO $pdo,private string $root) {}
+    public function __construct(private PDO $pdo,private string $root,private ?TenantOfferCustomerPackage $packages=null) {}
 
     public static function enabled(): bool
     {
@@ -52,6 +52,8 @@ final class TenantOfferPublicLink
     {
         if($offer<1||$contact<1||$validDays<1||$validDays>90||!preg_match('/^[a-f0-9]{64}$/D',$expected)||!preg_match('/^[a-f0-9]{32}$/D',$key))throw new InvalidArgumentException('Empfänger, Laufzeit oder Freigabestand ungültig.');
         $payload=hash('sha256',json_encode([$offer,$expected,$contact,$validDays],JSON_THROW_ON_ERROR));
+        $customerPackage=$this->packages??new TenantOfferCustomerPackage($this->pdo,$this->root);
+        $preparedPdf=$customerPackage->prepare($actor,$tenant,$offer,'link.send');
         if($this->pdo->inTransaction())throw new \LogicException('Public link owns transaction.');
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
@@ -59,14 +61,12 @@ final class TenantOfferPublicLink
             $access=new TenantOfferAccess($this->pdo);$row=$access->offer($actor,$tenant,$offer,'link.send',true);$access->customer($tenant,(int)$row['customer_id']);
             $s=$this->pdo->prepare('SELECT id,payload_hash FROM tenant_offer_customer_links WHERE tenant_id=? AND created_by=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$key]);$prior=$s->fetch(PDO::FETCH_ASSOC);
             if($prior){if(!hash_equals((string)$prior['payload_hash'],$payload))throw new PermissionConflict('Linkformular bereits anders verwendet.');$this->pdo->commit();return ['id'=>(int)$prior['id'],'token'=>null];}
-            if(($row['approval_status']??'')!=='approved'||!in_array((string)$row['status'],['approved','sent'],true))throw new DomainException('Kundenlinks benötigen einen freigegebenen Angebotsstand.');
             $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offer);
             if(!hash_equals($expected,hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR))))throw new PermissionConflict('Angebotsstand geändert. Kundenlink neu öffnen.');
-            $s=$this->pdo->prepare('SELECT document_id,business_hash FROM tenant_offer_approval_documents WHERE tenant_id=? AND offer_id=? FOR UPDATE');$s->execute([$tenant,$offer]);$binding=$s->fetch(PDO::FETCH_ASSOC);
-            if(!$binding||!hash_equals((string)$binding['business_hash'],TenantOfferApprovalWorkflow::businessHash($snapshot)))throw new PermissionConflict('Kein unveränderter freigegebener PDF-Stand vorhanden.');
+            $binding=$customerPackage->bind($actor,$tenant,$offer,'link.send',$row,$snapshot,$preparedPdf);
             $s=$this->pdo->prepare("SELECT TRIM(CONCAT_WS(' ',c.first_name,c.last_name)) AS name,c.email FROM customer_contacts c WHERE c.id=? AND c.customer_id=? AND (c.status IS NULL OR c.status='' OR c.status='active') FOR UPDATE");$s->execute([$contact,(int)$row['customer_id']]);$recipient=$s->fetch(PDO::FETCH_ASSOC);$email=trim((string)($recipient['email']??''));$name=trim((string)($recipient['name']??''))?:$email;
             if(!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254||mb_strlen($name)>255)throw new DomainException('Der gewählte Kundenansprechpartner hat keine gültige E-Mail-Adresse.');
-            $pdf=(new TenantOfferArchive($this->pdo,$this->root))->forWorkflow($actor,$tenant,$offer,(int)$binding['document_id'],'link.send');
+            $pdf=$binding['binary'];
             if(strlen($pdf)<5||strlen($pdf)>self::LIMIT||!str_starts_with($pdf,'%PDF-'))throw new DomainException('Freigegebenes PDF ist nicht verfügbar.');
             $token=bin2hex(random_bytes(32));$stored=$this->write($offer,$pdf);$expires=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->add(new DateInterval('P'.$validDays.'D'))->format('Y-m-d H:i:s.u');
             $number=preg_replace('/[^A-Za-z0-9_-]+/','-',trim((string)$row['offer_number']))?:$offer;$fileName=UploadFilename::normalize('angebot-'.$number.'.pdf');$sha=hash('sha256',$pdf);
@@ -74,8 +74,8 @@ final class TenantOfferPublicLink
             $s->execute([$tenant,$offer,(int)$binding['document_id'],$actor,$contact,$name,$email,$key,$payload,hash('sha256',$token),$stored['relative'],$fileName,strlen($pdf),$sha,(string)$binding['business_hash'],$expires]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_offer_customer_links WHERE tenant_id=? AND created_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();if($id<1)throw new \RuntimeException('Kundenlink konnte nicht bestätigt werden.');
             $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit(tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES(?,?,?,?,?,NULL,?)')->execute([$tenant,$offer,$actor,'link.send',$key,json_encode(['link_id'=>$id,'document_id'=>(int)$binding['document_id'],'recipient'=>$email,'sha256'=>$sha,'expires_at'=>$expires],JSON_THROW_ON_ERROR)]);
-            $this->pdo->commit();$this->createdFiles=[];return compact('id','token');
-        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();$this->cleanup();throw $error;}
+            $this->pdo->commit();$customerPackage->committed();$this->createdFiles=[];return compact('id','token');
+        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();$this->cleanup();$customerPackage->rollback();throw $error;}
     }
 
     public function revoke(int $actor,int $tenant,int $offer,int $link,string $reason,string $key): void
@@ -106,7 +106,7 @@ final class TenantOfferPublicLink
     public function assertDeliverable(int $tenant,int $offer,int $link,string $token): void
     {
         if($tenant<1||$offer<1||$link<1||!preg_match('/^[a-f0-9]{64}$/D',$token))throw new InvalidArgumentException('Ungültiger Kundenlink.');
-        $s=$this->pdo->prepare("SELECT l.token_hash,l.storage_path,l.size_bytes,l.document_sha256,l.expires_at,l.revoked_at FROM tenant_offer_customer_links l JOIN offer_documents d ON d.id=l.document_id AND d.offer_id=l.offer_id AND d.document_type='pdf' AND d.is_immutable=1 AND d.archive_event IN ('approved','sent') AND d.sha256=l.document_sha256 WHERE l.id=? AND l.tenant_id=? AND l.offer_id=?");$s->execute([$link,$tenant,$offer]);$row=$s->fetch(PDO::FETCH_ASSOC);
+        $s=$this->pdo->prepare("SELECT l.token_hash,l.storage_path,l.size_bytes,l.document_sha256,l.expires_at,l.revoked_at FROM tenant_offer_customer_links l JOIN offer_documents d ON d.id=l.document_id AND d.offer_id=l.offer_id AND d.document_type='pdf' AND d.is_immutable=1 AND d.archive_event IN ('approved','prepared','sent') AND d.sha256=l.document_sha256 WHERE l.id=? AND l.tenant_id=? AND l.offer_id=?");$s->execute([$link,$tenant,$offer]);$row=$s->fetch(PDO::FETCH_ASSOC);
         if(!$row||$row['revoked_at']!==null||!hash_equals((string)$row['token_hash'],hash('sha256',$token)))throw new DomainException('Kundenlink ist nicht verfügbar oder widerrufen.');
         $expires=new DateTimeImmutable((string)$row['expires_at'],new DateTimeZone('UTC'));if($expires<=new DateTimeImmutable('now',new DateTimeZone('UTC')))throw new DomainException('Kundenlink abgelaufen.');
         $path=$this->resolve((string)$row['storage_path']);$size=filesize($path);if($size===false||(int)$size!==(int)$row['size_bytes']||(int)$size<5||(int)$size>self::LIMIT)throw new PermissionConflict('Kunden-PDF ist unvollständig oder verändert.');
@@ -128,7 +128,7 @@ final class TenantOfferPublicLink
     private function publicAccessByHash(int $link,string $tokenHash,string $event,string $authority,string $remoteAddress,string $userAgent): array
     {
         if(!self::enabled()||$link<1||!in_array($event,['page','download'],true))throw new DomainException('Kundenlink-Parameter ungültig.');
-        $s=$this->pdo->prepare("SELECT l.id,l.token_hash,l.storage_path,l.file_name,l.size_bytes,l.document_sha256,l.expires_at,l.revoked_at,o.offer_number,o.title,a.name AS tenant_name,a.code AS tenant_code FROM tenant_offer_customer_links l JOIN app_tenants a ON a.id=l.tenant_id AND a.access_enabled=1 JOIN tenant_workspace_releases w ON w.tenant_id=a.id AND w.is_ready=1 JOIN offers o ON o.id=l.offer_id AND o.tenant_id=l.tenant_id AND o.hidden_at IS NULL JOIN offer_documents d ON d.id=l.document_id AND d.offer_id=l.offer_id AND d.document_type='pdf' AND d.is_immutable=1 AND d.archive_event IN ('approved','sent') AND d.sha256=l.document_sha256 WHERE l.id=?");
+        $s=$this->pdo->prepare("SELECT l.id,l.token_hash,l.storage_path,l.file_name,l.size_bytes,l.document_sha256,l.expires_at,l.revoked_at,o.offer_number,o.title,a.name AS tenant_name,a.code AS tenant_code FROM tenant_offer_customer_links l JOIN app_tenants a ON a.id=l.tenant_id AND a.access_enabled=1 JOIN tenant_workspace_releases w ON w.tenant_id=a.id AND w.is_ready=1 JOIN offers o ON o.id=l.offer_id AND o.tenant_id=l.tenant_id AND o.hidden_at IS NULL JOIN offer_documents d ON d.id=l.document_id AND d.offer_id=l.offer_id AND d.document_type='pdf' AND d.is_immutable=1 AND d.archive_event IN ('approved','prepared','sent') AND d.sha256=l.document_sha256 WHERE l.id=?");
         $s->execute([$link]);$row=$s->fetch(PDO::FETCH_ASSOC);if(!$row)throw new DomainException('Kundenlink oder Freigabebindung nicht verfügbar.');
         if(!hash_equals((string)$row['token_hash'],$tokenHash))throw new DomainException('Kundenlink-Token stimmt nicht überein.');
         if($row['revoked_at']!==null)throw new DomainException('Kundenlink wurde widerrufen.');

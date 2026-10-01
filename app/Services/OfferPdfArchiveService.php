@@ -17,6 +17,7 @@ final class OfferPdfArchiveService
         return match ($event) {
             'approval_requested' => 'Zur Freigabe vorgelegt',
             'approved' => 'Freigabe',
+            'prepared' => 'Für Versand vorbereitet – ohne Prüferfreigabe',
             'sent' => 'Versand',
             'accepted' => 'Annahme durch Kunden',
             default => ucfirst($event),

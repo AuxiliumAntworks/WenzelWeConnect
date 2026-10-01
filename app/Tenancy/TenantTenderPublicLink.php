@@ -56,14 +56,14 @@ final class TenantTenderPublicLink
             $parent=(new TenantTenderWorkspace($this->pdo))->find($actor,$tenant,$tender,true);
             $s=$this->pdo->prepare('SELECT id,payload_hash FROM tenant_tender_public_links WHERE tenant_id=? AND created_by=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$key]);$prior=$s->fetch(PDO::FETCH_ASSOC);
             if($prior){if(!hash_equals((string)$prior['payload_hash'],$payload))throw new PermissionConflict('Linkformular bereits anders verwendet.');$this->pdo->commit();return ['id'=>(int)$prior['id'],'token'=>null];}
-            if(!in_array((string)$parent['status_code'],['approval','submitted','won','lost'],true)||!hash_equals((new TenantTenderApproval($this->pdo,$this->root))->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Freigabestand geändert. Bitte neu laden.');
+            if(!in_array((string)$parent['status_code'],['approval','submitted','won','lost'],true)||!hash_equals((new TenantTenderApproval($this->pdo,$this->root))->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Dokumentstand geändert. Bitte neu laden.');
             $s=$this->pdo->prepare("SELECT TRIM(CONCAT_WS(' ',c.first_name,c.last_name)) AS name,c.email FROM customer_contacts c WHERE c.id=? AND c.customer_id=? AND (c.status IS NULL OR c.status='' OR c.status='active') FOR UPDATE");$s->execute([$contact,(int)$parent['customer_id']]);$recipient=$s->fetch(PDO::FETCH_ASSOC);$email=trim((string)($recipient['email']??''));$name=trim((string)($recipient['name']??''))?:$email;
             if(!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254||mb_strlen($name)>255)throw new DomainException('Der gewählte Kundenansprechpartner hat keine gültige E-Mail-Adresse.');
-            $package=(new TenantTenderApproval($this->pdo,$this->root))->approvedDownload($actor,$tenant,$tender,$round);
+            $package=(new TenantTenderApproval($this->pdo,$this->root))->packageDownload($actor,$tenant,$tender,$round);
             if(strlen($package['bytes'])<1||strlen($package['bytes'])>self::LIMIT||!str_starts_with($package['bytes'],'PK'))throw new DomainException('Freigegebenes Paket ist nicht verfügbar.');
             $token=bin2hex(random_bytes(32));$stored=$this->write($tender,$package['bytes']);
             $expires=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->add(new DateInterval('P'.$validDays.'D'))->format('Y-m-d H:i:s.u');
-            $fileName='ausschreibung-'.$tender.'-freigabe-'.$round.'.zip';
+            $fileName=$package['name'];
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_public_links(tenant_id,tender_id,approval_id,created_by,recipient_contact_id,recipient_name,recipient_email,request_key,payload_hash,token_hash,storage_path,file_name,size_bytes,package_sha256,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$tenant,$tender,$round,$actor,$contact,$name,$email,$key,$payload,hash('sha256',$token),$stored['relative'],$fileName,strlen($package['bytes']),hash('sha256',$package['bytes']),$expires]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_public_links WHERE tenant_id=? AND created_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();
@@ -115,7 +115,7 @@ final class TenantTenderPublicLink
     private function publicAccessByHash(int $link,string $tokenHash,string $event,string $authority,string $remoteAddress,string $userAgent): array
     {
         if($link<1||!in_array($event,['page','download'],true))throw new DomainException('Kundenlink-Parameter ungültig.');
-        $s=$this->pdo->prepare("SELECT l.id,l.token_hash,l.storage_path,l.file_name,l.size_bytes,l.package_sha256,l.expires_at,l.revoked_at,t.title,a.name AS tenant_name,a.code AS tenant_code FROM tenant_tender_public_links l JOIN app_tenants a ON a.id=l.tenant_id AND a.access_enabled=1 JOIN tenant_workspace_releases w ON w.tenant_id=a.id AND w.is_ready=1 JOIN tenders t ON t.id=l.tender_id AND t.tenant_id=l.tenant_id JOIN tenant_tender_approvals p ON p.id=l.approval_id AND p.tenant_id=l.tenant_id AND p.tender_id=l.tender_id AND p.status='approved' WHERE l.id=?");
+        $s=$this->pdo->prepare("SELECT l.id,l.token_hash,l.storage_path,l.file_name,l.size_bytes,l.package_sha256,l.expires_at,l.revoked_at,t.title,a.name AS tenant_name,a.code AS tenant_code FROM tenant_tender_public_links l JOIN app_tenants a ON a.id=l.tenant_id AND a.access_enabled=1 JOIN tenant_workspace_releases w ON w.tenant_id=a.id AND w.is_ready=1 JOIN tenders t ON t.id=l.tender_id AND t.tenant_id=l.tenant_id JOIN tenant_tender_approvals p ON p.id=l.approval_id AND p.tenant_id=l.tenant_id AND p.tender_id=l.tender_id AND p.status IN ('approved','prepared') WHERE l.id=?");
         $s->execute([$link]);$row=$s->fetch(PDO::FETCH_ASSOC);
         if(!$row)throw new DomainException('Kundenlink-Datensatz oder Freigabebindung nicht verfügbar.');
         if(!hash_equals((string)$row['token_hash'],$tokenHash))throw new DomainException('Kundenlink-Token stimmt nicht überein.');

@@ -65,7 +65,15 @@ page_start('Mandantenrechte','Rollenstandards und persönliche Ausnahmen verwalt
 <section class="wc-section" aria-labelledby="permission-roles"><header class="wc-section__header"><span class="wc-section__icon" uk-icon="settings" aria-hidden="true"></span><div class="wc-section__heading"><h2 class="wc-section__title" id="permission-roles">Rollenstandards</h2><p class="wc-section__subtitle">Änderungen wirken auf Benutzer, die den Standard erben. Persönliche Ausnahmen bleiben bestehen.</p></div></header><div class="wc-section__body wc-stack wc-stack--vertical">
 <div class="wc-table-wrap"><table class="wc-table wc-table--responsive"><thead><tr><th>Rolle</th><th>Standard</th><th>Ändern</th></tr></thead><tbody>
 <?php foreach($panel['roles'] as $role): $level=$role['access_level']===null?null:(int)$role['access_level']; ?>
-<tr><td data-label="Rolle"><?= e($role['name']) ?></td><td data-label="Standard"><?= $level===null?'Kein Standard hinterlegt':e($labels[$level]) ?></td><td data-label="Ändern"><?php $editor('role_default',(int)$role['id'],$level,(bool)$role['own_role'] || ($level??0)>(int)$panel['context']['max_access_level'],$role['name']); ?></td></tr>
+<tr><td data-label="Rolle"><?= e($role['name']) ?></td><td data-label="Standard"><?= $level===null?'Kein Standard hinterlegt':e($labels[$level]) ?></td><td data-label="Ändern"><?php $editor('role_default',(int)$role['id'],$level,(bool)$role['own_role'] || ($level??0)>(int)$panel['context']['max_access_level'],$role['name']); ?>
+<?php if(!empty($panel['approvalPolicyAvailable'])&&!$role['own_role']&&(int)$panel['context']['max_access_level']===3):
+$policyValue=isset($role['approval_required'])?(int)$role['approval_required']:null;$policyFields=$form('approval_requirement',(int)$role['id'],$policyValue); ?>
+<form method="post" class="wc-stack wc-stack--vertical" data-role-approval-policy>
+<?= csrf_field() ?><input type="hidden" name="context" value="<?= e($policyFields['context']) ?>"><input type="hidden" name="signature" value="<?= e($policyFields['signature']) ?>">
+<label class="wc-field"><span class="wc-field__label">Freigabepflicht</span><select class="wc-select" name="level">
+<?php foreach(['inherit'=>'Allgemeinen Rollenstandard verwenden','1'=>'Freigabe erforderlich','0'=>'Keine Freigabe erforderlich'] as $key=>$text): ?><option value="<?= e($key) ?>"<?= ($policyValue===null?'inherit':(string)$policyValue)===(string)$key?' selected':'' ?>><?= e($text) ?></option><?php endforeach; ?>
+</select></label><button class="wc-button wc-button--secondary" type="submit">Freigaberegel speichern</button></form>
+<?php endif; ?></td></tr>
 <?php endforeach; ?></tbody></table></div>
 <p class="wc-field__help">Bis zu 200 Rollen.<?php if(empty($panel['context']['is_sysadmin'])): ?> Eigene Rollenstandards sind nicht bearbeitbar.<?php endif; ?></p>
 <?php if(!$panel['roles']): ?><?= Ui::emptyState('Keine Rollen','Für diesen Mandanten wurden noch keine Rollen angelegt.','settings') ?><?php endif; ?>

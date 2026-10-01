@@ -15,7 +15,7 @@ final class TenantTenderApprovalPackageController extends AbstractController
             ['actor'=>$actor,'tenant'=>$tenant]=TenantCustomerRelation::tenderContext(Database::pdo());
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);$round=filter_var($_GET['round']??null,FILTER_VALIDATE_INT);
             if(!$id||$id<1||!$round||$round<1)throw new \InvalidArgumentException('Ausschreibung und Freigaberunde fehlen.');
-            $file=(new TenantTenderApproval(Database::pdo(),dirname(__DIR__,3)))->approvedDownload($actor,$tenant,$id,$round);
+            $file=(new TenantTenderApproval(Database::pdo(),dirname(__DIR__,3)))->packageDownload($actor,$tenant,$id,$round);
             header('Content-Type: application/zip');header('X-Content-Type-Options: nosniff');
             header('Content-Disposition: attachment; filename="'.$file['name'].'"');header('Content-Length: '.strlen($file['bytes']));return $file['bytes'];
         }catch(\Throwable $error){

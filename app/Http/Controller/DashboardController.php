@@ -25,7 +25,15 @@ final class DashboardController extends AbstractController
         $dashboard['offerAchievements'] = \App\Services\DashboardOfferAchievementService::load($pdo, $user);
         $dashboard['holidayRows'] = \App\Services\EuropeanHolidayService::upcoming($pdo, 30, 14);
         $dashboard['holidaysReady'] = \App\Services\EuropeanHolidayService::tableReady($pdo);
-        $dashboard['portalLoginReminders']=Auth::can('tenders.view')?(new \App\Services\TenderPortalService())->dueForUser($pdo,$userId):[];
+        $dashboard['portalLoginReminders']=[];
+        if(Auth::can('tenders.view')){
+            try{
+                $portalContext=\App\Tenancy\TenantTenderMode::enabled()?\App\Tenancy\TenantCustomerRelation::tenderContext($pdo):null;
+                $portalAccess=$portalContext?new \App\Tenancy\TenantTenderPortalAccess($userId,$portalContext['tenant']):null;
+                $dashboard['portalLoginReminders']=(new \App\Services\TenderPortalService($portalAccess))->dueForUser($pdo,$userId);
+                $dashboard['portalReminderTenant']=$portalContext['tenant']??0;
+            }catch(\DomainException){}catch(\RuntimeException $e){if($e->getCode()!==403)throw $e;}
+        }
         echo $this->render('dashboard/index',$dashboard);
     }
 }

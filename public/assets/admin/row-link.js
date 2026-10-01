@@ -47,7 +47,7 @@
   }
 
   function decorate(scope) {
-    Array.prototype.slice.call((scope || document).querySelectorAll('tbody tr')).forEach(function (row) {
+    Array.prototype.slice.call((scope || document).querySelectorAll('tbody tr, article[data-row-link]')).forEach(function (row) {
       var target = rowTarget(row);
       if (!target) {
         row.classList.remove('w-row-link-enabled');
@@ -82,7 +82,7 @@
   }
 
   document.addEventListener('click', function (event) {
-    var row = event.target && event.target.closest ? event.target.closest('tr.w-row-link-enabled') : null;
+    var row = event.target && event.target.closest ? event.target.closest('.w-row-link-enabled') : null;
     if (!row || event.target.closest(interactiveSelector)) {
       return;
     }
@@ -93,7 +93,7 @@
     if (event.key !== 'Enter' && event.key !== ' ') {
       return;
     }
-    var row = event.target && event.target.closest ? event.target.closest('tr.w-row-link-enabled') : null;
+    var row = event.target && event.target.closest ? event.target.closest('.w-row-link-enabled') : null;
     if (!row || event.target.closest(interactiveSelector)) {
       return;
     }

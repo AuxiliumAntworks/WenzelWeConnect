@@ -74,7 +74,7 @@ echo '<nav class="w-tabs-shell w-customer-tabs" id="customerTabs" aria-label="Ku
 $customerTabs = [
     ['overview','Übersicht','home',null,'customer-tab-panel-overview'],
     ['leads','Leads','comments',$customerLeadCount,'customer-leads-activities'],
-    ['offers','Angebote & Ausschreibungen','file-text',$customerCommercialCount,'customer-tab-panel-offers'],
+    ['offers','Angebote & Ausschreib.','file-text',$customerCommercialCount,'customer-tab-panel-offers'],
     ['documents','Dokumente','folder',$customerDocumentCount,'customer-tab-panel-documents'],
     ...($customerRevenueReady ? [['revenue','Umsätze','database',$customerRevenueCount,'customer-tab-panel-revenue']] : []),
     ['contacts','Ansprechpartner','users',count($contacts),'customer-tab-panel-contacts'],

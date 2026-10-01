@@ -56,5 +56,28 @@ mailSame($count+1,count($transport->messages),'Log failure never retries custome
 foreach ($transport->messages as $sentMessage) {
     mailCheck(!str_contains($sentMessage->body, 'background:#eef2f6;'), 'PDF, link, internal and copy deliveries have no gray outer background');
 }
+$pdo->exec('DROP TRIGGER fail_mail_log');
+$pdo->exec("ALTER TABLE users ADD status TEXT DEFAULT 'active'");
+$pdo->exec('ALTER TABLE users ADD offer_approval_required INTEGER');
+$pdo->exec('CREATE TABLE roles(id INTEGER PRIMARY KEY,offer_approval_required INTEGER)');
+$pdo->exec('CREATE TABLE workflow_approval_policy_audit(id INTEGER PRIMARY KEY)');
+$pdo->exec('UPDATE users SET offer_approval_required=0 WHERE id=7');
+$pdo->exec("UPDATE offers SET status='draft',approval_status='not_requested' WHERE id=21");
+$draft=communicationOffer($pdo);
+$revokingAttachment=static function(PDO $db,?int $actor,int $id)use($attachment):array {
+    $pdf=$attachment($db,$actor,$id);
+    $db->exec('UPDATE users SET offer_approval_required=1 WHERE id=7');
+    return $pdf;
+};
+$guarded=new OfferMailSendService($transport,$revokingAttachment,null,$sender,$afterSend);
+$count=count($transport->messages);
+$result=$guarded->send($pdo,21,$user,$draft,'pdf','','',$input);
+mailSame('failed',$result['status'],'Exemption revoked during rendering blocks delivery');
+mailSame('Freigaberegel oder Angebotsstatus wurde geändert. Bitte neu laden.',$result['error'],'Live policy recheck rejects changed exemption');
+mailSame($count,count($transport->messages),'Revoked exemption never reaches transport');
+$pdo->exec('UPDATE users SET offer_approval_required=0 WHERE id=7');
+$result=$service->send($pdo,21,$user,$draft,'pdf','','',$input);
+mailSame('sent',$result['status'],'Unchanged exemption allows customer delivery');
+mailSame($count+1,count($transport->messages),'Exempt draft sent exactly once');
 echo "offer mail delivery workflow test passed\n";
 }

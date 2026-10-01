@@ -12,7 +12,7 @@ final class TenantOfferDelivery
 {
     private string $followUpStatus='none';
 
-    public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?MailTransport $transport=null,private readonly ?TenantOfferSentNotification $notifications=null,private readonly ?TenantOfferSentLead $leads=null) {}
+    public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?MailTransport $transport=null,private readonly ?TenantOfferSentNotification $notifications=null,private readonly ?TenantOfferSentLead $leads=null,private readonly ?TenantOfferCustomerPackage $packages=null) {}
 
     public function followUpStatus(): string {return $this->followUpStatus;}
 
@@ -47,6 +47,8 @@ final class TenantOfferDelivery
         if(!filter_var($to,FILTER_VALIDATE_EMAIL)||strlen($to)>254||preg_match('/[\r\n]/',$subject)||$subject===''||mb_strlen($subject)>255||mb_strlen($body)>100000)throw new \InvalidArgumentException('Empfänger, Betreff oder Nachricht ungültig.');
         if(!$this->transport&&Env::get('APP_ENV')==='local')throw new DomainException('Externer Versand ist in der lokalen Testinstallation gesperrt.');
         $payload=hash('sha256',json_encode([$actor,$offer,$expected,$to,$subject,$body],JSON_THROW_ON_ERROR));$notifications=$this->notifications??new TenantOfferSentNotification($this->pdo);$leads=$this->leads??new TenantOfferSentLead($this->pdo);
+        $customerPackage=$this->packages??new TenantOfferCustomerPackage($this->pdo,$this->root);
+        $preparedPdf=$customerPackage->prepare($actor,$tenant,$offer,'pdf.send');
         if($this->pdo->inTransaction())throw new \LogicException('Delivery owns transaction.');
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try {
@@ -55,19 +57,17 @@ final class TenantOfferDelivery
             if($existing){if(!hash_equals($existing['payload_hash'],$payload))throw new PermissionConflict('Versandauftrag wurde mit anderen Daten verwendet.');$this->pdo->commit();return $existing['status'];}
             $s=$this->pdo->prepare("SELECT id FROM tenant_offer_deliveries WHERE tenant_id=? AND offer_id=? AND status IN ('sending','uncertain') LIMIT 1 FOR UPDATE");$s->execute([$tenant,$offer]);
             if($s->fetchColumn())throw new PermissionConflict('Für diesen Angebotsstand liegt bereits ein Versandversuch vor. Vor erneutem Versand Ergebnis prüfen.');
-            if(($row['approval_status']??'')!=='approved'||!in_array($row['status'],['approved','sent'],true))throw new DomainException('Versand benötigt einen unveränderten freigegebenen Angebotsstand.');
             $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offer);
             if(!hash_equals($expected,hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR))))throw new PermissionConflict('Angebotsstand geändert. Versand neu öffnen.');
-            $s=$this->pdo->prepare('SELECT * FROM tenant_offer_approval_documents WHERE tenant_id=? AND offer_id=? FOR UPDATE');$s->execute([$tenant,$offer]);$binding=$s->fetch(PDO::FETCH_ASSOC);
-            if(!$binding||!hash_equals($binding['business_hash'],TenantOfferApprovalWorkflow::businessHash($snapshot)))throw new PermissionConflict('Kein unveränderter freigegebener PDF-Stand vorhanden.');
-            $pdf=(new TenantOfferArchive($this->pdo,$this->root))->forWorkflow($actor,$tenant,$offer,(int)$binding['document_id'],'pdf.send');
+            $binding=$customerPackage->bind($actor,$tenant,$offer,'pdf.send',$row,$snapshot,$preparedPdf);
+            $pdf=$binding['binary'];
             $message=new MailMessage($to,$subject,$body,'','','',attachments:[['name'=>'angebot-'.$offer.'.pdf','mime'=>'application/pdf','content'=>$pdf]],format:'pdf');
             try{$prepared=TenantMailDelivery::prepare($this->pdo,$tenant,$message);}catch(\RuntimeException $error){throw new DomainException('Mailversand dieses Mandanten ist nicht verfügbar. Bitte die mandanteneigenen Maileinstellungen prüfen.',0,$error);}
             $s=$this->pdo->prepare("INSERT INTO tenant_offer_deliveries(tenant_id,offer_id,actor_id,request_key,payload_hash,document_id,status,recipient,subject) VALUES(?,?,?,?,?,?,'sending',?,?)");
             $s->execute([$tenant,$offer,$actor,$request,$payload,$binding['document_id'],$to,$subject]);
             $delivery=(int)$this->pdo->lastInsertId();if($delivery<1)throw new \RuntimeException('Versandnachweis konnte nicht verifiziert werden.');
-            $this->pdo->commit();
-        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
+            $this->pdo->commit();$customerPackage->committed();
+        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();$customerPackage->rollback();throw $error;}
         $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);
         try {
             $transport=$this->transport??($prepared['transport']==='smtp'?new SmtpMailTransport(settings:$prepared['smtp']):new PhpMailTransport());
@@ -111,10 +111,10 @@ final class TenantOfferDelivery
             if(!self::reconcilable($row))throw new DomainException('Dieser Versandversuch ist nicht oder noch nicht klärbar.');
             $status=$resolution==='confirmed_sent'?'sent':'failed';$document=(int)$row['document_id'];$sha256=null;
             if($resolution==='confirmed_sent'){
-                if(($offerRow['approval_status']??'')!=='approved'||!in_array($offerRow['status'],['approved','sent'],true))throw new PermissionConflict('Der freigegebene Angebotsstand ist nicht mehr aktiv.');
+                if(!\App\Services\OfferApprovalService::customerSendAllowed($offerRow,$this->pdo,$actor))throw new PermissionConflict('Der freigegebene Angebotsstand ist nicht mehr aktiv.');
                 $pdf=(new TenantOfferArchive($this->pdo,$this->root))->forWorkflow($actor,$tenant,$offer,$document,'pdf.send');$sha256=hash('sha256',$pdf);
                 $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);$document=$archive->append($actor,$tenant,$offer,'sent',$pdf);
-                $s=$this->pdo->prepare("UPDATE offers SET status='sent',sent_at=COALESCE(sent_at,NOW()),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=? AND approval_status='approved' AND status IN ('approved','sent')");
+                $s=$this->pdo->prepare("UPDATE offers SET status='sent',sent_at=COALESCE(sent_at,NOW()),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=? AND approval_status NOT IN ('requested','rejected') AND status IN ('draft','created','calculation','review','ready','change_requested','approved','sent')");
                 $s->execute([$actor,$tenant,$offer]);if($s->rowCount()!==1)throw new PermissionConflict('Der Angebotsstand wurde inzwischen geändert.');
             }
             $s=$this->pdo->prepare('UPDATE tenant_offer_deliveries SET status=?,document_id=?,reconciled_by=?,reconciliation=?,reconciliation_reason=?,reconciliation_request_key=?,reconciliation_payload_hash=?,reconciled_at=NOW(6),completed_at=NOW(6) WHERE id=?');

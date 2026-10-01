@@ -90,7 +90,8 @@ final class TenantTenderDocumentController extends AbstractController
             $versionable=[];
             if($canUpload)foreach($documents as $document){try{$service->versionContext($actor,$tenant,$id,(int)$document['id']);$versionable[$document['id']]=true;}catch(\DomainException){}}
             $groups=\App\Services\TenderDocumentService::documentGroups();
-            return $this->render('tenancy/tender-documents',compact('tenant','id','row','canUpload','documents','fields','groups','removalForms','versionable','versionSelection'));
+            $selectedGroup=is_string($_GET['group']??null)&&isset($groups[$_GET['group']])?$_GET['group']:array_key_first($groups);
+            return $this->render('tenancy/tender-documents',compact('selectedGroup','tenant','id','row','canUpload','documents','fields','groups','removalForms','versionable','versionSelection'));
         }catch(\Throwable $error){
             $status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));
             if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());

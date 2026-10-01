@@ -30,13 +30,22 @@ final class OfferMailSendService
         $followup = ['archive_error'=>'', 'errors'=>[], 'sales_notice'=>['assigned'=>0,'sent'=>0,'failed'=>0,'already_informed'=>0,'missing_email'=>0]];
         $request = ['to_email'=>trim((string)($input['to_email'] ?? '')), 'subject'=>trim((string)($input['subject'] ?? ''))];
         try {
-            $request = OfferMailRequestService::prepare($input, $offer, $user, $mailMode, $replyToDefault, $archiveBcc);
+            $request = OfferMailRequestService::prepare($input, $offer, $user, $mailMode, $replyToDefault, $archiveBcc, $pdo);
             [$fromEmail, $fromName, $senderReplyDefault, $m365Sender] = ($this->sender)($pdo, (int)$actorId, (int)($input['sender_mailbox_id'] ?? 0), $user);
             if ($request['reply_to_email'] === '') { $request['reply_to_email'] = $senderReplyDefault; }
             if ($mailMode === 'pdf' || $mailMode === 'internal') {
                 [, $filename, $pdf] = ($this->attachment)($pdo, $actorId, $id);
             } elseif (($this->portalUrl)($id, $pdo, $server) === '') {
                 throw new RuntimeException('Kundenportal-Link konnte nicht erzeugt werden. Migration für public_access_token prüfen.');
+            }
+            // Rendering can take time: recheck an exemption immediately before transport.
+            if ($mailMode !== 'internal' && !OfferApprovalService::customerSendAllowed($offer, $pdo, 0)) {
+                $fresh = $pdo->prepare('SELECT * FROM offers WHERE id=?');
+                $fresh->execute([$id]);
+                $current = $fresh->fetch(PDO::FETCH_ASSOC);
+                if (!$current || !OfferApprovalService::customerSendAllowed($current, $pdo, $actorId)) {
+                    throw new RuntimeException('Freigaberegel oder Angebotsstatus wurde geändert. Bitte neu laden.');
+                }
             }
             $message = new MailMessage($request['to_email'], $request['subject'], $request['body'], $fromEmail, $fromName, $request['reply_to_email'], $request['cc_email'], $request['bcc_email'], true,
                 $mailMode === 'link' ? [] : [['name'=>$filename, 'mime'=>'application/pdf', 'content'=>$pdf]], $mailMode === 'link' ? 'text' : 'pdf');

@@ -27,6 +27,7 @@ if (isset($_GET['deleted'])): ?>
     <div class="uk-alert-primary" uk-alert>Reminder geprüft: <?= (int)$_GET['reminders_sent'] ?> gesendet, <?= (int)($_GET['reminders_failed'] ?? 0) ?> fehlgeschlagen.</div>
 <?php endif; ?>
 
+<?php if(isset($reminderPreview)): ?><div class="uk-alert-primary" role="status"><?= (int)$reminderPreview['due'] ?> fällige Erinnerungen mit aktuell berechtigten Empfängern. Vorschau ohne Versand.</div><?php endif; ?>
 <div class="w-actionbar">
     <div>
         <h2 class="w-card-title">Ausschreibungs-Cockpit</h2>
@@ -35,8 +36,8 @@ if (isset($_GET['deleted'])): ?>
     <div class="w-actions">
         <?php if ($tenant > 0): ?>
             <?php if (\App\Auth\Auth::can('tenders.analytics')): ?><button type="button" class="uk-button uk-button-default" disabled title="Im Mandantenbetrieb noch nicht freigegeben"><span uk-icon="table"></span> Auswertung</button><?php endif; ?>
-            <button type="button" class="uk-button uk-button-default" disabled title="Im Mandantenbetrieb noch nicht freigegeben"><span uk-icon="link"></span> Portalliste</button>
-            <button type="button" class="uk-button uk-button-default" disabled title="Im Mandantenbetrieb noch nicht freigegeben"><span uk-icon="bell"></span> Reminder prüfen</button>
+            <a class="uk-button uk-button-default" href="<?= \e($tenderUrl('/system/tenders/portals')) ?>"><span uk-icon="link"></span> Portalliste</a>
+            <?php if($canWrite): ?><a class="uk-button uk-button-default" href="<?= \e($tenderUrl('/system/tenders',['send_reminders'=>1])) ?>"><span uk-icon="bell"></span> Reminder prüfen</a><?php endif; ?>
             <a class="uk-button uk-button-default" href="<?= \e($tenderUrl('/system/tenders/approvals')) ?>">Meine Freigaben</a>
             <a class="uk-button uk-button-default" href="<?= \e($tenderUrl('/system/tenders/inbox')) ?>">Meine Preisabfragen</a>
         <?php else: ?>
@@ -126,7 +127,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
         $processorName = trim((string)($row['processor_name'] ?? ''));
         $salesName = trim((string)($row['sales_name'] ?? ''));
     ?>
-        <article class="w-tender-list-item signal-<?= \e($signal) ?> status-<?= \e($statusClass) ?>" title="<?= \e($signalTitle) ?>">
+        <article class="w-tender-list-item signal-<?= \e($signal) ?> status-<?= \e($statusClass) ?>" title="<?= \e($signalTitle) ?>" data-row-link="<?= \e($tenderUrl('/system/tenders/show', ['id'=>(int)$row['id']])) ?>" aria-label="<?= \e('Ausschreibung '.(int)$row['id'].': '.(string)$row['title']) ?>">
             <div class="w-tender-list-item__number"><a href="<?= \e($tenderUrl('/system/tenders/show', ['id'=>(int)$row['id']])) ?>" aria-label="<?= \e('Ausschreibung Nummer '.(int)$row['id']) ?>"><?= (int)$row['id'] ?></a></div>
             <div class="w-tender-list-item__main">
                 <div class="w-tender-list-item__identity">

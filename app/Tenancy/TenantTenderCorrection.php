@@ -42,7 +42,7 @@ final class TenantTenderCorrection
             if(!in_array($parent['status_code'],['won','lost'],true)||!hash_equals((new TenantTenderApproval($this->pdo,$this->root))->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Ergebnisstand geändert. Bitte neu laden.');
             $s=$this->pdo->prepare('SELECT r.id,r.submission_id,r.outcome,s.approval_id FROM tenant_tender_results r JOIN tenant_tender_submissions s ON s.id=r.submission_id AND s.tenant_id=r.tenant_id AND s.tender_id=r.tender_id LEFT JOIN tenant_tender_result_withdrawals w ON w.result_id=r.id WHERE r.id=? AND r.tenant_id=? AND r.tender_id=? AND w.id IS NULL FOR UPDATE');$s->execute([$resultId,$tenant,$tender]);$result=$s->fetch(PDO::FETCH_ASSOC);
             if(!$result||(string)$result['outcome']!==(string)$parent['status_code'])throw new DomainException('Aktuelles Ausschreibungsergebnis nicht verfügbar.');
-            (new TenantTenderApproval($this->pdo,$this->root))->approvedDownload($actor,$tenant,$tender,(int)$result['approval_id']);
+            (new TenantTenderApproval($this->pdo,$this->root))->packageDownload($actor,$tenant,$tender,(int)$result['approval_id']);
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_result_withdrawals(tenant_id,tender_id,result_id,withdrawn_by,request_key,payload_hash,reason) VALUES(?,?,?,?,?,?,?)');$s->execute([$tenant,$tender,$resultId,$actor,$key,$payload,$reason]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_result_withdrawals WHERE tenant_id=? AND withdrawn_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();
             $s=$this->pdo->prepare("UPDATE tenders SET status_code='submitted',updated_by=?,updated_at=NOW() WHERE tenant_id=? AND id=? AND status_code=?");$s->execute([$actor,$tenant,$tender,$result['outcome']]);
@@ -65,7 +65,7 @@ final class TenantTenderCorrection
             if(!$submission)throw new DomainException('Aktuelle dokumentierte Abgabe nicht verfügbar.');
             $s=$this->pdo->prepare('SELECT COUNT(*) FROM tenant_tender_results r LEFT JOIN tenant_tender_result_withdrawals w ON w.result_id=r.id WHERE r.tenant_id=? AND r.tender_id=? AND r.submission_id=? AND w.id IS NULL');$s->execute([$tenant,$tender,$submissionId]);
             if((int)$s->fetchColumn()>0)throw new DomainException('Vor der Abgabe muss zuerst das dokumentierte Ergebnis zurückgenommen werden.');
-            (new TenantTenderApproval($this->pdo,$this->root))->approvedDownload($actor,$tenant,$tender,(int)$submission['approval_id']);
+            (new TenantTenderApproval($this->pdo,$this->root))->packageDownload($actor,$tenant,$tender,(int)$submission['approval_id']);
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_submission_withdrawals(tenant_id,tender_id,submission_id,withdrawn_by,request_key,payload_hash,reason) VALUES(?,?,?,?,?,?,?)');$s->execute([$tenant,$tender,$submissionId,$actor,$key,$payload,$reason]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_submission_withdrawals WHERE tenant_id=? AND withdrawn_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();
             $s=$this->pdo->prepare("UPDATE tenders SET status_code='approval',updated_by=?,updated_at=NOW() WHERE tenant_id=? AND id=? AND status_code='submitted'");$s->execute([$actor,$tenant,$tender]);

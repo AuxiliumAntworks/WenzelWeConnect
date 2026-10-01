@@ -7,7 +7,7 @@ function page_start(string $title,string $subtitle=''):void{
 }
 function page_end():void{echo '<script src="/assets/admin/file-picker.js"></script><script src="/assets/admin/dropdown.js"></script></main></body></html>';}
 function db_table_exists(PDO $pdo,string $table):bool{return App\Core\DatabaseSchema::tableExists($pdo,$table);}
-$pdo=mailFixture();parse_str($argv[1]??'',$_GET);
+$pdo=mailFixture();parse_str($argv[1]??($_SERVER['QUERY_STRING']??''),$_GET);
 $tenantDetail=true;$tenant=1;$id=125;$canWrite=!isset($_GET['reader']);$canDocuments=!isset($_GET['no_documents']);
 $t=['id'=>125,'title'=>'Teilladungen_Muster_Dispo_GESAMT – Testausschreibung','customer_id'=>42,'customer_name'=>'Beispielunternehmen Logistik GmbH','customer_contact_name'=>'Anna Muster','status_code'=>'draft','priority_code'=>'normal','processor_name'=>'Max Mustermann','sales_name'=>'Eva Beispiel','category_code'=>'annual','submission_deadline'=>'2026-10-02 12:00:00','created_at'=>'2026-09-01 10:00:00','description'=>'Transportausschreibung mit mehreren Abholstellen und Zustellregionen.','tender_link'=>'https://example.invalid/tender','portal_username'=>'synthetic-user','has_portal_password'=>true,'price_request_mail_text'=>'Bitte Preise und Laufzeiten bekanntgeben.','expected_revenue'=>300000,'expected_revenue_period'=>'year','closing_probability'=>25];
 if(isset($_GET['long'])){$t['title']=str_repeat('Lange_Ausschreibung_mit_Transportrelation_',6);$t['customer_name']=str_repeat('Langes Beispielunternehmen ',7);$t['customer_contact_name']=str_repeat('Langer Ansprechpartner ',5);}
@@ -28,7 +28,8 @@ $documentsByGroup=App\Services\TenderDocumentService::documentsByGroup($document
 $counts=['docs'=>count($documents),'requests'=>count($requests),'open_requests'=>$requests?1:0,'accepted_requests'=>$requests?1:0,'messages'=>count($messages)];
 [$ampel,$ampelText]=App\Services\TenderRepository::ampel($t,$counts);$progress=App\Services\TenderRepository::progress($t,$counts);
 $canViewTenderSalesPotential=true;$canEditTenderSalesPotential=false;
-$detailData=compact('tenantDetail','tenant','id','canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields','canDocuments','t','documents','documentsByGroup','requests','messages','requestDocuments','messageAttachments','requestAttachments','tenderNotes','reminderRules','activity','counts','ampel','ampelText','progress','canViewTenderSalesPotential','canEditTenderSalesPotential');
+$workflow=$canDocuments?['status'=>'Entwurf','approval'=>'Keine Freigaberunde vorhanden','submission'=>'Keine Abgabe dokumentiert','legacy'=>false,'series'=>['rows'=>[['id'=>$id,'number'=>1]]]]:null;
+$detailData=compact('workflow','tenantDetail','tenant','id','canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields','canDocuments','t','documents','documentsByGroup','requests','messages','requestDocuments','messageAttachments','requestAttachments','tenderNotes','reminderRules','activity','counts','ampel','ampelText','progress','canViewTenderSalesPotential','canEditTenderSalesPotential');
 // Tenant rendering must never depend on or expose the legacy global recipient list.
 if(isset($_GET['legacy_recipients']))$detailData['wcs']=match($_GET['legacy_recipients']){
     'null'=>null,

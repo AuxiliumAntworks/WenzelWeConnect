@@ -43,9 +43,16 @@ final class TenantPermissionPage
             WHERE r.tenant_id=? ORDER BY r.name,r.id LIMIT 200',[$actor,$scope,$tenant]);
         if(!empty($context['is_sysadmin']))foreach($roles as &$role){$role['own_role']=0;}
         unset($role);
+        $approvalPolicyAvailable=in_array($scope,['offers','tenders'],true)&&(new \App\Services\ApprovalRequirementService($this->pdo))->available();
+        if($approvalPolicyAvailable){
+            $field=\App\Services\ApprovalRequirementService::FIELDS[$scope];
+            $policies=$this->rows("SELECT id,$field FROM tenant_roles WHERE tenant_id=?",[$tenant]);
+            $policies=array_column($policies,$field,'id');
+            foreach($roles as &$role)$role['approval_required']=$policies[$role['id']]??null;unset($role);
+        }
         $history=$this->rows('SELECT actor_id,change_type,subject_id,before_level,after_level,occurred_at
             FROM tenant_permission_audit WHERE tenant_id=? AND scope_code=? ORDER BY id DESC LIMIT 50',[$tenant,$scope]);
-        return compact('context','users','roles','history');
+        return compact('context','users','roles','history','approvalPolicyAvailable');
     }
     private function rows(string $sql,array $params): array
     {

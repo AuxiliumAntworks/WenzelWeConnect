@@ -48,16 +48,16 @@ final class TenantTenderArchive
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_archives WHERE result_id=? FOR UPDATE');$s->execute([$resultId]);
             if($s->fetchColumn())throw new DomainException('Für dieses Ausschreibungsergebnis besteht bereits ein Abschlussarchiv.');
             $approvalId=(int)$result['approval_id'];$approvalService=new TenantTenderApproval($this->pdo,$this->root);
-            $package=$approvalService->approvedDownload($actor,$tenant,$tender,$approvalId);
+            $package=$approvalService->packageDownload($actor,$tenant,$tender,$approvalId);
             $s=$this->pdo->prepare('SELECT a.id,a.mode,a.status,a.requested_by,a.created_at,a.completed_at,u.name AS requested_by_name FROM tenant_tender_approvals a LEFT JOIN users u ON u.id=a.requested_by WHERE a.id=? AND a.tenant_id=? AND a.tender_id=?');$s->execute([$approvalId,$tenant,$tender]);$approval=$s->fetch(PDO::FETCH_ASSOC);
-            if(!$approval||$approval['status']!=='approved')throw new DomainException('Freigabenachweis nicht verfügbar.');
+            if(!$approval||!in_array($approval['status'],['approved','prepared'],true))throw new DomainException('Freigabenachweis nicht verfügbar.');
             $s=$this->pdo->prepare('SELECT d.user_id,u.name,d.status,d.note,d.decided_at FROM tenant_tender_approval_decisions d LEFT JOIN users u ON u.id=d.user_id WHERE d.approval_id=? ORDER BY d.user_id');$s->execute([$approvalId]);$approval['decisions']=$s->fetchAll(PDO::FETCH_ASSOC);
             $history=(new TenantTenderCorrection($this->pdo,$this->root))->history($actor,$tenant,$tender);
             $created=new \DateTimeImmutable('now',new \DateTimeZone('Europe/Vienna'));
             $manifest=[
                 'format'=>'weconnect-tender-closure/v1','created_at'=>$created->format(DATE_ATOM),
                 'tenant'=>['id'=>$tenant],
-                'tender'=>array_intersect_key($parent,array_flip(['id','tenant_id','customer_id','customer_contact_id','title','description','status_code','priority_code','submission_deadline','updated_at'])),
+                'tender'=>array_intersect_key($parent,array_flip(['id','tenant_id','customer_id','customer_contact_id','customer_contact_ids','title','description','status_code','priority_code','submission_deadline','updated_at'])),
                 'approval'=>$approval,
                 'submission'=>[
                     'id'=>(int)$result['submission_id'],'approval_id'=>$approvalId,'submitted_by'=>(int)$result['submitted_by'],'submitted_by_name'=>$result['submitted_by_name'],
@@ -73,7 +73,7 @@ final class TenantTenderArchive
                 'approved_package'=>['file_name'=>$package['name'],'size_bytes'=>strlen($package['bytes']),'sha256'=>hash('sha256',$package['bytes'])],
             ];
             $json=json_encode($manifest,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-            $summary=$this->summary($manifest);$bytes=$this->zip($package['bytes'],$json,$summary);
+            $summary=$this->summary($manifest);$bytes=$this->zip($package['bytes'],$json,$summary,$approval['status']==='approved');
             $stored=$this->write($tender,$bytes);$name='ausschreibung-'.$tender.'-abschluss-'.$resultId.'.zip';
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_archives(tenant_id,tender_id,approval_id,submission_id,result_id,created_by,request_key,payload_hash,storage_path,file_name,size_bytes,sha256,manifest_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$tenant,$tender,$approvalId,(int)$result['submission_id'],$resultId,$actor,$key,$payload,$stored['relative'],$name,strlen($bytes),hash('sha256',$bytes),$json,$created->format('Y-m-d H:i:s.u')]);
@@ -95,14 +95,14 @@ final class TenantTenderArchive
         return ['name'=>\App\Services\UploadFilename::normalize((string)$row['file_name']),'bytes'=>$bytes];
     }
 
-    private function zip(string $package,string $manifest,string $summary): string
+    private function zip(string $package,string $manifest,string $summary,bool $reviewed=true): string
     {
         if(!class_exists(\ZipArchive::class))throw new DomainException('ZIP-Archive sind auf diesem Server nicht verfügbar.');
         $temporary=tempnam(sys_get_temp_dir(),'tender-archive-');if($temporary===false)throw new \RuntimeException('ZIP-Zwischenspeicher nicht verfügbar.');chmod($temporary,0600);
         $zip=new \ZipArchive();$open=false;
         try{
             if($zip->open($temporary,\ZipArchive::OVERWRITE)!==true)throw new \RuntimeException('Abschlussarchiv konnte nicht angelegt werden.');$open=true;
-            foreach(['freigegebene-unterlagen.zip'=>$package,'abschlussnachweis.json'=>$manifest,"abschlussnachweis.txt"=>$summary] as $name=>$bytes)if(!$zip->addFromString($name,$bytes))throw new \RuntimeException('Abschlussarchiv konnte nicht vervollständigt werden.');
+            foreach([($reviewed?'freigegebene-unterlagen.zip':'ergebnisdokumente.zip')=>$package,'abschlussnachweis.json'=>$manifest,"abschlussnachweis.txt"=>$summary] as $name=>$bytes)if(!$zip->addFromString($name,$bytes))throw new \RuntimeException('Abschlussarchiv konnte nicht vervollständigt werden.');
             if(!$zip->close())throw new \RuntimeException('Abschlussarchiv konnte nicht abgeschlossen werden.');$open=false;
             $bytes=file_get_contents($temporary,false,null,0,self::LIMIT+1);if($bytes===false||strlen($bytes)>self::LIMIT||!str_starts_with($bytes,'PK'))throw new DomainException('Abschlussarchiv überschreitet die zulässige Größe.');return $bytes;
         }finally{if($open)$zip->close();if(is_file($temporary))unlink($temporary);}
@@ -113,11 +113,11 @@ final class TenantTenderArchive
         $result=$manifest['result'];$submission=$manifest['submission'];$approval=$manifest['approval'];$history=$manifest['correction_history'];
         $lines=['WeConnect Abschlussnachweis Ausschreibung','',
             'Ausschreibung: '.$manifest['tender']['title'].' (#'.$manifest['tender']['id'].')','Mandant-ID: '.$manifest['tenant']['id'],'Erstellt: '.$manifest['created_at'],'',
-            'Freigabe: Runde #'.$approval['id'].' · '.($approval['mode']==='any'?'1 von X':'X von X').' · freigegeben',
+            'Freigabe: Runde #'.$approval['id'].' · '.($approval['mode']==='none'?'Keine Freigabe erforderlich':($approval['mode']==='any'?'1 von X · freigegeben':'X von X · freigegeben')),
             'Abgabe: #'.$submission['id'].' · '.$submission['channel'].' · '.$submission['destination'],'Abgabenachweis: '.$submission['external_reference'].' · '.$submission['submitted_at'],
             'Ergebnis: #'.$result['id'].' · '.($result['outcome']==='won'?'Gewonnen':'Verloren'),'Ergebnisnachweis: '.$result['external_reference'].' · '.$result['decided_at'],
             'Korrekturverlauf: '.count(array_filter($history['submissions'],static fn($row)=>!empty($row['withdrawn_at']))).' Abgaben und '.count(array_filter($history['results'],static fn($row)=>!empty($row['withdrawn_at']))).' Ergebnisse zurückgenommen.',
-            'Freigegebenes Paket SHA-256: '.$manifest['approved_package']['sha256'],''];
+            'Ergebnispaket SHA-256: '.$manifest['approved_package']['sha256'],''];
         return implode("\n",$lines);
     }
 

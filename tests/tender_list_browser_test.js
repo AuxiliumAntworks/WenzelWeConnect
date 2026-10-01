@@ -20,7 +20,7 @@ const root=path.join(__dirname,'..');
    const html=execFileSync('php',[path.join(__dirname,'support/tender_list_page.php'),url.search.slice(1)],{encoding:'utf8'});
    await route.fulfill({contentType:'text/html; charset=utf-8',body:html});
   });
-  const page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('https://fixture.invalid/system/tenders?page=2&per_page=25&sort=created_desc&customer_id=42&send_reminders=1');
   assert.equal(await page.locator('[data-tender-category]').count(),await page.locator('.w-tender-list-item').count(),'Each list entry shows its tender type');
   const input=page.locator('#tenderLiveSearchInput'),status=page.locator('#tenderLiveSearchStatus'),sort=page.locator('#tenderLiveSearchSort');
@@ -118,6 +118,45 @@ const root=path.join(__dirname,'..');
   await page.locator('#tenderLiveSearchCategory').selectOption('project');
   await page.waitForFunction(()=>new URL(location.href).searchParams.get('category_code')==='project');
   assert.equal(new URL(page.url()).searchParams.get('signal'),'red','Signal retained during other filters');
+  const rowList='https://fixture.invalid/system/tenders?tenant=7&status=_all&long=1';
+  for(const width of [1440,390]) {
+    await page.setViewportSize({width,height:1000});
+    for(const selector of ['.w-tender-list-item__customer','.w-tender-list-item__deadline strong','.w-tender-list-item__metrics','.wc-owner-avatar']) {
+      await page.goto(rowList);
+      const row=page.locator('.w-tender-list-item').first();
+      const target=new URL(await row.locator('.w-tender-list-item__actions a').getAttribute('href'),page.url()).href;
+      await row.locator(selector).first().click();
+      await page.waitForURL(target);
+    }
+    await page.goto(rowList);
+    const row=page.locator('.w-tender-list-item').first();
+    assert.equal(await row.getAttribute('role'),'link');
+    await row.hover({position:{x:5,y:5}});
+    assert.equal(await row.evaluate(el=>getComputedStyle(el).cursor),'pointer');
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.w-tender-list-item')).backgroundColor==='rgb(231, 242, 255)');
+    assert.equal(await row.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(231, 242, 255)','Shared blue hover');
+    await page.screenshot({path:'/tmp/weconnect-tender-row-hover-'+width+'.png'});
+    await row.click({position:{x:5,y:5}});
+    await page.waitForURL(url=>url.pathname==='/system/tenders/show'&&url.searchParams.get('tenant')==='7'&&url.searchParams.get('id')==='80');
+    for(const key of ['Enter','Space']) {
+      await page.goto(rowList);
+      await row.focus();
+      assert.equal(await row.evaluate(el=>getComputedStyle(el).outlineStyle),'solid','Visible keyboard focus');
+      await page.keyboard.press(key);
+      await page.waitForURL(url=>url.pathname==='/system/tenders/show'&&url.searchParams.get('tenant')==='7'&&url.searchParams.get('id')==='80');
+    }
+    await page.goto(rowList);
+    // A distinct direct action must keep its own destination.
+    await row.locator('.w-tender-list-item__actions a').evaluate(el=>el.href='/system/tenders/edit?tenant=7&id=80');
+    await row.locator('.w-tender-list-item__actions a').click();
+    await page.waitForURL('**/system/tenders/edit?tenant=7&id=80');
+  }
+  await page.goto(rowList);
+  await page.locator('#tenderLiveSearchInput').fill('Özlem');
+  await page.waitForFunction(()=>document.querySelector('#tenderLiveSearchFeedback').textContent==='40 Ausschreibungen gefunden');
+  assert.equal(await page.locator('article.w-row-link-enabled').count(),25,'Live-search replacements retain row navigation');
+  await page.locator('.w-tender-list-item__deadline').first().click();
+  await page.waitForURL(url=>url.pathname==='/system/tenders/show'&&url.searchParams.get('tenant')==='7'&&url.searchParams.get('id')==='80');
   assert.deepEqual(errors,[]);
   console.log('tender list browser tests passed');
  }finally{await browser.close();}

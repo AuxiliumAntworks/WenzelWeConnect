@@ -107,6 +107,10 @@ final class OfferCloneService
             $newId=(int)$resolve->fetchColumn();
             if ($newId<=0) { throw new RuntimeException('Neues Angebot wurde angelegt, seine ID konnte aber nicht ermittelt werden.'); }
 
+            if ($tenantId === null && \App\Tenancy\OfferCreatorRegistration::available($pdo)) {
+                \App\Tenancy\OfferCreatorRegistration::register($pdo, (int)$ownershipTenantId, $newId, (int)$actorId);
+            }
+
             if($tenantId===null)SalesAssignmentService::fromOfferForm($pdo, $newId, (int)($src['customer_id'] ?? 0), [], false, true);
 
             if (DatabaseSchema::tableExists($pdo, 'offer_customer_contacts')) {

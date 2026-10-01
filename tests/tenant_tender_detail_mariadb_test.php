@@ -52,6 +52,7 @@ try {
     $pdo->exec("INSERT INTO customers VALUES(1,'Shared company','123'),(2,'Other company','456')");
     $pdo->exec("CREATE TABLE customer_contacts(id INT PRIMARY KEY,customer_id INT,first_name VARCHAR(100),last_name VARCHAR(100))");
     $pdo->exec("INSERT INTO customer_contacts VALUES(1,2,'Wrong','Customer'),(2,1,'Right','Contact')");
+    $pdo->exec("ALTER TABLE customer_contacts ADD position VARCHAR(100), ADD department VARCHAR(100), ADD email VARCHAR(100), ADD phone VARCHAR(100), ADD mobile VARCHAR(100), ADD status VARCHAR(20)");
     $pdo->exec("CREATE TABLE wenzel_contacts(id INT PRIMARY KEY,name VARCHAR(100))");
     $pdo->exec("INSERT INTO wenzel_contacts VALUES(1,'Inside'),(2,'Sales')");
     $pdo->exec("ALTER TABLE users ADD email VARCHAR(100)");
@@ -87,7 +88,7 @@ try {
     (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
     $detail=new App\Tenancy\TenantTenderDetail($pdo);
     $result=$detail->page(1,$w,1);
-    repairAssert($result['t']['customer_contact_name']===''&&$result['t']['tender_link']===''&&$result['t']['has_portal_password']==1,'Contact association, unsafe URL or password-presence projection failed');
+    repairAssert($result['t']['customer_contact_name']==='Bisherigen Ansprechpartner neu auswählen oder entfernen'&&$result['t']['tender_link']===''&&$result['t']['has_portal_password']==1,'Contact association, unsafe URL or password-presence projection failed');
     repairAssert(!$result['canDocuments']&&$result['documents']===[]&&$result['requestDocuments']===[]&&$result['messageAttachments']===[],'Separate document authority bypassed');
     repairAssert(!isset($result['tenderNotes'][0]['document_name'])&&!isset($result['t']['expected_revenue']),'Document or sales projection bypassed');
     $pdo->exec("INSERT INTO tenant_permission_scopes VALUES($w,'tenders.documents',1)");

@@ -106,5 +106,6 @@ try {
     $page=$reader->page(1,$w,1);repairAssert($page['count']===111&&count($page['rows'])===100,'Total and page limit mismatch');
     require __DIR__.'/support/tenant_tender_workflow_cases.php';
     require __DIR__.'/support/tenant_tender_document_cases.php';
+    require __DIR__.'/support/tenant_tender_portal_reminder_cases.php';
     echo "Company tenders: verified migration, tenant/customer isolation, explicit read grants, overrides, info-level denial, revocation, secret exclusion and count/limit passed.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`');}

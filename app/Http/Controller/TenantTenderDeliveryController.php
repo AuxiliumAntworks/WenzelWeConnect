@@ -33,8 +33,9 @@ final class TenantTenderDeliveryController extends AbstractController
                 $this->redirect('/system/tenders/delivery?'.http_build_query(['tenant'=>$tenant,'id'=>$id,'result'=>$result]),303);
             }
             $deliveries=$service->history($actor,$tenant,$id);$recipients=[];$forms=[];$unresolved=(bool)array_filter($deliveries,static fn(array $delivery):bool=>in_array($delivery['status'],['sending','uncertain'],true));
-            if($canWrite&&!$submission&&$round&&$round['status']==='approved'&&$row['status_code']==='approval'&&!$unresolved&&$service->allowed($actor,$tenant,$id)){
-                $recipients=$service->recipients($actor,$tenant,$id);$forms['send']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_delivery','operation'=>'send','round'=>(int)$round['id'],'workspace'=>$revision,'expected'=>$approval->version($actor,$tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
+            $submissionRound=$approval->submissionRound($actor,$tenant,$id);
+            if($canWrite&&!$submission&&$submissionRound!==null&&!$unresolved&&$service->allowed($actor,$tenant,$id)){
+                $recipients=$service->recipients($actor,$tenant,$id);$forms['send']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_delivery','operation'=>'send','round'=>$submissionRound,'workspace'=>$revision,'expected'=>$approval->version($actor,$tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
             }
             if($canWrite&&$service->allowed($actor,$tenant,$id,'tenders.delivery.reconcile'))foreach($deliveries as $delivery)if(TenantTenderDelivery::reconcilable($delivery))foreach(['confirmed_sent','confirmed_failed'] as $operation)$forms['reconcile'][(int)$delivery['id']][$operation]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_delivery','operation'=>$operation,'delivery'=>(int)$delivery['id'],'workspace'=>$revision,'request'=>bin2hex(random_bytes(16))],$secret);
             return $this->render('tenancy/tender-delivery',compact('tenant','id','row','round','submission','recipients','forms','deliveries'));

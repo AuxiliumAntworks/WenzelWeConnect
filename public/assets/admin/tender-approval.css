@@ -27,3 +27,6 @@
 @media (max-width: 760px) {
     .w-tender-approval-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.w-tender-step-status { display: block; font-weight: normal; font-size: var(--wc-font-size-sm, .875rem); color: var(--wc-color-text-muted, #64748b); margin-top: var(--wc-space-1, .25rem); }
+[data-tender-guided-workflow] .wc-accordion__title, [data-tender-guided-workflow] .wc-field { min-width: 0; overflow-wrap: anywhere; }

@@ -5,6 +5,8 @@ namespace App\Services;
 
 use PDO;
 use RuntimeException;
+use Throwable;
+use App\Tenancy\OfferCreatorRegistration;
 
 final class OfferFormSaveService
 {
@@ -58,7 +60,42 @@ final class OfferFormSaveService
             $data[':'.$column] = $value;
         }
         if($id>0){$parts=['offer_number=:offer_number','offer_company_id=:offer_company_id','customer_id=:customer_id','title=:title'];$params=[':offer_number'=>$offerNumber,':offer_company_id'=>$offerCompanyId,':customer_id'=>$customerId,':title'=>$data[':title'],':id'=>$id];foreach($optional as $column=>$param){if(\App\Core\DatabaseSchema::hasColumn($pdo, 'offers',$column)){$parts[]=$column.'='.$param;$params[$param]=$data[$param]??null;}}if($ownerChanged){$parts[]='created_by=:owner_user_id';$params[':owner_user_id']=$ownerId;}$parts[]='updated_at=NOW()';$pdo->prepare('UPDATE offers SET '.implode(', ',$parts).' WHERE id=:id')->execute($params);}
-        else{$columns=['offer_number','offer_company_id','customer_id','title','created_at','updated_at'];$values=[':offer_number',':offer_company_id',':customer_id',':title','NOW()','NOW()'];$params=[':offer_number'=>$data[':offer_number'],':offer_company_id'=>$offerCompanyId,':customer_id'=>$customerId,':title'=>$data[':title']];foreach($optional as $column=>$param){if($column==='updated_by')continue;if(\App\Core\DatabaseSchema::hasColumn($pdo, 'offers',$column)){$columns[]=$column;$values[]=$param;$params[$param]=$data[$param]??null;}}if(\App\Core\DatabaseSchema::hasColumn($pdo, 'offers','created_by')){$columns[]='created_by';$values[]=':created_by';$params[':created_by']=$userId;}if(\App\Core\DatabaseSchema::hasColumn($pdo, 'offers','updated_by')){$columns[]='updated_by';$values[]=':updated_by';$params[':updated_by']=$userId;}$pdo->prepare('INSERT INTO offers ('.implode(',',$columns).') VALUES ('.implode(',',$values).')')->execute($params);$id=(int)$pdo->lastInsertIdForTable('offers');if($id<=0){$lookup=$pdo->prepare('SELECT id FROM offers WHERE offer_number=:number ORDER BY id DESC LIMIT 1');$lookup->execute([':number'=>$data[':offer_number']]);$id=(int)($lookup->fetchColumn()?:0);}if($id<=0)throw new RuntimeException('Die neue Angebots-ID konnte nicht ermittelt werden.');}
+        else {
+            // Capture the creating actor before the legacy owner can ever be changed.
+            // Schema preparation and number reservation above keep their existing order.
+            $registerCreator = $tenantId === null && OfferCreatorRegistration::available($pdo);
+            $ownsTransaction = $registerCreator && !$pdo->inTransaction();
+            if ($ownsTransaction) $pdo->beginTransaction();
+            try {
+                $columns=['offer_number','offer_company_id','customer_id','title','created_at','updated_at'];
+                $values=[':offer_number',':offer_company_id',':customer_id',':title','NOW()','NOW()'];
+                $params=[':offer_number'=>$data[':offer_number'],':offer_company_id'=>$offerCompanyId,':customer_id'=>$customerId,':title'=>$data[':title']];
+                foreach ($optional as $column=>$param) {
+                    if ($column==='updated_by') continue;
+                    if (\App\Core\DatabaseSchema::hasColumn($pdo,'offers',$column)) {
+                        $columns[]=$column; $values[]=$param; $params[$param]=$data[$param]??null;
+                    }
+                }
+                foreach (['created_by','updated_by'] as $column) {
+                    if (\App\Core\DatabaseSchema::hasColumn($pdo,'offers',$column)) {
+                        $columns[]=$column; $values[]=':'.$column; $params[':'.$column]=$userId;
+                    }
+                }
+                $pdo->prepare('INSERT INTO offers ('.implode(',',$columns).') VALUES ('.implode(',',$values).')')->execute($params);
+                $id=(int)$pdo->lastInsertIdForTable('offers');
+                if ($id<=0) {
+                    $lookup=$pdo->prepare('SELECT id FROM offers WHERE offer_number=:number ORDER BY id DESC LIMIT 1');
+                    $lookup->execute([':number'=>$data[':offer_number']]);
+                    $id=(int)($lookup->fetchColumn()?:0);
+                }
+                if ($id<=0) throw new RuntimeException('Die neue Angebots-ID konnte nicht ermittelt werden.');
+                if ($registerCreator) OfferCreatorRegistration::register($pdo, (int)$ownershipTenantId, $id, $userId);
+                if ($ownsTransaction) $pdo->commit();
+            } catch (Throwable $e) {
+                if ($ownsTransaction && $pdo->inTransaction()) $pdo->rollBack();
+                throw $e;
+            }
+        }
         if ($isNew && $tenantId===null) { CustomerActivityNotificationService::notify($pdo,'customer_offer_created',$id,$userId); }
         return ['id'=>$id,'is_new'=>$isNew,'customer_changed'=>!$isNew && (int)($offer['customer_id']??0)!==$customerId,'customer_id'=>$customerId,'customer_address_id'=>$addressId,'customer_contact_id'=>$contactId,'customer_contact_ids'=>is_array($post['customer_contact_ids']??null)?$post['customer_contact_ids']:[],'customer_contact_email_ids'=>is_array($post['customer_contact_email_ids']??null)?$post['customer_contact_email_ids']:[],'owner_changed'=>$ownerChanged,'previous_owner_id'=>$previousOwnerId,'owner_user_id'=>$ownerId,'offer_company_changed'=>$offerCompanyChanged,'previous_offer_company_id'=>$previousOfferCompanyId,'offer_company_id'=>$offerCompanyId,'offer_number'=>$offerNumber];
     }

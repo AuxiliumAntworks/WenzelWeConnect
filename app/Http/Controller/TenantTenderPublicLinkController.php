@@ -41,9 +41,11 @@ final class TenantTenderPublicLinkController extends AbstractController
             $createdUrl=null;$once=$_SESSION['tenant_tender_public_link_once']??null;unset($_SESSION['tenant_tender_public_link_once']);
             if(is_array($once)&&($once['actor']??null)===$actor&&($once['tenant']??null)===$tenant&&($once['tender']??null)===$id&&is_int($once['link']??null)&&is_string($once['token']??null))$createdUrl=$service->url($tenant,$once['link'],$once['token']);
             $links=$service->listing($actor,$tenant,$id);$recipients=[];$forms=[];
-            if($canWrite&&$round&&$round['status']==='approved'&&$service->allowed($actor,$tenant,$id)){
+            $submissionRound=$approval->submissionRound($actor,$tenant,$id);
+            if($submissionRound===null&&$round&&in_array($round['status'],['approved','prepared'],true))$submissionRound=(int)$round['id'];
+            if($canWrite&&$submissionRound!==null&&$service->allowed($actor,$tenant,$id)){
                 $recipients=$service->recipients($actor,$tenant,$id);
-                $forms['create']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_public_link','operation'=>'create','round'=>(int)$round['id'],'workspace'=>$revision,'expected'=>$approval->version($actor,$tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
+                $forms['create']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_public_link','operation'=>'create','round'=>$submissionRound,'workspace'=>$revision,'expected'=>$approval->version($actor,$tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
                 foreach($links as $link)if($link['revoked_at']===null)$forms['revoke'][(int)$link['id']]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_public_link','operation'=>'revoke','link'=>(int)$link['id'],'workspace'=>$revision,'request'=>bin2hex(random_bytes(16))],$secret);
             }
             return $this->render('tenancy/tender-public-links',compact('tenant','id','row','round','recipients','forms','links','createdUrl'));

@@ -21,7 +21,7 @@ $notificationLabels=['pending'=>'Ausstehend','sending'=>'Übertragung läuft','s
 <?php endif; ?>
 <?php foreach($forms as $action=>$fields):
 $path=$action==='pdf.send'?'send-mail':'approval/'.substr($action,9);
-$available=$action==='pdf.send'?!$unresolved&&in_array($offer['status'],['approved','sent'],true):($action==='approval.request'?!in_array($offer['approval_status'],['requested','approved'],true):$offer['approval_status']==='requested');
+$available=$action==='pdf.send'?!$unresolved&&($customerSendAllowed??in_array($offer['status'],['approved','sent'],true)):($action==='approval.request'?!in_array($offer['approval_status'],['requested','approved'],true):$offer['approval_status']==='requested');
 if(!$available)continue;
 ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title"><?= e($labels[$action]) ?></h2></header><div class="wc-section__body">

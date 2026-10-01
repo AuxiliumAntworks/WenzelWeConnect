@@ -288,6 +288,8 @@ Farbsemantik der Bausteinbearbeitung:
 
 ## Formulare
 
+- Für beauftragte Formularüberarbeitungen gelten zusätzlich die verbindlichen Abnahmekriterien in `AGENTS.md`, Abschnitt „Verbindliche Abnahme von Formularen und ausgelieferten Oberflächen“: kompakte Zweispaltigkeit, fluchtende Feldpaare, geprüfte Auswahlzustände, Inhaltsversionierung von Assets und Prüfung des tatsächlich ausgelieferten Stands.
+
 - Zusammengehörige Felder verwenden `wc-form-grid` mit `wc-field`. Labels, Eingaben und optionale Hilfetexte teilen sich je Zeile die Rasterhöhen (Subgrid), damit mehrzeilige Beschriftungen Eingaben nicht gegeneinander verschieben. Standard: zwei Spalten ab 800 px, darunter eine Spalte; `wc-form-grid__third`, `wc-form-grid__wide` und `wc-form-grid__full` bilden Drittel-, Zweidrittel- und volle Breite. Nicht editierbare Werte verwenden `wc-field__value` und dürfen mehrzeilig umbrechen.
 - Bausteinbearbeitung: gemeinsame Sections für Position und Textbereiche, separate Akkordeons für Vorlagen/Texthilfen/Einstellungen. Intermodal gliedert sich in Bahnverbindung, Vorlauf, Terminalpaar, Nachlauf und Karte/PDF-Ausgabe. Keine äußere Formular-Karte um diese Sections. Die Speicherleiste behält Aktionsreihenfolge und Farbsemantik, verwendet jedoch eine deckende Fläche ohne Unschärfe.
 - Formulare werden in klare Arbeitsschritte gegliedert, wenn der Prozess mehr als eine fachliche Entscheidung enthält.

@@ -238,7 +238,10 @@ final class UserAccountEditorService
         $roles = array_values(array_filter($roles, static fn(array $role): bool => strtolower((string)($role['code'] ?? '')) !== 'sysadmin'));
     }
 
+    $approvalPolicyAvailable=(new ApprovalRequirementService($pdo))->available();
     if (($server['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $approvalValues=ApprovalRequirementService::input($input);
+        $approvalExpected=$approvalValues?ApprovalRequirementService::expected($input):[];
         $username = trim((string)($input['username'] ?? ''));
         $email = trim((string)($input['email'] ?? ''));
         $firstName = trim((string)($input['first_name'] ?? ''));
@@ -414,6 +417,7 @@ final class UserAccountEditorService
                     }
                 }
 
+                (new ApprovalRequirementService($pdo))->save((int)$actorId,'user',$id,$approvalValues,$approvalExpected);
                 $pdo->commit();
                 $targetHasSysadminRole = $sysadminRoleId > 0 && in_array($sysadminRoleId, $userRoles, true);
                 if ($targetHasSysadminRole !== $targetWasSysadmin) {

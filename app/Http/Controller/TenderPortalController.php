@@ -13,6 +13,8 @@ final class TenderPortalController extends AbstractController
 {
     public function index(): string
     {
+        if(\App\Tenancy\TenantTenderMode::enabled()){return (new TenantTenderPortalController())->index();}
+
         return \App\Http\CustomerLookupResponse::run(fn(): string => $this->indexResponse(), null);
     }
 
@@ -49,6 +51,8 @@ final class TenderPortalController extends AbstractController
 
     public function customers(): string
     {
+        if(\App\Tenancy\TenantTenderMode::enabled()){return (new TenantTenderPortalController())->customers();}
+
         return \App\Http\CustomerLookupResponse::run(fn(): string => $this->customersResponse(), ['items'=>[]]);
     }
 
@@ -61,6 +65,8 @@ final class TenderPortalController extends AbstractController
 
     public function login(): void
     {
+        if(\App\Tenancy\TenantTenderMode::enabled()){(new TenantTenderPortalController())->login();return;}
+
         \require_login();Auth::requirePermission('tenders.view');Auth::requirePermission('tenders.edit');\csrf_check();
         $id=(int)($_POST['id'] ?? 0);
         try {
@@ -72,6 +78,8 @@ final class TenderPortalController extends AbstractController
 
     public function credentials(): string
     {
+        if(\App\Tenancy\TenantTenderMode::enabled()){return (new TenantTenderPortalController())->credentials();}
+
         \require_login();Auth::requirePermission('tenders.view');Auth::requirePermission('tenders.credentials.reveal');\csrf_check();
         header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store, no-cache, must-revalidate, private');header('Pragma: no-cache');
         $id=(int)($_POST['id'] ?? 0);

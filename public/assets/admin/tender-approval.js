@@ -28,3 +28,30 @@
         });
     });
 })();
+
+(function () {
+    'use strict';
+    const choice = document.querySelector('[data-approval-choice]');
+    if (choice) {
+        const sync = () => {
+            [['tender-confirm-no-approval', 'none'], ['tender-request-approval', 'request']].forEach(([id, value]) => {
+                const form = document.getElementById(id);
+                if (form) form.hidden = choice.value !== value;
+            });
+        };
+        choice.addEventListener('change', sync);
+        sync();
+    }
+    const reveal = target => {
+        for (let item = target; item; item = item.parentElement) {
+            if (item.matches('details.wc-accordion')) item.open = true;
+        }
+    };
+    const revealHash = () => {
+        const target = document.getElementById(location.hash.slice(1));
+        if (target) reveal(target);
+    };
+    window.addEventListener('hashchange', revealHash);
+    document.addEventListener('invalid', event => reveal(event.target), true);
+    revealHash();
+})();

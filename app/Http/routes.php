@@ -761,15 +761,17 @@ $router->post('/system/settings/zone-models', [OfferSettingsController::class, '
 $router->get('/system/settings/zone-model-import', [OfferSettingsController::class, 'zoneModelImport'], 'offers.tariffs');
 $router->post('/system/settings/zone-model-import', [OfferSettingsController::class, 'zoneModelImport'], 'offers.tariffs');
 
-$router->get('/system/tenders/portals', [\App\Http\Controller\TenderPortalController::class, 'index'], 'tenders.view');
-$router->post('/system/tenders/portals', [\App\Http\Controller\TenderPortalController::class, 'index'], ['tenders.view','tenders.edit']);
-$router->get('/system/tenders/portals/customers', [\App\Http\Controller\TenderPortalController::class, 'customers'], 'tenders.view');
-$router->post('/system/tenders/portals/login', [\App\Http\Controller\TenderPortalController::class, 'login'], ['tenders.view','tenders.edit']);
-$router->post('/system/tenders/portals/credentials', [\App\Http\Controller\TenderPortalController::class, 'credentials'], ['tenders.view','tenders.credentials.reveal']);
-$router->get('/cron/tender-portal-reminders', [SystemCronController::class, 'tenderPortalReminders'], Router::PUBLIC);
+$router->get('/system/tenders/portals', [\App\Http\Controller\TenderPortalController::class, 'index'], 'tenders.view', true);
+$router->post('/system/tenders/portals', [\App\Http\Controller\TenderPortalController::class, 'index'], ['tenders.view','tenders.edit'], true);
+$router->get('/system/tenders/portals/customers', [\App\Http\Controller\TenderPortalController::class, 'customers'], 'tenders.view', true);
+$router->post('/system/tenders/portals/login', [\App\Http\Controller\TenderPortalController::class, 'login'], ['tenders.view','tenders.edit'], true);
+$router->post('/system/tenders/portals/credentials', [\App\Http\Controller\TenderPortalController::class, 'credentials'], ['tenders.view','tenders.credentials.reveal'], true);
+$router->get('/cron/tender-portal-reminders', [SystemCronController::class, 'tenderPortalReminders'], Router::PUBLIC, true);
 
 $router->get('/system/tenders/customer-search', [\App\Http\Controller\TenantTenderController::class, 'customers'], ['tenders.view','tenders.edit'], true);
 $router->get('/system/tenders/contact-search', [\App\Http\Controller\TenantTenderController::class, 'contacts'], ['tenders.view','tenders.edit'], true);
+$router->get('/system/tenders/portal-options', [\App\Http\Controller\TenantTenderController::class, 'portals'], ['tenders.view','tenders.edit'], true);
+$router->get('/system/tenders/processor-search', [\App\Http\Controller\TenantTenderController::class, 'processors'], ['tenders.view','tenders.edit'], true);
 
 $router->get('/system/tenders/documents', [\App\Http\Controller\TenantTenderDocumentController::class, 'index'], 'tenders.view', true);
 $router->get('/system/tenders/approval-package', [\App\Http\Controller\TenantTenderApprovalPackageController::class,'download'], 'tenders.view', true);
@@ -837,6 +839,7 @@ $tenderGetAccess = [
 ];
 foreach ($tenderGetRoutes as $routePath => $method) {
     if (!array_key_exists($routePath, $tenderGetAccess)) { throw new RuntimeException('Tender-GET-Route ohne Access-Deklaration: '.$routePath); }
+    if($method==='remindersCron'){$router->get($routePath,[SystemCronController::class,'tenderReminders'],Router::PUBLIC,true);continue;}
     if($method==='documentGroupDownload'){$router->get($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'groupDownload'],$tenderGetAccess[$routePath],true);continue;}
     if($method==='documentDownload'){$router->get($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'download'],$tenderGetAccess[$routePath],true);continue;}
     if(in_array($method,['noteEdit','noteImage'],true)){$router->get($routePath,[\App\Http\Controller\TenantTenderNoteController::class,$method],$tenderGetAccess[$routePath],true);continue;}
@@ -889,6 +892,8 @@ $tenderPostAccess = [
     '/system/settings/tender-statuses'=>['tenders.view','tenders.edit','offers.templates'],
 ];
 foreach ($tenderPostRoutes as $routePath => $method) {
+    if($method==='credentials'){$router->post($routePath,[\App\Http\Controller\TenantTenderPortalController::class,'tenderCredentials'],$tenderPostAccess[$routePath],true);continue;}
+    if(in_array($method,['reminderSave','reminderDelete'],true)){$router->post($routePath,[\App\Http\Controller\TenantTenderReminderController::class,$method==='reminderSave'?'save':'delete'],$tenderPostAccess[$routePath],true);continue;}
     if (!array_key_exists($routePath, $tenderPostAccess)) { throw new RuntimeException('Tender-POST-Route ohne Access-Deklaration: '.$routePath); }
     if($method==='documentDelete'){$router->post($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'remove'],$tenderPostAccess[$routePath],true);continue;}
     if($method==='documentUpload'){$router->post($routePath,[\App\Http\Controller\TenantTenderDocumentController::class,'upload'],$tenderPostAccess[$routePath],true);continue;}

@@ -59,11 +59,11 @@ final class TenantTenderDelivery
             $workspace=new TenantTenderWorkspace($this->pdo);$parent=$workspace->find($actor,$tenant,$tender,true);
             $s=$this->pdo->prepare('SELECT id,payload_hash,status FROM tenant_tender_deliveries WHERE tenant_id=? AND actor_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$key]);$prior=$s->fetch(PDO::FETCH_ASSOC);
             if($prior){if(!hash_equals((string)$prior['payload_hash'],$payload))throw new PermissionConflict('Versandformular bereits anders verwendet.');$this->pdo->commit();return (string)$prior['status'];}
-            if($parent['status_code']!=='approval'||!hash_equals((new TenantTenderApproval($this->pdo,$this->root))->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Freigabestand geändert. Bitte neu laden.');
+            $round=(new TenantTenderApproval($this->pdo,$this->root))->prepareSubmission($actor,$tenant,$tender,$round,$expected,$key);
             $s=$this->pdo->prepare("SELECT id FROM tenant_tender_deliveries WHERE tenant_id=? AND tender_id=? AND status IN ('sending','uncertain') LIMIT 1 FOR UPDATE");$s->execute([$tenant,$tender]);if($s->fetchColumn())throw new PermissionConflict('Ein Versandversuch ist noch ungeklärt. Vor erneutem Versand Ergebnis prüfen.');
             $s=$this->pdo->prepare("SELECT c.email FROM customer_contacts c WHERE c.id=? AND c.customer_id=? AND (c.status IS NULL OR c.status='' OR c.status='active')");$s->execute([$contact,(int)$parent['customer_id']]);$recipient=trim((string)$s->fetchColumn());
             if(!filter_var($recipient,FILTER_VALIDATE_EMAIL)||strlen($recipient)>254)throw new DomainException('Der gewählte Kundenansprechpartner hat keine gültige E-Mail-Adresse.');
-            $package=(new TenantTenderApproval($this->pdo,$this->root))->approvedDownload($actor,$tenant,$tender,$round);
+            $package=(new TenantTenderApproval($this->pdo,$this->root))->packageDownload($actor,$tenant,$tender,$round);
             $message=new MailMessage($recipient,$subject,$body,'','','',attachments:[['name'=>$package['name'],'mime'=>'application/zip','content'=>$package['bytes']]],format:'attachments');
             try{$prepared=TenantMailDelivery::prepare($this->pdo,$tenant,$message);}catch(\RuntimeException $error){throw new DomainException('Mailversand dieses Mandanten ist nicht verfügbar. Bitte die mandanteneigenen Maileinstellungen prüfen.',0,$error);}
             $s=$this->pdo->prepare("INSERT INTO tenant_tender_deliveries(tenant_id,tender_id,approval_id,actor_id,request_key,payload_hash,package_sha256,status,recipient_contact_id,recipient,subject) VALUES(?,?,?,?,?,?,?,'sending',?,?,?)");
@@ -115,7 +115,7 @@ final class TenantTenderDelivery
     {
         $tenant=(int)$delivery['tenant_id'];$tender=(int)$delivery['tender_id'];$key=(string)($delivery['reconciliation_request_key']?:$delivery['request_key']);
         $s=$this->pdo->prepare('SELECT s.id FROM tenant_tender_submissions s LEFT JOIN tenant_tender_submission_withdrawals w ON w.submission_id=s.id WHERE s.tenant_id=? AND s.tender_id=? AND w.id IS NULL LIMIT 1 FOR UPDATE');$s->execute([$tenant,$tender]);if($s->fetchColumn())throw new PermissionConflict('Für die Ausschreibung besteht bereits ein aktiver Abgabenachweis.');
-        $reference='WeConnect E-Mail-Versand #'.(int)$delivery['id'];$note='Freigegebenes Dokumentpaket per E-Mail versendet. Betreff: '.(string)$delivery['subject'];
+        $reference='WeConnect E-Mail-Versand #'.(int)$delivery['id'];$note='Ergebnisdokumente per E-Mail versendet. Betreff: '.(string)$delivery['subject'];
         $payload=hash('sha256',json_encode([$tender,(int)$delivery['approval_id'],'email',(string)$delivery['recipient'],$reference,$note],JSON_THROW_ON_ERROR));
         $s=$this->pdo->prepare('INSERT INTO tenant_tender_submissions(tenant_id,tender_id,approval_id,submitted_by,request_key,payload_hash,channel,destination,external_reference,note,submitted_at,package_sha256) VALUES(?,?,?,?,?,? ,\'email\',?,?,?,?,?)');
         $s->execute([$tenant,$tender,(int)$delivery['approval_id'],$actor,$key,$payload,(string)$delivery['recipient'],$reference,$note,date('Y-m-d H:i:s'),(string)$delivery['package_sha256']]);

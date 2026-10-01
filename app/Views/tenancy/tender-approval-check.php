@@ -1,5 +1,9 @@
-<?php use App\Admin\Ui; page_start('Freigabevorprüfung','Ausschreibungen'); ?>
-<section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Prüfergebnis</h2><?= Ui::button('Zur Ausschreibung','/system/tenders/show?'.http_build_query(['tenant'=>$tenant,'id'=>$id]),'secondary') ?></header><div class="wc-section__body">
+<?php
+use App\Admin\Ui;
+page_back_action('/system/tenders/show?'.http_build_query(['tenant'=>$tenant,'id'=>$id]),'Zur Ausschreibung');
+page_start('Freigabevorprüfung','Ausschreibungen');
+?>
+<section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Prüfergebnis</h2></header><div class="wc-section__body">
 <p><strong><?= e($result['tender']['title']) ?></strong></p>
 <p>Die Vorprüfung kontrolliert abgeschlossene Preisabfragen und finale Dokumente. Sie erteilt keine Freigabe und verändert den Status nicht.</p>
 <?php if($result['ready']): ?><p role="status" data-approval-ready>Die geprüften Voraussetzungen sind erfüllt. Eine Freigabeentscheidung liegt damit noch nicht vor.</p><?php else: ?><div role="status" data-approval-blockers><strong>Vor einer Freigabe noch zu klären:</strong><ul><?php foreach($result['blockers'] as $blocker): ?><li><?= e($blocker) ?></li><?php endforeach; ?></ul></div><?php endif; ?>

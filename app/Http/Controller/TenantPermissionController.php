@@ -42,7 +42,10 @@ final class TenantPermissionController extends AbstractController
                 $value=$raw==='inherit'?null:AccessLevel::from((int)$raw);
                 $expected=$context['expected']===null?null:AccessLevel::from($context['expected']);
                 $admin=new TenantPermissionAdministration(Database::pdo());
-                if ($context['type']==='user_override') { $admin->setUserOverride($actor,$tenant,$scope,$context['subject'],$value,$expected); }
+                if ($context['type']==='approval_requirement') {
+                    (new \App\Services\ApprovalRequirementService(Database::pdo()))->saveTenantRole($actor,$tenant,$context['subject'],$scope,$value?->value,$expected?->value);
+                }
+                elseif ($context['type']==='user_override') { $admin->setUserOverride($actor,$tenant,$scope,$context['subject'],$value,$expected); }
                 elseif ($context['type']==='role_default') { $admin->setRoleDefault($actor,$tenant,$scope,$context['subject'],$value,$expected); }
                 else { throw new InvalidArgumentException('Ungültige Aktion.'); }
                 $this->redirect('/system/tenant-permissions?'.http_build_query(['tenant'=>$tenant,'scope'=>$scope,'saved'=>1]),303);

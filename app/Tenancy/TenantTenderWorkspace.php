@@ -10,7 +10,7 @@ use InvalidArgumentException;
 final class TenantTenderWorkspace
 {
     private const WORKFLOW_LOCKED_STATUSES=['approval','done','submitted','won','lost'];
-    public const FIELDS=['title','description','status_code','priority_code','submission_deadline','customer_contact_id'];
+    public const FIELDS=['title','description','status_code','priority_code','submission_deadline','customer_contact_id','category_code'];
     public function __construct(private PDO $pdo) {}
     public function allowed(int $actor,int $tenant,int $minimum=2): bool
     {
@@ -25,9 +25,11 @@ final class TenantTenderWorkspace
     public function find(int $actor,int $tenant,int $id,bool $lock=false): array
     {
         $scope=TenantScopeReadFilter::forUser($actor,$tenant,'tenders');
-        $s=$this->pdo->prepare('SELECT t.id,t.tenant_id,t.customer_id,t.customer_contact_id,t.title,t.description,t.status_code,t.priority_code,t.submission_deadline,t.updated_at FROM tenders t WHERE t.id=:id AND t.tenant_id=:tenant AND '.$scope['where'].($lock?' FOR UPDATE':''));
+        $s=$this->pdo->prepare('SELECT t.id,t.tenant_id,t.customer_id,t.customer_contact_id,t.title,t.description,t.status_code,t.priority_code,t.submission_deadline,t.category_code,t.updated_at FROM tenders t WHERE t.id=:id AND t.tenant_id=:tenant AND '.$scope['where'].($lock?' FOR UPDATE':''));
         $s->execute([':id'=>$id,':tenant'=>$tenant]+$scope['params']);
-        return $s->fetch(PDO::FETCH_ASSOC)?:throw new DomainException('Ausschreibung nicht verfügbar.');
+        $row=$s->fetch(PDO::FETCH_ASSOC)?:throw new DomainException('Ausschreibung nicht verfügbar.');
+        $contacts=(new TenantTenderContacts($this->pdo))->ids($row);
+        if(count($contacts)>1)$row['customer_contact_ids']=$contacts;return $row;
     }
     public static function version(array $row): string {return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));}
     public function page(int $actor,int $tenant,string $query='',int $page=1,int $customer=0): array
@@ -59,7 +61,7 @@ final class TenantTenderWorkspace
     {
         $this->customer($actor,$tenant,$customer);
         if(mb_strlen($query)>120||$id<0)throw new InvalidArgumentException('Ungültige Suche.');
-        $s=$this->pdo->prepare("SELECT id,TRIM(CONCAT_WS(' ',first_name,last_name)) AS name,CONCAT_WS(' · ',email,phone,mobile) AS subline FROM customer_contacts WHERE customer_id=? AND (status IS NULL OR status='' OR status='active') AND CONCAT_WS(' ',first_name,last_name,email,phone,mobile) LIKE ? ESCAPE '!'".($id?' AND id=?':'').' ORDER BY last_name,first_name,id LIMIT 20');
+        $s=$this->pdo->prepare("SELECT id,TRIM(CONCAT_WS(' ',first_name,last_name)) AS name,CONCAT_WS(' · ',position,department,email,phone,mobile) AS subline FROM customer_contacts WHERE customer_id=? AND (status IS NULL OR status='' OR status='active') AND CONCAT_WS(' ',first_name,last_name,position,department,email,phone,mobile) LIKE ? ESCAPE '!'".($id?' AND id=?':'').' ORDER BY last_name,first_name,id LIMIT 20');
         $s->execute([$customer,'%'.strtr(trim($query),['!'=>'!!','%'=>'!%','_'=>'!_']).'%',...($id?[$id]:[])]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
     public static function workflowLocked(string $status): bool {return in_array($status,self::WORKFLOW_LOCKED_STATUSES,true);}
@@ -71,7 +73,7 @@ final class TenantTenderWorkspace
         // These states require a completed approval, submission or result workflow.
         return $editable?array_diff_key($statuses,array_flip(self::WORKFLOW_LOCKED_STATUSES)):$statuses;
     }
-    public function save(int $actor,int $tenant,int $id,int $customer,string $expected,string $request,array $input): int
+    public function save(int $actor,int $tenant,int $id,int $customer,string $expected,string $request,array $input,?array $portalInput=null,string $portalExpected='',?array $contactIds=null,?string $processorId=null,string $processorExpected=''): int
     {
         if($id<0||$customer<1||!preg_match('/^[a-f0-9]{32}$/D',$request)||array_diff(array_keys($input),self::FIELDS))throw new InvalidArgumentException('Ungültiges Formular.');
         $data=[];
@@ -85,7 +87,9 @@ final class TenantTenderWorkspace
             if(!$date||$date->format('Y-m-d\TH:i')!==$data['submission_deadline'])throw new InvalidArgumentException('Ungültige Einreichfrist.');
             $data['submission_deadline']=$date->format('Y-m-d H:i:s');
         }else $data['submission_deadline']=null;
-        $payload=json_encode([$id,$customer,$expected,$data],JSON_THROW_ON_ERROR);
+        $contactIds=$contactIds===null?null:TenantTenderContacts::normalize($contactIds);
+        if($contactIds!==null)$data['customer_contact_id']=$contactIds[0]??null;
+        $payload=json_encode([$id,$customer,$expected,$data,...($processorId!==null?[$processorId,$processorExpected]:[]),...($contactIds!==null?[$contactIds]:[]),...($portalInput!==null?[(new TenantTenderPortalLink($this->pdo))->fingerprint($portalInput),$portalExpected]:[])],JSON_THROW_ON_ERROR);
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
             $this->requireWrite($actor,$tenant);$this->customer($actor,$tenant,$customer);
@@ -94,18 +98,26 @@ final class TenantTenderWorkspace
             $s=$this->pdo->prepare('SELECT tender_id,new_data FROM tenant_tender_write_audit WHERE tenant_id=? AND actor_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$request]);$prior=$s->fetch(PDO::FETCH_ASSOC);
             if($prior){if($prior['new_data']!==$payload)throw new PermissionConflict('Dieses Formular wurde bereits anders gespeichert.');$this->find($actor,$tenant,(int)$prior['tender_id']);$this->pdo->commit();return (int)$prior['tender_id'];}
             if($row&&self::workflowLocked((string)$row['status_code']))throw new \DomainException('Dieser Stand benötigt den Freigabe-, Abgabe- oder Ergebnisablauf und ist hier nicht bearbeitbar.');
-            if($row&&((int)$row['customer_id']!==$customer||!hash_equals(self::version($row),$expected)))throw new PermissionConflict('Die Ausschreibung wurde inzwischen geändert. Bitte neu laden.');
+            if($row&&(!hash_equals(self::version($row),$expected)))throw new PermissionConflict('Die Ausschreibung wurde inzwischen geändert. Bitte neu laden.');
             if(!$row&&$expected!=='')throw new InvalidArgumentException('Ungültiger Anlagebezug.');
             if(!isset($this->statuses()[$data['status_code']])&&(!$row||$data['status_code']!==$row['status_code']))throw new InvalidArgumentException('Dieser Status muss über den zugehörigen Fachablauf gesetzt werden oder ist inaktiv.');
+            \App\Services\TenderCategoryService::rows($this->pdo,true);
+            $data['category_code']=\App\Services\TenderCategoryService::assignment($data['category_code'],$row['category_code']??null,$this->pdo);
+            if($row&&(int)$row['customer_id']!==$customer&&count((new TenantTenderCustomerRound($this->pdo))->series($actor,$tenant,$id)['rows'])>1)throw new DomainException('Verknüpfte Kundenrunden müssen beim selben Unternehmen bleiben.');
             if($row){
                 $sets=implode(',',array_map(static fn($field)=>$field.'=?',self::FIELDS));
-                $s=$this->pdo->prepare('UPDATE tenders SET '.$sets.',updated_by=?,updated_at=NOW() WHERE tenant_id=? AND id=?');$s->execute([...array_values($data),$actor,$tenant,$id]);
+                $s=$this->pdo->prepare('UPDATE tenders SET customer_id=?,'.$sets.',updated_by=?,updated_at=NOW() WHERE tenant_id=? AND id=?');$s->execute([$customer,...array_values($data),$actor,$tenant,$id]);
             }else{
-                $s=$this->pdo->prepare('INSERT INTO tenders(tenant_id,customer_id,'.implode(',',self::FIELDS).',owner_user_id,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())');
+                $s=$this->pdo->prepare('INSERT INTO tenders(tenant_id,customer_id,'.implode(',',self::FIELDS).',owner_user_id,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())');
                 $s->execute([$tenant,$customer,...array_values($data),$actor,$actor,$actor]);
                 $id=(int)(method_exists($this->pdo,'lastInsertIdForTable')?$this->pdo->lastInsertIdForTable('tenders'):$this->pdo->lastInsertId());
                 if(!$id)throw new \RuntimeException('Anlage konnte nicht verifiziert werden.');
             }
+            if($processorId!==null)(new TenantTenderProcessor($this->pdo))->save($actor,$tenant,$id,$processorId,$processorExpected,!$row);
+            if($contactIds!==null)(new TenantTenderContacts($this->pdo))->save($actor,$tenant,$id,$customer,$contactIds);
+            elseif($row&&(int)$row['customer_id']!==$customer)throw new DomainException('Bei Unternehmenswechsel Ansprechpartner erneut auswählen.');
+            if($row&&(int)$row['customer_id']!==$customer&&$portalInput===null&&TenantTenderPortalLink::ready($this->pdo))throw new DomainException('Bei Unternehmenswechsel Portalzuordnung erneut prüfen.');
+            if($portalInput!==null)(new TenantTenderPortalLink($this->pdo))->save($actor,$tenant,$id,$portalExpected,$portalInput,!$row);
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_write_audit(tenant_id,tender_id,actor_id,request_key,operation,old_data,new_data) VALUES(?,?,?,?,?,?,?)');
             $s->execute([$tenant,$id,$actor,$request,$row?'edit':'create',$row?json_encode($row,JSON_THROW_ON_ERROR):null,$payload]);
             $this->pdo->commit();return $id;

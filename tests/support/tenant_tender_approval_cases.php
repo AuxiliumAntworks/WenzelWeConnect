@@ -10,6 +10,7 @@ $approval=new App\Tenancy\TenantTenderApproval($pdo,$root);
 repairAssert(!$approval->decisionAllowed(1,$w,$rt),'Approval permission automatically granted');
 $pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,1,'tenders.approval',3)");
 repairAssert(count($approval->people(1,$w,$rt))===2,'Wrong approver candidates');
+require __DIR__.'/tenant_tender_approval_sysadmin_cases.php';
 foreach([['any','approved',null,'approved'],['all','approved','approved','approved'],['any','rejected','approved','approved'],['any','rejected','rejected','rejected'],['all','rejected',null,'rejected']] as [$mode,$first,$second,$outcome]){
  $at=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$data);
  $av=App\Tenancy\TenantTenderWorkspace::version($service->find(1,$w,$at));
@@ -61,3 +62,7 @@ require __DIR__.'/tenant_tender_public_link_cases.php';
 require __DIR__.'/tenant_tender_approval_history_cases.php';
 
 require __DIR__.'/tenant_tender_approval_inbox_cases.php';
+
+require __DIR__.'/tenant_tender_reopen_cases.php';
+
+require __DIR__."/tenant_tender_customer_round_cases.php";

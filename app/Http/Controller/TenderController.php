@@ -1095,7 +1095,22 @@ final class TenderController extends AbstractController
         \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         \App\Services\TenderSchemaService::schemaEnsure($pdo);
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $reasonError='';$reasonInput=[];
+        $reasonActor=(int)\current_user_id();
+        $canManageReasons=\App\Services\TenderRoundReasonService::allowed($pdo,$reasonActor)
+            && !Auth::isViewAsActive() && !Auth::isImpersonating();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action']??'')==='save_round_reasons') {
+            \csrf_check();
+            if(!$canManageReasons){http_response_code(403);return 'Zugriff verweigert.';}
+            try {
+                \App\Services\TenderRoundReasonService::save($pdo,$reasonActor,$_POST);
+                Audit::log('tender_round_reasons.updated',$reasonActor,'settings','tender_customer_round_reasons');
+                $this->redirect('/system/settings/tender-statuses?saved=1#customer-round-reasons');
+            } catch (\InvalidArgumentException|\DomainException|\App\Tenancy\PermissionConflict $error) {
+                http_response_code($error instanceof \App\Tenancy\PermissionConflict?409:($error instanceof \DomainException?403:422));
+                $reasonError=$error->getMessage();$reasonInput=$_POST;
+            }
+        } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
             $codes = (array)($_POST['code'] ?? []);
             $names = (array)($_POST['name'] ?? []);
@@ -1115,6 +1130,9 @@ final class TenderController extends AbstractController
             $this->redirect('/system/settings/tender-statuses?saved=1');
         }
         return $this->render('settings/tender-statuses', [
+            'reasonRows'=>\App\Services\TenderRoundReasonService::rows($pdo),
+            'reasonError'=>$reasonError,'reasonInput'=>$reasonInput,
+            'canEditReasons'=>$canManageReasons && Auth::can('tenders.edit'),
             'rows'=>$pdo->query('SELECT * FROM tender_statuses ORDER BY sort_order,name')->fetchAll() ?: [],
             'protectedCodes'=>array_keys(\App\Services\TenderCatalogService::statusDefaults()),
         ]);
