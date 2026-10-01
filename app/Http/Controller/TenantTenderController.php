@@ -11,13 +11,14 @@ final class TenantTenderController extends AbstractController
     public function index(): string {return $this->dispatch('index');}
     public function show(): string {return $this->dispatch('show');}
     public function create(): string {return $this->dispatch('create');}
-    public function edit(): string {return $this->dispatch('edit');}
+    public function edit(bool $embedded = false): string {return $this->dispatch('edit', $embedded);}
     public function customers(): string {return $this->dispatch('customers');}
     public function processors(): string {return $this->dispatch('processors');}
     public function portals(): string {return $this->dispatch('portals');}
     public function contacts(): string {return $this->dispatch('contacts');}
-    private function dispatch(string $action): string
+    private function dispatch(string $action, bool $embedded = false): string
     {
+        if($embedded&&($_SERVER['REQUEST_METHOD']??'GET')!=='GET')throw new \LogicException('Workflow fragments are read-only.');
         if(!TenantTenderMode::enabled()){
             if(in_array($action,['customers','contacts','portals','processors'],true)){http_response_code(404);return '';}
             $legacy=new TenderController();return (string)$legacy->{$action}();
@@ -49,9 +50,10 @@ final class TenantTenderController extends AbstractController
             }
             $edit=$action==='edit';$id=$action==='create'?0:self::id($_GET['id']??null);
             $row=$id?$service->find($actor,$tenant,$id):['title'=>'','description'=>'','status_code'=>'draft','priority_code'=>'normal','customer_id'=>(int)($_GET['customer_id']??0),'customer_contact_id'=>null,'submission_deadline'=>null,'category_code'=>null];
+            $canParticipate=$canWrite;
             if($id&&TenantTenderWorkspace::workflowLocked((string)$row['status_code'])){
                 $canWrite=false;
-                if($edit)throw new \DomainException('Dieser Stand benötigt den Freigabe-, Abgabe- oder Ergebnisablauf und ist hier nicht bearbeitbar.');
+                if($edit)return (new TenantTenderStatusController())->form($actor,$tenant,$revision,$row,$embedded);
             }
             if($action==='show'){
                 $salesPotential=\App\Services\TenderSalesPotentialService::canView()&&\App\Services\TenderSalesPotentialService::ready(Database::pdo());
@@ -78,7 +80,27 @@ final class TenantTenderController extends AbstractController
                     $portalCredentialFields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision,'type'=>'tender_portal_tenderCredentials','subject'=>$id],$_SESSION['tenant_permission_form_key']);
                 }
                 $reminderFields=$canEditNotes?static fn(array $rule=[]):string=>TenantTenderReminderController::fields($actor,$tenant,$revision,$id,$rule):null;
-                return $this->render('tenancy/tender-detail',$detail+compact('workflow','portalCredentialFields','reminderFields','canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields'));
+                $guideStep=\App\Views\TenderGuide::selectedStep($_GET);
+                $guide=\App\Views\TenderGuide::build($detail,$workflow);
+                $participation=new \App\Tenancy\TenantTenderParticipation(Database::pdo());
+                $participationHistory=$participation->history($actor,$tenant,$id);
+                $statusHistory=(new \App\Tenancy\TenantTenderStatus(Database::pdo()))->history($actor,$tenant,$id);
+                foreach($participationHistory as $event)$statusHistory[]=['event_type'=>'status','created_at'=>$event['occurred_at'],'user_name'=>$event['actor_name'],'message'=>($event['operation']==='resume'?'Teilnahme wieder aufgenommen: Entwurf':'Status geändert: Nicht angeboten').($event['reason']!==''?' · '.$event['reason']:'')];
+                $detail['activity']=array_merge($detail['activity'],$statusHistory);
+                usort($detail['activity'],static fn(array $a,array $b):int=>strcmp($b['created_at'],$a['created_at']));
+                $detail['activity']=array_slice($detail['activity'],0,30);
+                $guidePanel='';$guideDelivery='';$guideLinks='';
+                if($guideStep===1&&$canParticipate)$guidePanel=$this->edit(true);
+                if($detail['canDocuments']&&($guideStep<3||$guide['requestsAvailable'])){
+                    if(in_array($guideStep,[2,4,5],true))$guidePanel=(new TenantTenderDocumentController())->index(true,$guideStep);
+                    if($guideStep===3&&$guide['requestsAvailable'])$guidePanel=(new TenantTenderRequestController())->index(true);
+                    if(in_array($guideStep,[6,7],true))$guidePanel=(new TenantTenderApprovalController())->index(true,$guideStep);
+                    if($guideStep===7){
+                        $guideDelivery=(new TenantTenderDeliveryController())->index(true,7);
+                        $guideLinks=(new TenantTenderPublicLinkController())->index(true,7);
+                    }
+                }
+                return $this->render('tenancy/tender-detail',$detail+compact('participationHistory','guideStep','guide','guidePanel','guideDelivery','guideLinks','workflow','portalCredentialFields','reminderFields','canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields'));
             }
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
                 \csrf_check();
@@ -101,7 +123,7 @@ final class TenantTenderController extends AbstractController
             $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'tender_write','processor_expected'=>$processor['expected'],'portal_expected'=>$portalData['expected']??'','subject'=>$id,'workspace'=>$revision,'expected'=>$id?TenantTenderWorkspace::version($row):'','request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             if(!isset($statuses[$row['status_code']]))$statuses[$row['status_code']]=$row['status_code'].' (bestehender Stand)';
             $categories=[''=>'Ohne Kategorie']+\App\Services\TenderCategoryService::options($row['category_code']??null,Database::pdo());
-            return $this->render('tenancy/tender-form',compact('tenant','edit','id','row','customer','contacts','contactsReady','processor','portals','statuses','categories','fields','portalData'));
+            return $this->render('tenancy/tender-form',compact('embedded','tenant','edit','id','row','customer','contacts','contactsReady','processor','portals','statuses','categories','fields','portalData'));
         }catch(\Throwable $error){
             $status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));
             if(!$status)throw $error;

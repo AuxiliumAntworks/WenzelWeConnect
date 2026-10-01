@@ -1,0 +1,33 @@
+/* Keep timeline badges at the upper right of each status entry. */
+[data-tender-status-timeline] .w-tender-timeline-summary {
+  grid-template-columns: 42px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+[data-tender-status-timeline] .w-tender-timeline-date {
+  grid-column: 2;
+  grid-row: 1;
+}
+[data-tender-status-timeline] .w-tender-timeline-content {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  overflow-wrap: anywhere;
+}
+[data-tender-status-timeline] .w-tender-timeline-tags {
+  grid-column: 3;
+  grid-row: 1;
+  justify-content: flex-end;
+  align-self: start;
+}
+@media (max-width: 640px) {
+  [data-tender-status-timeline] .w-tender-timeline-summary {
+    grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.wc-workflow-nav .wc-workflow-nav__step[aria-disabled="true"] {
+  color: var(--wc-color-text-muted);
+  background: var(--wc-color-surface-muted);
+  border-color: var(--wc-color-border);
+  opacity: .55;
+  cursor: not-allowed;
+}

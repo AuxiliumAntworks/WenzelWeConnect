@@ -49,7 +49,7 @@ foreach([
     '.w-tender-list-item.signal-green{background:var(--wc-color-success-surface,#eaf6dc)}',
     '.w-tender-list-item.signal-yellow{background:var(--wc-color-warning-surface,#fff3cd)}',
     '.w-tender-list-item.signal-red{background:var(--wc-color-danger-surface,#f9dddd)}',
-    '.w-tender-list-item.signal-grey{background:var(--wc-color-neutral-surface,#f2f4f7)}',
+    '.w-tender-list-item.signal-grey,.w-tender-list-item.signal-neutral{background:var(--wc-color-neutral-surface,#f2f4f7)}',
     'status-<?= \\e($statusClass) ?>',
     '.w-tender-list-item.status-won,.w-tender-list-item.status-won:hover',
     '\\App\\Admin\\Ui::badge($statusLabel, \'success\', \'check\')',

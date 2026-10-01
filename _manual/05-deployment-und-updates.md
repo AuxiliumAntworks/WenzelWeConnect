@@ -1,5 +1,49 @@
 # Deployment, Migrationen und Tests
 
+## Controller-Ladefehler ERR-20261001-082040-811ddecd – lesende Prüfung am 01.10.2026
+
+Der Bericht betrifft `GET /system/tenders/show?id=127` um 08:20:40 UTC / 10:20:40 Europe/Vienna: `TenantTenderController` war beim Router-Aufruf nicht ladbar. Im vorhandenen VS-Code-SFTP-Protokoll sind um 10:20:48 Übertragungen von `TenantTenderController.php` und `app/Http/routes.php` verzeichnet; im gesamten Minutenfenster 10:20 sind 83 Dateiübertragungen belegt. Der zeitliche Zusammenhang spricht für einen vorübergehend inkonsistenten Übertragungsstand. Der genaue damalige Dateiinhalt und die konkrete Ursache (fehlende, unvollständige oder zwischengespeicherte Datei) sind dadurch nicht bewiesen.
+
+Aktuelle Prüfung um 15:46 Europe/Vienna: Der identische Produktivaufruf öffnet Ausschreibung 127 im angemeldeten Browser erfolgreich. Verschlüsselter, ausschließlich lesender FTPS-Abgleich bestätigt für Controller, AbstractController, Router, Routen, Frontcontroller sowie Composer `autoload_psr4.php` und `autoload_real.php` Bytegleichheit mit dem lokalen Stand. Syntaxprüfung der heruntergeladenen Controllerdatei und lokale Composer-Klassenauflösung bestanden. Controller-SHA-256: `035f7060ad8fe368d2f0b799b27475324de9147e52c79c86428975aee09c8fd0`. Technische Lesekopie: `/private/tmp/weconnect-controller-error-20261001/server/`.
+
+Kein Laufzeitpatch, Upload, Cache-Reset oder produktiver Daten-/Statuswechsel durchgeführt. Der gemeldete Fehler ist aktuell nicht reproduzierbar; dies belegt keine rückwirkende Ursachenklärung und keine vollständige fachliche Abnahme. Zur Vorbeugung gilt der bestehende Bereitstellungsweg: abgegrenzte vollständige Pakete prüfen, Abhängigkeiten zuerst bereitstellen und Dateien atomar ersetzen; keine laufenden PHP-Dateien direkt überschreiben.
+
+
+## Klassenladefehler während Uploadfenster – 01.10.2026
+
+Fehlerreferenz `ERR-20261001-082041-a7ca41dd`: `App\Tenancy\TenantTenderApproval` beim lesenden Aufruf `/system/tenders/show?id=127` am 01.10.2026 um 08:20:41 UTC / 10:20:41 Europe/Vienna nicht verfügbar. Das unten genannte VS-Code-Übertragungsprotokoll verzeichnet „Upload Changed Files Result“ um 10:20:16, die Übertragung von `TenantTenderWorkflow.php` um 10:20:47 und von `TenantTenderApproval.php` um 10:20:48. Konfiguration: `useTempFile=false`. Ein unvollständiger bzw. vorübergehend nicht ladbarer Dateistand während des Uploads ist plausibel; der genaue Dateiinhalt und OPcache-Zustand zum Fehlerzeitpunkt sind nicht gesichert.
+
+Nachprüfung am selben Tag um 15:45 Europe/Vienna: exakte betroffene URL im angemeldeten Produktivbrowser neu geöffnet; Ausschreibung 127 mit Titel, Status „Entwurf“ und Übersicht ohne Klassenfehler geladen. Lokal bestehen PHP-Syntaxprüfung und `class_exists()` über `vendor/autoload.php`; Composer findet die Klasse über den erwarteten Dateipfad, der lokale Loader ist nicht classmap-authoritative. Dies ist keine Prüfung des damaligen Server-Autoloaders und keine vollständige Workflowabnahme.
+
+Keine Laufzeit-, Konfigurations- oder Datenänderung zur Behandlung dieses Berichts vorgenommen. Für künftige Bereitstellungen geprüfte Dateien zunächst vollständig temporär übertragen und anschließend atomar ersetzen; neue Abhängigkeiten vor ihren Aufrufern bereitstellen. Ein atomarer Einzeldateiaustausch allein garantiert keine Konsistenz eines Mehrdateipakets. Die Absicherung des tatsächlichen VS-Code-Übertragungswegs gegen lesbare Teilstände bleibt offen; Abschluss erst nach Prüfung des Übertragungsverhaltens am Zielsystem, ohne operative Schreibtests.
+
+## ParseError während Dateiübertragung – 01.10.2026
+
+Fehlerreferenz `ERR-20261001-082701-4030f4c7`: Newsletter-CLI-Aufruf am 01.10.2026 um 08:27:01 UTC (10:27:01 Europe/Vienna) brach beim Parsen von `app/Http/routes.php`, Zeile 204, mit `unexpected string content "/cron/ship"` ab. Im unten genannten VS-Code-SFTP-Protokoll ist die Übertragung genau dieser Datei um 10:27:10 lokaler Zeit belegt.
+
+Die aktuelle lokale Datei besteht `php -l` mit PHP 8.5.7. Eine ausschließlich temporäre Kopie, die in Zeile 204 nach `'/cron/ship` endet, reproduziert Fehlermeldung und Zeilennummer exakt. Das spricht stark für eine während der Übertragung gelesene, noch unvollständige Datei. Der damalige Serverinhalt ist nicht gesichert; die Ursache ist deshalb eine beleggestützte Diagnose, kein abschließender Nachweis des historischen Dateistands.
+
+Produktiver Dashboard-Aufruf am 01.10.2026 um ca. 15:45 Europe/Vienna erfolgreich. Kein Laufzeitcode, keine Übertragungseinstellung und keine Produktivdaten geändert; Newsletter-Cron nicht manuell ausgeführt. Aktueller Server-Dateivergleich und erfolgreicher nachfolgender CLI-Cronlauf bleiben ungeprüft, da Plesk eine erneute Anmeldung verlangt. Für den Abschluss lesend den Serverstand und das nächste reguläre Cronprotokoll prüfen. Vorbeugung gemäß bestehender Deploymentregel: vollständige Datei außerhalb des aktiven Pfads übertragen und prüfen, dann atomar ersetzen; aktive PHP-Dateien nicht während ihrer Nutzung überschreiben.
+
+## Nachgewiesener VS-Code-Übertragungsweg – 01.10.2026
+
+Die Projektkonfiguration `.vscode/sftp.json` der Erweiterung `natizyskunk.sftp` 1.16.3 verweist auf den Produktivhost und `/httpdocs`. Der Erweiterungsname lautet SFTP; das konfigurierte Protokoll ist FTP. `uploadOnSave=false`, kein zusätzlicher Projekt-Watcher oder weiteres Profil in dieser Datei. Auch die am 30.09.2026 um 15:55:47 geladene Konfiguration protokolliert `uploadOnSave=false`. Das verhindert Uploads über andere Befehle nicht.
+
+Direkter Nachweis im VS-Code-Outputprotokoll `~/Library/Application Support/Code/logs/20260928T164342/window1/exthost/output_logging_20260930T155547/2-sftp.log` (nur relevante Dateipfade/Zeitpunkte ausgewertet, keine Zugangsdaten dokumentiert):
+
+| Zeitpunkt 01.10.2026, lokale Protokollzeit | Ereignis `local ➞ remote` |
+| --- | --- |
+| 10:27:08 | `app/Tenancy/OfferCreatorRegistration.php` |
+| 10:27:10 | `app/Services/OfferCloneService.php` |
+| 10:27:10 | `app/Services/OfferFormSaveService.php` |
+
+Erneute Übertragungen derselben Dateien sind um 10:33, 10:36, 10:46 und 10:55 belegt. Im gesamten Minutenfenster 10:27 gibt es 87 protokollierte Dateiübertragungen; es handelt sich somit um einen größeren Uploadumfang. Der spätere Serverabgleich bestätigte alle drei Angebotsdateien bytegleich mit dem getesteten Paket. Der Weg über die VS-Code-Erweiterung ist damit belegt. Welcher Befehl bzw. welche Person die Läufe auslöste, steht nicht im Protokoll; manuelle Uploads oder ein anderer Auslöser sind dadurch noch nicht unterschieden. Rückfrage an den Nutzer offen.
+
+Betriebsregel: Der gemeinsame Projektordner ist uploadfähig und darf nicht als isolierte Testkopie behandelt werden. Neue Laufzeitänderungen außerhalb dieses Kontexts entwickeln und prüfen; erst im autorisierten Bereitstellungsschritt zurückkopieren oder als abgegrenztes Paket übertragen. Besonders bei mehreren parallelen Arbeiten den tatsächlichen Uploadumfang prüfen: Ein Sammelupload kann geprüfte und noch nicht freigegebene Änderungen gemeinsam übertragen. `uploadOnSave=false` allein schützt dagegen nicht. Regeln in `AGENTS.md` entsprechend ergänzt.
+
+Diese Untersuchung änderte ausschließlich Dokumentation/Projektvorgaben. Keine weiteren Laufzeitdateien, Übertragungseinstellungen, Produktivdaten oder Jobs geändert. Keine Behauptung eines automatischen Uploads ohne Beleg.
+
+
 ## Ausschreibung wieder zur Bearbeitung öffnen (01.10.2026, produktiv)
 
 Gemeinsam bereitstellen: `app/Tenancy/TenantTenderReopen.php`, `TenantTenderApproval.php`, `TenantTenderApprovalHistory.php`, `app/Http/Controller/TenantTenderApprovalController.php`, `app/Views/tenancy/tender-approval.php` und `tender-approval-history.php`. Keine Migration, Rechtevergabe, Konfigurations- oder Assetänderung. `TenantTenderReopen` als neue Abhängigkeit zuerst ausliefern. Alle Serverfassungen vorher vergleichen und privat sichern; bei Abweichungen vom geprüften Ausgangsstand stoppen und zusammenführen.

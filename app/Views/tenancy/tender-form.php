@@ -1,12 +1,12 @@
 <?php
 use App\Admin\Ui;
-page_start($edit?'Ausschreibung bearbeiten':'Ausschreibung anlegen','Ausschreibungen');
+if(empty($embedded))page_start($edit?'Ausschreibung bearbeiten':'Ausschreibung anlegen','Ausschreibungen');
 $action='/system/tenders/'.($edit?'edit':'create').'?'.http_build_query(['tenant'=>$tenant]+($edit?['id'=>$id]:[]));
 ?>
 <link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css">
 <link rel="stylesheet" href="/assets/admin/tenant-tender-form.css?v=<?= e(substr(hash_file('sha256',dirname(__DIR__,3).'/public/assets/admin/tenant-tender-form.css'),0,16)) ?>">
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Ausschreibung</h2></header><div class="wc-section__body">
-<form method="post" action="<?= e($action) ?>" class="wc-stack wc-stack--vertical" data-tenant-tender-form data-tenant="<?= (int)$tenant ?>">
+<form method="post" action="<?= e($action) ?>" class="wc-stack wc-stack--vertical" data-tender-status-form data-current-status="<?= e($row['status_code']) ?>" data-tenant-tender-form data-tenant="<?= (int)$tenant ?>">
 <?= csrf_field() ?>
 <?php foreach($fields as $key=>$value): ?><input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>"><?php endforeach; ?>
 <input type="hidden" name="customer_id" id="tenant-tender-customer" value="<?= (int)($customer['id']??0) ?>">
@@ -34,8 +34,9 @@ $action='/system/tenders/'.($edit?'edit':'create').'?'.http_build_query(['tenant
 </div>
 <?= Ui::textField('submission_deadline','Einreichfrist',empty($row['submission_deadline'])?'':substr(str_replace(' ','T',$row['submission_deadline']),0,16),['type'=>'datetime-local']) ?>
 <div class="wc-form-grid">
-<?php foreach(['status_code'=>['Status',$statuses],'priority_code'=>['Priorität',['low'=>'Niedrig','normal'=>'Normal','high'=>'Hoch','urgent'=>'Dringend']]] as $name=>[$label,$options]): ?>
-<label class="wc-field" for="tender-<?= e($name) ?>"><span class="wc-field__label"><?= e($label) ?></span><select class="wc-select" id="tender-<?= e($name) ?>" name="<?= e($name) ?>" required>
+<?php if(!empty($embedded)): ?><input type="hidden" name="priority_code" value="<?= e($row['priority_code']) ?>"><?php endif; ?>
+<?php foreach(['status_code'=>['Status',$statuses],'priority_code'=>['Priorität',['low'=>'Niedrig','normal'=>'Normal','high'=>'Hoch','urgent'=>'Dringend']]] as $name=>[$label,$options]): if(!empty($embedded)&&$name==='priority_code')continue; ?>
+<label class="wc-field<?= !empty($embedded)?' wc-form-grid__full':'' ?>" for="tender-<?= e($name) ?>"><span class="wc-field__label"><?= e($label) ?></span><select class="wc-select" id="tender-<?= e($name) ?>" name="<?= e($name) ?>" required>
 <?php foreach($options as $value=>$text): ?><option value="<?= e($value) ?>"<?= $row[$name]===$value?' selected':'' ?>><?= e($text) ?></option><?php endforeach; ?></select></label>
 <?php endforeach; ?>
 </div>
@@ -53,8 +54,10 @@ $action='/system/tenders/'.($edit?'edit':'create').'?'.http_build_query(['tenant
 <?php if($portalData['has_password']): ?><div data-tender-manual-portal><p class="wc-field__help">Passwort ist verschlüsselt gespeichert. Leer lassen, um es beizubehalten.</p><label><input type="checkbox" class="uk-checkbox" name="clear_portal_password" value="1"> Gespeichertes Passwort entfernen</label></div><?php endif; ?>
 </div>
 <?php endif; ?>
+<p class="wc-field__help" data-status-stop>Bei „Nicht angeboten“ werden offene Preisanfragen und Freigaben beendet sowie aktive Kundenlinks widerrufen. Dokumente und Nachweise bleiben erhalten. Ein bereits gestarteter Versand kann nicht zurückgerufen werden.</p>
 <p class="wc-field__help">Zeitzone: Europe/Vienna. Freigabe und Abgabe werden über ihre Fachabläufe dokumentiert.</p>
 <div class="wc-stack"><?= Ui::button('Speichern','','primary','check',['type'=>'submit']) ?><?= Ui::button('Abbrechen','/system/tenders'.($edit?'/show?id='.$id.'&tenant='.$tenant:'?tenant='.$tenant),'secondary') ?></div>
 </form></div></section>
 <script src="/assets/admin/tenant-tender-form.js?v=<?= e(substr(hash_file('sha256',dirname(__DIR__,3).'/public/assets/admin/tenant-tender-form.js'),0,16)) ?>" defer></script>
-<?php page_end(); ?>
+<script src="/assets/admin/tender-status.js?v=<?= e(substr(hash_file('sha256',dirname(__DIR__,3).'/public/assets/admin/tender-status.js'),0,16)) ?>" defer></script>
+<?php if(empty($embedded))page_end(); ?>

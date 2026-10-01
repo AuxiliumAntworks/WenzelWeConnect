@@ -8,13 +8,14 @@ use App\Tenancy\{TenantTenderMode,TenantCustomerRelation,TenantTenderWorkspace,T
 
 final class TenantTenderDocumentController extends AbstractController
 {
-    public function index(): string {return $this->handle('index');}
+    public function index(bool $embedded=false,int $guideStep=2): string {return $this->handle('index',$embedded,$guideStep);}
     public function remove(): string {return $this->handle('remove');}
     public function upload(): string {return $this->handle('upload');}
     public function groupDownload(): string {return $this->handle('group');}
     public function download(): string {return $this->handle('download');}
-    private function handle(string $action): string
+    private function handle(string $action,bool $embedded=false,int $guideStep=2): string
     {
+        if($embedded&&(($action!=='index')||($_SERVER['REQUEST_METHOD']??'GET')!=='GET'||!in_array($guideStep,[2,4,5],true)))throw new \LogicException('Document fragments are read-only.');
         if(!TenantTenderMode::enabled()){
             if($action==='index'){http_response_code(404);return '';}
             $legacy=new TenderController();$method=match($action){'upload'=>'documentUpload','remove'=>'documentDelete','group'=>'documentGroupDownload',default=>'documentDownload'};$legacy->{$method}();return '';
@@ -41,14 +42,23 @@ final class TenantTenderDocumentController extends AbstractController
             if(Auth::can('tenders.edit')&&!Auth::isViewAsActive()&&!Auth::isImpersonating()){
                 try{$service->authorize($actor,$tenant,$id,true);$canUpload=true;}catch(\DomainException){}
             }
+            $availableDocuments=$service->listing($actor,$tenant,$id);
+            $originalsAvailable=\App\Tenancy\TenantTenderRequests::hasOriginalDocuments($availableDocuments);
+            $requestedGroup=$embedded?[2=>'original',4=>'working',5=>'final'][$guideStep]:($_POST['document_group']??$_POST['group']??$_GET['group']??'original');
+            if(!$originalsAvailable&&in_array($requestedGroup,['working','final','request','archive'],true)){
+                if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')throw new \DomainException(\App\Tenancy\TenantTenderRequests::ORIGINALS_REQUIRED);
+                return $this->render('tenancy/tender-originals-required',compact('row','id','tenant','embedded'));
+            }
             if($action==='remove'){
                 Auth::requirePermission('tenders.edit');if(!$canUpload)throw new \DomainException('Kein Dokument-Schreibrecht.');\csrf_check();
                 foreach(['context','signature'] as $key)if(!is_string($_POST[$key]??null))throw new \InvalidArgumentException('Ungültiges Formular.');
                 $signed=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$_SESSION['tenant_permission_form_key']??'',$actor);
                 if(($signed['type']??null)!=='tender_document_remove'||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==$id||!is_int($signed['document']??null)||!is_string($signed['expected']??null)||!is_string($signed['request']??null))throw new \DomainException('Falscher Formularbezug.');
                 if(($signed['workspace']??null)!==$revision)throw new PermissionConflict('Arbeitsmandant wurde gewechselt. Bitte neu laden.');
+                $removedGroup=array_column($availableDocuments,'document_group','id')[$signed['document']]??null;
+                if(!$originalsAvailable&&$removedGroup!=='original')throw new \DomainException(\App\Tenancy\TenantTenderRequests::ORIGINALS_REQUIRED);
                 $service->remove($actor,$tenant,$id,$signed['document'],$signed['expected'],$signed['request']);
-                $this->redirect('/system/tenders/documents?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'removed'=>1]),303);
+                $this->redirect(\App\Views\TenderGuide::returnUrl('/system/tenders/documents?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'removed'=>1]),$_GET),303);
             }
             if($action==='upload'){
                 Auth::requirePermission('tenders.edit');if(!$canUpload)throw new \DomainException('Kein Uploadrecht.');\csrf_check();
@@ -56,10 +66,14 @@ final class TenantTenderDocumentController extends AbstractController
                 $signed=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$_SESSION['tenant_permission_form_key']??'',$actor);
                 if(!in_array($signed['type']??null,['tender_document','tender_document_batch'],true)||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==$id||!is_string($signed['expected']??null)||!is_string($signed['request']??null))throw new \DomainException('Falscher Formularbezug.');
                 if(($signed['workspace']??null)!==$revision)throw new PermissionConflict('Arbeitsmandant wurde gewechselt. Bitte neu laden.');
+                $effectiveGroup=$signed['type']==='tender_document_batch'?($_POST['document_group']??null):($_POST['group']??null);
+                if(!$originalsAvailable&&$effectiveGroup!=='original')throw new \DomainException(\App\Tenancy\TenantTenderRequests::ORIGINALS_REQUIRED);
                 if($signed['type']==='tender_document_batch'){
                     if(!is_string($_POST['document_group']??null)||!is_string($_POST['note']??null))throw new \InvalidArgumentException('Ungültige Uploadfelder.');
                     $files=self::batchFiles($_FILES['tender_files']??null);
                     $ids=$service->storeBatch($actor,$tenant,$id,$signed['expected'],$signed['request'],$_POST['document_group'],$files,trim($_POST['note']));
+                    $guideStep=['original'=>2,'working'=>4,'final'=>5][$_POST['document_group']]??null;
+                    if(in_array((int)($_GET['guide']??0),[2,4,5],true)&&$guideStep!==null)$this->redirect('/system/tenders/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'documents_uploaded'=>count($ids),'step'=>$guideStep]),303);
                     $this->redirect('/system/tenders/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'documents_uploaded'=>count($ids),'tab'=>'documents']).'#tender-documents',303);
                 }
                 if(!is_string($_POST['group']??null))throw new \InvalidArgumentException('Ungültige Dokumentgruppe.');
@@ -70,7 +84,7 @@ final class TenantTenderDocumentController extends AbstractController
                 $previous=$signed['previous']??0;$versionExpected=$signed['version_expected']??'';
                 if(!is_int($previous)||!is_string($versionExpected))throw new \DomainException('Ungültiger Versionsbezug.');
                 $service->store($actor,$tenant,$id,$signed['expected'],$signed['request'],$upload['name'],$_POST['group'],$bytes,$previous,$versionExpected);
-                $this->redirect('/system/tenders/documents?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'saved'=>1]),303);
+                $this->redirect(\App\Views\TenderGuide::returnUrl('/system/tenders/documents?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'saved'=>1]),$_GET),303);
             }
             $documents=$service->listing($actor,$tenant,$id);
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
@@ -79,19 +93,29 @@ final class TenantTenderDocumentController extends AbstractController
                 $previous=filter_var($_GET['version_of'],FILTER_VALIDATE_INT);if(!$previous||$previous<1)throw new \InvalidArgumentException('Ungültige Vorversion.');
                 if(!$canUpload)throw new \DomainException('Kein Dokument-Schreibrecht.');
                 $selection=$service->versionContext($actor,$tenant,$id,$previous);$versionSelection=$selection['document'];$versionExpected=$selection['expected'];
+                if(!$originalsAvailable&&$versionSelection['document_group']!=='original')throw new \DomainException(\App\Tenancy\TenantTenderRequests::ORIGINALS_REQUIRED);
             }
             $fields=PermissionFormContext::sign(['previous'=>$previous,'version_expected'=>$versionExpected,'actor'=>$actor,'tenant'=>$tenant,'type'=>'tender_document','subject'=>$id,'workspace'=>$revision,'expected'=>TenantTenderWorkspace::version($row),'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             $removalForms=[];
             if($canUpload)foreach($documents as $document){
+                if(!$originalsAvailable&&$document['document_group']!=='original')continue;
                 try{$expected=$service->removalVersion($actor,$tenant,$id,(int)$document['id']);}
                 catch(\DomainException){continue;}
                 $removalForms[$document['id']]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'tender_document_remove','subject'=>$id,'document'=>(int)$document['id'],'workspace'=>$revision,'expected'=>$expected,'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             }
             $versionable=[];
-            if($canUpload)foreach($documents as $document){try{$service->versionContext($actor,$tenant,$id,(int)$document['id']);$versionable[$document['id']]=true;}catch(\DomainException){}}
+            if($canUpload)foreach($documents as $document){if(!$originalsAvailable&&$document['document_group']!=='original')continue;try{$service->versionContext($actor,$tenant,$id,(int)$document['id']);$versionable[$document['id']]=true;}catch(\DomainException){}}
             $groups=\App\Services\TenderDocumentService::documentGroups();
+            $uploadGroups=$originalsAvailable?$groups:array_intersect_key($groups,['original'=>true]);
             $selectedGroup=is_string($_GET['group']??null)&&isset($groups[$_GET['group']])?$_GET['group']:array_key_first($groups);
-            return $this->render('tenancy/tender-documents',compact('selectedGroup','tenant','id','row','canUpload','documents','fields','groups','removalForms','versionable','versionSelection'));
+            if($embedded){
+                $selectedGroup=[2=>'original',4=>'working',5=>'final'][$guideStep];
+                if($versionSelection&&$versionSelection['document_group']!==$selectedGroup)throw new \DomainException('Vorversion gehört zu einem anderen Bereich.');
+                $documents=array_values(array_filter($documents,static fn(array $document):bool=>$document['document_group']===$selectedGroup));
+                $batchFields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision,'type'=>'tender_document_batch','subject'=>$id,'expected'=>TenantTenderWorkspace::version($row),'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
+                return $this->render('tenancy/tender-documents-guide',compact('originalsAvailable','guideStep','selectedGroup','tenant','id','row','canUpload','documents','fields','batchFields','groups','removalForms','versionable','versionSelection'));
+            }
+            return $this->render('tenancy/tender-documents',compact('uploadGroups','selectedGroup','tenant','id','row','canUpload','documents','fields','groups','removalForms','versionable','versionSelection'));
         }catch(\Throwable $error){
             $status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));
             if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());

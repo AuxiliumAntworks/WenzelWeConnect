@@ -19,6 +19,14 @@ $foreignId = (int)$pdo->lastInsertId();
 $pdo->exec("INSERT INTO tender_documents(tender_id,document_group,original_name,size_bytes,created_at) VALUES({$ids[0]},'request','same.txt',10,NOW()),({$ids[0]},'request','same.txt',10,NOW()),({$ids[0]},'original','original.txt',20,NOW()),($foreignId,'original','foreign.txt',20,NOW())");
 $pdo->exec("INSERT INTO tender_price_requests(tender_id,status_code) VALUES({$ids[0]},'open'),({$ids[0]},'accepted'),($foreignId,'open')");
 $base = ['q'=>'COCKPIT','status'=>'_all'];
+foreach ([(string)$ids[1], '#'.$ids[1], '# 00'.$ids[1]] as $numberQuery) {
+    $found=$list->page(1,$w,['q'=>$numberQuery,'status'=>'_all','page'=>999]);
+    repairAssert($found['total']===1 && array_column($found['rows'],'id')===[$ids[1]] && $found['pagination']['page']===1,'Tender number search/count/pagination failed');
+}
+repairAssert($list->page(1,$w,['q'=>'#'.$foreignId,'status'=>'_all'])['total']===0,'Number search exposed foreign tenant');
+repairAssert($list->page(1,$w,['q'=>'#'.$ids[1],'customer_id'=>2,'status'=>'_all'])['total']===0,'Number search bypassed customer filter');
+repairAssert($list->page(1,$w,['q'=>'#'.$ids[2]])['total']===0,'Number search bypassed won status filter');
+repairAssert($list->page(1,$w,['q'=>'#'.$ids[2],'status'=>'_all'])['total']===1,'Won number missing with explicit all filter');
 $result = $list->page(1,$w,$base);
 repairAssert($result['total']===5 && array_column($result['rows'],'id')===array_reverse($ids),'Cockpit count, default order or tenant isolation failed');
 repairAssert(!str_contains(json_encode($result),'FOREIGN') && !str_contains(json_encode($result),'portal_password'),'Cockpit exposed foreign or credential data');
@@ -36,7 +44,9 @@ $pdo->exec("UPDATE customers SET main_customer_number='CLIENT-REF-998877' WHERE 
 repairAssert($list->page(1,$w,['q'=>'CLIENT-REF-998877','status'=>'_all'])['total']>=5,'Customer number search missing');
 $pdo->exec("INSERT INTO tenders(tenant_id,customer_id,title,status_code,created_at) VALUES($w,2,'SORT Other','draft',NOW())");
 repairAssert($list->page(1,$w,['sort'=>'customer_asc'])['rows'][0]['customer_name']==='Other company','Customer sorting failed');
-foreach (['red'=>1,'yellow'=>2,'green'=>0,'grey'=>2] as $signal=>$expected) {
+repairAssert($list->page(1,$w,['q'=>'SORT Other','signal'=>'neutral'])['total']===1,'Missing deadline not neutral');
+repairAssert($list->page(1,$w,['q'=>'SORT Other','signal'=>'green'])['total']===0,'Missing deadline still green');
+foreach (['red'=>1,'yellow'=>2,'green'=>0,'neutral'=>0,'grey'=>2] as $signal=>$expected) {
     $filtered = $list->page(1,$w,['q'=>'COCKPIT','signal'=>$signal]);
     repairAssert($filtered['total']===$expected,'Ampel count failed: '.$signal);
     foreach ($filtered['rows'] as $row) {

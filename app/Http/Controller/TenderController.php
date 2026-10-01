@@ -59,7 +59,10 @@ final class TenderController extends AbstractController
         $where = [];
         $params = [];
         if ($query !== '') {
-            $where[] = '(t.title LIKE :q_title OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number)';
+            $numberMatch = preg_match('/^#?\s*([0-9]{1,20})$/D', $query, $number) === 1;
+            $numberSql = $numberMatch ? ' OR t.id=:q_tender_id' : '';
+            if ($numberMatch) { $params[':q_tender_id'] = $number[1]; }
+            $where[] = '(t.title LIKE :q_title OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number'.$numberSql.')';
             $searchTerm = '%'.$query.'%';
             $params[':q_title'] = $searchTerm;
             $params[':q_customer'] = $searchTerm;

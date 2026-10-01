@@ -1,5 +1,77 @@
 # Mandantenverwaltung im Produktivbetrieb
 
+## Sysadmin-Sofortentscheidung bestätigt und lokal geprüft – 01.10.2026
+
+Nutzerentscheidung „Sysadmin darf alles“ festgehalten: Der aktive globale Sysadmin darf offene Angebotsfreigaben ohne Prüferzuordnung und unabhängig von 1 von X/X von X sofort freigeben oder ablehnen. Transaktionale Live-Prüfung, tatsächlicher Akteur und eigene Auditkennzeichnung; keine fremden Zustimmungen fingiert. Andere Rollen erhalten keine zusätzlichen Rechte. Vollständige lokale Workflowregression einschließlich PDF-Integrität, Archiv-/Benachrichtigungsrollback und Wiederholschutz bestanden. **Nicht bereitgestellt oder aktiviert; bestehende Oberflächen noch anzubinden.** Die konkrete Rückfrage ist erledigt.
+
+Regel in `AGENTS.md`; Nachweise und Paket: [Sysadmin-Freigabe](../_docs/mandantenfaehigkeit/angebotsfreigabe-sysadmin-2026-10-01.md).
+
+
+## Freigabeseite: Lesezugriff isoliert abgesichert – 01.10.2026
+
+Neuer lesender Freigabedienst mit Angebots- und `approval.view`-Recht, Live-Mandanten-/Objektprüfung auch für historische Einzelentscheidungen und Protokolle. Mandanten-Controller daran angebunden; keine historische Ergänzung oder Fachaktion beim Lesen. Synthetische MariaDB-, direkte Dispatch- und Bestandsstrukturtests bestanden, keine Oberflächenänderung. **Nur isoliert, nicht bereitgestellt/aktiviert.** Der äußere GET-Schutz `offers.edit` und die vollständige Bestandsansicht sind noch anzubinden. Nutzerentscheidung inzwischen geklärt: globale Sysadmin-Sofortentscheidung, siehe neuen Prüfstand oben.
+
+Paket: `/private/tmp/weconnect-offer-approval-read-f8nqz1qr/approval-read-reviewed.zip`. Details, Grenzen und Rückweg: [Prüfprotokoll](../_docs/mandantenfaehigkeit/angebotsfreigabe-lesezugriff-2026-10-01.md).
+
+
+## Angebotsliste: Freigaben und Statusmetadaten lokal angeschlossen – 01.10.2026
+
+In isolierter Kopie „Meine Freigaben“, Freigabedetails, Download-/Annahmezeitpunkte und die bestehenden Desktop-/Mobil-Freigabeaktionen wieder an die gemeinsame Angebotsliste angebunden. Aktuelle Mandanten-, Objekt- und Aktionsrechte werden berücksichtigt. MariaDB-/Renderregressionen sowie Desktop-/Mobilvergleich bestanden; fünf Bestandsausgaben bytegleich. Keine neue Gestaltung oder fachliche Ablaufänderung.
+
+**Nicht bereitgestellt, nicht aktiviert.** Drei Laufzeitdateien und drei Testdateien ausschließlich unter `/private/tmp/weconnect-offer-list-yg8gz05h`; keine Übernahme in den uploadfähigen Projektordner. Restliche ausgeblendete Listenfunktionen und die reduzierten Detail-/Freigabeseiten bleiben vor Aktivierung anzubinden. Direkter Freigabelesezugriff benötigt noch den konsistenten Abgleich der alten und neuen Rechteprüfung. Nachweise, Dateiumfang und Rückweg: [Prüfprotokoll](../_docs/mandantenfaehigkeit/angebotsliste-freigaben-2026-10-01.md).
+
+
+## Angebots-Rollenstandards produktiv inaktiv hinterlegt – 01.10.2026
+
+Am 01.10.2026 um 11:08:58 UTC wurde das isoliert geprüfte Paket über Plesk in `../private/offer-role-package-20261001-1105/` bereitgestellt und dort ausgeführt. Archiv-SHA-256 `2c95c8f9bb7f8363fa77d9d426dd0df371e1bfd2eae50d090b2e8e56095ba242`, vollständiges Paketmanifest und PHP-8.5-Syntax vor Ausführung bestätigt. Gemeinsame produktive Klassen `OfferActionCatalog`, `OfferRoleDraftCatalog` und `SysadminAccess` entsprachen dem lokalen Prüfsatz. Neue vollständige Vorschau war konfliktfrei und an den ausdrücklich übernommenen Snapshot gebunden.
+
+**Ergebnis:** Bestehende fünf Wenzel-Rollen erhielten fünf Datenstufen, 195 Aktionswerte und fünf Objektumfänge; Außendienst `all_read` (alle lesen, eigene bearbeiten). Angebots-Scope und Aktionsrichtlinie wurden jeweils mit `is_enabled=0` angelegt. Nachprüfung bestätigt null fehlende Werte, null Konflikte, beide Freigaben aus und `OfferReadMode::enabled()=false`. Zwölf lesende Resolverprüfungen für fünf Rollenvertreter und globalen Sysadmin bestätigen, dass diese neue Rechteauswertung weiterhin keinen Angebotszugriff freigibt. Das ändert nicht die bisherige operative Angebotsauswertung.
+
+Je fünf Datenstufen-, Aktions- und Umfangsaudits sowie ein Gesamtbeleg sind vorhanden: insgesamt 16. Aktueller globaler Sysadmin wurde vor und innerhalb der Transaktion geprüft; keine Hilfsmitgliedschaft oder zusätzliche Delegation angelegt. Private Vorher-/Nachhernachweise, eingefügte Schlüssel, Auditdaten und geprüftes Nachweismanifest: `../private/offer-role-standards-20261001-110858-c47180150f6b/`. Zusätzliche CLI-Ausgaben `preview.json`, `applied.json`, `production-check.json` im privaten Paketverzeichnis. Zusammengefasster Nachweis: `../_docs/mandantenfaehigkeit/rollenuebernahme-angebote-2026-10-01.json`.
+
+Der Installer fügt nur fehlende passende Vorgaben ein. Abweichende vorhandene Werte, veralteter Hash, fehlende Rolle oder aktivierte Angebotsfreigabe führen zum Abbruch. Alle beteiligten Tabellen müssen InnoDB verwenden; serialisierbare Transaktion, fünf Sekunden InnoDB-Sperrwartezeit, danach vorheriger Sitzungswert wiederhergestellt. Ein Audit-/Nachweisfehler vor Commit rollt alle Einfügungen zurück. Wiederholung mit aktuellem Hash meldet bei vollständigem Bestand `already_prepared`; kein zusätzlicher Audit. Nach einem Verbindungsabbruch immer zuerst den aktuellen Stand und `failure.json` prüfen; `committed=true` bedeutet, dass die Transaktion bereits abgeschlossen wurde.
+
+Neue geprüfte Klasse, CLI, gemeinsame Snapshot-Methode und Integrationstest nach erfolgreicher Ausführung bytegleich mit dem uploadfähigen Projektordner abgeglichen; zuvor parallele Änderungen ausgeschlossen. Dieser Abgleich kann spätere FTP-Projektuploads einschließen. Kein bestehender Controller, Workflow, UI, Layout, Versandpfad oder Aktivierungsflag durch dieses Paket geändert. Die produktive Ausführung verwendete ausschließlich das private Paket; keine Web-Laufzeitdatei wurde dafür ersetzt.
+
+### Wiederverwendbare Befehle
+
+```sh
+php tools/prepare-tenant-offer-role-standards.php --external-scope=all_read --json
+```
+
+Nur bei fehlenden bestätigten Werten: `--apply --actor=SYSADMIN_ID --expected-snapshot=GEPRUEFTER_SHA256 --evidence-parent=PRIVATER_PFAD` ergänzen. Akteur aktuell ermitteln; keine feste Benutzer-ID verwenden. Bei Ausführung aus einem privaten Paket zusätzlich `--project-root=PROJEKTPFAD` angeben. Das Nachweisverzeichnis muss außerhalb des tatsächlichen Projektverzeichnisses liegen. Keine automatische Ermittlung eines neuen Vorschau-Hashs im Übernahmebefehl; ein zwischenzeitlich geänderter Stand muss abbrechen. Der eigenständige `preview-tenant-offer-role-standards.php` bleibt rein lesend ohne Schreibmodus.
+
+**Rückweg:** Keine pauschale Datenbankwiederherstellung. Beide Freigaben ausgeschaltet lassen. Bestätigte Konfiguration vorzugsweise vorwärts korrigieren. Eine selektive Entfernung ausschließlich anhand `inserted-keys.json`, nach Prüfung aktueller Werte/Revisionen, späterer Audits und Verweise. Bestehende Rollen, Zuweisungen und Auditgeschichte erhalten.
+
+**Lokale Nachweise:** 195 inaktive Werte, exakte Audits/private Nachweise, neutraler Wiederholungsaufruf, Teilvervollständigung, Bestandserhalt, persönliche Ausnahmen, normale/gesperrte/entzogene Akteure, Aktivierungsrennen/veralteter Hash sowie vollständiger Rollback bei vier getrennten Auditfehlern. Bestehende Vorschau-Regression, PHP-Syntax und CLI-Argumentprüfungen bestanden. Keine neue visuelle oder operative Gesamtfreigabe. Nächster Schritt: Rechte an die vorhandenen Angebotswege anbinden und fachlich prüfen, ohne die reduzierte Pilotoberfläche zu aktivieren.
+
+## Angebots-Rollenstandards lesend vorbereiten – 01.10.2026
+
+`php tools/preview-tenant-offer-role-standards.php --external-scope=all_read --json` erstellt eine explizit lesende Momentaufnahme für Wenzel. `all_read` ist der bestätigte Außendienst-Startwert. Ohne Modus oder bei unbekannten Argumenten/`--apply` bricht das Werkzeug ab. Es enthält keinen Schreibpfad und benötigt weder Migration noch Aktivierung. HTTP-Aufruf ist vor dem Bootstrap gesperrt. Fehlende Tabellen bleiben ein Fehler; keine automatische Schemaanlage.
+
+Die Vorschau unterscheidet fehlende, passende und abweichende Werte; persönliche Ausnahmen und bestehende Rollenzuordnungen werden erhalten. Fünf bestehende Rollen mit 20 Zuordnungen sind produktiv bestätigt; vor der inzwischen abgeschlossenen inaktiven Übernahme fehlten 195 Aktionswerte, fünf Datenstufen und fünf Umfangsregeln sowie Scope/Aktionsrichtlinie für Angebote. Diese wurden bei der oben dokumentierten Übernahme ausgeschaltet angelegt. Alle sonstigen Mandanten-/Ausschreibungsfreigaben unverändert lassen. Keine Wiederholung der lokalen Pilot-Installer auf Produktion: diese aktivieren Rechte und enthalten synthetische Zuordnungen.
+
+Werkzeug und Integrationstest lokal isoliert geprüft und im Projekt hinterlegt; kein produktiver Lauf dieses neuen Tools und keine produktive Rechteänderung in diesem Arbeitspaket. Die Produktivaufnahme erfolgte mit separaten Nur-Lese-Abfragen. Details und Nachweisgrenzen in `../_docs/mandantenfaehigkeit/rollenmatrix-angebote-wenzel.md`. Rückweg des Werkzeugs: neue Klasse/CLI entfernen, keine Datenbereinigung erforderlich; es schreibt keine fachlichen Daten.
+
+
+
+## Angebots-Schema nach Sysadmin-Anpassung – produktiv bestätigt am 01.10.2026
+
+Der vollständige Vergleich erklärt die drei bisherigen Signaturmeldungen exakt: Ersteller, interne Versandakteure/Klärer und Freigabe-Benachrichtigungsakteure besaßen bereits den vorgesehenen globalen Benutzerbezug. Tatsächlich fehlte nur die entsprechende Anpassung von `tenant_offer_sent_notifications.actor_id`; gegen die richtige Prüfbasis waren zunächst 22/23 Tabellen passend.
+
+Nach ausdrücklicher Freigabe des konkreten Produktiveingriffs ausschließlich diesen Akteurs-Fremdschlüssel auf `users(id) ON DELETE RESTRICT` umgestellt und das geprüfte Manifest atomar veröffentlicht. Empfänger-, Angebots- und Versandnachweisbezüge bleiben mandantengebunden. Die betroffene Tabelle war vor und nach der Korrektur leer. Kein DML, keine Aktivierung, keine neue Mitgliedschaft/Berechtigung, keine Nachricht, keine Änderung an Workflow, Design oder Layout. Regulärer Serverbefehl `/opt/plesk/php/8.5/bin/php tools/check-tenant-offer-rollout.php`: **Schemastruktur kompatibel, 23/23 Tabellen passend**. `OfferReadMode::enabled()` weiterhin falsch.
+
+Sicherung vor DDL: `../private/offer-schema-366-20261001-101101-9aea52/` mit vorheriger Tabellendefinition, altem/neuem Manifest sowie Vorher-/Nachher-Prüfergebnis. Neues Manifest SHA-256 `fda475d4621c9150cbadf9ec64eda6e4bc9bd765fa6fe83c3bdab4ddb2f66701`. Privates CLI-Skript `../private/offer-schema-366-approved-20261001-1010.php`, SHA-256 `5cc1d4d29638ed7a0405bf7da89cee6a06cfebea55525791629bd1335a6febd4`. PHP-Syntax, Übertragungslänge und Prüfsumme vor Ausführung bestätigt. Fünf Sekunden Metadaten-Sperrwartezeit und Statementzeit; Fremdschlüsselprüfungen blieben eingeschaltet. Das an den alten Ausgangshash gebundene Skript nicht erneut ausführen.
+
+Isolierte MariaDB-Regression bestanden: historische Aufbaupakete unverändert, vollständige Migration 366, produktiver Teilstand, gezielte Einzelkorrektur, Wiederholung, Erhalt von Daten/Rechten/Betriebsfreigaben und Zurückweisung fremder Angebote, Versandnachweise und Empfänger. Zusätzliche Schema- und Zeichensatzabweichungen werden weiterhin erkannt. Geprüfte Prüfbasis, historische Vergleichssignaturen, Migrationsprüfsumme, Test und Paketdokumentation anschließend mit dem Projektordner abgeglichen; keine Anwendungsdateien geändert.
+
+Die automatische Prüfung hatte den Eingriff zunächst bis zur konkreten Freigabe abgewiesen; diese wurde vom Nutzer erteilt. Zwei abgebrochene Terminalübertragungen wurden vor erneutem Start lesend als unveränderter Ausgangsstand bestätigt. Anschließende Übertragung in kleinen Abschnitten als private Serverdatei und kontrollierte Ausführung erfolgreich. Keine offene Freigabe-/Sitzungssperre für diesen abgeschlossenen Schritt.
+
+Rückweg: keinen Datenbank-/Tabellen-Restore durchführen. Globale Akteursreferenz ist mit dem vorgesehenen Berechtigungsmodell kompatibel; eine Rückmigration auf Mitgliedschaft wäre erst nach Prüfung inzwischen entstandener Datensätze zulässig. Ein falsches Manifest vorwärts berichtigen. Kein rückwirklicher Eintrag für angeblich früher vollständig ausgeführte Migration 366 angelegt. Historische Übernahmetools nicht allein aufgrund des nun erfolgreichen Schemaabgleichs erneut starten; `offers.created_by` ist kein unveränderlicher Erstellerbeleg.
+
+**Nachweisgrenze:** Die 23 geprüften Tabellen sind strukturell passend, damit ist die Angebotsumstellung nicht insgesamt freigegeben. Angebotsrechte, bestehende effektive Zugriffe und operative Endabnahme bleiben eigene Aufgaben. Momentaufnahme des regulären Prüflaufs: 600 Erstellerzuordnungen, 474 Angebotszuordnungen, 48 interne Kontakte, 172 Ressourcen, 0 Ressourcenfreigaben, je 1 Mailprofil und Microsoft-Verbindung, 3 Nummernkreise, 0 neue Freigabedokumente/Versandnachweise. Bestandszähler können im Echtbetrieb parallel steigen; dieses DDL-Paket hat keine Erstellerzuordnungen geschrieben.
+
+
 Stand: 23.09.2026. Die bisherige Bindung der Verwaltung an `APP_ENV=local` entfällt. Migration 340 wurde laut Nutzer am 23.09.2026 produktiv eingespielt. Codebereitstellung und Konfigurationsschalter sind noch zu bestätigen. Migration 341 wurde laut Nutzer ebenfalls produktiv eingespielt und ergänzt die anfängliche Sysadmin-Zuordnung.
 
 ## Aktivierung
@@ -174,7 +246,7 @@ Rückweg: ausschließlich die beiden Aufrufer aus der vor Ort verifizierten Sich
 
 Historische Nachtragung getrennt behandeln: `offers.created_by` kann den heutigen Inhaber enthalten. Auf ausdrückliche Nutzerentscheidung nur eindeutige Anlage-/Versionsprotokolle verwenden. Für 605 ist das Versionsereignis 3068129 ein Beleg; zehn weitere Fälle bleiben ungeklärt. Weder `TenantOfferActorBootstrap` mit pauschaler `created_by`-Übernahme im laufenden Betrieb ausführen noch bestehende Ersteller überschreiben. Vor Nachtragung Datensatz/Mandant/Ereignis erneut unter Sperre prüfen, Wiederholung ohne Überschreiben erlauben und Sicherungs-/Änderungsnachweis führen. Die Nachtragung für 605 wurde am 01.10.2026 um 08:39 UTC gemäß eindeutigem Versionsereignis ausgeführt; Wiederholung meldet `already_present`, genau ein Auditnachweis vorhanden, Angebotsdatensatz unverändert. Die zehn übrigen Fälle bleiben offen.
 
-Status nach erneuter Anmeldung: Alle drei Produktivdateien entsprachen bereits den geprüften Ziel-Hashes; die Installervorschau brach sicher vor dem Dateiaustausch ab. Kein erneuter Austausch. Übertragungsweg vor dem Abgleich nicht belegt. PHP-8.5-Syntax, Autoload/Erstellertabelle und die Bestandsansichten Formular 599/Detail 608 bestätigt. Eine neue produktive Anlage/Kopie/Version wurde nicht als Test ausgelöst; ihr Laufzeitnachweis bleibt offen. Keine Aktivierung des Angebots-Mandantenpiloten, keine neue Freigabe oder Nachricht.
+Status nach erneuter Anmeldung: Alle drei Produktivdateien entsprachen bereits den geprüften Ziel-Hashes; die Installervorschau brach sicher vor dem Dateiaustausch ab. Kein erneuter Austausch. Nachträgliche Protokollprüfung belegt den Upload der drei Dateien über die VS-Code-Erweiterung SFTP am 01.10.2026 um 10:27:08/10:27:10 sowie mehrere Wiederholungen; der konkrete Auslöser bleibt offen. Details und Isolationsregel: `05-deployment-und-updates.md`, Abschnitt „Nachgewiesener VS-Code-Übertragungsweg“. PHP-8.5-Syntax, Autoload/Erstellertabelle und die Bestandsansichten Formular 599/Detail 608 bestätigt. Eine neue produktive Anlage/Kopie/Version wurde nicht als Test ausgelöst; ihr Laufzeitnachweis bleibt offen. Keine Aktivierung des Angebots-Mandantenpiloten, keine neue Freigabe oder Nachricht.
 
 Privat auf dem Server gesichert:
 

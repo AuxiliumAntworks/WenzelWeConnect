@@ -2,9 +2,8 @@
 use App\Admin\Ui;
 $url=static fn(string $path,array $extra=[]):string=>$path.'?'.http_build_query(['tenant'=>$tenant,'id'=>$id]+$extra);
 $backUrl=$url('/system/tenders/show');
-page_back_action($backUrl,'Zur Ausschreibung');
-page_start('Ausschreibungsablauf',(string)$row['title']);
-$labels=['pending'=>'Freigabe ausstehend','approved'=>'Freigegeben','prepared'=>'Keine Freigabe nötig – bestätigt','rejected'=>'Abgelehnt','not_required'=>'Nicht mehr erforderlich','withdrawn'=>'Zur Bearbeitung geöffnet'];
+if(empty($embedded)){page_back_action($backUrl,'Zur Ausschreibung');page_start('Ausschreibungsablauf',(string)$row['title']);}
+$labels=['stopped'=>'Teilnahme beendet','pending'=>'Freigabe ausstehend','approved'=>'Freigegeben','prepared'=>'Keine Freigabe nötig – bestätigt','rejected'=>'Abgelehnt','not_required'=>'Nicht mehr erforderlich','withdrawn'=>'Zur Bearbeitung geöffnet'];
 $hidden=static function(array $fields):void { echo csrf_field(); foreach($fields as $name=>$value)echo '<input type="hidden" name="'.e($name).'" value="'.e($value).'">'; };
 $documentGroups=['original'=>[],'working'=>[],'final'=>[]];
 foreach($workflowDocuments??[] as $document)if(isset($documentGroups[$document['document_group']])&&empty($document['successor_id']))$documentGroups[$document['document_group']][]=$document;
@@ -14,11 +13,14 @@ $activeStep=$resolved?7:($hasReviewDocuments?6:($documentGroups['original']?5:2)
 $steps=[1=>['Ausschreibung erfassen','file-edit','Erfasst'],2=>['Originaldokumente erfassen','file-text',$documentGroups['original']?'Erfasst':'Offen'],3=>['Preisanfragen an Disponenten','users','Optional'],4=>['Bearbeitete Dokumente erfassen','file-edit',$documentGroups['working']?'Erfasst · optional':'Optional'],5=>['Ergebnisdokumente erfassen','copy',$documentGroups['final']?'Erfasst':'Offen'],6=>['Freigabe der Ausschreibung','check',$round?($labels[$round['status']]??'Offen'):($hasReviewDocuments?'Entscheidung erforderlich':'Nach Dokumenterfassung')],7=>['Dokumente absenden oder im Portal hochladen','upload',$submission?'Abgabe dokumentiert':($resolved?'Bereit':'Nach Klärung der Freigabe')]];
 $asset=static fn(string $name):string=>substr(hash_file('sha256',dirname(__DIR__,3).'/public/assets/admin/'.$name),0,12);
 ?>
+<?php if(isset($originalsAvailable)&&!$originalsAvailable): ?><?= Ui::alert(\App\Tenancy\TenantTenderRequests::ORIGINALS_REQUIRED,'warning') ?><?php endif; ?>
+
 <link rel="stylesheet" href="/assets/admin/tender-approval.css?v=<?= e($asset('tender-approval.css')) ?>">
 <div class="wc-stack wc-stack--vertical" data-tender-guided-workflow>
-<p><?= e($customer['name']) ?> · <?= e($workflow['status']??'') ?>. Folgen Sie den Schritten; Preisanfragen und bearbeitete Dokumente können Sie überspringen.</p>
-<?php foreach($steps as $number=>[$title,$icon,$status]): ?>
-<details class="wc-accordion" id="tender-step-<?= $number ?>" data-tender-step="<?= $number ?>" <?= $number===$activeStep?'open':'' ?>>
+<?php if(empty($embedded)): ?><p><?= e($customer['name']) ?> · <?= e($workflow['status']??'') ?>. Folgen Sie den Schritten; Preisanfragen und bearbeitete Dokumente können Sie überspringen.</p><?php endif; ?>
+<?php if(!empty($readiness['blockers'])): ?><div class="uk-alert-warning" role="status"><strong>Voraussetzungen der Freigabe</strong><ul><?php foreach($readiness['blockers'] as $blocker): ?><li><?= e($blocker) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+<?php foreach($steps as $number=>[$title,$icon,$status]): if(!empty($embedded)&&$number!==$guideStep)continue; ?>
+<details class="wc-accordion" id="tender-step-<?= $number ?>" data-tender-step="<?= $number ?>" <?= !empty($embedded)||$number===$activeStep?'open':'' ?>>
 <summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="icon: <?= e($icon) ?>" aria-hidden="true"></span><span class="wc-accordion__title"><?= $number ?>. <?= e($title) ?><small class="w-tender-step-status"><?= e($status) ?></small></span><span class="wc-accordion__chevron" uk-icon="icon: chevron-down" aria-hidden="true"></span></summary>
 <div class="wc-accordion__body wc-stack wc-stack--vertical">
 <?php if($number===1): ?>
@@ -37,7 +39,7 @@ $asset=static fn(string $name):string=>substr(hash_file('sha256',dirname(__DIR__
 <p>Fordern Sie eine Freigabe an oder bestätigen Sie selbst, dass Sie keine Freigabe einholen.</p>
 <?php if(empty($documentGroups['final'])): ?><p role="status">Die Auswahl ist bereits möglich. Erfassen Sie vor dem Bestätigen oder Anfordern die Ergebnisdokumente in Schritt 5.</p><?php endif; ?>
 <div class="wc-form-grid"><label class="wc-field"><span class="wc-field__label">Freigabeentscheidung</span><select class="wc-select" data-approval-choice aria-controls="tender-confirm-no-approval tender-request-approval"><option value="request" <?= !empty($approvalRequired)?'selected':'' ?>>Freigabe einholen</option><option value="none" <?= empty($approvalRequired)?'selected':'' ?>>Keine Freigabe nötig</option></select><span class="wc-field__help">Die Vorauswahl folgt Ihrer Benutzer- und Rolleneinstellung. Sie können sie für diese Ausschreibung ändern.</span></label></div>
-<form method="post" id="tender-confirm-no-approval" data-tender-confirm-no-approval class="wc-stack wc-stack--vertical">
+<form method="post" action="<?= e($url('/system/tenders/approval-workflow',['guide'=>!empty($embedded)?$guideStep:0])) ?>" id="tender-confirm-no-approval" data-tender-confirm-no-approval class="wc-stack wc-stack--vertical">
 <?php $hidden($forms['confirm_no_approval']); ?>
 <label><input class="uk-checkbox" type="checkbox" name="confirm_no_approval" value="1" required> Ich bestätige, dass ich für diese Ausschreibung keine Freigabe einhole.</label>
 <div class="wc-actions"><button type="submit" class="wc-button wc-button--primary">Ohne Freigabe fortfahren</button></div>
@@ -50,7 +52,7 @@ $asset=static fn(string $name):string=>substr(hash_file('sha256',dirname(__DIR__
 <?php elseif($number===7): ?>
 <?php if($resolved): ?>
 <p><?= $round['status']==='prepared'?'Sie haben bestätigt, dass Sie keine Freigabe einholen.':'Die interne Freigabe liegt vor.' ?> Die Ergebnisdokumente stehen für die Abgabe bereit.</p>
-<div class="wc-actions"><?= Ui::button('Ergebnisdokumente herunterladen',$url('/system/tenders/approval-package',['round'=>(int)$round['id']]),'secondary','download') ?><?= Ui::button('Per E-Mail absenden',$url('/system/tenders/delivery'),'primary','mail') ?><?= Ui::button('Kundenlinks',$url('/system/tenders/public-links'),'secondary','link') ?><?php if(!empty($portalUrl)&&filter_var($portalUrl,FILTER_VALIDATE_URL)&&in_array(strtolower(parse_url($portalUrl,PHP_URL_SCHEME)??''),['http','https'],true)): ?><?= Ui::button('Portal öffnen',$portalUrl,'secondary','link',['target'=>'_blank','rel'=>'noopener noreferrer']) ?><?php endif; ?></div>
+<div class="wc-actions"><?= Ui::button('Ergebnisdokumente herunterladen',$url('/system/tenders/approval-package',['round'=>(int)$round['id']]),'secondary','download') ?><?= Ui::button('Per E-Mail absenden',!empty($embedded)?'#tender-guide-delivery':$url('/system/tenders/delivery'),'primary','mail') ?><?= Ui::button('Kundenlinks',!empty($embedded)?'#tender-guide-links':$url('/system/tenders/public-links'),'secondary','link') ?><?php if(!empty($portalUrl)&&filter_var($portalUrl,FILTER_VALIDATE_URL)&&in_array(strtolower(parse_url($portalUrl,PHP_URL_SCHEME)??''),['http','https'],true)): ?><?= Ui::button('Portal öffnen',$portalUrl,'secondary','link',['target'=>'_blank','rel'=>'noopener noreferrer']) ?><?php endif; ?></div>
 <p>Für die Portalabgabe laden Sie das Ergebnispaket herunter, laden die Dokumente im Kundenportal hoch und dokumentieren anschließend die Abgabe.</p>
 <?php require __DIR__.'/tender-workflow-submission.php'; ?>
 <?php else: ?><p>Versand und Portalabgabe werden sichtbar, sobald die Freigabe geklärt ist.</p><?php endif; ?>
@@ -61,7 +63,8 @@ $asset=static fn(string $name):string=>substr(hash_file('sha256',dirname(__DIR__
 <details class="wc-accordion" data-tender-workflow-details><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="icon: history" aria-hidden="true"></span><span class="wc-accordion__title">Status, Kundenrunden und Verlauf</span><span class="wc-accordion__chevron" uk-icon="icon: chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body wc-stack wc-stack--vertical">
 <?php require __DIR__.'/tender-workflow-summary.php'; ?>
 <?php require __DIR__.'/tender-approval-history.php'; ?>
+<?php require __DIR__.'/tender-participation-evidence.php'; ?>
 </div></details>
 </div>
 <script src="/assets/admin/tender-approval.js?v=<?= e($asset('tender-approval.js')) ?>" defer></script>
-<?php page_end(); ?>
+<?php if(empty($embedded))page_end(); ?>

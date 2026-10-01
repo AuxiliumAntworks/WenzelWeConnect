@@ -35,6 +35,8 @@ final class TenantTenderApproval
         $s=$this->pdo->prepare('SELECT d.user_id,d.status,d.note,d.decided_at,u.name FROM tenant_tender_approval_decisions d LEFT JOIN users u ON u.id=d.user_id WHERE d.approval_id=? ORDER BY d.user_id');$s->execute([$round['id']]);$round['decisions']=$s->fetchAll(PDO::FETCH_ASSOC);
         $reopened=(new TenantTenderReopen($this->pdo,$this->root))->record($tenant,$tender,(int)$round['id']);
         if($reopened){$round['status']='withdrawn';$round['reopened']=$reopened;}
+        $stopped=(new TenantTenderParticipation($this->pdo))->record($tenant,$tender,(int)$round['id']);
+        if($stopped){$round['status']='stopped';$round['stopped']=$stopped;}
         return $round;
     }
     public function version(int $actor,int $tenant,int $tender): string
@@ -82,7 +84,7 @@ final class TenantTenderApproval
             $s=$this->pdo->prepare('SELECT id,payload_hash FROM tenant_tender_approvals WHERE tenant_id=? AND requested_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$prior=$s->fetch(PDO::FETCH_ASSOC);
             if($prior){if(!hash_equals($prior['payload_hash'],$payload))throw new PermissionConflict('Formular bereits anders verwendet.');$this->pdo->commit();return (int)$prior['id'];}
             if(!hash_equals($this->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Freigabestand geändert. Bitte neu laden.');
-            $latest=$this->current($actor,$tenant,$tender);if($latest&&!in_array($latest['status'],['rejected','withdrawn'],true))throw new DomainException('Eine laufende oder erteilte Freigabe ist bereits vorhanden.');
+            $latest=$this->current($actor,$tenant,$tender);if($latest&&!in_array($latest['status'],['rejected','withdrawn','stopped'],true))throw new DomainException('Eine laufende oder erteilte Freigabe ist bereits vorhanden.');
             $check=(new TenantTenderApprovalReadiness($this->pdo,$this->root))->inspect($actor,$tenant,$tender);if(!$check['ready'])throw new DomainException(implode(' ',$check['blockers']));
             $snapshot=$this->snapshot($actor,$tenant,$tender);
             $s=$this->pdo->prepare("INSERT INTO tenant_tender_approvals(tenant_id,tender_id,requested_by,request_key,payload_hash,mode,status,previous_status,snapshot_hash,document_manifest) VALUES(?,?,?,?,?,?,'pending',?,?,?)");$s->execute([$tenant,$tender,$actor,$key,$payload,$mode,$row['status_code'],$snapshot['hash'],json_encode($snapshot['manifest'],JSON_THROW_ON_ERROR)]);
@@ -112,7 +114,7 @@ final class TenantTenderApproval
         try{
             $documents=new TenantTenderDocuments($this->pdo,$this->root);$parent=$documents->authorize($actor,$tenant,$tender);
             $s=$this->pdo->prepare('SELECT id,status,snapshot_hash,document_manifest FROM tenant_tender_approvals WHERE tenant_id=? AND tender_id=? ORDER BY id DESC LIMIT 1');$s->execute([$tenant,$tender]);$round=$s->fetch(PDO::FETCH_ASSOC);
-            if(!$round||(int)$round['id']!==$roundId||!in_array($round['status'],$reviewed?['approved']:['approved','prepared'],true)||(new TenantTenderReopen($this->pdo,$this->root))->record($tenant,$tender,$roundId)||!in_array($parent['status_code'],['approval','submitted','won','lost'],true))throw new DomainException('Dieser Dokumentstand ist nicht als aktuelles Ergebnispaket verfügbar.');
+            if(!$round||(int)$round['id']!==$roundId||!in_array($round['status'],$reviewed?['approved']:['approved','prepared'],true)||(new TenantTenderReopen($this->pdo,$this->root))->record($tenant,$tender,$roundId)||(new TenantTenderParticipation($this->pdo))->record($tenant,$tender,$roundId)||!in_array($parent['status_code'],['approval','submitted','won','lost'],true))throw new DomainException('Dieser Dokumentstand ist nicht als aktuelles Ergebnispaket verfügbar.');
             $snapshot=$this->snapshot($actor,$tenant,$tender);
             if(!$this->matchesSnapshot($round['snapshot_hash'],$snapshot)||$round['document_manifest']!==json_encode($snapshot['manifest'],JSON_THROW_ON_ERROR))throw new PermissionConflict('Der freigegebene Stand wurde verändert. Kein Paketdownload möglich.');
             $file=$documents->groupDownload($actor,$tenant,$tender,'final');
@@ -152,7 +154,7 @@ final class TenantTenderApproval
             if($prior){if($prior['mode']!=='none'||!hash_equals($prior['payload_hash'],$payload))throw new PermissionConflict('Bestätigung bereits anders verwendet.');$this->pdo->commit();return (int)$prior['id'];}
             if(!hash_equals($this->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Dokumentstand geändert. Bitte neu laden.');
             $round=$this->current($actor,$tenant,$tender);
-            if($round&&!in_array($round['status'],['withdrawn','rejected'],true))throw new DomainException('Eine begonnene Freigabe muss zuerst geklärt oder zur Bearbeitung geöffnet werden.');
+            if($round&&!in_array($round['status'],['withdrawn','rejected','stopped'],true))throw new DomainException('Eine begonnene Freigabe muss zuerst geklärt oder zur Bearbeitung geöffnet werden.');
             $check=(new TenantTenderApprovalReadiness($this->pdo,$this->root))->inspect($actor,$tenant,$tender);
             if(!$check['ready'])throw new DomainException(implode(' ',$check['blockers']));
             $policy=(new \App\Services\ApprovalRequirementService($this->pdo))->required($actor,'tenders',$tenant);

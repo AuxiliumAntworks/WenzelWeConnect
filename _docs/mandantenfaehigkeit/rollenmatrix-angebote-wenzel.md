@@ -1,5 +1,41 @@
 # Wenzel: Rollen-Funktions-Matrix Angebote
 
+## Rollenstandards produktiv inaktiv hinterlegt – 01.10.2026
+
+Die bestätigten Standards wurden am 01.10.2026 um 11:08:58 UTC vollständig in die fünf bestehenden Wenzel-Rollen übernommen: **195 Aktionswerte, fünf Datenstufen und fünf Objektumfänge**. Außendienst `all_read`: alle lesen, eigene bearbeiten. Beide Angebotsfreigaben mit `is_enabled=0`, Angebots-Pilot weiterhin aus. Null fehlende Werte und null Konflikte nach Commit; 16 Auditbelege vorhanden. Zwölf produktive Nur-Lese-Prüfungen bestätigen die weiterhin inaktive neue Rechteauswertung für fünf Rollenvertreter und globalen Sysadmin.
+
+Geprüftes Paket privat übertragen, Manifest/Syntax und gemeinsame Produktivklassen abgeglichen, frischen Vorschau-Hash ausdrücklich übernommen. Strenge atomare Protokollierung und private Vorher-/Nachhernachweise unter `../private/offer-role-standards-20261001-110858-c47180150f6b/`; Paket unter `../private/offer-role-package-20261001-1105/`. Nachweismanifest stimmt. Neue geprüfte PHP-/Testdateien anschließend mit dem Projektordner abgeglichen. Keine Änderung operativer Angebotsdaten, bestehender Controller, Oberflächen, Workflows oder Versandpfade. Keine neue aktive Berechtigung durch dieses Paket.
+
+**Nächster Schritt:** Bestätigte Rechte in die bestehenden Angebotswege einbinden und dort fachlich abnehmen; keine Aktivierung der reduzierten Pilotoberfläche. Die inaktive Konfiguration ist abgeschlossen, die operative Angebotsumstellung insgesamt bleibt offen. Befehle, Sicherung und Rückweg im Betriebshandbuch unter „Angebots-Rollenstandards produktiv inaktiv hinterlegt“. Detailnachweis: `rollenuebernahme-angebote-2026-10-01.json` im Mandantenfähigkeitsordner.
+
+## Abgleich 01.10.2026 – bestätigte Standards für bestehende Rollen
+
+Produktiv ausschließlich lesend erhoben, ohne Namen/E-Mail-Adressen auszugeben. Die fünf Wenzel-Mandantenrollen existieren bereits: Administrator 6, Innendienst 4, Außendienst 2, Lesend 1, Disponent 7 Zuordnungen. Insgesamt 20 Benutzer, davon 19 aktiv und 1 deaktiviert. Die deaktivierte Person behält ihre dokumentierte Rolle, erhält dadurch aber keinen aktiven Zugriff. Keine Rollen oder Benutzerzuordnungen erneut anlegen.
+
+Die globalen Mehrfachrollen wurden ebenfalls verglichen: sieben reine Disponenten; ein Disponent/Außendienst/Superadmin und ein Disponent/Superadmin jeweils der Mandantenrolle Administrator zugeordnet; ein Disponent/Innendienst der Rolle Innendienst; zwei reine Außendienst; zwei aktive reine Innendienst; drei reine Superadmins und ein Sysadmin jeweils Administrator; ein Leser; ein deaktivierter Innendienst. Der globale Sysadmin erhält seinen Vollzugriff weiterhin aus `SysadminAccess`, nicht aus einer künstlichen Mitgliedschaft oder einem Hilfsgrant. Superadmin erhält keine neue globale Mandantenautorität; seine bestehenden Wenzel-Rollenzuordnungen bleiben erhalten.
+
+Der Nutzer hat den produktiven Startwert ausdrücklich festgelegt: **Außendienst: alle Wenzel-Angebote lesen, nur eigene bearbeiten (`all_read`)**. Eigen bleibt Ersteller ODER ausdrückliche Außendienstzuordnung. Diese Auswahl ist ein bestätigter Vorbereitungswert, noch keine Aktivierung; später über die bestehende Einstellung änderbar.
+
+| Bestehende Mandantenrolle | Erlaubte Standardaktionen von 39 | Datenstufe | Objektumfang |
+| --- | ---: | ---: | --- |
+| Administrator | 39 | 3 | Alle lesen/bearbeiten |
+| Innendienst | 34 | 3 | Alle lesen/bearbeiten |
+| Außendienst | 29 | 3 | Alle lesen, nur eigene bearbeiten |
+| Lesender Zugriff | 5 | 2 | Alle lesen; Aktionsmatrix bleibt maßgeblich |
+| Disponent | 6 | 3 | Alle lesen/bearbeiten; Aktionsmatrix bleibt maßgeblich |
+
+**Unterschiede zum bestehenden Sammelrecht:** Der Disponent besitzt produktiv weiterhin `offers.mail`, erhält im bestätigten Standard aber nur internen Versand. Innendienst behält reguläre Bearbeitung und Versand, verliert im Standard insbesondere Wiederherstellen, Entsperren, Sammelzuordnung, Kooperationslöschung und Auswertungsexport. Für Außendienst sind zusätzlich Papierkorb, Dokumententfernung, Auswertungen und Kooperationserstellung gesperrt. Lesend darf PDF öffnen, aber nicht die gesonderten Download-, Linkoffenlegungs- oder Änderungsaktionen verwenden. PDF-Öffnen ist technisch kein Kopierschutz. Bestehende Prüferzuständigkeit und fachliche Freigabe-/Versandbedingungen bleiben gesondert wirksam. Diese Unterschiede sind die bereits bestätigten Standards, keine neu erfundenen Einschränkungen.
+
+**Ausgangsstand vor der oben dokumentierten Übernahme:** Produktiv fehlten der Angebots-Scope, die Angebots-Aktionsrichtlinie, fünf Datenstufen, 195 Aktionswerte und fünf Objektumfangsregeln vollständig. Keine persönlichen Angebots-Daten-/Aktionsausnahmen vorhanden. Die Vorbereitung darf diese Werte später nur mit ausgeschaltetem Scope und ausgeschalteter Aktionsrichtlinie anlegen; sie darf weder Benutzer/Rollen kopieren noch bestehende abweichende Werte überschreiben. Ausschreibungsrechte und sonstige Bereiche bleiben unberührt. Der aktive Arbeitsbereich für Ausschreibungen ist keine Angebotsaktivierung.
+
+Neues wiederholbares Nur-Lese-Werkzeug: `php tools/preview-tenant-offer-role-standards.php --external-scope=all_read --json`. Es zeigt die vollständige 195er-Matrix mit Ist-/Sollwerten, bestehende Rollenkombinationen ohne personenbezogene Kontaktdaten, persönliche Ausnahmen, Konflikte und fehlende Werte. Es hat keinen Schreibmodus; `--apply` wird abgewiesen. Seine globale Permission-Liste zeigt gespeicherte Werte, keine vollständige effektive Objektberechtigung. Sonderrechte außerhalb der 39 Aktionen – beispielsweise Vertriebspotential-Felder – bleiben gesondert und dürfen nicht aus der Matrix entfernt oder automatisch umverteilt werden.
+
+Lokal isoliert bestanden: neue Vorschau-Regression (Nur-Lese-/Datenbestandserhalt, 195 Standards, fehlende/bestehende Werte, Konflikte, persönliche Ausnahmen, Mehrfachrollen und deaktivierte Gates), bestehende Umfangsregression (drei Modi, beide Eigen-Kriterien, persönliche Sperren, Mandantengrenzen und Entzug) sowie globale Sysadmin-Regression (fehlende Mitgliedschaft/Grants, alle Aktionen, technische Gates, Kontosperre, Rollenentzug und gewählte Rollenansicht). Das Werkzeug ist im Projekt hinterlegt; sein produktiver CLI-Lauf ist hier noch nicht erfolgt. Der Produktivbefund beruht auf separaten lesenden Abfragen.
+
+**Fortschritt:** Die inaktive, auditierte Übernahme ist inzwischen wie oben dokumentiert erledigt. Nächster Schritt ist der Anschluss an die bestehenden operativen Wege; keine Aktivierung der reduzierten Pilotoberfläche. Vollständige Benutzer-/Objekt-/Fachpfadabnahme bleibt vor einer tatsächlichen Umschaltung erforderlich.
+
+
+
 > **Übergeordnete Festlegung vom 30.09.2026:** Aktive globale Sysadmins besitzen generell Vollzugriff ohne Mandantenmitgliedschaft, Einzelrechte oder Objektzuordnung. Frühere Aussagen dieses historischen Erhebungsstands über einen fehlenden Sysadmin-Bypass oder gesonderte Sysadmin-Delegation sind damit ersetzt. Technische Betriebsfreigaben und fachliche Bedingungen bleiben bestehen; Superadmin erhält keine zusätzliche Mandantenautorität. Siehe [globale Sysadmin-Regel](../../_manual/07-sicherheit-und-notfall.md#globale-sysadmin-regel).
 
 Stand: 17.09.2026 · **Aktionsstandards aller fünf Fachrollen bestätigt; lokale Auswertung implementiert, operative Durchsetzung noch offen.**

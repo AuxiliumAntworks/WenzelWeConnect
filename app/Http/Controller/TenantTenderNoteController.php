@@ -41,7 +41,8 @@ final class TenantTenderNoteController extends AbstractController
                 if($note['document_id']&&!in_array((int)$note['document_id'],array_map('intval',array_column($documents,'id')),true))$documents[]=['id'=>$note['document_id'],'original_name'=>'Bestehender Dokumentbezug','document_group'=>'original'];
                 $imageIds=$service->imageIds($actor,$tenant,$tenderId,$noteId);$bodyHtml=TenderNoteService::noteSanitizeHtml($note['body_html'],$imageIds);
                 $noteFields=self::fields($actor,$tenant,$revision,$tenderId,$noteId,TenantTenderNotes::version($note));
-                ob_start();\App\Views\TenderRenderer::renderNoteEdit(compact('noteId','note','tenderId','documents','imageIds','bodyHtml','noteFields'));return (string)ob_get_clean();
+                $noteReturnStep=isset($_GET['step'])?\App\Views\TenderGuide::selectedStep($_GET):null;
+                ob_start();\App\Views\TenderRenderer::renderNoteEdit(compact('noteId','note','tenderId','documents','imageIds','bodyHtml','noteFields','noteReturnStep'));return (string)ob_get_clean();
             }
             if(($_SERVER['REQUEST_METHOD']??'')!=='POST')throw new \InvalidArgumentException('POST erforderlich.');
             \csrf_check();
@@ -61,7 +62,8 @@ final class TenantTenderNoteController extends AbstractController
             $body=$_POST['body_html']??'';$status=$_POST['status_code']??'note';$images=$_POST['image_ids']??[];$document=$_POST['document_id']??'';
             if(!is_string($body)||!is_string($status)||!is_array($images)||!is_string($document)||($document!==''&&!ctype_digit($document)))throw new \InvalidArgumentException('Ungültige Notizfelder.');
             $service->save($actor,$tenant,$tender,$note,$signed['expected'],$signed['request'],$body,$status,(int)$document,$images,$action==='noteDelete');
-            $this->redirect('/system/tenders/show?id='.$tender.'&tab=notes&'.match($action){'noteDelete'=>'note_deleted','noteUpdate'=>'note_updated',default=>'note_saved'}.'=1#tender-notes',303);
+            $returnStep=isset($_POST['step'])?'&step='.\App\Views\TenderGuide::selectedStep($_POST):'';
+            $this->redirect('/system/tenders/show?id='.$tender.'&tenant='.$tenant.$returnStep.'&tab=notes&'.match($action){'noteDelete'=>'note_deleted','noteUpdate'=>'note_updated',default=>'note_saved'}.'=1#tender-notes',303);
         }catch(\Throwable $error){
             $code=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:0));if(!$code)throw $error;
             http_response_code($code);return $json?json_encode(['ok'=>false,'error'=>$error->getMessage()],JSON_THROW_ON_ERROR):\e($error->getMessage());

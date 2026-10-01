@@ -123,6 +123,8 @@ final class TenderRepository
         if ($counts['open_requests']>0 && $ts && $ts <= $now + 2*86400) { return ['red','Offene Preisanfragen vor Frist']; }
         if ($ts && $ts <= $now + 5*86400) { return ['yellow','Frist nähert sich']; }
         if ($counts['open_requests']>0) { return ['yellow','Offene Preisanfragen']; }
+        if ($status === 'draft') { return ['neutral','Entwurf']; }
+        if (!$ts) { return ['neutral','Keine Abgabefrist']; }
         return ['green','Im Zeitplan'];
     }
 

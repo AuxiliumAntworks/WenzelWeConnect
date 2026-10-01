@@ -442,6 +442,16 @@ use App\Admin\Ui;
             <nav class="wc-tabs" aria-label="Beispiel Registerkarten"><a class="wc-tabs__item is-active" href="#" aria-current="page"><span uk-icon="comment"></span> Leads</a><a class="wc-tabs__item" href="#"><span uk-icon="file-text"></span> Angebote</a><a class="wc-tabs__item" href="#"><span uk-icon="location"></span> Adressen</a><a class="wc-tabs__item" href="#"><span uk-icon="database"></span> Stammdaten</a></nav>
         </section>
 
+        <section class="wc-card" id="workflow-reiter">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Nummerierte Ablaufschritte</h2><p class="wc-card__subtitle">Globale Erweiterung der Seitenreiter: Nummer, Bereich und fachlicher Status. Auf schmalen Ansichten horizontal scrollbar; der Inhalt bleibt einspaltig.</p></div></div>
+            <nav class="w-tabs-nav wc-workflow-nav" aria-label="Beispiel nummerierte Ablaufschritte">
+            <?php foreach(['Erfassung','Originale','Preisanfragen','Bearbeitung','Ergebnisse','Freigabe','Abgabe'] as $index=>$label): ?>
+                <a class="w-tab-button wc-workflow-nav__step" href="#workflow-reiter" <?= $index===0?'aria-current="step"':'' ?>><span class="wc-workflow-nav__text"><strong><?= $index+1 ?>. <?= e($label) ?></strong><small><?= $index===0?'Erfasst':(in_array($index,[2,3],true)?'Optional':'Offen') ?></small></span></a>
+            <?php endforeach; ?>
+            </nav>
+            <p class="wc-field__help">Formulare mit zusammengesetzter Livesuche verwenden neutrale Feld-Wrapper im wc-form-grid--pickers, damit Eingabekanten und Labels fluchten. Native Links mit aria-current="step". Der Reiterwechsel verändert keinen Geschäftsstatus. Fehlende Voraussetzungen stehen beim jeweiligen Bereich; ungespeicherte Formulare werden vor dem Verlassen geschützt.</p>
+        </section>
+
         <section class="wc-card">
             <div class="wc-card__header"><div><h2 class="wc-card__title">Tabellen</h2><p class="wc-card__subtitle">Aktionen rechts, Status als Badge und gleichbleibende Abstände.</p></div><?= Ui::button('Neu anlegen', '', 'primary', 'plus') ?></div>
             <div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Unternehmen</th><th>Ansprechpartner</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>

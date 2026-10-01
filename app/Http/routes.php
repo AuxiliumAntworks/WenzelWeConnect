@@ -784,6 +784,8 @@ $router->get('/tender/package', [\App\Http\Controller\TenantTenderPublicLinkCont
 $router->post('/tender/package-access', [\App\Http\Controller\TenantTenderPublicLinkController::class,'access'], Router::PUBLIC, true);
 $router->get('/tender/package-download', [\App\Http\Controller\TenantTenderPublicLinkController::class,'download'], Router::PUBLIC, true);
 $router->get('/system/tenders/approvals', [\App\Http\Controller\TenantTenderApprovalInboxController::class,'index'], 'tenders.view', true);
+$router->post('/system/tenders/participation', [\App\Http\Controller\TenantTenderParticipationController::class,'change'], 'tenders.edit', true);
+$router->post('/system/tenders/status', [\App\Http\Controller\TenantTenderStatusController::class,'change'], 'tenders.edit', true);
 $router->get('/system/tenders/approval-workflow', [\App\Http\Controller\TenantTenderApprovalController::class,'index'], 'tenders.view', true);
 $router->post('/system/tenders/approval-workflow', [\App\Http\Controller\TenantTenderApprovalController::class,'index'], 'tenders.view', true);
 $router->get('/system/tenders/approval-check', [\App\Http\Controller\TenantTenderApprovalCheckController::class,'index'], 'tenders.view', true);

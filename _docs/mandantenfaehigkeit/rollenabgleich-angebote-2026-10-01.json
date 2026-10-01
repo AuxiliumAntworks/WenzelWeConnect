@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-01",
+  "source": "Production Plesk SSH, explicit read-only transactions with rollback; synthetic local regressions separately",
+  "tenant_code": "wenzel",
+  "tenant_id": 1,
+  "confirmed_external_start": "all_read",
+  "operative_offer_pilot_enabled": false,
+  "role_assignments": {
+    "admin": 6,
+    "sales_internal": 4,
+    "sales_external": 2,
+    "viewer": 1,
+    "disponent": 7
+  },
+  "assigned_account_status": {
+    "active": 19,
+    "disabled": 1
+  },
+  "missing_preparation": {
+    "scope_disabled_row": 1,
+    "action_policy_disabled_row": 1,
+    "role_data_levels": 5,
+    "role_action_values": 195,
+    "role_object_scopes": 5
+  },
+  "existing_offer_personal_overrides": {
+    "data": 0,
+    "actions": 0
+  },
+  "target_allowed_actions": {
+    "admin": 39,
+    "sales_internal": 34,
+    "sales_external": 29,
+    "viewer": 5,
+    "disponent": 6
+  },
+  "new_user_assignments_required_for_this_preparation": 0,
+  "new_roles_required_for_this_preparation": 0,
+  "writes_performed": 0,
+  "limits": [
+    "Stored global permission values are not complete effective per-object authorization.",
+    "Existing role combinations and global Sysadmin authority must be retained.",
+    "Read-only CLI tool locally verified; not executed on production in this step.",
+    "No production activation or standard grants applied."
+  ]
+}

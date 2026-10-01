@@ -6,8 +6,9 @@ use App\Core\Database;
 use App\Tenancy\{TenantTenderMode,TenantCustomerRelation,TenantTenderDelivery,TenantTenderApproval,TenantTenderSubmission,TenantTenderDocuments,TenantTenderWorkspace,PermissionFormContext,PermissionConflict};
 final class TenantTenderDeliveryController extends AbstractController
 {
-    public function index(): string
+    public function index(bool $embedded = false, int $guideStep = 6): string
     {
+        if($embedded&&($_SERVER['REQUEST_METHOD']??'GET')!=='GET')throw new \LogicException('Workflow fragments are read-only.');
         if(!TenantTenderMode::enabled()){http_response_code(404);return '';}
         header('Cache-Control: no-store');
         try{
@@ -16,6 +17,7 @@ final class TenantTenderDeliveryController extends AbstractController
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ungültige Ausschreibung.');
             $pdo=Database::pdo();$root=dirname(__DIR__,3);$service=new TenantTenderDelivery($pdo,$root);$approval=new TenantTenderApproval($pdo,$root);
             $row=(new TenantTenderDocuments($pdo,$root))->authorize($actor,$tenant,$id);$round=$approval->current($actor,$tenant,$id);$submission=(new TenantTenderSubmission($pdo,$root))->current($actor,$tenant,$id);
+            $originalsAvailable=\App\Tenancy\TenantTenderRequests::hasOriginalDocuments((new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id));
             $canAct=!Auth::isViewAsActive()&&!Auth::isImpersonating()&&Auth::can('tenders.edit');$canWrite=false;if($canAct)try{(new TenantTenderWorkspace($pdo))->requireWrite($actor,$tenant);$canWrite=true;}catch(\DomainException){}
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));$secret=$_SESSION['tenant_permission_form_key'];
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
@@ -24,21 +26,22 @@ final class TenantTenderDeliveryController extends AbstractController
                 if(($signed['type']??null)!=='tender_delivery'||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==$id||($signed['workspace']??null)!==$revision||!is_string($signed['request']??null))throw new \DomainException('Falscher Formularbezug.');
                 if(!$canWrite)throw new \DomainException('Kein Schreibrecht für diese Ausschreibung.');
                 if(($signed['operation']??null)==='send'&&is_int($signed['round']??null)&&is_string($signed['expected']??null)){
+                    (new \App\Tenancy\TenantTenderRequests($pdo))->requireOriginalDocuments($actor,$tenant,$id);
                     $contact=filter_var($_POST['recipient_contact_id']??null,FILTER_VALIDATE_INT);if(!$contact||$contact<1||!is_string($_POST['subject']??null)||!is_string($_POST['body']??null))throw new \InvalidArgumentException('Empfänger und Nachricht prüfen.');
                     $result=$service->send($actor,$tenant,$id,$signed['round'],$signed['expected'],$signed['request'],$contact,$_POST['subject'],$_POST['body']);
                 }elseif(in_array($signed['operation']??null,['confirmed_sent','confirmed_failed'],true)&&is_int($signed['delivery']??null)){
                     if(!is_string($_POST['reconciliation_reason']??null))throw new \InvalidArgumentException('Klärungsbegründung prüfen.');
                     $result=$service->reconcile($actor,$tenant,$id,$signed['delivery'],$signed['operation'],$_POST['reconciliation_reason'],$signed['request']);
                 }else throw new \DomainException('Ungültige Aktion.');
-                $this->redirect('/system/tenders/delivery?'.http_build_query(['tenant'=>$tenant,'id'=>$id,'result'=>$result]),303);
+                $this->redirect(\App\Views\TenderGuide::returnUrl('/system/tenders/delivery?'.http_build_query(['tenant'=>$tenant,'id'=>$id,'result'=>$result]),$_GET),303);
             }
             $deliveries=$service->history($actor,$tenant,$id);$recipients=[];$forms=[];$unresolved=(bool)array_filter($deliveries,static fn(array $delivery):bool=>in_array($delivery['status'],['sending','uncertain'],true));
             $submissionRound=$approval->submissionRound($actor,$tenant,$id);
-            if($canWrite&&!$submission&&$submissionRound!==null&&!$unresolved&&$service->allowed($actor,$tenant,$id)){
+            if($originalsAvailable&&$canWrite&&!$submission&&$submissionRound!==null&&!$unresolved&&$service->allowed($actor,$tenant,$id)){
                 $recipients=$service->recipients($actor,$tenant,$id);$forms['send']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_delivery','operation'=>'send','round'=>$submissionRound,'workspace'=>$revision,'expected'=>$approval->version($actor,$tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
             }
             if($canWrite&&$service->allowed($actor,$tenant,$id,'tenders.delivery.reconcile'))foreach($deliveries as $delivery)if(TenantTenderDelivery::reconcilable($delivery))foreach(['confirmed_sent','confirmed_failed'] as $operation)$forms['reconcile'][(int)$delivery['id']][$operation]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_delivery','operation'=>$operation,'delivery'=>(int)$delivery['id'],'workspace'=>$revision,'request'=>bin2hex(random_bytes(16))],$secret);
-            return $this->render('tenancy/tender-delivery',compact('tenant','id','row','round','submission','recipients','forms','deliveries'));
+            return $this->render('tenancy/tender-delivery',compact('originalsAvailable','embedded','guideStep','tenant','id','row','round','submission','recipients','forms','deliveries'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
 }

@@ -84,5 +84,11 @@
   "package": {
     "file": "offer_foundations_01_schema.sql",
     "sha256": "9e55028211146234251c9984997f1ed657e6a8f160fd0d4959f527bbfd9e827d"
+  },
+  "required_schema_migrations": {
+    "_database/migrations/366_global_sysadmin_actors.sql": {
+      "sha256": "29e4348281b68521270c1b815292376a3163339edc5095eaa5f0d2b240fa3d0c",
+      "apply_after": "foundation and workflow tables exist"
+    }
   }
 }

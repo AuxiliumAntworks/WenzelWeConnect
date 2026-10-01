@@ -12,8 +12,8 @@ $pdo = new PDO('sqlite::memory:');
 $pdo->exec('CREATE TABLE tenders(id INTEGER PRIMARY KEY,status_code TEXT,submission_deadline TEXT)');
 $pdo->exec('CREATE TABLE tender_price_requests(tender_id INTEGER,status_code TEXT)');
 $now=time();
-$cases=[['draft',-1,0],['draft',1,1],['draft',1,0],['draft',4,0],['draft',6,0],['draft',6,1],['draft',null,1],['draft',null,0],['won',-1,1],['lost',null,0],['custom_final',1,1],['draft',2,1],['draft',5,0]];
-$expected=['red'=>[],'yellow'=>[],'green'=>[],'grey'=>[]];
+$cases=[['draft',-1,0],['draft',1,1],['draft',1,0],['draft',4,0],['draft',6,0],['draft',6,1],['draft',null,1],['draft',null,0],['won',-1,1],['lost',null,0],['custom_final',1,1],['draft',2,1],['draft',5,0],['review',10,0],['review',null,0]];
+$expected=['red'=>[],'yellow'=>[],'green'=>[],'neutral'=>[],'grey'=>[]];
 foreach ($cases as $index=>[$status,$days,$open]) {
     $id=$index+1;
     $deadline=$days===null?null:date('Y-m-d H:i:s',$now+$days*86400);
@@ -22,6 +22,7 @@ foreach ($cases as $index=>[$status,$days,$open]) {
     $row=['status_code'=>$status,'submission_deadline'=>$deadline];
     $expected[TenderRepository::ampel($row,['open_requests'=>$open])[0]][]=$id;
 }
+if ($expected['neutral'] !== [5,8,15] || $expected['green'] !== [14]) throw new RuntimeException('Draft or missing deadline is still green');
 foreach (Filter::LABELS as $value=>$label) {
     $filter=Filter::filter($value,$now);
     $stmt=$pdo->prepare('SELECT t.id FROM tenders t WHERE '.$filter['sql'].' ORDER BY t.id');

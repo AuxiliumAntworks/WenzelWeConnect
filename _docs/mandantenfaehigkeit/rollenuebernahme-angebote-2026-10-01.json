@@ -1,0 +1,44 @@
+{
+  "observed_via": "Plesk SSH terminal; private package CLI and separate read-only post-checks",
+  "executed_utc": "2026-10-01 11:08:58",
+  "mode": "prepared_inactive",
+  "tenant_id": 1,
+  "external_scope": "all_read",
+  "inserted": {
+    "scopes": 1,
+    "policies": 1,
+    "data_levels": 5,
+    "action_values": 195,
+    "object_scopes": 5
+  },
+  "activation": {
+    "offer_scope_enabled": 0,
+    "offer_action_policy_enabled": 0,
+    "offer_read_mode": false
+  },
+  "missing": {
+    "roles": 0,
+    "data_levels": 0,
+    "action_values": 0,
+    "object_scopes": 0
+  },
+  "conflicts": [],
+  "audit_counts": {
+    "tenant_permission_audit": 5,
+    "tenant_action_permission_audit": 5,
+    "tenant_offer_scope_audit": 5,
+    "audit_logs": 1
+  },
+  "inactive_resolver_checks": 12,
+  "evidence_manifest": "OK",
+  "archive_sha256": "2c95c8f9bb7f8363fa77d9d426dd0df371e1bfd2eae50d090b2e8e56095ba242",
+  "snapshot_before": "afbaeb7132cc7a0b2bd1f971c066361c65e2db1d70622a66219dcad49fa6183f",
+  "snapshot_after": "04a33564b20e1426abb8024cf25820a5459ff3399659b27452b844e51e24fcfc",
+  "private_package": "../private/offer-role-package-20261001-1105/",
+  "private_evidence": "../private/offer-role-standards-20261001-110858-c47180150f6b/",
+  "limits": [
+    "No operational offer paths enabled or changed by this package.",
+    "UI, workflow, PDF and mail acceptance remains a separate task.",
+    "Runtime code executed from private package; no replacement of web application files by this operation."
+  ]
+}

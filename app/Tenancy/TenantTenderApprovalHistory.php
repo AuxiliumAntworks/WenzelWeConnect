@@ -26,6 +26,8 @@ final class TenantTenderApprovalHistory
                     $row['decisions']=$decisions[(int)$row['id']]??[];
                     $reopened=(new TenantTenderReopen($this->pdo,$this->root))->record($tenant,$tender,(int)$row['id']);
                     if($reopened){$row['status']='withdrawn';$row['reopened']=$reopened;}
+        $stopped=(new TenantTenderParticipation($this->pdo))->record($tenant,$tender,(int)$row['id']);
+        if($stopped){$row['status']='stopped';$row['stopped']=$stopped;}
                 }unset($row);
             }
             if($ownsTransaction)$this->pdo->commit();

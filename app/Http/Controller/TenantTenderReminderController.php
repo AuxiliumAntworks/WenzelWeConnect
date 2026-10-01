@@ -22,7 +22,8 @@ final class TenantTenderReminderController extends AbstractController
             if(($signed['type']??null)!=='tender_reminder'||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==(int)($_POST['tender_id']??0)||($signed['reminder']??null)!==(int)($_POST['reminder_id']??0))throw new \DomainException('Falscher Formularbezug.');
             if(($signed['workspace']??null)!==$workspace)throw new PermissionConflict('Arbeitsmandant wurde gewechselt.');
             (new TenantTenderReminderRules(Database::pdo()))->save($actor,$tenant,$signed['subject'],$signed['reminder'],$signed['expected'],$signed['request'],$_POST,$delete);
-            $this->redirect('/system/tenders/show?'.http_build_query(['tenant'=>$tenant,'id'=>$signed['subject'],$delete?'reminder_deleted':'reminder_saved'=>1]).'#tender-general-reminders',303);
+            $returnStep=isset($_POST['step'])?['step'=>\App\Views\TenderGuide::selectedStep($_POST),'tab'=>'overview','section'=>'reminders']:[];
+            $this->redirect('/system/tenders/show?'.http_build_query(['tenant'=>$tenant,'id'=>$signed['subject'],$delete?'reminder_deleted':'reminder_saved'=>1]+$returnStep).'#tender-general-reminders',303);
         }catch(\Throwable $e){$status=$e instanceof PermissionConflict?409:($e instanceof \DomainException||$e->getCode()===403?403:($e instanceof \InvalidArgumentException?422:0));if(!$status)throw $e;http_response_code($status);return \e($e->getMessage());}
     }
     public static function fields(int $actor,int $tenant,string $workspace,int $tender,array $rule=[]): string

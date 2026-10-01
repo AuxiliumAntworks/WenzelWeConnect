@@ -1,5 +1,21 @@
 # Angebotsbetrieb: Schema-Referenz für Neuaufbau und Abgleich
 
+## Schema-Prüfbasis nach Migration 366 – 01.10.2026
+
+`schema-signatures.json` erwartet jetzt den vollständig lokal nachgewiesenen Stand nach `366_global_sysadmin_actors.sql`. `schema-signatures-pre-366.json` erhält die unveränderte Prüfbasis der historischen Aufbaupakete für deren Regression; sie ist keine alternative Freigabe für den aktuellen Betrieb. Die SQL-Aufbaupakete bleiben unverändert. `sources.json` hält die zusätzlich erforderliche Migration mit Prüfsumme fest. Bei einem Neuaufbau muss Migration 366 nach der Anlage aller optionalen Workflowtabellen ausgeführt werden; ihre frühere Ausführung ohne diese Tabellen genügt nicht.
+
+Produktiv lesend nachgewiesen: Drei bisher gemeldete Abweichungen entsprechen exakt der vorgesehenen Änderung (Ersteller, interne Versandakteure/Klärer, Freigabe-Benachrichtigungsakteure). Nur `tenant_offer_sent_notifications.actor_id` verweist noch über `(actor_id,tenant_id)` auf `user_tenant_memberships`; nach aktueller Prüfbasis passen deshalb 22/23 Tabellen. Die Tabelle war bei der Abfrage leer. Die vorgeschlagene Einzelkorrektur ersetzt ausschließlich diesen Akteurs-Fremdschlüssel durch `actor_id → users.id ON DELETE RESTRICT`. Empfänger-, Angebots- und Versandnachweisbezüge bleiben mandantengebunden.
+
+Die Regression baut die unveränderten historischen Pakete auf, prüft deren alte Signaturen, führt Migration 366 aus, bildet den produktiven Teilstand exakt nach und korrigiert ihn gezielt. Daten-/Rechte-/Aktivierungserhalt, Wiederholung, globale Akteursreferenzen ohne Mitgliedschaft sowie Zurückweisung fremder Angebote, Versandnachweise und Empfänger sind nachgewiesen. Zusätzliche Schema- und Zeichensatzabweichungen werden weiterhin erkannt. Diese Strukturprüfung allein ist keine operative Angebotsfreigabe.
+
+**Produktiv abgeschlossen nach ausdrücklicher Nutzerfreigabe:** Am 01.10.2026 ausschließlich den noch alten Akteurs-FK in `tenant_offer_sent_notifications` korrigiert und das geprüfte Manifest atomar veröffentlicht. Vorher alle 23 Tabellen und leeren Tabellenbestand erneut abgeglichen; Tabellendefinition und Manifest privat gesichert unter `../private/offer-schema-366-20261001-101101-9aea52/`. PHP-8.5-Syntax und Übertragungsvollständigkeit des privaten CLI-Skripts geprüft, Metadaten-Sperrwartezeit und Statementzeit auf fünf Sekunden begrenzt. Regulärer Prüfbefehl anschließend: **23/23 passend**, Angebots-Pilot weiterhin aus, keine Nachricht ausgelöst. Es wurde kein Migrationsprotokolleintrag für eine vermeintlich frühere vollständige Migration 366 nachgetragen.
+
+Rückweg: kein Datenbank-Restore. Eine Rückkehr zum Mitgliedschafts-FK darf nur erfolgen, wenn inzwischen alle gespeicherten Akteure diese Beziehung besitzen; normalerweise den kompatiblen globalen Akteurs-FK erhalten und einen Prüferfehler vorwärts korrigieren. Kein allgemeines Migrationskommando ausführen und keine bereits vorhandenen Aufbaupakete erneut abspielen.
+
+Historische Hilfstools zur Datenübernahme nicht allein wegen eines erfolgreichen Schemaabgleichs erneut ausführen. Insbesondere ist `offers.created_by` veränderlich und kein genereller Erstellerbeleg; maßgeblich sind eindeutige Anlage-/Versionsprotokolle gemäß Nutzerentscheidung.
+
+
+
 Stand 29.09.2026. Dieses Verzeichnis liegt absichtlich außerhalb von `_database/migrations`. `offer_foundations_01_schema.sql` ist die lokal geprüfte Schema-Referenz für 15 Betriebsgrundlagen und `offers.tenant_status_revision`; es übernimmt keine Bestandsdaten, erteilt keine Rechte und aktiviert keinen Mandanten.
 
 **Nicht als Gesamtpaket auf dem aktuellen Produktivbestand ausführen:** Eine tatsächliche Nur-Lese-Prüfung am 29.09.2026 hat die damaligen 14 Tabellen, `offers.tenant_status_revision` sowie alle acht Tabellen des getrennten Workflow-Pakets bereits produktiv vorgefunden. Nur `tenant_mail_m365_connections` ist später als additive Betriebsgrundlage hinzugekommen und wird über die getrennte Differenzdatei `production-differences/02_tenant_mail_m365_connections.sql` angelegt. Ein erneutes Ausführen des Gesamtpakets würde an den Bestandsobjekten scheitern.
@@ -55,7 +71,7 @@ Produktiv abgeschlossen am 29.09.2026: 172 von 172 Bestandsressourcen sind Wenze
 
 ## Interne Kontakte, Ersteller und Außendienst
 
-`tools/assign-wenzel-offer-actors.php` trennt drei belegte Quellen: sämtliche bestehenden `wenzel_contacts` als Wenzel-interne Kontakte, das beim Angebot unveränderliche `offers.created_by` als Ersteller und aktuelle `offer_contact_assignments` mit Rolle `sales` als Außendienstzuordnung. Eine Verkaufszuordnung wird nur übernommen, wenn genau ein aktiver Benutzer über `users.wenzel_contact_id` und eine aktive Mitgliedschaft im Angebotsmandanten bestimmt ist.
+`tools/assign-wenzel-offer-actors.php` trennt drei belegte Quellen: sämtliche bestehenden `wenzel_contacts` als Wenzel-interne Kontakte, das historisch verwendete `offers.created_by` (kein unveränderlicher Erstellerbeleg; siehe Hinweis oben) als Ersteller und aktuelle `offer_contact_assignments` mit Rolle `sales` als Außendienstzuordnung. Eine Verkaufszuordnung wird nur übernommen, wenn genau ein aktiver Benutzer über `users.wenzel_contact_id` und eine aktive Mitgliedschaft im Angebotsmandanten bestimmt ist.
 
 ```sh
 /opt/plesk/php/8.5/bin/php tools/assign-wenzel-offer-actors.php --json

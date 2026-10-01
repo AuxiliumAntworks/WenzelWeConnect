@@ -9,7 +9,7 @@ use InvalidArgumentException;
 /** Explicit tenant authority for the tender register and its manual editing workflow. */
 final class TenantTenderWorkspace
 {
-    private const WORKFLOW_LOCKED_STATUSES=['approval','done','submitted','won','lost'];
+    private const WORKFLOW_LOCKED_STATUSES=['approval','done','submitted','won','lost','not_offered'];
     public const FIELDS=['title','description','status_code','priority_code','submission_deadline','customer_contact_id','category_code'];
     public function __construct(private PDO $pdo) {}
     public function allowed(int $actor,int $tenant,int $minimum=2): bool
@@ -71,7 +71,7 @@ final class TenantTenderWorkspace
         $statuses=$s->fetchAll(PDO::FETCH_KEY_PAIR);
         foreach(\App\Services\TenderCatalogService::statusDefaults() as $code=>$definition)if(!isset($statuses[$code]))$statuses[$code]=$definition['name'];
         // These states require a completed approval, submission or result workflow.
-        return $editable?array_diff_key($statuses,array_flip(self::WORKFLOW_LOCKED_STATUSES)):$statuses;
+        return $editable?array_diff_key($statuses,array_flip(array_diff(self::WORKFLOW_LOCKED_STATUSES,['not_offered']))):$statuses;
     }
     public function save(int $actor,int $tenant,int $id,int $customer,string $expected,string $request,array $input,?array $portalInput=null,string $portalExpected='',?array $contactIds=null,?string $processorId=null,string $processorExpected=''): int
     {
@@ -120,6 +120,7 @@ final class TenantTenderWorkspace
             if($portalInput!==null)(new TenantTenderPortalLink($this->pdo))->save($actor,$tenant,$id,$portalExpected,$portalInput,!$row);
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_write_audit(tenant_id,tender_id,actor_id,request_key,operation,old_data,new_data) VALUES(?,?,?,?,?,?,?)');
             $s->execute([$tenant,$id,$actor,$request,$row?'edit':'create',$row?json_encode($row,JSON_THROW_ON_ERROR):null,$payload]);
+            if($data['status_code']==='not_offered')(new TenantTenderParticipation($this->pdo))->stopInTransaction($actor,$tenant,$id,substr(hash('sha256',$request.':participation'),0,32),$row??[],['expected'=>$expected,'reason'=>'Status auf Nicht angeboten gesetzt.']);
             $this->pdo->commit();return $id;
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }

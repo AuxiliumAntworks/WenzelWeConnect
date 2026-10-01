@@ -1,5 +1,12 @@
 # Datenumfang der Angebote und Außendienst-Einstellung
 
+## Bestätigung vom 01.10.2026
+
+Der Nutzer hat für Wenzel den Startwert **„Alle lesen, nur eigene bearbeiten“ (`all_read`)** ausdrücklich bestätigt. Er ist noch nicht produktiv aktiviert. Alle drei Modi bleiben über die bestehende Mandanteneinstellung auswählbar. Eigen bedeutet unverändert: nachgewiesener Ersteller ODER ausdrücklich zugeordneter Außendienst.
+
+Ergänzung zur historischen Schema-Beschreibung unten: Nach Migration 366 kann der Ersteller ein globaler Sysadmin ohne Mandantenmitgliedschaft sein; sein Fremdschlüssel verweist direkt auf `users`. Die Angebots-/Mandantenbindung bleibt bestehen. Außendienstzuordnungen bleiben an die Mandantenmitgliedschaft gebunden. Globale Sysadmins verwenden die gemeinsame Live-Berechtigung und benötigen keine eigene Zuordnung. Der vollständige aktuelle Rollenabgleich steht in `rollenmatrix-angebote-wenzel.md`.
+
+
 Stand: 17.09.2026. Nutzerentscheidung: Disponent und Lesend dürfen alle Wenzel-Angebote sehen. Für Außendienst ist der Umfang je Mandant einstellbar; „eigen“ bedeutet **selbst erstellt ODER ausdrücklich als zuständiger Außendienst zugeordnet**. Die bestätigten [Aktionsrechte](rollenmatrix-angebote-wenzel.md) gelten zusätzlich.
 
 | Einstellung | Eigene lesen | Andere lesen | Eigene bearbeiten | Andere bearbeiten |

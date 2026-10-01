@@ -30,6 +30,7 @@ final class TenderCatalogService
             'submitted'=>['name'=>'Abgegeben','sort_order'=>90,'is_final'=>1],
             'won'=>['name'=>'Gewonnen','sort_order'=>100,'is_final'=>1],
             'lost'=>['name'=>'Verloren','sort_order'=>110,'is_final'=>1],
+            'not_offered'=>['name'=>'Nicht angeboten','sort_order'=>130,'is_final'=>1],
             'cancelled'=>['name'=>'Abgebrochen','sort_order'=>120,'is_final'=>1],
         ];
     }
@@ -96,7 +97,7 @@ final class TenderCatalogService
             $pdo = Database::pdo();
             if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'tender_statuses')) {
                 $rows = $pdo->query('SELECT code FROM tender_statuses WHERE is_final=1 ORDER BY sort_order,name')->fetchAll(PDO::FETCH_COLUMN) ?: [];
-                return $cache = array_values(array_map('strval', $rows));
+                return $cache = array_values(array_unique([...array_map('strval', $rows),'not_offered']));
             }
         } catch (Throwable) {}
         return $cache = array_keys(array_filter(\App\Services\TenderCatalogService::statusDefaults(), static fn($status)=>(int)$status['is_final'] === 1));

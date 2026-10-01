@@ -1,0 +1,38 @@
+<?php
+use App\Admin\Ui;
+$documentUrl=static fn(string $path,array $extra=[]):string=>'/system/tenders/'.$path.'?'.http_build_query(['id'=>$id,'tenant'=>$tenant]+$extra);
+$stepUrl=static fn(array $extra=[]):string=>$documentUrl('show',['step'=>$guideStep]+$extra);
+$hidden=static function(array $signed):void{echo csrf_field();foreach($signed as $name=>$value)echo '<input type="hidden" name="'.e($name).'" value="'.e($value).'">';};
+?>
+<section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title"><?= e($groups[$selectedGroup]) ?></h2><?php if($documents): ?><?= Ui::button('Alle Dokumente herunterladen',$documentUrl('document-group-download',['group'=>$selectedGroup]),'secondary','download') ?><?php endif; ?></header><div class="wc-section__body">
+<?php if(isset($_GET['saved'])): ?><p role="status">Dokument gespeichert.</p><?php endif; ?>
+<?php if(isset($_GET['removed'])): ?><p role="status">Dokument aus der aktiven Liste entfernt.</p><?php endif; ?>
+<?php if(!$documents): ?><p>Noch keine Dokumente in diesem Bereich.</p><?php else: ?>
+<div class="wc-table-wrap"><table class="wc-table wc-table--responsive"><thead><tr><th scope="col">Dokument</th><th scope="col">Version</th><th scope="col">Hochgeladen</th><th scope="col">Notiz</th><th scope="col">Aktion</th></tr></thead><tbody>
+<?php foreach($documents as $document): ?><tr><td data-label="Dokument"><a href="<?= e($documentUrl('document-download',['document_id'=>$document['id']])) ?>"><?= e($document['original_name']) ?></a><br><small><?= e(number_format($document['size_bytes']/1024,1,',','.')) ?> KiB</small></td><td data-label="Version">V<?= (int)$document['version_no'] ?><?= !empty($document['successor_id'])?' · Vorversion':'' ?><?php if(!empty($document['previous_id'])): ?><br><a href="<?= e($documentUrl('document-download',['document_id'=>$document['previous_id']])) ?>">Vorherigen Stand öffnen</a><?php endif; ?></td><td data-label="Hochgeladen"><?= e(date('d.m.Y H:i',strtotime($document['created_at']))) ?></td><td data-label="Notiz"><?= e($document['note']??'') ?></td><td data-label="Aktion"><div class="wc-actions">
+<?php if(isset($versionable[$document['id']])): ?><?= Ui::button('Neue Version',$stepUrl(['version_of'=>$document['id']]).'#tender-document-upload','secondary','upload') ?><?php endif; ?>
+<?php if(isset($removalForms[$document['id']])): ?><form method="post" action="<?= e($documentUrl('document-delete',['guide'=>$guideStep])) ?>" data-tender-document-remove><?php $hidden($removalForms[$document['id']]); ?><?= Ui::button('Entfernen','','secondary','trash',['type'=>'submit']) ?></form><?php elseif(!isset($versionable[$document['id']])): ?>—<?php endif; ?>
+</div></td></tr><?php endforeach; ?>
+</tbody></table></div>
+<p class="wc-field__help">ZIP enthält auch Vorversionen, bis zu 100 Dateien und 32 MiB. Entfernen blendet ungenutzte Dokumente aus; Datei und Nachweis bleiben erhalten. Verwendete Dokumente sind geschützt.</p>
+<?php endif; ?>
+<?php if($canUpload): ?>
+<form method="post" action="<?= e($documentUrl('document-upload',['guide'=>$guideStep])) ?>" enctype="multipart/form-data" data-tender-document-upload id="tender-document-upload" class="wc-stack wc-stack--vertical">
+<?php if($versionSelection): $hidden($fields); ?>
+<p role="status">Neue Version von <strong><?= e($versionSelection['original_name']) ?></strong> (V<?= (int)$versionSelection['version_no'] ?>). Der bisherige Stand bleibt unverändert erhalten.</p>
+<input type="hidden" name="group" value="<?= e($selectedGroup) ?>">
+<div class="wc-form-grid"><div class="wc-field"><label class="wc-field__label" for="tenderDocumentVersion">Neue Datei</label><?= Ui::filePicker('document','tenderDocumentVersion') ?></div></div>
+<div class="wc-actions"><?= Ui::button('Neue Version speichern','','primary','upload',['type'=>'submit']) ?><?= Ui::button('Versionsanlage abbrechen',$stepUrl(),'secondary') ?></div>
+<?php else: $hidden($batchFields); ?>
+<input type="hidden" name="document_group" value="<?= e($selectedGroup) ?>">
+<div class="wc-form-grid"><div class="wc-field"><label class="wc-field__label" for="tenderDocumentFiles">Dokumente</label><?= Ui::filePicker('tender_files[]','tenderDocumentFiles',true) ?></div><label class="wc-field"><span class="wc-field__label">Notiz</span><input class="wc-input" name="note"></label></div>
+<div class="wc-actions"><?= Ui::button('Hochladen','','primary','upload',['type'=>'submit']) ?></div>
+<?php endif; ?>
+<p class="wc-field__help">Bis 20 MiB je Datei; für Mehrfachuploads maximal 20 Dateien und 64 MiB insgesamt. PDF, Bilder, Text, Office-Dokumente oder ZIP.</p>
+</form>
+<?php else: ?><p>Hochladen ist mit den aktuellen Rechten oder in diesem Ausschreibungsstatus nicht verfügbar.</p>
+<?php if($guideStep===2&&isset($originalsAvailable)&&!$originalsAvailable&&in_array($row['status_code'],['approval','submitted','won','lost'],true)): ?>
+<p>Zum Nachtragen der Originale den bestehenden Vorgang zuerst zur Bearbeitung öffnen. Bereits dokumentierte Ergebnisse und Abgaben müssen gegebenenfalls vorher zurückgenommen werden.</p>
+<?= Ui::button('Zur Bearbeitung öffnen',$documentUrl('approval-workflow'),'secondary','unlock') ?>
+<?php endif; endif; ?>
+</div></section>

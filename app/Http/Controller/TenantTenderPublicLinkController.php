@@ -8,8 +8,9 @@ use App\Tenancy\{TenantTenderMode,PermissionConflict,PermissionFormContext,Tenan
 
 final class TenantTenderPublicLinkController extends AbstractController
 {
-    public function index(): string
+    public function index(bool $embedded = false, int $guideStep = 6): string
     {
+        if($embedded&&($_SERVER['REQUEST_METHOD']??'GET')!=='GET')throw new \LogicException('Workflow fragments are read-only.');
         if(!TenantTenderMode::enabled()){http_response_code(404);return '';}
         header('Cache-Control: no-store');
         try{
@@ -18,6 +19,7 @@ final class TenantTenderPublicLinkController extends AbstractController
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ungültige Ausschreibung.');
             $pdo=Database::pdo();$root=dirname(__DIR__,3);$service=new TenantTenderPublicLink($pdo,$root);$approval=new TenantTenderApproval($pdo,$root);
             $row=(new TenantTenderDocuments($pdo,$root))->authorize($actor,$tenant,$id);$round=$approval->current($actor,$tenant,$id);
+            $originalsAvailable=\App\Tenancy\TenantTenderRequests::hasOriginalDocuments((new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id));
             $canAct=!Auth::isViewAsActive()&&!Auth::isImpersonating()&&Auth::can('tenders.edit');$canWrite=false;if($canAct)try{(new TenantTenderWorkspace($pdo))->requireWrite($actor,$tenant);$canWrite=true;}catch(\DomainException){}
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));$secret=$_SESSION['tenant_permission_form_key'];
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
@@ -26,15 +28,16 @@ final class TenantTenderPublicLinkController extends AbstractController
                 if(($signed['type']??null)!=='tender_public_link'||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==$id||($signed['workspace']??null)!==$revision||!is_string($signed['request']??null))throw new \DomainException('Falscher Formularbezug.');
                 if(!$canWrite)throw new \DomainException('Kein Schreibrecht für diese Ausschreibung.');
                 if(($signed['operation']??null)==='create'&&is_int($signed['round']??null)&&is_string($signed['expected']??null)){
+                    (new \App\Tenancy\TenantTenderRequests($pdo))->requireOriginalDocuments($actor,$tenant,$id);
                     $contact=filter_var($_POST['recipient_contact_id']??null,FILTER_VALIDATE_INT);$days=filter_var($_POST['valid_days']??null,FILTER_VALIDATE_INT);
                     if(!$contact||$contact<1||!$days)throw new \InvalidArgumentException('Empfänger und Laufzeit prüfen.');
                     $created=$service->create($actor,$tenant,$id,$signed['round'],$signed['expected'],$signed['request'],$contact,$days);
                     if($created['token']!==null)$_SESSION['tenant_tender_public_link_once']=['actor'=>$actor,'tenant'=>$tenant,'tender'=>$id,'link'=>$created['id'],'token'=>$created['token']];
-                    $this->redirect('/system/tenders/public-links?'.http_build_query(['tenant'=>$tenant,'id'=>$id,'result'=>'created']),303);
+                    $this->redirect(\App\Views\TenderGuide::returnUrl('/system/tenders/public-links?'.http_build_query(['tenant'=>$tenant,'id'=>$id,'result'=>'created']),$_GET),303);
                 }
                 if(($signed['operation']??null)==='revoke'&&is_int($signed['link']??null)&&is_string($_POST['revoke_reason']??null)){
                     $service->revoke($actor,$tenant,$id,$signed['link'],$_POST['revoke_reason'],$signed['request']);
-                    $this->redirect('/system/tenders/public-links?'.http_build_query(['tenant'=>$tenant,'id'=>$id,'result'=>'revoked']),303);
+                    $this->redirect(\App\Views\TenderGuide::returnUrl('/system/tenders/public-links?'.http_build_query(['tenant'=>$tenant,'id'=>$id,'result'=>'revoked']),$_GET),303);
                 }
                 throw new \DomainException('Ungültige Aktion.');
             }
@@ -44,11 +47,13 @@ final class TenantTenderPublicLinkController extends AbstractController
             $submissionRound=$approval->submissionRound($actor,$tenant,$id);
             if($submissionRound===null&&$round&&in_array($round['status'],['approved','prepared'],true))$submissionRound=(int)$round['id'];
             if($canWrite&&$submissionRound!==null&&$service->allowed($actor,$tenant,$id)){
+                if($originalsAvailable){
                 $recipients=$service->recipients($actor,$tenant,$id);
                 $forms['create']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_public_link','operation'=>'create','round'=>$submissionRound,'workspace'=>$revision,'expected'=>$approval->version($actor,$tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
+                }
                 foreach($links as $link)if($link['revoked_at']===null)$forms['revoke'][(int)$link['id']]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_public_link','operation'=>'revoke','link'=>(int)$link['id'],'workspace'=>$revision,'request'=>bin2hex(random_bytes(16))],$secret);
             }
-            return $this->render('tenancy/tender-public-links',compact('tenant','id','row','round','recipients','forms','links','createdUrl'));
+            return $this->render('tenancy/tender-public-links',compact('originalsAvailable','embedded','guideStep','tenant','id','row','round','recipients','forms','links','createdUrl'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
 

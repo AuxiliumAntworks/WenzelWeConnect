@@ -193,6 +193,10 @@ final class Layout
     private static function staticAssetVersion(string $publicPath, string $fallback): string
     {
         $absolutePath = dirname(__DIR__, 2) . '/public/' . ltrim($publicPath, '/');
+        if (in_array($publicPath, ['assets/design-system/wc-design-system.css', 'assets/admin/responsive-admin.js'], true)) {
+            $hash = @hash_file('sha256', $absolutePath);
+            return $hash !== false ? substr($hash, 0, 12) : $fallback;
+        }
         $modifiedAt = @filemtime($absolutePath);
         return $modifiedAt !== false ? (string)$modifiedAt : $fallback;
     }
@@ -679,7 +683,7 @@ final class Layout
         echo '</ul></div></div>';
     }
 
-    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null, bool $compact = false): void
+    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null, bool $compact = false, ?array $subtitleBadge = null, bool $subtitleAsBadge = false): void
     {
         $kicker = PageHeaderContext::kicker((string)($_SERVER['REQUEST_URI'] ?? '/system'), $kicker);
         self::htmlStart($title);
@@ -720,8 +724,12 @@ final class Layout
         }
         echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';
         echo '<header class="w-page-hero wc-page-header'.($compact ? ' wc-page-header--compact' : '').'"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';
-        if ($subtitle !== '') {
-            echo '<p class="w-page-subtitle wc-page-header__subtitle">' . e($subtitle) . '</p>';
+        if ($subtitle !== '' || $subtitleBadge !== null) {
+            echo '<p class="w-page-subtitle wc-page-header__subtitle">' . ($subtitleAsBadge ? Ui::badge($subtitle) : e($subtitle));
+            if ($subtitleBadge !== null) {
+                echo ($subtitle !== '' ? ' · ' : '').Ui::badge((string)($subtitleBadge['label'] ?? ''), (string)($subtitleBadge['status'] ?? 'neutral'), (string)($subtitleBadge['icon'] ?? ''));
+            }
+            echo '</p>';
         }
         echo '</div>';
         if ($headerAsideHtml !== '') {

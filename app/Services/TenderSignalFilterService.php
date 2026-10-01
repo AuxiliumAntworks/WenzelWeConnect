@@ -6,7 +6,7 @@ use InvalidArgumentException;
 
 final class TenderSignalFilterService
 {
-    public const LABELS = ['red'=>'Kritisch','yellow'=>'Demnächst','green'=>'Im Zeitplan','grey'=>'Abgeschlossen'];
+    public const LABELS = ['red'=>'Kritisch','yellow'=>'Demnächst','green'=>'Im Zeitplan','neutral'=>'Entwurf / ohne Frist','grey'=>'Abgeschlossen'];
 
     /** Match TenderRepository::ampel before counting and pagination. */
     public static function filter(mixed $value, ?int $now = null): array
@@ -29,6 +29,7 @@ final class TenderSignalFilterService
             WHEN t.submission_deadline < :signal_now THEN 'red'
             WHEN $open AND t.submission_deadline <= :signal_two_days THEN 'red'
             WHEN t.submission_deadline <= :signal_five_days OR $open THEN 'yellow'
+            WHEN t.status_code = 'draft' OR t.submission_deadline IS NULL THEN 'neutral'
             ELSE 'green' END) = :signal";
         return ['value'=>$value,'sql'=>$sql,'params'=>$params];
     }

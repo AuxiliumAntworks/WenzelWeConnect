@@ -62,7 +62,7 @@ Referenzen in benannte, wiederverwendbare UI-Elemente.
 - Unterstützende Icon-Aktionen wie Schreibtisch-Plus und kontextbezogene Hilfe verwenden gemeinsam `wc-helper-icon` aus dem globalen Design-System.
 - Die Grundfläche verwendet `--wc-helper-icon-background` (bisheriger Hover-Hintergrund `--wc-color-surface-muted`). Bei Hover wird sie über `--wc-helper-icon-background-hover` neutral dunkler; keine fachliche Signalfarbe verwenden.
 - Kleine, dezente Symbole, kleine abgerundete Ecken, keine Rahmen oder dauerhaften Schatten. Klickfläche über `--wc-click-target-min`, sichtbarer Tastaturfokus über `--wc-focus-ring`; Textsymbole verwenden `wc-helper-icon__symbol`.
-- Jede Aktion braucht einen zugänglichen Namen (`aria-label`) und einen erklärenden Tooltip. Im Seitenkopf stehen Hilfsicons gemeinsam unter vorhandenen Aktionsbuttons.
+- Jede Aktion braucht einen zugänglichen Namen (`aria-label`) und einen erklärenden Tooltip. Im Seitenkopf stehen Hilfsicons auf Desktop gemeinsam unter vorhandenen Aktionsbuttons. Auf ausdrücklichen Nutzerauftrag vom 01.10.2026 stehen Hilfe und Anheften bis 960 px als kleine 24-px-Iconflächen mit 44-px-Tippzielen rechts oben im festen Seitenkopf; die eigentlichen Aktionen darunter sind kompakt.
 
 ## Technische Quellen
 
@@ -107,7 +107,7 @@ Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als De
 - Jede Administrationsseite besitzt genau einen Seiten-Header und genau eine H1.
 - Reihenfolge im Header: Kicker, Titel, Untertitel, optionale Hauptaktion.
 - Filter, Tabellen, Meldungen und Fachinhalte stehen unter dem Header.
-- Mobil werden Headeraktionen unter dem Titel über die volle Breite angeordnet.
+- Mobil stehen die eigentlichen Headeraktionen kompakt unter dem Titel; Hilfe und Anheften sind rechts oben angeordnet (Nutzerentscheidung 01.10.2026).
 - Operative Seiten sind ruhig, dicht und scanbar. Keine Marketing-Heroes, keine dekorativen Großflächen ohne funktionalen Zweck; der nachfolgend definierte Standard-Seitenheader mit Wenzel-Motiv ist ausdrücklich zulässig.
 
 ### Standard-Seitenheader mit Wenzel-Motiv
@@ -119,7 +119,7 @@ Das Headerdesign der Ansprechpartnerübersicht ist das zulässige gemeinsame Sta
 - Rechts liegt das originale Wenzel-Icon als übergroßes, sehr hellgraues Hintergrundmotiv. Es darf an den Headergrenzen beschnitten werden; seine Proportionen und originale Geometrie bleiben erhalten. Markenasset und Farben werden zentral eingebunden, nicht pro Seite nachgezeichnet oder dupliziert.
 - Die gemeinsame Headerhöhe beträgt 160 px am Desktop und 220 px bis einschließlich 960 px Ansichtsbreite. Die daraus entstehende freie Fläche ist Teil des Standardmusters und kein Designverstoß.
 - Für kurze Einstellungsformulare ist die ausdrücklich aktivierte Variante `wc-page-header--compact` zulässig: inhaltsabhängige Höhe, kompakter Token-Abstand, unveränderte Titel-/Aktionsstruktur. Aktivierung über `page_start(..., compact: true)`; andere Seiten behalten die gemeinsame feste Headerhöhe.
-- Lange Titel, Untertitel und optionale Aktionen bleiben ohne Überlagerung lesbar beziehungsweise per Scrollen und Tastatur erreichbar. Mobil stehen Headeraktionen unter dem Titel über die volle Breite.
+- Lange Titel, Untertitel und optionale Aktionen bleiben ohne Überlagerung erreichbar. Auf ausdrücklichen Nutzerauftrag vom 01.10.2026 gibt es im mobilen Seitenkopf keine interne Scrollfläche: lange Titel werden auf höchstens zwei Zeilen gekürzt, der Volltext ist als Tooltip per Touch und Tastatur zugänglich. Gleiches gilt für überlange Dachzeilen und reine Beschreibungstexte; Status-Badges bleiben sichtbar. Hilfe/Anheften stehen mobil rechts oben, der Rücksprung und weitere Aktionen kompakt darunter. Die feste Höhe von 220 px bleibt erhalten; Desktop behält das bisherige Verhalten.
 - Das Motiv bleibt rein dekorativ, ist für assistive Technik ausgeblendet und fängt keine Zeigerereignisse ab. Textkontrast, Fokusmarkierungen und Bedienbarkeit dürfen nicht beeinträchtigt werden.
 - Filter und fachliche Inhalte folgen außerhalb des Headers. Das Motiv ist ausschließlich im gemeinsamen Seitenheader zugelassen, nicht als Dekoration weiterer Karten oder Arbeitsflächen.
 
@@ -285,6 +285,13 @@ Farbsemantik der Bausteinbearbeitung:
 - Orange: speichern und zur Übersicht wechseln
 - Dunkelblau: speichern und nächsten Baustein öffnen
 - Wenzel-Grün: Baustein fachlich abschließen, speichern und weiter
+
+### Links in E-Mails
+
+- In HTML-E-Mails werden alle Links als verständlich beschriftete Buttons im bestehenden gemeinsamen Mailstil dargestellt. E-Mail-Adressen dürfen normale Textlinks (`mailto:`) bleiben.
+- Das vorhandene Mail-Buttonmuster und die zentralen Mailfarben verwenden; Linkziele und fachliche Bedingungen unverändert erhalten. Buttons müssen auf Desktop und Mobilgeräten lesbar und bedienbar bleiben.
+- Reine Textfassungen enthalten weiterhin lesbare URLs, da sie keine Buttons darstellen können.
+- Die globale Vorgabe vom 01.10.2026 betrifft ausschließlich E-Mails, nicht die Linkdarstellung in der Weboberfläche.
 
 ## Formulare
 

@@ -25,6 +25,9 @@
           var doc = new DOMParser().parseFromString(html, 'text/html');
           var next = doc.getElementById('tenderLiveSearchResults');
           if (!next) throw new Error('Suchergebnis fehlt');
+          var cockpitCount = document.getElementById('tenderCockpitCount');
+          var nextCockpitCount = doc.getElementById('tenderCockpitCount');
+          if (cockpitCount && nextCockpitCount) cockpitCount.textContent = nextCockpitCount.textContent;
           results.innerHTML = next.innerHTML;
           results.dataset.total = next.dataset.total;
           results.setAttribute('aria-busy', 'false');

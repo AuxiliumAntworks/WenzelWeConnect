@@ -19,7 +19,7 @@ $tenderUrl = static function (string $path, array $params = []) use ($tenant): s
     if ($tenant > 0) { $params['tenant'] = $tenant; }
     return $path.($params ? '?'.http_build_query($params) : '');
 };
-\page_start('Ausschreibungen', 'Tender Management für Fristen, Dokumente, Preisanfragen und interne Preisbeschaffung.');
+\page_start('Cockpit', 'Tender Management für Fristen, Dokumente, Preisanfragen und interne Preisbeschaffung.');
 if (isset($_GET['deleted'])): ?>
     <div class="uk-alert-success" uk-alert>Ausschreibung wurde gelöscht.</div>
 <?php endif; ?>
@@ -30,7 +30,7 @@ if (isset($_GET['deleted'])): ?>
 <?php if(isset($reminderPreview)): ?><div class="uk-alert-primary" role="status"><?= (int)$reminderPreview['due'] ?> fällige Erinnerungen mit aktuell berechtigten Empfängern. Vorschau ohne Versand.</div><?php endif; ?>
 <div class="w-actionbar">
     <div>
-        <h2 class="w-card-title">Ausschreibungs-Cockpit</h2>
+        <h2 class="w-card-title" id="tenderCockpitCount"><?= (int)$total ?> <?= (int)$total === 1 ? 'Ausschreibung' : 'Ausschreibungen' ?></h2>
         <p class="w-card-subtitle">Offene Ausschreibungen, Fristen und Preisabfragen im Überblick.</p>
     </div>
     <div class="w-actions">
@@ -58,7 +58,7 @@ if (isset($_GET['deleted'])): ?>
     <div class="uk-grid-small uk-flex-bottom" uk-grid>
         <div class="uk-width-1-1 uk-width-expand@m">
             <label for="tenderLiveSearchInput">Suche</label>
-            <input class="uk-input" id="tenderLiveSearchInput" type="search" autocomplete="off" name="q" value="<?= \e($query) ?>" placeholder="Kunde, Titel, Kundennummer">
+            <input class="uk-input" id="tenderLiveSearchInput" type="search" autocomplete="off" name="q" value="<?= \e($query) ?>" placeholder="Ausschreibungsnummer, Kunde, Titel, Kundennummer">
         </div>
         <div class="uk-width-1-4@m">
             <label for="tenderLiveSearchStatus">Status</label>
@@ -102,7 +102,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
                 $nextSignal = $signal === $key ? '' : $key;
                 $filterQuery = ['q'=>$query,'status'=>($nextSignal === 'grey' && $status === '' ? '_all' : $status),'category_code'=>$category ?? '', 'customer_id'=>$customerId,'sort'=>$sort,'per_page'=>(int)$pagination['per_page'],'signal'=>$nextSignal,'page'=>1];
             ?>
-            <a class="w-tender-signal-filter<?= $signal === $key ? ' is-active' : '' ?>" data-tender-signal="<?= \e($nextSignal) ?>" href="/system/tenders?<?= \e(http_build_query($filterQuery + ($tenant > 0 ? ['tenant'=>$tenant] : []))) ?>"<?= $signal === $key ? ' aria-current="true"' : '' ?>><?php if ($key !== ''): ?><i class="w-tender-dot <?= \e($key) ?>" aria-hidden="true"></i><?php endif; ?><?= \e($label) ?></a>
+            <a class="w-tender-signal-filter<?= $signal === $key ? ' is-active' : '' ?>" data-tender-signal="<?= \e($nextSignal) ?>" href="/system/tenders?<?= \e(http_build_query($filterQuery + ($tenant > 0 ? ['tenant'=>$tenant] : []))) ?>"<?= $signal === $key ? ' aria-current="true"' : '' ?>><?php if ($key !== ''): ?><i class="w-tender-dot <?= \e($key === 'neutral' ? 'grey' : $key) ?>" aria-hidden="true"></i><?php endif; ?><?= \e($label) ?></a>
             <?php endforeach; ?>
         </nav>
     </header>
@@ -169,7 +169,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
 </section>
 <?= \App\Views\PaginationRenderer::render($paginationQuery, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 </div>
-<script src="/assets/admin/tender-list.js?v=3" defer></script>
+<script src="/assets/admin/tender-list.js?v=<?= substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/tender-list.js'), 0, 12) ?>" defer></script>
 
 <style>
 .w-tender-list-filter__actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -180,7 +180,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
 .w-tender-signal-filter{padding:6px 8px;border:1px solid transparent;border-radius:8px;color:inherit;text-decoration:none}.w-tender-signal-filter:hover,.w-tender-signal-filter:focus-visible{background:#edf0e8;text-decoration:none}.w-tender-signal-filter.is-active{border-color:#82bc21;background:#edf6df;color:#294707;font-weight:700}
 .w-tender-list-item{position:relative;display:grid;grid-template-columns:60px minmax(180px,.85fr) minmax(150px,.8fr) minmax(210px,1fr) 44px;align-items:center;gap:18px;padding:16px 18px;border-bottom:1px solid rgba(17,20,41,.08);transition:background .16s ease,box-shadow .16s ease}
 .w-tender-list-item:last-child{border-bottom:0}.w-tender-list-item:hover{box-shadow:inset 4px 0 0 #82bc21}
-.w-tender-list-item.signal-green{background:var(--wc-color-success-surface,#eaf6dc)}.w-tender-list-item.signal-yellow{background:var(--wc-color-warning-surface,#fff3cd)}.w-tender-list-item.signal-red{background:var(--wc-color-danger-surface,#f9dddd)}.w-tender-list-item.signal-grey{background:var(--wc-color-neutral-surface,#f2f4f7)}
+.w-tender-list-item.signal-green{background:var(--wc-color-success-surface,#eaf6dc)}.w-tender-list-item.signal-yellow{background:var(--wc-color-warning-surface,#fff3cd)}.w-tender-list-item.signal-red{background:var(--wc-color-danger-surface,#f9dddd)}.w-tender-list-item.signal-grey,.w-tender-list-item.signal-neutral{background:var(--wc-color-neutral-surface,#f2f4f7)}
 .w-tender-list-item.status-won,.w-tender-list-item.status-won:hover{background:var(--wc-color-success-surface,#eaf6dc);box-shadow:inset 5px 0 0 var(--wc-color-success,#5b9118)}
 .w-tender-list-item__number{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.w-tender-list-item__number a{font-weight:700}
 .w-tender-list-item__main{display:flex;align-items:flex-start;min-width:0}

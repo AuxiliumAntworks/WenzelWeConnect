@@ -9,6 +9,17 @@ use InvalidArgumentException;
 final class TenantTenderRequests
 {
     public function __construct(private PDO $pdo,private ?string $documentRoot=null) {}
+    public const ORIGINALS_REQUIRED = 'Bitte zuerst unter „2. Originale“ mindestens ein Originaldokument hochladen, um die nächsten Schritte zu bearbeiten. Die Originaldateien werden für die inhaltliche und technische Softwareanalyse benötigt.';
+    public static function hasOriginalDocuments(array $documents): bool
+    {
+        foreach($documents as $document)if(($document['document_group']??'')==='original'&&empty($document['successor_id']))return true;
+        return false;
+    }
+    public function requireOriginalDocuments(int $actor,int $tenant,int $tender): void
+    {
+        $documents=(new TenantTenderDocuments($this->pdo,$this->documentRoot??dirname(__DIR__,2)))->listing($actor,$tenant,$tender);
+        if(!self::hasOriginalDocuments($documents))throw new DomainException(self::ORIGINALS_REQUIRED);
+    }
     public function context(int $actor,int $tenant,int $tender,bool $write=false): array
     {
         $w=new TenantTenderWorkspace($this->pdo);$row=$w->find($actor,$tenant,$tender,$write);
@@ -46,6 +57,7 @@ final class TenantTenderRequests
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
             $parent=$this->context($actor,$tenant,$tender,true);
+            $this->requireOriginalDocuments($actor,$tenant,$tender);
             $draft=$draftId?$this->editable($actor,$tenant,$tender,$draftId):null;
             if(!$this->people($actor,$tenant,$tender,'',$recipient))throw new DomainException('Empfänger ist für diesen Mandanten nicht verfügbar.');
             if($documents||!empty($draft['row']['document_ids'])){
@@ -122,6 +134,7 @@ final class TenantTenderRequests
             if($this->replayed($actor,$tenant,$id,$key,$payload)){$this->pdo->commit();return;}
             $draft=$this->editable($actor,$tenant,$tender,$id);
             if(!hash_equals($draft['expected'],$expected))throw new PermissionConflict('Entwurf wurde geändert. Bitte neu laden.');
+            $this->requireOriginalDocuments($actor,$tenant,$tender);
             $recipient=(int)$draft['row']['assigned_user_id'];
             if(!$this->people($actor,$tenant,$tender,'',$recipient))throw new DomainException('Empfänger ist nicht mehr freigegeben.');
             if($draft['row']['document_ids']){

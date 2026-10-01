@@ -80,6 +80,7 @@ final class TenantTenderDelivery
             };
             if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Nachricht nicht bestätigt.');
             $this->pdo->beginTransaction();
+            $lock=$this->pdo->prepare('SELECT id FROM tenders WHERE tenant_id=? AND id=? FOR UPDATE');$lock->execute([$tenant,$tender]);$lock->fetchColumn();
             $s=$this->pdo->prepare("SELECT * FROM tenant_tender_deliveries WHERE id=? AND tenant_id=? AND tender_id=? AND status='sending' FOR UPDATE");$s->execute([$delivery,$tenant,$tender]);$row=$s->fetch(PDO::FETCH_ASSOC);if(!$row)throw new PermissionConflict('Versandversuch ist nicht mehr offen.');
             $submission=$this->completeSubmission($row,$actor);
             $this->pdo->prepare("UPDATE tenant_tender_deliveries SET status='sent',submission_id=?,completed_at=NOW(6) WHERE id=?")->execute([$submission,$delivery]);
@@ -103,7 +104,7 @@ final class TenantTenderDelivery
             $s=$this->pdo->prepare('SELECT * FROM tenant_tender_deliveries WHERE id=? AND tenant_id=? AND tender_id=? FOR UPDATE');$s->execute([$delivery,$tenant,$tender]);$row=$s->fetch(PDO::FETCH_ASSOC);if(!$row)throw new DomainException('Versandversuch nicht verfügbar.');
             if($row['reconciliation_request_key']===$key){if(!hash_equals((string)$row['reconciliation_payload_hash'],$payload))throw new PermissionConflict('Klärungsformular bereits anders verwendet.');$this->pdo->commit();return (string)$row['status'];}
             if(!self::reconcilable($row))throw new DomainException('Dieser Versandversuch ist nicht oder noch nicht klärbar.');
-            if($parent['status_code']!=='approval')throw new PermissionConflict('Ausschreibungsstand wurde inzwischen geändert.');
+            if($parent['status_code']!=='approval'&&!($parent['status_code']==='not_offered'&&(new TenantTenderParticipation($this->pdo))->record($tenant,$tender,(int)$row['approval_id'])))throw new PermissionConflict('Ausschreibungsstand wurde inzwischen geändert.');
             $status=$resolution==='confirmed_sent'?'sent':'failed';
             $submission=$resolution==='confirmed_sent'?$this->completeSubmission($row,$actor):null;
             $s=$this->pdo->prepare('UPDATE tenant_tender_deliveries SET status=?,submission_id=?,reconciled_by=?,reconciliation=?,reconciliation_reason=?,reconciliation_request_key=?,reconciliation_payload_hash=?,reconciled_at=NOW(6),completed_at=NOW(6) WHERE id=?');
@@ -114,12 +115,16 @@ final class TenantTenderDelivery
     private function completeSubmission(array $delivery,int $actor): int
     {
         $tenant=(int)$delivery['tenant_id'];$tender=(int)$delivery['tender_id'];$key=(string)($delivery['reconciliation_request_key']?:$delivery['request_key']);
-        $s=$this->pdo->prepare('SELECT s.id FROM tenant_tender_submissions s LEFT JOIN tenant_tender_submission_withdrawals w ON w.submission_id=s.id WHERE s.tenant_id=? AND s.tender_id=? AND w.id IS NULL LIMIT 1 FOR UPDATE');$s->execute([$tenant,$tender]);if($s->fetchColumn())throw new PermissionConflict('Für die Ausschreibung besteht bereits ein aktiver Abgabenachweis.');
+        $s=$this->pdo->prepare('SELECT s.id FROM tenant_tender_submissions s LEFT JOIN tenant_tender_submission_withdrawals w ON w.submission_id=s.id WHERE s.tenant_id=? AND s.tender_id=? AND s.approval_id=? AND w.id IS NULL LIMIT 1 FOR UPDATE');$s->execute([$tenant,$tender,(int)$delivery['approval_id']]);if($s->fetchColumn())throw new PermissionConflict('Für die Ausschreibung besteht bereits ein aktiver Abgabenachweis.');
+        $parent=$this->pdo->prepare('SELECT status_code FROM tenders WHERE tenant_id=? AND id=? FOR UPDATE');$parent->execute([$tenant,$tender]);$parentStatus=$parent->fetchColumn();
+        $stopped=$parentStatus==='not_offered'&&(new TenantTenderParticipation($this->pdo))->record($tenant,$tender,(int)$delivery['approval_id']);
+        if(!$stopped&&$parentStatus!=='approval')throw new PermissionConflict('Freigabestand wurde inzwischen geändert.');
         $reference='WeConnect E-Mail-Versand #'.(int)$delivery['id'];$note='Ergebnisdokumente per E-Mail versendet. Betreff: '.(string)$delivery['subject'];
         $payload=hash('sha256',json_encode([$tender,(int)$delivery['approval_id'],'email',(string)$delivery['recipient'],$reference,$note],JSON_THROW_ON_ERROR));
         $s=$this->pdo->prepare('INSERT INTO tenant_tender_submissions(tenant_id,tender_id,approval_id,submitted_by,request_key,payload_hash,channel,destination,external_reference,note,submitted_at,package_sha256) VALUES(?,?,?,?,?,? ,\'email\',?,?,?,?,?)');
         $s->execute([$tenant,$tender,(int)$delivery['approval_id'],$actor,$key,$payload,(string)$delivery['recipient'],$reference,$note,date('Y-m-d H:i:s'),(string)$delivery['package_sha256']]);
         $s=$this->pdo->prepare('SELECT id FROM tenant_tender_submissions WHERE tenant_id=? AND submitted_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$submission=(int)$s->fetchColumn();if(!$submission)throw new \RuntimeException('Abgabenachweis konnte nicht verifiziert werden.');
+        if($stopped)return $submission;
         $s=$this->pdo->prepare("UPDATE tenders SET status_code='submitted',updated_by=?,updated_at=NOW() WHERE tenant_id=? AND id=? AND status_code='approval'");$s->execute([$actor,$tenant,$tender]);if($s->rowCount()!==1)throw new PermissionConflict('Freigabestand wurde inzwischen geändert.');
         return $submission;
     }

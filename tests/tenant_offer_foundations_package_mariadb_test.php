@@ -31,6 +31,10 @@ $root = dirname(__DIR__);
 $package = $root.'/_database/staged/tenant-offer-foundations';
 $manifest = json_decode((string)file_get_contents($package.'/sources.json'), true, 512, JSON_THROW_ON_ERROR);
 $expectedSignatures = json_decode((string)file_get_contents($package.'/schema-signatures.json'), true, 512, JSON_THROW_ON_ERROR)['tables'];
+$baselineSignatures = json_decode((string)file_get_contents($package.'/schema-signatures-pre-366.json'), true, 512, JSON_THROW_ON_ERROR)['tables'];
+foreach ($manifest['required_schema_migrations'] as $file => $source) {
+    foundationAssert(hash_file('sha256', $root.'/'.$file) === $source['sha256'], 'Required schema migration checksum mismatch: '.$file);
+}
 foundationAssert(hash_file('sha256', $package.'/'.$manifest['package']['file']) === $manifest['package']['sha256'], 'Package checksum mismatch');
 foreach ($manifest['sources'] as $file => $source) {
     foundationAssert(hash_file('sha256', $root.'/'.$file) === $source['sha256'], 'Source changed; review staged schema: '.$file);
@@ -140,7 +144,53 @@ try {
     foreach (['tenant_offer_approval_documents','tenant_offer_deliveries','tenant_offer_customer_links','tenant_offer_customer_link_accesses','tenant_offer_customer_link_deliveries','tenant_offer_internal_deliveries','tenant_offer_approval_notifications','tenant_offer_sent_notifications'] as $table) {
         foundationAssert((int)$pdo->query('SELECT COUNT(*) FROM '.$table)->fetchColumn() === 0, 'Historical delivery adopted: '.$table);
     }
-    foreach ($expectedSignatures as $table => $signature) foundationAssert(foundationSchemaSignature($pdo,$table) === $signature, 'Schema signature mismatch: '.$table);
+    foreach ($baselineSignatures as $table => $signature) foundationAssert(foundationSchemaSignature($pdo,$table) === $signature, 'Historical package signature mismatch: '.$table);
+    $beforeMigration = (new TenantOfferRolloutCheck($pdo, $package.'/schema-signatures.json'))->run();
+    foundationAssert($beforeMigration['nonmatching_tables'] === ['tenant_offer_creators','tenant_offer_internal_deliveries','tenant_offer_approval_notifications','tenant_offer_sent_notifications'], 'Current checker must reject all four unmigrated actor tables');
+    $preserved366 = [];
+    foreach (array_unique(array_merge($preserved, array_keys($expectedSignatures), ['offers'])) as $table) $preserved366[$table] = $pdo->query('SELECT * FROM `'.$table.'`')->fetchAll();
+    $migration366 = MigrationRunner::splitStatements((string)file_get_contents($root.'/_database/migrations/366_global_sysadmin_actors.sql'));
+    foreach ($migration366 as $sql) $pdo->exec($sql);
+    foreach ($preserved366 as $table => $rows) foundationAssert($pdo->query('SELECT * FROM `'.$table.'`')->fetchAll() === $rows, 'Actor migration changed data: '.$table);
+    foreach ($expectedSignatures as $table => $signature) foundationAssert(foundationSchemaSignature($pdo,$table) === $signature, 'Post-366 schema signature mismatch: '.$table);
+
+    // Reproduce the observed production partial state: only the sent actor FK is still old.
+    $pdo->exec('ALTER TABLE tenant_offer_sent_notifications DROP FOREIGN KEY fk_global_sent_notifications_actor_id, ADD CONSTRAINT old_sent_actor FOREIGN KEY(actor_id,tenant_id) REFERENCES user_tenant_memberships(user_id,tenant_id) ON DELETE RESTRICT');
+    $partial = (new TenantOfferRolloutCheck($pdo, $package.'/schema-signatures.json'))->run();
+    foundationAssert($partial['table_counts']['matching'] === 22 && $partial['nonmatching_tables'] === ['tenant_offer_sent_notifications'], 'Partial actor migration was hidden');
+    foundationAssert(foundationSchemaSignature($pdo,'tenant_offer_sent_notifications') === $baselineSignatures['tenant_offer_sent_notifications'], 'Production baseline was not reproduced exactly');
+    // Bound metadata-lock waiting for the small, targeted correction; never disable FK checks.
+    $pdo->exec('SET SESSION lock_wait_timeout=5');
+    $pdo->exec('SET SESSION max_statement_time=5');
+    $pdo->exec('ALTER TABLE tenant_offer_sent_notifications DROP FOREIGN KEY old_sent_actor, ADD CONSTRAINT fk_global_sent_notifications_actor_id FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE RESTRICT');
+    $pdo->exec('SET SESSION max_statement_time=0');
+    foreach ($migration366 as $sql) $pdo->exec($sql);
+    foreach ($expectedSignatures as $table => $signature) foundationAssert(foundationSchemaSignature($pdo,$table) === $signature, 'Actor migration repeat changed schema: '.$table);
+    foreach ($preserved366 as $table => $rows) foundationAssert($pdo->query('SELECT * FROM `'.$table.'`')->fetchAll() === $rows, 'Repeated actor migration changed data: '.$table);
+
+    // Actual package tables: a global actor need not belong to this tenant;
+    // offer/delivery references and recipients still cannot cross tenant boundaries.
+    $pdo->beginTransaction();
+    $pdo->exec("INSERT INTO users VALUES(3)");
+    $pdo->exec("INSERT INTO offers(id,tenant_id,status,approval_status) VALUES(3,$w,'draft','not_requested')");
+    $pdo->exec("INSERT INTO tenant_offer_creators VALUES($w,3,3)");
+    $reject("INSERT INTO tenant_offer_assignments VALUES($w,3,3)");
+    $reject("INSERT INTO tenant_offer_creators VALUES($w,2,3)");
+    $pdo->exec("INSERT INTO tenant_offer_deliveries(id,tenant_id,offer_id,actor_id,request_key,payload_hash,document_id,status,recipient,subject) VALUES(1,$w,1,3,REPEAT('a',32),REPEAT('b',64),1,'sent','test@example.test','Synthetic'),(2,$g,2,3,REPEAT('c',32),REPEAT('b',64),2,'sent','test@example.test','Synthetic')");
+    $pdo->exec("INSERT INTO tenant_offer_internal_deliveries(tenant_id,offer_id,actor_id,recipient_user_id,request_key,payload_hash,content_hash,document_sha256,status,recipient,subject,reconciled_by) VALUES($w,1,3,1,REPEAT('a',32),REPEAT('b',64),REPEAT('b',64),REPEAT('b',64),'sent','test@example.test','Synthetic',3)");
+    $pdo->exec("INSERT INTO tenant_offer_approval_notifications(tenant_id,offer_id,actor_id,recipient_user_id,workflow_request_key,event_type,recipient,subject,body_sha256) VALUES($w,1,3,1,REPEAT('a',32),'requested','test@example.test','Synthetic',REPEAT('b',64))");
+    $pdo->exec("INSERT INTO tenant_offer_sent_notifications(tenant_id,offer_id,delivery_id,actor_id,recipient_user_id,recipient,subject,body_sha256) VALUES($w,1,1,3,1,'test@example.test','Synthetic',REPEAT('b',64))");
+    foreach (['tenant_offer_internal_deliveries','tenant_offer_approval_notifications','tenant_offer_sent_notifications'] as $table) {
+        $reject("UPDATE $table SET offer_id=2 WHERE tenant_id=$w");
+        $reject("UPDATE $table SET actor_id=999 WHERE tenant_id=$w");
+        $reject("UPDATE $table SET recipient_user_id=2 WHERE tenant_id=$w");
+        $reject("UPDATE $table SET recipient_user_id=3 WHERE tenant_id=$w");
+    }
+    $reject("UPDATE tenant_offer_sent_notifications SET delivery_id=2 WHERE tenant_id=$w");
+    $reject("UPDATE tenant_offer_internal_deliveries SET reconciled_by=999 WHERE tenant_id=$w");
+    foundationAssert((int)$pdo->query('SELECT COUNT(*) FROM user_tenant_memberships WHERE user_id=3')->fetchColumn() === 0, 'Global actor acquired an implicit membership');
+    $pdo->rollBack();
+
     $rollout = (new TenantOfferRolloutCheck($pdo, $package.'/schema-signatures.json'))->run();
     foundationAssert($rollout['schema_compatible'] === true && $rollout['table_counts']['matching'] === count($expectedSignatures), 'Read-only rollout checker rejected tested schema');
     foundationAssert($rollout['activation']['ready_workspaces'] === 0, 'Rollout checker missed disabled workspace state');
@@ -162,7 +212,7 @@ try {
     $pdo->exec('ALTER TABLE tenant_operation_audit ADD unexpected_column INT NULL');
     $mismatch = (new TenantOfferRolloutCheck($pdo, $package.'/schema-signatures.json'))->run();
     foundationAssert($mismatch['schema_compatible'] === false && $mismatch['nonmatching_tables'] === ['tenant_operation_audit'], 'Rollout checker accepted a schema drift');
-    echo "Offer foundations: preservation, disabled defaults, tenant constraints, all nine resource kinds, numbering constraints and delivery-package composition passed.\n";
+    echo "Offer foundations: preservation, disabled defaults, tenant constraints, all nine resource kinds, numbering constraints delivery-package composition, full/partial/repeated migration 366, global actor references and retained recipient/object constraints passed.\n";
 } finally {
     if ($pdo->inTransaction()) $pdo->rollBack();
     $pdo->exec('DROP DATABASE `'.$database.'`');

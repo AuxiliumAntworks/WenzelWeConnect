@@ -71,10 +71,36 @@
     updateVisibility();
   }
 
+  function initializeHeaderTitleTooltip(){
+    if (!window.UIkit || !window.UIkit.tooltip) return;
+    document.querySelectorAll('body > main.w-container > header.wc-page-header :is(.wc-page-header__title, .wc-page-header__kicker, .wc-page-header__subtitle:not(:has(.wc-badge)))').forEach(function(title){
+    var tooltip = null;
+    function update(){
+      var clipped = window.matchMedia('(max-width:960px)').matches && title.scrollHeight > title.clientHeight + 1;
+      if (clipped && !tooltip) {
+        var safeTitle = document.createElement('span');
+        safeTitle.textContent = title.textContent;
+        title.setAttribute('data-header-title-tooltip', '');
+        tooltip = window.UIkit.tooltip(title, {title: safeTitle.outerHTML, pos: 'bottom', delay: 0});
+      } else if (!clipped && tooltip) {
+        tooltip.$destroy();
+        tooltip = null;
+        title.removeAttribute('tabindex');
+        title.removeAttribute('data-header-title-tooltip');
+      }
+    }
+    new ResizeObserver(update).observe(title);
+    window.addEventListener('resize', update, {passive:true});
+    document.fonts.ready.then(update);
+    update();
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function(){
     enhanceResponsiveTables();
     markWideScrollAreas();
     normalizeActionBars();
     initializeBackToTop();
+    initializeHeaderTitleTooltip();
   });
 })();

@@ -11,7 +11,7 @@ const {chromium}=require('playwright');
   });
   await page.goto('http://header.test/');
   const cases=[{title:'Angebote',subtitle:''},{title:'Angebot AN26-01234',subtitle:'Transportangebot',actions:true},{title:'Kunde mit einer ausführlichen Firmenbezeichnung',subtitle:'Unternehmensdetails und Ansprechpartner',actions:true},{title:'Langer Titel '.repeat(30),subtitle:'Langer beschreibender Text. '.repeat(30),actions:true}];
-  await page.setContent('<body class="wc-design-system">'+cases.map(c=>`<main class="uk-container w-container"><header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="wc-page-header__kicker">Verwaltung</div><h1 class="wc-page-header__title">${c.title}</h1>${c.subtitle?`<p class="wc-page-header__subtitle">${c.subtitle}</p>`:''}</div>${c.actions?'<div class="wc-page-header__actions"><a class="wc-button" href="#">In neuem Tab öffnen</a><button class="wc-button">Schließen</button></div>':''}</header></main>`).join('')+'</body>');
+  await page.setContent('<body class="wc-design-system">'+cases.map(c=>`<main class="uk-container w-container"><header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">Verwaltung</div><h1 class="w-page-title wc-page-header__title">${c.title}</h1>${c.subtitle?`<p class="w-page-subtitle wc-page-header__subtitle">${c.subtitle}</p>`:''}</div>${c.actions?'<div class="wc-page-header__actions"><a class="wc-button" href="#">In neuem Tab öffnen</a><button class="wc-button">Schließen</button></div>':''}</header></main>`).join('')+'</body>');
   for(const file of ['public/vendor/uikit/uikit.min.css','public/assets/admin/admin-pro.css','public/assets/design-system/wc-design-system.css'])await page.addStyleTag({url:'http://header.test/'+file.slice(7)});
   assert.equal(await page.evaluate(async()=>{const image=new Image();image.src='/assets/branding/wenzel-icon-watermark.svg';await image.decode();return image.naturalWidth>0;}),true,'Watermark asset loads');
   for(const width of [1920,1280,960,768,390,320]) {
@@ -23,7 +23,8 @@ const {chromium}=require('playwright');
    const headers=await page.locator('main > header').evaluateAll(nodes=>nodes.map(el=>({height:el.getBoundingClientRect().height,scroll:el.scrollHeight,client:el.clientHeight,wide:el.scrollWidth>el.clientWidth+1,overflow:getComputedStyle(el).overflowY})));
    assert.deepEqual(headers.map(h=>h.height),cases.map(()=>width>960?160:220),'Equal page header heights at '+width);
    assert.ok(headers.every(h=>!h.wide),'No horizontal header overflow at '+width);
-   assert.ok(headers.at(-1).scroll>headers.at(-1).client&&headers.at(-1).overflow==='auto','Long content remains scrollable');
+   if(width>960) assert.ok(headers.at(-1).scroll>headers.at(-1).client&&headers.at(-1).overflow==='auto','Desktop long content remains scrollable');
+   else assert.ok(headers.every(h=>h.scroll<=h.client+1&&h.overflow==='clip'),'Mobile headers have no internal scroll area at '+width);
    const last=page.locator('main > header').last();
    await last.locator('button').evaluate(el=>el.blur());
    await last.locator('button').focus();

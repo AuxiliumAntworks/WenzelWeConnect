@@ -3734,7 +3734,99 @@ body > main.w-container > header.wc-page-header > * { flex-shrink:0; min-width:0
 body > main.w-container > header.wc-page-header > .wc-page-header__content { flex-shrink:1; }
 
 @media(max-width:960px) {
-  body > main.w-container > header.wc-page-header > .wc-page-header__content { flex-shrink:0; }
+  body > main.w-container > header.wc-page-header {
+    display:grid;
+    grid-template-rows:minmax(0,1fr) auto;
+    gap:var(--wc-space-2);
+    padding:var(--wc-space-3);
+    overflow:clip;
+  }
+  body > main.w-container > header.wc-page-header > .wc-page-header__content {
+    min-height:0;
+    width:100%;
+    max-width:100%;
+  }
+  .wc-design-system .w-page-kicker.wc-page-header__kicker {
+    min-height:var(--wc-space-6);
+    max-height:var(--wc-space-6);
+    line-height:var(--wc-line-height-tight);
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+    margin-bottom:0;
+    padding-right:calc(2 * var(--wc-click-target-min) + var(--wc-space-2));
+  }
+  .wc-design-system .w-page-title.wc-page-header__title {
+    font-size:var(--wc-font-size-lg);
+    line-height:var(--wc-line-height-tight);
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+  }
+  .wc-design-system .w-page-subtitle.wc-page-header__subtitle { margin-top:var(--wc-space-1); }
+  .wc-design-system .w-page-subtitle.wc-page-header__subtitle:not(:has(.wc-badge)) {
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+    font-size:var(--wc-font-size-sm);
+    line-height:var(--wc-line-height-tight);
+  }
+  body > main.w-container > header.wc-page-header > .wc-page-header__actions {
+    position:static;
+    gap:var(--wc-space-2);
+  }
+  .wc-page-header__actions:has(> :not(.wc-pin-action):not(.w-help-context-button):not(.wc-helper-icon))::before { content:none; }
+  body > main.w-container > header.wc-page-header .wc-page-header__actions > :is(.wc-pin-action, .w-help-context-button) {
+    position:absolute;
+    top:var(--wc-space-3);
+    right:var(--wc-space-3);
+    margin:0;
+    width:var(--wc-click-target-min);
+    height:var(--wc-click-target-min);
+    box-sizing:border-box;
+    padding:0;
+    background:transparent;
+    isolation:isolate;
+    line-height:1;
+    font-size:var(--wc-font-size-xs);
+  }
+  body > main.w-container > header.wc-page-header .wc-page-header__actions > :is(.wc-pin-action, .w-help-context-button)::before {
+    content:"";
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:var(--wc-space-5);
+    height:var(--wc-space-5);
+    border-radius:calc(var(--wc-radius-sm) / 2);
+    background:var(--wc-helper-icon-background);
+    z-index:-1;
+    pointer-events:none;
+  }
+  body > main.w-container > header.wc-page-header .wc-page-header__actions > :is(.wc-pin-action, .w-help-context-button):hover::before {
+    background:var(--wc-helper-icon-background-hover);
+  }
+  body > main.w-container > header.wc-page-header .wc-page-header__actions > :is(.wc-pin-action, .w-help-context-button) :is(svg, .wc-helper-icon__symbol) {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:var(--wc-font-size-sm);
+    height:var(--wc-font-size-sm);
+    font-size:var(--wc-font-size-xs);
+  }
+  body > main.w-container > header.wc-page-header .wc-page-header__actions > .w-help-context-button:has(~ .wc-pin-action) {
+    right:calc(var(--wc-space-3) + var(--wc-click-target-min));
+  }
+  body > main.w-container > header.wc-page-header .wc-page-header__actions > :not(.wc-helper-icon):not(.wc-pin-action):not(.w-help-context-button) {
+    width:auto;
+    padding-inline:var(--wc-space-3);
+    font-size:var(--wc-font-size-sm);
+  }
+  .wc-page-header__title[data-header-title-tooltip]:focus-visible { outline:none; box-shadow:var(--wc-focus-ring); }
+
 }
 
 /* Legacy offer surfaces follow the same global shape as list surfaces. */
@@ -3762,4 +3854,44 @@ body > main.w-container > header.wc-page-header--compact {
   min-height:0;
   max-height:none;
   padding:var(--wc-space-4);
+}
+
+/* Numbered workflow navigation, based on the shared tab component. */
+.wc-workflow-nav.w-tabs-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--wc-gap-inline);
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block: var(--wc-gap-section);
+}
+.wc-workflow-nav .wc-workflow-nav__step {
+  flex: 1 0 9rem;
+  min-width: 0;
+  min-height: var(--wc-click-target-min);
+  padding: var(--wc-gap-field);
+  white-space: normal;
+  text-decoration: none;
+  border-radius: var(--wc-radius-sm);
+  border: 1px solid var(--wc-color-border);
+  background: var(--wc-color-surface);
+  color: var(--wc-color-text);
+  align-items: flex-start;
+}
+.wc-workflow-nav .wc-workflow-nav__step[aria-current="step"] {
+  background: var(--wc-color-record-highlight);
+  border-color: var(--wc-color-record-accent);
+  color: var(--wc-color-dark);
+}
+.wc-workflow-nav__text { display: grid; gap: var(--wc-space-1); min-width: 0; overflow-wrap: anywhere; }
+.wc-workflow-nav__text small { font-size: var(--wc-font-size-xs); font-weight: normal; color: var(--wc-color-text-muted); }
+.wc-workflow-nav__step:focus-visible { outline: 2px solid var(--wc-color-record-accent); outline-offset: 2px; }
+@media (min-width: 1200px) { .wc-workflow-nav .wc-workflow-nav__step { flex-basis: 0; } }
+
+/* Neutral wrappers keep compound live-search controls out of field subgrids. */
+.wc-form-grid--pickers .wc-field__label {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--wc-font-size-xs) * var(--wc-line-height-normal) + 2 * var(--wc-space-1));
 }

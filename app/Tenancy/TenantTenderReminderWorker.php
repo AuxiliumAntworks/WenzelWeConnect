@@ -67,7 +67,7 @@ final class TenantTenderReminderWorker
             if(\App\Core\DatabaseSchema::hasColumn($this->pdo,'tender_statuses','is_final'))$final=array_unique([...$final,...$this->pdo->query('SELECT code FROM tender_statuses WHERE is_final=1')->fetchAll(PDO::FETCH_COLUMN)]);
             foreach($rules as $rule){
                 if($rule['last_sent_at']!==null)continue;
-                if($rule['reminder_kind']==='annual_followup'?$row['status_code']==='cancelled':in_array($row['status_code'],$final,true))continue;
+                if($rule['reminder_kind']==='annual_followup'?in_array($row['status_code'],['cancelled','not_offered'],true):in_array($row['status_code'],$final,true))continue;
                 $due=TenderReminderService::generalReminderDueAt($row,$rule,new \DateTimeZone('Europe/Vienna'));if(!$due||$due>$now)continue;
                 $contacts=[];
                 if(in_array($rule['recipient_mode'],['owner','processor','all_responsible'],true))$contacts[]=(int)$row['processor_contact_id'];

@@ -3,7 +3,7 @@ use App\Services\{TenderCatalogService,TenderDocumentService};
 use App\Views\TenderRenderer;
 $requestState=static fn(string $state):string=>['draft'=>'Entwurf – nicht versendet','internal_open'=>'Intern bereitgestellt','cancelled'=>'Storniert','withdrawn'=>'Intern zurückgezogen'][$state]??TenderCatalogService::requestStatusLabel($state);
 ?>
-<div class="uk-card uk-card-default uk-card-body w-card"><a class="uk-button w-primary uk-button-small" href="<?= e($detailUrl('requests')) ?>"><span uk-icon="mail"></span> <?= $canWrite?'Neue Preisanfrage erstellen':'Preisabfragen' ?></a></div>
+<?php if(empty($guide)): ?><div class="uk-card uk-card-default uk-card-body w-card"><a class="uk-button w-primary uk-button-small" href="<?= e($detailUrl('requests')) ?>"><span uk-icon="mail"></span> <?= $canWrite?'Neue Preisanfrage erstellen':'Preisabfragen' ?></a></div><?php endif; ?>
 <div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h2 class="w-card-title">Preisanfragen &amp; Chat</h2>
 <?php if(!$requests): ?><div class="w-empty">Noch keine Preisanfragen erstellt.</div><?php endif; ?>
 <?php foreach($requests as $r): $rid=(int)$r['id'];$sharedDocs=$requestDocuments[$rid]??[];$requestDocumentCount=count($sharedDocs)+count($requestAttachments[$rid]??[]);$dueLabel=$r['internal_due_at']?date('d.m.Y H:i',strtotime($r['internal_due_at'])):'—'; ?>

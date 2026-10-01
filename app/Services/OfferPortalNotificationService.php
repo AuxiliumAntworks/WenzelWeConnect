@@ -96,13 +96,31 @@ final class OfferPortalNotificationService
         $body .= "Name: " . ($customerName !== '' ? $customerName : '—') . "\n";
         $body .= "E-Mail: " . ($customerEmail !== '' ? $customerEmail : '—') . "\n\n";
         if ($reason !== '') { $body .= "Nachricht / Grund:\n" . $reason . "\n\n"; }
+        $bodyWithoutLinks = $body;
+        $pdfUrl = '';
         if ($action === 'accepted') {
             $pdfUrl = OfferPortalTokenService::downloadUrl($pdo, (int)$offer['id'], $server);
             if ($pdfUrl !== '') { $body .= "Angebots-PDF (ohne WeConnect-Anmeldung):\n" . $pdfUrl . "\n\n"; }
         }
-        $body .= "Direkt zum Angebot: " . \App\Services\ApplicationUrlService::publicBase($server) . '/system/offers/show?id=' . (int)$offer['id'] . "\n";
+        $offerUrl = \App\Services\ApplicationUrlService::publicBase($server) . '/system/offers/show?id=' . (int)$offer['id'];
+        $body .= "Direkt zum Angebot: " . $offerUrl . "\n";
+        $html = false;
+        if ($action === 'accepted' && SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_enabled', '1') === '1') {
+            $bodyHtml = SystemMailTemplateService::plainToHtml($bodyWithoutLinks)
+                . \App\Views\SystemMailRenderer::offerPortalActions($pdfUrl, $offerUrl, SystemMailTemplateService::primary(), MailStyleService::base('1.65'));
+            [$body, $html] = SystemMailTemplateService::prepare(
+                $subject,
+                MailBadgeService::withBadge($bodyHtml, self::actionLabel($action)),
+                true,
+                ['lines' => [
+                    trim((string)($offer['offer_number'] ?? '')),
+                    $offerTitle,
+                    trim((string)($offer['customer_name'] ?? '')),
+                ]]
+            );
+        }
         foreach ($recipients as $to) {
-            try { \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport); } catch (Throwable $e) { error_log('Offer portal notification failed: '.$e->getMessage()); }
+            try { \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', $html, null, $transport); } catch (Throwable $e) { error_log('Offer portal notification failed: '.$e->getMessage()); }
         }
     }
 }

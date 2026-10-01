@@ -54,7 +54,10 @@ final class TenantTenderList
         $where = ['t.tenant_id=:tenant', $scope['where']];
         $params = [':tenant'=>$tenant] + $scope['params'];
         if ($query !== '') {
-            $where[] = "(t.title LIKE :q_title ESCAPE '!' OR c.name LIKE :q_customer ESCAPE '!' OR c.main_customer_number LIKE :q_number ESCAPE '!')";
+            $numberMatch = preg_match('/^#?\s*([0-9]{1,20})$/D', $query, $number) === 1;
+            $numberSql = $numberMatch ? ' OR t.id=:q_tender_id' : '';
+            if ($numberMatch) { $params[':q_tender_id'] = $number[1]; }
+            $where[] = "(t.title LIKE :q_title ESCAPE '!' OR c.name LIKE :q_customer ESCAPE '!' OR c.main_customer_number LIKE :q_number ESCAPE '!'$numberSql)";
             $term = '%'.strtr($query, ['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
             $params += [':q_title'=>$term, ':q_customer'=>$term, ':q_number'=>$term];
         }

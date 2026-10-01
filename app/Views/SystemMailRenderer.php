@@ -27,6 +27,17 @@ final class SystemMailRenderer
         return implode('', $html);
     }
 
+    public static function offerPortalActions(string $pdfUrl, string $offerUrl, string $primary, string $baseStyle): string {
+        $buttonStyle = 'display:inline-block;background:'.e($primary).';color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;line-height:24px;';
+        $html = '';
+        if ($pdfUrl !== '') {
+            $html .= '<p style="margin:20px 0 0;"><a href="'.e($pdfUrl).'" style="'.$buttonStyle.'">Angebots-PDF öffnen</a></p>';
+            $html .= '<p style="'.$baseStyle.';margin:0 0 14px;color:#273044;">Ohne WeConnect-Anmeldung</p>';
+        }
+        $html .= '<p style="margin:20px 0 0;"><a href="'.e($offerUrl).'" style="'.$buttonStyle.'">Angebot in WeConnect öffnen</a></p>';
+        return $html;
+    }
+
     public static function html(string $subject, string $bodyHtml, array $appearance): string {
         extract($appearance, EXTR_SKIP);
         $logoHtml = $logoUrl !== ''
@@ -34,7 +45,10 @@ final class SystemMailRenderer
             : '<div style="color:#ffffff;font-weight:800;font-size:18px;letter-spacing:.02em;">Wenzel Logistics</div>';
         $eyebrowHtml = $eyebrow !== '' ? '<div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div>' : '';
         $subjectMarginTop = $eyebrow !== '' ? '18px' : '0';
-        $headingHtml = '<h1 style="font-size:24px;line-height:1.25;margin:'.$subjectMarginTop.' 0 16px;color:#111429;">'.e($heading['customer'] ?? $subject).'</h1>';
+        $headingText = isset($heading['lines'])
+            ? implode('<br>', array_map(static fn(string $line): string => e($line), array_filter($heading['lines'], static fn(string $line): bool => trim($line) !== '')))
+            : e($heading['customer'] ?? $subject);
+        $headingHtml = '<h1 style="font-size:24px;line-height:1.25;margin:'.$subjectMarginTop.' 0 16px;color:#111429;">'.$headingText.'</h1>';
         if (isset($heading['title']) && trim($heading['title']) !== '') {
             $headingHtml .= '<p style="font-size:18px;line-height:1.45;margin:0 0 24px;color:#273044;">'.e($heading['title']).'</p>';
         }
