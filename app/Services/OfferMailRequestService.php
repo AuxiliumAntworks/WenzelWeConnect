@@ -18,7 +18,7 @@ final class OfferMailRequestService
             'cc_email'=>trim((string)($input['cc_email'] ?? '')),
             'bcc_email'=>MailAddressService::merge(trim((string)($input['bcc_email'] ?? '')), $archiveBcc),
             'reply_to_email'=>trim((string)($input['reply_to_email'] ?? $replyToDefault)),
-            'body'=>MailBadgeService::withBadge(OfferMailTemplateService::html((string)($input['body'] ?? ''), $offer, $user), MailBadgeService::offerMode($mode)),
+            'body'=>MailBadgeService::withBadge(OfferMailTemplateService::html((string)($input['body'] ?? ''), $offer, $user), MailBadgeService::offerMode($mode, $pdo?TenantMailTemplateStore::forRecord($pdo,$offer):null, $pdo)),
         ];
     }
 }

@@ -1,0 +1,5 @@
+/* Keep intrinsic document filenames inside the existing section and checkbox layout. */
+.wc-tender-overview-form,
+.wc-tender-overview-documents { grid-template-columns: minmax(0, 1fr); }
+.wc-tender-overview-documents .wc-check { display: flex; min-width: 0; }
+.wc-tender-overview-documents .wc-check__text { min-width: 0; overflow-wrap: anywhere; }

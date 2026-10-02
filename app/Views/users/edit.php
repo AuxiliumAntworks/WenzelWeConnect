@@ -67,8 +67,15 @@ use App\Auth\Auth;
     }
     echo '</select></div>';
 
-    echo '<div class="uk-width-1-1"><div class="uk-alert-primary uk-margin-remove" uk-alert><strong>Geräte-Authentifizierung ist Pflicht.</strong><br>Außerhalb des Firmennetzwerks muss jeder Benutzer ein registriertes Gerät bestätigen. Im freigegebenen Firmennetzwerk entfällt diese Prüfung. Eine zusätzliche TOTP-2FA ist nicht erforderlich.</div>';
-    if ($id > 0 && !$hasActiveDevice) {
+    $deviceAuthenticationRequired = \App\Services\UserDeviceAuthenticationPolicy::required($u);
+    if ($devicePolicyAvailable ?? false) {
+        echo '<div class="uk-width-1-2@m"><label for="user-device-authentication">Geräte-Authentifizierung</label><select class="uk-select" id="user-device-authentication" name="device_authentication_required" aria-describedby="user-device-authentication-help"><option value="1"'.selected((int)$deviceAuthenticationRequired, 1).'>Aktiviert</option><option value="0"'.selected((int)$deviceAuthenticationRequired, 0).'>Deaktiviert</option></select><input type="hidden" name="device_authentication_expected" value="'.(int)$devicePolicyExpected.'"></div>';
+    }
+    echo '<div class="uk-width-1-1"><div class="uk-alert-primary uk-margin-remove" uk-alert id="user-device-authentication-help"><strong>Geräte-Authentifizierung pro Benutzer.</strong><br>Aktiviert: Außerhalb des freigegebenen Firmennetzwerks ist ein registriertes Gerät erforderlich. Deaktiviert: Die Microsoft-365-Anmeldung genügt auch außerhalb. Im freigegebenen Firmennetzwerk entfällt die Geräteprüfung immer. Eine zusätzliche TOTP-2FA ist nicht erforderlich.</div>';
+    if (!($devicePolicyAvailable ?? false)) {
+        echo '<div class="uk-alert-warning" uk-alert>Die Einstellung pro Benutzer ist nach der Datenbankmigration verfügbar. Die Geräteprüfung bleibt aktiviert.</div>';
+    }
+    if ($id > 0 && $deviceAuthenticationRequired && !$hasActiveDevice) {
         echo '<div class="uk-alert-warning" uk-alert>Für diesen Benutzer ist noch kein Gerät registriert. Für die Anmeldung außerhalb des Firmennetzwerks zuerst einen Registrierungslink im Bereich „Geräte“ erzeugen und auf dem Zielgerät öffnen.</div>';
     }
     echo '</div>';
@@ -95,7 +102,7 @@ use App\Auth\Auth;
         if (isset($_GET['devices_revoked'])) {
             $revokedCount = (int)$_GET['devices_revoked'];
             echo $revokedCount > 0
-                ? '<div class="uk-alert-success" uk-alert>'.$revokedCount.' Gerät(e) widerrufen. Laufende Sessions dieses Benutzers, die über eines dieser Geräte freigegeben wurden, werden beim nächsten Klick automatisch beendet.</div>'
+                ? '<div class="uk-alert-success" uk-alert>'.$revokedCount.' Gerät(e) widerrufen. Bei aktivierter Geräte-Authentifizierung werden laufende Sessions über diese Geräte beim nächsten Klick beendet.</div>'
                 : '<div class="uk-alert-primary" uk-alert>Es gab keine aktiven Geräte zum Widerrufen.</div>';
         }
 
@@ -107,7 +114,7 @@ use App\Auth\Auth;
 
         $activeDeviceCount = count(array_filter($devices, static fn(array $d): bool => empty($d['revoked_at'])));
         if ($activeDeviceCount > 0) {
-            echo '<form method="post" class="uk-margin-small-bottom" onsubmit="return confirm(\'Wirklich ALLE '.$activeDeviceCount.' aktiven Geräte dieses Benutzers widerrufen? Der Zugriff wird für alle diese Geräte sofort gesperrt, inklusive laufender Sessions.\');">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="revoke_all_devices"><button class="uk-button uk-button-danger uk-button-small" type="submit"><span uk-icon="ban"></span> Alle Geräte sofort widerrufen ('.$activeDeviceCount.' aktiv)</button></form>';
+            echo '<form method="post" class="uk-margin-small-bottom" onsubmit="return confirm(\'Wirklich ALLE '.$activeDeviceCount.' aktiven Geräte dieses Benutzers widerrufen? Bei aktivierter Geräte-Authentifizierung werden auch laufende Sessions über diese Geräte beendet.\');">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="revoke_all_devices"><button class="uk-button uk-button-danger uk-button-small" type="submit"><span uk-icon="ban"></span> Alle Geräte sofort widerrufen ('.$activeDeviceCount.' aktiv)</button></form>';
         }
         if ($devices) {
             echo '<table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Name</th><th>Typ</th><th>Betriebssystem / Browser</th><th>Anbindung</th><th>Registriert</th><th>Zuletzt genutzt</th><th>Status</th><th></th></tr></thead><tbody>';
@@ -125,7 +132,7 @@ use App\Auth\Auth;
                 $details .= 'User-Agent: '.((string)($device['user_agent'] ?? '') !== '' ? (string)$device['user_agent'] : '—');
                 echo '<tr><td>'.e((string)($device['name'] ?: 'Unbenannt')).'</td><td>'.e((string)($device['device_type'] ?? 'unknown')).'</td><td title="'.e($details).'" style="cursor:help;text-decoration:underline dotted;">'.e(\App\Services\UserAgentService::label((string)($device['user_agent'] ?? ''))).'</td><td>'.e($attachmentLabel).' <span class="w-small w-muted">('.e($transportsLabel).')</span></td><td>'.e((string)($device['created_at'] ?? '—')).'</td><td>'.e((string)($device['last_used_at'] ?? '—')).'</td><td>'.($isRevoked ? '<span class="uk-label w-badge-disabled">widerrufen</span>' : '<span class="uk-label w-badge-active">aktiv</span>').'</td><td>';
                 if (!$isRevoked) {
-                    echo '<form method="post" class="uk-display-inline" onsubmit="return confirm(\'Dieses Gerät wirklich widerrufen? Der Zugriff von diesem Gerät wird sofort gesperrt.\');">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="revoke_device"><input type="hidden" name="device_id" value="'.(int)$device['id'].'"><button class="uk-button uk-button-danger uk-button-small" type="submit">Widerrufen</button></form>';
+                    echo '<form method="post" class="uk-display-inline" onsubmit="return confirm(\'Dieses Gerät wirklich widerrufen? Bei aktivierter Geräte-Authentifizierung werden Sessions über dieses Gerät beendet.\');">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="revoke_device"><input type="hidden" name="device_id" value="'.(int)$device['id'].'"><button class="uk-button uk-button-danger uk-button-small" type="submit">Widerrufen</button></form>';
                 }
                 echo '</td></tr>';
             }

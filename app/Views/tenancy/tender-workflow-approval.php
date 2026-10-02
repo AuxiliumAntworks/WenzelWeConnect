@@ -8,13 +8,7 @@
 <?php if(!empty($round['reopened'])): ?><p><?= e($round['reopened']['reason']) ?></p><?php endif; ?>
 </div></div>
 <?php endif; ?>
-<?php if(isset($forms['reopen'])): ?>
-<div class="wc-stack wc-stack--vertical"><h3>Bearbeitung wieder aufnehmen</h3><div class="">
-<form method="post" action="<?= e($url('/system/tenders/approval-workflow',['guide'=>!empty($embedded)?$guideStep:0])) ?>" class="wc-stack wc-stack--vertical" data-tender-reopen><?php $hidden($forms['reopen']); ?>
-<div class="wc-form-grid"><label class="wc-field wc-form-grid__full"><span class="wc-field__label">Begründung der Wiedereröffnung</span><textarea class="wc-textarea" name="reopen_reason" maxlength="1000" required></textarea><span class="wc-field__help"><?= !empty($workflow['legacy'])?'Der Altstatus wird auf Entwurf zurückgesetzt.':'Die aktuelle Freigabe wird zur Überarbeitung zurückgenommen.' ?> Die bisherigen Entscheidungen und Belege bleiben erhalten. Bestehende Kundenlinks werden widerrufen; für eine neue Einreichung gelten die aktuellen Freigaberegeln.</span></label></div>
-<div class="wc-actions"><button class="wc-button wc-button--secondary" type="submit">Zur Bearbeitung öffnen</button></div>
-</form></div></div>
-<?php endif; ?>
+<?php if(empty($plainApproval))require __DIR__.'/tender-workflow-reopen.php'; ?>
 <?php if(isset($forms['request'])): ?>
 <form method="post" action="<?= e($url('/system/tenders/approval-workflow',['guide'=>!empty($embedded)?$guideStep:0])) ?>" class="wc-stack wc-stack--vertical" data-tender-approval-request id="tender-request-approval">
     <?php $hidden($forms['request']); ?>

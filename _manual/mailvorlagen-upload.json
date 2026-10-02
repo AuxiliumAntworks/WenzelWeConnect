@@ -1,0 +1,255 @@
+{
+  "status": "im Projektordner bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "runtime_file_count": 32,
+  "migration": "373_tenant_mail_templates.sql",
+  "activation": "tools/activate-tenant-mail-templates.php",
+  "server_comparison": "FTPS-Datenkanal-Timeout; noch offen",
+  "files": [
+    {
+      "path": "app/Tenancy/TenantTenderDelivery.php",
+      "sha256": "870c3fd3e0afcb6d6765193fcf07693cf401005b22039f7c8f3f0a9d56533784",
+      "before_sha256": "8f14f08ad7076bb0605c4b49aac9a2f5850776b5bb22b80201b21b572a169948",
+      "upload": true
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "e2532353eadcc2b6af73e1f243177fa80f280a7dfdbe5454dbaf6ce3f4fd570d",
+      "before_sha256": "50ef2a339966cb85a4f43d46b85d78a3fc7107cce0c3055a4b4202324a40266a",
+      "upload": true
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDeliveryController.php",
+      "sha256": "964989066920407077e9361e06f7f8216055e834de690305269b42f05bea0889",
+      "before_sha256": "47c28def66b247dd0a0c7c410bbeb61d552474fbb9f620bc7d4e48d9ab01213d",
+      "upload": true
+    },
+    {
+      "path": "app/Http/Controller/TenderController.php",
+      "sha256": "13a49ee1877a38a2249f62a93dc50dac86f92cdf85bca95eeeb4003fa32f440c",
+      "before_sha256": "7cda759d987a740a52f4907659974f4c1d0f2d0eb777a66e1b52f8434151f8a7",
+      "upload": true
+    },
+    {
+      "path": "app/Http/Controller/MailTemplateSettingsController.php",
+      "sha256": "2b64319cd30f9063ebc246c4d54bf83de0517987da9cd0ce3f729255c7b05482",
+      "before_sha256": "fde5d1fbec08fb214b3ef58b5407736383e1e5bb9497fe4b74c62894dde97bb5",
+      "upload": true
+    },
+    {
+      "path": "app/Views/settings/mail-templates.php",
+      "sha256": "002d9a32923375e80284f2445e6debfe101c9d76dc0bb86ff4905c6eae21a306",
+      "before_sha256": "fa4a4871ac6b02fefd02152284446e345f2dacb9da82402a239125154d1618e7",
+      "upload": true
+    },
+    {
+      "path": "app/Views/tenancy/tender-delivery.php",
+      "sha256": "43cf26824b31e3ebc8384dfb0d2b77cfefdb8204c9bafb955bcd78a792cfb570",
+      "before_sha256": "75f9d877c6803573ec3d8f2bb78438a9f17d7abc4b6e306d00db97afb853e146",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferSalesNotificationService.php",
+      "sha256": "6cad43ee3405b29ba1437d057b8534dc0e157185a79a9d974f06f9c5f4255ff9",
+      "before_sha256": "619ecf2440e8c7de0e482f204e95afbbaada5ea729227d35d853c066d3e915b3",
+      "upload": true
+    },
+    {
+      "path": "app/Services/MailTemplateSettingsService.php",
+      "sha256": "37e605d9f0a8131688c22907826077691cf7df53382aeed612077ca4b4c205a9",
+      "before_sha256": "5dca6b92560498f68b1e35b8c4beb714a73185a859b1fa38a2d2f7701093fed0",
+      "upload": true
+    },
+    {
+      "path": "app/Services/TenantMailTemplateActivation.php",
+      "sha256": "ce89761269440ea944204830347049c52fb7befb079c5377e0f04d011e7bbbda",
+      "before_sha256": null,
+      "upload": true
+    },
+    {
+      "path": "app/Services/TenderSubmissionMessage.php",
+      "sha256": "227b4063ef3c5a64f47200b0105b6a458f6c9bbadabf24c666cb43747fc0e01b",
+      "before_sha256": null,
+      "upload": true
+    },
+    {
+      "path": "app/Services/MailBadgeService.php",
+      "sha256": "f9b0b9371b3ae8f6f351df433bcc0628db9ef7c005ebd557fbc0a0528331799e",
+      "before_sha256": "4bcdb770d90c10ccf7ec935db191587facc4b2238b2c22401baec4b32301b278",
+      "upload": true
+    },
+    {
+      "path": "app/Services/TenderMailService.php",
+      "sha256": "9d220d3cd2c45707c611b09f1cf8e51a95ff3429ed4abb266c98f0ff7939eb60",
+      "before_sha256": "a3289d11e3770d32c0920ad80e92d7a686487f5c0817e6bb10474db0b55c0dec",
+      "upload": true
+    },
+    {
+      "path": "app/Services/LeadExternalMailService.php",
+      "sha256": "5b760e250cb216f5a3dca319b9f642e4811aad71d6138c8a64f6257463a277b0",
+      "before_sha256": "1ca792d5eaf4cd68cc21d9f566fcc1e28e3f0fffe793bef201c9ec4c0ee9e1ae",
+      "upload": true
+    },
+    {
+      "path": "app/Services/TenantMailTemplateAdministration.php",
+      "sha256": "0630984e8f4972fa7c23b45ccf5eacafacccd4e8add2048e1e9efd83f00f8159",
+      "before_sha256": null,
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferApprovalNotificationService.php",
+      "sha256": "058a526c9b9e48bbdcafaf93c66d9ce85db81784092122ab463f177dca0f8bd5",
+      "before_sha256": "f51f0d1038997ddb8abbfa6d574e05815412fe6bb5a9ff250b91142f944b9e24",
+      "upload": true
+    },
+    {
+      "path": "app/Services/SettingsReader.php",
+      "sha256": "2176b9ecac1f44e5c767c2489f9e51da24cf7d04e16d670f9cc1741d7eba5b27",
+      "before_sha256": "c5ff5a0faafcec3ba35c084c15c681edf0623589a9931003afd1aff85ec3b629",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferSettingStore.php",
+      "sha256": "eb447209795e036a8860c6d6c63bd51b40d4f416c317c56eeacccca46c8b28e2",
+      "before_sha256": "ccf0ec1f21ac5cc9715882da5a7121b552276d21b2f023e7eca669123268104b",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferReminderProcessor.php",
+      "sha256": "0fa1e2490c47390c46011538ec4211d65ba656f691388f391bd765028c729d70",
+      "before_sha256": "c55eae90639899cff1796cf358a545345eedeb8deea3d2f482f6deeef262a694",
+      "upload": true
+    },
+    {
+      "path": "app/Services/LeadInternalMailService.php",
+      "sha256": "2e8ea937434eaddaa859419a3f8101a22ac4ed61b47e0c6924eb2663f5c6be86",
+      "before_sha256": "9f6f7f9ba8a2c08fcb19cd18ed8e54c1afbb1bb42f3c8c681edb1ea6623b88fe",
+      "upload": true
+    },
+    {
+      "path": "app/Services/TenantMailTemplateStore.php",
+      "sha256": "77f9404f17e681af46d0b11221801d88d3638d0aab50a8ec02c5a8ceb20f795a",
+      "before_sha256": null,
+      "upload": true
+    },
+    {
+      "path": "app/Services/SpotPriceRequestService.php",
+      "sha256": "d12bb3485d4c9a1698171d749b1d2634c580016c59d52f88453c87756e38c213",
+      "before_sha256": "226b112c24c20904cc822c036b8a75a840f0c98c0e533f88560008caa8f3fc77",
+      "upload": true
+    },
+    {
+      "path": "app/Services/LeadResponsibleNotificationService.php",
+      "sha256": "2df9ae10d73427363a8a804805cefaf6c84fdaf3b68284c87e7e9a947551e969",
+      "before_sha256": "50ed9bf04d6e06457480b8f7011159d76355a1b2ed2bf73d377a05be32385297",
+      "upload": true
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "8d66401c11c61cf19ca703c21ebae973f09d602535d5f1d9c684938660f5b8c5",
+      "before_sha256": "28c68ceae8568b1ff68abc0307b827cd4ab6a4a455d7029e886e5c55b9af9977",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferMailPageService.php",
+      "sha256": "ed8565d6c0bcb76dec6c0716844ce91ad524e008ab6f3de8a65f34fdbee8a6b7",
+      "before_sha256": "a98b5bb2af0611776ff8aa8c03fe718a1986e2b55a7b735bb942ccd067374bc3",
+      "upload": true
+    },
+    {
+      "path": "app/Services/UserInvitationActionService.php",
+      "sha256": "aa97349852dc0484ad72b4f9f33eedeab7fbc9a5465cc8095f9d1739cfb200a0",
+      "before_sha256": "0c83cbe7284b61c30e02dac832ec671c7cbdf41f667b1bd6a6eb85bad40c2a51",
+      "upload": true
+    },
+    {
+      "path": "public/assets/admin/editorjs-init.js",
+      "sha256": "dde1f3bffd917d86e075e9ce2c1e01c9304a772fabcfd17ab9606e80d2545e94",
+      "before_sha256": "81fa8cfbe9b1653161044c6f917563c8d5a1ff09f8879ce420059e671bf6afa1",
+      "upload": true
+    },
+    {
+      "path": "public/assets/admin/tenant-mail-templates.js",
+      "sha256": "49efbb69e003bb7eeb1772bbf73e6c05864de289cec6ccbeb0940330218bef87",
+      "before_sha256": null,
+      "upload": true
+    },
+    {
+      "path": "tests/tender_submission_message_test.php",
+      "sha256": "bde5e42d12e7a916ca2028a2b9e30b66b16a74db94e2a891df832f7cc7efa540",
+      "before_sha256": null,
+      "upload": false
+    },
+    {
+      "path": "tests/tenant_mail_templates_mariadb_test.php",
+      "sha256": "d04ff513f30f7e9a582ace608b929467f9879ef6c2c6c977dfd23fdebbc9df93",
+      "before_sha256": null,
+      "upload": false
+    },
+    {
+      "path": "tests/tenant_customer_tenders_mariadb_test.php",
+      "sha256": "537a36276de5c629ca84a65d8e5e33635d6e7434a01e71fd94e2315118da728b",
+      "before_sha256": "ed91906cfcc1ab781391857c057ab8af3058a2a2f2acb5cf74b6823e8056da67",
+      "upload": false
+    },
+    {
+      "path": "tests/support/tender_submission_message_page.php",
+      "sha256": "d006f1ee009bc3f0364d7a50a99c0870885516db1cd6fdeb4932c91d4d35c9aa",
+      "before_sha256": null,
+      "upload": false
+    },
+    {
+      "path": "tests/support/tenant_tender_delivery_cases.php",
+      "sha256": "f976a161de85a673dd2c0cddf6056b3e6f20b79140db53e5876fbd3390200a5b",
+      "before_sha256": "919790b4915a813d0f82d24e99ad2c4bfb4748c5436197ab2b6154b3cd77ac57",
+      "upload": false
+    },
+    {
+      "path": "tools/activate-tenant-mail-templates.php",
+      "sha256": "c0fe18f2654ebdb45d4e8970a04f10b234f32d04c4de58e83132f7da9c66a86c",
+      "before_sha256": null,
+      "upload": true
+    },
+    {
+      "path": "_database/migrations/373_tenant_mail_templates.sql",
+      "sha256": "b6d9f93c085be189b1f6a44f2cbbda4fb545ebcc9c21f3a0ee7ac49f7a0b7e19",
+      "before_sha256": null,
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferMailRequestService.php",
+      "sha256": "570bf04ca00edb604ae43e6911a9098e655bfd696c502f967f8df4fad0cc5a3e",
+      "before_sha256": "07a697c3898cdf952c09b8aeb626e3ca147569c59d848d412ab8a9262e02c231",
+      "upload": true
+    },
+    {
+      "path": "tests/support/tenant_mail_templates_page.php",
+      "sha256": "d2faa4f9205d71474d9c02732b10bd952874f2cf4f3bc639de6930315bceb1de",
+      "before_sha256": null,
+      "upload": false
+    },
+    {
+      "path": "app/Services/UserInvitationTemplateService.php",
+      "sha256": "56a35b6546246b2fb3e243f5807bc1617eb808f7b9019a2f8fb22b40b66e4203",
+      "before_sha256": "a8beb3ea2caf52836a2929c4288a282ef19449c1bfd73576629543c2d1a6dad3",
+      "upload": true
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "93bf6cbd1cd852c91db8a48e5b37e1b36cdfbb271412eaf69b20acb72e6f0d4d",
+      "before_sha256": "adb58d7769a3e615275a69b2b3f65fb6c44661089a4d4c4ba79846dca64c78bb",
+      "upload": false
+    },
+    {
+      "path": "_manual/41-mandanten-mailvorlagen.md",
+      "sha256": "959ae2ba50da65e65deadec5df999d037dc248e75813ff9044d6227a88b5d3ba",
+      "before_sha256": null,
+      "upload": false
+    },
+    {
+      "path": "_manual/README.md",
+      "sha256": "9f09a0156d1a92d48e435d29b15af18a6483034b3a355cb751156753b7978ee9",
+      "before_sha256": "4d0ddbf3d2c3f89c8348f5da8d89f16f7a0ef38ff901e7898538e0fd4439fd0f",
+      "upload": false
+    }
+  ]
+}

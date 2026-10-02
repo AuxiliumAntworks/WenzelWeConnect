@@ -33,6 +33,7 @@
         holder: holder.id,
         data: plainToData(textarea.value),
         minHeight: 120,
+        readOnly: textarea.hasAttribute('data-mail-template-inherited'),
         placeholder: textarea.getAttribute('placeholder') || 'Text eingeben ...',
         tools: {
           header: window.Header ? { class: window.Header, inlineToolbar: true, config: { levels: [2, 3, 4], defaultLevel: 3 } } : undefined,
@@ -68,7 +69,8 @@
           }
         });
         Promise.all(items.map(function (item) {
-          return item.editor.save().then(function (data) {
+          if (item.textarea.disabled && item.textarea.hasAttribute('data-mail-template-field')) return Promise.resolve();
+          return item.editor.isReady.then(function () { return item.editor.save(); }).then(function (data) {
             item.textarea.value = JSON.stringify(data);
           }).catch(function () {
             item.textarea.style.display = '';

@@ -39,7 +39,7 @@ final class TenantTenderContacts
         $service=new TenantTenderWorkspace($this->pdo);$service->find($actor,$tenant,(int)$parent['id']);
         $items=[];
         foreach($this->ids($parent) as $id){
-            $s=$this->pdo->prepare("SELECT id,TRIM(CONCAT_WS(' ',first_name,last_name)) AS name,CONCAT_WS(' · ',position,department,email,phone,mobile) AS subline,status FROM customer_contacts WHERE id=? AND customer_id=?");
+            $s=$this->pdo->prepare("SELECT id,TRIM(CONCAT_WS(' ',first_name,last_name)) AS name,CONCAT_WS(' · ',position,department,email,phone,mobile) AS subline,email,status FROM customer_contacts WHERE id=? AND customer_id=?");
             $s->execute([$id,$parent['customer_id']]);$item=$s->fetch(PDO::FETCH_ASSOC);
             $items[]=$item?:['id'=>$id,'name'=>'Bisherigen Ansprechpartner neu auswählen oder entfernen','subline'=>''];
         }

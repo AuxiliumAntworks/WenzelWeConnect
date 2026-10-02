@@ -6,7 +6,7 @@ function page_end(): void {echo '</main><script src="/vendor/uikit/uikit.min.js"
 if(!empty($_GET['form_demo'])){
  $edit=false;$tenant=1;$id=0;$fields=[];$customer=['id'=>1,'name'=>'Musterunternehmen mit langem Firmennamen','number'=>'K000001','city'=>'Wien','zip'=>'1010'];$contacts=[['id'=>1,'name'=>'Mustermann, Maximilian','subline'=>'Disposition · maximilian@example.invalid']];$contactsReady=true;$portals=[['id'=>1,'name'=>'Unternehmensportal','url'=>'https://portal.example.invalid','is_active'=>1]];
  $row=['title'=>'Synthetische Ausschreibung mit langem Titel für die Portalprüfung','description'=>'Technische Darstellungskontrolle ohne Speicherung.','status_code'=>'draft','priority_code'=>'normal','submission_deadline'=>'2026-10-20 15:00:00'];
- $categories=[''=>'Ohne Kategorie','annual'=>'Jahresausschreibungen','project'=>'Projektausschreibungen','spot'=>'Spot-Ausschreibung'];$statuses=['draft'=>'Entwurf'];$portalData=['tender_link'=>'https://portal.example.invalid/ausschreibung','portal_username'=>'synthetische-kennung-mit-laengerem-namen','has_password'=>true];
+ $categories=[''=>'Ohne Kategorie','annual'=>'Jahresausschreibungen','project'=>'Projektausschreibungen','spot'=>'Spot-Ausschreibung'];$statuses=['draft'=>'Entwurf','not_offered'=>'Nicht angeboten'];$portalData=['tender_link'=>'https://portal.example.invalid/ausschreibung','portal_username'=>'synthetische-kennung-mit-laengerem-namen','has_password'=>true];
  require __DIR__.'/../../app/Views/tenancy/tender-form.php';return;
 }
 $pdo=portalFixture();$service=new App\Services\TenderPortalService();$id=$service->save($pdo,portalInput(),1);

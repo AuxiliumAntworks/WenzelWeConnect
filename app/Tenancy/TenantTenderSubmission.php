@@ -28,7 +28,6 @@ final class TenantTenderSubmission
         $destination=trim($destination);$reference=trim($reference);$note=trim($note);
         if($round<1||!preg_match('/^[a-f0-9]{32}$/D',$key)||!in_array($channel,['portal','email','other'],true))throw new InvalidArgumentException('Ungültiger Abgabebezug.');
         foreach([[$destination,500],[$reference,500],[$note,2000]] as [$value,$limit])if(!mb_check_encoding($value,'UTF-8')||mb_strlen($value)>$limit||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$value))throw new InvalidArgumentException('Ungültige Abgabeangabe.');
-        if($destination===''||$reference==='')throw new InvalidArgumentException('Ziel und externer Nachweis sind erforderlich.');
         $date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$submittedAt,new \DateTimeZone('Europe/Vienna'));
         $minimum=new \DateTimeImmutable('2000-01-01 00:00',new \DateTimeZone('Europe/Vienna'));$maximum=new \DateTimeImmutable('+5 minutes',new \DateTimeZone('Europe/Vienna'));
         if(!$date||$date->format('Y-m-d\TH:i')!==$submittedAt||$date<$minimum||$date>$maximum)throw new InvalidArgumentException('Abgabezeitpunkt prüfen.');

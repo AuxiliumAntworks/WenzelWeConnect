@@ -19,6 +19,8 @@ if (defined('TENANT_OFFER_RELEASE_PACKAGE_TEST') && TENANT_OFFER_RELEASE_PACKAGE
     foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-approval-notifications.sql')) as $sql)$pdo->exec($sql);
     foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-sent-followups.sql')) as $sql)$pdo->exec($sql);
 }
+require __DIR__.'/tenant_offer_contact_notification_schema_cases.php';
+$pdo->exec("ALTER TABLE wenzel_contacts ADD name VARCHAR(100),ADD email VARCHAR(254); UPDATE wenzel_contacts SET name=CONCAT('Review contact ',id),email=CONCAT('review-',id,'@example.invalid')");
 $pdo->prepare("INSERT INTO tenant_user_permission_overrides(user_id,tenant_id,scope_code,access_level) VALUES(?,?,'offers.delivery.reconcile',3)")->execute([1,$w]);
 $pdo->exec('ALTER TABLE offer_documents MODIFY id INT NOT NULL AUTO_INCREMENT,ADD mime_type VARCHAR(100),ADD created_by INT,ADD created_at DATETIME');
 $pdo->exec('CREATE TABLE tenant_mail_settings(tenant_id INT PRIMARY KEY,values_json LONGTEXT,smtp_password_encrypted TEXT)');
@@ -39,7 +41,7 @@ $transport=new class implements App\Services\MailTransport {
 try{
  $pdo->exec("UPDATE offers SET status='review',approval_status='rejected',sent_at=NULL WHERE id=1");
  repairAssert($run('request',['approver_contact_ids'=>[11]])==='requested','Operational request failed');
- repairAssert(count($notificationTransport->messages)===1&&$notificationTransport->messages[0]->to==='synthetic@example.invalid'&&$notificationTransport->messages[0]->fromEmail==='tenant@example.invalid'&&str_contains($notificationTransport->messages[0]->body,'/system/offers/approval?id=1&tenant='.$w),'Tenant approval request notification mismatch');
+ repairAssert(count($notificationTransport->messages)===1&&$notificationTransport->messages[0]->to==='review-11@example.invalid'&&$notificationTransport->messages[0]->fromEmail==='tenant@example.invalid'&&str_contains($notificationTransport->messages[0]->body,'/system/offers/approval?id=1&tenant='.$w),'Tenant approval request notification mismatch');
  $notificationRow=$pdo->query("SELECT * FROM tenant_offer_approval_notifications WHERE event_type='requested' ORDER BY id LIMIT 1")->fetch(PDO::FETCH_ASSOC);repairAssert($notificationRow['status']==='sent'&&!array_key_exists('body',$notificationRow)&&preg_match('/^[a-f0-9]{64}$/D',$notificationRow['body_sha256']),'Approval request notification proof incomplete');
  $pdo->prepare("UPDATE tenant_offer_approval_notifications SET status='pending',started_at=NULL,completed_at=NULL WHERE id=?")->execute([$notificationRow['id']]);$pendingBefore=count($notificationTransport->messages);$pendingResult=$notifier->dispatchPending(1);repairAssert($pendingResult['sent']===1&&count($notificationTransport->messages)===$pendingBefore+1,'Pending notification worker did not deliver exactly once');repairAssert($notifier->dispatchPending(1)['selected']===0,'Sent notification remained pending');
  $requestDoc=(int)$pdo->query('SELECT document_id FROM tenant_offer_approval_documents WHERE offer_id=1')->fetchColumn();
@@ -145,7 +147,10 @@ try{
  repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='internal.send.delivery'")->fetchColumn()===1&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='internal.send.reconcile'")->fetchColumn()===1,'Internal delivery audit incomplete');
  require __DIR__.'/tenant_offer_public_link_cases.php';
  echo "Operational approval/delivery: immutable requested and approved bytes, durable approval/sales notifications, tenant lead follow-up, business drift, atomic archive rollback, rights recheck, own sender, accepted customer/internal delivery, replay, ambiguous-send suppression and evidenced reconciliation passed.\n";
- require __DIR__.'/tenant_offer_no_approval_cases.php';
+ require __DIR__.'/tenant_offer_sysadmin_workflow_cases.php';
+require __DIR__.'/tenant_offer_no_approval_cases.php';
+ require __DIR__.'/tenant_offer_contact_notification_cases.php';
+ require __DIR__.'/tenant_offer_approval_state_cases.php';
 }finally{
  $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
  foreach($iterator as $file){if($file->isDir())rmdir($file->getPathname());else unlink($file->getPathname());}rmdir($root);

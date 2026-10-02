@@ -14,9 +14,4 @@ $detailUrl=static fn(string $path,array $extra=[]):string=>'/system/tenders/'.$p
 <?php require __DIR__.'/detail-tenant-requests.php'; ?>
 <?php elseif(in_array($guideStep,[6,7],true)): ?>
 <?= $guidePanel ?>
-<?php if($guideStep===7): ?>
-<div id="tender-guide-delivery"><?= $guideDelivery ?></div>
-<div id="tender-guide-links"><?= $guideLinks ?></div>
 <?php endif; ?>
-<?php endif; ?>
-<?php if($guideStep===6&&$canDocuments&&$guide['requestsAvailable'])require __DIR__.'/../tenancy/tender-workflow-summary.php'; ?>

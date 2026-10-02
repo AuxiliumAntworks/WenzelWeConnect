@@ -30,7 +30,12 @@ final class UserInvitationActionService
         return ['redirect'=>'/system/users?status=deleted&invite_failed='.urlencode('Gelöschte oder deaktivierte Benutzer können nicht eingeladen werden.')];
     }
     try {
-        \App\Services\UserInvitationService::send($actorId, $actor, $pdo, $id, $server);
+        $send=static fn()=>\App\Services\UserInvitationService::send($actorId, $actor, $pdo, $id, $server);
+        if(TenantMailTemplateStore::active($pdo)&&\App\Tenancy\TenantWorkspace::enabled()){
+            $workspace=(new \App\Tenancy\TenantWorkspace($pdo))->state((int)$actorId,$_SESSION);
+            if(!$workspace['current'])throw new \DomainException('Bitte für die Einladung einen Arbeitsmandanten wählen.');
+            TenantMailTemplateStore::within($pdo,(int)$workspace['current']['id'],$send);
+        }else $send();
         return ['redirect'=>'/system/users?invite_sent=1'];
     } catch (Throwable $e) {
         Audit::log('user.invitation.failed', $actorId, 'user', (string)$id, ['error'=>$e->getMessage()]);

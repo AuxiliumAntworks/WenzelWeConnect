@@ -10,28 +10,44 @@ $pr1=$requests->create(1,$w,$pt,$pv,bin2hex(random_bytes(16)),1,'Draft request',
 $pr2=$requests->create(1,$w,$pt,$pv,bin2hex(random_bytes(16)),1,'Active request','','2026-12-01T12:30',[]);
 $editable=$requests->editable(1,$w,$pt,$pr2);$requests->activate(1,$w,$pt,$pr2,$editable['expected'],bin2hex(random_bytes(16)));
 $pv=$participation->version(1,$w,$pt);$pk=bin2hex(random_bytes(16));
-$blocked(fn()=>$participation->change(1,$g,$pt,'not_offer',$pv,$pk,''),'Participation crossed tenant');
-$blocked(fn()=>$participation->change(1,$w,$pt,'not_offer',str_repeat('0',64),$pk,''),'Stale stop accepted');
+$blocked(fn()=>$participation->change(1,$g,$pt,'not_offer',$pv,$pk,'Keine Kapazität.'),'Participation crossed tenant');
+$blocked(fn()=>$participation->change(1,$w,$pt,'not_offer',str_repeat('0',64),$pk,'Keine Kapazität.'),'Stale stop accepted');
 $pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders',2)");
-$blocked(fn()=>$participation->change(1,$w,$pt,'not_offer',$pv,$pk,''),'Reader stopped participation');
+$blocked(fn()=>$participation->change(1,$w,$pt,'not_offer',$pv,$pk,'Keine Kapazität.'),'Reader stopped participation');
 $pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND tenant_id=$w AND scope_code='tenders'");
 $pdo->exec("CREATE TRIGGER reject_participation BEFORE INSERT ON tenant_tender_write_audit FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic participation audit failure'");
-try{$participation->change(1,$w,$pt,'not_offer',$pv,$pk,'');throw new RuntimeException('Stop audit failure ignored');}catch(PDOException){}
+try{$participation->change(1,$w,$pt,'not_offer',$pv,$pk,'Keine Kapazität.');throw new RuntimeException('Stop audit failure ignored');}catch(PDOException){}
 $pdo->exec('DROP TRIGGER reject_participation');
 repairAssert($service->find(1,$w,$pt)['status_code']==='draft'&&$requests->conversation(1,$w,$pt,$pr2)['row']['status_code']==='internal_open','Partial stop after rollback');
-$participation->change(1,$w,$pt,'not_offer',$pv,$pk,'');$participation->change(1,$w,$pt,'not_offer',$pv,$pk,'');
+$participation->change(1,$w,$pt,'not_offer',$pv,$pk," \u{00A0}Keine Kapazität. ");$participation->change(1,$w,$pt,'not_offer',$pv,$pk,'Keine Kapazität.');
 $blocked(fn()=>$participation->change(1,$w,$pt,'not_offer',$pv,$pk,'Different'),'Changed stop replay accepted');
 repairAssert($service->find(1,$w,$pt)['status_code']==='not_offered','Stop did not persist');
+repairAssert($participation->history(1,$w,$pt)[0]['reason']==='Keine Kapazität.','Participation reason not persisted');
 repairAssert(array_column($requests->listing(1,$w,$pt),'status_code')===['withdrawn','cancelled'],'Requests not closed');
 $blocked(fn()=>$service->save(1,$w,$pt,1,App\Tenancy\TenantTenderWorkspace::version($service->find(1,$w,$pt)),bin2hex(random_bytes(16)),$data),'Generic edit reopened participation');
 $blocked(fn()=>$participation->change(1,$w,$pt,'resume',$participation->version(1,$w,$pt),bin2hex(random_bytes(16)),''),'Resume without reason accepted');
 $resume($pt);repairAssert($service->find(1,$w,$pt)['status_code']==='draft','Resume did not return to draft');
 repairAssert(array_column($requests->listing(1,$w,$pt),'status_code')===['withdrawn','cancelled'],'Resume reactivated requests');
-$blocked(fn()=>$participation->change(1,$w,$pt,'not_offer',$pv,bin2hex(random_bytes(16)),''),'Old cycle form accepted');
+$blocked(fn()=>$participation->change(1,$w,$pt,'not_offer',$pv,bin2hex(random_bytes(16)),'Keine Kapazität.'),'Old cycle form accepted');
 // Existing status dropdown uses the same complete side effects, and remains replay safe.
 $editExpected=App\Tenancy\TenantTenderWorkspace::version($service->find(1,$w,$pt));$editKey=bin2hex(random_bytes(16));$stoppedData=$data;$stoppedData['status_code']='not_offered';
-$service->save(1,$w,$pt,1,$editExpected,$editKey,$stoppedData);$service->save(1,$w,$pt,1,$editExpected,$editKey,$stoppedData);
+foreach([''," \t\n\u{00A0}",str_repeat('ä',1001),"bad\x00value","\xff"] as $invalidReason){
+    try{$service->save(1,$w,$pt,1,$editExpected,$editKey,$stoppedData,statusReason: $invalidReason);throw new RuntimeException('Generic edit accepted invalid stop reason');}catch(InvalidArgumentException){}
+    repairAssert($service->find(1,$w,$pt)['status_code']==='draft'&&count($participation->history(1,$w,$pt))===2,'Invalid reason changed edit or audit');
+    $beforeCreate=(int)$pdo->query('SELECT COUNT(*) FROM tenders')->fetchColumn();
+    try{$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$stoppedData,statusReason: $invalidReason);throw new RuntimeException('Create accepted invalid stop reason');}catch(InvalidArgumentException){}
+    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM tenders')->fetchColumn()===$beforeCreate,'Invalid reason left created tender');
+}
+$service->save(1,$w,$pt,1,$editExpected,$editKey,$stoppedData,statusReason: 'Keine Kapazität.');$service->save(1,$w,$pt,1,$editExpected,$editKey,$stoppedData,statusReason: 'Keine Kapazität.');
 repairAssert(count($participation->history(1,$w,$pt))===3,'Dropdown stop not audited or replay duplicated');
+$createdStopped=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$stoppedData,statusReason: '  Keine Kapazität.  ');
+repairAssert($service->find(1,$w,$createdStopped)['status_code']==='not_offered'&&$participation->history(1,$w,$createdStopped)[0]['reason']==='Keine Kapazität.','Create stop reason not persisted');
+// Exact retries of pre-deployment status forms retain their historical automatic reason.
+$legacyStop=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$data);
+$legacyStopExpected=$participation->version(1,$w,$legacyStop);$legacyStopKey=bin2hex(random_bytes(16));
+$participation->change(1,$w,$legacyStop,'not_offer',$legacyStopExpected,$legacyStopKey,'Status auf Nicht angeboten gesetzt.');
+(new App\Tenancy\TenantTenderStatus($pdo))->change(1,$w,$legacyStop,'not_offered',$legacyStopExpected,$legacyStopKey);
+repairAssert(count($participation->history(1,$w,$legacyStop))===1,'Legacy status replay duplicated audit');
 // Global sysadmin works without membership; locking/revocation still applies inside writes.
 $pdo->exec('INSERT INTO user_roles(user_id,role_id) VALUES(99,99)');
 $sysExpected=$participation->version(99,$w,$pt);$sysKey=bin2hex(random_bytes(16));
@@ -42,6 +58,18 @@ $blocked(fn()=>$participation->change(99,$w,$pt,'resume',$sysExpected,$sysKey,'T
 $pdo->exec('INSERT INTO user_roles(user_id,role_id) VALUES(99,99)');
 $participation->change(99,$w,$pt,'resume',$sysExpected,$sysKey,'Test');$participation->change(99,$w,$pt,'resume',$sysExpected,$sysKey,'Test');
 $pdo->exec('DELETE FROM user_roles WHERE user_id=99');
+// The new mandatory reason does not replace authorization, including global sysadmin live checks.
+$sysStop=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$data);
+$pdo->exec('INSERT INTO user_roles(user_id,role_id) VALUES(99,99)');
+$sysStopExpected=$participation->version(99,$w,$sysStop);$sysStopKey=bin2hex(random_bytes(16));
+$pdo->exec("UPDATE users SET status='locked' WHERE id=99");
+$blocked(fn()=>$participation->change(99,$w,$sysStop,'not_offer',$sysStopExpected,$sysStopKey,'Keine Kapazität.'),'Locked sysadmin stopped participation');
+$pdo->exec("UPDATE users SET status='active' WHERE id=99");$pdo->exec('DELETE FROM user_roles WHERE user_id=99');
+$blocked(fn()=>$participation->change(99,$w,$sysStop,'not_offer',$sysStopExpected,$sysStopKey,'Keine Kapazität.'),'Revoked sysadmin stopped participation');
+$pdo->exec('INSERT INTO user_roles(user_id,role_id) VALUES(99,99)');
+$participation->change(99,$w,$sysStop,'not_offer',$sysStopExpected,$sysStopKey,'Keine Kapazität.');
+$pdo->exec('DELETE FROM user_roles WHERE user_id=99');
+repairAssert($participation->history(1,$w,$sysStop)[0]['reason']==='Keine Kapazität.','Sysadmin stop reason not persisted');
 // Pending, approved, unreviewed, submitted, won/lost and legacy states all allow stopping.
 foreach(['pending','approved','prepared','submitted','won','lost','done','cancelled','approval'] as $state){
  [$id,$round]=$createApprovedTender('participation-'.$state);

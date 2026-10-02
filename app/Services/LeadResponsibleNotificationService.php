@@ -24,7 +24,7 @@ final class LeadResponsibleNotificationService
             $actorStmt=$pdo->prepare('SELECT id,name,email,username FROM users WHERE id=:id LIMIT 1');
             $actorStmt->execute([':id'=>$actorId]);$actor=$actorStmt->fetch() ?: [];
 
-            $subjectTemplate = OfferSettingStore::get($pdo, 'lead_responsible_update_subject', 'Neuerung bei Lead: {customer.name} · {lead.subject}');
+            $subjectTemplate = OfferSettingStore::get($pdo, 'lead_responsible_update_subject', 'Neuerung bei Lead: {customer.name} · {lead.subject}', TenantMailTemplateStore::forRecord($pdo, $lead));
             $bodyTemplate = OfferSettingStore::get($pdo, 'lead_responsible_update_body', 'Hallo {responsible.name},
     
     bei einem Lead, für den Sie verantwortlich sind, gibt es eine Neuerung.
@@ -37,12 +37,12 @@ final class LeadResponsibleNotificationService
     Lead im System: {lead.url}
     
     Freundliche Grüße
-    Wenzel Kalkulation');
+    Wenzel Kalkulation', TenantMailTemplateStore::forRecord($pdo, $lead));
     
             $map = \App\Services\LeadMailTemplateDataService::values($lead, $actor, $changeText);
             $subject = trim(strtr(\App\Services\MailEditorService::plain($subjectTemplate), $map));
             if ($subject === '') { $subject = 'Neuerung bei Lead: '.(string)($lead['subject'] ?? ('#'.$leadId)); }
-            $body = \App\Services\MailBadgeService::withBadge(\App\Services\LeadMailTemplateService::html($bodyTemplate, $lead, $actor, $changeText), \App\Services\MailBadgeService::value('lead_responsible_update_eyebrow'));
+            $body = \App\Services\MailBadgeService::withBadge(\App\Services\LeadMailTemplateService::html($bodyTemplate, $lead, $actor, $changeText), \App\Services\MailBadgeService::value('lead_responsible_update_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $lead), $pdo));
             $body = \App\Services\MailEditorService::plainFromHtml($body);
             [$fromEmail, $fromName, $reply] = \App\Services\MailSenderService::context($actor);
             $bcc = trim((string)OfferSettingStore::get($pdo, 'offer_mail_archive_bcc', ''));

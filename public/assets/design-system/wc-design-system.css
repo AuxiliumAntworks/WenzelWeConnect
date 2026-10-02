@@ -3884,6 +3884,10 @@ body > main.w-container > header.wc-page-header--compact {
   border-color: var(--wc-color-record-accent);
   color: var(--wc-color-dark);
 }
+/* Completed evidence stays softly green; the current step keeps its blue border. */
+.wc-workflow-nav .wc-workflow-nav__step--complete:not([aria-disabled="true"]) {
+  background: var(--wc-color-success-surface);
+}
 .wc-workflow-nav__text { display: grid; gap: var(--wc-space-1); min-width: 0; overflow-wrap: anywhere; }
 .wc-workflow-nav__text small { font-size: var(--wc-font-size-xs); font-weight: normal; color: var(--wc-color-text-muted); }
 .wc-workflow-nav__step:focus-visible { outline: 2px solid var(--wc-color-record-accent); outline-offset: 2px; }

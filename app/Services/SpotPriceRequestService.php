@@ -1192,6 +1192,7 @@ final class SpotPriceRequestService
     public static function sendMail(PDO $pdo, int $requestId): void {
         $st = $pdo->prepare('SELECT spr.*, o.offer_number, o.title AS offer_title, COALESCE(c_direct.name,c_offer.name) AS customer_name, u.name AS created_by_name FROM spot_price_requests spr LEFT JOIN offers o ON o.id=spr.offer_id LEFT JOIN customers c_offer ON c_offer.id=o.customer_id LEFT JOIN customers c_direct ON c_direct.id=spr.customer_id LEFT JOIN users u ON u.id=spr.created_by WHERE spr.id=:id LIMIT 1');
         $st->execute([':id'=>$requestId]); $r=$st->fetch(); if(!$r){return;}
+        $r['tenant_id']=TenantMailTemplateStore::relatedTenant($pdo,$r);
         $payload = json_decode((string)($r['data_json'] ?? ''), true); if(!is_array($payload)){$payload=[];}
         $dst = $pdo->prepare('SELECT d.*, u.name, u.email FROM spot_price_request_dispatchers d JOIN users u ON u.id=d.user_id WHERE d.request_id=:id ORDER BY u.name');
         $dst->execute([':id'=>$requestId]); $dispatchers=$dst->fetchAll() ?: [];
@@ -1199,11 +1200,11 @@ final class SpotPriceRequestService
         $bcc = trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc',''));
         $defaultSubject = 'Tagespreis-Preisanfrage {price_request.type} · {offer.number} {price_request.number}';
         $defaultBody = "Hallo,\n\nbitte prüfen Sie die folgende Tagespreis-Preisanfrage und speichern Sie Ihre eigene Preisantwort oder Ablehnung direkt im System.\n\n{price_request.summary}\n\nPreisantwort abgeben:\n{price_request.url}\n\nAblehnen:\n{price_request.reject_url}\n\nAndere Empfänger können unabhängig davon ebenfalls antworten oder ablehnen.\n\nFreundliche Grüße\n{user.name}";
-        $subjectTemplate = \App\Services\SettingsReader::offer($pdo, 'spot_price_request_mail_subject', $defaultSubject);
-        $bodyTemplate = \App\Services\SettingsReader::offer($pdo, 'spot_price_request_mail_body', $defaultBody);
+        $subjectTemplate = \App\Services\SettingsReader::offer($pdo, 'spot_price_request_mail_subject', $defaultSubject, TenantMailTemplateStore::forRecord($pdo, $r));
+        $bodyTemplate = \App\Services\SettingsReader::offer($pdo, 'spot_price_request_mail_body', $defaultBody, TenantMailTemplateStore::forRecord($pdo, $r));
         $subject = trim(strtr(\App\Services\MailEditorService::plain($subjectTemplate), \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: [])));
         if ($subject === '') { $subject = trim(strtr($defaultSubject, \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: []))); }
-        $body = \App\Services\MailBadgeService::withBadge(\App\Services\SpotPriceRequestRenderer::mailTemplateHtml($bodyTemplate, $r, $payload, Auth::user() ?: []), \App\Services\MailBadgeService::value('spot_price_request_mail_eyebrow'));
+        $body = \App\Services\MailBadgeService::withBadge(\App\Services\SpotPriceRequestRenderer::mailTemplateHtml($bodyTemplate, $r, $payload, Auth::user() ?: []), \App\Services\MailBadgeService::value('spot_price_request_mail_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $r), $pdo));
         $upd = $pdo->prepare('UPDATE spot_price_request_dispatchers SET mail_status=:status, mail_error=:error, sent_at=IF(:status_for_sent="sent",NOW(),sent_at) WHERE id=:id');
         foreach($dispatchers as $d){
             $to=trim((string)($d['email'] ?? '')); $status='failed'; $error='';

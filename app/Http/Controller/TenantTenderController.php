@@ -84,33 +84,32 @@ final class TenantTenderController extends AbstractController
                 $guide=\App\Views\TenderGuide::build($detail,$workflow);
                 $participation=new \App\Tenancy\TenantTenderParticipation(Database::pdo());
                 $participationHistory=$participation->history($actor,$tenant,$id);
-                $statusHistory=(new \App\Tenancy\TenantTenderStatus(Database::pdo()))->history($actor,$tenant,$id);
-                foreach($participationHistory as $event)$statusHistory[]=['event_type'=>'status','created_at'=>$event['occurred_at'],'user_name'=>$event['actor_name'],'message'=>($event['operation']==='resume'?'Teilnahme wieder aufgenommen: Entwurf':'Status geändert: Nicht angeboten').($event['reason']!==''?' · '.$event['reason']:'')];
-                $detail['activity']=array_merge($detail['activity'],$statusHistory);
-                usort($detail['activity'],static fn(array $a,array $b):int=>strcmp($b['created_at'],$a['created_at']));
-                $detail['activity']=array_slice($detail['activity'],0,30);
+                $overviewStatusForm='';
+                if($canParticipate&&\App\Views\TenderGuide::overviewSelected($_GET)){
+                    $overviewStatusForm=(new TenantTenderStatusController())->form($actor,$tenant,$revision,$row,true,true);
+                }
                 $guidePanel='';$guideDelivery='';$guideLinks='';
                 if($guideStep===1&&$canParticipate)$guidePanel=$this->edit(true);
                 if($detail['canDocuments']&&($guideStep<3||$guide['requestsAvailable'])){
                     if(in_array($guideStep,[2,4,5],true))$guidePanel=(new TenantTenderDocumentController())->index(true,$guideStep);
                     if($guideStep===3&&$guide['requestsAvailable'])$guidePanel=(new TenantTenderRequestController())->index(true);
-                    if(in_array($guideStep,[6,7],true))$guidePanel=(new TenantTenderApprovalController())->index(true,$guideStep);
                     if($guideStep===7){
                         $guideDelivery=(new TenantTenderDeliveryController())->index(true,7);
                         $guideLinks=(new TenantTenderPublicLinkController())->index(true,7);
                     }
+                    if(in_array($guideStep,[6,7],true))$guidePanel=(new TenantTenderApprovalController())->index(true,$guideStep,['delivery'=>$guideDelivery,'links'=>$guideLinks]);
                 }
-                return $this->render('tenancy/tender-detail',$detail+compact('participationHistory','guideStep','guide','guidePanel','guideDelivery','guideLinks','workflow','portalCredentialFields','reminderFields','canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields'));
+                return $this->render('tenancy/tender-detail',$detail+compact('overviewStatusForm','participationHistory','guideStep','guide','guidePanel','guideDelivery','guideLinks','workflow','portalCredentialFields','reminderFields','canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields'));
             }
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
                 \csrf_check();
-                if(array_diff(array_keys($_POST),['_csrf','context','signature','customer_id','customer_contact_ids','processor_contact_id',...TenantTenderWorkspace::FIELDS,...\App\Tenancy\TenantTenderPortalLink::FIELDS]))throw new \InvalidArgumentException('Nicht unterstützte Formularfelder.');
+                if(array_diff(array_keys($_POST),['_csrf','context','signature','reason','customer_id','customer_contact_ids','processor_contact_id',...TenantTenderWorkspace::FIELDS,...\App\Tenancy\TenantTenderSubmissionPreference::FIELDS,...\App\Tenancy\TenantTenderPortalLink::FIELDS]))throw new \InvalidArgumentException('Nicht unterstützte Formularfelder.');
                 foreach(['context','signature'] as $key)if(!is_string($_POST[$key]??null))throw new \InvalidArgumentException('Ungültiger Formularbezug.');
                 $signed=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$_SESSION['tenant_permission_form_key']??'',$actor);
                 if(($signed['type']??null)!=='tender_write'||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==$id||!is_string($signed['expected']??null)||!is_string($signed['request']??null))throw new \DomainException('Falscher Formularbezug.');
                 if(($signed['workspace']??null)!==$revision)throw new PermissionConflict('Arbeitsmandant wurde gewechselt. Bitte neu laden.');
                 $customerId=self::id($_POST['customer_id']??null);
-                $saved=$service->save($actor,$tenant,$id,$customerId,$signed['expected'],$signed['request'],array_intersect_key($_POST,array_flip(TenantTenderWorkspace::FIELDS)),array_key_exists('tender_link',$_POST)?array_intersect_key($_POST,array_flip(\App\Tenancy\TenantTenderPortalLink::FIELDS)):null,(string)($signed['portal_expected']??''),isset($_POST['customer_contact_ids'])?(is_array($_POST['customer_contact_ids'])?$_POST['customer_contact_ids']:throw new \InvalidArgumentException('Ungültige Ansprechpartner.')):null,isset($_POST['processor_contact_id'])?(is_string($_POST['processor_contact_id'])?$_POST['processor_contact_id']:throw new \InvalidArgumentException('Ungültiger Innendienst.')):null,(string)($signed['processor_expected']??''));
+                $saved=$service->save($actor,$tenant,$id,$customerId,$signed['expected'],$signed['request'],array_intersect_key($_POST,array_flip(TenantTenderWorkspace::FIELDS)),array_key_exists('tender_link',$_POST)?array_intersect_key($_POST,array_flip(\App\Tenancy\TenantTenderPortalLink::FIELDS)):null,(string)($signed['portal_expected']??''),isset($_POST['customer_contact_ids'])?(is_array($_POST['customer_contact_ids'])?$_POST['customer_contact_ids']:throw new \InvalidArgumentException('Ungültige Ansprechpartner.')):null,isset($_POST['processor_contact_id'])?(is_string($_POST['processor_contact_id'])?$_POST['processor_contact_id']:throw new \InvalidArgumentException('Ungültiger Innendienst.')):null,(string)($signed['processor_expected']??''),array_key_exists('submission_type',$_POST)?array_intersect_key($_POST,array_flip(\App\Tenancy\TenantTenderSubmissionPreference::FIELDS)):null,(string)($signed['submission_expected']??''),statusReason: is_string($_POST['reason']??'')?($_POST['reason']??''):throw new \InvalidArgumentException('Ungültige Begründung.'));
                 $this->redirect('/system/tenders/show?'.http_build_query(['id'=>$saved,'tenant'=>$tenant,'saved'=>1]),303);
             }
             $customer=$row['customer_id']?$service->customer($actor,$tenant,(int)$row['customer_id']):null;
@@ -118,12 +117,13 @@ final class TenantTenderController extends AbstractController
             $contacts=$id?(new \App\Tenancy\TenantTenderContacts(Database::pdo()))->listing($actor,$tenant,$row):[];
             $contactsReady=\App\Tenancy\TenantTenderContacts::ready(Database::pdo());
             $portalData=\App\Tenancy\TenantTenderPortalLink::ready(Database::pdo())?($id?(new \App\Tenancy\TenantTenderPortalLink(Database::pdo()))->read($actor,$tenant,$id):['tender_link'=>'','portal_username'=>'','has_password'=>false,'expected'=>'','portal_id'=>0]):null;
+            $submissionData=\App\Tenancy\TenantTenderSubmissionPreference::ready(Database::pdo())?($id?(new \App\Tenancy\TenantTenderSubmissionPreference(Database::pdo()))->read($actor,$tenant,$id):['submission_type'=>'','submission_email'=>'','expected'=>'']):null;
             $portals=$portalData&&$customer?(new \App\Tenancy\TenantTenderPortalLink(Database::pdo()))->choices($actor,$tenant,(int)$customer['id']):[];
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
-            $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'tender_write','processor_expected'=>$processor['expected'],'portal_expected'=>$portalData['expected']??'','subject'=>$id,'workspace'=>$revision,'expected'=>$id?TenantTenderWorkspace::version($row):'','request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
+            $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'tender_write','submission_expected'=>$submissionData['expected']??'','processor_expected'=>$processor['expected'],'portal_expected'=>$portalData['expected']??'','subject'=>$id,'workspace'=>$revision,'expected'=>$id?TenantTenderWorkspace::version($row):'','request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             if(!isset($statuses[$row['status_code']]))$statuses[$row['status_code']]=$row['status_code'].' (bestehender Stand)';
             $categories=[''=>'Ohne Kategorie']+\App\Services\TenderCategoryService::options($row['category_code']??null,Database::pdo());
-            return $this->render('tenancy/tender-form',compact('embedded','tenant','edit','id','row','customer','contacts','contactsReady','processor','portals','statuses','categories','fields','portalData'));
+            return $this->render('tenancy/tender-form',compact('embedded','tenant','edit','id','row','customer','contacts','contactsReady','processor','portals','statuses','categories','fields','portalData','submissionData'));
         }catch(\Throwable $error){
             $status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));
             if(!$status)throw $error;

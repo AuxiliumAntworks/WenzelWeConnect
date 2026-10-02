@@ -212,6 +212,16 @@ try {
     $pdo->exec('ALTER TABLE tenant_operation_audit ADD unexpected_column INT NULL');
     $mismatch = (new TenantOfferRolloutCheck($pdo, $package.'/schema-signatures.json'))->run();
     foundationAssert($mismatch['schema_compatible'] === false && $mismatch['nonmatching_tables'] === ['tenant_operation_audit'], 'Rollout checker accepted a schema drift');
+    $pdo->exec('ALTER TABLE tenant_operation_audit DROP COLUMN unexpected_column');
+    $contactPackage=dirname(__DIR__).'/_database/staged/tenant-offer-contact-notifications';
+    foreach(MigrationRunner::splitStatements(file_get_contents($contactPackage.'/offer_contact_notifications_01.sql')) as $sql)$pdo->exec($sql);
+    $contactRollout=(new TenantOfferRolloutCheck($pdo,$contactPackage.'/schema-signatures.json'))->run();
+    foundationAssert($contactRollout['schema_compatible']===true&&$contactRollout['table_counts']['matching']===23,'Contact schema manifest rejected complete package');
+    foreach(MigrationRunner::splitStatements(file_get_contents($contactPackage.'/offer_contact_notifications_01.sql')) as $sql)$pdo->exec($sql);
+    foundationAssert((new TenantOfferRolloutCheck($pdo,$contactPackage.'/schema-signatures.json'))->run()['schema_compatible']===true,'Repeated contact migration drifted');
+    $pdo->exec('ALTER TABLE tenant_offer_approval_notifications ADD unexpected_column INT NULL');
+    foundationAssert((new TenantOfferRolloutCheck($pdo,$contactPackage.'/schema-signatures.json'))->run()['nonmatching_tables']===['tenant_offer_approval_notifications'],'Contact manifest accepted unrelated schema drift');
+    echo "Contact notification package: online migration, repeated execution, full 23/23 manifest and drift rejection passed.\n";
     echo "Offer foundations: preservation, disabled defaults, tenant constraints, all nine resource kinds, numbering constraints delivery-package composition, full/partial/repeated migration 366, global actor references and retained recipient/object constraints passed.\n";
 } finally {
     if ($pdo->inTransaction()) $pdo->rollBack();

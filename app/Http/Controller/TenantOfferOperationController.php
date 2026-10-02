@@ -41,14 +41,19 @@ final class TenantOfferOperationController extends AbstractController
             $legacy=new OfferController();
             match($operation){'approval'=>$legacy->approval(),'approval.request'=>$legacy->approvalRequest(),'approval.approve'=>$legacy->approvalApprove(),'approval.reject'=>$legacy->approvalReject(),default=>$legacy->sendMail()};return '';
         }
-        Auth::requireLogin();Auth::requirePermission($operation==='pdf.send'?'offers.mail':'offers.edit');
+        Auth::requireLogin();
+        // The tenant read service enforces view + approval.view; reading needs no edit grant.
+        if($operation!=='approval')Auth::requirePermission($operation==='pdf.send'?'offers.mail':'offers.edit');
         header('Cache-Control: no-store');
         try{
             if(Auth::isViewAsActive()||Auth::isImpersonating())throw new \DomainException('Im Ansichtswechsel gesperrt.');
             $pdo=Database::pdo();$c=TenantCustomerRelation::context($pdo);$actor=$c['actor'];$tenant=$c['tenant'];
             $id=filter_var($_GET['id']??0,FILTER_VALIDATE_INT)?:0;
             $access=new TenantOfferAccess($pdo);
-            $offer=$access->offer($actor,$tenant,$id,$operation==='approval'?'view':$operation);
+            $approvalRead = $operation === 'approval'
+                ? (new \App\Tenancy\TenantOfferApprovalReadService($pdo))->data($actor,$tenant,$id)
+                : null;
+            $offer=$approvalRead !== null ? $approvalRead['offer'] : $access->offer($actor,$tenant,$id,$operation);
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
             $secret=$_SESSION['tenant_permission_form_key'];
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
@@ -71,9 +76,12 @@ final class TenantOfferOperationController extends AbstractController
             }catch(\DomainException){}
             $approvers=[];$rows=[];$deliveries=[];$reconcileForms=[];$approvalNotifications=[];$sentNotifications=[];$sentLeadEvents=[];
             if($operation==='approval'){
-                $s=$pdo->prepare("SELECT DISTINCT u.id AS user_id,w.id,w.name,w.email AS subline FROM users u JOIN user_tenant_memberships m ON m.user_id=u.id AND m.tenant_id=? AND m.status='active' JOIN wenzel_contacts w ON w.id=u.wenzel_contact_id AND w.is_active=1 JOIN tenant_internal_contacts tc ON tc.contact_id=w.id AND tc.tenant_id=m.tenant_id WHERE u.status='active' ORDER BY w.name,w.id");$s->execute([$tenant]);
-                foreach($s->fetchAll(\PDO::FETCH_ASSOC) as $person){$permissions=new OfferObjectPermission($pdo);if($permissions->permits((int)$person['user_id'],$tenant,$id,'action.offers.approval.approve')||$permissions->permits((int)$person['user_id'],$tenant,$id,'action.offers.approval.reject'))$approvers[$person['id']]=array_intersect_key($person,array_flip(['id','name','subline']));}
-                $s=$pdo->prepare('SELECT a.status,a.comment,a.decided_at,w.name FROM offer_approvals a LEFT JOIN wenzel_contacts w ON w.id=a.approver_contact_id WHERE a.offer_id=? ORDER BY a.id');$s->execute([$id]);$rows=$s->fetchAll(\PDO::FETCH_ASSOC);
+                foreach((new \App\Tenancy\TenantOfferApprovalContacts($pdo))->forOffer($actor,$tenant,$id) as $person){
+                    $approvers[(int)$person['id']]=['id'=>$person['id'],'name'=>$person['name'],'subline'=>$person['email']];
+                }
+                // Keep the existing operation view's historical row order.
+                $ordered=$approvalRead['approvalRows'];usort($ordered,static fn(array $a,array $b):int=>(int)$a['id']<=>(int)$b['id']);
+                $rows=array_map(static fn(array $row):array => ['status'=>$row['status'],'comment'=>$row['comment'],'decided_at'=>$row['decided_at'],'name'=>$row['approver_name']],$ordered);
                 $approvalNotifications=(new TenantOfferApprovalNotification($pdo))->history($tenant,$id);
             }else{
                 $deliveryService=new TenantOfferDelivery($pdo,dirname(__DIR__,3));$deliveries=$deliveryService->history($actor,$tenant,$id);

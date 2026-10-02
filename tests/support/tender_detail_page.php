@@ -7,7 +7,7 @@ function page_start(string $title,string $subtitle='',bool $compact=false,?strin
 }
 function page_end():void{echo '<script src="/assets/admin/file-picker.js"></script><script src="/assets/admin/dropdown.js"></script></main></body></html>';}
 function db_table_exists(PDO $pdo,string $table):bool{return App\Core\DatabaseSchema::tableExists($pdo,$table);}
-$pdo=mailFixture();parse_str($argv[1]??($_SERVER['QUERY_STRING']??''),$_GET);
+$pdo=mailFixture();$pdo->exec('CREATE TABLE tender_statuses(id INTEGER PRIMARY KEY,code TEXT,name TEXT,is_active INT,sort_order INT)');parse_str($argv[1]??($_SERVER['QUERY_STRING']??''),$_GET);
 $tenantDetail=true;$tenant=1;$id=125;$canWrite=!isset($_GET['reader']);$canDocuments=!isset($_GET['no_documents']);
 $t=['id'=>125,'title'=>'Teilladungen_Muster_Dispo_GESAMT – Testausschreibung','customer_id'=>42,'customer_name'=>'Beispielunternehmen Logistik GmbH','customer_contact_name'=>'Anna Muster','status_code'=>'draft','priority_code'=>'normal','processor_name'=>'Max Mustermann','sales_name'=>'Eva Beispiel','category_code'=>'annual','submission_deadline'=>'2026-10-02 12:00:00','created_at'=>'2026-09-01 10:00:00','description'=>'Transportausschreibung mit mehreren Abholstellen und Zustellregionen.','tender_link'=>'https://example.invalid/tender','portal_username'=>'synthetic-user','has_portal_password'=>true,'price_request_mail_text'=>'Bitte Preise und Laufzeiten bekanntgeben.','expected_revenue'=>300000,'expected_revenue_period'=>'year','closing_probability'=>25];
 if(isset($_GET['no_deadline']))$t['submission_deadline']=null;
@@ -31,6 +31,10 @@ $counts=['docs'=>count($documents),'requests'=>count($requests),'open_requests'=
 [$ampel,$ampelText]=App\Services\TenderRepository::ampel($t,$counts);$progress=App\Services\TenderRepository::progress($t,$counts);
 $canViewTenderSalesPotential=true;$canEditTenderSalesPotential=false;
 $workflow=$canDocuments?['status'=>'Entwurf','approval'=>'Keine Freigaberunde vorhanden','submission'=>'Keine Abgabe dokumentiert','legacy'=>false,'series'=>['rows'=>[['id'=>$id,'number'=>1]]]]:null;
+if($workflow!==null&&isset($_GET['submitted'])){$workflow['submitted']=true;$workflow['submitted_at']='2026-10-01 08:59:00';$workflow['submission']='Abgabe dokumentiert';$t['status_code']='submitted';}
+if(isset($_GET['submitted']))$t['status_code']='submitted';
+if(isset($_GET['state']))$t['status_code']=(string)$_GET['state'];
+if($workflow!==null&&isset($_GET['collision']))$workflow['document_content']=['blockers'=>['Original- und Ergebnisdokumente haben denselben Dateiinhalt. Freigabe und Abgabe sind gesperrt.'],'duplicates'=>[['original_name'=>'Original <test>.pdf','result_name'=>'Umbenanntes Ergebnis.pdf']]];
 if($workflow!==null&&isset($_GET['round_status']))$workflow['round_status']=$_GET['round_status'];
 $detailData=compact('workflow','tenantDetail','tenant','id','canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields','canDocuments','t','documents','documentsByGroup','requests','messages','requestDocuments','messageAttachments','requestAttachments','tenderNotes','reminderRules','activity','counts','ampel','ampelText','progress','canViewTenderSalesPotential','canEditTenderSalesPotential');
 if($canWrite&&isset($_GET['guided']))$detailData['reminderFields']=static fn(array $rule):string=>'<input type="hidden" name="context" value="synthetic-reminder-context"><input type="hidden" name="signature" value="synthetic-reminder-signature">';
@@ -52,9 +56,17 @@ if(isset($_GET['guided'])){
     $detailData['guide']=App\Views\TenderGuide::build($detailData,$workflow);
     $detailData['guideStep']=App\Views\TenderGuide::selectedStep($_GET);
     $detailData['guidePanel']=$detailData['guideDelivery']=$detailData['guideLinks']='';
+    if($canWrite&&App\Views\TenderGuide::overviewSelected($_GET)){
+        $detailData['overviewStatusForm']=(new App\Views\ViewRenderer())->render('tenancy/tender-status',[
+            'tenant'=>$tenant,'id'=>$id,'row'=>$t,'embedded'=>true,'overview'=>true,
+            'statuses'=>(new App\Tenancy\TenantTenderStatus($pdo))->options($t),
+            'fields'=>['context'=>'synthetic-status-context','signature'=>'synthetic-status-signature'],
+        ]);
+    }
+
     if(in_array($detailData['guideStep'],[2,4,5],true)&&$canDocuments){
         $guideStep=$detailData['guideStep'];$selectedGroup=[2=>'original',4=>'working',5=>'final'][$guideStep];
-        $documentData=['guideStep'=>$guideStep,'selectedGroup'=>$selectedGroup,'tenant'=>$tenant,'id'=>$id,'row'=>$t,'canUpload'=>$canUploadDocuments,'documents'=>$documentsByGroup[$selectedGroup]??[],'fields'=>$documentUploadFields,'batchFields'=>$documentUploadFields,'groups'=>App\Services\TenderDocumentService::documentGroups(),'removalForms'=>[],'versionable'=>$canUploadDocuments?array_fill_keys(array_column($documents,'id'),true):[],'versionSelection'=>null];
+        $documentData=['guideStep'=>$guideStep,'selectedGroup'=>$selectedGroup,'tenant'=>$tenant,'id'=>$id,'row'=>$t,'canUpload'=>$canUploadDocuments,'documents'=>$documentsByGroup[$selectedGroup]??[],'fields'=>$documentUploadFields,'batchFields'=>$documentUploadFields,'groups'=>App\Services\TenderDocumentService::documentGroups(),'removalForms'=>$canUploadDocuments?array_fill_keys(array_column($documents,'id'),$documentUploadFields):[],'versionable'=>$canUploadDocuments?array_fill_keys(array_column($documents,'id'),true):[],'versionSelection'=>null];
         $detailData['guidePanel']=(new App\Views\ViewRenderer())->render('tenancy/tender-documents-guide',$documentData);
     }
 

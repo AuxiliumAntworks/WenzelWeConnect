@@ -26,10 +26,11 @@ final class MailBadgeService
         return $eyebrow;
     }
 
-    public static function value(string $key, string $fallback = ''): string {
+    public static function value(string $key, string $fallback = '', ?int $tenant = null, ?\PDO $pdo = null): string {
+        $pdo ??= \App\Core\Database::optionalPdo();
         $fallback = trim($fallback);
-        if ($fallback === '') { $fallback = (string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_eyebrow', 'WENZEL WeConnect'); }
-        return trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), $key, $fallback));
+        if ($fallback === '') { $fallback = (string)\App\Services\SettingsReader::offer($pdo, 'system_mail_template_eyebrow', 'WENZEL WeConnect', $tenant); }
+        return trim((string)\App\Services\SettingsReader::offer($pdo, $key, $fallback, $tenant));
     }
 
     public static function settings(): array {
@@ -53,11 +54,11 @@ final class MailBadgeService
         ];
     }
 
-    public static function offerMode(string $mailMode): string {
+    public static function offerMode(string $mailMode, ?int $tenant=null, ?\PDO $pdo=null): string {
         return match ($mailMode) {
-            'link' => \App\Services\MailBadgeService::value('offer_mail_link_eyebrow'),
-            'internal' => \App\Services\MailBadgeService::value('offer_mail_internal_eyebrow'),
-            default => \App\Services\MailBadgeService::value('offer_mail_default_eyebrow'),
+            'link' => \App\Services\MailBadgeService::value('offer_mail_link_eyebrow', '', $tenant, $pdo),
+            'internal' => \App\Services\MailBadgeService::value('offer_mail_internal_eyebrow', '', $tenant, $pdo),
+            default => \App\Services\MailBadgeService::value('offer_mail_default_eyebrow', '', $tenant, $pdo),
         };
     }
 }

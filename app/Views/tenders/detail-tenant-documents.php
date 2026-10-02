@@ -24,3 +24,5 @@
 <?php elseif($canDocuments): ?><p class="w-muted">Hochladen ist mit den aktuellen Rechten oder in diesem Ausschreibungsstatus nicht verfügbar.</p><?php else: ?><p class="w-muted">Kein Dokumentrecht für diese Ausschreibung.</p><?php endif; ?>
 <?php if($canDocuments): ?><a class="uk-button uk-button-default uk-width-1-1 uk-margin-small-top" href="<?= e($detailUrl('documents')) ?>">Dokumente</a><?php endif; ?>
 </div></div></div>
+
+<script src="/assets/admin/tender-document-upload.js?v=<?= e(substr(hash_file('sha256',dirname(__DIR__,3).'/public/assets/admin/tender-document-upload.js'),0,12)) ?>" defer></script>

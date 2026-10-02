@@ -37,14 +37,17 @@ final class TenantTenderParticipation
 
     public function change(int $actor,int $tenant,int $tender,string $operation,string $expected,string $key,string $reason): void
     {
-        $reason=trim($reason);
+        $reason=$operation==='not_offer'?self::notOfferedReason($reason):trim($reason);
         if(!in_array($operation,['not_offer','resume'],true)||!preg_match('/^[a-f0-9]{32}$/D',$key)||!preg_match('/^[a-f0-9]{64}$/D',$expected)||!mb_check_encoding($reason,'UTF-8')||mb_strlen($reason)>1000||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$reason)||($operation==='resume'&&$reason===''))throw new InvalidArgumentException('Begründung prüfen (maximal 1.000 Zeichen; zur Wiederaufnahme erforderlich).');
         $request=['expected'=>$expected,'reason'=>$reason];
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
             $workspace=new TenantTenderWorkspace($this->pdo);$workspace->requireWrite($actor,$tenant);$parent=$workspace->find($actor,$tenant,$tender,true);
             $s=$this->pdo->prepare('SELECT tender_id,operation,new_data FROM tenant_tender_write_audit WHERE tenant_id=? AND actor_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$key]);$prior=$s->fetch(PDO::FETCH_ASSOC);
-            if($prior){$saved=json_decode($prior['new_data'],true,512,JSON_THROW_ON_ERROR);if((int)$prior['tender_id']!==$tender||$prior['operation']!==$operation||array_intersect_key($saved,$request)!==$request)throw new PermissionConflict('Formular bereits anders verwendet.');$this->pdo->commit();return;}
+            if($prior){$saved=json_decode($prior['new_data'],true,512,JSON_THROW_ON_ERROR);
+                // Previously completed status forms used this fixed reason. Keep exact retries compatible.
+                if($operation==='not_offer'&&$reason===''&&($saved['reason']??null)==='Status auf Nicht angeboten gesetzt.')$request['reason']=$saved['reason'];
+                if((int)$prior['tender_id']!==$tender||$prior['operation']!==$operation||array_intersect_key($saved,$request)!==$request)throw new PermissionConflict('Formular bereits anders verwendet.');$this->pdo->commit();return;}
             if(!hash_equals($this->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Ausschreibung wurde inzwischen geändert. Bitte neu laden.');
             if($operation==='not_offer'){
                 if($parent['status_code']==='not_offered')throw new DomainException('Die Teilnahme ist bereits beendet.');
@@ -68,7 +71,9 @@ final class TenantTenderParticipation
         if(!$this->pdo->inTransaction())throw new \LogicException('Participation requires parent transaction.');
         $workspace=new TenantTenderWorkspace($this->pdo);$workspace->requireWrite($actor,$tenant);$workspace->find($actor,$tenant,$tender,true);
         $s=$this->pdo->prepare('SELECT id FROM tenant_tender_approvals WHERE tenant_id=? AND tender_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE');$s->execute([$tenant,$tender]);$round=(int)$s->fetchColumn();
-        $reason=$request['reason']?:'Teilnahme beendet – nicht angeboten.';
+        $reason=self::notOfferedReason($request['reason']);
+        if($reason==='')throw new InvalidArgumentException('Bitte einen Grund für den Status „Nicht angeboten“ angeben.');
+        $request['reason']=$reason;
         $s=$this->pdo->prepare("SELECT * FROM tender_price_requests WHERE tender_id=? AND (status_code IS NULL OR status_code NOT IN ('accepted','done','declined','not_usable','cancelled','withdrawn')) FOR UPDATE");$s->execute([$tender]);
         foreach($s->fetchAll(PDO::FETCH_ASSOC) as $row){
             $status=$row['status_code']==='draft'?'cancelled':'withdrawn';$operation=$status==='cancelled'?'cancel':'withdraw';
@@ -80,6 +85,15 @@ final class TenantTenderParticipation
         $this->pdo->prepare('UPDATE tenant_tender_public_links SET revoked_at=NOW(6),revoked_by=?,revoke_reason=? WHERE tenant_id=? AND tender_id=? AND revoked_at IS NULL')->execute([$actor,mb_substr($reason,0,1000),$tenant,$tender]);
         $this->audit($actor,$tenant,$tender,$key,'not_offer',$parent,$request+['round_id'=>$round,'status_code'=>'not_offered']);
         $this->pdo->prepare("UPDATE tenders SET status_code='not_offered',updated_by=?,updated_at=NOW() WHERE tenant_id=? AND id=?")->execute([$actor,$tenant,$tender]);
+    }
+
+    /** Normalize optional input before replay matching; require it only for a new transition. */
+    public static function notOfferedReason(string $reason): string
+    {
+        if(!mb_check_encoding($reason,'UTF-8'))throw new InvalidArgumentException('Ungültiger Grund für „Nicht angeboten“.');
+        $reason=preg_replace('/^\s+|\s+$/u','',$reason);
+        if(mb_strlen($reason)>1000||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$reason))throw new InvalidArgumentException('Der Grund für „Nicht angeboten“ darf höchstens 1000 Zeichen und keine Steuerzeichen enthalten.');
+        return $reason;
     }
 
     private function audit(int $actor,int $tenant,int $tender,string $key,string $operation,array $before,array $after): void

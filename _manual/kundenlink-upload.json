@@ -1,0 +1,34 @@
+{
+  "date": "2026-10-02",
+  "status": "locally_tested_ready_for_user_upload",
+  "uploaded": false,
+  "new_migration_required": false,
+  "runtime_files": [
+    "app/Views/SystemMailRenderer.php",
+    "app/Services/TenderSubmissionMessage.php",
+    "app/Services/EditorVariableCatalogService.php",
+    "app/Tenancy/TenantTenderPublicLink.php",
+    "app/Tenancy/TenantTenderDelivery.php",
+    "app/Services/MailTemplateSettingsService.php",
+    "app/Http/Controller/TenantTenderPublicLinkController.php",
+    "app/Views/tenancy/tender-public-links.php"
+  ],
+  "earlier_submission_tab_files": [
+    "public/assets/admin/tender-submission-tabs.js",
+    "app/Views/tenancy/tender-workflow-submission.php",
+    "app/Views/tenancy/tender-submission-tabs.php"
+  ],
+  "sha256": {
+    "app/Views/SystemMailRenderer.php": "8e921590660611172e74be3ba3e02e96b1749b7c95455fb99ed6f3e15960b55d",
+    "app/Services/TenderSubmissionMessage.php": "18eca1a25c5f69552658096e43c736b1da07b2363ca4c317b5d3ca1de660cc86",
+    "app/Services/EditorVariableCatalogService.php": "f5b205875cc1e3c24ac73d7d716a39eaf8cb2395eee2932c4ab696b384d40690",
+    "app/Tenancy/TenantTenderPublicLink.php": "09a2ac222b45c9dffee36cf378b04c518b22485ca6708b952eb7387d0fe6f635",
+    "app/Tenancy/TenantTenderDelivery.php": "a55a9cd40c2e8b014518369a2629f575cf6b1c3a5e0afd3dae8e8b51d0b520de",
+    "app/Services/MailTemplateSettingsService.php": "bb1dd731f4935e3186e2aa1be14041ecf32cefe74c05eb2cdbb83da23ce73176",
+    "app/Http/Controller/TenantTenderPublicLinkController.php": "702e5a59861ca9b1aad35eb2a2dea07ae1906f640b8b6402f873c9ea2d6248be",
+    "app/Views/tenancy/tender-public-links.php": "360bfda6876dcfd71c4645e5f636d9d2320baf1ae88b70caa82a1f5cbcf56fba",
+    "public/assets/admin/tender-submission-tabs.js": "78b4ad100e458beaf2020fb2404f0f62644f091c9bd134fc12fe29a57fd011c1",
+    "app/Views/tenancy/tender-workflow-submission.php": "d27b24dc63a521adb9a33b09ae9bc589b35dcd4bd4313ca44c801f931c8f7905",
+    "app/Views/tenancy/tender-submission-tabs.php": "341a3dc4eb0e914c65b37f6eca86b939362802bdf8bfa43e583c0fd4b5939a00"
+  }
+}

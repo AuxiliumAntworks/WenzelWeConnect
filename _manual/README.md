@@ -21,6 +21,7 @@ Dieses Verzeichnis ist die erste Anlaufstelle für eine technische Übernahme oh
 13. [Öffentliche Signatur-Kontaktseite](25-signatur-kontaktseite.md)
 14. [Mandantenfähigkeit – Bestandsaufnahme und Übergabe](28-mandantenfaehigkeit-bestandsaufnahme.md)
 15. [Zentrales Mail-Log – Inhalte, Empfänger und Versandstatus](40-mail-log.md)
+16. [Mailvorlagen je Mandant – Upload und Aktivierung](41-mandanten-mailvorlagen.md)
 
 ## Übernahme-Checkliste
 

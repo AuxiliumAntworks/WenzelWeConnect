@@ -27,6 +27,7 @@ $submissionWithdrawal=$correction->withdrawSubmission(1,$w,$at,$submissionId,$su
 repairAssert($correction->withdrawSubmission(1,$w,$at,$submissionId,$submissionExpected,$submissionWithdrawKey,'Wrong submission')===$submissionWithdrawal,'Submission correction replay duplicated');
 $blocked(fn()=>$correction->withdrawSubmission(1,$w,$at,$submissionId,$submissionExpected,$submissionWithdrawKey,'Different reason'),'Changed submission correction replay accepted');
 repairAssert($service->find(1,$w,$at)['status_code']==='approval'&&$submission->current(1,$w,$at)===null,'Submission correction did not restore approval state');
+repairAssert((new App\Tenancy\TenantTenderWorkflow($pdo,$root))->summary(1,$w,$at)['submitted_at']===null,'Withdrawn submission remains in timeline');
 $newSubmission=$submission->record(1,$w,$at,$next,$approval->version(1,$w,$at),bin2hex(random_bytes(16)),'email','Correct portal','Receipt corrected','Corrected submission',$submittedAt);
 repairAssert($newSubmission!==$submissionId&&$submission->current(1,$w,$at)['id']===$newSubmission,'Corrected submission did not create a new record');
 $finalResult=$resultService->record(1,$w,$at,$newSubmission,$approval->version(1,$w,$at),bin2hex(random_bytes(16)),'won','Final award','','Final result',$decidedAt);

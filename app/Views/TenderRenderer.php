@@ -45,7 +45,7 @@ final class TenderRenderer
         return Ui::badge(self::deadlineBadgeLabel($value), 'neutral', 'clock');
     }
 
-    public static function renderGeneralReminders(array $tender, array $rules, bool $readOnly = false, ?callable $reminderFields = null, ?int $sidebarStep = null, string $timelineMode = 'all'): void {
+    public static function renderGeneralReminders(array $tender, array $rules, bool $readOnly = false, ?callable $reminderFields = null, ?int $sidebarStep = null, string $timelineMode = 'all', ?string $submittedAt = null): void {
         $tenderId = (int)($tender['id'] ?? 0);
 $deadline = \App\Services\TenderReminderService::submissionDeadlineAt($tender);
         $created = null;
@@ -119,6 +119,22 @@ $deadline = \App\Services\TenderReminderService::submissionDeadlineAt($tender);
                 'state' => $deadlineState,
                 'distance' => 'Frist',
                 'status' => $daysToDeadline < 0 ? 'past' : ($daysToDeadline === 0 ? 'today' : 'deadline'),
+                'rule' => null,
+            ];
+        }
+        // The caller supplies the authorized current proof, never the deadline or status timestamp.
+        $submitted = $submittedAt === null ? false : DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $submittedAt);
+        if ($submitted && $submitted->format('Y-m-d H:i:s') === $submittedAt && $submitted->format('Y') !== '0000') {
+            $timeline[] = [
+                'kind' => 'submission',
+                'ts' => $submitted->getTimestamp(),
+                'sort' => $sortIndex++,
+                'date' => $submitted->format('d.m.Y H:i'),
+                'title' => 'Ausschreibung abgegeben',
+                'meta' => 'Tatsächlicher Abgabezeitpunkt',
+                'state' => 'Abgabe dokumentiert',
+                'distance' => 'Abgabe',
+                'status' => 'done',
                 'rule' => null,
             ];
         }

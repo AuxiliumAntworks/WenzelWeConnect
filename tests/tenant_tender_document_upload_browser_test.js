@@ -13,7 +13,7 @@ const {chromium}=require('playwright');
    const url=new URL(route.request().url());
    if(url.pathname==='/system/tenders/document-upload'){
     assert.equal(url.searchParams.get('id'),'125');assert.equal(url.searchParams.get('tenant'),'1');
-    posted=route.request().postData()||'';return route.fulfill({contentType:'text/html',body:'Upload fixture received'});
+    posted=route.request().postData()||'';return route.fulfill({contentType:'application/json',body:JSON.stringify({redirect:'/?tab=documents&saved=1'})});
    }
    if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/tender_detail_page.php'),url.search.slice(1)],{encoding:'utf8'})});
    const asset=path.resolve(__dirname,'../public',url.pathname.slice(1));
@@ -34,7 +34,7 @@ const {chromium}=require('playwright');
    const box=await form.evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth}));assert.ok(box.scroll<=box.width+1,'Upload overflow at '+width);
    await page.locator('[data-tender-tab-panel=documents]').screenshot({path:output+'/documents-'+width+'.png'});
    await form.locator('button').filter({hasText:'Hochladen'}).click();
-   await page.waitForURL('**/system/tenders/document-upload?**');
+   await page.waitForURL('**/?tab=documents&saved=1');
    for(const value of ['synthetic-document-context','synthetic-document-signature','name="tender_files[]"','Ausschreibungsunterlagen.txt','Konditionen.txt','Unterlagen vom Kunden','name="document_group"'])assert.ok(posted.includes(value),'Multipart missing '+value);
    for(const state of ['reader=1','document_reader=1','no_documents=1','locked=1']){
     await page.goto('http://upload.test/?tab=documents&'+state);assert.equal(await page.locator('form[data-tender-document-upload]').count(),0,'Upload visible for '+state);

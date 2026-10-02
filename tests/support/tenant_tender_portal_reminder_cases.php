@@ -49,6 +49,8 @@ $choices=$linkReader->choices(1,$w,1);
 repairAssert(in_array($pid,array_column($choices,'id'))&&!str_contains(json_encode($choices),'secret-'),'Portal options missing/scoped secret leak');
 $chosen=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$data,['portal_id'=>(string)$pid,'tender_link'=>'']);
 repairAssert($linkReader->read(1,$w,$chosen)['portal_id']===$pid&&$linkReader->read(1,$w,$chosen)['has_password'],'Existing portal selection failed');
+require __DIR__.'/tenant_tender_selected_portal_cases.php';
+require __DIR__.'/tenant_tender_specific_portal_cases.php';
 $blocked(fn()=>$service->save(1,$g,0,1,'',bin2hex(random_bytes(16)),$data,['portal_id'=>(string)$pid]),'Cross-tenant portal selection accepted');
 $blocked(fn()=>$service->save(1,$w,0,2,'',bin2hex(random_bytes(16)),array_replace($data,['customer_contact_id'=>'2']),['portal_id'=>(string)$pid]),'Cross-company portal selection accepted');
 $processor=new App\Tenancy\TenantTenderProcessor($pdo);

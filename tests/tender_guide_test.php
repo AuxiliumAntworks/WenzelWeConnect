@@ -43,7 +43,7 @@ foreach([1,2,3,4,5,6,7] as $step){
  guideCheck($x->query('//h:h1')->length===1,'Duplicate page header');
  guideCheck($x->query('//*[@id="tender-detail-tabs"]')->length===0,'Legacy secondary tabs returned');
  guideCheck($x->query('//*[contains(concat(" ",normalize-space(@class)," ")," w-tender-kpi-grid ")]')->length===0,'Duplicate KPI cards returned');
- if($step===1)guideCheck($x->query('//*[@data-tender-workflow-summary]')->length===0,'Status and approval summary returned to capture');
+ if(in_array($step,[1,6],true))guideCheck($x->query('//*[@data-tender-workflow-summary]')->length===0,'Status and approval summary returned to step '.$step);
 
  guideCheck($x->query('//h:aside[@data-tender-sidebar]')->length===0,'Removed sidebar returned');
  guideCheck($x->query('//h:nav/h:a[1][contains(.,"Übersicht") and contains(@href,"tab=overview")]')->length===1,'Overview does not precede step 1');
@@ -100,7 +100,7 @@ foreach(['status','timeline','reminders','notes','activity'] as $section){
   guideCheck($x->query('//h:nav[@data-tender-overview-nav]//h:a[contains(@href,"section=notes")]/h:span[contains(@class,"wc-badge")]')->item(0)->textContent===($mode==='&empty=1'?'0':'1'),'Visible notes count missing');
   if(in_array($section,['status','timeline'],true)){
    guideCheck($x->query('//*[contains(concat(" ",normalize-space(@class)," ")," w-tender-timeline-marker ")]')->length===($mode==='&empty=1'?3:4),'Graphical timeline markers missing');
-   guideCheck($x->query('//h:form')->length===0,'Timeline duplicated reminder editors');
+   guideCheck($x->query('//h:form[not(@data-tender-status-form)]')->length===0,'Timeline duplicated reminder editors');
   }
   if($section==='reminders'){
    guideCheck($x->query('//*[@data-tender-reminder-layout]/*')->length===2,'Reminder/timeline columns missing');
@@ -160,3 +160,24 @@ foreach(['&no_final=1'=>2,''=>1,'&round_status=pending'=>1,'&round_status=approv
 }
 
 echo "Tender guide: main detail entry, seven steps, native navigation, truthful status, optional steps, document rights, version counts, shared overview, notes, timeline and upload/return context passed.\n";
+
+$collisionDetail=['canDocuments'=>true,'documents'=>[['document_group'=>'original'],['document_group'=>'final']]];
+foreach([null,'pending','approved','prepared'] as $round){
+ $collisionGuide=TenderGuide::build($collisionDetail,['round_status'=>$round,'document_content'=>['blockers'=>['Dateien identisch'],'duplicates'=>[]]]);
+ guideCheck(!$collisionGuide['resolved']&&!empty($collisionGuide['steps'][6]['disabled'])&&!empty($collisionGuide['steps'][7]['disabled']),'Content collision did not block workflow');
+}
+
+// Completed-step colour must follow current evidence and never leak restricted state.
+foreach([false,true] as $original)foreach([false,true] as $final)foreach([null,'pending','rejected','withdrawn','approved','prepared'] as $round)foreach([false,true] as $submitted)foreach([false,true] as $readable)foreach([false,true] as $stopped)foreach([false,true] as $blocked){
+ $d=['canDocuments'=>$readable,'t'=>['status_code'=>$stopped?'not_offered':'draft'],'documents'=>[['document_group'=>'final','successor_id'=>99]]];
+ if($original)$d['documents'][]=['document_group'=>'original'];
+ if($final)$d['documents'][]=['document_group'=>'final'];
+ $g=TenderGuide::build($d,['round_status'=>$round,'submitted'=>$submitted,'document_content'=>['blockers'=>$blocked?['Dateiinhalte prüfen']:[]]]);
+ $visible=$readable&&$original&&!$stopped&&!$blocked;
+ guideCheck($g['steps'][5]['complete']===($visible&&$final),'Result colour mismatch');
+ guideCheck($g['steps'][6]['complete']===($visible&&$final&&in_array($round,['approved','prepared'],true)),'Approval colour mismatch');
+ guideCheck($g['steps'][7]['complete']===($visible&&$final&&in_array($round,['approved','prepared'],true)&&$submitted),'Submission colour mismatch');
+}
+echo "Completed step colours: current results, approval, submission and restricted states passed.\n";
+
+guideCheck(TenderGuide::build($collisionDetail,['round_status'=>'approved','submitted'=>true])['steps'][7]['hint']==='Abgabe dokumentiert.','Submission hint refers to removed result step');

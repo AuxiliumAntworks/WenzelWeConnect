@@ -11,6 +11,19 @@
     const selected = personRoot.querySelector('[data-tender-selected-contacts]');
     const multiple = personRoot.dataset.multiple === '1';
     let contacts = JSON.parse(personRoot.dataset.initial);
+    const submissionType = form.querySelector('[data-tender-submission-type]');
+    const submissionEmail = form.querySelector('[name="submission_email"]');
+    let emailPicker, emailSelection;
+    if (submissionEmail) {
+        emailSelection = document.createElement('input'); emailSelection.type = 'hidden';
+        emailSelection.dataset.companyPickerHint = '';
+        submissionEmail.after(emailSelection);
+        emailPicker = WenzelCompanyPicker.mount({input: submissionEmail, value: emailSelection, kind: 'contact', minLength: 0, requireSelection: false,
+            search: async query => contacts.filter(item => item.email && (!item.status || item.status === 'active') && [item.name, item.email].join(' ').toLocaleLowerCase('de').includes(query.toLocaleLowerCase('de')))
+                .map(item => ({id: item.id, name: item.email, subline: item.name}))
+        });
+        emailPicker.clear.setAttribute('aria-label', 'E-Mail-Adresse entfernen');
+    }
     const node = (tag, cls, text) => {
         const el = document.createElement(tag); el.className = cls;
         if (text != null) el.textContent = text;
@@ -22,6 +35,7 @@
     };
     function renderContacts() {
         primary.value = contacts[0]?.id || '0'; selected.replaceChildren();
+        if (emailPicker) { emailSelection.value = ''; emailPicker.refresh(); emailPicker.root.querySelector('[role="status"]').textContent = ''; }
         contacts.forEach(item => {
             const card = node('div', 'wc-company-picker__selected');
             const copy = node('span', 'wc-company-picker__copy');
@@ -76,9 +90,18 @@
     let portalRequest, portalVersion = 0, portalLoading = false, portalFailed = false;
     function portalMode(changed = false) {
         if (!portal) return;
+        const active = !submissionType || !['mail', 'other'].includes(submissionType.value);
+        const panel = form.querySelector('[data-tender-portal-fields]');
+        if (panel) {
+            panel.hidden = !active;
+            panel.querySelectorAll('input,select').forEach(input => { input.disabled = !active; });
+        }
         const linked = Number(portal.value) > 0;
+        form.querySelectorAll('[data-tender-manual-input]').forEach(input => {
+            input.closest('.wc-field').hidden = linked; input.disabled = !active || linked;
+        });
         form.querySelectorAll('[data-tender-manual-portal]').forEach(root => {
-            root.hidden = linked; root.querySelectorAll('input').forEach(input => { input.disabled = linked; });
+            root.hidden = linked; root.querySelectorAll('input').forEach(input => { input.disabled = !active || linked; });
         });
         if (changed && linked && !url.value) url.value = portal.selectedOptions[0]?.dataset.url || '';
         if (changed && !linked) {
@@ -87,8 +110,16 @@
             const clear = form.querySelector('[name="clear_portal_password"]'); if (clear) clear.checked = true;
         }
     }
-    portal?.addEventListener('change', () => portalMode(true)); portalMode();
+    function submissionMode() {
+        const mail = submissionType?.value === 'mail';
+        const field = form.querySelector('[data-tender-mail-field]');
+        if (field) { field.hidden = !mail; emailSelection.disabled = !mail; emailPicker.sync(); }
+        portalMode();
+    }
+    submissionType?.addEventListener('change', submissionMode);
+    portal?.addEventListener('change', () => portalMode(true)); submissionMode();
     customer.addEventListener('change', async () => {
+        if (submissionEmail) submissionEmail.value = '';
         contacts = []; renderContacts(); scratch.value = ''; personInput.value = ''; contactPicker.refresh();
         if (!portal) return;
         portalRequest?.abort(); const version = ++portalVersion;
@@ -105,12 +136,12 @@
         } catch (error) {
             if (version !== portalVersion || error.name === 'AbortError') return;
             portalFailed = true; portalHelp.textContent = 'Portale konnten nicht geladen werden. Unternehmen bitte erneut auswählen.';
-        } finally { if (version === portalVersion) { portalLoading = false; portal.disabled = false; } }
+        } finally { if (version === portalVersion) { portalLoading = false; portalMode(); } }
     });
     form.addEventListener('submit', event => {
         companyInput.setCustomValidity(Number(customer.value) > 0 ? '' : 'Bitte ein Unternehmen aus der Trefferliste wählen.');
         personInput.setCustomValidity(personInput.value.trim() ? 'Bitte den Ansprechpartner aus der Trefferliste auswählen oder den Suchtext entfernen.' : '');
-        if (portalLoading || portalFailed) { event.preventDefault(); portalHelp.scrollIntoView({block: 'center'}); return; }
+        if ((!submissionType || !['mail', 'other'].includes(submissionType.value)) && (portalLoading || portalFailed)) { event.preventDefault(); portalHelp.scrollIntoView({block: 'center'}); return; }
         if (!form.checkValidity()) { event.preventDefault(); form.reportValidity(); }
     });
 })();

@@ -73,8 +73,8 @@ final class TenantTenderDocumentController extends AbstractController
                     $files=self::batchFiles($_FILES['tender_files']??null);
                     $ids=$service->storeBatch($actor,$tenant,$id,$signed['expected'],$signed['request'],$_POST['document_group'],$files,trim($_POST['note']));
                     $guideStep=['original'=>2,'working'=>4,'final'=>5][$_POST['document_group']]??null;
-                    if(in_array((int)($_GET['guide']??0),[2,4,5],true)&&$guideStep!==null)$this->redirect('/system/tenders/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'documents_uploaded'=>count($ids),'step'=>$guideStep]),303);
-                    $this->redirect('/system/tenders/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'documents_uploaded'=>count($ids),'tab'=>'documents']).'#tender-documents',303);
+                    if(in_array((int)($_GET['guide']??0),[2,4,5],true)&&$guideStep!==null)$this->uploadRedirect('/system/tenders/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'documents_uploaded'=>count($ids),'step'=>$guideStep]),303);
+                    $this->uploadRedirect('/system/tenders/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'documents_uploaded'=>count($ids),'tab'=>'documents']).'#tender-documents',303);
                 }
                 if(!is_string($_POST['group']??null))throw new \InvalidArgumentException('Ungültige Dokumentgruppe.');
                 $upload=$_FILES['document']??null;
@@ -84,8 +84,11 @@ final class TenantTenderDocumentController extends AbstractController
                 $previous=$signed['previous']??0;$versionExpected=$signed['version_expected']??'';
                 if(!is_int($previous)||!is_string($versionExpected))throw new \DomainException('Ungültiger Versionsbezug.');
                 $service->store($actor,$tenant,$id,$signed['expected'],$signed['request'],$upload['name'],$_POST['group'],$bytes,$previous,$versionExpected);
-                $this->redirect(\App\Views\TenderGuide::returnUrl('/system/tenders/documents?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'saved'=>1]),$_GET),303);
+                $this->uploadRedirect(\App\Views\TenderGuide::returnUrl('/system/tenders/documents?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'saved'=>1]),$_GET),303);
             }
+            $uploadFlash=$_SESSION['tender_document_upload_errors'][$actor.':'.$tenant.':'.$id]??[];
+            unset($_SESSION['tender_document_upload_errors'][$actor.':'.$tenant.':'.$id]);
+            $uploadError=$uploadFlash['message']??'';$uploadNote=$uploadFlash['note']??'';
             $documents=$service->listing($actor,$tenant,$id);
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
             $versionSelection=null;$previous=0;$versionExpected='';
@@ -113,13 +116,35 @@ final class TenantTenderDocumentController extends AbstractController
                 if($versionSelection&&$versionSelection['document_group']!==$selectedGroup)throw new \DomainException('Vorversion gehört zu einem anderen Bereich.');
                 $documents=array_values(array_filter($documents,static fn(array $document):bool=>$document['document_group']===$selectedGroup));
                 $batchFields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision,'type'=>'tender_document_batch','subject'=>$id,'expected'=>TenantTenderWorkspace::version($row),'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
-                return $this->render('tenancy/tender-documents-guide',compact('originalsAvailable','guideStep','selectedGroup','tenant','id','row','canUpload','documents','fields','batchFields','groups','removalForms','versionable','versionSelection'));
+                return $this->render('tenancy/tender-documents-guide',compact('uploadError','uploadNote','originalsAvailable','guideStep','selectedGroup','tenant','id','row','canUpload','documents','fields','batchFields','groups','removalForms','versionable','versionSelection'));
             }
-            return $this->render('tenancy/tender-documents',compact('uploadGroups','selectedGroup','tenant','id','row','canUpload','documents','fields','groups','removalForms','versionable','versionSelection'));
+            return $this->render('tenancy/tender-documents',compact('uploadError','uploadNote','uploadGroups','selectedGroup','tenant','id','row','canUpload','documents','fields','groups','removalForms','versionable','versionSelection'));
         }catch(\Throwable $error){
             $status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));
-            if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());
+            if(!$status)throw $error;
+            if($action==='upload'&&self::jsonUpload()){
+                http_response_code($status);header('Content-Type: application/json; charset=utf-8');
+                return json_encode(['error'=>$error->getMessage()],JSON_THROW_ON_ERROR);
+            }
+            if($action==='upload'&&$error instanceof \InvalidArgumentException&&!empty($canUpload)&&isset($actor,$tenant,$id)){
+                $_SESSION['tender_document_upload_errors'][$actor.':'.$tenant.':'.$id]=['message'=>$error->getMessage(),'note'=>is_string($_POST['note']??null)?mb_substr($_POST['note'],0,10000):''];
+                $extra=[];if(isset($signed)&&is_int($signed['previous']??null)&&$signed['previous']>0)$extra['version_of']=$signed['previous'];
+                $this->redirect(\App\Views\TenderGuide::returnUrl('/system/tenders/documents?'.http_build_query(['id'=>$id,'tenant'=>$tenant]+$extra),$_GET).'#tender-document-upload',303);
+            }
+            http_response_code($status);return \e($error->getMessage());
         }
+    }
+    private static function jsonUpload(): bool
+    {
+        return str_contains(strtolower((string)($_SERVER['HTTP_ACCEPT']??'')),'application/json');
+    }
+    private function uploadRedirect(string $url,int $status=303): never
+    {
+        if(self::jsonUpload()){
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['redirect'=>\App\Http\SystemUrl::canonical($url)],JSON_THROW_ON_ERROR);exit;
+        }
+        $this->redirect($url,$status);
     }
     private static function batchFiles(mixed $upload): array
     {

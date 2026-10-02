@@ -20,6 +20,14 @@ final class TenantTenderPortalLink
         $link=$this->pdo->prepare('SELECT portal_id FROM tenant_tender_portal_links WHERE tenant_id=? AND tender_id=?');$link->execute([$tenant,$tender]);$row['portal_id']=(int)$link->fetchColumn();
         $row['expected']=hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));$row['has_password']=!empty($row['portal_password_encrypted']);unset($row['portal_password_encrypted']);return $row;
     }
+    /** Read only the assigned portal label/URL; credentials and write permissions are unrelated. */
+    public function selectedPortal(int $actor,int $tenant,int $tender): ?array
+    {
+        $parent=(new TenantTenderWorkspace($this->pdo))->find($actor,$tenant,$tender);
+        $statement=$this->pdo->prepare('SELECT p.name,p.url FROM tenant_tender_portal_links l JOIN tender_portals p ON p.id=l.portal_id AND p.tenant_id=l.tenant_id WHERE l.tenant_id=? AND l.tender_id=? AND p.customer_id=?');
+        $statement->execute([$tenant,$tender,$parent['customer_id']]);
+        return $statement->fetch(PDO::FETCH_ASSOC)?:null;
+    }
     public function choices(int $actor,int $tenant,int $customer): array
     {
         (new TenantTenderWorkspace($this->pdo))->requireWrite($actor,$tenant);
@@ -32,7 +40,7 @@ final class TenantTenderPortalLink
     {
         return hash_hmac('sha256',json_encode($input,JSON_THROW_ON_ERROR),CustomerAccessCipher::key($this->pdo));
     }
-    public function save(int $actor,int $tenant,int $tender,string $expected,array $input,bool $created=false): void
+    public function save(int $actor,int $tenant,int $tender,string $expected,array $input,bool $created=false,bool $specific=false): void
     {
         if(!$this->pdo->inTransaction())throw new \LogicException('Portalzuordnung benötigt die Ausschreibungstransaktion.');
         (new TenantTenderWorkspace($this->pdo))->requireWrite($actor,$tenant);
@@ -45,6 +53,10 @@ final class TenantTenderPortalLink
         $url=trim($input['tender_link']??'');$username=trim($input['portal_username']??'');$password=$input['portal_password']??'';
         if(strlen($url)>2048||mb_strlen($username)>255||strlen($password)>4096)throw new \InvalidArgumentException('Portalangabe zu lang.');
         $s=$this->pdo->prepare('SELECT portal_password_encrypted FROM tenders WHERE id=? AND tenant_id=?');$s->execute([$tender,$tenant]);$encrypted=(string)$s->fetchColumn();
+        if($specific&&$password===''){
+            $current=$this->read($actor,$tenant,$tender);
+            if($url!==(string)$current['tender_link']||$username!==(string)$current['portal_username'])$encrypted='';
+        }
         if($password!=='')$encrypted=TenderCredentialService::portalPasswordEncrypt($password,$this->pdo);
         elseif(!empty($input['clear_portal_password']))$encrypted='';
         $service=new TenderPortalService(new TenantTenderPortalAccess($actor,$tenant));
@@ -60,7 +72,7 @@ final class TenantTenderPortalLink
             if(!filter_var($url,FILTER_VALIDATE_URL)||!in_array(strtolower($parts['scheme']??''),['http','https'],true)||isset($parts['user'])||isset($parts['pass'])||preg_match('/[\x00-\x20\x7f]/',$url))throw new \DomainException('Ungültiger Ausschreibungslink.');
             $username=(string)$selected['username'];$encrypted=(string)$selected['password_encrypted'];$portal=$portalId;
         }else{
-            $portal=$service->registerTender($this->pdo,$parent+['tender_link'=>$url,'portal_username'=>$username,'portal_password_encrypted'=>$encrypted,'owner_user_id'=>$actor],$actor);
+            $portal=$service->registerTender($this->pdo,$parent+['tender_link'=>$url,'portal_username'=>$username,'portal_password_encrypted'=>$encrypted,'owner_user_id'=>$actor],$actor,$specific);
         }
         $this->pdo->prepare('UPDATE tenders SET tender_link=?,portal_username=?,portal_password_encrypted=? WHERE id=? AND tenant_id=?')->execute([$url,$username,$encrypted,$tender,$tenant]);
         if($portal)$this->pdo->prepare('INSERT INTO tenant_tender_portal_links(tenant_id,tender_id,portal_id) VALUES(?,?,?) ON DUPLICATE KEY UPDATE portal_id=VALUES(portal_id)')->execute([$tenant,$tender,$portal]);

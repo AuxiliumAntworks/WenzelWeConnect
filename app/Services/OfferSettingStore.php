@@ -47,7 +47,8 @@ final class OfferSettingStore
         $pdo->prepare($sql)->execute($params);
     }
 
-    public static function get(PDO $pdo, string $key, string $default = ''): string {
+    public static function get(PDO $pdo, string $key, string $default = '', ?int $tenant = null): string {
+        if ($pdo && TenantMailTemplateStore::contains($key) && TenantMailTemplateStore::active($pdo)) { return TenantMailTemplateStore::read($pdo, $key, $default, $tenant); }
         try {
             $stmt = $pdo->prepare('SELECT setting_value FROM offer_settings WHERE setting_key=:k AND is_active=1 LIMIT 1');
             $stmt->execute([':k'=>$key]);

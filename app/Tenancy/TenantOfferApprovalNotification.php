@@ -16,6 +16,7 @@ final class TenantOfferApprovalNotification
         if(!$this->pdo->inTransaction())throw new \LogicException('Approval notification plan requires transaction.');
         $event=$action==='request'&&$outcome==='requested'?'requested':($action==='approve'&&$outcome==='approved'?'granted':'');
         if($event==='')return;
+        if($event==='requested'){$this->planContacts($actor,$tenant,$offer,$request);return;}
         $seen=[];
         foreach($this->recipientIds($tenant,$offer,$event) as $user){
             $data=$this->messageData($tenant,$offer,$user,$event);$message=$this->message($data);
@@ -40,7 +41,10 @@ final class TenantOfferApprovalNotification
 
     public function history(int $tenant,int $offer): array
     {
-        $s=$this->pdo->prepare('SELECT n.id,n.event_type,n.status,n.recipient,n.subject,n.error_message,n.started_at,n.completed_at,n.created_at,u.name recipient_name FROM tenant_offer_approval_notifications n LEFT JOIN users u ON u.id=n.recipient_user_id WHERE n.tenant_id=? AND n.offer_id=? ORDER BY n.id DESC');$s->execute([$tenant,$offer]);return $s->fetchAll(PDO::FETCH_ASSOC);
+        $contacts=DatabaseSchema::hasColumn($this->pdo,'tenant_offer_approval_notifications','recipient_contact_id');
+        $name=$contacts ? "CASE WHEN n.recipient_contact_id IS NOT NULL THEN wc.name ELSE u.name END" : 'u.name';
+        $join=$contacts ? ' LEFT JOIN wenzel_contacts wc ON wc.id=n.recipient_contact_id ' : ' ';
+        $s=$this->pdo->prepare('SELECT n.id,n.event_type,n.status,n.recipient,n.subject,n.error_message,n.started_at,n.completed_at,n.created_at,'. $name .' recipient_name FROM tenant_offer_approval_notifications n LEFT JOIN users u ON u.id=n.recipient_user_id'. $join .'WHERE n.tenant_id=? AND n.offer_id=? ORDER BY n.id DESC');$s->execute([$tenant,$offer]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function dispatchPending(int $limit=50): array
@@ -58,8 +62,15 @@ final class TenantOfferApprovalNotification
             $s=$this->pdo->prepare("SELECT * FROM tenant_offer_approval_notifications WHERE id=? AND tenant_id=? AND offer_id=? FOR UPDATE");$s->execute([$id,$tenant,$offer]);$row=$s->fetch(PDO::FETCH_ASSOC);
             if(!$row)throw new \DomainException('Freigabebenachrichtigung nicht vorhanden.');
             if($row['status']!=='pending'){$this->pdo->commit();return (string)$row['status'];}
-            $data=$this->messageData($tenant,$offer,(int)$row['recipient_user_id'],(string)$row['event_type']);
-            if(!$this->eligible($tenant,$offer,(int)$row['recipient_user_id'],(string)$row['event_type'],$data))return $this->finishInTransaction($id,'skipped','Empfänger ist nicht mehr aktiv, berechtigt oder hat diese Benachrichtigung deaktiviert.');
+            $contact=(int)($row['recipient_contact_id']??0);
+            $validTarget=($row['recipient_contact_id']??null)===null
+                ? (int)$row['recipient_user_id']>0 && ($row['approval_entry_id']??null)===null
+                : $contact>0 && $row['recipient_user_id']===null && (int)($row['approval_entry_id']??0)>0 && $row['event_type']==='requested';
+            if(!$validTarget)throw new \DomainException('Ungültiger Empfängerbezug der Freigabebenachrichtigung.');
+            $data=$contact>0 ? $this->contactMessageData($tenant,$offer,$contact) : $this->messageData($tenant,$offer,(int)$row['recipient_user_id'],(string)$row['event_type']);
+            if($contact>0 && !filter_var($data['recipient'],FILTER_VALIDATE_EMAIL))return $this->finishInTransaction($id,'skipped','Kontakt hat keine gültige E-Mail-Adresse.');
+            if($contact>0 && !$this->eligibleContact($tenant,$offer,$row,$data))return $this->finishInTransaction($id,'skipped','Kontakt ist nicht mehr dieser offenen Freigabe zugeordnet, aktiv oder für diese Benachrichtigung freigegeben.');
+            if($contact===0 && !$this->eligible($tenant,$offer,(int)$row['recipient_user_id'],(string)$row['event_type'],$data))return $this->finishInTransaction($id,'skipped','Empfänger ist nicht mehr aktiv, berechtigt oder hat diese Benachrichtigung deaktiviert.');
             $message=$this->message($data);
             if(!hash_equals((string)$row['recipient'],(string)$data['recipient'])||!hash_equals((string)$row['subject'],$message->subject)||!hash_equals((string)$row['body_sha256'],hash('sha256',$message->body)))return $this->finishInTransaction($id,'failed','Benachrichtigungsinhalt hat sich seit der Freigabe geändert.');
             if($this->transport===null&&Env::get('APP_ENV')==='local')return $this->finishInTransaction($id,'blocked','Externer Versand ist in der lokalen Testinstallation gesperrt.');
@@ -80,6 +91,44 @@ final class TenantOfferApprovalNotification
     private function finishInTransaction(int $id,string $status,string $error): string
     {
         $this->pdo->prepare('UPDATE tenant_offer_approval_notifications SET status=?,error_message=?,completed_at=NOW(6) WHERE id=?')->execute([$status,$error,$id]);$this->pdo->commit();return $status;
+    }
+
+    /** New requests address the explicitly selected contact, never a substituted user mailbox. */
+    private function planContacts(int $actor,int $tenant,int $offer,string $request): void
+    {
+        if(!DatabaseSchema::hasColumn($this->pdo,'tenant_offer_approval_notifications','recipient_contact_id')){
+            throw new \DomainException('Die Schemaerweiterung für kontaktbezogene Freigabebenachrichtigungen fehlt.');
+        }
+        $s=$this->pdo->prepare("SELECT a.id,a.approver_contact_id FROM offer_approvals a JOIN offers o ON o.id=a.offer_id WHERE o.tenant_id=? AND o.id=? AND o.approval_status='requested' AND a.status='pending' ORDER BY a.approver_contact_id");
+        $s->execute([$tenant,$offer]);$rows=$s->fetchAll(PDO::FETCH_ASSOC);$seen=[];
+        foreach($rows as $row){
+            $contact=(int)$row['approver_contact_id'];$data=$this->contactMessageData($tenant,$offer,$contact);$message=$this->message($data);
+            $key=filter_var($data['recipient'],FILTER_VALIDATE_EMAIL)?strtolower(trim((string)$data['recipient'])):'contact:'.$contact;
+            if(isset($seen[$key]))continue;$seen[$key]=true;
+            // Duplicate planning is harmless; other SQL errors must roll back the workflow.
+            $insert=$this->pdo->prepare("INSERT INTO tenant_offer_approval_notifications(tenant_id,offer_id,actor_id,recipient_user_id,recipient_contact_id,approval_entry_id,workflow_request_key,event_type,status,recipient,subject,body_sha256) VALUES(?,?,?,NULL,?,?,?,'requested','pending',?,?,?) ON DUPLICATE KEY UPDATE id=id");
+            $insert->execute([$tenant,$offer,$actor,$contact,(int)$row['id'],$request,(string)$data['recipient'],$message->subject,hash('sha256',$message->body)]);
+        }
+    }
+
+    private function contactMessageData(int $tenant,int $offer,int $contact): array
+    {
+        $s=$this->pdo->prepare('SELECT o.offer_number,o.title,o.approval_mode,o.approval_note,o.approval_decided_by,c.name customer_name,wc.name recipient_name,TRIM(COALESCE(wc.email,\'\')) recipient,wc.is_active contact_active,tc.contact_id tenant_contact_id FROM offers o JOIN customers c ON c.id=o.customer_id JOIN wenzel_contacts wc ON wc.id=? LEFT JOIN tenant_internal_contacts tc ON tc.tenant_id=o.tenant_id AND tc.contact_id=wc.id WHERE o.tenant_id=? AND o.id=?');
+        $s->execute([$contact,$tenant,$offer]);$data=$s->fetch(PDO::FETCH_ASSOC);
+        if(!$data)throw new \DomainException('Kontakt der Freigabebenachrichtigung ist nicht mehr verfügbar.');
+        $data['event']='requested';$data['url']=str_replace('/system/offers/show?','/system/offers/approval?',TenantOfferUrl::internal($this->pdo,$offer));
+        if($data['url']==='')throw new \DomainException('Für die Freigabebenachrichtigung ist keine aktive Mandantendomain verfügbar.');
+        return $data;
+    }
+
+    private function eligibleContact(int $tenant,int $offer,array $row,array $data): bool
+    {
+        if($row['event_type']!=='requested'||!(int)$data['contact_active']||!(int)$data['tenant_contact_id']||!filter_var($data['recipient'],FILTER_VALIDATE_EMAIL))return false;
+        // Bind to the concrete approval row: a later round with the same contacts must
+        // never revive an old pending message, even when its text is identical.
+        $s=$this->pdo->prepare("SELECT 1 FROM offers o JOIN offer_approvals a ON a.offer_id=o.id WHERE o.tenant_id=? AND o.id=? AND o.approval_status='requested' AND a.id=? AND a.approver_contact_id=? AND a.status='pending'");
+        $s->execute([$tenant,$offer,(int)$row['approval_entry_id'],(int)$row['recipient_contact_id']]);
+        return (bool)$s->fetchColumn() && UserNotificationPreferenceService::allowsEmail($this->pdo,(string)$data['recipient'],'offer_approval_requested',(int)$row['recipient_contact_id']);
     }
 
     private function recipientIds(int $tenant,int $offer,string $event): array

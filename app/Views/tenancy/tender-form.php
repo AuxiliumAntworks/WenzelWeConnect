@@ -40,17 +40,26 @@ $action='/system/tenders/'.($edit?'edit':'create').'?'.http_build_query(['tenant
 <?php foreach($options as $value=>$text): ?><option value="<?= e($value) ?>"<?= $row[$name]===$value?' selected':'' ?>><?= e($text) ?></option><?php endforeach; ?></select></label>
 <?php endforeach; ?>
 </div>
+<?php require __DIR__.'/tender-status-reason.php'; ?>
 </div>
 </div>
+<?php if(isset($submissionData)): ?>
+<div class="wc-form-grid wc-form-grid--pickers">
+<div><label class="wc-field" for="tender-submission-type"><span class="wc-field__label">Art der Abgabe</span><select class="wc-select" id="tender-submission-type" name="submission_type" data-tender-submission-type>
+<?php foreach([''=>'Bitte wählen','portal'=>'Portal','mail'=>'Mail','other'=>'Sonstiges'] as $value=>$label): ?><option value="<?= e($value) ?>"<?= $submissionData['submission_type']===$value?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?>
+</select></label></div>
+<div data-tender-mail-field><?= Ui::textField('submission_email','E-Mail-Adresse für die Abgabe',(string)$submissionData['submission_email'],['id'=>'tender-submission-email','type'=>'email','maxlength'=>254,'autocomplete'=>'off']) ?></div>
+</div>
+<?php endif; ?>
 <?php if(isset($portalData)): ?>
-<div class="wc-form-grid">
-<div><label class="wc-field" for="tender-portal-id"><span class="wc-field__label">Portal des Unternehmens</span><select class="wc-select" id="tender-portal-id" name="portal_id" data-tender-portal-select>
+<div class="wc-form-grid" data-tender-portal-fields>
+<label class="wc-field" for="tender-portal-id"><span class="wc-field__label">Portal des Unternehmens</span><select class="wc-select" id="tender-portal-id" name="portal_id" data-tender-portal-select>
 <option value="0">Portal manuell erfassen</option>
 <?php foreach(($portals??[]) as $portal): ?><option value="<?= (int)$portal['id'] ?>" data-url="<?= e($portal['url']) ?>"<?= (int)($portalData['portal_id']??0)===(int)$portal['id']?' selected':'' ?><?= empty($portal['is_active'])&&(int)($portalData['portal_id']??0)!==(int)$portal['id']?' disabled':'' ?>><?= e($portal['name'].(empty($portal['is_active'])?' (inaktiv)':'')) ?></option><?php endforeach; ?>
-</select><span class="wc-field__help" data-tender-portal-help>Vorhandenes Portal verknüpfen oder neue Portaldaten eingeben. Neue Einträge werden beim Speichern dem Unternehmen und dieser Ausschreibung zugeordnet.</span></label></div>
-<div><?= Ui::textField('tender_link','Link zur Ausschreibung',(string)$portalData['tender_link'],['type'=>'url','maxlength'=>2048]) ?></div>
-<div data-tender-manual-portal><?= Ui::textField('portal_username','Benutzername Portal',(string)$portalData['portal_username'],['autocomplete'=>'off','maxlength'=>255]) ?></div>
-<div data-tender-manual-portal><?= Ui::textField('portal_password','Passwort Portal','',['type'=>'password','autocomplete'=>'new-password','maxlength'=>4096]) ?></div>
+</select><span class="wc-field__help" data-tender-portal-help>Vorhandenes Portal verknüpfen oder neue Portaldaten eingeben. Neue Einträge werden beim Speichern dem Unternehmen und dieser Ausschreibung zugeordnet.</span></label>
+<?= Ui::textField('tender_link','Link zur Ausschreibung',(string)$portalData['tender_link'],['type'=>'url','maxlength'=>2048]) ?>
+<?= Ui::textField('portal_username','Benutzername Portal',(string)$portalData['portal_username'],['autocomplete'=>'off','maxlength'=>255,'data-tender-manual-input'=>'1']) ?>
+<?= Ui::textField('portal_password','Passwort Portal','',['type'=>'password','autocomplete'=>'new-password','maxlength'=>4096,'data-tender-manual-input'=>'1']) ?>
 <?php if($portalData['has_password']): ?><div data-tender-manual-portal><p class="wc-field__help">Passwort ist verschlüsselt gespeichert. Leer lassen, um es beizubehalten.</p><label><input type="checkbox" class="uk-checkbox" name="clear_portal_password" value="1"> Gespeichertes Passwort entfernen</label></div><?php endif; ?>
 </div>
 <?php endif; ?>

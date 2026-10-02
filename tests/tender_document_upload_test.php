@@ -28,6 +28,7 @@ namespace {
 
     require dirname(__DIR__).'/app/Services/UploadFilename.php';
     require dirname(__DIR__).'/app/Services/TenderDocumentService.php';
+    require dirname(__DIR__).'/app/Services/TenderDocumentContentGuard.php';
 
     function tenderUploadAssert(bool $condition, string $message): void {
         if (!$condition) { throw new RuntimeException($message); }
@@ -38,6 +39,8 @@ namespace {
     $pdo->$createFunction('NOW', static fn(): string => '2026-09-09 12:00:00');
     $pdo->exec('CREATE TABLE tender_documents (id INTEGER PRIMARY KEY, tender_id INTEGER, document_group TEXT, original_name TEXT, storage_path TEXT, mime_type TEXT, size_bytes INTEGER, version_no INTEGER, note TEXT, uploaded_by INTEGER, created_at TEXT)');
     $id = random_int(1000000000, 2000000000);
+    $pdo->exec('CREATE TABLE tenders(id INTEGER PRIMARY KEY)');
+    $pdo->exec('INSERT INTO tenders VALUES('.$id.')');
     $root = dirname(__DIR__).'/storage';
     $temporaryFiles = [];
     $upload = static function (string $name, string $bytes) use (&$temporaryFiles): array {
@@ -70,6 +73,16 @@ namespace {
             tenderUploadAssert(str_contains($result['errors'][0], 'Dateityp nicht erlaubt'), $kind.': explain rejection.');
         }
         tenderUploadAssert((int)$pdo->query('SELECT COUNT(*) FROM tender_documents')->fetchColumn() === 1, 'Rejected files must not create documents.');
+        $duplicate=TenderDocumentService::storeDocuments($pdo,$id,'final',$upload('Ganz anderer Name.pdf',$bytes));
+        tenderUploadAssert($duplicate['count']===0&&str_contains($duplicate['errors'][0], 'denselben Dateiinhalt'),'Renamed original accepted as result');
+        tenderUploadAssert((int)$pdo->query('SELECT COUNT(*) FROM tender_documents')->fetchColumn()===1,'Duplicate left a row');
+        $changed=TenderDocumentService::storeDocuments($pdo,$id,'final',$upload('Ausschreibung Österreich.pdf',$bytes.'Changed'));
+        tenderUploadAssert($changed===['count'=>1,'errors'=>[]],'Same filename with changed bytes rejected');
+        $reverse=TenderDocumentService::storeDocuments($pdo,$id,'original',$upload('Anderes Original.pdf',$bytes.'Changed'));
+        tenderUploadAssert($reverse['count']===0&&str_contains($reverse['errors'][0],'denselben Dateiinhalt'),'Result accepted as original');
+        $working=TenderDocumentService::storeDocuments($pdo,$id,'working',$upload('Bearbeitung.pdf',$bytes));
+        tenderUploadAssert($working===['count'=>1,'errors'=>[]],'Intermediate copies disallowed');
+        tenderUploadAssert(count(glob($root.'/tender_documents/'.$id.'/*'))===3&&!$pdo->inTransaction(),'Rejected duplicate left file or transaction');
         echo "tender document upload tests passed\n";
     } finally {
         foreach ($temporaryFiles as $file) { if (is_file($file)) { unlink($file); } }

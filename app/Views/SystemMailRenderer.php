@@ -27,6 +27,34 @@ final class SystemMailRenderer
         return implode('', $html);
     }
 
+    /** Formats the generated URL in already sanitized message HTML. */
+    public static function withLinkButton(string $html, string $url, string $label, string $primary): string
+    {
+        if($url===''||!filter_var($url,FILTER_VALIDATE_URL)||!in_array(parse_url($url,PHP_URL_SCHEME),['https','http'],true))return $html;
+        $document=\Dom\HTMLDocument::createFromString('<!doctype html><html><body>'.$html.'</body></html>',LIBXML_NOERROR,'UTF-8');
+        $xpath=new \Dom\XPath($document);
+        $xpath->registerNamespace('h','http://www.w3.org/1999/xhtml');
+        $texts=iterator_to_array($xpath->query('//h:body//text()[not(ancestor::h:a)]'));
+        foreach($texts as $text){
+            if(!str_contains($text->textContent,$url))continue;
+            $parts=explode($url,$text->textContent);$fragment=$document->createDocumentFragment();
+            foreach($parts as $index=>$part){
+                if($index>0){$a=$document->createElement('a');$a->setAttribute('href',$url);$a->textContent=$label;$fragment->appendChild($a);}
+                $fragment->appendChild($document->createTextNode($part));
+            }
+            $text->parentNode->replaceChild($fragment,$text);
+        }
+        $primary=preg_match('/^#[0-9a-fA-F]{6}$/D',$primary)?$primary:'#82BC21';
+        $style='display:inline-block;background:'.$primary.';color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;line-height:24px;';
+        foreach($xpath->query('//h:body//h:a[@href]') as $anchor){
+            if(!in_array(strtolower(parse_url($anchor->getAttribute('href'),PHP_URL_SCHEME)??''),['http','https'],true))continue;
+            $anchor->setAttribute('style',$style);
+            if($anchor->getAttribute('href')===$url&&($anchor->textContent===$url||trim($anchor->textContent)===''))$anchor->textContent=$label;
+        }
+        $result='';foreach($document->body->childNodes as $node)$result.=$document->saveHtml($node);
+        return $result;
+    }
+
     public static function offerPortalActions(string $pdfUrl, string $offerUrl, string $primary, string $baseStyle): string {
         $buttonStyle = 'display:inline-block;background:'.e($primary).';color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;line-height:24px;';
         $html = '';

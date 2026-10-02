@@ -118,6 +118,7 @@ try {
     $s=$pdo->prepare('SELECT o.id FROM offers o WHERE '.implode(' AND ',$filter['where']).' ORDER BY o.id');$s->execute($filter['params']);$exportIds=array_map('intval',$s->fetchAll(PDO::FETCH_COLUMN));
     repairAssert(in_array(1,$exportIds,true)&&!array_intersect([3,4,5,6],$exportIds),'Report/export predicate crossed object/tenant boundary');
     require __DIR__.'/support/tenant_offer_approval_cases.php';
+    require __DIR__.'/support/tenant_offer_sysadmin_decision_cases.php';
     require __DIR__.'/support/tenant_offer_archive_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_rule_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_design_cases.php';

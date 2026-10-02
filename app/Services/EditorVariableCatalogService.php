@@ -29,6 +29,7 @@ final class EditorVariableCatalogService
             'user_invitation_mail_body' => 'invitation',
             'spot_price_request_mail_body' => 'price-request',
             'tender_final_documents_mail_body' => 'tender-documents',
+            'tender_submission_mail_body' => 'tender-submission',
             'public_request_customer_body' => 'public-request',
             'offer_customer_reminder_body' => 'customer-reminder',
             'offer_sales_reminder_body' => 'sales-reminder',
@@ -55,6 +56,9 @@ final class EditorVariableCatalogService
                 if (!in_array('{'.$key.'}', $used, true)) $items[] = self::item($key);
             }
             return $items;
+        }
+        if ($context === 'tender-submission') {
+            return array_values(array_filter(self::items('tender-documents'), static fn(array $item): bool => !in_array($item['token'], ['{tender.status}', '{tender.admin_url}'], true)));
         }
         $keys = self::KEYS[$context] ?? '';
         $extra = match ($context) {

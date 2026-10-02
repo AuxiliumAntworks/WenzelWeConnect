@@ -9,10 +9,11 @@ require dirname(__DIR__).'/app/bootstrap.php';
 Env::load(dirname(__DIR__).'/.env');
 
 $json = in_array('--json', $argv, true);
+$contactNotifications = in_array('--contact-notifications', $argv, true);
 try {
     $result = (new TenantOfferRolloutCheck(
         Database::pdo(),
-        dirname(__DIR__).'/_database/staged/tenant-offer-foundations/schema-signatures.json'
+        dirname(__DIR__).'/_database/staged/'.($contactNotifications ? 'tenant-offer-contact-notifications' : 'tenant-offer-foundations').'/schema-signatures.json'
     ))->run();
     if ($json) {
         echo json_encode($result, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR).PHP_EOL;

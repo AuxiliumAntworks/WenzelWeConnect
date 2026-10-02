@@ -32,7 +32,7 @@ final class TenantTenderResult
         $reference=trim($reference);$reason=trim($reason);$note=trim($note);
         if($submissionId<1||!preg_match('/^[a-f0-9]{32}$/D',$key)||!in_array($outcome,['won','lost'],true))throw new InvalidArgumentException('Ungültiger Ergebnisbezug.');
         foreach([[$reference,500],[$reason,1000],[$note,2000]] as [$value,$limit])if(!mb_check_encoding($value,'UTF-8')||mb_strlen($value)>$limit||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$value))throw new InvalidArgumentException('Ungültige Ergebnisangabe.');
-        if($reference===''||($outcome==='lost'&&$reason===''))throw new InvalidArgumentException('Externer Nachweis ist erforderlich; bei verlorenem Ergebnis auch eine Begründung.');
+        if($outcome==='lost'&&$reason==='')throw new InvalidArgumentException('Bei verlorenem Ergebnis ist eine Begründung erforderlich.');
         $date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$decidedAt,new \DateTimeZone('Europe/Vienna'));
         $minimum=new \DateTimeImmutable('2000-01-01 00:00',new \DateTimeZone('Europe/Vienna'));$maximum=new \DateTimeImmutable('+5 minutes',new \DateTimeZone('Europe/Vienna'));
         if(!$date||$date->format('Y-m-d\TH:i')!==$decidedAt||$date<$minimum||$date>$maximum)throw new InvalidArgumentException('Ergebniszeitpunkt prüfen.');

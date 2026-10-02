@@ -147,15 +147,19 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
   assert.match(await (await creator.request.get(base+'/system/tenders/show?tenant=1&id='+tenderId)).text(),/Abgegeben|Eingereicht|submitted/i);
   for(const width of [1440,390]){await creator.setViewportSize({width,height:1000});assert.ok(await creator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Submission proof overflows viewport');await submissionRecord.screenshot({path:runtime+'/tender-submission-record-'+width+'.png'});}
   await recipient.goto(approvalUrl);assert.equal(await recipient.locator('[data-tender-result]').count(),0,'Read-only approver could document result');
-  await creator.goto(approvalUrl);const resultForm=creator.locator('[data-tender-result]');assert.equal(await resultForm.count(),1);
+  await creator.goto(approvalUrl);assert.equal(await creator.locator('[data-tender-result]').count(),0,'Separate result form returned');
+  await creator.goto(base+'/system/tenders/show?tenant=1&id='+tenderId+'&step=1');
+  const resultForm=creator.locator('[data-tender-status-form]');const statusUrl=base+'/system/tenders/status?tenant=1&id='+tenderId;
   const resultData=await resultForm.evaluate(f=>Object.fromEntries(new FormData(f)));
-  assert.equal((await recipient.request.post(approvalUrl,{form:{...resultData,_csrf:await recipient.locator('input[name=_csrf]').first().inputValue(),result_outcome:'won',result_reference:'Award '+key,result_reason:'',result_note:'Customer award received'}})).status(),403,'Result form crossed actor');
-  await resultForm.locator('[name=result_outcome]').selectOption('won');await resultForm.locator('[name=result_reference]').fill('Award '+key);await resultForm.locator('[name=result_note]').fill('Customer award received');
-  await resultForm.getByRole('button',{name:'Ergebnis verbindlich dokumentieren',exact:true}).click();await creator.waitForLoadState('networkidle');
-  const resultRecord=creator.locator('[data-tender-result-record]');assert.match(await resultRecord.innerText(),/Gewonnen/);assert.match(await resultRecord.innerText(),new RegExp('Award '+key));
+  assert.equal((await recipient.request.post(statusUrl,{form:{...resultData,status_code:'won',_csrf:await recipient.locator('input[name=_csrf]').first().inputValue()}})).status(),403,'Status form crossed actor');
+  await resultForm.locator('[name=status_code]').selectOption('won');
+  await resultForm.getByRole('button',{name:'Speichern',exact:true}).click();await creator.waitForLoadState('networkidle');
+  assert.equal(await creator.locator('[name=status_code]').inputValue(),'won','Normal status field did not persist outcome');
+  await creator.goto(approvalUrl);
+  const resultRecord=creator.locator('[data-tender-result-record]');assert.match(await resultRecord.innerText(),/Gewonnen/);assert.match(await resultRecord.innerText(),/Statusfeld/);
   assert.match(await creator.getByRole('main').innerText(),/Ausschreibungsergebnis wurde dokumentiert/);assert.equal(await creator.locator('[data-tender-result]').count(),0);
-  const replayResult=await creator.request.post(approvalUrl,{form:{...resultData,result_outcome:'won',result_reference:'Award '+key,result_reason:'',result_note:'Customer award received'}});assert.equal(replayResult.status(),200);
-  const changedResult=await creator.request.post(approvalUrl,{form:{...resultData,result_outcome:'lost',result_reference:'Award '+key,result_reason:'Price',result_note:'Customer award received'}});assert.equal(changedResult.status(),409);
+  const replayResult=await creator.request.post(statusUrl,{form:{...resultData,status_code:'won'}});assert.equal(replayResult.status(),200);
+  const changedResult=await creator.request.post(statusUrl,{form:{...resultData,status_code:'lost'}});assert.equal(changedResult.status(),409);
   const packageAfterResult=await creator.request.get(packageUrl);assert.equal(packageAfterResult.status(),200);assert.equal((await packageAfterResult.body()).subarray(0,2).toString(),'PK');
   assert.match(await (await creator.request.get(base+'/system/tenders/show?tenant=1&id='+tenderId)).text(),/Gewonnen/);
   for(const width of [1440,390]){await creator.setViewportSize({width,height:1000});assert.ok(await creator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Result proof overflows viewport');await resultRecord.screenshot({path:runtime+'/tender-result-record-'+width+'.png'});}

@@ -6,7 +6,7 @@ const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 (async()=>{
-  const cases=['new','edit','error','invite','invite-invalid','profile','list','networks'];
+  const cases=['new','edit','disabled','long','missing-migration','error','invite','invite-invalid','profile','profile-disabled','list','list-disabled','networks'];
   const pages=Object.fromEntries(cases.map(s=>[s,execFileSync('php',['tests/support/user_onboarding_page.php',s],{cwd:root,encoding:'utf8'})]));
   const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||'chrome'});
   try {
@@ -42,14 +42,32 @@ const root=path.resolve(__dirname,'..');
           assert.equal(await page.locator('[name=token]').inputValue(),'synthetic-token');
           assert.equal(await page.locator('form').evaluate(el=>el.checkValidity()),true,'No password prevents activation');
           assert.equal(await button.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Button label fits');
-        } else if(['profile','list','networks'].includes(scenario)) {
+        } else if(['profile','profile-disabled','list','list-disabled','networks'].includes(scenario)) {
           assert.equal(await page.locator('h1').count(),1);
-          assert.ok((await page.locator('body').innerText()).includes(scenario==='list'?'Geräteprüfung extern':'TOTP-2FA'));
+          assert.ok((await page.locator('body').innerText()).includes(scenario==='list'?'Geräteprüfung extern':scenario==='list-disabled'?'Geräteprüfung deaktiviert':'TOTP-2FA'));
         } else {
           assert.equal(await page.locator('h1').count(),1);
           assert.equal(await page.locator('[name=two_factor_enabled],[name=reset_totp],[name=device_pairing_required]').count(),0);
-          assert.ok((await page.locator('body').innerText()).includes('Geräte-Authentifizierung ist Pflicht')); 
+          assert.ok((await page.locator('body').innerText()).includes('Geräte-Authentifizierung pro Benutzer'));
           assert.ok((await page.locator('body').innerText()).includes('Anmeldung über Microsoft 365'));
+          const policy=page.locator('[name=device_authentication_required]');
+          if(scenario==='missing-migration') {
+            assert.equal(await policy.count(),0);
+          } else {
+            assert.equal(await policy.inputValue(),scenario==='disabled'?'0':'1');
+            if(scenario==='disabled')assert.equal((await page.locator('body').innerText()).includes('Für diesen Benutzer ist noch kein Gerät registriert.'),false);
+            const status=await page.locator('[name=status]').boundingBox();
+            const device=await policy.boundingBox();
+            if(width>=960) {
+              assert.ok(Math.abs(status.y-device.y)<=1,'Status and device field align');
+              assert.ok(Math.abs(status.height-device.height)<=1,'Status and device field heights align');
+            } else assert.ok(device.y>=status.y+status.height,'Mobile policy follows status');
+            await policy.selectOption('0');
+            assert.equal(await page.locator('form.w-form-panel').evaluate(el=>new FormData(el).get('device_authentication_required')),'0');
+            await policy.selectOption('1');
+            assert.equal(await page.locator('form.w-form-panel').evaluate(el=>new FormData(el).get('device_authentication_required')),'1');
+            await policy.selectOption(scenario==='disabled'?'0':'1');
+          }
           for(const name of ['email','username','first_name','last_name','status','roles[]']) assert.equal(await page.locator(`[name="${name}"]`).count(),1,`Retain ${name}`);
           assert.equal(await page.locator('form.w-form-panel').evaluate(el=>el.checkValidity()),true,'New account can submit without password');
         }
@@ -58,7 +76,7 @@ const root=path.resolve(__dirname,'..');
           const button=await page.getByRole('button',{name:'Einladungslink erzeugen',exact:true}).boundingBox();
           if(width<960) assert.ok(button.y>=field.y+field.height,'Mobile device action follows full-width input');
         }
-        if(width!==320) await page.screenshot({path:`/private/tmp/user-onboarding-${scenario}-${width}.png`,fullPage:true});
+        if(width!==320) await page.screenshot({path:`/private/tmp/user-device-policy-${scenario}-${width}.png`,fullPage:true});
       }
     }
     assert.deepEqual(errors,[]);

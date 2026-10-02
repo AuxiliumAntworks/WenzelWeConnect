@@ -35,6 +35,14 @@ final class LoginSessionService
     }
 
     public static function deviceRedirect(PDO $pdo, array $server, array &$session, array $user): ?string {
+        $currentUser = UserDeviceAuthenticationPolicy::activeUser($pdo, (int)$user['id']);
+        if ($currentUser === null) {
+            return '/system/login/?device_error=' . rawurlencode('Das Benutzerkonto ist nicht aktiv.');
+        }
+        if (!UserDeviceAuthenticationPolicy::required($currentUser)) {
+            unset($session['pre_device_user_id'], $session['device_trusted_network_ip']);
+            return null;
+        }
         $clientIp = TrustedNetworkService::resolveClientIp($server);
         if ($clientIp !== '' && TrustedNetworkService::isTrusted($clientIp)) {
             unset($session['pre_device_user_id']);

@@ -52,6 +52,7 @@ final class TenantTenderDelivery
         if($subject===''||mb_strlen($subject)>255||mb_strlen($body)>100000||preg_match('/[\r\n]/',$subject))throw new InvalidArgumentException('Betreff oder Nachricht ungültig.');
         if(!$this->transport&&Env::get('APP_ENV')==='local')throw new DomainException('Externer Versand ist in der lokalen Testinstallation gesperrt.');
         $payload=hash('sha256',json_encode([$actor,$tender,$round,$expected,$contact,$subject,$body],JSON_THROW_ON_ERROR));$prepared=null;$package=null;$recipient='';$delivery=0;
+        $publicLinks=new TenantTenderPublicLink($this->pdo,$this->root);
         if($this->pdo->inTransaction())throw new \LogicException('Delivery owns transaction.');
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
@@ -61,16 +62,26 @@ final class TenantTenderDelivery
             if($prior){if(!hash_equals((string)$prior['payload_hash'],$payload))throw new PermissionConflict('Versandformular bereits anders verwendet.');$this->pdo->commit();return (string)$prior['status'];}
             $round=(new TenantTenderApproval($this->pdo,$this->root))->prepareSubmission($actor,$tenant,$tender,$round,$expected,$key);
             $s=$this->pdo->prepare("SELECT id FROM tenant_tender_deliveries WHERE tenant_id=? AND tender_id=? AND status IN ('sending','uncertain') LIMIT 1 FOR UPDATE");$s->execute([$tenant,$tender]);if($s->fetchColumn())throw new PermissionConflict('Ein Versandversuch ist noch ungeklärt. Vor erneutem Versand Ergebnis prüfen.');
-            $s=$this->pdo->prepare("SELECT c.email FROM customer_contacts c WHERE c.id=? AND c.customer_id=? AND (c.status IS NULL OR c.status='' OR c.status='active')");$s->execute([$contact,(int)$parent['customer_id']]);$recipient=trim((string)$s->fetchColumn());
+            $s=$this->pdo->prepare("SELECT c.* FROM customer_contacts c WHERE c.id=? AND c.customer_id=? AND (c.status IS NULL OR c.status='' OR c.status='active')");$s->execute([$contact,(int)$parent['customer_id']]);$contactRow=$s->fetch(PDO::FETCH_ASSOC)?:[];$recipient=trim((string)($contactRow['email']??''));
             if(!filter_var($recipient,FILTER_VALIDATE_EMAIL)||strlen($recipient)>254)throw new DomainException('Der gewählte Kundenansprechpartner hat keine gültige E-Mail-Adresse.');
             $package=(new TenantTenderApproval($this->pdo,$this->root))->packageDownload($actor,$tenant,$tender,$round);
-            $message=new MailMessage($recipient,$subject,$body,'','','',attachments:[['name'=>$package['name'],'mime'=>'application/zip','content'=>$package['bytes']]],format:'attachments');
+            $s=$this->pdo->prepare('SELECT * FROM customers WHERE id=?');$s->execute([(int)$parent['customer_id']]);$customer=$s->fetch(PDO::FETCH_ASSOC)?:[];
+            $s=$this->pdo->prepare('SELECT * FROM users WHERE id=?');$s->execute([$actor]);$user=$s->fetch(PDO::FETCH_ASSOC)?:[];
+            $documents=array_values(array_filter((new TenantTenderDocuments($this->pdo,$this->root))->listing($actor,$tenant,$tender),static fn(array $document):bool=>$document['document_group']==='final'&&empty($document['successor_id'])));
+            $download=[];
+            if(\App\Services\TenderSubmissionMessage::needsDownload($subject,$body)){
+                $link=$publicLinks->forDelivery($actor,$tenant,$tender,$round,$expected,$key,$contact);
+                if($link['token']===null)throw new PermissionConflict('Versandlink bereits verwendet. Bitte Versandverlauf prüfen.');
+                $download=['url'=>$publicLinks->url($tenant,$link['id'],$link['token']),'expires_at'=>(new \DateTimeImmutable($link['expires_at'],new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Europe/Vienna'))->format('d.m.Y H:i')];
+            }
+            $content=\App\Services\TenderSubmissionMessage::render($subject,$body,\App\Services\TenderSubmissionMessage::values($parent,$customer,$contactRow,$user,$documents,$download));
+            $message=new MailMessage($recipient,$content['subject'],$content['body'],'','','',html:$content['html'],attachments:[['name'=>$package['name'],'mime'=>'application/zip','content'=>$package['bytes']]],format:'attachments');
             try{$prepared=TenantMailDelivery::prepare($this->pdo,$tenant,$message);}catch(\RuntimeException $error){throw new DomainException('Mailversand dieses Mandanten ist nicht verfügbar. Bitte die mandanteneigenen Maileinstellungen prüfen.',0,$error);}
             $s=$this->pdo->prepare("INSERT INTO tenant_tender_deliveries(tenant_id,tender_id,approval_id,actor_id,request_key,payload_hash,package_sha256,status,recipient_contact_id,recipient,subject) VALUES(?,?,?,?,?,?,?,'sending',?,?,?)");
-            $s->execute([$tenant,$tender,$round,$actor,$key,$payload,hash('sha256',$package['bytes']),$contact,$recipient,$subject]);
+            $s->execute([$tenant,$tender,$round,$actor,$key,$payload,hash('sha256',$package['bytes']),$contact,$recipient,$content['subject']]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_deliveries WHERE tenant_id=? AND actor_id=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$delivery=(int)$s->fetchColumn();
             $this->pdo->commit();
-        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
+        }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}finally{$publicLinks->cleanupDeliveryFiles();}
         try{
             $transport=$this->transport??match($prepared['transport']){
                 'smtp'=>new SmtpMailTransport(settings:$prepared['smtp']),
@@ -106,6 +117,12 @@ final class TenantTenderDelivery
             if(!self::reconcilable($row))throw new DomainException('Dieser Versandversuch ist nicht oder noch nicht klärbar.');
             if($parent['status_code']!=='approval'&&!($parent['status_code']==='not_offered'&&(new TenantTenderParticipation($this->pdo))->record($tenant,$tender,(int)$row['approval_id'])))throw new PermissionConflict('Ausschreibungsstand wurde inzwischen geändert.');
             $status=$resolution==='confirmed_sent'?'sent':'failed';
+            if($resolution==='confirmed_failed'){
+                // The reconciled attempt is the authority; never revoke another attempt's link.
+                $s=$this->pdo->prepare('UPDATE tenant_tender_public_links SET revoked_by=?,revoke_reason=?,revoked_at=UTC_TIMESTAMP(6) WHERE tenant_id=? AND tender_id=? AND approval_id=? AND created_by=? AND request_key=? AND package_sha256=? AND revoked_at IS NULL');
+                $s->execute([$actor,mb_substr('Mailversand als nicht versendet bestätigt: '.$reason,0,1000),$tenant,$tender,(int)$row['approval_id'],(int)$row['actor_id'],TenantTenderPublicLink::deliveryKey($row['request_key']),$row['package_sha256']]);
+            }
+
             $submission=$resolution==='confirmed_sent'?$this->completeSubmission($row,$actor):null;
             $s=$this->pdo->prepare('UPDATE tenant_tender_deliveries SET status=?,submission_id=?,reconciled_by=?,reconciliation=?,reconciliation_reason=?,reconciliation_request_key=?,reconciliation_payload_hash=?,reconciled_at=NOW(6),completed_at=NOW(6) WHERE id=?');
             $s->execute([$status,$submission,$actor,$resolution,$reason,$key,$payload,$delivery]);$this->pdo->commit();return $status;

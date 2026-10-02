@@ -29,6 +29,21 @@ final class TenantTenderDocuments
         $this->authorize($actor,$tenant,$tender);
         $s=$this->pdo->prepare('SELECT id,original_name,document_group,size_bytes,version_no,created_at,note,(SELECT previous_document_id FROM tenant_tender_document_versions v WHERE v.document_id=tender_documents.id) AS previous_id,(SELECT document_id FROM tenant_tender_document_versions v WHERE v.previous_document_id=tender_documents.id) AS successor_id FROM tender_documents WHERE tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=tender_documents.id) ORDER BY id DESC');$s->execute([$tender]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
+    public function contentCheck(int $actor,int $tenant,int $tender): array
+    {
+        $ownsTransaction=!$this->pdo->inTransaction();
+        if($ownsTransaction){$this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();}
+        try{
+            $this->authorize($actor,$tenant,$tender);
+            $check=\App\Services\TenderDocumentContentGuard::inspectExisting($this->pdo,$this->root,$tender);
+            if($ownsTransaction)$this->pdo->commit();return $check;
+        }catch(\Throwable $error){if($ownsTransaction&&$this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
+    }
+    public function requireDistinctContents(int $actor,int $tenant,int $tender): void
+    {
+        $check=$this->contentCheck($actor,$tenant,$tender);
+        if($check['blockers'])throw new DomainException(implode(' ',$check['blockers']));
+    }
     public function store(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $group,string $bytes,int $previous=0,string $versionExpected=''): int
     {
         return $this->persist($actor,$tenant,$tender,$expected,$request,$name,$group,$bytes,$previous,$versionExpected,true);
@@ -107,6 +122,7 @@ final class TenantTenderDocuments
                 $rootDocument=(int)($s->fetchColumn()?:$previous);$nextVersion=(int)$predecessor['version_no']+1;
                 if($nextVersion>10000)throw new DomainException('Versionsgrenze erreicht.');
             }
+            \App\Services\TenderDocumentContentGuard::assertDistinct($this->pdo,$this->root,$tender,$group,$hash,true);
             $relative=$tender.'/'.bin2hex(random_bytes(24)).'.bin';
             $directory=$this->directory($tender,true);$created=$directory.'/'.basename($relative);
             $handle=fopen($created,'xb');if(!$handle)throw new \RuntimeException('Datei konnte nicht angelegt werden.');
@@ -144,7 +160,7 @@ final class TenantTenderDocuments
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }
     /** One authorized snapshot; a defective file aborts the complete archive. */
-    public function groupDownload(int $actor,int $tenant,int $tender,string $group): array
+    public function groupDownload(int $actor,int $tenant,int $tender,string $group,bool $currentOnly=false): array
     {
         if(!in_array($group,['original','request','working','final','archive'],true))throw new InvalidArgumentException('Ungültige Dokumentgruppe.');
         if(!class_exists(\ZipArchive::class))throw new DomainException('ZIP-Download ist auf diesem Server nicht verfügbar.');
@@ -153,7 +169,7 @@ final class TenantTenderDocuments
         if($ownsTransaction){$this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();}
         try{
             $this->authorize($actor,$tenant,$tender);
-            $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d LEFT JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.tender_id=? AND d.document_group=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=d.id) ORDER BY d.id LIMIT 101');
+            $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d LEFT JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.tender_id=? AND d.document_group=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=d.id)'.($currentOnly?' AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_versions v WHERE v.previous_document_id=d.id)':'').' ORDER BY d.id LIMIT 101');
             $s->execute([$tenant,$tender,$group]);$rows=$s->fetchAll(PDO::FETCH_ASSOC);
             if(!$rows)throw new DomainException('Diese Dokumentgruppe ist leer.');
             if(count($rows)>100||array_sum(array_column($rows,'size_bytes'))>32*1024*1024)throw new DomainException('ZIP-Grenze überschritten: maximal 100 Dateien und 32 MiB. Bitte einzeln herunterladen.');
@@ -189,9 +205,17 @@ final class TenantTenderDocuments
     {
         $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.tender_id=? AND d.id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals r WHERE r.document_id=d.id)');
         $s->execute([$tenant,$tender,$document]);$row=$s->fetch(PDO::FETCH_ASSOC);
-        if(!$row||in_array($row['document_group'],['final','archive'],true)||!empty($row['source_message_attachment_id']))throw new DomainException('Dieser Dokumentstand kann hier nicht entfernt werden.');
+        if(!$row||$row['document_group']==='archive'||!empty($row['source_message_attachment_id']))throw new DomainException('Dieser Dokumentstand kann hier nicht entfernt werden.');
         $s=$this->pdo->prepare('SELECT 1 FROM tenant_tender_document_versions WHERE previous_document_id=?'.($forVersion?'':' OR document_id=?').' LIMIT 1');$s->execute($forVersion?[$document]:[$document,$document]);
         if($s->fetchColumn())throw new DomainException($forVersion?'Es gibt bereits eine neuere Version. Bitte diese öffnen.':'Dokumente einer Versionsfolge können hier nicht entfernt werden.');
+        if($row['document_group']==='final'&&\App\Core\DatabaseSchema::tableExists($this->pdo,'tenant_tender_approvals')){
+            $s=$this->pdo->prepare('SELECT document_manifest FROM tenant_tender_approvals WHERE tenant_id=? AND tender_id=?');$s->execute([$tenant,$tender]);
+            foreach($s->fetchAll(PDO::FETCH_COLUMN) as $json){
+                $manifest=json_decode($json,true,512,JSON_THROW_ON_ERROR);
+                if(!is_array($manifest))throw new DomainException('Freigabebezug konnte nicht geprüft werden.');
+                foreach($manifest as $entry)if((int)($entry['document_id']??0)===$document)throw new DomainException('Das Ergebnisdokument ist bereits Bestandteil einer Freigabe und bleibt geschützt.');
+            }
+        }
         // Never detach references or silently delete related reply attachments/notes.
         foreach(['tenant_tender_reply_documents'=>'document_id','tender_price_request_documents'=>'document_id','tender_price_request_message_attachments'=>'tender_document_id','tender_notes'=>'document_id'] as $table=>$column){
             $s=$this->pdo->prepare('SELECT 1 FROM '.$table.' WHERE '.$column.'=? LIMIT 1');$s->execute([$document]);

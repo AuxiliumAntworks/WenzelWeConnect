@@ -1,3 +1,289 @@
+## 02.10.2026 – Wiederaufnahme von der Freigabe optisch getrennt
+
+## 02.10.2026 – Kundenlink als Mailvariable, Gültigkeit ab Versand
+
+Die Rückfrage aus „Abgabeweg aus dem Reiter“ ist durch die Nutzerentscheidung erledigt: Die hinterlegte Gültigkeitsdauer beginnt mit dem Versand; der Kundenlink wird über die Mailvorlage eingefügt. Schritt 7 → Mail enthält daher keine separate Kundenlink-Anlage und keine zusätzliche Ansprechpartner-/Gültigkeitsauswahl. Die vorhandene Linkhistorie samt Widerruf bleibt erhalten; die eigenständige Linkverwaltung und bereits offene alte signierte Formulare bleiben kompatibel.
+
+`{download.url}` und `{download.expires_at}` stehen im bestehenden Editor.js-Variablenkatalog der Vorlage **Ergebnisdokumente einreichen · Nachricht** sowie im Versandformular bereit; doppelte geschweifte Klammern werden ebenfalls aufgelöst. Der neue Standardtext enthält beide Variablen. Bereits gespeicherte eigene oder gemeinsame Vorlagentexte werden nicht überschrieben: Dort `{download.url}` an der gewünschten Stelle verwenden; ohne Downloadvariable bleibt der bisherige reine Anhangsversand erhalten. Der Kundenlink gehört in den Nachrichtentext, nicht in den protokollierten Betreff. HTML zeigt einen beschrifteten Button im gemeinsamen Mailstil, reiner Text die vollständige URL. Der bisherige ZIP-Anhang bleibt erhalten.
+
+Der Link entsteht erst im ausdrücklichen Versandaufruf innerhalb derselben Transaktion wie der dauerhafte Versandversuch. Er übernimmt ausschließlich den im Mail gewählten Empfänger und enthält eine unveränderliche Kopie desselben freigegebenen ZIP-Pakets. Laufzeit aus der bestehenden Einstellung `tender_final_documents_link_valid_days` (Standard 14, bisheriger Bereich 1–365 Tage), gerechnet ab dem Versandaufruf unmittelbar vor der Transportübergabe. Öffnen/Bearbeiten der Vorlage, Reiterwechsel, wiederholte Übermittlung und spätere Klärung eines ungewissen Versands starten die Frist nicht neu. Bei ungeklärtem Ausgang keine automatische Wiederholung; bei bestätigtem Nichtversand wird ausschließlich der Link dieses Versuchs atomar widerrufen. Rechte `tenders.delivery` und `tenders.public_link`, Mandant/Domain, Original-/Freigabestand, Integrität und Sysadmin-Liveprüfung bleiben wirksam. Keine zusätzlichen Rechte vergeben und keine Produktivnachricht gesendet.
+
+**Nutzerupload: acht zusammengehörige Laufzeitdateien** (Liste mit Hashes: `_manual/kundenlink-upload.json`):
+
+1. `app/Views/SystemMailRenderer.php`
+2. `app/Services/TenderSubmissionMessage.php`
+3. `app/Services/EditorVariableCatalogService.php`
+4. `app/Tenancy/TenantTenderPublicLink.php`
+5. `app/Tenancy/TenantTenderDelivery.php`
+6. `app/Services/MailTemplateSettingsService.php`
+7. `app/Http/Controller/TenantTenderPublicLinkController.php`
+8. `app/Views/tenancy/tender-public-links.php`
+
+Zusätzlich, falls noch nicht übertragen, die drei bereits bereitgestellten Reiterdateien: `public/assets/admin/tender-submission-tabs.js`, `app/Views/tenancy/tender-workflow-submission.php`, `app/Views/tenancy/tender-submission-tabs.php`. JavaScript vor den Reiterviews übertragen; dessen bestehende Inhalts-Hash-Versionierung bleibt erhalten. Aktuelles Mailvorlagen-/Editorpaket wird vorausgesetzt (siehe Kapitel 41); alle dortigen parallelen Änderungen sind in den betroffenen Dateien erhalten. Dieses Kundenlinkpaket benötigt keine weitere Migration, Aktivierung oder neue Einstellung. Dateien vollständig/atomar austauschen; keine pauschalen fremden Migrationen ausführen. Die neuen Linkvariablen erst zusammen mit dem vollständigen Paket verwenden.
+
+**Lokal geprüft:** PHP-Syntax, Klassenimporte, Mailvorlagen-/Variablen-/Rendererregression, Reiter- und Freigabe-View sowie Guide. Vollständige synthetische MariaDB-Ausschreibungsregression mit neuen Fällen für Gültigkeitsbeginn, konfigurierten 30 Tagen, Mail-Empfängerübernahme, exakt identischen ZIP-Bytes, Link-/Datei-Rollback, Wiederholung ohne zweite Mail/Link/Fristverlängerung, fremde Domain, ungewissen Ausgang, Nichtversand-Widerruf, normalen Benutzer mit Verweigerung und globalen Sysadmin ohne Mitgliedschaft sowie Kontosperre/Rollenentzug bestanden. Kein externer Testtransport; nur In-Memory-Adapter. Design-System-Audit bestanden, Grafikprüfung mit Bestandsmeldungen und geprüftem bestehenden Mailbuttonstil. Chrome bei 1440/390 px: gesamter Mail-Reiter ohne Anlageformular, leere/gefüllte Editoren, langer Betreff, Katalog und Einfügen der neuen Variable, mobile Fläche ohne horizontalen Überlauf; erzeugter Mailbutton und Ablaufdatum visuell geprüft. Gemeinsame Sections, Formularraster, Editor und Reiter erhalten; keine CSS-/JS-Änderung in diesem Folgepaket.
+
+**Bereitgestellt, noch nicht hochgeladen/produktiv abgenommen:** Ausgangsstand von Ausschreibung 138/Mandant 1 lesend im Browser aufgenommen. Lesender zertifikatgeprüfter FTPS-Dateivergleich scheiterte erneut am Datenkanal-Timeout; aktuelle Serverhashes bleiben offen. Vor Übertragung Serverfassungen sichern/abgleichen. Nach Nutzerupload normalen Reload, Vorlage/Variablen, entfernte Linkanlage und Desktop/Mobil im Zielsystem prüfen; echte Schreib-/Versandabnahme nur mit konkret autorisiertem Testfall und Empfänger. Die vorhandene produktive Vorlage wurde nicht geändert. Rückweg: diesen Patch unter Erhalt späterer Änderungen zurücknehmen; bestehende Links, Versand-/Abgabeprotokolle und Datenbank erhalten. Isolierte Arbeitskopie, Ausgangssicherung, Patch, Testergebnis und Manifest: `/private/tmp/weconnect-mail-link-20261002/`. Projektdateien vor Übernahme erneut auf parallele Änderungen geprüft.
+
+
+- Schritt 6: eigener nachgelagerter `wc-section`-Bereich „Bearbeitung wieder aufnehmen“ mit Kennzeichnung als optionale Überarbeitung, keine Voraussetzung für die Freigabe. Bestehendes Formular exakt unverändert verschoben; Editorfrage weiterhin separat offen.
+- Drei Views inklusive neuer `tender-workflow-reopen.php` im Projektordner bereitgestellt. Syntax, Freigabe-/Guide-Regression, Designaudit und lokale Desktop-/Mobilprüfung bestanden. Keine Migration oder Assetänderung; kein Upload, Serverabgleich und produktive Abnahme offen. Uploadreihenfolge und Rückweg in `ausschreibungsworkflow.md`, Abschnitt „Wiederaufnahme als eigener optionaler Bereich“.
+
+## 02.10.2026 – Reihenfolge von Statusbeschriftung und aktuellem Status korrigiert
+
+Auf Nutzerkorrektur steht im gemeinsamen Statusformular zuerst die fett gesetzte Beschriftung „Status“, direkt darunter „Aktueller Status: …“ und danach die Auswahl. Gilt für Erfassung und Übersicht. Gemeinsames `wc-field`-/`wc-form-grid`-Muster verwendet; keine CSS-/JavaScript-Änderung, keine Migration und keine Änderung an Rechten, Statusoptionen oder Speicherung.
+
+**Prüfung:** Isoliert PHP-Syntax, Statusansicht, Übersichtsansicht und Guide-Regression bestanden; Grafikrichtliniencheck ausgeführt. Chrome bei 1440 und 390 px visuell geprüft, einschließlich langem Statustext und ungespeichertem Auswahlwechsel. Gespeicherter Statustext bleibt dabei unverändert. Produktive Ausgangsreihenfolge lesend bestätigt; keine produktiven Schreibtests.
+
+**Bereitstellung:** `app/Views/tenancy/tender-status.php` und diese Dokumentation im normalen Projektordner bereitgestellt. Laufzeit-Uploadumfang nur die genannte View; keine Aktivierung nötig. Upload durch den Nutzer und anschließende Zielsystemprüfung stehen aus. Serverdateigleichheit nicht nachgewiesen; aktuellen Serverstand vor Upload abgleichen. Ausgangssicherung und isolierte Prüfung: `/private/tmp/weconnect-status-order-20261002/`. Vor Übernahme lokale Paralleländerungen geprüft und erhalten. Rückweg nur durch Rücknahme dieser Anordnung nach Standvergleich, ohne Datenbankänderung.
+
+## 02.10.2026 – Freigabeschritt ohne Accordion (Teilpaket)
+
+- In Schritt 6 gemeinsamer `wc-section`-Bereich; Status aus dem Überschriftsbereich und Link „Meine Freigaben“ an dieser Stelle entfernt.
+- Eine Laufzeitdatei `app/Views/tenancy/tender-approval.php` für Nutzerupload im Projektordner; Syntax, View-/Guide-Regression, Designaudit und lokale Desktop-/Mobilprüfung bestanden. Keine Migration oder Assetänderung, kein Upload, produktive Abnahme offen. FTPS-Serververgleich durch Zertifikatsfehler verhindert.
+- Wiederaufnahme-Layout nur isoliert vorbereitet: Editorwahl oder ausdrückliche Textfeld-Ausnahme gemäß globaler Textarea-Regel steht aus. Abschlusskriterien und Rückweg in `ausschreibungsworkflow.md`, Abschnitt „Schritt 6: fester Freigabebereich (Teilpaket)“.
+
+## 02.10.2026 – Ausschreibungsspezifisches Portal für Nutzerupload bereitgestellt
+
+- Unter „Gewähltes Portal“ Link, Benutzername und Passworteingabe ergänzt; getrenntes Speichern registriert das Portal mit Kunde/Mandant. Zugangsdaten verschlüsselt, bestehende gemeinsame Portale erhalten, veraltete Formulare und Wiederholungen abgesichert.
+- „Abgabeweg“ aus dem Formular entfernt; im Portalreiter wird automatisch Portal gesetzt. Bestehende Nachweise und ältere offene Formulare bleiben kompatibel. Parallele Download-/Portal-Buttonwiederherstellung erhalten.
+- Fünf geänderte Laufzeitdateien plus die beiden parallelen Abgabereiter-Dateien, neue Service-/Controllertests sowie Dokumentation im normalen Projektordner; keine neue Migration. Gemeinsames Formularraster, lokale Desktop-/Mobilprüfung und isolierte MariaDB-/Controller-/Viewprüfungen bestanden. Serverabgleich wegen FTPS-Timeout, erneute kombinierte Browserprüfung wegen Verbindungsabbruch, Upload und produktive Abnahme offen. Vollständiger Umfang und Abschlusskriterien: `ausschreibungsworkflow.md`, Abschnitt „Ausschreibungsspezifisches Portal im Abgabereiter“.
+
+## 02.10.2026 – Aktueller Status als Text über der Auswahl
+
+In Übersicht → Status und der gemeinsamen Statusmaske unter „1. Erfassung“ steht jetzt „Aktueller Status: …“ als normaler Text oberhalb der Auswahl. Die Bezeichnung stammt aus dem vorhandenen Statuskatalog und bleibt bei einer ungespeicherten Auswahländerung auf dem gespeicherten Wert. Vorhandene `wc-stack`-/Formular-Komponenten weiterverwendet, keine neuen Styles oder Assets; Rechte, Optionen, Gründe und Speicherung unverändert.
+
+**Nutzerupload:** ausschließlich `app/Views/tenancy/tender-status.php` aus dem normalen Projektordner. Keine Migration oder Aktivierung. Zwei vorhandene Viewtests sowie dieses Handbuch und das Changelog ergänzt; Testdateien sind kein Laufzeit-Uploadumfang.
+
+**Prüfungen:** PHP-Syntax, Übersicht-/Status-Viewtests und Guide-Regression bestanden. Chrome lokal bei 1440 und 390 px visuell geprüft: Statusmaske und Übersicht, langer Statustext mobil, Auswahlwechsel auf „Nicht angeboten“ mit unverändertem gespeichertem Statustext und bestehendem Grundfeld. Grafikcheck: 466 vorhandene Hinweise, keine neuen Styles. Keine Änderung des Schreibpfads und kein produktiver Schreibtest.
+
+**Stand und offene Abnahme:** lokal geprüft und zum Nutzerupload bereitgestellt; Upload und Prüfung im Zielsystem offen. Produktiven Ausgangszustand lesend aufgenommen. Zertifikatsgeprüfter FTPS-Dateiabgleich scheiterte an der Zertifikatsvalidierung; Serverdateigleichheit ist nicht nachgewiesen. Vor Upload Serverfassung sichern/abgleichen. Nach Nutzerupload beide Ansichten normal neu laden und Desktop/Mobil prüfen. Rückweg: nur die ergänzte Textzeile nach Standvergleich entfernen, keine Datenbankrücknahme. Ausgangssicherung, isolierte Kopie, Patch und Manifest: `/private/tmp/weconnect-current-status-text-20261002/`. Projektdateien vor Übernahme unverändert gegenüber der Ausgangssicherung; parallele Änderungen erhalten.
+
+## 02.10.2026 – Mandantenabhängige zentrale Mailvorlagen für Nutzerupload bereitgestellt
+
+## 02.10.2026 – Angebotsfreigabe: erneute Anforderung und Zustandsparität
+
+- Produktiven Anforderungs-/Entscheidungsablauf über Plesk lesend bestätigt; zusätzliche Zustands-/Versandsperren aus dem vorbereiteten Mandantendienst entfernt und vorhandene Statusübergänge übernommen. Keine neue fachliche Regel, Oberflächen- oder Layoutänderung.
+- Je 60 Anforderungen und 30 Entscheidungen über 15 Zustände gegen alten und neuen Dienst geprüft; vollständige Release-Paketregression und fünf erneute PDF-/Freigaberunden bestanden. Alte Archive, Versandnachweise, Kundenlinks, Rechte und Inhaltsbearbeitungssperren erhalten; Stale-/Replay-/Rollbackfälle abgesichert.
+- Eine Laufzeitdatei (`app/Tenancy/TenantOfferApproval.php`) und fünf Tests/Fixtures im normalen Projektordner bereitgestellt. Kein Upload, keine neue Migration/Aktivierung und kein produktiver Versand. Zielsystemabnahme, vollständige Bestandsview, historische Dokumentbindung und Mailparität offen. Detailumfang/Rückweg: `_docs/mandantenfaehigkeit/angebotsfreigabe-prueferauswahl-2026-10-02.md`.
+
+
+## 02.10.2026 – Abgabeweg aus dem Reiter (Teilpaket bereitgestellt)
+
+Auf Nutzerauftrag entfällt die zusätzliche Abgabeweg-Auswahl in Schritt 7. Der aktive Reiter setzt den Wert des bestehenden Nachweisformulars automatisch: Portal → `portal`, Download → `other` (bestehender Sonstiger Weg). Bestätigter Mailversand dokumentiert weiterhin `email`. Ein Download oder Reiterwechsel allein erzeugt keinen Abgabenachweis. Bestehende Nachweise werden nicht umgeschrieben. Außerhalb des Reiterablaufs bleibt die bisherige Auswahl verfügbar; Formularsignaturen, Rechte und serverseitige Verarbeitung bleiben erhalten.
+
+**Nutzerupload – drei Dateien gemeinsam:**
+- `public/assets/admin/tender-submission-tabs.js`
+- `app/Views/tenancy/tender-workflow-submission.php`
+- `app/Views/tenancy/tender-submission-tabs.php`
+
+JavaScript zuerst, dann Views vollständig übertragen; das vorhandene Inhalts-Hash-Verfahren aktualisiert die Asset-URL. Keine Migration oder Einstellung. Gemeinsame `wc-tabs`, `wc-form-grid`, `wc-field` und `wc-actions` beibehalten; keine CSS- oder Editoränderung. Vorhandene Notiz-/Rücknahmefelder wurden nicht umgebaut.
+
+**Lokal geprüft:** PHP-/JS-Syntax, Reiter-View-/JS-Regression, Freigabe-View, Guide und Controllerregression für Abgabemetadaten; Design-System-Audit erfolgreich. Grafikcheck ausgeführt, vorhandene Bestandsmeldungen bleiben. Chrome 1440/390 px: vollständige Download-/Portalfläche, leere und befüllte Notiz, Werteerhalt beim Wechsel über Mail, synthetisch abgefangene Übermittlung bestätigt `portal` bzw. `other` mit identischen Signaturen und Notiz. Mobile Portalfläche ohne Seitenüberlauf. Datenbankdienst unverändert; keine zusätzliche DB-Gesamtsuite und keine produktiven Schreibtests.
+
+**Offen:** Der ebenfalls beauftragte automatische Kundenlink ist noch nicht umgesetzt. Rückfrage: Link bereits vor dem Mailversand sichtbar/kopierbar oder erst beim Senden erzeugen und einfügen? Aktuelle Voreinstellung im Bestand: 14 Tage. Ansprechpartner und manuelle Gültigkeitsauswahl sollen für die automatische Linkbereitstellung entfallen; Empfänger wird im Mail definiert. Nach Klärung gesondert implementieren und einschließlich Rechte, Freigabebindung, Wiederholungen, Ablauf/Widerruf und isoliertem Versand prüfen.
+
+Produktiven Ausgangsstand an Ausschreibung 138/Mandant 1 lesend aufgenommen. Zertifikatgeprüfter FTPS-Dateivergleich am Datenkanal-Timeout gescheitert; Serverdateihashes bleiben ungeprüft. Vor Upload aktuelle Serverfassungen sichern/abgleichen. Drei Laufzeitdateien und zwei Tests nach erneuter Prüfung auf parallele Änderungen im normalen Projektordner bereitgestellt; kein Agentenupload. Nach Nutzerupload tatsächlichen Stand bei normalem Neuladen auf Desktop/Mobil sowie neue JS-URL und Reiterwerte prüfen. Bereitstellung ist keine produktive Abnahme. Rückweg: ausschließlich diesen Patch unter Erhalt späterer Änderungen zurücknehmen, keine Datenbankrücknahme. Isolierte Kopie, Ausgangssicherung, Patch und Manifest: `/private/tmp/weconnect-submission-simplify-20261002/`.
+
+
+- Gesamten zentralen Vorlagenkatalog mit neutralen Grundwerten und eigenen Mandantenwerten vorbereitet. Einmaliger, atomarer Wenzel-Import, unveränderte globale Ausgangswerte, signierte Formular-/Versionsbindung, Live-Sysadmin- und Mitgliedschaftsprüfung sowie Audit. Bestehende Vorlagenverbraucher verwenden den Vorgangsmandanten; Legacy-Pfade ohne Vorgangsbezug bleiben fest Wenzel zugeordnet.
+- Separate ZIP-Einreichungsvorlage und gemeinsamer Editor.js mit Variablenauswahl für „Ergebnisdokumente einreichen“ lokal vorbereitet. Parallel geänderte Formularanordnung erhalten. Editor.js für die Einreichung am 02.10.2026 ausdrücklich vom Nutzer bestätigt.
+- Syntax, synthetische MariaDB-/Versandregressionen und lokale Desktop-/Mobilprüfung einschließlich Formularübermittlung bestanden. Gemeinsame Mandantenreiter und Editor-Komponenten verwendet; Inhaltsversionen für geänderte Assets. Design-Audit bestanden, Grafikcheck ohne neue Befunde gegenüber dem aktuellen Projektbestand.
+- 32 zusammengehörige Laufzeit-/Migrations-/Werkzeugdateien sowie Tests und Dokumentation im normalen Projektordner bereitgestellt. Kein Upload und keine produktive Aktivierung/Abnahme. FTPS-Serverabgleich durch Timeout offen. Umfang, Migration 373, explizite Aktivierung, kompatibler Rückweg und offene Abschlusskriterien: [Mailvorlagen je Mandant](41-mandanten-mailvorlagen.md).
+
+## 02.10.2026 – Fehlenden Button im Download-Reiter wiederhergestellt
+
+- Bestehendes Formular „Abgabe verbindlich dokumentieren“ unter Download und Portal erreichbar; gemeinsame Instanz erhält Eingaben beim Reiterwechsel. Berechtigungen, Freigabe- und Speicherbedingungen sowie Gestaltung unverändert.
+- Zwei Laufzeitdateien im normalen Projektordner zum Nutzerupload bereitgestellt: `app/Views/tenancy/tender-submission-tabs.php` und `public/assets/admin/tender-submission-tabs.js`. Inhalts-Hash aktualisiert automatisch; keine Migration.
+- Syntax, View-/Guide-/JavaScript-Regressionen und lokale Desktop-/Mobilprüfung bestanden. Produktiver Ausgangsfehler lesend bestätigt; Serverdateiabgleich durch FTPS-Timeout verhindert. Upload und produktive Abnahme offen. Details, Rückweg und Prüfgrenzen: `ausschreibungsworkflow.md`, erster Abschnitt.
+
+## 02.10.2026 – Globale Vorgabe für Textarea-Felder
+
+- In `AGENTS.md` und `_docs/grafik-und-designregeln.md` festgelegt: Jedes Textarea-Formularfeld erhält einen Editor und eine Variablenauswahl. Die Editorwahl ist vor der jeweiligen Umsetzung beim Nutzer zu erfragen; bereits ausdrücklich entschiedener Umfang bleibt gültig.
+- Ausschließlich Regeldefinition und Dokumentation; keine Formular- oder Laufzeitänderung.
+
+## 02.10.2026 – Ausschreibung: Reiter Download, Portal und Mail in Schritt 7
+
+## 02.10.2026 – Statusauswahl in der Übersicht bei allen Statuswerten
+
+Nutzerentscheidung: Statusauswahl unter Übersicht → Status bei allen bestehenden Zuständen wie unter „1. Erfassung“ anzeigen. Bisher war der Editor auf „Abgegeben“ beschränkt; Ausschreibung 138 stand bei der lesenden Produktivprüfung auf „Zur Freigabe gesendet“ mit ausstehender Abgabe. Die vorherige Ergänzung war vollständig auf dem Server vorhanden.
+
+Frühe Zustände erhalten denselben Katalog wie die Erfassung. Gespeichert werden ausschließlich Status, Änderungsakteur und Änderungszeit; übrige Felder bleiben erhalten. Der neue Statuspfad prüft Schreibrecht, Mandant, aktuellen Workflowzustand und Formularversion innerhalb der Transaktion und protokolliert atomar. Gesperrte Freigabe-/Abgabe-/Ergebniszustände verwenden weiterhin die vorhandenen Übergänge. Nicht angeboten, Pflichtgründe und Wiederaufnahme bleiben im bestehenden Teilnahmeablauf. Der signierte Rücksprung führt weiterhin zur Übersicht; ältere Formulare bleiben kompatibel.
+
+**Upload:** drei Dateien gemeinsam aus dem normalen Projektordner übertragen: `app/Tenancy/TenantTenderStatus.php`, `app/Http/Controller/TenantTenderStatusController.php`, `app/Http/Controller/TenantTenderController.php`. Bei Einzelupload in dieser Reihenfolge (Service zuerst). Keine neue Migration, Einstellung oder Assetänderung. Gemeinsame vorhandene Statusview mit `wc-section`, `wc-form-grid` und `wc-field` unverändert verwendet. Vorbereitete parallele Änderungen erhalten. Rückweg: nur diesen Patch nach Standvergleich zurücknehmen; gespeicherte Status-/Auditdaten erhalten, kein Datenbank-Restore.
+
+**Lokal geprüft:** vollständige synthetische MariaDB-Ausschreibungsregression einschließlich neuer früher Statuswechsel, Speichern/Lesen, Felderhalt, Wiederholung, Versionskonflikt, Auditrollback, unzulässige Fachübergänge, Fremdmandant, Leser, globaler Sysadmin ohne Mitgliedschaft, Kontosperre und Rollenentzug. Übersicht-/Guide-/Controllerregression und Syntax bestanden. Desktop 1440 px und Mobil 390 px visuell geprüft, Freigabestatus, Begründungsfeld leer/gefüllt mit langem Text und frühe Statusauswahl; Feldkanten auf Desktop identisch, Eingaben 44 px, mobil eine Spalte ohne Seitenüberlauf. Design-System-Audit erfolgreich; Grafikprüfung meldet Bestandsbefunde, keine neuen Styles. Drei Serverdateien vor Übernahme lesend mit dem lokalen Ausgangsstand identisch.
+
+**Offene Abnahme / Abschlusskriterium:** Nutzerupload der drei Dateien, danach tatsächliche Übersicht bei „Zur Freigabe gesendet“ sowie Desktop/Mobil nach normalem Neuladen prüfen. Keine produktiven Statuswechsel als Test und kein Upload durch den Agenten. Isolierte Arbeitskopie, Ausgangssicherung, Serverkopien, Patch, Manifest und Testergebnisse: `/private/tmp/weconnect-all-status-overview-20261002/`. Bereitgestellt ist noch nicht produktiv abgenommen.
+
+
+- Globale `wc-tabs` im bestehenden Schritt-Akkordeon; ZIP-Schaltfläche ausdrücklich „Ergebnisdokumente als ZIP herunterladen“, Anzeige des gewählten Portals und vorhandene Mail-/Kundenlinkmasken im Reiter Mail.
+- Gemeinsames Formularraster für kompakte, fluchtende Feldpaare; mobile Einspaltigkeit. Eingaben bleiben beim Reiterwechsel erhalten; Sprunglinks, Tastatur, Validierung und einmalige Kundenlink-Ausgabe berücksichtigt. Neue JavaScript-Datei mit Inhalts-Hash.
+- Abgegrenzter Portal-Lesepfad mit Mandanten-/Kundenbezug und aktueller Berechtigung, ohne Änderung vorhandener Portal-Formularversionen oder fachlicher Schreib-/Versandwege.
+- Syntax, View-/Guide-/Freigabe-Regressionen, isolierte MariaDB-Gesamtsuite und lokale Desktop-/Mobilprüfung bestanden; Design-Audit bestanden, Grafikcheck mit bestehenden globalen Hinweisen. Neun Laufzeitdateien und vier Testdateien im Projektordner bereitgestellt. Uploadliste, Prüfdetails und Rückweg: `_manual/ausschreibungsworkflow.md`, Abschnitt „Schritt 7: Download, Portal und Mail“.
+- Nutzerupload und produktive Abnahme offen; Server-Dateivergleich durch FTPS-Datenkanal-Timeout verhindert. Keine Migration und kein produktiver Versand/Testdateneingriff.
+
+## 02.10.2026 – „Nicht angeboten“ mit Pflichtgrund; Schritt 7 ohne Korrekturverlauf
+
+## 02.10.2026 – Angebotsfreigabe: Kontakt-Mailweg für Nutzerupload bereitgestellt
+
+- Neue Anforderungen des vorbereiteten Mandantenwegs adressieren ausgewählte interne Kontakte ohne Benutzerkonto oder Entscheidungsgrant direkt; ursprüngliche Kontaktadresse und gemeinsame Benachrichtigungseinstellungen bleiben maßgeblich. Keine Entscheidungsrechte durch Auswahl oder Mail.
+- Gespeicherter Kontakt-/Rundenbezug, Dubletten-/Wiederholschutz und erneute Prüfung vor Versand; alte benutzerbezogene Aufträge bleiben kompatibel. Keine Änderungen an Bestandsansicht, Mailtexten oder PDF-Layouts.
+- Separate Online-Schemaerweiterung außerhalb allgemeiner Migrationen, zusätzlicher lesender Prüfschalter `--contact-notifications`, erweiterte Prüfbasis 23/23 sowie lokaler Vorbereitungshelfer. Workflow-/Release-Paket-/Schema- und Rollbacktests ausschließlich synthetisch bestanden.
+- Zehn Implementierungs-/Test-/Paketdateien im Projektordner; davon fünf für Serverupload. **Kein Upload, keine produktive Migration/Aktivierung und kein echter Versand.** Serververgleich wegen FTPS-Timeout offen. Umfang, Reihenfolge, kompatibler Rückweg und weitere Bestandsabnahme: `_database/staged/tenant-offer-contact-notifications/README.md`.
+
+
+Auf Nutzerauftrag Grund für „Nicht angeboten“ im Status- und Anlage-/Bearbeitungsformular ergänzt, über gemeinsame serverseitige Prüfung abgesichert und atomar im vorhandenen Teilnahmeaudit gespeichert. Historische Stände und exakte Wiederholungen bleiben erhalten. Korrekturverlauf aus Schritt 7 entfernt; eigenständige Historie und übrige Abgabeaktionen erhalten. Gemeinsame `wc-field`-/`wc-input`- und Accordion-Komponenten verwendet, keine CSS-Änderung oder Migration.
+
+Neun geänderte Laufzeitdateien zum Nutzerupload im Projektordner bereitgestellt; parallel bereitgestellte Abgabeart-/Aktivitätsänderungen erhalten und erneut integriert geprüft. Deren zusätzliche Uploadabhängigkeiten sind im Handbuch ausdrücklich genannt. Synthetische MariaDB-, Render-/JS-/Guide- und Syntaxprüfungen bestanden; Desktop/Mobil lokal visuell geprüft. Nutzerupload und produktive Abnahme offen. Genauer Umfang, Reihenfolge, Rückweg und Prüfgrenzen: `ausschreibungsworkflow.md`, Abschnitt „Pflichtgrund für Nicht angeboten und Korrekturverlauf aus Schritt 7 entfernt“. Paket: `/private/tmp/weconnect-not-offered-reason-20261002/`.
+
+## 2026-10-02 – Ausschreibung: Art der Abgabe (lokal geprüft, zum Nutzerupload bereitgestellt)
+
+## 02.10.2026 – Status nach Abgabe direkt in der Übersicht bearbeiten
+
+Bei „Abgegeben“ steht unter Übersicht → Status dieselbe Statusauswahl wie unter „1. Erfassung“ zur Verfügung. Bestehende Optionen, Verlustgrund, Hinweise, Rechte, signierte Formulare und Schreibdienst bleiben erhalten. Nach Speichern führt der signierte Rücksprung zur Statusübersicht; bestehende Erfassungsformulare einschließlich bereits geöffneter älterer Formulare behalten ihren Rücksprung. Statusinformationen und Zeitachse bleiben vollständig erhalten. Gemeinsames `wc-section`-/`wc-form-grid`-/`wc-field`-Muster, keine neuen CSS-/JS-Dateien oder Migrationen.
+
+**Uploadumfang:** `app/Http/Controller/TenantTenderController.php`, `app/Http/Controller/TenantTenderStatusController.php`, `app/Views/tenancy/tender-status.php`, `app/Views/tenders/detail-guide-overview.php` gemeinsam übertragen. Bereitstellung erfolgt im normalen Projektordner; Upload durch den Nutzer. Kein Aktivierungsschritt. Rückweg: ausschließlich den abgegrenzten Patch nach Standvergleich zurücknehmen, keine Datenbankrücknahme.
+
+**Prüfung:** Produktiven Ausgangsstand an Ausschreibung 138 in Schritt 1 und Übersicht lesend aufgenommen. Alle vier Serverdateien vor Bereitstellung lesend abgerufen und mit dem anfänglichen lokalen Ausgangsstand identisch. Parallel bereitgestellte Änderungen an Abgabeart und Aktivitätenprotokoll im gemeinsamen Controller bei der Übernahme erhalten; nur diese Statusergänzung darübergelegt. Neue Übersicht-/Controllerregression prüft Sichtbarkeit, Leser, fehlendes Dokumentrecht, Einstieg aus Schritt 7, Unterbereiche, Erhalt der Informationen, signierten Rücksprung, Altformulare und ungültige Signaturen. Bestehende Guide-, Statusview- und JavaScript-Prüfungen sowie vollständige synthetische MariaDB-Ausschreibungsregression einschließlich Statuswechsel, Verlustgrund, erneutem Lesen, Sysadmin, Rollenentzug und Mandantengrenzen bestanden. Desktop 1440 px und Mobil 390 px visuell mit leerem/gefülltem Verlustgrund, langem Eingabetext, Auswahlwechsel und Fehlermeldung geprüft; Desktop-Feldkanten identisch, beide Eingaben 44 px hoch, mobil eine Spalte ohne Seitenüberlauf. Design-System-Audit erfolgreich; Grafikcheck mit 466 bestehenden Hinweisen, keine neuen Styles.
+
+**Offene Abnahme / Abschlusskriterium:** Nach Nutzerupload tatsächlich ausgelieferte Übersicht auf Desktop/Mobil nach normalem Neuladen prüfen. Kein produktiver Schreibtest und kein Upload durch den Agenten. Isolierte Arbeitskopie, Sicherung, Serververgleich und Prüfprotokolle: `/private/tmp/weconnect-overview-status-20261002/`. Lokal geprüft und bereitgestellt ist keine produktive Abnahme.
+
+
+- Schritt 1: Portal mit optionalen Bestandsfeldern, Mail mit freier Adresse und gemeinsamer Livesuche der gewählten Ansprechpartner, Sonstiges ohne Zusatzfelder. Gemeinsames Formularraster; bestehende Abläufe und Portalzugänge erhalten.
+- Additive Migration `372_tender_submission_preferences.sql`, transaktionale Speicherung und signierter Revisionsschutz; alte Formulare und historische Freigabe-/Abgabestände kompatibel. Keine Nachricht oder produktive Datenänderung.
+- Syntax, vollständige synthetische MariaDB-Regression, View-/Statusregression, Designaudit und isolierte Desktop-/Mobilprüfung bestanden. Sechs Laufzeitdateien plus Migration im Projektordner; Upload, Migration und Produktivabnahme offen. Serververgleich durch FTPS-Datenkanal-Timeout nicht nachgewiesen.
+- Uploadumfang, Reihenfolge, Rückweg und Prüfgrenzen: `_manual/ausschreibungsworkflow.md`, Abschnitt „Art der Abgabe in Schritt 1“.
+
+## 02.10.2026 – Alle Ausschreibungsschritte im Aktivitätenprotokoll
+
+Bestehenden Protokollreiter an eine gemeinsame, mandantenbezogene Leseprojektion der dauerhaft gespeicherten Prozessereignisse angebunden: Erfassung, Uploads/Versionen, Preisanfragen/Antworten, Freigaben, Abgaben und sämtliche Rücknahmen sowie Folgeaktionen. Zeitpunkt, Akteur und gespeicherte Rücknahmegründe bleiben nachvollziehbar; kein Abschneiden nach 30 Einträgen, keine doppelten Sammeluploads/manuellen Ergebnisse. Keine Migration oder Workflow-/Layoutänderung.
+
+Drei Laufzeitdateien nach isolierter Prüfung im Projektordner bereitgestellt. Vollständige synthetische MariaDB-Prozess-/Detailprüfungen einschließlich Mandantenrechten, Sysadmin/Sperre/Rollenentzug, ergänzende SQLite-Projektion, Render-/Guide-/Status-/Berechtigungs- und Syntaxprüfungen bestanden. Desktop lokal geprüft. Bestehender mobiler Tabellenumbruch live und lokal festgestellt; gezielte Layoutentscheidung ausstehend. Serverdateiabgleich wegen FTPS-Datenkanal-Timeout und Produktivabnahme nach Nutzerupload offen. Umfang, Prüfgrenzen und Rückweg: `ausschreibungsworkflow.md`, erster Abschnitt; Paket `/private/tmp/weconnect-tender-activity-20261002/`.
+
+## 02.10.2026 – Alle internen Freigabekontakte erhalten; Paket zum Nutzerupload bereitgestellt
+
+Nutzerentscheidung „alle, Einschränkung folgt später“ umgesetzt: alle aktiven internen Kontakte innerhalb der vorhandenen Mandantenzuordnung auswählbar, auch Sammelkontakte und Kontakte ohne Benutzerkonto oder Entscheidungsrechte. Auswahl und Speicherung verwenden diese Regel; tatsächliche Entscheidungsrechte bleiben unverändert geprüft. Geprüfte Freigabeleseabsicherung und bestätigte globale Sysadmin-Entscheidung im selben Paket übernommen. Keine neue Oberfläche oder Aktivierung.
+
+Fünf Laufzeitdateien und acht Tests nach frischem Projektvergleich aus isolierter Arbeitskopie an die normalen Projektpfade übernommen; parallele Änderungen erhalten. Vollständige synthetische Angebotsworkflow-, Kandidaten-/Leserechte-, Routen-/Controller-/Bestandsstrukturtests und PHP-Syntax bestanden, Paketgleichheit und Composer-Autoload nach Übernahme bestätigt. Kein Serverupload durch den Agenten. FTPS-Serverabgleich wegen Timeout offen; keine produktive Abnahme behauptet. Keine neue Migration oder Einstellung. Der Nutzer lädt die fünf zusammengehörigen Dateien selbst hoch; technische Angebotsaktivierung bleibt aus.
+
+Die vollständige Bestandsview ist noch nicht angeschlossen. Vor Aktivierung insbesondere kontaktbezogenen Mailweg (der vorbereitete Weg kennt bisher nur Benutzer), erneute Anforderungen, historische Dokumentbindung und vollständige Protokolle bestandskompatibel abschließen. Auswahlfrage erledigt, spätere Einschränkung nur auf eigenen Auftrag.
+
+Nachweis: `_docs/mandantenfaehigkeit/angebotsfreigabe-prueferauswahl-2026-10-02.md`.
+
+## 02.10.2026 – Zwei weitere Zusatzanzeigen aus „6. Freigabe“ entfernt
+
+„Korrekturverlauf“ und „Status und Freigabe“ auf Nutzerauftrag aus Schritt 6 entfernt. Freigabeaktionen sowie Korrekturbelege in Schritt 7 und im eigenständigen Ablauf erhalten. Zwei Views im Projektordner zum Nutzerupload bereitgestellt; keine Migration oder Assetänderung. Syntax, Freigabe-/Guide-Regressionen und lokale Desktop-/Mobilprüfung bestanden, bestehende globale Komponenten erhalten. Nutzerupload und produktive Abnahme offen. Umfang und Rückweg: `ausschreibungsworkflow.md`, erster Abschnitt.
+
+## 02.10.2026 – Verlustgrund bei Ausschreibungsstatus verpflichtend
+
+Beim Wechsel auf „Verloren“ Pflichtgrund im bestehenden Statusformular ergänzt und serverseitig abgesichert. Atomare Speicherung in Audit/Ergebnis und Anzeige im Verlauf; historische Verluste bleiben unverändert. Bestehendes Formularraster mit gleich hohen Feldern und Inhalts-Hash für das Status-JavaScript verwendet. Synthetische MariaDB-, View-/JS-/Status- und Syntaxregressionen bestanden; Desktop/390/320 px lokal visuell geprüft, Design-Audit bestanden.
+
+Drei Laufzeitdateien im Projektordner zum Nutzerupload bereitgestellt: `app/Tenancy/TenantTenderStatus.php`, `app/Views/tenancy/tender-status.php`, `public/assets/admin/tender-status.js`. Keine Migration. Nutzerupload und produktive Abnahme offen. Umfang, Rückweg und Prüfgrenzen: `ausschreibungsworkflow.md`, erster Abschnitt; Paket `/private/tmp/weconnect-lost-reason-20261002/`.
+
+## 02.10.2026 – Zusatzbereiche unter „6. Freigabe“ entfernt
+
+Auf Nutzerauftrag entfallen dort dokumentiertes Ausschreibungsergebnis, Abschlussarchiv, weitere Kundenrunde und das zusätzliche Status-/Verlaufsaccordion. Daten und vorhandene Folgeaktionen in Schritt 7 bleiben erhalten. Zwei Views zum Nutzerupload bereitgestellt; keine Migration oder Assetänderung. Syntax, Render-/Guide-Regressionen und isolierte Desktop-/Mobilprüfung bestanden. Serverdateien vorher lesend abgeglichen; produktive Abnahme nach Nutzerupload offen. Umfang und Rückweg: `ausschreibungsworkflow.md`.
+
+## 02.10.2026 – Freigabe und Abgabe ohne zusätzliches Verlaufsaccordion
+
+„Status, Kundenrunden und Verlauf“ auf Nutzerauftrag aus Schritt 6 und 7 entfernt. Eigenständiger Verlauf, separate Kundenrunden-Aktion und vorhandene Nachweise bleiben erhalten. Eine Runtime-View (`app/Views/tenancy/tender-approval.php`) zum Nutzerupload im Projektordner; keine Migration/Assets. Render-/Guide-Regression, Syntax und lokale Desktop-/Mobilprüfung bestanden. Produktivabnahme nach Upload offen; Details in `ausschreibungsworkflow.md`.
+
+## 02.10.2026 – Ausschreibungsergebnis über normale Statusfelder
+
+Das zusätzliche Formular „Ausschreibungsergebnis dokumentieren“ und seine Neusignierung entfernt; Abgabehinweis vereinfacht. Historische Ergebnisse, Korrekturen und Archive bleiben erhalten, alte offene Formulare kompatibel. Drei Laufzeitdateien im Projektordner zum Nutzerupload bereitgestellt, keine Migration/Assets. Render-/Guide-/Controller-Regressionen und Syntax bestanden; Desktop/Mobil lokal visuell geprüft. Produktive Abnahme nach Upload offen. Umfang, Rückweg und Prüfgrenzen: `ausschreibungsworkflow.md`, erster Abschnitt.
+
+## 02.10.2026 – Tatsächlichen Abgabezeitpunkt in der Ausschreibungszeitachse anzeigen
+
+Die Zeitachse in Übersicht → Status und neben den Remindern zeigt „Ausschreibung abgegeben“ mit Datum und Uhrzeit des aktuellen Abgabenachweises (`submitted_at`). Der Eintrag wird chronologisch zwischen die vorhandenen Ereignisse eingeordnet. Abgabefrist und Erinnerungen bleiben erhalten. Bestehende Zeitachsen-Komponente mit Häkchen und Badge „Abgabe“; keine neuen CSS-/JS-Dateien und keine Migration.
+
+Der bereits autorisierte Workflow liefert nur den tatsächlichen Zeitpunkt aus `TenantTenderSubmission::current()`. Dokumentleserecht und Mandantengrenzen bleiben erhalten; ohne Nachweis oder nach Rücknahme wird keine aktuelle Abgabe behauptet. Historische Nachweise bleiben im bestehenden Verlauf erhalten.
+
+Lokal geprüft: PHP-Syntax, neue Renderregression (Status/Reminder, Leser/fehlendes Dokumentrecht, ohne Frist/Abgabe, Langtext, ungültige Zeitwerte und Sortierung), bestehende Guide-Regression und vollständige synthetische MariaDB-Ausschreibungsregression einschließlich Abgabe und Rücknahme. Desktop (1440 px) und Mobil (390 px) visuell im isolierten Vorschaupaket geprüft. Design-System-Audit erfolgreich; Grafikprüfung mit bestehenden Hinweisen außerhalb der ergänzten Zeilen.
+
+Bereitstellung: Die drei Laufzeitdateien `app/Tenancy/TenantTenderWorkflow.php`, `app/Views/TenderRenderer.php` und `app/Views/tenders/detail-guide-overview.php` liegen im normalen Projektordner für den Nutzerupload. Vor Übernahme gegen den Ausgangsstand geprüft, parallele Änderungen erhalten. Tests und Handbuch gehören zum lokalen Auftragspaket. Sicherung, Differenz und Prüfnachweis: `/private/tmp/weconnect-submission-timeline-20261002/`. Rückweg: ausschließlich diese Ergänzung zurücknehmen, keine Datenbankänderung.
+
+Offen: Nutzerupload und anschließende produktive Desktop-/Mobilabnahme. Der Produktivbestand wurde vorher nur lesend geprüft: Ausschreibung 138 dokumentiert die Abgabe am 02.10.2026 um 08:59 Uhr; die bisherige Zeitachse enthält keinen Abgabeeintrag. Nach Upload bei normalem Neuladen diesen Zeitpunkt und die chronologische Position prüfen. Kein Serverdateivergleich oder Upload durch diesen Auftrag durchgeführt; keine produktiven Schreibtests.
+
+## 02.10.2026 – Ausschreibungsstatus „Verloren“ im Auswahlfeld
+
+- Ab „Abgegeben“ im bestehenden Statusfeld auswählbar und atomar speicherbar; deaktivierte Konfiguration wird berücksichtigt. Manueller Ergebnis-/Auditweg wie bei „Gewonnen“, bestehende Rechte und Darstellung erhalten.
+- Eine Laufzeitdatei zum Nutzerupload bereitgestellt: `app/Tenancy/TenantTenderStatus.php`. Keine Migration oder Assetänderung. Erweiterte synthetische MariaDB-Regression, Statusformular-Konsistenz, Syntax und lokale Desktop-/Mobilansicht geprüft. Produktivabnahme nach Nutzerupload offen; Details und Rückweg in `ausschreibungsworkflow.md`.
+
+## 02.10.2026 – Globale Übergabe im Projektordner
+
+Nutzeranweisung in `AGENTS.md` festgehalten: Geprüfte Upload-Dateien nach Umsetzung eines Auftrags an den vorgesehenen Pfaden im normalen Projektordner bereitstellen; ein temporäres Paket allein genügt nicht. Die Übernahme ist ohne erneute pauschale Freigabe autorisiert, parallele Änderungen bleiben geschützt. Der Nutzer startet den Upload selbst. Uploadumfang und erforderliche Folgeschritte bei der Übergabe nennen; produktive Abnahme gesondert ausweisen.
+
+## 02.10.2026 – Abgabe- und Ergebnisfelder für normalen Projektupload übernommen
+
+Beide nicht benötigten Abgabefelder sowie der externe Ergebnisnachweis ausgeblendet und Pflichtvalidierung angepasst; vorhandene Angaben bleiben erhalten. Nach Klärung „Ich lade nur den Projektordner hoch“ die fünf zuvor isoliert geprüften Laufzeitdateien und zugehörigen Tests nach unverändertem Ausgangsstandvergleich in den normalen Projektordner übernommen. Controller-/Render-/Guide-Regressionen im Projektordner erneut geprüft; Fachtests und Desktop-/Mobilprüfung des identischen Pakets zuvor bestanden. Vorhandenes Formularraster, keine Migration oder Assetänderung. Erneuter Nutzerupload und Produktivabnahme stehen aus; der frühere Upload enthielt noch die alten Fassungen. Paket-/Übernahmenachweis unter `/private/tmp/weconnect-tender-optional-fields-20261002/project-staged.json`; Details in `ausschreibungsworkflow.md`.
+
+## 02.10.2026 – Ausschreibungs-Schrittfarben (zum Upload im Projektordner bereitgestellt)
+
+Nutzerauftrag: Schritte 5 Ergebnisse, 6 Freigabe und 7 Abgabe bei vorhandenem Nachweis zart grün darstellen. Paket: `/private/tmp/weconnect-step-colors-20261002/step-colors.patch`; vollständige isolierte Kopie in `work/`, Ausgangsdateien in `local-before/`, SHA-256-Manifest in `manifest.json`. Drei Laufzeitdateien: `app/Views/TenderGuide.php`, `app/Views/tenders/detail-guide-nav.php`, `public/assets/design-system/wc-design-system.css`. Keine Fachlogik, Rechte, Daten oder Statusübergänge geändert.
+
+Gemeinsames Muster: `wc-workflow-nav__step--complete` mit `--wc-color-success-surface`; ausgewählter Schritt behält blauen Rahmen. Ergebnisse: aktuelle Ergebnisdatei vorhanden; Freigabe: `approved` oder `prepared`; Abgabe: dokumentiert. Kein Grün bei fehlendem Dokumentrecht, beendeter Teilnahme, Inhaltsblockern oder gesperrtem Schritt. Statusbeschriftungen bleiben erhalten; Asset-Versionierung erfolgt bereits durch den Inhalts-Hash in `App\Admin\Layout`.
+
+Geprüft: bestehende Tender-Guide-Regression, 384 Kombinationen aus Dokumentbestand/Freigabe/Abgabe/Rechten/Teilnahme/Inhaltsprüfung, PHP-Syntax, Design-System-Audit sowie Browserdarstellung bei 1440 und 390 px einschließlich Tastaturfokus. Grafikprüfung meldet bestehende projektweite Risikosignale; im ergänzten CSS-Block keine neuen Treffer. Produktivbestand lesend in Ausschreibung 138 aufgenommen. Keine operative Teständerung.
+
+Offen: Serververgleich/Sicherung, abgegrenzte Bereitstellung und visuelle Produktivabnahme inklusive geladenem CSS-Hash. FTPS-Datenkanal scheiterte; der alternative Zugriff auf Plesk wurde von der automatischen Freigabeprüfung abgelehnt, da der Administrationszugriff für diesen Farbauftrag nicht ausdrücklich autorisiert sei. Auf ausdrücklichen Folgeauftrag des Nutzers das geprüfte Paket am 02.10.2026 im Projektordner zum Upload bereitgestellt. Vor Übernahme alle vier betroffenen Code-/Testdateien mit dem gesicherten Ausgangsstand verglichen: keine zwischenzeitlichen Änderungen; nach Übernahme SHA-256 identisch zum geprüften Paket. Uploadumfang: ausschließlich die drei oben genannten Laufzeitdateien gemeinsam übertragen; der ergänzte Regressionstest und diese Dokumentation verbleiben ebenfalls im Projekt. Kein Serverupload durch den Agenten. Produktive Abnahme nach Upload und normalem Neuladen auf Desktop/Mobil bleibt offen. Rückweg nur die drei vorher gesicherten Dateien; keine Datenbankänderung.
+
+## 02.10.2026 – Originaldokumentpflicht je Benutzer vorbereitet
+
+Persönlicher Schalter in Benutzer bearbeiten → Ausschreibungen, standardmäßig aktiviert. Deaktiviert erlaubt diesem Benutzer Schritte 3–7 ohne Originale; übrige Fach- und Zugriffsprüfungen bleiben erhalten. Gemeinsame Formularfelder verwendet; lokale Benutzer-, MariaDB-, Ausschreibungs-, Ansichts-/Upload- und Syntaxprüfungen bestanden, Desktop/Mobil visuell geprüft. Migration 372 additiv und wiederholbar; Bestandswerte bleiben erforderlich.
+
+Nicht bereitgestellt: FTPS-Dateiabgleich endet mit Datenkanal-Timeouts. Laufzeitpaket isoliert unter `/private/tmp/weconnect-tender-original-policy-20261002`; im Projekt nur Dokumentation ergänzt. Status, Nachweise, offene Produktivabnahme und Rückweg: `ausschreibungsworkflow.md`, Abschnitt „Originaldokumentpflicht je Benutzer (isoliert vorbereitet)“.
+
+## 2026-10-02 – Geräteprüfung: Anzahl im Projektordner zum Nutzerupload bereitgestellt
+
+- Die bestehende Karte „Geräteprüfung“ zeigt die Anzahl ausdrücklich ausgenommener Konten mit „deaktiviert“, unabhängig vom Suchfilter; bestehendes `w-user-stat`-Muster und Anmeldeverhalten bleiben erhalten.
+- Auf Nutzerauftrag drei geprüfte Laufzeitdateien und zwei Testdateien nach konfliktfreiem Ausgangsstandvergleich aus dem isolierten Paket in den normalen Projektordner übernommen. Zählregression, Geräte-Session-Regression und PHP-Syntax dort bestanden; Paketgleichheit bestätigt. Design-Audit und Desktop-/Mobilansicht zuvor am identischen Paket geprüft; bestehender mobiler Überlauf dokumentiert.
+- Upload durch den Nutzer: `app/Services/UserDeviceAuthenticationPolicy.php`, `app/Http/Controller/SystemAdministrationController.php`, `app/Views/system/users.php` in dieser Reihenfolge. Keine Migration oder Assetänderung. Noch nicht vom Agenten hochgeladen oder produktiv abgenommen. Details und Abschlusskriterien in `_manual/05-deployment-und-updates.md`.
+
+## 02.10.2026 – Ausschreibungen: Abbruch unabhängig vom Stand, Ergebnisstatus nach Abgabe
+
+Isoliert implementiert und geprüft: „Abgebrochen“ auch vor Freigabe/Abgabe, atomarer Teilnahmeabschluss mit erhaltenen Nachweisen und klärbarem laufenden Versand. Nach „Abgegeben“ aktive Status „Gewonnen“, „Verloren“ und „Fertig“ im bestehenden Statusfeld; unveränderte Gestaltung. Synthetische MariaDB-, Berechtigungs-, Render-, Syntax- und Desktop-/Mobilprüfungen bestanden. **Nicht bereitgestellt:** FTPS-Datenverbindungen scheitern mit Timeout. Runtime-Paket außerhalb des Uploadkontexts unter `/private/tmp/weconnect-tender-final-status-20261002/`; Produktivabgleich/Bereitstellung/Zielabnahme offen. Details und Abschlusskriterien: `ausschreibungsworkflow.md`, Abschnitt vom 02.10.2026.
+
+## Angebotsfreigabe: Bestandsansicht vorbereitet – 02.10.2026
+
+GET-Lesezugriff isoliert von `offers.edit` getrennt; Anmeldung und `view`/`approval.view` bleiben erforderlich, alter Modus unverändert. Vorhandene Freigabeview und vollständigen Datenvertrag mit getrennten Aktionen, signierten Formularen und bestätigter Sysadmin-Ausnahme vorbereitet. MariaDB-/Routen-/Renderprüfungen bestanden, 24 alte Ansichtsvarianten bytegleich. Bestehendes UIkit-/Picker-Muster und Assets erhalten; Desktop und schmale iframe-Vorschau geprüft. Enge Umbrüche bei 320 px als Bestandsgrenze offen.
+
+**Noch nicht im Mandantencontroller verdrahtet, nicht bereitgestellt oder aktiviert.** Nutzerentscheidung zur Prüferauswahl offen (alle bisherigen aktiven internen Kontakte oder nur zugeordnete entscheidungsberechtigte Benutzer). Erneute Anforderungen, historische Dokumentbindung und neue Protokollereignisse müssen vor Aktivierung bestandskompatibel angeschlossen werden. Arbeitskopie `/private/tmp/weconnect-offer-approval-read-f8nqz1qr/page-integration`; keine Laufzeitdateien im uploadfähigen Projektordner geändert.
+
+Nachweis: `_docs/mandantenfaehigkeit/angebotsfreigabe-bestandsansicht-2026-10-02.md`.
+
+## 02.10.2026 – Geräte-Authentifizierung je Benutzer
+
+Im bestehenden Benutzerformular neben „Status“ eine Auswahl „Geräte-Authentifizierung“ mit Aktiviert/Deaktiviert ergänzt. Deaktivierte Konten benötigen nach Microsoft-365-Anmeldung auch extern keinen Gerätebeleg; die Ausnahme gilt ebenso für laufende Sitzungen. Aktivierte Konten behalten die Standort-IP-Ausnahme. Wiedereinschalten, Kontosperre und Berechtigungsentzug werden live geprüft. Impersonation verwendet die Regel des ursprünglichen Administrators. Übersicht und Profil zeigen den tatsächlichen Zustand.
+
+Additive Migration 371 mit Standard aktiviert; keine Umdeutung historischer Werte, keine automatische Ausnahme. Benutzerverwaltung und Sysadmin-Schutz bleiben erhalten; neue Schreibprüfung innerhalb der Transaktion, Erkennung veralteter Formulare und Audit mit Vorher-/Nachherwert. Offene Altformulare überschreiben die neue Regel nicht.
+
+Lokale Prüfungen: Login, Sitzung, Speichern/Neuladen, Konto-/Rollenentzug, Impersonation, Geräte-Pairing, Mandantenlogin, Auth-Fehler, Klassenimporte und PHP-Syntax bestanden. MariaDB: Erst-/Wiederholungslauf der Migration, Bestands-/Neukontostandard und transaktionale Rechteprüfung bestanden. Browser: 1440/390/320 px, aktiv/deaktiviert, Fehler, lange Namen und fehlende Migration; Feldkanten/-höhen vermessen. Bestehendes UIkit-Feld-/Grid-/Hinweismuster verwendet, keine neuen Assets. Design-/Grafikchecks enthalten exakt die bisherigen Befunde; unbeteiligte Inline-Stile und Bestandsüberläufe in Profil/Übersicht unverändert.
+
+Produktiv bereitgestellt und zurückgelesen; additive Spalte eingerichtet. Benutzer-Ausnahme über das Formular gespeichert und nach normalem Neuladen bestätigt. Abschließende Datenbankprüfung: ein ausdrücklich ausgenommenes aktives Konto, übrige 19 Konten weiterhin aktiviert. Erfolgreiche Microsoft-365-Anmeldung vom Nutzer bestätigt. Schalter steht in der allgemeinen Benutzerverwaltung für beliebige berechtigt verwaltete Konten bereit. Desktop produktiv visuell geprüft; Mobilansichten lokal geprüft, produktive Mobilabnahme noch offen, da die Browser-Viewport-Umschaltung nicht wirksam wurde. Abschlussbeleg und Rückweg in `05-deployment-und-updates.md`.
+
+## 01.10.2026 – Dokument-Icons, Inline-Uploadfehler und Sperre bei gleichen Inhalten
+
+„Neue Version“ und „Entfernen“ nur als gemeinsame Icon-Buttons mit Tooltip und ARIA-Namen, auch bei unbenutzten Ergebnisdokumenten. Verwendete Nachweise bleiben geschützt. Abgewiesene Uploads bleiben mit Fehlermeldung im Formular; Dateiauswahl und Notiz bleiben erhalten. Bereits vorhandene Original-/Ergebnisdubletten sperren Schritte 6/7 sowie die direkten vorwärtsführenden Freigabe-/Abgabewege. Korrigierte Ergebnisversionen beseitigen die Sperre, Vorversionen bleiben erhalten; Freigabepakete verwenden aktuelle Ergebnisse.
+
+Vollständige synthetische MariaDB-, Controller-, Ansichts- und Browserregressionen sowie Syntax/Klassenimporte bestanden; gemeinsames `Ui::button`-/UIkit-Alert-/Tooltip-Muster, strikter Design-Audit bestanden. 15 geprüfte Laufzeitdateien nach aktuellem Server-/Paralleländerungsvergleich verschlüsselt, dateiweise atomar bereitgestellt und zurückgelesen; sieben Tests lokal synchronisiert. Keine Schema- oder produktiven Fachdatenänderungen durch den Agenten. Produktiv nach normalem Laden auf Desktop/390 px geprüft: Originale und Uploadinitialisierung, Original-Icons an 126 sowie Ergebnis-Icons an 138 einschließlich sichtbarer Tastaturtooltips und 44-px-Tippzielen. Neue Asset-Inhaltsversionen bestätigt. Tatsächliche Dubletten-Fehlerfälle nach Bereitstellung ausschließlich isoliert geprüft; konkrete offene Produktiv-Schreibabnahme im Betriebshandbuch festgehalten.
+
+Paket/Sicherung/Nachweise: `/private/tmp/weconnect-document-hash-followup-20261001`; Umfang und datenverträglicher Rückweg in `ausschreibungsworkflow.md`. Frühere und parallele Einträge sowie korrigierte Tabellenspalten erhalten.
+
+## 01.10.2026 – Dokumenttabelle: ausgewogene Spalten und bündige Angaben
+
+Auf Nutzerauftrag die Verteilung von Dokument, Version, Hochgeladen, Notiz und Aktion in der gemeinsamen Dokumentansicht der Schritte 2, 4 und 5 korrigiert. Überschriften stehen linksbündig über den Werten; Zellen sind oben ausgerichtet. Ab 1200 px erhält der Dokumentname ein Drittel der Breite, die weiteren Spalten je ein Sechstel; auf schmalem Desktop erhalten Dokument und Notiz jeweils ein Viertel. Das bestehende mobile Einspaltenmuster bleibt erhalten. Ausschließlich vorhandene `wc-table--responsive`- und UIkit-Ausrichtungs-/Breitenklassen verwendet; keine CSS-/JS-, Fachlogik-, Rechte- oder Datenänderung.
+
+Isoliert geprüft: PHP-Syntax, `tender_guide_test.php`, `tenant_tender_detail_view_test.php`, Grafikcheck (Bestandswarnungen, keine neuen Muster). Browserprüfung bei 1440/1024/390 CSS-px mit langen Dateinamen, mehrzeiligen Notizen, Versionsverweisen und Versionsaktion; zusätzlich Leerzustand und reine Leserechte. Produktiv am angegebenen Schritt 5 der Ausschreibung 138 nach normalem Neuladen bei 1440/390 CSS-px visuell geprüft: Dateiname einzeilig, Kopf und Werte bündig, mobile Beschriftungen und Formularende vollständig erreichbar, kein horizontaler Seiten-/Tabellenüberlauf. Produktive Fachaktionen wurden nicht ausgelöst; weitere Aktionszustände ausschließlich synthetisch geprüft.
+
+Einzige Laufzeitdatei: `app/Views/tenancy/tender-documents-guide.php`. Nach frischem Server-/Projektabgleich verschlüsselt temporär übertragen, atomar ersetzt und zurückgelesen. Paket und gesicherter Servervorstand: `/private/tmp/weconnect-document-layout-20261001`, Prüfsummen in `deployed.json`. Rückweg über diese gesicherte Ansicht ohne Datenbank-Restore. Keine geänderten Assets, daher keine neue Asset-Version erforderlich. Parallele Handbucheinträge erhalten.
+
+## 01.10.2026 – Hashprüfung Original-/Ergebnisdokumente bereitgestellt
+
+SHA-256-Inhaltsvergleich in beiden Uploadrichtungen innerhalb derselben Ausschreibung isoliert umgesetzt; Dateinamen spielen keine Rolle. Umbenannte Originalkopien werden als Ergebnis abgewiesen; Altdateien ohne Hashquittung, erhaltene Vorversionen, Batch-Rollback, Parallelität und Sysadmin berücksichtigt. Keine historischen Daten verändert. Vorhandene Validierungs-/Warnmuster verwendet, keine Layout-/Assetänderung.
+
+Fachregressionen mit synthetischer MariaDB, Legacy-Upload/-Fehlerantwort, Syntax, Klassenimporte und Desktop-/Mobil-Browsertest bestanden. Der allgemeine Monolith-Guard meldet denselben unbeteiligten Angebots-Kommentarfehler wie im Ausgangsstand. Nach ausdrücklichem „Ja“ des Nutzers vier Laufzeitdateien nach erneutem Standvergleich über zertifikatsgeprüftes FTPS atomar bereitgestellt und per SHA-256-Rücklesung verifiziert; Tests lokal synchronisiert. Produktive Original-/Ergebnisansichten an 138 nach normalem Laden auf Desktop und 390 CSS-px lesend/visuell geprüft. Keine produktiven Uploadtests, keine Bestandsänderung; tatsächliche Dublettenablehnung produktiv weiterhin nicht schreibend geprüft. Paket, Sicherungen und Nachweis: `/private/tmp/weconnect-document-hash-20261001`. Umfang, Testergebnisse und Rückweg: `ausschreibungsworkflow.md`, Abschnitt „Inhaltsvergleich von Original- und Ergebnisdokumenten“.
+
 ## 01.10.2026 – Buttons 6/7 abhängig von Ergebnissen und Freigabe
 
 Auf Nutzerauftrag sperrt die bestehende Workflow-Navigation „6. Freigabe“ und „7. Abgabe“, wenn aktuelle Ergebnisdokumente fehlen. Bei vorhandenen Ergebnissen bleibt Schritt 7 gesperrt, solange die Freigabe nicht geklärt ist; die bestehende ausdrückliche Bestätigung „Keine Freigabe nötig“ (`prepared`) bleibt gültig. Überholte Dokumentversionen zählen nicht. Die bestehende Originalvoraussetzung hat Vorrang. Gemeinsame Workflowreiter, Graudarstellung/aria-disabled ohne Ziel-URL und vorhandener UIkit-Hinweisdialog verwendet; keine CSS-/JS-Änderung. Direkte Fachaufrufe und deren vorhandene Prüfungen bleiben unverändert.
@@ -5192,3 +5478,18 @@ Produktiv auf Desktop und bei 390 px geprüft: Dachzeile „Ausschreibungen“, 
 ### 2026-10-01 – Annahme-Mail: autorisierter Testversand
 
 Eine synthetische Testmail mit gegliedertem Kopf und den beiden Buttons an `weconnect@wenzel-logistics.com` gesendet; produktiver Transport bestätigte die Annahme um 15:52 Europe/Vienna. Keine Angebotsdaten geändert. Einmalige Plesk-Ausführung ohne gespeicherten Job, temporäres CLI-Skript entfernt; Versandnachweis und Wiederholungsschutz gesichert. Posteingang und Ziel-Mailclient-Darstellung bleiben ungeprüft. Details: `40-mail-log.md`.
+
+
+## 02.10.2026 – Ausschreibungsübersicht: PDF und interner Versand
+
+Auf Nutzerauftrag ergänzt die bestehende Übersicht eine gemeinsame `w-actionbar` mit „Intern senden“ und „PDF“. Beide öffnen ein eigenes Formular mit Rücksprung im gemeinsamen Seitenkopf. PDF-Dokumente können ausgewählt und als vollständige Seiten an die Übersicht angehängt werden; andere Dokumente werden ausschließlich aufgelistet. Keine Änderungen an Freigabe, Abgabe oder Ausschreibungsstatus. Grunddaten, Dokumentversionen, aktueller Freigabestand, aktueller Abgabenachweis, grafische chronologische Zeitachse und QR-Code zur angemeldeten WeConnect-Ansicht sind enthalten. Portalzugangsdaten und öffentliche Zugriffstoken werden nicht exportiert.
+
+Interne Empfänger sind aktive Benutzer mit Leserecht für Ausschreibung und Dokumente im jeweiligen Mandanten, einschließlich aktivem globalem Sysadmin ohne Mitgliedschaft. Versand benötigt zusätzlich Ausschreibungs-Schreibrecht; Ansichtswechsel/Impersonation sperren ihn. Globale Berechtigung, Kontosperre und Rollenentzug werden live geprüft, beim Versand innerhalb der Transaktion erneut. Livesuche nach Name/E-Mail und Mehrfachauswahl mit Entfernen-Funktion über die gemeinsame Company-Picker-Komponente. Empfängerkreis, Absender, Transport und Archiv-BCC bleiben mandantenbezogen. Nachricht über den ausdrücklich gewählten vorhandenen WeConnect-Mail-Editor (Editor.js) mit Variablenauswahl und genau einer zusammengefügten PDF. Ausschreibungsnummer, Titel, Kunde, Status, Frist, Dokumentanzahl und Dokumentliste werden aus dem autorisierten Report aufgelöst. Formatierung bleibt erhalten; sichere Editorlinks und der WeConnect-Link verwenden das vorhandene Mail-Buttonmuster, Mailto bleibt Textlink.
+
+Signiertes Formular bindet Akteur, Mandant, Ausschreibung, Arbeitskontext und erfassten Datenstand. Geänderte Daten erzeugen einen Konflikt statt stillschweigend eines anderen Reports. Der Versandversuch wird vor Transportbeginn atomar protokolliert; erneutes Absenden desselben Formulars versendet nicht erneut. Unbestätigte Übertragung bleibt „Ausgang ungeklärt“ und verhindert einen weiteren Versand bis zur begründeten Klärung. Keine automatische Wiederholung.
+
+Lokal geprüft: echte Standard-/Langtext-PDFs (2/10 Seiten), zusammengesetzte PDF mit zwei angehängten Seiten, Hoch-/Querformat, defekte Anhänge, QR-Dekodierung auch nach Zusammenführung, HTML-Escaping und leere Zustände. Isolierte MariaDB mit synthetischen Daten: Mandanten-/Dokument-/Empfängerrechte, Checksummen, veralteter Datenstand, Kontosperre und Rollenentzug, Sysadmin-Versand ohne Mitgliedschaft, doppelte/ungeklärte Versuche, Klärung und wiederholbare Migration. Echte MIME-Erzeugung mit Fake-Transport, kein tatsächlicher Versand. Rich-Text-Versand einschließlich Variablenauflösung, Formatierung, Listen, HTML-Sanitizing, Erhaltung sicherer Links und Längenprüfung nach Auflösung bestanden. Controller: Login, Betriebsmodus, CSRF, signierte Bezüge, Ablauf und Kontextwechsel. Guide-/Abgabezeitachsenregressionen und PHP-/JS-Syntax bestanden.
+
+Desktop (1440 px) und Mobil (390 px) lokal visuell geprüft: Aktionsfläche, Empfängersuche, Mehrfachauswahl, Entfernen, erhaltene Formularwerte nach Test-POST, lange Namen/Dateinamen und ungeklärter Versandverlauf. Editor und Variablenmenü auf Desktop/Mobil geprüft; Einfügen und erneutes Laden nach synthetischem POST erhalten den Editorinhalt. Empfänger/Betreff fluchten auf Desktop (gleiche Oberkante, 44 px Eingabehöhe). Gemeinsame Sections, Formularraster, Checkboxen und Buttons; nur auf das neue Formular begrenzte Umbruchregeln. CSS und JavaScript mit Inhalts-Hash. Design-Audit für neue Dateien erfolgreich; in der Bestandsübersicht bleibt der bereits vorhandene Fortschritts-Inline-Style. Grafikcheck zeigt bestehende projektweite Meldungen, keine neue Ausnahme.
+
+Die geprüften Dateien liegen an ihren normalen Projektpfaden für den Nutzerupload. Laufzeitumfang, Voraussetzungen, additive Migration 374, Rückweg und offene Abnahme: [Ausschreibungsübersicht – Upload und Abnahme](ausschreibungsuebersicht-upload.md). Keine Dateien durch diesen Auftrag hochgeladen, keine produktiven Daten geändert, keine echten Nachrichten gesendet. Der erneute FTPS-Serverdateiabgleich blieb trotz gültiger TLS-Verbindung wegen Timeouts der Datenverbindung (PASV/EPSV/aktiv) offen. Vor Upload aktuellen Serverstand der zwei Bestandsdateien abgleichen; produktive Prüfung nach Nutzerupload steht aus.

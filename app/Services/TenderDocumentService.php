@@ -238,14 +238,37 @@ final class TenderDocumentService
             $err=(int)($files['error'][$i] ?? UPLOAD_ERR_NO_FILE); if($err===UPLOAD_ERR_NO_FILE) continue; if($err!==UPLOAD_ERR_OK){$errors[]=(string)$name.': Uploadfehler '.$err; continue;}
             $tmp=(string)($files['tmp_name'][$i] ?? ''); if($tmp===''||!is_uploaded_file($tmp)){$errors[]=(string)$name.': Datei nicht lesbar.'; continue;}
             $mime=$finfo->file($tmp) ?: 'application/octet-stream'; if(!in_array($mime,$allowed,true)){$errors[]=(string)$name.': Dateityp nicht erlaubt ('.$mime.').'; continue;}
-            $safe=UploadFilename::normalize((string)$name);
-            $stored=date('Ymd_His').'_'.bin2hex(random_bytes(5)).'_'.$safe;
-            $target=$dir.'/'.$stored;
-            if(!move_uploaded_file($tmp,$target)){$errors[]=(string)$name.': konnte nicht gespeichert werden.'; continue;}
-            $rel=$tenderId.'/'.$stored;
-            $st=$pdo->prepare('INSERT INTO tender_documents (tender_id,document_group,original_name,storage_path,mime_type,size_bytes,version_no,note,uploaded_by,created_at) VALUES (:tender_id,:grp,:name,:path,:mime,:size,1,:note,:user,NOW())');
-            $st->execute([':tender_id'=>$tenderId,':grp'=>$group,':name'=>$safe,':path'=>$rel,':mime'=>$mime,':size'=>filesize($target)?:0,':note'=>$note,':user'=>current_user_id()]);
-            $count++;
+            $compare=in_array($group,['original','final'],true);
+            $ownsTransaction=$compare&&!$pdo->inTransaction();$created=null;
+            if($ownsTransaction)$pdo->beginTransaction();
+            try{
+                if($compare){
+                    // Same parent lock as the tenant upload path prevents concurrent cross-group copies.
+                    $lock=$pdo->prepare('SELECT id FROM tenders WHERE id=?'.($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' FOR UPDATE':''));$lock->execute([$tenderId]);
+                    if(!$lock->fetchColumn())throw new \InvalidArgumentException('Ausschreibung nicht gefunden.');
+                    $hash=hash_file('sha256',$tmp);
+                    if($hash===false)throw new \InvalidArgumentException('Dateiinhalt konnte nicht geprüft werden.');
+                    TenderDocumentContentGuard::assertDistinct($pdo,dirname(__DIR__,2),$tenderId,$group,$hash);
+                }
+                $safe=UploadFilename::normalize((string)$name);
+                $stored=date('Ymd_His').'_'.bin2hex(random_bytes(5)).'_'.$safe;
+                $target=$dir.'/'.$stored;
+                if(!move_uploaded_file($tmp,$target))throw new \InvalidArgumentException('Datei konnte nicht gespeichert werden.');
+                $created=$target;$rel=$tenderId.'/'.$stored;
+                $st=$pdo->prepare('INSERT INTO tender_documents (tender_id,document_group,original_name,storage_path,mime_type,size_bytes,version_no,note,uploaded_by,created_at) VALUES (:tender_id,:grp,:name,:path,:mime,:size,1,:note,:user,NOW())');
+                $st->execute([':tender_id'=>$tenderId,':grp'=>$group,':name'=>$safe,':path'=>$rel,':mime'=>$mime,':size'=>filesize($target)?:0,':note'=>$note,':user'=>current_user_id()]);
+                if($ownsTransaction)$pdo->commit();
+                $count++;
+            }catch(Throwable $error){
+                if($ownsTransaction&&$pdo->inTransaction())$pdo->rollBack();
+                // Preserve the file if commit succeeded but its acknowledgement failed.
+                if($created!==null){
+                    $check=$pdo->prepare('SELECT COUNT(*) FROM tender_documents WHERE storage_path=?');$check->execute([$rel]);
+                    if(!(int)$check->fetchColumn())@unlink($created);
+                }
+                if($error instanceof \InvalidArgumentException){$errors[]=(string)$name.': '.$error->getMessage();continue;}
+                throw $error;
+            }
         }
         if($count>0){ \App\Services\TenderRepository::activity($pdo,$tenderId,'documents.uploaded',$count.' Dokument(e) hochgeladen',['group'=>$group]); }
         return ['count'=>$count,'errors'=>$errors];

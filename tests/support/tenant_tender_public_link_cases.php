@@ -44,3 +44,5 @@ $blocked(fn()=>$publicLinks->publicAccess((int)$created['id'],$created['token'],
 $pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders.public_link',0)");repairAssert(!$publicLinks->allowed(1,$w,$publicTender)&&count($publicLinks->listing(1,$w,$publicTender))===1,'Public-link history incorrectly required creation right');$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND scope_code='tenders.public_link'");
 $pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders.documents',0)");$blocked(fn()=>$publicLinks->listing(1,$w,$publicTender),'Public-link history ignored revoked document access');$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND scope_code='tenders.documents'");
 echo "Tender public links: explicit rights, tenant/domain/contact binding, one-time token, immutable ZIP, expiry, access proof, rollback, replay, integrity and revocation passed.\n";
+
+require __DIR__.'/tenant_tender_delivery_link_cases.php';

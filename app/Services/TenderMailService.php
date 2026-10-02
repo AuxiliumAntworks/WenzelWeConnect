@@ -401,12 +401,12 @@ final class TenderMailService
         $downloadPageLink = \App\Services\TenderPublicService::publicFinalDocumentsPageLink($tenderId, $expiresAt);
         $defaults = \App\Services\TenderMailService::finalDocumentsMailDefaults();
         $user = Auth::user() ?: [];
-        $subjectTemplate = trim((string)($subjectOverride ?? \App\Services\SettingsReader::offer($pdo, 'tender_final_documents_mail_subject', $defaults['subject'])));
+        $subjectTemplate = trim((string)($subjectOverride ?? \App\Services\SettingsReader::offer($pdo, 'tender_final_documents_mail_subject', $defaults['subject'], TenantMailTemplateStore::forRecord($pdo, $t))));
         if ($subjectTemplate === '') { $subjectTemplate = $defaults['subject']; }
-        $bodyTemplate = (string)($bodyOverride ?? \App\Services\SettingsReader::offer($pdo, 'tender_final_documents_mail_body', $defaults['body']));
+        $bodyTemplate = (string)($bodyOverride ?? \App\Services\SettingsReader::offer($pdo, 'tender_final_documents_mail_body', $defaults['body'], TenantMailTemplateStore::forRecord($pdo, $t)));
         if (trim($bodyTemplate) === '') { $bodyTemplate = $defaults['body']; }
         $subject = \App\Services\TenderMailService::finalDocumentsTemplateText($subjectTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents);
-        $body = \App\Services\MailBadgeService::withBadge(\App\Services\TenderMailService::finalDocumentsTemplateHtml($bodyTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents), \App\Services\MailBadgeService::value('tender_final_documents_mail_eyebrow'));
+        $body = \App\Services\MailBadgeService::withBadge(\App\Services\TenderMailService::finalDocumentsTemplateHtml($bodyTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents), \App\Services\MailBadgeService::value('tender_final_documents_mail_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $t), $pdo));
         if ($to === '') {
             \App\Services\TenderMailService::sendMailLog($pdo, $tenderId, null, $to, $subject, $body, 'failed', 'Keine gültige Kunden-E-Mail hinterlegt.');
             return ['sent'=>0, 'failed'=>1, 'documents'=>count($documents), 'reason'=>'no_customer_email'];

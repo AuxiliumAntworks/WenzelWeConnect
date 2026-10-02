@@ -305,6 +305,12 @@ Farbsemantik der Bausteinbearbeitung:
 - Inline-Validierung muss verständlich und in der Nähe des betroffenen Feldes erscheinen.
 - Optionale Zusatzdaten können einklappbar sein, dürfen den Hauptprozess aber nicht verdecken.
 
+### Textarea-Felder: Editor und Variablenauswahl
+
+- Jedes Textarea-Formularfeld ist mit einem Editor und einer Variablenauswahl umzusetzen. Diese globale Vorgabe gilt für neue und bestehende Felder.
+- Vor der jeweiligen Umsetzung den Nutzer fragen, welcher Editor verwendet werden soll. Keine eigenmächtige Editorwahl; eine bereits ausdrücklich getroffene Entscheidung für den betroffenen Umfang bleibt gültig.
+- Die Regeldefinition vom 02.10.2026 beauftragt für sich allein keinen pauschalen Umbau bestehender Formulare. Bei der jeweiligen Umsetzung Inhalte, Berechtigungen und fachliche Abläufe erhalten und die verbindliche Formular- und Layoutprüfung aus `AGENTS.md` durchführen.
+
 ## Status, Badges und Hinweise
 
 - Allgemeine Zustände verwenden zentrale Badge-Komponenten.

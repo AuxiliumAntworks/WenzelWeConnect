@@ -1,5 +1,11 @@
 # Repository-Anweisungen
 
+## Globale Übergabe zum Nutzerupload
+
+- Auf ausdrücklichen Nutzerauftrag vom 02.10.2026 nach Abschluss der Umsetzung und der vor dem Upload möglichen Prüfungen alle zum Auftrag gehörenden hochzuladenden Dateien im normalen Projektordner an ihren vorgesehenen relativen Pfaden bereitstellen. Ein ausschließlich externes temporäres Paket genügt nicht als Übergabe.
+- Diese Anweisung autorisiert die Übernahme des geprüften, abgegrenzten Auftragspakets in den Projektordner ohne erneute pauschale Rückfrage. Vorhandene und parallele Änderungen erhalten; isolierte Entwicklung und Prüfung bis zur Übernahme beibehalten.
+- Den Upload startet der Nutzer selbst. Bei der Übergabe den konkreten Uploadumfang und gegebenenfalls erforderliche Migrations-/Aktivierungsschritte nennen. Bereitstellung im Projektordner, tatsächlichen Upload und produktive Abnahme weiterhin getrennt ausweisen.
+
 ## Verbindlicher Echtbetriebsschutz – insbesondere Angebotsumstellung
 
 WeConnect wird produktiv genutzt. Auf ausdrücklichen Nutzerauftrag vom 01.10.2026 erfolgt die Angebots-Mandantenumstellung parallel zum laufenden Betrieb, ohne Änderung bestehender fachlicher Workflows, Designs oder Layouts. Diese Vorgabe hat bei der Umstellung Vorrang vor allgemeinen Empfehlungen zur Umgestaltung oder Vereinheitlichung.
@@ -68,6 +74,12 @@ Diese Regel gilt projektweit für neue und bestehende Seiten, Formulare, Kompone
 - In HTML-E-Mails sämtliche Links als beschriftete Buttons im bestehenden gemeinsamen Mailstil darstellen. E-Mail-Adressen dürfen als normale Textlinks (`mailto:`) bleiben.
 - Vorhandene Linkziele, Berechtigungen und Versandbedingungen erhalten. In reinen Textfassungen bleiben URLs lesbar erhalten, da dort keine Buttondarstellung möglich ist.
 - Diese Vorgabe gilt für E-Mails; sie beauftragt keine Änderung der Linkdarstellung in der Weboberfläche.
+
+## Globale Textarea-Felder
+
+- Jedes Textarea-Formularfeld ist mit einem Editor und einer Variablenauswahl umzusetzen. Die Vorgabe gilt projektweit für neue und bestehende Textarea-Felder.
+- Welcher Editor verwendet werden soll, ist vor der jeweiligen Umsetzung beim Nutzer zu erfragen. Keine eigenmächtige Editorwahl; bereits ausdrücklich getroffene Entscheidungen für den betroffenen Umfang gelten weiter.
+- Diese Regeldefinition allein beauftragt keinen pauschalen Umbau bestehender Formulare. Bei der jeweiligen Umsetzung bestehende Inhalte, Berechtigungen und fachliche Abläufe erhalten.
 
 ## Globale Firmenauswahl
 

@@ -44,8 +44,8 @@ final class OfferSalesNotificationService
                 $legacyBodyTemplate="Hallo {sales.name},\n\ndas Angebot {offer.number} wurde soeben an den Kunden versendet.\n\nKunde: {customer.name}\nEmpfänger: {mail.to}\nVersendet von: {user.name}\n\nAngebot öffnen:\n{offer.admin_url}\n\nFreundliche Grüße\nWenzel WeConnect";
                 $defaultBodyTemplate="Hallo {sales.name},\n\ndas Angebot {offer.number} – {offer.title} wurde soeben an den Kunden versendet.\n\nAngebotstitel: {offer.title}\nKunde: {customer.name}\nEmpfänger: {mail.to}\nVersendet von: {user.name}\n\nAngebot öffnen:\n{offer.admin_url}\n\nFreundliche Grüße\nWenzel WeConnect";
                 $offerTitle=trim((string)($offer['title']??''));
-                $subjectTemplate=OfferSettingStore::get($pdo, 'offer_sales_sent_notice_subject',$defaultSubjectTemplate);
-                $bodyTemplate=OfferSettingStore::get($pdo, 'offer_sales_sent_notice_body',$defaultBodyTemplate);
+                $subjectTemplate=OfferSettingStore::get($pdo, 'offer_sales_sent_notice_subject',$defaultSubjectTemplate, TenantMailTemplateStore::forRecord($pdo, $offer));
+                $bodyTemplate=OfferSettingStore::get($pdo, 'offer_sales_sent_notice_body',$defaultBodyTemplate, TenantMailTemplateStore::forRecord($pdo, $offer));
                 if($subjectTemplate===$legacySubjectTemplate||$subjectTemplate===$defaultSubjectTemplate){
                     $subjectParts=array_values(array_filter([
                         trim((string)($offer['offer_number']??'')),
@@ -60,7 +60,7 @@ final class OfferSalesNotificationService
                 $plainMap=['{sales.name}'=>$salesName!==''?$salesName:'Außendienst','{sales.email}'=>$salesEmail,'{mail.to}'=>$customerTo,'{mail.subject}'=>$customerSubject];
                 $noticeSubject=trim(strtr(\App\Services\OfferMailTemplateService::plain($subjectTemplate,$offer,$user),$plainMap));
                 $htmlMap=array_map(static fn(string $value):string=>e($value),$plainMap);
-                $badge = MailBadgeService::value('offer_sales_sent_notice_eyebrow', 'Neues Angebot');
+                $badge = MailBadgeService::value('offer_sales_sent_notice_eyebrow', 'Neues Angebot', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo);
                 // Upgrade the previous standard badge, retaining deliberately customized labels.
                 if ($badge === 'Angebot versendet') { $badge = 'Neues Angebot'; }
                 $noticeBody = MailBadgeService::withBadge(strtr(OfferMailTemplateService::html($bodyTemplate,$offer,$user),$htmlMap), $badge);

@@ -46,7 +46,7 @@ final class UserInvitationTemplateService
             '{user.username}' => (string)($user['username'] ?? ''),
             '{invite.link}' => $link,
             '{invite.expires_days}' => (string)$expiresDays,
-            '{system.name}' => 'Wenzel Angebots- und Kalkulationstool',
+            '{system.name}' => TenantMailTemplateStore::active($pdo)&&TenantMailTemplateStore::tenant($pdo)!==(int)(TenantMailTemplateStore::binding($pdo)['legacy_tenant_id']??0)?'WeConnect':'Wenzel Angebots- und Kalkulationstool',
         ];
     }
 

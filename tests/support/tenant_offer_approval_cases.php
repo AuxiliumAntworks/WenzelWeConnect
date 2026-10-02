@@ -16,19 +16,38 @@ $conflict = static function(callable $fn):void {
     try{$fn();}catch(App\Tenancy\PermissionConflict){return;}
     throw new RuntimeException('Expected approval conflict');
 };
-// Foreign offer, missing explicit link, foreign tenant contact and action denial are independent checks.
+// Selection includes all active tenant contacts. Decision authority remains independent.
 $fails(fn()=>$approval->version(1,$w,4,'request'));
 $pdo->exec('UPDATE users SET wenzel_contact_id=NULL WHERE id=2');
-$fails(fn()=>$call(1,'request',['approver_contact_ids'=>[12]]));
+repairAssert($call(1,'request',['approver_contact_ids'=>[12]])==='requested','Contact without a linked user was excluded');
+$fails(fn()=>$call(2,'approve'));
+$pdo->exec("UPDATE offers SET status='review',approval_status='not_requested' WHERE id=1; DELETE FROM offer_approvals WHERE offer_id=1");
 $pdo->exec('UPDATE users SET wenzel_contact_id=12 WHERE id=2');
 $pdo->exec("DELETE FROM tenant_internal_contacts WHERE tenant_id=$w AND contact_id=12");
 $fails(fn()=>$call(1,'request',['approver_contact_ids'=>[12]]));
 $pdo->exec("INSERT INTO tenant_internal_contacts VALUES($w,12)");
 $pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(2,$w,'offers','action.offers.approval.approve',0)");
 $pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(2,$w,'offers','action.offers.approval.reject',0)");
-$fails(fn()=>$call(1,'request',['approver_contact_ids'=>[12]]));
+repairAssert($call(1,'request',['approver_contact_ids'=>[12]])==='requested','Contact was excluded by recipient decision rights');
+$fails(fn()=>$call(2,'approve'));$fails(fn()=>$call(2,'reject'));
+$pdo->exec("UPDATE offers SET status='review',approval_status='not_requested' WHERE id=1; DELETE FROM offer_approvals WHERE offer_id=1");
 $pdo->exec("DELETE FROM tenant_user_action_overrides WHERE user_id=2 AND action_code='action.offers.approval.approve'");
 $pdo->exec("DELETE FROM tenant_user_action_overrides WHERE user_id=2 AND action_code='action.offers.approval.reject'");
+// A mailbox/contact with no account at all remains selectable; no user or grant is invented.
+$pdo->exec("INSERT INTO wenzel_contacts(id,is_active) VALUES(13,1); INSERT INTO tenant_internal_contacts VALUES($w,13)");
+repairAssert($call(1,'request',['approver_contact_ids'=>[13,13],'approval_mode'=>'any'])==='requested','Mailbox without account was excluded');
+repairAssert((int)$pdo->query('SELECT COUNT(*) FROM offer_approvals WHERE offer_id=1')->fetchColumn()===1,'Duplicate contact was not deduplicated');
+$fails(fn()=>$call(2,'approve'));
+$pdo->exec("UPDATE offers SET status='review',approval_status='not_requested' WHERE id=1; DELETE FROM offer_approvals WHERE offer_id=1");
+foreach(['locked','disabled'] as $status){
+    $pdo->prepare('UPDATE users SET status=? WHERE id=2')->execute([$status]);
+    repairAssert($call(1,'request',['approver_contact_ids'=>[12]])==='requested','Account status filtered contact selection');
+    $fails(fn()=>$call(2,'approve'));
+    $pdo->exec("UPDATE offers SET status='review',approval_status='not_requested' WHERE id=1; DELETE FROM offer_approvals WHERE offer_id=1");
+}
+$pdo->exec("UPDATE users SET status='active' WHERE id=2; UPDATE wenzel_contacts SET is_active=0 WHERE id=13");
+$fails(fn()=>$call(1,'request',['approver_contact_ids'=>[13]]));
+$pdo->exec("DELETE FROM tenant_internal_contacts WHERE tenant_id=$w AND contact_id=13; DELETE FROM wenzel_contacts WHERE id=13");
 // Audit failure must roll back root state and the whole approval round.
 $pdo->exec("CREATE TRIGGER fail_approval_audit BEFORE INSERT ON tenant_offer_workflow_audit FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic audit failure'");
 try{$call(1,'request',['approver_contact_ids'=>[11,12]]);throw new RuntimeException('Audit failure not surfaced');}catch(PDOException){}
@@ -48,8 +67,8 @@ $pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(2,$w,'offers','actio
 $fails(fn()=>$call(2,'approve'));
 $pdo->exec("DELETE FROM tenant_user_action_overrides WHERE user_id=2 AND action_code='action.offers.approval.approve'");
 repairAssert($call(2,'approve')==='approved','All mode did not finalize');
-$fails(fn()=>$call(1,'request',['approver_contact_ids'=>[11]]));
-// Prepare independent synthetic rounds; production service does not unlock approved offers.
+repairAssert($call(1,'request',['approver_contact_ids'=>[11]])==='requested','Approved offer cannot be requested again');
+// Independent synthetic rounds; content-edit locks remain separate from re-requesting approval.
 $reset=static function() use($pdo):void{$pdo->exec("UPDATE offers SET status='review',approval_status='rejected' WHERE id=1");};
 $reset();
 $call(1,'request',['approver_contact_ids'=>[11,12],'approval_mode'=>'any']);

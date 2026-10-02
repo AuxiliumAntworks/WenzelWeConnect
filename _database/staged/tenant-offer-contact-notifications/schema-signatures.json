@@ -1,0 +1,29 @@
+{
+    "algorithm": "sha256 of ordered information_schema columns, indexes and foreign keys; generated constraint and index names ignored",
+    "tables": {
+        "tenant_workspace_releases": "9fb8bf309c73af26cfa803b89115216ae434a6c88c666035c4b90c6f04ac3421",
+        "tenant_offer_assignments": "8313dbac1030710c3c92584fcbf52761dece6794d29878cbcf9e59c360692e45",
+        "tenant_offer_creators": "21136ca0fc413584770345d98dc8f3b98f5a0adfedd0caa9de0e5d5c4f05ed09",
+        "tenant_internal_contacts": "0671d46607e6da71e921a2588380c1db7bd9b3b10d3e1a5bd1c2c37f3bbeed64",
+        "tenant_offer_resources": "573ea60091c1c8933f0647257bd2516948a69996de6a84ed9ed5be7f2539f6f5",
+        "tenant_offer_resource_grants": "8f89fdd583d8f22822e9dd62b17dce18170c151f44b7180eb56ef35c301721f4",
+        "tenant_offer_workflow_audit": "46335ce08ff7b788285a3c356a230e869386fc5e81e62235c124b54ff3d27d39",
+        "tenant_offer_status_audit": "15e127b67d3c4f46f47dce73e19db6834becf748fa44760a56ce8dd7213b872c",
+        "tenant_operation_primary": "dbf1f8a58d65afaf1337808c5bbaec6937813ce22c8de1b0ad7843b648630645",
+        "tenant_operation_permissions": "77d009a8919fca44364f7ba6e94ccba8d6f988dd9447a6667219aa9a01bfcf81",
+        "tenant_mail_settings": "13f11ca128b4a902d89d395eb6202606672261463f1f5d315627332039eea039",
+        "tenant_mail_m365_connections": "4ea52296cfec7174348411d66d848bd92fbfc385c20207c672831bbf6649963c",
+        "tenant_number_ranges": "d44cfd91dcd820f4762a1c138551c43a168e109fe03a61959049c28baadece7e",
+        "tenant_number_reservations": "52e8b57b94f345033a226e33780cc50de18adbceca844cd6063e87d6d2267f6c",
+        "tenant_operation_audit": "1f7710632949e3029517fcbf3ae6fa1e2a679a421ec357b79d3284d543d6f556",
+        "tenant_offer_approval_documents": "7c41640a24f942e4211fc1791575ff80e1851cc45da6c1af4aaea5e0a179568f",
+        "tenant_offer_deliveries": "71f91653fa3d583a7214776a9a29e2e15552b126fc34e8a773f8d94019e2255d",
+        "tenant_offer_customer_links": "b891c05c7b4100e7ffba29237ad366fcdab31d96b2234ab6ffd0fd0b763bafda",
+        "tenant_offer_customer_link_accesses": "756967cf6905d4a5d5a7714ffc720943f2e2c7b894e9b4f918cdb0203972d386",
+        "tenant_offer_customer_link_deliveries": "eff7f50c391c6842d49bfa0324fe65bbfbba19323a739a17433935792ff0903b",
+        "tenant_offer_internal_deliveries": "785eeb0a9d011927b95b2459c138dc348142a1114fb7329d620f1ddbcc65d7c9",
+        "tenant_offer_approval_notifications": "80872918fb7f49ce6964e9737420fc21783d04c9ca10edb34c0276867a22c6e0",
+        "tenant_offer_sent_notifications": "0e5183abcdbf807ee43ce052a44ca75b8e5c8a144dcfc720664c42a0d0d89516"
+    },
+    "schema_basis": "offer_foundations_01_schema.sql + offer_workflow_01_delivery_evidence.sql + 366_global_sysadmin_actors.sql"
+}

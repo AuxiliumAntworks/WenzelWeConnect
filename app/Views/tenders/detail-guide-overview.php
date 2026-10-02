@@ -8,6 +8,14 @@ $overviewSection=match($_GET['tab']??''){'notes'=>'notes','reminder'=>'reminders
 if(isset($_GET['reminder_saved'])||isset($_GET['reminder_deleted']))$overviewSection='reminders';
 if(!isset($overviewSections[$overviewSection]))$overviewSection='status';
 ?>
+<?php if(!empty($tenantDetail)&&$canDocuments): ?>
+<div class="w-actionbar" aria-label="Ausschreibungsübersicht – Aktionen">
+<div><h2 class="w-card-title">Ausschreibungsübersicht</h2></div>
+<div class="w-actions">
+<?php if(!empty($canEditNotes)): ?><?= Ui::button('Intern senden',$detailUrl('overview-send'),'primary','mail') ?><?php endif; ?>
+<?= Ui::button('PDF',$detailUrl('overview-pdf'),'secondary','file-pdf') ?>
+</div></div>
+<?php endif; ?>
 <nav class="wc-tabs uk-margin-bottom" aria-label="Bereiche der Ausschreibungsübersicht" data-tender-overview-nav>
 <?php foreach($overviewSections as $section=>$label): ?>
 <a class="wc-tabs__item" data-guide-step-link href="<?= e($overviewUrl.'&section='.$section) ?>"<?= $overviewSection===$section?' aria-current="page"':'' ?>><?= e($label) ?><?php if($section==='notes'): ?><?= Ui::badge((string)count($tenderNotes),'neutral') ?><?php endif; ?></a>
@@ -42,12 +50,14 @@ if($canDocuments){$overviewFacts['Freigabe']=e($guide['steps'][6]['status']);$ov
 <header class="wc-section__header"><h2 class="wc-section__title">Status</h2></header>
 <div class="wc-section__body"><dl class="uk-grid-small uk-child-width-1-2@m uk-margin-remove-top" uk-grid>
 <?php foreach($overviewFacts as $label=>$value): ?><div><dt class="wc-field__label"><?= e($label) ?></dt><dd class="uk-margin-remove-left uk-text-break"><?= $value ?></dd></div><?php endforeach; ?>
-</dl></div>
+</dl>
+<?php if(!empty($overviewStatusForm)): ?><div class="uk-margin-top"><?= $overviewStatusForm ?></div><?php endif; ?>
+</div>
 </section></div>
 <div><section class="wc-section" data-tender-timeline data-tender-status-timeline>
 <header class="wc-section__header"><h2 class="wc-section__title">Zeitachse</h2></header>
 <div class="wc-section__body">
-<?php TenderRenderer::renderGeneralReminders($t,$reminderRules,true,null,$guideStep,'timeline'); ?>
+<?php TenderRenderer::renderGeneralReminders($t,$reminderRules,true,null,$guideStep,'timeline',$canDocuments?($workflow['submitted_at']??null):null); ?>
 </div>
 </section></div>
 </div>
@@ -62,7 +72,7 @@ if($canDocuments){$overviewFacts['Freigabe']=e($guide['steps'][6]['status']);$ov
 <div><section class="wc-section" data-tender-timeline data-tender-status-timeline>
 <header class="wc-section__header"><h2 class="wc-section__title">Zeitachse</h2></header>
 <div class="wc-section__body">
-<?php TenderRenderer::renderGeneralReminders($t,$reminderRules,true,null,$guideStep,'timeline'); ?>
+<?php TenderRenderer::renderGeneralReminders($t,$reminderRules,true,null,$guideStep,'timeline',$canDocuments?($workflow['submitted_at']??null):null); ?>
 </div>
 </section></div>
 </div>

@@ -1,5 +1,25 @@
 # Angebote: operative PDF-, Freigabe-, Archiv- und Versandabläufe
 
+## 02.10.2026 – Alle internen Freigabekontakte erhalten; Paket zum Nutzerupload bereitgestellt
+
+Nutzerentscheidung „alle, Einschränkung folgt später“ umgesetzt: alle aktiven internen Kontakte innerhalb der vorhandenen Mandantenzuordnung auswählbar, auch Sammelkontakte und Kontakte ohne Benutzerkonto oder Entscheidungsrechte. Auswahl und Speicherung verwenden diese Regel; tatsächliche Entscheidungsrechte bleiben unverändert geprüft. Geprüfte Freigabeleseabsicherung und bestätigte globale Sysadmin-Entscheidung im selben Paket übernommen. Keine neue Oberfläche oder Aktivierung.
+
+Fünf Laufzeitdateien und acht Tests nach frischem Projektvergleich aus isolierter Arbeitskopie an die normalen Projektpfade übernommen; parallele Änderungen erhalten. Vollständige synthetische Angebotsworkflow-, Kandidaten-/Leserechte-, Routen-/Controller-/Bestandsstrukturtests und PHP-Syntax bestanden, Paketgleichheit und Composer-Autoload nach Übernahme bestätigt. Kein Serverupload durch den Agenten. FTPS-Serverabgleich wegen Timeout offen; keine produktive Abnahme behauptet. Keine neue Migration oder Einstellung. Der Nutzer lädt die fünf zusammengehörigen Dateien selbst hoch; technische Angebotsaktivierung bleibt aus.
+
+Die vollständige Bestandsview ist noch nicht angeschlossen. Vor Aktivierung insbesondere kontaktbezogenen Mailweg (der vorbereitete Weg kennt bisher nur Benutzer), erneute Anforderungen, historische Dokumentbindung und vollständige Protokolle bestandskompatibel abschließen. Auswahlfrage erledigt, spätere Einschränkung nur auf eigenen Auftrag.
+
+[Uploadumfang, Prüfungen und Rückweg](mandantenfaehigkeit/angebotsfreigabe-prueferauswahl-2026-10-02.md).
+
+
+## Angebotsfreigabe: Bestandsansicht vorbereitet – 02.10.2026
+
+GET-Lesezugriff isoliert von `offers.edit` getrennt; Anmeldung und `view`/`approval.view` bleiben erforderlich, alter Modus unverändert. Vorhandene Freigabeview und vollständigen Datenvertrag mit getrennten Aktionen, signierten Formularen und bestätigter Sysadmin-Ausnahme vorbereitet. MariaDB-/Routen-/Renderprüfungen bestanden, 24 alte Ansichtsvarianten bytegleich. Bestehendes UIkit-/Picker-Muster und Assets erhalten; Desktop und schmale iframe-Vorschau geprüft. Enge Umbrüche bei 320 px als Bestandsgrenze offen.
+
+**Noch nicht im Mandantencontroller verdrahtet, nicht bereitgestellt oder aktiviert.** Nutzerentscheidung zur Prüferauswahl offen (alle bisherigen aktiven internen Kontakte oder nur zugeordnete entscheidungsberechtigte Benutzer). Erneute Anforderungen, historische Dokumentbindung und neue Protokollereignisse müssen vor Aktivierung bestandskompatibel angeschlossen werden. Arbeitskopie `/private/tmp/weconnect-offer-approval-read-f8nqz1qr/page-integration`; keine Laufzeitdateien im uploadfähigen Projektordner geändert.
+
+Nachweise, offene Abschlusskriterien und Rückweg: [Prüfprotokoll](mandantenfaehigkeit/angebotsfreigabe-bestandsansicht-2026-10-02.md).
+
+
 ## Sysadmin-Sofortentscheidung bestätigt und lokal geprüft – 01.10.2026
 
 Nutzerentscheidung „Sysadmin darf alles“ festgehalten: Der aktive globale Sysadmin darf offene Angebotsfreigaben ohne Prüferzuordnung und unabhängig von 1 von X/X von X sofort freigeben oder ablehnen. Transaktionale Live-Prüfung, tatsächlicher Akteur und eigene Auditkennzeichnung; keine fremden Zustimmungen fingiert. Andere Rollen erhalten keine zusätzlichen Rechte. Vollständige lokale Workflowregression einschließlich PDF-Integrität, Archiv-/Benachrichtigungsrollback und Wiederholschutz bestanden. **Nicht bereitgestellt oder aktiviert; bestehende Oberflächen noch anzubinden.** Die konkrete Rückfrage ist erledigt.
@@ -316,3 +336,17 @@ Die anschließende Ressourcenübernahme ordnete alle 172 vorhandenen Angebotsres
 Für die 29 freigegebenen und drei angeforderten Bestandsfälle steht jetzt ein ausschließlich lesender, mandantenbezogener Prüfer zur Verfügung. Er übernimmt weder Status noch aktuellen Hash automatisch. Stattdessen prüft er Freigabe-/Anforderungsarchive einschließlich Datei-Integrität, bestehende neue Dokumentbindungen und deren Übereinstimmung mit dem heutigen fachlichen Snapshot. Ungebundene Altstände werden ausdrücklich einer neuen Freigaberunde zugewiesen; widersprüchliche bestehende Bindungen stoppen als manueller Prüfbedarf.
 
 Der isolierte MariaDB-Test bestätigt alle Klassifikationen, den Mandantenfilter, die Erkennung beschädigter historischer und gebundener Archive sowie den unveränderten Datenbestand. Der anschließend produktiv ausgeführte Nur-Lese-Lauf bestätigt 32 Fälle: 29 freigegeben, 3 angefordert, davon 17 mit intaktem historischem Freigabearchiv und 12 freigegeben ohne Freigabearchiv. Es bestehen keine neuen Bindungen, keine Archivabweichung und kein manueller Bindungsprüfbedarf. Alle 32 Fälle verlangen vor neuem mandantenbezogenem Versand eine reguläre neue Freigaberunde. Produktive Angebots-, Freigabe- und Archivdaten blieben unverändert. Berichtsnachweis: `../private/tenant-offer-approval-inventory-20260930-0605/production-report.json`, SHA-256 `2a19b5db2190056a86df99e6d440f8d8eb2ba7645e5a09cd442502e9cd060d29`.
+
+
+## 02.10.2026 – kontaktbezogene Freigabeanforderung lokal nachgewiesen
+
+Synthetische MariaDB-Prüfung des vollständigen Workflows und historischen Release-Aufbaupakets bestanden: Kontakte ohne Konto und Sammelpostfächer, einmalige Zustellung je Adresse, abweichende Kontakt-/Benutzeradressen, fehlende Empfänger-Mitgliedschaft/Entscheidungsrechte, bestehende persönliche Mailpräferenzen, Kontosperren und Mandantenwiderruf. Neue Aufträge sind an eine konkrete Freigaberunde gebunden; spätere identische Runden beleben alte Aufträge nicht wieder. Wiederholung, Adress-/Inhaltswechsel, unklarer Transport und atomarer Freigabe-/PDF-/Outbox-Rollback geprüft. Historische Benutzer-Mailaufträge behalten ihre Adresse und Semantik.
+
+Online-Schemaerweiterung mit bestehenden Zeilen wiederholbar; vollständiges erweitertes Manifest 23/23 passend, zusätzliche Schemaschäden weiterhin erkannt. Zehn Implementierungs-/Paket-/Testdateien im normalen Projektordner bereitgestellt; fünf davon bilden den Serverupload. Keine echte Mail und kein Produktiv-Schreiblauf. Serververgleich erneut ohne Ergebnis wegen FTPS-Timeout. Upload/Migration/Produktivabnahme offen; vollständige Bestandsansicht und Workflow-/Mailvorlagenparität weiterhin vor Aktivierung erforderlich. Details: `_database/staged/tenant-offer-contact-notifications/README.md`.
+
+
+## 02.10.2026 – erneute Angebotsfreigabe und Zustände
+
+Produktiven Anforderungs-/Entscheidungscode über Plesk lesend bestätigt. Bestehender und vorbereiteter Mandantendienst jeweils mit 60 Anforderungen/30 Entscheidungen über 15 Zustände isoliert geprüft. Zusätzlich komplette erneute Freigaberunden mit unterschiedlichen aktuellen PDFs, alten Formulardaten, verspäteten Mailaufträgen und atomarem Rollback. Frühere Archivdateien, Versandnachweise, Kundenlinks und Versandzeitpunkte bleiben unverändert; Inhaltsbearbeitung bleibt gesperrt. Vollständige Release-Paketregression einschließlich Sysadmin, Mandantengrenzen und Versand bestanden.
+
+`app/Tenancy/TenantOfferApproval.php` im normalen Projektordner bereitgestellt; keine neue Migration oder Aktivierung. Aktueller produktiver Referenzablauf gelesen, vollständiger Hashabgleich der zu ersetzenden Dienstdatei offen. Keine produktive Aktion oder neue UI-Abnahme. Vollständige Bestandsview, historische Freigaben ohne Dokumentbindung und Mailparität bleiben offen. Upload-/Rückwegdetails in `mandantenfaehigkeit/angebotsfreigabe-prueferauswahl-2026-10-02.md`.

@@ -20,19 +20,22 @@ function status_label(string $status): string { return e($status); }
 function current_user_is_superadmin(): bool { return true; }
 function current_user_is_sysadmin(): bool { return true; }
 $scenario=$argv[1] ?? 'new';
-if ($scenario==='profile') {
+if (in_array($scenario,['profile','profile-disabled'],true)) {
     $profile=['name'=>'Änne Muster','email'=>'anne@example.test','status'=>'active'];
+    $profile['device_authentication_required']=$scenario==='profile-disabled'?0:1;
     $roleNames=['Vertrieb'];
     $query=$userPreferenceDefinitions=$userPreferenceValues=$m365Connections=[];
     $userPreferenceError=$m365Error='';$m365Result=null;
     require __DIR__.'/../../app/Views/users/profile.php';
     exit;
 }
-if ($scenario==='list') {
+if (in_array($scenario,['list','list-disabled'],true)) {
     $q=$statusFilter='';$roleFilter=0;$roleOptions=[];$statusOptions=['active'];$statusLabels=['active'=>'aktiv'];
     $stats=['total'=>1,'active'=>1,'inactive'=>0,'deleted'=>0,'without_contact'=>1,'without_role'=>0];
     $users=[['id'=>7,'name'=>'Änne Muster','username'=>'anne.muster','email'=>'anne.muster@example.test','status'=>'active','roles'=>'Vertrieb','role_codes'=>'sales','last_login_at'=>'']];
     $statusBadge=static fn(string $status): string=>e($status);
+    if($scenario==='list-disabled')$users=[['id'=>7,'name'=>'Änne Muster','first_name'=>'Änne','last_name'=>'Muster','email'=>'anne@example.test','username'=>'anne.muster','status'=>'active','roles'=>'Vertrieb','role_codes'=>'sales','last_login_at'=>null,'device_authentication_required'=>0]];
+    $stats['device_authentication_disabled'] = \App\Services\UserDeviceAuthenticationPolicy::countDisabled($users);
     require __DIR__.'/../../app/Views/system/users.php';
     exit;
 }
@@ -50,8 +53,12 @@ if (str_starts_with($scenario,'invite')) {
     require __DIR__.'/../../app/Views/auth/invitation.php';
     exit;
 }
-$id=$scenario==='edit'?7:0;
+$id=in_array($scenario,['edit','disabled','long','missing-migration'],true)?7:0;
 $u=['username'=>'anne.muster','email'=>'anne.muster@example.test','first_name'=>'Änne','last_name'=>'Muster','name'=>'Änne Muster','status'=>'active','two_factor_enabled'=>1];
+$devicePolicyAvailable=$scenario!=='missing-migration';
+$devicePolicyExpected=$scenario==='disabled'?0:1;
+$u['device_authentication_required']=$devicePolicyExpected;
+if($scenario==='long'){$u['first_name']='Änne mit langem Vornamen';$u['last_name']='Muster mit besonders langem Familiennamen';}
 $formErrors=$scenario==='error'?['Die E-Mail-Adresse ist bereits bei einem Benutzer hinterlegt.']:[];
 $loadWarnings=$devices=$userRoles=$contactOptions=[];
 $targetIsDeleted=$hasContactLink=$hasActiveDevice=false;

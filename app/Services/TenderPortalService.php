@@ -24,7 +24,7 @@ final class TenderPortalService
         return $this->context?' AND '.($alias!==''?$alias.'.':'').'tenant_id='.(int)$this->context->tenant:'';
     }
 
-    public function registerTender(PDO $pdo, array $tender, int $actor): ?int
+    public function registerTender(PDO $pdo, array $tender, int $actor, bool $specific = false): ?int
     {
         $this->guard($pdo,3);
         $url = trim((string)($tender['tender_link'] ?? ''));
@@ -50,12 +50,18 @@ final class TenderPortalService
             if (($port === 443 && strtolower($parts['scheme'] ?? '') === 'https') || ($port === 80 && strtolower($parts['scheme'] ?? '') === 'http')) { $port = null; }
             return strtolower((string)($parts['host'] ?? '')).':'.($port ?? '');
         };
-        $stmt = $pdo->prepare('SELECT id,url,username FROM tender_portals WHERE customer_id=:customer'.$this->tenantSql().' ORDER BY id'.$lock);
+        $stmt = $pdo->prepare('SELECT id,url,username,password_encrypted,is_active FROM tender_portals WHERE customer_id=:customer'.$this->tenantSql().' ORDER BY id'.$lock);
         $stmt->execute([':customer'=>$customer]);
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $portal) {
-            if ($identity((string)$portal['url']) === $identity($url) && (string)$portal['username'] === $username) {
-                return (int)$portal['id'];
-            }
+            if ((string)$portal['username'] !== $username) { continue; }
+            if ($specific) {
+                // A tender-specific URL or password must never replace a shared portal entry.
+                if (!(int)$portal['is_active'] || (string)$portal['url'] !== $url) { continue; }
+                $storedPassword = TenderCredentialService::portalPasswordDecrypt((string)$portal['password_encrypted'], $pdo);
+                $tenderPassword = TenderCredentialService::portalPasswordDecrypt((string)($tender['portal_password_encrypted'] ?? ''), $pdo);
+                if (!hash_equals($storedPassword, $tenderPassword)) { continue; }
+            } elseif ($identity((string)$portal['url']) !== $identity($url)) { continue; }
+            return (int)$portal['id'];
         }
         $owner = (int)($tender['owner_user_id'] ?? 0);
         $stmt = $pdo->prepare('SELECT * FROM users WHERE id=:id');

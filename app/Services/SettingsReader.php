@@ -9,8 +9,9 @@ final class SettingsReader
 {
     private static ?\WeakMap $cache = null;
 
-    public static function offer(?PDO $pdo, string $key, string $default = ''): string
+    public static function offer(?PDO $pdo, string $key, string $default = '', ?int $tenant = null): string
     {
+        if ($pdo && TenantMailTemplateStore::contains($key) && TenantMailTemplateStore::active($pdo)) { return TenantMailTemplateStore::read($pdo, $key, $default, $tenant); }
         return self::value($pdo, 'offer_settings', $key, $default);
     }
 

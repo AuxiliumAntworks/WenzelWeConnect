@@ -61,7 +61,7 @@ final class TenantTenderWorkspace
     {
         $this->customer($actor,$tenant,$customer);
         if(mb_strlen($query)>120||$id<0)throw new InvalidArgumentException('Ungültige Suche.');
-        $s=$this->pdo->prepare("SELECT id,TRIM(CONCAT_WS(' ',first_name,last_name)) AS name,CONCAT_WS(' · ',position,department,email,phone,mobile) AS subline FROM customer_contacts WHERE customer_id=? AND (status IS NULL OR status='' OR status='active') AND CONCAT_WS(' ',first_name,last_name,position,department,email,phone,mobile) LIKE ? ESCAPE '!'".($id?' AND id=?':'').' ORDER BY last_name,first_name,id LIMIT 20');
+        $s=$this->pdo->prepare("SELECT id,TRIM(CONCAT_WS(' ',first_name,last_name)) AS name,CONCAT_WS(' · ',position,department,email,phone,mobile) AS subline,email FROM customer_contacts WHERE customer_id=? AND (status IS NULL OR status='' OR status='active') AND CONCAT_WS(' ',first_name,last_name,position,department,email,phone,mobile) LIKE ? ESCAPE '!'".($id?' AND id=?':'').' ORDER BY last_name,first_name,id LIMIT 20');
         $s->execute([$customer,'%'.strtr(trim($query),['!'=>'!!','%'=>'!%','_'=>'!_']).'%',...($id?[$id]:[])]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
     public static function workflowLocked(string $status): bool {return in_array($status,self::WORKFLOW_LOCKED_STATUSES,true);}
@@ -73,9 +73,14 @@ final class TenantTenderWorkspace
         // These states require a completed approval, submission or result workflow.
         return $editable?array_diff_key($statuses,array_flip(array_diff(self::WORKFLOW_LOCKED_STATUSES,['not_offered']))):$statuses;
     }
-    public function save(int $actor,int $tenant,int $id,int $customer,string $expected,string $request,array $input,?array $portalInput=null,string $portalExpected='',?array $contactIds=null,?string $processorId=null,string $processorExpected=''): int
+    public function save(int $actor,int $tenant,int $id,int $customer,string $expected,string $request,array $input,?array $portalInput=null,string $portalExpected='',?array $contactIds=null,?string $processorId=null,string $processorExpected='',?array $submissionInput=null,string $submissionExpected='',string $statusReason=''): int
     {
         if($id<0||$customer<1||!preg_match('/^[a-f0-9]{32}$/D',$request)||array_diff(array_keys($input),self::FIELDS))throw new InvalidArgumentException('Ungültiges Formular.');
+        if($submissionInput!==null){
+            TenantTenderSubmissionPreference::normalize($submissionInput);
+            if(!TenantTenderSubmissionPreference::ready($this->pdo))throw new \DomainException('Abgabeangaben benötigen Migration 372.');
+            if(in_array($submissionInput['submission_type']??'',['mail','other'],true))$portalInput=null;
+        }
         $data=[];
         foreach(self::FIELDS as $field){$value=$input[$field]??'';if(!is_string($value)||!mb_check_encoding($value,'UTF-8')||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$value))throw new InvalidArgumentException('Ungültiger Feldwert.');$data[$field]=trim($value);}
         if($data['title']===''||mb_strlen($data['title'])>255||mb_strlen($data['description'])>10000)throw new InvalidArgumentException('Titel: 1 bis 255 Zeichen; Beschreibung: maximal 10.000 Zeichen.');
@@ -89,7 +94,8 @@ final class TenantTenderWorkspace
         }else $data['submission_deadline']=null;
         $contactIds=$contactIds===null?null:TenantTenderContacts::normalize($contactIds);
         if($contactIds!==null)$data['customer_contact_id']=$contactIds[0]??null;
-        $payload=json_encode([$id,$customer,$expected,$data,...($processorId!==null?[$processorId,$processorExpected]:[]),...($contactIds!==null?[$contactIds]:[]),...($portalInput!==null?[(new TenantTenderPortalLink($this->pdo))->fingerprint($portalInput),$portalExpected]:[])],JSON_THROW_ON_ERROR);
+        $statusReason=$data['status_code']==='not_offered'?TenantTenderParticipation::notOfferedReason($statusReason):'';
+        $payload=json_encode([$id,$customer,$expected,$data,...($submissionInput!==null?[$submissionInput,$submissionExpected]:[]),...($processorId!==null?[$processorId,$processorExpected]:[]),...($contactIds!==null?[$contactIds]:[]),...($portalInput!==null?[(new TenantTenderPortalLink($this->pdo))->fingerprint($portalInput),$portalExpected]:[]),...($statusReason!==''?[$statusReason]:[])],JSON_THROW_ON_ERROR);
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
             $this->requireWrite($actor,$tenant);$this->customer($actor,$tenant,$customer);
@@ -116,11 +122,16 @@ final class TenantTenderWorkspace
             if($processorId!==null)(new TenantTenderProcessor($this->pdo))->save($actor,$tenant,$id,$processorId,$processorExpected,!$row);
             if($contactIds!==null)(new TenantTenderContacts($this->pdo))->save($actor,$tenant,$id,$customer,$contactIds);
             elseif($row&&(int)$row['customer_id']!==$customer)throw new DomainException('Bei Unternehmenswechsel Ansprechpartner erneut auswählen.');
+            if($row&&(int)$row['customer_id']!==$customer&&$submissionInput!==null){
+                $submissionInput['submission_email']=$submissionInput['submission_email']??'';
+                if($portalInput===null&&TenantTenderPortalLink::ready($this->pdo))$portalInput=['portal_id'=>'0','tender_link'=>'','portal_username'=>'','portal_password'=>'','clear_portal_password'=>'1'];
+            }
             if($row&&(int)$row['customer_id']!==$customer&&$portalInput===null&&TenantTenderPortalLink::ready($this->pdo))throw new DomainException('Bei Unternehmenswechsel Portalzuordnung erneut prüfen.');
             if($portalInput!==null)(new TenantTenderPortalLink($this->pdo))->save($actor,$tenant,$id,$portalExpected,$portalInput,!$row);
+            if($submissionInput!==null)(new TenantTenderSubmissionPreference($this->pdo))->save($actor,$tenant,$id,$submissionExpected,$submissionInput);
             $s=$this->pdo->prepare('INSERT INTO tenant_tender_write_audit(tenant_id,tender_id,actor_id,request_key,operation,old_data,new_data) VALUES(?,?,?,?,?,?,?)');
             $s->execute([$tenant,$id,$actor,$request,$row?'edit':'create',$row?json_encode($row,JSON_THROW_ON_ERROR):null,$payload]);
-            if($data['status_code']==='not_offered')(new TenantTenderParticipation($this->pdo))->stopInTransaction($actor,$tenant,$id,substr(hash('sha256',$request.':participation'),0,32),$row??[],['expected'=>$expected,'reason'=>'Status auf Nicht angeboten gesetzt.']);
+            if($data['status_code']==='not_offered')(new TenantTenderParticipation($this->pdo))->stopInTransaction($actor,$tenant,$id,substr(hash('sha256',$request.':participation'),0,32),$row??[],['expected'=>$expected,'reason'=>$statusReason]);
             $this->pdo->commit();return $id;
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }

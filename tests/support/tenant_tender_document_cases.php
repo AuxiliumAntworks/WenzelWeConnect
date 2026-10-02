@@ -78,9 +78,10 @@ try{
  $blocked(fn()=>$docs->remove(1,$w,$tid,$second,$removal,$removeKey),'Removal replay changed target');
  file_put_contents($zipFile,$docs->groupDownload(1,$w,$tid,'original')['bytes']);$zip=new ZipArchive();$zip->open($zipFile);repairAssert($zip->numFiles===1&&$zip->getFromName($doc.'_test.txt')===false,'Removed entry remained in ZIP');$zip->close();
  $finalDoc=$docs->store(1,$w,$tid,$version,bin2hex(random_bytes(16)),'final.txt','final','Protected final');
- $blocked(fn()=>$docs->removalVersion(1,$w,$tid,$finalDoc),'Final removal allowed');
+ repairAssert(strlen($docs->removalVersion(1,$w,$tid,$finalDoc))===64,'Unused final removal unavailable');
  require __DIR__.'/tenant_tender_batch_upload_cases.php';
  require __DIR__.'/tenant_tender_version_cases.php';
+ require __DIR__.'/tenant_tender_content_hash_cases.php';
  $pdo->exec("UPDATE tenders SET status_code='submitted' WHERE id=".$tid);
  $blocked(fn()=>$docs->store(1,$w,$tid,$version,bin2hex(random_bytes(16)),'test.txt','original','Protected bytes'),'Submitted document state modified');
  $blocked(fn()=>$docs->remove(1,$w,$tid,$second,$removal,bin2hex(random_bytes(16))),'Submitted document removed');
@@ -90,6 +91,7 @@ try{
  $pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE scope_code='tenders.documents'");
  require __DIR__.'/tenant_tender_request_cases.php';
  require __DIR__.'/tenant_tender_no_approval_cases.php';
+ require __DIR__.'/tenant_tender_existing_content_cases.php';
  require __DIR__.'/tenant_tender_participation_cases.php';
  require __DIR__.'/tenant_tender_status_cases.php';
  echo "Tender documents: rights, tenant/parent binding, binary download, replay, traversal/symlink/integrity rejection, rollback cleanup and protected stages passed.\n";

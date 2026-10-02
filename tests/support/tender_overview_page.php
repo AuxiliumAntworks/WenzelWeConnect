@@ -1,0 +1,18 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/mail_communication_bootstrap.php';
+function page_back_action(string $href,string $label):void{$GLOBALS['detailBack']=App\Admin\Ui::button($label,$href,'secondary','arrow-left',['class'=>'wc-page-header__back']);}
+function page_start(string $title,string $subtitle='',bool $compact=false,?string $kicker=null,?array $subtitleBadge=null,bool $subtitleAsBadge=false):void{
+    echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><link rel="stylesheet" href="/assets/admin/editor-variables.css"><script src="/assets/admin/editor-variables.js"></script><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script></head><body class="wc-design-system"><main class="uk-container w-container"><header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">'.e($kicker??'Ausschreibungen').'</div><h1 class="w-page-title wc-page-header__title">'.e($title).'</h1><p class="w-page-subtitle wc-page-header__subtitle">'.($subtitleAsBadge?App\Admin\Ui::badge($subtitle):e($subtitle)).($subtitleBadge!==null?' · '.App\Admin\Ui::badge((string)$subtitleBadge['label'],(string)($subtitleBadge['status']??'neutral'),(string)($subtitleBadge['icon']??'')):'').'</p></div><div class="wc-page-header__actions">'.$GLOBALS['detailBack'].'</div></header>';
+}
+function page_end():void{echo '<script src="/vendor/editorjs/editorjs.umd.js"></script><script src="/vendor/editorjs/header.umd.js"></script><script src="/vendor/editorjs/list.umd.js"></script><script src="/assets/admin/editorjs-init.js"></script><script src="/assets/admin/file-picker.js"></script><script src="/assets/admin/dropdown.js"></script></main></body></html>';}
+function db_table_exists(PDO $pdo,string $table):bool{return App\Core\DatabaseSchema::tableExists($pdo,$table);}
+require __DIR__.'/tender_overview_fixture.php';
+$report=tenderOverviewFixture(isset($_GET['long']));$send=str_ends_with(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH),'overview-send');$id=125;$tenant=1;
+$fields=['context'=>'synthetic','signature'=>'synthetic'];$selected=array_map('intval',$_POST['document_ids']??[]);$selectedRecipients=array_map('intval',$_POST['recipient_ids']??[]);
+$subject=$_POST['subject']??'Ausschreibungsübersicht #125: Transportausschreibung Österreich – Deutschland';$body=$_POST['body']??'';
+$recipients=[['id'=>1,'name'=>'Eva Beispiel','subline'=>'eva@example.invalid'],['id'=>2,'name'=>'Max Mustermann','subline'=>'max@example.invalid'],['id'=>3,'name'=>str_repeat('Langer Ansprechpartner ',5),'subline'=>'lang@example.invalid']];
+if(isset($_GET['filled'])&&$_SERVER['REQUEST_METHOD']!=='POST'){$selectedRecipients=[1,3];$selected=[11];$body='Synthetisch befüllte Vorschau';}
+$history=[];$resolutionFields=[];$ready=true;$unresolved=isset($_GET['uncertain']);$error=$_SERVER['REQUEST_METHOD']==='POST'?'Synthetische Prüfung: Es wurde keine E-Mail gesendet.':'';
+if($unresolved){$history=[['id'=>1,'status'=>'uncertain','created_at'=>'2026-10-02 08:59:00','recipients'=>'eva@example.invalid','subject'=>$subject,'actor_name'=>'Max Mustermann','resolution_reason'=>null]];$resolutionFields=[1=>$fields];}
+echo (new App\Views\ViewRenderer())->render('tenancy/tender-overview-export',compact('send','id','tenant','report','fields','recipients','selected','selectedRecipients','subject','body','history','resolutionFields','ready','unresolved','error'));

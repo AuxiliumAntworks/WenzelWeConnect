@@ -1,0 +1,62 @@
+<?php
+$conflict=static function(callable $call):void{try{$call();}catch(App\Tenancy\PermissionConflict){return;}throw new RuntimeException('Expected stale/replay conflict');};
+$transport=new class implements App\Services\MailTransport {
+    public array $messages=[];public bool $confirmed=true;
+    public function send(App\Services\MailMessage $message):bool{[, $mime]=$message->mime(false);repairAssert(str_contains($mime,'Content-Type: application/pdf')&&str_contains($mime,'Content-Type: text/html')&&substr_count($mime,'Content-Disposition: attachment;')===1,'Invalid real MIME envelope');$this->messages[]=$message;return $this->confirmed;}
+};
+$root=sys_get_temp_dir().'/overview-files-'.bin2hex(random_bytes(6));mkdir($root.'/storage/tender_documents/1',0700,true);$root=realpath($root);
+try{
+    $delivery=new App\Tenancy\TenantTenderOverviewDelivery($pdo,$root,$transport);
+    $blocked(fn()=>$delivery->authorize(1,$w,1));
+    $pdo->exec("UPDATE tenant_role_permissions SET access_level=3 WHERE tenant_id=$w AND scope_code='tenders'");
+    $pdo->exec("UPDATE users SET email='sender@example.invalid' WHERE id=1");
+    $pdo->exec("INSERT INTO users(id,name,status,email) VALUES(2,'Reader','active','reader@example.invalid'),(3,'No documents','active','no-docs@example.invalid'),(4,'Locked','locked','locked@example.invalid')");
+    $pdo->exec("INSERT INTO user_tenant_memberships(user_id,tenant_id,status) VALUES(2,$w,'active'),(3,$w,'active'),(4,$w,'active')");
+    $pdo->exec("INSERT INTO tenant_roles(id,tenant_id,code,name) VALUES(3,$w,'basic','Basic')");
+    $pdo->exec("INSERT INTO tenant_user_roles VALUES(2,$w,1),(3,$w,3),(4,$w,1)");
+    $pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,3,'tenders',2)");
+    repairAssert(array_map('intval',array_column($delivery->recipients(1,$w,1),'id'))===[2,1],'Recipient boundaries');
+    foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/_database/migrations/374_tender_overview_deliveries.sql')) as $sql)$pdo->exec($sql);
+    $pdo->exec('CREATE TABLE tenant_mail_settings(tenant_id INT PRIMARY KEY,values_json LONGTEXT,smtp_password_encrypted TEXT)');
+    $mail=App\Tenancy\TenantMailCatalog::defaults();$mail['transport']='php_mail';$mail['from_email']='noreply@example.invalid';
+    $pdo->prepare('INSERT INTO tenant_mail_settings VALUES(?,?,NULL)')->execute([$w,json_encode($mail)]);
+    $pdo->exec('CREATE TABLE tenant_tender_document_writes(document_id INT,tenant_id INT,tender_id INT,sha256 CHAR(64))');
+    $pdf=new Mpdf\Mpdf();$pdf->WriteHTML('<h1>SYNTHETIC INTERNAL APPENDIX</h1>');$bytes=$pdf->Output('',Mpdf\Output\Destination::STRING_RETURN);
+    file_put_contents($root.'/storage/tender_documents/1/source.pdf',$bytes);
+    $pdo->prepare("INSERT INTO tender_documents(id,tender_id,document_group,original_name,size_bytes,version_no,created_at,mime_type,storage_path) VALUES(4,1,'working','source.pdf',?,1,NOW(),'application/pdf','1/source.pdf')")->execute([strlen($bytes)]);
+    $pdo->prepare('INSERT INTO tenant_tender_document_writes VALUES(4,?,?,?)')->execute([$w,1,hash('sha256',$bytes)]);
+    $overview=new App\Tenancy\TenantTenderOverview($pdo,$root);$expected=App\Tenancy\TenantTenderOverview::version($overview->capture(1,$w,1));
+    foreach([1,2,3] as $invalid)$blocked(fn()=>$overview->file(1,$w,1,$expected,[$invalid]));
+    $conflict(fn()=>$overview->file(1,$w,1,str_repeat('0',64),[]));
+    file_put_contents($root.'/storage/tender_documents/1/source.pdf',str_repeat('x',strlen($bytes)));
+    $blocked(fn()=>$overview->file(1,$w,1,$expected,[4]));file_put_contents($root.'/storage/tender_documents/1/source.pdf',$bytes);
+    $blocked(fn()=>$delivery->send(1,$w,1,str_repeat('b',32),$expected,[3],[4],'Summary',''));
+    repairAssert(!$transport->messages&&(int)$pdo->query('SELECT COUNT(*) FROM tenant_tender_overview_deliveries')->fetchColumn()===0,'Invalid recipient caused delivery');
+    $pdo->exec("UPDATE users SET status='locked' WHERE id=2");$blocked(fn()=>$delivery->send(1,$w,1,str_repeat('b',32),$expected,[2],[],'Summary',''));$pdo->exec("UPDATE users SET status='active' WHERE id=2");
+    $beforeWorkflow=$pdo->query('SELECT * FROM tenders ORDER BY id')->fetchAll();
+    $editorBody=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'<b>Internal text</b> {tender.title}']]]]);
+    $key=str_repeat('a',32);
+    repairAssert($delivery->send(1,$w,1,$key,$expected,[2],[4],'Summary',$editorBody)==='sent','Delivery not confirmed');
+    $message=$transport->messages[0];repairAssert($message->html&&str_contains($message->body,'<b>Internal text</b> Visible tender')&&!str_contains($message->body,'{tender.title}'),'Editor payload not rendered in delivery');repairAssert($message->tenantId===$w&&$message->to==='reader@example.invalid'&&count($message->attachments)===1&&str_starts_with($message->attachments[0]['content'],'%PDF-'),'Wrong envelope or attachment');
+    repairAssert($delivery->send(1,$w,1,$key,$expected,[2],[4],'Summary',$editorBody)==='sent'&&count($transport->messages)===1,'Double delivery');
+    $conflict(fn()=>$delivery->send(1,$w,1,$key,$expected,[2],[4],'Changed',$editorBody));
+    $transport->confirmed=false;$key=str_repeat('c',32);
+    repairAssert($delivery->send(1,$w,1,$key,$expected,[2],[],'Uncertain','')==='uncertain','Uncertain result lost');
+    repairAssert($delivery->send(1,$w,1,$key,$expected,[2],[],'Uncertain','')==='uncertain'&&count($transport->messages)===2,'Uncertain delivery retried');
+    $conflict(fn()=>$delivery->send(1,$w,1,str_repeat('d',32),$expected,[2],[],'Next',''));
+    $attempt=(int)$pdo->query('SELECT MAX(id) FROM tenant_tender_overview_deliveries')->fetchColumn();
+    $blocked(fn()=>$delivery->reconcile(3,$w,1,$attempt,'failed','No send'));
+    $delivery->reconcile(1,$w,1,$attempt,'failed','Synthetic transport reports no send');
+    repairAssert(!$delivery->unresolved($w,1),'Reconciliation did not release delivery');
+    $conflict(fn()=>$delivery->reconcile(1,$w,1,$attempt,'sent','Changed'));
+    foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/_database/migrations/374_tender_overview_deliveries.sql')) as $sql)$pdo->exec($sql);
+    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_tender_overview_deliveries')->fetchColumn()===2,'Migration not repeatable');
+    repairAssert($beforeWorkflow===$pdo->query('SELECT * FROM tenders ORDER BY id')->fetchAll(),'Internal delivery changed workflow');
+    $pdo->exec("INSERT INTO roles(id,code,name) VALUES(98,'sysadmin','SYSADMIN');INSERT INTO user_roles(user_id,role_id) VALUES(1,98);DELETE FROM tenant_user_roles WHERE user_id=1;DELETE FROM user_tenant_memberships WHERE user_id=1");
+    $delivery->authorize(1,$w,1);$transport->confirmed=true;
+    repairAssert($delivery->send(1,$w,1,str_repeat('e',32),$expected,[2],[],'Sysadmin','')==='sent','Sysadmin delivery without membership denied');
+    $pdo->exec("UPDATE users SET status='locked' WHERE id=1");$blocked(fn()=>$delivery->authorize(1,$w,1));
+    $pdo->exec("UPDATE users SET status='active' WHERE id=1;DELETE FROM user_roles WHERE user_id=1");$blocked(fn()=>$delivery->authorize(1,$w,1));
+    $pdo->exec("DELETE FROM roles WHERE id=98;INSERT INTO user_tenant_memberships(user_id,tenant_id,status) VALUES(1,$w,'active'),(1,$g,'active');INSERT INTO tenant_user_roles VALUES(1,$w,1),(1,$g,2)");
+    echo "Internal delivery: valid PDF merge, tenant/recipient rights, revoked recipient, checksum, repeatable migration, idempotency, uncertain result/reconciliation and unchanged workflow passed. No real mail transport used.\n";
+}finally{unlink($root.'/storage/tender_documents/1/source.pdf');rmdir($root.'/storage/tender_documents/1');rmdir($root.'/storage/tender_documents');rmdir($root.'/storage');rmdir($root);}

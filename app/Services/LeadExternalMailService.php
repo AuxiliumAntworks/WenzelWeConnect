@@ -52,12 +52,12 @@ final class LeadExternalMailService
 
         $subjectDefault = trim((string)($_POST['subject'] ?? ($draft['subject'] ?? '')));
         if ($subjectDefault === '' && $parentLead) {
-            $subjectTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_external_subject', 'Nachricht zu {lead.subject}');
+            $subjectTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_external_subject', 'Nachricht zu {lead.subject}', TenantMailTemplateStore::forRecord($pdo, ($draft ?: $parentLead ?: [])));
             $subjectDefault = strtr($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($parentLead, $user, ''));
         }
         $bodyDefault = (string)($_POST['body'] ?? ($draft['description'] ?? ''));
         if ($bodyDefault === '') {
-            $bodyDefault = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_external_body', "Guten Tag,\n\nanbei erhalten Sie meine Nachricht zu {lead.subject}.");
+            $bodyDefault = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_external_body', "Guten Tag,\n\nanbei erhalten Sie meine Nachricht zu {lead.subject}.", TenantMailTemplateStore::forRecord($pdo, ($draft ?: $parentLead ?: [])));
         }
         $bodyDefault = \App\Services\MailEditorService::html($bodyDefault);
         $signaturePreview = $this->personalSignatureHtml($pdo, (int)current_user_id());

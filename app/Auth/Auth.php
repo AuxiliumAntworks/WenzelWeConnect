@@ -31,13 +31,22 @@ final class Auth
     /**
      * Prueft bei JEDEM Seitenaufruf erneut, ob das Geraet, ueber das diese
      * Session urspruenglich per Geraete-Authentifizierung freigegeben wurde,
-     * noch aktiv ist. Ohne diese Pruefung wuerde das Widerrufen eines Geraets
+     * noch aktiv ist, sofern die Geräte-Authentifizierung weiterhin aktiviert ist. Ohne diese Pruefung wuerde das Widerrufen eines Geraets
      * in den Benutzereinstellungen eine bereits laufende Session nicht
      * beenden - der Zugriff wuerde trotz Widerruf weiterlaufen, bis die
      * Session natuerlich ablaeuft oder sich der Benutzer ausloggt.
      */
     private static function deviceCredentialStillValid(): bool
     {
+        $hasImpersonation = !empty($_SESSION['superadmin_impersonation_origin_user_id']);
+        if ($hasImpersonation && ((int)($_SESSION['superadmin_impersonated_user_id'] ?? 0) !== (int)($_SESSION['user_id'] ?? 0)
+            || !self::isSuperadmin((int)$_SESSION['superadmin_impersonation_origin_user_id']))) { return false; }
+        $originId = self::impersonationOriginUserId();
+        if ($hasImpersonation && $originId === null) { return false; }
+        $credentialUserId = $originId ?? (int)($_SESSION['user_id'] ?? 0);
+        $deviceUser = \App\Services\UserDeviceAuthenticationPolicy::activeUser(Database::pdo(), $credentialUserId);
+        if ($deviceUser === null) { return false; }
+        if (!\App\Services\UserDeviceAuthenticationPolicy::required($deviceUser)) { return true; }
         $credentialId = $_SESSION['device_credential_id'] ?? null;
         if ($credentialId === null) {
             // The existing explicit, short-lived browser test access remains separate.
@@ -48,7 +57,6 @@ final class Auth
             $clientIp = TrustedNetworkService::resolveClientIp($_SERVER);
             return $clientIp !== '' && TrustedNetworkService::isTrusted($clientIp);
         }
-        $credentialUserId = self::impersonationOriginUserId() ?? (int)($_SESSION['user_id'] ?? 0);
         $stmt = Database::pdo()->prepare('SELECT 1 FROM user_webauthn_credentials WHERE id = :id AND user_id = :uid AND revoked_at IS NULL LIMIT 1');
         $stmt->execute([':id' => (int)$credentialId, ':uid' => $credentialUserId]);
         return (bool)$stmt->fetchColumn();

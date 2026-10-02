@@ -61,7 +61,7 @@ final class TenantTenderDetail
         // Preserve document references only when the separate document right grants access.
         if($canDocuments&&$tenderNotes){$links=$read('tender_notes','d.id,d.document_id');$links=array_column($links,'document_id','id');foreach($tenderNotes as &$note){$doc=$visibleDocuments[$links[$note['id']]??0]??null;$note['document_id']=$doc['id']??null;$note['document_name']=$doc['original_name']??null;}unset($note);}
         $reminderRules=$read('tender_general_reminders','d.id,d.reminder_kind,d.title,d.offset_value,d.offset_unit,d.recipient_mode,d.status_code,d.last_sent_at,d.sent_count','', ' ORDER BY d.status_code,d.reminder_kind,d.offset_unit,d.offset_value,d.id');
-        $activity=$read('tender_activity_log','d.event_type,d.message,d.created_at,u.name AS user_name','LEFT JOIN users u ON u.id=d.actor_user_id',' ORDER BY d.created_at DESC,d.id DESC LIMIT 30');
+        $activity=(new TenantTenderActivity($this->pdo))->listing($actor,$tenant,$id);
         $counts=['docs'=>count($documents),'requests'=>count($requests),'open_requests'=>0,'accepted_requests'=>0,'messages'=>array_sum(array_map('count',$messages))];
         foreach($requests as $r){if(!in_array($r['status_code'],['accepted','declined','done','not_usable','cancelled','withdrawn'],true))$counts['open_requests']++;if($r['status_code']==='accepted')$counts['accepted_requests']++;}
         [$ampel,$ampelText]=TenderRepository::ampel($t,$counts);$progress=TenderRepository::progress($t,$counts);

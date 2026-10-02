@@ -98,6 +98,7 @@ final class SystemAdministrationController extends AbstractController
             $allUsers = $users;
             $statusOptions = [];
             $stats = ['total'=>count($allUsers), 'active'=>0, 'inactive'=>0, 'deleted'=>0, 'without_contact'=>0, 'without_2fa'=>0, 'without_role'=>0];
+            $stats['device_authentication_disabled'] = \App\Services\UserDeviceAuthenticationPolicy::countDisabled($allUsers);
             foreach ($allUsers as $row) {
                 $status = (string)($row['status'] ?? '');
                 if (!empty($row['_is_deleted'])) {

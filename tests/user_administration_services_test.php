@@ -43,6 +43,40 @@ mailSame($originalHash,$pdo->query('SELECT password_hash FROM users WHERE id='.(
 mailSame(0,(int)$pdo->query('SELECT two_factor_enabled FROM users WHERE id='.(int)$row['id'])->fetchColumn(),'Legacy POST cannot enable TOTP');
 mailSame(1,(int)$pdo->query('SELECT device_pairing_required FROM users WHERE id='.(int)$row['id'])->fetchColumn(),'Legacy POST cannot disable device requirement');
 
+$pdo->exec('ALTER TABLE users ADD COLUMN device_authentication_required INTEGER NOT NULL DEFAULT 1');
+$input['device_authentication_required']='0';$input['device_authentication_expected']='1';
+$saved=Editor::process($pdo,[],$input,['REQUEST_METHOD'=>'POST'],$state,7,true,true);
+mailCheck(isset($saved['redirect']),'Sysadmin without individual grant can disable device authentication');
+$reloaded=Editor::process($pdo,['id'=>$input['id']],[],['REQUEST_METHOD'=>'GET'],$state,7,true,true);
+mailSame(0,(int)$reloaded['data']['u']['device_authentication_required'],'Disabled state survives reload');
+mailCheck((bool)array_filter(\App\Core\Audit::$events,static fn($event)=>$event[0]==='user.device_authentication_changed' && $event[1][0]===7 && $event[1][3]===['before'=>1,'after'=>0]),'Policy change records actor and before/after');
+$oldInput=$input;unset($oldInput['device_authentication_required'],$oldInput['device_authentication_expected']);
+Editor::process($pdo,[],$oldInput,['REQUEST_METHOD'=>'POST'],$state,7,true,true);
+mailSame(0,(int)$pdo->query('SELECT device_authentication_required FROM users WHERE id='.(int)$row['id'])->fetchColumn(),'Already open old form preserves explicit exemption');
+$input['device_authentication_required']='1';
+$stale=Editor::process($pdo,[],$input,['REQUEST_METHOD'=>'POST'],$state,7,true,true);
+mailCheck(!empty($stale['data']['formErrors']),'Stale policy cannot overwrite another administrator change');
+$input['device_authentication_expected']='0';
+foreach (['ordinary','locked','revoked'] as $case) {
+    $actor=$case==='ordinary'?8:7;
+    if($case==='locked')$pdo->exec("UPDATE users SET status='locked' WHERE id=7");
+    if($case==='revoked')$pdo->exec('DELETE FROM user_roles WHERE user_id=7');
+    $denied=Editor::process($pdo,[],$input,['REQUEST_METHOD'=>'POST'],$state,$actor,true,true);
+    mailCheck(!empty($denied['data']['formErrors']),'Live write check rejects '.$case.' actor despite stale role booleans');
+    mailSame(0,(int)$pdo->query('SELECT device_authentication_required FROM users WHERE id='.(int)$row['id'])->fetchColumn(),'Denied write preserves policy');
+    $pdo->exec("UPDATE users SET status='active' WHERE id=7");
+    if($case==='revoked')$pdo->exec('INSERT INTO user_roles VALUES(7,1)');
+}
+$pdo->exec("INSERT INTO permissions VALUES(2,'Benutzer verwalten','users.manage','system')");
+$pdo->exec('INSERT INTO user_roles VALUES(8,2)');$pdo->exec('INSERT INTO role_permissions VALUES(2,2)');
+$saved=Editor::process($pdo,[],$input,['REQUEST_METHOD'=>'POST'],$state,8,false,false);
+mailCheck(isset($saved['redirect']),'User manager can re-enable policy');
+mailSame(1,(int)$pdo->query('SELECT device_authentication_required FROM users WHERE id='.(int)$row['id'])->fetchColumn(),'Re-enabled state persisted');
+$input['device_authentication_required']=['0'];
+$invalid=Editor::process($pdo,[],$input,['REQUEST_METHOD'=>'POST'],$state,7,true,true);
+mailCheck(!empty($invalid['data']['formErrors']),'Malformed policy rejected');
+unset($input['device_authentication_required'],$input['device_authentication_expected']);
+
 $input['id']=(int)$row['id'];$input['email']='user@example.test';
 $duplicate=Editor::process($pdo,[],$input,['REQUEST_METHOD'=>'POST'],$state,7,true,true);
 mailCheck(!empty($duplicate['data']['formErrors']),'Duplicate email rejected');mailSame('new@example.test',$pdo->query('SELECT email FROM users WHERE id='.(int)$row['id'])->fetchColumn(),'Duplicate leaves data intact');

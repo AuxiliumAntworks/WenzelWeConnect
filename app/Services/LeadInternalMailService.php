@@ -36,8 +36,8 @@ final class LeadInternalMailService
         foreach ($contactRecipients as $recipient) {
             $contactRecipientMap[(int) $recipient['id']] = $recipient;
         }
-        $subjectTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_internal_subject', 'Lead intern: {customer.name} · {lead.subject}');
-        $bodyTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_internal_body', "Hallo,\n\nbitte den folgenden Lead prüfen bzw. bearbeiten.\n\nKunde: {customer.name}\nLead: {lead.subject}\nTyp: {lead.type}\nStatus: {lead.status}\n\nLead im System: {lead.url}\n\nFreundliche Grüße\n{user.name}");
+        $subjectTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_internal_subject', 'Lead intern: {customer.name} · {lead.subject}', TenantMailTemplateStore::forRecord($pdo, $lead));
+        $bodyTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_internal_body', "Hallo,\n\nbitte den folgenden Lead prüfen bzw. bearbeiten.\n\nKunde: {customer.name}\nLead: {lead.subject}\nTyp: {lead.type}\nStatus: {lead.status}\n\nLead im System: {lead.url}\n\nFreundliche Grüße\n{user.name}", TenantMailTemplateStore::forRecord($pdo, $lead));
         $subjectDefault = strtr($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($lead, $user, ''));
         $bodyDefault = \App\Services\MailEditorService::textareaValue($bodyTemplate);
 
@@ -67,7 +67,7 @@ final class LeadInternalMailService
         $cc = trim((string) ($_POST['cc_email'] ?? ''));
         $subject = trim((string) ($_POST['subject'] ?? ''));
         $bodyRaw = (string) ($_POST['body'] ?? '');
-        $body = \App\Services\MailBadgeService::withBadge(\App\Services\LeadMailTemplateService::html($bodyRaw, $lead, $user, ''), \App\Services\MailBadgeService::value('lead_mail_internal_eyebrow'));
+        $body = \App\Services\MailBadgeService::withBadge(\App\Services\LeadMailTemplateService::html($bodyRaw, $lead, $user, ''), \App\Services\MailBadgeService::value('lead_mail_internal_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $lead), $pdo));
         $status = 'failed';
         $error = '';
         $names = [];

@@ -30,7 +30,7 @@ page_start('Benutzer', 'Admin-Benutzer, Rollen, Ansprechpartner-Verknüpfung, Mi
     echo '<div class="w-user-stat"><span>Aktiv</span><strong>'.(int)$stats['active'].'</strong><small>'.(int)$stats['inactive'].' nicht aktiv</small></div>';
     if (current_user_is_superadmin()) { echo '<div class="w-user-stat'.($stats['deleted']>0?' is-warning':'').'"><span>Gelöscht</span><strong>'.(int)$stats['deleted'].'</strong><small>deaktiviert / archiviert</small></div>'; }
     echo '<div class="w-user-stat'.($stats['without_contact']>0?' is-warning':'').'"><span>Kontakt fehlt</span><strong>'.(int)$stats['without_contact'].'</strong><small>Ansprechpartner</small></div>';
-    echo '<div class="w-user-stat"><span>Geräteprüfung</span><strong>Pflicht</strong><small>Außerhalb des Firmennetzwerks</small></div>';
+    echo '<div class="w-user-stat"><span>Geräteprüfung</span><strong>'.(int)$stats['device_authentication_disabled'].'</strong><small>deaktiviert</small></div>';
     echo '</div></section>';
     echo '<style>.w-table-sort{appearance:none;background:transparent;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer}.w-table-sort span{display:inline-block;min-width:1em;margin-left:4px;color:#6b7280}.uk-text-right .w-table-sort{text-align:right}</style>';
     echo '<section class="wc-card w-users-list-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Benutzerliste</h2><p class="wc-card__subtitle">'.count($users).' von '.(int)$stats['total'].' Konten sichtbar · '.(int)$stats['without_role'].' ohne Rolle</p></div></div><div class="wc-table-wrap"><table class="wc-table uk-table uk-table-divider uk-table-hover uk-table-middle w-users-table js-sortable-table"><thead><tr><th><button type="button" class="w-table-sort" data-sort-key="user">Benutzer <span aria-hidden="true"></span></button></th><th><button type="button" class="w-table-sort" data-sort-key="contact">Ansprechpartner <span aria-hidden="true"></span></button></th><th><button type="button" class="w-table-sort" data-sort-key="roles">Rollen <span aria-hidden="true"></span></button></th><th><button type="button" class="w-table-sort" data-sort-key="status">Status & Sicherheit <span aria-hidden="true"></span></button></th><th class="uk-text-right">Aktionen</th></tr></thead><tbody>';
@@ -54,7 +54,9 @@ page_start('Benutzer', 'Admin-Benutzer, Rollen, Ansprechpartner-Verknüpfung, Mi
         if ($roleBadges === '') { $roleBadges = Ui::badge('Keine Rolle', 'warning', 'warning'); }
         $replyTo = trim((string)($u['reply_to_email'] ?? ''));
         $mailIdentity = $replyTo !== '' ? 'Reply-To: '.$replyTo : 'Reply-To: Benutzer-E-Mail';
-        $deviceSecurity = Ui::badge('Geräteprüfung extern', 'success', 'lock');
+        $deviceSecurity = \App\Services\UserDeviceAuthenticationPolicy::required($u)
+            ? Ui::badge('Geräteprüfung extern', 'success', 'lock')
+            : Ui::badge('Geräteprüfung deaktiviert', 'warning', 'unlock');
         $email = trim((string)($u['email'] ?? ''));
         $emailHtml = $email !== '' ? '<a class="w-user-mail" href="mailto:'.e($email).'">'.e($email).'</a>' : '<span class="w-user-meta">keine E-Mail</span>';
         $impersonateButton = '';

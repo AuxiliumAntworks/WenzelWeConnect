@@ -41,7 +41,8 @@ final class TenantTenderDeliveryController extends AbstractController
                 $recipients=$service->recipients($actor,$tenant,$id);$forms['send']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_delivery','operation'=>'send','round'=>$submissionRound,'workspace'=>$revision,'expected'=>$approval->version($actor,$tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
             }
             if($canWrite&&$service->allowed($actor,$tenant,$id,'tenders.delivery.reconcile'))foreach($deliveries as $delivery)if(TenantTenderDelivery::reconcilable($delivery))foreach(['confirmed_sent','confirmed_failed'] as $operation)$forms['reconcile'][(int)$delivery['id']][$operation]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_delivery','operation'=>$operation,'delivery'=>(int)$delivery['id'],'workspace'=>$revision,'request'=>bin2hex(random_bytes(16))],$secret);
-            return $this->render('tenancy/tender-delivery',compact('originalsAvailable','embedded','guideStep','tenant','id','row','round','submission','recipients','forms','deliveries'));
+            $mailDefaults=\App\Services\TenantMailTemplateStore::submissionDefaults($pdo,$tenant,$row);
+            return $this->render('tenancy/tender-delivery',compact('mailDefaults','originalsAvailable','embedded','guideStep','tenant','id','row','round','submission','recipients','forms','deliveries'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
 }

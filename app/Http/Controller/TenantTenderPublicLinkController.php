@@ -47,7 +47,7 @@ final class TenantTenderPublicLinkController extends AbstractController
             $submissionRound=$approval->submissionRound($actor,$tenant,$id);
             if($submissionRound===null&&$round&&in_array($round['status'],['approved','prepared'],true))$submissionRound=(int)$round['id'];
             if($canWrite&&$submissionRound!==null&&$service->allowed($actor,$tenant,$id)){
-                if($originalsAvailable){
+                if($originalsAvailable&&!$embedded){
                 $recipients=$service->recipients($actor,$tenant,$id);
                 $forms['create']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_public_link','operation'=>'create','round'=>$submissionRound,'workspace'=>$revision,'expected'=>$approval->version($actor,$tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
                 }

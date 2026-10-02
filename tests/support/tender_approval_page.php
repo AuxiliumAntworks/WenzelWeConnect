@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../../vendor/autoload.php';
+spl_autoload_register(static function(string $class):void{if(str_starts_with($class,'App\\')){ $file=dirname(__DIR__,2).'/app/'.str_replace('\\','/',substr($class,4)).'.php';if(is_file($file))require $file; }}, true, true);
 function e(mixed $value):string{return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function csrf_field():string{return '<input type="hidden" name="_csrf" value="fixture-csrf">';}
 function page_back_action(string $href,string $label):void{$GLOBALS['approvalBack']=App\Admin\Ui::button($label,$href,'secondary','arrow-left',['class'=>'wc-page-header__back']);}
@@ -47,8 +48,33 @@ if($state==='working_only')$workflowDocuments=array_values(array_filter($workflo
 $hasReviewDocuments=(bool)array_filter($workflowDocuments,fn($d)=>in_array($d['document_group'],['working','final'],true));
 if($hasReviewDocuments&&isset($forms['request'])&&(!$round||$round['status']==='withdrawn'))$forms['confirm_no_approval']=$fields;
 if($state==='confirmed'){$round=['id'=>9,'status'=>'prepared','mode'=>'none','created_at'=>'2026-10-01 12:00:00','decisions'=>[]];$forms=['submit'=>$fields];}
+if(isset($options['without_metadata'])){if($submission){$submission['destination']='';$submission['external_reference']='';}if($resultRecord)$resultRecord['external_reference']='';}
+if(isset($options['corrections'])){
+    $correctionHistory['results'][]=['outcome'=>'lost','withdrawn_at'=>'2026-10-01 14:00:00','withdrawal_reason'=>'Synthetische Ergebniskorrektur','withdrawn_by_name'=>'Eva Test'];
+    $correctionHistory['submissions'][]=['submitted_at'=>'2026-09-30 12:00:00','external_reference'=>'Korrekturbeleg','withdrawn_at'=>'2026-10-01 13:00:00','withdrawal_reason'=>'Synthetische Abgabekorrektur','withdrawn_by_name'=>'Eva Test'];
+}
+if(isset($options['step'])){$embedded=true;$guideStep=(int)$options['step'];page_start('Ausschreibung',(string)$row['title']);}
+if(isset($options['submission_tabs'])){
+    $embedded=true;$guideStep=7;
+    $selectedPortal=isset($options['no_portal'])?null:['name'=>isset($options['long'])?str_repeat('Langes Kundenportal ',8):'Gewähltes Testportal','url'=>'https://portal.example.invalid'];
+    if(isset($options['no_portal']))$portalUrl='';
+    if(isset($options['unsafe_portal']))$portalUrl='javascript:alert(1)';
+    $portalData=['tender_link'=>$portalUrl,'portal_username'=>isset($options['long'])?str_repeat('langer.benutzername.',12):'muster-benutzer','has_password'=>!isset($options['no_portal'])];
+    if($state!=='reader')$forms['save_portal']=$fields;
+    $approvalForms=$forms;
+    $recipients=isset($options['empty_recipients'])?[]:$people;
+    $forms=in_array($state,['submit','confirmed','approved'],true)?['send'=>$fields]:[];
+    $deliveries=[];
+    ob_start();require __DIR__.'/../../app/Views/tenancy/tender-delivery.php';$submissionContent['delivery']=ob_get_clean();
+    $forms=in_array($state,['submit','confirmed','approved'],true)?['create'=>$fields]:[];
+    $links=[];$createdUrl=isset($options['created'])?'https://example.invalid/tender/synthetic-only-link':null;
+    ob_start();require __DIR__.'/../../app/Views/tenancy/tender-public-links.php';$submissionContent['links']=ob_get_clean();
+    $forms=$approvalForms;
+}
 if(isset($options['legacy'])){
     $t=$row+['customer_name'=>$customer['name']];
     $recipients=array_map(static fn(array $person):array=>['email'=>$person['subline'],'label'=>$person['name'],'source'=>'Benutzer','default'=>false],$people);
     App\Views\TenderRenderer::renderApprovalForm(compact('t','id','recipients'));
 }else require __DIR__.'/../../app/Views/tenancy/tender-approval.php';
+
+if(!empty($embedded))page_end();

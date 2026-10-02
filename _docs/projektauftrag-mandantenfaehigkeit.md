@@ -8,7 +8,7 @@ Produktives Verhalten zuerst lesend als Referenz erfassen. Lokal bereits entwick
 
 ## Offene Punkte – laufende Arbeitsliste
 
-Stand: 01.10.2026. Hier werden aktuell bestätigte offene bzw. bewusst zurückgestellte Aufgaben gesammelt. Historische Zwischenstände weiter unten sind keine zusätzliche aktuelle Aufgabenliste. Erledigung erst mit dokumentiertem Nachweis; eine Terminangabe allein schließt keinen Punkt ab.
+Stand: 02.10.2026. Hier werden aktuell bestätigte offene bzw. bewusst zurückgestellte Aufgaben gesammelt. Historische Zwischenstände weiter unten sind keine zusätzliche aktuelle Aufgabenliste. Erledigung erst mit dokumentiertem Nachweis; eine Terminangabe allein schließt keinen Punkt ab.
 
 | ID | Bereich / Aufgabe | Status | Wiederaufnahme / Abschlusskriterium |
 | --- | --- | --- | --- |
@@ -21,6 +21,10 @@ Stand: 01.10.2026. Hier werden aktuell bestätigte offene bzw. bewusst zurückge
 | OP-006 | Bereitstellung: Auslöser größerer VS-Code-Uploads klären | Übertragungsweg der drei Angebotsdateien über VS-Code-SFTP nachgewiesen, trotz `uploadOnSave=false`; konkrete Uploadbefehle/Auslöser im Log nicht enthalten. Rückfrage gestellt. | Uploadumfang und Auslöser klären; neue Laufzeitänderungen bis zur autorisierten Bereitstellung außerhalb des uploadfähigen Projektordners halten. Nachweis und Betriebsregel: `_manual/05-deployment-und-updates.md`. |
 
 Angebote OP-002/OP-004 – Ergänzung 01.10.2026: Historische Freigabedaten und Protokolle mit getrenntem `approval.view`-Recht isoliert geprüft; Bestandsansicht und äußerer HTTP-Lesezugang bleiben anzubinden. Nutzerentscheidung inzwischen bestätigt: globale Sysadmin-Sofortentscheidung ohne Prüferzuordnung; isolierte Entscheidungs-/PDF-/Archiv-/Benachrichtigungstests bestanden. Nachweis: `mandantenfaehigkeit/angebotsfreigabe-sysadmin-2026-10-01.md`. Keine Aktivierung oder Produktivänderung. Nachweis: `mandantenfaehigkeit/angebotsfreigabe-lesezugriff-2026-10-01.md`.
+
+Angebote OP-002/OP-004/OP-005 – Ergänzung 02.10.2026: GET-Leserechte isoliert korrigiert, unveränderte Bestandsansicht mit signierten Einzelaktionen und Sysadmin-Entscheidung vorbereitet (24 alte HTML-Ausgaben bytegleich). **Noch nicht an den Mandantencontroller angeschlossen, nicht bereitgestellt/aktiviert.** Prüferauswahl beim Nutzer angefragt; Re-Anforderung/Zustandsbedingungen, historische Dokumentbindung, neue Protokollereignisse und restliche UI-/HTTP-Abnahme offen. Abschlusskriterien: `mandantenfaehigkeit/angebotsfreigabe-bestandsansicht-2026-10-02.md`. Keine neue pauschale Freigabe- oder Layoutänderung.
+
+Angebote OP-002/OP-004 – Entscheidung und Übergabe 02.10.2026: **Alle bisherigen aktiven internen Kontakte auswählbar; Einschränkung erst später.** Auswahl und Speicherung ohne Benutzer-/Entscheidungsrechtefilter getestet. Fünf zusammengehörige Laufzeitdateien mit Lese-/Sysadmin-Absicherung und acht Tests im normalen Projektordner für den Nutzerupload bereitgestellt; kein Upload oder Aktivieren durch den Agenten. FTPS-Serververgleich wegen Timeout offen. Kontaktbezogene Benachrichtigung, Workflowparität und vollständige Bestandsview bleiben Abschlusskriterien. Uploadliste/Rückweg: `mandantenfaehigkeit/angebotsfreigabe-prueferauswahl-2026-10-02.md`. Keine weitere Auswahlentscheidung erforderlich.
 
 OP-001: Zur späteren Kontrolle die privaten Laufprotokolle `tender-portal-reminders.log` und `tender-deadline-reminders.log`, die Tabelle `tenant_tender_reminder_deliveries` und das zentrale Mailprotokoll abgleichen. Keine erneute Nachricht allein zur Kontrolle auslösen. Wenn kein Portal-Login fällig ist, belegt ein erfolgreicher Leerlauf nur den Jobstart; der Portal-Mailnachweis bleibt bis zu einem geeigneten Fall offen. Der Aufschub betrifft die Abnahme, nicht die bereits eingerichteten automatischen Jobs. Keine automatische Wiedervorlage durch diese Dokumentation eingerichtet.
 
@@ -1080,3 +1084,22 @@ Neue Matrixstände speichern den Angebotsmandanten unmittelbar. Deaktivierte his
 ### Nachprüfung Buttons 6/7 (01.10.2026)
 
 Bereitgestellt: fehlende aktuelle Ergebnisse sperren 6/7, ungeklärte Freigabe sperrt 7; bestehendes `prepared` bleibt gültig. Produktiv 138/126 mit Originalen ohne Ergebnisse geprüft; vollständige Zustandsmatrix isoliert bestanden. Offen: lesende Zielsystemabnahme bei einem regulär vorhandenen Vorgang mit Ergebnissen ohne Freigabe sowie nach gültiger Freigabe/ausdrücklicher Bestätigung ohne Freigabe. Abschlusskriterium: 6 aktiv/7 gesperrt vor Entscheidung, danach beide aktiv; keine produktiven Teständerungen nötig. Nachweis und Rückweg im Handbuch, Paket `/private/tmp/weconnect-result-gates-20261001`.
+
+
+### 02.10.2026 – Ausschreibungen: vollständiges Aktivitätenprotokoll
+
+Lokal geprüft und drei Laufzeitdateien im Projektordner zum Nutzerupload bereitgestellt; keine Migration und keine produktive Aktivierung durch Codex. Vorhandene Prozessnachweise einschließlich Erfassung, Uploads, Preisanfragen, Freigaben, Abgaben und Rücknahmen werden im bestehenden Protokoll vollständig zusammengeführt. Nachweise und genauer Umfang: `_manual/ausschreibungsworkflow.md`, Abschnitt „Vollständiges Aktivitätenprotokoll für Ausschreibungen“.
+
+Offene Arbeitsliste: (1) Nutzerupload und produktive lesende Abnahme des vollständigen Verlaufs nach normalem Neuladen; (2) genauer Serverdateiabgleich, derzeit FTPS-Datenkanal-Timeout; (3) ausdrückliche Entscheidung zur ausschließlich mobilen einspaltigen Protokolldarstellung. Der bestehende dreispaltige Mobilumbruch ist live und lokal schlecht lesbar; ohne Genehmigung bleibt das Layout unverändert. Abschlusskriterium: vorhandene Erfassung, Freigaben, Abgaben und Rücknahmen im Zielsystem sichtbar, mobile Entscheidung umgesetzt bzw. Bestand ausdrücklich bestätigt. Keine produktiven Teständerungen oder Nachrichten.
+
+
+### Angebote OP-002/OP-004 – Kontaktbenachrichtigungen, 02.10.2026
+
+**Lokal umgesetzt und im normalen Projektordner bereitgestellt:** Freigabeanforderungen an ausgewählte interne Kontakte ohne Benutzer-/Entscheidungsrechtefilter, mit vorhandenen Benachrichtigungseinstellungen und separater Prüfung tatsächlicher Entscheidungen. Konkrete Rundenbindung, ursprüngliche Kontaktadresse, Dublettenschutz und Wiederholschutz; alte Benutzer-Mailaufträge bleiben kompatibel. Workflow-/Release-Paketregression und erweiterte Schema-Prüfbasis 23/23 bestanden. Keine Oberflächen-/PDF-Layoutänderung.
+
+**Offen / Abschlusskriterium:** aktueller Serververgleich (FTPS-Timeout), Nutzerupload, gezielte kontaktbezogene Schemaerweiterung und lesende Nachprüfung; danach vollständige Bestandsparität einschließlich Mailvorlagen, Empfängern der erteilten Freigabe, Re-Anforderung und historischen Nachweisen. Neue Freigabeoberfläche/Pilot weiterhin nicht aktivieren. Keine Produktivdatenänderung oder Nachricht. Übergabe und Rückweg: `_database/staged/tenant-offer-contact-notifications/README.md`.
+
+
+### Angebote OP-002/OP-005 – Zustandsparität, 02.10.2026
+
+Dienst für erneute Freigabeanforderungen und Entscheidungen an den produktiv lesend bestätigten Bestand angeglichen; zusätzliche Status-/Versandsperren des vorbereiteten Mandantenwegs entfernt, bestehende Abschlussstatusbehandlung erhalten. Ein Runtimefile und fünf Tests/Fixtures im normalen Projektordner bereitgestellt. Je 60 Anforderungen/30 Entscheidungen im alten und neuen Dienst sowie vollständige Release-/PDF-/Versandregression bestanden. Alte PDFs, Versandnachweise und Kundenlinks erhalten. Keine neue Migration, kein Upload und keine Aktivierung. Vollständige Ansicht, historische Dokumentbindung und Mailvorlagenparität bleiben Abschlusskriterien. Details: `mandantenfaehigkeit/angebotsfreigabe-prueferauswahl-2026-10-02.md`, Abschnitt „Fortsetzung: bestehende Freigabezustände und erneute Anforderung“.

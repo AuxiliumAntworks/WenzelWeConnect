@@ -68,6 +68,7 @@
         }
         dirty = false;
     }, true);
+    document.addEventListener('tender-document-uploaded', () => { dirty = false; submitting = true; });
     window.addEventListener('beforeunload', event => {
         if (!dirty || submitting) return;
         event.preventDefault();

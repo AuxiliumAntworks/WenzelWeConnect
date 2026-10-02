@@ -238,8 +238,26 @@ final class UserAccountEditorService
         $roles = array_values(array_filter($roles, static fn(array $role): bool => strtolower((string)($role['code'] ?? '')) !== 'sysadmin'));
     }
 
+    $devicePolicyAvailable = isset($userColumns['device_authentication_required']);
+    $devicePolicyExpected = (int)UserDeviceAuthenticationPolicy::required($u);
+    $devicePolicySubmitted = false;
+    $devicePolicyValue = $devicePolicyExpected;
+
     $approvalPolicyAvailable=(new ApprovalRequirementService($pdo))->available();
     if (($server['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $devicePolicySubmitted = array_key_exists('device_authentication_required', $input);
+        if ($devicePolicySubmitted) {
+            if (!$devicePolicyAvailable) {
+                $formErrors[] = 'Die Geräte-Einstellung ist noch nicht eingerichtet. Bitte die Datenbankmigration ausführen.';
+            } elseif (!is_string($input['device_authentication_required']) || !in_array($input['device_authentication_required'], ['0', '1'], true)
+                || !is_string($input['device_authentication_expected'] ?? null) || !in_array($input['device_authentication_expected'], ['0', '1'], true)) {
+                $formErrors[] = 'Bitte die Geräte-Authentifizierung prüfen und das Formular neu öffnen.';
+            } else {
+                $devicePolicyValue = (int)$input['device_authentication_required'];
+                $devicePolicyExpected = (int)$input['device_authentication_expected'];
+                $u['device_authentication_required'] = $devicePolicyValue;
+            }
+        }
         $approvalValues=ApprovalRequirementService::input($input);
         $approvalExpected=$approvalValues?ApprovalRequirementService::expected($input):[];
         $username = trim((string)($input['username'] ?? ''));
@@ -319,6 +337,9 @@ final class UserAccountEditorService
         if (!$formErrors) {
             try {
                 $pdo->beginTransaction();
+                if ($devicePolicySubmitted) {
+                    UserDeviceAuthenticationPolicy::authorizeChange($pdo, (int)$actorId, $id, $devicePolicyExpected);
+                }
 
                 if ($id > 0) {
                     $sets = [];
@@ -339,6 +360,7 @@ final class UserAccountEditorService
                     $setValue('force_two_factor_setup', 0);
                     $setValue('force_password_change', 0);
                     $setValue('device_pairing_required', 1);
+                    if ($devicePolicySubmitted) { $setValue('device_authentication_required', $devicePolicyValue); }
                     $setValue('reply_to_email', \App\Services\MailAddressService::validOrEmpty((string)$u['reply_to_email']) ?: null);
                     $setValue('send_as_email', \App\Services\MailAddressService::validOrEmpty((string)$u['send_as_email']) ?: null);
                     $setValue('send_as_name', trim((string)$u['send_as_name']) ?: null);
@@ -371,6 +393,7 @@ final class UserAccountEditorService
                     $addValue('force_two_factor_setup', 0);
                     $addValue('two_factor_secret_encrypted', null);
                     $addValue('device_pairing_required', 1);
+                    if ($devicePolicySubmitted) { $addValue('device_authentication_required', $devicePolicyValue); }
                     $addValue('reply_to_email', \App\Services\MailAddressService::validOrEmpty((string)$u['reply_to_email']) ?: null);
                     $addValue('send_as_email', \App\Services\MailAddressService::validOrEmpty((string)$u['send_as_email']) ?: null);
                     $addValue('send_as_name', trim((string)$u['send_as_name']) ?: null);
@@ -430,6 +453,10 @@ final class UserAccountEditorService
                     );
                 }
                 Audit::log('user.saved', $actorId, 'user', (string)$id);
+                if ($devicePolicySubmitted && $devicePolicyValue !== $devicePolicyExpected) {
+                    Audit::log('user.device_authentication_changed', $actorId, 'user', (string)$id,
+                        ['before'=>$devicePolicyExpected, 'after'=>$devicePolicyValue]);
+                }
                 if ((int)($input['id'] ?? 0) <= 0) {
                     return ['redirect'=>'/system/users/edit?id='.$id.'&created=1'];
                 }

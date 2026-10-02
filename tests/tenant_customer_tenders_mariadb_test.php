@@ -12,7 +12,7 @@ spl_autoload_register(static function(string $class): void {
         if (is_file($file)) { require_once $file; }
     }
 });
-function e(mixed $value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+require_once dirname(__DIR__).'/app/Helpers/helpers.php';
 
 use App\Database\MigrationRunner;
 use App\Tenancy\AccessLevel;
@@ -107,5 +107,7 @@ try {
     require __DIR__.'/support/tenant_tender_workflow_cases.php';
     require __DIR__.'/support/tenant_tender_document_cases.php';
     require __DIR__.'/support/tenant_tender_portal_reminder_cases.php';
+    require __DIR__.'/support/tenant_tender_activity_cases.php';
+    require __DIR__.'/support/tenant_tender_submission_preference_cases.php';
     echo "Company tenders: verified migration, tenant/customer isolation, explicit read grants, overrides, info-level denial, revocation, secret exclusion and count/limit passed.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`');}

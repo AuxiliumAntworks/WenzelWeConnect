@@ -64,12 +64,12 @@ try {
     $pdo->exec("INSERT INTO tender_documents VALUES(1,1,'original','visible.txt',20,1,NOW()),(2,2,'original','FOREIGN DOCUMENT',20,1,NOW()),(3,1,'working','REMOVED DOCUMENT',20,1,NOW())");
     $pdo->exec("ALTER TABLE tender_documents ADD note TEXT NULL");
     $pdo->exec("CREATE TABLE tenant_tender_document_versions(document_id INT,previous_document_id INT)");
-    $pdo->exec("CREATE TABLE tenant_tender_document_removals(document_id INT)");
-    $pdo->exec("INSERT INTO tenant_tender_document_removals VALUES(3)");
+    $pdo->exec("CREATE TABLE tenant_tender_document_removals(document_id INT,tenant_id INT,tender_id INT,actor_id INT,occurred_at DATETIME(6))");
+    $pdo->exec("INSERT INTO tenant_tender_document_removals VALUES(3,$w,1,1,NOW(6))");
     $pdo->exec("CREATE TABLE tender_price_requests(id INT PRIMARY KEY,tender_id INT,request_type VARCHAR(40),reference_text TEXT,description TEXT,status_code VARCHAR(40),internal_due_at DATETIME,created_at DATETIME,created_by INT,assigned_user_id INT,assigned_contact_id INT,access_token TEXT)");
     $pdo->exec("INSERT INTO tender_price_requests VALUES(1,1,'price_request','Internal','Description','internal_open',NOW(),NOW(),1,1,NULL,'NEVER_TOKEN'),(2,1,'price_request','Historical','Description','accepted',NOW(),NOW(),1,NULL,1,'NEVER_LEGACY_TOKEN'),(3,2,'price_request','FOREIGN REQUEST','FOREIGN','open',NOW(),NOW(),1,1,NULL,'FOREIGN TOKEN')");
-    $pdo->exec("CREATE TABLE tenant_tender_request_writes(request_id INT,tender_id INT,tenant_id INT)");
-    $pdo->exec("INSERT INTO tenant_tender_request_writes VALUES(1,1,$w),(3,2,$g)");
+    $pdo->exec("CREATE TABLE tenant_tender_request_writes(request_id INT,tender_id INT,tenant_id INT,actor_id INT,occurred_at DATETIME(6))");
+    $pdo->exec("INSERT INTO tenant_tender_request_writes VALUES(1,1,$w,1,NOW(6)),(3,2,$g,1,NOW(6))");
     $pdo->exec("CREATE TABLE tender_price_request_messages(id INT PRIMARY KEY,request_id INT,sender_user_id INT,sender_name TEXT,message_text TEXT,is_result TINYINT,created_at DATETIME)");
     $pdo->exec("INSERT INTO tender_price_request_messages VALUES(1,1,1,'Visible sender','Visible reply',0,NOW()),(2,2,NULL,'Historical sender','Historical reply',1,NOW()),(3,3,1,'FOREIGN','FOREIGN MESSAGE',0,NOW())");
     $pdo->exec("CREATE TABLE tender_price_request_documents(request_id INT,document_id INT)");
@@ -97,7 +97,7 @@ try {
     repairAssert(count($result['documents'])===1&&$result['documents'][0]['original_name']==='visible.txt','Document tenant/removal isolation failed');
     repairAssert(count($result['requestDocuments'][1])===1&&count($result['messageAttachments'][1])===1&&count($result['messageAttachments'][2])===1,'Cross-parent attachment link accepted');
     repairAssert($result['counts']['requests']===2&&$result['counts']['open_requests']===1&&$result['counts']['messages']===2,'History/count restoration failed');
-    repairAssert($result['tenderNotes'][0]['document_name']==='visible.txt'&&count($result['reminderRules'])===1&&count($result['activity'])===1,'Notes/reminder/activity restoration failed');
+    repairAssert($result['tenderNotes'][0]['document_name']==='visible.txt'&&count($result['reminderRules'])===1&&count($result['activity'])===3,'Notes/reminder/activity restoration failed');
     repairAssert(!preg_match('/FOREIGN|NEVER_|SECRET METADATA/',json_encode($result)),'Foreign data, credentials, token or metadata leaked');
     $blocked=static function(callable $call):void{try{$call();}catch(DomainException){return;}throw new RuntimeException('Expected access denial');};
     $blocked(fn()=>$detail->page(1,$w,2));

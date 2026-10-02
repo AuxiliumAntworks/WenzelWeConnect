@@ -39,10 +39,11 @@ final class OfferReminderProcessor
         $fromEmail = OfferSettingStore::get($pdo, 'offer_mail_from_email','angebote@wenzel-logistics.com');
         $fromName = OfferSettingStore::get($pdo, 'offer_mail_from_name','Wenzel Logistics');
         $replyTo = OfferSettingStore::get($pdo, 'offer_mail_reply_to_email','');
-        $subjectTemplate = OfferSettingStore::get($pdo, 'offer_sales_reminder_subject', 'Reminder: Angebot {offer.number} nachfassen');
-        $bodyTemplate = OfferSettingStore::get($pdo, 'offer_sales_reminder_body', "Hallo {sales.name}\n\nbitte das Angebot {offer.number} für {customer.name} nachfassen.\n\nAngebot: {offer.url}\n\nFreundliche Grüße\nWenzel Kalkulation");
     
         foreach ($rows as $offer) {
+        $subjectTemplate = OfferSettingStore::get($pdo, 'offer_sales_reminder_subject', 'Reminder: Angebot {offer.number} nachfassen', TenantMailTemplateStore::forRecord($pdo, $offer));
+        $bodyTemplate = OfferSettingStore::get($pdo, 'offer_sales_reminder_body', "Hallo {sales.name}\n\nbitte das Angebot {offer.number} für {customer.name} nachfassen.\n\nAngebot: {offer.url}\n\nFreundliche Grüße\nWenzel Kalkulation", TenantMailTemplateStore::forRecord($pdo, $offer));
+
             $offerId = (int)($offer['id'] ?? 0);
             $sales = \App\Services\OfferReminderScheduleService::salesContact($pdo, $offerId);
             $to = trim((string)(($sales['email'] ?? '') ?: ($offer['sales_email'] ?? '')));
@@ -52,7 +53,7 @@ final class OfferReminderProcessor
                 if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Außendienst-E-Mail fehlt oder ist ungültig.'); }
                 if (!$sales) { $sales = ['name'=>'Außendienst','email'=>$to]; }
                 $subject = \App\Services\OfferReminderTemplateService::sales($subjectTemplate, $offer, [], $sales, $pdo, $server);
-                $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::sales($bodyTemplate, $offer, [], $sales, $pdo, $server), \App\Services\MailBadgeService::value('offer_sales_reminder_eyebrow'));
+                $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::sales($bodyTemplate, $offer, [], $sales, $pdo, $server), \App\Services\MailBadgeService::value('offer_sales_reminder_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo));
                 if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'offer_reminder')) { $result['disabled']=($result['disabled']??0)+1; continue; }
                 $ok = \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport);
                 if (!$ok) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
@@ -119,17 +120,18 @@ final class OfferReminderProcessor
         $fromEmail = OfferSettingStore::get($pdo, 'offer_mail_from_email','angebote@wenzel-logistics.com');
         $fromName = OfferSettingStore::get($pdo, 'offer_mail_from_name','Wenzel Logistics');
         $replyTo = OfferSettingStore::get($pdo, 'offer_mail_reply_to_email','');
-        $subjectTemplate = OfferSettingStore::get($pdo, 'offer_customer_reminder_subject', 'Erinnerung: Angebot {offer.number}');
-        $bodyTemplate = OfferSettingStore::get($pdo, 'offer_customer_reminder_body', "Sehr geehrte Damen und Herren,\n\nwir möchten Sie freundlich an unser Angebot {offer.number} erinnern.\n\nSie können das Angebot hier abrufen und bearbeiten: {offer.url}\n\nFür Rückfragen stehen wir gerne zur Verfügung.\n\nFreundliche Grüße\nWenzel Logistics");
     
         foreach ($rows as $offer) {
+        $subjectTemplate = OfferSettingStore::get($pdo, 'offer_customer_reminder_subject', 'Erinnerung: Angebot {offer.number}', TenantMailTemplateStore::forRecord($pdo, $offer));
+        $bodyTemplate = OfferSettingStore::get($pdo, 'offer_customer_reminder_body', "Sehr geehrte Damen und Herren,\n\nwir möchten Sie freundlich an unser Angebot {offer.number} erinnern.\n\nSie können das Angebot hier abrufen und bearbeiten: {offer.url}\n\nFür Rückfragen stehen wir gerne zur Verfügung.\n\nFreundliche Grüße\nWenzel Logistics", TenantMailTemplateStore::forRecord($pdo, $offer));
+
             $offerId = (int)($offer['id'] ?? 0);
             $to = trim((string)($offer['customer_email'] ?? ''));
             try {
                 if ($offerId <= 0) { throw new RuntimeException('Angebots-ID fehlt.'); }
                 if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Kunden-E-Mail fehlt oder ist ungültig.'); }
                 $subject = \App\Services\OfferReminderTemplateService::customer($pdo, $subjectTemplate, $offer, [], $server);
-                $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::customer($pdo, $bodyTemplate, $offer, [], $server), \App\Services\MailBadgeService::value('offer_customer_reminder_eyebrow'));
+                $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::customer($pdo, $bodyTemplate, $offer, [], $server), \App\Services\MailBadgeService::value('offer_customer_reminder_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo));
                 $ok = \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport);
                 if (!$ok) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
     

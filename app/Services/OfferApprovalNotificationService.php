@@ -38,8 +38,8 @@ final class OfferApprovalNotificationService
             $replyTo = \App\Services\MailSenderService::replyTo($user);
             // Wichtig: Absender und Empfänger dürfen gleich sein. Kein Self-Send-Block.
             $approvalUrl = \App\Services\OfferApprovalNotificationService::url($pdo, $offerId, $server);
-            $subjectTpl = OfferSettingStore::get($pdo, 'offer_approval_request_subject', 'Freigabe erforderlich: Angebot {offer.number}');
-            $bodyTpl = OfferSettingStore::get($pdo, 'offer_approval_request_body', "Hallo,\n\nfür das Angebot {offer.number} ist eine Freigabe erforderlich.\n\nKunde: {customer.name}\nAngebot: {offer.title}\n\nFreigabeseite: {approval.url}\n\nNachricht:\n{approval.note}\n\nFreundliche Grüße\n{user.name}");
+            $subjectTpl = OfferSettingStore::get($pdo, 'offer_approval_request_subject', 'Freigabe erforderlich: Angebot {offer.number}', TenantMailTemplateStore::forRecord($pdo, $offer));
+            $bodyTpl = OfferSettingStore::get($pdo, 'offer_approval_request_body', "Hallo,\n\nfür das Angebot {offer.number} ist eine Freigabe erforderlich.\n\nKunde: {customer.name}\nAngebot: {offer.title}\n\nFreigabeseite: {approval.url}\n\nNachricht:\n{approval.note}\n\nFreundliche Grüße\n{user.name}", TenantMailTemplateStore::forRecord($pdo, $offer));
             $map = [
                 '{approval.url}' => $approvalUrl,
                 '{approval.note}' => $note !== '' ? $note : '—',
@@ -48,7 +48,7 @@ final class OfferApprovalNotificationService
             ];
             $subject = strtr(\App\Services\OfferMailTemplateService::plain($subjectTpl, $offer, $user), $map);
             $htmlMap = array_map(static fn(string $value): string => nl2br(e($value)), $map);
-            $bodyHtml = \App\Services\MailBadgeService::withBadge(strtr(\App\Services\OfferMailTemplateService::html($bodyTpl, $offer, $user), $htmlMap), \App\Services\MailBadgeService::value('offer_approval_request_eyebrow'));
+            $bodyHtml = \App\Services\MailBadgeService::withBadge(strtr(\App\Services\OfferMailTemplateService::html($bodyTpl, $offer, $user), $htmlMap), \App\Services\MailBadgeService::value('offer_approval_request_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo));
             $ok = \App\Services\MailDeliveryService::text($to, $subject, $bodyHtml, $fromEmail, $fromName, $replyTo, '', '', true, transportAdapter: $transport);
             if (!$ok) { throw new RuntimeException('Mail konnte nicht an den Freigabeverantwortlichen übergeben werden.'); }
             if (DatabaseSchema::tableExists($pdo, 'offer_mail_log')) {
@@ -129,8 +129,8 @@ final class OfferApprovalNotificationService
             }
             $bcc = trim((string)OfferSettingStore::get($pdo, 'offer_mail_archive_bcc', ''));
             $approvalUrl = \App\Services\OfferApprovalNotificationService::url($pdo, $offerId, $server);
-            $subjectTpl = OfferSettingStore::get($pdo, 'offer_approval_granted_subject', 'Freigabe erteilt: Angebot {offer.number}');
-            $bodyTpl = OfferSettingStore::get($pdo, 'offer_approval_granted_body', "Hallo,\n\ndas Angebot {offer.number} wurde freigegeben und kann nun an den Kunden versendet werden.\n\nKunde: {customer.name}\nAngebot: {offer.title}\nFreigegeben von: {approval.approved_by.name}\n\nFreigabekommentar:\n{approval.note}\n\nAngebot und Freigabe öffnen:\n{approval.url}\n\nFreundliche Grüße\nWenzel WeConnect");
+            $subjectTpl = OfferSettingStore::get($pdo, 'offer_approval_granted_subject', 'Freigabe erteilt: Angebot {offer.number}', TenantMailTemplateStore::forRecord($pdo, $offer));
+            $bodyTpl = OfferSettingStore::get($pdo, 'offer_approval_granted_body', "Hallo,\n\ndas Angebot {offer.number} wurde freigegeben und kann nun an den Kunden versendet werden.\n\nKunde: {customer.name}\nAngebot: {offer.title}\nFreigegeben von: {approval.approved_by.name}\n\nFreigabekommentar:\n{approval.note}\n\nAngebot und Freigabe öffnen:\n{approval.url}\n\nFreundliche Grüße\nWenzel WeConnect", TenantMailTemplateStore::forRecord($pdo, $offer));
             $map = [
                 '{approval.url}' => $approvalUrl,
                 '{approval.note}' => $note !== '' ? $note : '—',
@@ -149,7 +149,7 @@ final class OfferApprovalNotificationService
                     ? nl2br(e((string)$value))
                     : e((string)$value);
             }
-            $bodyHtml = \App\Services\MailBadgeService::withBadge(strtr(\App\Services\OfferMailTemplateService::html($bodyTpl, $offer, $approver), $htmlMap), \App\Services\MailBadgeService::value('offer_approval_granted_eyebrow'));
+            $bodyHtml = \App\Services\MailBadgeService::withBadge(strtr(\App\Services\OfferMailTemplateService::html($bodyTpl, $offer, $approver), $htmlMap), \App\Services\MailBadgeService::value('offer_approval_granted_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo));
 
             if (!\App\Services\MailDeliveryService::text($to, $subject, $bodyHtml, $fromEmail, $fromName, $replyTo, $cc, $bcc, true, transportAdapter: $transport)) {
                 throw new RuntimeException('Freigabebenachrichtigung konnte nicht an den Mailserver übergeben werden.');

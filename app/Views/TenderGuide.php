@@ -29,7 +29,8 @@ final class TenderGuide
         $readable=!empty($detail['canDocuments']);
         $requestsAvailable=$readable&&\App\Tenancy\TenantTenderRequests::hasOriginalDocuments($detail['documents']??[]);
         $round=$workflow['round_status']??null;
-        $resolved=!$stopped&&in_array($round,['approved','prepared'],true);
+        $contentBlockers=$readable?($workflow['document_content']['blockers']??[]):[];
+        $resolved=!$stopped&&!$contentBlockers&&in_array($round,['approved','prepared'],true);
         $submitted=!empty($workflow['submitted']);
         $open=(int)($detail['counts']['open_requests']??0);
         $requests=(int)($detail['counts']['requests']??0);
@@ -41,7 +42,7 @@ final class TenderGuide
             4=>['title'=>'Bearbeitung','heading'=>'Bearbeitete Dokumente','status'=>$groups['working']?$groups['working'].' Dokument(e) · optional':'Optional','hint'=>'Zwischenstände sind optional. Für die Freigabeentscheidung werden Ergebnisdokumente in Schritt 5 benötigt.'],
             5=>['title'=>'Ergebnisse','heading'=>'Ergebnisdokumente','status'=>$groups['final']?$groups['final'].' Dokument(e)':'Ergebnisdokumente fehlen','hint'=>!$groups['final']?'Für Schritt 6 fehlt mindestens ein Ergebnisdokument.':($open?'Ergebnisdokumente vorhanden. Vor der Freigabe noch offene Preisanfragen in Schritt 3 klären.':'Ergebnisdokumente vorhanden. In Schritt 6 werden die Voraussetzungen geprüft und die Freigabe entschieden.')],
             6=>['title'=>'Freigabe','heading'=>'Freigabe der Ausschreibung','status'=>$approval,'hint'=>$resolved?'Die Freigabe ist geklärt. Abgabe und Versand stehen in Schritt 7.':($round==='pending'?'Die interne Freigabeentscheidung steht noch aus. Versand und Abgabe bleiben gesperrt.':(!$groups['final']?'Ergebnisdokumente in Schritt 5 fehlen. Danach Freigabe anfordern oder ausdrücklich „Keine Freigabe nötig“ bestätigen.':($open?'Offene Preisanfragen in Schritt 3 klären. Danach Freigabe anfordern oder ausdrücklich „Keine Freigabe nötig“ bestätigen.':'Für Schritt 7 fehlt eine Freigabe oder die ausdrückliche Bestätigung „Keine Freigabe nötig“.')))],
-            7=>['title'=>'Abgabe','heading'=>'Dokumente absenden oder im Portal hochladen','status'=>$submitted?'Abgabe dokumentiert':($resolved?'Abgabe ausstehend':'Freigabe fehlt'),'hint'=>$submitted?'Abgabe dokumentiert. Ergebnis, Korrekturen und Abschlussarchiv bleiben unten verfügbar.':($resolved?'Noch kein Abgabenachweis. Ein bestätigter E-Mail-Versand dokumentiert die Abgabe automatisch; bei Portalabgabe den tatsächlichen Nachweis erfassen.':'Zuerst die Freigabe in Schritt 6 klären. Eine Vorauswahl allein ist keine Bestätigung.')],
+            7=>['title'=>'Abgabe','heading'=>'Dokumente absenden oder im Portal hochladen','status'=>$submitted?'Abgabe dokumentiert':($resolved?'Abgabe ausstehend':'Freigabe fehlt'),'hint'=>$submitted?'Abgabe dokumentiert.':($resolved?'Noch kein Abgabenachweis. Ein bestätigter E-Mail-Versand dokumentiert die Abgabe automatisch; bei Portalabgabe den tatsächlichen Nachweis erfassen.':'Zuerst die Freigabe in Schritt 6 klären. Eine Vorauswahl allein ist keine Bestätigung.')],
         ];
         if(!$groups['final'])foreach([6,7] as $number){
             $steps[$number]['disabled']=true;
@@ -49,10 +50,18 @@ final class TenderGuide
             $steps[$number]['hint']='Bitte zuerst unter „5. Ergebnisse“ mindestens ein Ergebnisdokument hochladen.';
         }
         elseif(!$resolved)$steps[7]['disabled']=true;
+        if($contentBlockers){
+            $steps[5]['status']='Dateiinhalte prüfen';$steps[5]['hint']=implode(' ',$contentBlockers);
+            foreach([6,7] as $number){$steps[$number]['disabled']=true;$steps[$number]['status']='Dateiinhalte prüfen';$steps[$number]['hint']=implode(' ',$contentBlockers);}
+        }
         if(!$requestsAvailable)foreach(range(3,7) as $number){$steps[$number]['status']='Originaldokumente fehlen';$steps[$number]['hint']=\App\Tenancy\TenantTenderRequests::ORIGINALS_REQUIRED;$steps[$number]['disabled']=true;}
         if($stopped)foreach($steps as &$step){$step['status']='Teilnahme beendet';$step['hint']='Status: Nicht angeboten. Zur Wiederaufnahme in Schritt 1 den Status „Entwurf“ wählen und begründen. Bisherige Unterlagen und Nachweise bleiben erhalten; geschlossene Vorgänge werden nicht reaktiviert.';}unset($step);
         if(!$readable)foreach($steps as $number=>&$step)if($number>1){$step['status']='Kein Dokumentrecht';$step['hint']='Für diesen Bereich fehlt das Dokumentleserecht für diese Ausschreibung.';}unset($step);
-        return ['requestsAvailable'=>$requestsAvailable,'stopped'=>$stopped,'steps'=>$steps,'resolved'=>$resolved,'submitted'=>$submitted];
+        // Positive navigation colour reflects existing evidence only; it grants no access.
+        foreach([5=>$groups['final']>0,6=>$resolved,7=>$submitted] as $number=>$complete){
+            $steps[$number]['complete']=$complete&&$readable&&!$stopped&&!$contentBlockers&&empty($steps[$number]['disabled']);
+        }
+        return ['contentBlockers'=>$contentBlockers,'contentDuplicates'=>$readable?($workflow['document_content']['duplicates']??[]):[],'requestsAvailable'=>$requestsAvailable,'stopped'=>$stopped,'steps'=>$steps,'resolved'=>$resolved,'submitted'=>$submitted];
     }
     public static function returnUrl(string $url,array $query): string
     {

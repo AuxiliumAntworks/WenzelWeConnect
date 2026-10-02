@@ -54,3 +54,12 @@ $transport->fail=false;repairAssert($delivery->send(1,$w,$failedTender,$failedRo
 $pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'tenders.documents',0)");$blocked(fn()=>$delivery->history(1,$w,$deliveryTender),'Delivery history ignored revoked document access');$pdo->exec("DELETE FROM tenant_user_permission_overrides WHERE user_id=1 AND scope_code='tenders.documents'");
 echo "Tender mail delivery: approved ZIP, tenant sender/contact, durable attempt, automatic submission, replay, ambiguity block, explicit sent/failed reconciliation and fresh retry passed.\n";
 require __DIR__.'/tenant_tender_graph_delivery_cases.php';
+
+[$messageTender,$messageRound]=$createApprovedTender('message');
+$messageBody=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'<b>{tender.title}</b> / {contact.email} / {customer.name} / {documents.count}']]]],JSON_THROW_ON_ERROR);
+$before=count($transport->messages);
+repairAssert($delivery->send(1,$w,$messageTender,$messageRound,$approval->version(1,$w,$messageTender),bin2hex(random_bytes(16)),1,'{{tender.title}}',$messageBody)==='sent','Editor message failed');
+$message=$transport->messages[$before];
+repairAssert($message->html&&str_contains($message->body,'<b>Synthetic delivery message</b>')&&str_contains($message->body,'person@example.invalid')&&!str_contains($message->body,'"blocks"')&&!str_contains($message->body,'{contact.'),'Editor formatting/variables not delivered');
+repairAssert($message->subject==='Synthetic delivery message'&&$delivery->history(1,$w,$messageTender)[0]['subject']===$message->subject,'Resolved subject missing in history');
+echo "Tender submission editor delivery and resolved history passed.\n";

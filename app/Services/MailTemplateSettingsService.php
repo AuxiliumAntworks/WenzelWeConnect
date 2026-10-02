@@ -11,6 +11,12 @@ final class MailTemplateSettingsService
 {
     public static function save(PDO $pdo, array $input, ?int $actorId): void
     {
+        $pdo->beginTransaction();
+        try {
+        if(\App\Core\DatabaseSchema::tableExists($pdo,'mail_template_binding')){
+            $pdo->query('SELECT id FROM mail_template_binding WHERE id=1 FOR UPDATE')->fetchColumn();
+            if(TenantMailTemplateStore::active($pdo))throw new \App\Tenancy\PermissionConflict('Die Mailvorlagen wurden inzwischen auf Mandanten umgestellt. Bitte den aktuellen Stand in einem weiteren Tab öffnen; Ihre Eingaben bleiben hier sichtbar.');
+        }
         $fields = self::fields();
         foreach (['public_request_request_internal_to'=>'Anfragen', 'public_request_order_internal_to'=>'Bestellungen'] as $key=>$label) {
             try {
@@ -30,6 +36,27 @@ final class MailTemplateSettingsService
                 $save->execute(['key'=>$key,'value'=>trim($value),'type'=>$meta['type'] ?? (($meta['kind'] ?? '') === 'textarea' ? 'textarea' : 'text'),'label'=>$meta['label'],'description'=>$meta['description'] ?? 'Zentrale Mailvorlage.']);
             }
             Audit::log('offer.mail_templates.updated', $actorId, 'offer_settings', 'mail_templates');
+            $pdo->commit();
+        }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+    }
+
+    public static function validatedValues(array $input): array
+    {
+        $values=[];
+        foreach(self::fields() as $group)foreach($group['fields'] as $key=>$meta){
+            if(!is_string($input[$key]??null))throw new InvalidArgumentException('Unvollständige Mailvorlagen. Bitte alle Eingaben prüfen.');
+            $value=$input[$key];
+            if(strlen($value)>1000000)throw new InvalidArgumentException('Mailvorlage zu lang: '.$meta['label']);
+            if(($meta['kind']??'text')==='textarea')$value=MailEditorService::textareaValue($value);
+            elseif(str_contains($key,'subject')&&preg_match('/[\r\n\x00]/',$value))throw new InvalidArgumentException('Betreff darf keinen Zeilenumbruch enthalten.');
+            if($key==='user_invitation_mail_body')$value=UserInvitationTemplateService::templateSanitize($value);
+            if($key==='user_invitation_expires_days')$value=(string)max(1,min(30,(int)$value));
+            if($key==='public_request_customer_mail_logo_height')$value=(string)max(28,min(140,(int)$value));
+            if($key==='public_request_customer_mail_primary'&&!preg_match('/^#[0-9a-fA-F]{6}$/',$value))throw new InvalidArgumentException('Ungültige Akzentfarbe.');
+            if(in_array($key,['public_request_request_internal_to','public_request_order_internal_to'],true))PublicRequestSettingsService::validateRecipient($value);
+            $values[$key]=trim($value);
+        }
+        return $values;
     }
 
     public static function pageData(PDO $pdo, ?array $input = null): array
@@ -64,6 +91,7 @@ final class MailTemplateSettingsService
             ]],
             ['title'=>'Preisanfragen & Ausschreibungen','fields'=>[
                 'spot_price_request_mail_subject'=>$text('Tagespreis-Preisanfrage · Betreff','Tagespreis-Preisanfrage {price_request.type} · {offer.number} {price_request.number}'), 'spot_price_request_mail_body'=>$area('Tagespreis-Preisanfrage · Nachricht',"Hallo,\n\n{price_request.summary}\n\nPreisantwort: {price_request.url}\nAblehnen: {price_request.reject_url}"),
+                'tender_submission_mail_subject'=>$text('Ergebnisdokumente einreichen · Betreff','Ergebnisdokumente: {tender.title}'), 'tender_submission_mail_body'=>$area('Ergebnisdokumente einreichen · Nachricht',"{contact.salutation_formal},\n\nanbei erhalten Sie die Ergebnisdokumente zur Ausschreibung {tender.title} als ZIP-Datei.\n\nDie Dokumente stehen auch über diesen Kundenlink bereit:\n{download.url}\n\nDer Link ist gültig bis {download.expires_at}.\n\nFreundliche Grüße\n{user.name}"),
                 'tender_final_documents_mail_subject'=>$text('Ergebnisdokumente · Betreff',$tender['subject'] ?? ''), 'tender_final_documents_mail_body'=>$area('Ergebnisdokumente · Nachricht',$tender['body'] ?? ''),
             ]],
             ['title'=>'Externes Formular','id'=>'external-form-settings','fields'=>[

@@ -49,7 +49,7 @@ final class TenantTenderApproval
         $documents=new TenantTenderDocuments($this->pdo,$this->root);$row=$documents->authorize($actor,$tenant,$tender);
         unset($row['status_code'],$row['updated_at']);
         $manifest=[];
-        foreach($documents->listing($actor,$tenant,$tender) as $document)if($document['document_group']==='final'){
+        foreach($documents->listing($actor,$tenant,$tender) as $document)if($document['document_group']==='final'&&empty($document['successor_id'])){
             if(count($manifest)>=100)throw new DomainException('Zu viele finale Dokumente.');
             $manifest[]=$documents->attachmentSnapshot($actor,$tenant,$tender,(int)$document['id'])+['name'=>$document['original_name'],'version'=>(int)$document['version_no']];
         }
@@ -117,7 +117,7 @@ final class TenantTenderApproval
             if(!$round||(int)$round['id']!==$roundId||!in_array($round['status'],$reviewed?['approved']:['approved','prepared'],true)||(new TenantTenderReopen($this->pdo,$this->root))->record($tenant,$tender,$roundId)||(new TenantTenderParticipation($this->pdo))->record($tenant,$tender,$roundId)||!in_array($parent['status_code'],['approval','submitted','won','lost'],true))throw new DomainException('Dieser Dokumentstand ist nicht als aktuelles Ergebnispaket verfügbar.');
             $snapshot=$this->snapshot($actor,$tenant,$tender);
             if(!$this->matchesSnapshot($round['snapshot_hash'],$snapshot)||$round['document_manifest']!==json_encode($snapshot['manifest'],JSON_THROW_ON_ERROR))throw new PermissionConflict('Der freigegebene Stand wurde verändert. Kein Paketdownload möglich.');
-            $file=$documents->groupDownload($actor,$tenant,$tender,'final');
+            $file=$documents->groupDownload($actor,$tenant,$tender,'final',true);
             $file['name']='ausschreibung-'.$tender.($round['status']==='approved'?'-freigabe-':'-ergebnis-').$roundId.'.zip';
             if($ownsTransaction)$this->pdo->commit();return $file;
         }catch(\Throwable $error){if($ownsTransaction&&$this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
@@ -128,7 +128,9 @@ final class TenantTenderApproval
     {
         $row=(new TenantTenderDocuments($this->pdo,$this->root))->authorize($actor,$tenant,$tender);
         $round=$this->current($actor,$tenant,$tender);
-        return $round&&in_array($round['status'],['approved','prepared'],true)&&$row['status_code']==='approval'?(int)$round['id']:null;
+        if(!$round||!in_array($round['status'],['approved','prepared'],true)||$row['status_code']!=='approval')return null;
+        $check=(new TenantTenderDocuments($this->pdo,$this->root))->contentCheck($actor,$tenant,$tender);
+        return $check['blockers']?null:(int)$round['id'];
     }
 
     /** Submission never silently confirms that review is unnecessary. */
@@ -183,6 +185,7 @@ final class TenantTenderApproval
             $current=$this->current($actor,$tenant,$tender);
             if(!$current||(int)$current['id']!==$roundId||$current['status']!=='pending'||$round['status']!=='pending'||$own['status']!=='pending'||$parent['status_code']!=='approval')throw new DomainException('Diese Entscheidung ist nicht mehr offen.');
             if(!hash_equals($this->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Freigabestand geändert. Bitte neu laden.');
+            if($decision==='approved')(new TenantTenderDocuments($this->pdo,$this->root))->requireDistinctContents($actor,$tenant,$tender);
             if(!$this->matchesSnapshot($round['snapshot_hash'],$this->snapshot($actor,$tenant,$tender)))throw new PermissionConflict('Der geprüfte Inhalt wurde verändert. Keine Freigabe möglich.');
             $this->pdo->prepare('UPDATE tenant_tender_approval_decisions SET status=?,note=?,request_key=?,payload_hash=?,decided_at=NOW(6) WHERE approval_id=? AND user_id=?')->execute([$decision,$note,$key,$payload,$roundId,$actor]);
             $s=$this->pdo->prepare("SELECT COUNT(*) FROM tenant_tender_approval_decisions WHERE approval_id=? AND status='pending'");$s->execute([$roundId]);$pending=(int)$s->fetchColumn();

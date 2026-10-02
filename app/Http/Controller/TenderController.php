@@ -291,8 +291,8 @@ final class TenderController extends AbstractController
             'documents'=>$documents,
             'customerRecipients'=>\App\Services\TenderMailService::customerMailRecipients($pdo, $tender),
             'internalRecipients'=>\App\Services\TenderMailService::finalDocumentsInternalRecipients($pdo, $tender),
-            'subjectDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'tender_final_documents_mail_subject', $defaults['subject']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
-            'bodyDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'tender_final_documents_mail_body', $defaults['body']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
+            'subjectDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'tender_final_documents_mail_subject', $defaults['subject'], \App\Services\TenantMailTemplateStore::forRecord($pdo,$tender)), $tender, $user, $downloadPageLink, $expiresAt, $documents),
+            'bodyDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'tender_final_documents_mail_body', $defaults['body'], \App\Services\TenantMailTemplateStore::forRecord($pdo,$tender)), $tender, $user, $downloadPageLink, $expiresAt, $documents),
             'expiresAt'=>$expiresAt,
         ]);
     }
@@ -340,6 +340,11 @@ final class TenderController extends AbstractController
         $id = (int)($_POST['tender_id'] ?? 0);
         \App\Services\TenderRepository::full($pdo, $id);
         $result = \App\Services\TenderDocumentService::storeDocuments($pdo, $id, (string)($_POST['document_group'] ?? 'original'), $_FILES['tender_files'] ?? null, trim((string)($_POST['note'] ?? '')));
+        if($result['errors']){
+            http_response_code(422);
+            echo $this->render('tenders/unavailable', ['title'=>'Dokumente hochladen', 'message'=>(int)$result['count'].' Dokument(e) hochgeladen. '.implode(' ', $result['errors'])]);
+            exit;
+        }
         $this->redirect('/system/tenders/show?id='.$id.'&documents_uploaded='.(int)$result['count'].'#tender-documents');
     }
 

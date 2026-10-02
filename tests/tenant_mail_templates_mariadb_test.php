@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+spl_autoload_register(static function(string $class):void{if(str_starts_with($class,'App\\'))require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php';});
+require dirname(__DIR__).'/app/Helpers/helpers.php';
+use App\Services\{TenantMailTemplateStore as Store,TenantMailTemplateAdministration as Admin,TenantMailTemplateActivation as Activation,SettingsReader,OfferSettingStore};
+use App\Database\MigrationRunner;
+function check(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
+function rejected(callable $action,string $class):void{try{$action();}catch(Throwable $e){check($e instanceof $class,'Wrong failure: '.$e->getMessage());return;}throw new RuntimeException('Expected rejection: '.$class);}
+$uid=posix_geteuid();$runtime='/private/tmp/weconnect-mariadb-'.$uid;
+check(!is_link($runtime)&&fileowner($runtime)===$uid&&trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Synthetic instance marker');
+$pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid($uid)['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+$server=$pdo->query('SELECT @@datadir path,@@skip_networking isolated,@@event_scheduler events')->fetch();check(realpath($server['path'])===realpath($runtime.'/data')&&(int)$server['isolated']===1&&$server['events']==='OFF','Wrong server');
+$db='weconnect_mail_templates_test_'.bin2hex(random_bytes(6));$pdo->exec('CREATE DATABASE `'.$db.'`');
+try{
+$pdo->exec('USE `'.$db.'`');
+foreach([
+"CREATE TABLE users(id INT PRIMARY KEY,status VARCHAR(20))",
+"CREATE TABLE roles(id INT PRIMARY KEY,code VARCHAR(50),name VARCHAR(50))",
+"CREATE TABLE user_roles(user_id INT,role_id INT)",
+"CREATE TABLE permissions(id INT PRIMARY KEY,code VARCHAR(80))",
+"CREATE TABLE role_permissions(role_id INT,permission_id INT)",
+"CREATE TABLE app_tenants(id BIGINT UNSIGNED PRIMARY KEY,code VARCHAR(30),name VARCHAR(100),access_enabled TINYINT)",
+"CREATE TABLE user_tenant_memberships(user_id INT,tenant_id BIGINT UNSIGNED,status VARCHAR(20))",
+"CREATE TABLE tenant_operation_primary(id INT PRIMARY KEY,tenant_id BIGINT UNSIGNED)",
+"CREATE TABLE offer_settings(setting_key VARCHAR(190) PRIMARY KEY,setting_value LONGTEXT,is_active TINYINT)",
+"INSERT INTO users VALUES(1,'active'),(2,'active'),(3,'locked'),(4,'active')",
+"INSERT INTO roles VALUES(1,'sysadmin','Sysadmin'),(2,'editor','Editor'),(3,'superadmin','Superadmin')",
+"INSERT INTO user_roles VALUES(1,1),(2,2),(3,1),(4,3)",
+"INSERT INTO permissions VALUES(1,'settings.mail')",
+"INSERT INTO role_permissions VALUES(2,1)",
+"INSERT INTO app_tenants VALUES(11,'wenzel','Wenzel',1),(22,'other','Other tenant',1),(33,'setup','Setup tenant',0)",
+"INSERT INTO tenant_operation_primary VALUES(1,11)",
+"INSERT INTO user_tenant_memberships VALUES(2,22,'active'),(4,22,'active')",
+] as $sql)$pdo->exec($sql);
+for($pass=0;$pass<2;$pass++)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/373_tenant_mail_templates.sql')) as $sql)$pdo->exec($sql);
+$json='{"blocks":[{"type":"paragraph","data":{"text":"Wenzel custom {tender.title} &amp; {{user.name}}"}}]}';
+$s=$pdo->prepare('INSERT INTO offer_settings VALUES(?,?,1)');$s->execute(['tender_final_documents_mail_body',$json]);$s->execute(['offer_mail_default_subject','Only Wenzel {offer.number}']);
+check(SettingsReader::offer($pdo,'offer_mail_default_subject','before')==='Only Wenzel {offer.number}','Legacy compatibility');
+$activation=new Activation($pdo);rejected(fn()=>$activation->activate(3),DomainException::class);$activation->activate(1);
+check(Store::set($pdo,11)['values']['tender_final_documents_mail_body']===$json,'Exact custom editor payload import');
+check(!$activation->activate(1)['changed'],'Repeat activation must not overwrite');
+check(SettingsReader::offer($pdo,'offer_mail_default_subject','fallback')==='Only Wenzel {offer.number}','Legacy owner binding');
+check(SettingsReader::offer($pdo,'offer_mail_default_subject','fallback',22)==='Ihr Angebot {offer.number}','No tenant leakage through warm global cache');
+check(OfferSettingStore::get($pdo,'offer_mail_default_subject','fallback',22)==='Ihr Angebot {offer.number}','Both readers tenant scoped');
+check(SettingsReader::offer($pdo,'offer_mail_internal_body','legacy fallback',11)==='legacy fallback','Existing absent-key fallback');
+$_SESSION['tenant_workspace']=['tenant'=>22];check(Store::read($pdo,'offer_mail_default_subject')==='Only Wenzel {offer.number}','Background job never uses session');
+Store::within($pdo,22,function()use($pdo){check(Store::read($pdo,'offer_mail_default_subject')==='Ihr Angebot {offer.number}','Explicit invitation context');rejected(fn()=>Store::within($pdo,11,static function(){throw new DomainException('test');}),DomainException::class);check(Store::tenant($pdo)===22,'Nested context restored after exception');});
+check(Store::tenant($pdo)===11,'Worker context restored after callback');
+$admin=new Admin($pdo);check(count($admin->contexts(1))===4,'Sysadmin all tenants plus base, no memberships');check(count($admin->contexts(2))===1,'Member limited to own tenant');$admin->authorize(1,33);$admin->authorize(4,22);rejected(fn()=>$admin->authorize(4,11),DomainException::class);rejected(fn()=>$admin->authorize(2,11),DomainException::class);rejected(fn()=>$admin->authorize(3,11),DomainException::class);
+$input=[];foreach(Store::catalog() as $key=>$meta){$input[$key]=Store::default($key);$input['sources'][$key]='base';}
+$input['sources']['offer_mail_default_subject']='own';$input['offer_mail_default_subject']='Own tenant';$admin->save(2,22,0,1,$input);
+check(Store::read($pdo,'offer_mail_default_subject','',22)==='Own tenant','Save and reload own values');check(Store::read($pdo,'offer_mail_default_subject','',11)==='Only Wenzel {offer.number}','Other tenant unchanged');
+rejected(fn()=>$admin->save(2,22,0,1,$input),App\Tenancy\PermissionConflict::class);
+$base=$input;unset($base['sources']);$base['offer_mail_default_subject']='New neutral';$admin->save(1,0,1,1,$base);
+check(Store::read($pdo,'offer_mail_default_subject','',22)==='Own tenant','Own value remains after base change');
+rejected(fn()=>$admin->save(2,22,1,1,$input),App\Tenancy\PermissionConflict::class);
+$input['sources']['offer_mail_default_subject']='base';$admin->save(2,22,1,2,$input);check(Store::read($pdo,'offer_mail_default_subject','',22)==='New neutral','Inheritance restored');
+$pdo->exec("UPDATE users SET status='locked' WHERE id=2");rejected(fn()=>$admin->save(2,22,2,2,$input),DomainException::class);$pdo->exec("UPDATE users SET status='active' WHERE id=2");
+$pdo->exec('DELETE FROM user_roles WHERE user_id=1');rejected(fn()=>$admin->save(1,0,2,2,$base),DomainException::class);
+check(Store::set($pdo,22)['revision']===2,'Denied writes cannot modify revision');
+check($pdo->query("SELECT setting_value FROM offer_settings WHERE setting_key='tender_final_documents_mail_body'")->fetchColumn()===$json,'Original global evidence untouched');
+$defaults=Store::submissionDefaults($pdo,22,['title'=>'Tender & long name']);check($defaults['subject']==='Ergebnisdokumente: Tender & long name','Submission prefill');check(!str_contains($defaults['body'],'download.url'),'Attachment template separate from download template');
+echo "Tenant mail template migration, isolation, inheritance, concurrency, live authorization and prefill tests passed.\n";
+}finally{$pdo->exec('DROP DATABASE `'.$db.'`');}
