@@ -142,7 +142,7 @@ function editorjs_clean_inline_html(string $raw): string
         return e($raw);
     }
 
-    $allowedTags = ['b', 'i', 'strong', 'em', 'u', 'br'];
+    $allowedTags = ['b', 'i', 'strong', 'em', 'u', 'br', 'small'];
     $sanitizeNode = static function (DOMNode $node) use (&$sanitizeNode, $allowedTags): void {
         foreach (iterator_to_array($node->childNodes) as $child) {
             if ($child instanceof DOMComment) {
@@ -250,7 +250,7 @@ function editorjs_has_visible_content(?string $value): bool
     return false;
 }
 
-function editorjs_list_item_text(mixed $item): string
+function editorjs_list_item_text(mixed $item, bool $preserveSmall = false): string
 {
     if (is_array($item)) {
         $content = '';
@@ -261,9 +261,15 @@ function editorjs_list_item_text(mixed $item): string
         } elseif (isset($item['data']['text'])) {
             $content = (string)$item['data']['text'];
         }
-        return editorjs_clean_text($content);
+    } else {
+        $content = (string)$item;
     }
-    return editorjs_clean_text((string)$item);
+    if ($preserveSmall && preg_match('/<small(?:\\s|>)/i', $content)) {
+        // Keep the new size mark; all pre-existing list formatting rules remain.
+        $clean = editorjs_clean_inline_html(strip_tags($content, '<small>'));
+        return trim(preg_replace('/\\s+/u', ' ', $clean) ?? $clean);
+    }
+    return editorjs_clean_text($content);
 }
 
 
@@ -388,7 +394,7 @@ function editorjs_html(?string $value, array $options = []): string
         if ($tag === 'ol') {
             $out = '<ol>';
             foreach ($items as $item) {
-                $txt = editorjs_list_item_text($item);
+                $txt = editorjs_list_item_text($item, true);
                 if ($txt === '' && (!is_array($item) || empty($item['items']))) {
                     continue;
                 }
@@ -406,7 +412,7 @@ function editorjs_html(?string $value, array $options = []): string
         // sowohl im Admin/HTML als auch in mPDF zuverlässig statt des Standard-Bullets erscheint.
         $out = '<table class="w-icon-list" style="width:100%;border-collapse:collapse;margin:2.5mm 0 3mm 0;'.$unorderedListFontStyle.'">';
         foreach ($items as $item) {
-            $txt = editorjs_list_item_text($item);
+            $txt = editorjs_list_item_text($item, true);
             if ($txt === '' && (!is_array($item) || empty($item['items']))) {
                 continue;
             }

@@ -60,7 +60,11 @@ final class WeMailComposeService
                     $snapshot['attachments'] = array_merge($snapshot['attachments'] ?? [], $page['value'] ?? []);
                     $next = $page['@odata.nextLink'] ?? null;
                 }
-                (new MailLogService())->sendGraph($snapshot, (string)$mailbox['mailbox_address'], static function () use ($draftUrl, $access, &$sendAttempted): bool {
+                (new MailLogService())->sendGraph($snapshot, (string)$mailbox['mailbox_address'], static function (?array $prepared = null) use ($draftUrl, $access, $snapshot, &$sendAttempted): bool {
+                    $prepared ??= $snapshot;
+                    if ($prepared['body'] !== $snapshot['body']) {
+                        GraphClient::request('PATCH', $draftUrl, $access, ['body'=>$prepared['body']]);
+                    }
                     $sendAttempted = true;
                     GraphClient::request('POST', $draftUrl.'/send', $access);
                     return true;

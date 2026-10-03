@@ -37,9 +37,9 @@ final class TenantOfferApprovalTransitionInventory
                 'approved'=>0,
                 'requested'=>0,
                 'already_bound_current'=>0,
-                'historical_approved_evidence_reapproval_required'=>0,
-                'approved_without_approved_archive_reapproval_required'=>0,
-                'historical_request_reapproval_required'=>0,
+                'historical_approved_archive_unbound'=>0,
+                'historical_approved_without_archive'=>0,
+                'historical_request_unbound'=>0,
                 'archive_integrity_review_required'=>0,
                 'binding_review_required'=>0,
             ];
@@ -52,12 +52,13 @@ final class TenantOfferApprovalTransitionInventory
             }
 
             return [
+                'report_version'=>2,
                 'mode'=>'read_only',
                 'tenant_filter'=>$tenantId,
                 'counts'=>$counts,
-                'requires_new_approval_round'=>$counts['historical_approved_evidence_reapproval_required']
-                    +$counts['approved_without_approved_archive_reapproval_required']
-                    +$counts['historical_request_reapproval_required'],
+                'requires_compatible_transition'=>$counts['historical_approved_archive_unbound']
+                    +$counts['historical_approved_without_archive']
+                    +$counts['historical_request_unbound'],
                 'requires_manual_review'=>$counts['archive_integrity_review_required']+$counts['binding_review_required'],
                 'cases'=>$cases,
             ];
@@ -106,14 +107,14 @@ final class TenantOfferApprovalTransitionInventory
             $classification = 'archive_integrity_review_required';
             $reason = 'Mindestens ein historisches Freigabe-/Anforderungsarchiv stimmt nicht mit seinem gespeicherten Nachweis überein.';
         } elseif ($offer['approval_status'] === 'requested') {
-            $classification = 'historical_request_reapproval_required';
-            $reason = 'Die historische Anforderung besitzt keine neue Inhaltsbindung; Freigabe neu anfordern.';
+            $classification = 'historical_request_unbound';
+            $reason = 'Die historische Anforderung besitzt keine neue Inhaltsbindung. Bestehende Prüfer und Entscheidungen erhalten; kompatiblen Übergang vorbereiten.';
         } elseif ($approved !== []) {
-            $classification = 'historical_approved_evidence_reapproval_required';
-            $reason = 'Historische Freigabearchive bleiben als Nachweis erhalten; vor neuem Versand ist eine neue Freigaberunde nötig.';
+            $classification = 'historical_approved_archive_unbound';
+            $reason = 'Ein intaktes historisches Freigabearchiv ist vorhanden. Es belegt ohne neue Inhaltsbindung nicht die Gleichheit mit dem heutigen Angebotsinhalt. Freigabe erhalten; kompatiblen Übergang vorbereiten.';
         } else {
-            $classification = 'approved_without_approved_archive_reapproval_required';
-            $reason = 'Der historische Status ist freigegeben, aber ein Freigabearchiv und die neue Inhaltsbindung fehlen.';
+            $classification = 'historical_approved_without_archive';
+            $reason = 'Der historische Status ist freigegeben, aber ein Freigabearchiv und die neue Inhaltsbindung fehlen. Die fehlenden technischen Nachweise heben die bestehende Freigabe nicht auf; kompatiblen Übergang vorbereiten.';
         }
 
         return [
@@ -131,13 +132,14 @@ final class TenantOfferApprovalTransitionInventory
             ],
             'binding'=>[
                 'state'=>$bindingState,
+                'current_content_verified'=>$bindingState === 'current',
                 'document_id'=>$binding === null ? null : (int)$binding['document_id'],
                 'created_at'=>$binding['created_at'] ?? null,
             ],
             'classification'=>$classification,
             'next_action'=>$classification === 'already_bound_current'
                 ? 'none'
-                : (in_array($classification,['archive_integrity_review_required','binding_review_required'],true) ? 'manual_review' : 'request_new_approval'),
+                : (in_array($classification,['archive_integrity_review_required','binding_review_required'],true) ? 'manual_review' : 'prepare_compatible_transition'),
             'reason'=>$reason,
         ];
     }

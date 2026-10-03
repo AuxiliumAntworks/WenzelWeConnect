@@ -17,7 +17,11 @@ final class MailTemplateSettingsService
             $pdo->query('SELECT id FROM mail_template_binding WHERE id=1 FOR UPDATE')->fetchColumn();
             if(TenantMailTemplateStore::active($pdo))throw new \App\Tenancy\PermissionConflict('Die Mailvorlagen wurden inzwischen auf Mandanten umgestellt. Bitte den aktuellen Stand in einem weiteren Tab öffnen; Ihre Eingaben bleiben hier sichtbar.');
         }
+        if (array_intersect_key($input, TenderPackageTemplateService::settingsGroup()['fields']) || array_filter(array_keys($input), MailFooterService::isSelection(...))) {
+            TenderPackageTemplateService::authorizeLegacyWrite($pdo, $actorId);
+        }
         $fields = self::fields();
+        (new MailFooterCatalog($pdo))->validateSelections($input);
         foreach (['public_request_request_internal_to'=>'Anfragen', 'public_request_order_internal_to'=>'Bestellungen'] as $key=>$label) {
             try {
                 PublicRequestSettingsService::validateRecipient($input[$key] ?? '');
@@ -27,8 +31,11 @@ final class MailTemplateSettingsService
         }
                     $save = $pdo->prepare('INSERT INTO offer_settings (setting_key,setting_value,setting_type,label,description,is_active,created_at,updated_at) VALUES (:key,:value,:type,:label,:description,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value),setting_type=VALUES(setting_type),label=VALUES(label),description=VALUES(description),is_active=1,updated_at=NOW()');
             foreach ($fields as $group) foreach ($group['fields'] as $key=>$meta) {
+                if (MailFooterService::isSelection($key) && !array_key_exists($key, $input)) continue;
+                if (str_starts_with($key, 'tender_package_') && !array_key_exists($key, $input)) continue;
                 $value = (string)($input[$key] ?? $meta['default']);
-                if (($meta['kind'] ?? 'text') === 'textarea') { $value = \App\Services\MailEditorService::textareaValue($value); }
+                if (($meta['kind'] ?? 'text') === 'textarea') { $value = \App\Services\MailEditorService::textareaValue($value);
+                    if (in_array($key, ['tender_package_body','tender_package_notice'], true) && $value === '') $value = '{"blocks":[]}'; }
                 if ($key === 'user_invitation_mail_body') { $value = \App\Services\UserInvitationTemplateService::templateSanitize($value); }
                 if ($key === 'user_invitation_expires_days') { $value = (string)max(1,min(30,(int)$value)); }
                 if ($key === 'public_request_customer_mail_logo_height') { $value = (string)max(28,min(140,(int)$value)); }
@@ -44,10 +51,14 @@ final class MailTemplateSettingsService
     {
         $values=[];
         foreach(self::fields() as $group)foreach($group['fields'] as $key=>$meta){
+            if(MailFooterService::isSelection($key)&&!array_key_exists($key,$input))continue;
             if(!is_string($input[$key]??null))throw new InvalidArgumentException('Unvollständige Mailvorlagen. Bitte alle Eingaben prüfen.');
             $value=$input[$key];
             if(strlen($value)>1000000)throw new InvalidArgumentException('Mailvorlage zu lang: '.$meta['label']);
-            if(($meta['kind']??'text')==='textarea')$value=MailEditorService::textareaValue($value);
+            if(($meta['kind']??'text')==='textarea'){
+                $value=MailEditorService::textareaValue($value);
+                if(in_array($key,['tender_package_body','tender_package_notice'],true)&&$value==='')$value='{"blocks":[]}';
+            }
             elseif(str_contains($key,'subject')&&preg_match('/[\r\n\x00]/',$value))throw new InvalidArgumentException('Betreff darf keinen Zeilenumbruch enthalten.');
             if($key==='user_invitation_mail_body')$value=UserInvitationTemplateService::templateSanitize($value);
             if($key==='user_invitation_expires_days')$value=(string)max(1,min(30,(int)$value));
@@ -76,7 +87,7 @@ final class MailTemplateSettingsService
         $tender=\App\Services\TenderMailService::finalDocumentsMailDefaults();
         $text=fn(string $label,string $default='',string $description=''):array=>compact('label','default','description')+['kind'=>'text'];
         $area=fn(string $label,string $default='',string $description=''):array=>compact('label','default','description')+['kind'=>'textarea'];
-        return [
+        return MailFooterService::fields([
             ['title'=>'Angebote','fields'=>[
                 'offer_mail_default_subject'=>$text('PDF-Mail · Betreff','Ihr Angebot {offer.number}'), 'offer_mail_default_body'=>$area('PDF-Mail · Nachricht',"Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unser Angebot {offer.number} als PDF.\n\nFreundliche Grüße\n{user.name}"),
                 'offer_mail_link_subject'=>$text('Link-Mail · Betreff','Ihr Angebot {offer.number}'), 'offer_mail_link_body'=>$area('Link-Mail · Nachricht',"{{customer_salutation_formal}},\n\nIhr Angebot {offer.number} finden Sie unter {offer.portal_url}.\n\nFreundliche Grüße\n{user.name}"),
@@ -94,6 +105,7 @@ final class MailTemplateSettingsService
                 'tender_submission_mail_subject'=>$text('Ergebnisdokumente einreichen · Betreff','Ergebnisdokumente: {tender.title}'), 'tender_submission_mail_body'=>$area('Ergebnisdokumente einreichen · Nachricht',"{contact.salutation_formal},\n\nanbei erhalten Sie die Ergebnisdokumente zur Ausschreibung {tender.title} als ZIP-Datei.\n\nDie Dokumente stehen auch über diesen Kundenlink bereit:\n{download.url}\n\nDer Link ist gültig bis {download.expires_at}.\n\nFreundliche Grüße\n{user.name}"),
                 'tender_final_documents_mail_subject'=>$text('Ergebnisdokumente · Betreff',$tender['subject'] ?? ''), 'tender_final_documents_mail_body'=>$area('Ergebnisdokumente · Nachricht',$tender['body'] ?? ''),
             ]],
+            TenderPackageTemplateService::settingsGroup(),
             ['title'=>'Externes Formular','id'=>'external-form-settings','fields'=>[
                 'public_request_request_internal_to'=>$text('Empfänger-Adresse für Anfragen','','Neue Anfragen werden an diese Adresse gesendet. Leer: bisherige gemeinsame Empfänger-Adresse, danach fixe Reply-To-Adresse bzw. technische Absenderadresse.')+['type'=>'email'],
                 'public_request_order_internal_to'=>$text('Empfänger-Adresse für Bestellungen','','Neue Bestellungen werden an diese Adresse gesendet. Leer: bisherige gemeinsame Empfänger-Adresse, danach fixe Reply-To-Adresse bzw. technische Absenderadresse.')+['type'=>'email'], 'public_request_internal_subject'=>$text('Interner Betreff','Neue {request.kind}: {customer.name}'), 'public_request_customer_subject'=>$text('Kundenbestätigung · Betreff','Ihre {request.kind} bei Wenzel Logistics – {request.token}'), 'public_request_customer_body'=>$area('Kundenbestätigung · Nachricht','Vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten.'),
@@ -106,6 +118,6 @@ final class MailTemplateSettingsService
                 'offer_approval_granted_subject'=>$text('Freigabe erteilt · Betreff','Freigabe erteilt: Angebot {offer.number}'), 'offer_approval_granted_body'=>$area('Freigabe erteilt · Nachricht',"Das Angebot {offer.number} wurde freigegeben.\n{approval.url}"),
                 'system_mail_template_eyebrow'=>$text('Allgemeine Kopfzeile','WENZEL WeConnect'),
             ] + array_map(fn($meta)=>$text((string)$meta['label'],(string)$meta['default']), \App\Services\MailBadgeService::settings())],
-        ];
+        ]);
     }
 }

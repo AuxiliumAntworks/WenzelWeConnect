@@ -25,6 +25,7 @@ const {chromium} = require('playwright');
             assert.equal(await page.getByRole('button',{name:'Vorlagen speichern'}).count(),2);
             assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
             await page.screenshot({path:'/private/tmp/mail-templates-'+width+'.png'});
+            await page.getByRole('tab',{name:'Benutzer & Leads',exact:true}).click();
             await page.getByRole('heading',{name:'Benutzer & Leads',exact:true}).scrollIntoViewIfNeeded();
             await page.screenshot({path:'/private/tmp/mail-templates-fields-'+width+'.png'});
         }

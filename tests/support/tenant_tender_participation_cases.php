@@ -109,13 +109,13 @@ $blocked(fn()=>$publicLinks->publicAccess($legacyLink['id'],$legacyLink['token']
 [$flightTender,$flightRound]=$createApprovedTender('stop-during-send');
 $flightTransport=new class($stop,$flightTender) implements App\Services\MailTransport {public function __construct(private $stop,private int $id){}public function send(App\Services\MailMessage $m):bool{($this->stop)($this->id);return true;}};
 $flightDelivery=new App\Tenancy\TenantTenderDelivery($pdo,$root,$flightTransport);
-repairAssert($flightDelivery->send(1,$w,$flightTender,$flightRound,$approval->version(1,$w,$flightTender),bin2hex(random_bytes(16)),1,'Synthetic in-flight stop','Synthetic message')==='sent','Late receipt lost');
+repairAssert($flightDelivery->send(1,$w,$flightTender,$flightRound,$approval->version(1,$w,$flightTender),bin2hex(random_bytes(16)),1,'Synthetic in-flight stop','Synthetic message {download.url}')==='sent','Late receipt lost');
 repairAssert($service->find(1,$w,$flightTender)['status_code']==='not_offered'&&count($participation->evidence(1,$w,$flightTender,$root)['submissions'])===1,'Late send reopened participation or lost evidence');
 $resume($flightTender);
 [$uncertainTender,$uncertainRound]=$createApprovedTender('uncertain-stop');
 $uncertainTransport=new class implements App\Services\MailTransport {public function send(App\Services\MailMessage $m):bool{return false;}};
 $uncertainDelivery=new App\Tenancy\TenantTenderDelivery($pdo,$root,$uncertainTransport);
-$uncertainDelivery->send(1,$w,$uncertainTender,$uncertainRound,$approval->version(1,$w,$uncertainTender),bin2hex(random_bytes(16)),1,'Synthetic uncertain','Synthetic message');
+$uncertainDelivery->send(1,$w,$uncertainTender,$uncertainRound,$approval->version(1,$w,$uncertainTender),bin2hex(random_bytes(16)),1,'Synthetic uncertain','Synthetic message {download.url}');
 $stop($uncertainTender);$blocked(fn()=>$resume($uncertainTender),'Uncertain send allowed new participation');
 $deliveryId=(int)$uncertainDelivery->history(1,$w,$uncertainTender)[0]['id'];
 repairAssert($uncertainDelivery->reconcile(1,$w,$uncertainTender,$deliveryId,'confirmed_sent','Synthetic external evidence',bin2hex(random_bytes(16)))==='sent','Stopped send could not be clarified');

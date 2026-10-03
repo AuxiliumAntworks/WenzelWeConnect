@@ -75,12 +75,12 @@ final class NewsletterService
         ];
     }
 
-    public static function infoMailFrameHtml(string $contentHtml, string $preview = '', ?int $mailWidth = null): string
+    public static function infoMailFrameHtml(string $contentHtml, string $preview = '', ?int $mailWidth = null, string $footerHtml = ''): string
     {
         $mailWidth ??= (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'newsletter_mail_width', '640');
         $mailWidth = max(480, min(800, $mailWidth));
 
-        return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 8px!important}.wc-newsletter-column:last-child{padding-bottom:0!important}}</style></head><body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background:#fff"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="'.$mailWidth.'" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:'.$mailWidth.'px;background:#fff"><tr><td style="padding:8px 0;font-family:Arial,sans-serif;font-size:16px;line-height:1.65;color:#252a35;text-align:left">'.$contentHtml.'</td></tr></table></td></tr></table></body></html>';
+        return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 8px!important}.wc-newsletter-column:last-child{padding-bottom:0!important}}</style></head><body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background:#fff"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="'.$mailWidth.'" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:'.$mailWidth.'px;background:#fff"><tr><td style="padding:8px 0;font-family:Arial,sans-serif;font-size:16px;line-height:1.65;color:#252a35;text-align:left">'.$contentHtml.'</td></tr>'.\App\Views\MailFooterRenderer::row($footerHtml).'</table></td></tr></table></body></html>';
     }
 
     public function saveSettings(array $input): array

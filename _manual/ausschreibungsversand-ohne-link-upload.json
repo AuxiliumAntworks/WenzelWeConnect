@@ -1,0 +1,23 @@
+{
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration": false,
+  "activation": false,
+  "files": [
+    {
+      "path": "app/Tenancy/TenantTenderDelivery.php",
+      "sha256": "1c85e985bb3e911c7bc7f2de50dc9f50d3f1fb9c8255ef8cdaa2ac37b83f0ac0"
+    }
+  ],
+  "server_comparison": {
+    "status": "verified_read_only_ftps_twice",
+    "baseline_sha256": "b48eb148635773858e1613f1b929d3915d443f60324b0092fc741ae9497a5e7c"
+  },
+  "tests": [
+    "tests/support/tenant_tender_file_selection_cases.php",
+    "tests/support/tenant_tender_no_link_resend_cases.php",
+    "tests/support/tenant_tender_no_approval_cases.php"
+  ],
+  "validation": "Original bug reproduced; full synthetic MariaDB tender suite, syntax, class imports, existing view and tab tests passed",
+  "known_unrelated_test_failure": "tender_submission_message_test.php: mail.pruefziffer assertion fails identically in unchanged baseline",
+  "production_acceptance": "Pending user upload; no production writes or emails performed"
+}

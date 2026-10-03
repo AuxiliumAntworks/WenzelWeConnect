@@ -17,6 +17,29 @@ $rowStatusMeta = static fn(string $status): array => match ($status) {
     default => ['Offen', 'uk-label-warning'],
 };
 
+// Legacy callers retain the exact existing controls and URLs.
+$tenantApprovalPage = $tenantApprovalPage ?? false;
+$currentUserIsSysadmin = $tenantApprovalPage && ($currentUserIsSysadmin ?? false);
+$canRequestApproval = $canRequestApproval ?? true;
+$canApprove = $canApprove ?? $currentUserCanDecide;
+$canReject = $canReject ?? ($currentUserCanDecide && $currentApproval !== null);
+$canViewApprovalPdf = $canViewApprovalPdf ?? true;
+$canSendApprovalInternally = $canSendApprovalInternally ?? true;
+$approvalUrls = $approvalUrls ?? [
+    'show'=>'/system/offers/show?id='.(int)$id,
+    'pdf'=>'/system/offers/pdf?id='.(int)$id,
+    'internal'=>'/system/offers/send-internal-mail?id='.(int)$id,
+    'request'=>'/system/offers/approval/request',
+    'approve'=>'/system/offers/approval/approve',
+    'reject'=>'/system/offers/approval/reject',
+];
+$approvalForms = $approvalForms ?? [];
+$approvalContextFields = static function(string $action) use ($tenantApprovalPage, $approvalForms): string {
+    if (!$tenantApprovalPage || !isset($approvalForms[$action])) { return "\n"; }
+    $form = $approvalForms[$action];
+    return '<input type="hidden" name="context" value="'.e($form['context']).'"><input type="hidden" name="signature" value="'.e($form['signature']).'">'."\n";
+};
+
 page_start('Freigabe · '.(string)$offer['offer_number'], 'Freigabeprozess mit mehreren Freigebenden, Entscheidungsregel und vollständigem Protokoll.');
 alert_saved();
 if (isset($_GET['pdf_archived'])) { echo '<div class="uk-alert-success" uk-alert>Der freigegebene PDF-Originalstand wurde mit Datum und Uhrzeit archiviert.</div>'; }
@@ -39,10 +62,10 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
 </style>
 
 <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-grid-small uk-margin-bottom" uk-grid>
-    <div><a class="uk-button uk-button-default" href="/system/offers/show?id=<?= (int)$id ?>"><span uk-icon="arrow-left"></span> Zur Angebotsseite</a></div>
+    <div><a class="uk-button uk-button-default" href="<?= e($approvalUrls['show']) ?>"><span uk-icon="arrow-left"></span> Zur Angebotsseite</a></div>
     <div>
-        <a class="uk-button uk-button-default" href="/system/offers/pdf?id=<?= (int)$id ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF prüfen</a>
-        <a class="uk-button uk-button-default" href="/system/offers/send-internal-mail?id=<?= (int)$id ?>"><span uk-icon="mail"></span> intern senden</a>
+        <?php if ($canViewApprovalPdf): ?><a class="uk-button uk-button-default" href="<?= e($approvalUrls['pdf']) ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF prüfen</a><?php endif; echo "\n"; ?>
+        <?php if ($canSendApprovalInternally): ?><a class="uk-button uk-button-default" href="<?= e($approvalUrls['internal']) ?>"><span uk-icon="mail"></span> intern senden</a><?php endif; echo "\n"; ?>
     </div>
 </div>
 
@@ -101,9 +124,9 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
     <div class="uk-width-1-2@m"><div class="uk-card uk-card-default uk-card-body w-card uk-height-1-1">
         <h3 class="w-section-title">Freigabe anfordern / erneut anfordern</h3>
         <p class="w-card-subtitle">Wählen Sie eine oder mehrere Personen und legen Sie fest, wie viele Zustimmungen erforderlich sind.</p>
-        <form method="post" action="/system/offers/approval/request" data-approval-request-form>
-            <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$id ?>">
-            <label for="approvalApproverSearch">Freigebende</label>
+        <form method="post" action="<?= e($approvalUrls['request']) ?>" data-approval-request-form>
+            <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$id ?>"><?= $approvalContextFields('approval.request') ?>
+<?php if (!$canRequestApproval): ?><fieldset class="uk-fieldset" disabled inert><?php endif; ?>            <label for="approvalApproverSearch">Freigebende</label>
             <?php if ($approvalContacts): ?>
                 <div class="wc-approval-picker" data-approval-approvers>
                     <div class="wc-approval-picker__toolbar">
@@ -146,24 +169,26 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
             <label class="uk-margin-small-top uk-display-block" for="approvalRequestNote">Nachricht / Änderungsbeschreibung</label>
             <textarea class="uk-textarea" id="approvalRequestNote" name="approval_note" rows="5" placeholder="Was soll geprüft werden? Welche Änderungen wurden vorgenommen?"></textarea>
             <button class="uk-button w-primary uk-margin-small-top"><span uk-icon="forward"></span> Freigabe anfordern</button>
-        </form>
+<?php if (!$canRequestApproval): ?></fieldset><?php endif; ?>        </form>
     </div></div>
     <div class="uk-width-1-2@m"><div class="uk-card uk-card-default uk-card-body w-card uk-height-1-1">
         <h3 class="w-section-title">Entscheidung / Rückmeldung</h3>
         <?php if ($currentUserCanDecide): ?>
-            <?php if ($currentUserIsSuperadmin): ?>
+            <?php if ($currentUserIsSysadmin): ?>
+                <div class="uk-alert-primary" uk-alert><strong>Sysadmin-Freigabe:</strong> Sie können den Vorgang unabhängig von der gewählten Entscheidungsregel sofort freigeben oder ablehnen.</div>
+            <?php elseif ($currentUserIsSuperadmin): ?>
                 <div class="uk-alert-primary" uk-alert><strong>Superadmin-Freigabe:</strong> Sie können den Vorgang unabhängig von der gewählten Entscheidungsregel sofort freigeben.</div>
             <?php else: ?>
                 <p class="w-card-subtitle">Sie entscheiden als <?= e((string)(($currentApproval['approver_name'] ?? '') ?: 'freigebende Person')) ?>. Regel: <?= e($approvalModeLabel) ?>.</p>
             <?php endif; ?>
             <div class="uk-grid-small" uk-grid>
-                <div class="<?= $currentApproval ? 'uk-width-1-2' : 'uk-width-1-1' ?>"><form method="post" action="/system/offers/approval/approve">
-                    <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$id ?>">
+                <?php if ($canApprove): ?><div class="<?= $canReject ? 'uk-width-1-2' : 'uk-width-1-1' ?>"><form method="post" action="<?= e($approvalUrls['approve']) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$id ?>"><?= $approvalContextFields('approval.approve') ?>
                     <textarea class="uk-textarea" name="approval_note" rows="5" placeholder="Freigabe-Kommentar"></textarea>
                     <button class="uk-button w-primary uk-width-1-1 uk-margin-small-top"><span uk-icon="check"></span> <?= $currentUserIsSuperadmin ? 'Als Superadmin freigeben' : 'Freigeben' ?></button>
-                </form></div>
-                <?php if ($currentApproval): ?><div class="uk-width-1-2"><form method="post" action="/system/offers/approval/reject">
-                    <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$id ?>">
+                </form></div><?php endif; echo "\n"; ?>
+                <?php if ($canReject): ?><div class="<?= $canApprove ? 'uk-width-1-2' : 'uk-width-1-1' ?>"><form method="post" action="<?= e($approvalUrls['reject']) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$id ?>"><?= $approvalContextFields('approval.reject') ?>
                     <textarea class="uk-textarea" name="approval_note" rows="5" placeholder="Änderungswunsch / Ablehnungsgrund"></textarea>
                     <button class="uk-button uk-button-danger uk-width-1-1 uk-margin-small-top"><span uk-icon="ban"></span> Änderungen anfordern</button>
                 </form></div><?php endif; ?>

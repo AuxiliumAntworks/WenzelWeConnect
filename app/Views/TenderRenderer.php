@@ -413,7 +413,7 @@ $deadline = \App\Services\TenderReminderService::submissionDeadlineAt($tender);
         $tenantQuery = $tenantDetail ? '&tenant='.(int)$tenant : '';
         page_back_action('/system/tenders'.($tenantDetail ? '?tenant='.(int)$tenant : ''), 'Zur Übersicht');
         if (isset($guide)) {
-            page_start((string)$t['title'], \App\Services\TenderCatalogService::statusLabel((string)$t['status_code']), false, (string)$t['customer_name'], ['label'=>self::deadlineBadgeLabel($t['submission_deadline'] ?? ''), 'icon'=>'clock'], true);
+            page_start((string)$t['title'], \App\Services\TenderCatalogService::statusLabel((string)$t['status_code']), false, (string)$t['customer_name'], ['label'=>self::deadlineBadgeLabel($t['submission_deadline'] ?? ''), 'icon'=>'clock'], true, (string)$t['status_code'] === 'submitted' ? 'success' : 'neutral');
         } else {
             page_start((string)$t['title'], e($t['customer_name']).' · '.\App\Services\TenderCatalogService::statusLabel((string)$t['status_code']));
         }

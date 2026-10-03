@@ -25,15 +25,35 @@ repairAssert((int)$linkQuery['link']===(int)$linkRow['id']&&hash_equals($linkRow
 $expiry=(new DateTimeImmutable($linkRow['expires_at'],new DateTimeZone('UTC')))->getTimestamp();
 repairAssert(abs($expiry-($sendTime+14*86400))<10,'Validity did not start at dispatch');
 repairAssert($linkRow['recipient_email']===$message->to&&(int)$linkRow['recipient_contact_id']===1,'Recipient not inherited from mail');
-repairAssert($publicLinks->publicAccess((int)$linkRow['id'],$linkFragment['token'],'download','weconnect.wenzel-logistics.com')['bytes']===$message->attachments[0]['content'],'Link ZIP differs from submitted ZIP');
+$downloadBytes=$publicLinks->publicAccess((int)$linkRow['id'],$linkFragment['token'],'download','weconnect.wenzel-logistics.com')['bytes'];
+repairAssert($message->attachments===[]&&$message->format==='text','Document link mail has attachments');
+repairAssert(hash('sha256',$downloadBytes)===$pdo->query('SELECT package_sha256 FROM tenant_tender_deliveries WHERE tender_id='.$linkTender)->fetchColumn(),'Download differs from delivery evidence');
 repairAssert($delivery->send(1,$w,$linkTender,$linkRound,$linkExpected,$linkKey,1,'Link test',$linkBody)==='sent'&&$linkCount()===1&&count($transport->messages)===$before+1,'Repeat send duplicated link/mail');
 repairAssert($pdo->query('SELECT expires_at FROM tenant_tender_public_links WHERE id='.$linkRow['id'])->fetchColumn()===$linkRow['expires_at'],'Replay extended validity');
 $blocked(fn()=>$publicLinks->publicAccess((int)$linkRow['id'],$linkFragment['token'],'download','weconnect.global-mind.at'),'Automatic link crossed domains');
+
+// Model historic independently generated ZIPs: identical entries, different ZIP timestamps.
+$legacyZipTimestamp=static function(array $link) use($pdo,$root):void {
+ $path=$root.'/storage/tender_public_packages/'.$link['storage_path'];$before=file_get_contents($path);chmod($path,0600);$zip=new ZipArchive();
+ repairAssert($zip->open($path)===true,'Legacy ZIP fixture cannot open archive');
+ $entries=[];
+ for($i=0;$i<$zip->numFiles;$i++){
+  $entries[$zip->getNameIndex($i)]=$zip->getFromIndex($i);
+  repairAssert($zip->setMtimeIndex($i,946684800),'Legacy ZIP timestamp fixture failed');
+ }
+ repairAssert($zip->close(),'Legacy ZIP fixture cannot close archive');
+ chmod($path,0440);clearstatcache(true,$path);$bytes=file_get_contents($path);repairAssert($before!==$bytes,'Legacy ZIP fixture did not change metadata');
+ repairAssert($zip->open($path)===true,'Legacy ZIP fixture cannot reopen archive');
+ foreach($entries as $name=>$content)repairAssert($zip->getFromName($name)===$content,'Legacy ZIP fixture changed document content');
+ $zip->close();
+ $pdo->prepare('UPDATE tenant_tender_public_links SET size_bytes=?,package_sha256=? WHERE id=?')->execute([strlen($bytes),hash('sha256',$bytes),(int)$link['id']]);
+};
 
 foreach(['confirmed_sent','confirmed_failed'] as $resolution){
  [$unclearTender,$unclearRound]=$createApprovedTender('link-'.$resolution);$unclearKey=bin2hex(random_bytes(16));$transport->fail=true;
  repairAssert($delivery->send(1,$w,$unclearTender,$unclearRound,$approval->version(1,$w,$unclearTender),$unclearKey,1,'Uncertain link',$linkBody)==='uncertain','Missing uncertain link attempt');
  $attempt=$delivery->history(1,$w,$unclearTender)[0];$unclearLink=$pdo->query('SELECT * FROM tenant_tender_public_links WHERE tender_id='.$unclearTender)->fetch();
+ $legacyZipTimestamp($unclearLink);
  $resolveKey=bin2hex(random_bytes(16));
  repairAssert($delivery->reconcile(1,$w,$unclearTender,(int)$attempt['id'],$resolution,'Synthetic outcome',$resolveKey)===($resolution==='confirmed_sent'?'sent':'failed'),'Link reconciliation failed');
  $after=$pdo->query('SELECT expires_at,revoked_at FROM tenant_tender_public_links WHERE id='.$unclearLink['id'])->fetch();
@@ -69,3 +89,10 @@ else $pdo->exec("DELETE FROM offer_settings WHERE setting_key='tender_final_docu
 if($createdSettingsTable)$pdo->exec('DROP TABLE offer_settings');
 (new ReflectionProperty(App\Services\SettingsReader::class,'cache'))->setValue(null,null);
 echo "Tender configured customer-link validity passed.\n";
+
+$legacyZipTimestamp($linkRow);
+$legacyDownload=$publicLinks->publicAccess((int)$linkRow['id'],$linkFragment['token'],'download','weconnect.wenzel-logistics.com');
+repairAssert(hash('sha256',$legacyDownload['bytes'])!==hash('sha256',$downloadBytes),'Legacy ZIP fixture must differ from the historical mail attachment');
+require __DIR__.'/tenant_tender_revoked_resend_cases.php';
+
+require __DIR__.'/tenant_tender_file_selection_cases.php';

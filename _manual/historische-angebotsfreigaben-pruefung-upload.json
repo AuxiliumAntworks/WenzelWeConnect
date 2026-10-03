@@ -1,0 +1,28 @@
+{
+  "status": "locally_tested_ready_for_user_upload",
+  "date": "2026-10-03",
+  "scope": "Read-only historical approval inventory; no workflow, design or permission change",
+  "report_version": 2,
+  "migration_required": false,
+  "activation_allowed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferApprovalTransitionInventory.php",
+      "sha256": "f268599f1b14f8d73351744ffb3eae6eff61568471bc87f50be69b0e72a9c2e2"
+    },
+    {
+      "path": "tools/check-historical-offer-approvals.php",
+      "sha256": "7c63d1f4d4a9fd0739b86793bcf1daa23284834a7a264a0578ba9df74066b078"
+    }
+  ],
+  "tests": [
+    "tests/tenant_offer_approval_transition_inventory_mariadb_test.php"
+  ],
+  "evidence_directory": "/private/tmp/weconnect-historical-approval-36viy73n",
+  "production_reference": "Plesk source read 2026-10-03; not uploaded or executed productively",
+  "notes": [
+    "Upload both runtime files together; report keys changed in version 2.",
+    "No new approval round may be inferred from a missing technical binding.",
+    "Decision/PDF/delivery transition still open; keep pilot disabled."
+  ]
+}

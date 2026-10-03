@@ -50,13 +50,13 @@ final class TenantTenderPublicLink
         return $this->issue($actor,$tenant,$tender,$round,$expected,$key,$contact,$validDays,true);
     }
 
-    /** Called inside the durable delivery transaction, only at send time. */
-    public function forDelivery(int $actor,int $tenant,int $tender,int $round,string $expected,string $request,int $contact): array
+    /** Called inside the durable delivery transaction; returns the exact archived package for the mail attachment. */
+    public function forDelivery(int $actor,int $tenant,int $tender,int $round,string $expected,string $request,int $contact,?array $selectedIds=null): array
     {
         if(!$this->pdo->inTransaction())throw new \LogicException('Delivery link requires its delivery transaction.');
         if(!(new TenantTenderDelivery($this->pdo,$this->root))->allowed($actor,$tenant,$tender))throw new DomainException('Kein Recht, die Ausschreibung per E-Mail einzureichen.');
         $days=max(1,min(365,(int)\App\Services\SettingsReader::offer($this->pdo,'tender_final_documents_link_valid_days','14',$tenant)));
-        return $this->issue($actor,$tenant,$tender,$round,$expected,self::deliveryKey($request),$contact,$days,false);
+        return $this->issue($actor,$tenant,$tender,$round,$expected,self::deliveryKey($request),$contact,$days,false,$selectedIds);
     }
 
     public static function deliveryKey(string $request): string
@@ -72,10 +72,12 @@ final class TenantTenderPublicLink
         $this->cleanup();
     }
 
-    private function issue(int $actor,int $tenant,int $tender,int $round,string $expected,string $key,int $contact,int $validDays,bool $ownsTransaction): array
+    private function issue(int $actor,int $tenant,int $tender,int $round,string $expected,string $key,int $contact,int $validDays,bool $ownsTransaction,?array $selectedIds=null): array
     {
         if($round<1||$contact<1||$validDays<1||$validDays>($ownsTransaction?90:365)||!preg_match('/^[a-f0-9]{64}$/D',$expected)||!preg_match('/^[a-f0-9]{32}$/D',$key))throw new InvalidArgumentException('Empfänger, Laufzeit oder Freigabestand ungültig.');
-        $payload=hash('sha256',json_encode([$tender,$round,$expected,$contact,$validDays],JSON_THROW_ON_ERROR));
+        $payloadValues=[$tender,$round,$expected,$contact,$validDays];
+        if($selectedIds!==null)$payloadValues[]=$selectedIds;
+        $payload=hash('sha256',json_encode($payloadValues,JSON_THROW_ON_ERROR));
         if($ownsTransaction){
             if($this->pdo->inTransaction())throw new \LogicException('Public link owns transaction.');
             $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
@@ -88,7 +90,7 @@ final class TenantTenderPublicLink
             if(!in_array((string)$parent['status_code'],['approval','submitted','won','lost'],true)||!hash_equals((new TenantTenderApproval($this->pdo,$this->root))->version($actor,$tenant,$tender),$expected))throw new PermissionConflict('Dokumentstand geändert. Bitte neu laden.');
             $s=$this->pdo->prepare("SELECT TRIM(CONCAT_WS(' ',c.first_name,c.last_name)) AS name,c.email FROM customer_contacts c WHERE c.id=? AND c.customer_id=? AND (c.status IS NULL OR c.status='' OR c.status='active') FOR UPDATE");$s->execute([$contact,(int)$parent['customer_id']]);$recipient=$s->fetch(PDO::FETCH_ASSOC);$email=trim((string)($recipient['email']??''));$name=trim((string)($recipient['name']??''))?:$email;
             if(!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254||mb_strlen($name)>255)throw new DomainException('Der gewählte Kundenansprechpartner hat keine gültige E-Mail-Adresse.');
-            $package=(new TenantTenderApproval($this->pdo,$this->root))->packageDownload($actor,$tenant,$tender,$round);
+            $package=(new TenantTenderApproval($this->pdo,$this->root))->packageDownload($actor,$tenant,$tender,$round,$selectedIds);
             if(strlen($package['bytes'])<1||strlen($package['bytes'])>self::LIMIT||!str_starts_with($package['bytes'],'PK'))throw new DomainException('Freigegebenes Paket ist nicht verfügbar.');
             $token=bin2hex(random_bytes(32));$stored=$this->write($tender,$package['bytes']);
             $expires=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->add(new DateInterval('P'.$validDays.'D'))->format('Y-m-d H:i:s.u');
@@ -97,7 +99,7 @@ final class TenantTenderPublicLink
             $s->execute([$tenant,$tender,$round,$actor,$contact,$name,$email,$key,$payload,hash('sha256',$token),$stored['relative'],$fileName,strlen($package['bytes']),hash('sha256',$package['bytes']),$expires]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_public_links WHERE tenant_id=? AND created_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();
             if($id<1)throw new \RuntimeException('Kundenlink konnte nicht bestätigt werden.');
-            if($ownsTransaction){$this->pdo->commit();$this->createdFiles=[];}return ['id'=>$id,'token'=>$token,'expires_at'=>$expires];
+            if($ownsTransaction){$this->pdo->commit();$this->createdFiles=[];}return ['id'=>$id,'token'=>$token,'expires_at'=>$expires]+(!$ownsTransaction?['package'=>$package]:[]);
         }catch(\Throwable $error){if($ownsTransaction){if($this->pdo->inTransaction())$this->pdo->rollBack();$this->cleanup();}throw $error;}
     }
 
@@ -125,7 +127,7 @@ final class TenantTenderPublicLink
         if(!$row||!$row['entry_domain'])throw new DomainException('Für den Mandanten ist keine aktive Einstiegsdomain hinterlegt.');
         $domain=TenantDomain::normalize((string)$row['entry_domain']);if(!$domain)throw new DomainException('Für den Mandanten ist keine aktive Einstiegsdomain hinterlegt.');
         $base=Env::get('APP_ENV')==='local'?'http://127.0.0.1:8088':'https://'.$domain;
-        return $base.'/tender/package?'.http_build_query(['link'=>$link]).'#token='.$token;
+        return $base.'/portal/tender?'.http_build_query(['link'=>$link]).'#token='.$token;
     }
 
     /** @return array{id:int,title:string,tenant_name:string,expires_at:string,file_name:string,package_sha256:string,bytes?:string} */
@@ -141,10 +143,16 @@ final class TenantTenderPublicLink
         return $this->publicAccessByHash($link,$tokenHash,'download',$authority,$remoteAddress,$userAgent);
     }
 
+    public function publicPageGrantAccess(int $link,string $tokenHash,string $authority,string $remoteAddress='',string $userAgent=''): array
+    {
+        if(!preg_match('/^[a-f0-9]{64}$/D',$tokenHash))throw new DomainException('Kundenlink-Freigabe ungültig.');
+        return $this->publicAccessByHash($link,$tokenHash,'page',$authority,$remoteAddress,$userAgent);
+    }
+
     private function publicAccessByHash(int $link,string $tokenHash,string $event,string $authority,string $remoteAddress,string $userAgent): array
     {
         if($link<1||!in_array($event,['page','download'],true))throw new DomainException('Kundenlink-Parameter ungültig.');
-        $s=$this->pdo->prepare("SELECT l.id,l.token_hash,l.storage_path,l.file_name,l.size_bytes,l.package_sha256,l.expires_at,l.revoked_at,t.title,a.name AS tenant_name,a.code AS tenant_code FROM tenant_tender_public_links l JOIN app_tenants a ON a.id=l.tenant_id AND a.access_enabled=1 JOIN tenant_workspace_releases w ON w.tenant_id=a.id AND w.is_ready=1 JOIN tenders t ON t.id=l.tender_id AND t.tenant_id=l.tenant_id JOIN tenant_tender_approvals p ON p.id=l.approval_id AND p.tenant_id=l.tenant_id AND p.tender_id=l.tender_id AND p.status IN ('approved','prepared') WHERE l.id=?");
+        $s=$this->pdo->prepare("SELECT l.id,l.tenant_id,l.token_hash,l.storage_path,l.file_name,l.size_bytes,l.package_sha256,l.expires_at,l.revoked_at,t.title,a.name AS tenant_name,a.code AS tenant_code FROM tenant_tender_public_links l JOIN app_tenants a ON a.id=l.tenant_id AND a.access_enabled=1 JOIN tenant_workspace_releases w ON w.tenant_id=a.id AND w.is_ready=1 JOIN tenders t ON t.id=l.tender_id AND t.tenant_id=l.tenant_id JOIN tenant_tender_approvals p ON p.id=l.approval_id AND p.tenant_id=l.tenant_id AND p.tender_id=l.tender_id AND p.status IN ('approved','prepared') WHERE l.id=?");
         $s->execute([$link]);$row=$s->fetch(PDO::FETCH_ASSOC);
         if(!$row)throw new DomainException('Kundenlink-Datensatz oder Freigabebindung nicht verfügbar.');
         if(!hash_equals((string)$row['token_hash'],$tokenHash))throw new DomainException('Kundenlink-Token stimmt nicht überein.');

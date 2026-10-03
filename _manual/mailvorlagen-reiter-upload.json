@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-02",
+  "status": "lokal geprüft und im Projektordner für Nutzerupload bereitgestellt",
+  "uploaded": false,
+  "production_acceptance": false,
+  "migration_required": false,
+  "activation_required": false,
+  "runtime_files_in_upload_order": [
+    "public/assets/admin/mail-template-tabs.js",
+    "app/Views/settings/mail-templates.php"
+  ],
+  "sha256": {
+    "public/assets/admin/mail-template-tabs.js": "d955a49356c9804c00e3f9cc6aba300d7f647ecb5daac2b9b3a85f88d4fb07ce",
+    "app/Views/settings/mail-templates.php": "a8b302945563ec2c612c5a9eaa2508da58845692415e6078f8164bb13e4bfb07"
+  },
+  "server_comparison": "Produktive Ausgangsoberfläche lesend geprüft; Serverdateiabgleich offen.",
+  "documentation": "_manual/41-mandanten-mailvorlagen.md",
+  "tests": [
+    "tests/mail_template_tabs_view_test.php",
+    "tests/mail_template_services_test.php",
+    "tests/tender_package_template_test.php"
+  ],
+  "note": "Bestehende vorbereitete Vorlagenänderungen bleiben erhalten. Dieser Folgeauftrag aktiviert keine Mandantenpfade.",
+  "followup": "Reitererhalt beim Speichern enthalten. Für Unternehmensvariablen das gesamte Folgepaket mailvorlagen-variablen-upload.json übertragen."
+}

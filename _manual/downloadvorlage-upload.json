@@ -1,0 +1,68 @@
+{
+  "date": "2026-10-02",
+  "status": "locally_tested_ready_for_user_upload",
+  "uploaded": false,
+  "production_acceptance": false,
+  "new_migration_required": false,
+  "activation_required": false,
+  "runtime_files_in_upload_order": [
+    "app/Services/TenantMailTemplateStore.php",
+    "app/Services/MailCompanyVariableService.php",
+    "app/Services/OfferMailTemplateDataService.php",
+    "app/Services/LeadMailTemplateDataService.php",
+    "app/Services/UserInvitationTemplateService.php",
+    "app/Services/SpotPriceRequestService.php",
+    "app/Services/TenderMailService.php",
+    "app/Services/TenderSubmissionMessage.php",
+    "app/Services/TenderPackageTemplateService.php",
+    "app/Services/PublicRequestMailService.php",
+    "app/Services/PublicRequestService.php",
+    "app/Tenancy/TenantTenderDelivery.php",
+    "app/Services/EditorVariableCatalogService.php",
+    "public/assets/admin/mail-template-tabs.js",
+    "app/Views/settings/tender-package-template-fields.php",
+    "app/Services/MailTemplateSettingsService.php",
+    "app/Views/settings/mail-templates.php",
+    "public/assets/admin/tenant-tender-public-package.js",
+    "app/Views/tenancy/tender-public-package.php",
+    "app/Tenancy/TenantTenderPublicLink.php",
+    "app/Http/Controller/TenantTenderPublicLinkController.php"
+  ],
+  "documentation_files": [
+    "_manual/42-ausschreibungs-downloadvorlage.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "test_files": [
+    "tests/tender_package_template_test.php",
+    "tests/tender_package_template_mariadb_test.php",
+    "tests/tender_package_template_script_test.js"
+  ],
+  "sha256": {
+    "app/Services/TenderPackageTemplateService.php": "34b7dca2d5a7599422bf053b026a2c0baf1ecf8a043c301541498833ceacc9a6",
+    "app/Views/settings/tender-package-template-fields.php": "b08c57cc7ce5361f338c55fa0650e941f3b863bd67454924f42bbb8fdb797f1b",
+    "app/Services/MailTemplateSettingsService.php": "51e8f1adb9e72618b7d8f74703a0709f12a589e60004bd56fcc76e379c157f0d",
+    "app/Services/EditorVariableCatalogService.php": "9bbc6dc3f88401fbe3aeab4a22fa86c70b2146c8b38ef19149bfe1a2360cdea8",
+    "app/Tenancy/TenantTenderPublicLink.php": "b5cbea0fcdfe3c3e781aa28c38a46852874d3704bab8c2dbc47749300ec0be7e",
+    "app/Http/Controller/TenantTenderPublicLinkController.php": "b7c9ba37e47a95ba626bbedb16fe057714ba55617797d9365df31fc0694047b6",
+    "app/Views/tenancy/tender-public-package.php": "f586c87ea0a7c678194c9df20bb6e9b52a4c6da98542a215ff9b03b70d2b9970",
+    "app/Views/settings/mail-templates.php": "a8b302945563ec2c612c5a9eaa2508da58845692415e6078f8164bb13e4bfb07",
+    "public/assets/admin/tenant-tender-public-package.js": "5f97dc2fab5450a4e5c7bda1565562ad2efc006aeae1844a3289dd605981b24c",
+    "public/assets/admin/mail-template-tabs.js": "d955a49356c9804c00e3f9cc6aba300d7f647ecb5daac2b9b3a85f88d4fb07ce",
+    "app/Services/TenantMailTemplateStore.php": "aac76fc21488ceeb735c07dc74602d69adf302db00a5991b8c329b714ddff996",
+    "app/Services/MailCompanyVariableService.php": "81f7dd0d3cc835d7a103eaf01461c0934b9b7d2b0a9ced98a80b74ce868f7520",
+    "app/Services/OfferMailTemplateDataService.php": "b94ca20ccce2e64e038ea8cde19f74bf7580b0c8e62d182ebc07ce0e65d8c474",
+    "app/Services/LeadMailTemplateDataService.php": "a75f4b08da60391c62cb60ba6d3e6c396efb395adc39888a742a7eff03a2c7b7",
+    "app/Services/UserInvitationTemplateService.php": "67e1a13a709dc98d13f7501956dce1a7fab7789bd02c91ca783de00f2e49e037",
+    "app/Services/SpotPriceRequestService.php": "8c22614c50b34a75c7da977bb7a62d12ed09ffb416cb52838e2b031931392a9d",
+    "app/Services/TenderMailService.php": "f8c388e085cfad504801955ddd3008dd83fb54e3a7129b110b4ef9b1c41dc813",
+    "app/Services/TenderSubmissionMessage.php": "fd30ee1259852affcd0de31b827e38cd4dacda5931ffd79de22b7b01cfa0336f",
+    "app/Services/PublicRequestMailService.php": "d81b1ef260af48934e42b2c4e8377fb55a14af663773c7302b7f50c47ebe0f7d",
+    "app/Services/PublicRequestService.php": "6d73b2e1990e2cda449d7f1f7e633fcf964138faf4e80f563d4ec8ae2d047b8e",
+    "app/Tenancy/TenantTenderDelivery.php": "88d9849ceecb2be685d65b0648e06de77c609c45fffdaeb5226e7e156818110f"
+  },
+  "remaining_checks": [
+    "Deployed desktop/mobile UI and content-hashed JavaScript",
+    "Target-system save/reload using an explicitly authorized synthetic case"
+  ],
+  "followup": "Gemeinsamer Variablenkatalog benötigt alle ergänzten Auflösungswege; siehe mailvorlagen-variablen-upload.json."
+}

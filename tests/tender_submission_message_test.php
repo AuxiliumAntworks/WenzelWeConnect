@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/support/mail_communication_bootstrap.php';
 use App\Services\{TenderSubmissionMessage,EditorVariableCatalogService};
+$GLOBALS['mail_settings']['system_mail_template_enabled']='0';
 $values=TenderSubmissionMessage::values(
     ['id'=>42,'title'=>'Größe & <Wien>','submission_deadline'=>'2026-10-09 12:00:00'],
     ['name'=>'Kunde "Süd"','main_customer_number'=>'123'],
@@ -10,7 +11,10 @@ $values=TenderSubmissionMessage::values(
     [['original_name'=>'Preise.xlsx']]
 );
 foreach(EditorVariableCatalogService::items('tender-submission') as $item) {
-    mailCheck(array_key_exists($item['token'],$values),'Every offered variable resolves: '.$item['token']);
+    if(in_array($item['token'],['{mail.pruefziffer}','{mail.pruefhinweis}'],true)){
+        $reserved=TenderSubmissionMessage::render('Test',$item['token'],$values);
+        mailCheck(str_contains($reserved['body'],$item['token']),'Transport variable remains reserved until send');
+    }else mailCheck(array_key_exists($item['token'],$values),'Every offered variable resolves: '.$item['token']);
 }
 $body=json_encode(['blocks'=>[
     ['type'=>'paragraph','data'=>['text'=>'<b>{tender.title}</b><img src=x onerror=alert(1)>']],
@@ -47,3 +51,31 @@ echo "Tender download variables: aliases, editor links, button labels, expiry an
 
 mailThrows(fn()=>TenderSubmissionMessage::render('{download.url}','Text',$linkValues),'Nachrichtentext');
 mailCheck(TenderSubmissionMessage::needsDownload('Test',str_replace('{download.url}',chr(92).'u007bdownload.url'.chr(92).'u007d',$rich)),'Encoded editor variable not detected');
+
+// Both editor and legacy messages use the configured common frame when enabled.
+$GLOBALS['mail_settings'] = [
+    'system_mail_template_logo_url'=>'https://example.invalid/logo.png',
+    'system_mail_template_eyebrow'=>'Ausschreibung',
+    'system_mail_template_footer'=>'Konfigurierte Fußzeile',
+    'system_mail_template_primary'=>'#123456',
+];
+foreach ([$rich, "<nicht HTML> & Grüße\n\n{download.url} bis {download.expires_at}"] as $input) {
+    $result=TenderSubmissionMessage::render('Ergebnisse & Unterlagen',$input,$linkValues);
+    mailCheck($result['html'],'Standard design needs an HTML message');
+    $dom=Dom\HTMLDocument::createFromString($result['body'],LIBXML_NOERROR);
+    mailSame(1,$dom->getElementsByTagName('h1')->length,'Exactly one mail heading');
+    mailSame('Ergebnisse & Unterlagen',$dom->getElementsByTagName('h1')->item(0)->textContent,'Subject heading preserved');
+    mailSame('https://example.invalid/logo.png',$dom->getElementsByTagName('img')->item(0)->getAttribute('src'),'Configured logo missing');
+    mailCheck(str_contains($result['body'],'Konfigurierte Fußzeile')&&str_contains($result['body'],'Ausschreibung'),'Configured badge/footer missing');
+    foreach ($dom->getElementsByTagName('a') as $anchor) {
+        mailSame($url,$anchor->getAttribute('href'),'Framing changed customer link');
+        mailCheck(str_contains($anchor->getAttribute('style'),'display:inline-block')&&str_contains($anchor->getAttribute('style'),'#123456'),'Configured button style missing');
+        mailSame('Ergebnisdokumente öffnen',$anchor->textContent,'Customer link label missing');
+    }
+    mailCheck(str_contains($result['body'],'16.10.2026 12:00'),'Expiry lost in frame');
+    mailSame([$result['body'],true],App\Services\SystemMailTemplateService::prepare($result['subject'],$result['body'],true),'Frame must not be duplicated');
+}
+mailCheck(str_contains($result['body'],'&lt;nicht HTML&gt; &amp; Grüße'),'Legacy text must not become markup');
+$result=TenderSubmissionMessage::render('Leer','',$values);
+mailCheck($result['html']&&str_contains($result['body'],'Konfigurierte Fußzeile'),'Empty message retains standard design');
+echo "Tender customer mail: standard frame, configuration, legacy escaping, link buttons and disabled setting passed.\n";

@@ -24,3 +24,19 @@ foreach(['confirmed','submit','approved','pending','rejected','reader','result',
  $hash=substr(hash_file('sha256',dirname(__DIR__).'/public/assets/admin/tender-submission-tabs.js'),0,12);tabsCheck(str_contains($html,'tender-submission-tabs.js?v='.$hash),'Asset hash missing');
 }
 echo "Submission tabs: content placement, signed forms, resolved/pending/reader/submitted/archive states and content-hashed asset passed.\n";
+
+$process=proc_open([PHP_BINARY,__DIR__.'/support/tender_approval_page.php','state=result&step=7&submission_tabs=1&revoked=1'],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
+$html=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);foreach($pipes as $pipe)fclose($pipe);
+tabsCheck(proc_close($process)===0&&$error==='','Revoked-link fixture failed');
+tabsCheck(substr_count($html,'data-tender-delivery>')===1,'Revoked link lacks existing delivery form');
+tabsCheck(!str_contains($html,'Ein weiterer Versand ist'),'Resend form shows blocking submission hint');
+tabsCheck(str_contains($html,'data-editor-type="mail"')&&str_contains($html,'data-approval-field="recipient_contact_id"'),'Existing mail editor/picker changed');
+echo "Revoked link: existing signed mail form restored without contradictory submission block.\n";
+
+$selectionDom=Dom\HTMLDocument::createFromString($html,LIBXML_NOERROR);$selectionXpath=new Dom\XPath($selectionDom);$selectionXpath->registerNamespace('h','http://www.w3.org/1999/xhtml');
+$checks=$selectionXpath->query('//h:form[@data-tender-delivery]//h:input[@name="document_ids[]"]');
+tabsCheck($checks->length===2,'Delivery file choice missing');
+foreach($checks as $check)tabsCheck(!$check->hasAttribute('checked')&&!$check->hasAttribute('required'),'File selection default or optionality wrong');
+tabsCheck($selectionXpath->query('//h:form[@data-tender-delivery]//h:input[@name="document_selection_present"]')->length===1,'Explicit empty selection marker missing');
+tabsCheck($selectionXpath->query('//h:form[@data-tender-delivery]//h:textarea[@id="tender-delivery-body"]/parent::h:div/following-sibling::h:div[1][@aria-labelledby="tender-delivery-files-label"]')->length===1,'File choices must follow the message field directly');
+echo "Delivery selection: unchecked result choices below message, explicit empty selection and no required file passed.\n";

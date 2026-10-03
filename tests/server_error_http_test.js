@@ -28,8 +28,16 @@ const {spawn}=require('node:child_process');
   const response=await get('exception',{Accept:'application/json'});assert.equal(response.status,500);
   assert.equal(response.headers.get('content-type'),'application/json; charset=utf-8');
   const json=await response.json();assert.equal(json.error,'internal_server_error');assert.match(json.reference,/^ERR-/);
-  const reports=(await fs.readdir(root)).filter(file=>file.endsWith('.json'));assert.equal(reports.length,3,'All error classes queued');
-  for(const file of reports){const text=await fs.readFile(path.join(root,file),'utf8');assert.ok(!text.includes('hidden-value'),'Secret absent from outbox');}
+  for (const [mode,status] of [['unavailable',503],['gateway',502]]) {
+   const reply=await get(mode);assert.equal(reply.status,status);await reply.text();
+  }
+  const reports=(await fs.readdir(root)).filter(file=>file.endsWith('.json'));assert.equal(reports.length,5,'All error classes queued');
+  const statuses=[];
+  for(const file of reports){const text=await fs.readFile(path.join(root,file),'utf8');assert.ok(!text.includes('hidden-value'),'Secret absent from outbox');const report=JSON.parse(text).report;statuses.push(report.http_status);
+   if(report.type.startsWith('HTTP ')){assert.equal(report.type,'HTTP '+report.http_status);assert.ok(report.message.includes('Antwortstatus '+report.http_status));}
+  }
+  assert.deepEqual(statuses.sort(),[500,500,500,502,503]);
+  assert.match(logs,/HTTP 503 HTTP 503/);assert.match(logs,/HTTP 502 HTTP 502/);
   console.log('server error HTTP tests passed');
  } finally {
   const stopped=new Promise(resolve=>server.once('exit',resolve));server.kill();await stopped;await fs.rm(root,{recursive:true,force:true});

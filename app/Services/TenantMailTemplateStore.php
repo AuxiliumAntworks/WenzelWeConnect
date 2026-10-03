@@ -34,6 +34,17 @@ final class TenantMailTemplateStore
 
     public static function active(PDO $pdo): bool { return (bool)(self::binding($pdo)['is_active']??false); }
 
+    public static function legacyTenantId(PDO $pdo): int { return self::legacyTenant($pdo,self::binding($pdo)); }
+
+    /** Resolve the existing owner before import, without activating or copying templates. */
+    private static function legacyTenant(PDO $pdo, ?array $binding): int
+    {
+        if ($binding !== null) return (int)$binding['legacy_tenant_id'];
+        if (!DatabaseSchema::tableExists($pdo, 'tenant_operation_primary') || !DatabaseSchema::tableExists($pdo, 'app_tenants')) return 0;
+        $row = $pdo->query("SELECT t.id FROM app_tenants t JOIN tenant_operation_primary p ON p.tenant_id=t.id AND p.id=1 WHERE t.code='wenzel'")->fetchColumn();
+        return $row === false ? 0 : (int)$row;
+    }
+
     /** Explicit record context, restored even after exceptions in long-running workers. */
     public static function within(PDO $pdo, int $tenant, callable $operation): mixed
     {
@@ -81,7 +92,7 @@ final class TenantMailTemplateStore
         $binding=self::binding($pdo);
         if(!$binding || !(int)$binding['is_active']) {
             // Until activation only the existing legacy path can use the global values.
-            if($tenant!==null && $tenant>0 && $tenant!==(int)($binding['legacy_tenant_id']??0))return self::default($key,$fallback);
+            if($tenant!==null && $tenant>0 && $tenant!==self::legacyTenant($pdo,$binding))return self::default($key,$fallback);
             $s=$pdo->prepare('SELECT setting_value FROM offer_settings WHERE setting_key=? AND is_active=1 LIMIT 1');$s->execute([$key]);$value=$s->fetchColumn();
             return $value!==false&&$value!==null&&$value!==''?(string)$value:$fallback;
         }

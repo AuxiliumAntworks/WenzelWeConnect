@@ -12,7 +12,7 @@ spl_autoload_register(static function(string $class): void {
         if (is_file($file)) { require_once $file; }
     }
 });
-function e(mixed $value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+require_once dirname(__DIR__).'/app/Helpers/helpers.php';
 
 use App\Database\MigrationRunner;
 use App\Tenancy\AccessLevel;
@@ -131,6 +131,8 @@ try {
     require __DIR__.'/support/tenant_offer_pdf_image_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_map_cases.php';
     require __DIR__.'/support/tenant_offer_delivery_cases.php';
+    require __DIR__.'/support/tenant_offer_approval_history_workflow_cases.php';
+    require __DIR__.'/support/tenant_offer_mail_history_workflow_cases.php';
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
     $fails(fn()=>$access->requireAction(1,$w,'create'));
     echo "Offer workflow boundary: actions, own/all scope, foreign child IDs, source family, delivery lock, resource ownership/grant/revocation and membership passed.\n";

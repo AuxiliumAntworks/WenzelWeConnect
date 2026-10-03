@@ -68,6 +68,7 @@ final class LeadInternalMailService
         $subject = trim((string) ($_POST['subject'] ?? ''));
         $bodyRaw = (string) ($_POST['body'] ?? '');
         $body = \App\Services\MailBadgeService::withBadge(\App\Services\LeadMailTemplateService::html($bodyRaw, $lead, $user, ''), \App\Services\MailBadgeService::value('lead_mail_internal_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $lead), $pdo));
+        $body = MailFooterService::attach($body, 'lead_mail_internal', TenantMailTemplateStore::forRecord($pdo, $lead), $pdo);
         $status = 'failed';
         $error = '';
         $names = [];

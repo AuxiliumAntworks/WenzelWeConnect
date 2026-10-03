@@ -3,6 +3,12 @@
 .tenant-design-paper header { border-bottom-width: 2px; border-bottom-style: solid; padding-bottom: 1rem; }
 .tenant-design-paper footer { border-top-width: 2px; border-top-style: solid; margin-top: 4rem; padding-top: 1rem; }
 .tenant-design-paper img { max-width: 100%; object-fit: contain; }
-.w-tab-button[aria-current="page"] { outline: 2px solid currentColor; outline-offset: 2px; }
+/* Tenant tabs use the shared wc-tenant-switcher appearance. */
+.tenant-design-source { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wc-space-3); margin-bottom: var(--wc-space-3); }
+.tenant-design-field { min-width: 0; }
+.tenant-design-field [hidden] { display: none !important; }
 
 .tenant-design-paper :is(h2, table, th, td) { font-family: inherit; }
+
+.tenant-design-page, .tenant-design-page .wc-stack--vertical { grid-template-columns: minmax(0, 1fr); }
+.tenant-design-page > *, .tenant-design-page .wc-stack--vertical > * { min-width: 0; }

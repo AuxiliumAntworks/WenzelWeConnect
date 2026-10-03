@@ -37,6 +37,35 @@ final class TenantOfferApprovalReadService
             'SELECT l.*,u.name AS user_name,u.username,wc.name AS responsible_name,wc.email AS responsible_email FROM offer_approval_log l LEFT JOIN users u ON u.id=l.user_id LEFT JOIN wenzel_contacts wc ON wc.id=l.responsible_contact_id WHERE l.offer_id IN ('.$parent.') ORDER BY l.created_at DESC,l.id DESC', $params);
         $mailLogs = $this->rows('offer_mail_log',
             'SELECT l.* FROM offer_mail_log l WHERE l.offer_id IN ('.$parent.') ORDER BY l.created_at DESC,l.id DESC LIMIT 20', $params);
+        $historyParams = $params + [':history_tenant'=>$tenant];
+        $events = $this->rows('tenant_offer_workflow_audit',
+            "SELECT l.*,u.name AS user_name,u.username FROM tenant_offer_workflow_audit l LEFT JOIN users u ON u.id=l.actor_id WHERE l.tenant_id=:history_tenant AND l.offer_id IN (".$parent.") AND l.action_code IN ('approval.request','approval.approve','approval.reject') ORDER BY l.created_at DESC,l.id DESC", $historyParams);
+        $contactIds = TenantOfferApprovalHistory::contacts($events);
+        $contacts = [];
+        if ($contactIds) {
+            $contactRows = $this->rows('wenzel_contacts',
+                'SELECT wc.id,wc.name,wc.email FROM wenzel_contacts wc WHERE wc.id IN ('.implode(',', $contactIds).') AND EXISTS ('.$parent.')', $params);
+            $contacts = array_column($contactRows, null, 'id');
+        }
+        $logs = TenantOfferApprovalHistory::merge($logs, TenantOfferApprovalHistory::project($events, $contacts));
+        // Read stored destinations/statuses, without re-resolving recipients or dispatching any mail.
+        // Uses only baseline columns; works before and after the contact-notification add-on.
+        $notifications = $this->rows('tenant_offer_approval_notifications',
+            "SELECT l.id,l.offer_id,l.created_at,l.status,l.recipient AS to_email,'' AS cc_email,l.subject,l.error_message,'tenant_offer_approval_notifications' AS source FROM tenant_offer_approval_notifications l WHERE l.tenant_id=:history_tenant AND l.offer_id IN (".$parent.') ORDER BY l.created_at DESC,l.id DESC LIMIT 20', $historyParams);
+        $mailLogs = TenantOfferApprovalHistory::merge($mailLogs, $notifications, 20);
+        // Remaining mail evidence uses the same existing view contract and combined limit.
+        // No status/recipient recalculation: revoked links and later inactive recipients remain history.
+        foreach ([
+            'tenant_offer_deliveries'=>['error'=>'NULL', 'relation'=>''],
+            'tenant_offer_internal_deliveries'=>['error'=>'NULL', 'relation'=>''],
+            'tenant_offer_customer_link_deliveries'=>['error'=>'NULL', 'relation'=>' AND EXISTS (SELECT 1 FROM tenant_offer_customer_links linked WHERE linked.id=l.link_id AND linked.tenant_id=l.tenant_id AND linked.offer_id=l.offer_id)'],
+            'tenant_offer_sent_notifications'=>['error'=>'l.error_message', 'relation'=>' AND EXISTS (SELECT 1 FROM tenant_offer_deliveries delivered WHERE delivered.id=l.delivery_id AND delivered.tenant_id=l.tenant_id AND delivered.offer_id=l.offer_id)'],
+        ] as $table=>$source) {
+            // Identifiers/expressions are fixed here, never request-controlled.
+            $history = $this->rows($table,
+                "SELECT l.id,l.offer_id,l.created_at,l.status,l.recipient AS to_email,'' AS cc_email,l.subject,".$source['error']." AS error_message,'".$table."' AS source FROM ".$table.' l WHERE l.tenant_id=:history_tenant AND l.offer_id IN ('.$parent.')'.$source['relation'].' ORDER BY l.created_at DESC,l.id DESC LIMIT 20', $historyParams);
+            $mailLogs = TenantOfferApprovalHistory::merge($mailLogs, $history, 20);
+        }
         $approvalCounts = ['total'=>count($approvalRows),'pending'=>0,'approved'=>0,'rejected'=>0,'not_required'=>0];
         foreach ($approvalRows as $row) {
             $status = (string)($row['status'] ?? '');

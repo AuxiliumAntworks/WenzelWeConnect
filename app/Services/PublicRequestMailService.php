@@ -55,17 +55,20 @@ final class PublicRequestMailService
         $eyebrow = strtr(trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_mail_eyebrow', 'Referenz {request.token}')), ['{request.token}'=>$token, '{request.kind}'=>\App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request'))]);
         $bodyTemplate = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_customer_body', 'Sehr geehrte Damen und Herren,<br><br>vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten und prüfen die Transportdetails.<br><br>Ihre übermittelten Angaben finden Sie unten zusammengefasst.'));
         $map=['{request.token}'=>$token,'{request.kind}'=>\App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request')),'{lead.url}'=>'','{lead.admin_url}'=>'','{customer.name}'=>(string)($data['company_name']??''),'{customer.contact_name}'=>(string)($data['contact_name']??''),'{customer.email}'=>(string)($data['email']??''),'{customer.phone}'=>(string)($data['phone']??''),'{request.service}'=>\App\Services\PublicRequestFormatter::serviceLabel((string)($data['service_type']??''))];
-        $body = \App\Services\MailEditorService::html(strtr($bodyTemplate, $map));
+        $map += MailCompanyVariableService::values(\App\Core\Database::optionalPdo());
+        $body = \App\Services\MailEditorService::html(\App\Services\MailEditorService::applyMap($bodyTemplate, $map));
         $summary = \App\Services\PublicRequestMailService::customerSummaryHtml($data);
         $requestKind = PublicRequestFormatter::kindLabel((string)($data['request_kind'] ?? 'request'));
-        return \App\Views\PublicRequestMailRenderer::customerHtml(compact('primary', 'logoUrl', 'logoHeight', 'eyebrow', 'body', 'summary', 'token', 'requestKind'));
+        $footer = MailFooterService::resolve('public_request_customer');
+        return \App\Views\PublicRequestMailRenderer::customerHtml(compact('primary', 'logoUrl', 'logoHeight', 'eyebrow', 'body', 'summary', 'token', 'requestKind', 'footer'));
     }
 
     public static function internalHtml(array $data, string $token, string $leadUrl): string {
         $requestKind = \App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request'));
         $summary = \App\Services\PublicRequestMailService::customerSummaryHtml($data);
         $eyebrow = strtr(trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_internal_mail_eyebrow', '{request.token}')), ['{request.token}'=>$token, '{request.kind}'=>$requestKind]);
-        return \App\Views\PublicRequestMailRenderer::internalHtml(compact('requestKind', 'summary', 'eyebrow', 'leadUrl'));
+        $footer = MailFooterService::resolve('public_request_internal');
+        return \App\Views\PublicRequestMailRenderer::internalHtml(compact('requestKind', 'summary', 'eyebrow', 'leadUrl', 'footer'));
     }
 
     public static function senderContext(): array {

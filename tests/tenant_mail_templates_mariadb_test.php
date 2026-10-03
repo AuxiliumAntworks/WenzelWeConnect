@@ -32,11 +32,23 @@ foreach([
 "INSERT INTO tenant_operation_primary VALUES(1,11)",
 "INSERT INTO user_tenant_memberships VALUES(2,22,'active'),(4,22,'active')",
 ] as $sql)$pdo->exec($sql);
-for($pass=0;$pass<2;$pass++)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/373_tenant_mail_templates.sql')) as $sql)$pdo->exec($sql);
 $json='{"blocks":[{"type":"paragraph","data":{"text":"Wenzel custom {tender.title} &amp; {{user.name}}"}}]}';
 $s=$pdo->prepare('INSERT INTO offer_settings VALUES(?,?,1)');$s->execute(['tender_final_documents_mail_body',$json]);$s->execute(['offer_mail_default_subject','Only Wenzel {offer.number}']);
+$s->execute(['tender_submission_mail_body','Recently saved Wenzel submission {download.url}']);
 check(SettingsReader::offer($pdo,'offer_mail_default_subject','before')==='Only Wenzel {offer.number}','Legacy compatibility');
+check(Store::submissionDefaults($pdo,11,['title'=>'Existing tender'])['body']==='Recently saved Wenzel submission {download.url}','Before activation the verified primary tenant uses the current saved template');
+check(Store::submissionDefaults($pdo,22,['title'=>'Other tender'])['body']!== 'Recently saved Wenzel submission {download.url}','Before activation other tenants cannot inherit Wenzel texts');
+$pdo->exec("UPDATE app_tenants SET code='unconfirmed' WHERE id=11");
+check(Store::submissionDefaults($pdo,11,['title'=>'Unconfirmed owner'])['body']!== 'Recently saved Wenzel submission {download.url}','Unconfirmed primary owner cannot consume legacy templates');
+$pdo->exec("UPDATE app_tenants SET code='wenzel' WHERE id=11");
+for($pass=0;$pass<2;$pass++)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/373_tenant_mail_templates.sql')) as $sql)$pdo->exec($sql);
+check(Store::submissionDefaults($pdo,11,['title'=>'After schema'])['body']==='Recently saved Wenzel submission {download.url}','Schema installation alone preserves saved templates');
+$pdo->exec('INSERT INTO mail_template_binding(id,legacy_tenant_id,is_active) VALUES(1,11,0)');
+check(Store::submissionDefaults($pdo,11,['title'=>'Inactive binding'])['body']==='Recently saved Wenzel submission {download.url}','Inactive binding preserves owner templates');
+check(Store::submissionDefaults($pdo,22,['title'=>'Other tenant'])['body']!== 'Recently saved Wenzel submission {download.url}','Inactive binding isolates other tenants');
+$pdo->exec("UPDATE offer_settings SET setting_value='Latest saved text {download.url}' WHERE setting_key='tender_submission_mail_body'");
 $activation=new Activation($pdo);rejected(fn()=>$activation->activate(3),DomainException::class);$activation->activate(1);
+check(Store::submissionDefaults($pdo,11,['title'=>'After activation'])['body']==='Latest saved text {download.url}','Activation imports the latest saved text, not a stale preview');
 check(Store::set($pdo,11)['values']['tender_final_documents_mail_body']===$json,'Exact custom editor payload import');
 check(!$activation->activate(1)['changed'],'Repeat activation must not overwrite');
 check(SettingsReader::offer($pdo,'offer_mail_default_subject','fallback')==='Only Wenzel {offer.number}','Legacy owner binding');
@@ -56,9 +68,18 @@ check(Store::read($pdo,'offer_mail_default_subject','',22)==='Own tenant','Own v
 rejected(fn()=>$admin->save(2,22,1,1,$input),App\Tenancy\PermissionConflict::class);
 $input['sources']['offer_mail_default_subject']='base';$admin->save(2,22,1,2,$input);check(Store::read($pdo,'offer_mail_default_subject','',22)==='New neutral','Inheritance restored');
 $pdo->exec("UPDATE users SET status='locked' WHERE id=2");rejected(fn()=>$admin->save(2,22,2,2,$input),DomainException::class);$pdo->exec("UPDATE users SET status='active' WHERE id=2");
+$wenzel=[];
+foreach(Store::catalog() as $key=>$meta){$wenzel[$key]=Store::read($pdo,$key,(string)$meta['default'],11);$wenzel['sources'][$key]='own';}
+$wenzel['offer_mail_default_subject']='Updated Wenzel text';
+$wenzel['tender_submission_mail_body']='Updated submission with {download.url}';
+$admin->save(1,11,1,2,$wenzel);
+check(SettingsReader::offer($pdo,'offer_mail_default_subject')==='Updated Wenzel text','Existing modules without tenant see later Wenzel edits despite warm legacy cache');
+check(OfferSettingStore::get($pdo,'offer_mail_default_subject')==='Updated Wenzel text','Legacy setting-store consumers keep Wenzel fallback');
+check(Store::submissionDefaults($pdo,11,['title'=>'Reloaded tender'])['body']==='Updated submission with {download.url}','Tender prefill immediately uses the edited tenant template');
+check(Store::read($pdo,'offer_mail_default_subject','',22)==='New neutral','Wenzel edits never alter other tenants or the shared fallback');
 $pdo->exec('DELETE FROM user_roles WHERE user_id=1');rejected(fn()=>$admin->save(1,0,2,2,$base),DomainException::class);
 check(Store::set($pdo,22)['revision']===2,'Denied writes cannot modify revision');
 check($pdo->query("SELECT setting_value FROM offer_settings WHERE setting_key='tender_final_documents_mail_body'")->fetchColumn()===$json,'Original global evidence untouched');
-$defaults=Store::submissionDefaults($pdo,22,['title'=>'Tender & long name']);check($defaults['subject']==='Ergebnisdokumente: Tender & long name','Submission prefill');check(!str_contains($defaults['body'],'download.url'),'Attachment template separate from download template');
+$defaults=Store::submissionDefaults($pdo,22,['title'=>'Tender & long name']);check($defaults['subject']==='Ergebnisdokumente: Tender & long name','Submission prefill');check(str_contains($defaults['body'],'{download.url}') && str_contains($defaults['body'],'{download.expires_at}'),'Submission template keeps the approved download-link variables');
 echo "Tenant mail template migration, isolation, inheritance, concurrency, live authorization and prefill tests passed.\n";
 }finally{$pdo->exec('DROP DATABASE `'.$db.'`');}

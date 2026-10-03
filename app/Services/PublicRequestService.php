@@ -200,6 +200,7 @@ final class PublicRequestService
                 $internalTo=PublicRequestSettingsService::internalRecipient($requestKind);
                 $leadUrl=$baseUrl.'/system/leads/show?id='.(int)($leadId ?? 0);
                 $map=['{request.token}'=>$token,'{request.kind}'=>$requestKindLabel,'{lead.url}'=>$leadUrl,'{customer.name}'=>$data['company_name'],'{customer.contact_name}'=>$data['contact_name'],'{customer.email}'=>$data['email'],'{customer.phone}'=>$data['phone'],'{request.service}'=>\App\Services\PublicRequestFormatter::serviceLabel($data['service_type'])];
+                $map += MailCompanyVariableService::values($pdo);
                 $archiveBcc=trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_archive_bcc',''));
                 if($internalTo!==''){
                     $sub=strtr((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'public_request_internal_subject','Neue {request.kind}: {customer.name}'),$map);

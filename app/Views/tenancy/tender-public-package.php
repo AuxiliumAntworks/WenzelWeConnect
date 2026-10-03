@@ -1,1 +1,30 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="referrer" content="no-referrer"><title>Ausschreibungsunterlagen</title><link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=1390"><style>*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:#111429;overflow-x:hidden}.wc-public-package{max-width:760px;margin:0 auto;padding:clamp(28px,7vw,90px) 18px}.wc-public-package .wc-card{border-top:5px solid #82bc21;min-width:0}.wc-public-package h1{font-size:clamp(1.65rem,8vw,2.4rem);hyphens:manual;overflow-wrap:normal}.wc-public-package p,.wc-public-package strong{overflow-wrap:anywhere}.wc-public-package__hash{display:block;overflow-wrap:anywhere;word-break:break-word}@media(max-width:520px){.wc-public-package .wc-card{padding:22px 18px}.wc-public-package .wc-button{max-width:100%;white-space:normal;text-align:center}}</style></head><body class="wc-design-system"><main class="wc-public-package"><section class="wc-card"><div class="wc-card__body" data-public-package data-link-id="<?= $linkId?(int)$linkId:'' ?>" data-csrf="<?= $linkId?e(csrf_token()):'' ?>"><p class="wc-kicker" data-public-package-tenant hidden></p><h1>Ausschreibungs&shy;unterlagen</h1><?php if($linkId): ?><p data-public-package-status>Der Kundenlink wird geprüft …</p><div data-public-package-content hidden><p><strong data-public-package-title></strong></p><p>Dieses Paket enthält den unveränderlichen, intern freigegebenen Dokumentstand.</p><p>Gültig bis <span data-public-package-expires></span> Uhr.</p><p><a class="wc-button wc-button--primary" data-public-package-download>ZIP-Paket herunterladen</a></p><small class="wc-public-package__hash">SHA-256: <span data-public-package-hash></span></small><p class="wc-field__help">Seitenaufrufe und Downloads werden aus Sicherheits- und Nachweisgründen protokolliert.</p></div><noscript><p>Zum sicheren Öffnen dieses Kundenlinks muss JavaScript aktiviert sein.</p></noscript><?php else: ?><p>Der Kundenlink ist ungültig, abgelaufen oder wurde widerrufen.</p><?php endif; ?></div></section></main><?php if($linkId): ?><script src="/assets/admin/tenant-tender-public-package.js" defer></script><?php endif; ?></body></html>
+<?php
+$title='Ausschreibungsunterlagen';
+require dirname(__DIR__).'/portal/start.php';
+?>
+<section class="wc-card" data-public-package data-link-id="<?= $linkId?(int)$linkId:'' ?>" data-csrf="<?= $linkId?e(csrf_token()):'' ?>" data-access-url="/portal/tender/access" data-portal-url="<?= $linkId?'/portal/tender?link='.(int)$linkId:'' ?>">
+    <div class="wc-card__body">
+        <p class="wc-kicker" data-public-package-tenant hidden></p>
+        <h1 data-public-package-heading>Ausschreibungs&shy;unterlagen</h1>
+        <?php if ($linkId): ?>
+            <p data-public-package-status role="status" aria-live="polite">Der Kundenlink wird geprüft …</p>
+            <div data-public-package-content hidden>
+                <p><strong data-public-package-title></strong></p>
+                <div data-public-package-body><p>Dieses Paket enthält den unveränderlichen, intern freigegebenen Dokumentstand.</p></div>
+                <p>Gültig bis <span data-public-package-expires></span> Uhr.</p>
+                <p><a class="wc-button wc-button--primary" data-public-package-download>ZIP-Paket herunterladen</a></p>
+                <small class="wc-customer-portal__hash">SHA-256: <span data-public-package-hash></span></small>
+                <div class="wc-field__help" data-public-package-notice><p>Seitenaufrufe und Downloads werden aus Sicherheits- und Nachweisgründen protokolliert.</p></div>
+            </div>
+            <p data-public-package-help hidden>Bitte öffnen Sie den vollständigen Kundenlink aus unserer Nachricht erneut. Ist er nicht mehr gültig, wenden Sie sich für einen neuen Link an Ihren Ansprechpartner.</p>
+            <noscript><p>Zum sicheren Öffnen dieses Kundenlinks muss JavaScript aktiviert sein.</p></noscript>
+        <?php else: ?>
+            <p role="status">Der Kundenlink ist ungültig, abgelaufen oder wurde widerrufen.</p>
+            <p>Bitte öffnen Sie den vollständigen Kundenlink aus unserer Nachricht erneut. Ist er nicht mehr gültig, wenden Sie sich für einen neuen Link an Ihren Ansprechpartner.</p>
+        <?php endif; ?>
+    </div>
+</section>
+<?php if ($linkId): ?>
+<script src="<?= e(\App\Services\CustomerPortalPresentationService::asset('/assets/admin/tenant-tender-public-package.js')) ?>" defer></script>
+<?php endif; ?>
+<?php require dirname(__DIR__).'/portal/end.php'; ?>

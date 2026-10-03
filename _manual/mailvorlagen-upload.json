@@ -1,14 +1,92 @@
 {
-  "status": "im Projektordner bereitgestellt; Nutzerupload und produktive Abnahme offen",
-  "runtime_file_count": 32,
+  "status": "im Projektordner bereitgestellt; Bedienfreigabe, Nutzerupload, Aktivierung und produktive Abnahme offen",
+  "runtime_file_count": 39,
   "migration": "373_tenant_mail_templates.sql",
   "activation": "tools/activate-tenant-mail-templates.php",
-  "server_comparison": "FTPS-Datenkanal-Timeout; noch offen",
+  "server_comparison": "02.10.2026: FTPS mit Zertifikatsprüfung über Servernamen; Datenkanal-Timeout, Abgleich offen",
   "files": [
     {
+      "path": "app/Services/TenantMailTemplateStore.php",
+      "sha256": "aac76fc21488ceeb735c07dc74602d69adf302db00a5991b8c329b714ddff996",
+      "before_sha256": null,
+      "upload": true
+    },
+    {
+      "path": "app/Services/MailCompanyVariableService.php",
+      "before_sha256": null,
+      "upload": true,
+      "sha256": "81f7dd0d3cc835d7a103eaf01461c0934b9b7d2b0a9ced98a80b74ce868f7520"
+    },
+    {
+      "path": "app/Services/OfferMailTemplateDataService.php",
+      "before_sha256": "4d8080f860d8dd7935896fde46b1ae8f5a7d82353b2ac6bf3a4b0cd95c30fe7b",
+      "upload": true,
+      "sha256": "b94ca20ccce2e64e038ea8cde19f74bf7580b0c8e62d182ebc07ce0e65d8c474"
+    },
+    {
+      "path": "app/Services/LeadMailTemplateDataService.php",
+      "before_sha256": "6ca028de98ddbc76e9ee15e35d3f3bee38d3cf0138b8705af3e119a9350df8b2",
+      "upload": true,
+      "sha256": "a75f4b08da60391c62cb60ba6d3e6c396efb395adc39888a742a7eff03a2c7b7"
+    },
+    {
+      "path": "app/Services/UserInvitationTemplateService.php",
+      "sha256": "67e1a13a709dc98d13f7501956dce1a7fab7789bd02c91ca783de00f2e49e037",
+      "before_sha256": "a8beb3ea2caf52836a2929c4288a282ef19449c1bfd73576629543c2d1a6dad3",
+      "upload": true
+    },
+    {
+      "path": "app/Services/SpotPriceRequestService.php",
+      "sha256": "8c22614c50b34a75c7da977bb7a62d12ed09ffb416cb52838e2b031931392a9d",
+      "before_sha256": "226b112c24c20904cc822c036b8a75a840f0c98c0e533f88560008caa8f3fc77",
+      "upload": true
+    },
+    {
+      "path": "app/Services/TenderMailService.php",
+      "sha256": "f8c388e085cfad504801955ddd3008dd83fb54e3a7129b110b4ef9b1c41dc813",
+      "before_sha256": "a3289d11e3770d32c0920ad80e92d7a686487f5c0817e6bb10474db0b55c0dec",
+      "upload": true
+    },
+    {
+      "path": "app/Services/TenderSubmissionMessage.php",
+      "sha256": "fd30ee1259852affcd0de31b827e38cd4dacda5931ffd79de22b7b01cfa0336f",
+      "before_sha256": null,
+      "upload": true
+    },
+    {
+      "path": "app/Services/TenderPackageTemplateService.php",
+      "before_sha256": "2d7190a86a6d7a4361813bf8fb21e1657b09374573ad43ffbe3ba15e7174528a",
+      "upload": true,
+      "sha256": "34b7dca2d5a7599422bf053b026a2c0baf1ecf8a043c301541498833ceacc9a6"
+    },
+    {
+      "path": "app/Services/PublicRequestMailService.php",
+      "before_sha256": "48c5752f72b3822a29301ad4c7ccf2a3a352c0618093c08ece3539c73c39fc69",
+      "upload": true,
+      "sha256": "d81b1ef260af48934e42b2c4e8377fb55a14af663773c7302b7f50c47ebe0f7d"
+    },
+    {
+      "path": "app/Services/PublicRequestService.php",
+      "before_sha256": "cbbfd24ac93dbe562c59892fba5e8f63e00ba77fd712699c2d84cdaafb3bd746",
+      "upload": true,
+      "sha256": "6d73b2e1990e2cda449d7f1f7e633fcf964138faf4e80f563d4ec8ae2d047b8e"
+    },
+    {
       "path": "app/Tenancy/TenantTenderDelivery.php",
-      "sha256": "870c3fd3e0afcb6d6765193fcf07693cf401005b22039f7c8f3f0a9d56533784",
+      "sha256": "88d9849ceecb2be685d65b0648e06de77c609c45fffdaeb5226e7e156818110f",
       "before_sha256": "8f14f08ad7076bb0605c4b49aac9a2f5850776b5bb22b80201b21b572a169948",
+      "upload": true
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "9bbc6dc3f88401fbe3aeab4a22fa86c70b2146c8b38ef19149bfe1a2360cdea8",
+      "before_sha256": "28c68ceae8568b1ff68abc0307b827cd4ab6a4a455d7029e886e5c55b9af9977",
+      "upload": true
+    },
+    {
+      "path": "public/assets/admin/mail-template-tabs.js",
+      "sha256": "d955a49356c9804c00e3f9cc6aba300d7f647ecb5daac2b9b3a85f88d4fb07ce",
+      "before_sha256": null,
       "upload": true
     },
     {
@@ -37,7 +115,7 @@
     },
     {
       "path": "app/Views/settings/mail-templates.php",
-      "sha256": "002d9a32923375e80284f2445e6debfe101c9d76dc0bb86ff4905c6eae21a306",
+      "sha256": "a8b302945563ec2c612c5a9eaa2508da58845692415e6078f8164bb13e4bfb07",
       "before_sha256": "fa4a4871ac6b02fefd02152284446e345f2dacb9da82402a239125154d1618e7",
       "upload": true
     },
@@ -55,7 +133,7 @@
     },
     {
       "path": "app/Services/MailTemplateSettingsService.php",
-      "sha256": "37e605d9f0a8131688c22907826077691cf7df53382aeed612077ca4b4c205a9",
+      "sha256": "bb1dd731f4935e3186e2aa1be14041ecf32cefe74c05eb2cdbb83da23ce73176",
       "before_sha256": "5dca6b92560498f68b1e35b8c4beb714a73185a859b1fa38a2d2f7701093fed0",
       "upload": true
     },
@@ -66,21 +144,9 @@
       "upload": true
     },
     {
-      "path": "app/Services/TenderSubmissionMessage.php",
-      "sha256": "227b4063ef3c5a64f47200b0105b6a458f6c9bbadabf24c666cb43747fc0e01b",
-      "before_sha256": null,
-      "upload": true
-    },
-    {
       "path": "app/Services/MailBadgeService.php",
       "sha256": "f9b0b9371b3ae8f6f351df433bcc0628db9ef7c005ebd557fbc0a0528331799e",
       "before_sha256": "4bcdb770d90c10ccf7ec935db191587facc4b2238b2c22401baec4b32301b278",
-      "upload": true
-    },
-    {
-      "path": "app/Services/TenderMailService.php",
-      "sha256": "9d220d3cd2c45707c611b09f1cf8e51a95ff3429ed4abb266c98f0ff7939eb60",
-      "before_sha256": "a3289d11e3770d32c0920ad80e92d7a686487f5c0817e6bb10474db0b55c0dec",
       "upload": true
     },
     {
@@ -126,27 +192,9 @@
       "upload": true
     },
     {
-      "path": "app/Services/TenantMailTemplateStore.php",
-      "sha256": "77f9404f17e681af46d0b11221801d88d3638d0aab50a8ec02c5a8ceb20f795a",
-      "before_sha256": null,
-      "upload": true
-    },
-    {
-      "path": "app/Services/SpotPriceRequestService.php",
-      "sha256": "d12bb3485d4c9a1698171d749b1d2634c580016c59d52f88453c87756e38c213",
-      "before_sha256": "226b112c24c20904cc822c036b8a75a840f0c98c0e533f88560008caa8f3fc77",
-      "upload": true
-    },
-    {
       "path": "app/Services/LeadResponsibleNotificationService.php",
       "sha256": "2df9ae10d73427363a8a804805cefaf6c84fdaf3b68284c87e7e9a947551e969",
       "before_sha256": "50ed9bf04d6e06457480b8f7011159d76355a1b2ed2bf73d377a05be32385297",
-      "upload": true
-    },
-    {
-      "path": "app/Services/EditorVariableCatalogService.php",
-      "sha256": "8d66401c11c61cf19ca703c21ebae973f09d602535d5f1d9c684938660f5b8c5",
-      "before_sha256": "28c68ceae8568b1ff68abc0307b827cd4ab6a4a455d7029e886e5c55b9af9977",
       "upload": true
     },
     {
@@ -175,13 +223,13 @@
     },
     {
       "path": "tests/tender_submission_message_test.php",
-      "sha256": "bde5e42d12e7a916ca2028a2b9e30b66b16a74db94e2a891df832f7cc7efa540",
+      "sha256": "b4a4444ebfba408802495f586ff59615e689b460a28bb5f1d8345cd80184e07f",
       "before_sha256": null,
       "upload": false
     },
     {
       "path": "tests/tenant_mail_templates_mariadb_test.php",
-      "sha256": "d04ff513f30f7e9a582ace608b929467f9879ef6c2c6c977dfd23fdebbc9df93",
+      "sha256": "e380c026997590aab9e9b48c884a17d921bdf979c44044b89f0d16e324ec2ce9",
       "before_sha256": null,
       "upload": false
     },
@@ -228,20 +276,14 @@
       "upload": false
     },
     {
-      "path": "app/Services/UserInvitationTemplateService.php",
-      "sha256": "56a35b6546246b2fb3e243f5807bc1617eb808f7b9019a2f8fb22b40b66e4203",
-      "before_sha256": "a8beb3ea2caf52836a2929c4288a282ef19449c1bfd73576629543c2d1a6dad3",
-      "upload": true
-    },
-    {
       "path": "_manual/CHANGELOG.md",
-      "sha256": "93bf6cbd1cd852c91db8a48e5b37e1b36cdfbb271412eaf69b20acb72e6f0d4d",
+      "sha256": "b8446ece56081172e0dcb9ed6271b3de58d80f5ee648b4d8576af0411de8a786",
       "before_sha256": "adb58d7769a3e615275a69b2b3f65fb6c44661089a4d4c4ba79846dca64c78bb",
       "upload": false
     },
     {
       "path": "_manual/41-mandanten-mailvorlagen.md",
-      "sha256": "959ae2ba50da65e65deadec5df999d037dc248e75813ff9044d6227a88b5d3ba",
+      "sha256": "c61c618cab78fe13671dccd287e4fd32efffd86d66ae9f9fb593f2e078613b48",
       "before_sha256": null,
       "upload": false
     },
@@ -251,5 +293,7 @@
       "before_sha256": "4d0ddbf3d2c3f89c8348f5da8d89f16f7a0ef38ff901e7898538e0fd4439fd0f",
       "upload": false
     }
-  ]
+  ],
+  "fallback": "Bestehende Systeme ohne Mandantenbezug verwenden weiterhin Wenzel-Vorlagen; andere Mandanten eigene Werte oder Grundwerte.",
+  "followup": "Reitererhalt und gemeinsame Unternehmensvariablen enthalten; siehe mailvorlagen-variablen-upload.json."
 }

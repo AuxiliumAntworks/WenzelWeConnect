@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-02",
+  "incident": "ERR-20261002-110704-52862dff",
+  "status": "server_verified_activation_effective_lookup_recovered",
+  "uploaded": true,
+  "production_acceptance": "Negative synthetic mail and file lookups passed; positive proofs and indexing remain separate",
+  "root_cause_confirmed": true,
+  "server_comparison": "All three diagnostic runtime files match local SHA-256; existing authenticity package present; PHP, private storage parent and Wenzel domain identity checked read-only",
+  "migration_required": false,
+  "runtime_files_in_upload_order": [
+    "app/Core/ServerErrorMonitor.php",
+    "app/Services/SystemErrorNotificationService.php",
+    "app/Http/Controller/AuthenticityController.php"
+  ],
+  "test_files": [
+    "tests/system_error_notification_test.php",
+    "tests/server_error_http_test.js",
+    "tests/support/server_error_worker.php",
+    "tests/authenticity_error_report_test.php",
+    "tests/support/authenticity_error_worker.php"
+  ],
+  "documentation_files": [
+    "_manual/echtheitspruefung.md",
+    "_manual/echtheitspruefung-diagnose-upload.json",
+    "_manual/echtheitspruefung-upload.json",
+    "_manual/CHANGELOG.md"
+  ],
+  "sha256": {
+    "app/Core/ServerErrorMonitor.php": "23957c178472f278410f394a75cc0c32317705016aa94afd359c1d803801d7e9",
+    "app/Services/SystemErrorNotificationService.php": "56338c4ba73873d163e30c4f4949d183c087595cd5904d12ae00cb9680b01446",
+    "app/Http/Controller/AuthenticityController.php": "c54b9fa31bc43925f8032fb0321c87b8e052ce85a674b4dccaef0e3943629cd1",
+    "tests/system_error_notification_test.php": "1dee0ae664dd9d7ec546510e863c49befe80d83c7fe81fb7298f00c655020b2c",
+    "tests/server_error_http_test.js": "352e0e2afbba77f6a3fb6a7dcfdbd220fb2979cb6321427f84cfa628a633a7f3",
+    "tests/support/server_error_worker.php": "d9af8c845b79f2f9f1e1232ab4c2cca88d0002743cb98081208c8772d570b3b1",
+    "tests/authenticity_error_report_test.php": "9e0995a54329dab5879c1f1c94ce1ad36962fc4c277999723a836938752ab2c8",
+    "tests/support/authenticity_error_worker.php": "119b293383743a7da355fee889a6b4b1774dd049c165e3c452a67033b374a942"
+  },
+  "uploaded_by_agent": false,
+  "root_cause": "AUTHENTICITY_CHECK_ENABLED absent in production httpdocs/.env; actual PHP 8.5.11 configuration returns false",
+  "activation_performed": true,
+  "activation_performed_by_agent": false,
+  "activation_verification": {
+    "checked_utc": "2026-10-02T11:27:48Z",
+    "config_modified_utc": "2026-10-02T11:26:39Z",
+    "definition_count": 1,
+    "line": 47,
+    "enabled_in_php": true,
+    "configured_service_available": true
+  },
+  "incident_resolved": true
+}

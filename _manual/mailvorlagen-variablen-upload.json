@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-02",
+  "status": "lokal geprüft; im Projektordner für Nutzerupload bereitgestellt",
+  "uploaded": false,
+  "production_acceptance": false,
+  "new_migration_required": false,
+  "activation_required": false,
+  "runtime_files_in_upload_order": [
+    "app/Services/TenantMailTemplateStore.php",
+    "app/Services/MailCompanyVariableService.php",
+    "app/Services/OfferMailTemplateDataService.php",
+    "app/Services/LeadMailTemplateDataService.php",
+    "app/Services/UserInvitationTemplateService.php",
+    "app/Services/SpotPriceRequestService.php",
+    "app/Services/TenderMailService.php",
+    "app/Services/TenderSubmissionMessage.php",
+    "app/Services/TenderPackageTemplateService.php",
+    "app/Services/PublicRequestMailService.php",
+    "app/Services/PublicRequestService.php",
+    "app/Tenancy/TenantTenderDelivery.php",
+    "app/Services/EditorVariableCatalogService.php",
+    "public/assets/admin/mail-template-tabs.js"
+  ],
+  "sha256": {
+    "app/Services/TenantMailTemplateStore.php": "aac76fc21488ceeb735c07dc74602d69adf302db00a5991b8c329b714ddff996",
+    "app/Services/MailCompanyVariableService.php": "81f7dd0d3cc835d7a103eaf01461c0934b9b7d2b0a9ced98a80b74ce868f7520",
+    "app/Services/OfferMailTemplateDataService.php": "b94ca20ccce2e64e038ea8cde19f74bf7580b0c8e62d182ebc07ce0e65d8c474",
+    "app/Services/LeadMailTemplateDataService.php": "a75f4b08da60391c62cb60ba6d3e6c396efb395adc39888a742a7eff03a2c7b7",
+    "app/Services/UserInvitationTemplateService.php": "67e1a13a709dc98d13f7501956dce1a7fab7789bd02c91ca783de00f2e49e037",
+    "app/Services/SpotPriceRequestService.php": "8c22614c50b34a75c7da977bb7a62d12ed09ffb416cb52838e2b031931392a9d",
+    "app/Services/TenderMailService.php": "f8c388e085cfad504801955ddd3008dd83fb54e3a7129b110b4ef9b1c41dc813",
+    "app/Services/TenderSubmissionMessage.php": "fd30ee1259852affcd0de31b827e38cd4dacda5931ffd79de22b7b01cfa0336f",
+    "app/Services/TenderPackageTemplateService.php": "34b7dca2d5a7599422bf053b026a2c0baf1ecf8a043c301541498833ceacc9a6",
+    "app/Services/PublicRequestMailService.php": "d81b1ef260af48934e42b2c4e8377fb55a14af663773c7302b7f50c47ebe0f7d",
+    "app/Services/PublicRequestService.php": "6d73b2e1990e2cda449d7f1f7e633fcf964138faf4e80f563d4ec8ae2d047b8e",
+    "app/Tenancy/TenantTenderDelivery.php": "88d9849ceecb2be685d65b0648e06de77c609c45fffdaeb5226e7e156818110f",
+    "app/Services/EditorVariableCatalogService.php": "9bbc6dc3f88401fbe3aeab4a22fa86c70b2146c8b38ef19149bfe1a2360cdea8",
+    "public/assets/admin/mail-template-tabs.js": "d955a49356c9804c00e3f9cc6aba300d7f647ecb5daac2b9b3a85f88d4fb07ce"
+  },
+  "documentation": "_manual/41-mandanten-mailvorlagen.md",
+  "tests": [
+    "tests/mail_company_variables_test.php",
+    "tests/editor_variable_catalog_test.php",
+    "tests/tender_package_template_test.php",
+    "tests/support/mail_template_tabs_router.php"
+  ],
+  "server_comparison": "Ausgelieferte Bereiche und fehlende Variablen lesend bestätigt; Serverdateiabgleich vor Upload offen.",
+  "prerequisite": "Bereits vorhandene View app/Views/settings/mail-templates.php mit Inhalts-Hash für mail-template-tabs.js.",
+  "scope": "Beide Nachbesserungen; keine Aktivierung der Mandantenverwaltung, kein Echtversand."
+}

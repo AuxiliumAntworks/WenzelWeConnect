@@ -683,7 +683,7 @@ final class Layout
         echo '</ul></div></div>';
     }
 
-    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null, bool $compact = false, ?array $subtitleBadge = null, bool $subtitleAsBadge = false): void
+    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null, bool $compact = false, ?array $subtitleBadge = null, bool $subtitleAsBadge = false, string $subtitleStatus = 'neutral'): void
     {
         $kicker = PageHeaderContext::kicker((string)($_SERVER['REQUEST_URI'] ?? '/system'), $kicker);
         self::htmlStart($title);
@@ -725,7 +725,7 @@ final class Layout
         echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';
         echo '<header class="w-page-hero wc-page-header'.($compact ? ' wc-page-header--compact' : '').'"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';
         if ($subtitle !== '' || $subtitleBadge !== null) {
-            echo '<p class="w-page-subtitle wc-page-header__subtitle">' . ($subtitleAsBadge ? Ui::badge($subtitle) : e($subtitle));
+            echo '<p class="w-page-subtitle wc-page-header__subtitle">' . ($subtitleAsBadge ? Ui::badge($subtitle, $subtitleStatus) : e($subtitle));
             if ($subtitleBadge !== null) {
                 echo ($subtitle !== '' ? ' · ' : '').Ui::badge((string)($subtitleBadge['label'] ?? ''), (string)($subtitleBadge['status'] ?? 'neutral'), (string)($subtitleBadge['icon'] ?? ''));
             }

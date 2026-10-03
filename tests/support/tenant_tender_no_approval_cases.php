@@ -82,7 +82,25 @@ repairAssert(str_starts_with($publicLinks->publicGrantAccess($noReviewLink['id']
 $exemptTransport=new class implements App\Services\MailTransport {public int $count=0;public function send(App\Services\MailMessage $m):bool{++$this->count;return true;}};
 $pdo->prepare('UPDATE tenant_mail_settings SET values_json=? WHERE tenant_id=?')->execute([json_encode($mailSettings,JSON_THROW_ON_ERROR),$w]);
 $delivery=new App\Tenancy\TenantTenderDelivery($pdo,$root,$exemptTransport);$deliveryKey=bin2hex(random_bytes(16));$deliveryExpected=$approval->version(1,$w,$noReviewTender);
-repairAssert($delivery->send(1,$w,$noReviewTender,$noReviewRound,$deliveryExpected,$deliveryKey,1,'Synthetic subject','Synthetic message')==='sent','Prepared email submission failed');
-repairAssert($delivery->send(1,$w,$noReviewTender,$noReviewRound,$deliveryExpected,$deliveryKey,1,'Synthetic subject','Synthetic message')==='sent'&&$exemptTransport->count===1,'Prepared replay resent mail');
+repairAssert($delivery->send(1,$w,$noReviewTender,$noReviewRound,$deliveryExpected,$deliveryKey,1,'Synthetic subject','Synthetic message {download.url}')==='sent','Prepared email submission failed');
+repairAssert($delivery->send(1,$w,$noReviewTender,$noReviewRound,$deliveryExpected,$deliveryKey,1,'Synthetic subject','Synthetic message {download.url}')==='sent'&&$exemptTransport->count===1,'Prepared replay resent mail');
 echo "Tenant policy admin/sysadmin revocation, prepared public download and simulated email delivery passed.\n";
 $pdo->exec('DELETE FROM user_roles WHERE user_id=99');
+
+$preparedReceipt=(new App\Tenancy\TenantTenderSubmission($pdo,$root))->current(1,$w,$noReviewTender);
+$preparedLink=(int)$pdo->query('SELECT id FROM tenant_tender_public_links WHERE tender_id='.$noReviewTender.' ORDER BY id DESC LIMIT 1')->fetchColumn();
+$publicLinks->revoke(1,$w,$noReviewTender,$preparedLink,'Replace prepared delivery link',bin2hex(random_bytes(16)));
+repairAssert($delivery->sendableRound(1,$w,$noReviewTender)===$noReviewRound,'Prepared revoked link did not unlock resend');
+repairAssert($delivery->send(1,$w,$noReviewTender,$noReviewRound,$approval->version(1,$w,$noReviewTender),bin2hex(random_bytes(16)),1,'Prepared repeat','{download.url}')==='sent'&&$exemptTransport->count===2,'Prepared resend failed');
+repairAssert((new App\Tenancy\TenantTenderSubmission($pdo,$root))->current(1,$w,$noReviewTender)===$preparedReceipt&&$approval->current(1,$w,$noReviewTender)['status']==='prepared','Prepared resend changed receipt or fabricated approval');
+echo "Tender resend without approval: explicit confirmation retained, immutable receipt and fresh link passed.\n";
+
+// An explicitly prepared submission must also remain reusable after mail without a link.
+$preparedLink=(int)$pdo->query('SELECT id FROM tenant_tender_public_links WHERE tender_id='.$noReviewTender.' ORDER BY id DESC LIMIT 1')->fetchColumn();
+$publicLinks->revoke(1,$w,$noReviewTender,$preparedLink,'Synthetic message-only sequence',bin2hex(random_bytes(16)));
+for($noLinkCycle=0;$noLinkCycle<2;$noLinkCycle++){
+ repairAssert($delivery->send(1,$w,$noReviewTender,$noReviewRound,$approval->version(1,$w,$noReviewTender),bin2hex(random_bytes(16)),1,'Prepared message','Message',[])==='sent','Prepared no-link repeat failed');
+ repairAssert($delivery->sendableRound(1,$w,$noReviewTender)===$noReviewRound,'Prepared no-link mail blocks next send');
+ repairAssert((new App\Tenancy\TenantTenderSubmission($pdo,$root))->current(1,$w,$noReviewTender)===$preparedReceipt&&$approval->current(1,$w,$noReviewTender)['status']==='prepared','Prepared no-link repeat changed receipt/approval');
+}
+echo "Prepared no-link resend: repeated messages without fabricated approval or changed receipt passed.\n";

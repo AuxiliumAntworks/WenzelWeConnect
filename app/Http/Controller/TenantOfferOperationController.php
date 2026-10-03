@@ -50,10 +50,15 @@ final class TenantOfferOperationController extends AbstractController
             $pdo=Database::pdo();$c=TenantCustomerRelation::context($pdo);$actor=$c['actor'];$tenant=$c['tenant'];
             $id=filter_var($_GET['id']??0,FILTER_VALIDATE_INT)?:0;
             $access=new TenantOfferAccess($pdo);
-            $approvalRead = $operation === 'approval'
-                ? (new \App\Tenancy\TenantOfferApprovalReadService($pdo))->data($actor,$tenant,$id)
-                : null;
-            $offer=$approvalRead !== null ? $approvalRead['offer'] : $access->offer($actor,$tenant,$id,$operation);
+            if($operation==='approval') {
+                // The full existing view replaces only the inactive tenant pilot view.
+                // Authorization happens before committing any new session form key.
+                $secret=$_SESSION['tenant_permission_form_key']??bin2hex(random_bytes(32));
+                $page=(new \App\Tenancy\TenantOfferApprovalPageData($pdo))->data($actor,$tenant,$id,$c['workspace'],$secret);
+                $_SESSION['tenant_permission_form_key']=$secret;
+                return $this->render('offers/approval',$page);
+            }
+            $offer=$access->offer($actor,$tenant,$id,$operation);
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
             $secret=$_SESSION['tenant_permission_form_key'];
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
@@ -66,6 +71,7 @@ final class TenantOfferOperationController extends AbstractController
                 $notification='none';$followUp='none';
                 if($operation==='pdf.send'){$deliveryService=new TenantOfferDelivery($pdo,dirname(__DIR__,3));$outcome=$deliveryService->send($actor,$tenant,$id,$f['expected'],$f['request'],$_POST);$followUp=$deliveryService->followUpStatus();}
                 else{$workflow=new TenantOfferApprovalWorkflow($pdo,dirname(__DIR__,3));$outcome=$workflow->execute($actor,$tenant,$id,substr($operation,9),$f['expected'],$f['request'],$_POST);$notification=$workflow->notificationStatus();}
+                if($operation!=='pdf.send')$this->redirect(\App\Tenancy\TenantOfferApprovalResult::redirect($id,$tenant,$outcome,$notification),303);
                 $query=['id'=>$id,'tenant'=>$tenant,'result'=>$outcome];if($operation==='pdf.send')$query['follow_up']=$followUp;else $query['notification']=$notification;
                 $this->redirect('/system/offers/'.($operation==='pdf.send'?'send-mail':'approval').'?'.http_build_query($query),303);
             }
@@ -75,19 +81,9 @@ final class TenantOfferOperationController extends AbstractController
                 $forms[$action]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'offer_operation','action'=>$action,'workspace'=>$c['workspace'],'request'=>bin2hex(random_bytes(16)),'expected'=>(new TenantOfferContentSnapshot($pdo))->fingerprint($tenant,$id)],$secret);
             }catch(\DomainException){}
             $approvers=[];$rows=[];$deliveries=[];$reconcileForms=[];$approvalNotifications=[];$sentNotifications=[];$sentLeadEvents=[];
-            if($operation==='approval'){
-                foreach((new \App\Tenancy\TenantOfferApprovalContacts($pdo))->forOffer($actor,$tenant,$id) as $person){
-                    $approvers[(int)$person['id']]=['id'=>$person['id'],'name'=>$person['name'],'subline'=>$person['email']];
-                }
-                // Keep the existing operation view's historical row order.
-                $ordered=$approvalRead['approvalRows'];usort($ordered,static fn(array $a,array $b):int=>(int)$a['id']<=>(int)$b['id']);
-                $rows=array_map(static fn(array $row):array => ['status'=>$row['status'],'comment'=>$row['comment'],'decided_at'=>$row['decided_at'],'name'=>$row['approver_name']],$ordered);
-                $approvalNotifications=(new TenantOfferApprovalNotification($pdo))->history($tenant,$id);
-            }else{
-                $deliveryService=new TenantOfferDelivery($pdo,dirname(__DIR__,3));$deliveries=$deliveryService->history($actor,$tenant,$id);
-                $sentNotifications=(new TenantOfferSentNotification($pdo))->history($tenant,$id);$sentLeadEvents=(new TenantOfferSentLead($pdo))->history($tenant,$id);
-                if($deliveryService->allowedToReconcile($actor,$tenant,$id))foreach($deliveries as $delivery)if(TenantOfferDelivery::reconcilable($delivery))foreach(['confirmed_sent','confirmed_failed'] as $resolution)$reconcileForms[(int)$delivery['id']][$resolution]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'offer_delivery_reconciliation','delivery'=>(int)$delivery['id'],'resolution'=>$resolution,'workspace'=>$c['workspace'],'request'=>bin2hex(random_bytes(16))],$secret);
-            }
+            $deliveryService=new TenantOfferDelivery($pdo,dirname(__DIR__,3));$deliveries=$deliveryService->history($actor,$tenant,$id);
+            $sentNotifications=(new TenantOfferSentNotification($pdo))->history($tenant,$id);$sentLeadEvents=(new TenantOfferSentLead($pdo))->history($tenant,$id);
+            if($deliveryService->allowedToReconcile($actor,$tenant,$id))foreach($deliveries as $delivery)if(TenantOfferDelivery::reconcilable($delivery))foreach(['confirmed_sent','confirmed_failed'] as $resolution)$reconcileForms[(int)$delivery['id']][$resolution]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'offer_delivery_reconciliation','delivery'=>(int)$delivery['id'],'resolution'=>$resolution,'workspace'=>$c['workspace'],'request'=>bin2hex(random_bytes(16))],$secret);
             $customerSendAllowed=\App\Services\OfferApprovalService::customerSendAllowed($offer,$pdo,$actor);
             return $this->render('tenancy/offer-operation',compact('customerSendAllowed','operation','offer','tenant','id','forms','approvers','rows','deliveries','reconcileForms','approvalNotifications','sentNotifications','sentLeadEvents'));
         }catch(PermissionConflict $error){http_response_code(409);return \e($error->getMessage());}

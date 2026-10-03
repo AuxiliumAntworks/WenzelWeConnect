@@ -70,6 +70,8 @@ final class TenantMailTemplateAdministration
             $this->authorize($actor,$tenant,true);
             $own=TenantMailTemplateStore::set($this->pdo,$tenant,true);$base=TenantMailTemplateStore::set($this->pdo,0,true);
             if($own['revision']!==$expected || $base['revision']!==$baseExpected)throw new PermissionConflict('Die Vorlagen wurden inzwischen geändert. Ihre Eingaben wurden nicht überschrieben. Bitte den aktuellen Stand in einem weiteren Tab vergleichen.');
+            (new MailFooterCatalog($this->pdo))->validateSelections($values);
+            foreach($own['values'] as $key=>$value)if(MailFooterService::isSelection($key)&&!array_key_exists($key,$input))$values[$key]=$value;
             $json=json_encode($values,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
             $s=$this->pdo->prepare('INSERT INTO tenant_mail_templates(tenant_id,values_json,revision,updated_by) VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE values_json=VALUES(values_json),revision=revision+1,updated_by=VALUES(updated_by),updated_at=NOW(6)');$s->execute([$tenant,$json,$actor]);
             $s=$this->pdo->prepare('INSERT INTO tenant_mail_template_audit(tenant_id,actor_id,before_values,after_values) VALUES(?,?,?,?)');$s->execute([$tenant,$actor,json_encode($own['values'],JSON_THROW_ON_ERROR),$json]);

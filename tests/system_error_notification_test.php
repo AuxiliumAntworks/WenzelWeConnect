@@ -24,6 +24,11 @@ try {
     $postReport=ServerErrorMonitor::report(new RuntimeException('Save failed'),null,['REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/system/tenders/edit'],[],['id'=>'42','tender_id'=>'42','title'=>'Private title','password'=>'Private password']);
     mailSame(['id'=>'42','tender_id'=>'42'],$postReport['identifiers'],'POST object identifiers identify save failures without form data');
     mailCheck(!str_contains(json_encode($postReport),'Private'),'POST content never copied');
+    http_response_code(503);
+    $unavailable=ServerErrorMonitor::report(null,null,[],[]);
+    mailSame('HTTP 503',$unavailable['type'],'503 is not mislabeled as 500');
+    mailSame(503,$unavailable['http_status'],'Actual status retained');
+    http_response_code(200);
     $report['reference']='ERR-fixture-1';ServerErrorMonitor::spool($report,$root.'/outbox');
     $report['reference']='ERR-fixture-2';ServerErrorMonitor::spool($report,$root.'/outbox');
     $files=glob($root.'/outbox/*.json');mailSame(1,count($files),'Repeated incident grouped');
@@ -45,6 +50,12 @@ try {
     $_ENV['SYSTEM_ERROR_NOTIFICATION_EMAILS']='fallback@example.test';
     mailSame(1,SystemErrorNotificationService::process(null,$root.'/outbox',$transport)['sent'],'No PDO needed with explicit fallback configuration');
     mailSame(['fallback@example.test'],$calls[1][0],'Emergency recipients are configured explicitly');
+        $unavailable['reference']='ERR-fixture-503';ServerErrorMonitor::spool($unavailable,$root.'/unavailable');
+    mailSame(1,SystemErrorNotificationService::process(null,$root.'/unavailable',$transport)['sent'],'503 report delivered');
+    mailSame('WeConnect Fehler 503 · ERR-fixture-503',$calls[count($calls)-1][1],'Mail subject uses actual HTTP status');
+    $legacy=$report;unset($legacy['http_status']);$legacy['reference']='ERR-fixture-legacy';ServerErrorMonitor::spool($legacy,$root.'/legacy');
+    SystemErrorNotificationService::process(null,$root.'/legacy',$transport);
+    mailSame('WeConnect Fehler 500 · ERR-fixture-legacy',$calls[count($calls)-1][1],'Existing queued reports stay compatible');
     unset($_ENV['SYSTEM_ERROR_NOTIFICATION_EMAILS']);
     // Exercise actual installed process handlers, not just report-building methods.
     foreach (['exception','fatal','handled','normal'] as $mode) {

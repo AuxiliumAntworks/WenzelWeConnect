@@ -18,7 +18,7 @@ final class SmtpMailTransport implements MailTransport
 
     public function send(MailMessage $mail): bool
     {
-        return ($this->logger ?? new MailLogService())->send($mail, 'smtp', fn(): bool => $this->deliver($mail));
+        return ($this->logger ?? new MailLogService())->send($mail, 'smtp', fn(?MailMessage $prepared = null): bool => $this->deliver($prepared ?? $mail));
     }
 
     private function deliver(MailMessage $mail): bool

@@ -1,0 +1,289 @@
+{
+  "date": "2026-10-02",
+  "status": "im Projektordner bereitgestellt; Nutzerupload, Migration und produktive Abnahme offen",
+  "uploaded": false,
+  "production_acceptance": false,
+  "migration": "375_global_mail_footers.sql",
+  "activation_required": false,
+  "server_comparison": "FTPS mit Zertifikatsprüfung; Datenkanal-Timeout, vollständiger Serverabgleich offen",
+  "runtime_and_migration_file_count": 29,
+  "upload_order": [
+    "app/Services/MailCompanyVariableService.php",
+    "app/Services/TenantMailTemplateStore.php",
+    "app/Http/Controller/MailFooterSettingsController.php",
+    "app/Views/MailFooterRenderer.php",
+    "app/Views/settings/mail-footers.php",
+    "app/Services/MailFooterCatalog.php",
+    "app/Services/MailFooterService.php",
+    "app/Tenancy/TenantTenderDelivery.php",
+    "app/Http/Controller/MailTemplateSettingsController.php",
+    "app/Views/PublicRequestMailRenderer.php",
+    "app/Views/settings/mail-templates.php",
+    "app/Services/PublicRequestMailService.php",
+    "app/Services/OfferSalesNotificationService.php",
+    "app/Services/MailTemplateSettingsService.php",
+    "app/Services/TenderSubmissionMessage.php",
+    "app/Services/TenderMailService.php",
+    "app/Services/LeadExternalMailService.php",
+    "app/Services/TenantMailTemplateAdministration.php",
+    "app/Services/OfferMailRequestService.php",
+    "app/Services/OfferApprovalNotificationService.php",
+    "app/Services/NewsletterService.php",
+    "app/Services/OfferReminderProcessor.php",
+    "app/Services/LeadInternalMailService.php",
+    "app/Services/SystemMailTemplateService.php",
+    "app/Services/SpotPriceRequestService.php",
+    "app/Services/LeadResponsibleNotificationService.php",
+    "app/Services/UserInvitationTemplateService.php",
+    "app/Http/routes.php",
+    "_database/migrations/375_global_mail_footers.sql"
+  ],
+  "files": [
+    {
+      "path": "app/Tenancy/TenantTenderDelivery.php",
+      "sha256": "b48eb148635773858e1613f1b929d3915d443f60324b0092fc741ae9497a5e7c",
+      "before_sha256": "88d9849ceecb2be685d65b0648e06de77c609c45fffdaeb5226e7e156818110f",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "c6711b0a58f201bf028aa8b69e09824b382d3acd863fa7649df62f18a0648629",
+      "before_sha256": "c0e2fae9971ba76d7c99e636918a46fca0275999dee19e35c7f0c1d570d0ee3d",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Http/Controller/MailTemplateSettingsController.php",
+      "sha256": "ea79ee9c6d319f7bf05b84f498255d2d766c258d0ced3e8abb1a258065e105f2",
+      "before_sha256": "2b64319cd30f9063ebc246c4d54bf83de0517987da9cd0ce3f729255c7b05482",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Http/Controller/MailFooterSettingsController.php",
+      "sha256": "3efdf022d6f5ad93156500ea4752e1647e228caa5e1a3b96c700c35b6ff2641d",
+      "before_sha256": null,
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Views/MailFooterRenderer.php",
+      "sha256": "1d68cda58e3a28608f4ae9caa4b5b6d1a43a15a237c804f4a0d0872a5891b045",
+      "before_sha256": null,
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Views/PublicRequestMailRenderer.php",
+      "sha256": "a0ad92e863b546f0602f3acd9a729e7ab5fe63be622183bef772c1714023caff",
+      "before_sha256": "ff5e6a7af035644f74705dd6ecd92a2776b98eb1787683240c379b60c58c0454",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Views/settings/mail-footers.php",
+      "sha256": "6df1619f855c4322c4348e01b1b3cb838ea46c782291a763911eb39c296770c6",
+      "before_sha256": null,
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Views/settings/mail-templates.php",
+      "sha256": "ed16142d19caea06390e8e02c30a20ad7d7b98f852ca5ce4aec4f4682bd95def",
+      "before_sha256": "a8b302945563ec2c612c5a9eaa2508da58845692415e6078f8164bb13e4bfb07",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/PublicRequestMailService.php",
+      "sha256": "fee9fd048eb974ca25ca1cc740d68990cd7ee86a3d1d8a296ab0694e1c4f4cde",
+      "before_sha256": "d81b1ef260af48934e42b2c4e8377fb55a14af663773c7302b7f50c47ebe0f7d",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/OfferSalesNotificationService.php",
+      "sha256": "b3f1bb64fba7e7eddde9e906976d13e42a2959b2472e4696b291baf4490e53cc",
+      "before_sha256": "6cad43ee3405b29ba1437d057b8534dc0e157185a79a9d974f06f9c5f4255ff9",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/MailTemplateSettingsService.php",
+      "sha256": "2489899cc411506d0e71cc45d4805dcaeb57c12c6890372a16c4b07d0bc4cd3e",
+      "before_sha256": "51e8f1adb9e72618b7d8f74703a0709f12a589e60004bd56fcc76e379c157f0d",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/TenderSubmissionMessage.php",
+      "sha256": "79120ee650864909896ac6c49876e01303be2b5a95812c96bf4143fd25d9a4cf",
+      "before_sha256": "fd30ee1259852affcd0de31b827e38cd4dacda5931ffd79de22b7b01cfa0336f",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/TenderMailService.php",
+      "sha256": "68ce730717a4163431c7bc903d4c59790f42c33055055eefc31a0f8fa07834c9",
+      "before_sha256": "f8c388e085cfad504801955ddd3008dd83fb54e3a7129b110b4ef9b1c41dc813",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/LeadExternalMailService.php",
+      "sha256": "56811b17de454d03c05b1cd5df8477517077afaa402147a25f70e0f88fcfb687",
+      "before_sha256": "5b760e250cb216f5a3dca319b9f642e4811aad71d6138c8a64f6257463a277b0",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/TenantMailTemplateAdministration.php",
+      "sha256": "64b936691f56b04c7f8970e32caf87fe246ccc03d2de1cb5054090b06eee1368",
+      "before_sha256": "0630984e8f4972fa7c23b45ccf5eacafacccd4e8add2048e1e9efd83f00f8159",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/OfferMailRequestService.php",
+      "sha256": "ec31b4e43292858215db9223138808ac8c93aabf70e1fd0bcb32130ca87af0fb",
+      "before_sha256": "570bf04ca00edb604ae43e6911a9098e655bfd696c502f967f8df4fad0cc5a3e",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/OfferApprovalNotificationService.php",
+      "sha256": "ac359d38fe6013992b4ad0635bb38d60e7a44e97c5a3e92e351d95a8935a1aed",
+      "before_sha256": "058a526c9b9e48bbdcafaf93c66d9ce85db81784092122ab463f177dca0f8bd5",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/MailFooterCatalog.php",
+      "sha256": "a5b50576215efbcac4d7126865b67d87bcf8bafede042a3a2c528a7a7a6807f4",
+      "before_sha256": null,
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/NewsletterService.php",
+      "sha256": "cbe303eb7e399e8b837d8d5302d59dd99b969045d036db002b5ad5b058d21b65",
+      "before_sha256": "5ebe6dee510efd3aacef17e94a27bb1ec402732c3821bdd064845a7d588770f5",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/OfferReminderProcessor.php",
+      "sha256": "d5c411f99ae4c36672a0eb34ed62848a21384baf689fdd35817abf1127c7fc38",
+      "before_sha256": "0fa1e2490c47390c46011538ec4211d65ba656f691388f391bd765028c729d70",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/LeadInternalMailService.php",
+      "sha256": "7f77fc889c3a9584857278cdac3a15ada2aedfe00625541ff4e952aecdbf6129",
+      "before_sha256": "2e8ea937434eaddaa859419a3f8101a22ac4ed61b47e0c6924eb2663f5c6be86",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/SystemMailTemplateService.php",
+      "sha256": "4c5d6f3336361d90629fcc2032ba2dfc360df34516ea011dd8f8f6b55d5a5928",
+      "before_sha256": "45e10d7ccd6c75779a7a5a2fd5f746d73d9daf77e7eda40ebbe45769e6409858",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/MailFooterService.php",
+      "sha256": "9c8f4bea510548592e0f45003a99522b86bfbb533f6a9f2b12f651c12fb6c4da",
+      "before_sha256": null,
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/SpotPriceRequestService.php",
+      "sha256": "73f6a88d4df6a993fd6a1ec6bfff8ea5786fea0e6eb84057432c9df6dd0f0a23",
+      "before_sha256": "8c22614c50b34a75c7da977bb7a62d12ed09ffb416cb52838e2b031931392a9d",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/LeadResponsibleNotificationService.php",
+      "sha256": "b8029520203d05a5739de5da1c5b15439603ae17b1e4875b306b6e73fe0ce162",
+      "before_sha256": "2df9ae10d73427363a8a804805cefaf6c84fdaf3b68284c87e7e9a947551e969",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/UserInvitationTemplateService.php",
+      "sha256": "ebbf16d54eb2bf93a18660c32f86b89acff0453db51d91f156e0aa8d742a6b9b",
+      "before_sha256": "67e1a13a709dc98d13f7501956dce1a7fab7789bd02c91ca783de00f2e49e037",
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "tests/global_mail_footers_mariadb_test.php",
+      "sha256": "95ed7229fc0658b218119f865cfe9075bfdbd4509cff3091f91a4172a736e458",
+      "before_sha256": null,
+      "upload": false,
+      "shared_dependency": false
+    },
+    {
+      "path": "tests/support/mail_footers_page.php",
+      "sha256": "2dfad4ec5c5f991701a5bedf13928cf6c13ed8c3f1b4c1476fdff8b6d7f0a8a0",
+      "before_sha256": null,
+      "upload": false,
+      "shared_dependency": false
+    },
+    {
+      "path": "_database/migrations/375_global_mail_footers.sql",
+      "sha256": "a2e18e7a7ce38a8acc5aa5ac73133e6483a0380ef7851f01022b58f0759c21f4",
+      "before_sha256": null,
+      "upload": true,
+      "shared_dependency": false
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "87b466f3bf28b45ee0f2a25add00ff6a9942e60d88fb0ff353e103a60906ea0e",
+      "before_sha256": "f389c67de6e99631b3887b0ba1780f7817e8eedabf213854de6c098f81e1ad4b",
+      "upload": false,
+      "shared_dependency": false
+    },
+    {
+      "path": "_manual/41-mandanten-mailvorlagen.md",
+      "sha256": "5e9649f07ba5cb20f96ac2f88b5d3c736ba6efc8763e57ceb364b07690263f27",
+      "before_sha256": "aa354984e9b44cb482962b10c4363d87e073ec31e22ad4109ee64acbbf773817",
+      "upload": false,
+      "shared_dependency": false
+    },
+    {
+      "path": "_manual/README.md",
+      "sha256": "91ba1ef8d266e47928a361192ac4548b6287d166520a196987a8e50b0e5cd441",
+      "before_sha256": "9f09a0156d1a92d48e435d29b15af18a6483034b3a355cb751156753b7978ee9",
+      "upload": false,
+      "shared_dependency": false
+    },
+    {
+      "path": "_manual/globale-mailfusszeilen.md",
+      "sha256": "632e4c412f2cc75e8feaaef7e7209ab6dc9b3089986791406d5d6c741e4375d9",
+      "before_sha256": null,
+      "upload": false,
+      "shared_dependency": false
+    },
+    {
+      "path": "app/Services/MailCompanyVariableService.php",
+      "sha256": "81f7dd0d3cc835d7a103eaf01461c0934b9b7d2b0a9ced98a80b74ce868f7520",
+      "before_sha256": "81f7dd0d3cc835d7a103eaf01461c0934b9b7d2b0a9ced98a80b74ce868f7520",
+      "upload": true,
+      "shared_dependency": true
+    },
+    {
+      "path": "app/Services/TenantMailTemplateStore.php",
+      "sha256": "aac76fc21488ceeb735c07dc74602d69adf302db00a5991b8c329b714ddff996",
+      "before_sha256": "aac76fc21488ceeb735c07dc74602d69adf302db00a5991b8c329b714ddff996",
+      "upload": true,
+      "shared_dependency": true
+    }
+  ],
+  "followup_fix": "mailfusszeilen-neuanlage-fix-upload.json"
+}

@@ -348,7 +348,8 @@ final class LeadExternalMailService
         $content = $this->applyPersonalSignature($content, $pdo, $userId);
         $content = \App\Services\MailBadgeService::withoutBadge($content);
 
-        return NewsletterService::infoMailFrameHtml($content);
+        $footer = MailFooterService::resolve('lead_mail_external', TenantMailTemplateStore::relatedTenant($pdo,$mailContext), $pdo);
+        return NewsletterService::infoMailFrameHtml($content, footerHtml:$footer['html'] ?? '');
     }
 
     public function personalSignatureHtml(PDO $pdo, int $userId): string

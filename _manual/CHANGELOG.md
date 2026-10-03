@@ -1,3 +1,164 @@
+## 2026-10-03 – Kompakter Prüfhinweis per Variable und Dokumentenmail ohne Anhänge
+
+- `{mail.pruefhinweis}` für vollständigen kompakten Prüfbereich in Mailtext/Fußzeile; beide Klammerformen, HTML/Text und gemeinsamer Mailbutton. Auf ausdrückliche Entscheidung kein automatischer Prüfbereich mehr, auch ohne Variable. `{mail.pruefziffer}` bleibt erhalten.
+- Ausschreibungs-Ergebnisversand ausschließlich über den bestehenden Downloadlink; keine Datei-/ZIP-Anhänge. Bei Dateiauswahl ist `{download.url}` im Nachrichtentext erforderlich, sonst verständlicher Abbruch ohne bleibenden Versandversuch/Link. Leere Auswahl bleibt Nachrichtenversand. Bestehender Auswahl-Hinweistext entsprechend korrigiert.
+- Isolierte Transport-/Archiv-/Prüfcode-Tests und vollständige synthetische MariaDB-Ausschreibungsregression bestanden; Syntax, Katalog-/View-/Tabtest, Design-Audit und Grafikcheck bestanden. Kompaktes Fragment bei 1440/390/320 px sowie Formularhinweis vorher/nachher bei 1440/390 px geprüft. Mailclient und produktive Abnahme offen; keine Echtmail.
+- Fünf Laufzeitdateien lesend mit dem Server verglichen und für Nutzerupload bereitgestellt, keine Migration/Aktivierung. Kein Upload durch den Agenten. Paket: `mail-pruefhinweis-downloadversand-upload.json`; Einzelheiten in `41-mandanten-mailvorlagen.md` und `ausschreibungsworkflow.md`. Vorhandene parallele Änderungen erhalten.
+
+## 2026-10-03 – Ausschreibungs-Mail nach Versand ohne Kundenlink erneut ermöglichen
+
+- Produktionsbefund 138/Mandant 1 lesend bestätigt: letzter erfolgreicher Versand ohne neuen Kundenlink, alle älteren Links widerrufen, erneuter Versand trotzdem gesperrt. Serverdatei vor Änderung und Bereitstellung per FTPS bytegleich zum Ausgangsstand geprüft.
+- `TenantTenderDelivery` erlaubt den nächsten ausdrücklichen Versand auch ohne eigenen Link des letzten erfolgreichen Versuchs. Aktive Links, ungeklärte Übertragungen, Rechte-/Versionsprüfungen und idempotente Formularaufträge bleiben geschützt; Abgabenachweis unverändert.
+- Fehler isoliert reproduziert, vollständige synthetische MariaDB-Ausschreibungsregression samt neuen Normal-/Sysadmin-/Ohne-Freigabe-Fällen bestanden; Syntax, Klassenimporte, bestehende View-/Tabprüfungen bestanden. Separater, bereits im Ausgangsstand fehlschlagender Prüfziffer-Vorlagentest dokumentiert.
+- Eine Laufzeitdatei für Nutzerupload bereitgestellt, keine Migration/Aktivierung oder Darstellungsänderung. Kein Upload, keine echte Mail; produktive Abnahme offen. Details: `ausschreibungsworkflow.md`, Manifest: `ausschreibungsversand-ohne-link-upload.json`.
+
+## 2026-10-03 – Kleine Schrift als Editor-Textformatierung
+
+- Gemeinsamer Editor.js: A− / „Kleine Schrift“ für markierten Text, reversible Teilformatierung und Erhalt kombinierter Formate. Bestehende Inline-Toolbar verwendet, kein CSS-/Layoutumbau.
+- Sicheres `<small>` bleibt im Editor-JSON sowie in Absatz-, Überschriften- und Listen-HTML erhalten; Attribute entfernt, bestehende unformatierte Ausgabe und Textalternativen erhalten.
+- Isolierte Browserprüfung Desktop/Mobil, Variablenauswahl, Speichern/Neuladen, synthetische Fußzeilen-Datenbankregression, HTML-Sicherheit, Syntax und Design-Audit bestanden.
+- Zwei Laufzeitdateien für Nutzerupload bereitgestellt; keine Migration/Aktivierung. Upload und produktive Abnahme offen. Umfang: `editor-kleine-schrift-upload.json`; Anleitung und Grenzen: `globale-mailfusszeilen.md`.
+
+## 2026-10-02 – Neue Mailfußzeile: falsche ID nach Audit korrigiert
+
+- Meldung „Fußzeile nicht gefunden.“ bei der Neuanlage mit der echten `AuditedPDO`-/Audit-Schicht isoliert reproduziert: `lastInsertId()` lieferte die ID aus `change_logs` statt aus `global_mail_footers`. Der Katalog verwendet bei aktivierter Protokollierung jetzt `lastInsertIdForTable('global_mail_footers')`.
+- Regression mit zwei Neuanlagen, getrennten ID-Sequenzen, erneutem Laden, Bearbeiten, zugehörigen Katalogaudits, Berechtigungsverweigerung, Versionskonflikt und atomarem Rollback bestanden. Vollständige Fußzeilenregression bestanden; Unternehmensvariablenprüfung berücksichtigt die inzwischen separat erst beim Versand aufgelöste Prüfziffer. Keine Oberflächen- oder Layoutänderung.
+- Eine Laufzeitdatei für Nutzerupload bereitgestellt: `app/Services/MailFooterCatalog.php`. Keine neue Migration oder Aktivierung. FTPS-Serverabgleich erneut wegen Timeout offen; kein Upload und keine produktive Schreibprüfung durch den Agenten. Details und Prüfsumme in `mailfusszeilen-neuanlage-fix-upload.json`.
+
+## 2026-10-02 – Prüfziffer als Variable für Mailvorlagen
+
+- `{mail.pruefziffer}` in der bestehenden Variablenauswahl für Mailtexte und globale Fußzeilen ergänzt. Auflösung zentral vor dem tatsächlichen Versand mit dem reservierten Code; doppelte Klammern unterstützt, ohne verfügbaren Nachweis leer. Bestehenden automatischen Prüfbereich und Versandablauf erhalten.
+- Isolierte Template-/Transport-/Archivregression einschließlich Mandantengrenzen und Fehlerfällen bestanden; Desktop 1440 px und Mobil 390 px, Suche/Einfügen/synthetisches Speichern und Neuladen geprüft. Bestehenden Editor.js und gemeinsamen Variablenpicker verwendet. Syntax/Klassenimporte und relevante Bestandsregressionen bestanden, Grafikcheck unverändert.
+- Drei Serverfassungen lesend hashgleich zur Arbeitsbasis bestätigt. Vier Laufzeitdateien für Nutzerupload bereitgestellt, keine neue Migration oder Aktivierung; noch nicht hochgeladen oder produktiv abgenommen. Umfang, Rückweg und offene Abschlusskriterien in `mailvorlagen-pruefziffer-upload.json` und `41-mandanten-mailvorlagen.md`.
+
+## 2026-10-02 – Echtheitsprüfung: Aktivierung nachkontrolliert, Abfragen wieder verfügbar
+
+- Nach erneutem Nutzerhinweis produktive `.env` ausschließlich auf den benannten Schalter geprüft: inzwischen einmalig `AUTHENTICITY_CHECK_ENABLED=1` in Zeile 47; Dateiänderung 11:26:39 UTC. PHP bestätigt wirksame Aktivierung und verfügbaren Dienst. Keine Konfigurationsänderung durch den Agenten.
+- Frische produktive Browserabfragen mit unbekanntem synthetischem Mailcode und nicht registrierter synthetischer Datei einschließlich lokalem Hash-Worker liefern die erwarteten negativen Nachweise ohne Nichtverfügbarkeitsfehler. Gemeldeter Ausfall damit behoben; positive Nachweise und Altbestandsindexierung bleiben separate Abnahmepunkte. Kein echter Versand.
+
+## 2026-10-02 – Echtheitsprüfung: produktive Ursache festgestellt
+
+- Plesk-Log bestätigt HTTP 503 für `ERR-20261002-110704-52862dff`. Eng begrenzte Serverprüfung: Aktivierungsschlüssel fehlt in der wirksamen `httpdocs/.env`, CLI-Auswertung mit PHP 8.5.11 ergibt `false`.
+- Prüfpaket vorhanden; drei Diagnosekorrekturen inzwischen auf dem Server hashgleich zum Projekt. Privater Register-Elternpfad beschreibbar/kanonisch, aktive Wenzel-Zuordnung und Prüfdomain bestätigt. Keine Serverdateien durch den Agenten hochgeladen.
+- Gezielte Aktivierung zur Entscheidung vorgelegt; bis zur Antwort keine Konfigurationsänderung. Einzelheiten und Status in `echtheitspruefung.md` und `echtheitspruefung-diagnose-upload.json`.
+
+## 2026-10-02 – Ausschreibungs-Kundenlinks: Linkhistorie und doppelte Ränder entfernt
+
+## 02.10.2026 – Gemeinsame Fußzeilen für Mailvorlagen
+
+- Globaler, von aktiven Sysadmins gepflegter Fußzeilenkatalog mit ausdrücklich bestätigtem Editor.js und gemeinsamem Unternehmensvariablenkatalog. Je 17 Mailvorlagen: bisherige Fußzeile, keine Fußzeile oder benannter Katalogeintrag; bestehende Signaturen und Versandbedingungen erhalten.
+- Auswahl bleibt mit den bisherigen Vorlagenrechten und gegebenenfalls Mandantenvererbung verbunden. Unternehmensangaben kommen aus dem tatsächlichen Nachrichtenmandanten; bereits erzeugte Nachrichten bleiben unverändert. Versionsprüfung, signierte Formulare, atomare Katalogaudits, Live-Sysadminprüfung, Kontosperre/Rollenentzug und alte Formulare geprüft.
+- Bestehende Seitenkomponenten sowie `wc-section`, `wc-form-grid`/`wc-field` und `page_back_action()` verwendet. Desktop/Mobil, Editorübermittlung, lange Inhalte, eigene/geerbte Auswahl, alle 17 Feldpaare und Mailausgabe lokal geprüft. Design-System-Audit erfolgreich; Grafikcheck unverändert 467 Bestandssignale. Fußzeilen-, Vorlagen- und vollständige synthetische Ausschreibungsregression bestanden. Allgemeiner Routentest enthält weiterhin denselben vorbestehenden Erwartungskonflikt zur Angebotsfreigabe.
+- Bereitgestellt für Nutzerupload, nicht produktiv aktiviert oder abgenommen. Additive Migration `375_global_mail_footers.sql` erforderlich; keine zusätzliche Aktivierung der Mandantenvorlagen. FTPS-Serverabgleich wegen Datenkanal-Timeout offen. Umfang, Reihenfolge und Nachweisgrenzen: `mailfusszeilen-upload.json` und `globale-mailfusszeilen.md`.
+
+
+- Zusätzliche Zwischenüberschrift und innere Section entfernt; Tabelle direkt im gemeinsamen Kundenlinks-Inhaltsbereich mit globalen 16-px-Abständen und oberer Trennlinie.
+- Isoliert Desktop/Mobil (1440/390 px), lange Inhalte und leere Historie geprüft; Syntax, bestehende Abgabe-Reiter-Regression und strenger Design-Audit bestanden. Daten und Aktionen unverändert.
+- Einzeldatei `app/Views/tenancy/tender-public-links.php` im Projektordner bereitgestellt. Kein Upload, keine Migration/Assets; produktive Abnahme nach Nutzerupload offen. Details: `ausschreibungsworkflow.md`.
+
+## 2026-10-02 – Echtheitsprüfung: tatsächlichen Fehlerstatus und Ursache berichten
+
+- Bericht `ERR-20261002-110704-52862dff`: bisher wurden sämtliche 5xx-Antworten pauschal als HTTP 500 bezeichnet. Fehlerbericht, Log und Mailbetreff verwenden jetzt den tatsächlichen Status; ältere eingereihte Berichte bleiben kompatibel.
+- `/check/verify` dokumentiert deaktivierte Prüfung beziehungsweise bereinigte Ausnahme mit Quelldatei/Stack. Öffentliche Fehlermeldung, Status 503, Oberfläche, Rechte und Aktivierung unverändert.
+- Isolierte Vorher/Nachher-Regression, Router-/SQLite-Fälle für Schalter/Register/Datenbank/Erfolg, echte lokale HTTP-Tests (500/502/503), bestehende Echtheitsprüfungs- und Fehler-Mailtests sowie Syntax bestanden.
+- Drei Laufzeitdateien im Projektordner für Nutzerupload bereitgestellt; keine Migration/Assets. Kein Upload, keine Aktivierung und kein Produktivversand. Tatsächliche Serverursache, Serververgleich und produktive Abnahme bleiben bis zur Prüfung des Schalters/PHP-Logs offen; Plesk verlangt Anmeldung. Umfang: `echtheitspruefung-diagnose-upload.json`; Details: `echtheitspruefung.md`.
+
+## 2026-10-02 – Mailvorlagen: Reiter beim Speichern erhalten und Unternehmensvariablen
+
+## 02.10.2026 – Mandantendesign mit Grundwert und expliziter Vererbung
+
+Verwaltung und Vorschauen vervollständigt: Grundwert-Reiter, gesperrte geerbte Eingaben einschließlich Schrift und Logo, explizite eigene Werte auch bei Gleichheit/Leerwert, Rücksetzung und Versionskonflikte bereits beim Öffnen einer veralteten Vorschau. Gemeinsames Formularraster und Mandantenreiter beibehalten, Feldfluchten und mobile Breite korrigiert, Assets per Inhalts-Hash. Vollständige globale Design-/PDF-Einstellungen bleiben erreichbar. Keine produktiven Profile, Berechtigungen oder operativen Designanbindungen geändert. Isolierte Controller-/MariaDB-Regressionen und Browserprüfung Desktop/Mobil bestanden. Acht Laufzeitdateien nach erneutem lesendem Serververgleich im Projektordner für Nutzerupload bereitgestellt; nicht hochgeladen/aktiviert, produktive Abnahme offen. Anleitung und Prüfgrenzen: [Mandantendesign-Grundwerte](mandantendesign-grundwerte-2026-10-02.md); Paket: `mandantendesign-grundwerte-upload.json`.
+
+- Formularziel übernimmt den aktiven Bereich; vorhandene Speicherweiterleitungen bleiben im gewählten Reiter, einschließlich Mandantenparameter.
+- 15 gemeinsame Unternehmensvariablen in sämtlichen Mailvorlagen-Editoren und ihren Auflösungswegen ergänzt. Nachrichtenmandant/Legacy-Eigentümer statt Browsersitzung; bestehende Angebotsfirmenwerte behalten Vorrang. Keine Änderung gespeicherter Texte, Rechte, Empfänger oder Versandfreigaben.
+- Lokal: Zwei-Mandanten-/Editor-/Vorlagenregressionen, bestehende Mailtests und synthetische MariaDB-Prüfungen bestanden; Browser auf Desktop/Mobil mit POST/302 und POST/303 sowie Variableneinfügung geprüft. Bestehende gemeinsame Reiter und Variablenauswahl verwendet; keine CSS-Änderung.
+- 14 Laufzeitdateien für Nutzerupload im Projektordner, Reihenfolge in `mailvorlagen-variablen-upload.json`. Keine Migration/Aktivierung; Upload und produktive Abnahme offen. Details: `41-mandanten-mailvorlagen.md`. Parallel entstandener Ausschreibungsversand bleibt erhalten.
+
+## 2026-10-02 – Ausschreibungsversand: keine Vorauswahl, Checkboxen unter der Nachricht
+
+- Nutzerkorrektur: Ergebnisdateien standardmäßig nicht angehakt; Auswahlgruppe direkt unter dem Nachrichteneditor, vorhandene gemeinsame Formularkomponenten erhalten.
+- Lokal Syntax, View-/Tab-Regression, strenger Design-Audit und Desktop/Mobil (1440/390 px) einschließlich langer Namen, leerer Auswahl und expliziter Dateiwahl geprüft. Keine Änderung am Versandbackend.
+- Im Projektordner bereitgestellt. Bei bereits installiertem Dateiauswahlpaket nur `app/Views/tenancy/tender-delivery.php` erneut hochladen; Manifest aktualisiert. Keine Migration/Assetänderung. Upload und produktive Prüfung offen; Details in `ausschreibungsworkflow.md`.
+
+## 2026-10-02 – Ausschreibungsversand: Dateien einzeln auswählen oder ohne Dateien senden
+
+## 02.10.2026 – Mandantenfähige E-Mail- und Dateiprüfung unter `/check`
+
+- Öffentliche Prüfseite mit Mailcode und lokaler, stückweiser SHA-256-Dateiberechnung. Mailergebnis: Unternehmen, Versanddatum, Betreff und Absender; keine Empfänger/Inhalte/Downloads. Dateien werden als exakt übereinstimmend bestätigt, ohne Urheberschaft oder aktuelle fachliche Gültigkeit zu behaupten.
+- 128-Bit-Zufallscode im tatsächlichen PHP-/SMTP-/Graph-/WeMail-Versand und im Mail-Log; positive Nachweise erst nach gespeichertem Transportstatus `accepted`. Mandanten- und Domainbindung; ausdrücklich bestätigte Wenzel-Zuordnung bisheriger Versandwege. Keine neuen Geschäfts-/Berechtigungsregeln oder PDF-Änderungen.
+- Wiederaufbaubares privates Register, Dateiquellen-Indexer für unveränderliche Angebots-PDFs und gespeicherte Ausschreibungs-ZIPs. Keine SQL-Migration. Aktivierung standardmäßig aus; private Pfade, Schalter und Indexjobs gesondert einrichten. Einbeziehung bestehender Angebots-PDFs und gespeicherter Ausschreibungs-ZIPs am 02.10.2026 bestätigt; vorhandenen Indexlauf mit `--include-existing` verwenden. Historische PDF-Registrierung, Vorschau, Wiederholung, Mandantengrenzen und unveränderte Originale zusätzlich synthetisch geprüft. Kein produktiver Altbestandslauf ausgeführt.
+- Vier neue Testprogramme sowie bestehende Mail-/Transportregressionen bestanden. Syntax, Klassenimporte, tatsächliche lokale Controller-/Worker-Abfragen und vollständige Desktop-/Mobilansichten (1440/390/320 px) geprüft. Übergang mit bisherigem Logger und neuen Transportcallbacks separat geprüft. Gemeinsame UI-Komponenten, keine globalen CSS-Änderungen; vorhandener Mailstil für den zusätzlichen Footer.
+- 16 Laufzeitdateien und Tests im normalen Projektordner bereitgestellt, parallele Portalrouten und andere Änderungen erhalten. Gemeinsame Routendatei setzt das bereits vorbereitete Kundenportalpaket voraus. Kein Upload, keine Aktivierung, kein echter Versand. Serverabgleich wegen FTPS-Datenkanal-Timeout/abgemeldeter Plesk-Sitzung und produktive Abnahme offen. Ein bestehender Monolith-Guard-Fehler in der Angebots-Kommentaransicht ist separat dokumentiert.
+- Umfang, Reihenfolge, Rückweg, Indexbefehle und offene Abnahme: `echtheitspruefung.md` und `echtheitspruefung-upload.json`.
+
+- Schritt 7 → Mail: aktuelle Ergebnisdateien als Checkboxen im gemeinsamen Formularraster, zunächst alle ausgewählt; alle Dateien dürfen abgewählt werden.
+- ZIP-Anhang, neuer Kundenlink und Nachrichtvariablen enthalten ausschließlich die Auswahl. Leere Auswahl versendet nur die Nachricht ohne Anhang/neuen Kundenlink. Freigabe, Inhaltsprüfung, Mandanten-/Benutzerrechte und Schutz gegen Doppelversand erhalten; alte offene Formulare bleiben kompatibel.
+- Sechs PHP-Laufzeitdateien für Nutzerupload bereitgestellt, keine Migration oder Assetänderung. Isolierte MariaDB-Regression, Syntax, View-/Tab-/Mailtests, Design-Audit und lokale 1440-/390-px-Vorschau geprüft. FTPS-Serverabgleich wegen Timeout offen; kein Upload/Produktivversand, Zielsystemabnahme ausstehend. Umfang und Reihenfolge: `ausschreibungsversand-dateiauswahl-upload.json`; Details und Rückweg: `ausschreibungsworkflow.md`, Abschnitt „Dateiauswahl beim Ausschreibungsversand“.
+
+## 2026-10-02 – Öffentliches Kundenportal ohne Anmeldung
+
+- `/portal` als gemeinsamer öffentlicher Einstieg; neue Ausschreibungskundenlinks unter `/portal/tender`. Start-, Download- und Fehleransichten mit zentralem Logo, Markenwerten und Fußzeile. Alte Kundenlinkpfade und Textvorlagen bleiben nutzbar; andere Fachmodule bleiben unverändert.
+- Neuladen verwendet die bestehende, nicht verlängerte 30-Minuten-Sitzungsfreigabe. Mandant, Domain, Ablauf, Widerruf und Betriebsstatus werden erneut geprüft; unveränderte ZIP-Bytes und Downloadintegrität nachgewiesen.
+- Lokal: vollständige synthetische MariaDB-Ausschreibungsregression, neue Controller-/HTTP-/JS-Prüfungen einschließlich CSRF, Syntax, Routen/Klassenimporte und Design-Audit bestanden. Browser auf 1440/390/320 px einschließlich langer Inhalte, Fehlerzuständen, Altlinks, Neuladen, Fokus und Hash-Assets geprüft; Grafikcheck unverändert 467 Bestandssignale.
+- 13 Laufzeitdateien im Projektordner bereitgestellt (einschließlich vorhandener Vorlagenabhängigkeit). Keine Migration oder Aktivierung. Kein Serverupload; aktueller Serverdateiabgleich wegen FTPS-Datenkanal-Timeout und produktive Abnahme offen. Umfang, Reihenfolge, abhängige Pakete und Rückweg: `43-kundenportal.md`, `kundenportal-upload.json`.
+
+## 2026-10-02 – Mailvorlagen: Bereiche als Reiter
+
+- Vorhandene Gruppen im gemeinsamen Registerkartenmuster angeordnet; ein Formular, unveränderte Feldinhalte/Editoren und beide Speicheraktionen. Tastaturbedienung, Sprunglinks, native Fehlerfokussierung und mobile aktive Auswahl unterstützt. Ohne JavaScript bleiben alle Gruppen erreichbar.
+- Lokal: PHP-/JS-Syntax, View-, Mailvorlagen- und Downloadvorlagenregressionen sowie Design-System-Audit bestanden; Grafikcheck 467 Bestandssignale. Desktop/Mobil (1440/390 px), Mandantenquellen und synthetischer POST sämtlicher 60 Einstellungen einschließlich 18 Editor-Inhalten geprüft.
+- Zwei Laufzeitdateien im Projektordner für Nutzerupload: zuerst `public/assets/admin/mail-template-tabs.js`, dann `app/Views/settings/mail-templates.php`. Keine Migration/Aktivierung. Neuer Asset-Inhaltshash; Upload und produktive Abnahme offen. Details: `41-mandanten-mailvorlagen.md`; abgegrenzte Uploadliste: `mailvorlagen-reiter-upload.json`.
+
+
+## 2026-10-02 – Ausschreibungen: erneute Versandsperre nach wiederholtem Linkwiderruf
+
+- ZIP-Zeitstempel als reproduzierbare Fehlerursache korrigiert: Linkarchiv und Mailanhang verwenden dasselbe Paket. Historische Links mit abweichender ZIP-Prüfsumme bleiben über ihren eindeutigen Versandauftrag korrekt zugeordnet, einschließlich Widerruf nach bestätigtem Nichtversand.
+- Historische Abgabenachweise, Pakete und Widerrufe unverändert; keine Oberflächenänderung. Vier PHP-Syntaxprüfungen und vollständige synthetische MariaDB-Regression einschließlich mehrerer Widerruf-/Versandzyklen bestanden.
+- Zwei Laufzeitdateien zum Nutzerupload: zuerst `app/Tenancy/TenantTenderPublicLink.php`, dann `app/Tenancy/TenantTenderDelivery.php`. Keine Migration/Aktivierung. Kein Upload oder echter Versand; FTPS-Serverabgleich wegen Timeout und produktive Abnahme offen. Details und Nachweisgrenzen: `ausschreibungsworkflow.md`, Abschnitt „Wiederholter Linkwiderruf“; kumulatives Manifest `ausschreibungsversand-widerruf-upload.json`.
+
+## 2026-10-02 – Ausschreibungen: Mail nach Kundenlink-Widerruf erneut senden
+
+## 02.10.2026 – Ausschreibungs-Downloadseite als bearbeitbare Vorlage
+
+- Einstellungen → Mailvorlagen um „Ausschreibungen · Downloadseite“ ergänzt: Überschrift, Buttonbeschriftung, Begleit- und Hinweistext; Editor.js samt Variablenwahl ausdrücklich bestätigt. Bestehende Downloadansicht und technische Gültigkeits-/Paketinformationen erhalten, lange eigene Überschriften mobil umbrechend.
+- Gemeinsame `wc-section`/`wc-form-grid`/`wc-field`, bestehende Vorlagenrechte und Mandantenvererbung verwendet. Vorlagen erst nach Linkprüfung aus dem Paketmandanten auflösen; sichere Editor-Ausgabe, Live-Rechteprüfung beim globalen Speichern, Schutz alter Formulare und versioniertes JavaScript.
+- Lokal: PHP-/JS-Syntax, neue Rendering-/Speicher-/Scriptregressionen, bestehende Vorlagen-/Routen-/Ausschreibungsregressionen und Desktop-/Mobilansichten erfolgreich; Browser-POST überträgt Editor-JSON und alle Quellenfelder. Grafikcheck unverändert 467 Bestandssignale.
+- Neun Laufzeitdateien im normalen Projektordner bereitgestellt, bestehende/parallele Änderungen erhalten. Kein Upload, keine neue Migration/Extraaktivierung, produktive Abnahme offen. Umfang/Reihenfolge: `downloadvorlage-upload.json`; Handbuch und offene Abnahme: `42-ausschreibungs-downloadvorlage.md`.
+
+
+- Bestehendes Versandformular nach Widerruf des zum letzten erfolgreichen Versand gehörenden Kundenlinks wieder freigegeben, auch bei ausdrücklich bestätigter Abgabe ohne Freigabe.
+- Neuer Versandversuch und neuer Link; alter Widerruf, historischer Abgabenachweis und Status bleiben erhalten. Schutz gegen Doppelversand und ungeklärte Versuche sowie aktuelle Mandanten-/Benutzerrechte bleiben wirksam.
+- Drei Laufzeitdateien im Projektordner zum Nutzerupload bereitgestellt; keine Migration oder Assetänderung. Synthetische MariaDB-Regressionen, Syntax, View-/Tab-/Mailtests und lokale Desktop-/Mobilvorschau geprüft. Kein Upload/Produktivversand; FTPS-Abgleich wegen Timeout und Zielsystemabnahme noch offen. Vollständiger Uploadumfang, Nachweisgrenzen und Rückweg: `ausschreibungsworkflow.md`, Abschnitt „Erneuter Mailversand nach Kundenlink-Widerruf“; Manifest `ausschreibungsversand-widerruf-upload.json`.
+
+## 02.10.2026 – Statusbadge „Abgegeben“ im Ausschreibungskopf grün
+
+Auf Nutzerauftrag verwendet der Status `submitted` im bestehenden Ausschreibungs-Seitenkopf die gemeinsame Erfolgsvariante `Ui::badge(..., 'success')` / `wc-badge--success`. Andere Statuswerte und das Fristbadge bleiben neutral. Die gemeinsame Header-Schnittstelle erhält dafür einen optionalen, standardmäßig neutralen Farbparameter. Keine CSS-/JavaScriptänderung, Migration oder Aktivierung.
+
+**Nutzerupload:** `app/Admin/Layout.php`, `app/Helpers/admin.php`, `app/Views/TenderRenderer.php` zusammen übertragen, vorzugsweise in dieser Reihenfolge. Die geprüften Dateien liegen im normalen Projektordner; Tests und diese Dokumentation gehören zur Entwicklungsübergabe. Rückweg: ausschließlich den zugehörigen Diff zurücknehmen, keine Datenbankänderung.
+
+**Lokal geprüft:** PHP-Syntax aller drei Laufzeitdateien; Tender-Guide einschließlich gerendertem Statusbadge für submitted/draft/won und unverändertem Fristbadge; Ausschreibungs-/Kundenheader und Header-Kicker; Design-System-Audit. Grafikcheck: 467 Bestandshinweise. Synthetischer Seitenkopf auf 1440×900 und 390×844 visuell geprüft, einschließlich langem Titel. Testfixture an die bestehenden produktiven Titel-/Untertitelklassen angepasst. Produktiven grauen Ausgangszustand der Ausschreibung 138 lesend im Browser bestätigt. Isolierte Arbeitskopie: `/private/tmp/weconnect-submitted-badge-20261002/work/`.
+
+**Offen:** FTPS-Dateiabgleich durch Verbindungszeitüberschreitungen verhindert; vor Upload die drei Serverdateien auf parallele Änderungen abgleichen. Nutzerupload und anschließende produktive Desktop-/Mobilabnahme nach normalem Neuladen stehen aus. Kein Upload, keine produktive Datenänderung oder Nachricht ausgelöst.
+
+## 02.10.2026 – Höhe der Login-Karte korrigiert
+
+## 02.10.2026 – Mailvorlagen: Wenzel-Fallback vor und nach Mandantenaktivierung
+
+Den ausdrücklich bestätigten Wenzel-Fallback für bestehende Systeme ohne Mandantenbezug abgesichert. Der Vorlagenleser erkennt vor dem einmaligen Import den primären Wenzel-Eigentümer lesend und übernimmt dessen aktuell gespeicherte Einreichungsvorlage statt des Standardtexts. Andere Mandanten erhalten keine Wenzel-Texte; keine automatische Aktivierung oder Datenänderung.
+
+Synthetische MariaDB-Regression um Übergang ohne Schema/Bindung, inaktive Bindung, unbestätigten Eigentümer, aktuelle Texte beim Import und spätere Wenzel-Änderungen in beiden Legacy-Lesern sowie Ausschreibung ergänzt. Kundenlink-Test an den bestehenden Funktionsumfang angepasst. Paket-Syntax, Mail-/Versand-/Lead-/Reminderregressionen und Design-System-Audit bestanden. Unveränderte vorbereitete Verwaltungsansicht lokal bei 1440/390 px geprüft. Bedienfreigabe für Mandantenreiter/Quellenwahl sowie Serverabgleich, Nutzerupload, Aktivierung und produktive Abnahme offen; Details in Kapitel 41. Keine produktive Änderung und kein Versand.
+
+
+
+Die bestehende `.w-auth-card` setzt jetzt `align-self:center` und folgt dadurch ihrer Inhaltshöhe. Die allgemeine `.w-card`-Regel `align-self:stretch` hatte die weiße Loginfläche trotz zentriertem Container auf die verfügbare Bildschirmhöhe gestreckt. Bestehende Login-Komponente, Innenabstände, Breite, Beschriftungen, Hintergrund und Anmeldewege erhalten; keine Änderung der Authentifizierung.
+
+**Nutzerupload:** ausschließlich `public/assets/admin/admin-pro.css`. Im normalen Projektordner bereitgestellt; keine Migration oder Aktivierung. Die vorhandene Asset-Versionierung in `App\Admin\Layout` verwendet den Änderungszeitpunkt dieser Datei. Nach Upload beim normalen Neuladen die geänderte `admin-pro.css?v=…`-URL kontrollieren.
+
+**Prüfungen:** produktiven Fehler lesend im Browser bestätigt; produktives CSS vor und unmittelbar vor Bereitstellung bytegleich mit der lokalen Ausgangsfassung. Isolierte Vorschau aus ausgeliefertem HTML und unveränderten Produktivassets, lokal bereitgestellter Originalschrift und korrigiertem CSS: Desktop 1440×900 (Karte rund 328 px hoch), Mobil 390×844 (rund 402 px), zusätzlich synthetische Fehlermeldung in niedriger Mobilansicht. Inhaltshöhe, Zentrierung und unterer Innenabstand geprüft. Design-System-Audit bestanden; Grafikcheck meldet 467 Bestandshinweise. Keine produktive Anmeldung, Datenänderung oder Nachricht ausgelöst.
+
+**Offen:** Nutzerupload und anschließende Desktop-/Mobilprüfung im Zielsystem einschließlich normalem Reload/Asset-Version. Separater bestehender Mobilfehler: Logo und Markenbeschriftung stehen zu eng nebeneinander, wodurch „WeConnect“ und „Backend-Zugang“ ungünstig umbrechen; nicht Teil dieser Höhenkorrektur. Andere Ansichten mit derselben Auth-Kartenkomponente (z. B. Einladung/Gerätekopplung) nicht vollständig visuell abgenommen. Keine uneingeschränkte mobile Layoutabnahme behauptet.
+
+**Rückweg:** nach Standvergleich nur die hinzugefügte `align-self:center`-Zeile entfernen; keine Datenbankrücknahme. Ausgangssicherung und isolierte Vorschau: `/private/tmp/weconnect-login-height-20261002/`. Details der Übergabe stehen ebenfalls am Anfang von `05-deployment-und-updates.md`.
+
 ## 02.10.2026 – Wiederaufnahme von der Freigabe optisch getrennt
 
 ## 02.10.2026 – Kundenlink als Mailvariable, Gültigkeit ab Versand
@@ -5493,3 +5654,37 @@ Lokal geprüft: echte Standard-/Langtext-PDFs (2/10 Seiten), zusammengesetzte PD
 Desktop (1440 px) und Mobil (390 px) lokal visuell geprüft: Aktionsfläche, Empfängersuche, Mehrfachauswahl, Entfernen, erhaltene Formularwerte nach Test-POST, lange Namen/Dateinamen und ungeklärter Versandverlauf. Editor und Variablenmenü auf Desktop/Mobil geprüft; Einfügen und erneutes Laden nach synthetischem POST erhalten den Editorinhalt. Empfänger/Betreff fluchten auf Desktop (gleiche Oberkante, 44 px Eingabehöhe). Gemeinsame Sections, Formularraster, Checkboxen und Buttons; nur auf das neue Formular begrenzte Umbruchregeln. CSS und JavaScript mit Inhalts-Hash. Design-Audit für neue Dateien erfolgreich; in der Bestandsübersicht bleibt der bereits vorhandene Fortschritts-Inline-Style. Grafikcheck zeigt bestehende projektweite Meldungen, keine neue Ausnahme.
 
 Die geprüften Dateien liegen an ihren normalen Projektpfaden für den Nutzerupload. Laufzeitumfang, Voraussetzungen, additive Migration 374, Rückweg und offene Abnahme: [Ausschreibungsübersicht – Upload und Abnahme](ausschreibungsuebersicht-upload.md). Keine Dateien durch diesen Auftrag hochgeladen, keine produktiven Daten geändert, keine echten Nachrichten gesendet. Der erneute FTPS-Serverdateiabgleich blieb trotz gültiger TLS-Verbindung wegen Timeouts der Datenverbindung (PASV/EPSV/aktiv) offen. Vor Upload aktuellen Serverstand der zwei Bestandsdateien abgleichen; produktive Prüfung nach Nutzerupload steht aus.
+
+## 02.10.2026 – Ausschreibungs-Kundenmail wieder mit Standarddesign
+
+`TenderSubmissionMessage` bindet die Kundenmail wieder in den gemeinsamen konfigurierten Mailrahmen ein. Sichere Einbettung älterer Texte, Kundenlinkbutton, Rich-Text und deaktivierte Standardvorlage berücksichtigt. Bestehende Empfänger, ZIP, Rechte und Versandabläufe erhalten. Einzige Laufzeitdatei für den Nutzerupload: `app/Services/TenderSubmissionMessage.php`; keine Migration oder Aktivierung. Renderer-/Rahmenregressionen und vollständiger synthetischer MariaDB-Versandtest bestanden; Desktop/Mobil visuell geprüft. Einmaliger Fehler der bestehenden Kundenlinkwiderrufsprüfung, erfolgreiche Vergleichs-/Wiederholungsläufe und offene Ursachenklärung im [Ausschreibungsworkflow](ausschreibungsworkflow.md) dokumentiert. Bereitgestellt, nicht hochgeladen oder produktiv abgenommen; FTPS-Serverabgleich wegen Datenkanal-Timeout offen. Keine echten Nachrichten versendet.
+
+
+## 02.10.2026 – Angebotsfreigabe: alte und neue Historie
+
+Lokal geprüft und zum Nutzerupload bereitgestellt: `app/Tenancy/TenantOfferApprovalHistory.php` (neu, zuerst hochladen) und `app/Tenancy/TenantOfferApprovalReadService.php`. Der reine Leser verbindet alte Freigabeprotokolle mit neuen Workflow-Audits sowie alte Mailprotokolle mit Freigabebenachrichtigungen. Tatsächliche Akteure, mehrere Runden, Teilentscheidungen, ausdrückliche Sysadmin-Ausnahmen und ursprüngliche Mailzustände bleiben erhalten. Unklare Detailnachweise werden gekennzeichnet, nicht rekonstruiert. Keine Migration oder Aktivierung; optionale Tabellen dürfen fehlen. Neue Historie noch nicht an die vollständige Bestandsview angeschlossen.
+
+Synthetische MariaDB-/Zugriffs-/Controllerregression bestanden; vollständiger Angebotsworkflow liefert 197 Auditereignisse / 213 Historienzeilen mit sieben Sysadmin-Entscheidungen. Keine Nachrichten oder Datenänderungen produktiv, keine Layoutbearbeitung. Vor Nutzerupload Serverdateien sichern/abgleichen; kein neuer Serverabgleich nachgewiesen. Rückweg ausschließlich Lesedienst-Diff, keine Datenbankrücksicherung. Gesamtumfang und offene Abnahme: `_docs/mandantenfaehigkeit/angebotsfreigabe-prueferauswahl-2026-10-02.md`, Abschnitt „Fortsetzung: Freigabehistorie aus altem und neuem Protokoll“.
+
+
+## 02.10.2026 – Angebote: gemeinsame Versandhistorie ergänzt
+
+Lokal geprüft und zum Nutzerupload bereitgestellt: `app/Tenancy/TenantOfferApprovalReadService.php`, mit der unveränderten Abhängigkeit `app/Tenancy/TenantOfferApprovalHistory.php` aus dem vorherigen Paket. Sechs Quellen im bisherigen Maildatenvertrag, gemeinsam die neuesten 20: alte Mailprotokolle, Freigabebenachrichtigungen, Kunden-PDF, interner Versand, Kundenlink-Mails und Versandfolgemeldungen. Aktuelle Mandanten-/Objektrechte und gleiche Bezugsobjekte werden geprüft; gespeicherte Empfänger und unklare Versandzustände bleiben unverändert, widerrufene Links bleiben Historie. Keine neue Migration/Aktivierung und keine Änderung an Versandabläufen oder Layouts.
+
+Isolierte MariaDB-, Zugriffs-/Controller- und vollständige Workflowregression bestanden; echter lokaler Leser gegen 54 synthetisch erzeugte Versandnachweise geprüft, korrekte neueste 20, keinerlei Datenänderung durch Lesen. Vier Testdateien bereitgestellt. Keine produktive Nachricht, kein Upload, kein neuer Serverdateiabgleich; vor Nutzerupload sichern/abgleichen. Vollständige Bestandsview und deren Zielsystemabnahme weiterhin offen. Uploadumfang und Rückweg im Projektprotokoll `angebotsfreigabe-prueferauswahl-2026-10-02.md`, Abschnitt „Fortsetzung: vollständige Quellen des Versandprotokolls“.
+
+
+## 02.10.2026 – Angebotsfreigabe: vollständige Bestandsview im inaktiven Mandantenpfad
+
+Fünf Laufzeitänderungen im Projektordner bereitgestellt: `TenantOfferApprovalPageData`, `TenantOfferApprovalResult`, `TenantOfferApproval`, bestehende `offers/approval`-View und `TenantOfferOperationController`. Zusammen mit drei unveränderten vorausgegangenen Abhängigkeiten steht die genaue Uploadreihenfolge in [`angebotsfreigabe-bestandsansicht-upload.json`](angebotsfreigabe-bestandsansicht-upload.json). Keine neue Migration/Route/Assetänderung, keine Aktivierung und kein Upload durch Codex.
+
+Bestehende Karten, Auswahl, Editor und Layout erhalten; Historie, Einzelrechte, signierte Formulare und bestätigte Sysadmin-Ausnahme angeschlossen. Erneute Anforderung verfügbar; endgültige Entscheidung führt wieder zur Angebotsseite. Vorhandene Editor-Textaufbereitung jetzt auch im Mandantendienst, damit keine JSON-Rückmeldung in Mails landet. 24 Legacy-Renderzustände identisch; 40 Meldungskombinationen, 16 Controller-POST-Fälle und vollständiger synthetischer Workflow bestanden. Browser-POST an lokalen HTML-Testempfänger bestätigt; 1440/390 px einschließlich langer Inhalte, Leser/Leer/Sysadmin geprüft.
+
+Pilot bleibt aus: historische Dokumentbindung, vollständige übrige Angebotsansichten (insbesondere Detailseite nach Entscheidung), Mailparität/historische Kontaktzuordnung, offene Formulare und produktive Zielsystemprüfung noch offen. Bei 390 px bestehender Versatz der Entscheidungsbuttons durch längeren Editorplatzhalter sowie enge Tabellenumbrüche dokumentiert; keine eigenmächtige Layoutkorrektur. Keine uneingeschränkte Mobilabnahme. Vor Nutzerupload Serverdateien sichern/abgleichen; Produktivansicht gelesen, aktueller vollständiger Dateihashvergleich nicht nachgewiesen. Rückweg nur abgegrenztes Paket, keine DB-Rücksicherung/keine Wiederholung von Nachrichten. Details: `_docs/mandantenfaehigkeit/angebotsfreigabe-prueferauswahl-2026-10-02.md`, Fortsetzung Bestandsansicht.
+
+
+## 03.10.2026 – Historische Angebotsfreigaben ohne pauschalen Neufreigabezwang prüfen
+
+- Nur-Lese-Prüfer/CLI auf Berichtsversion 2 umgestellt: fehlende Bindungen erfordern einen kompatiblen Übergang, keine neu angeforderte fachliche Freigabe. Bestehende Entscheidungen/Dateien werden nicht geändert oder rückwirkend mit heutigen Inhalts-Hashes verknüpft.
+- Archivfehler und widersprüchliche aktuelle Bindungen bleiben gesonderte Prüfbefunde. JSON-Schlüssel/Klassen und Betriebsanleitung zusammen aktualisiert; alter produktiver Bericht bleibt historischer Nachweis.
+- Isolierter MariaDB-Integrationstest und Syntax bestanden; alle betroffenen Tabellen/Dateien im Vorher-/Nachher-Vergleich unverändert. Zwei Laufzeitdateien im Projektordner bereitgestellt, noch nicht hochgeladen. Keine Migration, Design-/Workflowänderung oder Aktivierung; operativer historischer Übergang OP-005 weiter offen.

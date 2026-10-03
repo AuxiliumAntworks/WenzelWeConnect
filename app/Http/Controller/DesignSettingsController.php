@@ -89,7 +89,6 @@ final class DesignSettingsController extends AbstractController
         \require_login();
         Auth::requirePermission('settings.design');
 
-        if (TenantDesignController::enabled() && !isset($_GET['legacy'])) { $this->redirect('/system/settings/tenant-design?scope=0',303); }
         $pdo = Database::pdo();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();

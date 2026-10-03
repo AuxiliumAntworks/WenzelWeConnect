@@ -60,9 +60,10 @@ final class TenantTenderPublicLinkController extends AbstractController
     public function page(): string
     {
         $this->publicHeaders();
+        $portal=\App\Services\CustomerPortalPresentationService::forHost(Database::pdo(),(string)($_SERVER['HTTP_HOST']??''));
         $link=filter_var($_GET['link']??null,FILTER_VALIDATE_INT);
-        if(!TenantTenderMode::enabled()||!$link||$link<1){http_response_code(404);return $this->render('tenancy/tender-public-package',['linkId'=>null]);}
-        return $this->render('tenancy/tender-public-package',['linkId'=>$link]);
+        if(!TenantTenderMode::enabled()||!$link||$link<1){http_response_code(404);return $this->render('tenancy/tender-public-package',['linkId'=>null,'portal'=>$portal]);}
+        return $this->render('tenancy/tender-public-package',['linkId'=>$link,'portal'=>$portal]);
     }
 
     public function access(): string
@@ -71,9 +72,17 @@ final class TenantTenderPublicLinkController extends AbstractController
         $link=filter_var($_POST['link']??null,FILTER_VALIDATE_INT);$token=is_string($_POST['token']??null)?$_POST['token']:'';
         try{
             if(!TenantTenderMode::enabled()||!$link||$link<1)throw new \DomainException('Kundenlink nicht verfügbar.');
-            $package=(new TenantTenderPublicLink(Database::pdo(),dirname(__DIR__,3)))->publicAccess($link,$token,'page',(string)($_SERVER['HTTP_HOST']??''),(string)($_SERVER['REMOTE_ADDR']??''),(string)($_SERVER['HTTP_USER_AGENT']??''));
-            $_SESSION['tenant_tender_public_grants'][(string)$link]=['token_hash'=>hash('sha256',$token),'until'=>time()+1800];
-            return (string)json_encode(['ok'=>true,'title'=>$package['title'],'tenant_name'=>$package['tenant_name'],'expires_label'=>(new \DateTimeImmutable($package['expires_at'],new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Europe/Vienna'))->format('d.m.Y H:i'),'package_sha256'=>$package['package_sha256'],'download_url'=>'/tender/package-download?'.http_build_query(['link'=>$link])],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+            $service=new TenantTenderPublicLink(Database::pdo(),dirname(__DIR__,3));
+            $host=(string)($_SERVER['HTTP_HOST']??'');$remote=(string)($_SERVER['REMOTE_ADDR']??'');$agent=(string)($_SERVER['HTTP_USER_AGENT']??'');
+            if(isset($_POST['token'])&&!is_string($_POST['token']))throw new \DomainException('Ungültiger Kundenlink.');
+            if($token!==''){
+                $package=$service->publicAccess($link,$token,'page',$host,$remote,$agent);
+                $_SESSION['tenant_tender_public_grants'][(string)$link]=['token_hash'=>hash('sha256',$token),'until'=>time()+1800];
+            }else{
+                $hash=\App\Services\TenderPublicLinkSession::hash($_SESSION,$link,time());
+                $package=$service->publicPageGrantAccess($link,$hash,$host,$remote,$agent);
+            }
+            return (string)json_encode(['ok'=>true,'template'=>(new \App\Services\TenderPackageTemplateService(Database::pdo()))->forPackage($package),'title'=>$package['title'],'tenant_name'=>$package['tenant_name'],'expires_label'=>(new \DateTimeImmutable($package['expires_at'],new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Europe/Vienna'))->format('d.m.Y H:i'),'package_sha256'=>$package['package_sha256'],'download_url'=>'/portal/tender/download?'.http_build_query(['link'=>$link])],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         }catch(\Throwable){if($link&&$link>0)unset($_SESSION['tenant_tender_public_grants'][(string)$link]);http_response_code(404);return (string)json_encode(['ok'=>false,'message'=>'Der Kundenlink ist ungültig, abgelaufen oder wurde widerrufen.'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);}
     }
 
@@ -81,13 +90,18 @@ final class TenantTenderPublicLinkController extends AbstractController
     {
         $this->publicHeaders();
         try{
-            $link=filter_var($_GET['link']??null,FILTER_VALIDATE_INT);$grant=$link?($_SESSION['tenant_tender_public_grants'][(string)$link]??null):null;
-            if(!$link||$link<1)throw new \DomainException('Kundenlink nicht verfügbar.');
-            if(!is_array($grant)||!is_string($grant['token_hash']??null)||!is_int($grant['until']??null)||$grant['until']<time())throw new \DomainException('Kundenlink-Freigabe nicht verfügbar.');
-            $package=(new TenantTenderPublicLink(Database::pdo(),dirname(__DIR__,3)))->publicGrantAccess($link,$grant['token_hash'],(string)($_SERVER['HTTP_HOST']??''),(string)($_SERVER['REMOTE_ADDR']??''),(string)($_SERVER['HTTP_USER_AGENT']??''));
+            $link=filter_var($_GET['link']??null,FILTER_VALIDATE_INT);
+            if(!TenantTenderMode::enabled()||!$link||$link<1)throw new \DomainException('Kundenlink nicht verfügbar.');
+            $hash=\App\Services\TenderPublicLinkSession::hash($_SESSION,$link,time());
+            $package=(new TenantTenderPublicLink(Database::pdo(),dirname(__DIR__,3)))->publicGrantAccess($link,$hash,(string)($_SERVER['HTTP_HOST']??''),(string)($_SERVER['REMOTE_ADDR']??''),(string)($_SERVER['HTTP_USER_AGENT']??''));
             header('Content-Type: application/zip');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($package['bytes']));
             header('Content-Disposition: attachment; filename="'.rawurlencode($package['file_name']).'"; filename*=UTF-8\'\''.rawurlencode($package['file_name']));return $package['bytes'];
-        }catch(\Throwable){http_response_code(404);return 'Kundenpaket nicht gefunden, widerrufen oder abgelaufen.';}
+        }catch(\Throwable){
+            if($link&&$link>0)unset($_SESSION['tenant_tender_public_grants'][(string)$link]);
+            http_response_code(404);
+            $portal=\App\Services\CustomerPortalPresentationService::forHost(Database::pdo(),(string)($_SERVER['HTTP_HOST']??''));
+            return $this->render('tenancy/tender-public-package',['linkId'=>null,'portal'=>$portal]);
+        }
     }
 
     private function publicHeaders(): void

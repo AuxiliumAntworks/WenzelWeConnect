@@ -236,6 +236,7 @@ label{font-weight:750;font-size:13px;color:#20263a}
     linear-gradient(135deg,#f7f8fa 0%,#eef2f6 100%);
 }
 .w-auth-card{
+  align-self:center;
   width:min(560px,calc(100vw - 32px));
   border-radius:28px;
   padding:34px!important;

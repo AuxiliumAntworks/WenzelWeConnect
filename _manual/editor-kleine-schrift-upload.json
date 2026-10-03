@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-03",
+  "status": "im Projektordner bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "uploaded": false,
+  "production_acceptance": false,
+  "migration_required": false,
+  "activation_required": false,
+  "upload_order": [
+    "app/Helpers/helpers.php",
+    "public/assets/admin/editorjs-init.js"
+  ],
+  "files": [
+    {
+      "path": "app/Helpers/helpers.php",
+      "sha256": "e3fdbdbd23dba07e193a2210706a44e538ddff3758430f51468679ccfc93ad8f",
+      "upload": true,
+      "before_sha256": "33d35dc03f49df7f1bb78487943b6a99c3645668fd9e722d89210f4370da9c62"
+    },
+    {
+      "path": "public/assets/admin/editorjs-init.js",
+      "sha256": "5051ae465bb8bab615da6227f20a4f2dca89395e8aa62cdf67179e7fd93e637a",
+      "upload": true,
+      "before_sha256": "dde1f3bffd917d86e075e9ce2c1e01c9304a772fabcfd17ab9606e80d2545e94"
+    },
+    {
+      "path": "tests/editorjs_html_security_test.php",
+      "sha256": "bc73738ae99f73497aa2db1920e680a6697692ec358f7b273a6cb70213268c10",
+      "upload": false,
+      "before_sha256": "f85983c06735613ecd816db385d439e028563f3bf8f8f28aeceff376d4199fae"
+    },
+    {
+      "path": "tests/editorjs_small_text_browser_test.js",
+      "sha256": "6a497caf75d6257e9abbbd621efcf2387195cc259e03533ec2f8e7bdc42e505b",
+      "upload": false,
+      "before_sha256": null
+    },
+    {
+      "path": "tests/editorjs_small_text_mariadb_test.php",
+      "sha256": "b25ccccb06e827588a878ee375e3e8b41745b3d29447d4c24a4413413fd0c323",
+      "upload": false,
+      "before_sha256": null
+    }
+  ],
+  "server_comparison": "Öffentliche Editor-JS-Datei hashgleich zum Ausgangsstand; PHP-Dateiabgleich offen",
+  "documentation": "_manual/globale-mailfusszeilen.md"
+}

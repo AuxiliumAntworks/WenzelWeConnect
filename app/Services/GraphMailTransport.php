@@ -38,7 +38,8 @@ final class GraphMailTransport implements MailTransport
         self::applySender($message, $mail->fromEmail, $mail->fromName, $mail->replyTo, $this->sender['mailbox_address'] ?? null);
         if ($this->sender !== null) { return self::sendAs($message, $this->sender, $this->logger, $mail->tenantId); }
         $connected = (string)SettingsReader::offer(Database::optionalPdo(), 'offer_mail_m365_connected_email', '');
-        return ($this->logger ?? new MailLogService())->sendGraph($message, $connected, static function () use ($message): bool {
+        return ($this->logger ?? new MailLogService())->sendGraph($message, $connected, static function (?array $prepared = null) use ($message): bool {
+            $message = $prepared ?? $message;
             GraphClient::request('POST', 'https://graph.microsoft.com/v1.0/me/sendMail', M365SystemConnectionService::accessToken(Database::pdo()),
                 ['message'=>$message, 'saveToSentItems'=>true]);
             return true;
@@ -65,7 +66,8 @@ final class GraphMailTransport implements MailTransport
         if((string)($sender['mailbox_type']??'personal')==='shared'&&!\App\Services\M365ScopeService::has($scopes,'Mail.Send.Shared'))throw new RuntimeException('Für diese Shared Mailbox wurde Mail.Send.Shared noch nicht freigegeben.');
         if((string)($sender['mailbox_type']??'personal')==='shared'){$message['from']=['emailAddress'=>['address'=>$address,'name'=>(string)($sender['display_name']??$address)]];}
         try{
-            ($logger ?? new MailLogService())->sendGraph($message, $address, static function () use ($message, $access): bool {
+            ($logger ?? new MailLogService())->sendGraph($message, $address, static function (?array $prepared = null) use ($message, $access): bool {
+                $message = $prepared ?? $message;
                 GraphClient::request('POST','https://graph.microsoft.com/v1.0/me/sendMail',$access,['message'=>$message,'saveToSentItems'=>true]);
                 return true;
             }, $tenantId);

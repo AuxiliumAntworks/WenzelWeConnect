@@ -101,12 +101,12 @@ final class TenantTenderApproval
     }
 
     /** Immutable result package, with or without an actual review decision. */
-    public function packageDownload(int $actor,int $tenant,int $tender,int $roundId): array
+    public function packageDownload(int $actor,int $tenant,int $tender,int $roundId,?array $selectedIds=null): array
     {
-        return $this->downloadPackage($actor,$tenant,$tender,$roundId,false);
+        return $this->downloadPackage($actor,$tenant,$tender,$roundId,false,$selectedIds);
     }
 
-    private function downloadPackage(int $actor,int $tenant,int $tender,int $roundId,bool $reviewed): array
+    private function downloadPackage(int $actor,int $tenant,int $tender,int $roundId,bool $reviewed,?array $selectedIds=null): array
     {
         if($roundId<1)throw new InvalidArgumentException('Ungültige Freigaberunde.');
         $ownsTransaction=!$this->pdo->inTransaction();
@@ -117,7 +117,7 @@ final class TenantTenderApproval
             if(!$round||(int)$round['id']!==$roundId||!in_array($round['status'],$reviewed?['approved']:['approved','prepared'],true)||(new TenantTenderReopen($this->pdo,$this->root))->record($tenant,$tender,$roundId)||(new TenantTenderParticipation($this->pdo))->record($tenant,$tender,$roundId)||!in_array($parent['status_code'],['approval','submitted','won','lost'],true))throw new DomainException('Dieser Dokumentstand ist nicht als aktuelles Ergebnispaket verfügbar.');
             $snapshot=$this->snapshot($actor,$tenant,$tender);
             if(!$this->matchesSnapshot($round['snapshot_hash'],$snapshot)||$round['document_manifest']!==json_encode($snapshot['manifest'],JSON_THROW_ON_ERROR))throw new PermissionConflict('Der freigegebene Stand wurde verändert. Kein Paketdownload möglich.');
-            $file=$documents->groupDownload($actor,$tenant,$tender,'final',true);
+            $file=$selectedIds===[]?['bytes'=>'']:$documents->groupDownload($actor,$tenant,$tender,'final',true,$selectedIds);
             $file['name']='ausschreibung-'.$tender.($round['status']==='approved'?'-freigabe-':'-ergebnis-').$roundId.'.zip';
             if($ownsTransaction)$this->pdo->commit();return $file;
         }catch(\Throwable $error){if($ownsTransaction&&$this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}

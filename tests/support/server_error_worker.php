@@ -17,6 +17,8 @@ App\Core\ServerErrorMonitor::setNotifier(static function():void {
 switch ($argv[1] ?? $_GET['mode'] ?? 'normal') {
     case 'exception': throw new TypeError('Failure with token=hidden-value');
     case 'fatal': trigger_error('Fatal fixture',E_USER_ERROR); break;
+    case 'unavailable': http_response_code(503); echo 'Unavailable'; break;
+    case 'gateway': http_response_code(502); echo 'Bad gateway'; break;
     case 'handled': http_response_code(500); echo 'Generic error'; break;
     default: http_response_code(200); echo 'OK';
 }

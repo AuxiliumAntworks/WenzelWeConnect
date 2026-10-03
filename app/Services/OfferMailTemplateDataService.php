@@ -139,6 +139,6 @@ final class OfferMailTemplateDataService
             '{wenzel_aussendienst_email}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'email'),
             '{wenzel_aussendienst_telefon}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'phone'),
         ];
-        return \App\Services\OfferTextVariableService::withBraceAliases($map);
+        return \App\Services\OfferTextVariableService::withBraceAliases($map) + MailCompanyVariableService::values(Database::optionalPdo(), $offer);
     }
 }

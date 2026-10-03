@@ -1,0 +1,36 @@
+{
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration": false,
+  "server_comparison": "Read-only verified FTPS data connection timed out; production row hash comparison and live acceptance remain open",
+  "files": [
+    {
+      "path": "app/Tenancy/TenantTenderPublicLink.php",
+      "sha256": "b15fe950c18b4852433f9ff37767022de37dee61a7838ae0d0d55c5694e56592"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderDelivery.php",
+      "sha256": "46adb03eaa07fa3cd79d5d546afa8e694a5cd407dfef7c5365a98716e4b0fa1e"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDeliveryController.php",
+      "sha256": "5358b69436dcb252e1e354f90d21c2b728d84a1fa626d860f28cad5481dc3f14"
+    },
+    {
+      "path": "app/Views/tenancy/tender-delivery.php",
+      "sha256": "2533c1fb4a3ce2a024ecbf1984cac130fe9d0d0fb1ea46d6a2a79f7d8b82c1fd"
+    }
+  ],
+  "tests": [
+    "tests/support/tenant_tender_delivery_link_cases.php",
+    "tests/support/tenant_tender_revoked_resend_cases.php",
+    "tests/support/tenant_tender_no_approval_cases.php",
+    "tests/support/tender_approval_page.php",
+    "tests/tender_submission_tabs_view_test.php"
+  ],
+  "latest_fix": "Repeated revocation: share archived ZIP bytes; identify legacy delivery links by scoped unique request key",
+  "latest_fix_upload_order": [
+    "app/Tenancy/TenantTenderPublicLink.php",
+    "app/Tenancy/TenantTenderDelivery.php"
+  ],
+  "validation": "Complete isolated synthetic MariaDB tender suite passed; historical ZIP timestamp mismatch reproduced red and fixed green; three consecutive revoke/resend cycles; PHP syntax passed"
+}

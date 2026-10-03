@@ -64,6 +64,7 @@ final class OfferSalesNotificationService
                 // Upgrade the previous standard badge, retaining deliberately customized labels.
                 if ($badge === 'Angebot versendet') { $badge = 'Neues Angebot'; }
                 $noticeBody = MailBadgeService::withBadge(strtr(OfferMailTemplateService::html($bodyTemplate,$offer,$user),$htmlMap), $badge);
+                $noticeBody = MailFooterService::attach($noticeBody, 'offer_sales_sent_notice', TenantMailTemplateStore::forRecord($pdo,$offer), $pdo);
                 [$noticeBody] = SystemMailTemplateService::prepare($noticeSubject, $noticeBody, true, [
                     'customer' => trim((string)($offer['customer_name'] ?? '')) ?: 'Kunde',
                     'title' => $offerTitle,

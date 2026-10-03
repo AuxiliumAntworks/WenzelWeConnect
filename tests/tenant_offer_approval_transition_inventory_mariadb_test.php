@@ -67,28 +67,65 @@ try {
     $query->execute([1,4,$documents[4],$currentHash]);
     $query->execute([1,5,$documents[5],str_repeat('a',64)]);
 
+    // A diagnostic must not rewrite any historical decisions, documents or new bindings.
+    $databaseState = static function() use ($pdo): array {
+        $state = [];
+        foreach (['offers','offer_approvals','offer_documents','tenant_offer_approval_documents'] as $table) {
+            $order = $table === 'tenant_offer_approval_documents' ? 'tenant_id,offer_id' : 'id';
+            $state[$table] = $pdo->query('SELECT * FROM '.$table.' ORDER BY '.$order)->fetchAll();
+        }
+        return $state;
+    };
+    $fileState = static function() use ($filesRoot): array {
+        $state = [];
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($filesRoot,FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->isFile()) $state[$file->getPathname()] = hash_file('sha256',$file->getPathname());
+        }
+        ksort($state);
+        return $state;
+    };
+    $beforeDatabase = $databaseState();
+    $beforeFiles = $fileState();
     $service = new TenantOfferApprovalTransitionInventory($pdo,$filesRoot);
     $all = $service->inspect();
+    approvalTransitionAssert($all['report_version'] === 2 && !array_key_exists('requires_new_approval_round',$all),'Report still prescribes a new approval round');
     approvalTransitionAssert($all['mode'] === 'read_only' && $all['counts']['total'] === 6,'Historical case inventory is incomplete');
     approvalTransitionAssert($all['counts']['approved'] === 4 && $all['counts']['requested'] === 2,'Approval status totals are wrong');
     approvalTransitionAssert($all['counts']['already_bound_current'] === 1 && $all['counts']['binding_review_required'] === 1,'Binding classification is wrong');
-    approvalTransitionAssert($all['counts']['historical_approved_evidence_reapproval_required'] === 1,'Approved archive evidence classification is wrong');
-    approvalTransitionAssert($all['counts']['approved_without_approved_archive_reapproval_required'] === 1,'Missing approved archive classification is wrong');
-    approvalTransitionAssert($all['counts']['historical_request_reapproval_required'] === 2,'Historical request classification is wrong');
-    approvalTransitionAssert($all['requires_new_approval_round'] === 4 && $all['requires_manual_review'] === 1,'Transition totals are wrong');
+    approvalTransitionAssert($all['counts']['historical_approved_archive_unbound'] === 1,'Approved archive evidence classification is wrong');
+    approvalTransitionAssert($all['counts']['historical_approved_without_archive'] === 1,'Missing approved archive classification is wrong');
+    approvalTransitionAssert($all['counts']['historical_request_unbound'] === 2,'Historical request classification is wrong');
+    approvalTransitionAssert($all['requires_compatible_transition'] === 4 && $all['requires_manual_review'] === 1,'Transition totals are wrong');
 
     $tenant = $service->inspect(1);
     approvalTransitionAssert($tenant['counts']['total'] === 5 && $tenant['counts']['requested'] === 1,'Tenant filter crossed the boundary');
     $byId = [];
     foreach ($tenant['cases'] as $case) $byId[$case['offer_id']] = $case;
-    approvalTransitionAssert($byId[1]['archives']['approved'][0]['integrity'] === 'ok' && $byId[1]['next_action'] === 'request_new_approval','Approved archive evidence was treated as a current approval');
-    approvalTransitionAssert($byId[2]['classification'] === 'approved_without_approved_archive_reapproval_required','Missing archive was overlooked');
+    approvalTransitionAssert($byId[1]['archives']['approved'][0]['integrity'] === 'ok' && $byId[1]['next_action'] === 'prepare_compatible_transition','Approved archive evidence was treated as a current approval');
+    approvalTransitionAssert($byId[2]['classification'] === 'historical_approved_without_archive','Missing archive was overlooked');
     approvalTransitionAssert($byId[3]['approval_mode'] === 'any' && $byId[3]['approval_decisions']['pending'] === 1,'Approval rule or decision inventory is incomplete');
     approvalTransitionAssert($byId[4]['binding']['state'] === 'current' && $byId[4]['next_action'] === 'none','Current content binding was rejected');
     approvalTransitionAssert($byId[5]['binding']['state'] === 'review_required' && $byId[5]['next_action'] === 'manual_review','Stale content binding was accepted');
 
+    foreach ([1,2,3] as $id) {
+        approvalTransitionAssert($byId[$id]['binding']['current_content_verified'] === false,'Historical status or archive was treated as verified current content');
+        approvalTransitionAssert($byId[$id]['next_action'] === 'prepare_compatible_transition','Historical approval was subjected to an unrequested new approval');
+    }
+    approvalTransitionAssert($byId[4]['binding']['current_content_verified'] === true,'Verified current binding lost its evidence');
+    approvalTransitionAssert($databaseState() === $beforeDatabase && $fileState() === $beforeFiles,'Inventory changed historical state or files');
+    approvalTransitionAssert(!$pdo->inTransaction(),'Inventory left a transaction open');
+    try { $service->inspect(0); throw new RuntimeException('Invalid tenant accepted'); } catch (DomainException) {}
+    $pdo->beginTransaction();
+    try {
+        $service->inspect();
+        throw new LogicException('Existing transaction accepted');
+    } catch (RuntimeException $error) {
+        approvalTransitionAssert($pdo->inTransaction(),'Inventory rolled back the caller transaction');
+    } finally { $pdo->rollBack(); }
+
     file_put_contents($filesRoot.'/storage/offer_pdf_archive/2026/09/1/offer-1-approved.pdf','damaged historical');
     file_put_contents($filesRoot.'/storage/offer_pdf_archive/2026/09/4/offer-4-approved.pdf','damaged binding');
+    $damagedFiles = $fileState();
     $damaged = $service->inspect(1);
     $damagedById = [];
     foreach ($damaged['cases'] as $case) $damagedById[$case['offer_id']] = $case;
@@ -97,7 +134,8 @@ try {
     approvalTransitionAssert((int)$pdo->query("SELECT COUNT(*) FROM offers WHERE approval_status IN ('approved','requested')")->fetchColumn() === 6,'Read-only inventory changed offers');
     approvalTransitionAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_offer_approval_documents')->fetchColumn() === 2,'Read-only inventory changed bindings');
 
-    echo "Historical offer approval inventory: tenant filter, archive integrity, content binding and safe reapproval classification passed.\n";
+    approvalTransitionAssert($databaseState() === $beforeDatabase && $fileState() === $damagedFiles,'Damaged-file diagnostic changed data');
+    echo "Historical offer approval inventory: tenant filter, archive integrity, content binding and non-prescriptive transition classification passed.\n";
 } finally {
     if ($pdo->inTransaction()) $pdo->rollBack();
     $pdo->exec('DROP DATABASE `'.$database.'`');

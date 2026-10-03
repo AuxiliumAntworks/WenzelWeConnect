@@ -6,7 +6,7 @@ namespace App\Services;
 /** Resolves submission templates; links are provided by the send transaction. */
 final class TenderSubmissionMessage
 {
-    public static function values(array $tender, array $customer, array $contact, array $user, array $documents, array $download = []): array
+    public static function values(array $tender, array $customer, array $contact, array $user, array $documents, array $download = [], ?\PDO $pdo = null): array
     {
         $deadline = strtotime((string)($tender['submission_deadline'] ?? ''));
         $name = trim((string)($contact['first_name'] ?? '').' '.(string)($contact['last_name'] ?? ''));
@@ -40,7 +40,7 @@ final class TenderSubmissionMessage
             $map['{'.$key.'}'] = $value;
             $map['{{'.$key.'}}'] = $value;
         }
-        return $map;
+        return $map + MailCompanyVariableService::values($pdo ?? \App\Core\Database::optionalPdo(), $tender);
     }
 
     public static function needsDownload(string $subject, string $body): bool
@@ -49,7 +49,7 @@ final class TenderSubmissionMessage
         return (bool)preg_match('/\{\{?download\.(?:url|expires_at)\}\}?/', $subject.' '.$body);
     }
 
-    public static function render(string $subject, string $body, array $values): array
+    public static function render(string $subject, string $body, array $values, ?int $tenant = null, ?\PDO $pdo = null): array
     {
         if(preg_match('/\{\{?download\.url\}\}?/',$subject))throw new \InvalidArgumentException('Der Kundenlink gehört in den Nachrichtentext, nicht in den Betreff.');
         $subject = strtr($subject, $values);
@@ -58,10 +58,22 @@ final class TenderSubmissionMessage
         }
         $rich = \editorjs_is_json($body);
         $body = MailEditorService::applyMap($body, $values);
-        // The shared renderer sanitizes editor markup; legacy text stays plain text.
+        // Sanitize editor markup before applying the common mail frame.
         if ($rich) {
             $body = \editorjs_html($body, ['unordered_list_icon_src'=>'']);
             $body = \App\Views\SystemMailRenderer::withLinkButton($body, (string)($values['{download.url}'] ?? ''), 'Ergebnisdokumente öffnen', SystemMailTemplateService::primary());
+        }
+        if (SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_enabled', '1') === '1') {
+            // Legacy text must be escaped before the template's HTML detection.
+            if (!$rich) {
+                $body = SystemMailTemplateService::plainToHtml($body);
+                $body = \App\Views\SystemMailRenderer::withLinkButton($body, (string)($values['{download.url}'] ?? ''), 'Ergebnisdokumente öffnen', SystemMailTemplateService::primary());
+            }
+            $body = MailFooterService::attach($body, 'tender_submission_mail', $tenant, $pdo);
+            [$body, $rich] = SystemMailTemplateService::prepare($subject, $body, true);
+        }
+        if (SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_enabled', '1') !== '1') {
+            [$body,$rich] = SystemMailTemplateService::prepare($subject, MailFooterService::attach($body,'tender_submission_mail',$tenant,$pdo), $rich);
         }
         return ['subject'=>$subject, 'body'=>$body, 'html'=>$rich];
     }

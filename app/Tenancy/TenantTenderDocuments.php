@@ -160,7 +160,7 @@ final class TenantTenderDocuments
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }
     /** One authorized snapshot; a defective file aborts the complete archive. */
-    public function groupDownload(int $actor,int $tenant,int $tender,string $group,bool $currentOnly=false): array
+    public function groupDownload(int $actor,int $tenant,int $tender,string $group,bool $currentOnly=false,?array $selectedIds=null): array
     {
         if(!in_array($group,['original','request','working','final','archive'],true))throw new InvalidArgumentException('Ungültige Dokumentgruppe.');
         if(!class_exists(\ZipArchive::class))throw new DomainException('ZIP-Download ist auf diesem Server nicht verfügbar.');
@@ -171,6 +171,11 @@ final class TenantTenderDocuments
             $this->authorize($actor,$tenant,$tender);
             $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d LEFT JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.tender_id=? AND d.document_group=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=d.id)'.($currentOnly?' AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_versions v WHERE v.previous_document_id=d.id)':'').' ORDER BY d.id LIMIT 101');
             $s->execute([$tenant,$tender,$group]);$rows=$s->fetchAll(PDO::FETCH_ASSOC);
+            if($selectedIds!==null){
+                foreach($selectedIds as $selectedId)if(!is_int($selectedId)||$selectedId<1)throw new InvalidArgumentException('Ungültige Dateiauswahl.');
+                if(array_diff($selectedIds,array_map('intval',array_column($rows,'id'))))throw new PermissionConflict('Ausgewählte Datei ist nicht im aktuellen Dokumentstand verfügbar.');
+                $rows=array_values(array_filter($rows,static fn(array $row):bool=>in_array((int)$row['id'],$selectedIds,true)));
+            }
             if(!$rows)throw new DomainException('Diese Dokumentgruppe ist leer.');
             if(count($rows)>100||array_sum(array_column($rows,'size_bytes'))>32*1024*1024)throw new DomainException('ZIP-Grenze überschritten: maximal 100 Dateien und 32 MiB. Bitte einzeln herunterladen.');
             $temporary=tempnam(sys_get_temp_dir(),'tender-zip-');

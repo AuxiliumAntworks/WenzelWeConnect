@@ -49,6 +49,7 @@ final class OfferApprovalNotificationService
             $subject = strtr(\App\Services\OfferMailTemplateService::plain($subjectTpl, $offer, $user), $map);
             $htmlMap = array_map(static fn(string $value): string => nl2br(e($value)), $map);
             $bodyHtml = \App\Services\MailBadgeService::withBadge(strtr(\App\Services\OfferMailTemplateService::html($bodyTpl, $offer, $user), $htmlMap), \App\Services\MailBadgeService::value('offer_approval_request_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo));
+            $bodyHtml = MailFooterService::attach($bodyHtml, 'offer_approval_request', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo);
             $ok = \App\Services\MailDeliveryService::text($to, $subject, $bodyHtml, $fromEmail, $fromName, $replyTo, '', '', true, transportAdapter: $transport);
             if (!$ok) { throw new RuntimeException('Mail konnte nicht an den Freigabeverantwortlichen übergeben werden.'); }
             if (DatabaseSchema::tableExists($pdo, 'offer_mail_log')) {
@@ -150,6 +151,7 @@ final class OfferApprovalNotificationService
                     : e((string)$value);
             }
             $bodyHtml = \App\Services\MailBadgeService::withBadge(strtr(\App\Services\OfferMailTemplateService::html($bodyTpl, $offer, $approver), $htmlMap), \App\Services\MailBadgeService::value('offer_approval_granted_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo));
+            $bodyHtml = MailFooterService::attach($bodyHtml, 'offer_approval_granted', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo);
 
             if (!\App\Services\MailDeliveryService::text($to, $subject, $bodyHtml, $fromEmail, $fromName, $replyTo, $cc, $bcc, true, transportAdapter: $transport)) {
                 throw new RuntimeException('Freigabebenachrichtigung konnte nicht an den Mailserver übergeben werden.');

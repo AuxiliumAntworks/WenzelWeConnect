@@ -30,7 +30,7 @@ final class SystemErrorNotificationService
                     $report=$entry['report'];$report['occurrences']=$entry['occurrences'];
                     if (isset($entry['last_reference'])) $report['last_reference']=$entry['last_reference'];
                     if (isset($entry['last_seen'])) $report['last_seen']=$entry['last_seen'];
-                    $subject='WeConnect Fehler 500 · '.$report['reference'];
+                    $subject='WeConnect Fehler '.(int)($report['http_status'] ?? 500).' · '.$report['reference'];
                     $body="Technischer Fehlerbericht\n\n".json_encode($report,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
                     if ($transport) $ok=$transport($recipients,$subject,$body,$from);
                     else $ok=SystemErrorMailService::send($pdo,$recipients,$subject,$body,$from);

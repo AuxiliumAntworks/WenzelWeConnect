@@ -16,7 +16,7 @@ final class PhpMailTransport implements MailTransport
 
     public function send(MailMessage $message): bool
     {
-        return ($this->logger ?? new MailLogService())->send($message, 'php_mail', fn(): bool => $this->deliver($message));
+        return ($this->logger ?? new MailLogService())->send($message, 'php_mail', fn(?MailMessage $prepared = null): bool => $this->deliver($prepared ?? $message));
     }
 
     private function deliver(MailMessage $message): bool

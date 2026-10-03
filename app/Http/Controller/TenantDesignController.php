@@ -29,7 +29,7 @@ final class TenantDesignController extends AbstractController
                 $c=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$secret,$actor);
                 if(($c['type']??null)!=='tenant_design'||($c['scope']??null)!=='design'||!is_int($c['subject']??null)||!is_string($c['expected']??null))throw new DomainException('Falscher Formularbezug.');
                 $scope=$c['subject'];$service->authorize($actor,$scope,true);$panel=$service->load($actor,$scope);
-                if($panel['version']!==$c['expected'])throw new PermissionConflict('Design oder Grunddesign wurde inzwischen geändert. Bitte neu laden.');
+                if($panel['version']!==$c['expected'])throw new PermissionConflict('Design oder Grundwert wurde inzwischen geändert. Bitte neu laden.');
                 if($_POST['operation']==='save') {
                     $draftId=is_string($_POST['draft']??null)?$_POST['draft']:'';$draft=$this->draft($draftId,$actor,$scope);
                     $service->save($actor,$scope,$draft['expected'],$draft['values'],$draft['reason'],$draft['source']);
@@ -38,7 +38,7 @@ final class TenantDesignController extends AbstractController
                 $source=null;
                 switch($_POST['operation']) {
                     case 'preview':
-                        $values=$_POST['values']??null;$own=$_POST['own']??[];
+                        $values=$_POST['values']??[];$own=$_POST['own']??[];
                         if(!is_array($values)||!is_array($own)||array_filter($own,static fn($v)=>!is_string($v)))throw new InvalidArgumentException('Ungültige Designwerte.');
                         $logo=null;$upload=$_FILES['logo']??null;
                         if($upload && $upload['error']!==UPLOAD_ERR_NO_FILE) {
@@ -64,7 +64,7 @@ final class TenantDesignController extends AbstractController
                 $this->redirect('/system/settings/tenant-design?scope='.$scope.'&draft='.$draftId,303);
             }
             $panel=$service->load($actor,$scope);
-            if(isset($_GET['draft'])){$draftId=is_string($_GET['draft'])?$_GET['draft']:'';$draft=$this->draft($draftId,$actor,$scope);$service->authorize($actor,$scope,true);if($draft['source'])$service->authorize($actor,$draft['source']['source']);}
+            if(isset($_GET['draft'])){$draftId=is_string($_GET['draft'])?$_GET['draft']:'';$draft=$this->draft($draftId,$actor,$scope);if($panel['version']!==$draft['expected'])throw new PermissionConflict('Design oder Grundwert wurde inzwischen geändert. Bitte die Vorschau neu erstellen.');$service->authorize($actor,$scope,true);if($draft['source'])$service->authorize($actor,$draft['source']['source']);}
             $effective=$draft?array_replace($panel['base'],$draft['values']):$panel['effective'];
             $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$scope,'scope'=>'design','type'=>'tenant_design','subject'=>$scope,'expected'=>$panel['version']],$secret);
             $data=compact('panel','scope','fields','draft','draftId','effective','error','mode');

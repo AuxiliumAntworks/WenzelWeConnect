@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+ob_start();
 
 // This integration test can connect ONLY to the socket of our synthetic local instance.
 require_once dirname(__DIR__).'/app/Database/MigrationRunner.php';
@@ -100,6 +101,28 @@ try {
     $pdo->exec('DROP TRIGGER design_audit_failure');
     $pending=$service->copy(1,2,1,['colors']);$pdo->exec('DELETE FROM tenant_design_permissions WHERE user_id=1 AND scope_id=1');
     $fails(fn()=>$service->save(1,2,'2:1',$pending['values'],'Revoked source',$pending),DomainException::class);
+    // Browser-disabled inherited inputs are absent from the POST, not copied as own values.
+    $pdo->exec('INSERT INTO user_roles VALUES(4,1)');
+    repairAssert($service->contexts(4)[0]['name']==='Grundwert','Base tab label/order wrong');
+    repairAssert($service->edit(4,2,[],[])===[],'Fully inherited form cannot be submitted');
+    $partial=$service->edit(4,2,['color_primary'=>'#AABBCC','pdf_header_text'=>''],['color_primary','pdf_header_text']);
+    repairAssert($partial===['color_primary'=>'#AABBCC','pdf_header_text'=>''],'Explicit empty/same-as-base values were lost');
+    $fails(fn()=>$service->edit(4,2,[],['color_primary']),InvalidArgumentException::class);
+    $fails(fn()=>$service->edit(4,0,[],[]),InvalidArgumentException::class);
+    $service->save(4,2,$service->load(4,2)['version'],$partial,'Explicit values equal to base');
+    $base['color_primary']='#112233';$base['pdf_header_text']='New inherited header';
+    $service->save(4,0,$service->load(4,0)['version'],$base,'Change inherited defaults');
+    $after=$service->load(4,2);
+    repairAssert($after['effective']['color_primary']==='#AABBCC' && $after['effective']['pdf_header_text']==='','Own values accidentally followed base');
+    $service->save(4,2,$after['version'],[],'Restore live inheritance');
+    repairAssert($service->load(4,2)['effective']['color_primary']==='#112233','Inheritance did not resume');
+    $stale=$service->load(4,2)['version'];
+    $pdo->exec("UPDATE users SET status='locked' WHERE id=4");
+    $fails(fn()=>$service->save(4,2,$stale,[],'Locked sysadmin'),DomainException::class);
+    $pdo->exec("UPDATE users SET status='active' WHERE id=4");
+    $pdo->exec('DELETE FROM user_roles WHERE user_id=4');
+    $fails(fn()=>$service->save(4,2,$stale,[],'Revoked sysadmin'),DomainException::class);
     require __DIR__.'/support/tenant_menu_service_cases.php';
+    require __DIR__.'/support/tenant_design_controller_cases.php';
     echo "Tenant design: inheritance, permissions, independent copying, explicit logos, restore, conflicts, revocation, validation and audit rollback passed.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`');}

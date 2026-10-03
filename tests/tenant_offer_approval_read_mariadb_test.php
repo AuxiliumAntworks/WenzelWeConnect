@@ -115,7 +115,10 @@ try {
     repairAssert($result['approvalMode']==='any' && $result['approvalCounts']===['total'=>2,'pending'=>1,'approved'=>1,'rejected'=>0,'not_required'=>0],'Mode/counts changed');
     repairAssert(count($result['logs'])===1 && $result['logs'][0]['note']==='Old audit','Wrong audit');
     repairAssert(count($result['mailLogs'])===20 && $result['mailLogs'][0]['id']===22 && $result['mailLogs'][19]['id']===3,'Mail history scope/limit changed');
+    require __DIR__.'/support/tenant_offer_approval_history_cases.php';
+    require __DIR__.'/support/tenant_offer_mail_history_cases.php';
     require __DIR__.'/support/tenant_offer_approval_contacts_cases.php';
+    require __DIR__.'/support/tenant_offer_approval_page_cases.php';
     repairAssert($read(2)['approvalRows']===[],'Historical missing rows were synthesized');
     foreach([3,4,5,6,999] as $id)$deny(fn()=>$read($id),'other/foreign/null/hidden/missing');
     $deny(fn()=>$read(1,1,$g),'wrong tenant');

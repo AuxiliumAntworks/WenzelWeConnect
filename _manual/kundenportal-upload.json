@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-02",
+  "status": "locally_tested_prepared_for_user_upload",
+  "uploaded": false,
+  "production_acceptance": false,
+  "new_migration_required": false,
+  "activation_required": false,
+  "server_comparison": "FTPS login and certificate verified; PASV/EPSV data channels timed out; comparison remains open before upload.",
+  "runtime_files_in_upload_order": [
+    "app/Services/TenderPackageTemplateService.php",
+    "app/Services/CustomerPortalPresentationService.php",
+    "app/Services/TenderPublicLinkSession.php",
+    "app/Views/portal/start.php",
+    "app/Views/portal/end.php",
+    "app/Views/portal/home.php",
+    "public/assets/design-system/wc-customer-portal.css",
+    "app/Http/Controller/CustomerPortalController.php",
+    "app/Http/routes.php",
+    "app/Tenancy/TenantTenderPublicLink.php",
+    "app/Http/Controller/TenantTenderPublicLinkController.php",
+    "app/Views/tenancy/tender-public-package.php",
+    "public/assets/admin/tenant-tender-public-package.js"
+  ],
+  "test_files": [
+    "tests/customer_portal_test.php",
+    "tests/customer_portal_http_test.py",
+    "tests/support/customer_portal_access_cases.php",
+    "tests/support/customer_portal_router.php",
+    "tests/support/tenant_tender_public_link_cases.php",
+    "tests/tenant_tender_multiuser_browser_test.js",
+    "tests/tender_package_template_script_test.js"
+  ],
+  "documentation_files": [
+    "_manual/43-kundenportal.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "supersedes_overlapping_file_hashes_in": [
+    "_manual/downloadvorlage-upload.json",
+    "_manual/ausschreibungsversand-widerruf-upload.json"
+  ],
+  "sha256": {
+    "app/Services/TenderPackageTemplateService.php": "2d7190a86a6d7a4361813bf8fb21e1657b09374573ad43ffbe3ba15e7174528a",
+    "app/Services/CustomerPortalPresentationService.php": "5a32b7aa1629481030035a3f31ee482cc07deedf4c3786fab0695572d5e60b91",
+    "app/Services/TenderPublicLinkSession.php": "ee06d9c94010b4d5a26d84a17a50893e14a562d0bf27a43118c3be165d35e3e1",
+    "app/Views/portal/start.php": "b3166c77ded17a569f1b3888cefc4f4450d85e08234de5285d44b6feae56b627",
+    "app/Views/portal/end.php": "6a9b26b3d7e7bdb464a98cdd69f365d11b46aaaf8e4f724a97715b5af8247473",
+    "app/Views/portal/home.php": "eec49a167a801e2d62f46f080618d0a9c9aec8e7395fbe5bab8a831322c998db",
+    "public/assets/design-system/wc-customer-portal.css": "bee95d1f9cd9b1e568165ade170cdf4462fa69f74b4155a7dedb2c65bc5bd05a",
+    "app/Http/Controller/CustomerPortalController.php": "7072650465b148d547caf9db6066efe3ea4219bf6228d27073978dee1051ca6c",
+    "app/Http/routes.php": "e63d05a5fba2001f1a598e3e7e9af5b87c78ff50d3bd83cae85d8d39231b0b42",
+    "app/Tenancy/TenantTenderPublicLink.php": "a09c6967306523dc556e9e12a6dc52f3d56720a4554086dd826d9bbfc5663f8c",
+    "app/Http/Controller/TenantTenderPublicLinkController.php": "ff3a39923b45010e93e6dfa5586b0d7d9969c60d9771e71fc658f20cab84d7f9",
+    "app/Views/tenancy/tender-public-package.php": "f13ebffdd80b0f1cf658525b219f2ddaa58cb297b4184e7eb16adc5f7d55a031",
+    "public/assets/admin/tenant-tender-public-package.js": "3acb97f876b7bcb0b2ebadf3ad3a623f767d35dd25f1b576c85fcc37767bf3af",
+    "tests/customer_portal_test.php": "8777f77fb2d0d2dcc345ab8440211afc5b52c3f8703fd9654259aee535ba9e7c",
+    "tests/customer_portal_http_test.py": "8ce1754cf50e81b01ad854c19567963c4953d8619150a3dde76796d5da5b2627",
+    "tests/support/customer_portal_access_cases.php": "35463c84f677d009885ae153a757b88e5a63b267076c800228d6e239e1af95ea",
+    "tests/support/customer_portal_router.php": "80d67522c160bc1e0ed0f62c0c96d926cdd7983c63c1aa12f21e80677bc821a0",
+    "tests/support/tenant_tender_public_link_cases.php": "b89d0939077b7ad01cb975f205e63ed24dadf3cbaed417827d33c8d65842bcd3",
+    "tests/tenant_tender_multiuser_browser_test.js": "55b3bda71922cd267edd4779750f7632acec34b914e3545517a8963baf81c513",
+    "tests/tender_package_template_script_test.js": "33916b34373be0595fac705444e6c679c2ebe5f4c7a96db3d3c89a70baefecc8"
+  }
+}

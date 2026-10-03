@@ -12,11 +12,13 @@ $sourceProfiles = [
 ];
 foreach ($sourceProfiles as $profile=>$file) {
     $source = file_get_contents(__DIR__.'/../app/Services/'.$file);
+    if (str_contains($source, 'MailCompanyVariableService::values')) $source .= file_get_contents(__DIR__.'/../app/Services/MailCompanyVariableService.php');
     $items = Catalog::items($profile);
     mailCheck(count($items)>0, $profile.' has insertion choices');
     $tokens=[];
     foreach ($items as $item) {
-        mailCheck(str_contains($source, "'".$item['token']."'"), $profile.' resolves '.$item['token']);
+        // The proof code is resolved centrally at transport time, covered by mail_authenticity_variable_test.
+        mailCheck(in_array($item['token'], ['{mail.pruefziffer}', '{mail.pruefhinweis}'], true) || str_contains($source, "'".$item['token']."'"), $profile.' resolves '.$item['token']);
         mailCheck($item['label'] !== '' && $item['group'] !== '' && $item['description'] !== '', 'Readable search metadata');
         $tokens[]=$item['token'];
     }
@@ -61,4 +63,20 @@ foreach (['{offer_number}', '{customer_name}', '{offer_title}', '{custom.transpo
 mailSame(count($cooperationTokens), count(array_unique($cooperationTokens)), 'Cooperation has no duplicate variables');
 mailCheck(!in_array('{custom.disabled}', $cooperationTokens, true), 'Cooperation excludes inactive custom variables');
 mailCheck(!str_contains(json_encode($cooperation), 'PRIVATE_VALUE'), 'Cooperation catalog exposes no stored values');
+
+foreach (['offer-mail','offer-sales','customer-reminder','sales-reminder','approval-request','approval-granted','lead','invitation','price-request','tender-documents','tender-submission','public-request','newsletter','introduction','tender-request'] as $context) {
+    mailCheck(in_array('{mail.pruefziffer}', array_column(Catalog::items($context),'token'), true), $context.' offers message proof');
+}
+foreach (['document','offer-text','tender-package','cooperation','signature','unknown'] as $context) {
+    mailCheck(!in_array('{mail.pruefziffer}', array_column(Catalog::items($context),'token'), true), $context.' has no message proof');
+}
+mailCheck(in_array('{mail.pruefziffer}', array_column(App\Services\MailFooterService::variables(),'token'), true), 'Shared mail footers offer message proof');
 echo "editor_variable_catalog_test: ok\n";
+
+foreach (['offer-mail','lead','tender-documents','tender-submission','invitation','newsletter'] as $context) {
+    mailCheck(in_array('{mail.pruefhinweis}', array_column(Catalog::items($context), 'token'), true), $context.' offers compact proof');
+}
+mailCheck(in_array('{mail.pruefhinweis}', array_column(App\Services\MailFooterService::variables(), 'token'), true), 'Global footer offers compact proof');
+foreach (['document','offer-text','tender-package','cooperation','signature','unknown'] as $context) {
+    mailCheck(!in_array('{mail.pruefhinweis}', array_column(Catalog::items($context), 'token'), true), $context.' excludes mail-only compact proof');
+}

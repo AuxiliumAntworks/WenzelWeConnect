@@ -18,7 +18,8 @@ final class SystemErrorMailService
                 'toRecipients'=>MailAddressService::graphRecipients($mail->to),
                 'replyTo'=>MailAddressService::graphRecipients($from)];
             if (strcasecmp($get('offer_mail_m365_connected_email'),$from)!==0) $message['from']=['emailAddress'=>['address'=>$from,'name'=>'WeConnect System']];
-            return (new MailLogService())->sendGraph($message, $get('offer_mail_m365_connected_email'), static function () use ($graphRequest, $pdo, $message): bool {
+            return (new MailLogService())->sendGraph($message, $get('offer_mail_m365_connected_email'), static function (?array $prepared = null) use ($graphRequest, $pdo, $message): bool {
+                $message = $prepared ?? $message;
                 ($graphRequest ?? [GraphClient::class,'request'])('POST','https://graph.microsoft.com/v1.0/me/sendMail',M365SystemConnectionService::accessToken($pdo),['message'=>$message,'saveToSentItems'=>true]);
                 return true;
             });

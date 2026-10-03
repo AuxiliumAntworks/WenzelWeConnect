@@ -1,0 +1,49 @@
+{
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration": false,
+  "activation": false,
+  "prerequisite_upload_manifest": "_manual/kundenportal-upload.json",
+  "server_comparison": "Read-only FTPS timed out; server file hashes and post-upload live acceptance pending",
+  "files": [
+    {
+      "path": "app/Tenancy/TenantTenderDocuments.php",
+      "sha256": "25c6d234132dea56206948902ae1143d6111de4b6ba898272cde480e252b17c2"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderApproval.php",
+      "sha256": "2388c4c27aed6b3baf5c79f8eb2c24e70f4959f14574ffc77a0e9a43912dabfd"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderPublicLink.php",
+      "sha256": "79808d185725c2aea4408b9568272cea1eb6f07cb7b6d884ea39400883df9098"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderDelivery.php",
+      "sha256": "c4d2697f546154359ca98977420e46ab9efb890dfd59907a72b8f719a512dcc4"
+    },
+    {
+      "path": "app/Views/tenancy/tender-delivery.php",
+      "sha256": "280ec50e5257dcf194c647e6b17618218ba6c0dc08e7c8c942a94bdc63f9a0e8"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDeliveryController.php",
+      "sha256": "ba899fa22bb65ef2084f83532313bd4cc4dc5b388e1c4ff6cc03a283879eea52"
+    }
+  ],
+  "tests": [
+    "tests/tender_submission_tabs_view_test.php",
+    "tests/support/tender_approval_page.php",
+    "tests/support/tenant_tender_delivery_link_cases.php",
+    "tests/support/tenant_tender_file_selection_cases.php"
+  ],
+  "validation": "Isolated synthetic MariaDB suite, selection ZIP/link bytes, empty send, replay, PHP/view/tab/mail/import checks, strict view design audit; local 1440/390 px visual inspection passed",
+  "latest_followup": {
+    "change": "Unchecked by default; file choices directly below the message field",
+    "runtime_files_if_original_package_already_uploaded": [
+      "app/Views/tenancy/tender-delivery.php"
+    ],
+    "validation": "PHP syntax, existing view/tab regression, strict design audit, visual 1440/390 px, synthetic POST with none and one explicit selection passed",
+    "uploaded": false,
+    "production_acceptance": false
+  }
+}

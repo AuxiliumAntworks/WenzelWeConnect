@@ -22,12 +22,19 @@ final class MailTemplateSettingsController extends AbstractController
                 MailTemplateSettingsService::save($pdo, $_POST, \current_user_id());
             } catch (\App\Tenancy\PermissionConflict|InvalidArgumentException $error) {
                 http_response_code($error instanceof \App\Tenancy\PermissionConflict?409:422);
-                return $this->render('settings/mail-templates', ['groups'=>MailTemplateSettingsService::pageData($pdo, $_POST), 'error'=>$error->getMessage()]);
+                return $this->render('settings/mail-templates', ['groups'=>MailTemplateSettingsService::pageData($pdo, $_POST), 'error'=>$error->getMessage()] + $this->footerData($pdo));
             }
             $this->redirect('/system/settings/mail-templates?saved=1');
         }
-        return $this->render('settings/mail-templates', ['groups'=>MailTemplateSettingsService::pageData($pdo)]);
+        return $this->render('settings/mail-templates', ['groups'=>MailTemplateSettingsService::pageData($pdo)] + $this->footerData($pdo));
     }
+    private function footerData(\PDO $pdo): array
+    {
+        $catalog = new \App\Services\MailFooterCatalog($pdo);
+        return ['footers'=>$catalog->all(), 'footersReady'=>$catalog->ready(),
+            'manageFooters'=>\App\Auth\SysadminAccess::allows($pdo,(int)\current_user_id())];
+    }
+
     private function tenantIndex(\PDO $pdo): string
     {
         header('Cache-Control: no-store');
@@ -65,7 +72,7 @@ final class MailTemplateSettingsController extends AbstractController
             if($tenant>0)$field['own']=($_POST['sources'][$key]??'own')==='own';
         }unset($field,$group);
         $fields=\App\Tenancy\PermissionFormContext::sign(['actor'=>$actor,'type'=>'mail_templates','tenant'=>$tenant,'expected'=>$expected,'base_expected'=>$baseExpected],$secret);
-        return $this->render('settings/mail-templates',compact('groups','error','tenant','target','contexts','fields'));
+        return $this->render('settings/mail-templates',compact('groups','error','tenant','target','contexts','fields') + $this->footerData($pdo));
     }
 
 }

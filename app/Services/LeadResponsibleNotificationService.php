@@ -43,6 +43,7 @@ final class LeadResponsibleNotificationService
             $subject = trim(strtr(\App\Services\MailEditorService::plain($subjectTemplate), $map));
             if ($subject === '') { $subject = 'Neuerung bei Lead: '.(string)($lead['subject'] ?? ('#'.$leadId)); }
             $body = \App\Services\MailBadgeService::withBadge(\App\Services\LeadMailTemplateService::html($bodyTemplate, $lead, $actor, $changeText), \App\Services\MailBadgeService::value('lead_responsible_update_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $lead), $pdo));
+            $body = MailFooterService::attach($body, 'lead_responsible_update', TenantMailTemplateStore::forRecord($pdo, $lead), $pdo);
             $body = \App\Services\MailEditorService::plainFromHtml($body);
             [$fromEmail, $fromName, $reply] = \App\Services\MailSenderService::context($actor);
             $bcc = trim((string)OfferSettingStore::get($pdo, 'offer_mail_archive_bcc', ''));

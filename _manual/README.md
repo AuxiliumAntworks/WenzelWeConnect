@@ -86,3 +86,5 @@ Das Zahnrad rechts in der Navbar öffnet das gruppierte Einstellungsmenü samt E
 
 - [Mandantenverwaltung im Produktivbetrieb](35-mandantenverwaltung-produktiv.md)
 - [Lead-Auswertung nach Zeitraum, Art und Mitarbeiter](36-lead-auswertung.md)
+
+- [Globale Fußzeilen für Mailvorlagen](globale-mailfusszeilen.md) – gemeinsamer Editor.js-Katalog, Vorlagenauswahl, Mandantenvariablen und Migration 375.

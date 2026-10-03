@@ -25,6 +25,10 @@ namespace App\Tenancy {
         public function __construct(\PDO $pdo){}
         public function offer(...$args):array {throw new \LogicException('Approval bypassed dedicated read service');}
     }
+    final class TenantOfferApprovalPageData {
+        public function __construct(\PDO $pdo){}
+        public function data(int $actor,int $tenant,int $id,string $workspace,string $secret):array {if(!empty($GLOBALS['allow_page']))return ['fixture'=>'full-page'];return (new TenantOfferApprovalReadService(new \PDO('sqlite::memory:')))->data($actor,$tenant,$id);}
+    }
     final class TenantOfferApprovalReadService {
         public function __construct(\PDO $pdo){}
         public function data(int $actor,int $tenant,int $id):array {
@@ -34,7 +38,7 @@ namespace App\Tenancy {
     }
 }
 namespace App\Http\Controller {
-    abstract class AbstractController {}
+    abstract class AbstractController {protected function render(string $view,array $data):string {$GLOBALS['rendered']=[$view,$data];return 'full-page-render';}}
     final class OfferController {public function approval():void {$GLOBALS['legacy_called']=true;}}
 }
 namespace {
@@ -52,6 +56,10 @@ namespace {
     $GLOBALS['anonymous']=true;
     try{$router->dispatch('GET','/system/offers/approval');throw new RuntimeException('Anonymous route allowed');}catch(\DomainException $error){if($error->getMessage()!=='Login required')throw $error;}
     $GLOBALS['anonymous']=false;
+    $GLOBALS['allow_page']=true;
+    $renderedPage=(new App\Http\Controller\TenantOfferOperationController())->approval();
+    if($renderedPage!=='full-page-render' || $GLOBALS['rendered']!==['offers/approval',['fixture'=>'full-page']] || strlen($_SESSION['tenant_permission_form_key']??'')!==64)throw new RuntimeException('Full page not wired or session key missing');
+    unset($GLOBALS['allow_page']);
     App\Tenancy\OfferReadMode::$enabled=false;
     unset($GLOBALS['read_args']);
     (new App\Http\Controller\TenantOfferOperationController())->approval();

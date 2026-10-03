@@ -75,7 +75,11 @@ if (($routeSurface ?? '') === 'signature-contact') {
     $router->get('/robots.txt', [\App\Http\Controller\SignatureContactController::class, 'robots'], Router::PUBLIC);
     $router->get('/', [\App\Http\Controller\SignatureContactController::class, 'show'], Router::PUBLIC);
     $router->get('/*', [\App\Http\Controller\SignatureContactController::class, 'show'], Router::PUBLIC);
-    return $router;
+    // Public proof lookup; no login, download capability or customer record access.
+$router->get('/check', [\App\Http\Controller\AuthenticityController::class, 'show'], Router::PUBLIC, true);
+$router->post('/check/verify', [\App\Http\Controller\AuthenticityController::class, 'verify'], Router::PUBLIC, true);
+
+return $router;
 }
 
 // Fallback when the host forwards nested signature URLs to public/index.php.
@@ -442,6 +446,8 @@ $router->get('/system/settings/mail/run-sales-reminders', [MailSettingsControlle
 $router->get('/system/settings/mail/oauth/start', [MailSettingsController::class, 'oauthStart'], 'settings.mail');
 $router->get('/system/settings/mail/oauth/callback', [MailSettingsController::class, 'oauthCallback'], 'settings.mail');
 $router->get('/system/settings/mail/oauth/disconnect', [MailSettingsController::class, 'oauthDisconnect'], 'settings.mail');
+$router->get('/system/settings/mail-footers', [\App\Http\Controller\MailFooterSettingsController::class, 'index'], 'settings.mail');
+$router->post('/system/settings/mail-footers', [\App\Http\Controller\MailFooterSettingsController::class, 'index'], 'settings.mail');
 $router->get('/system/settings/mail-templates', [MailTemplateSettingsController::class, 'index'], 'settings.mail');
 $router->post('/system/settings/mail-templates', [MailTemplateSettingsController::class, 'index'], 'settings.mail');
 $router->get('/system/users', [SystemAdministrationController::class, 'users'], 'users.manage');
@@ -784,6 +790,11 @@ $router->get('/system/tenders/delivery', [\App\Http\Controller\TenantTenderDeliv
 $router->post('/system/tenders/delivery', [\App\Http\Controller\TenantTenderDeliveryController::class,'index'], 'tenders.view', true);
 $router->get('/system/tenders/public-links', [\App\Http\Controller\TenantTenderPublicLinkController::class,'index'], 'tenders.view', true);
 $router->post('/system/tenders/public-links', [\App\Http\Controller\TenantTenderPublicLinkController::class,'index'], 'tenders.view', true);
+// Shared public customer portal: each resource retains its own authorization.
+$router->get('/portal', [\App\Http\Controller\CustomerPortalController::class,'index'], Router::PUBLIC, true);
+$router->get('/portal/tender', [\App\Http\Controller\TenantTenderPublicLinkController::class,'page'], Router::PUBLIC, true);
+$router->post('/portal/tender/access', [\App\Http\Controller\TenantTenderPublicLinkController::class,'access'], Router::PUBLIC, true);
+$router->get('/portal/tender/download', [\App\Http\Controller\TenantTenderPublicLinkController::class,'download'], Router::PUBLIC, true);
 $router->get('/tender/package', [\App\Http\Controller\TenantTenderPublicLinkController::class,'page'], Router::PUBLIC, true);
 $router->post('/tender/package-access', [\App\Http\Controller\TenantTenderPublicLinkController::class,'access'], Router::PUBLIC, true);
 $router->get('/tender/package-download', [\App\Http\Controller\TenantTenderPublicLinkController::class,'download'], Router::PUBLIC, true);
@@ -936,5 +947,9 @@ $router->get('/system/navigation/recent', [\App\Http\Controller\RecentNavigation
 $router->post('/system/navigation/recent', [\App\Http\Controller\RecentNavigationController::class, 'handle'], 'customers.view');
 
 $router->get('/system/navigation/leads', [\App\Http\Controller\RecentNavigationController::class, 'leads'], 'customers.view');
+
+// Public proof lookup; no login, download capability or customer record access.
+$router->get('/check', [\App\Http\Controller\AuthenticityController::class, 'show'], Router::PUBLIC, true);
+$router->post('/check/verify', [\App\Http\Controller\AuthenticityController::class, 'verify'], Router::PUBLIC, true);
 
 return $router;

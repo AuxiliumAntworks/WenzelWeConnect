@@ -34,6 +34,6 @@ final class LeadMailTemplateDataService
             '{user.name}' => $userName,
             '{user.email}' => $userEmail,
             '{user.signature}' => $userSignature,
-        ];
+        ] + MailCompanyVariableService::values(\App\Core\Database::optionalPdo(), $lead);
     }
 }

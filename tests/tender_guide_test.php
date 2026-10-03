@@ -181,3 +181,15 @@ foreach([false,true] as $original)foreach([false,true] as $final)foreach([null,'
 echo "Completed step colours: current results, approval, submission and restricted states passed.\n";
 
 guideCheck(TenderGuide::build($collisionDetail,['round_status'=>'approved','submitted'=>true])['steps'][7]['hint']==='Abgabe dokumentiert.','Submission hint refers to removed result step');
+
+foreach (['submitted'=>'success', 'draft'=>'neutral', 'won'=>'neutral'] as $status=>$tone) {
+ $p=proc_open([PHP_BINARY,__DIR__.'/support/tender_detail_page.php','guided=1&step=7&state='.$status],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
+ $html=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);foreach($pipes as $pipe)fclose($pipe);
+ guideCheck(proc_close($p)===0&&$error==='','Status header rendering failed: '.$error);
+ $dom=Dom\HTMLDocument::createFromString($html,LIBXML_NOERROR);$x=new Dom\XPath($dom);$x->registerNamespace('h','http://www.w3.org/1999/xhtml');
+ $badges=$x->query('//h:header//h:p[contains(@class,"wc-page-header__subtitle")]/h:span');
+ guideCheck($badges->length===2,'Status or deadline badge missing');
+ guideCheck($badges->item(0)->getAttribute('class')==='wc-badge wc-badge--'.$tone,'Wrong header status colour: '.$status);
+ guideCheck($badges->item(1)->getAttribute('class')==='wc-badge wc-badge--neutral','Deadline colour changed');
+}
+echo "Submitted header badge: green; other states and deadline unchanged.\n";

@@ -1,0 +1,46 @@
+{
+  "task": "Mandantendesign: Grundwert, Vererbung und Vorschauen",
+  "date": "2026-10-02",
+  "status": "Im Projektordner für Nutzerupload; nicht hochgeladen oder aktiviert",
+  "runtime_files": [
+    {
+      "path": "app/Http/Controller/TenantDesignController.php",
+      "sha256": "e5f6a75c93070e13ba0718999f365d8efa20919ec4ef59f7f04b696ff0505d00"
+    },
+    {
+      "path": "app/Http/Controller/DesignSettingsController.php",
+      "sha256": "913752e7653b2d1af45ebf436788a1fb634f3d1154c016992f155b479a490e77"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignService.php",
+      "sha256": "8e82d0c5686a95747f9ec6a516e18afe6b0f21b9ed400abf78827ed679ecf88a"
+    },
+    {
+      "path": "app/Views/tenancy/design.php",
+      "sha256": "7c4743e7e66c83d71a11826a6728839c3d094da9b97c41956533ffd5944ff328"
+    },
+    {
+      "path": "app/Views/tenancy/design-nav.php",
+      "sha256": "a571f85c13496874f146b4c7e7d34b9bfcd9d3c0adc48ca850615beb40d6f15b"
+    },
+    {
+      "path": "app/Views/tenancy/design-pdf.php",
+      "sha256": "2c3bb07d191da07d0b2f4803b7d573c04de7c4f026fc7fb7ba1bb679de977846"
+    },
+    {
+      "path": "public/assets/admin/tenant-design.js",
+      "sha256": "ff6a58c361ea4be8efe78a913e8e4f0db55de84a18d0659dad967c48f3f0372b"
+    },
+    {
+      "path": "public/assets/admin/tenant-design.css",
+      "sha256": "8569bc2ae5bf63785049c5a3715795159b2b09c550e32688eafb5e06b8e735da"
+    }
+  ],
+  "new_migrations": [],
+  "prerequisites": [
+    "Vorhandene Design-/Menütabellen aus 344 und 345",
+    "Vorhandenes vollständiges Grundprofil und unverändert erhaltene Mandantenprofile"
+  ],
+  "activation": "Nach Paketupload und Profilabgleich: TENANT_PERMISSION_UI=1 und TENANT_DESIGN_UI=1. Kein Schalter wurde verändert.",
+  "manual": "_manual/mandantendesign-grundwerte-2026-10-02.md"
+}

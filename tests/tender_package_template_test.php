@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/mail_communication_bootstrap.php';
+use App\Services\{TenderPackageTemplateService as Template,EditorVariableCatalogService};
+$package=['tenant_id'=>11,'title'=>'Test & <img src=x onerror=alert(1)>','tenant_name'=>'Firma "A" & B','expires_at'=>'2026-10-16 09:52:00'];
+$default=Template::render([],$package);
+mailSame('ZIP-Paket herunterladen',$default['button'],'Default download label retained');
+mailSame('<p>Dieses Paket enthält den unveränderlichen, intern freigegebenen Dokumentstand.</p>',$default['body_html'],'Default paragraph retained');
+$body=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'<b onclick="alert(1)">{{tender.title}}</b> für {company.name} bis {download.expires_at}<img src=x onerror=alert(2)><a href="javascript:alert(3)">Link</a>']]]]);
+$result=Template::render(['tender_package_heading'=>'','tender_package_button'=>'','tender_package_body'=>$body,'tender_package_notice'=>'<svg onload=alert(1)>{tender.title}</svg>'],$package);
+mailSame($default['heading'],$result['heading'],'Empty heading retains accessible default');
+mailSame($default['button'],$result['button'],'Empty button retains accessible action');
+mailCheck(str_contains($result['body_html'],'<b>Test &amp; &lt;img'),'Variable value escaped inside editor formatting');
+mailCheck(str_contains($result['body_html'],'16.10.2026 11:52'),'Vienna date rendered');
+mailCheck(!preg_match('/<(?:img|svg|script|a)\b|<[^>]+(?:onclick|onerror)=/i',$result['body_html'].$result['notice_html']),'Unsafe markup cannot execute');
+mailSame('<p>&lt;svg onload=alert(1)&gt;Test &amp; &lt;img src=x onerror=alert(1)&gt;&lt;/svg&gt;</p>',$result['notice_html'],'Legacy HTML stays escaped text');
+foreach(['tender_package_body','tender_package_notice'] as $field)mailSame(array_values(array_unique(array_merge(['{tender.title}','{company.name}','{download.expires_at}'],array_column(\App\Services\MailCompanyVariableService::catalog(),'token')))),array_column(EditorVariableCatalogService::forMailField($field),'token'),'Public and tenant company variables offered');
+$result=Template::render(['tender_package_body'=>'','tender_package_notice'=>''],$package);
+mailSame('',$result['body_html'],'Optional text can be cleared');
+mailSame('',$result['notice_html'],'Optional notice can be cleared');
+echo "Download page defaults, editor formatting, variables, empty fields and escaping passed.\n";

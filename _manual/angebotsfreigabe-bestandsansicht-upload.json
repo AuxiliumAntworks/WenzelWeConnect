@@ -1,0 +1,66 @@
+{
+  "status": "locally_checked_ready_for_user_upload_not_activated",
+  "migration_required": false,
+  "activation_allowed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferApprovalHistory.php",
+      "sha256": "e5768cf7cf2f2ea2b7c7ddd7e0c6fc687d9c82482f208f8f23a00519cb335a33",
+      "changed_this_package": false
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApprovalReadService.php",
+      "sha256": "c10dbe60e3e98b6991a9d3409d397cf7d07ed82c3540daea387ef77e7504cf4a",
+      "changed_this_package": false
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApprovalContacts.php",
+      "sha256": "47f0a49e11723ec2722441df2f4faeaa000b0a26d7d1430f1bc3b3df525bd907",
+      "changed_this_package": false
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApprovalPageData.php",
+      "sha256": "e57fe60b273ce7dc99756e7197172cf567b3e44500c7e7011da00032c5ede7b8",
+      "changed_this_package": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApprovalResult.php",
+      "sha256": "7b88342dc27ef4bae71a59b4df3e051fe959ba68f4e77e9d74d067b5c2d30b61",
+      "changed_this_package": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApproval.php",
+      "sha256": "f7541ad4aee934a9365176daaa4369ea5cd4bfcbe10012ccd9e43eaa178e1602",
+      "changed_this_package": true
+    },
+    {
+      "path": "app/Views/offers/approval.php",
+      "sha256": "2d619f94073682eaaa0115308ba8b7015a14145056eaabdf1a8198d4a36d4d12",
+      "changed_this_package": true
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferOperationController.php",
+      "sha256": "85c2b83ba73daf125cba4e49fee045cba69796b1a590c7367fab1900b8ea5527",
+      "changed_this_package": true
+    }
+  ],
+  "tests": [
+    "tests/tenant_offer_approval_read_mariadb_test.php",
+    "tests/tenant_offer_approval_read_controller_test.php",
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/support/tenant_offer_delivery_cases.php",
+    "tests/tenant_offer_approval_view_test.php",
+    "tests/support/offer_approval_view_page.php",
+    "tests/support/tenant_offer_approval_page_cases.php",
+    "tests/support/tenant_offer_approval_page_workflow_cases.php",
+    "tests/tenant_offer_approval_result_test.php",
+    "tests/support/offer_approval_legacy_render_hashes.json",
+    "tests/tenant_offer_approval_post_controller_test.php"
+  ],
+  "notes": [
+    "Pilot must remain disabled until historical approval binding and remaining workflow parity are verified.",
+    "Production view read; current runtime file comparison and backup still required before user upload.",
+    "No CSS, JavaScript, route registration or database migration changed."
+  ],
+  "evidence_directory": "/private/tmp/weconnect-offer-approval-page-nd_qrhot"
+}

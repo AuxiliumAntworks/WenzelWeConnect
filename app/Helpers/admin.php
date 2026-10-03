@@ -61,7 +61,7 @@ function view_footer(): void { Layout::htmlEnd(); }
 }
 
 if (!function_exists('page_start')) {
-function page_start(string $title, string $subtitle = '', bool $compact = false, ?string $kicker = null, ?array $subtitleBadge = null, bool $subtitleAsBadge = false): void { Layout::pageStart($title, $subtitle, Auth::user(), $kicker, $compact, $subtitleBadge, $subtitleAsBadge); }
+function page_start(string $title, string $subtitle = '', bool $compact = false, ?string $kicker = null, ?array $subtitleBadge = null, bool $subtitleAsBadge = false, string $subtitleStatus = 'neutral'): void { Layout::pageStart($title, $subtitle, Auth::user(), $kicker, $compact, $subtitleBadge, $subtitleAsBadge, $subtitleStatus); }
 }
 
 if (!function_exists('page_end')) {

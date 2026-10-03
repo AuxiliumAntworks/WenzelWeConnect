@@ -29,6 +29,7 @@ final class EditorVariableCatalogService
             'user_invitation_mail_body' => 'invitation',
             'spot_price_request_mail_body' => 'price-request',
             'tender_final_documents_mail_body' => 'tender-documents',
+            'tender_package_body', 'tender_package_notice' => 'tender-package',
             'tender_submission_mail_body' => 'tender-submission',
             'public_request_customer_body' => 'public-request',
             'offer_customer_reminder_body' => 'customer-reminder',
@@ -49,6 +50,9 @@ final class EditorVariableCatalogService
 
     public static function items(string $context): array
     {
+        if ($context === 'tender-package') {
+            return self::withCompany([self::item('tender.title'), self::item('company.name', 'Name', 'Mandant'), self::item('download.expires_at')]);
+        }
         if ($context === 'cooperation') {
             $items = self::items('offer-text');
             $used = array_column($items, 'token');
@@ -97,6 +101,21 @@ final class EditorVariableCatalogService
         foreach (array_filter(explode(' ', $keys)) as $key) {
             $row = $catalog['{'.$key.'}'] ?? null;
             $items[] = $row ? ['token'=>'{'.$key.'}', 'label'=>$row['label'], 'group'=>$row['category'], 'description'=>$row['description']] : self::item($key);
+        }
+        if (in_array($context, ['offer-mail','offer-sales','customer-reminder','sales-reminder','approval-request','approval-granted','lead','invitation','price-request','tender-documents','public-request'], true)) {
+            $items = self::withCompany($items);
+        }
+        if (in_array($context, ['offer-mail','offer-sales','customer-reminder','sales-reminder','approval-request','approval-granted','lead','invitation','price-request','tender-documents','public-request','newsletter','introduction','tender-request'], true)) {
+            $items = array_merge($items, MailAuthenticityVariableService::catalog());
+        }
+        return $items;
+    }
+
+    private static function withCompany(array $items): array
+    {
+        $used=array_column($items,'token');
+        foreach(MailCompanyVariableService::catalog() as $item) {
+            if(!in_array($item['token'],$used,true)) $items[]=$item;
         }
         return $items;
     }

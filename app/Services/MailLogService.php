@@ -14,10 +14,16 @@ final class MailLogService
     public const STATUSES = ['pending'=>'Versand offen', 'accepted'=>'An Mailserver übergeben', 'rejected'=>'Nicht angenommen', 'uncertain'=>'Versand ungewiss'];
     private static array $deferred = [];
 
-    public function __construct(private readonly ?string $directory = null, private readonly ?Closure $indexWriter = null) {}
+    public function __construct(private readonly ?string $directory = null, private readonly ?Closure $indexWriter = null, private readonly ?AuthenticityService $authenticity = null) {}
 
     public function send(MailMessage $mail, string $transport, Closure $send): bool
     {
+        $proof = $this->prepareProof($mail->tenantId);
+        $body = MailAuthenticityVariableService::replace($mail->body, $proof, $mail->html);
+        if ($body !== $mail->body) {
+            $mail = new MailMessage($mail->to, $mail->subject, $body,
+                $mail->fromEmail, $mail->fromName, $mail->replyTo, $mail->cc, $mail->bcc, $mail->html, $mail->attachments, $mail->format, $mail->tenantId);
+        }
         $attachments = $mail->format === 'text' ? [] : ($mail->format === 'pdf' ? array_slice($mail->attachments, 0, 1) : $mail->attachments);
         $snapshot = ['from_email'=>$mail->fromEmail, 'from_name'=>$mail->fromName, 'reply_to'=>$mail->replyTo,
             'to'=>$mail->to, 'cc'=>$mail->cc, 'bcc'=>$mail->bcc, 'subject'=>$mail->subject, 'body'=>$mail->body,
@@ -26,11 +32,16 @@ final class MailLogService
                 'content_base64'=>base64_encode((string)$a['content']), 'inline'=>(bool)($a['inline'] ?? false),
                 'content_id'=>(string)($a['content_id'] ?? ''),
             ], $attachments)];
-        return $this->run($snapshot, $transport, $send, $mail->tenantId);
+        return $this->run($snapshot, $transport, static fn(): bool => $send($mail), $mail->tenantId, null, $proof);
     }
 
     public function sendGraph(array $message, string $sender, Closure $send, ?int $tenantId = null, ?int $actorId = null): bool
     {
+        $proof = $this->prepareProof($tenantId);
+        $body = (string)($message['body']['content'] ?? '');
+        $resolved = MailAuthenticityVariableService::replace($body, $proof,
+            strcasecmp((string)($message['body']['contentType'] ?? ''), 'HTML') === 0);
+        if ($resolved !== $body) { $message['body']['content'] = $resolved; }
         $addresses = static fn(array $list): string => implode(', ', array_map(static function (array $r): string {
             $address = (string)($r['emailAddress']['address'] ?? '');
             $name = (string)($r['emailAddress']['name'] ?? '');
@@ -49,12 +60,13 @@ final class MailLogService
                 // Item/reference attachments retain their complete Graph representation.
                 'graph_attachment'=>isset($a['contentBytes']) ? null : $a,
             ], $message['attachments'] ?? [])];
-        return $this->run($snapshot, 'microsoft_graph', $send, $tenantId, $actorId);
+        return $this->run($snapshot, 'microsoft_graph', static fn(): bool => $send($message), $tenantId, $actorId, $proof);
     }
 
-    private function run(array $snapshot, string $transport, Closure $send, ?int $tenantId, ?int $actorId = null): bool
+    private function run(array $snapshot, string $transport, Closure $send, ?int $tenantId, ?int $actorId = null, ?array $proof = null): bool
     {
         $actorId ??= (int)($_SESSION['user_id'] ?? 0);
+        $tenantId = $proof['tenant_id'] ?? $tenantId;
         $workspace = $_SESSION['tenant_workspace'] ?? [];
         $tenantId ??= ($workspace['actor'] ?? null) === $actorId ? (int)($workspace['tenant'] ?? 0) : 0;
         $row = ['log_key'=>gmdate('Ym').'-'.bin2hex(random_bytes(16)), 'created_at'=>gmdate('Y-m-d H:i:s'),
@@ -62,6 +74,10 @@ final class MailLogService
             'transport'=>$transport, 'status'=>'pending', 'duration_ms'=>null, 'error_code'=>null,
             'source'=>PHP_SAPI === 'cli' ? 'CLI' : (string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''),
             'message'=>$snapshot];
+        if ($proof !== null) {
+            unset($proof['code']);
+            $row['authenticity'] = $proof;
+        }
         // A missing index cannot lose a mail; a missing archive prevents an unlogged send.
         $this->saveFile($row);
         $this->index($row);
@@ -77,11 +93,31 @@ final class MailLogService
         } finally {
             $row['finished_at'] = gmdate('Y-m-d H:i:s');
             $row['duration_ms'] = max(0, (int)round((hrtime(true) - $start) / 1000000));
-            try { $this->saveFile($row); $this->index($row); }
+            $archived = false;
+            try { $this->saveFile($row); $this->index($row); $archived = true; }
             catch (Throwable) {
                 // Preserve the pending snapshot; never turn an accepted send into a retryable failure.
                 error_log('Mail-Log: Abschlussstatus konnte nicht gespeichert werden; offenen Versand prüfen.');
             }
+            if ($archived && $proof !== null) {
+                try { ($this->authenticity ?? AuthenticityService::configured())?->publish($row); }
+                catch (Throwable) { error_log('Echtheitsprüfung: Prüfnachweis nicht vollständig indiziert; tools/reindex-authenticity.php --mail-logs --apply ausführen.'); }
+            }
+        }
+    }
+
+    private function prepareProof(?int $tenant): ?array
+    {
+        try {
+            $service = $this->authenticity ?? AuthenticityService::configured();
+            if ($service === null) { return null; }
+            $proof = $service->prepare($tenant);
+            if ($proof === null) { error_log('Echtheitsprüfung: keine eindeutige freigeschaltete Mandantenzuordnung; Versand ohne Prüfcode.'); }
+            return $proof;
+        } catch (Throwable) {
+            // Proof availability must not break an otherwise valid business send.
+            error_log('Echtheitsprüfung: Prüfcode konnte nicht vorbereitet werden; Versand ohne Prüfcode.');
+            return null;
         }
     }
 

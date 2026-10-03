@@ -18,7 +18,7 @@ final class ServerErrorMonitor
     {
         self::$root=$projectRoot;self::$started=microtime(true);self::$reserve=str_repeat(' ',262144);
         set_exception_handler(static function(Throwable $error):void {
-            self::$reserve='';self::capture($error);self::render();exit(1);
+            self::$reserve='';http_response_code(500);self::capture($error);self::render();exit(1);
         });
         register_shutdown_function(static function():void {
             self::$reserve='';
@@ -26,6 +26,7 @@ final class ServerErrorMonitor
                 $error=error_get_last();
                 $fatal=$error && in_array($error['type'],[E_ERROR,E_PARSE,E_CORE_ERROR,E_COMPILE_ERROR,E_USER_ERROR,E_RECOVERABLE_ERROR],true);
                 if (!$fatal && (int)http_response_code()<500) return;
+                if ($fatal) http_response_code(500);
                 self::capture(null,$fatal ? $error : null);
                 if ($fatal) self::render();
             }
@@ -57,7 +58,7 @@ final class ServerErrorMonitor
         self::$reference='ERR-'.gmdate('Ymd-His').'-'.substr(hash('sha256',uniqid('',true)),0,8);
         $report=self::report($exception,$fatal,$_SERVER,$_SESSION ?? [],$_POST);
         $report['reference']=self::$reference;
-        error_log(self::$reference.' HTTP 500 '.$report['type'].': '.$report['message'].' in '.$report['file'].':'.$report['line']);
+        error_log(self::$reference.' HTTP '.$report['http_status'].' '.$report['type'].': '.$report['message'].' in '.$report['file'].':'.$report['line']);
         try { self::spool($report,self::directory()); }
         catch (Throwable $failure) { error_log(self::$reference.' Fehlerbericht konnte nicht eingereiht werden: '.$failure->getMessage()); }
         if (!headers_sent()) header('X-Wenzel-Error-Reference: '.self::$reference);
@@ -83,8 +84,10 @@ final class ServerErrorMonitor
             $causes[]=['type'=>get_class($cause),'message'=>self::redact($cause->getMessage()),'file'=>$cause->getFile(),'line'=>$cause->getLine()];
             $cause=$cause->getPrevious();
         }
-        return ['created_at'=>gmdate('c'),'type'=>$exception ? get_class($exception) : ($fatal ? 'PHP fatal '.$fatal['type'] : 'HTTP 500'),
-            'message'=>self::redact($exception?->getMessage() ?? $fatal['message'] ?? 'Antwortstatus 500 ohne unbehandelte Exception. Zugehöriges PHP-Log prüfen.'),
+        $status=(int)http_response_code();
+        if ($status<500 || $status>599) $status=500;
+        return ['created_at'=>gmdate('c'),'http_status'=>$status,'type'=>$exception ? get_class($exception) : ($fatal ? 'PHP fatal '.$fatal['type'] : 'HTTP '.$status),
+            'message'=>self::redact($exception?->getMessage() ?? $fatal['message'] ?? 'Antwortstatus '.$status.' ohne unbehandelte Exception. Zugehöriges PHP-Log prüfen.'),
             'file'=>$exception?->getFile() ?? $fatal['file'] ?? '', 'line'=>$exception?->getLine() ?? (int)($fatal['line'] ?? 0),'trace'=>$trace,'causes'=>$causes,
             'method'=>substr((string)($server['REQUEST_METHOD'] ?? (PHP_SAPI==='cli' ? 'CLI' : '')),0,12),'path'=>$path,'identifiers'=>$identifiers,
             'user_id'=>(int)($session['user_id'] ?? 0),'php_version'=>PHP_VERSION,'sapi'=>PHP_SAPI,

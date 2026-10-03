@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-02",
+  "status": "isoliert geprüft und im Projektordner für Nutzerupload bereitgestellt",
+  "uploaded": false,
+  "production_acceptance": false,
+  "migration_required": false,
+  "activation_required": false,
+  "server_comparison": "Lesender FTPS-Versuch mit Zertifikatsprüfung: Timeout; Vergleich offen",
+  "upload_order": [
+    "app/Services/MailFooterCatalog.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/MailFooterCatalog.php",
+      "sha256": "a5b50576215efbcac4d7126865b67d87bcf8bafede042a3a2c528a7a7a6807f4",
+      "before_sha256": "33f3739fea611f81e89ed6b2e4ba9264e9b9b2b0378b104ea19ef57b12c3b297"
+    }
+  ],
+  "tests": [
+    "tests/global_mail_footer_audited_create_mariadb_test.php",
+    "tests/global_mail_footers_mariadb_test.php"
+  ],
+  "documentation": [
+    "_manual/globale-mailfusszeilen.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "acceptance_pending": "Nach Nutzerupload tatsächlich ausgelieferte Neuanlage prüfen; keine produktive Testanlage durch Agenten."
+}

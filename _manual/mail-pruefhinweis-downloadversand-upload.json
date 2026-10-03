@@ -1,0 +1,73 @@
+{
+  "date": "2026-10-03",
+  "status": "lokal geprüft; im normalen Projektordner für Nutzerupload bereitgestellt",
+  "uploaded": false,
+  "production_acceptance": false,
+  "migration_required": false,
+  "activation_required": false,
+  "runtime_files_in_upload_order": [
+    "app/Views/AuthenticityMailRenderer.php",
+    "app/Services/MailAuthenticityVariableService.php",
+    "app/Services/MailLogService.php",
+    "app/Tenancy/TenantTenderDelivery.php",
+    "app/Views/tenancy/tender-delivery.php"
+  ],
+  "sha256": {
+    "app/Views/AuthenticityMailRenderer.php": "a11782e35f5b09476ff8676c65d82d74d5c7a0ea7919a868455a79f7aac354bf",
+    "app/Services/MailAuthenticityVariableService.php": "9777e20f88e294e5bbb10c2acb9326ea1e9e6d47b984169bdfe6b7077245e0ff",
+    "app/Services/MailLogService.php": "e16c62574d2a2d9a5e7d22ad7a2716ccc346ea61a5c9bfc402aef134dcbc68ef",
+    "app/Tenancy/TenantTenderDelivery.php": "bd44f7a3b2c7f072764cc9e0c7b6b26b85c7d031afc79abab75f77b976361040",
+    "app/Views/tenancy/tender-delivery.php": "decb4d251c0cb2f78439601b84a0efd63733b45092c1d095a51ca19e391c43bd"
+  },
+  "server_baseline_sha256": {
+    "app/Views/AuthenticityMailRenderer.php": "a6ebac3e79c3bb6138c14c8eb80fff476c395afcf245c6a61ddbc31e2af985d9",
+    "app/Services/MailAuthenticityVariableService.php": "89d53b64facc3482a5405a024c832631adc74495c03e2ac42cdf8df923001708",
+    "app/Services/MailLogService.php": "6cd48e48f1cd10d90d21519f560f140166ea4e4295a615bc3eea0c156b163ca4",
+    "app/Tenancy/TenantTenderDelivery.php": "1c85e985bb3e911c7bc7f2de50dc9f50d3f1fb9c8255ef8cdaa2ac37b83f0ac0",
+    "app/Views/tenancy/tender-delivery.php": "280ec50e5257dcf194c647e6b17618218ba6c0dc08e7c8c942a94bdc63f9a0e8"
+  },
+  "server_comparison": "Alle fünf Laufzeitdateien am 03.10.2026 per FTPS ausschließlich lesend hashgleich zur Ausgangsbasis bestätigt und isoliert gesichert. Vor späterem Upload zwischenzeitliche Änderungen abgleichen.",
+  "prerequisite": "Bestehende Echtheitsprüfung, Mailvorlagen-/Fußzeilendienste und Ausschreibungs-Kundenlinks. Vollständige fünf Dateien hochladen; danach Variable in gewünschten Vorlagen/Fußzeilen einsetzen.",
+  "scope": "Kompakter Prüfbereich ausschließlich per {mail.pruefhinweis}; kein automatischer Anhang auch ohne Variable. Ausschreibungs-Ergebnisdateien nur per Downloadlink, keine Mailanhänge. Dateiauswahl ohne {download.url} im Nachrichtentext wird mit Hinweis abgelehnt.",
+  "documentation_files": [
+    "_manual/41-mandanten-mailvorlagen.md",
+    "_manual/ausschreibungsworkflow.md",
+    "_manual/echtheitspruefung.md",
+    "_manual/globale-mailfusszeilen.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "test_files": [
+    "tests/mail_authenticity_variable_test.php",
+    "tests/editor_variable_catalog_test.php",
+    "tests/authenticity_service_test.php",
+    "tests/authenticity_transport_test.php",
+    "tests/support/tenant_tender_delivery_cases.php",
+    "tests/support/tenant_tender_delivery_link_cases.php",
+    "tests/support/tenant_tender_file_selection_cases.php",
+    "tests/support/tenant_tender_revoked_resend_cases.php",
+    "tests/support/tenant_tender_graph_delivery_cases.php",
+    "tests/support/tenant_tender_participation_cases.php",
+    "tests/tender_submission_message_test.php",
+    "tests/mail_authenticity_compact_test.php"
+  ],
+  "validation": [
+    "PHP-Syntax aller geänderten PHP-Dateien und App-Klassenimporte",
+    "Kompakter Hinweis: Katalog, Editorfußzeile, HTML/Text, beide Klammerformen, kein automatischer Bereich, unveränderte Mails ohne Variable, tatsächliche Payload/Archiv/Nachweis und Mandantentrennung",
+    "PHP-/SMTP-/Graph-/WeMail-, Mail-Log- und bestehende Vorlagenregressionen",
+    "Vollständige synthetische MariaDB-Ausschreibungsregression mit simulierten Transporten: Download ohne Anhänge, Auswahlbytes/Archivhash, fehlende und JSON-kodierte Linkvariable, leere Auswahl, Sysadmin/Rechteentzug, Mandanten, Replay/Widerruf/Ungewissheit und erhaltene historische Nachweise",
+    "Lokale Browserdarstellung: kompaktes Mailfragment 1440/390/320 px samt langem Firmennamen; bestehendes Formular mit korrigiertem Hinweis vorher/nachher 1440/390 px; kein Überlauf",
+    "View-/Tabtest, strenger View-Design-Audit; Grafikcheck unverändert 467 Bestandssignale"
+  ],
+  "rollback": "Gesicherte betroffene Serverdateien als abgegrenzten Stand wiederherstellen; kein Datenbank-/Mailarchiv-Restore. Alte Versandfassung würde wieder ZIP-Anhänge versenden. Bei Rücknahme der Variablenunterstützung neue Platzhalter aus betroffenen Vorlagen zuvor gezielt entfernen.",
+  "production_acceptance_pending": [
+    "Nutzerupload; OPcache nach üblichem Verfahren aktualisieren und normal neu laden",
+    "Tatsächlich geladene Variablenauswahl und unverändertes Versandformular samt Hinweis prüfen",
+    "Reguläre Mail im tatsächlichen Mailclient: kompakter Prüfhinweis genau an der Variablenposition, passender Nachweis, kein automatischer Prüfbereich",
+    "Reguläre Dokumentenmail ohne Dateianhänge; Download enthält genau die ausgewählten Dokumente"
+  ],
+  "limitations": [
+    "Keine produktive Vorlage bearbeitet, keine Echtmail und kein Upload ausgeführt",
+    "Lokale Versandformular-Vorschau initialisiert nicht den vollständigen Editor.js; dessen Code ist unverändert",
+    "Echte Mailclient-Darstellung und produktive Abnahme nach Nutzerupload offen"
+  ]
+}

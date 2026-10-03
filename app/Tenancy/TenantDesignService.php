@@ -29,9 +29,9 @@ final class TenantDesignService
     public function contexts(int $actor): array
     {
         if ((new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor)) {
-            return $this->pdo->query("SELECT scope_id,1 can_write,'Grunddesign' name FROM tenant_design_profiles WHERE scope_id=0 UNION ALL SELECT id scope_id,1 can_write,name FROM app_tenants ORDER BY scope_id")->fetchAll(PDO::FETCH_ASSOC);
+            return $this->pdo->query("SELECT scope_id,1 can_write,'Grundwert' name FROM tenant_design_profiles WHERE scope_id=0 UNION ALL SELECT id scope_id,1 can_write,name FROM app_tenants ORDER BY scope_id")->fetchAll(PDO::FETCH_ASSOC);
         }
-        $s=$this->pdo->prepare("SELECT p.scope_id,p.can_write,COALESCE(t.name,'Grunddesign') name FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id JOIN tenant_design_profiles d ON d.scope_id=p.scope_id LEFT JOIN app_tenants t ON t.id=d.tenant_id WHERE p.user_id=? AND u.status='active' ORDER BY p.scope_id=0 DESC,p.scope_id");
+        $s=$this->pdo->prepare("SELECT p.scope_id,p.can_write,COALESCE(t.name,'Grundwert') name FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id JOIN tenant_design_profiles d ON d.scope_id=p.scope_id LEFT JOIN app_tenants t ON t.id=d.tenant_id WHERE p.user_id=? AND u.status='active' ORDER BY p.scope_id=0 DESC,p.scope_id");
         $s->execute([$actor]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
     /** Explicit scopes never fall back to another tenant; default to the first granted tenant. */
@@ -61,7 +61,13 @@ final class TenantDesignService
     }
     public function load(int $actor,int $scope): array
     {
-        $this->authorize($actor,$scope);$base=$this->raw(0);$profile=$scope===0?$base:$this->raw($scope);
+        $this->authorize($actor,$scope);
+        // Read the inherited values and both revisions from one database snapshot.
+        $query=$this->pdo->prepare('SELECT b.values_json base_values,b.revision base_revision,p.values_json own_values,p.revision own_revision FROM tenant_design_profiles b JOIN tenant_design_profiles p ON p.scope_id=? WHERE b.scope_id=0');
+        $query->execute([$scope]);$row=$query->fetch(PDO::FETCH_ASSOC);
+        if(!$row)throw new DomainException('Designprofil nicht eingerichtet.');
+        $base=['values'=>TenantDesignCatalog::validate(json_decode($row['base_values'],true,512,JSON_THROW_ON_ERROR),true),'revision'=>(int)$row['base_revision']];
+        $profile=['values'=>TenantDesignCatalog::validate(json_decode($row['own_values'],true,512,JSON_THROW_ON_ERROR),$scope===0),'revision'=>(int)$row['own_revision']];
         $contexts=$this->contexts($actor);$target=array_values(array_filter($contexts,static fn($c)=>(int)$c['scope_id']===$scope))[0];
         $s=$this->pdo->prepare('SELECT id,actor_id,reason,occurred_at FROM tenant_design_history WHERE scope_id=? ORDER BY id DESC LIMIT 20');$s->execute([$scope]);
         return ['target'=>$target,'contexts'=>$contexts,'own'=>$profile['values'],'base'=>$base['values'],'effective'=>array_replace($base['values'],$profile['values']),'version'=>$profile['revision'].':'.$base['revision'],'history'=>$s->fetchAll(PDO::FETCH_ASSOC)];
@@ -70,7 +76,8 @@ final class TenantDesignService
     {
         $this->authorize($actor,$scope,true);
         $keys=array_keys(TenantDesignCatalog::FIELDS);$textKeys=array_values(array_diff($keys,['logo']));
-        if(array_diff($textKeys,array_keys($values))||array_diff(array_keys($values),$textKeys)||array_diff($own,$keys))throw new InvalidArgumentException('Unvollständiges Designformular.');
+        $required=$scope===0?$textKeys:array_values(array_intersect($own,$textKeys));
+        if(array_diff($required,array_keys($values))||array_diff(array_keys($values),$textKeys)||array_diff($own,$keys))throw new InvalidArgumentException('Unvollständiges Designformular.');
         $panel=$this->load($actor,$scope);$values['logo']=$logo??($panel['effective']['logo']??'');
         if($scope!==0)$values=array_intersect_key($values,array_flip($own));
         return TenantDesignCatalog::validate($values,$scope===0);
@@ -97,7 +104,7 @@ final class TenantDesignService
             $ids=array_unique([0,$scope,$source['source']??0]);sort($ids);
             foreach($ids as $id){$s=$this->pdo->prepare('SELECT scope_id FROM tenant_design_profiles WHERE scope_id=? FOR UPDATE');$s->execute([$id]);$s->fetchColumn();}
             $this->authorize($actor,$scope,true,true);$panel=$this->load($actor,$scope);
-            if(!hash_equals($panel['version'],$expected))throw new PermissionConflict('Design oder Grunddesign wurde inzwischen geändert. Bitte die Vorschau neu erstellen.');
+            if(!hash_equals($panel['version'],$expected))throw new PermissionConflict('Design oder Grundwert wurde inzwischen geändert. Bitte die Vorschau neu erstellen.');
             if($source){$this->authorize($actor,$source['source'],false,true);$from=$this->load($actor,$source['source']);if($from['version']!==$source['source_version'])throw new PermissionConflict('Das Quelldesign wurde geändert. Bitte erneut kopieren.');}
             $before=$panel['own'];ksort($before);
             if($before!==$values) {

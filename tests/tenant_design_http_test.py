@@ -20,7 +20,7 @@ def preview(data):
     return inputs(form),url,page
 
 f,page=form(2)
-assert all(x in page for x in ['Grunddesign','Wenzel','GlobalMind','WeCombi','Design übernehmen','Eigener Wert'])
+assert all(x in page for x in ['Grundwert','Wenzel','GlobalMind','WeCombi','Design übernehmen','Eigene Werte'])
 assert 'name="groups[]" value="logo" checked' not in page
 assert get(path,dict(f,_csrf='bad'))[0]==419
 assert get(path,dict(f,signature='bad'))[0]==403
@@ -62,7 +62,7 @@ assert get('/system/settings/design-patterns?scope=2')[0]==200
 assert get('/system/settings/design-patterns?scope=99999')[0]==403
 assert get('/system/settings/design-patterns?scope[]=2')[0]==422
 assert get('/system/settings/design-patterns?scope=-1')[0]==422
-assert 'scope=0' in get('/system/settings/design')[3]
+assert '/system/settings/tenant-design' not in get('/system/settings/design')[3], 'Full legacy settings must stay reachable'
 original_env=(root/'site/.env').read_bytes()
 try:
     (root/'site/.env').write_bytes(original_env.replace(b'TENANT_DESIGN_UI=1',b'TENANT_DESIGN_UI=0'))

@@ -47,7 +47,7 @@ final class SpotPriceRequestService
             '{created_by.name}' => (string)($request['created_by_name'] ?? ''),
             '{user.name}' => $userName,
             '{user.email}' => $userEmail,
-        ];
+        ] + MailCompanyVariableService::values(\App\Core\Database::optionalPdo(), $request);
     }
 
     public static function dispatcherUsers(PDO $pdo): array {
@@ -1205,6 +1205,7 @@ final class SpotPriceRequestService
         $subject = trim(strtr(\App\Services\MailEditorService::plain($subjectTemplate), \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: [])));
         if ($subject === '') { $subject = trim(strtr($defaultSubject, \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: []))); }
         $body = \App\Services\MailBadgeService::withBadge(\App\Services\SpotPriceRequestRenderer::mailTemplateHtml($bodyTemplate, $r, $payload, Auth::user() ?: []), \App\Services\MailBadgeService::value('spot_price_request_mail_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $r), $pdo));
+        $body = MailFooterService::attach($body, 'spot_price_request_mail', TenantMailTemplateStore::forRecord($pdo, $r), $pdo);
         $upd = $pdo->prepare('UPDATE spot_price_request_dispatchers SET mail_status=:status, mail_error=:error, sent_at=IF(:status_for_sent="sent",NOW(),sent_at) WHERE id=:id');
         foreach($dispatchers as $d){
             $to=trim((string)($d['email'] ?? '')); $status='failed'; $error='';

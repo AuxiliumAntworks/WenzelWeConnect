@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-02",
+  "status": "lokal geprüft; für Nutzerupload im Projektordner bereitgestellt",
+  "uploaded": false,
+  "production_acceptance": false,
+  "new_migration_required": false,
+  "activation_required": false,
+  "runtime_files_in_upload_order": [
+    "app/Services/MailAuthenticityVariableService.php",
+    "app/Services/MailLogService.php",
+    "app/Services/EditorVariableCatalogService.php",
+    "app/Services/MailFooterService.php"
+  ],
+  "sha256": {
+    "app/Services/MailAuthenticityVariableService.php": "89d53b64facc3482a5405a024c832631adc74495c03e2ac42cdf8df923001708",
+    "app/Services/MailLogService.php": "6cd48e48f1cd10d90d21519f560f140166ea4e4295a615bc3eea0c156b163ca4",
+    "app/Services/EditorVariableCatalogService.php": "a70a85839cc9bdd8346ea3abf3c6a86599ac72fed50912d27aee51548b690574",
+    "app/Services/MailFooterService.php": "ded978a8cd64f0beac85ec21ac526420bce39f0be6acde5cc81d4b5cd9aaa5b4"
+  },
+  "server_baseline_sha256": {
+    "app/Services/MailLogService.php": "ee192a01d33ff334e344986e78a1f7148b1b5070583ea10d2c7a68d99823ef71",
+    "app/Services/EditorVariableCatalogService.php": "9bbc6dc3f88401fbe3aeab4a22fa86c70b2146c8b38ef19149bfe1a2360cdea8",
+    "app/Services/MailFooterService.php": "9c8f4bea510548592e0f45003a99522b86bfbb533f6a9f2b12f651c12fb6c4da"
+  },
+  "server_comparison": "Drei bestehende Dateien über Plesk-Codeeditor am 02.10.2026 lesend hashgleich zur Arbeitsbasis bestätigt; vor späterem Upload zwischenzeitliche Änderungen prüfen.",
+  "prerequisite": "Bestehende Echtheitsprüfung und Mailvorlagen-/Fußzeilendienste. Echter Code nur bei verfügbarer aktivierter Echtheitsprüfung.",
+  "documentation_files": [
+    "_manual/41-mandanten-mailvorlagen.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "test_files": [
+    "tests/mail_authenticity_variable_test.php",
+    "tests/editor_variable_catalog_test.php"
+  ],
+  "rollback": "Gesicherte drei Serverfassungen zurückspielen, keinen Datenbank-/Mailarchiv-Restore.",
+  "scope": "Prüfziffer im Nachrichtentext und globalen Fußzeilen; kein Betreff-/PDF-/Downloadseitenplatzhalter. Keine CSS-/JS- oder Konfigurationsänderung. Dieses Manifest ersetzt für seine Dateien frühere Manifesthashes.",
+  "production_acceptance_pending": [
+    "Neue Auswahl nach normalem Neuladen",
+    "Vorlagenplatzhalter nach Speichern erhalten",
+    "Regulär versendete Mail: Code im Text entspricht automatischem Prüfbereich und Echtheitsnachweis"
+  ]
+}

@@ -22,7 +22,8 @@ try {
         echo 'Modus: Nur-Lese-Prüfung'.PHP_EOL;
         echo 'Historische Freigabe-/Anforderungsfälle: '.$result['counts']['total'].PHP_EOL;
         echo 'Bereits aktuell gebunden: '.$result['counts']['already_bound_current'].PHP_EOL;
-        echo 'Neue Freigaberunde erforderlich: '.$result['requires_new_approval_round'].PHP_EOL;
+        echo 'Kompatiblen Bestandsübergang vorbereiten: '.$result['requires_compatible_transition'].PHP_EOL;
+        echo 'Die Prüfung fordert keine neue Freigaberunde an und erteilt keine Aktivierungsfreigabe.'.PHP_EOL;
         echo 'Manuell zu prüfende Bindungen: '.$result['requires_manual_review'].PHP_EOL;
         foreach ($result['cases'] as $case) {
             echo '#'.$case['offer_id'].' '.$case['offer_number'].' | '.$case['approval_status'].' | '.$case['classification'].' | '.$case['next_action'].PHP_EOL;

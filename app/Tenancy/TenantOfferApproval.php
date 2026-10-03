@@ -29,6 +29,8 @@ final class TenantOfferApproval
         $this->sysadminDecision = false;
         $note = $input['approval_note'] ?? '';
         if (!is_string($note) || strlen($note) > 16000) { throw new \InvalidArgumentException('Ungültige Freigabenotiz.'); }
+        // Preserve the existing form's Editor.js-to-plain-text contract for history and mail.
+        $note = \App\Services\OfferApprovalService::notePlain($note);
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
         $this->pdo->beginTransaction();
         try {

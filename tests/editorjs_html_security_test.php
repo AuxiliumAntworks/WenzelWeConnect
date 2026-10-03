@@ -45,4 +45,15 @@ $assertNotContains('onerror', $unknownTags, 'Image event handlers must not survi
 $lineBreak = $renderParagraph("Zeile 1\nZeile 2");
 $assertSame("<p>Zeile 1<br>\nZeile 2</p>", $lineBreak, 'Real line breaks must remain visible.');
 
+
+
+$small = $renderParagraph('Normal <small style="font-size:1px" onclick="alert(1)"><b>Klein</b> {company.name}</small>');
+$assertSame('<p>Normal <small><b>Klein</b> {company.name}</small></p>', $small, 'Small formatting survives without arbitrary attributes.');
+$smallData = json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'Normal <small>Klein</small>']]]]);
+$assertSame('Normal Klein', editorjs_plain_text($smallData), 'Text alternatives preserve all small text.');
+
+$listData = json_encode(['blocks'=>[['type'=>'list','data'=>['style'=>'ordered','items'=>[['content'=>'<small onclick="bad()"><b>Klein</b></small> Normal']]]]]]);
+$assertSame('<ol><li><small>Klein</small> Normal</li></ol>', editorjs_html($listData), 'Lists preserve small text and retain previous stripping of other list formatting.');
+$assertSame('<ol><li>Fett</li></ol>', editorjs_html(json_encode(['blocks'=>[['type'=>'list','data'=>['style'=>'ordered','items'=>['<b>Fett</b>']]]]])), 'Existing list output is unchanged.');
+
 fwrite(STDOUT, "editorjs_html security tests passed\n");

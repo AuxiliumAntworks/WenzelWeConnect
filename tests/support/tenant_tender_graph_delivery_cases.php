@@ -11,6 +11,9 @@ $graphEnvironment = $_ENV;
 $databaseProperty = new ReflectionProperty(App\Core\Database::class,'pdo');
 $previousDatabase = $databaseProperty->getValue();
 try {
+    if(!$pdo->query("SHOW COLUMNS FROM app_tenants LIKE 'entry_domain'")->fetchColumn())$pdo->exec("ALTER TABLE app_tenants ADD entry_domain VARCHAR(253) NULL");
+    $pdo->exec("UPDATE app_tenants SET entry_domain=CASE code WHEN 'wenzel' THEN 'weconnect.wenzel-logistics.com' WHEN 'globalmind' THEN 'weconnect.global-mind.at' ELSE CONCAT('weconnect-',code,'.example.invalid') END");
+    $pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,1,'tenders.public_link',3)");
     $databaseProperty->setValue(null,$pdo);
     $_ENV['TENANT_MAIL_KEY']='base64:'.base64_encode(random_bytes(32));
     $_ENV['MAIL_LOG_DIRECTORY']=$root.'/graph-mail-log';
@@ -42,29 +45,31 @@ try {
     [$graphTender,$graphRound]=$createApprovedTender('graph');
     $graphVersion=$approval->version(1,$w,$graphTender);$graphKey=bin2hex(random_bytes(16));
     $_ENV['APP_ENV']='local';
-    $blocked(fn()=>$graphDelivery->send(1,$w,$graphTender,$graphRound,$graphVersion,$graphKey,1,'Graph package','Approved ZIP'),'Local send guard bypassed');
+    $blocked(fn()=>$graphDelivery->send(1,$w,$graphTender,$graphRound,$graphVersion,$graphKey,1,'Graph package','Dokumente {{download.url}}'),'Local send guard bypassed');
     GraphClient::usingTransport($http,function()use($graphDelivery,$graphTender,$graphRound,$graphVersion,$graphKey,$w,$pdo,$http,$approval,$createApprovedTender,$root):void {
         $_ENV['APP_ENV']='production'; // Safe only while all Graph HTTP is replaced.
-        repairAssert($graphDelivery->send(1,$w,$graphTender,$graphRound,$graphVersion,$graphKey,1,'Graph package','Approved ZIP')==='sent','Graph tender package failed');
-        repairAssert($graphDelivery->send(1,$w,$graphTender,$graphRound,$graphVersion,$graphKey,1,'Graph package','Approved ZIP')==='sent'&&count($http->requests)===1,'Graph replay sent twice');
+        repairAssert($graphDelivery->send(1,$w,$graphTender,$graphRound,$graphVersion,$graphKey,1,'Graph package','Dokumente {{download.url}}')==='sent','Graph tender package failed');
+        repairAssert($graphDelivery->send(1,$w,$graphTender,$graphRound,$graphVersion,$graphKey,1,'Graph package','Dokumente {{download.url}}')==='sent'&&count($http->requests)===1,'Graph replay sent twice');
         $request=$http->requests[0];$message=$request['message'];
         repairAssert($request['saveToSentItems']===true&&$message['toRecipients'][0]['emailAddress']['address']==='person@example.invalid'&&$message['bccRecipients'][0]['emailAddress']['address']==='archive@example.invalid','Graph recipients or sent archive changed');
-        $bytes=base64_decode($message['attachments'][0]['contentBytes'],true);
+        $link=$pdo->query('SELECT * FROM tenant_tender_public_links WHERE tender_id='.$graphTender)->fetch();
+        $bytes=file_get_contents($root.'/storage/tender_public_packages/'.$link['storage_path']);
         $submission=(new TenantTenderSubmission($pdo,$root))->current(1,$w,$graphTender);
         $submissionHash=$pdo->query('SELECT package_sha256 FROM tenant_tender_submissions WHERE id='.(int)$submission['id'])->fetchColumn();
-        repairAssert(count($message['attachments'])===1&&str_starts_with($bytes,'PK')&&$submissionHash===hash('sha256',$bytes),'Graph ZIP differs from submission proof');
+        repairAssert(($message['attachments']??[])===[]&&str_contains($message['body']['content'],'/portal/tender?')&&str_starts_with($bytes,'PK')&&$submissionHash===hash('sha256',$bytes),'Graph ZIP differs from submission proof');
         $log=$pdo->query("SELECT * FROM mail_logs WHERE subject='Graph package'")->fetch();
         $archive=(new MailLogService())->read($log['log_key']);
-        repairAssert($log['status']==='accepted'&&(int)$log['tenant_id']===$w&&$archive['message']['from_email']==='tender-tenant@example.invalid'&&base64_decode($archive['message']['attachments'][0]['content_base64'],true)===$bytes,'Graph mail archive lost tenant or package');
+        repairAssert($log['status']==='accepted'&&(int)$log['tenant_id']===$w&&$archive['message']['from_email']==='tender-tenant@example.invalid'&&$archive['message']['attachments']===[]&&$archive['message']['body']===$message['body']['content'],'Graph mail archive lost tenant or package');
         [$id,$round]=$createApprovedTender('graph-timeout');$version=$approval->version(1,$w,$id);$key=bin2hex(random_bytes(16));$http->fail=true;
-        repairAssert($graphDelivery->send(1,$w,$id,$round,$version,$key,1,'Graph timeout','Approved ZIP')==='uncertain','Graph timeout not retained');
-        repairAssert($graphDelivery->send(1,$w,$id,$round,$version,$key,1,'Graph timeout','Approved ZIP')==='uncertain'&&count($http->requests)===2,'Graph timeout replay sent twice');
+        repairAssert($graphDelivery->send(1,$w,$id,$round,$version,$key,1,'Graph timeout','Dokumente {{download.url}}')==='uncertain','Graph timeout not retained');
+        repairAssert($graphDelivery->send(1,$w,$id,$round,$version,$key,1,'Graph timeout','Dokumente {{download.url}}')==='uncertain'&&count($http->requests)===2,'Graph timeout replay sent twice');
         repairAssert((new TenantTenderSubmission($pdo,$root))->current(1,$w,$id)===null,'Graph timeout created submission proof');
         repairAssert($pdo->query("SELECT status FROM mail_logs WHERE subject='Graph timeout'")->fetchColumn()==='uncertain','Graph timeout archive missing');
     });
 } finally {
+    $pdo->exec("DELETE FROM tenant_role_permissions WHERE tenant_id=$w AND role_id=1 AND scope_code='tenders.public_link'");
     $_ENV=$graphEnvironment;
     $databaseProperty->setValue(null,$previousDatabase);
     $pdo->prepare('UPDATE tenant_mail_settings SET values_json=? WHERE tenant_id=?')->execute([json_encode($mailSettings,JSON_THROW_ON_ERROR),$w]);
 }
-echo "Tender Graph delivery: real transport selection, approved ZIP, durable attempt, tenant archive, submission hash, local block and timeout/replay passed.\n";
+echo "Tender Graph delivery: real transport selection, download link without attachments, durable attempt, tenant archive, submission hash, local block and timeout/replay passed.\n";

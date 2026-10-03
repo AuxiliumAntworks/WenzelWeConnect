@@ -65,6 +65,8 @@ if(isset($options['submission_tabs'])){
     $recipients=isset($options['empty_recipients'])?[]:$people;
     $forms=in_array($state,['submit','confirmed','approved'],true)?['send'=>$fields]:[];
     $deliveries=[];
+    $deliveryDocuments=[['id'=>22,'original_name'=>isset($options['long'])?str_repeat('Langer_Dateiname_',12).'.pdf':'Ergebnisunterlagen.pdf','version_no'=>2],['id'=>23,'original_name'=>'Preisliste.xlsx','version_no'=>1]];
+    if(isset($options['revoked'])&&$state==='result')$forms['send']=$fields;
     ob_start();require __DIR__.'/../../app/Views/tenancy/tender-delivery.php';$submissionContent['delivery']=ob_get_clean();
     $forms=in_array($state,['submit','confirmed','approved'],true)?['create'=>$fields]:[];
     $links=[];$createdUrl=isset($options['created'])?'https://example.invalid/tender/synthetic-only-link':null;
