@@ -7,7 +7,7 @@ use DomainException;
 /** Block-level signatures only: inline/list signatures remain explicitly unsupported. */
 final class TenantOfferPdfRichText
 {
-    public function render(string $content,array $stand,?float $listFontSize=null): string
+    public function render(string $content,array $stand,?float $listFontSize=null,?float $listIconSize=null): string
     {
         if(strlen($content)>2*1024*1024)throw new DomainException('PDF-Text überschreitet die erlaubte Größe.');
         $text=new TenantOfferPdfText();$signature=new TenantOfferPdfSignature();
@@ -17,21 +17,21 @@ final class TenantOfferPdfRichText
             $html='';
             foreach($document['blocks'] as $block){
                 $role=is_array($block)&&($block['type']??'')==='paragraph'&&is_string($block['data']['text']??null)?$this->role($block['data']['text']):null;
-                $html.=$role!==null?$signature->render($stand,$role):$text->render(json_encode(['blocks'=>[$block]],JSON_THROW_ON_ERROR),$stand,$listFontSize);
+                $html.=$role!==null?$signature->render($stand,$role):$text->render(json_encode(['blocks'=>[$block]],JSON_THROW_ON_ERROR),$stand,$listFontSize,$listIconSize);
             }
             return $html;
         }
         $html='';$pending=[];
         $lines=preg_split('/\R/u',$content);
         if($lines===false)throw new DomainException('Ungültige PDF-Textkodierung.');
-        if(!array_filter($lines,fn($line)=>$this->role($line)!==null))return $text->render($content,$stand,$listFontSize);
+        if(!array_filter($lines,fn($line)=>$this->role($line)!==null))return $text->render($content,$stand,$listFontSize,$listIconSize);
         foreach($lines as $line){
             $role=$this->role($line);
             if($role===null){$pending[]=$line;continue;}
-            if($pending){$html.=$text->render(implode("\n",$pending),$stand,$listFontSize);$pending=[];}
+            if($pending){$html.=$text->render(implode("\n",$pending),$stand,$listFontSize,$listIconSize);$pending=[];}
             $html.=$signature->render($stand,$role);
         }
-        return $html.($pending?$text->render(implode("\n",$pending),$stand,$listFontSize):'');
+        return $html.($pending?$text->render(implode("\n",$pending),$stand,$listFontSize,$listIconSize):'');
     }
 
     private function role(string $text): ?string

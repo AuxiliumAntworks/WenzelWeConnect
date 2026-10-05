@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/tenant_offer_pdf_settings_parity_test.php';
+require __DIR__.'/support/tenant_offer_pdf_list_fixture.php';
 // Reference settings fixture and isolated SQL capture receive the same explicit values.
 $fontCase=$argv[2]??'small';
 $fontValues=['small'=>'7,25','large'=>'16','blank'=>'','zero'=>'0','minimum'=>'2','maximum'=>'25'];
@@ -23,12 +24,12 @@ $content=json_encode(['blocks'=>[
  ['type'=>'list','data'=>['style'=>'unordered','items'=>['Erste Bedingung mit längerem Text zur Prüfung des Zeilenumbruchs bei verschiedener Schriftgröße.','Zweite Bedingung.']]],
  ['type'=>'paragraph','data'=>['text'=>'Abschließende Erläuterung.']]
 ]],JSON_UNESCAPED_UNICODE);
+$listFixture=listIconTestFixture($stand,$content);
 $legacy=App\Views\OfferContentRenderer::htmlForPdf($content,$offer,10,3.2,$expected,null);
 $before=$contactPdo->queryCount;
 $tenant=(new App\Tenancy\TenantOfferPdfRichText())->render($content,$stand,$font);
 contactRoleAssert($contactPdo->queryCount===$before,'Terms rendering read live settings');
-// Unordered icons still differ in the pre-existing tenant path. Compare typography,
-// explicitly leaving icon/content parity open rather than normalizing the reference.
+// This test checks typography. Full symbol capture and visual parity have dedicated list tests.
 $size=number_format($font,2,'.','').'pt';
 foreach([$legacy,$tenant] as $listHtml){
  contactRoleAssert(str_contains($listHtml,'font-size:'.$size),'Unordered list lost the requested terms font');
@@ -41,12 +42,14 @@ $legacy=App\Views\OfferContentRenderer::htmlForPdf($content,$offer,10,3.2,$expec
 $tenant=(new App\Tenancy\TenantOfferPdfRichText())->render($content,$stand,$font);
 contactRoleAssert($legacy===$tenant,'Terms paragraphs/ordered-list content differs from existing formatter');
 $stand['content']['offer_block_instances']=[['id'=>20,'offer_id'=>10,'block_code'=>'terms.conditions','title'=>'Offertbedingungen','content'=>$content,'data_json'=>json_encode(['post_content'=>$content])]];
+$stand['payment_terms']=['tenant_id'=>7,'offer_id'=>10,'customer_id'=>10,'values'=>App\Services\OfferPaymentTermsService::snapshot($contactPdo,10)];
+$legacyMain=App\Views\OfferContentRenderer::htmlForPdf(App\Services\OfferPaymentTermsService::contentWithCustomerPaymentTerms($content,['block_code'=>'terms.conditions']),$offer,10,3.2,$expected,null);
 $before=$contactPdo->queryCount;
 $body=(new App\Tenancy\TenantOfferPdfDocument())->compose($stand)['body_html'];
 contactRoleAssert($contactPdo->queryCount===$before,'Terms composition read live structure rules');
 $style='text-align:left;font-size:'.number_format($font,2,'.','').'pt;';
 $aligned=App\Views\OfferContentRenderer::applyTextAlign($legacy,'left');
-$main=App\Views\OfferContentRenderer::wrapHtmlBlock($aligned,'offer-text-block offer-terms-block',$style);
+$main=App\Views\OfferContentRenderer::wrapHtmlBlock(App\Views\OfferContentRenderer::applyTextAlign($legacyMain,'left'),'offer-text-block offer-terms-block',$style);
 $post=App\Views\OfferContentRenderer::wrapHtmlBlock($aligned,'offer-text-block offer-text-block-after offer-terms-block',$style);
 contactRoleAssert(str_contains($body,$main)&&str_contains($body,$post),'Terms main/post typography not wired into composition');
 $ordinary=$stand;$ordinary['content']['offer_block_instances'][0]['block_code']='custom.notes';$ordinary['content']['offer_block_instances'][0]['title']='Hinweise';$ordinary['content']['offer_block_instances'][0]['content']='Ein allgemeiner Hinweis.';$ordinary['content']['offer_block_instances'][0]['data_json']='{}';

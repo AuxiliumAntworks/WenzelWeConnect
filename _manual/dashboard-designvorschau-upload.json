@@ -1,0 +1,60 @@
+{
+  "date": "2026-10-05",
+  "scope": "Dashboard-Designvorschau über die bestehende Mandantenauswahl für aktive globale Sysadmins",
+  "status": "Lokal geprüft und im Projektordner bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "uploaded": false,
+  "production_acceptance": false,
+  "upload_file_count": 7,
+  "documentation": "_manual/dashboard-designvorschau-2026-10-05.md",
+  "files": [
+    {
+      "path": "app/Http/Controller/DashboardController.php",
+      "sha256": "bb95f06285d5a206421a9c0b278274139ef3c04284e90484f046068d2ddeb4cc",
+      "server_before_sha256": "38612af215b1bb4ee28e28c585455a38c831a52991357e541d361b042ed57d16"
+    },
+    {
+      "path": "app/Views/TenantWorkspaceRenderer.php",
+      "sha256": "a013daacd900a574eb47d935eefd905136eccf10d7ddfa969b78c67e50768434",
+      "server_before_sha256": "fba6b84195c2abe095d6a32e17f832551f6ff36345d46826e5122150e7fcf9a7"
+    },
+    {
+      "path": "app/Views/tenancy/workspace-switch.php",
+      "sha256": "667a7195e78bfc1bc75e0df44f79f7729f13ed4eadfc56197c2cb88ac843f530",
+      "server_before_sha256": "894f68ae1424a6e5c9571c06a867968941e511ef79d56c827ebc2ffccfb08429"
+    },
+    {
+      "path": "app/Views/dashboard/index.php",
+      "sha256": "b409d714b99872e972121bd267e8d3bf62119aa70c29772c36616ac820f86f6c",
+      "server_before_sha256": "89277990afe85020d48d6b68070c9abb8a20d185d968930ea2a3c89b5986f79d"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameterContext.php",
+      "sha256": "cef4254437caa7ed3733241eb569725df83735ec90910badf75fd35af976b134",
+      "server_before_sha256": "c8ee7824fe20378dfb82309cdc35886e380a4bb07affb6b9f3f7d223a1934f10"
+    },
+    {
+      "path": "app/Tenancy/TenantDashboardDesignPreview.php",
+      "sha256": "e6358f268f486e01e47b0cf1a024b1e46dcef5ecbadf2ce06bf66eb486cfb9dd",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/dashboard/design-preview-notice.php",
+      "sha256": "57435237702be3f5c8f9a2e51da819af9f078a72e6e88d05108e5c627c52e549",
+      "server_before_sha256": null
+    }
+  ],
+  "migration_required": false,
+  "activation_required": false,
+  "server_comparison": "05.10.2026: fünf Bestandsdateien per SHA-256 im Plesk-SSH-Terminal bestätigt; zwei neue Pfade nicht vorhanden.",
+  "validation": [
+    "Synthetische MariaDB: aktiver Sysadmin ohne Mitgliedschaft, Normalbenutzer, Superadmin, Kontosperre, Rollenentzug, Ansichtswechsel, Impersonation, ungültige Scope-ID und deaktivierte Designparameter",
+    "Echte Layout-Werte und mandantenspezifische Medien-URL, Grundwertvererbung, zweiter Mandant, Kontextbereinigung nach Ausnahme, unveränderte Sitzung und Betriebsfreigaben",
+    "Bestehende Workspace- und Submenü-Regressionen bestanden; PHP-Syntax des gesamten Pakets bestanden",
+    "Echte Views und Layout mit synthetischen Daten auf Desktop 1440px und Mobil 390px; vollständiges Dashboard, Dropdown, lange Namen, aktive Vorschau und Beenden geprüft"
+  ],
+  "limits": [
+    "Kein Upload oder produktive Abnahme; nach Nutzerupload prüfen",
+    "Lokale Sichtprüfung verwendet synthetische Designwerte und keine produktiven Logos/Daten; Medien-Scope technisch geprüft",
+    "Keine allgemeine Global-Mind-/WeCombi-Betriebsfreigabe; Vorschau endet beim Verlassen des Dashboards"
+  ]
+}

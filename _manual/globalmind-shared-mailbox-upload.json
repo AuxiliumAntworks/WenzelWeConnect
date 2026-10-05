@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-05",
+  "scope": "Mandantenmail: freigegebenes Absenderpostfach über eigenes delegiertes Microsoft-Konto",
+  "status": "Lokal geprüft und im Projektordner bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "uploaded": false,
+  "production_acceptance": false,
+  "upload_file_count": 3,
+  "documentation": "_manual/42-mandanten-maileinstellungen.md",
+  "files": [
+    {
+      "path": "app/Tenancy/TenantM365Connection.php",
+      "sha256": "c4c8042c5644381f9f1c5f170ca78a6294b9461330972f6e761104ddc596d156",
+      "server_before_sha256": "ab6d904d363e22f8c864e757bf6bdae368cfc9ccb7d810158210d5705b062c46"
+    },
+    {
+      "path": "app/Tenancy/TenantMailReleaseAdministration.php",
+      "sha256": "253901b4e5b8ef0726a1f9a3a0c3920c8b90f39c3dd8320c9abbf6dafab9a526",
+      "server_before_sha256": "b8bfba103f66c358e5fea02eed8c19ed91f9461ace03aa9d213228aaf99cbc41"
+    },
+    {
+      "path": "app/Views/settings/mail.php",
+      "sha256": "f5467cb72dba137381da87d397c97144ef50ff4aece4ecf00d22f525aac5cc10",
+      "server_before_sha256": "6860fb3cd219b171331b707e8e398008cc89951026701f83d525d45e919b9f74"
+    }
+  ],
+  "migration_required": false,
+  "activation_required": false,
+  "microsoft_reconnect_required": true,
+  "test_mail_sent": false,
+  "server_comparison": "Alle drei Basen am 05.10.2026 im Plesk-SSH-Terminal lesend per SHA-256 bestätigt",
+  "validation": [
+    "Synthetische MariaDB: persönlicher und freigegebener Absender, getrennte Geheimnisse/Tokens, Speichern und erneutes Lesen, fehlendes Mail.Send.Shared, eingeschränkte Scopes nach Refresh, parallele Profiländerung, Trennen",
+    "Mailfreigabe: aktive Sysadminrechte, Sperre/Rollenentzug, Bereichs-/Mandantentrennung, Freigaberücknahme während OAuth/Refresh, Shared-Verbindungsstatus ohne falschen externen Nachweis",
+    "Bestehender Graph-Transport: Shared-From, Reply-To, Anlagen, Mail.Send.Shared, Microsoft-403 ohne Ersatzversand; Controller, OAuth-Routen, SMTP-Bestand und PHP-Syntax bestanden",
+    "Bestehende Formularstruktur verwendet; genehmigter Hinweis in echter lokaler View auf Desktop (1440px) und Mobil (390px) visuell geprüft, vorher/nachher verglichen; lange Kontoadresse und leere Zugangsfelder"
+  ],
+  "limits": [
+    "Microsoft-Senden-als-Berechtigung noch nicht extern nachgewiesen; Graph kann diese Delegation nicht vorab abfragen",
+    "Kein Echtversand, kein Zustellnachweis, keine produktive Sichtabnahme der Änderung",
+    "Kein neuer Aliasprüfweg; freigegebenes Postfach laut korrigierter Nutzerangabe",
+    "Keine Änderung von Exchange-/Entra-Berechtigungen oder organisationsweiter Aliasoption"
+  ]
+}

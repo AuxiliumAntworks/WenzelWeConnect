@@ -1,0 +1,153 @@
+{
+  "date": "2026-10-05",
+  "status": "superseded_for_current_project_files",
+  "scope": "Existing payment terms insertion and variables from captured authorized tenant/customer conditions; cumulative previous PDF dependencies",
+  "migration_required": false,
+  "activation_allowed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferValidationService.php",
+      "sha256": "95327ebb3b62aaf59bdbe2e01efa61daca1aed7f426ce746a1c2f815d6f9af67"
+    },
+    {
+      "path": "app/Services/OfferContactRoleService.php",
+      "sha256": "fc0f4cfb9168b171750d0c9cf1c57eef993051397a11d7ea6fca8bc1f9a1aad6"
+    },
+    {
+      "path": "app/Services/OfferPaymentTermsService.php",
+      "sha256": "cfd11db75d9be8b9f1ec79ea143f6a07d16b3ff936dfaf014f07deca18347d09"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "9247161b4df2276cd88cf4b5c2e0ec21e5b713d658db7711f8112780ffcefb44"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfToc.php",
+      "sha256": "0a42cb0304a0b5cc04d146c2493cf2257920f3ec92717fef360657492f05d102"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLoadSecuring.php",
+      "sha256": "20e5f5fd7c2e4585e9e06d5bca4eaae080442786c7d288ad518307974c2d2e03"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLayout.php",
+      "sha256": "d72841c2b858fd3762c3f0588632fdca29db27aa266d33f3eee7c51473ad33a4"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "36ce56f4c599a5f44b75b28c0516093882d9a5717e118c80a5645c421e7b4fd8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfAssets.php",
+      "sha256": "88bfff4e73cba6b48324fa75f68b8ee22a7dc4c21190a77aebdc1a7115882b90"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPersons.php",
+      "sha256": "5e1a55e2c6faa2a67f5597e7e8846d4310f73c1211430acf77b14c5d075376e6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCompanyContact.php",
+      "sha256": "a0712f95ae6fdeef098c40682e5c9c19a067a2870914b8a0b24a4c4101d4bfaf"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServices.php",
+      "sha256": "fd407706a2357d82cb025307a4074607a663e596e80793b8f1b46fd9823588e3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSignature.php",
+      "sha256": "3c9bef1777fbdea8acaeeab0493d07243e00eeebb045036502a7a5981cde52c3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPaymentTerms.php",
+      "sha256": "156930d7443eadb4880ea9cae96b01f7fa07740fefd2841cbd9e535f59d14073"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "a16fe823dbf7d09c07bb8de3c3b2e83ca4115ff455f80c7af6c8ed3450b2f39d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfText.php",
+      "sha256": "9ff2524d760e844efb8f75acbfd5c5d98eee497b873bf9cb6bb1af7b6a8689c9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfRichText.php",
+      "sha256": "1c68e827c806df478d96683b6aa5197a7149ee793c4700d69ba223d1ec16b20f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "36ff333c65a2c70445b6c115f84e42c84cceb73e4a45caf573f4d37e91393ca1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfRenderer.php",
+      "sha256": "c3dfff5fd3870a13625431b3cb89682b2ac86b68726415afcb9a5f72681c8c27"
+    }
+  ],
+  "delta_runtime_files": [
+    "app/Services/OfferPaymentTermsService.php",
+    "app/Services/OfferContactRoleService.php",
+    "app/Tenancy/TenantOfferPdfPreparation.php",
+    "app/Tenancy/TenantOfferPdfText.php",
+    "app/Tenancy/TenantOfferPdfDocument.php",
+    "app/Tenancy/TenantOfferPdfPaymentTerms.php"
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_pdf_settings_parity_test.php",
+      "sha256": "083ab990fd1646f6a08cfb69ff7fb7114560ebc48f69dacc768813ebe96ecf42"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_typography_parity_test.php",
+      "sha256": "fc36cf21d677a2ed65dadf0a23f63f84bcd97c4c21ae50d65db8927157c88ba5"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_toc_test.php",
+      "sha256": "15d59e9a254cc15ced24a14c7a513712e227c750a8dea7f6809b0171f5992c90"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_asset_cases.php",
+      "sha256": "f0e5bb2cca175e9ff873692732826089c31c60dafa307c6f6a2ef3640fa452bc"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_settings_cases.php",
+      "sha256": "383dd0b665f2ec23eebeb958fa8469804d1c9797a7b406904948eff2ac8e3cdd"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_letterhead_failure_test.php",
+      "sha256": "8916be5e676f23d7578c90a1a6fde1e944b7dad93fdfb7b1f07e6d967c5a1b56"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_terms_typography_test.php",
+      "sha256": "5f80cf49914fa754226b2786a3a453e3f8e868608b6a39538116c811249c5f87"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_payment_terms_test.php",
+      "sha256": "7cd68c699b9c23a44a88dcc2bec76ede9d12a52e2a459a2ea705188a84fa04c7"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_payment_cases.php",
+      "sha256": "4a05bd63d59a8a25206446025c4f4d60216d101821ead6fa83665a08ec2d502a"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "873157217be3922ec75a6c29bc557989d867798780ca3a3a5b87f646f12f6ec5"
+    }
+  ],
+  "supersedes": "_manual/angebots-pdf-bedingungsschrift-upload.json",
+  "prerequisite": "Existing tenant PDF foundation and previous approval packages; keep pilot disabled",
+  "documentation": "_manual/angebots-pdf-bestandsvergleich.md",
+  "evidence_directory": "/private/tmp/weconnect-pdf-payment-q7pbn6ot/evidence",
+  "limitations": [
+    "No agent upload, activation or productive acceptance.",
+    "Full operative PDF/delivery acceptance remains open.",
+    "Unordered branding symbols and sizes remain open.",
+    "Central fallback letterhead ownership awaits user answer; explicit native emergency mode and separate cooperation PDFs remain open."
+  ],
+  "production_read_comparison": {
+    "app/Services/OfferPaymentTermsService.php": "7fe708cc05b9a655fb24886426baafed1170883ea37a7c16202e841bb18118ed",
+    "app/Services/OfferContactRoleService.php": "27c0fe429626b1b79e2ade51f5cde7f73dd42ab6b5c4a0aba7106c3e4203695f",
+    "app/Tenancy/TenantOfferPdfPreparation.php": "53d7956367487944257623d54e880738af11a115a5643122c96e10d6c937d859",
+    "app/Tenancy/TenantOfferPdfText.php": "c0af79f9adacf1dc2fdf7b3619629fccb9cb65010e21695f7bf73da08e44663f",
+    "app/Tenancy/TenantOfferPdfDocument.php": "b949420bc89299f3360c26cb978157527182b57280fda29b105022775b15dd05"
+  },
+  "superseded_by": "_manual/angebots-pdf-listen-upload.json"
+}

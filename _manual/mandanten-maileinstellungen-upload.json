@@ -1,16 +1,17 @@
 {
   "date": "2026-10-05",
-  "status": "lokal geprüft und im normalen Projektordner bereitgestellt",
+  "status": "Historisches Gesamtpaket; vor vollständigem Wiederupload erneut abgleichen. Aktueller Auftrag: ausschließlich globalmind-shared-mailbox-upload.json.",
   "uploaded": false,
   "activated": false,
   "production_acceptance": false,
-  "upload_file_count": 36,
-  "runtime_file_count": 32,
+  "upload_file_count": 40,
+  "runtime_file_count": 34,
   "upload_order": "files in listed order; activate only after complete upload and prerequisite checks",
   "documentation": "_manual/42-mandanten-maileinstellungen.md",
   "migrations": [
     "373_tenant_mail_templates.sql (falls noch nicht installiert)",
-    "380_tenant_mail_configuration.sql"
+    "380_tenant_mail_configuration.sql",
+    "382_tenant_mail_releases.sql (additiv; GlobalMind-Freigabe separat)"
   ],
   "activation": {
     "templates_dry_run": "php tools/activate-tenant-mail-templates.php",
@@ -55,6 +56,21 @@
       "server_before_sha256": null,
       "upload": true,
       "stage": 10
+    },
+    {
+      "path": "app/Tenancy/TenantMailRelease.php",
+      "sha256": "cc8576f4ddd6b166c80ccdeecacba91794f4fc4c23a2eb1b993d06cc58974b81",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 10
+    },
+    {
+      "path": "app/Tenancy/TenantMailReleaseAdministration.php",
+      "sha256": "253901b4e5b8ef0726a1f9a3a0c3920c8b90f39c3dd8320c9abbf6dafab9a526",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 10,
+      "followup": "globalmind-shared-mailbox-upload.json"
     },
     {
       "path": "app/Services/MailSignatureService.php",
@@ -156,17 +172,20 @@
     },
     {
       "path": "app/Tenancy/TenantM365Connection.php",
-      "sha256": "0281e08a03e816aa9d1246685051632add91b6aed1d2f16a8acc96a638ea2d7b",
+      "sha256": "c4c8042c5644381f9f1c5f170ca78a6294b9461330972f6e761104ddc596d156",
       "server_before_sha256": "ddbff392f5c3b5f945f15d358a7f69ba2ab61294abd510a6fdd6bf9c161e603a",
       "upload": true,
-      "stage": 20
+      "stage": 20,
+      "mail_release_followup": "_manual/globalmind-mailfreigabe-upload.json",
+      "followup": "globalmind-shared-mailbox-upload.json"
     },
     {
       "path": "app/Tenancy/TenantMailDelivery.php",
-      "sha256": "e3e4e8ba7c29ab7956f2413f15c3251262cb5a9d0d39e2a3439b0b51f31bc025",
+      "sha256": "91760b32fda2a1a87778c579f6f88ee61417bf7c5a8adaca312566f626f5dcd5",
       "server_before_sha256": "1bbbb3f1f443cbc63c7228b35b870ba0d0b5c84925b8d180d6f333e9ef530fd8",
       "upload": true,
-      "stage": 20
+      "stage": 20,
+      "mail_release_followup": "_manual/globalmind-mailfreigabe-upload.json"
     },
     {
       "path": "app/Tenancy/TenantOperationSettings.php",
@@ -212,11 +231,11 @@
     },
     {
       "path": "app/Views/settings/mail.php",
-      "sha256": "6860fb3cd219b171331b707e8e398008cc89951026701f83d525d45e919b9f74",
+      "sha256": "f5467cb72dba137381da87d397c97144ef50ff4aece4ecf00d22f525aac5cc10",
       "server_before_sha256": "525e6f58ea5277aa783460e6009eda2c4121786e932346f024c0e6ed96045a68",
       "upload": true,
       "stage": 40,
-      "followup": "mailtester-adressen-upload.json"
+      "followup": "globalmind-shared-mailbox-upload.json"
     },
     {
       "path": "app/Http/Controller/MailSettingsController.php",
@@ -273,6 +292,20 @@
       "server_before_sha256": null,
       "upload": true,
       "stage": 70
+    },
+    {
+      "path": "_database/migrations/382_tenant_mail_releases.sql",
+      "sha256": "d09119cd8400c419d2728882519f013fb859a7061f67f806ebf717fed16cfc38",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 70
+    },
+    {
+      "path": "tools/activate-tenant-mail-delivery.php",
+      "sha256": "0fe870ab3f26a7081be87d247c1d2ef4e0c7780495c2eb6da7974c29f340d5a2",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 80
     }
   ],
   "tests_and_local_tools": [
@@ -332,5 +365,10 @@
     "Vorhandene Vorlagenverwaltung, gemeinsame Formular-/Editorassets und wc-design-system.css",
     "Bestehende Migration 375 für globale Fußzeilen, soweit diese Funktion verwendet wird"
   ],
-  "rollback": "Vor Aktivierung scoped Code-Diff zurücknehmen, additive Tabellen belassen. Nach Aktivierung aktuelle Mandantendaten/Tokens erhalten, vorzugsweise Roll-forward; kein pauschales Zurückstellen auf veraltete globale Daten und kein Datenbank-Restore."
+  "rollback": "Vor Aktivierung scoped Code-Diff zurücknehmen, additive Tabellen belassen. Nach Aktivierung aktuelle Mandantendaten/Tokens erhalten, vorzugsweise Roll-forward; kein pauschales Zurückstellen auf veraltete globale Daten und kein Datenbank-Restore.",
+  "mail_only_followup_manifest": "_manual/globalmind-mailfreigabe-upload.json",
+  "parallel_changes_not_part_of_mail_release": [
+    "app/Services/OfferSettingStore.php",
+    "app/Services/SettingsReader.php"
+  ]
 }

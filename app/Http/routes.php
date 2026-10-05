@@ -562,6 +562,7 @@ $router->get('/system/leads/contact-search', [LeadLookupController::class, 'cont
 $router->get('/system/leads/customer-context', [LeadLookupController::class, 'customerContext'], 'customers.view');
 $router->get('/system/leads/mail-inbox', [LeadMailInboxController::class, 'index'], 'customers.edit');
 $router->get('/mail', [LeadMailInboxController::class, 'wemail'], 'customers.edit');
+$router->get('/mail/design-media', [\App\Http\Controller\WeMailDesignController::class, 'media'], 'customers.edit');
 $router->get('/mail/offer', [\App\Http\Controller\MailOfferController::class, 'review'], 'offers.edit');
 $router->post('/mail/offer', [\App\Http\Controller\MailOfferController::class, 'review'], 'offers.edit');
 $router->get('/system/offers/from-mail/create', [\App\Http\Controller\MailOfferController::class, 'create'], 'offers.edit');

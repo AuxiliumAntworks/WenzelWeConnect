@@ -1,0 +1,45 @@
+{
+  "created": "2026-10-05",
+  "status": "locally_verified_ready_for_user_upload",
+  "upload_by": "user",
+  "scope": "WeMail presentation using the active authorized workspace design; mailbox and message behavior unchanged",
+  "migration": null,
+  "activation": "No new activation. Existing TENANT_DESIGN_PARAMETERS and TENANT_WORKSPACE_UI must be enabled and design base imported. No workspace release changed.",
+  "upload_order": [
+    {
+      "path": "app/Tenancy/TenantWeMailDesign.php",
+      "sha256": "5b0c49f2f46f271d4c2147689ca3a55492046dc7dee97ea8c25e3846476fca18"
+    },
+    {
+      "path": "app/Http/Controller/WeMailDesignController.php",
+      "sha256": "b48b4d37d5187c2c5999be5006908e635290b89be172c0913f5300df810a8f22"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameterContext.php",
+      "sha256": "7d9f2592f801e8cf704a9e711d1c5d97d2652c880e4e08d5f81c66957b121b5f"
+    },
+    {
+      "path": "public/assets/admin/wemail.css",
+      "sha256": "58d85c7ba557a8c21c9937cefb91922637b56bafe1d1d75aa2d3e3b32a38f517"
+    },
+    {
+      "path": "public/assets/admin/wemail-resizable.css",
+      "sha256": "f7eb1fd235bf7c5b48f9074cf8a5d6ec00b17856211e350a3e9f6fffab54bbb1"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "27b5bf755a0c45b2c2e73bc6775c3f50ca3b6d2e645ce22a9d541c418a5da434"
+    },
+    {
+      "path": "app/Views/mail/inbox.php",
+      "sha256": "99237f65f34389f5780de01f5a76c152172caca3ea9d166d40d52bdda6a3742d"
+    },
+    {
+      "path": "app/Http/Controller/LeadMailInboxController.php",
+      "sha256": "ba4c2fd1383ef06340f4660a6c103f14d3fd9edf47864b513a601de0a690d920"
+    }
+  ],
+  "server_comparison": "Six existing paths read via FTPS; five match workspace baseline; existing local wemail-flash__action CSS retained. Recheck before delayed upload.",
+  "post_upload": "Normal reload /mail in actual active workspace; inspect stylesheet content hashes, colors, buttons and current-profile logos on desktop/mobile. Productive acceptance pending.",
+  "rollback": "Restore the six backed-up existing files together; preserve later changes; no database restore."
+}

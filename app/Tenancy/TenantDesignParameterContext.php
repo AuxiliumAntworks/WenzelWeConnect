@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Tenancy;
 
-/** Request-local values ONLY while rendering the five authorized settings pages. */
+/** Request-local values while rendering authorized settings, dashboard preview or the current WeMail workspace. */
 final class TenantDesignParameterContext
 {
     private static ?array $state=null;
@@ -30,6 +30,7 @@ final class TenantDesignParameterContext
     }
     public static function assetUrl(string $key): string
     {
+        if (!empty(self::panel()['wemail_design'])) return '/mail/design-media?'.http_build_query(['tenant'=>self::scope(),'key'=>$key,'v'=>self::value('asset:'.$key)]);
         return '/system/settings/design-media?'.http_build_query(['scope'=>self::scope(),'key'=>$key,'v'=>self::value('asset:'.$key)]);
     }
 }

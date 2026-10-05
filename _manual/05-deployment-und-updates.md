@@ -1268,3 +1268,17 @@ Aktuell verbindlich `angebots-pdf-fehlerbehandlung-upload.json` mit 13 Laufzeitd
 Aktuell `_manual/angebots-pdf-bedingungsschrift-upload.json` verwenden: 17 kumulative Laufzeitdateien, davon sechs Änderungen dieses Schritts. Es ersetzt die frühere Fehlerbehandlungs-/Details-/Einstellungs-PDF-Liste, nicht die eigenständigen Freigabevoraussetzungen. Zuerst `OfferValidationService`, dann `OfferPaymentTermsService`, Einstellungen und Textadapter, danach abhängige Komposition gemäß Manifest. Bestehende Aufrufer der Fachhelfer verhalten sich ohne neues optionales Argument unverändert.
 
 36 Regressionen und sechs synthetische Schriftvergleichspaare lokal bestanden. Keine Migration, kein Agenten-Upload, keine Aktivierung. Rückweg: die sechs Deltadateien zusammen auf den vorher gesicherten Stand zurücknehmen; keine Daten-/Archivwiederherstellung. Vor Nutzerupload Serveränderungen erneut abgleichen. Fachliche Einfügung der Zahlungsbedingungen, Listensymbole und produktive Gesamt-PDF-/Versandabnahme bleiben offen; keine Freigabe zur Gesamtaktivierung. Details und Abschlusskriterien in `angebots-pdf-bestandsvergleich.md`.
+
+
+### 05.10.2026 – Zahlungsbedingungen: aktuelles Angebots-PDF-Paket
+
+`_manual/angebots-pdf-zahlungsbedingungen-upload.json` ersetzt die vorherige Bedingungsschriftliste: 19 kumulative Laufzeitdateien, davon sechs Änderungen dieses Schritts. Enthält neue `TenantOfferPdfPaymentTerms`, vorhandene Wenzel-PDF-Voraussetzungen und kompatible Erweiterungen der gemeinsamen Zahlungs-/Kontaktfachhelfer. Voraussetzungen vor Vorbereitung/Komposition gemäß Uploadreihenfolge ausliefern. Eigenständige Freigabepakete bleiben erforderlich.
+
+49 lokale Regressionen sowie vollständiger isolierter MariaDB-Workflow mit neuen Zahlungsfällen bestanden; fünf synthetische PDF-Seitenpaare pixelgleich. Keine Migration, kein Agenten-Upload und keine Aktivierung. Serverdateien vor Nutzerupload sichern; bei zwischenzeitlichen Änderungen erneut abgleichen. Rückweg: fünf geänderte Laufzeitdateien gemeinsam zurücknehmen, ungenutzte neue Klasse kann bleiben. Kein Daten-/Archivrestore. Liste offener Gesamt-PDF-/Versandfälle in `angebots-pdf-bestandsvergleich.md` weiterhin verbindlich.
+
+
+### 05.10.2026 – Listensymbole: aktuelles Angebots-PDF-Paket
+
+`_manual/angebots-pdf-listen-upload.json` ersetzt die vorherige Zahlungsbedingungenliste: 20 kumulative Laufzeitdateien, davon sechs Dateien dieses Schritts. Neue Listensymbolklasse und Einstellungen zuerst, danach Vorbereitung/Textadapter/Komposition gemäß Manifest. Eigenständige Freigabevoraussetzungen bleiben erforderlich. Kein Agenten-Upload, keine Migration, keine Aktivierung.
+
+42 lokale PDF-Testläufe, vollständiger isolierter MariaDB-Workflow und acht synthetische pixelgleiche Seitenpaare bestanden. Vor Nutzerupload vorhandene Serverdateien sichern; zwischenzeitliche Änderungen erneut abgleichen. Rückweg gemeinsam über die fünf geänderten vorhandenen Dateien; neue ungenutzte Klasse kann bleiben. Keine Daten zurückspielen. Wenzel nutzt seine vorhandene Symbol-/Logoquelle, andere Mandanten ihr eigenes Design. Produktive Gesamt-PDF-Abnahme und defekte registrierte Symboldateien bleiben offen; Abschlusskriterien in `angebots-pdf-bestandsvergleich.md`.

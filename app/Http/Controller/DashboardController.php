@@ -13,6 +13,14 @@ final class DashboardController extends AbstractController
     public function index(): void
     {
         $pdo=Database::pdo();$user=Auth::user()?:[];$userId=(int)($user['id']??current_user_id()??0);
+        $designPreview=null;$designPreviewService=new \App\Tenancy\TenantDashboardDesignPreview($pdo);
+        if(array_key_exists('design_preview',$_GET)){
+            header('Cache-Control: private, no-store');
+            try{
+                if(Auth::isViewAsActive()||Auth::isImpersonating())throw new \DomainException('Designvorschau ist im Ansichtswechsel gesperrt.');
+                $designPreview=$designPreviewService->load($userId,$_GET['design_preview']);
+            }catch(\DomainException $e){http_response_code(403);echo \e($e->getMessage());return;}
+        }
         if($userId>0&&Auth::can('customers.edit')){$mailStatus=\App\Services\M365SelectionService::status($pdo,$userId,true);if(empty($mailStatus['ok'])){$this->redirect('/system/leads/mail-accounts?mail_status='.rawurlencode((string)($mailStatus['reason']??'required')));}}
         $dashboard=(new DashboardService())->load($pdo,$user);
         $dashboard['user']=$user;$dashboard['title']='Dashboard'.(trim((string)($user['name']??$user['username']??''))!==''?' '.trim((string)($user['name']??$user['username'])):'');
@@ -34,6 +42,10 @@ final class DashboardController extends AbstractController
                 $dashboard['portalReminderTenant']=$portalContext['tenant']??0;
             }catch(\DomainException){}catch(\RuntimeException $e){if($e->getCode()!==403)throw $e;}
         }
-        echo $this->render('dashboard/index',$dashboard);
+        $dashboard['designPreview']=$designPreview;
+        if($designPreview){
+            try{echo $designPreviewService->render($userId,$designPreview,fn()=>$this->render('dashboard/index',$dashboard));}
+            catch(\DomainException $e){http_response_code(403);echo \e($e->getMessage());}
+        }else echo $this->render('dashboard/index',$dashboard);
     }
 }

@@ -10,7 +10,8 @@ final class TenantMailDelivery
 {
     public static function prepare(PDO $pdo,int $tenant,MailMessage $input,bool $preserveReplyTo=false):array
     {
-        $s=$pdo->prepare('SELECT m.values_json,m.smtp_password_encrypted FROM tenant_mail_settings m JOIN app_tenants t ON t.id=m.tenant_id WHERE m.tenant_id=? AND t.access_enabled=1');$s->execute([$tenant]);$r=$s->fetch(PDO::FETCH_ASSOC);
+        (new TenantMailRelease($pdo))->requireEnabled($tenant);
+        $s=$pdo->prepare('SELECT m.values_json,m.smtp_password_encrypted FROM tenant_mail_settings m WHERE m.tenant_id=?');$s->execute([$tenant]);$r=$s->fetch(PDO::FETCH_ASSOC);
         if(!$r)throw new RuntimeException('Mailversand für diesen Mandanten ist nicht eingerichtet oder nicht freigeschaltet.');
         $v=TenantMailCatalog::validate(json_decode($r['values_json'],true,512,JSON_THROW_ON_ERROR));
         if($v['transport']==='disabled')throw new RuntimeException('Mailversand ist für diesen Mandanten deaktiviert.');
@@ -28,6 +29,7 @@ final class TenantMailDelivery
         if(Env::get('APP_ENV')==='local')throw new RuntimeException('Externer Mailversand bleibt in der lokalen Testinstallation gesperrt.');
         $prepared=self::prepare($pdo,$tenant,$input,$preserveReplyTo);
         $transport=match($prepared['transport']){'smtp'=>new SmtpMailTransport(settings:$prepared['smtp']),'microsoft_graph_system'=>new \App\Services\GraphMailTransport($prepared['graph_sender']),default=>new PhpMailTransport()};
+        (new TenantMailRelease($pdo))->requireEnabled($tenant);
         return $transport->send($prepared['message']);
     }
 }

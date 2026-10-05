@@ -1,4 +1,5 @@
 <?php declare(strict_types=1); use App\Admin\SuperadminDataDashboard; page_start($title,'Persönliche Übersicht: Angebote werden nach Funktion gefiltert: '.(string)($scope['label']??'Benutzerbezug').'.'); ?>
+<?php if(!empty($designPreview)): require __DIR__.'/design-preview-notice.php'; endif; ?>
 <?php \App\Views\DashboardGreetingRenderer::render($greetingData); ?>
 <?php require __DIR__.'/../workspace/today.php'; ?>
 <?php if (!empty($offerAchievements)): require __DIR__.'/offer-achievements.php'; endif; ?>

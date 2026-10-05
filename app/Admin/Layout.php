@@ -90,6 +90,7 @@ final class Layout
             'color_background_light' => '#F5F5F5',
             'color_text' => '#000000',
             'color_surface' => '#FFFFFF',
+            'color_card_circle' => '#82BC21',
             'color_success' => '#2E7D32',
             'color_warning' => '#9A5B00',
             'color_danger' => '#B42318',
@@ -205,7 +206,7 @@ final class Layout
     private static function staticAssetVersion(string $publicPath, string $fallback): string
     {
         $absolutePath = dirname(__DIR__, 2) . '/public/' . ltrim($publicPath, '/');
-        if (in_array($publicPath, ['assets/design-system/wc-design-system.css', 'assets/admin/responsive-admin.js'], true)) {
+        if (in_array($publicPath, ['assets/design-system/wc-design-system.css', 'assets/admin/responsive-admin.js', 'assets/admin/admin-pro.css'], true)) {
             $hash = @hash_file('sha256', $absolutePath);
             return $hash !== false ? substr($hash, 0, 12) : $fallback;
         }
@@ -239,6 +240,15 @@ final class Layout
         $dark = e($s['color_background_dark'] ?? '#111429');
         $light = e($s['color_background_light'] ?? '#F5F5F5');
         $surface = e($s['color_surface'] ?? '#FFFFFF');
+        $cardCircle = (string)($s['color_card_circle'] ?? '#82BC21');
+        if (!\App\Tenancy\TenantDesignParameterContext::active() && \App\Tenancy\TenantDesignParameters::enabled() && \App\Tenancy\TenantWorkspace::enabled()) {
+            $pdo = Database::optionalPdo();
+            if ($pdo !== null) {
+                $cardCircle = (new \App\Tenancy\TenantCardCircleColor($pdo))->forWorkspace((int)(Auth::user()['id'] ?? 0), $_SESSION ?? [], $cardCircle);
+            }
+        }
+        $cardCircle = \App\Tenancy\TenantCardCircleColor::rgba($cardCircle);
+
         $text = e($s['color_text'] ?? '#000000');
         $success = e($s['color_success'] ?? '#2E7D32');
         $warning = e($s['color_warning'] ?? '#9A5B00');
@@ -416,7 +426,7 @@ final class Layout
             . '--w-button-focus-color:' . $buttonFocusColor . ';'
             . $buttonVariantVariables
             . '}</style>';
-        echo '<style>:root{--w-primary:' . $primary . ';--w-color-main-action-light:' . $mainActionLight . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
+        echo '<style>:root{--w-primary:' . $primary . ';--w-color-main-action-light:' . $mainActionLight . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-card-circle-background:' . $cardCircle . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
         echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=' . self::staticAssetVersion('assets/admin/admin-pro.css', '1456') . '">';
         echo '<link rel="stylesheet" href="/assets/admin/offer-pane.css?v=' . self::staticAssetVersion('assets/admin/offer-pane.css', '1') . '">';
         if (\App\Tenancy\TenantWorkspace::enabled()) {

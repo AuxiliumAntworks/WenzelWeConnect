@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
         \page_start('WeMail', 'Outlook light für WeConnect.');
-        echo '<link rel="stylesheet" href="/assets/admin/wemail.css?v=1">';
-        echo '<link rel="stylesheet" href="/assets/admin/wemail-resizable.css?v=19">';
+        foreach (['wemail.css', 'wemail-resizable.css'] as $stylesheet) {
+            $version = substr((string)hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/'.$stylesheet), 0, 12);
+            echo '<link rel="stylesheet" href="/assets/admin/'.\e($stylesheet).'?v='.\e($version).'">';
+        }
         echo '<div class="wemail-app" data-wemail-app>';
         if (!empty($query['mail_notice'])) { echo '<div class="wemail-flash is-success">'.\e((string)$query['mail_notice']).'</div>'; }
         if (!empty($query['mail_error'])) {

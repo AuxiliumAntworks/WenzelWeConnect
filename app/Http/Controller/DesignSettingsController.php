@@ -21,7 +21,7 @@ final class DesignSettingsController extends AbstractController
     ];
 
     private const DESIGN_KEYS = [
-        'color_primary', 'color_main_action_light', 'color_background_dark', 'color_background_light', 'color_text', 'color_surface',
+        'color_primary', 'color_main_action_light', 'color_background_dark', 'color_background_light', 'color_text', 'color_surface', 'color_card_circle',
         'button_text_color', 'button_background_color', 'button_border_color', 'button_hover_text_color',
         'button_hover_background_color', 'button_hover_border_color', 'button_focus_color',
         'button_primary_text_color', 'button_primary_background_color', 'button_primary_border_color',
@@ -295,7 +295,7 @@ final class DesignSettingsController extends AbstractController
     private function saveDesignSettings(PDO $pdo): void
     {
         $colorFallbacks = [
-            'color_primary' => '#82BC21', 'color_main_action_light' => '#EAF6D5', 'color_background_dark' => '#111429',
+            'color_card_circle' => '#82BC21', 'color_primary' => '#82BC21', 'color_main_action_light' => '#EAF6D5', 'color_background_dark' => '#111429',
             'button_text_color' => '#111429', 'button_background_color' => '#FFFFFF', 'button_border_color' => '#D0D5DD',
             'button_hover_text_color' => '#111429', 'button_hover_background_color' => '#F8FAFC',
             'button_hover_border_color' => '#98A2B3',
@@ -708,7 +708,7 @@ final class DesignSettingsController extends AbstractController
         foreach (self::DESIGN_KEYS as $key) {
             $metadata[$key] = ['text', $key, 'Globale Design-Einstellung'];
         }
-        foreach (['color_primary' => 'Logofarbe / Primärfarbe', 'color_main_action_light' => 'Hauptfunktion hellgrün', 'color_background_dark' => 'Navbar dunkel', 'color_background_light' => 'Hintergrund dezent', 'color_text' => 'Schriftfarbe', 'color_surface' => 'Oberfläche', 'button_text_color' => 'Sekundärbutton: Schriftfarbe', 'button_background_color' => 'Sekundärbutton: Hintergrundfarbe', 'button_border_color' => 'Sekundärbutton: Rahmenfarbe', 'button_hover_text_color' => 'Sekundärbutton: Hover-Schriftfarbe', 'button_hover_background_color' => 'Sekundärbutton: Hover-Hintergrundfarbe', 'button_hover_border_color' => 'Sekundärbutton: Hover-Rahmenfarbe', 'button_focus_color' => 'Buttons: Fokusfarbe', 'color_success' => 'Erfolg / Dunkelgrün', 'color_warning' => 'Warnung', 'color_danger' => 'Fehler', 'color_info' => 'Information'] as $key => $label) {
+        foreach (['color_card_circle' => 'Kreise in Kennzahlenkarten', 'color_primary' => 'Logofarbe / Primärfarbe', 'color_main_action_light' => 'Hauptfunktion hellgrün', 'color_background_dark' => 'Navbar dunkel', 'color_background_light' => 'Hintergrund dezent', 'color_text' => 'Schriftfarbe', 'color_surface' => 'Oberfläche', 'button_text_color' => 'Sekundärbutton: Schriftfarbe', 'button_background_color' => 'Sekundärbutton: Hintergrundfarbe', 'button_border_color' => 'Sekundärbutton: Rahmenfarbe', 'button_hover_text_color' => 'Sekundärbutton: Hover-Schriftfarbe', 'button_hover_background_color' => 'Sekundärbutton: Hover-Hintergrundfarbe', 'button_hover_border_color' => 'Sekundärbutton: Hover-Rahmenfarbe', 'button_focus_color' => 'Buttons: Fokusfarbe', 'color_success' => 'Erfolg / Dunkelgrün', 'color_warning' => 'Warnung', 'color_danger' => 'Fehler', 'color_info' => 'Information'] as $key => $label) {
             $metadata[$key] = ['color', $label, 'Globale Farbe des WeConnect Design-Systems.'];
         }
         $variantLabels = [

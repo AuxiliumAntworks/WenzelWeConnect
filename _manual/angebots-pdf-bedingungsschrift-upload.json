@@ -1,6 +1,6 @@
 {
   "date": "2026-10-05",
-  "status": "locally_tested_ready_for_user_upload",
+  "status": "superseded_by_payment_terms_package",
   "scope": "Captured Wenzel offer terms font for main, list and post text; existing classification with captured structure rules; cumulative previous PDF dependencies",
   "migration_required": false,
   "activation_allowed": false,
@@ -130,5 +130,6 @@
     "Automatic customer payment terms insertion and payment variables require captured tenant-scoped content; not completed here.",
     "Central fallback letterhead ownership still awaits user answer; explicit native emergency mode remains open.",
     "Full operative PDF/delivery and separate cooperation PDF acceptance remain open."
-  ]
+  ],
+  "superseded_by": "_manual/angebots-pdf-zahlungsbedingungen-upload.json"
 }

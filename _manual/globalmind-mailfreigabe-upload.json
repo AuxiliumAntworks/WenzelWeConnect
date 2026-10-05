@@ -1,0 +1,98 @@
+{
+  "date": "2026-10-05",
+  "scope": "GlobalMind: ausschließlich Mailtransport und mandanteneigene Microsoft-Verbindung",
+  "status": "Produktiv vollständig installiert und Mailfreigabe aktiviert; Microsoft-Anmeldung und Zustellnachweis offen",
+  "uploaded": true,
+  "activated": true,
+  "production_acceptance": false,
+  "upload_file_count": 6,
+  "documentation": "_manual/42-mandanten-maileinstellungen.md",
+  "files": [
+    {
+      "path": "app/Tenancy/TenantMailRelease.php",
+      "sha256": "cc8576f4ddd6b166c80ccdeecacba91794f4fc4c23a2eb1b993d06cc58974b81",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantMailReleaseAdministration.php",
+      "sha256": "b8bfba103f66c358e5fea02eed8c19ed91f9461ace03aa9d213228aaf99cbc41",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantM365Connection.php",
+      "sha256": "ab6d904d363e22f8c864e757bf6bdae368cfc9ccb7d810158210d5705b062c46",
+      "server_before_sha256": "0281e08a03e816aa9d1246685051632add91b6aed1d2f16a8acc96a638ea2d7b"
+    },
+    {
+      "path": "app/Tenancy/TenantMailDelivery.php",
+      "sha256": "91760b32fda2a1a87778c579f6f88ee61417bf7c5a8adaca312566f626f5dcd5",
+      "server_before_sha256": "e3e4e8ba7c29ab7956f2413f15c3251262cb5a9d0d39e2a3439b0b51f31bc025"
+    },
+    {
+      "path": "_database/migrations/382_tenant_mail_releases.sql",
+      "sha256": "d09119cd8400c419d2728882519f013fb859a7061f67f806ebf717fed16cfc38",
+      "server_before_sha256": null
+    },
+    {
+      "path": "tools/activate-tenant-mail-delivery.php",
+      "sha256": "0fe870ab3f26a7081be87d247c1d2ef4e0c7780495c2eb6da7974c29f340d5a2",
+      "server_before_sha256": null
+    }
+  ],
+  "migration": "382_tenant_mail_releases.sql",
+  "activation_required": true,
+  "inspection": "php tools/activate-tenant-mail-delivery.php --tenant=2",
+  "activation": "php tools/activate-tenant-mail-delivery.php --tenant=2 --apply --actor=<aktive-Sysadmin-ID> --profile-revision=<mail_revision> --callback-domain=weconnect.wenzel-logistics.com --confirm=ACTIVATE_TENANT_MAIL_ONLY_V1",
+  "microsoft_connection_required": true,
+  "test_mail_sent": false,
+  "validation": [
+    "Additive Migration zweimal ausgeführt; keine automatische Freigabe",
+    "Sysadmin ohne Mitgliedschaft, normaler Benutzer, Superadmin, Kontosperre und Rollenentzug geprüft",
+    "Atomare Aktivierung/Rücknahme, Wiederholung, Profilrevision und Audit geprüft",
+    "Mandantenzugriff, Domains, Rollen und Mitgliedschaften unverändert",
+    "Angebots-/Ausschreibungsberechtigungen und Arbeitsbereich bleiben selbst für Sysadmin gesperrt",
+    "Eigene Graph-Zugangsdaten, feste Verwaltungs-Redirect-URI, fremder Host und veralteter OAuth-Status geprüft",
+    "Widerruf und Rollenentzug während OAuth sowie Widerruf während Token-Erneuerung geprüft",
+    "Token-Erneuerung erhält bestehende äußere Transaktion",
+    "Bestehende Microsoft-, Mailkonfiguration-, Controller-, Routen-, Graph-, Transport-, Header-, SMTP- und Versandworkflow-Regression bestanden",
+    "Zwei geänderte Serverdateien vor Bereitstellung lesend per SHA-256 mit Arbeitsbasis abgeglichen; keine Produktivänderung"
+  ],
+  "limits": [
+    "Produktive Verbindung und tatsächliche Zustellung noch offen",
+    "Keine Layout-/View-/Assetänderung; keine erneute visuelle Formularabnahme Teil dieses Backendpakets",
+    "Bereits an Microsoft übergebene Nachrichten lassen sich durch Rücknahme nicht zurückholen"
+  ],
+  "live_verification": {
+    "date": "2026-10-05",
+    "method": "Plesk SSH Terminal und Browser; keine Serverdatei durch Agenten hochgeladen",
+    "all_six_server_sha256_match": true,
+    "schema_present": true,
+    "before": {
+      "tenant_id": 2,
+      "mail_release_row_present": false,
+      "mail_revision": 6,
+      "access_enabled": 0,
+      "microsoft_connected": false
+    },
+    "activation": {
+      "actor_id": 15,
+      "changed": true,
+      "mail_enabled": true,
+      "mail_revision": 7,
+      "other_operations_changed": false
+    },
+    "after_readback": {
+      "mail_enabled": true,
+      "mail_revision": 7,
+      "access_enabled": 0,
+      "microsoft_connected": false
+    },
+    "oauth_start": "Microsoft-Kontoauswahl erfolgreich erreicht",
+    "redirect_uri": "https://weconnect.wenzel-logistics.com/system/settings/tenant-operations/oauth/callback",
+    "credentials_entered": false,
+    "microsoft_consent_granted": false,
+    "mail_sent": false
+  },
+  "followup_manifest": "globalmind-shared-mailbox-upload.json",
+  "followup_note": "Mailfreigabe bleibt aktiv. Historische Prüfsummen oben dokumentieren den installierten Freigabestand; neue Shared-Mailbox-Anbindung separat zum Nutzerupload bereitgestellt."
+}

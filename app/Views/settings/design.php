@@ -139,6 +139,16 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                     <?php endforeach; ?>
                 </div>
                 <hr>
+                <h3 class="wc-card__title">Kennzahlenkarten</h3>
+                <p class="wc-field__help">Die Kreisfarbe gilt auch im normalen Dashboard des aktiven Arbeitsmandanten. Deckkraft: 13 %.</p>
+                <div class="wc-design-grid wc-design-grid--two">
+                    <label class="wc-design-field">
+                        <span>Kreise in Kennzahlenkarten</span>
+                        <input class="wc-input wc-color-input" type="color" name="color_card_circle" value="<?= e($designValue('color_card_circle', '#82BC21')) ?>">
+                        <small><?= e($designValue('color_card_circle', '#82BC21')) ?></small>
+                    </label>
+                </div>
+                <hr>
                 <h3 class="wc-card__title">Diagrammfarben</h3>
                 <div class="wc-design-grid wc-design-grid--colors">
                     <?php foreach (['chart_revenue_color' => 'Umsatz', 'chart_margin_color' => 'Deckungsbeitrag'] as $key => $label): ?>
@@ -495,5 +505,5 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
         <div class="wc-design-settings__footer"><?= Ui::button('Design & PDF speichern', '', 'primary', 'check', ['type' => 'submit']) ?></div>
     </form>
 </div>
-<script src="/assets/admin/design-settings.js?v=5"></script>
+<script src="/assets/admin/design-settings.js?v=<?= e(substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/design-settings.js'), 0, 12)) ?>"></script>
 <?php \page_end(); ?>

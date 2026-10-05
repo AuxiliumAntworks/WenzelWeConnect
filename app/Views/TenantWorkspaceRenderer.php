@@ -16,7 +16,10 @@ final class TenantWorkspaceRenderer
         $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
         $forms=[];
         foreach($state['available'] as $tenant)$forms[(int)$tenant['id']]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>(int)$tenant['id'],'scope'=>'workspace','type'=>'workspace_switch','subject'=>(int)$tenant['id'],'expected'=>$state['revision']],$_SESSION['tenant_permission_form_key']);
-        return (new ViewRenderer())->render('tenancy/workspace-switch',compact('state','forms','actor'));
+        $designPreviews=[];
+        try{$designPreviews=(new \App\Tenancy\TenantDashboardDesignPreview(Database::pdo()))->available($actor);}catch(\Throwable){}
+        $previewTenant=\App\Tenancy\TenantDesignParameterContext::panel()['dashboard_preview']??null;
+        return (new ViewRenderer())->render('tenancy/workspace-switch',compact('state','forms','actor','designPreviews','previewTenant'));
     }
     public static function offersUrl(string $href,array $user):string
     {

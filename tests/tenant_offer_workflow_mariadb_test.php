@@ -136,6 +136,8 @@ try {
     require __DIR__.'/support/tenant_offer_approval_history_workflow_cases.php';
     require __DIR__.'/support/tenant_offer_mail_history_workflow_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_settings_cases.php';
+    require __DIR__.'/support/tenant_offer_pdf_payment_cases.php';
+    require __DIR__.'/support/tenant_offer_pdf_list_cases.php';
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
     $fails(fn()=>$access->requireAction(1,$w,'create'));
     echo "Offer workflow boundary: actions, own/all scope, foreign child IDs, source family, delivery lock, resource ownership/grant/revocation and membership passed.\n";

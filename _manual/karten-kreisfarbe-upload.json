@@ -1,0 +1,35 @@
+{
+  "status": "locally_checked_ready_for_user_upload",
+  "server_comparison": "FTPS data channel timed out; compare and back up before upload",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Tenancy/TenantCardCircleColor.php",
+      "sha256": "b579dfede322790258e67183f6535a11ad8912c758828e3933be42b71c722c16"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameterCatalog.php",
+      "sha256": "a4bfcde9368635d179bad4d61903ba4b113b05b900842c4b5a5cc39ac7351a27"
+    },
+    {
+      "path": "app/Http/Controller/DesignSettingsController.php",
+      "sha256": "7d7eaeccf4f108b6415eaa40dcc7ceb829d909ac0ff3d18009716e7bec7934cd"
+    },
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "f7cdf4c7eefb9733178d14d175ef2244315ae0c2b993844c4d71c4e01f5cffaf"
+    },
+    {
+      "path": "public/assets/admin/design-settings.js",
+      "sha256": "72dbfa6b3264a5c1ccfff3bc073224a398b0137a4eafea97d9a1478cd1dcdaa0"
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "a2debc70b215bc99c6fa2c105c0e72890db8f614f46ae700923211359e39593c"
+    },
+    {
+      "path": "app/Views/settings/design.php",
+      "sha256": "0efca61a274262a77ff233ae55a4da5cdafa742cb7670fa5e82b22d8f31fa0e0"
+    }
+  ]
+}

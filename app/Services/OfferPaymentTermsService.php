@@ -47,8 +47,8 @@ final class OfferPaymentTermsService
      * zentral gepflegten Bedingungstext noch nicht enthalten, wird sie für die
      * PDF-Ausgabe automatisch als letzter Absatz ergänzt.
      */
-    public static function contentWithCustomerPaymentTerms(string $content, array $block): string {
-        if (!self::isOfferTermsBlock($block)) { return $content; }
+    public static function contentWithCustomerPaymentTerms(string $content, array $block, ?OfferStructureLayout $layout = null): string {
+        if (!self::isOfferTermsBlock($block, $layout)) { return $content; }
 
         foreach ([self::customerPaymentTermsVariable(), self::contentTemplate()] as $variable) {
             $key = trim($variable, '{}');
@@ -111,6 +111,15 @@ final class OfferPaymentTermsService
             catch (Throwable $e) { error_log('Offer payment discount tiers snapshot failed: '.$e->getMessage()); }
         }
 
+        $isDailyPrice = $offerId > 0 && method_exists(\App\Services\OfferContactRoleService::class, 'isPureDailyPriceOffer')
+            ? \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)
+            : false;
+
+        return self::formatSnapshot($customerNetDays, $customerInvoiceCycle, $tiers, $defaultNetDays, $defaultInvoiceCycleDays, $isDailyPrice);
+    }
+
+    /** Pure presentation shared by the existing resolver and an authorized captured tenant stand. */
+    public static function formatSnapshot(?int $customerNetDays, string $customerInvoiceCycle, array $tiers, int $defaultNetDays, int $defaultInvoiceCycleDays, bool $isDailyPrice): array {
         $hasCustomerPaymentTerms = $customerNetDays !== null || $tiers !== [];
         $netDays = $hasCustomerPaymentTerms ? $customerNetDays : $defaultNetDays;
         $paymentTermsText = \App\Services\CustomerPaymentTermsService::display($netDays, $tiers);
@@ -118,10 +127,6 @@ final class OfferPaymentTermsService
         $invoiceCycleText = preg_match('/^\d+$/', $invoiceCycleRaw)
             ? 'alle '.(int)$invoiceCycleRaw.' Tage'
             : $invoiceCycleRaw;
-        $isDailyPrice = $offerId > 0 && method_exists(\App\Services\OfferContactRoleService::class, 'isPureDailyPriceOffer')
-            ? \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)
-            : false;
-
         $lines = ['Kundenspezifische Zahlungsbedingungen: '.$paymentTermsText];
         if (!$isDailyPrice) { $lines[] = 'Fakturenlauf: '.$invoiceCycleText; }
 

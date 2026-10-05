@@ -1,3 +1,48 @@
+## 05.10.2026 – Zahlungsbedingungen im Mandanten-Angebots-PDF
+
+## 05.10.2026 – Angebots-PDF: Wenzel-Listensymbol und Symbolgrößen vorbereitet
+
+- Ausdrückliche Nutzerentscheidung: zentrales `main_icon` und bestehender öffentlicher Logo-Rückfall ausschließlich für Wenzel; andere Mandanten verwenden ihr eigenes Design. Der neue PDF-Pfad übernimmt die bisherige allgemeine und Bedingungs-Symbolgröße, proportionale Bilddarstellung und vorhandene Listenkomponente.
+- Bildbytes innerhalb des autorisierten PDF-Datenstands erfasst, anschließend ohne globale Datei-/URL-/Datenbankabfrage gerendert. Andere Mandanten lesen kein Wenzel-Branding und behalten ihren bisherigen Punkt in eigener Designfarbe. Keine Aktivierung administrativer Designparameter.
+- 42 lokale PDF-Testläufe und vollständiger isolierter MariaDB-Workflow bestanden; acht synthetische mPDF-Seitenpaare pixelgleich. Serverbasen ausschließlich lesend abgeglichen. Neues kumulatives Manifest `angebots-pdf-listen-upload.json`: 20 Laufzeitdateien, sechs Dateien dieses Deltas.
+- Nutzerupload, keine Migration oder Aktivierung. Produktive Abnahme, defekte registrierte Symbolbilder, zentrales Ersatzbriefpapier, nativer Notmodus und Kooperations-PDF bleiben gemäß `angebots-pdf-bestandsvergleich.md` offen. Kein operatives Angebot oder historisches PDF geändert.
+
+
+- Kundenkonditionen, Skonto und Standards im autorisierten Angebotsstand erfasst; gleiche Kunden bleiben je Mandant getrennt. Bestehende Einfügung, vier Zahlungsvariablen, Netto-Null und Tagespreis-/Fakturenlaufregeln erhalten. Keine Live-Abfragen beim Rendern und keine Änderung historischer Dokumente.
+- 49 Regressionen, isolierter MariaDB-Workflow einschließlich paralleler Konditionsänderungen und fünf pixelgleiche PDF-Seitenpaare bestanden. Gemeinsame Text-/Blockdarstellung erhalten; produktive Gesamt-PDF-/Versandabnahme weiterhin offen.
+- Sechs Laufzeitdateien zum Nutzerupload bereitgestellt; kumulative 19-Dateien-Liste `angebots-pdf-zahlungsbedingungen-upload.json`. Keine Migration, kein Upload oder Aktivierung. Nachweise/Rückweg/offene Punkte: `angebots-pdf-bestandsvergleich.md`.
+
+
+- Kundenkonditionen, Skonto und Standards im autorisierten Angebotsstand erfasst; gleiche Kunden bleiben je Mandant getrennt. Bestehende Einfügung, vier Zahlungsvariablen, Netto-Null und Tagespreis-/Fakturenlaufregeln erhalten. Keine Live-Abfragen beim Rendern und keine Änderung historischer Dokumente.
+- 49 Regressionen, isolierter MariaDB-Workflow einschließlich paralleler Konditionsänderungen und fünf pixelgleiche PDF-Seitenpaare bestanden. Gemeinsame Text-/Blockdarstellung erhalten; produktive Gesamt-PDF-/Versandabnahme weiterhin offen.
+- Sechs Laufzeitdateien zum Nutzerupload bereitgestellt; kumulative 19-Dateien-Liste `angebots-pdf-zahlungsbedingungen-upload.json`. Keine Migration, kein Upload oder Aktivierung. Nachweise/Rückweg/offene Punkte: `angebots-pdf-bestandsvergleich.md`.
+
+## 05.10.2026 – Dashboard-Designvorschau für globale Sysadmins vorbereitet
+
+- Ausdrücklich gewählte Vorschau über die vorhandene Mandantenauswahl: effektive Farben/Logos je Mandant auf `/system`, dauerhafter Vorschauhinweis, Rückkehr über „Designvorschau beenden“. Arbeitsmandant, Datenumfang und technische Betriebsfreigaben bleiben unverändert.
+- Live-Sysadminprüfung, Kontosperre/Rollenentzug, Ansichtswechsel/Impersonation, Vererbung/Medien-Scope und Kontextbereinigung isoliert geprüft. Bestehende Workspace-/Submenüregression und PHP-Syntax bestanden. Echte Views mit synthetischen Daten lokal Desktop/Mobil geprüft; gemeinsame Auswahl-, Button- und Abschnittskomponenten verwendet.
+- Fünf Serverbasen lesend bestätigt; sieben Laufzeitdateien im Projektordner für Nutzerupload. Keine Migration oder zusätzliche Aktivierung. Anleitung: `dashboard-designvorschau-2026-10-05.md`; Manifest: `dashboard-designvorschau-upload.json`.
+- Upload und produktive Desktop-/Mobilabnahme einschließlich gespeicherter Logos/Designprofile offen. Keine produktiven Daten, Berechtigungen oder Mailfreigaben verändert.
+
+## 05.10.2026 – Mandantenmail über freigegebenes Postfach vorbereitet
+
+- Nutzer präzisiert Global-Mind-Adresse als freigegebenes Postfach. Anmeldung über das berechtigte Wenzel-Konto möglich, eigener Mandantenabsender bleibt erhalten; Mail.Send.Shared vor Versand und nach Token-Erneuerung erforderlich. Microsoft prüft die konkrete Delegation beim Versand.
+- Genehmigten Kontohinweis korrigiert; vorhandene Oberfläche erhalten und lokal Desktop/Mobil verglichen. Datenbank-, Berechtigungs-, Refresh-, Graph- und Controllerregressionen bestanden.
+- Drei Laufzeitdateien zum Nutzerupload bereitgestellt (`globalmind-shared-mailbox-upload.json`); keine Migration/erneute Freigabe. Produktiver Upload, OAuth-Abschluss und Zustellnachweis offen. Keine Microsoft-Rechte verändert oder Nachricht gesendet.
+
+## 05.10.2026 – GlobalMind-Mailfreigabe produktiv aktiviert
+
+- Erneute Microsoft-Startblockade geprüft: sechs Serverdateien vollständig und hashgleich, Migration 382 vorhanden; separater GlobalMind-Freigabedatensatz fehlte.
+- Vorbereitungsprüfung und bereits beauftragte Aktivierung über geprüften CLI-Dienst im Plesk-SSH-Terminal ausgeführt. Aktiver Sysadmin 15, Profilrevision 6 → 7; Freigabe erneut gelesen, allgemeiner Zugang bleibt gesperrt.
+- Produktiver OAuth-Start erreicht jetzt die Microsoft-Kontoauswahl. Anmeldung, Zustimmung und Zustellnachweis bleiben beim Nutzer offen; keine Nachricht versendet. Keine neue Laufzeitdatei oder Migration erforderlich.
+
+## 05.10.2026 – GlobalMind: getrennte Mailfreigabe vorbereitet
+
+- Nutzer beauftragt ausschließlich Mailversand. Additive Migration 382 und protokollierter CLI-Freigabe-/Rücknahmeweg; allgemeiner Zugang, Arbeitsbereich, fachliche Bereiche, Rollen und Domains bleiben unverändert.
+- Eigene Microsoft-Verbindung verwendet für die getrennte Freigabe die bereits registrierte Wenzel-Verwaltungs-Callback-Adresse und die dortige Sitzung. GlobalMind-Profil und Zugangsdaten bleiben getrennt. Veraltete OAuth-Zustände, Rollenentzug und Rücknahme während Verbindung/Token-Erneuerung werden beim Schreiben erneut geprüft.
+- Isolierte MariaDB- und bestehende Mailregressionen bestanden; keine Oberflächen-/Assetänderung. Sechs Dateien im Projektordner zum Nutzerupload, Manifest `globalmind-mailfreigabe-upload.json`; kumulatives Mailpaket um Abhängigkeiten ergänzt. Anleitung und Rückweg in `42-mandanten-maileinstellungen.md`.
+- Noch kein Upload, keine produktive Freigabe, Microsoft-Anmeldung oder Testnachricht durch den Agenten; Zielsystemabnahme offen.
+
 ## 05.10.2026 – Designparameter: Aktivierung und lesende Zielsystemprüfung
 
 Nutzer bestätigt Migration 381 und vorhandenen Wenzel-Erstimport (190 Parameter, 13 Medien). Alle fünf Seiten mit Mandantenreitern und PDF-Bildschirmvorschau erreichbar. 162 angezeigte Designfelder von Wenzel und Grundwert stimmen überein; Medien, Editor-Variablenauswahl, Kontextwechsel und mobile Portalansicht lesend geprüft. Kein produktiver Schreibtest durchgeführt. Server-Dateiabgleich und vollständige Endabnahme bleiben offen; Details im Handbuch `mandantendesign-parameter-2026-10-05.md`. Ausschließlich Dokumentationsfortschreibung, kein erneuter Laufzeitupload erforderlich.
@@ -5940,3 +5985,20 @@ Pilot bleibt aus: historische Dokumentbindung, vollständige übrige Angebotsans
 - Nur-Lese-Prüfer/CLI auf Berichtsversion 2 umgestellt: fehlende Bindungen erfordern einen kompatiblen Übergang, keine neu angeforderte fachliche Freigabe. Bestehende Entscheidungen/Dateien werden nicht geändert oder rückwirkend mit heutigen Inhalts-Hashes verknüpft.
 - Archivfehler und widersprüchliche aktuelle Bindungen bleiben gesonderte Prüfbefunde. JSON-Schlüssel/Klassen und Betriebsanleitung zusammen aktualisiert; alter produktiver Bericht bleibt historischer Nachweis.
 - Isolierter MariaDB-Integrationstest und Syntax bestanden; alle betroffenen Tabellen/Dateien im Vorher-/Nachher-Vergleich unverändert. Zwei Laufzeitdateien im Projektordner bereitgestellt, noch nicht hochgeladen. Keine Migration, Design-/Workflowänderung oder Aktivierung; operativer historischer Übergang OP-005 weiter offen.
+
+
+### 05.10.2026 – WeMail: Design des aktiven Arbeitsmandanten bereitgestellt
+
+Nutzerpräzisierung umgesetzt: Die WeMail-Eingangsseite verwendet die vorhandenen Designwerte des aktiven, aktuell berechtigten Arbeitsmandanten, beispielsweise Global Mind. Gemeinsamen Designkontext und Button-/Farbwerte angebunden, geschützte mandantenbezogene Logoausgabe ergänzt und beide WeMail-Stylesheets mit Inhalts-Hash versioniert. Layout, Navigation und Mailabläufe erhalten; keine Postfach-/Datenumstellung und keine neue Migration. Die getrennte Dashboard-Designvorschau wird nicht automatisch übernommen.
+
+Isolierte MariaDB-Integration und sieben bestehende gezielte Regressionen, PHP-Syntax, Klassenimporte und Design-System-Audit bestanden. Desktop/Mobil sowie leerer Zustand, Fehler und lange Inhalte lokal visuell verglichen; Geometrie unverändert. Bestehende mobile Kopfüberlappung, überbreite Desktop-Aktionsleiste und unveränderte Grafikwarnungen dokumentiert. Fachfremde Alt-Testfehler bleiben gesondert ausgewiesen. Sechs bestehende Laufzeitdateien erneut lesend mit dem Server abgeglichen; parallele Projektänderungen erhalten. Acht Laufzeitdateien mit Uploadmanifest liegen im normalen Projektordner bereit. Kein Upload, keine Aktivierung und keine produktive Abnahme erfolgt. Übergabe, Prüfgrenzen und Rückweg: `_manual/wemail-mandantendesign.md`; konkrete Uploadliste: `_manual/wemail-mandantendesign-upload.json`.
+
+Offen: Nutzerupload und anschließende lesende Desktop-/Mobilabnahme im tatsächlich aktiven Mandanten einschließlich normalem Neuladen und Prüfung der ausgelieferten Asset-Versionen. Erst danach ist die produktive Darstellung abgenommen.
+
+
+## 05.10.2026 – Kreisfarbe der Kennzahlenkarten je Mandant
+
+- Unter Design & PDF → Farben → Kennzahlenkarten eigenes Farbfeld mit Grundwertvererbung und mandantenbezogenen Eigenwerten ergänzt. Auf ausdrückliche Nutzerentscheidung auch im normalen Dashboard wirksam; ausschließlich diesen Parameter aus dem bestätigten Arbeitsmandanten lesen. Vorhandene Kartengeometrie und 13 % Deckkraft erhalten.
+- Gemeinsame Arbeitsbereichsprüfung einschließlich aktiver Sysadminrolle, Kontostatus, Mandanten-/Domainbezug und technischer Freigabe; bisherige Speicherrechte, CSRF, signierte Version und Audit unverändert. Inhalts-Hashes für die betroffenen CSS-/JS-Assets; HEX-Anzeige folgt auch dem Vererbungswechsel.
+- Isolierte Speicher-/Vererbungs-/Berechtigungsregressionen, Farbfeld-Eventtest, Syntax, Klassenimporte und Design-Audit bestanden. Desktop/Mobil visuell geprüft; erneute Browserprüfung des letzten HEX-Anzeige-Deltas nach automatischem Freigabe-Timeout/Browserfehler offen.
+- Sieben Laufzeitdateien im normalen Projektordner zum Nutzerupload bereitgestellt. Keine neue Migration oder Betriebsfreigabe. FTPS-Datenkanal verhinderte aktuellen Serverquellvergleich; Serververgleich, Upload und produktive Abnahme bleiben offen. Uploadumfang, Prüfgrenzen und Rückweg: [Kartenkreisfarbe](karten-kreisfarbe-2026-10-05.md), Manifest `karten-kreisfarbe-upload.json`.

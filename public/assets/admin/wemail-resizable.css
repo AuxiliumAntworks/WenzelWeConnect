@@ -40,8 +40,8 @@
 
 .wemail-topbar__actions .wc-button--ghost:hover,
 .wemail-topbar__actions .wc-button--ghost:focus-visible {
-    border-color: #b8dc7a !important;
-    background: rgba(234, 246, 213, 0.16) !important;
+    border-color: var(--wc-color-primary, #b8dc7a) !important;
+    background: color-mix(in srgb, var(--wc-color-main-action-light) 16%, transparent) !important;
     color: #ffffff !important;
     text-decoration: none !important;
 }
@@ -76,14 +76,14 @@
     height: 24px;
     border: 1px solid #b9c5d2;
     border-radius: 7px;
-    background: #ffffff;
-    color: #315f00;
+    background: var(--wc-color-surface, #ffffff);
+    color: var(--wc-color-primary-strong, #315f00);
 }
 
 .wemail-message.is-unread .wemail-message__attachment {
-    background: #e5f2cf;
-    border-color: #9fca55;
-    color: #315f00;
+    background: var(--wc-color-main-action-light, #e5f2cf);
+    border-color: var(--wc-color-primary, #9fca55);
+    color: var(--wc-color-primary-strong, #315f00);
 }
 
 .wemail-message__attachment svg {
@@ -146,8 +146,8 @@
 
 .wemail-avatar.is-contact {
     border: 1px solid #a9d267;
-    background: #eaf6d5;
-    color: #315f00;
+    background: var(--wc-color-main-action-light, #eaf6d5);
+    color: var(--wc-color-primary-strong, #315f00);
 }
 
 .wemail-avatar.is-company {
@@ -184,7 +184,7 @@
     padding: 8px;
     border: 1px solid #d8dee7;
     border-radius: 12px;
-    background: #ffffff;
+    background: var(--wc-color-surface, #ffffff);
     box-shadow: 0 14px 34px rgba(17, 20, 41, 0.18);
 }
 
@@ -213,8 +213,8 @@
 
 .wemail-lead-menu a:hover,
 .wemail-lead-menu a:focus-visible {
-    background: #eaf6d5;
-    color: #244500;
+    background: var(--wc-color-main-action-light, #eaf6d5);
+    color: var(--wc-color-primary-strong, #244500);
     text-decoration: none !important;
 }
 
@@ -230,8 +230,8 @@
 }
 
 .wemail-lead-menu__current {
-    background: #f3f8eb;
-    color: #315f00 !important;
+    background: var(--wc-color-main-action-light, #f3f8eb);
+    color: var(--wc-color-primary-strong, #315f00) !important;
 }
 
 .wemail-lead-menu__separator {
@@ -248,7 +248,7 @@
     gap: 5px;
     padding: 8px 10px;
     border-top: 1px solid #e5e9ef;
-    background: #fff;
+    background: var(--wc-color-surface, #fff);
 }
 
 .wemail-message-load-more .wc-button {
@@ -302,7 +302,7 @@
 .wemail-resizer.is-dragging::after {
     left: 1px;
     width: 4px;
-    background: #82bc21;
+    background: var(--wc-color-primary, #82bc21);
 }
 
 body.is-wemail-resizing,
@@ -323,7 +323,7 @@ body.is-wemail-resizing * {
     padding: 6px;
     border: 1px solid #d8dee7;
     border-radius: 12px;
-    background: #fff;
+    background: var(--wc-color-surface, #fff);
     box-shadow: 0 18px 44px rgba(17, 20, 41, .22);
 }
 
@@ -353,8 +353,8 @@ body.is-wemail-resizing * {
 .wemail-context-menu a:focus-visible,
 .wemail-context-menu button:not(:disabled):hover,
 .wemail-context-menu button:not(:disabled):focus-visible {
-    background: #eaf6d5;
-    color: #1f3f00;
+    background: var(--wc-color-main-action-light, #eaf6d5);
+    color: var(--wc-color-primary-strong, #1f3f00);
     outline: none;
 }
 
@@ -400,7 +400,7 @@ body.is-wemail-resizing * {
     height: 100%;
     min-height: 0;
     border: 0;
-    background: #fff;
+    background: var(--wc-color-surface, #fff);
 }
 
 .wemail-reader__content {
@@ -464,8 +464,8 @@ body.is-wemail-resizing * {
     min-width: 22px;
     padding: 1px 6px;
     border-radius: 999px;
-    background: #eaf6d5;
-    color: #315700;
+    background: var(--wc-color-main-action-light, #eaf6d5);
+    color: var(--wc-color-primary-strong, #315700);
     text-align: center;
 }
 
@@ -485,20 +485,20 @@ body.is-wemail-resizing * {
     padding: 6px 9px;
     border: 1px solid #d8dee7;
     border-radius: 10px;
-    background: #fff;
+    background: var(--wc-color-surface, #fff);
     color: #273044;
 }
 
 .wemail-attachment:hover,
 .wemail-attachment:focus-within {
-    border-color: #82bc21;
+    border-color: var(--wc-color-primary, #82bc21);
 }
 
 .wemail-attachment__icon {
     width: 34px;
     height: 34px;
     border-radius: 8px;
-    background: #eef4e5;
+    background: var(--wc-color-main-action-light, #eef4e5);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -532,16 +532,16 @@ body.is-wemail-resizing * {
     height: 28px;
     border: 1px solid #c8d1dc;
     border-radius: 7px;
-    background: #ffffff;
-    color: #315f00;
+    background: var(--wc-color-surface, #ffffff);
+    color: var(--wc-color-primary-strong, #315f00);
     text-decoration: none;
 }
 
 .wemail-attachment__actions a:hover,
 .wemail-attachment__actions a:focus-visible {
-    border-color: #82bc21;
-    background: #eaf6d5;
-    color: #244500;
+    border-color: var(--wc-color-primary, #82bc21);
+    background: var(--wc-color-main-action-light, #eaf6d5);
+    color: var(--wc-color-primary-strong, #244500);
 }
 
 .wemail-attachment__actions svg {

@@ -244,7 +244,12 @@ final class LeadMailInboxController extends AbstractController
     private function renderWeMailSurface(array $selection, array $folders, array $rows, array $existing, int $connectionId, int $mailboxId, string $folderId, string $folderName, ?array $mailbox, string $q, bool $onlyAttachments, string $error, array $pagination, bool $hasNextPage): string
     {
         $data = \App\Services\WeMailInboxService::surfaceData(Database::pdo(), (int)\current_user_id(), $_GET, $selection, $folders, $rows, $existing, $connectionId, $mailboxId, $folderId, $folderName, $mailbox, $q, $onlyAttachments, $error, $pagination, $hasNextPage);
-        return $this->render('mail/inbox', $data);
+        try {
+            return (new \App\Tenancy\TenantWeMailDesign(Database::pdo()))->render((int)\current_user_id(), $_SESSION, fn()=>$this->render('mail/inbox', $data));
+        } catch (\DomainException $error) {
+            http_response_code(403);
+            return \e($error->getMessage());
+        }
     }
 
     public function create(): string

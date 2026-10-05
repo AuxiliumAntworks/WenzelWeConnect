@@ -152,15 +152,15 @@ final class OfferContactRoleService
         return (int)($block['block_id'] ?? $block['library_id'] ?? 0) === self::dailyPriceLibraryId();
     }
 
-    public static function countsAgainstPureDailyPrice(array $block): bool {
+    public static function countsAgainstPureDailyPrice(array $block, ?OfferStructureLayout $layout = null): bool {
         if (self::isPrimaryDailyPriceBlock($block)) { return false; }
         if (method_exists(\App\Services\OfferPaymentTermsService::class, 'isPaymentTermsBlock') && \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { return false; }
-        if (\App\Services\OfferValidationService::isDailyTermsBlock($block)) { return false; }
+        if (\App\Services\OfferValidationService::isDailyTermsBlock($block, $layout)) { return false; }
         if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($block)) { return false; }
         $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
         $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '')));
         $kind = method_exists(\App\Services\OfferBlockEditorRegistry::class, 'kind') ? \App\Services\OfferBlockEditorRegistry::kind($block) : strtolower(trim((string)($block['editor'] ?? '')));
-        $area = \App\Services\OfferStructureService::area($block);
+        $area = $layout !== null ? $layout->area($block) : \App\Services\OfferStructureService::area($block);
         $name = strtolower(trim((string)($block['library_name'] ?? $block['title'] ?? $block['name'] ?? '')));
         $blob = $code.' '.$group.' '.$kind.' '.$area.' '.$name;
         if (preg_match('/(?:contact|ansprechpartner|auftrag|company|firma|cover|deckblatt|intro|einleitung|terms|beding|signature|signatur|customer|kunde|container|gruppe|group|placeholder|platzhalter)/u', $blob)) { return false; }

@@ -9,7 +9,7 @@ use App\Services\LeadPdfDesignService;
 final class TenantDesignParameterCatalog
 {
     public const DESIGN_KEYS = [
-        'color_primary', 'color_main_action_light', 'color_background_dark', 'color_background_light', 'color_text', 'color_surface',
+        'color_primary', 'color_main_action_light', 'color_background_dark', 'color_background_light', 'color_text', 'color_surface', 'color_card_circle',
         'button_text_color', 'button_background_color', 'button_border_color', 'button_hover_text_color',
         'button_hover_background_color', 'button_hover_border_color', 'button_focus_color',
         'button_primary_text_color', 'button_primary_background_color', 'button_primary_border_color',
@@ -108,7 +108,7 @@ final class TenantDesignParameterCatalog
             'customer_document_meta_date_gap_mm' => [0.0, 30.0, 3.0],
         ];
     private const COLORS = [
-            'color_primary' => '#82BC21', 'color_main_action_light' => '#EAF6D5', 'color_background_dark' => '#111429',
+            'color_card_circle' => '#82BC21', 'color_primary' => '#82BC21', 'color_main_action_light' => '#EAF6D5', 'color_background_dark' => '#111429',
             'button_text_color' => '#111429', 'button_background_color' => '#FFFFFF', 'button_border_color' => '#D0D5DD',
             'button_hover_text_color' => '#111429', 'button_hover_background_color' => '#F8FAFC',
             'button_hover_border_color' => '#98A2B3',

@@ -1296,3 +1296,54 @@ Auf ausdrückliche Nutzerwahl lesend geprüft, nicht aktiviert. Produktiv: Manda
 ### 05.10.2026 – Mailtester-Adressen: Speichern/Neuladen korrigiert
 
 Test-Empfänger und Test-Reply-To werden im ausgewählten Mandanten ohne Grundwertvererbung gespeichert, einschließlich explizitem Leeren. Fehler vorab isoliert reproduziert; Datenbank-/Controllerregression, Syntax und Desktop-/Mobilprüfung bestanden. Zwei Laufzeitdateien im Projektordner bereitgestellt (`_manual/mailtester-adressen-upload.json`), Serverbasen lesend abgeglichen. Keine Migration oder erneute Aktivierung. Offen: Nutzerupload und produktives Speichern/Neuladen der beabsichtigten Adressen. Kein Echtversand und keine GlobalMind-Betriebsfreigabe durch diese Korrektur.
+
+
+### 05.10.2026 – GlobalMind: erster Betriebsumfang auf Mailversand begrenzt
+
+Nutzerentscheidung „Mailversand aktivieren“. Eigene Mailfreigabe samt Microsoft-Einrichtung isoliert umgesetzt und als sechs Dateien im Projektordner bereitgestellt (`_manual/globalmind-mailfreigabe-upload.json`). Allgemeiner Mandantenzugang, Arbeitsbereich, Domainsperre und fachliche Bereiche bleiben unangetastet. Die bereits erreichbare Hauptverwaltungsdomain ist der feste OAuth-Rücksprung für die dort begonnene Sitzung; Zugangsdaten und Absender bleiben GlobalMind-eigen. CLI prüft aktuellen Sysadmin, erwartete Profilrevision, eigene verschlüsselte Zugangsdaten und Verwaltungsdomain; atomare Aktivierung/Rücknahme samt Audit. Regressionen einschließlich echter negativer Bereichs-/Arbeitsbereichsprüfung und Widerruf/Rollenentzug während OAuth bestanden. Bestehende Serverbasen lesend bestätigt.
+
+**Abgeschlossen:** lokale Umsetzung, isolierte Fach-/Berechtigungsregression, Paketbereitstellung und Schrittfolge mit Rückweg. **Offen:** Nutzerupload der sechs Dateien, Migration 382, protokollierte produktive Mailfreigabe, Microsoft-Verbindung und konkret autorisierter Empfangsnachweis. Kein produktiver Schreib-/Versandtest. **Zurückgestellt:** umfassende GlobalMind-Betriebsfreigabe; übrige Grundblocker aus der vorigen Prüfung bleiben für weitere Module bestehen. Keine erneute Entscheidung zum bereits gewählten Mailumfang erforderlich.
+
+
+### 05.10.2026 – GlobalMind-Mailfreigabe produktiv ausgeführt
+
+Nach Nutzerupload alle sechs Serverdateien gegen Paket gehasht, Migration 382 vorhanden. Fehlender Aktivierungseintrag als Ursache der erneut gemeldeten OAuth-Startblockade bestätigt. Prüfmodus und bereits beauftragte separate Mailfreigabe über CLI ausgeführt (aktiver Sysadmin 15, erwartete Profilrevision 6, Ergebnis Revision 7). Erneute Leseprüfung: Mail freigegeben, allgemeiner Zugang weiter 0. Produktiver Browserstart erreicht Microsoft-Kontoauswahl. Damit Upload, Migration, separate Aktivierung und Startprüfung abgeschlossen. Offen: Nutzeranmeldung mit passender GlobalMind-Absenderidentität, OAuth-Abschluss und konkret autorisierter Zustellnachweis. Keine Microsoft-Zustimmung durch Agenten und keine Testnachricht. Vollständige Betriebsfreigabe bleibt zurückgestellt. Nachweis `_manual/globalmind-mailfreigabe-upload.json`.
+
+
+### 05.10.2026 – GlobalMind: freigegebenes Postfach statt Alias
+
+Korrigierte Nutzerangabe: Global-Mind-Absender ist ein freigegebenes Postfach, Anmeldung über das bestätigte Wenzel-Konto. Mandantenanbindung isoliert angepasst: unterschiedliche Konto-/Absenderadresse mit Mail.Send.Shared, vorhandener Shared-Graph-Versand, eigene verschlüsselte Zugangsdaten, erneute Scope-/Profilprüfung nach Refresh. Externe Senderechte erst beim Versand durch Microsoft prüfbar. Genehmigter Hinweis angepasst; bestehende Oberfläche lokal Desktop/Mobil kontrolliert. Synthetische Datenbank-/Berechtigungs-/Transportregressionen erfolgreich, drei Serverbasen lesend abgeglichen. Paket im normalen Projektordner: `_manual/globalmind-shared-mailbox-upload.json`. Keine Migration/erneute Aktivierung; vorhandene Mailfreigabe bleibt.
+
+**Offen / Abschlusskriterien:** Nutzerupload der drei Dateien, produktiver Hinweis-/Formularvergleich, Prüfung der Exchange-Senden-als-Delegation, Microsoft-Anmeldung und konkret autorisierter Zustellnachweis. Keine produktive Nachricht oder Berechtigungsänderung durch Agenten. Vollständige Mandantenbetriebsfreigabe weiterhin zurückgestellt. Anleitung und Rückweg in `_manual/42-mandanten-maileinstellungen.md`. Frühere Aliasannahme und exakt gleiche Konto-/Absenderanweisung sind für dieses Folgepaket ersetzt.
+
+
+### 05.10.2026 – Sysadmin-Designvorschau über die Mandantenauswahl
+
+Nutzer wählt ausdrücklich eine Designvorschau statt operativem Mandantenwechsel. Bestehende Kopfzeilenauswahl um separat bezeichnete Vorschauziele ergänzt; `/system` rendert das ausgewählte effektive Designprofil mit dauerhaftem Hinweis. Dashboarddaten werden vorher im bisherigen Kontext geladen, aktiver Arbeitsmandant bleibt sichtbar. Vorschau endet beim Verlassen des Dashboards oder über Beenden. Live-Sysadminprüfung, keine zusätzliche Mitgliedschaft und keine Freigabe deaktivierter Betriebswege. Normalbenutzer, reine Superadmins, gesperrte/entzogene Konten, Rollenansichtswechsel und Impersonation abgewiesen.
+
+**Abgeschlossen:** isolierte Umsetzung, synthetische MariaDB-/Workspace-/Submenüregressionen, Syntax, lokale Desktop-/Mobilprüfung der echten Views, lesender Abgleich aller fünf Serverbasen und Bereitstellung von sieben Laufzeitdateien im normalen Projektordner. Gemeinsame Mandantenauswahl, Buttons und Abschnittskomponente verwendet; keine Assetänderung. Manifest `_manual/dashboard-designvorschau-upload.json`, Anleitung `_manual/dashboard-designvorschau-2026-10-05.md`.
+
+**Offen / Abschlusskriterien:** Nutzerupload, anschließend tatsächliches Zielsystem nach normalem Neuladen auf Desktop/Mobil abnehmen (Auswahl, gespeicherte Designwerte/Logos, eindeutiger Hinweis, unveränderter aktiver Arbeitsmandant/Datenumfang, Beenden). Lokale Sichtprüfung verwendet synthetische Werte ohne produktive Logos. Keine Migration oder erneute Betriebsfreigabe. Vollständige Global-Mind-/WeCombi-Betriebsfreigabe sowie Exchange-Sendeberechtigung bleiben eigenständige offene Arbeitspunkte.
+
+
+### 05.10.2026 – Angebote: Zahlungsbedingungen lokal angeschlossen
+
+Bestehende automatische Zahlungsbedingungen-Einfügung und vier Zahlungsvariablen beziehen Kundenwerte, Skonto und Standardtage aus dem autorisierten Angebotsmandanten. Tagespreis-/Mischangebotsregeln bleiben unverändert. 49 Regressionen, isolierter MariaDB-Workflow einschließlich paralleler Kunden-/Skontoänderung und fünf synthetische pixelgleiche PDF-Seitenpaare bestanden. Keine Änderung historischer PDFs/Archive, kein Upload, keine Migration/Aktivierung und keine produktive Gesamt-PDF-Abnahme.
+
+Kumulative Nutzeruploadliste `_manual/angebots-pdf-zahlungsbedingungen-upload.json` (19 Laufzeitdateien). Offene Punkte/Abschlusskriterien in `_manual/angebots-pdf-bestandsvergleich.md`: insbesondere Listensymbole/-größen, zentrale Ersatzbriefpapierentscheidung, expliziter nativer Notmodus, gesonderte Kooperations-PDFs und vollständige produktive PDF-/Versandabnahme. Die Zahlungsinhalte sind lokal angeschlossen; die Angebotsumstellung insgesamt bleibt offen.
+
+
+### 05.10.2026 – WeMail: Design des aktiven Arbeitsmandanten bereitgestellt
+
+Nutzerpräzisierung umgesetzt: Die WeMail-Eingangsseite verwendet die vorhandenen Designwerte des aktiven, aktuell berechtigten Arbeitsmandanten, beispielsweise Global Mind. Gemeinsamen Designkontext und Button-/Farbwerte angebunden, geschützte mandantenbezogene Logoausgabe ergänzt und beide WeMail-Stylesheets mit Inhalts-Hash versioniert. Layout, Navigation und Mailabläufe erhalten; keine Postfach-/Datenumstellung und keine neue Migration. Die getrennte Dashboard-Designvorschau wird nicht automatisch übernommen.
+
+Isolierte MariaDB-Integration und sieben bestehende gezielte Regressionen, PHP-Syntax, Klassenimporte und Design-System-Audit bestanden. Desktop/Mobil sowie leerer Zustand, Fehler und lange Inhalte lokal visuell verglichen; Geometrie unverändert. Bestehende mobile Kopfüberlappung, überbreite Desktop-Aktionsleiste und unveränderte Grafikwarnungen dokumentiert. Fachfremde Alt-Testfehler bleiben gesondert ausgewiesen. Sechs bestehende Laufzeitdateien erneut lesend mit dem Server abgeglichen; parallele Projektänderungen erhalten. Acht Laufzeitdateien mit Uploadmanifest liegen im normalen Projektordner bereit. Kein Upload, keine Aktivierung und keine produktive Abnahme erfolgt. Übergabe, Prüfgrenzen und Rückweg: `_manual/wemail-mandantendesign.md`; konkrete Uploadliste: `_manual/wemail-mandantendesign-upload.json`.
+
+Offen: Nutzerupload und anschließende lesende Desktop-/Mobilabnahme im tatsächlich aktiven Mandanten einschließlich normalem Neuladen und Prüfung der ausgelieferten Asset-Versionen. Erst danach ist die produktive Darstellung abgenommen.
+
+
+### 05.10.2026 – Angebote: Listensymbol und Größen lokal abgesichert
+
+Nutzerentscheidung: zentrales Wenzel-Icon samt bestehendem öffentlichen Logo-Rückfall ausschließlich für Wenzel; andere Mandanten behalten eigenes Design. Allgemeine/Bedingungsgröße und vorhandene Listenkomponente aus erfasstem Stand; Bildbytes mandantengebunden, ohne globale Nachladung beim Rendern. 42 PDF-Testläufe und vollständiger isolierter MariaDB-Workflow bestanden, acht synthetische Seitenpaare pixelgleich. Nutzeruploadliste `_manual/angebots-pdf-listen-upload.json` (20 kumulative Laufzeitdateien; sechs Deltadateien). Kein Upload durch Agenten, keine Migration/Aktivierung oder Änderung historischer PDFs.
+
+Offen: tatsächliche Symbole im Zielsystem und operative Gesamt-PDF-/Versandabnahme; Fehlerfall defekter registrierter Symboldateien; separate Entscheidung zu zentralem Ersatzbriefpapier; nativer Notmodus und Kooperations-PDF. Abschlusskriterien unter `_manual/angebots-pdf-bestandsvergleich.md`. Keine Gesamtfertigmeldung für Angebote.

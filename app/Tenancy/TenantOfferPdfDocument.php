@@ -53,9 +53,15 @@ final class TenantOfferPdfDocument
             }
             $align=(string)($data['text_align']??$block['default_text_align']??'left');
             if(!in_array($align,['left','center','right','justify'],true))throw new DomainException('Ungültige PDF-Textausrichtung.');
-            $termsFont=\App\Services\OfferPaymentTermsService::usesTermsPdfTypography($block,$structureLayout)?TenantOfferPdfSettings::termsFontSize($stand):null;
+            $isTerms=\App\Services\OfferPaymentTermsService::usesTermsPdfTypography($block,$structureLayout);
+            $termsFont=$isTerms?TenantOfferPdfSettings::termsFontSize($stand):null;
+            $listIconSize=TenantOfferPdfSettings::listIconSize($stand,$isTerms);
+            if(!$matrix&&($isTerms||\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block))){
+                if(\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block))$content=\App\Services\OfferPaymentTermsService::contentTemplate();
+                $content=\App\Services\OfferPaymentTermsService::contentWithCustomerPaymentTerms(trim($content),$block,$structureLayout);
+            }
             if($kind!=='scale'||!\App\Services\OfferBlockDataService::scaleContentLooksLikeOnlyRows($content)){
-                $contentHtml=$text->render($content,$stand,$termsFont);
+                $contentHtml=$text->render($content,$stand,$termsFont,$listIconSize);
                 if($termsFont!==null){
                     $contentHtml=OfferContentRenderer::applyTextAlign($contentHtml,$align);
                     if($contentHtml!=='')$html.=OfferContentRenderer::wrapHtmlBlock($contentHtml,'offer-text-block offer-terms-block','text-align:'.$align.';font-size:'.number_format($termsFont,2,'.','').'pt;');
@@ -79,7 +85,7 @@ final class TenantOfferPdfDocument
                 continue;
             }
             if(!empty($data['post_content'])){
-                $postHtml=$text->render((string)$data['post_content'],$stand,$termsFont);
+                $postHtml=$text->render((string)$data['post_content'],$stand,$termsFont,$listIconSize);
                 if($termsFont!==null){
                     $postHtml=OfferContentRenderer::applyTextAlign($postHtml,$align);
                     if($postHtml!=='')$html.=OfferContentRenderer::wrapHtmlBlock($postHtml,'offer-text-block offer-text-block-after offer-terms-block','text-align:'.$align.';font-size:'.number_format($termsFont,2,'.','').'pt;');

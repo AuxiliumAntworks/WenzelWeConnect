@@ -45,6 +45,8 @@ final class TenantOfferPdfPreparation
             $result['load_securing']=(new TenantOfferPdfLoadSecuring())->capture($this->pdo,$tenant,$snapshot['offer'],$this->projectRoot??dirname(__DIR__,2));
             $result['structure_rules']=(new TenantOfferPdfRules($this->pdo))->capture($tenant);
             $result['structure']=(new TenantOfferPdfStructure())->build($result);
+            $result['list_icon']=(new TenantOfferPdfListIcon())->capture($this->pdo,$result,$this->projectRoot??dirname(__DIR__,2));
+            $result['payment_terms']=(new TenantOfferPdfPaymentTerms())->capture($this->pdo,$result);
             $result['warehouse_catalog']=(new TenantOfferPdfWarehouseCatalog($this->pdo))->capture($tenant,$result['structure']);
             $result['intermodal_presentation']=(new TenantOfferPdfIntermodalPresentation($this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$result['structure'],$design);
             $result['company_contact']=(new TenantOfferPdfCompanyContact())->capture($this->pdo,$tenant,$result['structure']);

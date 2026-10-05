@@ -16,6 +16,7 @@ final class TenantOfferPdfSettings
         'pdf_freight_matrix_row_padding_mm'=>'2',
         'pdf_font_size_description'=>'', 'pdf_use_letterhead'=>'1', 'pdf_toc_enabled'=>'0',
         'pdf_font_size_offer_terms'=>'',
+        'pdf_list_icon_size_mm'=>'3.2','pdf_terms_list_icon_size_mm'=>'',
     ];
 
     public function capture(PDO $pdo, int $tenant): array
@@ -82,4 +83,16 @@ final class TenantOfferPdfSettings
         $size=(float)str_replace(',','.',$legacy['pdf_font_size_offer_terms']);
         return max(5.0,min(18.0,$size>0?$size:$default));
     }
+
+    /** Existing general/terms list geometry; other tenants retain their current 3.2 mm. */
+    public static function listIconSize(array $stand,bool $terms=false): float
+    {
+        $legacy=self::legacyValues($stand);
+        if($legacy===null)return 3.2;
+        $general=max(1.0,min(12.0,(float)str_replace(',','.',$legacy['pdf_list_icon_size_mm'])));
+        if(!$terms)return $general;
+        $size=(float)str_replace(',','.',$legacy['pdf_terms_list_icon_size_mm']);
+        return max(1.0,min(12.0,$size>0?$size:$general));
+    }
+
 }

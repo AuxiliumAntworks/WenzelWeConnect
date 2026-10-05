@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+namespace App\Tenancy;
+
+use App\Services\OfferContactRoleService;
+use App\Services\OfferPaymentTermsService;
+use App\Services\OfferStructureLayout;
+use DomainException;
+use PDO;
+
+/** Captured commercial customer data; no legacy/global customer fallback or render-time reads. */
+final class TenantOfferPdfPaymentTerms
+{
+    /** Caller has authorized the offer/action and owns the read-only snapshot transaction. */
+    public function capture(PDO $pdo,array $stand): array
+    {
+        if(!$pdo->inTransaction())throw new \LogicException('Payment terms require snapshot transaction');
+        TenantOfferPdfLayout::assertStand($stand);
+        $tenant=(int)$stand['tenant_id'];$offer=(int)$stand['offer_id'];$customer=(int)($stand['content']['offer']['customer_id']??0);
+        $q=$pdo->prepare('SELECT customer_id FROM offers WHERE tenant_id=? AND id=?');$q->execute([$tenant,$offer]);
+        if($customer<1||(int)$q->fetchColumn()!==$customer)throw new DomainException('Ungültiger Angebotskunde für Zahlungsbedingungen.');
+        $relation=(new TenantCustomerRelation($pdo))->row($tenant,$customer)??[];
+        $tiers=(new TenantCustomerRelation($pdo))->tiers($tenant,$customer);
+        $defaults=(new TenantCustomerDefaults($pdo))->load($tenant);
+        $net=$relation['payment_terms_days']??null;
+        $net=$net!==null&&trim((string)$net)!==''?max(0,min(3650,(int)$net)):null;
+        $cycle=trim((string)($relation['invoice_cycle']??''));
+        $layout=new OfferStructureLayout(array_column($stand['structure_rules'],null,'area_key'));
+        $daily=false;$other=false;
+        foreach($stand['structure']['blocks'] as $block){
+            if(OfferContactRoleService::isPrimaryDailyPriceBlock($block))$daily=true;
+            elseif(OfferContactRoleService::countsAgainstPureDailyPrice($block,$layout))$other=true;
+        }
+        return ['tenant_id'=>$tenant,'offer_id'=>$offer,'customer_id'=>$customer,'values'=>OfferPaymentTermsService::formatSnapshot($net,$cycle,$tiers,$defaults['customer_default_payment_terms_days'],$defaults['customer_default_invoice_cycle_days'],$daily&&!$other)];
+    }
+
+    public function values(array $stand): array
+    {
+        // Older synthetic/unused stands stay compatible until a payment variable is requested.
+        if(!isset($stand['payment_terms']))return [];
+        $captured=$stand['payment_terms'];
+        if(!is_array($captured)||(int)($captured['tenant_id']??0)!==(int)$stand['tenant_id']||(int)($captured['offer_id']??0)!==(int)$stand['offer_id']||(int)($captured['customer_id']??0)!==(int)($stand['content']['offer']['customer_id']??0))throw new DomainException('Fremder Zahlungsbedingungsstand.');
+        $values=$captured['values']??null;
+        if(!is_array($values))throw new DomainException('Zahlungsbedingungsstand fehlt.');
+        foreach(['content','payment_terms_text','invoice_cycle_text'] as $key)if(!is_string($values[$key]??null))throw new DomainException('Ungültiger Zahlungsbedingungswert.');
+        return ['offer.payment_terms_content'=>$values['content'],'offer.customer_payment_terms'=>$values['content'],'customer.payment_terms'=>$values['payment_terms_text'],'customer.invoice_cycle'=>$values['invoice_cycle_text']];
+    }
+}

@@ -89,3 +89,93 @@ Die mandantenfähige Verwaltung speichert `offer_mail_test_to` und `offer_mail_t
 **Upload:** zuerst `app/Services/TenantMailConfigurationAdministration.php`, danach `app/Views/settings/mail.php`; Manifest `mailtester-adressen-upload.json`. Beide geprüften Dateien liegen im normalen Projektordner. Diese Service-Datei enthält auch die vorherige Korrektur für die Mailprofil-Erstanlage. Keine neue Migration, keine erneute Aktivierung und keine Änderung von JavaScript/CSS nötig. Nach Upload die zwei Adressen im gewünschten Mandanten mit „Maileinstellungen speichern“ speichern und nach normalem Neuladen kontrollieren. Der andere Button „Einstellungen speichern & Testmail senden“ löst dagegen bewusst Versand aus und ist für diese Speicherprüfung nicht erforderlich. Die bestehende GlobalMind-Betriebssperre bleibt bestehen.
 
 **Nachweise:** MariaDB-Speichern/Neuladen und Leeren, Isolation gegenüber anderem Mandanten und Grundwert, Versionskonflikt, ungültige Adresse/Headerzeilen/Arrayeingabe, atomarer Rollback sowie Erhalt bei älteren Formularen bestanden. Kein Mailtest-Protokolleintrag durch bloßes Speichern. Bestehende Controller- und Berechtigungsregression bestanden, PHP-Syntax fehlerfrei. Bestehendes UIkit-/w-Formularpaar beibehalten: Desktop 1440 px fluchtende 44-px-Eingaben in zwei Spalten, Mobil 390 px eine Spalte ohne Seitenüberbreite; lange befüllte und explizit leere Felder visuell geprüft. Design-System-Audit bestanden, sieben vorhandene View-Designsignale unverändert. Beide Serverbasen lesend per SHA-256 abgeglichen. Keine Produktivdatei hochgeladen und kein operativer Schreib-/Versandtest ausgeführt; produktive Abnahme nach Nutzerupload noch offen.
+
+
+## 05.10.2026 – Global Mind: ausschließlich Mailversand freigeben
+
+**Nutzerauftrag:** „Mailversand aktivieren“. Der erste Betriebsumfang ist damit ausdrücklich auf Mailtransport samt eigener Microsoft-Verbindung begrenzt. Das geprüfte Paket liegt im normalen Projektordner. **Nachtrag: inzwischen vollständig auf dem Server bestätigt und produktiv aktiviert; Microsoft-Anmeldung und externe Abnahme noch offen.** Das Manifest `globalmind-mailfreigabe-upload.json` enthält sechs Uploaddateien in Abhängigkeitsreihenfolge. Die zuvor bereitgestellte Mailtester-Adresskorrektur ist ein eigenes Zweidateienpaket und bleibt unverändert erhalten. Für diesen Auftrag ausschließlich das neue Sechsdateienmanifest verwenden. Im historischen Gesamtmanifest weichen `OfferSettingStore.php` und `SettingsReader.php` durch anderweitige bestehende Änderungen von den alten Prüfsummen ab; diese Dateien wurden hier nicht verändert oder ungeprüft in das Mailfreigabepaket aufgenommen.
+
+Die bisherige allgemeine Sperre wird nicht entfernt. Eine eigene, additive Tabelle `tenant_mail_releases` erlaubt eine ausdrückliche Mailfreigabe für einen operativ gesperrten Mandanten. Ohne Datensatz beziehungsweise bei Rücknahme bleiben neue Mail-/OAuth-Aufrufe gesperrt. Bestehende aktive Mandanten behalten ihren bisherigen Freigabeweg. `access_enabled`, Arbeitsbereich, Domain-Sperren, Angebots-/Ausschreibungsbereiche, Rollen, Mitgliedschaften und Nummernkreise werden nicht verändert. Der neue Schalter ersetzt keine Benutzerberechtigung und keine fachliche Versandbedingung.
+
+Der Microsoft-Rücksprung für diese gesonderte Freigabe erfolgt zur bestehenden Hauptverwaltung auf **`https://weconnect.wenzel-logistics.com/system/settings/tenant-operations/oauth/callback`**. Diese Web-Redirect-URI wurde in der bestehenden Entra-App „Weconnect“ bereits lesend bestätigt. Die zuvor ergänzte GlobalMind-URI kann zusätzlich eingetragen bleiben. Grund: Microsoft muss zur Domain der gestarteten, hostgebundenen Administratorsitzung zurückkehren; die GlobalMind-Domain bleibt gesperrt. Die Zieladresse kommt aus der geprüften Freigabe und wird nicht aus einem beliebigen Request-Host übernommen. App-ID, Verzeichnis-ID, Secret, Tokens und Absender bleiben vollständig dem ausgewählten GlobalMind-Profil zugeordnet. Keine Änderung der Microsoft-Berechtigungen oder von `APP_URL`, keine Wenzel-Postfachübernahme.
+
+### Schritt für Schritt auf dem Server
+
+1. Offene beabsichtigte Mailänderungen zuerst speichern. Bestehende Dateien und betroffene Einstellungs-/Verbindungstabellen mit dem üblichen Sicherungsverfahren sichern; keine Kennwörter oder Tokens in ein Protokoll kopieren. Danach die sechs Dateien aus `globalmind-mailfreigabe-upload.json` an ihre gleichnamigen relativen Serverpfade unter `httpdocs` hochladen, in der angegebenen Reihenfolge:
+   - `app/Tenancy/TenantMailRelease.php`
+   - `app/Tenancy/TenantMailReleaseAdministration.php`
+   - `app/Tenancy/TenantM365Connection.php`
+   - `app/Tenancy/TenantMailDelivery.php`
+   - `_database/migrations/382_tenant_mail_releases.sql`
+   - `tools/activate-tenant-mail-delivery.php`
+2. **Nur Migration 382 installieren.** In Plesk → Datenbanken → WeConnect-Datenbank → WebAdmin/phpMyAdmin → Importieren die Datei `382_tenant_mail_releases.sql` auswählen und ausführen. Sie erzeugt ausschließlich die neue leere Freigabetabelle; kein Mandant wird dadurch freigeschaltet. Bei Nutzung des bestehenden CLI-Migrationswegs vorher `php tools/migrate.php migrate --dry-run` prüfen und `php tools/migrate.php migrate` nur ausführen, wenn ausschließlich diese freigegebene Migration offen ist. Keine anderen offenen Migrationen pauschal mit ausführen. Die SQL-Datei ist wiederholbar; eine spätere registrierte Ausführung durch den MigrationRunner bleibt möglich.
+3. Im Serverterminal in das `httpdocs`-Verzeichnis der WeConnect-Installation wechseln. Den passenden serverseitigen PHP-CLI-Befehl verwenden und ausschließlich prüfen:
+
+   ```sh
+   php tools/activate-tenant-mail-delivery.php --tenant=2
+   ```
+
+   Erwartet: `tenant_code: globalmind`, `access_enabled: 0`, `callback_domain: weconnect.wenzel-logistics.com`; `mail_revision` für den nächsten Schritt ablesen. `microsoft_connected: false` ist vor der ersten Anmeldung erwartbar. Die Prüfung entschlüsselt das eigene Secret nur im Prozess und gibt weder Secret noch Tokens aus; sie beweist keine externe Gültigkeit.
+4. Die gezielte Mailfreigabe ausführen. `REVISION` durch die gerade ausgegebene `mail_revision` und `SYSADMIN_ID` durch die ID des ausführenden aktiven globalen Sysadmins ersetzen. Die zuletzt lesend beobachtete Sitzung gehörte Benutzer 15, das Mailprofil hatte Revision 5; der Befehl prüft Rechte und Revision aktuell und darf nicht mit ungeprüften alten Werten erzwungen werden.
+
+   ```sh
+   php tools/activate-tenant-mail-delivery.php --tenant=2 --apply --actor=SYSADMIN_ID --profile-revision=REVISION --callback-domain=weconnect.wenzel-logistics.com --confirm=ACTIVATE_TENANT_MAIL_ONLY_V1
+   ```
+
+   Erfolg: `mail_enabled: true`, `other_operations_changed: false`. Wiederholung mit der aktuellen Revision ist ohne weitere Änderung möglich. Profil-/Freigabestand und tatsächlicher Akteur werden atomar protokolliert. Die Profilrevision steigt einmal; offene alte Formulare/OAuth-Zustände bleiben dadurch gegen Überschreiben geschützt. Bei Versionskonflikt die Eingaben mit dem neuen Stand vergleichen; keine Datenbankrevision manuell zurücksetzen.
+5. Auf der **Wenzel-Verwaltungsdomain** `https://weconnect.wenzel-logistics.com/system/settings/mail?tenant=2` normal neu laden. Im Reiter GlobalMind die angezeigte Redirect-URI kontrollieren. Unter „Microsoft 365 OAuth / Systemmail-Adresse“ **„Systemmail verbinden“** wählen. Mit dem für Global Mind vorgesehenen Microsoft-Konto aus dem Wenzel-Verzeichnis anmelden. Nach Upload der nachstehenden Shared-Mailbox-Korrektur ist die Anmeldung mit `weconnect@wenzel-logistics.com` für das freigegebene Absenderpostfach `weconnect@global-mind.at` vorgesehen. Die Anmeldung/gegebenenfalls Microsoft-Zustimmung führt der Nutzer selbst aus. Der alte exakt gleiche Konto-/Absenderzwang gilt nur für den Stand vor dieser Korrektur.
+6. Nach dem Rücksprung muss unter „Verbundenes Konto“ die passende Adresse stehen. Den Prüfmodus aus Schritt 3 erneut ausführen: `mail_enabled: true`, `microsoft_connected: true`, weiterhin `access_enabled: 0`. Erst jetzt ist die Verbindung eingerichtet; externe Zustellung ist noch nicht nachgewiesen.
+7. Für die abschließende Versandprüfung im Mailtester einen eigenen kontrollierten Empfänger bewusst festlegen, Reply-To kontrollieren und **„Einstellungen speichern & Testmail senden“** wählen. Empfang und Absender im Zielpostfach prüfen. Der Agent hat keinen Echtversand ausgeführt und keinen konkreten Empfänger freigegeben. Microsoft-Annahme, tatsächlicher Empfang und produktive Abnahme sind getrennt zu bestätigen.
+
+### Rücknahme und Grenzen
+
+Die zusätzliche Mailfreigabe lässt sich ohne Löschen der Konfiguration oder Tokens zurücknehmen. Aktuelle Profilrevision verwenden; auch bei beschädigten Zugangsdaten oder geänderter Verwaltungsdomain funktioniert die Rücknahme:
+
+```sh
+php tools/activate-tenant-mail-delivery.php --tenant=2 --apply --disable --actor=SYSADMIN_ID --profile-revision=REVISION --confirm=DISABLE_TENANT_MAIL_ONLY_V1
+```
+
+Nicht `access_enabled` ändern und keinen Datenbank-Restore durchführen. Die Rücknahme sperrt neue Mail-/OAuth-Aufrufe; bereits an einen externen Transport übergebene Nachrichten werden nicht zurückgeholt. Die separate Freigabe ist für operativ gesperrte Mandanten vorgesehen. Eine spätere vollständige Betriebsfreigabe bleibt ein eigener geprüfter Auftrag; dort muss die Mailregel bewusst berücksichtigt werden.
+
+**Prüfungen:** isolierte synthetische MariaDB, Migration zweimal, opt-in/kein Schema-Autostart, Aktivierung/Rücknahme/Wiederholung, aktuelle Sysadminrechte ohne Mitgliedschaft, normaler Benutzer/Superadmin/Kontosperre/Rollenentzug, erwartete Revision, atomarer Audit ohne Secrets, unveränderte Domains/Zugriffsflags/Rollen/Mitgliedschaften. Tatsächlicher PermissionResolver und Arbeitsbereich lassen Angebote/Ausschreibungen bzw. GlobalMind weiterhin nicht zu. Eigene Microsoft-Credentials, feste Callback-URI, falscher Host, veralteter OAuth-Status, Rollenentzug und Freigaberücknahme während Callback sowie Rücknahme während Token-Erneuerung geprüft. Token-Erneuerung erhält eine vorhandene äußere Transaktion. Bestehende Microsoft-, Maileinstellungs-, Controller-, Routen-, Graph-, Transport-, Header-, SMTP- und Versandworkflow-Regressionsprüfungen bestanden. PHP-Syntax fehlerfrei.
+
+Die zwei geänderten Serverdateien wurden lesend per SHA-256 mit der Arbeitsbasis verglichen. Keine View-, Layout-, Navigations-, Editor-, CSS- oder JavaScript-Änderung; das bestehende Redirect-Anzeigefeld erhält seinen Wert aus dem Dienst. Keine neue visuelle Formularabnahme behauptet. Der ursprüngliche Bereitstellungsstand ließ Nutzerupload, Migration, produktive Freigabe, Microsoft-Anmeldung und Zustellnachweis offen. Upload, Migration und Freigabe wurden in der nachstehenden Zielsystemprüfung inzwischen bestätigt; Microsoft-Anmeldung und Zustellnachweis bleiben offen.
+
+
+## 05.10.2026 – Fehlende Mailfreigabe produktiv nachgeholt
+
+Nach erneuter Meldung „Mailversand für diesen Mandanten ist nicht eingerichtet oder nicht freigeschaltet“ produktiv geprüft: alle sechs Serverdateien exakt zum freigegebenen Paket (SHA-256), Tabelle `tenant_mail_releases` vorhanden, aber für GlobalMind kein Freigabedatensatz. Eigenes Mailprofil Revision 6, Secret vorhanden, Microsoft noch nicht verbunden. Benutzer 15 aktuell aktiv und globaler Sysadmin. Es fehlte somit der getrennte Aktivierungsschritt nach dem Nutzerupload.
+
+Über das vorhandene Plesk-SSH-Terminal zuerst den lesenden Prüfmodus ausgeführt. Anschließend den bereits ausdrücklich beauftragten Mailumfang mit `--tenant=2 --apply --actor=15 --profile-revision=6 --callback-domain=weconnect.wenzel-logistics.com --confirm=ACTIVATE_TENANT_MAIL_ONLY_V1` über den geprüften Aktivierungsdienst freigegeben. Ergebnis und erneute Leseprüfung: `mail_enabled=true`, Profilrevision 7, allgemeiner Mandantenzugang weiterhin `access_enabled=0`, Microsoft-Verbindung noch nicht vorhanden. Keine direkte SQL-Schalteränderung, keine Rollen-/Domain-/Arbeitsbereichsfreigabe und kein Versand.
+
+Frisch geladene Maileinstellungen zeigen die Wenzel-Verwaltungs-Callback-Adresse und signierten Profilstand 7. „Systemmail verbinden“ führt produktiv erfolgreich zur Microsoft-Seite „Konto auswählen“. Die gemeldete Startblockade ist damit behoben. Kein Microsoft-Konto ausgewählt, keine Zugangsdaten eingegeben und keine neue Microsoft-Zustimmung erteilt. Der Nutzer meldet sich mit dem zur technischen GlobalMind-Absenderadresse passenden Konto an; gegebenenfalls „Anderes Konto verwenden“. Danach sind Rücksprung, verbundenes Konto und ein ausdrücklich gewählter eigener Testempfänger zu prüfen. Freigabe und Anmeldestart produktiv nachgewiesen, OAuth-Abschluss/Zustellung weiterhin offen. Maschinenlesbarer Nachweis: `globalmind-mailfreigabe-upload.json` → `live_verification`.
+
+
+## 05.10.2026 – Freigegebenes Global-Mind-Postfach
+
+**Korrigierte Nutzerangabe:** `weconnect@global-mind.at` ist ein freigegebenes Postfach, erreichbar über `weconnect@wenzel-logistics.com`. Diese Angabe ersetzt die frühere Aliasannahme. Es wird kein Aliasprüfcode ausgeliefert und keine organisationsweite Aliasfunktion aktiviert.
+
+**Status:** drei Laufzeitdateien lokal geprüft und zum Nutzerupload im normalen Projektordner bereitgestellt; noch nicht hochgeladen oder produktiv abgenommen. Manifest: `globalmind-shared-mailbox-upload.json`. Die bestehende separate Mailfreigabe bleibt aktiv; keine neue Migration und kein erneuter Aktivierungsbefehl. Die ursprünglichen Serverbasen aller drei Dateien wurden über Plesk lesend per SHA-256 bestätigt. Tests und Dokumentation bleiben Entwicklungs-/Übergabedateien.
+
+### Schrittfolge
+
+1. Die drei Dateien aus dem Manifest an ihre vorhandenen Serverpfade hochladen: `app/Tenancy/TenantM365Connection.php`, `app/Tenancy/TenantMailReleaseAdministration.php`, `app/Views/settings/mail.php`. Vorher die bisherigen drei Serverdateien sichern; keine laufenden Formulare verwerfen.
+2. Im Exchange Admin Center unter **Empfänger → Postfächer** das freigegebene Postfach `weconnect@global-mind.at` öffnen. Unter **Postfachdelegierung → Senden als** prüfen, dass `weconnect@wenzel-logistics.com` berechtigt ist. Bloßes Öffnen/Lesen des Postfachs beziehungsweise Vollzugriff beweist kein Senderecht. Änderungen an Microsoft-Rechten nimmt der zuständige Administrator bewusst vor; der Agent hat keine erteilt.
+3. In der bestehenden Entra-App „Weconnect“ die delegierte Graph-Berechtigung `Mail.Send.Shared` neben den vorhandenen Rechten prüfen und gegebenenfalls durch den Administrator freigeben. Der OAuth-Dienst fordert diesen Scope bereits bisher an; das Paket erweitert die angeforderten Scopes nicht.
+4. `https://weconnect.wenzel-logistics.com/system/settings/mail?tenant=2` normal neu laden. Im Reiter GlobalMind muss **Technische Absenderadresse** `weconnect@global-mind.at` bleiben. Den genehmigten Hinweis bei **Verbundenes Konto** kontrollieren; vorhandene App-IDs und Secret beibehalten.
+5. **Systemmail verbinden** anklicken und mit **`weconnect@wenzel-logistics.com`** anmelden. Dieses Konto soll danach als verbunden erscheinen. Der Rücksprung bleibt `https://weconnect.wenzel-logistics.com/system/settings/tenant-operations/oauth/callback`. Eine direkte Anmeldung am freigegebenen Postfach ist nicht vorgesehen.
+6. Erst danach im Mailtester einen bewusst gewählten eigenen Testempfänger und Reply-To kontrollieren und einen Test auslösen. Empfang, sichtbaren Absender `weconnect@global-mind.at` und Antwortadresse prüfen. Bei „im Auftrag von“ muss die Exchange-Delegation auf **Senden als** geprüft werden. Bei `ErrorSendAsDenied` fehlen passende Exchange-Senderechte; WeConnect fällt nicht auf das Wenzel-Absenderpostfach zurück.
+
+### Verhalten und Prüfgrenzen
+
+Die Anmeldung speichert die tatsächliche Kontoidentität in `connected_email`; das feste Mandantenprofil bestimmt den sichtbaren Absender. Bei unterschiedlichen Adressen verlangt der Dienst `Mail.Send.Shared` und nutzt den vorhandenen Shared-Mailbox-Zweig des Graph-Transports. Eigene verschlüsselte Tokens/Secrets, Profilrevision, Live-Berechtigungen und Mailfreigabe bleiben mandantenbezogen. Nach Token-Erneuerung werden aktuelle Scopes und Profilbindung erneut geprüft. Die Freigabeprüfung kennzeichnet Shared-Verbindungen als `shared_permission_check_on_send` und behauptet keine externe Berechtigungsprüfung.
+
+Microsoft Graph kann die „Senden als“-Delegation nicht vorab abfragen. Microsoft prüft sie beim echten Versand. Eine erfolgreiche OAuth-Anmeldung allein bestätigt daher keine Zustellung. Der bestehende Versandweg `/me/sendMail` speichert standardmäßig im Ordner „Gesendet“ des angemeldeten Kontos; zusätzliche Kopien im freigegebenen Postfach hängen von dessen Exchange-Konfiguration ab. Quelle: [Microsoft Graph – Nachrichten als anderer Benutzer versenden](https://learn.microsoft.com/en-us/graph/outlook-send-mail-from-other-user).
+
+Die neue Hinweisformulierung wurde nach Klarstellung „freigegebenes Postfach“ ausdrücklich vom Nutzer genehmigt. Bestehende UIkit-/w-Formularstruktur und globale Stile beibehalten; keine Felder, Navigation oder Assets verändert. Echte lokale View mit langen synthetischen Kontonamen und leeren Zugangsfeldern auf Desktop 1440px und Mobil 390px visuell geprüft; Hinweis läuft sauber um, Eingabehöhe 44px auf Mobil, bestehende Tabellen/Reiter behalten ihre Scrollflächen. Die lokale Prüfung ersetzt die produktive Sichtabnahme nach Nutzerupload nicht. Der bestehende allgemeine Berechtigungshinweis nennt weiterhin die Basisrechte; für Shared Mailboxes ist zusätzlich der oben dokumentierte Scope erforderlich.
+
+Synthetische Datenbanktests decken persönliches und freigegebenes Konto, eigene Geheimnisse und Speichern/Neuladen, fehlenden Shared-Scope, Scopeentzug bei Refresh, parallele Profiländerung, Trennen und Release-Status ab. Bestehende Freigabe-/Sysadmin-/Widerrufstests, Graph-Transport (Shared-From, Reply-To, Anlagen, 403 ohne Ersatzversand), Controller, OAuth-Routen, SMTP-Bestand und PHP-Syntax bestanden. Kein echter Empfänger angeschrieben.
+
+**Rückweg:** bei Problemen die gesicherten drei Laufzeitdateien gemeinsam zurückspielen; keine Datenbank zurücksetzen. Der alte Dienst blockiert dann abweichende Konto-/Absenderadressen wieder. Für eine bewusste Versandabschaltung den bereits dokumentierten separaten Mailfreigabe-Rücknahmeweg verwenden. Bereits versendete Nachrichten lassen sich dadurch nicht zurückholen.
+
+**Offen / Abschlusskriterien:** Nutzerupload, produktive Sichtprüfung nach normalem Neuladen, externe Prüfung der Senden-als-Berechtigung, OAuth-Abschluss und autorisierter Empfangsnachweis. Allgemeine GlobalMind-Betriebsfreigabe bleibt zurückgestellt.
