@@ -62,8 +62,8 @@ final class TenantOfferPdfServices
             $label=$id?'zzgl. '.trim($references['items'][$id]['title']):trim((string)($item['price_note']??''));
             return \App\Views\OfferServiceOptionsRenderer::priceLabel($item,$label);
         };
-        $design=TenantDesignCatalog::validate($stand['design']['values'],true);
-        $capturedBaseFontSize=(float)$design['pdf_font_size_base'];$capturedDescriptionFontSize=$capturedBaseFontSize;
+        $typography=TenantOfferPdfSettings::typography($stand);
+        $capturedBaseFontSize=$typography['base'];$capturedDescriptionFontSize=$typography['description'];
         $descriptionRenderer=fn(string $description)=>(new TenantOfferPdfText())->render($description,$stand);
         $scaleRenderer=fn(array $item,float $base,float $small)=>(new TenantOfferPdfServiceScales())->chunks($item,$base,$small);
         return (new ViewRenderer())->render('offers/service-options/pdf',compact('block','items','countryOptions','capturedBaseFontSize','capturedDescriptionFontSize','descriptionRenderer','scaleRenderer','priceLabelRenderer'));

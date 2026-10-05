@@ -11,8 +11,17 @@ final class TenantOperationSettingsController extends AbstractController
     public static function enabled():bool{return Env::get('TENANT_OPERATION_UI')==='1';}
     public function index():string
     {
+        if((\App\Services\TenantMailConfiguration::active(Database::pdo()))&&($_GET['area']??'mail')==='mail'){
+            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){http_response_code(409);return 'Bitte die Maileinstellungen neu öffnen; der alte Stand wurde nicht gespeichert.';}
+            $this->redirect('/system/settings/mail?tenant='.(int)($_GET['tenant']??0));
+        }
         if(!self::enabled()){http_response_code(404);return 'Nicht gefunden.';}
         Auth::requireLogin();header('Cache-Control: no-store');
+        if(($_GET['area']??'mail')==='numbering' && \App\Core\DatabaseSchema::tableExists(Database::pdo(),'tenant_offer_numbering_defaults')) {
+            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){http_response_code(409);return 'Bitte die Nummernkreise neu öffnen.';}
+            $target=filter_var($_GET['tenant']??0,FILTER_VALIDATE_INT);
+            $this->redirect('/system/settings/offer-numbering'.($target>0?'?tenant='.$target:''),303);
+        }
         if(Auth::isViewAsActive()||Auth::isImpersonating()){http_response_code(403);return 'Mandanteneinstellungen sind im Ansichtswechsel gesperrt.';}
         $actor=(int)Auth::user()['id'];$service=new TenantOperationSettings(Database::pdo());
         $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));$secret=$_SESSION['tenant_permission_form_key'];
@@ -24,6 +33,7 @@ final class TenantOperationSettingsController extends AbstractController
                 \csrf_check();foreach(['context','signature','operation'] as $k)if(!is_string($_POST[$k]??null))throw new InvalidArgumentException('Ungültiges Formular.');
                 $c=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$secret,$actor);
                 if(($c['type']??null)!=='tenant_operation'||!in_array($c['scope']??null,['mail','numbering'],true)||!is_int($c['tenant']??null)||!is_string($c['expected']??null))throw new DomainException('Falscher Formularbezug.');
+                if($c['scope']==='numbering' && \App\Core\DatabaseSchema::tableExists(Database::pdo(),'tenant_offer_numbering_defaults'))throw new PermissionConflict('Bitte die Nummernkreise neu öffnen.');
                 $tenant=$c['tenant'];$area=$c['scope'];$service->authorize($actor,$tenant,$area,true);$panel=$service->load($actor,$tenant,$area);
                 if($panel['version']!==$c['expected'])throw new PermissionConflict('Einstellungen inzwischen geändert. Bitte neu laden.');
                 if($_POST['operation']==='save') {

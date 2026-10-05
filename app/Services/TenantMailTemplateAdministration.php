@@ -46,7 +46,9 @@ final class TenantMailTemplateAdministration
         $groups=MailTemplateSettingsService::fields();
         foreach($groups as &$group)foreach($group['fields'] as $key=>&$field){
             $field['base_value']=$base['values'][$key]??TenantMailTemplateStore::default($key);
-            $field['own']=array_key_exists($key,$own['values']);
+            $field['inheritable']=TenantMailTemplateStore::inheritable($key);
+            if(!$field['inheritable'])$field['base_value']='';
+            $field['own']=array_key_exists($key,$own['values'])||!$field['inheritable'];
             $field['value']=$field['own']?($own['values'][$key]??(string)$field['default']):$field['base_value'];
         }unset($field,$group);
         return ['groups'=>$groups,'revision'=>$own['revision'],'base_revision'=>$base['revision']];
@@ -55,10 +57,13 @@ final class TenantMailTemplateAdministration
     public function save(int $actor,int $tenant,int $expected,int $baseExpected,array $input): void
     {
         $sources=$input['sources']??[];
-        if(is_array($sources)&&$tenant>0)foreach(TenantMailTemplateStore::catalog() as $key=>$meta)if(($sources[$key]??null)==='base')$input[$key]=TenantMailTemplateStore::default($key);
+        if(is_array($sources)&&$tenant>0)foreach(TenantMailTemplateStore::catalog() as $key=>$meta)if(TenantMailTemplateStore::inheritable($key)&&($sources[$key]??null)==='base')$input[$key]=TenantMailTemplateStore::default($key);
+        if($tenant===0)foreach(TenantMailTemplateStore::catalog() as $key=>$meta)if(!TenantMailTemplateStore::inheritable($key)&&!array_key_exists($key,$input))$input[$key]='';
         $values=MailTemplateSettingsService::validatedValues($input);
         if(!is_array($sources))throw new InvalidArgumentException('Ungültige Vorlagenquelle.');
+        foreach($values as $key=>$value)if(!TenantMailTemplateStore::inheritable($key)&&$tenant===0){if($value!=='')throw new InvalidArgumentException('Empfängeradressen werden ausschließlich je Mandant gespeichert.');unset($values[$key]);}
         if($tenant>0)foreach($values as $key=>$value){
+            if(!TenantMailTemplateStore::inheritable($key))continue;
             if(!in_array($sources[$key]??null,['own','base'],true))throw new InvalidArgumentException('Vorlagenquelle fehlt. Bitte das Formular neu laden.');
             if($sources[$key]==='base')unset($values[$key]);
         }

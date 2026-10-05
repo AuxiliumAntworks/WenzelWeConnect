@@ -9,7 +9,7 @@
         document.querySelectorAll('[data-mail-template-source]').forEach(function (select) {
             var input = document.getElementById(select.dataset.mailTemplateSource);
             if (!input) return;
-            var own = input.value;
+            var own = input.type === 'checkbox' ? (input.checked ? '1' : '0') : input.value;
             select.addEventListener('change', async function () {
                 var inherited = select.value === 'base';
                 select.disabled = true;
@@ -30,8 +30,9 @@
                         }
                         if (toolbar) toolbar.hidden = inherited;
                     } else {
-                        if (inherited) own = input.value;
-                        input.value = inherited ? select.dataset.mailTemplateBase : own;
+                        if (inherited) own = input.type === 'checkbox' ? (input.checked ? '1' : '0') : input.value;
+                        var value = inherited ? select.dataset.mailTemplateBase : own;
+                        if (input.type === 'checkbox') input.checked = value === '1'; else input.value = value;
                         input.disabled = inherited;
                     }
                 } finally { select.disabled = false; }

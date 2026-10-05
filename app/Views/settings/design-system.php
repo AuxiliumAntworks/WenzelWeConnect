@@ -10,6 +10,7 @@ use App\Admin\Ui;
     'WeConnect Design-System',
     'Verbindliche Design-Tokens, UI-Komponenten und Interaktionsmuster für alle bestehenden und zukünftigen Oberflächen.'
 );
+require __DIR__.'/../tenancy/design-parameter-toolbar.php';
 ?>
 <div class="wc-stack wc-stack--vertical">
     <?php if (isset($_GET['spacing_saved'])): ?><?php Ui::toast('Abstandsdefinitionen wurden global gespeichert.', 'success', 'Abstände gespeichert'); ?><?php endif; ?>
@@ -71,7 +72,7 @@ use App\Admin\Ui;
             <?= Ui::badge('Global aktiv', 'success', 'check') ?>
         </div>
         <form class="wc-spacing-form" method="post" action="/system/settings/design-system/spacing">
-            <?= csrf_field() ?>
+            <?= csrf_field() ?><?php require __DIR__.'/../tenancy/design-parameter-form.php'; ?>
             <div class="wc-spacing-grid">
                 <?php foreach ([
                     ['spacing_inline_px', 'inline', 'Inline', '--wc-gap-inline', 'Icon und Text, kompakte Aktionen'],

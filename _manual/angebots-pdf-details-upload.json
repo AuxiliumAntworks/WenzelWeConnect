@@ -1,0 +1,99 @@
+{
+  "date": "2026-10-05",
+  "status": "superseded",
+  "scope": "Preserve existing Wenzel PDF component typography, letterhead toggle and TOC; cumulative preceding PDF dependencies",
+  "migration_required": false,
+  "activation_allowed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "58869fd0e15a7eaee47519111824d1522740674395b1d44d0ce470a659c65945"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfToc.php",
+      "sha256": "0a42cb0304a0b5cc04d146c2493cf2257920f3ec92717fef360657492f05d102"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLoadSecuring.php",
+      "sha256": "20e5f5fd7c2e4585e9e06d5bca4eaae080442786c7d288ad518307974c2d2e03"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLayout.php",
+      "sha256": "d72841c2b858fd3762c3f0588632fdca29db27aa266d33f3eee7c51473ad33a4"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "36ce56f4c599a5f44b75b28c0516093882d9a5717e118c80a5645c421e7b4fd8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfAssets.php",
+      "sha256": "88bfff4e73cba6b48324fa75f68b8ee22a7dc4c21190a77aebdc1a7115882b90"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPersons.php",
+      "sha256": "5e1a55e2c6faa2a67f5597e7e8846d4310f73c1211430acf77b14c5d075376e6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCompanyContact.php",
+      "sha256": "a0712f95ae6fdeef098c40682e5c9c19a067a2870914b8a0b24a4c4101d4bfaf"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServices.php",
+      "sha256": "fd407706a2357d82cb025307a4074607a663e596e80793b8f1b46fd9823588e3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSignature.php",
+      "sha256": "3c9bef1777fbdea8acaeeab0493d07243e00eeebb045036502a7a5981cde52c3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "53d7956367487944257623d54e880738af11a115a5643122c96e10d6c937d859"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "d668c4cf140a4cb940c438e443ded9f745ec8be660a161a1c10996270dad0325"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_pdf_settings_parity_test.php",
+      "sha256": "083ab990fd1646f6a08cfb69ff7fb7114560ebc48f69dacc768813ebe96ecf42"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_typography_parity_test.php",
+      "sha256": "fc36cf21d677a2ed65dadf0a23f63f84bcd97c4c21ae50d65db8927157c88ba5"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_toc_test.php",
+      "sha256": "15d59e9a254cc15ced24a14c7a513712e227c750a8dea7f6809b0171f5992c90"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_asset_cases.php",
+      "sha256": "f0e5bb2cca175e9ff873692732826089c31c60dafa307c6f6a2ef3640fa452bc"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_settings_cases.php",
+      "sha256": "383dd0b665f2ec23eebeb958fa8469804d1c9797a7b406904948eff2ac8e3cdd"
+    }
+  ],
+  "supersedes": "_manual/angebots-pdf-einstellungen-upload.json",
+  "prerequisite": "Existing tenant PDF foundation and previous approval packages; keep pilot disabled",
+  "documentation": "_manual/angebots-pdf-bestandsvergleich.md",
+  "production_read_comparison": {
+    "app/Tenancy/TenantOfferPdfSettings.php": "f6d23d01bfd230e00c745d282c661a8c6e5f2aaa898983a4da44afa051383ad9",
+    "app/Tenancy/TenantOfferPdfAssets.php": "a00dadb0c12dc6962f3d6f5c2d458d275f2d0a2a9003f94a52d10d7d4c143f5e",
+    "app/Tenancy/TenantOfferPdfPersons.php": "beac8c06d44cf00aded027b4646afa5a5bedabed47279c18fbdfbda862b687a8",
+    "app/Tenancy/TenantOfferPdfCompanyContact.php": "46c8d6755a55194022e35dbafefadf00fab1bf2c892fdcd30ea24703b6e30cad",
+    "app/Tenancy/TenantOfferPdfServices.php": "e53b4bb62da8971b82f6f3abe490f3186297611fcb8047b8b2cf8439506e460a",
+    "app/Tenancy/TenantOfferPdfSignature.php": "c4df6d01f49f8facd02d2b915e6fc18853996c5bbbb4522fa755c06cab0e9822",
+    "app/Tenancy/TenantOfferPdfPreparation.php": "17a3ebb64e02e3b0fec15e8e2df5ef95f4a9b7b69865882076ede52e93a7eaf0",
+    "app/Tenancy/TenantOfferPdfDocument.php": "616fb63258fce34ade967d85640b6ff9511418ad2d1c1e6dda1cd7e8998fbbe2"
+  },
+  "evidence_directory": "/private/tmp/weconnect-pdf-details-cylhfqis/evidence",
+  "limitations": [
+    "No agent upload, productive PDF acceptance or activation.",
+    "PDF engine/invalid letterhead fallback, appended signature, other specific font/icon values and full operative PDF/delivery parity remain open.",
+    "Component page comparisons do not certify complex grouped offers."
+  ],
+  "superseded_by": "_manual/angebots-pdf-fehlerbehandlung-upload.json"
+}

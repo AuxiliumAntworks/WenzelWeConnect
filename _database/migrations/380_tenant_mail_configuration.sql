@@ -1,0 +1,21 @@
+-- Additive; activation imports the current Wenzel configuration explicitly.
+CREATE TABLE IF NOT EXISTS tenant_mail_configuration (
+ tenant_id BIGINT UNSIGNED PRIMARY KEY, values_json LONGTEXT NOT NULL,
+ revision BIGINT UNSIGNED NOT NULL DEFAULT 1, updated_by INT UNSIGNED NULL,
+ updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), CHECK(JSON_VALID(values_json))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS tenant_mail_configuration_binding (
+ id TINYINT UNSIGNED PRIMARY KEY, legacy_tenant_id BIGINT UNSIGNED NOT NULL,
+ is_active TINYINT UNSIGNED NOT NULL DEFAULT 0, imported_at DATETIME(6) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS tenant_mail_configuration_audit (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tenant_id BIGINT UNSIGNED NOT NULL,
+ actor_id INT UNSIGNED NOT NULL, before_values LONGTEXT NOT NULL, after_values LONGTEXT NOT NULL,
+ occurred_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), KEY tenant_history(tenant_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS tenant_mail_test_log (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tenant_id BIGINT UNSIGNED NOT NULL,
+ sent_by INT UNSIGNED NULL, to_email VARCHAR(320) NOT NULL, reply_to_email VARCHAR(320) NOT NULL,
+ subject TEXT NOT NULL, body LONGTEXT NOT NULL, status VARCHAR(20) NOT NULL, error_message TEXT NOT NULL,
+ created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), KEY tenant_recent(tenant_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

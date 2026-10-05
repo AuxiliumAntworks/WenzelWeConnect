@@ -1,0 +1,30 @@
+{
+  "status": "prepared_for_user_upload_not_deployed",
+  "date": "2026-10-05",
+  "migration_required": false,
+  "activation_required": false,
+  "server_comparison": "blocked_by_ftps_certificate_hostname_mismatch",
+  "files": [
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "754f7aa7cb1f1c9bc64a3558a17a0c3450f86cd799c820f09a0671fa953b0690",
+      "baseline_sha256": "0bce9943a0229541c7c322d41c834bccece67b06ce75f6e809aa45a3a17ea64d"
+    },
+    {
+      "path": "app/Views/SubmenuLinkRenderer.php",
+      "sha256": "d7a9ad046b1916625443bd335e06d88bde1f0c4b53a057b5413985b915b0c170",
+      "baseline_sha256": "97e1f60b159393dd3b7df69f58fb32fa05e507937c5d07a44dbf58432b092b41"
+    },
+    {
+      "path": "app/Views/navigation/settings-sections.php",
+      "sha256": "db44211ffdb191768e822c1303f62714ca64d65332a31811b911c07f2f44a26d",
+      "baseline_sha256": "f54acd046c8ccc83546ea1b1a11632c8ff95e27eff697756eed534a41e4afafd"
+    },
+    {
+      "path": "app/Views/settings/offers.php",
+      "sha256": "ac2c140ad0c821e3760a8e772c7dff19bc8b0b31eecae3b0296f86decefc2170",
+      "baseline_sha256": "e5ed467bc918418085fc74d1e70c34ebf103006895d0534632fd473423b04067"
+    }
+  ],
+  "manual": "_manual/einstellungen-mandantenkennzeichnung.md"
+}

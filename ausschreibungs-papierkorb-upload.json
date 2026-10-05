@@ -1,0 +1,201 @@
+{
+  "task": "Ausschreibungs-Papierkorb – Sysadmin",
+  "prepared_at": "2026-10-05T09:32:13.388221+00:00",
+  "status": "Im Projektordner bereitgestellt; kein Agenten-Upload, keine produktive Migration oder Abnahme",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/TenantTenderDeleteController.php",
+      "sha256": "2560cad0556106610064964cccbdd732fcd9636ade3769176ef00e9f12056963",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantTenderLegacyTrashGuard.php",
+      "sha256": "f9b72b390bae1ba4b4ba4fc3a9b1d55ed0c0e1419f385763f1141998fe816879",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantTenderTrash.php",
+      "sha256": "c06e00b37cad05a1be0af67249369eb072093eb1418f445a504a18933d10ab3c",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/tenancy/tender-trash.php",
+      "sha256": "e79d54c5315959e7e7f9cabf4e937fae5169f3a49527aa14f26e02264ef19035",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/tenders/detail-delete.php",
+      "sha256": "93a0adb9742344c4d28f6053bc164e66c2856cd920c273e400ea2c3150ff7955",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderController.php",
+      "sha256": "b094650227c4745a15a722020e62a531627aef65f49b4a72673f863d0d77d6da",
+      "server_before_sha256": "917ce2cf1b8541abd8e7701b432426515d7141dbf4cdb52c7537549bb7f02b06"
+    },
+    {
+      "path": "app/Http/TenantTenderRouteBoundary.php",
+      "sha256": "eb3ded43562ccdb253329124002b9abb468b4e3f65653592b3aa8bde0a9f78ec",
+      "server_before_sha256": "119564cee002e49548febdbff80a0d0d179bcd45719b5929b33459c2a5f2957a"
+    },
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "sha256": "249a5bb630afd05e924dd0d13704b9f3bfaeb741d43449ce0ef183ca17ccaa58",
+      "server_before_sha256": "c6ddf0853aa0e733943a2011f3596c3be75e02d4c34dfaf68aa0e71cf45d3c30"
+    },
+    {
+      "path": "app/Services/TenderDocumentService.php",
+      "sha256": "21ce63b4f861cdb6dbbb4744dd46340edb8b67be158e628e223190fd3984e4f7",
+      "server_before_sha256": "34bf7e1cba2206363bfa43841a4abd3ee8838e595b8a5102cf1dbbbb4127ebf8"
+    },
+    {
+      "path": "app/Services/TenderReminderService.php",
+      "sha256": "eff1c0812e9dc73df32045151f9a3a8b501ee495ec6d3cdb4c97a7460f50a9b8",
+      "server_before_sha256": "eb050d14fad514eb7484be87e1dfdc5ca0e0a34196f31f76238bb419ad32253b"
+    },
+    {
+      "path": "app/Services/TenderRepository.php",
+      "sha256": "8b25ea31b68ac059713fd81197db3f1b43be2012db2ec537bf81578e1cbbe05b",
+      "server_before_sha256": "e34625ae4b6bc591f20d60c0f48ab659dc9e80dfdbb378e9afaac181f9103d0d"
+    },
+    {
+      "path": "app/Services/WorkspaceEntityService.php",
+      "sha256": "061661d54fced4e2d5a9bb7c15f9ec4eee1c6bd6da3702aff6018e9ffa1ab6b4",
+      "server_before_sha256": "73f3018c88ca7bd6aff8a42e9ded3bd4315fc6667a046bcd05e0bb8b6647209b"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerTenders.php",
+      "sha256": "45c3f4e77d05a4c694d2baa99d2c142ad235d48720a3ffc61c3b9933e21d1c8b",
+      "server_before_sha256": "c9f255e9a4c8f8133f8efc4bd274318d890d60bb405c1fb329f4324c53a17f0a"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderApproval.php",
+      "sha256": "288a03e5699e203958140529f71f261f224dce6bae2866d523ede4868f5c8b70",
+      "server_before_sha256": "7e402dd93e3f6e8bfea95ef98a5acd5af3a87a7dc181b5623d0108b02ef7a688"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderApprovalInbox.php",
+      "sha256": "7fddbf2d49c656b595a3e421e73d20c75751cce1905b1faf5361053d1590758c",
+      "server_before_sha256": "fd421259b7d63dfb4c513ae77761c38b516b77393eac07bb6aca9dac9f762fbb"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderCustomerRound.php",
+      "sha256": "5e87b92d1e5b1d964f7500611cb45eae1c9cf26fc1f693106bc3bbffad72d0f1",
+      "server_before_sha256": "b116e5678c122dd6b51688c873bc84200ac3309c869c9d6f1f88100df8a43ef2"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderInbox.php",
+      "sha256": "e151d64e4b709299258c4cdf6bc1d69f77d5859caa2f15b7096fb729614bc200",
+      "server_before_sha256": "9d3030da0efc3a8e0b6c6007973f62f4adc091ac6775e0317ad0cac374697244"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderList.php",
+      "sha256": "8ef51a05aee34717d2017908b1760ae9a0200bb01e4a0e2c5542e2911c71e465",
+      "server_before_sha256": "6cc326f5033aac2f1e5cd32801536fe66b80e74b43ece539f7442e05150f71c5"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderNotes.php",
+      "sha256": "ab809a91a81b3a8387cb29be19c66af4a621d5bd8c761fc8fc0cfced242dae9a",
+      "server_before_sha256": "8e6a927753f35b8798726fb748a2fa9fc323a434bdbcca313a3ca4f18e9b0f4e"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderPublicLink.php",
+      "sha256": "5a7123f11065f7ee157008221eeab74c56ea786808423d9d4479b494eff30a1c",
+      "server_before_sha256": "79808d185725c2aea4408b9568272cea1eb6f07cb7b6d884ea39400883df9098"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderReminderWorker.php",
+      "sha256": "fdec4e13ba9b5bd3bc421113d9a1ce1c250ba2cea860b80ccc6271c2675f70c5",
+      "server_before_sha256": "af852de81ab55a4d54a9ce55ed5290708974b88505f35c55ebd2191810299b2d"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderWorkspace.php",
+      "sha256": "96c4bbeed2308c2c6e639701c121fb1bd732f30dee1082b3224d0fdfd0c2e86d",
+      "server_before_sha256": "a3ddade503f1788c48028fd18349f6d8f2c0c630cdc6059244debc520570dd7b"
+    },
+    {
+      "path": "app/Views/tenancy/tender-workflow-summary.php",
+      "sha256": "e94a61afbedd75410eae1fac462f06715cacb1f1f451f337b5639f7a3bc55151",
+      "server_before_sha256": "d4a3eec14301077c063391173fdc4c4e25239f4d25feb99412240c4acfdfd5ae"
+    },
+    {
+      "path": "app/Views/tenders/detail-guide-overview.php",
+      "sha256": "3a9748babc5c868f6acc3d1233ef5f2b10c6728dae7d17752e12fb4c7b1804d9",
+      "server_before_sha256": "9b281f209cd926ae4588f89af87703e8772be75379311a51a083bf1ec2bf2e08"
+    },
+    {
+      "path": "app/Views/tenders/index.php",
+      "sha256": "48f5d770b87557797d1177557f0c04ca8a201b31c55528ef9dd45a453a12cc80",
+      "server_before_sha256": "103b80dfe9724f07c18ea37942573f9e4c7239162fdd824bfeb6d251b044b969"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "3507ff6e9b00b2e8497f730e25578e1a8e7487b7a330c0a83efdf639a8e0bce8",
+      "server_before_sha256": "fc27932423c615a2ff943f1f73680047b18ff212cd48d816369d7e785559d157"
+    },
+    {
+      "path": "_database/migrations/378_tender_trash.sql",
+      "sha256": "2c02f0e4ef32c8b949e8596c2a295cad7b6acb019ac5a94f8dd3715ca3ec92a0",
+      "server_before_sha256": null
+    }
+  ],
+  "verification_files": [
+    {
+      "path": "tests/support/tenant_tender_document_cases.php",
+      "sha256": "926a5703226279f942057ea3e9b265c9fd2ccd046f9d61214388aed4bab08c66"
+    },
+    {
+      "path": "tests/support/tenant_tender_trash_approval_cases.php",
+      "sha256": "75d4ca9903e9a1b0bdb6a7df6fe9473e99f085dcce36a06bd62ce74666f1aec7"
+    },
+    {
+      "path": "tests/support/tenant_tender_trash_cases.php",
+      "sha256": "cbe5493448717cda799e4f0384ed8c3ff644277b0e470c73bc1562ddcbc25a56"
+    },
+    {
+      "path": "tests/support/tender_detail_page.php",
+      "sha256": "7afccf57dfa9d876ffb56f8cdc91bb773c62f0c985bcd1d86173baa3e512e080"
+    },
+    {
+      "path": "tests/support/tender_trash_page.php",
+      "sha256": "3a3bffaf5c70e8c981abad264bb0c87c9d1ca06f6eecb816398dcd699d8551e1"
+    },
+    {
+      "path": "tests/tenant_customer_tenders_mariadb_test.php",
+      "sha256": "55b1c5400882d1b47ba104b523634339a52df9dd322cf178c5eda712c68f5168"
+    },
+    {
+      "path": "tests/tenant_tender_trash_mariadb_test.php",
+      "sha256": "9b6632736bd6a5c30420f0617c356139036f265612661f9de9b3834f167f3daf"
+    },
+    {
+      "path": "tests/tender_delete_controller_test.php",
+      "sha256": "0eb915c4a09237a5e5b1937fda00526cafadf641d7e51fa65e92cab758e18151"
+    },
+    {
+      "path": "tests/tender_trash_routes_test.php",
+      "sha256": "49dc7d63829ea0d18d79244fb277ea689f3f52fa40765beefbe2003a56b1bc84"
+    },
+    {
+      "path": "tests/tender_trash_view_test.php",
+      "sha256": "20b1efa95fa68a66dc85ceea264852fb0d69c0e91666354341678064159c78de"
+    },
+    {
+      "path": "tests/support/tender_list_page.php",
+      "sha256": "8de9eb59af294f44aae9bcd270a3b5fc6b8fbdb71c87c4b25454871ef1a538e1"
+    }
+  ],
+  "documentation_files": [
+    "_manual/ausschreibungs-papierkorb.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "deployment": [
+    "Vollständige Laufzeitdateien in dieser Reihenfolge atomar bereitstellen.",
+    "Migration 378 erst nach vollständigem Codepaket; offene Migrationen vorher prüfen.",
+    "Normal neu laden; Zielsystem Desktop/Mobil/Rechte prüfen. Keine operativen Löschtests ohne konkreten Testauftrag."
+  ],
+  "manual": "_manual/ausschreibungs-papierkorb.md",
+  "database_migration": "_database/migrations/378_tender_trash.sql",
+  "schema_applied_in_production": false,
+  "production_verified": false
+}

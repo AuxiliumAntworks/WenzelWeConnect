@@ -17,6 +17,6 @@ $leadReportDesign = $leadReportDesign ?? LeadPdfDesignService::normalize([]);
                 <?php endforeach; ?>
             </div>
         <?php endforeach; ?>
-        <p class="w-small w-muted uk-margin-top">Das Berichtsbriefpapier wird im Bereich „Dokumente“ gepflegt. Den oberen Rand darauf abstimmen. Änderungen gelten für neu erzeugte Lead-PDFs; angehängte Dokumente behalten ihr eigenes Layout.</p>
+        <p class="w-small w-muted uk-margin-top">Das Berichtsbriefpapier wird im Bereich „Dokumente“ gepflegt. Den oberen Rand darauf abstimmen. <?= \App\Tenancy\TenantDesignParameterContext::active() ? 'Hier werden die Werte des ausgewählten Designprofils vorbereitet; die laufende PDF-Erzeugung bleibt unverändert.' : 'Änderungen gelten für neu erzeugte Lead-PDFs; angehängte Dokumente behalten ihr eigenes Layout.' ?></p>
     </div>
 </details>

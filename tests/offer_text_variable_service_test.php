@@ -67,7 +67,7 @@ $pdo->exec('UPDATE offer_block_instances SET block_id=45 WHERE id=4500');
 $daily=Variables::replace('{offer.customer_payment_terms}|{customer.invoice_cycle}',textTestOffer(12),12,104);
 contactRoleAssert(str_contains($daily,'netto 21 Tage') && !str_contains($daily,'Fakturenlauf') && str_ends_with($daily,'|'),'Daily-price terms unexpectedly included the invoice cycle.');
 $catalog=Variables::systemVariableCatalog();
-contactRoleAssert(in_array('wenzel.signatur.aussendienst',array_column($catalog,'key'),true) && in_array('pdf_pagebreak',array_column($catalog,'key'),true),'System variable catalog lost signature or page-break entries.');
+contactRoleAssert(in_array('mandant.signatur.aussendienst',array_column($catalog,'key'),true) && in_array('pdf_pagebreak',array_column($catalog,'key'),true),'System variable catalog lost signature or page-break entries.');
 $pdo->exec('DROP TABLE global_text_variables');
 contactRoleAssert(!Variables::globalVariablesReady() && Variables::globalVariableMap()===[],'Older schema without global variables no longer degrades gracefully.');
 echo "offer text variable service test passed\n";

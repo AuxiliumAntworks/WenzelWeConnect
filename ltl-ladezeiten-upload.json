@@ -1,0 +1,12 @@
+{
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "9b4c005fa0526f0f4a9680ed69ac7d1f385e0efcbd5b7fe80dee9aef139023c7"
+    }
+  ],
+  "migration": null,
+  "production_verified": false,
+  "notes": "_manual/ltl-ladezeiten.md"
+}

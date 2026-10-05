@@ -67,10 +67,10 @@ final class CustomerDetailSections
         $customerTenderCount=$scopedTenders['count'];$customerTenders=$scopedTenders['rows'];
     } elseif ($customerTendersVisible) {
         try {
-            $tenderCountStmt = $pdo->prepare('SELECT COUNT(*) FROM tenders WHERE customer_id=:id');
+            $tenderCountStmt = $pdo->prepare('SELECT COUNT(*) FROM tenders t WHERE customer_id=:id AND '.\App\Tenancy\TenantTenderTrash::activeSql($pdo));
             $tenderCountStmt->execute([':id'=>$id]);
             $customerTenderCount = (int)($tenderCountStmt->fetchColumn() ?: 0);
-            $tenderStmt = $pdo->prepare('SELECT t.*,u.name owner_name,pc.name processor_name FROM tenders t LEFT JOIN users u ON u.id=t.owner_user_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id WHERE t.customer_id=:id ORDER BY COALESCE(t.submission_deadline,t.updated_at,t.created_at) DESC,t.id DESC LIMIT 100');
+            $tenderStmt = $pdo->prepare('SELECT t.*,u.name owner_name,pc.name processor_name FROM tenders t LEFT JOIN users u ON u.id=t.owner_user_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id WHERE t.customer_id=:id AND '.\App\Tenancy\TenantTenderTrash::activeSql($pdo).' ORDER BY COALESCE(t.submission_deadline,t.updated_at,t.created_at) DESC,t.id DESC LIMIT 100');
             $tenderStmt->execute([':id'=>$id]);
             $customerTenders = $tenderStmt->fetchAll() ?: [];
         } catch (Throwable $e) {

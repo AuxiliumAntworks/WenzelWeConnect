@@ -1,0 +1,10 @@
+.wc-design-parameter-source{display:flex;align-items:center;gap:var(--wc-gap-inline);min-height:var(--wc-click-target-min);font-size:var(--wc-font-size-small);font-weight:400;grid-column:1/-1}
+.wc-design-parameter-source input{flex:none}
+.wc-design-parameter-tools{margin-block:var(--wc-gap-block)}
+.wc-design-parameter-tools form+form{margin-top:var(--wc-gap-section)}
+.wc-design-parameter-inherited{opacity:var(--wc-disabled-opacity,.7)}
+.wc-design-parameter-source:focus-within{outline:var(--wc-focus-ring)}
+
+.wc-design-parameter-media{width:min(220px,80%);height:72px;object-fit:contain}
+
+.wc-design-settings form:has([name="design_context"]),.wc-design-settings form:has([name="design_context"])>.wc-design-section{min-width:0}

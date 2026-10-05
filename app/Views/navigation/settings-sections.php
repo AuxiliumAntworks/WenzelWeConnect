@@ -7,7 +7,7 @@ foreach ($settingsSections as $sectionLabel => $sectionItems) {
         echo '<div class="w-settings-dropdown-section"><div class="w-settings-dropdown-title">'.e($sectionLabel).'</div><ul class="uk-nav uk-navbar-dropdown-nav">';
     }
     foreach ($sectionItems as [$href, $label, $icon]) {
-        echo \App\Views\SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
+        echo \App\Views\SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href), \App\Admin\SettingsNavigationCatalog::scopeCode($href));
     }
     if (!$mobile) echo '</ul></div>';
 }

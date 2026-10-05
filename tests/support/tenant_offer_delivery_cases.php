@@ -20,7 +20,7 @@ if (defined('TENANT_OFFER_RELEASE_PACKAGE_TEST') && TENANT_OFFER_RELEASE_PACKAGE
     foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-offer-sent-followups.sql')) as $sql)$pdo->exec($sql);
 }
 require __DIR__.'/tenant_offer_contact_notification_schema_cases.php';
-$pdo->exec("ALTER TABLE wenzel_contacts ADD name VARCHAR(100),ADD email VARCHAR(254); UPDATE wenzel_contacts SET name=CONCAT('Review contact ',id),email=CONCAT('review-',id,'@example.invalid')");
+$pdo->exec("ALTER TABLE wenzel_contacts ADD name VARCHAR(100); UPDATE wenzel_contacts SET name=CONCAT('Review contact ',id),email=CONCAT('review-',id,'@example.invalid')");
 $pdo->prepare("INSERT INTO tenant_user_permission_overrides(user_id,tenant_id,scope_code,access_level) VALUES(?,?,'offers.delivery.reconcile',3)")->execute([1,$w]);
 $pdo->exec('ALTER TABLE offer_documents MODIFY id INT NOT NULL AUTO_INCREMENT,ADD mime_type VARCHAR(100),ADD created_by INT,ADD created_at DATETIME');
 $pdo->exec('CREATE TABLE tenant_mail_settings(tenant_id INT PRIMARY KEY,values_json LONGTEXT,smtp_password_encrypted TEXT)');
@@ -152,6 +152,7 @@ require __DIR__.'/tenant_offer_no_approval_cases.php';
  require __DIR__.'/tenant_offer_contact_notification_cases.php';
  require __DIR__.'/tenant_offer_approval_state_cases.php';
  require __DIR__.'/tenant_offer_approval_page_workflow_cases.php';
+ require __DIR__.'/tenant_offer_approver_identity_cases.php';
  require __DIR__.'/tenant_offer_legacy_delivery_cases.php';
  require __DIR__.'/tenant_offer_legacy_pending_cases.php';
 }finally{

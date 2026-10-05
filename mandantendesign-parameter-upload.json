@@ -1,0 +1,187 @@
+{
+  "status": "Nutzer bestätigt Migration/Erstimport; fünf Seiten sichtbar aktiviert und lesend geprüft. Vollständiger Server-Dateiabgleich und Endabnahme offen.",
+  "scope": "Nur fünf Einstellungs-/Vorschauseiten, Editor.js mit Variablenauswahl",
+  "default_feature_flag": "TENANT_DESIGN_PARAMETERS=0 (oder nicht gesetzt)",
+  "new_runtime_upload_first": [
+    {
+      "path": "tools/tenant-design-parameters.php",
+      "sha256": "289069bd3b8873ab07e8d06e37dd085b34b004272df0575475a9034945ae129b"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameterAssets.php",
+      "sha256": "fc77613a1f242eb40a3ece25fb6f76ba8de78da7122a19bfe777fc1e9c53378e"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameterCatalog.php",
+      "sha256": "e049c2a0ac5ab54af60dd32a27dc695fbc28776361fa4cb6b49999578116933e"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameters.php",
+      "sha256": "a96e36b3a14d7a70912e3a69fbd6db9a15265039a74e72f79484d2d2116ec6e7"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameterContext.php",
+      "sha256": "c8ee7824fe20378dfb82309cdc35886e380a4bb07affb6b9f3f7d223a1934f10"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameterImport.php",
+      "sha256": "cd0c214897483a1cf861d305bde244fdf93649f86c4bc791357b95ea02093d21"
+    },
+    {
+      "path": "app/Http/Controller/TenantDesignParameterController.php",
+      "sha256": "d1b28a561180ac9b0e862adae7c01b516bd770b1f47891a6f6c5fdefc02c2d6b"
+    },
+    {
+      "path": "app/Views/tenancy/design-parameter-form.php",
+      "sha256": "99b265e9bbc73a9db583199a9b4870d15c5d950ab26dcd81f5ddfdc138602c13"
+    },
+    {
+      "path": "app/Views/tenancy/design-parameter-toolbar.php",
+      "sha256": "6c5a43773df47a2c238ef07650b55a1e7efa505d81acd0ad03307092a0253035"
+    },
+    {
+      "path": "public/assets/admin/tenant-design-parameters.js",
+      "sha256": "53c91355cccc6ccbefb1ebb6989309e61d5c55a32876a7811e88fa07bb548e5b"
+    },
+    {
+      "path": "public/assets/admin/tenant-design-parameters.css",
+      "sha256": "040cb8b6779429f07940d2e2b4c446e2d501ab2a89a87a770cc89407a27cf2a3"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameterText.php",
+      "sha256": "375d9f005e3acbd5edf1d3cd1a6e77dfa72eacf50bdbab119e6a797137e0f2b1"
+    }
+  ],
+  "unchanged_required_dependency": [
+    {
+      "path": "app/Services/TenantMailConfiguration.php",
+      "sha256": "be46b5f70fdbf7a8d8aa0c058f639994a14603f87c764028dba30a880d760a10"
+    }
+  ],
+  "changed_runtime_upload_after_dependencies": [
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "66a458f62e95e4ac6aa5b5c2394d9cc6871d143764b06a805d51e8a16cde1e1f"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "29e0b323b5596193a3b52b29e1f534bcad748ec03bc5daca858716c11a058ed3"
+    },
+    {
+      "path": "app/Http/Controller/DesignPatternController.php",
+      "sha256": "53c31df2e87ff4c81342b1e0dd03425c7c81de2cc2013f0d3ec1ff52f5545350"
+    },
+    {
+      "path": "app/Http/Controller/DesignSystemController.php",
+      "sha256": "1524d342a9e3b59cd95ec7a85c851951e723180702d12927ec1250a64925daf0"
+    },
+    {
+      "path": "app/Http/Controller/DesignSettingsController.php",
+      "sha256": "cb80f078411cec84f1c96a6619ec99f3d11869a40d40099aadbd3b9c4eeaa640"
+    },
+    {
+      "path": "app/Http/Controller/CommunicationSettingsController.php",
+      "sha256": "97b3d1048f7502227e59879cf4574b539d3490e0bcb1be14bd13c630383b469b"
+    },
+    {
+      "path": "app/Views/settings/design.php",
+      "sha256": "57a9a40fe709fb2921c993caf48872e8421fac2c46c8d4738456fa2b83912220"
+    },
+    {
+      "path": "app/Views/settings/customer-portal.php",
+      "sha256": "d446c5efdf33e49aa798d63d1b646ec3affb4e1a462316c3ff27fec34caec42a"
+    },
+    {
+      "path": "app/Views/settings/project-colors.php",
+      "sha256": "7e0148c2a12cbe6a0a7498747931cac9ff44b6d3a343818f35533b1c91ef1eea"
+    },
+    {
+      "path": "app/Views/settings/design-branding.php",
+      "sha256": "8c2b22a974009cf3718d1201cc1ef46ddf9501704ee523b110d2c95e799dc75d"
+    },
+    {
+      "path": "app/Views/settings/intermodal-icons.php",
+      "sha256": "e04cd8debf94fd292d0d2cdc62da08bd9b42e1987f3da3996dd5c194a1c56ffb"
+    },
+    {
+      "path": "app/Views/settings/lead-report-design.php",
+      "sha256": "78f100911c600ac2479d8f25321a1eeae18e094446e8b7ec4d2741c150187159"
+    },
+    {
+      "path": "app/Views/settings/design-mail-logo.php",
+      "sha256": "02bff9afaa27e06753fd7273b974a65f96d22fe7f218990e9b759687da61f275"
+    },
+    {
+      "path": "app/Views/settings/design-system.php",
+      "sha256": "c39c9db341a5a8af1cf833c59f87ab49dce5e792fafc7d757977972d14cc97a5"
+    },
+    {
+      "path": "app/Views/settings/design-patterns.php",
+      "sha256": "de283761466b05dc5738cd08f9808839f99490fb199832c0dc15f1aee4429a09"
+    },
+    {
+      "path": "app/Views/tenancy/design-pdf.php",
+      "sha256": "b941d2985118d5bf86bc21771a789cba61703abd22bc4104b42cf74b8c405470"
+    },
+    {
+      "path": "app/Services/SettingsReader.php",
+      "sha256": "3b0322db12f63282cbe009dbf0ca1d7ea5fcc1953a148a10b6d540f35f148da8"
+    },
+    {
+      "path": "app/Services/OfferSettingStore.php",
+      "sha256": "082347540b420b982d50bf2773fffa679b62a1cc8841dd3ab84c6bba12281936"
+    },
+    {
+      "path": "public/assets/admin/editorjs-init.js",
+      "sha256": "916ac6feb561ebaa76b6c7236371dfb740398fefd41ca9937dd15a011f0a51b2"
+    }
+  ],
+  "schema": [
+    {
+      "path": "_database/migrations/381_tenant_design_parameters.sql",
+      "sha256": "0c74a8c2a95c850f12f08917ef6f92ebbac133b4f326f35d96a7cbb3882cea8d"
+    }
+  ],
+  "local_only_do_not_upload": [
+    {
+      "path": "tests/tenant_design_parameters_mariadb_test.php",
+      "sha256": "b3aeb4986eb03785ec69ad1669e359abb97061017fe3e5fe193e08cb7eff45dd"
+    },
+    {
+      "path": "tests/support/design_parameters_preview.php",
+      "sha256": "6bfe8f776cca3db06d9ce1faadb6eacbad0b7a998dfa6369d2dc6c7d95329518"
+    },
+    {
+      "path": "tests/support/tenant_design_parameter_controller_cases.php",
+      "sha256": "e0370fa9c3eb0ad72756c455e216196ba25b1626e0425c38ffebba99b79a8a29"
+    }
+  ],
+  "documentation": [
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "5176e7e4e06c7aa7746eae5a04df441858ec5381623c602fbfd5735053dd982f"
+    },
+    {
+      "path": "_manual/mandantendesign-parameter-2026-10-05.md",
+      "sha256": "b34e4eb59c42ac65d653e74b9e04097c1ac4c6c956c7f082554040a771c66e34"
+    }
+  ],
+  "prerequisite_package": "nummernkreise-mandanten-upload.json: zusammengeführte routes.php enthält dessen Route; vorhandenes Paket vollständig bereitstellen",
+  "manual": "_manual/mandantendesign-parameter-2026-10-05.md",
+  "activation_steps": [
+    "Vollständigen Server-Dateiabgleich und Sicherung abschließen",
+    "Zusammengehörige Dateien hochladen, Schalter ausgeschaltet lassen",
+    "Migration 381 ausführen",
+    "Wenzel-Import zuerst lesend, danach mit --apply --expected=PRUEFSUMME",
+    "TENANT_DESIGN_PARAMETERS=1 erst nach Paket-/Importprüfung; Zielsystemabnahme Desktop/Mobil nach normalem Neuladen"
+  ],
+  "server_file_comparison": "Offen: lesender FTPS-Datenkanal-Timeout; keine geprüfte Serverhashgleichheit",
+  "live_actions_performed": false,
+  "user_reported_import": {
+    "already_imported": true,
+    "sha256": "84732e4d4f718cfb35dfe60f778ab1fd044e72391f41a1020f91af3a7d86a221",
+    "parameters": 190,
+    "media": 13
+  },
+  "live_read_only_verification": "Fünf Seiten, PDF-Bildschirmvorschau, 162 Designfelder Wenzel/Grundwert gleich, Medien, Editor, Kontextwechsel, mobile Portalansicht. Kein produktiver Schreibtest."
+}

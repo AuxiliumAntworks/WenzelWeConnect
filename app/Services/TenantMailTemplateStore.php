@@ -18,6 +18,8 @@ final class TenantMailTemplateStore
         return $fields;
     }
 
+    public static function inheritable(string $key): bool { return !in_array($key,['public_request_request_internal_to','public_request_order_internal_to'],true); }
+
     public static function contains(string $key): bool
     {
         static $keys;
@@ -55,6 +57,8 @@ final class TenantMailTemplateStore
         try{return $operation();}
         finally{if($previous===null)unset(self::$contexts[$pdo]);else self::$contexts[$pdo]=$previous;}
     }
+
+    public static function explicitTenant(PDO $pdo): ?int { return self::$contexts[$pdo] ?? null; }
 
     /** Legacy jobs are bound to their imported owner, never to a browser workspace. */
     public static function tenant(PDO $pdo): int
@@ -102,6 +106,7 @@ final class TenantMailTemplateStore
         if(!$s->fetchColumn())throw new DomainException('Mandant der Mailvorlage nicht gefunden.');
         $own=self::set($pdo,$tenant)['values'];
         if(array_key_exists($key,$own))return $own[$key]===null?$fallback:(string)$own[$key];
+        if(!self::inheritable($key))return '';
         $base=self::set($pdo,0)['values'];
         return array_key_exists($key,$base)?(string)$base[$key]:self::default($key,$fallback);
     }

@@ -1,0 +1,80 @@
+{
+  "date": "2026-10-05",
+  "status": "Lokal geprüft und im Projektordner bereitgestellt; nicht hochgeladen oder produktiv abgenommen.",
+  "scope": "Mandantenbezogene Nummernkreise und Angebots-Grundwerte; Firmenverwaltung auf dieser Seite entfernt. WeCo historisch erhalten, künftig inaktiv.",
+  "instructions": "_manual/nummernkreise-je-mandant.md",
+  "migration_before_runtime_upload": {
+    "path": "_database/migrations/379_tenant_offer_numbering_defaults.sql",
+    "sha256": "17c06937722a785fb8ce362b9afa6bbd4f6f47335035c0d3d145b67a2804fb1f"
+  },
+  "runtime_upload_in_order": [
+    {
+      "path": "app/Tenancy/TenantOfferNumberingSettings.php",
+      "sha256": "73c832f787fc454a26ed29e93811c19ea125b419175b33ac5833a4e8251a4c31"
+    },
+    {
+      "path": "app/Views/settings/tenant-offer-numbering.php",
+      "sha256": "83ade23ac1101727186d1cd9e3e89eb80534f4510dee739f663b9d63e129cea0"
+    },
+    {
+      "path": "app/Http/Controller/OfferNumberingController.php",
+      "sha256": "d9f9cc3426c16dcb01500f0b2c82644c2334702762c4d1a2541b9f2c017690d0"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferFormController.php",
+      "sha256": "b2fc729a4aa6272f9432dc5aabc41db483c409ca584cdaf08d1c0adb686d2557",
+      "server_baseline_sha256": "b7a0ace9525f21e85b9703e3165aa88d0d848b578e91660b3978f423ce9e3359"
+    },
+    {
+      "path": "app/Services/OfferCloneService.php",
+      "sha256": "25c51c5536ff9576c615fe8cfb12ca3dc1ceea11f511b3b578aa5beef1c522f4",
+      "server_baseline_sha256": "8ead0a32f6eece16c3635b51ade4783c09e54ac7d47b454b24f8056fbe4249e0"
+    },
+    {
+      "path": "app/Services/OfferContactDefaultService.php",
+      "sha256": "e9d51593631d565f86163f617a4db66ffb2d8ca5365ff41a6775001ca86189c7",
+      "server_baseline_sha256": "5f03acec4431c76efee43244825a335f742675d7e12b90e755fc4f789c26c60d"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "93f10d03bd9d58e0752b51b759f8052c898b572e17df7bf324deb46e48d886e4",
+      "server_baseline_sha256": "e7f9432144f45cc24daa6be8cc0ab1904b48f392855ad996c1ce6518065573ce"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "3170cbbd9cb805622dd650182be2a73729be63f0f1a6bdfa19b0909b133ff769",
+      "server_baseline_sha256": "3507ff6e9b00b2e8497f730e25578e1a8e7487b7a330c0a83efdf639a8e0bce8"
+    },
+    {
+      "path": "app/Http/Controller/TenantOperationSettingsController.php",
+      "sha256": "e8ed8fdeed3979c87684dbc117711bacb9ca5ddde946d4d1a33f44b9f7190986",
+      "server_baseline_sha256": "9db822c3132f4fb9af7b20c88b5e9a714448888b26b72c88f5d507e69ffbc979"
+    },
+    {
+      "path": "app/Services/OfferNumberingSettingsService.php",
+      "sha256": "cf7bf60c9172edd3b0bcdb0e8bc90181beeb171ebb92bcaf6d5db12e1490b244",
+      "server_baseline_sha256": "bdaffa9c09eddfc840fd50c0da226e29f95fdf4b557956f25555d8a76099e603"
+    }
+  ],
+  "local_tests_do_not_upload": [
+    "tests/tenant_offer_numbering_settings_mariadb_test.php",
+    "tests/support/tenant_numbering_fixture.php",
+    "tests/support/numbering_preview.php",
+    "tests/tenant_offer_numbering_http_test.py",
+    "tests/offer_numbering_settings_new_structure_test.php",
+    "tests/offer_contact_defaults_assignment_test.php",
+    "tools/local-test/numbering-mariadb.sh"
+  ],
+  "documentation": [
+    "_manual/nummernkreise-je-mandant.md",
+    "_manual/CHANGELOG.md",
+    "_docs/projektauftrag-mandantenfaehigkeit.md"
+  ],
+  "activation": "Kein .env-Wechsel, keine operative Mandantenaktivierung, keine neuen Jobs. Wenzel bleibt am bestehenden Nummerngenerator.",
+  "pending": [
+    "Migration 379 im Zielsystem ausführen",
+    "Nutzerupload der 10 Laufzeitdateien",
+    "Ausgelieferte Oberfläche nach normalem Neuladen auf Desktop/Mobil lesend abnehmen"
+  ],
+  "parallel_changes": "Vorhandene Änderungen erhalten. Nur die im Manifest genannten Dateien übertragen; keinen pauschalen Projektupload verwenden."
+}

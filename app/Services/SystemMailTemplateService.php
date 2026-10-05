@@ -14,6 +14,8 @@ final class SystemMailTemplateService
     public static function logoUrl(): string {
         $configured = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_logo_url', ''));
         if ($configured !== '' && !str_contains($configured, '<') && !str_contains($configured, '>')) { return $configured; }
+        $pdo=\App\Core\Database::optionalPdo();
+        if($pdo&&TenantMailConfiguration::active($pdo)&&TenantMailConfiguration::tenant($pdo)!==(int)TenantMailConfiguration::binding($pdo)['legacy_tenant_id'])return '';
         return \App\Services\PublicRequestMailService::customerLogoUrl();
     }
 
@@ -32,9 +34,17 @@ final class SystemMailTemplateService
         $eyebrow = $hideEyebrow ? '' : (trim($eyebrowOverride) !== '' ? trim($eyebrowOverride) : trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_eyebrow', 'WENZEL WeConnect')));
         $footer = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_footer', 'wenzel-logistics.com'));
         $baseStyle = MailStyleService::base('1.65');
+        $pdo=\App\Core\Database::optionalPdo();
+        $brandName='Wenzel Logistics';
+        if($pdo&&TenantMailConfiguration::active($pdo)){
+            $tenant=TenantMailConfiguration::tenant($pdo);
+            $company=MailCompanyVariableService::values($pdo,[],$tenant);
+            $footer=MailEditorService::applyMap($footer,$company);
+            if($tenant!==(int)TenantMailConfiguration::binding($pdo)['legacy_tenant_id'])$brandName=trim((string)($company['{company.name}']??''))?:'WeConnect';
+        }
         $footerHtml = MailEditorService::html($footer);
         if ($footerOverride !== null) { $footer = $footerOverride['html']; $footerHtml = $footerOverride['html']; }
-        return \App\Views\SystemMailRenderer::html($subject, $bodyHtml, compact('primary', 'logoUrl', 'logoHeight', 'eyebrow', 'footer', 'footerHtml', 'baseStyle', 'heading'));
+        return \App\Views\SystemMailRenderer::html($subject, $bodyHtml, compact('primary', 'logoUrl', 'logoHeight', 'eyebrow', 'footer', 'footerHtml', 'baseStyle', 'heading', 'brandName'));
     }
 
     public static function prepare(string $subject, string $body, bool $html, ?array $heading = null): array {

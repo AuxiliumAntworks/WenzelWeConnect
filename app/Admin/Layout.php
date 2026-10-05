@@ -76,9 +76,11 @@ final class Layout
 
     public static function settings(): array
     {
-        static $settings = null;
+        static $settingsCache = [];
+        $cacheKey=\App\Tenancy\TenantDesignParameterContext::active()?'design-preview':'operative';
+        $settings=$settingsCache[$cacheKey]??null;
         if ($settings !== null) {
-            return array_replace($settings, self::$designPreview ?? []);
+            return \App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? []));
         }
 
         $settings = [
@@ -152,10 +154,14 @@ final class Layout
         ];
 
         try {
-            foreach (Database::pdo()->query('SELECT setting_key, setting_value FROM design_settings WHERE is_active = 1') as $row) {
+            foreach (\App\Tenancy\TenantDesignParameterContext::active()?[]:Database::pdo()->query('SELECT setting_key, setting_value FROM design_settings WHERE is_active = 1') as $row) {
                 if (($row['setting_value'] ?? '') !== '') {
                     $settings[(string)$row['setting_key']] = (string)$row['setting_value'];
                 }
+            }
+            if (\App\Tenancy\TenantDesignParameterContext::active()) {
+                $crawlerPolicy=Database::pdo()->query("SELECT setting_value FROM design_settings WHERE is_active=1 AND setting_key='seo_noindex_nofollow'")->fetchColumn();
+                if ($crawlerPolicy!==false) $settings['seo_noindex_nofollow']=(string)$crawlerPolicy;
             }
         } catch (Throwable) {
             // Defaults bleiben aktiv.
@@ -164,7 +170,7 @@ final class Layout
         // Globale Aktionsfarben gehören zur Designsprache, bleiben aber aus
         // Kompatibilitätsgründen in offer_settings administrierbar.
         try {
-            $actionRows = Database::pdo()->query("SELECT setting_key, setting_value FROM offer_settings WHERE is_active = 1 AND setting_key IN ('project_action_color_accept','project_action_color_change','project_action_color_reject','customer_portal_color_accept','customer_portal_color_change','customer_portal_color_reject')")->fetchAll();
+            $actionRows = \App\Tenancy\TenantDesignParameterContext::active()?[]:Database::pdo()->query("SELECT setting_key, setting_value FROM offer_settings WHERE is_active = 1 AND setting_key IN ('project_action_color_accept','project_action_color_change','project_action_color_reject','customer_portal_color_accept','customer_portal_color_change','customer_portal_color_reject')")->fetchAll();
             $actionValues = [];
             foreach ($actionRows ?: [] as $row) {
                 $value = strtoupper(trim((string)($row['setting_value'] ?? '')));
@@ -179,11 +185,17 @@ final class Layout
             // Defaults bleiben aktiv, wenn offer_settings noch nicht verfügbar ist.
         }
 
-        return array_replace($settings, self::$designPreview ?? []);
+        $settingsCache[$cacheKey]=$settings;
+        return \App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? []));
     }
 
     public static function assetUrl(string $key, string $fallback = '/asset/public-logo'): string
     {
+        if (\App\Tenancy\TenantDesignParameterContext::active()) {
+            $asset=\App\Tenancy\TenantDesignParameterContext::value('asset:'.$key);
+            if ($asset===''&&$key==='main_logo_dark') $asset=\App\Tenancy\TenantDesignParameterContext::value('asset:main_logo');
+            return $asset!==''?\App\Tenancy\TenantDesignParameterContext::assetUrl($key):'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+        }
         if (self::$designPreview !== null && in_array($key, ['main_logo', 'main_logo_dark'], true)) {
             return self::$designPreview['logo'] ?: 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
         }

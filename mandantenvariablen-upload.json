@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-05",
+  "status": "lokal geprüft; für Nutzerupload im Projektordner bereitgestellt; Serverabgleich offen",
+  "uploaded": false,
+  "production_acceptance": false,
+  "new_migration_required": false,
+  "activation_required": false,
+  "runtime_files_in_upload_order": [
+    "app/Tenancy/TenantOfferPdfContactVariables.php",
+    "app/Services/OfferTextVariableService.php",
+    "app/Services/MailEditorService.php",
+    "app/Services/OfferMailTemplateDataService.php",
+    "app/Tenancy/TenantOfferPdfRichText.php",
+    "app/Tenancy/TenantOfferPdfParties.php",
+    "app/Tenancy/TenantOfferPdfText.php",
+    "app/Services/EditorVariableCatalogService.php",
+    "app/Views/settings/blocks.php",
+    "app/Views/settings/offer-numbering.php",
+    "app/Views/settings/tenant-offer-numbering.php"
+  ],
+  "sha256": {
+    "app/Tenancy/TenantOfferPdfContactVariables.php": "d37471b726193970cb895cae09bc101daa0b73d2dce390924749baa0dc25ab74",
+    "app/Services/OfferTextVariableService.php": "aa0671152e64018c21f629644b5f94f5781e1bbd56069f264bdf75223e66d264",
+    "app/Services/MailEditorService.php": "dafc96dc0b5b75cf9d190915bad2901fd681bb350b8babb3f1e7c69827c00fce",
+    "app/Services/OfferMailTemplateDataService.php": "f8f82c1d47cf53302d3de150f489b1131ffda9d6e2d11871afee22d192968dc9",
+    "app/Tenancy/TenantOfferPdfRichText.php": "28ba91cc388b2bca72af95d52c8d304039cd211af7581af976e32e32dd9b474a",
+    "app/Tenancy/TenantOfferPdfParties.php": "7444663d1befe3c3070f83936eec4b653c9055d176f2129e54ce5f8d5e564644",
+    "app/Tenancy/TenantOfferPdfText.php": "80f11e4917072050f979a93e2652e15270e62873cdeae9eaa1aed2e3ac176ecb",
+    "app/Services/EditorVariableCatalogService.php": "454c7145594a297dd81020fb6d4035d6892e75b492b7f34b30e4976a9eb0aed2",
+    "app/Views/settings/blocks.php": "a170df9449d7595c1fadbb9b5ab69f7848cec44c5807c551e96476ee5d47e9f4",
+    "app/Views/settings/offer-numbering.php": "c064e363978dfa54e6145b8353d4667e21e0f60ce6e445a40a9721e32aa50c3d",
+    "app/Views/settings/tenant-offer-numbering.php": "9c412fb54d75b8c8054681650bc07969fb457aee5f13336ba4284d86e86af42c"
+  },
+  "before_sha256": {
+    "app/Services/OfferTextVariableService.php": "d97386531dc125d082b56e73968b91faf5026000a00553e0ebbcfc88ae4ca25a",
+    "app/Services/OfferMailTemplateDataService.php": "b94ca20ccce2e64e038ea8cde19f74bf7580b0c8e62d182ebc07ce0e65d8c474",
+    "app/Services/EditorVariableCatalogService.php": "a70a85839cc9bdd8346ea3abf3c6a86599ac72fed50912d27aee51548b690574",
+    "app/Tenancy/TenantOfferPdfRichText.php": "0631c6287bf76e08f753c26cc809a86bc154e100b289178c77d3e68b1c2f01b2",
+    "app/Tenancy/TenantOfferPdfText.php": "07463b5e8ae37ca5fe97f5218d1b06879ccc4db8fa58156068f3dacd25a13425",
+    "app/Tenancy/TenantOfferPdfParties.php": "8e5b7df3d5d92b1689e6e2f49fab8ce60d0d42ae71d637557fea2c91ebbdf70f",
+    "app/Views/settings/blocks.php": "d8e5510b0b875cb5b873366157c9a2d255db4c555df2c99d7483a05de7961a11",
+    "app/Views/settings/offer-numbering.php": "ec17c3f87e75a39237730229ba97d2698da44b27262d319aac6435e13d7ce437",
+    "app/Views/settings/tenant-offer-numbering.php": "83ade23ac1101727186d1cd9e3e89eb80534f4510dee739f663b9d63e129cea0",
+    "app/Services/MailEditorService.php": "7d3465033ec73fb3960862b050867294e3bdf657c03b9505643ab412b1337818"
+  },
+  "tests": [
+    "tests/global_variables_tenant_catalog_test.php",
+    "tests/offer_text_variable_service_test.php",
+    "tests/offer_sales_variables_test.php",
+    "tests/mandant_variable_aliases_test.php",
+    "tests/tenant_offer_pdf_contact_variables_test.php"
+  ],
+  "documentation": "_manual/mandantenvariablen.md",
+  "server_comparison": "Zertifikatsgeprüfte FTPS-Anmeldung erfolgreich; Datenkanal-Timeout bei beiden lesenden Versuchen. Vor Upload abgleichen.",
+  "scope": "Alle bisher unterstützten wenzel_- und wenzel.-Systemvariablen erhalten mandant_- bzw. mandant.-Namen. Altvorlagen bleiben kompatibel. Keine Aktivierung gesperrter Pfade, keine Datenmigration oder Echtaktion."
+}

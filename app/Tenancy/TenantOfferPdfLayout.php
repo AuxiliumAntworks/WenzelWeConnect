@@ -13,12 +13,19 @@ final class TenantOfferPdfLayout
         self::assertStand($stand);
         $offer=$stand['content']['offer'];
         $values=TenantDesignCatalog::validate($stand['design']['values']??[],true);
-        // Geometry is explicit renderer policy until tenant-specific geometry settings exist.
+        $legacy=TenantOfferPdfSettings::legacyValues($stand);
+        // Other tenants retain their explicit design; no implicit Wenzel settings inheritance.
         $settings=['margin_left'=>15.0,'margin_right'=>15.0,'margin_top'=>20.0,'margin_bottom'=>20.0,
             'font_family'=>$values['pdf_font_family'],'font_size_base'=>(float)$values['pdf_font_size_base'],
             'font_size_heading'=>(float)$values['pdf_font_size_heading']];
+        if($legacy!==null){
+            foreach(['left','right','top','bottom'] as $side)$settings['margin_'.$side]=(float)$legacy['pdf_margin_'.$side.'_mm'];
+            $settings['font_family']=$legacy['pdf_font_family'];
+            $settings['font_size_base']=(float)$legacy['pdf_font_size_base'];
+            $settings['font_size_heading']=(float)$legacy['pdf_font_size_heading'];
+        }
         $recipient=$stand['parties']['recipient'];
-        $date=(string)($offer['offer_date']??'');
+        $date=(string)(($offer['offer_date']??'')?:($stand['date_fallback']??''));
         if ($date!=='') {
             $parsed=\DateTimeImmutable::createFromFormat('!Y-m-d',$date);
             if (!$parsed || $parsed->format('Y-m-d')!==$date) throw new DomainException('Ungültiges Angebotsdatum.');
@@ -29,15 +36,22 @@ final class TenantOfferPdfLayout
             'customer_name'=>(string)($recipient['name']??''),'kunde'=>(string)($recipient['name']??''),'offer_date'=>$date,'datum'=>$date] as $key=>$value) {
             $tokens['{'.$key.'}']=$value;$tokens['{{'.$key.'}}']=$value;
         }
-        $left=strtr($values['pdf_footer_left_template'],$tokens);
+        $template=$values['pdf_footer_left_template'];
+        if($legacy!==null)$template=trim($legacy['pdf_footer_left_template'])?:'{offer_number} / {customer_name} / {offer_date}';
+        $left=strtr($template,$tokens);
+        if($legacy!==null)$left=trim($left);
         $views=new ViewRenderer();
-        $footer=$views->render('offers/pdf/footer',['left'=>$left,'accent'=>$values['pdf_footer_accent_color'],
-            'dark'=>$values['pdf_footer_dark_color'],'fontSize'=>(float)$values['pdf_font_size_footer']]);
+        $footer=($legacy!==null&&$legacy['pdf_footer_enabled']!=='1')?'':$views->render('offers/pdf/footer',[
+            'left'=>$left,'accent'=>$legacy['pdf_footer_accent_color']??$values['pdf_footer_accent_color'],
+            'dark'=>$legacy!==null?'#111429':$values['pdf_footer_dark_color'],
+            'fontSize'=>$legacy!==null?max(5.0,min(12.0,(float)str_replace(',','.',$legacy['pdf_font_size_footer']))):(float)$values['pdf_font_size_footer']]);
+        $signatureSize=$legacy!==null?max(6.0,min(18.0,($size=(float)str_replace(',','.',$legacy['pdf_font_size_base']))>0?$size:10.0)):$settings['font_size_base'];
+        $padding=$legacy!==null?number_format(max(0.0,min(10.0,(float)str_replace(',','.',$legacy['pdf_freight_matrix_row_padding_mm']))),2,'.',''):'2.00';
         $css=$views->render('offers/pdf/styles',['settings'=>$settings,'marginLeft'=>$settings['margin_left'],
             'marginRight'=>$settings['margin_right'],'fontFamily'=>$settings['font_family'],'fontSizeBase'=>$settings['font_size_base'],
-            'signatureTextFontSize'=>$settings['font_size_base'],'freightMatrixRowPadding'=>'2.00']);
+            'signatureTextFontSize'=>$signatureSize,'freightMatrixRowPadding'=>$padding]);
         return ['settings'=>$settings,'css'=>$css,'footer_html'=>$footer,
-            'header_html'=>$values['pdf_header_text']===''?'':'<div>'.htmlspecialchars($values['pdf_header_text'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</div>'];
+            'header_html'=>$legacy!==null||$values['pdf_header_text']===''?'':'<div>'.htmlspecialchars($values['pdf_header_text'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</div>'];
     }
     /** Shared identity contract for pure presentation adapters. */
     public static function assertStand(array $stand): void

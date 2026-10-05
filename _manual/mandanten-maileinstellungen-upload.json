@@ -1,0 +1,336 @@
+{
+  "date": "2026-10-05",
+  "status": "lokal geprüft und im normalen Projektordner bereitgestellt",
+  "uploaded": false,
+  "activated": false,
+  "production_acceptance": false,
+  "upload_file_count": 36,
+  "runtime_file_count": 32,
+  "upload_order": "files in listed order; activate only after complete upload and prerequisite checks",
+  "documentation": "_manual/42-mandanten-maileinstellungen.md",
+  "migrations": [
+    "373_tenant_mail_templates.sql (falls noch nicht installiert)",
+    "380_tenant_mail_configuration.sql"
+  ],
+  "activation": {
+    "templates_dry_run": "php tools/activate-tenant-mail-templates.php",
+    "templates_apply": "php tools/activate-tenant-mail-templates.php --apply --actor=<aktive-Sysadmin-ID> --confirm=ACTIVATE_TENANT_MAIL_TEMPLATES_V1",
+    "mail_dry_run": "php tools/activate-tenant-mail-settings.php",
+    "mail_apply": "php tools/activate-tenant-mail-settings.php --apply --actor=<aktive-Sysadmin-ID> --confirm=ACTIVATE_TENANT_MAIL_SETTINGS"
+  },
+  "server_comparison": "25 geänderte Bestandsdateien via Plesk lesend gegen Basis bestätigt, Vorlagencontroller zusätzlich bestätigt; kein Server-Schreiben. Spätere Serveränderungen vor Nutzerupload abgleichen.",
+  "files": [
+    {
+      "path": "app/Services/TenantConfiguredMailTransport.php",
+      "sha256": "2589d4255090669e023dbbcf5af79d3eb1653cf26ccb32cd5156c3bcfa9d2714",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 10
+    },
+    {
+      "path": "app/Services/TenantMailConfiguration.php",
+      "sha256": "be46b5f70fdbf7a8d8aa0c058f639994a14603f87c764028dba30a880d760a10",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 10
+    },
+    {
+      "path": "app/Services/TenantMailConfigurationActivation.php",
+      "sha256": "de9b6b0163ca84be1f1f8b38a51503654c48b2301d6ce815577b84a8e11ce12a",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 10
+    },
+    {
+      "path": "app/Services/TenantMailConfigurationAdministration.php",
+      "sha256": "c12cb953423eae392f0a760d738b77ea5754e8397263cb214430600b3de52a55",
+      "server_before_sha256": "92be208228c460edff341ce97350318883189dff977666e948890dda35cb8bbc",
+      "upload": true,
+      "stage": 10,
+      "followup": "mailtester-adressen-upload.json"
+    },
+    {
+      "path": "app/Services/TenantMailSettingsActions.php",
+      "sha256": "1d45a77a5b765989776d8307f9cc80c7bfaa9a0bc6e5190f0a79f459d4fd3c57",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 10
+    },
+    {
+      "path": "app/Services/MailSignatureService.php",
+      "sha256": "e9bbce3d252626b6caf4825b0b766d4685a9486d5946e1c85509937962501cc4",
+      "server_before_sha256": "824c8551e4f54e71f003e9bedf6747fabaa2daea642ebfe5dfe16a100a57309f",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/MailTransportFactory.php",
+      "sha256": "f9f2227e9cdf953dd3409ea2809d9978fb1aaa01310b887646aefd01894a61e2",
+      "server_before_sha256": "66beb6c834d3d8f823a80c542cb52d6f3b9d4a9191536561c5a80ccee9dc9f36",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/OfferMailSendService.php",
+      "sha256": "b57976adab4365a23233f1243c824a6bc30deb994874e584567b23dffa1b46a6",
+      "server_before_sha256": "839b36f58e1dba803da874eb0f9a9cc5a48c2021a66e3af798ae945af96e2713",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/OfferMailTemplateService.php",
+      "sha256": "2386d3c8cd9df332c3e486922f835a9b36209c0636c5d489d389061286b1b973",
+      "server_before_sha256": "97aa5ac55ed2e28dcb2ab917e1609ac6beca4cff17a40f0b5685e4f7a4ecca94",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/OfferReminderDiagnosticService.php",
+      "sha256": "9c78bf33b6f8aedd5649d0518f6d7123c831c9bf3b3cb7ab6db9215b7e17463b",
+      "server_before_sha256": "1bca242d42682bb3587a6672c8c31970b353482801574740e5dbf5e4d5ca505d",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/OfferReminderProcessor.php",
+      "sha256": "ea69850db9a50833fd58832531f2c7675d7b0314150af2891d2c86459249a121",
+      "server_before_sha256": "d5c411f99ae4c36672a0eb34ed62848a21384baf689fdd35817abf1127c7fc38",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/OfferSettingStore.php",
+      "sha256": "2a6118853a6d73d230417f8fde50ce727b8dbfd8546655c70e997a409d978cf0",
+      "server_before_sha256": "eb447209795e036a8860c6d6c63bd51b40d4f416c317c56eeacccca46c8b28e2",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/OfferStaleDailyPriceService.php",
+      "sha256": "d913707fc6d1beac248a9430eeef56c2a52f6a065fc4e8486eb6e2cd60e60ed8",
+      "server_before_sha256": "e8f329d298fa2b325ecc06d0abd98003ff7cbb326b574e0c01e64740d86d7776",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/SettingsReader.php",
+      "sha256": "826dbc985922aa52f0a6e1b49075042bd5c47cb123875d8ebabb1148cd45f125",
+      "server_before_sha256": "2176b9ecac1f44e5c767c2489f9e51da24cf7d04e16d670f9cc1741d7eba5b27",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/SettingsSnapshot.php",
+      "sha256": "fd6a509c808ae3dfe1d885a30e9722f18e6e94b8a87cd151245480a5917d45f4",
+      "server_before_sha256": "a01659e7679f3f9834b24aa466d467f8be7b8761fc79550259a84fac9b967b74",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/SystemMailTemplateService.php",
+      "sha256": "83ca09781fa9bc7e8968aeda7943d06bc92fb7f17a8ed40be2d9d83e7b81858e",
+      "server_before_sha256": "4c5d6f3336361d90629fcc2032ba2dfc360df34516ea011dd8f8f6b55d5a5928",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/TenantMailTemplateAdministration.php",
+      "sha256": "64531dc15ae52e3324e4885868da2c6a5556968ba232d597850e2c1ece0d9bd3",
+      "server_before_sha256": "64b936691f56b04c7f8970e32caf87fe246ccc03d2de1cb5054090b06eee1368",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/TenantMailTemplateStore.php",
+      "sha256": "4108ca4cf8425fa19ee9ab5445321c6ec640ef072a34b153df4ab8192bb787ae",
+      "server_before_sha256": "aac76fc21488ceeb735c07dc74602d69adf302db00a5991b8c329b714ddff996",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Services/TenderSubmissionMessage.php",
+      "sha256": "80868c268fc2ef9f7a0371f31a29eb717ee15c4d32b3356c714e01b81554c406",
+      "server_before_sha256": "79120ee650864909896ac6c49876e01303be2b5a95812c96bf4143fd25d9a4cf",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Tenancy/TenantM365Connection.php",
+      "sha256": "0281e08a03e816aa9d1246685051632add91b6aed1d2f16a8acc96a638ea2d7b",
+      "server_before_sha256": "ddbff392f5c3b5f945f15d358a7f69ba2ab61294abd510a6fdd6bf9c161e603a",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Tenancy/TenantMailDelivery.php",
+      "sha256": "e3e4e8ba7c29ab7956f2413f15c3251262cb5a9d0d39e2a3439b0b51f31bc025",
+      "server_before_sha256": "1bbbb3f1f443cbc63c7228b35b870ba0d0b5c84925b8d180d6f333e9ef530fd8",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "app/Tenancy/TenantOperationSettings.php",
+      "sha256": "e9fa1992c8adf6ca05032dac45c228a08a63c0d0c538a77fa6816cddf4a5344d",
+      "server_before_sha256": "ed2244318440d9af807d5f7b30515b3046483dab9c0d2d0f03f758d8f48cf742",
+      "upload": true,
+      "stage": 20
+    },
+    {
+      "path": "public/assets/admin/tenant-mail-templates.js",
+      "sha256": "c58b6169727fab77d7a316ad1caf490df61829d22741e974fdccd04a804d99b0",
+      "server_before_sha256": "49efbb69e003bb7eeb1772bbf73e6c05864de289cec6ccbeb0940330218bef87",
+      "upload": true,
+      "stage": 30
+    },
+    {
+      "path": "app/Views/OfferReminderRenderer.php",
+      "sha256": "6edebc973b1eadd85a18fcaa5ff3d648a9d726e14ced5543ce2a6c81ab4b974e",
+      "server_before_sha256": "c270de2fe85c066547a8ddd3018fe61397c8405fc022ea8b1c23b2eb6bdbed31",
+      "upload": true,
+      "stage": 40
+    },
+    {
+      "path": "app/Views/SystemMailRenderer.php",
+      "sha256": "0766da40ab7134754a14a2479874ba06249fdc9042d3b0fa6e410988139df403",
+      "server_before_sha256": "8e921590660611172e74be3ba3e02e96b1749b7c95455fb99ed6f3e15960b55d",
+      "upload": true,
+      "stage": 40
+    },
+    {
+      "path": "app/Views/settings/mail-context.php",
+      "sha256": "ea2d56e64180cc2a9d634e9cddeb9c3b3b4984c6f20101fa985aed3e8e39f8fc",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 40
+    },
+    {
+      "path": "app/Views/settings/mail-templates.php",
+      "sha256": "4f891b374fd0b79055e4228e9bea3068e94f0ca05fd8e714136b514e79e3ae41",
+      "server_before_sha256": "ed16142d19caea06390e8e02c30a20ad7d7b98f852ca5ce4aec4f4682bd95def",
+      "upload": true,
+      "stage": 40
+    },
+    {
+      "path": "app/Views/settings/mail.php",
+      "sha256": "6860fb3cd219b171331b707e8e398008cc89951026701f83d525d45e919b9f74",
+      "server_before_sha256": "525e6f58ea5277aa783460e6009eda2c4121786e932346f024c0e6ed96045a68",
+      "upload": true,
+      "stage": 40,
+      "followup": "mailtester-adressen-upload.json"
+    },
+    {
+      "path": "app/Http/Controller/MailSettingsController.php",
+      "sha256": "7735f14e2e3178c23ef02a22781030b68e07e51e771a5a765d9c4a7ae8769098",
+      "server_before_sha256": "e4c068633363fed8b325b2df6a04ed20c46aaa174cd4f34b947b714f40545b8e",
+      "upload": true,
+      "stage": 50
+    },
+    {
+      "path": "app/Http/Controller/TenantM365ConnectionController.php",
+      "sha256": "7d8e70b0a0a332109737a70d6682b4dfc177edd06f893f24865d021c89f4660c",
+      "server_before_sha256": "d605ae7ab4a7fcef56fabab62b25f47487c3ae640fe50cef02344a072948918d",
+      "upload": true,
+      "stage": 50
+    },
+    {
+      "path": "app/Http/Controller/TenantMailSettingsController.php",
+      "sha256": "3df33eb75edf0a7823888846aa5e1fe116837f0af51ff267ec447b6b220ed3ae",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 50
+    },
+    {
+      "path": "app/Http/Controller/TenantOperationSettingsController.php",
+      "sha256": "8f508b75bf688d51ccdfa0ea894e668861ff725640a9ef75eabbc401f863cf01",
+      "server_before_sha256": "e8ed8fdeed3979c87684dbc117711bacb9ca5ddde946d4d1a33f44b9f7190986",
+      "upload": true,
+      "stage": 50
+    },
+    {
+      "path": "tools/activate-tenant-mail-settings.php",
+      "sha256": "8026481e03965d76c36eaf1282bd9ca1470664772cde70f03011a34fd83c6f4a",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 60
+    },
+    {
+      "path": "tools/activate-tenant-mail-templates.php",
+      "sha256": "c0fe18f2654ebdb45d4e8970a04f10b234f32d04c4de58e83132f7da9c66a86c",
+      "upload": true,
+      "stage": 60,
+      "note": "Unveränderte Voraussetzung; zur vollständigen Aktivierungsübergabe enthalten."
+    },
+    {
+      "path": "_database/migrations/373_tenant_mail_templates.sql",
+      "sha256": "b6d9f93c085be189b1f6a44f2cbbda4fb545ebcc9c21f3a0ee7ac49f7a0b7e19",
+      "upload": true,
+      "stage": 70,
+      "note": "Unveränderte Voraussetzung; zur vollständigen Aktivierungsübergabe enthalten."
+    },
+    {
+      "path": "_database/migrations/380_tenant_mail_configuration.sql",
+      "sha256": "71f3a9f4762a59196f2cd672964c0f25b2775936e2d4c5b61a92bd78f1f5edaa",
+      "server_before_sha256": null,
+      "upload": true,
+      "stage": 70
+    }
+  ],
+  "tests_and_local_tools": [
+    {
+      "path": "tests/offer_reminder_processor_service_test.php",
+      "sha256": "9b70c3df155b19a42540200f80e1059d6c3ebc5069dcc0a4fd53acedebdb87c7",
+      "upload": false
+    },
+    {
+      "path": "tests/tenant_mail_configuration_mariadb_test.php",
+      "sha256": "29127eada33094038a16e5c2dcc069aea72678904ce8b184096a9bc7fe9e759e",
+      "upload": false
+    },
+    {
+      "path": "tests/mail_settings_smtp_hidden_test.php",
+      "sha256": "9ea99719f5596d748ff153ce73dc1ef4a223817eafee12422197761f49addb16",
+      "upload": false
+    },
+    {
+      "path": "tests/tenant_mail_settings_controller_test.php",
+      "sha256": "57969546e62a9f15766bae54da55918b7a67ce2473817c4bd1751968f3788552",
+      "upload": false
+    },
+    {
+      "path": "tests/support/tenant_mail_templates_page.php",
+      "sha256": "e2aaed913cd71275a89a85722bc2d84aabeaa8d0aef78a270295071d4546e314",
+      "upload": false
+    },
+    {
+      "path": "tests/support/tenant_mail_settings_page.php",
+      "sha256": "ca0b893d7527959c006b277a8bd061622d590db93783165be213ddcfda16b5a2",
+      "upload": false
+    },
+    {
+      "path": "tests/support/tenant_mail_settings_router.php",
+      "sha256": "55eebda3830ef7b5d981e1a7306a3304c374eb8e119047bd7a975886d47bbedd",
+      "upload": false
+    },
+    {
+      "path": "tools/local-test/mail-settings-mariadb.sh",
+      "sha256": "2da81467ec9d04b45937f1f572aece133da07b2b9f2e0017c845f13651306dab",
+      "upload": false
+    }
+  ],
+  "preserved_parallel_changes": {
+    "app/Services/OfferTextVariableService.php": "aa0671152e64018c21f629644b5f94f5781e1bbd56069f264bdf75223e66d264",
+    "app/Services/MailEditorService.php": "dafc96dc0b5b75cf9d190915bad2901fd681bb350b8babb3f1e7c69827c00fce",
+    "app/Services/EditorVariableCatalogService.php": "454c7145594a297dd81020fb6d4035d6892e75b492b7f34b30e4976a9eb0aed2",
+    "app/Services/OfferMailTemplateDataService.php": "f8f82c1d47cf53302d3de150f489b1131ffda9d6e2d11871afee22d192968dc9",
+    "app/Tenancy/TenantOfferPdfParties.php": "7444663d1befe3c3070f83936eec4b653c9055d176f2129e54ce5f8d5e564644",
+    "app/Tenancy/TenantOfferPdfRichText.php": "28ba91cc388b2bca72af95d52c8d304039cd211af7581af976e32e32dd9b474a",
+    "app/Tenancy/TenantOfferPdfText.php": "80f11e4917072050f979a93e2652e15270e62873cdeae9eaa1aed2e3ac176ecb"
+  },
+  "existing_template_controller_sha256": "ea79ee9c6d319f7bf05b84f498255d2d766c258d0ced3e8abb1a258065e105f2",
+  "existing_prerequisites": [
+    "Mandanten-/Mailprofil-/M365-Verbindungstabellen und TENANT_MAIL_KEY",
+    "Vorhandene Vorlagenverwaltung, gemeinsame Formular-/Editorassets und wc-design-system.css",
+    "Bestehende Migration 375 für globale Fußzeilen, soweit diese Funktion verwendet wird"
+  ],
+  "rollback": "Vor Aktivierung scoped Code-Diff zurücknehmen, additive Tabellen belassen. Nach Aktivierung aktuelle Mandantendaten/Tokens erhalten, vorzugsweise Roll-forward; kein pauschales Zurückstellen auf veraltete globale Daten und kein Datenbank-Restore."
+}

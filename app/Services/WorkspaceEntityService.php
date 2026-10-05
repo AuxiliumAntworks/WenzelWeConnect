@@ -32,6 +32,7 @@ final class WorkspaceEntityService
             'customer'=>['customers c','c','c.name',"''",'c.city',['c.name','c.main_customer_number','c.email','c.phone','c.city']],
         };
         if ($type === 'lead') $where[] = 'l.deleted_at IS NULL';
+        if ($type === 'tender') $where[] = \App\Tenancy\TenantTenderTrash::activeSql($this->pdo, 'td');
         if ($type === 'offer') $where[] = 'o.hidden_at IS NULL';
         if ($type === 'contact') $where[] = "COALESCE(cc.status,'active')<>'archived'";
         if ($this->tenant !== null) {

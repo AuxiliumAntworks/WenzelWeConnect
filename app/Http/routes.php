@@ -376,10 +376,10 @@ $router->post('/system/offers/contacts', [ContactSettingsController::class, 'ind
 $router->get('/system/offers/freight', [OfferSettingsController::class, 'freight'], 'offers.edit');
 $router->post('/system/offers/freight', [OfferSettingsController::class, 'freight'], 'offers.edit');
 $router->get('/system/offers/freight-template', [OfferSettingsController::class, 'freightTemplate'], 'offers.edit');
-$router->get('/system/settings/offer-numbering', [OfferSettingsController::class, 'numbering'], 'offers.templates');
-$router->post('/system/settings/offer-numbering', [OfferSettingsController::class, 'numbering'], 'offers.templates');
-$router->get('/system/offers/settings', [OfferSettingsController::class, 'numbering'], 'offers.templates');
-$router->post('/system/offers/settings', [OfferSettingsController::class, 'numbering'], 'offers.templates');
+$router->get('/system/settings/offer-numbering', [\App\Http\Controller\OfferNumberingController::class, 'index'], 'offers.templates');
+$router->post('/system/settings/offer-numbering', [\App\Http\Controller\OfferNumberingController::class, 'index'], 'offers.templates');
+$router->get('/system/offers/settings', [\App\Http\Controller\OfferNumberingController::class, 'index'], 'offers.templates');
+$router->post('/system/offers/settings', [\App\Http\Controller\OfferNumberingController::class, 'index'], 'offers.templates');
 $router->get('/system/settings/block-groups', [OfferSettingsController::class, 'blockGroups'], 'offers.blocks');
 $router->post('/system/settings/block-groups', [OfferSettingsController::class, 'blockGroups'], 'offers.blocks');
 $router->get('/system/offers/block-groups', [OfferSettingsController::class, 'blockGroups'], 'offers.blocks');
@@ -418,6 +418,7 @@ $router->get('/system/settings/price-adjustments', [OfferSettingsController::cla
 $router->post('/system/settings/price-adjustments', [OfferSettingsController::class, 'priceAdjustments'], 'offers.price_adjustments');
 $router->get('/system/offers/price-adjustments', [OfferSettingsController::class, 'priceAdjustments'], 'offers.price_adjustments');
 $router->post('/system/offers/price-adjustments', [OfferSettingsController::class, 'priceAdjustments'], 'offers.price_adjustments');
+$router->get('/system/settings/design-media', [\App\Http\Controller\TenantDesignParameterController::class, 'media'], Router::LOGIN);
 $router->get('/system/settings/design-patterns', [DesignPatternController::class, 'show'], Router::LOGIN);
 $router->get('/system/settings/design', [DesignSettingsController::class, 'index'], 'settings.design');
 $router->post('/system/settings/design', [DesignSettingsController::class, 'index'], 'settings.design');
@@ -868,6 +869,9 @@ foreach ($tenderGetRoutes as $routePath => $method) {
     $router->get($routePath, [$tenantTender?\App\Http\Controller\TenantTenderController::class:TenderController::class, $method], $tenderGetAccess[$routePath], $tenantTender);
 }
 
+$router->get('/system/tenders/trash', [\App\Http\Controller\TenantTenderDeleteController::class, 'index'], Router::LOGIN, true);
+$router->post('/system/tenders/restore', [\App\Http\Controller\TenantTenderDeleteController::class, 'restore'], Router::LOGIN, true);
+
 $tenderPostRoutes = [
     '/system/tenders/create' => 'create',
     '/system/tenders/edit' => 'edit',
@@ -913,6 +917,7 @@ $tenderPostAccess = [
     '/system/settings/tender-statuses'=>['tenders.view','tenders.edit','offers.templates'],
 ];
 foreach ($tenderPostRoutes as $routePath => $method) {
+    if($method==='delete'){$router->post($routePath,[\App\Http\Controller\TenantTenderDeleteController::class,'delete'],Router::LOGIN,true);continue;}
     if($method==='credentials'){$router->post($routePath,[\App\Http\Controller\TenantTenderPortalController::class,'tenderCredentials'],$tenderPostAccess[$routePath],true);continue;}
     if(in_array($method,['reminderSave','reminderDelete'],true)){$router->post($routePath,[\App\Http\Controller\TenantTenderReminderController::class,$method==='reminderSave'?'save':'delete'],$tenderPostAccess[$routePath],true);continue;}
     if (!array_key_exists($routePath, $tenderPostAccess)) { throw new RuntimeException('Tender-POST-Route ohne Access-Deklaration: '.$routePath); }

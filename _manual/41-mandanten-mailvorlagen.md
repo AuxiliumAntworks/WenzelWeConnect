@@ -116,3 +116,10 @@ Browser lokal bei 1440 × 900 und 390 × 844: alle sechs Reiter nach echtem synt
 ## Ergänzung 02.10.2026 – globale Fußzeilen
 
 Der gemeinsame Katalog ergänzt bei jeder zentralen Mailvorlage die Auswahl „Bisherige Fußzeile“, „Keine Fußzeile“ oder eines benannten Eintrags. Editor.js und gemeinsame Unternehmensvariablen wurden ausdrücklich bestätigt. Der Katalog bleibt mandantenübergreifend; die Auswahl folgt der vorhandenen Vorlagenvererbung. Migration 375 erforderlich. Bedienung, Uploadumfang und offene Produktivabnahme: [Globale Mailfußzeilen](globale-mailfusszeilen.md), `mailfusszeilen-upload.json`.
+
+
+## Ergänzung 05.10.2026 – gemeinsame Übergabe mit Maileinstellungen
+
+Mandantenreiter, Editor.js und vererbbare Grundwerte mit eigenen Mandantenwerten sind ausdrücklich bestätigt. Formular-Empfänger werden ausschließlich je Mandant gepflegt; gemeinsame Grundwerte enthalten keine Empfänger. Die bisherigen allgemeinen Absender-/Antwortfeldrechte bleiben im jeweiligen aktiven Mandanten erhalten. Die Mandantenumstellung beider Seiten ist jetzt lokal geprüft und im normalen Projektordner bereitgestellt; frühere offene Bedienfreigaben dieses Umfangs sind erledigt.
+
+Aktuelle Übergabe: `mandanten-maileinstellungen-upload.json` (36 Serverdateien), Vorgehen und Rückweg: [Maileinstellungen und Mailvorlagen](42-mandanten-maileinstellungen.md). Dieses Manifest hat für seine aufgelisteten Dateien Vorrang vor älteren Mail-Uploadlisten; keine älteren Dateistände darüberkopieren. Vorhandene separate Vorlagen-/Variablen-/Fußzeilenpakete bleiben in ihrem übrigen Umfang erhalten. Upload, Migrationen/Profilabgleich, beide expliziten Aktivierungen und Zielsystemabnahme sind noch offen. Keine produktiven Einstellungen geändert und keine Nachricht versendet.

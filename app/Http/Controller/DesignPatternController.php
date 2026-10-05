@@ -13,6 +13,7 @@ final class DesignPatternController extends AbstractController
 {
     public function show(): string
     {
+        if (\App\Tenancy\TenantDesignParameters::enabled() && !\App\Tenancy\TenantDesignParameterContext::active()) return (new TenantDesignParameterController())->page('design-patterns');
         Auth::requireLogin();
         if (Env::get('TENANT_PERMISSION_UI') === '1' && Env::get('TENANT_DESIGN_UI') === '1') {
             header('Cache-Control: no-store');

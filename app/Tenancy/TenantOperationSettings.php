@@ -78,7 +78,8 @@ final class TenantOperationSettings
     }
     public function save(int $actor,int $tenant,string $area,string $version,array $draft):void
     {
-        $this->pdo->beginTransaction();
+        $ownsTransaction=!$this->pdo->inTransaction();
+        if($ownsTransaction)$this->pdo->beginTransaction();
         try {
             $ids=array_unique([$tenant,$draft['source']['tenant']??$tenant]);sort($ids);
             foreach($ids as $id){$s=$this->pdo->prepare('SELECT id FROM app_tenants WHERE id=? FOR UPDATE');$s->execute([$id]);$s->fetchColumn();}
@@ -96,7 +97,7 @@ final class TenantOperationSettings
                 $oauthSecret=$draft['oauth_secret']??null;$clearOauthSecret=(bool)($draft['clear_oauth_secret']??false);$clearOauthConnection=(bool)($draft['clear_oauth_connection']??false);
                 if($oauthSecret!==null)TenantMailOAuthSecret::decrypt($tenant,'client_secret',$oauthSecret);
                 $oauthChanged=$oauthSecret!==null||($clearOauthSecret&&$panel['m365']['has_client_secret'])||($clearOauthConnection&&$panel['m365']['connected']);
-                if($before===$after&&$secret===null&&!($clear&&$panel['hasPassword'])&&!$oauthChanged){$this->pdo->commit();return;}
+                if($before===$after&&$secret===null&&!($clear&&$panel['hasPassword'])&&!$oauthChanged){if($ownsTransaction)$this->pdo->commit();return;}
                 $s=$this->pdo->prepare('UPDATE tenant_mail_settings SET values_json=?,smtp_password_encrypted=CASE WHEN ?=1 THEN NULL WHEN ? IS NOT NULL THEN ? ELSE smtp_password_encrypted END,revision=revision+1 WHERE tenant_id=?');
                 $s->execute([json_encode($after,JSON_THROW_ON_ERROR),$clear?1:0,$secret,$secret,$tenant]);
                 $this->pdo->prepare('INSERT IGNORE INTO tenant_mail_m365_connections(tenant_id) VALUES(?)')->execute([$tenant]);
@@ -109,10 +110,10 @@ final class TenantOperationSettings
             } else {
                 $after=$this->proposeNumbers($actor,$tenant,$after)['values'];
                 foreach($before as &$row)unset($row['next_value']);unset($row);
-                if($before===$after){$this->pdo->commit();return;}
+                if($before===$after){if($ownsTransaction)$this->pdo->commit();return;}
                 foreach($after as $kind=>$row){$s=$this->pdo->prepare('UPDATE tenant_number_ranges SET prefix=?,format=?,revision=revision+1 WHERE tenant_id=? AND kind=?');$s->execute([$row['prefix'],$row['format'],$tenant,$kind]);}
             }
-            $s=$this->pdo->prepare('INSERT INTO tenant_operation_audit(tenant_id,area,actor_id,before_values,after_values,reason) VALUES(?,?,?,?,?,?)');$s->execute([$tenant,$area,$actor,json_encode($before,JSON_THROW_ON_ERROR),json_encode($after,JSON_THROW_ON_ERROR),$draft['reason']]);$this->pdo->commit();
-        }catch(Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();if($e instanceof PDOException&&($e->errorInfo[1]??null)===1062)throw new InvalidArgumentException('Dieses Präfix ist für den Nummernkreis bereits bei einem anderen Mandanten vergeben.');throw $e;}
+            $s=$this->pdo->prepare('INSERT INTO tenant_operation_audit(tenant_id,area,actor_id,before_values,after_values,reason) VALUES(?,?,?,?,?,?)');$s->execute([$tenant,$area,$actor,json_encode($before,JSON_THROW_ON_ERROR),json_encode($after,JSON_THROW_ON_ERROR),$draft['reason']]);if($ownsTransaction)$this->pdo->commit();
+        }catch(Throwable $e){if($ownsTransaction&&$this->pdo->inTransaction())$this->pdo->rollBack();if($e instanceof PDOException&&($e->errorInfo[1]??null)===1062)throw new InvalidArgumentException('Dieses Präfix ist für den Nummernkreis bereits bei einem anderen Mandanten vergeben.');throw $e;}
     }
 }

@@ -12,12 +12,14 @@ final class MailSettingsController extends AbstractController
 {
     public function runSalesReminders(): never
     {
+        if (\App\Services\TenantMailConfiguration::active(Database::pdo())) (new TenantMailSettingsController())->runSalesReminders();
         $result=\App\Services\OfferReminderProcessor::process(\App\Core\Database::pdo(), 50, server: $_SERVER);
         $this->redirect('/system/settings/mail?saved=1&customer_reminders_checked='.(int)$result['customer']['checked'].'&customer_reminders_sent='.(int)$result['customer']['sent'].'&customer_reminders_failed='.(int)$result['customer']['failed'].'&sales_reminders_checked='.(int)$result['sales']['checked'].'&sales_reminders_sent='.(int)$result['sales']['sent'].'&sales_reminders_failed='.(int)$result['sales']['failed']);
     }
 
     public function oauthStart(): never
     {
+        if (\App\Services\TenantMailConfiguration::active(Database::pdo())) (new TenantMailSettingsController())->oauthStart();
         $this->requireOAuthAdministration();
         $clientId = trim((string) \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_m365_client_id', ''));
         $clientSecret = \App\Services\M365SystemConnectionService::clientSecret(Database::pdo());
@@ -40,6 +42,7 @@ final class MailSettingsController extends AbstractController
 
     public function oauthCallback(): never
     {
+        if (\App\Services\TenantMailConfiguration::active(Database::pdo())) $this->redirect('/system/settings/mail?oauth_error='.urlencode('Die Mailverwaltung wurde inzwischen umgestellt. Bitte die Verbindung beim gewünschten Mandanten erneut starten.'));
         $this->requireOAuthAdministration();
         try {
             $state = (string) ($_GET['state'] ?? '');
@@ -76,6 +79,7 @@ final class MailSettingsController extends AbstractController
 
     public function oauthDisconnect(): never
     {
+        if (\App\Services\TenantMailConfiguration::active(Database::pdo())) (new TenantMailSettingsController())->oauthDisconnect();
         $this->requireOAuthAdministration();
         foreach (['offer_mail_m365_access_token', 'offer_mail_m365_refresh_token', 'offer_mail_m365_token_expires_at', 'offer_mail_m365_connected_email'] as $key) {
             \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), $key, '', 'text', $key, 'Zurückgesetzt.');
@@ -94,6 +98,7 @@ final class MailSettingsController extends AbstractController
 
     public function index(): void
     {
+        if (\App\Services\TenantMailConfiguration::active(Database::pdo())) { echo (new TenantMailSettingsController())->index(); return; }
             require_login(); Auth::requirePermission('settings.mail'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 csrf_check();
@@ -101,6 +106,12 @@ final class MailSettingsController extends AbstractController
                     page_start('Maileinstellungen nicht bereit', 'Die Datenbankstruktur für Maileinstellungen fehlt.');
                     echo '<div class="uk-alert-danger" uk-alert><strong>Maileinstellungen können nicht gespeichert werden.</strong><br>Bitte zuerst die Migration <code>050_kal014_017_mail_settings_templates.sql</code> ausführen.</div>';
                     page_end(); exit;
+                }
+                $legacyMailTransaction=false;
+                if(\App\Core\DatabaseSchema::tableExists($pdo,'tenant_mail_configuration_binding')){
+                    $pdo->beginTransaction();$legacyMailTransaction=true;
+                    $active=$pdo->query('SELECT is_active FROM tenant_mail_configuration_binding WHERE id=1 FOR UPDATE')->fetchColumn();
+                    if($active){$pdo->rollBack();echo (new TenantMailSettingsController())->index();return;}
                 }
                 $mailSettingsAction = (string)($_POST['mail_settings_action'] ?? $_POST['action'] ?? 'save_mail_settings');
                 if ($mailSettingsAction === 'test_smtp_connection' || \App\Services\MailCredentialChangeService::changed($pdo, $_POST)) {
@@ -176,6 +187,7 @@ final class MailSettingsController extends AbstractController
                 }
                 $save('tender_final_documents_link_valid_days', (string)max(1, min(365, (int)($_POST['tender_final_documents_link_valid_days'] ?? 14))), 'number', 'Ausschreibung Ergebnisdokumente Linkgültigkeit', 'Gültigkeitsdauer der signierten Downloadlinks für Ergebnisdokumente in Tagen.');
                 Audit::log('offer.mail_settings.updated', current_user_id(), 'offer_settings', 'mail');
+                if($legacyMailTransaction)$pdo->commit();
                 if ($mailSettingsAction === 'test_smtp_connection') {
                     try {
                         if (\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_transport', 'php_mail') !== 'smtp') {

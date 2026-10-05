@@ -25,6 +25,17 @@ $pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=88');$pdo->exec('
 $pdo->exec('UPDATE users SET wenzel_contact_id=20 WHERE id=1');
 $page=$pageRead();
 repairAssert($page['canApprove'] && $page['canReject'] && $page['currentApproval']['id']===1, 'Assigned actor lacks controls');
+// Existing email identities must drive the very same controls as an explicit link.
+$identityUser=$pdo->query('SELECT email,username,wenzel_contact_id FROM users WHERE id=1')->fetch();
+$pdo->exec("UPDATE users SET wenzel_contact_id=NULL,email='  ZORA@EXAMPLE.INVALID  ',username=NULL WHERE id=1");
+repairAssert($pageRead()['canApprove'] && $pageRead()['currentApproval']['id']===1,'Email identity missing from page');
+$pdo->exec("UPDATE users SET email='not-an-email',username=' Zora@Example.Invalid ' WHERE id=1");
+repairAssert($pageRead()['canReject'],'Email-shaped username missing from page');
+$pdo->exec("UPDATE users SET username='zora+alias@example.invalid' WHERE id=1");
+repairAssert(!$pageRead()['currentUserCanDecide'],'Unrecorded email alias received controls');
+$pdo->exec("UPDATE users SET username='anna@example.invalid' WHERE id=1");
+repairAssert(!$pageRead()['currentUserCanDecide'],'Already-decided contact received controls');
+$pdo->prepare('UPDATE users SET email=?,username=?,wenzel_contact_id=? WHERE id=1')->execute(array_values($identityUser));
 $requests=[];
 foreach($page['approvalForms'] as $action=>$signed) {
     $context=App\Tenancy\PermissionFormContext::verify($signed['context'],$signed['signature'],'test-secret',1);

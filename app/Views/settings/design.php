@@ -90,6 +90,7 @@ $customerDocumentMarginFallbacks = [
 $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '.', $customerDocumentMarginFallbacks['top']));
 
 \page_start('Design & PDF', 'Globale Gestaltung, Markenmedien und PDF-Ausgabe zentral verwalten.');
+require __DIR__.'/../tenancy/design-parameter-toolbar.php';
 ?>
 <link rel="stylesheet" href="/assets/admin/design-settings.css?v=3">
 <link rel="stylesheet" href="/assets/admin/customer-document-design-settings.css?v=1">
@@ -107,7 +108,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
     <?php endif; ?>
 
     <form method="post" action="/system/settings/design/" enctype="multipart/form-data" class="wc-stack wc-stack--vertical" novalidate>
-        <?= \csrf_field() ?>
+        <?= \csrf_field() ?><?php require __DIR__.'/../tenancy/design-parameter-form.php'; ?>
         <input type="hidden" name="MAX_FILE_SIZE" value="20971520">
 
         <div class="wc-actionbar wc-design-settings__actionbar">
@@ -236,6 +237,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                 </div>
 
                 <hr>
+                <?php if (\App\Tenancy\TenantDesignParameterContext::active()): ?><input type="hidden" name="design_security_present" value="1"><p class="wc-field__help">Suchmaschinenfreigabe und PDF-Schutzkennwort bleiben systemweite Sicherheitseinstellungen; sie werden nicht kopiert oder vererbt.</p><?php endif; ?>
                 <?= Ui::checkbox('seo_noindex_nofollow', 'Suchmaschinen ausschließen', $designValue('seo_noindex_nofollow', '1') === '1', '1', 'Setzt noindex, nofollow, X-Robots-Tag und robots.txt. Für das interne System empfohlen.') ?>
             </div>
         </details>
@@ -265,7 +267,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                         ['cooperation_letterhead_pdf', 'Kooperationsvereinbarungen', 'Eigenes KV-Briefpapier'],
                         ['report_letterhead_pdf', 'Berichtsdokumente', 'Eigenes Berichtsbriefpapier'],
                     ] as [$key, $title, $label]): ?>
-                        <div class="wc-design-upload"><div class="wc-design-upload__preview"><span uk-icon="file-pdf; ratio:2"></span><strong><?= e($title) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, 'application/pdf,.pdf') ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?> · maximal 20 MB</small><?php if ($assetPath($key) !== ''): ?><?= Ui::button('PDF öffnen', '/system/asset?key='.$key, 'ghost', 'file-pdf', ['target' => '_blank']) ?><?php endif; ?></div>
+                        <div class="wc-design-upload"><div class="wc-design-upload__preview"><span uk-icon="file-pdf; ratio:2"></span><strong><?= e($title) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, 'application/pdf,.pdf') ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?> · maximal 20 MB</small><?php if ($assetPath($key) !== ''): ?><?= Ui::button('PDF öffnen', (\App\Tenancy\TenantDesignParameterContext::active()?\App\Tenancy\TenantDesignParameterContext::assetUrl($key):'/system/asset?key='.$key), 'ghost', 'file-pdf', ['target' => '_blank']) ?><?php endif; ?></div>
                     <?php endforeach; ?>
                 </div>
                 <div class="wc-design-checks"><?= Ui::checkbox('report_pdf_use_letterhead', 'Berichtsbriefpapier als Hintergrund verwenden', $offerValue('report_pdf_use_letterhead', '1') === '1') ?></div>
@@ -416,7 +418,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                             <label class="wc-design-field wc-design-field--wide"><span>Ort vor dem Datum</span><input class="wc-input" name="customer_document_place" value="<?= e($offerValue('customer_document_place', 'Werndorf')) ?>"></label>
                             <label class="wc-design-field wc-design-field--wide">
                                 <span>Zeilen des Datenblocks</span>
-                                <textarea class="wc-textarea" name="customer_document_meta_rows" rows="5" data-editorjs="off"><?= e($offerValue('customer_document_meta_rows', "Kundennummer|{customer.number}\nDokumentnummer|{document.number}")) ?></textarea>
+                                <textarea class="wc-textarea" name="customer_document_meta_rows" rows="5" data-editorjs="<?= \App\Tenancy\TenantDesignParameterContext::active()?'on':'off' ?>" <?php if (\App\Tenancy\TenantDesignParameterContext::active()): ?>data-editor-preserve-lines data-editor-variables="<?= e(json_encode(\App\Tenancy\TenantDesignParameterText::variables('customer_document_meta_rows'),JSON_THROW_ON_ERROR)) ?>"<?php endif; ?>><?= e($offerValue('customer_document_meta_rows', "Kundennummer|{customer.number}\nDokumentnummer|{document.number}")) ?></textarea>
                                 <small>Eine Zeile je Angabe im Format <code>Bezeichnung|Variable</code>. Verfügbar sind unter anderem <code>{customer.name}</code>, <code>{customer.number}</code>, <code>{customer.contact}</code> (Ansprechpartner des Kunden), <code>{contact.name}</code>, <code>{document.number}</code>, <code>{document.title}</code>, <code>{document.subject}</code>, <code>{document.date}</code> und <code>{user.name}</code>.</small>
                             </label>
                         </div>
@@ -465,7 +467,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                         ['pdf_destination_pickup_icon_file', 'pdf_destination_pickup_icon_asset', 'Icon Abholung / ausgehend', 'pickup'],
                         ['pdf_destination_delivery_icon_file', 'pdf_destination_delivery_icon_asset', 'Icon Lieferung / eintreffend', 'delivery'],
                     ] as [$fileKey, $assetKey, $label, $fallbackType]): ?>
-                        <div class="wc-design-upload wc-destination-icon-setting"><div class="wc-destination-icon-preview" id="preview-<?= e($fallbackType) ?>"><?php if ($assetPath($assetKey) !== ''): ?><img src="/system/asset?key=<?= e($assetKey) ?>&amp;fallback=&amp;v=<?= rawurlencode((string)($assets[$assetKey]['updated_at'] ?? '')) ?>" alt="<?= e($label) ?>"><?php else: ?><span><?= e(\App\Views\OfferDestinationRenderer::iconFallbackGlyph($fallbackType)) ?></span><?php endif; ?></div><label><?= e($label) ?></label><?= Ui::filePicker($fileKey, 'design-'.$fileKey, false, '.svg,.png,.jpg,.jpeg,.webp', ['data-preview-target' => 'preview-'.$fallbackType]) ?><small>Aktuell: <?= e($assetPath($assetKey, 'Fallback-Symbol aktiv')) ?> · maximal 1 MB</small></div>
+                        <div class="wc-design-upload wc-destination-icon-setting"><div class="wc-destination-icon-preview" id="preview-<?= e($fallbackType) ?>"><?php if ($assetPath($assetKey) !== ''): ?><img src="<?= e(\App\Tenancy\TenantDesignParameterContext::active()?\App\Tenancy\TenantDesignParameterContext::assetUrl($assetKey):'/system/asset?key='.$assetKey.'&fallback=&v='.rawurlencode((string)($assets[$assetKey]['updated_at']??''))) ?>" alt="<?= e($label) ?>"><?php else: ?><span><?= e(\App\Views\OfferDestinationRenderer::iconFallbackGlyph($fallbackType)) ?></span><?php endif; ?></div><label><?= e($label) ?></label><?= Ui::filePicker($fileKey, 'design-'.$fileKey, false, '.svg,.png,.jpg,.jpeg,.webp', ['data-preview-target' => 'preview-'.$fallbackType]) ?><small>Aktuell: <?= e($assetPath($assetKey, 'Fallback-Symbol aktiv')) ?> · maximal 1 MB</small></div>
                     <?php endforeach; ?>
                 </div>
                 <hr>

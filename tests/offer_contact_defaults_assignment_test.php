@@ -8,6 +8,8 @@ use App\Services\OfferContactSchemaService as Schema;
 use App\Views\OfferContactRenderer as Renderer;
 
 $pdo = $contactPdo;
+// Shared SysadminAccess now checks live account activity in the rendering path.
+$pdo->query("ALTER TABLE users ADD status VARCHAR(20) NOT NULL DEFAULT 'active'");
 orderingAssertSame(['processor'=>8,'sales'=>2],Defaults::customerContactIds($pdo,10),'Customer defaults changed.');
 orderingAssertSame(['processor'=>0,'sales'=>0],Defaults::customerContactIds($pdo,11),'Invalid customer defaults accepted.');
 orderingAssertSame(8,Defaults::forRole($pdo,['customer_id'=>10],'processor')['id'],'Customer processor lost precedence.');

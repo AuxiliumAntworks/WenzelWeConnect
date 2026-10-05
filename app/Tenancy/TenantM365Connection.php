@@ -59,6 +59,7 @@ final class TenantM365Connection
         if($email===''||strcasecmp($email,$v['from_email'])!==0)throw new RuntimeException('Das verbundene Microsoft-Konto muss der eingestellten Absenderadresse entsprechen.');
         $scopes=trim((string)($token['scope']??self::scope()));if(!M365ScopeService::has($scopes,'Mail.Send'))throw new RuntimeException('Microsoft hat Mail.Send nicht freigegeben.');
         $this->pdo->beginTransaction();try{
+            (new TenantOperationSettings($this->pdo))->authorize($actor,$tenant,'mail',true,true);
             $s=$this->pdo->prepare('SELECT revision FROM tenant_mail_settings WHERE tenant_id=? FOR UPDATE');$s->execute([$tenant]);if(!hash_equals($expectedVersion,(string)$s->fetchColumn()))throw new RuntimeException('Die Maileinstellungen wurden während der Microsoft-Anmeldung geändert. Bitte Verbindung erneut starten.');
             $s=$this->pdo->prepare('UPDATE tenant_mail_m365_connections SET access_token_encrypted=?,refresh_token_encrypted=?,token_expires_at=?,connected_email=?,granted_scopes=?,revision=revision+1,connected_at=NOW(6),updated_at=NOW(6) WHERE tenant_id=?');
             $s->execute([TenantMailOAuthSecret::encrypt($tenant,'access_token',$access),TenantMailOAuthSecret::encrypt($tenant,'refresh_token',$refresh),time()+max(60,(int)($token['expires_in']??3600))-120,$email,$scopes,$tenant]);
@@ -94,6 +95,7 @@ final class TenantM365Connection
     public function disconnect(int $tenant,int $actor,string $expectedVersion): void
     {
         $before=$this->status($tenant);$this->pdo->beginTransaction();try{
+            (new TenantOperationSettings($this->pdo))->authorize($actor,$tenant,'mail',true,true);
             $s=$this->pdo->prepare('SELECT revision FROM tenant_mail_settings WHERE tenant_id=? FOR UPDATE');$s->execute([$tenant]);if(!hash_equals($expectedVersion,(string)$s->fetchColumn()))throw new RuntimeException('Die Maileinstellungen wurden inzwischen geändert. Bitte neu laden.');
             $this->pdo->prepare('UPDATE tenant_mail_m365_connections SET access_token_encrypted=NULL,refresh_token_encrypted=NULL,token_expires_at=NULL,connected_email=NULL,granted_scopes=NULL,revision=revision+1,connected_at=NULL,updated_at=NOW(6) WHERE tenant_id=?')->execute([$tenant]);
             $this->pdo->prepare('UPDATE tenant_mail_settings SET revision=revision+1 WHERE tenant_id=?')->execute([$tenant]);

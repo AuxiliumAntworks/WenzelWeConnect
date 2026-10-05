@@ -31,7 +31,7 @@ foreach(['Vielen Dank','1 Logistik','1.1 Frachtkosten','123,45','Hinweise'] as $
 $renderer=new App\Tenancy\TenantOfferPdfRenderer(sys_get_temp_dir().'/weconnect-document-mpdf');
 $pdf=$renderer->render($sign($stand));documentAssert(str_starts_with($pdf,'%PDF-'),'No PDF output');
 $reader=new Mpdf\Mpdf(['tempDir'=>sys_get_temp_dir().'/weconnect-document-reader']);
-$pages=$reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($pdf));documentAssert($pages===2,'Explicit page break lost or extra pages introduced');
+$pages=$reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($pdf));documentAssert($pages===3,'Legacy separate cover/intro/content page flow changed');
 foreach(['unknown','legacy','maps','tampered','bad_letterhead'] as $case){
  $bad=$stand;
  if($case==='unknown')$bad['content']['offer_block_instances'][3]['content']='{unsupported.signature}';

@@ -132,3 +132,9 @@ Länderauswahlen als Livesuche mit `country-select.js` umsetzen. Fachlich erlaub
 
 - Länder in Adressausgaben ausschreiben, z. B. „Österreich“ statt „AT“; keine zusätzlichen ISO-Kürzel in der Ausgabe. Für PHP-Ausgaben `App\Services\CountryDisplayService::name()` bzw. die darauf aufbauende Kataloganzeige verwenden.
 - Gespeicherte Werte, Formularwerte, Filter und Schnittstellen behalten ISO-Codes. Freie Straßen- und Adresstexte nicht pauschal ersetzen.
+
+## Globale Speicherung von Telefonnummern
+
+- Telefonnummern projektweit immer in internationaler Schreibweise mit führendem `+` und Landesvorwahl speichern. Gewünschtes Format gemäß Nutzervorgabe: `+43 000 00 00 00 000-000`, mit Leerzeichen zur Gliederung und gegebenenfalls einem Bindestrich vor der Durchwahl.
+- Die Vorgabe betrifft die gespeicherten Werte, nicht nur deren Anzeige, und gilt ebenso für Formularverarbeitung, Importe und andere Schreibwege. Das Beispiel ist keine feste Vorgabe für Ziffernanzahl oder Gruppierung aller Länder; vorhandene Durchwahlen erhalten.
+- Fehlende oder mehrdeutige Landesvorwahlen nicht ungeprüft ergänzen. Diese Regeldefinition allein führt keine Bestandsdatenmigration aus; eine technische Umstellung muss die bestehenden Daten, Integrationen und Bedienabläufe berücksichtigen.

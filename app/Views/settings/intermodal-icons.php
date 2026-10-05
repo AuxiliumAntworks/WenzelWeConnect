@@ -6,6 +6,7 @@
     $assetKey=$definition['asset']; $fileKey=$definition['file']; $label=$definition['label'];
     $defaultUrl='/assets/pdf/intermodal/'.$mode.'.svg';
     $src=$assetPath($assetKey)!==''?'/system/asset?key='.$assetKey.'&fallback=&v='.rawurlencode((string)($assets[$assetKey]['updated_at'] ?? '')):$defaultUrl;
+    if($assetPath($assetKey)!==''&&\App\Tenancy\TenantDesignParameterContext::active())$src=\App\Tenancy\TenantDesignParameterContext::assetUrl($assetKey);
 ?>
 <div class="wc-design-upload wc-destination-icon-setting">
     <div class="wc-destination-icon-preview" id="preview-intermodal-<?= e($mode) ?>"><img src="<?= e($src) ?>" alt="<?= e($label) ?>"></div>

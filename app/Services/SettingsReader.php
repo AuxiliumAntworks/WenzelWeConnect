@@ -11,12 +11,15 @@ final class SettingsReader
 
     public static function offer(?PDO $pdo, string $key, string $default = '', ?int $tenant = null): string
     {
+        if (\App\Tenancy\TenantDesignParameterContext::contains($key)) return \App\Tenancy\TenantDesignParameterContext::value($key,$default);
+        if ($pdo && TenantMailConfiguration::contains($key) && TenantMailConfiguration::active($pdo)) return TenantMailConfiguration::read($pdo,$key,$default,$tenant);
         if ($pdo && TenantMailTemplateStore::contains($key) && TenantMailTemplateStore::active($pdo)) { return TenantMailTemplateStore::read($pdo, $key, $default, $tenant); }
         return self::value($pdo, 'offer_settings', $key, $default);
     }
 
     public static function design(?PDO $pdo, string $key, string $default = ''): string
     {
+        if (\App\Tenancy\TenantDesignParameterContext::contains($key)) return \App\Tenancy\TenantDesignParameterContext::value($key,$default);
         return self::value($pdo, 'design_settings', $key, $default);
     }
 

@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-05",
+  "status": "superseded_do_not_upload_separately",
+  "scope": "Existing load securing appendix from shared company requirements and private offer overrides; includes unchanged preceding cover dependency",
+  "migration_required": false,
+  "activation_allowed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfLoadSecuring.php",
+      "sha256": "20e5f5fd7c2e4585e9e06d5bca4eaae080442786c7d288ad518307974c2d2e03"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "3432c9589e852322130784d876fe04df3be6edd1d0a8ff6e628af76c5c97b4ca"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "ca5f15945298874088949a6af9a0f3e0462b0ff82d567f9714d99e1d1e61a87a"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "616fb63258fce34ade967d85640b6ff9511418ad2d1c1e6dda1cd7e8998fbbe2"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_pdf_load_securing_test.php",
+      "sha256": "69938f77b8e1fc5dce68202d84e536148558bb4b058aecd1f75128ecfbdf6fd9"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_load_securing_cases.php",
+      "sha256": "af2c0a5e7b5a560412cd7e5016b47c86940b296ac65112e34c788434c07ae766"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "03e6cfa51d5793ec788f3eea72c08ed1562313794b3f2114170e45e337952a8c"
+    }
+  ],
+  "supersedes": "_manual/angebots-pdf-deckblatt-upload.json",
+  "prerequisite": "Existing tenant PDF foundation and previous approval packages; no pilot activation",
+  "documentation": "_manual/angebots-pdf-bestandsvergleich.md",
+  "production_read_comparison": {
+    "app/Services/LoadSecuringService.php": "0a2f2b2d35c0a530812e6f70cf053cf6e4b0439981395d0f2e24067550765abf",
+    "app/Tenancy/TenantOfferPdfPreparation.php": "1175b7b279914ca24ac5b1637514e59c07c0f3454c61d3a99f181127c1babb68",
+    "app/Tenancy/TenantOfferPdfDocument.php": "12a2f0aa022d72001e625ad361a225ec2e131369d332ac76e731c8862edc65bd"
+  },
+  "evidence_directory": "/private/tmp/weconnect-pdf-securing-0v6y8tve",
+  "limits": [
+    "No agent upload or productive PDF acceptance.",
+    "Full PDF settings/footer/date, TOC, appended signature, long complex cases and delivery parity remain open."
+  ],
+  "superseded_by": "_manual/angebots-pdf-einstellungen-upload.json"
+}

@@ -41,12 +41,13 @@ final class TenantTenderController extends AbstractController
             }
             $canWrite=Auth::can('tenders.edit')&&!Auth::isViewAsActive()&&!Auth::isImpersonating()&&$service->allowed($actor,$tenant,3);
             $statuses=$service->statuses(!in_array($action,['index','show'],true));
+            $canTrash=in_array($action,['index','show'],true)&&Auth::isSysadmin($actor)&&!Auth::isViewAsActive()&&!Auth::isImpersonating()&&\App\Tenancy\TenantTenderTrash::ready(Database::pdo());
             if($action==='index'){
                 $reminderPreview=null;
                 if(isset($_GET['send_reminders'])){$service->requireWrite($actor,$tenant);$reminderPreview=(new \App\Tenancy\TenantTenderReminderWorker(Database::pdo()))->run('deadline',preview:true,tenant:$tenant);}
                 $canViewTenderSalesPotential=\App\Services\TenderSalesPotentialService::canView()&&\App\Services\TenderSalesPotentialService::ready(Database::pdo());
                 $listing=(new \App\Tenancy\TenantTenderList(Database::pdo()))->page($actor,$tenant,$_GET,$canViewTenderSalesPotential);
-                return $this->render('tenders/index',$listing+compact('tenant','canWrite','canViewTenderSalesPotential','reminderPreview'));
+                return $this->render('tenders/index',$listing+compact('tenant','canWrite','canViewTenderSalesPotential','reminderPreview','canTrash'));
             }
             $edit=$action==='edit';$id=$action==='create'?0:self::id($_GET['id']??null);
             $row=$id?$service->find($actor,$tenant,$id):['title'=>'','description'=>'','status_code'=>'draft','priority_code'=>'normal','customer_id'=>(int)($_GET['customer_id']??0),'customer_contact_id'=>null,'submission_deadline'=>null,'category_code'=>null];
@@ -56,6 +57,7 @@ final class TenantTenderController extends AbstractController
                 if($edit)return (new TenantTenderStatusController())->form($actor,$tenant,$revision,$row,$embedded);
             }
             if($action==='show'){
+                $deleteFields=$canTrash?TenantTenderDeleteController::fields($actor,$tenant,$revision,$row):[];
                 $salesPotential=\App\Services\TenderSalesPotentialService::canView()&&\App\Services\TenderSalesPotentialService::ready(Database::pdo());
                 $detail=(new \App\Tenancy\TenantTenderDetail(Database::pdo()))->page($actor,$tenant,$id,$salesPotential);
                 $workflow=$detail['canDocuments']?(new \App\Tenancy\TenantTenderWorkflow(Database::pdo(),dirname(__DIR__,3)))->summary($actor,$tenant,$id):null;
@@ -99,7 +101,7 @@ final class TenantTenderController extends AbstractController
                     }
                     if(in_array($guideStep,[6,7],true))$guidePanel=(new TenantTenderApprovalController())->index(true,$guideStep,['delivery'=>$guideDelivery,'links'=>$guideLinks]);
                 }
-                return $this->render('tenancy/tender-detail',$detail+compact('overviewStatusForm','participationHistory','guideStep','guide','guidePanel','guideDelivery','guideLinks','workflow','portalCredentialFields','reminderFields','canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields'));
+                return $this->render('tenancy/tender-detail',$detail+compact('deleteFields','overviewStatusForm','participationHistory','guideStep','guide','guidePanel','guideDelivery','guideLinks','workflow','portalCredentialFields','reminderFields','canWrite','canEditNotes','noteFields','canUploadDocuments','documentUploadFields'));
             }
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
                 \csrf_check();

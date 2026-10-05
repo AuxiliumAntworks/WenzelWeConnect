@@ -19,10 +19,11 @@
     return template.innerHTML;
   }
 
-  function cleanClipboardPlain(text) {
+  function cleanClipboardPlain(text, preserveLines) {
     text = cleanClipboardCharacters(text).replace(/\r\n?/g, '\n')
       .replace(/[\v\f\u0085\u2028]/g, '\n').replace(/\u2029/g, '\n\n')
       .replace(/\t/g, ' ');
+    if (preserveLines) return text;
     return text.split(/\n[ ]*\n+/).map(function (paragraph) {
       // Line-based plain-text lists have visible markers. Keep their structure.
       if (/^\s*(?:[-*•‣▪]|\d+[.)])\s+/m.test(paragraph)) return paragraph;
@@ -55,7 +56,7 @@
     return blocks;
   }
 
-  function installClipboardCleaning(holder) {
+  function installClipboardCleaning(holder, preserveLines) {
     var forwarded = new WeakSet();
     holder.addEventListener('paste', function (event) {
       if (forwarded.has(event) || event.defaultPrevented || !event.clipboardData) return;
@@ -69,7 +70,7 @@
         var original = event.clipboardData.getData(type);
         var value = original;
         if (type === 'text/html') value = cleanClipboardHtml(original);
-        if (type === 'text/plain') value = cleanClipboardPlain(original);
+        if (type === 'text/plain') value = cleanClipboardPlain(original, preserveLines);
         if (type === 'application/x-editor-js') {
           try {
             var blocks = JSON.parse(original);
@@ -252,7 +253,7 @@
       holder.id = 'editorjs_' + Date.now() + '_' + index;
       textarea.style.display = 'none';
       textarea.parentNode.insertBefore(holder, textarea.nextSibling);
-      installClipboardCleaning(holder);
+      installClipboardCleaning(holder, textarea.hasAttribute('data-editor-preserve-lines'));
 
       var editor = new EditorJS({
         holder: holder.id,

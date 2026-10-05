@@ -8,6 +8,8 @@ final class MailTransportFactory
 {
     public static function create(string $mode, ?array $m365Sender = null): MailTransport
     {
+        $pdo=\App\Core\Database::optionalPdo();
+        if($m365Sender===null&&$pdo&&TenantMailConfiguration::active($pdo))return new TenantConfiguredMailTransport($pdo,TenantMailConfiguration::tenant($pdo));
         if ($m365Sender !== null || in_array($mode, ['microsoft_graph_system', 'microsoft_graph_delegated'], true)) {
             return new GraphMailTransport($m365Sender);
         }

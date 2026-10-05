@@ -12,7 +12,8 @@ use App\Services\OfferSettingStore;
 
 final class OfferReminderProcessor
 {
-    public static function sales(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null, array $server = []): array {
+    public static function sales(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null, array $server = [], ?int $tenant = null): array {
+        if(TenantMailConfiguration::active($pdo)){ $tenant??=TenantMailConfiguration::tenant($pdo); if(TenantMailTemplateStore::explicitTenant($pdo)!==$tenant)return TenantMailTemplateStore::within($pdo,$tenant,fn()=>self::sales($pdo,$limit,$transport,$now,$server,$tenant)); }
         if (\App\Services\ReminderDateService::isWeekend($now)) {
             return \App\Services\ReminderDateService::deferredResult([], $now);
         }
@@ -23,7 +24,7 @@ final class OfferReminderProcessor
     
         // v461: Versandroutine und Prüftabelle verwenden dieselbe Logik.
         // Wenn die Diagnose "versandbereit" zeigt, muss genau dieses Angebot auch von "Reminder jetzt prüfen" verarbeitet werden.
-        $diagnostics = \App\Services\OfferReminderDiagnosticService::rows($pdo, $limit, $now);
+        $diagnostics = \App\Services\OfferReminderDiagnosticService::rows($pdo, $limit, $now, $tenant);
         $rows = [];
         foreach ($diagnostics as $offer) {
             $check = (array)($offer['sales_check'] ?? []);
@@ -98,14 +99,15 @@ final class OfferReminderProcessor
         return $result;
     }
 
-    public static function customer(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null, array $server = []): array {
+    public static function customer(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null, array $server = [], ?int $tenant = null): array {
+        if(TenantMailConfiguration::active($pdo)){ $tenant??=TenantMailConfiguration::tenant($pdo); if(TenantMailTemplateStore::explicitTenant($pdo)!==$tenant)return TenantMailTemplateStore::within($pdo,$tenant,fn()=>self::customer($pdo,$limit,$transport,$now,$server,$tenant)); }
         $result = ['checked'=>0, 'sent'=>0, 'failed'=>0];
         if (!\App\Services\OfferReminderSettingsService::customerEnabled($pdo)) { return $result; }
         $limit = max(1, min(100, $limit));
         if (\App\Services\OfferReminderSettingsService::customerDays($pdo) <= 0) { return $result; }
     
         // v461: identische Entscheidungslogik wie in der Prüftabelle.
-        $diagnostics = \App\Services\OfferReminderDiagnosticService::rows($pdo, $limit, $now);
+        $diagnostics = \App\Services\OfferReminderDiagnosticService::rows($pdo, $limit, $now, $tenant);
         $rows = [];
         foreach ($diagnostics as $offer) {
             $check = (array)($offer['customer_check'] ?? []);
@@ -172,10 +174,21 @@ final class OfferReminderProcessor
         return $result;
     }
 
-    public static function process(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null, array $server = []): array {
-        $dailyPriceAutoReject = \App\Services\OfferStaleDailyPriceService::process($pdo, max(50, $limit));
-        $customer = self::customer($pdo, $limit, $transport, $now, $server);
-        $sales = self::sales($pdo, $limit, $transport, $now, $server);
+    public static function process(PDO $pdo, int $limit = 25, ?MailTransport $transport = null, ?DateTimeInterface $now = null, array $server = [], ?int $tenant = null): array {
+        if(TenantMailConfiguration::active($pdo)&&$tenant===null){
+            $total=['daily_price_auto_reject'=>[],'customer'=>['checked'=>0,'sent'=>0,'failed'=>0],'sales'=>['checked'=>0,'sent'=>0,'failed'=>0]];
+            foreach($pdo->query('SELECT id FROM app_tenants WHERE access_enabled=1 ORDER BY id')->fetchAll(PDO::FETCH_COLUMN) as $id){
+                $result=TenantMailTemplateStore::within($pdo,(int)$id,fn()=>self::process($pdo,$limit,$transport,$now,$server,(int)$id));
+                foreach(['customer','sales'] as $kind)foreach(['checked','sent','failed'] as $key)$total[$kind][$key]+=$result[$kind][$key];
+                foreach($result['daily_price_auto_reject'] as $key=>$value){if(is_int($value))$total['daily_price_auto_reject'][$key]=($total['daily_price_auto_reject'][$key]??0)+$value;elseif(is_array($value))$total['daily_price_auto_reject'][$key]=array_merge($total['daily_price_auto_reject'][$key]??[],$value);}
+                foreach(['customer','sales'] as $kind)foreach($result[$kind] as $key=>$value)if(!in_array($key,['checked','sent','failed'],true))$total[$kind][$key]=is_int($value)?($total[$kind][$key]??0)+$value:$value;
+            }
+            return $total;
+        }
+        if(TenantMailConfiguration::active($pdo)&&$tenant!==null&&TenantMailTemplateStore::explicitTenant($pdo)!==$tenant)return TenantMailTemplateStore::within($pdo,$tenant,fn()=>self::process($pdo,$limit,$transport,$now,$server,$tenant));
+        $dailyPriceAutoReject = \App\Services\OfferStaleDailyPriceService::process($pdo, max(50, $limit), $tenant);
+        $customer = self::customer($pdo, $limit, $transport, $now, $server, $tenant);
+        $sales = self::sales($pdo, $limit, $transport, $now, $server, $tenant);
         return ['daily_price_auto_reject'=>$dailyPriceAutoReject, 'customer'=>$customer, 'sales'=>$sales];
     }
 }

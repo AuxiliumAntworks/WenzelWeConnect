@@ -10,7 +10,7 @@ final class TenantOfferPdfAssets
 {
     public function __construct(private readonly PDO $pdo,private readonly string $projectRoot) {}
 
-    public function capture(int $tenant,array $offer,array $design): array
+    public function capture(int $tenant,array $offer,array $design,bool $useLetterhead=true): array
     {
         if(!$this->pdo->inTransaction())throw new \LogicException('PDF assets require snapshot transaction');
         if((int)$offer['tenant_id']!==$tenant||(int)$design['tenant_id']!==$tenant)throw new DomainException('Fremder PDF-Dateibezug.');
@@ -20,7 +20,7 @@ final class TenantOfferPdfAssets
         $path=$query->fetchColumn();
         if($path===false)throw new DomainException('Firmenkonfiguration fehlt.');
         $assets=['letterhead'=>null,'design_logo'=>null];
-        if($path!==null&&$path!==''){
+        if($useLetterhead&&$path!==null&&$path!==''){
             if(!is_string($path)||!preg_match('~\Astorage/offer-company-letterheads/company-'.$company.'-offer-[0-9]{14}\.pdf\z~D',$path))throw new DomainException('Briefpapierpfad gehört nicht zur freigegebenen Firmenkonfiguration.');
             $bytes=(new TenantOfferAssetFile($this->projectRoot))->read($path,20*1024*1024);
             if(!str_starts_with($bytes,'%PDF-'))throw new DomainException('Briefpapier besitzt keine PDF-Kennung.');

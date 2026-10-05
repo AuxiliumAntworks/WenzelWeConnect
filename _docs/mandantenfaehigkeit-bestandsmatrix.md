@@ -1,5 +1,7 @@
 # Mandantenfähigkeit – Bestandsmatrix und betroffene Codebereiche
 
+**Nutzerentscheidung 05.10.2026 – globale Einstellungskataloge:** Bausteinbibliothek einschließlich Vorgabewerten, Bausteinkategorien (`block-groups`), Leistungskategorien, Leistungen einschließlich ihrer zentralen Katalogpreisregeln, zentrale Variablen, Kundenarten, Länder, Bundesländer/Regionen, Angebots-/Ausschreibungs-/Leadstati, Ablehnungsgründe, Ausschreibungskategorien, Lademittel, Intermodal-Umschlagplätze, Angebotsstruktur, Angebotsprüfung und die Angebotsvorlagen unter `/system/settings/block-templates` gelten verbindlich für alle Mandanten ohne eigene Mandantenwerte. Diese Festlegung ersetzt ältere M/F- bzw. G+M-Vorschläge nur für diese Kataloge; Geschäftsdatensätze, angebotsspezifische Preise und historische Stände bleiben unverändert. [Definition und Kennzeichnung G/M](../_manual/einstellungen-geltungsbereich.md).
+
 **Aktueller Stand 29.09.2026:** Die Frachtprüfungen und Korrekturen für 3, 6, 16 und 166 sind abgeschlossen. Die Entwürfe 209/210/430 mit vier fehlenden Matrizen bleiben auf ausdrücklichen Nutzerwunsch offen. Alle 1.068 registrierten PDF-Archive haben die lesende Größen-/Prüfsummen-/Zuordnungsprüfung bestanden. Die produktiven Mandanten-Workflowtabellen sind vorhanden, aber leer; damit fehlt die Dokument-/Inhaltsbindung der neuen Mandantenfreigabe weiterhin. Nachweise: [Fracht-Einzelprüfung](angebot-fracht-einzelpruefung-3-6-16.md), [Archiv- und Freigabebestand](angebot-archiv-freigabe-bestand.md).
 
 
@@ -859,3 +861,8 @@ Der produktive Browsernachweis zeigt 122 Ausschreibungen im Wenzel-Arbeitsbereic
 ### 30.09.2026 – Wenzel-Mailtransport praktisch bestätigt
 
 Der kontrollierte Test `WZ-MAIL-20260930-01` über das produktive Mandantenprofil wurde intern und extern zugestellt; beide Eingänge wurden vom Nutzer bestätigt. SQL-Mail-Log IDs 11/13 und die privaten Archive bestätigen `accepted`, Mandant 1 und den Wenzel-Absender. Keine Anhänge oder Ausschreibungsdaten versendet. Damit ist die Einrichtung des Wenzel-Mailtransports einschließlich realem Test erledigt. Die beiden Ausschreibungsbereiche `tenders.delivery` und `tenders.delivery.reconcile` stehen weiterhin auf 0; deren gesicherte Freischaltung und die produktive Paketkette bleiben offen. Nachweis im privaten Importverzeichnis: `test-WZ-MAIL-20260930-01.result.json`.
+
+
+### Präzisierung Ladungssicherung – Nutzerentscheidung 05.10.2026
+
+Für D01/F07 verbindlich bestätigt: Unternehmens-Ladungssicherung (`customers.load_securing_requirements`, `customer_load_securing_images`, `storage/customer-load-securing`) ist **gemeinsam (G)**. Angebotsindividuelle Texte, Modus/Sichtbarkeit sowie im Angebots-PDF erfasste Stände sind **mandantenbezogen (M)**. Dies ersetzt für diese konkreten Inhalte den bisherigen Vorschlagsstatus; andere vorgangsbezogene Dokumente oder interne Notizen werden dadurch nicht gemeinsam. PDF-Umsetzung/Nachweise: `_manual/angebots-pdf-bestandsvergleich.md`.

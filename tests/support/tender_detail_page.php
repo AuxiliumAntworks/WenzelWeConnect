@@ -71,4 +71,5 @@ if(isset($_GET['guided'])){
     }
 
 }
+$detailData['deleteFields']=isset($_GET['sysadmin'])&&!isset($_GET['reader'])?['context'=>'synthetic-delete-context','signature'=>'synthetic-delete-signature']:[];
 echo (new App\Views\ViewRenderer())->render('tenancy/tender-detail',$detailData);

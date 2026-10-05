@@ -1,0 +1,55 @@
+{
+  "package": "Einstellungen: Geltungsbereich und M/G-Kennzeichnung",
+  "date": "2026-10-05",
+  "status": "Im Projektordner bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "supersedes": "einstellungen-mandantenkennzeichnung-upload.json",
+  "migration_required": false,
+  "activation_required": false,
+  "upload_order": [
+    {
+      "path": "app/Views/SettingsScopeBadge.php",
+      "sha256": "7ce872aedf5e1162ea7040fb41032c0b84aebd7b68d769e1185cfb48416c4d07"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "f2dd749cc77455004f8bc86614d1305dfc452bda1bf34c17502e2d1f145e4c6f"
+    },
+    {
+      "path": "app/Views/SubmenuLinkRenderer.php",
+      "sha256": "3e2ce34bbcbbb33f76cefd28f1ef79744a7946512e16c7d40c2e988c3123b9f5"
+    },
+    {
+      "path": "app/Views/navigation/settings-sections.php",
+      "sha256": "9ad331fefe1b5ee97c2556c77c777090b2d24b900045ebe972b5cef9cdbb3514"
+    },
+    {
+      "path": "app/Views/settings/offers.php",
+      "sha256": "6315c1168d64e14b367416a81d38bc7d43465f92352603a11bb3937e2b27a1f9"
+    }
+  ],
+  "server_baseline": {
+    "app/Admin/SettingsNavigationCatalog.php": "754f7aa7cb1f1c9bc64a3558a17a0c3450f86cd799c820f09a0671fa953b0690",
+    "app/Views/SubmenuLinkRenderer.php": "d7a9ad046b1916625443bd335e06d88bde1f0c4b53a057b5413985b915b0c170",
+    "app/Views/navigation/settings-sections.php": "db44211ffdb191768e822c1303f62714ca64d65332a31811b911c07f2f44a26d",
+    "app/Views/settings/offers.php": "ac2c140ad0c821e3760a8e772c7dff19bc8b0b31eecae3b0296f86decefc2170"
+  },
+  "server_comparison": "05.10.2026: vier bestehende Dateien im Plesk-Codeeditor ausschließlich gelesen/kopiert, SHA-256 identisch; neue Badge-Komponente zusätzlich hochladen.",
+  "backup_directory": "/var/folders/32/mptqxzfs0zx69b9jl27r9vzh0000gn/T/weconnect-settings-scope-93rycb0i/reviewed-baseline",
+  "documentation": "_manual/einstellungen-geltungsbereich.md",
+  "tests": [
+    "php tests/settings_tenant_navigation_test.php",
+    "php tests/submenu_navigation_test.php",
+    "php tests/settings_navigation_test.php",
+    "php tools/design-system-audit.php"
+  ],
+  "visual_checks": "Isolierte Navigation und Übersicht: 1680/1440/390 px; kein Überlauf oder Badge-/Titelüberlappung; Desktop- und Mobilmenü. Produktive Nachprüfung erst nach Nutzerupload.",
+  "handoff_files": [
+    "tests/settings_tenant_navigation_test.php",
+    "tests/support/settings_scope_page.php",
+    "_manual/einstellungen-geltungsbereich.md",
+    "_manual/CHANGELOG.md",
+    "_docs/mandantenfaehigkeit-bestandsmatrix.md",
+    "_docs/mandantenfaehigkeit/tabellen.md"
+  ],
+  "supplement": "einstellungen-global-angebote-upload.json"
+}

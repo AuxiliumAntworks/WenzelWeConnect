@@ -13,6 +13,7 @@ final class CommunicationSettingsController extends AbstractController
 {
     public function customerPortal(): string
     {
+        if (\App\Tenancy\TenantDesignParameters::enabled() && !\App\Tenancy\TenantDesignParameterContext::active()) return (new TenantDesignParameterController())->page('customer-portal');
         \require_login();
         Auth::requirePermission('offers.templates');
         \App\Http\OfferModuleAccess::requireReady();
@@ -34,9 +35,15 @@ final class CommunicationSettingsController extends AbstractController
             $this->redirect('/system/settings/customer-portal?saved=1');
         }
 
+        $portalFooter = \App\Services\OfferPortalPresentationService::footerSettings($pdo = Database::pdo());
+        if (\App\Tenancy\TenantDesignParameterContext::active()) {
+            foreach ($portalFooter as $key => $value) {
+                $portalFooter[$key] = \App\Tenancy\TenantDesignParameterContext::value('customer_portal_footer_'.$key, $value);
+            }
+        }
         return $this->render('settings/customer-portal', [
             'logoHeight' => \App\Services\OfferPortalPresentationService::logoHeight(\App\Core\Database::pdo()),
-            'portalFooter' => \App\Services\OfferPortalPresentationService::footerSettings(\App\Core\Database::pdo()),
+            'portalFooter' => $portalFooter,
             'colors' => \App\Services\OfferPortalPresentationService::actionColors(\App\Core\Database::pdo()),
         ]);
     }

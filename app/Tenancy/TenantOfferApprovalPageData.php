@@ -41,12 +41,12 @@ final class TenantOfferApprovalPageData
             $allowed[$action] = $permission->permits($actor, $tenant, $id, 'action.offers.'.$action);
         }
         $currentUserIsSysadmin = SysadminAccess::allows($this->pdo, $actor);
-        $query = $this->pdo->prepare("SELECT w.id FROM users u JOIN wenzel_contacts w ON w.id=u.wenzel_contact_id AND w.is_active=1 JOIN tenant_internal_contacts tc ON tc.contact_id=w.id AND tc.tenant_id=? WHERE u.id=? AND u.status='active'");
-        $query->execute([$tenant, $actor]);
-        $contact = (int)$query->fetchColumn();
+        $pendingRowId = (new TenantOfferApproverIdentity($this->pdo))->pendingRowId(
+            $actor, $tenant, $id, $currentUserIsSysadmin
+        );
         $currentApproval = null;
         foreach ($read['approvalRows'] as $row) {
-            if ($contact > 0 && (int)$row['approver_contact_id'] === $contact && $row['status'] === 'pending') {
+            if ($pendingRowId > 0 && (int)$row['id'] === $pendingRowId) {
                 $currentApproval = $row;
                 break;
             }

@@ -9,7 +9,7 @@ final class TenantCustomerTenders
     public function page(int $actor,int $tenant,int $customer):array
     {
         $permission=TenantScopeReadFilter::forUser($actor,$tenant,'tenders');
-        $where="td.tenant_id=:tenant AND td.customer_id=:customer
+        $where=TenantTenderTrash::activeSql($this->pdo,'td')." AND td.tenant_id=:tenant AND td.customer_id=:customer
             AND ".TenantCustomerRelation::belongsToRow('td')."
             AND ".$permission['where'];
         $params=[':tenant'=>$tenant,':customer'=>$customer,]+$permission['params'];

@@ -51,7 +51,7 @@ final class TenantTenderList
             default=>'t.created_at DESC,t.id DESC',
         };
         $scope = TenantScopeReadFilter::forUser($actor, $tenant, 'tenders');
-        $where = ['t.tenant_id=:tenant', $scope['where']];
+        $where = ['t.tenant_id=:tenant', $scope['where'], TenantTenderTrash::activeSql($this->pdo)];
         $params = [':tenant'=>$tenant] + $scope['params'];
         if ($query !== '') {
             $numberMatch = preg_match('/^#?\s*([0-9]{1,20})$/D', $query, $number) === 1;

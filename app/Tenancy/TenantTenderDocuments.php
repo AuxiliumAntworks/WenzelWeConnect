@@ -39,6 +39,15 @@ final class TenantTenderDocuments
         $this->authorize($actor,$tenant,$tender);
         $s=$this->pdo->prepare('SELECT id,original_name,document_group,size_bytes,version_no,created_at,note,(SELECT previous_document_id FROM tenant_tender_document_versions v WHERE v.document_id=tender_documents.id) AS previous_id,(SELECT document_id FROM tenant_tender_document_versions v WHERE v.previous_document_id=tender_documents.id) AS successor_id FROM tender_documents WHERE tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=tender_documents.id)'.($includeSupplements?'':' AND '.self::excludeSupplementsSql('tender_documents')).' ORDER BY id DESC');$s->execute([$tender]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
+    /** Administrative display only. Never merge these rows into an operative document selection. */
+    public function hiddenListing(int $actor,int $tenant,int $tender): array
+    {
+        $this->authorize($actor,$tenant,$tender);
+        $s=$this->pdo->prepare('SELECT d.id,d.original_name,d.document_group,d.size_bytes,d.version_no,d.created_at,d.note,NULL AS previous_id,NULL AS successor_id,1 AS is_hidden
+            FROM tender_documents d JOIN tenant_tender_document_removals r ON r.document_id=d.id AND r.tender_id=d.tender_id AND r.tenant_id=?
+            WHERE d.tender_id=? AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND '.\App\Auth\SysadminAccess::USER_SQL.') ORDER BY d.id DESC');
+        $s->execute([$tenant,$tender,$actor]);return $s->fetchAll(PDO::FETCH_ASSOC);
+    }
     /** Permanent append-only classification from the atomic import receipt; no schema migration. */
     public static function excludeSupplementsSql(string $alias): string
     {
@@ -178,7 +187,7 @@ final class TenantTenderDocuments
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
             $this->authorize($actor,$tenant,$tender);
-            $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d LEFT JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.id=? AND d.tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=d.id)');$s->execute([$tenant,$document,$tender]);$row=$s->fetch(PDO::FETCH_ASSOC);
+            $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d LEFT JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.id=? AND d.tender_id=? AND (NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=d.id) OR EXISTS(SELECT 1 FROM users u WHERE u.id=? AND '.\App\Auth\SysadminAccess::USER_SQL.'))');$s->execute([$tenant,$document,$tender,$actor]);$row=$s->fetch(PDO::FETCH_ASSOC);
             if(!$row)throw new DomainException('Dokument nicht verfügbar.');
             $bytes=$this->readBytes($tender,$row);
             $this->pdo->commit();return ['name'=>\App\Services\UploadFilename::normalize($row['original_name']),'bytes'=>$bytes];
@@ -238,7 +247,9 @@ final class TenantTenderDocuments
         if(!$row||$row['document_group']==='archive'||!empty($row['source_message_attachment_id']))throw new DomainException('Dieser Dokumentstand kann hier nicht entfernt werden.');
         $s=$this->pdo->prepare('SELECT 1 FROM tenant_tender_document_versions WHERE previous_document_id=?'.($forVersion?'':' OR document_id=?').' LIMIT 1');$s->execute($forVersion?[$document]:[$document,$document]);
         if($s->fetchColumn())throw new DomainException($forVersion?'Es gibt bereits eine neuere Version. Bitte diese öffnen.':'Dokumente einer Versionsfolge können hier nicht entfernt werden.');
-        if($row['document_group']==='final'&&\App\Core\DatabaseSchema::tableExists($this->pdo,'tenant_tender_approvals')){
+        // Removal keeps the document, bytes and every historical approval manifest intact.
+        // Versioning still cannot replace a document that has already been approved.
+        if($forVersion&&$row['document_group']==='final'&&\App\Core\DatabaseSchema::tableExists($this->pdo,'tenant_tender_approvals')){
             $s=$this->pdo->prepare('SELECT document_manifest FROM tenant_tender_approvals WHERE tenant_id=? AND tender_id=?');$s->execute([$tenant,$tender]);
             foreach($s->fetchAll(PDO::FETCH_COLUMN) as $json){
                 $manifest=json_decode($json,true,512,JSON_THROW_ON_ERROR);

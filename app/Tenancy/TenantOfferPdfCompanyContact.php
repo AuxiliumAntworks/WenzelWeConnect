@@ -34,8 +34,7 @@ final class TenantOfferPdfCompanyContact
         $contact=$stand['company_contact']??null;
         if(!is_array($contact)||(int)($contact['tenant_id']??0)!==(int)$stand['tenant_id'])throw new DomainException('Erfasste Firmenkontaktdaten fehlen oder gehören zu einem anderen Mandanten.');
         $values=self::validate($contact['central']??null,$contact['branches']??null);
-        $design=TenantDesignCatalog::validate($stand['design']['values'],true);
-        return OfferContactRenderer::companyPdfHtml($values+['baseFontSize'=>(float)$design['pdf_font_size_base']]);
+        return OfferContactRenderer::companyPdfHtml($values+['baseFontSize'=>TenantOfferPdfSettings::typography($stand)['base']]);
     }
 
     private static function validate(mixed $central,mixed $branches): array

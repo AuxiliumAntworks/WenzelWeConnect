@@ -1,0 +1,31 @@
+{
+  "status": "locally_tested_prepared_for_user_upload",
+  "date": "2026-10-05",
+  "migration_required": false,
+  "production_uploaded": false,
+  "production_verified": false,
+  "server_comparison": "FTPS timeout; compare and back up before upload",
+  "files": [
+    {
+      "path": "app/Tenancy/TenantTenderDocuments.php",
+      "sha256": "e6749c9dd029a32f5e59fd57cc6aab4209e458e6e2276d3b022c75bb5813b472"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDocumentController.php",
+      "sha256": "ad9668c4e39de1afa4f2a01ef8f38c127f54be9b8fe8b49c90e1d80ee82a120f"
+    },
+    {
+      "path": "app/Views/tenancy/tender-documents-guide.php",
+      "sha256": "d597448df2333f0ff0e40b0aa92eb72270112658e6aa87546c8c51f284201a3d"
+    },
+    {
+      "path": "app/Views/tenancy/tender-documents.php",
+      "sha256": "266401ecf9d766e9ff54be6c12bde200a40fc7f588e433280f81b6c5d8164ee6"
+    },
+    {
+      "path": "app/Http/Controller/WeMailTenderResultController.php",
+      "sha256": "a9749b5bd660187b59a0dad9eee306831238c91cc0ab803d6756495b5e7fc0aa"
+    }
+  ],
+  "documentation": "_manual/ausschreibungsdokumente-ausblenden.md"
+}

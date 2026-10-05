@@ -1,11 +1,15 @@
 {
   "date": "2026-10-05",
   "status": "locally_tested_ready_for_user_upload",
-  "scope": "Explicit historical pending-round continuation plus existing historical approved PDF/delivery transition",
+  "scope": "Explicit historical pending/approved transition, with preserved tenant-scoped email/username reviewer identity",
   "migration_required": false,
   "activation_allowed": false,
   "production_registration_performed": false,
   "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferApproverIdentity.php",
+      "sha256": "5a3ee77b5a9abde7d668e4fd798553052072087ada901ff7cec90824fbec0f6c"
+    },
     {
       "path": "app/Tenancy/TenantOfferLegacyApprovalTransition.php",
       "sha256": "e7f2ec3dd6567697166416523d2ddb7e53d2d4771c7226ea8a248ea293ff059e"
@@ -16,7 +20,7 @@
     },
     {
       "path": "app/Tenancy/TenantOfferApproval.php",
-      "sha256": "bf71b595be97a91db050a13d646f2346745ee3df9f1f5a2833ff3e0c56168228"
+      "sha256": "64566b4c4bcc68ae5f0cd2329f27fc169c20492250f24eb3debf43b2e436da9d"
     },
     {
       "path": "app/Tenancy/TenantOfferPdfDesign.php",
@@ -53,16 +57,20 @@
     {
       "path": "tools/register-historical-offer-approval.php",
       "sha256": "52253976079b71d6f659ce418aa1cfe9d09a72098e454bf3790a09100cf67c79"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApprovalPageData.php",
+      "sha256": "d53f4845cb43fbe4c0779cf5c5be4b665878b5c49843aad745cf574ba9cf6b58"
     }
   ],
   "tests": [
     {
       "path": "tests/support/tenant_offer_legacy_pending_cases.php",
-      "sha256": "8d61206310d3e03102de1736dd7261b39c5158f456d419e6087dcc3dbd191b66"
+      "sha256": "6396352d9dd3242685ab0b358c91aafb61e44aaeb4933316af1d75018a5278e4"
     },
     {
       "path": "tests/support/tenant_offer_delivery_cases.php",
-      "sha256": "d7cf2abbbe98bea24fff39222d3fe69b3d98b94c9923a20e5de1ee185cc5a8b4"
+      "sha256": "0e80bf07a9949666c7a89681472ddd0b4866ac2ff3327d18f096b2a705271cae"
     },
     {
       "path": "tests/tenant_offer_legacy_transition_mariadb_test.php",
@@ -75,13 +83,29 @@
     {
       "path": "tests/tenant_offer_approval_post_controller_test.php",
       "sha256": "5ee95428080191c2187d7f672f82f7b534c430b7dff046c5c90ad7d74f0ee0b9"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "fd20b8677b94754136a39734dd8be39318cc78970dbf6b6ee1a3fa677d5816e6"
+    },
+    {
+      "path": "tests/tenant_offer_approval_read_mariadb_test.php",
+      "sha256": "b10e5b31d4f6d0328eb67dc653b399392cb05d2a1457e314ffcb8b83acac94e8"
+    },
+    {
+      "path": "tests/support/tenant_offer_approval_page_cases.php",
+      "sha256": "e74627ded82da2cc0d426f0a18ac899ea200e1457364c4157a9842751d09dd64"
+    },
+    {
+      "path": "tests/support/tenant_offer_approver_identity_cases.php",
+      "sha256": "db156a9c45eb6749cb6cfce4f27288e6393d13cdc32d289576b9ad6a2c9b070d"
     }
   ],
   "regression_driver": "tests/tenant_offer_workflow_mariadb_test.php",
   "prerequisite": "Complete prior approval page package and existing tenant schema; keep pilot disabled",
   "supersedes": "_manual/angebotsfreigabe-bestandsuebergang-upload.json",
   "documentation": "_manual/angebotsfreigabe-bestandsuebergang.md",
-  "evidence_directory": "/private/tmp/weconnect-offer-pending-3wxgu38d",
+  "evidence_directory": "/private/tmp/weconnect-offer-identity-qqkrex_w",
   "production_comparison": {
     "app/Tenancy/TenantOfferApproval.php": "f7541ad4aee934a9365176daaa4369ea5cd4bfcbe10012ccd9e43eaa178e1602",
     "app/Tenancy/TenantOfferApprovalWorkflow.php": "990adceea6824467b75fd19f8d5094cad77aeb7a629d885ceab5979ba396fb65",
@@ -100,8 +124,29 @@
   "limits": [
     "No upload, production registration or activation performed.",
     "PDF factories and mail transport in the added integration cases are synthetic.",
-    "Historical email-only reviewer mapping, full PDF/UI/delivery parity, changed captured states and productive acceptance remain open.",
+    "Full PDF/UI/delivery parity, old links/open forms, changed captured states and productive acceptance remain open. Email reviewer identity is locally tested, not productively accepted.",
     "Preserve audit chain, completed decisions and immutable archives on any rollback."
   ],
-  "previous_package_observed_on_server": true
+  "previous_package_observed_on_server": true,
+  "reviewer_identity_delta": [
+    "app/Tenancy/TenantOfferApproverIdentity.php",
+    "app/Tenancy/TenantOfferApproval.php",
+    "app/Tenancy/TenantOfferApprovalPageData.php"
+  ],
+  "reviewer_identity_production_comparison": {
+    "app/Tenancy/TenantOfferApproval.php": "bf71b595be97a91db050a13d646f2346745ee3df9f1f5a2833ff3e0c56168228",
+    "app/Tenancy/TenantOfferApprovalPageData.php": "e57fe60b273ce7dc99756e7197172cf567b3e44500c7e7011da00032c5ede7b8",
+    "app/Services/OfferApprovalDataService.php": "df8b847756e1c8da7001e8d07e79541d0a1ef05abd082622c816c26f7511b94b",
+    "app/Services/OfferApprovalActionService.php": "e00b05b2b8c7a3958bc38193570363cc7a371a65db353883b7cad5a6b857192b"
+  },
+  "previous_evidence_directory": "/private/tmp/weconnect-offer-pending-3wxgu38d",
+  "production_observation_note": "2026-10-05: both reviewer identity consumer files matched the new stage baseline; TenantOfferApproval.php already contains the preceding pending-round package. This is not proof of complete upload or activation.",
+  "followup_required_for_current_project_files": {
+    "manifest": "_manual/angebots-pdf-bedingungsschrift-upload.json",
+    "overrides": [
+      "app/Tenancy/TenantOfferPdfPreparation.php",
+      "tests/tenant_offer_workflow_mariadb_test.php"
+    ],
+    "note": "Earlier hashes retain prior package evidence. Current PDF preparation and composition require the latest settings/TOC helpers and cumulative PDF runtime list. Other approval files remain required."
+  }
 }

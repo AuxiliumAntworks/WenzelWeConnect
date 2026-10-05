@@ -20,7 +20,7 @@ final class TenantOfferPdfText
         throw new DomainException('PDF-Textbaustein nicht verfügbar.');
     }
 
-    public function render(string $content,array $stand): string
+    public function render(string $content,array $stand,?float $listFontSize=null): string
     {
         TenantOfferPdfLayout::assertStand($stand);
         require_once dirname(__DIR__).'/Helpers/helpers.php';
@@ -33,6 +33,7 @@ final class TenantOfferPdfText
         foreach(['offer_number'=>'offer.number','angebotsnummer'=>'offer.number','customer_name'=>'customer.name',
             'kunde'=>'customer.name','project_name'=>'offer.project_name','projekt'=>'offer.project_name'] as $alias=>$key)$values[$alias]=$values[$key];
         $values+=(new TenantOfferPdfCustomerVariables())->values($stand);
+        $values+=(new TenantOfferPdfContactVariables())->values($stand);
         foreach($values as $value)if(!is_scalar($value)&&$value!==null)throw new DomainException('Ungültiger PDF-Textwert.');
         $replace=static function(string $text,bool $inline)use($values):string{
             $text=OfferContentRenderer::markPageBreakPlaceholders($text);
@@ -77,7 +78,7 @@ final class TenantOfferPdfText
         }else{$content=$replace($content,false);}
         // Explicit empty icon prevents the helper from loading global branding assets.
         $values=TenantDesignCatalog::validate($stand['design']['values']??[],true);
-        $html=$isEditor?editorjs_html($content,['unordered_list_icon_src'=>'','unordered_list_icon_size_mm'=>3.2,'unordered_list_bullet_color'=>$values['color_primary']]):nl2br(e($content));
+        $html=$isEditor?editorjs_html($content,['unordered_list_icon_src'=>'','unordered_list_icon_size_mm'=>3.2,'unordered_list_bullet_color'=>$values['color_primary'],'unordered_list_font_size_pt'=>$listFontSize??0]):nl2br(e($content));
         return OfferContentRenderer::normalizePageBreakHtml(OfferContentRenderer::applyPageBreakTokensToHtml($html));
     }
 }

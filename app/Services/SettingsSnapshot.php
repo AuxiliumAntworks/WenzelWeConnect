@@ -7,7 +7,7 @@ use Throwable;
 /** Immutable values prepared before rendering a settings page. */
 final class SettingsSnapshot
 {
-    private function __construct(private array $values) {}
+    private function __construct(private array $values, private bool $exact=false) {}
 
     public static function offer(PDO $pdo): self
     {
@@ -21,9 +21,12 @@ final class SettingsSnapshot
         return new self($values);
     }
 
+    public static function fromValues(array $values): self { return new self($values,true); }
+
     public function get(string $key, string $default = ''): string
     {
         $value = $this->values[trim($key)] ?? '';
+        if ($this->exact && array_key_exists(trim($key),$this->values)) return (string)$this->values[trim($key)];
         return $value !== '' ? $value : $default;
     }
 }

@@ -13,6 +13,7 @@ final class DesignSystemController extends AbstractController
 {
     public function show(): string
     {
+        if (\App\Tenancy\TenantDesignParameters::enabled() && !\App\Tenancy\TenantDesignParameterContext::active()) return (new TenantDesignParameterController())->page('design-system');
         \require_login();
         Auth::requirePermission('settings.design');
 
@@ -25,6 +26,7 @@ final class DesignSystemController extends AbstractController
 
     public function saveSpacing(): never
     {
+        if (\App\Tenancy\TenantDesignParameters::enabled() && !\App\Tenancy\TenantDesignParameterContext::active()) { echo (new TenantDesignParameterController())->page('design-system'); exit; }
         \require_login();
         Auth::requirePermission('settings.design');
         \csrf_check();

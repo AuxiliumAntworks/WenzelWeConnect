@@ -108,6 +108,8 @@ final class TenantTenderDocumentController extends AbstractController
             }
             $versionable=[];
             if($canUpload)foreach($documents as $document){if(!$originalsAvailable&&$document['document_group']!=='original')continue;try{$service->versionContext($actor,$tenant,$id,(int)$document['id']);$versionable[$document['id']]=true;}catch(\DomainException){}}
+            // Display-only additions must never enter upload, removal, version or workflow inputs.
+            $documents=array_merge($documents,$service->hiddenListing($actor,$tenant,$id));
             $groups=\App\Services\TenderDocumentService::documentGroups();
             $uploadGroups=$originalsAvailable?$groups:array_intersect_key($groups,['original'=>true]);
             $selectedGroup=is_string($_GET['group']??null)&&isset($groups[$_GET['group']])?$_GET['group']:array_key_first($groups);

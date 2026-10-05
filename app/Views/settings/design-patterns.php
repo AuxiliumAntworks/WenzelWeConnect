@@ -12,6 +12,7 @@ $nameTag = static function (string $name, string $code = ''): string {
 };
 
 \page_start('Design-Musterseite', 'Referenzseite fuer benannte UI-Bereiche und Komponenten.');
+require __DIR__.'/../tenancy/design-parameter-toolbar.php';
 ?>
 <link rel="stylesheet" href="/assets/admin/design-patterns.css?v=6">
 <?php if(!empty($tenantDesign)): extract($tenantDesign, EXTR_SKIP); require dirname(__DIR__).'/tenancy/design-nav.php'; endif; ?>

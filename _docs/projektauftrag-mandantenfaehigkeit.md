@@ -1189,3 +1189,110 @@ Nutzerkorrektur umgesetzt: Ergebnisaktion für jeden Ordner, Originalaktion mit 
 ### 05.10.2026 – WeMail-Ausschreibungsauswahl: Filter
 
 Unternehmens-Livesuche, interne Nummer und Suchtext kombinierbar; isoliert einschließlich parallel bereitgestellter Original-/Ergebniszuordnung geprüft. Fünf Filterdateien bereitgestellt, gemeinsames Uploadpaket neun Dateien: `_manual/ausschreibungs-mail-filter-upload.json`. Kein Agenten-Upload. Offen: nach Nutzerupload normal neu laden, Asset-Hash/Picker sowie Filter auf Desktop/Mobil produktiv lesend abnehmen. Keine Migration oder Produktivzuordnung.
+
+
+### Angebote OP-005 – bestehende E-Mail-Prüferzuordnung, 05.10.2026
+
+**Lokal geprüft, für Nutzerupload bereitgestellt.** Produktiver Quelltext bestätigt direkte Kontaktverknüpfung sowie gültige E-Mail/Benutzername als bisherige Prüferidentität. Dieser Weg wird in `TenantOfferApproverIdentity` gemeinsam für Anzeige und Schreiben erhalten, innerhalb aktiver interner Mandantenkontakte und tatsächlich ausgewählter offener Prüferzeilen. Eine Entscheidung verarbeitet genau die erste passende offene Zeile nach ID; all/any bleiben unverändert. Aktuelle Konten, Mitgliedschaft, Objekt-/Aktionsrechte und technischer Betriebsstatus werden weiter geprüft. Keine Vergabe von Rechten oder dauerhaften Benutzer-Kontaktbindungen, keine Ausweitung der Ersteller-/Inhaberzuordnung. Frühere Aussagen, E-Mail begründe generell keine Freigabezuständigkeit, sind damit für diesen nachgewiesenen Bestandsweg überholt; Namensähnlichkeit bleibt ausgeschlossen. Der eigenständige Sysadmin-Direktentscheid bleibt erhalten.
+
+Vollständige isolierte Workflow-/Leseregression und signierte Seitenformulare bestanden, einschließlich einer erfassten historischen Teilfreigabe mit E-Mail-Entscheider, gemeinsamer Postfächer, Ablehnung ungültiger/Alias-Adressen, live entzogener Identität/Rechte/Mitgliedschaft, gesperrter Konten und mandantenfremder Kontakte. Kein Layout-/Workflowumbau, keine Echtmails oder produktiven Schreibtests. Zwei vorhandene Laufzeitdateien lesend mit Server abgeglichen, neue Hilfsklasse ergänzt. Konsolidierter Uploadumfang jetzt 14 Laufzeitdateien; Drei-Dateien-Delta und Prüfsummen in `_manual/angebotsfreigabe-offene-runden-upload.json`.
+
+**Offene Liste / Abschlusskriterium:** produktiver Upload und Abnahme der E-Mail-Zuordnung; vollständige reale PDF-Inhalts-/Layout-/Versandparität; ursprüngliche Detail-/Rückkehransichten, Altlinks und offene Formulare; bestandsverträglicher Umgang mit nach Erfassung geänderten Ständen und widersprüchlichen Altdaten. Aktivierung erst nach dokumentiertem Vorher-/Nachher-Nachweis. Die historischen Hinweise auf lokal noch fehlenden E-Mail-Abgleich sind durch diesen Abschnitt ersetzt. Keine Produktivaktivierung oder Registrierung vorgenommen.
+
+
+### Angebote OP-005 – PDF-Deckblatt/Einleitung, 05.10.2026
+
+Produktiven PDF-Kompositions- und Generierungsdienst sowie zwei Mandantenklassen lesend hashgleich zur Ausgangsbasis geprüft. Konkrete Abweichung behoben: Einleitung wird mit der vorhandenen Deckblatt-View kombiniert oder auf der bestehenden eigenen Seite ausgegeben; keine doppelte Ausgabe, korrekte Trennung zum Inhalt und gemeinsame Signaturabtrennung. Vier Modi, acht echte synthetische Vergleichs-PDFs, visueller Vergleich und 24 PDF-Testreihen bestanden. Zwei Laufzeitdateien plus drei Tests lokal geprüft und zum Nutzerupload bereitgestellt, keine Aktivierung oder Produktivabnahme.
+
+**Offene Liste / Abschlusskriterien:** Datumsdarstellung, reale PDF-Konfiguration einschließlich Seitenrändern/Fußzeile/Typografie, Inhaltsverzeichnis, Ladungssicherungsanhang mit Bildern, Zusatzsignatur, komplexe vollständige Dokumentfälle und vollständige Mailvorlagen-/Empfänger-/Anhangsparität schließen. Vor Aktivierung Zielsystemabnahme einschließlich Altlinks und offenen Formularen; synthetischer Seitenvergleich ist keine operative Endabnahme. Konkretes Register: `_manual/angebots-pdf-bestandsvergleich.md`; Uploadumfang: `_manual/angebots-pdf-deckblatt-upload.json`. Vorausgehende Freigabe-/Prüferpakete bleiben erhalten.
+
+
+### Angebots-PDF: Ladungssicherungsanhang, 05.10.2026
+
+Nutzerentscheidung: Unternehmensvorgaben (Text/Bilder) gemeinsam, angebotsspezifische Texte und Auswahl mandantenbezogen. Isoliert umgesetzt: Erfassung im berechtigten schreibgeschützten Angebotsstand, Bildbytes statt späterer Dateizugriffe, bestehender Anhang mit unveränderter Galerie/Textdarstellung und neuer Seite. 14 synthetische PDFs aus sieben Fällen, visueller/rasterbasierter Vergleich dreier Anhangsvarianten, 24 bestehende PDF-Testreihen und vollständiger synthetischer MariaDB-Workflowtest bestanden. Keine Echtaktionen, Migration oder Aktivierung. Vier Laufzeitdateien einschließlich vorheriger Deckblattabhängigkeit zum Nutzerupload; Manifest `angebots-pdf-ladungssicherung-upload.json` ersetzt Deckblattliste. Vorpakete bleiben erforderlich.
+
+**Offen / Abschlusskriterium:** produktive Anhangsabnahme mit echten komplexen Gesamt-PDFs, lange Anhänge/Briefpapier, Datums-/Fußzeilen-/Konfigurationsparität, Inhaltsverzeichnis, Zusatzsignatur und vollständiger PDF-/Versandvergleich. Die neue Ladungssicherungsdarstellung ist lokal geprüft und bereitgestellt, keine vollständige operative Freigabe. Register und Rückweg: `_manual/angebots-pdf-bestandsvergleich.md`.
+
+
+### Angebots-PDF: Wenzel-Grundeinstellungen und Datum, 05.10.2026
+
+Nutzerentscheidung: Bestehende Wenzel-Angebotseinstellungen beibehalten, später gezielt ins Mandantendesign übernehmen. Zwölf Grundlayoutwerte nur für die gelesene Kennung Wenzel in den berechtigten PDF-Stand aufgenommen; andere Mandanten übernehmen keine Wenzel-Werte. Ränder, Grund-/Überschrift, gemeinsame Matrixzeilenabstände, Fußzeile einschließlich Aus-Schalter/Rückfällen und Datum wie Bestand. Keine Einstellungs-/Formular-/Workflowänderung.
+
+Sechs synthetische Gesamt-PDF-Vergleiche, zwölf Seitenpaare pixelgleich; 25 vorhandene PDF-Regressionen, neue Fälle und isolierte MariaDB-Workflowprüfung mit paralleler Einstellungsänderung bestanden. Sechs Laufzeitdateien lokal geprüft und zum Nutzerupload gemäß `_manual/angebots-pdf-einstellungen-upload.json`; keine produktive Abnahme oder Aktivierung. **Offen / Abschlusskriterium:** Fachbausteintypografie (Kontakt, Signatur, Zusatzleistungen/Beschreibung), Briefpapiersteuerung/Engine-Rückfälle, Inhaltsverzeichnis, Zusatzsignatur, reale vollständige Dokument-/Versandparität und spätere gezielte Mandantendesignübernahme. Grundlayoutabschluss ersetzt diese Nachweise nicht; Register: `_manual/angebots-pdf-bestandsvergleich.md`.
+
+
+### Angebots-PDF: Fachschrift und Dokumentoptionen, 05.10.2026
+
+Bestehende Wenzel-Einstellungen für Ansprechpartner-/Firmenkontakt-/Zusatzleistungs-/Signaturschrift einschließlich eigener Beschreibungsschrift angebunden; Briefpapierschalter und Inhaltsverzeichnis im erfassten Mandantenstand. Vorhandene Views und Abläufe erhalten, andere Mandanten ohne Wenzel-Rückfall. Acht produktive Ausgangsdateien ausschließlich lesend verglichen. Neun Dokumentvarianten und zwei Fachschriftvarianten mit 21 pixelgleichen Seitenpaaren, 26 weitere PDF-Regressionen und vollständiger isolierter MariaDB-Workflow bestanden. Zwölf Laufzeitdateien zum Nutzerupload laut `_manual/angebots-pdf-details-upload.json`, keine Migration oder Aktivierung.
+
+**Offen / Abschlusskriterium:** Fehlerbehandlung bei Briefpapier/PDF-Engine, Zusatzsignatur, weitere spezielle Schrift-/Symbolwerte und komplexe Gruppierungen mit echten vollständigen Angeboten prüfen; vollständige PDF-/Versandparität und Zielsystemabnahme weiterhin erforderlich. Die lokal bestandenen Muster ersetzen diese Abnahme nicht. Nachweise/Rückweg im Register `_manual/angebots-pdf-bestandsvergleich.md`.
+
+
+### Angebots-PDF: Hintergrundfehler und Zusatzsignatur, 05.10.2026
+
+Wenzel-Importfehler für bereits erfasstes beschädigtes/verschlüsseltes Briefpapier wie Bestand lokal abgesichert: formatiertes PDF ohne Hintergrund, protokollierter Importfehler; unveränderte Inhalts-/Mandanten-/Integritätsprüfungen und kein automatischer Enginewechsel. Sechs Seitenpaare pixelgleich, 29 PDF-Testreihen sowie vorhandene Generierungs-/Anhangstests bestanden. Renderer zum Nutzerupload bereitgestellt; kumulative Liste `_manual/angebots-pdf-fehlerbehandlung-upload.json` (13 Laufzeitdateien), keine Migration oder Aktivierung.
+
+**Offen:** Die Zuordnung des zentralen Ersatzbriefpapiers wurde beim Nutzer angefragt; fehlende Firmendatei/globaler Rückfall bleibt bis zur Entscheidung unverändert. Expliziter nativer Notmodus, weitere Spezialfälle und vollständige operative PDF-/Versandabnahme weiter offen. Zusatzsignatur ist durch produktive Aufrufkette als Kooperations-PDF-Funktion eingeordnet, nicht als fehlender Zusatz im normalen Angebot. **Separater offener Kooperationspunkt:** vollständige Mandantenbindung von Vereinbarungsdaten, Einleitung, Briefpapier und Unterschriften nachweisen. Abschlusskriterien und Belege: `_manual/angebots-pdf-bestandsvergleich.md`.
+
+
+### 05.10.2026 – Nummernkreise und Angebots-Grundwerte je Mandant
+
+**Lokal geprüft und zum Nutzerupload bereitgestellt.** `/system/settings/offer-numbering` verwaltet Nummernkreise, Gültigkeit, Währung und Standard-Ansprechpartner im gewählten Mandanten. Gemeinsame Mandantenreiter und Seitenkopf; bestehende Formularaufteilung erhalten. Firmenverwaltung auf dieser Seite entfernt. Ausdrückliche Nutzerentscheidung: WeCo nur historisch, künftig nicht auswählbar; Migration 379 deaktiviert die bestehende Firma ohne historische Bezüge zu löschen.
+
+Produktivbestand ausschließlich lesend aufgenommen: laufende globale Wenzel-Zähler liegen über vorbereiteten Mandantenständen. Deshalb bleibt die wirksame Altvergabe über eine transaktionale Wenzel-Brücke angebunden; parallele Reservierungen gehen beim Speichern nicht verloren. Andere Mandanten erhalten getrennte Bereiche/Grundwerte, ohne Zugangs- oder Betriebsaktivierung. Neue Entwürfe/Kopien im bereits vorhandenen Mandantenpfad lesen dessen eigene Grundwerte; konkrete historische Kontakte behalten Vorrang. Alte signierte und unsignierte Einstellungsformulare können den neuen Schreibweg nicht umgehen.
+
+Eigene synthetische MariaDB-/HTTP-Prüfungen und vorhandene Formular-, Kopier-, Kontakt-, Navigations-, Nummernkreis- und vollständige Mandanten-Angebotsworkflowregression bestanden; Desktop/Mobil und relevante Auswahlzustände geprüft. Sieben bestehende Laufzeitdateien lesend mit Server abgeglichen; zehn Laufzeitdateien plus Migration und Tests im normalen Projektordner bereitgestellt. Keine produktiven Schreibtests, kein Upload, keine operative Aktivierung.
+
+**Offene Liste / Abschlusskriterien:** Migration 379 produktiv ausführen, Paket durch Nutzer hochladen und den tatsächlich ausgelieferten Stand nach normalem Neuladen lesend auf Desktop/Mobil abnehmen. Ein realer Schreibtest erfordert einen konkret autorisierten Testfall. Die spätere operative Mandanten-Angebotsaktivierung bleibt separat und benötigt erneuten Abgleich aller weitergelaufenen Nummernkreise sowie die weiterhin offenen Workflow-/PDF-Nachweise. Uploadreihenfolge/Prüfsummen: `nummernkreise-mandanten-upload.json`; Verhalten, Grenzen und Rückweg: `_manual/nummernkreise-je-mandant.md`.
+
+
+### 05.10.2026 – Alle Wenzel-Systemvariablen auf Mandantennamen umstellen
+
+**Lokal geprüft und zum Nutzerupload bereitgestellt.** Alle bisherigen `wenzel_…`-/`wenzel.…`-Variablen erhalten entsprechende `mandant_…`-/`mandant.…`-Namen. Alte Vorlagen bleiben kompatibel. Mandanten-PDF liest ergänzte Kontaktvariablen ausschließlich aus dem autorisierten erfassten Angebotsstand. Bestehende Designs, Signaturdarstellung, Zugriffs- und Aktivierungsgrenzen erhalten. Elf Laufzeitdateien, keine neue Migration oder Aktivierung; 30 PDF-Tests und passende Text-/Mail-/Katalogregressionen bestanden.
+
+**Offene Liste / Abschlusskriterien:** Betroffene Serverdateien vor Upload erneut vergleichen (FTPS-Anmeldung erfolgreich, Datenkanal-Timeout); danach Nutzerupload und Prüfung der tatsächlich ausgelieferten Variablenliste, Editor-Auswahlen und Hinweise auf Desktop/Mobil. Alte/neue Platzhalter in einem konkret autorisierten Testangebot/PDF nachweisen; keine operativen Änderungen oder Echtmails als Wegwerftest. Nicht hochgeladen und nicht produktiv abgenommen. Einzelheiten und Rückweg: `_manual/mandantenvariablen.md`; abgegrenzte Dateiliste und Prüfsummen: `mandantenvariablen-upload.json`.
+
+
+### 05.10.2026 – Mail / Mailvorlagen: isolierte Umsetzung
+
+**Lokal geprüft, noch nicht bereitgestellt.** Beide beauftragten Seiten erhalten eigene Mandantenwerte und vererbbare Grundwerte; Versandadressen/Zugänge sind getrennt. Bestätigt: gemeinsame Mandantenreiter und Editor.js einschließlich Testnachricht. Bestehende Formulare/Bereichsreiter bleiben erhalten. Synthetische MariaDB-, Controller- und Mailregressionen bestanden; 25 geänderte Bestandsdateien über Plesk lesend mit Arbeitsbasis abgeglichen. Keine produktive Datei-/Datenänderung oder Nachricht.
+
+**Offene Liste / Abschlusskriterien:** Antwort auf die gezielten Fragen zu bisherigen allgemeinen Profilfeldrechten und zum mobilen URL-Zeilenumbruch; danach passende Endprüfung, Erhalt paralleler Projektänderungen, Manifest und vollständige Bereitstellung im normalen Projektordner. Nutzerupload, Migration 380 (Vorlagenmigration 373 vorausgesetzt), explizite Aktivierung beider Bereiche nach Kompatibilitätsnachweis und produktive Desktop-/Mobilabnahme stehen aus. Keine abgeschalteten Angebots-/Versandabläufe nebenbei aktivieren. Arbeitskopie und Vorgehen: `_manual/42-mandanten-maileinstellungen.md`.
+
+
+### 05.10.2026 – Mailmandanten: Entscheidung zu allgemeinen Feldrechten abgeschlossen
+
+Bisherige Rechte für Absendername, Absenderadresse, Reply-To und Archiv-BCC ausdrücklich bestätigt und innerhalb des eigenen aktiven Mandanten umgesetzt. Keine zusätzliche Mailprofilberechtigung für diese vier Felder. Technische Felder/Zugänge bleiben gesondert geschützt. Isolierte Datenbank- und Controllerprüfungen sowie Originalansicht Desktop/Mobil bestanden. Die zuvor offene Rechteentscheidung ist damit erledigt.
+
+Weiter offen: mobile OAuth-URL-Zeilenumbruchfreigabe, finale Paketprüfung/-bereitstellung, Nutzerupload, Migration/Aktivierung und Zielsystemabnahme. Laufzeitänderungen bleiben isoliert; kein Produktivschreiben oder Versand. Details in `_manual/42-mandanten-maileinstellungen.md`.
+
+
+### 05.10.2026 – Mail / Mailvorlagen: Paketbereitstellung abgeschlossen
+
+**Lokal geprüft und für Nutzerupload bereitgestellt.** Alle Entscheidungen beantwortet: Editor.js, Mandantenreiter, Grundwerte/eigene Werte, Erhalt allgemeiner Feldrechte und mobiler OAuth-URL-Umbruch. 42 Auftragsdateien an ihren Projektpfaden bereitgestellt; 36 Serverdateien im aktuellen Manifest `_manual/mandanten-maileinstellungen-upload.json`. Parallele Variablenänderungen bleiben erhalten. Datenbank-/Controller-/Mailregressionen und Desktop-/Mobilprüfung bestanden; 25 geänderte Bestandsdateien und der unveränderte Vorlagencontroller lesend mit Server abgeglichen.
+
+**Offene Liste / Abschlusskriterien:** Nutzerupload des vollständigen Pakets; Migration 380 und vorhandene Vorlagenmigration 373; aktueller Wenzel-Profil-/Zugangsabgleich; explizite Aktivierung beider Bereiche erst nach dokumentierter Kompatibilität; produktive Sicht-/Bedienabnahme beider Seiten nach normalem Neuladen einschließlich versionierter Assets. Reale Schreib-/Versandprüfung ausschließlich anhand eines konkret autorisierten Testfalls mit festgelegtem Empfänger. Kein produktiver Upload, keine Aktivierung oder Nachricht durch den Agenten. Anleitung/Rückweg: `_manual/42-mandanten-maileinstellungen.md`. Frühere offene Rechte-/Umbruchentscheidungen dieses Auftrags sind erledigt.
+
+
+### 05.10.2026 – Angebote: Bedingungsschrift und offener Zahlungsinhalt
+
+Wenzels vorhandene Bedingungsschrift ist im erfassten PDF-Stand für Haupttext, Listen und Nachtext lokal angeschlossen; keine Übernahme für andere Mandanten. Bestehende Fachhelfer verwenden im Mandantenrenderer erfasste Strukturregeln. 36 Regressionen, sechs pixelgleiche synthetische Absatz-/Nummernlistenpaare; nur lokal geprüft und zum Nutzerupload bereitgestellt. Keine Aktivierung, Migration oder operative Gesamt-PDF-Abnahme.
+
+Aktuelle kumulative Uploadliste: `_manual/angebots-pdf-bedingungsschrift-upload.json` (17 Laufzeitdateien). Offene Punkte mit Abschlusskriterien: `_manual/angebots-pdf-bestandsvergleich.md`. Priorisiert offen: bestehende automatische Kundenzahlungsbedingungen-Einfügung und Zahlungsvariablen aus dem autorisierten Mandantenstand; daneben Bestands-Listensymbole/-größen, zentrale Ersatzbriefpapierentscheidung, expliziter nativer Notmodus und durchgängige produktive PDF-/Versandabnahme. Schriftvergleich ist kein Nachweis vollständiger Bedingungsinhalte. Historische PDFs/Archive bleiben unverändert.
+
+
+### 05.10.2026 – Mailprofil-Erstanlage korrigiert
+
+GlobalMind (2) produktiv lesend ohne Mailprofil bestätigt. Erstanlage allgemeiner und technischer Profilwerte im bestehenden Speicherweg isoliert korrigiert; ursprünglicher Fehler reproduziert, Datenbank-/Controllerregression bestanden. Eine Laufzeitdatei zum Nutzerupload bereitgestellt (`_manual/mailprofil-erstanlage-upload.json`), keine Migration/erneute Aktivierung. Offen: Nutzerupload der Korrektur und produktives Speichern/Neuladen der beabsichtigten GlobalMind-Einstellungen; keine operative Teständerung oder Nachricht durch den Agenten.
+
+
+### 05.10.2026 – GlobalMind-Betriebsfreigabe: Grundvoraussetzungen noch unvollständig
+
+Auf ausdrückliche Nutzerwahl lesend geprüft, nicht aktiviert. Produktiv: Mandant 2 gesperrt, keine Arbeitsbereichsfreigabe, ausschließlich `offers.delivery.reconcile` als Bereich vorhanden, eine aktive Mitgliedschaft ohne Mandantenrollen/-rechte/-überschreibungen; Kunden-Nummernkreis fehlt. Mailprofil einschließlich App-IDs/Secret vorhanden, keine Microsoft-Verbindung. Eigene Domain und OAuth-Callback zeigen Einrichtungssperre. Kein eigenständiger allgemeiner GlobalMind-Aktivierungsweg im geprüften Code; vorhandene Ausschreibungsaktivierung verlangt Wenzel-Grundlagen.
+
+**Offen / Abschlusskriterien:** ersten freizugebenden Betriebsumfang bestimmen und dafür Rechte/Bereiche/Nummernkreise, Domain-/Anmeldepfade sowie Daten-/Datei-/Jobtrennung mit Bestandsvergleich nachweisen; protokollierte Aktivierung samt Rückweg vorbereiten und danach Zielsystem abnehmen. Keine pauschale Schalteränderung oder Domainsperren-Umgehung. Detaillierter Befund: `_manual/42-mandanten-maileinstellungen.md`, maschinenlesbarer Stand: `_manual/globalmind-betriebsfreigabe-status.json`. Dies ist eine Feststellung bestätigter Grundblocker, keine vollständige Modulabnahme.
+
+
+### 05.10.2026 – Mailtester-Adressen: Speichern/Neuladen korrigiert
+
+Test-Empfänger und Test-Reply-To werden im ausgewählten Mandanten ohne Grundwertvererbung gespeichert, einschließlich explizitem Leeren. Fehler vorab isoliert reproduziert; Datenbank-/Controllerregression, Syntax und Desktop-/Mobilprüfung bestanden. Zwei Laufzeitdateien im Projektordner bereitgestellt (`_manual/mailtester-adressen-upload.json`), Serverbasen lesend abgeglichen. Keine Migration oder erneute Aktivierung. Offen: Nutzerupload und produktives Speichern/Neuladen der beabsichtigten Adressen. Kein Echtversand und keine GlobalMind-Betriebsfreigabe durch diese Korrektur.

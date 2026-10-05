@@ -1,5 +1,14 @@
 <?php
 declare(strict_types=1);
+namespace App\Core {
+    final class Database { public static bool $available = true; public static function optionalPdo(): ?\PDO { return self::$available ? self::pdo() : null; } public static function pdo(): \PDO { return new \PDO('sqlite::memory:'); } }
+}
+namespace App\Services {
+    final class TenantMailTemplateStore {
+        public static bool $enabled = false;
+        public static function active(\PDO $pdo): bool { return self::$enabled; }
+    }
+}
 namespace App\Http {
     final class OfferModuleAccess { public static function requireReady(): void {} }
 }
@@ -17,7 +26,7 @@ namespace App\Auth {
     }
 }
 namespace App\Http\Controller {
-    final class TenantDesignController { public static function enabled(): bool { return false; } }
+    final class TenantDesignController { public static bool $available = false; public static function enabled(): bool { return self::$available; } }
     abstract class AbstractController {
         protected function render(string $view, array $data = []): string {
             return json_encode($data['settingsGroups'], JSON_THROW_ON_ERROR);
@@ -28,9 +37,11 @@ namespace {
     require __DIR__.'/../app/Core/Env.php';
     require __DIR__.'/../app/Tenancy/TenantAdministrationAvailability.php';
     require __DIR__.'/../app/Admin/SettingsNavigationCatalog.php';
+    require __DIR__.'/../app/Admin/Ui.php';
     require __DIR__.'/../app/Admin/NavigationCatalog.php';
     require __DIR__.'/../app/Views/ViewRenderer.php';
     require __DIR__.'/../app/Views/SubmenuLinkRenderer.php';
+    require __DIR__.'/../app/Views/SettingsScopeBadge.php';
     require __DIR__.'/../app/Tenancy/TenantMenuStructure.php';
     function e(string $text): string { return htmlspecialchars($text, ENT_QUOTES, 'UTF-8'); }
     function page_start(...$args): void {}
@@ -39,6 +50,8 @@ namespace {
     require __DIR__.'/../app/Http/Controller/OfferSettingsController.php';
     function current_user_is_superadmin(): bool { return true; }
     function current_user_is_sysadmin(): bool { return true; }
+    foreach ([false, true] as $mailActive) {
+    \App\Services\TenantMailTemplateStore::$enabled = $mailActive;
     foreach ([['local','1',false,false,true], ['production','1',false,false,true], ['production','0',false,false,false], ['production','1',true,false,false], ['production','1',false,true,false], ['production','',false,false,false], ['local','0',false,false,false], ['local','1',true,false,false], ['local','1',false,true,false]] as [$env,$flag,$viewAs,$impersonating,$visible]) {
         $_ENV['APP_ENV'] = $env;
         $_ENV['TENANT_PERMISSION_UI'] = $flag;
@@ -66,6 +79,7 @@ namespace {
         $expected = array_map(static fn(array $cards): array => array_map(static fn(array $card): array => [$card[0],$card[1],$card[3]], $cards), $groups);
         if ($sections !== $expected) throw new \RuntimeException('Menu catalog differs from settings overview');
         $preferences = [hash('sha256', 'settings|/system/settings/offer-structure')=>['label'=>'Struktur & Reihenfolge','section'=>'Angebote','order'=>0,'hidden'=>0]];
+        $preferences[hash('sha256', 'settings|/system/settings/customer-defaults')] = ['label'=>'Unternehmensvorgaben für einen Mandanten mit langem Namen','section'=>'Eigene Vorgaben','order'=>2,'hidden'=>0];
         $preferences[hash('sha256', 'settings|/system/settings/zone-model-import')] = ['label'=>'Zonenmodell-Import','section'=>'Angebote','order'=>1,'hidden'=>0];
         foreach ([[], $preferences] as $values) {
             $cards = \App\Tenancy\TenantMenuStructure::apply(['settings'=>['sections'=>$groups]], $values)['settings']['sections'];
@@ -76,14 +90,30 @@ namespace {
             $dom = new \DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">'.$overviewHtml);
             $xpath = new \DOMXPath($dom);
             if ($xpath->query('//a[@href="/system/networks"]//span[@uk-icon="lock"]')->length !== 1) throw new \RuntimeException('Settings overview lost the existing security lock icon');
-            $expectedLinks = [];
+            $expectedLinks = []; $expectedBadges = [];
+            foreach ($xpath->query('//a[.//span[contains(@class,"wc-badge")]]') as $link) $expectedBadges[] = $link->getAttribute('href');
+            $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks']);
+            $marked = array_merge($marked, ['/system/settings/customer-defaults','/system/settings/offer-numbering','/system/settings/warehouse-logistics']);
+            if ($visible) $marked = array_merge(['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships'], $marked);
+            if ($mailActive) $marked[] = '/system/settings/mail-templates';
+            foreach ($xpath->query('//a[.//span[contains(@class,"wc-badge")]]') as $link) {
+                $code = \App\Admin\SettingsNavigationCatalog::scopeCode($link->getAttribute('href'));
+                $badge = $xpath->query('.//span[contains(@class,"wc-badge")]', $link)->item(0);
+                if ($badge->textContent !== $code) throw new \RuntimeException('Wrong scope code on card');
+            }
+            $sortedBadges = $expectedBadges; sort($sortedBadges); sort($marked);
+            if ($sortedBadges !== $marked) throw new \RuntimeException('Wrong tenant capability classification');
             foreach ($xpath->query('//a') as $link) $expectedLinks[] = [$link->getAttribute('href'), $xpath->query('.//strong', $link)->item(0)->textContent];
             foreach ([false,true] as $mobile) {
                 $html = $view->render('navigation/settings-sections', ['settingsSections'=>$menu,'mobile'=>$mobile,'isActive'=>static fn(string $href): bool=>false]);
                 $dom = new \DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8"><div>'.$html.'</div>');
                 $xpath = new \DOMXPath($dom); $actualLinks = [];
                 if ($xpath->query('//a[@class="w-submenu-link" and @href="/system/networks"]//span[@uk-icon="lock"]')->length !== 1) throw new \RuntimeException('Settings menu lost the existing security lock icon');
-                foreach ($xpath->query('//a[@class="w-submenu-link"]') as $link) $actualLinks[] = [$link->getAttribute('href'), $link->textContent];
+                foreach ($xpath->query('//a[@class="w-submenu-link"]') as $link) $actualLinks[] = [$link->getAttribute('href'), trim($xpath->query('./span[not(@uk-icon)]/text()', $link)->item(0)->textContent)];
+                 $actualBadges = [];
+                foreach ($xpath->query('//a[@class="w-submenu-link" and .//span[contains(@class,"wc-badge")]]') as $link) $actualBadges[] = $link->getAttribute('href');
+                if ($actualBadges !== $expectedBadges) throw new \RuntimeException('Menu badges differ from overview');
+                if ($xpath->query('//a[@target="_blank"]//span[contains(@class,"wc-badge")]')->length !== 0) throw new \RuntimeException('Duplicate badge on new-tab action');
                 if ($actualLinks !== $expectedLinks) throw new \RuntimeException('Rendered settings menu differs from overview');
                 $headings = [];
                 foreach ($xpath->query('//*[@class="'.($mobile ? 'w-offcanvas-section-label' : 'w-settings-dropdown-title').'"]') as $heading) $headings[] = $heading->textContent;
@@ -95,6 +125,7 @@ namespace {
             $paths = array_column($groups['Mandanten & Rechte'], 0);
             if ($paths !== ['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships']) throw new \RuntimeException('Missing tenant destination');
         }
+    }
     }
     $freightCheckPath = '/system/system/offer-freight-snapshot-check';
     $sysadminCards = array_values(array_filter(\App\Admin\SettingsNavigationCatalog::groups()['System'], static fn(array $card): bool => $card[0] === $freightCheckPath));
@@ -110,5 +141,27 @@ namespace {
     $restrictedMenu = \App\Admin\NavigationCatalog::groups(['id'=>1])['settings']['sections'];
     $expectedRestricted = array_map(static fn(array $cards): array => array_map(static fn(array $card): array => [$card[0],$card[1],$card[3]], $cards), $restrictedGroups);
     if ($restrictedMenu !== $expectedRestricted) throw new \RuntimeException('Restricted menu differs from overview');
+    if (!\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/customer-defaults?tenant=2')) throw new \RuntimeException('Tenant query must preserve badge');
+    foreach (['design','mail','offer-structure','offer-statuses','lead-statuses','contacts','customer-types','unknown'] as $global) {
+        if (\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/'.$global)) throw new \RuntimeException('Global or unknown settings mislabeled');
+    }
+    \App\Core\Database::$available = false;
+    if (\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/mail-templates')) throw new \RuntimeException('Unavailable database must not claim tenant mail support');
+    \App\Http\Controller\TenantDesignController::$available = true;
+    if (!\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Active tenant design preview must be marked');
+    \App\Http\Controller\TenantDesignController::$available = false;
+    if (\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Global design preview must not be marked');
+    foreach (['customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks'] as $slug) {
+        if (\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug.'?tenant=9#edit') !== 'G') throw new \RuntimeException('Global reference scope missing');
+    }
+    foreach (['mail','unknown'] as $slug) {
+        if (\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug) !== '') throw new \RuntimeException('Unconfirmed scope classified');
+    }
+    if (\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/customer-defaults') !== 'M') throw new \RuntimeException('Inheritance confused with global validity');
+    foreach (['M'=>'info','G'=>'warning'] as $code=>$color) {
+        $html=\App\Views\SettingsScopeBadge::render($code);
+        if (!str_contains($html,'wc-badge--'.$color) || !str_contains($html,'aria-label=') || !str_contains($html,'>'.$code.'</span>')) throw new \RuntimeException('Scope color or accessible meaning missing');
+    }
+    if (\App\Views\SettingsScopeBadge::render('<script>') !== '') throw new \RuntimeException('Unknown code rendered');
     echo "Settings tenant navigation and visibility gates passed.\n";
 }

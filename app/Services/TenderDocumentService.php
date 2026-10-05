@@ -275,7 +275,7 @@ final class TenderDocumentService
     }
 
     public static function documentFull(PDO $pdo, int $docId, int $tenderId=0): array {
-        $sql='SELECT d.*, t.title AS tender_title FROM tender_documents d JOIN tenders t ON t.id=d.tender_id WHERE d.id=:id'; $params=[':id'=>$docId];
+        $sql='SELECT d.*, t.title AS tender_title FROM tender_documents d JOIN tenders t ON t.id=d.tender_id WHERE d.id=:id AND '.\App\Tenancy\TenantTenderTrash::activeSql($pdo); $params=[':id'=>$docId];
         if($tenderId>0){ $sql.=' AND d.tender_id=:tender_id'; $params[':tender_id']=$tenderId; }
         $sql.=' LIMIT 1'; $st=$pdo->prepare($sql); $st->execute($params); $doc=$st->fetch(); if(!$doc) throw new RuntimeException('Dokument nicht gefunden.'); return $doc;
     }

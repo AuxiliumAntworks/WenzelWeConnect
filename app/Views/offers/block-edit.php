@@ -255,8 +255,16 @@
         echo (new \App\Views\ViewRenderer())->render('offers/spot/loading-import');
         echo '<link rel="stylesheet" href="/assets/admin/offer-loading-import.css?v=2"><script src="/assets/admin/offer-loading-import.js?v=3"></script>';
         echo '<script src="/assets/admin/offer-spot-options.js?v=1"></script>';
+        $spotAddressHoursTemplates = [];
+        foreach (['sender', 'recipient'] as $side) {
+            $spotAddressHoursTemplates[$side] = (new \App\Views\ViewRenderer())->render('offers/price-request-address-hours', [
+                'side'=>$side, 'name'=>'__STOP_NAME__', 'stop'=>['loading_schedule_hint'=>''],
+            ]);
+        }
+        $spotAddressHoursTemplatesJson = json_encode($spotAddressHoursTemplates, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE);
         echo <<<HTML
 <script>(function(){
+  const addressHoursTemplates={$spotAddressHoursTemplatesJson};
   const luOpts={$spotLoadingUnitOptionsJson};
   const countryOpts={$spotCountryOptionsJson};
   function hydrateSpotOptions(root){
@@ -352,7 +360,7 @@
   function stopRowHtml(prefix,idx,side,stopIdx,country,zip){
     const base=prefix+"["+idx+"]["+side+"_stops]["+stopIdx+"]";
     const options=window.WenzelSpotOptions.countryHtml(countryOpts,country||"AT");
-    return "<div class=\"js-spot-stop uk-card uk-card-default uk-card-body uk-padding-small\" style=\"border-radius:12px\"><div class=\"uk-grid-small uk-flex-bottom\" uk-grid><div class=\"uk-width-1-4@m\"><label>Bezeichnung / Firma</label><input class=\"uk-input\" name=\""+base+"[name]\" placeholder=\"optional\"></div><div class=\"uk-width-1-4@m\"><label>Straße</label><input class=\"uk-input\" name=\""+base+"[street]\" placeholder=\"optional\"></div><div class=\"uk-width-1-6@m\"><label>Land</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\""+base+"[country]\">"+options+"</select></div><div class=\"uk-width-1-6@m\"><label>PLZ</label><input class=\"uk-input\" name=\""+base+"[zip]\" value=\""+escAttr(zip||"")+"\" placeholder=\"PLZ\"></div><div class=\"uk-width-expand@m\"><label>Ort</label><input class=\"uk-input\" name=\""+base+"[city]\" placeholder=\"Ort\"></div><div class=\"uk-width-auto@m\"><button type=\"button\" class=\"uk-button uk-button-default js-spot-stop-remove\">×</button></div></div></div>";
+    return "<div class=\"js-spot-stop uk-card uk-card-default uk-card-body uk-padding-small\" style=\"border-radius:12px\"><div class=\"uk-grid-small uk-flex-bottom\" uk-grid><div class=\"uk-width-1-4@m\"><label>Bezeichnung / Firma</label><input class=\"uk-input\" name=\""+base+"[name]\" placeholder=\"optional\"></div><div class=\"uk-width-1-4@m\"><label>Straße</label><input class=\"uk-input\" name=\""+base+"[street]\" placeholder=\"optional\"></div><div class=\"uk-width-1-6@m\"><label>Land</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\""+base+"[country]\">"+options+"</select></div><div class=\"uk-width-1-6@m\"><label>PLZ</label><input class=\"uk-input\" name=\""+base+"[zip]\" value=\""+escAttr(zip||"")+"\" placeholder=\"PLZ\"></div><div class=\"uk-width-expand@m\"><label>Ort</label><input class=\"uk-input\" name=\""+base+"[city]\" placeholder=\"Ort\"></div><div class=\"uk-width-auto@m\"><button type=\"button\" class=\"uk-button uk-button-default js-spot-stop-remove\">×</button></div></div>"+addressHoursTemplates[side].replace(/__STOP_NAME__/g,escAttr(base))+"</div>";
   }
   function stopEditorHtml(prefix,idx,side,country,zip){
     const title=side==="sender"?"Absender / Abholstellen":"Empfänger / Zustellstellen";

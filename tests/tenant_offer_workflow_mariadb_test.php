@@ -85,7 +85,7 @@ try {
     $pdo->exec("CREATE TABLE offer_statuses(status_key VARCHAR(40) PRIMARY KEY,is_active TINYINT); INSERT INTO offer_statuses VALUES('draft',1),('created',1),('review',1)");
     $pdo->exec("CREATE TABLE tenant_workspace_releases(tenant_id INT UNSIGNED PRIMARY KEY,is_ready TINYINT);INSERT INTO tenant_workspace_releases VALUES($w,1),($g,1)");
     $pdo->exec("CREATE TABLE tenant_internal_contacts(tenant_id INT UNSIGNED,contact_id INT UNSIGNED,PRIMARY KEY(tenant_id,contact_id));INSERT INTO tenant_internal_contacts VALUES($w,11)");
-    $pdo->exec("CREATE TABLE wenzel_contacts(id INT UNSIGNED PRIMARY KEY,is_active TINYINT);INSERT INTO wenzel_contacts VALUES(11,1),(12,1)");
+    $pdo->exec("CREATE TABLE wenzel_contacts(id INT UNSIGNED PRIMARY KEY,is_active TINYINT,email VARCHAR(254));INSERT INTO wenzel_contacts(id,is_active) VALUES(11,1),(12,1)");
     $pdo->exec("ALTER TABLE offers ADD version_root_id INT NULL, ADD source_offer_id INT NULL");
     foreach(['offer_templates','offer_blocks','offer_block_template_sets','offer_text_templates','freight_tariff_sets','freight_zone_models'] as $table){$pdo->exec("CREATE TABLE $table(id INT UNSIGNED PRIMARY KEY);INSERT INTO $table VALUES(1),(2)");}
     foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/tenant-offer-resources.sql')) as $sql)$pdo->exec($sql);
@@ -130,10 +130,12 @@ try {
     require __DIR__.'/support/tenant_offer_pdf_catalog_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_asset_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_image_cases.php';
+    require __DIR__.'/support/tenant_offer_pdf_load_securing_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_map_cases.php';
     require __DIR__.'/support/tenant_offer_delivery_cases.php';
     require __DIR__.'/support/tenant_offer_approval_history_workflow_cases.php';
     require __DIR__.'/support/tenant_offer_mail_history_workflow_cases.php';
+    require __DIR__.'/support/tenant_offer_pdf_settings_cases.php';
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
     $fails(fn()=>$access->requireAction(1,$w,'create'));
     echo "Offer workflow boundary: actions, own/all scope, foreign child IDs, source family, delivery lock, resource ownership/grant/revocation and membership passed.\n";

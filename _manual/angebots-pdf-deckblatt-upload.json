@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-05",
+  "status": "superseded_do_not_upload_separately",
+  "scope": "Restore existing cover/intro composition only; full PDF/delivery parity remains open",
+  "migration_required": false,
+  "activation_allowed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "3432c9589e852322130784d876fe04df3be6edd1d0a8ff6e628af76c5c97b4ca"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "12a2f0aa022d72001e625ad361a225ec2e131369d332ac76e731c8862edc65bd"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_pdf_intro_parity_test.php",
+      "sha256": "ec4ca040a05e62729d7c1606635d22c66d91089f6f845c10475de62fb3300028"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_document_test.php",
+      "sha256": "3a91cf1870fb0510e920ecd29eb4301b831560c0e6e82bbba03e30a7ec5b7b6d"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_map_pages_test.php",
+      "sha256": "7e393531dbe83b76c9ca3ff81a40b857ca048709a13461fc1123069e04547ceb"
+    }
+  ],
+  "production_read_comparison": {
+    "app/Views/OfferPdfDocumentRenderer.php": "104c2567a0fb5a5a8224375d8b1f1a9cd7c5755b2c27ebd8f9c8f7536da467f2",
+    "app/Services/OfferPdfGenerationService.php": "3d3906c10ecd2f8980aea5b8ff3b90aa3c83e9e8ce3b7e460a21e6081b9c388b",
+    "app/Tenancy/TenantOfferPdfCover.php": "e5357725ae6702819f043606274c195274ffedd669de9df31335dca6f0a8006b",
+    "app/Tenancy/TenantOfferPdfDocument.php": "00a2962316e811b8e9f4c148d8d74f31ac7b94c346769951032589484bac9326"
+  },
+  "documentation": "_manual/angebots-pdf-bestandsvergleich.md",
+  "evidence_directory": "/private/tmp/weconnect-pdf-parity-o6psqd2o",
+  "previous_approval_packages": "Still required; this separate two-file package does not supersede them",
+  "limitations": [
+    "Date display differs; explicitly excluded from narrow cover text comparison.",
+    "No productive upload, PDF acceptance or activation.",
+    "Full settings, TOC, load securing, appended signature and delivery parity remain open."
+  ],
+  "superseded_by": "_manual/angebots-pdf-ladungssicherung-upload.json"
+}

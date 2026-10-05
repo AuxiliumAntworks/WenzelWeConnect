@@ -8,7 +8,7 @@ use RuntimeException;
 /** Explicit tenant transport; no global settings, OAuth account or template fallback. */
 final class TenantMailDelivery
 {
-    public static function prepare(PDO $pdo,int $tenant,MailMessage $input):array
+    public static function prepare(PDO $pdo,int $tenant,MailMessage $input,bool $preserveReplyTo=false):array
     {
         $s=$pdo->prepare('SELECT m.values_json,m.smtp_password_encrypted FROM tenant_mail_settings m JOIN app_tenants t ON t.id=m.tenant_id WHERE m.tenant_id=? AND t.access_enabled=1');$s->execute([$tenant]);$r=$s->fetch(PDO::FETCH_ASSOC);
         if(!$r)throw new RuntimeException('Mailversand für diesen Mandanten ist nicht eingerichtet oder nicht freigeschaltet.');
@@ -19,14 +19,14 @@ final class TenantMailDelivery
         if($v['transport']==='smtp'&&$v['smtp_username']!==''&&$password==='')throw new RuntimeException('SMTP-Kennwort des Mandanten fehlt.');
         $settings=['host'=>$v['smtp_host'],'port'=>(int)$v['smtp_port'],'encryption'=>$v['smtp_encryption'],'username'=>$v['smtp_username'],'password'=>$password,'helo'=>$v['smtp_helo'],'timeout'=>(int)$v['smtp_timeout']];
         $bcc=implode(', ',array_filter([$input->bcc,$v['archive_bcc']]));
-        $message=new MailMessage($input->to,$input->subject,$input->body,$v['from_email'],$v['from_name'],$v['reply_to_email'],$input->cc,$bcc,$input->html,$input->attachments,$input->format,$tenant);
+        $message=new MailMessage($input->to,$input->subject,$input->body,$v['from_email'],$v['from_name'],($preserveReplyTo?$input->replyTo:$v['reply_to_email']),$input->cc,$bcc,$input->html,$input->attachments,$input->format,$tenant);
         return ['message'=>$message,'transport'=>$v['transport'],'smtp'=>$settings,'graph_sender'=>$sender];
     }
-    public static function send(PDO $pdo,int $tenant,MailMessage $input):bool
+    public static function send(PDO $pdo,int $tenant,MailMessage $input,bool $preserveReplyTo=false):bool
     {
         // Synthetic development must never send messages or open SMTP connections.
         if(Env::get('APP_ENV')==='local')throw new RuntimeException('Externer Mailversand bleibt in der lokalen Testinstallation gesperrt.');
-        $prepared=self::prepare($pdo,$tenant,$input);
+        $prepared=self::prepare($pdo,$tenant,$input,$preserveReplyTo);
         $transport=match($prepared['transport']){'smtp'=>new SmtpMailTransport(settings:$prepared['smtp']),'microsoft_graph_system'=>new \App\Services\GraphMailTransport($prepared['graph_sender']),default=>new PhpMailTransport()};
         return $transport->send($prepared['message']);
     }

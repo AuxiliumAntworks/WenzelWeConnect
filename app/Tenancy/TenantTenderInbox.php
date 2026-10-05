@@ -14,7 +14,7 @@ final class TenantTenderInbox
         if(!mb_check_encoding($query,'UTF-8')||mb_strlen($query)>120||!in_array($state,['open','accepted','review','withdrawn'],true)||$page<1||$page>100000)throw new \InvalidArgumentException('Ungültiger Posteingangsfilter.');
         $scope=TenantScopeReadFilter::forUser($actor,$tenant,'tenders','inbox_');
         $from=' FROM tender_price_requests r JOIN tenders t ON t.id=r.tender_id JOIN tenant_tender_request_writes w ON w.request_id=r.id AND w.tender_id=t.id AND w.tenant_id=t.tenant_id JOIN customers c ON c.id=t.customer_id';
-        $where=" WHERE t.tenant_id=:tenant AND ".($state==='review'?'w.actor_id':'r.assigned_user_id')."=:recipient AND r.status_code=:state AND ".$scope['where']." AND CONCAT_WS(' ',r.reference_text,t.title,c.name) LIKE :q ESCAPE '!'";
+        $where=" WHERE ".TenantTenderTrash::activeSql($this->pdo)." AND t.tenant_id=:tenant AND ".($state==='review'?'w.actor_id':'r.assigned_user_id')."=:recipient AND r.status_code=:state AND ".$scope['where']." AND CONCAT_WS(' ',r.reference_text,t.title,c.name) LIKE :q ESCAPE '!'";
         if($state==='review'&&$awaitingReply)throw new \InvalidArgumentException('Ungültiger Posteingangsfilter.');
         if($state==='review')$where.=" AND EXISTS(SELECT 1 FROM tender_price_request_messages m WHERE m.request_id=r.id AND m.sender_user_id=r.assigned_user_id)";
         if($awaitingReply)$where.=" AND NOT EXISTS(SELECT 1 FROM tender_price_request_messages m WHERE m.request_id=r.id AND m.sender_user_id=r.assigned_user_id)";

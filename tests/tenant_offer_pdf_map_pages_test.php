@@ -15,10 +15,10 @@ $mapped=$stand;$mapped['assets']['maps']=[$map];
 $adapter=new App\Tenancy\TenantOfferPdfMapPages();$prepared=$adapter->prepare($mapped);
 documentAssert($prepared[0]['png']===$png&&$prepared[0]['map']['customer_name']==='Synthetischer Kunde','Captured map data lost');
 $pdf=$renderer->render($sign($mapped));
-documentAssert($reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($pdf))===3,'Map did not start on its own page');
+documentAssert($reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($pdf))===$pages+1,'Map did not start on its own page');
 $second=$map;$second['id']=13;$mapped['assets']['maps'][]=$second;
 $two=$renderer->render($sign($mapped));
-documentAssert($reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($two))===4,'Second map page missing');
+documentAssert($reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($two))===$pages+2,'Second map page missing');
 foreach(['tenant','customer','duplicate','hash','size','mime','png','truncated','rows'] as $case){
  $bad=$stand;$broken=$map;
  if($case==='tenant')$broken['tenant_id']=2;
@@ -38,14 +38,14 @@ documentAssert(str_contains($html,'#123456')&&str_contains($html,'#FEDCBA')&&str
 $long=$stand;$longMap=$map;
 for($i=3;$i<=120;$i++){$row=$map['rows'][0];$row['line']=$i;$row['label']='Standort '.$i;$longMap['rows'][]=$row;}
 $long['assets']['maps']=[$longMap];$longPdf=$renderer->render($sign($long));
-documentAssert($reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($longPdf))>3,'Long legend did not paginate');
+documentAssert($reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($longPdf))>$pages+1,'Long legend did not paginate');
 $portrait=imagecreatetruecolor(450,900);imagefill($portrait,0,0,imagecolorallocate($portrait,225,235,219));
 ob_start();imagepng($portrait);$portraitPng=ob_get_clean();unset($portrait);
 $tall=$stand;$tallMap=$map;$tallMap['image']=['mime_type'=>'image/png','size'=>strlen($portraitPng),'sha256'=>hash('sha256',$portraitPng),'content_base64'=>base64_encode($portraitPng)];
 $tall['assets']['maps']=[$tallMap];
 documentAssert((float)$adapter->prepare($tall)[0]['width_mm']===65.0,'Portrait image height not bounded');
 $tallPdf=$renderer->render($sign($tall));
-documentAssert($reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($tallPdf))===3,'Portrait map overflows page');
+documentAssert($reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($tallPdf))===$pages+1,'Portrait map overflows page');
 documentAssert($guard->calls===0,'Map rendering performed database reads');
 if($path=getenv('TENANT_MAP_PAGES_TEST_PDF')){file_put_contents($path,$pdf);file_put_contents($path.'.long.pdf',$longPdf);file_put_contents($path.'.portrait.pdf',$tallPdf);}
 echo "Captured map pages: tenant/customer identity, PNG integrity, multiple attachments, long legends and zero database reads passed.\n";

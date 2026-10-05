@@ -674,19 +674,7 @@ final class OfferSettingsController extends AbstractController
     }
     public function numbering(): void
     {
-        require_login(); Auth::requirePermission('offers.templates'); \App\Http\OfferModuleAccess::requireReady(); $pdo = Database::pdo();
-        \App\Services\OfferCompanyService::ensureSchema($pdo);
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            csrf_check();
-            if (($_POST['settings_action'] ?? '') === 'save_companies') {
-                \App\Services\OfferCompanyService::saveSettings($pdo, $_POST, $_FILES);
-                redirect('/system/settings/offer-numbering?saved=1#offer-companies');
-            }
-            OfferNumberingSettingsService::save($pdo, $_POST);
-            redirect('/system/settings/offer-numbering?saved=1');
-        }
-        echo $this->render('settings/offer-numbering', OfferNumberingSettingsService::pageData($pdo));
-        exit;
+        echo (new OfferNumberingController())->index();
     }
     public function blockGroups(): void { (new OfferBlockGroupSettingsService())->handle(); }
     public function services(): void { (new OfferServicesSettingsService())->handle('/system/settings/services'); }

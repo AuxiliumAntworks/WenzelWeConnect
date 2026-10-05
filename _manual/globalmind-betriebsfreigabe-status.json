@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-05",
+  "mode": "read_only",
+  "tenant": {
+    "id": 2,
+    "code": "globalmind",
+    "name": "GlobalMind",
+    "entry_domain": "weconnect.global-mind.at",
+    "access_enabled": 0
+  },
+  "workspace_ready": null,
+  "permission_scopes": {
+    "count": 1,
+    "enabled": [
+      "offers.delivery.reconcile"
+    ]
+  },
+  "active_memberships": 1,
+  "tenant_roles": 0,
+  "tenant_user_roles": 0,
+  "tenant_role_permissions": 0,
+  "tenant_user_permission_overrides": 0,
+  "number_ranges_present": [
+    "offers",
+    "cooperations"
+  ],
+  "number_range_missing_from_current_catalog": [
+    "customers"
+  ],
+  "mail": {
+    "profile_exists": true,
+    "revision": 5,
+    "transport": "microsoft_graph_system",
+    "client_id_present": true,
+    "directory_id_present": true,
+    "secret_present": true,
+    "connected": false
+  },
+  "browser": {
+    "root": "WeConnect ist derzeit nicht verfügbar",
+    "oauth_callback": "WeConnect ist derzeit nicht verfügbar"
+  },
+  "decision": "not_ready_for_operational_release",
+  "changed_production": false,
+  "limits": [
+    "Keine externe Gültigkeitsprüfung des Secrets oder der App-IDs; nur Vorhandensein geprüft",
+    "Keine produktive Anmeldung, Verbindung oder Nachricht ausgelöst",
+    "Keine vollständige operative Modulabnahme; bestätigte Grundvoraussetzungen fehlen bereits",
+    "Lokaler vorhandener Ausschreibungs-Aktivierungsweg ist ausdrücklich auf Wenzel beschränkt"
+  ]
+}

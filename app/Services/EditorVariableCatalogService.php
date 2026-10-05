@@ -7,7 +7,7 @@ final class EditorVariableCatalogService
 {
     private const KEYS = [
         'lead' => 'lead.id lead.subject lead.type lead.status lead.url lead.admin_url lead.comment lead.change customer.name customer.number customer.contact_name customer.email offer.number responsible.name responsible.email user.name user.email user.signature',
-        'offer-mail' => 'customer_salutation_formal customer_salutation_formal_comma offer.number offer.title offer.valid_until offer.url offer.admin_url offer.portal_url customer.name customer.email customer.contact_name customer.briefanrede customer.letter_salutation customer.salutation_formal customer.salutation_formal_comma customer.salutation_short customer.lastname user.name user.email user.signature company company.name company.website company.url company.address company.logo_url company.extra company.phone company.uid company.register company.court company.legal_notes company.certifications wenzel.signatur.innendienst wenzel.innendienst.signatur wenzel.signature.processor wenzel.signatur.aussendienst wenzel.aussendienst.signatur wenzel.signature.sales wenzel_innendienst_name wenzel_innendienst_funktion wenzel_innendienst_email wenzel_innendienst_telefon wenzel_aussendienst_name wenzel_aussendienst_funktion wenzel_aussendienst_anrede wenzel_aussendienst_nachname wenzel_aussendienst_vorname wenzel_aussendienst_email wenzel_aussendienst_telefon',
+        'offer-mail' => 'customer_salutation_formal customer_salutation_formal_comma offer.number offer.title offer.valid_until offer.url offer.admin_url offer.portal_url customer.name customer.email customer.contact_name customer.briefanrede customer.letter_salutation customer.salutation_formal customer.salutation_formal_comma customer.salutation_short customer.lastname user.name user.email user.signature company company.name company.website company.url company.address company.logo_url company.extra company.phone company.uid company.register company.court company.legal_notes company.certifications mandant.signatur.innendienst mandant.innendienst.signatur mandant.signature.processor mandant.signatur.aussendienst mandant.aussendienst.signatur mandant.signature.sales mandant_innendienst_name mandant_innendienst_funktion mandant_innendienst_email mandant_innendienst_telefon mandant_aussendienst_name mandant_aussendienst_funktion mandant_aussendienst_anrede mandant_aussendienst_nachname mandant_aussendienst_vorname mandant_aussendienst_email mandant_aussendienst_telefon',
         'introduction' => 'customer.name customer.number customer.city customer.url contact.name contact.first_name contact.last_name contact.email contact.position contact.department contact.salutation_formal contact.url user.name user.email user.signature',
         'invitation' => 'user.name user.email user.username invite.expires_days invite.link system.name',
         'price-request' => 'price_request.id price_request.number price_request.title price_request.type price_request.status price_request.route price_request.summary price_request.url price_request.reject_url customer.name offer.number offer.title offer.label created_by.name user.name user.email',
@@ -127,7 +127,7 @@ final class EditorVariableCatalogService
             if (!$pdo || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'global_text_variables')) return [];
             $items = [];
             foreach ($pdo->query('SELECT variable_key,label,description FROM global_text_variables WHERE is_active=1 ORDER BY sort_order,variable_key')->fetchAll() as $row) {
-                $key = trim((string)$row['variable_key']);
+                $key = preg_replace('/^wenzel(?=[._])/', 'mandant', trim((string)$row['variable_key']));
                 if (!preg_match('/^[a-zA-Z0-9_.:-]+$/', $key)) continue;
                 $item = self::item($key, trim((string)$row['label']) ?: $key, 'Eigene Variablen');
                 $item['description'] = trim((string)$row['description']) ?: $item['description'];
@@ -148,10 +148,10 @@ final class EditorVariableCatalogService
         $last = end($parts);
         $label = $label ?: ($labels[$last] ?? $key);
         if (count($parts) > 2) $label = match ($parts[1]) {'responsible'=>'Verantwortliche: ', 'approved_by'=>'Freigegeben von: ', 'requester'=>'Angefordert von: ', default=>''}.$label;
-        if (str_starts_with($key, 'wenzel_') || str_starts_with($key, 'wenzel.')) {
-            $group = 'Wenzel';
+        if (str_starts_with($key, 'mandant_') || str_starts_with($key, 'mandant.')) {
+            $group = 'Mandant';
             if (str_contains($key, 'signatur') || str_contains($key, 'signature')) $label = str_contains($key, 'aussendienst') || str_contains($key, 'sales') ? 'Signatur Außendienst' : 'Signatur Innendienst';
-            elseif (preg_match('/^wenzel_(innendienst|aussendienst)_(.+)$/', $key, $match)) $label = ($match[1] === 'innendienst' ? 'Innendienst – ' : 'Außendienst – ').(['name'=>'Name','funktion'=>'Funktion','email'=>'E-Mail','telefon'=>'Telefon'][$match[2]] ?? $match[2]);
+            elseif (preg_match('/^mandant_(innendienst|aussendienst)_(.+)$/', $key, $match)) $label = ($match[1] === 'innendienst' ? 'Innendienst – ' : 'Außendienst – ').(['name'=>'Name','funktion'=>'Funktion','email'=>'E-Mail','telefon'=>'Telefon'][$match[2]] ?? $match[2]);
         }
         $group = $group ?: ($groups[$parts[0]] ?? 'Allgemein');
         return ['token'=>'{'.$key.'}', 'label'=>$label, 'group'=>$group, 'description'=>$group.' – '.$label];

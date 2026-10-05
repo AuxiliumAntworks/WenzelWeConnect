@@ -7,6 +7,10 @@ namespace App\Services;
 final class OfferMailTemplateService
 {
     public static function html(string $template, array $offer, array $user): string {
+        $pdo=\App\Core\Database::optionalPdo();
+        $tenant=$pdo?((int)($offer['tenant_id']??0)?: (TenantMailTemplateStore::explicitTenant($pdo)??TenantMailTemplateStore::forRecord($pdo,$offer))):null;
+        if($pdo&&$tenant&&TenantMailConfiguration::active($pdo)&&TenantMailTemplateStore::explicitTenant($pdo)!==$tenant)return TenantMailTemplateStore::within($pdo,$tenant,fn()=>self::html($template,$offer,$user));
+
         $html = self::renderHtml($template, OfferMailTemplateDataService::values($offer, $user));
         return \App\Services\MailSignatureService::apply($html, $offer, $user);
     }

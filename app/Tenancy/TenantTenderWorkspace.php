@@ -22,12 +22,14 @@ final class TenantTenderWorkspace
     {
         if(!$this->allowed($actor,$tenant,3))throw new DomainException('Kein Schreibrecht für Ausschreibungen.');
     }
-    public function find(int $actor,int $tenant,int $id,bool $lock=false): array
+    public function find(int $actor,int $tenant,int $id,bool $lock=false,bool $includeTrashed=false): array
     {
         $scope=TenantScopeReadFilter::forUser($actor,$tenant,'tenders');
-        $s=$this->pdo->prepare('SELECT t.id,t.tenant_id,t.customer_id,t.customer_contact_id,t.title,t.description,t.status_code,t.priority_code,t.submission_deadline,t.category_code,t.updated_at FROM tenders t WHERE t.id=:id AND t.tenant_id=:tenant AND '.$scope['where'].($lock?' FOR UPDATE':''));
+        $s=$this->pdo->prepare('SELECT t.id,t.tenant_id,t.customer_id,t.customer_contact_id,t.title,t.description,t.status_code,t.priority_code,t.submission_deadline,t.category_code,t.updated_at FROM tenders t WHERE t.id=:id AND t.tenant_id=:tenant AND '.$scope['where'].' AND '.($includeTrashed?'1=1':TenantTenderTrash::activeSql($this->pdo)).($lock?' FOR UPDATE':''));
         $s->execute([':id'=>$id,':tenant'=>$tenant]+$scope['params']);
         $row=$s->fetch(PDO::FETCH_ASSOC)?:throw new DomainException('Ausschreibung nicht verfügbar.');
+        $trashRevision=TenantTenderTrash::revision($this->pdo,$id);
+        if($trashRevision>0)$row['_trash_revision']=$trashRevision;
         $contacts=(new TenantTenderContacts($this->pdo))->ids($row);
         if(count($contacts)>1)$row['customer_contact_ids']=$contacts;return $row;
     }
@@ -37,7 +39,7 @@ final class TenantTenderWorkspace
         if(!$this->allowed($actor,$tenant))throw new DomainException('Kein Leserecht für Ausschreibungen.');
         if(mb_strlen($query)>120||$page<1||$page>100000||$customer<0||$tender<0)throw new InvalidArgumentException('Ungültige Suche.');
         $scope=TenantScopeReadFilter::forUser($actor,$tenant,'tenders');
-        $where="t.tenant_id=:tenant AND ".$scope['where']." AND CONCAT_WS(' ',t.title,c.name) LIKE :q ESCAPE '!'";
+        $where=TenantTenderTrash::activeSql($this->pdo)." AND t.tenant_id=:tenant AND ".$scope['where']." AND CONCAT_WS(' ',t.title,c.name) LIKE :q ESCAPE '!'";
         $params=[':tenant'=>$tenant,':q'=>'%'.strtr(trim($query),['!'=>'!!','%'=>'!%','_'=>'!_']).'%']+$scope['params'];
         if($customer){$where.=' AND t.customer_id=:customer';$params[':customer']=$customer;}
         if($tender){$where.=' AND t.id=:tender';$params[':tender']=$tender;}

@@ -85,7 +85,7 @@ final class TenderRepository
             $select[] = 'NULL AS processor_email';
             $select[] = 'NULL AS sales_email';
         }
-        $sql = 'SELECT '.implode(', ', $select).' FROM tenders t '.implode(' ', $joins).' WHERE t.id=:id LIMIT 1';
+        $sql = 'SELECT '.implode(', ', $select).' FROM tenders t '.implode(' ', $joins).' WHERE t.id=:id AND '.\App\Tenancy\TenantTenderTrash::activeSql($pdo).' LIMIT 1';
         $st=$pdo->prepare($sql);
         $st->execute([':id'=>$id]);
         $row=$st->fetch();

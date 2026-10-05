@@ -503,8 +503,8 @@ final class OfferValidationService
             && \App\Services\OfferBlockEditorRegistry::isFreightMatrix($block);
     }
     
-    public static function isDailyTermsBlock(array $block): bool {
-        $area = true ? OfferStructureService::area($block) : '';
+    public static function isDailyTermsBlock(array $block, ?OfferStructureLayout $layout = null): bool {
+        $area = $layout !== null ? $layout->area($block) : OfferStructureService::area($block);
         $blob = self::blockBlob($block);
         $isTerms = $area === 'terms'
             || str_contains($blob, 'übernahmebeding')

@@ -50,7 +50,7 @@ final class OfferStaleDailyPriceService
         return (int)($stmt->fetchColumn() ?: 0);
     }
 
-    public static function process(PDO $pdo, int $limit = 100): array {
+    public static function process(PDO $pdo, int $limit = 100, ?int $tenant = null): array {
         $result = ['checked'=>0, 'eligible'=>0, 'rejected'=>0, 'not_daily_price'=>0, 'already_final'=>0, 'conflicts'=>0, 'failed'=>0, 'errors'=>[]];
         try {
             if (!DatabaseSchema::tableExists($pdo, 'offers') || !DatabaseSchema::tableExists($pdo, 'offer_block_instances')) { return $result; }
@@ -68,7 +68,7 @@ final class OfferStaleDailyPriceService
                 // Angebotsarten lagen.
                 $stmt = $pdo->query('SELECT o.id,o.offer_number,o.status,'.$deliveryExpr.' AS customer_delivery_at
                     FROM offers o
-                    WHERE '.$deliveryExpr.' IS NOT NULL
+                    WHERE '.($tenant!==null?'o.tenant_id='.(int)$tenant.' AND ':'').$deliveryExpr.' IS NOT NULL
                       AND '.$deliveryExpr.'<=DATE_SUB(NOW(),INTERVAL 2 DAY)
                     ORDER BY customer_delivery_at,o.id
                     LIMIT '.$batchSize.' OFFSET '.$offset);

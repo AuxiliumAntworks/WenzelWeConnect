@@ -14,6 +14,7 @@ if(!isset($overviewSections[$overviewSection]))$overviewSection='status';
 <div class="w-actions">
 <?php if(!empty($canEditNotes)): ?><?= Ui::button('Intern senden',$detailUrl('overview-send'),'primary','mail') ?><?php endif; ?>
 <?= Ui::button('PDF',$detailUrl('overview-pdf'),'secondary','file-pdf') ?>
+<?php require __DIR__.'/detail-delete.php'; ?>
 </div></div>
 <?php endif; ?>
 <nav class="wc-tabs uk-margin-bottom" aria-label="Bereiche der Ausschreibungsübersicht" data-tender-overview-nav>

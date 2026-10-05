@@ -21,7 +21,7 @@ final class TenantTenderReminderWorker
         if($kind==='deadline'&&(int)$now->format('N')>=6)return $result+['weekend'=>true];
         $query=$kind==='portal'
             ? "SELECT p.id,p.tenant_id FROM tender_portals p WHERE p.tenant_id IS NOT NULL AND p.is_active=1 AND p.next_login_due IS NOT NULL"
-            : 'SELECT t.id,t.tenant_id FROM tenders t WHERE t.tenant_id IS NOT NULL AND t.submission_deadline IS NOT NULL';
+            : 'SELECT t.id,t.tenant_id FROM tenders t WHERE t.tenant_id IS NOT NULL AND t.submission_deadline IS NOT NULL AND '.TenantTenderTrash::activeSql($this->pdo);
         if($tenant!==null)$query.=' AND '.($kind==='portal'?'p':'t').'.tenant_id='.(int)$tenant;
         $query.=' ORDER BY '.($kind==='portal'?'p':'t').'.id';
         // Include later objects even when earlier ones are already delivered or not due.
@@ -52,7 +52,7 @@ final class TenantTenderReminderWorker
             $body="Bitte den Portal-Login durchführen und anschließend in WeConnect bestätigen.\n\nPortal: ".$row['name']."\nKunde: ".$row['customer_name']."\nFällig: ".$due."\n".$base.'/system/tenders/portals?tenant='.$tenant.'&id='.$id.'#portal-editor';
             foreach($users as $user)$items[]=$this->item($tenant,$kind,$id,$due,$user,$subject,$body,$row['revision']);
         }else{
-            $s=$this->pdo->prepare('SELECT t.*,c.name AS customer_name,pc.email AS processor_email,sc.email AS sales_email FROM tenders t JOIN customers c ON c.id=t.customer_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id LEFT JOIN wenzel_contacts sc ON sc.id=t.sales_contact_id WHERE t.id=? AND t.tenant_id=?');$s->execute([$id,$tenant]);$row=$s->fetch(PDO::FETCH_ASSOC);
+            $s=$this->pdo->prepare('SELECT t.*,c.name AS customer_name,pc.email AS processor_email,sc.email AS sales_email FROM tenders t JOIN customers c ON c.id=t.customer_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id LEFT JOIN wenzel_contacts sc ON sc.id=t.sales_contact_id WHERE t.id=? AND t.tenant_id=? AND '.TenantTenderTrash::activeSql($this->pdo));$s->execute([$id,$tenant]);$row=$s->fetch(PDO::FETCH_ASSOC);
             if(!$row)return [];
             $s=$this->pdo->prepare("SELECT * FROM tender_general_reminders WHERE tender_id=? AND status_code='active'");$s->execute([$id]);$rules=$s->fetchAll(PDO::FETCH_ASSOC);
             if(!$rules){

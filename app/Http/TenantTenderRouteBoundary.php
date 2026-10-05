@@ -12,6 +12,10 @@ final class TenantTenderRouteBoundary
         $protected=$path==='/system/tenders'||str_starts_with($path,'/system/tenders/')
             ||str_starts_with($path,'/tender/')||str_starts_with($path,'/ausschreibung/')
             ||in_array($path,['/cron/tender-reminders','/cron/tender-portal-reminders'],true);
+        if($protected&&(!$tenantReady||!\App\Tenancy\TenantTenderMode::enabled())){
+            try{\App\Tenancy\TenantTenderLegacyTrashGuard::protect(\App\Core\Database::pdo(),$path,$_GET,$_POST);}
+            catch(\DomainException|\App\Tenancy\PermissionConflict $error){http_response_code(403);header('Cache-Control: no-store');echo 'Ausschreibung nicht verfügbar.';return false;}
+        }
         if(!OfferReadMode::enabled()||!$protected||$tenantReady)return true;
         http_response_code(403);header('Cache-Control: no-store');
         echo 'Dieser Ausschreibungsablauf ist für den Mandantenbetrieb noch nicht freigegeben.';

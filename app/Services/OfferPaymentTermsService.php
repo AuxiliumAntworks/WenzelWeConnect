@@ -17,19 +17,19 @@ final class OfferPaymentTermsService
         return $code === self::blockCode();
     }
 
-    public static function isOfferTermsBlock(array $block): bool {
+    public static function isOfferTermsBlock(array $block, ?OfferStructureLayout $layout = null): bool {
         if (self::isPaymentTermsBlock($block)) { return false; }
         $code = mb_strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')), 'UTF-8');
         if ($code === 'terms.conditions') { return true; }
-        if (\App\Services\OfferValidationService::isDailyTermsBlock($block)) { return true; }
-        if (\App\Services\OfferStructureService::area($block) === 'terms') { return true; }
+        if (\App\Services\OfferValidationService::isDailyTermsBlock($block, $layout)) { return true; }
+        if (($layout !== null ? $layout->area($block) : \App\Services\OfferStructureService::area($block)) === 'terms') { return true; }
         $name = mb_strtolower(trim((string)(($block['library_name'] ?? $block['name'] ?? '').' '.($block['title'] ?? ''))), 'UTF-8');
         return (str_contains($name, 'offert') || str_contains($name, 'übernahmebeding') || str_contains($name, 'uebernahmebeding'))
             && str_contains($name, 'beding');
     }
 
-    public static function usesTermsPdfTypography(array $block): bool {
-        return self::isOfferTermsBlock($block);
+    public static function usesTermsPdfTypography(array $block, ?OfferStructureLayout $layout = null): bool {
+        return self::isOfferTermsBlock($block, $layout);
     }
 
     /** Kanonischer Inhalt des Systembausteins; die Werte werden erst bei der Ausgabe aufgelöst. */

@@ -49,7 +49,8 @@ final class TenantTenderApproval
     private function snapshot(int $actor,int $tenant,int $tender): array
     {
         $documents=new TenantTenderDocuments($this->pdo,$this->root);$row=$documents->authorize($actor,$tenant,$tender);
-        unset($row['status_code'],$row['updated_at']);
+        // Visibility revisions invalidate forms, never immutable approval content.
+        unset($row['status_code'],$row['updated_at'],$row['_trash_revision']);
         $manifest=[];
         foreach($documents->listing($actor,$tenant,$tender,false) as $document)if($document['document_group']==='final'&&empty($document['successor_id'])){
             if(count($manifest)>=100)throw new DomainException('Zu viele finale Dokumente.');

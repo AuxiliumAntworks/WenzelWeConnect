@@ -172,7 +172,7 @@ final class MailEditorService
         if ($template === '') { return $template; }
         return (string)preg_replace_callback('/(Freundliche\s+Grüße|Mit\s+freundlichen\s+Grüßen)\s*((?:\{\{[^}]+\}\})|(?:\{[^}]+\}))/u', static function (array $m) use ($break): string {
             $key = (string)($m[2] ?? '');
-            if (preg_match('/(?:user|wenzel|signatur|signature)/iu', $key) !== 1) {
+            if (preg_match('/(?:user|mandant|wenzel|signatur|signature)/iu', $key) !== 1) {
                 return (string)$m[0];
             }
             return trim((string)$m[1]) . $break . $key;

@@ -35,8 +35,15 @@ final class TenantOfferPdfRenderer
             $asset=$stand['assets']['letterhead'];$bytes=base64_decode((string)($asset['content_base64']??''),true);
             if($bytes===false||($asset['mime_type']??'')!=='application/pdf'||strlen($bytes)!==(int)($asset['size']??0)||!hash_equals((string)($asset['sha256']??''),hash('sha256',$bytes)))throw new DomainException('Ungültiger Briefpapierstand.');
             $stream=StreamReader::createByString($bytes);
-            // Import validation is mandatory; there is no fallback to output without letterhead.
-            $pdf->setSourceFile($stream);$pdf->importPage(1);$pdf->SetDocTemplate($stream,true);
+            // Validate before installing the template: parsing may otherwise fail later in WriteHTML.
+            // Wenzel preserves the existing output without background on an import failure only.
+            // Fingerprint/MIME/size checks above are never bypassed by this compatibility path.
+            try{
+                $pdf->setSourceFile($stream);$pdf->importPage(1);$pdf->SetDocTemplate($stream,true);
+            }catch(\Throwable $error){
+                if(TenantOfferPdfSettings::legacyValues($stand)===null)throw $error;
+                error_log('PDF letterhead skipped tenant '.(int)$stand['tenant_id'].' offer '.(int)$stand['offer_id'].': '.get_class($error));
+            }
         }
         $pdf->SetHTMLHeader($document['header_html']);$pdf->SetHTMLFooter($document['footer_html']);
         $pdf->WriteHTML($document['css'],HTMLParserMode::HEADER_CSS);

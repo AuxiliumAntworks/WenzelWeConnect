@@ -11,7 +11,7 @@ final class TenantTenderApprovalInbox
     {
         if(!(new TenantTenderWorkspace($this->pdo))->allowed($actor,$tenant))throw new \DomainException('Kein Leserecht für Ausschreibungen.');
         if(!mb_check_encoding($query,'UTF-8')||mb_strlen($query)>120||$page<1||$page>100000)throw new \InvalidArgumentException('Ungültiger Freigabefilter.');
-        $conditions=[];$params=[];
+        $conditions=[TenantTenderTrash::activeSql($this->pdo)];$params=[];
         foreach([['tenders','tender_',2],['tenders.documents','document_',2],['tenders.approval','approval_',3]] as [$scope,$prefix,$minimum]){
             $filter=TenantScopeReadFilter::forUser($actor,$tenant,$scope,$prefix,$minimum);$conditions[]=$filter['where'];$params+=$filter['params'];
         }

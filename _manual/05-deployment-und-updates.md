@@ -1231,3 +1231,40 @@ Vier Laufzeitdateien lokal geprüft zum Nutzerupload: `angebotsfreigabe-bestands
 ### Offene historische Angebotsrunden, Erweiterung 05.10.2026
 
 `angebotsfreigabe-offene-runden-upload.json` fasst jetzt zwölf Laufzeitdateien zusammen und ersetzt die Vier-Dateien-Liste `angebotsfreigabe-bestandsuebergang-upload.json`. Vorheriges Paket nicht getrennt mit alten Prüfsummen hochladen. Lokale Tests belegen die Fortsetzung vorhandener all/any-Runden und Teilentscheidungen ohne neue Anforderung. Entscheidung und nachgelagerte Archivierung bleiben fachlich getrennt; Archivfehler nutzt den bisherigen Hinweis und lässt die bestätigte Entscheidung erhalten. Anleitung/Rückweg: `angebotsfreigabe-bestandsuebergang.md`. Keine Migration, keine produktive Registrierung oder Aktivierung vorgenommen; Gesamtparität und E-Mail-Prüferzuordnung noch offen.
+
+
+### Angebotsprüfer per E-Mail, Ergänzung 05.10.2026
+
+Die oben genannte Zwölf-Dateien-Liste ist auf **14 Laufzeitdateien** erweitert; verbindlich ist der aktuelle Stand von `angebotsfreigabe-offene-runden-upload.json`. Delta bei nachgewiesen vollständig vorhandenem Vorpaket: `TenantOfferApproverIdentity.php` zuerst, danach `TenantOfferApproval.php` und `TenantOfferApprovalPageData.php`. Anzeige und Speichern erkennen bestehende Prüfer zusätzlich anhand ihrer gültigen Benutzer-E-Mail bzw. ihres E-Mail-Benutzernamens, begrenzt auf aktive interne Kontakte des Angebotsmandanten und vorhandene offene Prüferzeilen. Aktionsrechte werden dadurch nicht vergeben. Keine Migration, Änderung von Betriebsfreigaben oder automatische Bestandsregistrierung. Synthetische Workflow-/Anzeigetests bestanden; Produktivvergleich nur lesend. Nutzerupload und Zielsystemabnahme offen. Details, Nachweis und Rückweg in `angebotsfreigabe-bestandsuebergang.md`.
+
+
+### Angebots-PDF: Deckblatt-/Einleitungsparität, 05.10.2026
+
+Zwei lokal geprüfte Laufzeitdateien gemäß `angebots-pdf-deckblatt-upload.json`: zuerst `TenantOfferPdfCover.php`, dann `TenantOfferPdfDocument.php`. Gemeinsame Deckblatt-View und bestehender Ablauf bleiben Referenz. Keine Migration/Registrierung/Aktivierung; Nutzerupload und Zielsystemabnahme offen. Vorige Freigabepakete weiterhin erforderlich. Restpunkte, Nachweise und Rückweg: `angebots-pdf-bestandsvergleich.md`.
+
+
+### Angebots-PDF: Ladungssicherungsanhang, 05.10.2026
+
+Verbindlich jetzt `angebots-pdf-ladungssicherung-upload.json`: vier Laufzeitdateien, ersetzt das frühere Deckblattmanifest. Zuerst neue `TenantOfferPdfLoadSecuring.php` und bestehende `TenantOfferPdfCover.php`, dann `TenantOfferPdfPreparation.php` und `TenantOfferPdfDocument.php`. Die übrigen historischen Freigabedateien bleiben Voraussetzung; deren ältere Vorbereitungsklasse nicht anschließend darüberkopieren. Vorhandene Dateien sichern/abweichende Serverstände vergleichen. Keine Migration, keine Registrierung oder Aktivierung. Nutzer lädt hoch; lokale Abnahme und Serverquellvergleich sind keine produktive Fachabnahme. Nachweise, Restpunkte und Rückweg: `angebots-pdf-bestandsvergleich.md`.
+
+
+### Angebots-PDF: Wenzel-Einstellungen und Datum, 05.10.2026
+
+Historischer Vorgänger, inzwischen durch `angebots-pdf-details-upload.json` ersetzt: `angebots-pdf-einstellungen-upload.json` mit sechs Laufzeitdateien; ersetzt die frühere Ladungssicherungs-/Deckblattliste. Zuerst neue `TenantOfferPdfSettings.php` und vorhandene `TenantOfferPdfLoadSecuring.php`, danach `TenantOfferPdfLayout.php`, `TenantOfferPdfCover.php`, `TenantOfferPdfPreparation.php`, `TenantOfferPdfDocument.php`. Bisherige Freigabepakete bleiben Voraussetzung; deren ältere Vorbereitungsklasse nicht erneut darüberkopieren. Vorhandene Serverdateien sichern/Änderungen vergleichen. Nutzerupload, keine Migration oder Einstellungsübernahme, keine Registrierung/Aktivierung. Bei Wenzel bleiben die bisherigen Angebotseinstellungen ausdrücklich maßgeblich. Restarbeiten, Prüfgrenzen und Rückweg: `angebots-pdf-bestandsvergleich.md`.
+
+
+### Angebots-PDF: Fachschrift, Briefpapier, Inhaltsverzeichnis – 05.10.2026
+
+Historischer Vorgänger, jetzt durch `angebots-pdf-fehlerbehandlung-upload.json` ersetzt: `angebots-pdf-details-upload.json`: zwölf Laufzeitdateien einschließlich bisheriger PDF-Abhängigkeiten. Hilfsklassen zuerst, Vorbereitung/Komposition zuletzt. Neue TOC-Klasse muss vor der Dokumentklasse vorhanden sein; sämtliche Schriftverbraucher benötigen den neuen Einstellungshelfer. Zuvor vorhandene Dateien sichern und zwischenzeitliche Abweichungen vergleichen. Nutzerupload, keine Migration, Einstellungsübernahme oder Aktivierung; laufender Bestandsweg bleibt unverändert. Keine alten PDF-Paketdateien darüberkopieren. Lokale Nachweise, produktive Abnahmegrenzen, Restliste und gemeinsamer Rückweg ohne Datenrestore: `angebots-pdf-bestandsvergleich.md`.
+
+
+### Angebots-PDF: Importfehler bei Briefpapier – 05.10.2026
+
+Aktuell verbindlich `angebots-pdf-fehlerbehandlung-upload.json` mit 13 Laufzeitdateien. Neues Delta ausschließlich `TenantOfferPdfRenderer.php`; vorherige zwölf PDF-Dateien bleiben Voraussetzung. Hilfsklassen zuerst, Renderer zuletzt. Bei nicht importierbaren erfassten Wenzel-Hintergründen bestehende Ausgabe ohne Hintergrund; kein Abfangen von Integritäts-/Inhaltsfehlern und kein automatischer Enginewechsel. Vorhandene Dateien sichern und Serveränderungen abgleichen. Rückweg dieses Deltas nur über den gesicherten Renderer, keine Daten zurückspielen. Nutzerupload, keine Migration oder Aktivierung; produktive Abnahme und zentrales Ersatzbriefpapier noch offen. Details: `angebots-pdf-bestandsvergleich.md`.
+
+
+### 05.10.2026 – Bedingungsschrift: aktuelles Angebots-PDF-Paket
+
+Aktuell `_manual/angebots-pdf-bedingungsschrift-upload.json` verwenden: 17 kumulative Laufzeitdateien, davon sechs Änderungen dieses Schritts. Es ersetzt die frühere Fehlerbehandlungs-/Details-/Einstellungs-PDF-Liste, nicht die eigenständigen Freigabevoraussetzungen. Zuerst `OfferValidationService`, dann `OfferPaymentTermsService`, Einstellungen und Textadapter, danach abhängige Komposition gemäß Manifest. Bestehende Aufrufer der Fachhelfer verhalten sich ohne neues optionales Argument unverändert.
+
+36 Regressionen und sechs synthetische Schriftvergleichspaare lokal bestanden. Keine Migration, kein Agenten-Upload, keine Aktivierung. Rückweg: die sechs Deltadateien zusammen auf den vorher gesicherten Stand zurücknehmen; keine Daten-/Archivwiederherstellung. Vor Nutzerupload Serveränderungen erneut abgleichen. Fachliche Einfügung der Zahlungsbedingungen, Listensymbole und produktive Gesamt-PDF-/Versandabnahme bleiben offen; keine Freigabe zur Gesamtaktivierung. Details und Abschlusskriterien in `angebots-pdf-bestandsvergleich.md`.

@@ -39,7 +39,7 @@ final class OfferCloneService
         if (isset($cols['status'])) { $data['status']='draft'; }
         if (isset($cols['approval_status'])) { $data['approval_status']='not_requested'; }
         if (isset($cols['offer_date'])) { $data['offer_date']=date('Y-m-d'); }
-        if (isset($cols['valid_until'])) { $data['valid_until']=date('Y-m-d', strtotime('+'.($tenantId===null?(int)OfferSettingStore::get($pdo, 'default_validity_days','14'):14).' days')); }
+        if (isset($cols['valid_until'])) { $data['valid_until']=date('Y-m-d', strtotime('+'.($tenantId===null?(int)OfferSettingStore::get($pdo, 'default_validity_days','14'):(int)(new \App\Tenancy\TenantOfferNumberingSettings($pdo))->defaults($tenantId)['default_validity_days']).' days')); }
         if (isset($cols['created_by'])) { $data['created_by']=$actorId; }
         if (isset($cols['updated_by'])) { $data['updated_by']=$actorId; }
 

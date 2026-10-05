@@ -175,6 +175,16 @@ final class OfferContactDefaultService
                 }
             }
 
+            if(\App\Core\DatabaseSchema::tableExists($pdo,'tenant_offer_numbering_defaults')) {
+                $tenant=(new \App\Tenancy\TenantCompanyContacts($pdo))->tenantForOffer($offerId?['id'=>$offerId]:[]);
+                $settings=new \App\Tenancy\TenantOfferNumberingSettings($pdo);
+                $contactId=(int)$settings->defaults($tenant)['default_wenzel_contact_id'];
+                $contacts=$settings->contacts($tenant);
+                foreach($contacts as $contact)if((int)$contact['id']===$contactId)return $contact;
+                usort($contacts,static fn(array $a,array $b):int=>[-(int)($a['is_processor']??0),-(int)($a['is_sales']??0),(int)($a['sort_order']??0),$a['name']]<=>[-(int)($b['is_processor']??0),-(int)($b['is_sales']??0),(int)($b['sort_order']??0),$b['name']]);
+                return $contacts[0]??null;
+            }
+
             $settingContactId = (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'default_wenzel_contact_id', '0');
             if ($settingContactId > 0) {
                 $stmt = $pdo->prepare('SELECT wc.*, d.name AS department_name

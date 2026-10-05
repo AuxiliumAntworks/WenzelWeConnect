@@ -41,4 +41,8 @@ $pdo->exec('DROP TRIGGER fail_reminder_update');
 communicationSetting($pdo,'offer_customer_reminder_repeat_days','3');
 Processor::customer($pdo,50,$transport,$clock);
 mailSame('2026-09-10 12:34:56',$pdo->query('SELECT customer_reminder_due_at FROM offers WHERE id=21')->fetchColumn(),'Repeat interval stored');
+$pdo->exec('ALTER TABLE offers ADD tenant_id INT NOT NULL DEFAULT 11');
+mailSame([], Diagnostics::rows($pdo,50,$clock,22),'Foreign tenant diagnostics empty');
+mailSame(0, Processor::customer($pdo,50,$transport,$clock,[],22)['sent'],'Foreign tenant processor cannot send owner reminders');
+mailCheck(count(Diagnostics::rows($pdo,50,$clock,11))>0,'Owner diagnostics retained');
 echo "offer reminder processor service test passed\n";

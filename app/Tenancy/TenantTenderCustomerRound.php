@@ -18,12 +18,15 @@ final class TenantTenderCustomerRound
         $s=$this->pdo->prepare("SELECT new_data FROM tenant_tender_write_audit WHERE tenant_id=? AND tender_id=? AND operation='new_round' ORDER BY id LIMIT 1");
         $s->execute([$tenant,$tender]);$data=$s->fetchColumn();
         $root=$data?(int)json_decode($data,true,512,JSON_THROW_ON_ERROR)['root_id']:$tender;
-        $first=$workspace->find($actor,$tenant,$root);
+        $first=$workspace->find($actor,$tenant,$root,false,true);
         if((int)$first['customer_id']!==(int)$parent['customer_id'])throw new DomainException('Unternehmensbezug der Ausschreibungsrunde stimmt nicht überein.');
-        $rows=[['id'=>$root,'number'=>1,'title'=>$first['title'],'status_code'=>$first['status_code'],'submission_deadline'=>$first['submission_deadline'],'reason'=>'']];
-        $s=$this->pdo->prepare("SELECT t.id,t.title,t.status_code,t.submission_deadline,a.new_data FROM tenant_tender_write_audit a JOIN tenders t ON t.id=a.tender_id AND t.tenant_id=a.tenant_id WHERE a.tenant_id=? AND a.operation='new_round' AND JSON_UNQUOTE(JSON_EXTRACT(a.new_data,'$.root_id'))=? AND t.customer_id=? ORDER BY a.id");
+        $rootActive=$this->pdo->prepare('SELECT '.TenantTenderTrash::activeSql($this->pdo).' FROM tenders t WHERE t.id=?');$rootActive->execute([$root]);
+        $rows=[['trashed'=>!$rootActive->fetchColumn(),'id'=>$root,'number'=>1,'title'=>$first['title'],'status_code'=>$first['status_code'],'submission_deadline'=>$first['submission_deadline'],'reason'=>'']];
+        $s=$this->pdo->prepare("SELECT (NOT ".TenantTenderTrash::activeSql($this->pdo).") AS trashed,t.id,t.title,t.status_code,t.submission_deadline,a.new_data FROM tenant_tender_write_audit a JOIN tenders t ON t.id=a.tender_id AND t.tenant_id=a.tenant_id WHERE a.tenant_id=? AND a.operation='new_round' AND JSON_UNQUOTE(JSON_EXTRACT(a.new_data,'$.root_id'))=? AND t.customer_id=? ORDER BY a.id");
         $s->execute([$tenant,$root,$first['customer_id']]);
         foreach($s->fetchAll(PDO::FETCH_ASSOC) as $row){$meta=json_decode($row['new_data'],true,512,JSON_THROW_ON_ERROR);unset($row['new_data']);$rows[]=$row+['number'=>(int)$meta['number'],'reason'=>$meta['reason']];}
+        // Preserve hashes of existing open forms when no round is trashed.
+        foreach($rows as &$row){if(empty($row['trashed']))unset($row['trashed']);else $row['trashed']=true;}unset($row);
         return ['root_id'=>$root,'rows'=>$rows,'latest_id'=>(int)$rows[array_key_last($rows)]['id']];
     }
 
@@ -44,7 +47,7 @@ final class TenantTenderCustomerRound
         try{
             $workspace=new TenantTenderWorkspace($this->pdo);$workspace->requireWrite($actor,$tenant);
             $series=$this->series($actor,$tenant,$source);
-            $workspace->find($actor,$tenant,$series['root_id'],true);
+            $workspace->find($actor,$tenant,$series['root_id'],true,true);
             $parent=$workspace->find($actor,$tenant,$source,true);
             $s=$this->pdo->prepare('SELECT tender_id,operation,new_data FROM tenant_tender_write_audit WHERE tenant_id=? AND actor_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$key]);$prior=$s->fetch(PDO::FETCH_ASSOC);
             if($prior){

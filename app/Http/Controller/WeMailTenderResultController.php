@@ -27,7 +27,7 @@ final class WeMailTenderResultController extends AbstractController
                 if(($signed['type']??'')!=='tender_result_mail'||($signed['tenant']??0)!==$tenant||($signed['workspace']??'')!==$workspace)throw new PermissionConflict('Arbeitsmandant oder Formularbezug wurde geändert. Bitte neu auswählen.');
                 $group=TenantTenderResultMail::group($signed['group']??'final');
                 $id=$service->save($actor,$tenant,$signed['subject'],$signed['expected'],$signed['request'],$signed['source'],$signed['change_key'],$group);
-                $this->redirect('/system/tenders/show?'.http_build_query(['id'=>$signed['subject'],'tenant'=>$tenant,'documents_uploaded'=>1]+($group==='original'?['step'=>2]:['tab'=>'documents'])),303);
+                $this->redirect('/system/tenders/show?'.http_build_query(['id'=>$signed['subject'],'tenant'=>$tenant,'documents_uploaded'=>1]+['step'=>$group==='original'?2:5]),303);
             }
             if(!is_string($_GET['group']??'final'))throw new \InvalidArgumentException('Ungültige Dokumentgruppe.');
             $group=TenantTenderResultMail::group($_GET['group']??'final');

@@ -23,7 +23,7 @@ final class TenantTenderNotes
     public function note(int $actor,int $tenant,int $id,bool $write=false): array
     {
         $scope=TenantScopeReadFilter::forUser($actor,$tenant,'tenders','note_',$write?3:2);
-        $s=$this->pdo->prepare('SELECT n.* FROM tender_notes n JOIN tenders t ON t.id=n.tender_id WHERE n.id=:id AND t.tenant_id=:tenant AND '.$scope['where']);
+        $s=$this->pdo->prepare('SELECT n.* FROM tender_notes n JOIN tenders t ON t.id=n.tender_id WHERE n.id=:id AND t.tenant_id=:tenant AND '.$scope['where'].' AND '.TenantTenderTrash::activeSql($this->pdo));
         $s->execute([':id'=>$id,':tenant'=>$tenant]+$scope['params']);
         return $s->fetch(PDO::FETCH_ASSOC)?:throw new DomainException('Notiz nicht verfügbar.');
     }
@@ -97,7 +97,7 @@ final class TenantTenderNotes
     public function image(int $actor,int $tenant,int $id): array
     {
         $scope=TenantScopeReadFilter::forUser($actor,$tenant,'tenders','image_');
-        $s=$this->pdo->prepare('SELECT i.* FROM tender_note_images i JOIN tenders t ON t.id=i.tender_id LEFT JOIN tender_notes n ON n.id=i.note_id AND n.tender_id=t.id WHERE i.id=:id AND t.tenant_id=:tenant AND (i.note_id IS NULL OR n.id IS NOT NULL) AND '.$scope['where']);$s->execute([':id'=>$id,':tenant'=>$tenant]+$scope['params']);$image=$s->fetch(PDO::FETCH_ASSOC)?:throw new DomainException('Bild nicht verfügbar.');
+        $s=$this->pdo->prepare('SELECT i.* FROM tender_note_images i JOIN tenders t ON t.id=i.tender_id LEFT JOIN tender_notes n ON n.id=i.note_id AND n.tender_id=t.id WHERE i.id=:id AND t.tenant_id=:tenant AND (i.note_id IS NULL OR n.id IS NOT NULL) AND '.$scope['where'].' AND '.TenantTenderTrash::activeSql($this->pdo));$s->execute([':id'=>$id,':tenant'=>$tenant]+$scope['params']);$image=$s->fetch(PDO::FETCH_ASSOC)?:throw new DomainException('Bild nicht verfügbar.');
         if($image['note_id']===null){$this->authorize($actor,$tenant,(int)$image['tender_id'],true);if((int)$image['uploaded_by']!==$actor&&!SysadminAccess::allows($this->pdo,$actor))throw new DomainException('Bild nicht verfügbar.');}
         try{$path=$this->path((int)$image['tender_id'],$image['storage_path']);}catch(\RuntimeException){throw new DomainException('Bilddatei nicht verfügbar.');}
         if(filesize($path)>8*1024*1024)throw new DomainException('Bilddatei nicht verfügbar.');

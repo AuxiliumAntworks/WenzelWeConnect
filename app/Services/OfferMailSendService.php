@@ -24,6 +24,11 @@ final class OfferMailSendService
 
     public function send(PDO $pdo, int $id, array $user, array $offer, string $mailMode, string $replyToDefault, string $archiveBcc, array $input, array $server = []): array
     {
+        $tenant=TenantMailTemplateStore::forRecord($pdo,$offer);
+        if($tenant&&TenantMailConfiguration::active($pdo)&&TenantMailTemplateStore::explicitTenant($pdo)!==$tenant){
+            return TenantMailTemplateStore::within($pdo,$tenant,fn()=>$this->send($pdo,$id,$user,$offer,$mailMode,MailSenderService::replyTo($user),SettingsReader::offer($pdo,'offer_mail_archive_bcc',''),$input,$server));
+        }
+
         \App\Tenancy\LegacyOfferAccess::requireLegacy();
         $actorId = (int)($user['id'] ?? 0) ?: null;
         $status = 'failed'; $error = ''; $logErrorMessage = ''; $filename = ''; $pdf = ''; $m365Sender = null; $fromEmail = ''; $message = null;

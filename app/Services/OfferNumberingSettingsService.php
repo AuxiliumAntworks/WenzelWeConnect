@@ -7,6 +7,7 @@ final class OfferNumberingSettingsService
 {
     public static function save(PDO $pdo, array $input): void
     {
+        if(\App\Core\DatabaseSchema::tableExists($pdo,'tenant_offer_numbering_defaults'))throw new \App\Tenancy\PermissionConflict('Bitte die mandantenbezogenen Nummernkreise neu öffnen.');
         foreach(['offer_number_prefix','offer_number_format','offer_number_digits','offer_number_next','cooperation_number_format','cooperation_number_next','customer_number_prefix','customer_number_format','customer_number_digits','customer_number_next','default_validity_days','default_currency','default_wenzel_contact_id'] as $key) {
             $value = trim((string)($input[$key] ?? ''));
             $stmt = $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at)

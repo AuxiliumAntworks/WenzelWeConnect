@@ -29,7 +29,7 @@ foreach ($expected as $key) {
     }
 }
 $keys = array_column($systemVariables, 'key');
-foreach (['customer_briefanrede','offer.number','wenzel_innendienst_name','pdf_pagebreak'] as $key) {
+foreach (['customer_briefanrede','offer.number','mandant_innendienst_name','pdf_pagebreak'] as $key) {
     if (!in_array($key, $keys, true)) { throw new RuntimeException('Existing variable missing: '.$key); }
 }
 $edit = null;

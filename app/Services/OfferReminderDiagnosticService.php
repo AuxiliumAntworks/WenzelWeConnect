@@ -39,7 +39,7 @@ final class OfferReminderDiagnosticService
         return OfferReminderDecisionService::check($offer, $type, $enabled, $days, $repeatDays, $statusAllowed, $recipient, $now);
     }
 
-    public static function rows(PDO $pdo, int $limit = 50, ?DateTimeInterface $now = null): array {
+    public static function rows(PDO $pdo, int $limit = 50, ?DateTimeInterface $now = null, ?int $tenant = null): array {
         try {
             if (!DatabaseSchema::tableExists($pdo, 'offers')) { return []; }
             $limit = max(1, min(200, $limit));
@@ -57,7 +57,7 @@ final class OfferReminderDiagnosticService
             } else {
                 $selects[] = 'NULL AS customer_contact_email';
             }
-            $sql = 'SELECT '.implode(',', $selects).' FROM offers o LEFT JOIN customers c ON c.id=o.customer_id'.$joinContact.' ORDER BY COALESCE('.$deliveryExpr.', o.updated_at, o.created_at) DESC, o.id DESC LIMIT '.$limit;
+            $sql = 'SELECT '.implode(',', $selects).' FROM offers o LEFT JOIN customers c ON c.id=o.customer_id'.$joinContact.($tenant!==null?' WHERE o.tenant_id='.(int)$tenant:'').' ORDER BY COALESCE('.$deliveryExpr.', o.updated_at, o.created_at) DESC, o.id DESC LIMIT '.$limit;
             $rows = $pdo->query($sql)->fetchAll();
             $out = [];
             foreach ($rows as $r) {

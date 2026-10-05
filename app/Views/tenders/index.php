@@ -23,6 +23,8 @@ $tenderUrl = static function (string $path, array $params = []) use ($tenant): s
 if (isset($_GET['deleted'])): ?>
     <div class="uk-alert-success" uk-alert>Ausschreibung wurde gelöscht.</div>
 <?php endif; ?>
+<?php if (isset($_GET['trashed'])): ?><div class="uk-alert-success" role="status" uk-alert>Ausschreibung wurde in den Papierkorb verschoben.</div><?php endif; ?>
+<?php if (isset($_GET['restored'])): ?><div class="uk-alert-success" role="status" uk-alert>Ausschreibung wurde wiederhergestellt.</div><?php endif; ?>
 <?php if (isset($_GET['reminders_sent'])): ?>
     <div class="uk-alert-primary" uk-alert>Reminder geprüft: <?= (int)$_GET['reminders_sent'] ?> gesendet, <?= (int)($_GET['reminders_failed'] ?? 0) ?> fehlgeschlagen.</div>
 <?php endif; ?>
@@ -34,6 +36,7 @@ if (isset($_GET['deleted'])): ?>
         <p class="w-card-subtitle">Offene Ausschreibungen, Fristen und Preisabfragen im Überblick.</p>
     </div>
     <div class="w-actions">
+        <?php if(!empty($canTrash)): ?><?= \App\Admin\Ui::button('Papierkorb',$tenderUrl('/system/tenders/trash'),'secondary','trash') ?><?php endif; ?>
         <?php if ($tenant > 0): ?>
             <?php if (\App\Auth\Auth::can('tenders.analytics')): ?><button type="button" class="uk-button uk-button-default" disabled title="Im Mandantenbetrieb noch nicht freigegeben"><span uk-icon="table"></span> Auswertung</button><?php endif; ?>
             <a class="uk-button uk-button-default" href="<?= \e($tenderUrl('/system/tenders/portals')) ?>"><span uk-icon="link"></span> Portalliste</a>

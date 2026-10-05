@@ -31,6 +31,9 @@
     $flow=new App\Tenancy\TenantOfferApprovalWorkflow($pdo,$root,$pdf,new App\Tenancy\TenantOfferApprovalNotification($pdo,$mail));
     $run=static fn(int $id,string $action,int $actor=1)=>$flow->execute($actor,$w,$id,$action,$snapshots->fingerprint($w,$id),bin2hex(random_bytes(16)),['approval_note'=>'Current actual decision']);
     $deny=static function(callable $f):void{try{$f();}catch(DomainException|App\Tenancy\PermissionConflict){return;}throw new RuntimeException('Pending transition denial expected');};
+    // Preserve a captured historical partial round through the legacy email identity.
+    $identityBefore=$pdo->query('SELECT email,username FROM users WHERE id=1')->fetch();
+    $pdo->exec("UPDATE users SET wenzel_contact_id=NULL,email='review-11@example.invalid',username=NULL WHERE id=1");
     $create(9301,'all',[11=>'pending',12=>'approved']);
     $old=$pdo->query('SELECT * FROM offer_approvals WHERE offer_id=9301 AND approver_contact_id=12')->fetch();
     repairAssert($run(9301,'approve')==='approved'&&$flow->archiveStatus()==='archived','All-mode historical final decision failed');
@@ -44,6 +47,7 @@
     repairAssert((int)$pdo->query("SELECT COUNT(*) FROM offer_documents WHERE offer_id=9301 AND archive_event='approved'")->fetchColumn()===1,'Archive replay created duplicate');
     $deny(fn()=>$archiver->capture(1,$w,9301,$snapshots->fingerprint($w,9301),bin2hex(random_bytes(16))));
 
+    $pdo->prepare('UPDATE users SET email=?,username=?,wenzel_contact_id=11 WHERE id=1')->execute(array_values($identityBefore));
     $create(9302,'all',[11=>'pending',12=>'pending']);$n=$pdfCalls;$messages=count($mail->messages);
     $readPdf=new App\Tenancy\TenantOfferPdfOutput($pdo,$root,static fn(int $a,int $t,int $o,string $action):array=>['binary'=>'%PDF-1.7 Current pending read','content_hash'=>$snapshots->fingerprint($t,$o),'filename'=>'synthetic.pdf']);
     repairAssert($readPdf->approved(1,$w,9302)['binary']==='%PDF-1.7 Current pending read','Registered pending round cannot open current PDF');

@@ -34,10 +34,15 @@ final class TenantOfferPdfPreparation
             $design=(new TenantOfferPdfDesign($this->pdo))->forOffer($actor,$tenant,$offerId,$action);
             $parties=(new TenantOfferPdfParties($this->pdo))->capture($tenant,$snapshot);
             $catalogs=(new TenantOfferPdfCatalogs($this->pdo))->capture($tenant,$snapshot);
-            $assets=(new TenantOfferPdfAssets($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$offer,$design);
+            $pdfSettings=(new TenantOfferPdfSettings())->capture($this->pdo,$tenant);
+            $useLetterhead=($pdfSettings['source']??'')!=='wenzel_offer_settings'||$pdfSettings['values']['pdf_use_letterhead']==='1';
+            $assets=(new TenantOfferPdfAssets($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$offer,$design,$useLetterhead);
             $assets['images']=(new TenantOfferPdfImages($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$snapshot);
             $assets['maps']=(new TenantOfferPdfMaps($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($actor,$tenant,$offerId,$action);
             $result=['tenant_id'=>$tenant,'offer_id'=>$offerId,'content'=>$snapshot,'design'=>$design,'parties'=>$parties,'catalogs'=>$catalogs,'assets'=>$assets];
+            $result['pdf_settings']=$pdfSettings;
+            if(empty($snapshot['offer']['offer_date']))$result['date_fallback']=date('Y-m-d');
+            $result['load_securing']=(new TenantOfferPdfLoadSecuring())->capture($this->pdo,$tenant,$snapshot['offer'],$this->projectRoot??dirname(__DIR__,2));
             $result['structure_rules']=(new TenantOfferPdfRules($this->pdo))->capture($tenant);
             $result['structure']=(new TenantOfferPdfStructure())->build($result);
             $result['warehouse_catalog']=(new TenantOfferPdfWarehouseCatalog($this->pdo))->capture($tenant,$result['structure']);

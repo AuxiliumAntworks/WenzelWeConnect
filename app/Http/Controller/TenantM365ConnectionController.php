@@ -11,6 +11,7 @@ use Throwable;
 
 final class TenantM365ConnectionController extends AbstractController
 {
+    private bool $mailSettingsReturn=false;
     public function start(): never
     {
         $tenant=0;$state='';try{
@@ -25,6 +26,7 @@ final class TenantM365ConnectionController extends AbstractController
     {
         Auth::requireLogin();header('Cache-Control: no-store');$state=(string)($_GET['state']??'');$oauth=preg_match('/^[a-f0-9]{48}$/D',$state)&&is_array($_SESSION['tenant_m365_oauth'][$state]??null)?$_SESSION['tenant_m365_oauth'][$state]:null;if($state!=='')unset($_SESSION['tenant_m365_oauth'][$state]);
         $tenant=(int)($oauth['tenant']??0);
+        $this->mailSettingsReturn=(bool)($oauth['return_mail_settings']??false);
         try{
             if($state===''||!$oauth||($oauth['expires']??0)<time()||($oauth['actor']??0)!==(int)Auth::user()['id'])throw new DomainException('OAuth-State ist ungültig oder abgelaufen. Bitte Verbindung erneut starten.');
             $actor=$this->guard($tenant,true);if(!empty($_GET['error']))throw new DomainException((string)($_GET['error_description']??$_GET['error']));
@@ -54,13 +56,14 @@ final class TenantM365ConnectionController extends AbstractController
 
     private function guard(int $tenant,bool $write): int
     {
-        if(!TenantOperationSettingsController::enabled())throw new DomainException('Mandanteneinstellungen sind nicht freigeschaltet.');
+        if(!TenantOperationSettingsController::enabled()&&!\App\Services\TenantMailConfiguration::active(Database::pdo()))throw new DomainException('Mandanteneinstellungen sind nicht freigeschaltet.');
         Auth::requireLogin();if(Auth::isViewAsActive()||Auth::isImpersonating())throw new DomainException('Mandanteneinstellungen sind im Ansichtswechsel gesperrt.');
         $actor=(int)Auth::user()['id'];(new TenantOperationSettings(Database::pdo()))->authorize($actor,$tenant,'mail',$write);return $actor;
     }
 
     private function returnUrl(int $tenant,array $query=[]): string
     {
+        if($this->mailSettingsReturn)return '/system/settings/mail?'.http_build_query(['tenant'=>$tenant]+$query);
         return '/system/settings/tenant-operations?'.http_build_query(['tenant'=>$tenant,'area'=>'mail']+$query);
     }
 }

@@ -10,16 +10,18 @@ $fields = [
     ['project_action_color_reject', 'Ablehnen / negativ', 'Angebot ablehnen', 'close', $colors['rejected'], '#ffffff'],
 ];
 
-\page_start('Aktionsfarben', 'Globale Ampelfarben für Entscheidungen im gesamten Projekt.');
+$parameterPreview = \App\Tenancy\TenantDesignParameterContext::active();
+\page_start('Aktionsfarben', $parameterPreview ? 'Ampelfarben des ausgewählten Designprofils verwalten und prüfen.' : 'Globale Ampelfarben für Entscheidungen im gesamten Projekt.');
 \alert_saved();
+require __DIR__.'/../tenancy/design-parameter-toolbar.php';
 ?>
 
 <form method="post" action="/system/settings/project-colors" class="w-form-panel">
-    <?= \csrf_field() ?>
+    <?= \csrf_field() ?><?php require __DIR__.'/../tenancy/design-parameter-form.php'; ?>
     <div class="w-actionbar">
         <div>
             <h2 class="w-card-title">Globale Aktionsfarben · Ampelprinzip</h2>
-            <p class="w-card-subtitle">Diese Farben gelten projektweit und werden aktuell im Kundenportal verwendet. Weitere Bereiche können dieselben Definitionen übernehmen.</p>
+            <p class="w-card-subtitle"><?= $parameterPreview ? 'Diese Farben gelten in den Vorschauen des ausgewählten Designprofils. Die laufenden Arbeitsseiten und öffentlichen Ausgaben verwenden weiterhin ihren bisherigen Stand.' : 'Diese Farben gelten projektweit und werden aktuell im Kundenportal verwendet. Weitere Bereiche können dieselben Definitionen übernehmen.' ?></p>
         </div>
         <div class="w-actions">
             <?= Ui::button('Design-Katalog', '/system/settings/design-system', 'secondary', 'thumbnails') ?>
@@ -44,7 +46,7 @@ $fields = [
         <?php endforeach; ?>
     </div>
 
-    <div class="uk-alert-primary uk-margin-top" uk-alert><strong>Systemlogik:</strong> Die Werte liegen als globale Projektfarben in <code>offer_settings</code> und ersetzen die früher rein kundenportalbezogenen Farbschlüssel. Bestehende alte Werte bleiben als Fallback lesbar.</div>
+    <div class="uk-alert-primary uk-margin-top" uk-alert><strong>Systemlogik:</strong> <?php if ($parameterPreview): ?>Eigene Werte werden für das gewählte Profil gespeichert. Ohne eigene Vorgabe wird der Grundwert verwendet; Kopieren erzeugt unabhängige Werte.<?php else: ?>Die Werte liegen als globale Projektfarben in <code>offer_settings</code> und ersetzen die früher rein kundenportalbezogenen Farbschlüssel. Bestehende alte Werte bleiben als Fallback lesbar.<?php endif; ?></div>
 </form>
 
 <?php \page_end(); ?>

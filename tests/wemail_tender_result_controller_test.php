@@ -38,7 +38,7 @@ namespace {
   $p=proc_open([PHP_BINARY,__FILE__,$scenario],[1=>['pipe','w'],2=>['pipe','w']],$pipes);$out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);foreach($pipes as $pipe)fclose($pipe);$code=proc_close($p);
   if($code!==0||$err!=='')throw new RuntimeException($scenario.': '.$err.' '.$out);
   $r=json_decode($out,true,512,JSON_THROW_ON_ERROR);
-  if(in_array($scenario,['success','original','unsigned-group'],true)){if(!$r['saved']||!str_contains($r['redirect']??'','documents_uploaded=1&'.($scenario==='original'?'step=2':'tab=documents')))throw new RuntimeException('No success redirect');}
+  if(in_array($scenario,['success','original','unsigned-group'],true)){if(!$r['saved']||!str_contains($r['redirect']??'','documents_uploaded=1&'.($scenario==='original'?'step=2':'step=5')))throw new RuntimeException('No success redirect');}
   elseif($scenario==='filters'){
    if($r['choices']!==[1,1,'Transport',2,'final',7,135]||$r['saved']||$r['status']!==200)throw new RuntimeException('Combined filters not passed safely');
    foreach(['customer_id=7','tender_number=%2300135','q=Transport','page=3','Selected company &lt;test&gt;'] as $expected)if(!str_contains($r['html'],$expected))throw new RuntimeException('Filter state/pagination lost: '.$expected);
@@ -49,5 +49,5 @@ namespace {
    if(!str_contains($r['html'],'Mail &lt;title&gt;')||!str_contains($r['html'],'Synthetic &lt;title&gt;')||!str_contains($r['html'],'name="signature"'))throw new RuntimeException('Source/choices not escaped or signed');
   }elseif($r['saved']||!in_array($r['status'],[403,409,422],true))throw new RuntimeException($scenario.' accepted');
  }
- echo "Mail result controller: signed group/tenant/workspace/source, legacy forms, original step 2/final documents tab, CSRF, permissions/view-as, escaped choices, conflict status and success return passed.\n";
+ echo "Mail result controller: signed group/tenant/workspace/source, legacy forms, original step 2/final step 5, CSRF, permissions/view-as, escaped choices, conflict status and success return passed.\n";
 }

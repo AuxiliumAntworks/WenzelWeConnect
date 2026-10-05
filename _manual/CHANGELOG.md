@@ -1,3 +1,179 @@
+## 05.10.2026 – Designparameter: Aktivierung und lesende Zielsystemprüfung
+
+Nutzer bestätigt Migration 381 und vorhandenen Wenzel-Erstimport (190 Parameter, 13 Medien). Alle fünf Seiten mit Mandantenreitern und PDF-Bildschirmvorschau erreichbar. 162 angezeigte Designfelder von Wenzel und Grundwert stimmen überein; Medien, Editor-Variablenauswahl, Kontextwechsel und mobile Portalansicht lesend geprüft. Kein produktiver Schreibtest durchgeführt. Server-Dateiabgleich und vollständige Endabnahme bleiben offen; Details im Handbuch `mandantendesign-parameter-2026-10-05.md`. Ausschließlich Dokumentationsfortschreibung, kein erneuter Laufzeitupload erforderlich.
+
+## 05.10.2026 – Mailtester-Adressen je Mandant speichern
+
+- Test-Empfänger und Reply-To für Test werden jetzt im bestehenden Mandanten-Konfigurationsdatensatz gespeichert und nach erneutem Laden angezeigt. Eigene Leerwerte, bisherige Vorbelegung bei fehlenden Werten und Eingabeerhalt bleiben erhalten; keine Vererbung von Testadressen oder Änderung des Versandprofils.
+- Fehler reproduziert, isolierte MariaDB- und Controllerregression bestanden; Desktop/Mobil mit langen und leeren Werten geprüft. Bestehende Gestaltung unverändert, keine Assets geändert.
+- Zwei Laufzeitdateien zum Nutzerupload bereitgestellt; `mailtester-adressen-upload.json`. Keine Migration/erneute Aktivierung. Serverbasen lesend bestätigt, keine produktive Änderung oder Nachricht; produktive Abnahme offen.
+
+## 05.10.2026 – Betriebsfreigabe Global Mind lesend geprüft
+
+- Microsoft-Verbindungsfehler auf `access_enabled=0` zurückgeführt. GlobalMind-Mailprofil samt App-IDs/Secret inzwischen vorhanden; keine OAuth-Verbindung. Keine Secrets ausgegeben.
+- Fehlende Arbeitsbereichsfreigabe, unvollständige Bereichs-/Rechteeinrichtung, fehlender Kunden-Nummernkreis und produktive Domainsperre einschließlich OAuth-Callback festgestellt. Betriebsfreigabe derzeit nicht möglich; vorhandener Wenzel-Aktivierungsweg gilt nicht für GlobalMind.
+- Nutzer beauftragte Prüfung der Betriebsfreigabe; ausschließlich SELECT-/Browser-Lesezugriffe. Keine Aktivierung, Rechteänderung, operative Teständerung oder Nachricht. Nachweise und Abschlusskriterien in `42-mandanten-maileinstellungen.md` und `globalmind-betriebsfreigabe-status.json`.
+
+## 05.10.2026 – Fehlendes Mailprofil beim ersten Speichern anlegen
+
+- GlobalMind hatte produktiv kein Mailprofil; die neue allgemeine Speicherfunktion konnte bislang nur vorhandene Profile ändern. Fehler mit fehlendem Profil isoliert reproduziert.
+- Neutrale Erstanlage jetzt in derselben geprüften Transaktion; bisherige allgemeine Feldrechte, gesonderte technische Rechte, Versionen, Secret-Trennung und Rollback erhalten. Keine Oberflächenänderung.
+- MariaDB- und Controllerregression sowie PHP-Syntax bestanden. Eine Laufzeitdatei im Projektordner bereitgestellt, Manifest `mailprofil-erstanlage-upload.json`; keine Migration/erneute Aktivierung. Serverbasis lesend abgeglichen, kein Agenten-Upload oder produktiver Schreibtest.
+
+## 05.10.2026 – Mandantenbezogene Designparameter für fünf Einstellungsseiten
+
+Getrennte Profile, Wenzel-Grundwerte, Vererbung, unabhängiges Kopieren, geschützte Medien und Verlauf für die fünf beauftragten Verwaltungs-/Vorschauseiten. Editor.js mit gemeinsamer Variablenauswahl für Portal-Fußtext und PDF-Datenblock; bestehendes Textformat und Datenblockzeilen bleiben erhalten. Gemeinsame Mandantenreiter und wc-accordion, vorhandene Formulargruppen erhalten; mobiler Formularüberlauf behoben. Additive Migration 381 und wiederholbare Wenzel-Übernahme vorbereitet. Operative Verbraucher bleiben unverändert.
+
+Synthetische MariaDB-/Controllerregression, Speichern/Neuladen, Rechte, Mandantentrennung, Quellenwechsel, Medien, Editor-Einfügeregression (13 Fälle), Syntax und gezielter Designaudit bestanden. Alle Designformularabschnitte Desktop/Mobil geprüft. Paralleländerungen erhalten; Paket im normalen Projektordner gemäß `mandantendesign-parameter-upload.json`. Kein Upload, Import oder Aktivierung; Server-Dateiabgleich und produktive Abnahme offen. Details, Abhängigkeiten und Rückweg: [Designparameter je Mandant](mandantendesign-parameter-2026-10-05.md).
+
+## 05.10.2026 – Ursache fehlender Mail-Mandantenreiter produktiv festgestellt
+
+- Neuer Mailcontroller auf dem Server per SHA-256 bestätigt; die ausgelieferte Seite verwendet weiterhin die globale Ansicht. Beide Aktivierungstabellen `tenant_mail_configuration_binding` und `mail_template_binding` sind vorhanden, aber laut produktiven SELECT-Abfragen leer. Import/Aktivierung stehen noch aus.
+- Ausschließlich lesende Diagnose, keine Serveränderung und kein Versand. Prüfmodus, Kompatibilitätsabgleich und Aktivierung gemäß `42-mandanten-maileinstellungen.md` bleiben erforderlich; vollständiger Paketupload und produktive Abnahme damit nicht behauptet.
+
+## 05.10.2026 – Bestehende Wenzel-Bedingungsschrift mandantenbezogen angebunden
+
+- Erfasste Angebotseinstellung für Haupttext, Listen und Nachtext; Kommawerte, Grenzen und Rückfall wie Bestand. Vorhandene Fachhelfer akzeptieren optional erfasste Strukturregeln; keine Live-Regelabfrage im Mandantenrenderer. Bestehende Aufrufer, Weboberfläche und Workflows unverändert.
+- 36 Regressionen erfolgreich; sechs synthetische Text-/Nummernlisten-PDF-Paare pixelgleich, kleine/maximale Schrift visuell kontrolliert. Unnummerierte Listen nur auf Schrift/Inhalt geprüft; Markensymbol und Zahlungsbedingungen-Einfügung ausdrücklich offen.
+- Sechs Laufzeitänderungen zum Nutzerupload, kumulatives Manifest `angebots-pdf-bedingungsschrift-upload.json` mit 17 Dateien. Keine Migration/Aktivierung, kein Upload oder produktive Abnahme. Nachweise/offene Liste in `angebots-pdf-bestandsvergleich.md`.
+
+## 05.10.2026 – Maileinstellungen und Mailvorlagen zum Nutzerupload bereitgestellt
+
+- Beide beauftragten Seiten mandantenfähig vorbereitet: gemeinsame Grundwerte/eigene Werte, getrennte Absender-/Empfängeradressen und Microsoft-/SMTP-Zugänge, bestätigte Mandantenreiter und Editor.js einschließlich Testnachricht. Bisherige allgemeine Feldrechte bleiben im eigenen Mandanten erhalten.
+- Freigegebener mobiler Umbruch ausschließlich für die OAuth-URI mit `wc-code-block`; Originalformular bei 1440/390 px geprüft, keine seitliche Seitenüberbreite mehr. Keine zusätzliche CSS-Regel oder Layoutumstellung.
+- Isolierte Datenbank-/Controller-/Mailregressionen und Syntax bestanden; Design-System-Audit bestanden, Grafikcheck unverändert 467 Bestandssignale. Parallele Mandantenvariablenänderungen erhalten und mitgeprüft. 25 geänderte Server-Bestandsdateien plus unveränderter Vorlagencontroller lesend abgeglichen.
+- 42 neue/geänderte Auftragsdateien an ihren vorgesehenen Projektpfaden bereitgestellt und nachgehasht; Manifest `mandanten-maileinstellungen-upload.json` nennt 36 Serverdateien einschließlich Migrationen 373/380 und beider Aktivierungswerkzeuge. Tests/lokaler DB-Launcher nicht hochladen. Bedienung, Aktivierung, Rückweg und Nachweisgrenzen: `42-mandanten-maileinstellungen.md`.
+- Kein Agenten-Upload, keine Aktivierung und kein Echtversand. Nutzerupload, Schema-/Profilabgleich, explizite Aktivierung nach Kompatibilitätsnachweis sowie produktive Desktop-/Mobilabnahme bleiben offen. Die früheren offenen Rechte-/Designentscheidungen sind abgeschlossen.
+
+## 05.10.2026 – Bausteine, Bausteinkategorien, Leistungskategorien und Leistungen global
+
+- Nutzerfestlegung für `/system/settings/blocks`, `/system/settings/block-groups`, `/system/settings/service-categories` und `/system/settings/services` in G-Positivliste und Mandantenmatrix aufgenommen. Bestehende globale Kataloge einschließlich zentraler Leistungs-/Preisregeln; operative Angebotspreise bleiben unverändert.
+- Gemeinsames G-Badge in Übersicht und beiden Menüs; keine Formular-, Rechte- oder Speicheränderung. Drei Navigationsregressionen, Syntax und Design-Audit bestanden; Desktop/Mobil (1440/390 px) geprüft. Grafikscanner unverändert 467 Bestandssignale.
+- Kumulativ weiterhin eine Laufzeitdatei zum Nutzerupload: `app/Admin/SettingsNavigationCatalog.php`. Keine Migration/Aktivierung. Upload und produktive Badge-Abnahme offen. Manifest `einstellungen-global-angebote-upload.json`, Details im [Geltungsbereich](einstellungen-geltungsbereich.md).
+
+## 05.10.2026 – Zentrale Variablen global kennzeichnen
+
+- Nutzerfestlegung für `/system/settings/global-variables`: gemeinsamer Katalog und eigene Textvariablen global; automatische Mandanten-/Angebotsauflösung bleibt erhalten. G über bestehendes `SettingsScopeBadge` in Übersicht und Desktop-/Mobilmenü ergänzt; keine Formular-, Rechte- oder Speicheränderung.
+- Drei Navigationsregressionen, Syntax und Design-Audit bestanden; Desktop/Mobil (1440/390 px) geprüft. Grafikscanner unverändert 467 Bestandssignale. Serverausgangskatalog erneut lesend hashgleich abgeglichen.
+- Nur `app/Admin/SettingsNavigationCatalog.php` zum Nutzerupload bereitgestellt; kumulatives Manifest `einstellungen-global-angebote-upload.json` aktualisiert. Keine Migration/Aktivierung. Upload und produktive Nachprüfung offen; siehe [Geltungsbereich](einstellungen-geltungsbereich.md).
+
+## 05.10.2026 – Mailmandanten: bisherige allgemeine Feldrechte bestätigt
+
+- Nutzerentscheidung umgesetzt: Absendername/-adresse, Reply-To und Archiv-BCC mit `settings.mail` im eigenen aktiven Mandanten bearbeiten; keine zusätzlichen Grants. Technische Mailfelder und Zugangsdaten bleiben gesondert geschützt.
+- Isolierte MariaDB-Regression für Speichern/Neuladen, Sysadmin, Mandantengrenzen, Rollen-/Mitgliedschaftsentzug, Kontosperre, Versionskonflikte, atomaren Rollback, Secret-Erhalt und Audit bestanden. Originalformular lokal auf Desktop/Mobil geprüft.
+- Laufzeitpaket weiterhin isoliert, nicht hochgeladen oder aktiviert. Nur die angefragte Designentscheidung zum mobilen OAuth-URL-Umbruch steht noch aus; anschließend finale Paketübergabe. Siehe `42-mandanten-maileinstellungen.md`.
+
+## 05.10.2026 – Angebotsstruktur, Angebotsprüfung und Vorlagen global
+
+- Nutzerfestlegung: alle drei Einstellungen gelten verbindlich für sämtliche Mandanten ohne eigene Werte. Bestehende globale Speicherwege beibehalten; G-Kennzeichnung über `SettingsNavigationCatalog` und vorhandenes `SettingsScopeBadge` in Übersicht sowie Desktop-/Mobilmenü ergänzt.
+- Drei Navigationsregressionen, Syntax und Design-Audit bestanden; synthetische Desktop-/Mobilvorschau geprüft. Grafikscanner unverändert 467 Bestandssignale. Produktiven Ausgangskatalog lesend hashgleich abgeglichen.
+- Eine Laufzeitdatei zum Nutzerupload bereitgestellt: `app/Admin/SettingsNavigationCatalog.php`; Manifest `einstellungen-global-angebote-upload.json`. Keine Migration/Aktivierung, Rechte- oder Formularänderung. Upload und produktive Badge-Abnahme offen. Details: [Geltungsbereich](einstellungen-geltungsbereich.md).
+
+## 05.10.2026 – Maileinstellungen und Mailvorlagen: isolierter Zwischenstand
+
+- Mandantenwerte/Grundwerte, eigener Versandzugang, signierte Formulare und isolierte Test-/Reminderpfade außerhalb des Uploadordners vorbereitet. Editor.js und gemeinsame Mandantenreiter ausdrücklich bestätigt.
+- Synthetische MariaDB-/Controller-/Mailregressionen bestanden; 25 Bestandsdateien lesend mit Serverbasis abgeglichen. Kein Echtversand und keine produktive Änderung.
+- Noch keine Laufzeitdateien bereitgestellt: Feldrechte (bisheriges `settings.mail` gegenüber zusätzlichem Mailprofilrecht) und Umbruch der längeren OAuth-URI benötigen die angefragten Entscheidungen. Anschließend Endprüfung, scoped Übergabe und Nutzerupload; Migration/Aktivierung und Zielsystemabnahme bleiben getrennt. Details: `42-mandanten-maileinstellungen.md`.
+
+## 05.10.2026 – Wenzel-Variablen auf Mandantennamen umgestellt
+
+- Alle bisherigen `wenzel_…`-/`wenzel.…`-Systemvariablen erhalten `mandant_…`-/`mandant.…`-Namen, einschließlich Innendienst, Außendienst, Kontaktwerten und sämtlichen Signaturaliasen. Kataloge und Hinweise zeigen die neuen Namen; beide Klammerformen und alte Vorlagen bleiben kompatibel. Keine Änderung gespeicherter Vorlagen/PDFs und kein Layoutumbau.
+- Mandanten-PDF ergänzt Kontaktvariablen aus dem autorisierten erfassten Angebotsstand. Neue Stände erfassen zusätzlich Anrede/Vor-/Nachname; kein Rückgriff auf aktuelle fremde Kontakte. Systemkontaktwerte sind gegen überschreibende eigene Variablen geschützt.
+- Elf Laufzeitdateien lokal syntaxgeprüft; 30 PDF-Testprogramme und passende Text-/Mail-/Katalog-/Renderer-/Nummernkreisregressionen bestanden. Zentrale Tabelle Desktop/Mobil und synthetische PDF-Kontakt-/Signaturseite visuell geprüft. Vorhandene mobile Scrolltabelle erhalten; vollständige Zielseitenabnahme der Hinweisblöcke offen.
+- Zum Nutzerupload im Projektordner bereitgestellt; keine Migration/Aktivierung, kein Echtversand. Serverdateiabgleich nach zertifikatsgeprüfter FTPS-Anmeldung am Datenkanal-Timeout gescheitert, daher vor Upload offen. **Nicht hochgeladen, nicht produktiv abgenommen.** Uploadliste: `mandantenvariablen-upload.json`; Verhalten, Rückweg und offene Prüfungen: [Mandantenvariablen](mandantenvariablen.md).
+
+## 05.10.2026 – Globale Einstellungen und kompakte M/G-Kennzeichnung
+
+- Nutzerdefinition: zehn bestätigte Kataloge gelten verbindlich für alle Mandanten; gemeinsame Grundwerte mit Mandantenabweichungen zählen nicht als global. [Definition, Zuordnung und Upload](einstellungen-geltungsbereich.md); bisherige Planungszuordnungen gezielt fortgeschrieben.
+- Vorhandene Mandanten-Badges übernommen und auf ausdrücklichen Nutzerwunsch durch M (blau) bzw. G (ocker) ersetzt. Karten rechts oben; Übersicht und Desktop-/Mobilmenü beziehen die Zuordnung aus demselben Katalog. Globale Badge-Komponente, zugängliche Vollbezeichnungen und Legende; keine CSS-/JS-Änderungen.
+- Vier produktive Ausgangsdateien lesend in Plesk SHA-256-gleich zum aktuellen Projektstand abgeglichen. Syntax, drei Navigationsregressionen und Design-Audit bestanden; visuelle Prüfung 1680/1440/390 px mit synthetischen Daten. Grafikscanner unverändert 467 Bestandssignale.
+- Fünf PHP-Laufzeitdateien zum Nutzerupload im Projektordner; Reihenfolge/Prüfsummen in `einstellungen-geltungsbereich-upload.json`. Keine Migration/Aktivierung, keine fachlichen Schreibwegänderungen. **Nicht hochgeladen; produktive Abnahme nach Nutzerupload offen.**
+
+## 05.10.2026 – Globale Vorgabe zur Speicherung von Telefonnummern
+
+- Internationale Schreibweise mit `+` und Landesvorwahl in `AGENTS.md` verbindlich festgehalten; Nutzerbeispiel `+43 000 00 00 00 000-000`, einschließlich Gliederung und optionaler Durchwahl. Gilt für gespeicherte Werte über alle Schreibwege.
+- Ausschließlich Projektregel dokumentiert; keine Laufzeitänderung, Bestandsdatenmigration oder produktive Aktivierung.
+
+## 05.10.2026 – Mandantenfähige Einstellungen kennzeichnen
+
+- Übersicht und Einstellungsmenü (Desktop/Mobil) zeigen einheitlich das bestehende neutrale Badge „Mandantenfähig“. Zentrale Zuordnung nach Linkziel; Mailvorlagen und Design-Musterseite berücksichtigen ihren bestehenden Aktivierungsstatus. Globale Kataloge bleiben ohne pauschale Kennzeichnung. Links, Menüreihenfolge, Rechte und Speicherwege unverändert; keine CSS-/JS-Änderung.
+- Vier Navigationsregressionen, PHP-Syntax und Design-Audit bestanden. Übersicht/Menü mit synthetischen Daten auf Desktop (1440 px) und Mobil (390 px), langen Bezeichnungen und dunklem Mobilmenü visuell geprüft. Grafikscanner unverändert 467 Bestandssignale.
+- Vier Laufzeitdateien im Projektordner zum Nutzerupload bereitgestellt; keine Migration/Aktivierung. FTPS-Ausgangsvergleich wegen Zertifikats-Hostnamenfehler offen. **Kein Upload und keine produktive Abnahme.** Paket und offene Abschlussprüfung: [Einstellungen – Mandantenkennzeichnung](einstellungen-mandantenkennzeichnung.md), `einstellungen-mandantenkennzeichnung-upload.json`.
+
+## 05.10.2026 – Nummernkreise und Angebots-Grundwerte je Mandant
+
+- Bestehende Einstellungsseite auf eigene Mandantenprofile umgestellt; gemeinsame Mandantenreiter, bestehende Formularabschnitte und Darstellung erhalten. „Anbietende Unternehmen“ samt Schreibweg auf dieser Seite entfernt. WeCo gemäß Nutzerentscheidung nur historisch erhalten, künftig nicht auswählbar.
+- Wirksame Wenzel-Altzähler bleiben angebunden; parallele Nummernreservierungen werden nicht zurückgesetzt. Andere Mandanten erhalten getrennte Bereiche und Grundwerte ohne operative Aktivierung. Signierter Mandanten-/Versionsbezug, Live-Sysadminprüfung, eigene aktive Kontakte und atomarer Auditbeleg.
+- Isolierte MariaDB-/HTTP-Regressionen, bestehende Angebots-/Nummernkreis-/Kontakt-/Navigations- und Workflowprüfungen bestanden; Desktop/Mobil (1440/390 px), Auswahlzustände und lange Namen visuell geprüft. Gemeinsame Mandantenreiter und Seitenkopf verwendet, Assets unverändert. Design-Audit bestanden; Grafikscanner mit 467 Bestandssignalen, keine in der neuen View.
+- Sieben bestehende Laufzeitdateien lesend mit Serverausgangsstand abgeglichen. Zehn Laufzeitdateien, additive Migration 379, Tests und Anleitung im Projektordner bereitgestellt. **Nicht hochgeladen, Migration nicht produktiv ausgeführt, Zielsystemabnahme offen.** Uploadreihenfolge und Prüfsummen: `nummernkreise-mandanten-upload.json` im Projektstamm; Betrieb/Rückweg: [Nummernkreise je Mandant](nummernkreise-je-mandant.md).
+
+## 05.10.2026 – Angebots-PDF: bestehende Behandlung nicht importierbarer Hintergründe
+
+- Wenzel erzeugt wie der bestehende PDF-Dienst auch bei einem beschädigten oder verschlüsselten, bereits erfassten Briefpapier-PDF ein formatiertes Angebot ohne Hintergrund. Ausschließlich der Importfehler wird abgefangen und mit Mandant/Angebot/Fehlerklasse protokolliert. Dateihash, MIME, Größe, Angebotsstand und Mandantenbezug bleiben zwingend; kein nativer Ersatzrenderer und kein Abfangen von Inhalts-/Ausgabefehlern. Andere Mandanten unverändert streng.
+- 29 PDF-Testreihen sowie bestehende Generierungs-/Anhangstests bestanden. Sechs synthetische PDFs, sechs Seitenpaare pixelgleich; visuell geprüft. Alter Renderer scheitert reproduzierbar am beschädigten Hintergrund. Keine Datenbankänderung oder neue MariaDB-Prüfung erforderlich.
+- Produktive Aufrufkette bestätigt: `append_signature_html` wird von Kooperationsvereinbarungen gesetzt, nicht vom normalen Angebots-PDF. Als eigener Kooperationspunkt im offenen Register geführt, keine zusätzliche Unterschrift in Angebote eingefügt.
+- Eine geänderte Laufzeitdatei; kumulatives 13-Dateien-Manifest `angebots-pdf-fehlerbehandlung-upload.json` einschließlich noch erforderlicher PDF-Vorpakete. Nutzerupload, keine Migration/Aktivierung oder produktive Endabnahme. Zentrale Ersatzbriefpapier-Zuordnung wartet auf Nutzerentscheidung; expliziter nativer Notmodus und vollständige operative PDF-/Versandabnahme bleiben offen.
+
+## 05.10.2026 – Angebots-PDF: bestehende Fachschrift, Briefpapierschalter und Inhaltsverzeichnis
+
+- Wenzel-Grund-/Beschreibungsschrift einschließlich bisheriger Grenzen für Ansprechpartner, Firmenkontakt, Zusatzleistungen und Signatur aus dem erfassten Angebots-Einstellungsstand. Andere Mandanten bleiben beim eigenen Design. Bestehende gemeinsame Views unverändert.
+- Bestehende Schalter `pdf_use_letterhead` und `pdf_toc_enabled` angebunden; abgeschaltetes Briefpapier wird nicht gelesen. Firmen-/Mandantenberechtigung bleibt erforderlich. Inhaltsverzeichnis hinter Deckblatt/Einleitung, gleiche Titel-/Auslassungsregeln und gemeinsame Darstellung; keine zusätzliche Live-Abfrage beim Rendern.
+- Acht produktive Ausgangsdateien lesend hashgleich abgeglichen. 26 PDF-Testreihen, neun Dokumentvergleichsvarianten, zwei Fachschriftvergleiche und vollständige isolierte MariaDB-Workflowregression bestanden. 21 Seitenpaare pixelgleich bei 1300 Pixel Seitenhöhe, relevante Seiten visuell kontrolliert; 14 PHP-Dateien syntaktisch geprüft.
+- Zwölf Laufzeitdateien einschließlich bisheriger PDF-Abhängigkeiten zum Nutzerupload: `angebots-pdf-details-upload.json` ersetzt Einstellungenmanifest. Keine Migration, Einstellungsänderung, Aktivierung oder produktive Abnahme. Engine-/Briefpapierfehler-Rückfälle, Zusatzsignatur, weitere Spezialfälle und vollständige operative PDF-/Versandabnahme bleiben offen.
+
+## 05.10.2026 – Angebots-PDF: bestehende Wenzel-Einstellungen und Datumsanzeige bewahren
+
+- Nutzerentscheidung: Wenzel verwendet weiterhin seine bisherigen Angebotseinstellungen; spätere gezielte Designübernahme. Zwölf Werte für Ränder, Grundschrift, Überschrift, Fußzeile und Matrixzeilenabstand schreibgeschützt in den PDF-Stand aufgenommen, ausschließlich für die gelesene Kennung `wenzel`. Andere Mandanten bleiben beim eigenen Design. Kein Schreiben/Kopieren von Einstellungen.
+- Deckblatt wieder mit bestehender ISO-Anzeige, Fußzeile unverändert `d.m.Y`; Tagesrückfall bei fehlendem Angebotsdatum im Stand erfasst. Gemeinsame Views, Layout, Formulare, Freigabe/Versand und Archive unverändert.
+- Sechs echte PDF-Vergleichsfälle, zwölf Seitenpaare vollständig pixelgleich; 25 bisherige PDF-Testreihen, neue Vergleichsfälle, Syntax und isolierte MariaDB-Workflowregression einschließlich paralleler Einstellungsänderung bestanden. Produktive Quellen nur lesend verglichen.
+- Sechs Laufzeitdateien einschließlich unveränderter PDF-Abhängigkeiten zum Nutzerupload: `angebots-pdf-einstellungen-upload.json` ersetzt Ladungssicherungsliste. Keine Migration/Aktivierung. Spezifische Bausteintypografie, Briefpapiersteuerung, Inhaltsverzeichnis, Zusatzsignatur und produktive Gesamt-/Versandabnahme bleiben offen: `angebots-pdf-bestandsvergleich.md`.
+
+## 05.10.2026 – Lade- und Entladezeiten bei neuen LTL-Relationen
+
+Die dynamische Adressvorlage verwendet jetzt dieselben optionalen Zeitfelder wie FTL. Ausdrücklich bestätigt: einfache mehrzeilige Felder unverändert wie bei FTL, als Ausnahme von der Editor-/Variablenauswahlvorgabe für diesen Umfang. Bestehende Darstellung, Speicherwege und FTL bleiben unverändert.
+
+Lokal isoliert geprüft: dynamische Vorlagenregression, SQLite-Snapshot-Roundtrip, bestehende SPOT-/Adresszeiten-/Strukturtests, PHP-Syntax, Desktop/Mobil (1440/390 px), zusätzliche Abholstelle, Duplizieren und Formular-POST mit Wiederanzeige. Design-Audit erfolgreich; Grafikcheck mit 467 Bestandssignalen. Zum Nutzerupload bereitgestellt: ausschließlich `app/Views/offers/block-edit.php`, keine Migration. Vollständiger Serverabgleich wegen FTPS-Zertifikatsprüfung offen; kein Upload und keine produktive Abnahme. Details und Abschlusskriterium: [LTL Ladezeiten](ltl-ladezeiten.md).
+
+## 05.10.2026 – Angebots-PDF: bestehenden Ladungssicherungsanhang erhalten
+
+- Unternehmensvorgaben ausdrücklich gemeinsam bestätigt; individuelle Angebotstexte/Auswahl bleiben mandantenbezogen. Anhang im berechtigten PDF-Stand schreibgeschützt mit Bildbytes erfasst, bestehende Text-/Galeriedarstellung und Seitentrennung erhalten. Keine Schema-, Formular-, Freigabe-, Versand- oder Archivänderung.
+- Sieben Fälle mit beiden realen Renderern (14 PDFs), Text/Bilder und Seitentrennung geprüft; drei Anhangsvarianten visuell und rasterbasiert verglichen. Unterschiede nur im bereits offenen Fußzeilenbereich. 24 bisherige PDF-Testreihen, neuer Test und vollständige synthetische MariaDB-Workflowregression bestanden; Syntax geprüft.
+- Vier Laufzeitdateien im Projektordner bereitgestellt, einschließlich unveränderter Deckblattabhängigkeit. Nutzerupload: `angebots-pdf-ladungssicherung-upload.json`; ersetzt Deckblattmanifest. Kein Agenten-Upload, keine Aktivierung oder produktive Endabnahme. Restpunkte/Rückweg: `angebots-pdf-bestandsvergleich.md`.
+
+## 05.10.2026 – Ausschreibungen in den Papierkorb verschieben
+
+- Beauftragter Button „Ausschreibung löschen“ in der Detailübersicht nach PDF; nur aktive globale Sysadmins. Papierkorb mit Suche und Wiederherstellen im Ausschreibungscockpit. Gemeinsame Buttons, Seitenkopf, Pagination und responsive Tabelle; bestehende Arbeitsschritte und Assets erhalten.
+- Reversible, mandantenbezogene Ablage ohne Löschung oder Statusänderung. Aktive Listen, Direktzugriffe, alte HTTP-Wege, Kundenlinks und neue Ausschreibungserinnerungen berücksichtigen den Papierkorb. Daten/Dateien, Freigaben, Pakete und historische Prüfsummen bleiben erhalten. Atomarer Akteursnachweis, Live-Sysadminprüfung, signierter Kontext, alte Formulare, Rollenentzug und laufender Versand abgesichert.
+- Additive Migration 378 erst nach vollständigem Codepaket ausführen. Keine Grants, Umgebungsänderung oder neuen Jobs. Neuer Ablauf zunächst ohne Schema nicht sichtbar; nach Nutzung kein Rückweg auf ungefilterten Altcode. Anleitung und offene Zielsystemabnahme: [Ausschreibungs-Papierkorb](ausschreibungs-papierkorb.md).
+- Isolierte Papierkorb- und vollständige Ausschreibungs-MariaDB-Regression einschließlich Wiederaufnahme ausstehender Freigaben und unveränderter Paketdateien bestanden. Controller-/Routen-/Viewtests, Syntax, Klassenimporte und Design-System-Audit bestanden; Desktop/390 px, lange Inhalte und leerer Papierkorb visuell geprüft. Zwei unabhängige bestehende Testfehler und 467 Grafikwarnungen dokumentiert.
+- 21 Server-Ausgangsdateien lesend bytegleich verglichen; 5 neue Laufzeitdateien. Paket im normalen Projektordner für Nutzerupload gemäß `ausschreibungs-papierkorb-upload.json` bereitgestellt. Nicht hochgeladen, Migration nicht produktiv ausgeführt, Zielsystemabnahme offen. Ausschreibung 137 und andere operative Datensätze unverändert.
+
+## 05.10.2026 – Zukunftsprojekt: Adressauffüllung mit VIES + OpenRegister
+
+- Adressauffüllung für deutsche Unternehmensadressen auf Nutzerauftrag in der [Struktur-Roadmap](../_docs/struktur-roadmap.md#zukünftige-projekte) vorgemerkt. Umsetzung, Priorität und Termin offen; fachliche Zuordnung, Datenübernahme und externe Anbindung vor Umsetzung klären.
+- Ausschließlich Planungsdokumentation; keine Laufzeit-, Datenbank- oder Produktivänderung und keine Migration/Aktivierung erforderlich.
+
+## 05.10.2026 – Angebots-PDF: Deckblatt und Einleitung wie im Bestand zusammensetzen
+
+- Mandantenrenderer verwendet wieder die bestehende kombinierte bzw. getrennte Deckblatt-/Einleitungsdarstellung einschließlich Signaturabtrennung und Übergang zu den weiteren Bausteinen. Gemeinsame PDF-View unverändert, ausschließlich erfasste Mandantendaten; keine Workflow-, Rechte-, Versand- oder Archivänderung.
+- Vier Einleitungsmodi mit beiden echten Renderern geprüft: acht PDFs, übereinstimmende Seitenzahlen, Texte/Kontakte einmalig, Signaturen erhalten; visueller Seitenvergleich und 24 PDF-Testreihen bestanden. Vorheriger Code scheitert am neuen Regressionstest. Datumsdarstellung bleibt eine ausdrücklich offene Bestandsabweichung, keine vollständige PDF-Parität behauptet.
+- Zwei Laufzeitdateien samt drei Tests im Projektordner bereitgestellt, Server-Ausgangsbasis lesend abgeglichen. Uploadliste `angebots-pdf-deckblatt-upload.json`, Details/Rückweg und konkrete Restpunkte in `angebots-pdf-bestandsvergleich.md`. Keine Migration, kein Agenten-Upload und keine Aktivierung.
+
+## 05.10.2026 – Historisch freigegebene Ausschreibungsdokumente entfernen
+
+- Frühere Freigaben sperren das Entfernen eines Ergebnisdokuments im wieder geöffneten Bearbeitungsstand nicht mehr. Originaldatei, Dokumentdatensatz und Freigabenachweise bleiben erhalten. Normale Benutzer erhalten „Dokument entfernt.“ und keinen weiteren Zugriff; aktive globale Sysadmins sehen das neutrale gemeinsame Badge „Ausgeblendet“ und können die Datei einzeln öffnen.
+- Aktive Freigabesicherung, Versions-/Fachbezugssperren und Mandantenprüfungen bleiben erhalten. Ausgeblendete Dateien zählen nicht als aktuelle Ergebnisse und gelangen nicht in neue Freigaben oder Sammeldownloads. Live-Sysadminprüfung im SQL-Abfragestand; Rollenentzug und Kontosperre wirksam.
+- Rücksprung der Ergebnis-Mailzuordnung auf Schritt 5 korrigiert; Originalzuordnung bleibt Schritt 2.
+- Fünf Laufzeitdateien lokal isoliert vorbereitet, vollständige synthetische MariaDB-Suite inklusive neuer Ausblendfälle, Controller-/Viewtests, PHP-Syntax und Design-System-Audit bestanden. Desktop/Mobil visuell geprüft. Separate Dokumentansicht behält ihre bestehende horizontal scrollende Mobiltabelle. Kein CSS/JS, keine Migration, keine operative Entfernung.
+- Uploadumfang: `ausschreibungsdokumente-ausblenden-upload.json`; Anleitung, Rückweg und offene produktive Abnahme: [Ausschreibungsdokumente ausblenden](ausschreibungsdokumente-ausblenden.md). FTPS-Serververgleich am Timeout gescheitert. Noch kein Upload und keine produktive Abnahme.
+
+## 05.10.2026 – Angebotsfreigabe: vorhandene E-Mail-Prüferidentität erhalten
+
+- Produktiven Bestandsweg lesend bestätigt. Gemeinsamer `TenantOfferApproverIdentity` für Anzeige und Speichern erkennt direkte Kontaktverknüpfung, gültige E-Mail und E-Mail-Benutzername; aktive interne Mandantenkontakte, vorhandene offene Prüferzeilen und aktuelle Aktionsrechte bleiben erforderlich. Eine passende Zeile je Entscheidung nach ID, keine Alias-/Namensheuristik oder dauerhafte Zuordnung.
+- Live-Prüfung innerhalb der Schreibtransaktion; entzogene Identität, Kontakt, Mitgliedschaft, Rechte oder gesperrtes Konto verhindern die Entscheidung. Sysadmin-Direktentscheid bleibt unabhängig und fingiert keine E-Mail-Prüferstimme. Ersteller-/Inhaberzuordnung, Views, Layouts, all/any-Regeln und historische Entscheidungen unverändert.
+- Vollständige synthetische MariaDB-Workflow-/Leseregression bestanden: Seite/signierter Kontext/Entscheidung, gemeinsame Postfächer, all/any, reale Akteursprotokollierung, Entzug und Mandantengrenzen sowie E-Mail-Fortsetzung einer historischen Teilfreigabe. Syntax geprüft; ausschließlich abgefangene Mails und synthetische PDF-Bytes. Keine neue visuelle Produktivabnahme.
+- Drei Laufzeitdateien im Projektordner bereitgestellt. Konsolidiertes Manifest `angebotsfreigabe-offene-runden-upload.json` nun 14 Dateien, mit Delta zum vorherigen Paket. Keine Migration, kein Agenten-Upload, keine Registrierung oder Aktivierung. Zielsystemabnahme und volle PDF-/Versandparität weiterhin offen; Anleitung/Rückweg in `angebotsfreigabe-bestandsuebergang.md`.
+
 ## 05.10.2026 – WeMail ergänzend ohne Original- und Statussperre zuordnen
 
 - Nutzerentscheidung „Ja, ergänzend zuordnen“: Original-/Ergebnis-Mailzuordnung auch ohne Originalunterlagen und bei Freigabe, Abgabe, Ergebnis, Abschluss oder Nichtteilnahme. Ausschreibungs-/Dokumentrechte, Postfachzugriff, Kontoaktivität, Live-Sysadmin, Mandantenbindung, CSRF, signierter Kontext, konkurrierende Änderungen und Dublettenprüfung bleiben wirksam.

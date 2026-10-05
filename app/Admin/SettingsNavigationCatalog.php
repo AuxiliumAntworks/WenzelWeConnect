@@ -4,6 +4,68 @@ namespace App\Admin;
 
 final class SettingsNavigationCatalog
 {
+    /**
+     * Only settings whose destination administers tenant-bound values.
+     * Global catalogs used by tenant workflows are deliberately not included.
+     * Keep this classification tied to the URL, not editable menu labels.
+     */
+    public static function tenantCapable(string $href): bool
+    {
+        $path = rtrim((string) parse_url($href, PHP_URL_PATH), '/');
+        if ($path === '/system/settings/design-patterns') {
+            return \App\Http\Controller\TenantDesignController::enabled();
+        }
+        if ($path === '/system/settings/mail-templates') {
+            // An unavailable status must not break navigation or claim tenant support.
+            try {
+                $pdo = \App\Core\Database::optionalPdo();
+                return $pdo !== null && \App\Services\TenantMailTemplateStore::active($pdo);
+            } catch (\Throwable) {
+                return false;
+            }
+        }
+        return in_array($path, [
+            '/system/settings/tenant-rights',
+            '/system/settings/tenants',
+            '/system/settings/tenant-memberships',
+            '/system/settings/customer-defaults',
+            '/system/settings/offer-numbering',
+            '/system/settings/warehouse-logistics',
+            '/system/settings/tenant-design',
+            '/system/settings/tenant-menu',
+        ], true);
+    }
+
+    /** Confirmed global reference catalogs (user decision 2026-10-05). */
+    public static function scopeCode(string $href): string
+    {
+        $path = rtrim((string) parse_url($href, PHP_URL_PATH), '/');
+        if (in_array($path, [
+            '/system/settings/customer-types',
+            '/system/settings/tariff-countries',
+            '/system/settings/country-regions',
+            '/system/settings/offer-statuses',
+            '/system/settings/tender-statuses',
+            '/system/settings/lead-statuses',
+            '/system/settings/offer-rejection-reasons',
+            '/system/settings/tender-categories',
+            '/system/settings/package-sizes',
+            '/system/settings/intermodal-terminals',
+            '/system/settings/offer-structure',
+            '/system/settings/offer-validation',
+            '/system/settings/block-templates',
+            '/system/settings/global-variables',
+            '/system/settings/block-groups',
+            '/system/settings/service-categories',
+            '/system/settings/services',
+            '/system/settings/blocks',
+        ], true)) {
+            return 'G';
+        }
+        // Absence of tenant support is not evidence of global validity.
+        return self::tenantCapable($href) ? 'M' : '';
+    }
+
     public static function groups(): array
     {
         $groups = [

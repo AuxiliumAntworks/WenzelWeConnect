@@ -26,7 +26,7 @@ final class TenantOfferPdfSignature
     private function parts(array $stand,array $contact,?float $reserved=null): array
     {
         if(!array_key_exists('signature_text',$contact))throw new DomainException('PDF-Signaturtext wurde nicht erfasst.');
-        $design=TenantDesignCatalog::validate($stand['design']['values'],true);
+        $typography=TenantOfferPdfSettings::typography($stand);
         if(!array_key_exists('signature_user',$contact))throw new DomainException('Verknüpfter Benutzer-Signaturstand fehlt.');
         $user=$contact['signature_user'];
         if($user!==null&&(!is_array($user)||(int)($user['tenant_id']??0)!==(int)$stand['tenant_id']||(int)($user['contact_id']??0)!==(int)$contact['id']||(int)($user['user_id']??0)<1||!is_string($user['text']??null)))throw new DomainException('Fremder Benutzer-Signaturstand.');
@@ -38,7 +38,7 @@ final class TenantOfferPdfSignature
         if($lines&&preg_match('/^Mit\s+freundlichen\s+Gr(?:ü|ue)ßen\s*,?$/iu',trim((string)reset($lines))))array_shift($lines);
         if(!array_filter($lines,static fn($line)=>trim($line)!==''))throw new DomainException('PDF-Signaturtext ist leer.');
         $views=new ViewRenderer();$safe=array_map(static fn($line)=>htmlspecialchars($line,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),$lines);
-        $textStyle='font-size:'.number_format((float)$design['pdf_font_size_base'],2,'.','').'pt;line-height:1.28;color:'.$design['color_text'].';font-weight:normal;margin:0;padding:0;';
+        $textStyle='font-size:'.number_format($typography['base'],2,'.','').'pt;line-height:1.28;color:'.$typography['color'].';font-weight:normal;margin:0;padding:0;'.($typography['legacy']?'text-indent:0;':'');
         $textHtml=$views->render('offers/signature/text',compact('safe','textStyle'));
         $images=$stand['assets']['images']['contacts']??[];
         if(!array_key_exists($contact['id'],$images)||!array_key_exists('signature',$images[$contact['id']]))throw new DomainException('Signaturbildstand fehlt.');

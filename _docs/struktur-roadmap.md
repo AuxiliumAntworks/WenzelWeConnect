@@ -9,6 +9,16 @@ sauberere Struktur ueberfuehrt werden kann. Sie ist bewusst als Lern- und
 Umsetzungsdokument geschrieben: Jede Phase erklaert nicht nur, was getan wird,
 sondern auch, warum diese Struktur robuster ist als die bisherige Umsetzung.
 
+## Zukünftige Projekte
+
+### Adressauffüllung mit VIES + OpenRegister für deutsche Adressen
+
+- **Aufgenommen:** 05.10.2026 auf Nutzerauftrag.
+- **Status:** Für später vorgemerkt; Umsetzung noch nicht begonnen. Priorität und Termin offen.
+- **Ziel:** Deutsche Unternehmensadressen mithilfe von VIES + OpenRegister vervollständigen.
+- **Vor Umsetzung klären:** Zusammenspiel der beiden Quellen, verfügbare Adressdaten, eindeutige Unternehmenszuordnung, Umgang mit fehlenden oder widersprüchlichen Treffern sowie Regeln zur Übernahme und zum Schutz bereits gepflegter Daten. API-Zugang, Nutzungsbedingungen und Kosten prüfen.
+- **Rahmen:** Bestehende Gestaltung, Bedienabläufe, Berechtigungen und Mandantengrenzen erhalten. Die Vormerkung umfasst keine Aktivierung, Datenänderung oder Anbindung externer Dienste.
+
 ## Ausgangslage
 
 Die Anwendung funktioniert aktuell stark ueber einen zentralen Frontcontroller:

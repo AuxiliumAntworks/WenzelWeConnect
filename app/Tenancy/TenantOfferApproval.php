@@ -102,13 +102,9 @@ final class TenantOfferApproval
         }
         // Recheck and lock live global authority inside the decision transaction.
         $this->sysadminDecision = \App\Auth\SysadminAccess::allows($this->pdo, $actor, true);
-        $query = $this->pdo->prepare("SELECT wenzel_contact_id FROM users WHERE id=? AND status='active'");
-        $query->execute([$actor]);
-        $contact = (int)$query->fetchColumn();
-        if (!$this->sysadminDecision) { $access->contact($tenant, $contact); }
-        $query = $this->pdo->prepare("SELECT id FROM offer_approvals WHERE offer_id=? AND approver_contact_id=? AND status='pending' FOR UPDATE");
-        $query->execute([$offer['id'], $contact]);
-        $rowId = $query->fetchColumn();
+        $rowId = (new TenantOfferApproverIdentity($this->pdo))->pendingRowId(
+            $actor, $tenant, (int)$offer['id'], $this->sysadminDecision, true
+        );
         if (!$rowId && !$this->sysadminDecision) { throw new DomainException('Benutzer ist dieser offenen Freigabe nicht ausdrücklich zugeordnet.'); }
         $mode = $offer['approval_mode'];
         if (!in_array($mode, ['all', 'any'], true)) { throw new DomainException('Ungültiger gespeicherter Freigabemodus.'); }

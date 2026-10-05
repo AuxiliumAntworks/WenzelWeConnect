@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-05",
+  "status": "isoliert geprüft und zum Nutzerupload bereitgestellt",
+  "uploaded": false,
+  "production_acceptance": false,
+  "documentation": "_manual/42-mandanten-maileinstellungen.md",
+  "migrations": [],
+  "activation_required": false,
+  "files": [
+    {
+      "path": "app/Services/TenantMailConfigurationAdministration.php",
+      "sha256": "c12cb953423eae392f0a760d738b77ea5754e8397263cb214430600b3de52a55",
+      "server_before_sha256": "92be208228c460edff341ce97350318883189dff977666e948890dda35cb8bbc",
+      "followup": "mailtester-adressen-upload.json"
+    }
+  ],
+  "validation": [
+    "Produktiver SELECT: GlobalMind (Mandant 2) ohne Mailprofil; keine Datenänderung",
+    "Alter Speicherweg mit fehlendem Profil reproduziert",
+    "Isolierte MariaDB: Erstanlage allgemeiner/technischer Werte, Rechte, Rollback, Isolation und Versionskonflikt bestanden",
+    "Controllerregression und PHP-Syntax bestanden"
+  ]
+}

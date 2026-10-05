@@ -15,11 +15,12 @@ final class TenantOfferPdfDocument
     {
         $layout=(new TenantOfferPdfLayout())->build($stand);
         $structure=(new TenantOfferPdfStructure())->build($stand);
+        $structureLayout=new \App\Services\OfferStructureLayout(array_column($stand['structure_rules'],null,'area_key'));
         $selected=(new TenantOfferPdfMatrixSelection())->select($stand,$structure['freight_block_ids']);
         $matrixHtml=(new TenantOfferPdfMatrices())->render($selected);$byBlock=[];
         foreach($matrixHtml as $matrix)$byBlock[$matrix['block_instance_id']]=$matrix['html'];
         $legacyAdapter=new TenantOfferPdfLegacyContent();$legacy=$legacyAdapter->prepare($stand,$selected);
-        $text=new TenantOfferPdfRichText();$html=(new TenantOfferPdfCover())->render($stand);
+        $text=new TenantOfferPdfRichText();$html='';$introContentHtml='';$introSeparate=false;$tocCandidates=[];
         foreach($structure['blocks'] as $block){
             $id=(int)$block['id'];$code=(string)($block['block_code']??$block['library_code']??'');
             $content=(string)($block['content']??'');
@@ -42,14 +43,25 @@ final class TenantOfferPdfDocument
             if($kind==='intermodal_route')$data=(new TenantOfferPdfIntermodal())->prepare($block,$data,$stand);
             $serviceItems=$kind==='service_options'?(new TenantOfferPdfServices())->items($block,$data):[];
             $mode=OfferBlockPageFlowService::mode($block,$data);
-            if(in_array($mode,['before','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();
-            if(OfferPdfDocumentService::showBlockTitle($block)){
+            $isIntro=OfferPdfDocumentService::isIntroBlock($block);
+            if($isIntro && $mode!=='none')$introSeparate=true;
+            $blockStart=strlen($html);
+            if(!$isIntro && in_array($mode,['before','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();
+            if(!$isIntro && OfferPdfDocumentService::showBlockTitle($block)){
                 $title=OfferPdfDocumentService::blockTitle($block);
                 if($title!=='')$html.='<h3>'.htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</h3>';
             }
             $align=(string)($data['text_align']??$block['default_text_align']??'left');
             if(!in_array($align,['left','center','right','justify'],true))throw new DomainException('Ungültige PDF-Textausrichtung.');
-            if($kind!=='scale'||!\App\Services\OfferBlockDataService::scaleContentLooksLikeOnlyRows($content))$html.=OfferContentRenderer::wrapHtmlBlock($text->render($content,$stand),'offer-text','text-align:'.$align.';');
+            $termsFont=\App\Services\OfferPaymentTermsService::usesTermsPdfTypography($block,$structureLayout)?TenantOfferPdfSettings::termsFontSize($stand):null;
+            if($kind!=='scale'||!\App\Services\OfferBlockDataService::scaleContentLooksLikeOnlyRows($content)){
+                $contentHtml=$text->render($content,$stand,$termsFont);
+                if($termsFont!==null){
+                    $contentHtml=OfferContentRenderer::applyTextAlign($contentHtml,$align);
+                    if($contentHtml!=='')$html.=OfferContentRenderer::wrapHtmlBlock($contentHtml,'offer-text-block offer-terms-block','text-align:'.$align.';font-size:'.number_format($termsFont,2,'.','').'pt;');
+                }else $html.=$isIntro?$contentHtml:OfferContentRenderer::wrapHtmlBlock($contentHtml,'offer-text','text-align:'.$align.';');
+            }
+            $structuredStart=strlen($html);
             if($matrix)$html.=$byBlock[$id];
             elseif($kind==='contact_placeholder')$html.=(\App\Services\OfferContactBlockService::placeholderSource($block,$data)==='company_contact' ? new TenantOfferPdfCompanyContact() : new TenantOfferPdfPersons())->render($stand,$block,$data);
             elseif($kind==='service_options')$html.=(new TenantOfferPdfServices())->render($stand,$block,$serviceItems);
@@ -60,13 +72,29 @@ final class TenantOfferPdfDocument
             elseif($kind==='sea_freight')$html.=(new TenantOfferPdfSeaFreight())->render($stand,$data);
             elseif($kind==='warehouse_logistics')$html.=(new TenantOfferPdfWarehouse())->render($stand,$data);
             elseif($kind==='intermodal_route')$html.=(new TenantOfferPdfIntermodal())->render($stand,$data);
-            if(!empty($data['post_content']))$html.=OfferContentRenderer::wrapHtmlBlock($text->render((string)$data['post_content'],$stand),'offer-text','text-align:'.$align.';');
+            $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>strlen($html)>$structuredStart];
+            if($isIntro){
+                $part=substr($html,$blockStart);$html=substr($html,0,$blockStart);
+                if($part!=='')$introContentHtml.=OfferContentRenderer::wrapHtmlBlock($part,'offer-intro-content','text-align:'.$align.';');
+                continue;
+            }
+            if(!empty($data['post_content'])){
+                $postHtml=$text->render((string)$data['post_content'],$stand,$termsFont);
+                if($termsFont!==null){
+                    $postHtml=OfferContentRenderer::applyTextAlign($postHtml,$align);
+                    if($postHtml!=='')$html.=OfferContentRenderer::wrapHtmlBlock($postHtml,'offer-text-block offer-text-block-after offer-terms-block','text-align:'.$align.';font-size:'.number_format($termsFont,2,'.','').'pt;');
+                }else $html.=OfferContentRenderer::wrapHtmlBlock($postHtml,'offer-text','text-align:'.$align.';');
+            }
             if(in_array($mode,['after','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();
         }
+        $toc=(new TenantOfferPdfToc())->render($stand,$tocCandidates);
+        $html=(new TenantOfferPdfCover())->render($stand,$introContentHtml,$introSeparate).($toc!==''?$toc.OfferContentRenderer::pageBreakHtml():'').$html;
         $html.=$legacyAdapter->render($stand,$legacy);
         // No trailing explicit break: it would create an otherwise empty final page.
         $html=OfferContentRenderer::normalizePageBreakHtml($html);
         $html=preg_replace('~(?:\s*<!--WENZEL_PDF_PAGEBREAK-->\s*)+$~','',$html)??$html;
+        $loadSecuring=(new TenantOfferPdfLoadSecuring())->render($stand);
+        if($loadSecuring!=='')$html.=OfferContentRenderer::pageBreakHtml().$loadSecuring;
         return $layout+['body_html'=>$html];
     }
 }

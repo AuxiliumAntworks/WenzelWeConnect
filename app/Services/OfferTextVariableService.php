@@ -100,6 +100,19 @@ final class OfferTextVariableService
 
     /** Ergänzt für jede Variable beide unterstützten Schreibweisen: {xyz} und {{xyz}}. */
     public static function withBraceAliases(array $map): array {
+        // Canonical tenant names and historical Wenzel names resolve identically.
+        // Canonical values win, including against custom variables with a reserved name.
+        foreach ($map as $token => $value) {
+            if (preg_match('/^(\{\{?)wenzel([._][^{}]+)(\}\}?)$/', (string)$token, $match)) {
+                $canonical = $match[1].'mandant'.$match[2].$match[3];
+                if (!array_key_exists($canonical, $map)) $map[$canonical] = $value;
+            }
+        }
+        foreach ($map as $token => $value) {
+            if (preg_match('/^(\{\{?)mandant([._][^{}]+)(\}\}?)$/', (string)$token, $match)) {
+                $map[$match[1].'wenzel'.$match[2].$match[3]] = $value;
+            }
+        }
         $expanded = $map;
         foreach ($map as $token => $value) {
             $token = (string)$token;
@@ -142,42 +155,42 @@ final class OfferTextVariableService
             '{{angebotsnummer}}' => (string)($offer['offer_number'] ?? ''),
             '{{project_name}}' => (string)($offer['project_name'] ?? ''),
             '{{projekt}}' => (string)($offer['project_name'] ?? ''),
-            '{{wenzel_signature}}' => $signature,
-            '{{wenzel_signatur}}' => $signature,
-            '{wenzel.signature}' => $signature,
-            '{{wenzel_signatur_innendienst}}' => $processorSignature,
-            '{{wenzel_innendienst_signatur}}' => $processorSignature,
-            '{{wenzel.signatur.innendienst}}' => $processorSignature,
-            '{{wenzel.innendienst.signatur}}' => $processorSignature,
-            '{{wenzel_signature_processor}}' => $processorSignature,
-            '{wenzel.signatur.innendienst}' => $processorSignature,
-            '{wenzel.innendienst.signatur}' => $processorSignature,
-            '{wenzel.signature.processor}' => $processorSignature,
-            '{{wenzel_signatur_aussendienst}}' => $salesSignature,
-            '{{wenzel_aussendienst_signatur}}' => $salesSignature,
-            '{{wenzel.signatur.aussendienst}}' => $salesSignature,
-            '{{wenzel.aussendienst.signatur}}' => $salesSignature,
-            '{{wenzel_signature_sales}}' => $salesSignature,
-            '{wenzel.signatur.aussendienst}' => $salesSignature,
-            '{wenzel.aussendienst.signatur}' => $salesSignature,
-            '{wenzel.signature.sales}' => $salesSignature,
-            '{{wenzel_contact_name}}' => (string)($wenzelContact['name'] ?? ''),
-            '{{wenzel_ansprechpartner}}' => (string)($wenzelContact['name'] ?? ''),
-            '{{wenzel_contact_email}}' => (string)($wenzelContact['email'] ?? ''),
-            '{{wenzel_contact_phone}}' => (string)(($wenzelContact['phone'] ?? '') ?: ($wenzelContact['mobile'] ?? '')),
-            '{{wenzel_innendienst_name}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'name'),
-            '{{wenzel_innendienst_funktion}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'role_title'),
-            '{{wenzel_innendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'department'),
-            '{{wenzel_innendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'email'),
-            '{{wenzel_innendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'phone'),
-            '{{wenzel_aussendienst_name}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'name'),
-            '{{wenzel_aussendienst_funktion}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'role_title'),
-            '{{wenzel_aussendienst_anrede}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'salutation'),
-            '{{wenzel_aussendienst_nachname}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'last_name'),
-            '{{wenzel_aussendienst_vorname}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'first_name'),
-            '{{wenzel_aussendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'department'),
-            '{{wenzel_aussendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'email'),
-            '{{wenzel_aussendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'phone'),
+            '{{mandant_signature}}' => $signature,
+            '{{mandant_signatur}}' => $signature,
+            '{mandant.signature}' => $signature,
+            '{{mandant_signatur_innendienst}}' => $processorSignature,
+            '{{mandant_innendienst_signatur}}' => $processorSignature,
+            '{{mandant.signatur.innendienst}}' => $processorSignature,
+            '{{mandant.innendienst.signatur}}' => $processorSignature,
+            '{{mandant_signature_processor}}' => $processorSignature,
+            '{mandant.signatur.innendienst}' => $processorSignature,
+            '{mandant.innendienst.signatur}' => $processorSignature,
+            '{mandant.signature.processor}' => $processorSignature,
+            '{{mandant_signatur_aussendienst}}' => $salesSignature,
+            '{{mandant_aussendienst_signatur}}' => $salesSignature,
+            '{{mandant.signatur.aussendienst}}' => $salesSignature,
+            '{{mandant.aussendienst.signatur}}' => $salesSignature,
+            '{{mandant_signature_sales}}' => $salesSignature,
+            '{mandant.signatur.aussendienst}' => $salesSignature,
+            '{mandant.aussendienst.signatur}' => $salesSignature,
+            '{mandant.signature.sales}' => $salesSignature,
+            '{{mandant_contact_name}}' => (string)($wenzelContact['name'] ?? ''),
+            '{{mandant_ansprechpartner}}' => (string)($wenzelContact['name'] ?? ''),
+            '{{mandant_contact_email}}' => (string)($wenzelContact['email'] ?? ''),
+            '{{mandant_contact_phone}}' => (string)(($wenzelContact['phone'] ?? '') ?: ($wenzelContact['mobile'] ?? '')),
+            '{{mandant_innendienst_name}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'name'),
+            '{{mandant_innendienst_funktion}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'role_title'),
+            '{{mandant_innendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'department'),
+            '{{mandant_innendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'email'),
+            '{{mandant_innendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'phone'),
+            '{{mandant_aussendienst_name}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'name'),
+            '{{mandant_aussendienst_funktion}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'role_title'),
+            '{{mandant_aussendienst_anrede}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'salutation'),
+            '{{mandant_aussendienst_nachname}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'last_name'),
+            '{{mandant_aussendienst_vorname}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'first_name'),
+            '{{mandant_aussendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'department'),
+            '{{mandant_aussendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'email'),
+            '{{mandant_aussendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'phone'),
             '{customer.name}' => (string)($offer['customer_name'] ?? ''),
             '{customer.contact_name}' => $contactName,
             '{customer.briefanrede}' => self::letterSalutation($offer),
@@ -211,7 +224,11 @@ final class OfferTextVariableService
             '{{offer.date}}' => (string)($offer['offer_date'] ?? ''),
             '{{offer.valid_until}}' => (string)($offer['valid_until'] ?? ''),
             '{{offer.version}}' => (string)($offer['version_label'] ?? ''),
-        ] + self::globalVariableMap();
+        ];
+        // Reserve both generations of tenant tokens before adding custom values.
+        $map += array_filter(self::withBraceAliases($map), static fn(string $token): bool =>
+            preg_match('/^\{\{?(?:mandant|wenzel)[._]/', $token) === 1, ARRAY_FILTER_USE_KEY);
+        $map += self::globalVariableMap();
         return self::withBraceAliases($map);
     }
 
@@ -275,17 +292,17 @@ final class OfferTextVariableService
             ['category'=>'Mandant – Angebots-Mail', 'key'=>'company.court', 'display'=>'{company.court}', 'label'=>'Firmenbuchgericht', 'example'=>'Handelsgericht Wien', 'description'=>'Firmenbuchgericht des anbietenden Unternehmens; sonst Wert der Mandantenzentrale.'],
             ['category'=>'Mandant – Angebots-Mail', 'key'=>'company.legal_notes', 'display'=>'{company.legal_notes}', 'label'=>'Rechtliche Hinweise', 'example'=>'Es gelten unsere Geschäftsbedingungen.', 'description'=>'Rechtliche Hinweise des anbietenden Unternehmens; sonst Hinweise der Mandantenzentrale.'],
             ['category'=>'Mandant – Angebots-Mail', 'key'=>'company.certifications', 'display'=>'{company.certifications}', 'label'=>'Zertifizierungen', 'example'=>'ISO 9001', 'description'=>'Zertifizierungen des anbietenden Unternehmens; sonst Angaben der Mandantenzentrale.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel_aussendienst_name', 'display'=>'{wenzel_aussendienst_name}', 'label'=>'Außendienst – Name', 'example'=>'Maria Muster', 'description'=>'Vollständiger Name des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel_aussendienst_funktion', 'display'=>'{wenzel_aussendienst_funktion}', 'label'=>'Außendienst – Funktion', 'example'=>'Vertrieb', 'description'=>'Funktion des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel_aussendienst_anrede', 'display'=>'{wenzel_aussendienst_anrede}', 'label'=>'Außendienst – Anrede', 'example'=>'Frau', 'description'=>'Anrede (z. B. Herr oder Frau) des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel_aussendienst_nachname', 'display'=>'{wenzel_aussendienst_nachname}', 'label'=>'Außendienst – Nachname', 'example'=>'Muster', 'description'=>'Nachname des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel_aussendienst_vorname', 'display'=>'{wenzel_aussendienst_vorname}', 'label'=>'Außendienst – Vorname', 'example'=>'Maria', 'description'=>'Vorname des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_name', 'display'=>'{wenzel_innendienst_name}', 'label'=>'Innendienst – Name', 'example'=>'Max Muster', 'description'=>'Name des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_funktion', 'display'=>'{wenzel_innendienst_funktion}', 'label'=>'Innendienst – Funktion', 'example'=>'Kundenbetreuung', 'description'=>'Funktion des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_email', 'display'=>'{wenzel_innendienst_email}', 'label'=>'Innendienst – E-Mail', 'example'=>'max.muster@wenzel-logistics.com', 'description'=>'E-Mail des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_telefon', 'display'=>'{wenzel_innendienst_telefon}', 'label'=>'Innendienst – Telefon', 'example'=>'+43 000 000000', 'description'=>'Telefon des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel.signatur.innendienst', 'display'=>'{wenzel_signatur_innendienst}', 'label'=>'Signatur Innendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-            ['category'=>'Wenzel', 'key'=>'wenzel.signatur.aussendienst', 'display'=>'{wenzel_signatur_aussendienst}', 'label'=>'Signatur Außendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des im Angebot gewählten Außendienst-Ansprechpartners; ohne Außendienst wird der Innendienst verwendet.'],
+            ['category'=>'Mandant', 'key'=>'mandant_aussendienst_name', 'display'=>'{mandant_aussendienst_name}', 'label'=>'Außendienst – Name', 'example'=>'Maria Muster', 'description'=>'Vollständiger Name des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
+            ['category'=>'Mandant', 'key'=>'mandant_aussendienst_funktion', 'display'=>'{mandant_aussendienst_funktion}', 'label'=>'Außendienst – Funktion', 'example'=>'Vertrieb', 'description'=>'Funktion des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
+            ['category'=>'Mandant', 'key'=>'mandant_aussendienst_anrede', 'display'=>'{mandant_aussendienst_anrede}', 'label'=>'Außendienst – Anrede', 'example'=>'Frau', 'description'=>'Anrede (z. B. Herr oder Frau) des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
+            ['category'=>'Mandant', 'key'=>'mandant_aussendienst_nachname', 'display'=>'{mandant_aussendienst_nachname}', 'label'=>'Außendienst – Nachname', 'example'=>'Muster', 'description'=>'Nachname des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
+            ['category'=>'Mandant', 'key'=>'mandant_aussendienst_vorname', 'display'=>'{mandant_aussendienst_vorname}', 'label'=>'Außendienst – Vorname', 'example'=>'Maria', 'description'=>'Vorname des zugeordneten Außendienstes. Ohne Außendienst wird wie bei der Außendienst-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
+            ['category'=>'Mandant', 'key'=>'mandant_innendienst_name', 'display'=>'{mandant_innendienst_name}', 'label'=>'Innendienst – Name', 'example'=>'Max Muster', 'description'=>'Name des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Mandant', 'key'=>'mandant_innendienst_funktion', 'display'=>'{mandant_innendienst_funktion}', 'label'=>'Innendienst – Funktion', 'example'=>'Kundenbetreuung', 'description'=>'Funktion des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Mandant', 'key'=>'mandant_innendienst_email', 'display'=>'{mandant_innendienst_email}', 'label'=>'Innendienst – E-Mail', 'example'=>'max.muster@example.at', 'description'=>'E-Mail des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Mandant', 'key'=>'mandant_innendienst_telefon', 'display'=>'{mandant_innendienst_telefon}', 'label'=>'Innendienst – Telefon', 'example'=>'+43 000 000000', 'description'=>'Telefon des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Mandant', 'key'=>'mandant.signatur.innendienst', 'display'=>'{mandant_signatur_innendienst}', 'label'=>'Signatur Innendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Mandant', 'key'=>'mandant.signatur.aussendienst', 'display'=>'{mandant_signatur_aussendienst}', 'label'=>'Signatur Außendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des im Angebot gewählten Außendienst-Ansprechpartners; ohne Außendienst wird der Innendienst verwendet.'],
             ['category'=>'PDF', 'key'=>'pdf_pagebreak', 'display'=>'{pdf_pagebreak}', 'label'=>'Manueller Seitenumbruch', 'example'=>'–', 'description'=>'Erzeugt im Angebots-PDF einen Seitenumbruch und wird nicht sichtbar angedruckt.'],
         ];
     }

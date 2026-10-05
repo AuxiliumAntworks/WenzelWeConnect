@@ -47,7 +47,7 @@ final class TenantOfferPdfPersons
         }
         if(!$rows)return '';
         $groups=OfferContactDataService::groupPersons($rows);
-        $design=TenantDesignCatalog::validate($stand['design']['values'],true);$capturedContactFontSize=(float)$design['pdf_font_size_base'];
+        $capturedContactFontSize=TenantOfferPdfSettings::typography($stand)['base'];
         return (new ViewRenderer())->render('offers/contact/persons-pdf',compact('groups','capturedContactFontSize'));
     }
 }

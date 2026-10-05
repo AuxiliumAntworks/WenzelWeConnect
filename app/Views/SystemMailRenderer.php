@@ -69,8 +69,8 @@ final class SystemMailRenderer
     public static function html(string $subject, string $bodyHtml, array $appearance): string {
         extract($appearance, EXTR_SKIP);
         $logoHtml = $logoUrl !== ''
-            ? '<img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;">'
-            : '<div style="color:#ffffff;font-weight:800;font-size:18px;letter-spacing:.02em;">Wenzel Logistics</div>';
+            ? '<img src="'.e($logoUrl).'" alt="'.e($brandName??'Wenzel Logistics').'" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;">'
+            : '<div style="color:#ffffff;font-weight:800;font-size:18px;letter-spacing:.02em;">'.e($brandName??'Wenzel Logistics').'</div>';
         $eyebrowHtml = $eyebrow !== '' ? '<div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div>' : '';
         $subjectMarginTop = $eyebrow !== '' ? '18px' : '0';
         $headingText = isset($heading['lines'])

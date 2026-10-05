@@ -51,6 +51,9 @@ final class TenderSubmissionMessage
 
     public static function render(string $subject, string $body, array $values, ?int $tenant = null, ?\PDO $pdo = null): array
     {
+        $pdo ??= \App\Core\Database::optionalPdo();
+        if($pdo&&$tenant&&TenantMailConfiguration::active($pdo)&&TenantMailTemplateStore::explicitTenant($pdo)!==$tenant)return TenantMailTemplateStore::within($pdo,$tenant,fn()=>self::render($subject,$body,$values,$tenant,$pdo));
+
         if(preg_match('/\{\{?download\.url\}\}?/',$subject))throw new \InvalidArgumentException('Der Kundenlink gehört in den Nachrichtentext, nicht in den Betreff.');
         $subject = strtr($subject, $values);
         if ($subject === '' || mb_strlen($subject) > 255 || preg_match('/[\x00-\x1f\x7f]/u', $subject)) {

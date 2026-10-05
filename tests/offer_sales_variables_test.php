@@ -14,7 +14,7 @@ $contactPdo->exec("INSERT INTO offer_contact_assignments (offer_id,contact_id,as
 $expected=['name'=>'Maria Muster','funktion'=>'Vertrieb','anrede'=>'Frau','nachname'=>'Muster','vorname'=>'Maria'];
 $map=Variables::placeholderMap(textTestOffer(),10,104);
 foreach ($expected as $suffix=>$value) {
-    $key='wenzel_aussendienst_'.$suffix;
+    $key='mandant_aussendienst_'.$suffix;
     orderingAssertSame($value,$map['{'.$key.'}'],'Sales value missing: '.$key);
     orderingAssertSame($value,$map['{{'.$key.'}}'],'Double-brace sales value missing: '.$key);
     foreach (['offer-text','offer-mail','offer-sales','sales-reminder','approval-granted'] as $context) {

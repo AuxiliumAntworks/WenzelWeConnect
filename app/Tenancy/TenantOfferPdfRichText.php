@@ -7,7 +7,7 @@ use DomainException;
 /** Block-level signatures only: inline/list signatures remain explicitly unsupported. */
 final class TenantOfferPdfRichText
 {
-    public function render(string $content,array $stand): string
+    public function render(string $content,array $stand,?float $listFontSize=null): string
     {
         if(strlen($content)>2*1024*1024)throw new DomainException('PDF-Text überschreitet die erlaubte Größe.');
         $text=new TenantOfferPdfText();$signature=new TenantOfferPdfSignature();
@@ -17,27 +17,28 @@ final class TenantOfferPdfRichText
             $html='';
             foreach($document['blocks'] as $block){
                 $role=is_array($block)&&($block['type']??'')==='paragraph'&&is_string($block['data']['text']??null)?$this->role($block['data']['text']):null;
-                $html.=$role!==null?$signature->render($stand,$role):$text->render(json_encode(['blocks'=>[$block]],JSON_THROW_ON_ERROR),$stand);
+                $html.=$role!==null?$signature->render($stand,$role):$text->render(json_encode(['blocks'=>[$block]],JSON_THROW_ON_ERROR),$stand,$listFontSize);
             }
             return $html;
         }
         $html='';$pending=[];
         $lines=preg_split('/\R/u',$content);
         if($lines===false)throw new DomainException('Ungültige PDF-Textkodierung.');
-        if(!array_filter($lines,fn($line)=>$this->role($line)!==null))return $text->render($content,$stand);
+        if(!array_filter($lines,fn($line)=>$this->role($line)!==null))return $text->render($content,$stand,$listFontSize);
         foreach($lines as $line){
             $role=$this->role($line);
             if($role===null){$pending[]=$line;continue;}
-            if($pending){$html.=$text->render(implode("\n",$pending),$stand);$pending=[];}
+            if($pending){$html.=$text->render(implode("\n",$pending),$stand,$listFontSize);$pending=[];}
             $html.=$signature->render($stand,$role);
         }
-        return $html.($pending?$text->render(implode("\n",$pending),$stand):'');
+        return $html.($pending?$text->render(implode("\n",$pending),$stand,$listFontSize):'');
     }
 
     private function role(string $text): ?string
     {
         if(!preg_match('/^\s*(?:\{\{([a-z_.]+)\}\}|\{([a-z_.]+)\})\s*$/D',$text,$match))return null;
         $key=$match[1]!==''?$match[1]:$match[2];
+        $key=preg_replace('/^mandant(?=[._])/', 'wenzel', $key);
         return match($key){
             'wenzel.signature','wenzel_signature','wenzel_signatur'=>'combined',
             'wenzel.signatur.innendienst','wenzel.innendienst.signatur','wenzel.signature.processor','wenzel_signatur_innendienst','wenzel_innendienst_signatur','wenzel_signature_processor'=>'processor',

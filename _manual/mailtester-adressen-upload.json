@@ -1,0 +1,34 @@
+{
+  "date": "2026-10-05",
+  "status": "isoliert geprüft und im Projektordner zum Nutzerupload bereitgestellt",
+  "uploaded": false,
+  "production_acceptance": false,
+  "documentation": "_manual/42-mandanten-maileinstellungen.md",
+  "files": [
+    {
+      "path": "app/Services/TenantMailConfigurationAdministration.php",
+      "sha256": "c12cb953423eae392f0a760d738b77ea5754e8397263cb214430600b3de52a55",
+      "server_before_sha256": "92be208228c460edff341ce97350318883189dff977666e948890dda35cb8bbc"
+    },
+    {
+      "path": "app/Views/settings/mail.php",
+      "sha256": "6860fb3cd219b171331b707e8e398008cc89951026701f83d525d45e919b9f74",
+      "server_before_sha256": "525e6f58ea5277aa783460e6009eda2c4121786e932346f024c0e6ed96045a68"
+    }
+  ],
+  "migrations": [],
+  "activation_required": false,
+  "validation": [
+    "Fehler vor Korrektur in isolierter MariaDB reproduziert",
+    "Speichern/Neuladen, Leeren, Mandantentrennung, keine Grundwertvererbung, ungültige Eingaben und atomarer Rollback bestanden",
+    "Unvollständige ältere Formulare erhalten gespeicherte Werte; Versionsschutz bestanden",
+    "Controllerregression und PHP-Syntax bestanden",
+    "Desktop 1440 / Mobil 390: bestehende Zweispalten-/Einspaltenfelder, gefüllt/lang und leer visuell geprüft; 44px Eingabehöhen",
+    "Design-System-Audit bestanden; sieben vorhandene View-Designsignale unverändert",
+    "Beide Serverdateien vor Bereitstellung lesend per SHA-256 mit Arbeitsbasis verglichen; kein Server-Schreiben"
+  ],
+  "not_tested": [
+    "Produktives Speichern und Neuladen nach Nutzerupload",
+    "Echtversand; nicht ausgelöst"
+  ]
+}

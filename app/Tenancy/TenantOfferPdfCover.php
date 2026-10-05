@@ -9,7 +9,7 @@ use DomainException;
 /** Renders only the cover from an internal, authorized capture; never queries live contacts or files. */
 final class TenantOfferPdfCover
 {
-    public function render(array $stand): string
+    public function render(array $stand, string $introContentHtml = '', bool $introSeparate = false): string
     {
         // Reuse the layout contract rather than introducing a second stand validation rule.
         TenantOfferPdfLayout::assertStand($stand);
@@ -47,14 +47,19 @@ final class TenantOfferPdfCover
         $addressParts=[trim((string)($recipient['street']??'')),trim((string)($recipient['street_addition']??'')),
             trim(($recipient['zip']??'').' '.($recipient['city']??'')),trim((string)($parties['recipient_country_name']??$recipient['country_code']??''))];
         $offer=array_replace(['title'=>'','project_name'=>'','offer_date'=>'','valid_until'=>'','offer_number'=>''],$offer,['contact_email'=>$email]);
+        $combinedSignatureHtml = '';
+        if (!$introSeparate && $introContentHtml !== '') {
+            [$introContentHtml, $combinedSignatureHtml] = \App\Views\OfferSignatureRenderer::detachHtml($introContentHtml);
+        }
         return (new ViewRenderer())->render('offers/pdf/cover',[
             'offer'=>$offer,'customerLogoPath'=>$logoSource,'customerLines'=>$lines,'coverAddress'=>implode(', ',array_filter($addressParts,static fn($v)=>$v!=='')),
             'processorContact'=>$internal['processor'],'salesContact'=>$internal['sales'],
             'processorLines'=>OfferPdfDocumentService::coverContactLines($internal['processor']),
             'salesLines'=>OfferPdfDocumentService::coverContactLines($internal['sales']),
             'documentLabel'=>'Angebot','documentNumber'=>(string)$offer['offer_number'],'referenceOfferNumber'=>'',
-            'introSeparate'=>false,'introContentHtml'=>'','combinedSignatureHtml'=>'','pageBreak'=>'',
-            'offerDateDisplay'=>$this->date((string)$offer['offer_date']),
+            'introSeparate'=>$introSeparate,'introContentHtml'=>$introContentHtml,
+            'combinedSignatureHtml'=>$combinedSignatureHtml,'pageBreak'=>\App\Views\OfferContentRenderer::pageBreakHtml(),
+            'offerDateDisplay'=>$this->date((string)($offer['offer_date']?:($stand['date_fallback']??''))),
             'validUntilDisplay'=>$offer['valid_until']?$this->date((string)$offer['valid_until']):'-',
         ]);
     }
@@ -64,6 +69,6 @@ final class TenantOfferPdfCover
         if($value==='')return '';
         $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$value);
         if(!$date || $date->format('Y-m-d')!==$value)throw new DomainException('Ungültiges PDF-Datum.');
-        return $date->format('d.m.Y');
+        return $date->format('Y-m-d');
     }
 }

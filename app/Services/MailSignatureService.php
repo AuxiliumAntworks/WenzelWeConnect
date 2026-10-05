@@ -7,6 +7,10 @@ namespace App\Services;
 final class MailSignatureService
 {
     public static function html(array $offer = [], array $user = []): string {
+        $pdo=\App\Core\Database::optionalPdo();
+        $tenant=$pdo?((int)($offer['tenant_id']??0)?: (TenantMailTemplateStore::explicitTenant($pdo)??TenantMailTemplateStore::forRecord($pdo,$offer))):null;
+        if($pdo&&$tenant&&TenantMailConfiguration::active($pdo)&&TenantMailTemplateStore::explicitTenant($pdo)!==$tenant)return TenantMailTemplateStore::within($pdo,$tenant,fn()=>self::html($offer,$user));
+
         $enabled = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_signature_enabled', '1') === '1';
         if (!$enabled) { return ''; }
     

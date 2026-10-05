@@ -45,7 +45,7 @@ final class TenantOfferPdfParties
         $access=new TenantOfferAccess($this->pdo);
         foreach($ids as $id){
             $access->contact($tenant,$id);
-            $internal[$id]=$this->row('wenzel_contacts',$id,['id','name','role_title','function_title','email','phone','mobile','sort_order','area_id','department_id','signature_text','signature_height_mm','signature_height_px','signature_offset_y_mm']);
+            $internal[$id]=$this->row('wenzel_contacts',$id,['id','name','first_name','last_name','salutation','role_title','function_title','email','phone','mobile','sort_order','area_id','department_id','signature_text','signature_height_mm','signature_height_px','signature_offset_y_mm']);
         }
         foreach($internal as &$contact){
             foreach(['area'=>'wenzel_contact_areas','department'=>'wenzel_contact_departments'] as $kind=>$table){

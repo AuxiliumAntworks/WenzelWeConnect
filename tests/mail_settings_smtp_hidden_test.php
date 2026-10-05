@@ -8,7 +8,7 @@ namespace App\Core {
         public static function pdo(): \PDO { return $GLOBALS['settingsPdo']; }
         public static function optionalPdo(): ?\PDO { return self::pdo(); }
     }
-    final class DatabaseSchema { public static function cachedTableExists(\PDO $pdo,string $table): bool { return true; } }
+    final class DatabaseSchema { public static function tableExists(\PDO $pdo,string $table):bool{return false;} public static function cachedTableExists(\PDO $pdo,string $table): bool { return true; } }
     final class Audit { public static function log(mixed ...$args): void {} }
 }
 namespace App\Http {

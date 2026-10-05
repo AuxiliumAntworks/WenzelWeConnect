@@ -86,6 +86,7 @@ final class DesignSettingsController extends AbstractController
 
     public function index(): string
     {
+        if (\App\Tenancy\TenantDesignParameters::enabled() && !\App\Tenancy\TenantDesignParameterContext::active()) return (new TenantDesignParameterController())->page('design');
         \require_login();
         Auth::requirePermission('settings.design');
 
@@ -107,6 +108,14 @@ final class DesignSettingsController extends AbstractController
             $customerDocumentLetterheadPath = '';
         }
         $customerDocumentFollowingLetterheadPath = CustomerDocumentService::followingPageLetterheadPath();
+        if (\App\Tenancy\TenantDesignParameterContext::active()) {
+            $customerDocumentLetterheadPath=\App\Tenancy\TenantDesignParameterContext::value('asset:customer_document_letterhead_pdf');
+            $customerDocumentFollowingLetterheadPath=\App\Tenancy\TenantDesignParameterContext::value('asset:customer_document_following_letterhead_pdf');
+            $customerDocumentLetterheadAvailable=$customerDocumentLetterheadPath!=='';
+            $media = new \App\Tenancy\TenantDesignParameterAssets($pdo);
+            if ($customerDocumentLetterheadPath !== '') $customerDocumentLetterheadPath = $media->read($customerDocumentLetterheadPath)['file_name'];
+            if ($customerDocumentFollowingLetterheadPath !== '') $customerDocumentFollowingLetterheadPath = $media->read($customerDocumentFollowingLetterheadPath)['file_name'];
+        }
         $customerDocumentPdfPasswordConfigured = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_pdf_owner_password_encrypted', '')) !== '';
         $customerDocumentPdfPasswordHistory = [];
         if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_document_pdf_password_history')) {
@@ -126,7 +135,7 @@ final class DesignSettingsController extends AbstractController
             'savedPdfValues' => is_array($savedPdfValues) ? $savedPdfValues : [],
             'customerDocumentLetterheadAvailable' => $customerDocumentLetterheadAvailable,
             'customerDocumentLetterheadPath' => $customerDocumentLetterheadPath,
-            'customerDocumentFollowingLetterheadAvailable' => $customerDocumentFollowingLetterheadPath !== null,
+            'customerDocumentFollowingLetterheadAvailable' => $customerDocumentFollowingLetterheadPath !== null && $customerDocumentFollowingLetterheadPath !== '',
             'customerDocumentFollowingLetterheadPath' => $customerDocumentFollowingLetterheadPath ?? '',
             'customerDocumentPdfPasswordConfigured' => $customerDocumentPdfPasswordConfigured,
             'customerDocumentPdfPasswordHistory' => $customerDocumentPdfPasswordHistory,
@@ -142,6 +151,7 @@ final class DesignSettingsController extends AbstractController
 
     public function projectColors(): string
     {
+        if (\App\Tenancy\TenantDesignParameters::enabled() && !\App\Tenancy\TenantDesignParameterContext::active()) return (new TenantDesignParameterController())->page('project-colors');
         \require_login();
         Auth::requirePermission('offers.templates');
         \App\Http\OfferModuleAccess::requireReady();
@@ -213,6 +223,20 @@ final class DesignSettingsController extends AbstractController
         }
     }
 
+
+    /** These existing global security controls are never copied or inherited with branding. */
+    public function saveGlobalControls(PDO $pdo): void
+    {
+        Auth::requirePermission('settings.design');
+        $this->saveCustomerDocumentPdfPassword($pdo);
+        if (!isset($_POST['design_security_present'])) return;
+        $value=isset($_POST['seo_noindex_nofollow'])?'1':'0';
+        $query=$pdo->prepare('SELECT setting_value FROM design_settings WHERE setting_key=?');$query->execute(['seo_noindex_nofollow']);
+        if($query->fetchColumn()===$value)return;
+        $query=$pdo->prepare('UPDATE design_settings SET setting_value=?,updated_at=NOW() WHERE setting_key=?');$query->execute([$value,'seo_noindex_nofollow']);
+        Audit::log('design.crawler_policy.updated', \current_user_id(), 'settings', 'design');
+    }
+
     private function saveCustomerDocumentPdfPassword(PDO $pdo): void
     {
         $password = (string)($_POST['customer_document_pdf_owner_password'] ?? '');
@@ -221,30 +245,31 @@ final class DesignSettingsController extends AbstractController
         }
         $confirmation = (string)($_POST['customer_document_pdf_owner_password_confirmation'] ?? '');
         if (!hash_equals($password, $confirmation)) {
-            throw new \RuntimeException('Die Wiederholung des PDF-Schutzkennworts stimmt nicht überein.');
+            throw new \InvalidArgumentException('Die Wiederholung des PDF-Schutzkennworts stimmt nicht überein.');
         }
         $passwordLength = strlen($password);
         if ($passwordLength < 12 || $passwordLength > 32) {
-            throw new \RuntimeException('Das PDF-Schutzkennwort muss zwischen 12 und 32 Zeichen lang sein.');
+            throw new \InvalidArgumentException('Das PDF-Schutzkennwort muss zwischen 12 und 32 Zeichen lang sein.');
         }
         CustomerDocumentService::requirePdfPasswordHistoryReady($pdo);
         $historyStmt = $pdo->query('SELECT password_hash FROM customer_document_pdf_password_history ORDER BY id DESC');
         foreach ($historyStmt->fetchAll(PDO::FETCH_COLUMN) ?: [] as $previousHash) {
             if (is_string($previousHash) && password_verify($password, $previousHash)) {
-                throw new \RuntimeException('Dieses PDF-Schutzkennwort wurde bereits verwendet. Bitte ein neues Kennwort wählen.');
+                throw new \InvalidArgumentException('Dieses PDF-Schutzkennwort wurde bereits verwendet. Bitte ein neues Kennwort wählen.');
             }
         }
         $currentEncrypted = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_pdf_owner_password_encrypted', ''));
         if ($currentEncrypted !== '' && hash_equals(CustomerDocumentPasswordCrypto::decrypt($currentEncrypted), $password)) {
-            throw new \RuntimeException('Dieses PDF-Schutzkennwort ist bereits aktiv.');
+            throw new \InvalidArgumentException('Dieses PDF-Schutzkennwort ist bereits aktiv.');
         }
         $encrypted = CustomerDocumentPasswordCrypto::encrypt($password);
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
         if (!is_string($passwordHash)) {
-            throw new \RuntimeException('Die Passworthistorie konnte nicht erzeugt werden.');
+            throw new \InvalidArgumentException('Die Passworthistorie konnte nicht erzeugt werden.');
         }
 
-        $pdo->beginTransaction();
+        $ownsTransaction = !$pdo->inTransaction();
+        if ($ownsTransaction) $pdo->beginTransaction();
         try {
             $this->saveOfferSetting(
                 $pdo,
@@ -259,9 +284,9 @@ final class DesignSettingsController extends AbstractController
                 ':password_hash'=>$passwordHash,
                 ':changed_by'=>(int)\current_user_id() ?: null,
             ]);
-            $pdo->commit();
+            if ($ownsTransaction) $pdo->commit();
         } catch (Throwable $exception) {
-            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            if ($ownsTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
             throw $exception;
         }
         Audit::log('customer_document.pdf_password.updated', \current_user_id(), 'settings', 'customer-document-pdf-password');
@@ -741,6 +766,19 @@ final class DesignSettingsController extends AbstractController
     /** @param list<string> $keys @return array<string,array<string,mixed>> */
     private function loadSettings(PDO $pdo, string $table, array $keys): array
     {
+        if (\App\Tenancy\TenantDesignParameterContext::active()) {
+            $result=[];
+            foreach($keys as $key) {
+                if(\App\Tenancy\TenantDesignParameterContext::contains($key)) {
+                    $values=\App\Tenancy\TenantDesignParameterContext::panel()['effective'];
+                    if(($values[$key]??null)!==null)$result[$key]=['setting_value'=>$values[$key]];
+                } else {
+                    $q=$pdo->prepare('SELECT setting_value FROM '.$table.' WHERE setting_key=? AND is_active=1');$q->execute([$key]);$v=$q->fetchColumn();
+                    if($v!==false)$result[$key]=['setting_value'=>$v];
+                }
+            }
+            return $result;
+        }
         $placeholders = implode(',', array_fill(0, count($keys), '?'));
         try {
             $statement = $pdo->prepare('SELECT setting_key,setting_value FROM '.$table.' WHERE setting_key IN ('.$placeholders.')');
@@ -758,6 +796,14 @@ final class DesignSettingsController extends AbstractController
     /** @return array<string,array<string,mixed>> */
     private function loadAssets(PDO $pdo): array
     {
+        if (\App\Tenancy\TenantDesignParameterContext::active()) {
+            $result=[];
+            foreach(\App\Tenancy\TenantDesignParameterCatalog::FILES as $key) {
+                $sha=\App\Tenancy\TenantDesignParameterContext::value('asset:'.$key);
+                if($sha!==''){$asset=(new \App\Tenancy\TenantDesignParameterAssets($pdo))->read($sha);$result[$key]=['file_path'=>$asset['file_name'],'mime_type'=>$asset['mime_type'],'updated_at'=>$sha];}
+            }
+            return $result;
+        }
         $placeholders = implode(',', array_fill(0, count(self::ASSET_KEYS), '?'));
         $statement = $pdo->prepare('SELECT asset_key,file_path,mime_type,updated_at FROM branding_assets WHERE asset_key IN ('.$placeholders.') AND is_active=1');
         $statement->execute(self::ASSET_KEYS);

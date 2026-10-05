@@ -29,6 +29,7 @@ if($sort==='created_desc')$rows=array_reverse($rows);
 $total=count($rows);$pagination=\App\Services\PaginationService::state($_GET,$total,25);$rows=array_slice($rows,$pagination['offset'],$pagination['per_page']);
 $sortOptions=['created_desc'=>'Erstellt – neueste zuerst','created_asc'=>'Erstellt – älteste zuerst'];
 $statuses=['draft'=>'Entwurf','won'=>'Gewonnen'];$isSuperadmin=true;
+$canTrash=($_GET['sysadmin']??'')==='1';
 $tenant=(int)($_GET['tenant']??0);$canWrite=($_GET['read_only']??'')!=='1';
 if (!empty($_GET['long']) && $rows) { $rows[0]['title']=str_repeat('Lange_Ausschreibung_mit_Transportrelation_',8);$rows[0]['customer_name']=str_repeat('Langer Firmenname ',12); }
-echo (new App\Views\ViewRenderer())->render('tenders/index',compact('rows','query','category','status','customerId','sort','sortOptions','statuses','isSuperadmin','total','pagination','canViewTenderSalesPotential','signal','tenant','canWrite'));
+echo (new App\Views\ViewRenderer())->render('tenders/index',compact('rows','query','category','status','customerId','sort','sortOptions','statuses','isSuperadmin','total','pagination','canViewTenderSalesPotential','signal','tenant','canWrite','canTrash'));
