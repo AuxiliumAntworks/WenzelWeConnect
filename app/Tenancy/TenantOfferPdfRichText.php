@@ -14,11 +14,19 @@ final class TenantOfferPdfRichText
         if(preg_match('/^\s*\{\s*"/',$content)){
             try{$document=json_decode($content,true,64,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Beschädigter PDF-Editorinhalt.',0,$error);}
             if(!is_array($document)||!is_array($document['blocks']??null)||!array_is_list($document['blocks'])||count($document['blocks'])>2000)throw new DomainException('Ungültiger PDF-Editorinhalt.');
-            $html='';
+            // Consecutive editor paragraphs share mini-table columns; a signature ends the run.
+            $html='';$pending=[];
+            $flush=static function()use(&$html,&$pending,$text,$stand,$listFontSize,$listIconSize):void{
+                if(!$pending)return;
+                $html.=$text->render(json_encode(['blocks'=>$pending],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),$stand,$listFontSize,$listIconSize);
+                $pending=[];
+            };
             foreach($document['blocks'] as $block){
                 $role=is_array($block)&&($block['type']??'')==='paragraph'&&is_string($block['data']['text']??null)?$this->role($block['data']['text']):null;
-                $html.=$role!==null?$signature->render($stand,$role):$text->render(json_encode(['blocks'=>[$block]],JSON_THROW_ON_ERROR),$stand,$listFontSize,$listIconSize);
+                if($role===null){$pending[]=$block;continue;}
+                $flush();$html.=$signature->render($stand,$role);
             }
+            $flush();
             return $html;
         }
         $html='';$pending=[];

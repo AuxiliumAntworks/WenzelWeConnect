@@ -11,7 +11,10 @@ documentAssert($values['mandant_aussendienst_anrede']==='Frau'&&$values['mandant
 foreach($values as $key=>$value)if(str_starts_with($key,'mandant'))documentAssert($values['wenzel'.substr($key,7)]===$value,'Old alias mismatch');
 $text=new App\Tenancy\TenantOfferPdfText();
 $content='{mandant_innendienst_telefon}|{{mandant_aussendienst_vorname}}|{wenzel_innendienst_telefon}';
-documentAssert($text->render($content,$fixture)==='+43 111 222|Ada|+43 111 222','Plain variable replacement failed');
+$tableHtml=$text->render($content,$fixture);
+$dom=new DOMDocument();@$dom->loadHTML($tableHtml);$cells=(new DOMXPath($dom))->query('//td');
+documentAssert(array_map(static fn($cell)=>trim($cell->textContent),iterator_to_array($cells))===['+43 111 222','Ada','+43 111 222'],'Contact variable values lost in existing mini-table layout');
+documentAssert($text->render(str_replace('|',' / ',$content),$fixture)==='+43 111 222 / Ada / +43 111 222','Plain variable replacement failed');
 $fixture['parties']['internal_contacts'][17]['name']='<script>alert(1)</script> & Test';
 $editor=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'{mandant_innendienst_name}']]]]);
 $safe=$text->render($editor,$fixture);

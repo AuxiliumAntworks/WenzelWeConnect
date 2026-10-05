@@ -1282,3 +1282,17 @@ Aktuell `_manual/angebots-pdf-bedingungsschrift-upload.json` verwenden: 17 kumul
 `_manual/angebots-pdf-listen-upload.json` ersetzt die vorherige Zahlungsbedingungenliste: 20 kumulative Laufzeitdateien, davon sechs Dateien dieses Schritts. Neue Listensymbolklasse und Einstellungen zuerst, danach Vorbereitung/Textadapter/Komposition gemäß Manifest. Eigenständige Freigabevoraussetzungen bleiben erforderlich. Kein Agenten-Upload, keine Migration, keine Aktivierung.
 
 42 lokale PDF-Testläufe, vollständiger isolierter MariaDB-Workflow und acht synthetische pixelgleiche Seitenpaare bestanden. Vor Nutzerupload vorhandene Serverdateien sichern; zwischenzeitliche Änderungen erneut abgleichen. Rückweg gemeinsam über die fünf geänderten vorhandenen Dateien; neue ungenutzte Klasse kann bleiben. Keine Daten zurückspielen. Wenzel nutzt seine vorhandene Symbol-/Logoquelle, andere Mandanten ihr eigenes Design. Produktive Gesamt-PDF-Abnahme und defekte registrierte Symboldateien bleiben offen; Abschlusskriterien in `angebots-pdf-bestandsvergleich.md`.
+
+
+### 05.10.2026 – Textfluss: aktuelles Angebots-PDF-Paket
+
+`_manual/angebots-pdf-textfluss-upload.json` ersetzt das Listenmanifest. Weiterhin 20 kumulative Laufzeitdateien; neues Laufzeitdelta nur `TenantOfferPdfDocument.php`. Bestehende Voraussetzungen gemäß Reihenfolge beibehalten, Komponist danach. Vor Upload sichern und zwischenzeitliche Serveränderungen abgleichen. Rückweg dieses Deltas über genau die gesicherte Kompositionsdatei, ohne Daten-/Archivrestore.
+
+35 PDF-Testprogramme, elf vollständige Dokumentvarianten und 33 pixelgleiche Vergleichsseiten lokal nachgewiesen. Haupt-/Nachtextabstände, Absatz-Ausrichtung und Matrix-Freitextrahmen wie im Bestand. Keine Migration oder Aktivierung; Upload durch den Nutzer. Produktive Gesamt-PDF-/Versandabnahme und übrige Sonderfälle bleiben offen, siehe `angebots-pdf-bestandsvergleich.md`.
+
+
+### 05.10.2026 – Mini-Tabellen und Logistikgruppen: aktuelles PDF-Paket
+
+`_manual/angebots-pdf-minitabellen-gruppen-upload.json` ersetzt das Textflussmanifest: 21 kumulative Laufzeitdateien, davon vier Deltadateien. Neue `TenantOfferPdfLogisticsSections` und Textadapter zuerst, Komponist anschließend. Drei vorhandene produktive Dateien lesend hashgleich zur Ausgangsbasis geprüft. Vor Nutzerupload sichern und spätere Serveränderungen erneut vergleichen. Rückweg gemeinsam über die drei gesicherten Altdateien; die neue ungenutzte Klasse kann bleiben. Kein Daten-/Archivrestore.
+
+40 Testprogramme und 41 neue vollständige Fachvarianten erfolgreich, zusammen mit zwei Basisfällen 155 pixelgleiche Seitenpaare. Keine Migration oder Aktivierung. Benutzer startet Upload selbst; Zielsystemabnahme, Kontaktgruppen und operative PDF-/Versandabnahme bleiben offen. Nachweisgrenzen und Abschlusskriterien in `angebots-pdf-bestandsvergleich.md`.

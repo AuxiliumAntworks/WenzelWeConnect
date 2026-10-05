@@ -1,6 +1,6 @@
 {
   "date": "2026-10-05",
-  "status": "locally_tested_ready_for_user_upload",
+  "status": "superseded_for_current_project_files",
   "scope": "Existing Wenzel PDF list symbol and general/terms sizes from captured tenant-bound bytes; cumulative PDF dependencies",
   "migration_required": false,
   "activation_allowed": false,
@@ -161,7 +161,8 @@
     "Full operative PDF/delivery acceptance remains open.",
     "Missing/corrupt registered branding files abort capture; legacy failure compatibility requires separate acceptance before activation.",
     "Other tenants retain their existing own-color bullets; administrative design parameter assets are not activated by this package.",
-    "Central fallback letterhead ownership awaits a separate user answer; native emergency mode and cooperation PDFs remain open."
+    "Central fallback letterhead ownership awaits a separate user answer; native emergency mode and cooperation PDFs remain open.",
+    "Grouped blocks, inline mini tables and full productive PDF/delivery acceptance remain open."
   ],
   "production_read_comparison": {
     "app/Tenancy/TenantOfferPdfSettings.php": "9247161b4df2276cd88cf4b5c2e0ec21e5b713d658db7711f8112780ffcefb44",
@@ -175,5 +176,6 @@
     "mariadb_workflow": "passed on synthetic socket-only instance",
     "pixel_equal_page_pairs": 8,
     "production_assets_in_visual_test": false
-  }
+  },
+  "superseded_by": "_manual/angebots-pdf-textfluss-upload.json"
 }

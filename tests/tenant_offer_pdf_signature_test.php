@@ -14,6 +14,17 @@ documentAssert($service->render($signed,'sales')===$html,'Explicit processor fal
 $rich=new App\Tenancy\TenantOfferPdfRichText();
 $editor=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'Vorher']],['type'=>'paragraph','data'=>['text'=>'{{wenzel_signature_processor}}']],['type'=>'paragraph','data'=>['text'=>'Nachher']]]]);
 $rendered=$rich->render($editor,$signed);
+$tableSignature=json_encode(['blocks'=>[
+ ['type'=>'paragraph','data'=>['text'=>'A | B']],
+ ['type'=>'paragraph','data'=>['text'=>'C | D']],
+ ['type'=>'paragraph','data'=>['text'=>'{{wenzel_signature_processor}}']],
+ ['type'=>'paragraph','data'=>['text'=>'E | F | G']],
+]]);
+$tableSignatureHtml=$rich->render($tableSignature,$signed);
+$capturedText=new App\Tenancy\TenantOfferPdfText();
+$beforeTable=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'A | B']],['type'=>'paragraph','data'=>['text'=>'C | D']]]]);
+$afterTable=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'E | F | G']]]]);
+documentAssert($tableSignatureHtml===$capturedText->render($beforeTable,$signed).$service->render($signed,'processor').$capturedText->render($afterTable,$signed),'Mini tables merged across or displaced a captured signature');
 documentAssert(strpos($rendered,'Vorher')<strpos($rendered,'offer-signature')&&strpos($rendered,'offer-signature')<strpos($rendered,'Nachher'),'Editor signature order');
 $pdf=$renderer->render($sign($signed));documentAssert(str_starts_with($pdf,'%PDF-'),'Signature PDF failed');
 foreach(['missing_contact','missing_text','missing_image','bad_image','foreign_offer','inline','active_svg'] as $case){

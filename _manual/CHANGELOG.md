@@ -1,4 +1,20 @@
+## 05.10.2026 – Angebots-PDF: Mini-Tabellen und Logistikgruppen
+
+- Bestehenden Mini-Tabellenrenderer an die autorisierte Textausgabe angeschlossen. Zusammenhängende Editorabsätze bilden wie bisher eine Tabelle mit gemeinsamen Spaltenbreiten; Signaturblöcke trennen Tabellen und behalten ihre Position. Werte, Formatierung, Leerzellen, Variablen und manuelle Umbrüche bleiben erhalten.
+- Logistikunterpunkte verwenden wieder die vorhandenen Abschnittsüberschriften, Rahmen, Leerhinweise und Umbruchregeln. Zuordnung ausschließlich aus den bereits erfassten Strukturregeln; keine globale Nachladung. Gruppen-Elterntext und Inhaltsverzeichnis wie im bisherigen PDF behandelt, eigenständige Bausteine genau einmal ausgegeben.
+- 40 Testprogramme (37 Mandanten-PDF, drei bestehende Mini-Tabellen-/Logistiktests) erfolgreich. Elf Mini-Tabellenfälle und 15 Logistikfälle jeweils mit/ohne Inhaltsverzeichnis: 43 echte PDF-Paare einschließlich zwei Basisfällen, alle 155 Seitenpaare bei 100 dpi pixelgleich. Relevante Seiten visuell kontrolliert. Drei produktive Deltadateien und zwei gemeinsame Renderer lesend hashgleich zur Ausgangsbasis abgeglichen.
+- Vier Laufzeitdateien dieses Deltas, vier Regressionstestdateien, Unterlagen und kumulatives 21-Dateien-Manifest `angebots-pdf-minitabellen-gruppen-upload.json` im normalen Projektordner bereitgestellt. Keine Migration, Aktivierung, Echtmail oder Änderung historischer Angebotsdaten. Nutzerupload und Zielsystemabnahme offen.
+- Kontaktgruppen einschließlich Ersatzkontakten und vollständige operative PDF-/Versandabnahme bleiben ausdrücklich offen; weitere Grenzen und Abschlusskriterien in `angebots-pdf-bestandsvergleich.md`.
+
 ## 05.10.2026 – Zahlungsbedingungen im Mandanten-Angebots-PDF
+
+## 05.10.2026 – Angebots-PDF: bestehender Textfluss wiederhergestellt
+
+- Im vorbereiteten Mandantenrenderer fehlten die bestehenden Klassen/Absatzregeln für normale Haupt- und Nachtexte sowie Freitexte vor/nach Frachtmatrizen. `TenantOfferPdfDocument` verwendet jetzt die unveränderten gemeinsamen Wrapper, Absatz-Ausrichtung und Nachtextabstände. Rand-Leerraum wie im bisherigen PDF-Weg entfernt; der gültige Klartext `0` bleibt auch im Nachtext sichtbar.
+- 35 PDF-Testprogramme bestanden. Elf vollständige synthetische Dokumentfälle liefern identisches HTML und 33 pixelgleiche PDF-Seitenpaare: vier Ausrichtungen, Klartext, Leertext, Nulltext, manuelle Umbrüche, lange Texte und mehrere/lange Einleitungen. Matrix-Freitexte separat gegen bestehende Komponenten geprüft; kein Live-Lesen beim neuen Renderer.
+- Drei produktive Quellen lesend und hashgleich abgeglichen. Ein Laufzeitdelta plus neuer Regressionstest im normalen Projektordner; kumulatives Uploadmanifest `angebots-pdf-textfluss-upload.json` mit weiterhin 20 Laufzeitdateien. Keine Migration, Aktivierung, Änderung gespeicherter Texte, Freigaben oder Archive.
+- Nutzerupload und produktive Gesamt-PDF-/Versandabnahme offen; Grenzen und nächste Fälle in `angebots-pdf-bestandsvergleich.md`. Keine neue Gestaltung oder CSS-Datei.
+
 
 ## 05.10.2026 – Angebots-PDF: Wenzel-Listensymbol und Symbolgrößen vorbereitet
 

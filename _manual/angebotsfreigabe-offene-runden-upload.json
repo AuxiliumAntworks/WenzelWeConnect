@@ -142,7 +142,7 @@
   "previous_evidence_directory": "/private/tmp/weconnect-offer-pending-3wxgu38d",
   "production_observation_note": "2026-10-05: both reviewer identity consumer files matched the new stage baseline; TenantOfferApproval.php already contains the preceding pending-round package. This is not proof of complete upload or activation.",
   "followup_required_for_current_project_files": {
-    "manifest": "_manual/angebots-pdf-listen-upload.json",
+    "manifest": "_manual/angebots-pdf-minitabellen-gruppen-upload.json",
     "overrides": [
       "app/Tenancy/TenantOfferPdfPreparation.php",
       "tests/tenant_offer_workflow_mariadb_test.php"

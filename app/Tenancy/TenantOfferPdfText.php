@@ -81,6 +81,10 @@ final class TenantOfferPdfText
         $iconSource=$isEditor&&TenantOfferPdfListIcon::needed($content)?(new TenantOfferPdfListIcon())->source($stand):'';
         $values=TenantDesignCatalog::validate($stand['design']['values']??[],true);
         $html=$isEditor?editorjs_html($content,['unordered_list_icon_src'=>$iconSource,'unordered_list_icon_size_mm'=>$listIconSize??TenantOfferPdfSettings::listIconSize($stand),'unordered_list_bullet_color'=>$values['color_primary'],'unordered_list_font_size_pt'=>$listFontSize??0]):nl2br(e($content));
-        return OfferContentRenderer::normalizePageBreakHtml(OfferContentRenderer::applyPageBreakTokensToHtml($html));
+        // Match the existing plain-text paragraph conversion before the shared mini-table renderer.
+        if(!$isEditor&&str_contains($html,'|'))$html='<p>'.$html.'</p>';
+        $html=OfferContentRenderer::applyPageBreakTokensToHtml($html);
+        $html=\App\Views\OfferMiniTableRenderer::html($html);
+        return OfferContentRenderer::normalizePageBreakHtml($html);
     }
 }

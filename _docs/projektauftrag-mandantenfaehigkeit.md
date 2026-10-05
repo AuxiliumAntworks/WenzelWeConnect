@@ -1347,3 +1347,17 @@ Offen: Nutzerupload und anschließende lesende Desktop-/Mobilabnahme im tatsäch
 Nutzerentscheidung: zentrales Wenzel-Icon samt bestehendem öffentlichen Logo-Rückfall ausschließlich für Wenzel; andere Mandanten behalten eigenes Design. Allgemeine/Bedingungsgröße und vorhandene Listenkomponente aus erfasstem Stand; Bildbytes mandantengebunden, ohne globale Nachladung beim Rendern. 42 PDF-Testläufe und vollständiger isolierter MariaDB-Workflow bestanden, acht synthetische Seitenpaare pixelgleich. Nutzeruploadliste `_manual/angebots-pdf-listen-upload.json` (20 kumulative Laufzeitdateien; sechs Deltadateien). Kein Upload durch Agenten, keine Migration/Aktivierung oder Änderung historischer PDFs.
 
 Offen: tatsächliche Symbole im Zielsystem und operative Gesamt-PDF-/Versandabnahme; Fehlerfall defekter registrierter Symboldateien; separate Entscheidung zu zentralem Ersatzbriefpapier; nativer Notmodus und Kooperations-PDF. Abschlusskriterien unter `_manual/angebots-pdf-bestandsvergleich.md`. Keine Gesamtfertigmeldung für Angebote.
+
+
+### 05.10.2026 – Angebote: Textfluss und lange Einleitungen lokal verglichen
+
+Fehlende bestehende Haupt-/Nachtextklassen und Absatz-Ausrichtung im Mandantenkomponisten wiederhergestellt, einschließlich Matrix-Freitexten. Gemeinsame vorhandene PDF-Komponenten; keine neue Gestaltung oder Datenänderung. 35 PDF-Testprogramme, elf vollständige synthetische Dokumentvarianten und 33 pixelgleiche Seitenpaare bestanden. Drei produktive Quellen nur gelesen, ein Laufzeitdelta und ein Regressionstest im normalen Projektordner zum Nutzerupload bereitgestellt.
+
+Aktuelles kumulatives Manifest `_manual/angebots-pdf-textfluss-upload.json` (weiterhin 20 Laufzeitdateien). Keine Migration/Aktivierung und kein Agenten-Upload. Produktive Abnahme offen; als Nächstes Gruppierungen und Mini-Tabellen im Freitext abgleichen. Gesamtumfang, Sonderfälle und Abschlusskriterien bleiben unter `_manual/angebots-pdf-bestandsvergleich.md` geführt.
+
+
+### 05.10.2026 – Angebote: Mini-Tabellen und Logistikgruppen lokal wiederhergestellt
+
+Bestehende gemeinsame Tabellen-/Abschnittsviews im autorisierten PDF-Stand angebunden, ohne neue Gestaltung oder Datenänderung. Signaturgrenzen, Gruppen-/Kindumbrüche, Inhaltsverzeichnis und eigenständige Bausteine erhalten. 40 Programme sowie 41 Fachvarianten bestanden; einschließlich zwei Basisfällen 155 pixelgleiche vollständige PDF-Seitenpaare. Produktiven Stand nur gelesen.
+
+Vier Laufzeitdateien dieses Deltas samt Tests und Unterlagen im normalen Projektordner; kumulatives Manifest `_manual/angebots-pdf-minitabellen-gruppen-upload.json` mit 21 Dateien. Nutzerupload, keine Migration/Aktivierung und keine Änderung historischer Dokumente. Offen: Kontaktgruppen einschließlich Ersatzkontakten als nächster unabhängiger Vergleich, komplexe reale Angebots-/Versandabnahme und weitere in `_manual/angebots-pdf-bestandsvergleich.md` geführte Sonderfälle. Keine Gesamtfertigmeldung für Angebote.
