@@ -19,6 +19,7 @@ function alert_saved(): void {}
 function status_label(string $status): string { return e($status); }
 function current_user_is_superadmin(): bool { return true; }
 function current_user_is_sysadmin(): bool { return true; }
+ $originalPolicyAvailable=true;$originalPolicyExpected=1;
 $scenario=$argv[1] ?? 'new';
 if (in_array($scenario,['profile','profile-disabled'],true)) {
     $profile=['name'=>'Änne Muster','email'=>'anne@example.test','status'=>'active'];
@@ -66,6 +67,8 @@ $totpSetupNotice=null;
 $userColumns=['signature_text'=>true];
 $sysadminCount=1;
 $roles=[['id'=>2,'name'=>'Vertrieb']];
+$approvalPolicyAvailable=$scenario!=='missing-migration';
 $salesAssignmentUserData=['canConfigure'=>false];
 $notificationPreferencesData=['id'=>0];
+$u['tender_original_documents_required']=$scenario==='disabled'?0:1;$originalPolicyExpected=$u['tender_original_documents_required'];$originalPolicyAvailable=$scenario!=='missing-migration';
 require __DIR__.'/../../app/Views/users/edit.php';

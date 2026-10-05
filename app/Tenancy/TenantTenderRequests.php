@@ -15,10 +15,15 @@ final class TenantTenderRequests
         foreach($documents as $document)if(($document['document_group']??'')==='original'&&empty($document['successor_id']))return true;
         return false;
     }
+    public function originalsAvailable(int $actor, array $documents): bool
+    {
+        return !\App\Services\UserTenderOriginalPolicy::requiredFor($this->pdo, $actor)
+            || self::hasOriginalDocuments($documents);
+    }
     public function requireOriginalDocuments(int $actor,int $tenant,int $tender): void
     {
         $documents=(new TenantTenderDocuments($this->pdo,$this->documentRoot??dirname(__DIR__,2)))->listing($actor,$tenant,$tender);
-        if(!self::hasOriginalDocuments($documents))throw new DomainException(self::ORIGINALS_REQUIRED);
+        if(!$this->originalsAvailable($actor,$documents))throw new DomainException(self::ORIGINALS_REQUIRED);
     }
     public function context(int $actor,int $tenant,int $tender,bool $write=false): array
     {

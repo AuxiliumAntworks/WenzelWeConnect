@@ -22,6 +22,7 @@ final class WeMailInboxService
             $selectedMessageId = (string)($selectedMessage['id'] ?? '');
         }
         $messageLoadError = '';
+        $resultMailAvailable = false;
         $messageAttachments = [];
         $inlineImages = [];
         $inlineImageLoadError = '';
@@ -34,7 +35,7 @@ final class WeMailInboxService
                 $messageLoadError = $exception->getMessage();
             }
             if ($access !== '') {
-                $select = 'id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,body,hasAttachments,isRead';
+                $select = 'id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,body,hasAttachments,isRead,isDraft,sentDateTime,parentFolderId,changeKey';
                 $requests = [
                     'message' => \App\Services\M365MailboxService::messageUrl($mailbox, $selectedMessageId).'?%24select='.\rawurlencode($select),
                     // hasAttachments ist bei reinen Inline-Bildern laut Graph nicht zuverlässig wahr; daher immer parallel abfragen.
@@ -47,6 +48,9 @@ final class WeMailInboxService
                     } elseif (!$results['message']['ok']) {
                         $messageLoadError = (string)($results['message']['error'] ?? '');
                     }
+                }
+                if(!empty($results['message']['ok']) && \App\Tenancy\TenantTenderMode::enabled() && \App\Auth\Auth::can('tenders.edit') && !\App\Auth\Auth::isViewAsActive() && !\App\Auth\Auth::isImpersonating()) {
+                    try { WeMailTenderSource::assertMessage($selectedMessage); $resultMailAvailable = true; } catch(\DomainException) {}
                 }
                 if (isset($results['attachments'])) {
                     $messageBody = is_array($selectedMessage['body'] ?? null) ? (string)($selectedMessage['body']['content'] ?? '') : '';
@@ -124,6 +128,7 @@ final class WeMailInboxService
                 }
             }
         }
+        $mailboxChoices = WeMailMailboxNavigation::choices($selection);
         $baseQuery = ['connection_id'=>$connectionId ?: null, 'mailbox_id'=>$mailboxId ?: null];
         $mailboxAddress = trim((string)($mailbox['mailbox_address'] ?? '')) ?: 'Kein Postfach verbunden';
         $visibleFolderName = trim((string)(preg_replace('~^Posteingang\s*/\s*~iu', '', $folderName) ?? $folderName));

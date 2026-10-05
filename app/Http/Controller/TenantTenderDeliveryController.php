@@ -17,7 +17,7 @@ final class TenantTenderDeliveryController extends AbstractController
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ungültige Ausschreibung.');
             $pdo=Database::pdo();$root=dirname(__DIR__,3);$service=new TenantTenderDelivery($pdo,$root);$approval=new TenantTenderApproval($pdo,$root);
             $row=(new TenantTenderDocuments($pdo,$root))->authorize($actor,$tenant,$id);$round=$approval->current($actor,$tenant,$id);$submission=(new TenantTenderSubmission($pdo,$root))->current($actor,$tenant,$id);
-            $originalsAvailable=\App\Tenancy\TenantTenderRequests::hasOriginalDocuments((new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id));
+            $originalsAvailable=(new \App\Tenancy\TenantTenderRequests($pdo))->originalsAvailable($actor,(new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id));
             $canAct=!Auth::isViewAsActive()&&!Auth::isImpersonating()&&Auth::can('tenders.edit');$canWrite=false;if($canAct)try{(new TenantTenderWorkspace($pdo))->requireWrite($actor,$tenant);$canWrite=true;}catch(\DomainException){}
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));$secret=$_SESSION['tenant_permission_form_key'];
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
@@ -50,9 +50,10 @@ final class TenantTenderDeliveryController extends AbstractController
                 $recipients=$service->recipients($actor,$tenant,$id);$forms['send']=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_delivery','operation'=>'send','file_selection'=>1,'round'=>$submissionRound,'workspace'=>$revision,'expected'=>$approval->version($actor,$tenant,$id),'request'=>bin2hex(random_bytes(16))],$secret);
             }
             if($canWrite&&$service->allowed($actor,$tenant,$id,'tenders.delivery.reconcile'))foreach($deliveries as $delivery)if(TenantTenderDelivery::reconcilable($delivery))foreach(['confirmed_sent','confirmed_failed'] as $operation)$forms['reconcile'][(int)$delivery['id']][$operation]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'tender_delivery','operation'=>$operation,'delivery'=>(int)$delivery['id'],'workspace'=>$revision,'request'=>bin2hex(random_bytes(16))],$secret);
-            $deliveryDocuments=array_values(array_filter((new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id),static fn(array $document):bool=>$document['document_group']==='final'&&empty($document['successor_id'])));
+            $deliveryDocuments=array_values(array_filter((new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id,false),static fn(array $document):bool=>$document['document_group']==='final'&&empty($document['successor_id'])));
+            $resultText=(new \App\Tenancy\TenantTenderResultText($pdo,$root))->current($actor,$tenant,$id);
             $mailDefaults=\App\Services\TenantMailTemplateStore::submissionDefaults($pdo,$tenant,$row);
-            return $this->render('tenancy/tender-delivery',compact('deliveryDocuments','mailDefaults','originalsAvailable','embedded','guideStep','tenant','id','row','round','submission','recipients','forms','deliveries'));
+            return $this->render('tenancy/tender-delivery',compact('resultText','deliveryDocuments','mailDefaults','originalsAvailable','embedded','guideStep','tenant','id','row','round','submission','recipients','forms','deliveries'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
 }

@@ -108,7 +108,7 @@ final class TenantTenderDelivery
             if(!filter_var($recipient,FILTER_VALIDATE_EMAIL)||strlen($recipient)>254)throw new DomainException('Der gewählte Kundenansprechpartner hat keine gültige E-Mail-Adresse.');
             $s=$this->pdo->prepare('SELECT * FROM customers WHERE id=?');$s->execute([(int)$parent['customer_id']]);$customer=$s->fetch(PDO::FETCH_ASSOC)?:[];
             $s=$this->pdo->prepare('SELECT * FROM users WHERE id=?');$s->execute([$actor]);$user=$s->fetch(PDO::FETCH_ASSOC)?:[];
-            $documents=array_values(array_filter((new TenantTenderDocuments($this->pdo,$this->root))->listing($actor,$tenant,$tender),static fn(array $document):bool=>$document['document_group']==='final'&&empty($document['successor_id'])));
+            $documents=array_values(array_filter((new TenantTenderDocuments($this->pdo,$this->root))->listing($actor,$tenant,$tender,false),static fn(array $document):bool=>$document['document_group']==='final'&&empty($document['successor_id'])));
             if($selectedIds!==null){
                 if(array_diff($selectedIds,array_map('intval',array_column($documents,'id'))))throw new PermissionConflict('Ausgewählte Datei ist nicht im aktuellen Ergebnisstand verfügbar.');
                 $documents=array_values(array_filter($documents,static fn(array $document):bool=>in_array((int)$document['id'],$selectedIds,true)));

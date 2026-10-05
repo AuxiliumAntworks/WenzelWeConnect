@@ -6,13 +6,13 @@ namespace App\Tenancy;
 /** Existing destinations and notice flags after a committed tenant approval operation. */
 final class TenantOfferApprovalResult
 {
-    public static function redirect(int $offer, int $tenant, string $outcome, string $notification): string
+    public static function redirect(int $offer, int $tenant, string $outcome, string $notification, string $archive='archived'): string
     {
         $query = ['id'=>$offer, 'tenant'=>$tenant];
         $query += match ($outcome) {
             'requested'=>['approval_requested'=>1],
             'partial'=>['approval_decision_saved'=>1],
-            'approved'=>['approval_approved'=>1, 'pdf_archived'=>1],
+            'approved'=>['approval_approved'=>1, $archive==='archived'?'pdf_archived':'pdf_archive_error'=>1],
             'rejected'=>['approval_rejected'=>1],
             default=>throw new \InvalidArgumentException('Unbekanntes Freigabeergebnis.'),
         };

@@ -25,7 +25,7 @@ function repairAssert(bool $condition, string $message): void {
     if (!$condition) { throw new RuntimeException($message); }
 }
 $uid = posix_geteuid();
-$runtime = '/private/tmp/weconnect-mariadb-'.$uid;
+$runtime = (getenv('WECONNECT_TEST_MARIADB_RUNTIME') ?: '/private/tmp/weconnect-mariadb-'.$uid);
 repairAssert(!is_link($runtime) && is_dir($runtime) && fileowner($runtime)===$uid, 'Local runtime ownership mismatch');
 repairAssert(trim((string)file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1', 'Local instance marker missing');
 $user = posix_getpwuid($uid)['name'];

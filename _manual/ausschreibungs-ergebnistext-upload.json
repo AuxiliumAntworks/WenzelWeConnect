@@ -1,0 +1,172 @@
+{
+  "status": "prepared_in_project_for_user_upload_not_uploaded",
+  "uploaded": false,
+  "production_migration_applied": false,
+  "production_acceptance": false,
+  "migration": "_database/migrations/377_tender_result_text.sql",
+  "migration_after_complete_php_upload": true,
+  "upload_order": [
+    "app/Services/TenderResultTextContent.php",
+    "app/Tenancy/TenantTenderResultText.php",
+    "app/Http/Controller/TenantTenderResultTextController.php",
+    "app/Views/tenancy/tender-result-text.php",
+    "app/Views/tenancy/tender-result-text-summary.php",
+    "app/Http/Controller/TenantTenderDocumentController.php",
+    "app/Views/tenancy/tender-documents.php",
+    "app/Tenancy/TenantTenderApprovalReadiness.php",
+    "app/Tenancy/TenantTenderApproval.php",
+    "app/Tenancy/TenantTenderWorkflow.php",
+    "app/Views/TenderGuide.php",
+    "app/Http/Controller/TenantTenderApprovalController.php",
+    "app/Views/tenancy/tender-approval.php",
+    "app/Http/Controller/TenantTenderDeliveryController.php",
+    "app/Views/tenancy/tender-delivery.php",
+    "app/Http/routes.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/TenderResultTextContent.php",
+      "sha256": "a26e3515aa410d7c9dba99600df1137f943d65d719397f6ac1b8907a37710cb8"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderResultText.php",
+      "sha256": "65de6cf64e932ec81f556f623b9d60fec726f048808d64c911d94152c545311b"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderResultTextController.php",
+      "sha256": "00fe289ff2c04dfb86d61439ab16df27c7459f73aa2688d405697862cf1cef36"
+    },
+    {
+      "path": "app/Views/tenancy/tender-result-text.php",
+      "sha256": "9543bf699a1c17a258d59bd36ccbcb317a0bc472ca896763ef87fa9afa294f34"
+    },
+    {
+      "path": "app/Views/tenancy/tender-result-text-summary.php",
+      "sha256": "1ab038fe1215d07e185fef0f5072b36e7398541a2937285df4acfade5ca6c0d8"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDocumentController.php",
+      "sha256": "66edbaee1feaf72b3efe8f7175c0b40afc78a5f4865c7a385ddf2c729dc076b6"
+    },
+    {
+      "path": "app/Views/tenancy/tender-documents.php",
+      "sha256": "3d3c8c30956a7252caba5e60fed79fea310ea28b32e98b2f88dbf602d0401ad4"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderApprovalReadiness.php",
+      "sha256": "6a5e58aed7cc61a1a385c3f7da04a3ad1179c49fe997a1342838ae6359411a48"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderApproval.php",
+      "sha256": "ddad52416f0b9b9c9070e49bd084050cb398604fe17630ef47887441481766ad"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderWorkflow.php",
+      "sha256": "f48dd5119576ab61a6994061057cd0b9be55ace674a10f0b99c39fb876f6a6eb"
+    },
+    {
+      "path": "app/Views/TenderGuide.php",
+      "sha256": "b7eef5f5dc114211874e134737f74a1d0d6c35575f3c8c3be437d85e741d05ae"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderApprovalController.php",
+      "sha256": "86c2b81818b319b901c2b4a8038766997a80104b4d8fbdc3a83154336b87be16"
+    },
+    {
+      "path": "app/Views/tenancy/tender-approval.php",
+      "sha256": "f30b89593c8cc5f8a37f6dc9e97b3a6d46d7e481e6c8d8c4a5f759aad990d04a"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDeliveryController.php",
+      "sha256": "ef375d20b1622e93960b91c282fb594d27f7eba60e07e9faca7ef24bd6068840"
+    },
+    {
+      "path": "app/Views/tenancy/tender-delivery.php",
+      "sha256": "b4a17a255cc5f090574fe35db19153ff131a938e4746d25f4e09534cee99f682"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "3f2797b4dd07a6276c94f5fa1a756d964a948712a6ffd5da1dbcf70b7f87a0f2"
+    },
+    {
+      "path": "_database/migrations/377_tender_result_text.sql",
+      "sha256": "6668cea7a64bfc70491a3eef0d5b2cd9a94ba28f480f7ca3350ec0b46429dc67"
+    }
+  ],
+  "server_comparison": {
+    "method": "Read-only Plesk source editor, full selection copied, SHA-256 of UTF-8 source; abc test vector validated",
+    "files": {
+      "app/Views/TenderGuide.php": {
+        "server_sha256": "c0c0ad0c93a59307400206be9e6476aa4f179ac93a7b89518786f4e1e748a89a",
+        "baseline_sha256": "c0c0ad0c93a59307400206be9e6476aa4f179ac93a7b89518786f4e1e748a89a",
+        "matches": true
+      },
+      "app/Tenancy/TenantTenderApproval.php": {
+        "server_sha256": "2388c4c27aed6b3baf5c79f8eb2c24e70f4959f14574ffc77a0e9a43912dabfd",
+        "baseline_sha256": "2388c4c27aed6b3baf5c79f8eb2c24e70f4959f14574ffc77a0e9a43912dabfd",
+        "matches": true
+      },
+      "app/Tenancy/TenantTenderApprovalReadiness.php": {
+        "server_sha256": "ff6e1f357e693df91bff7a8ef99c2ddc1eb5c87a2c8efbda37015d613859b38a",
+        "baseline_sha256": "ff6e1f357e693df91bff7a8ef99c2ddc1eb5c87a2c8efbda37015d613859b38a",
+        "matches": true
+      },
+      "app/Tenancy/TenantTenderWorkflow.php": {
+        "server_sha256": "abcdcf5e1e258558fc25c779d0ccd2e4bc1c5ff3fc32b7cfca74c9e611c60ceb",
+        "baseline_sha256": "abcdcf5e1e258558fc25c779d0ccd2e4bc1c5ff3fc32b7cfca74c9e611c60ceb",
+        "matches": true
+      },
+      "app/Http/Controller/TenantTenderApprovalController.php": {
+        "server_sha256": "f326d066dbac3a9aa032b11d6bc8d292cdc8d8f87f53d534bd873a360cac946d",
+        "baseline_sha256": "f326d066dbac3a9aa032b11d6bc8d292cdc8d8f87f53d534bd873a360cac946d",
+        "matches": true
+      },
+      "app/Http/Controller/TenantTenderDeliveryController.php": {
+        "server_sha256": "404f51296703a5d368d30ffeb928729e501d0badc8c16848debc9c86c9e45f42",
+        "baseline_sha256": "404f51296703a5d368d30ffeb928729e501d0badc8c16848debc9c86c9e45f42",
+        "matches": true
+      },
+      "app/Http/Controller/TenantTenderDocumentController.php": {
+        "server_sha256": "af259173028e14006a1925f3239a585fefc998d2a0e9aad134e7ceff0b4fac53",
+        "baseline_sha256": "af259173028e14006a1925f3239a585fefc998d2a0e9aad134e7ceff0b4fac53",
+        "matches": true
+      },
+      "app/Views/tenancy/tender-documents.php": {
+        "server_sha256": "fd5a62dbc16e61758dbbe36653969c15a0ef5bda3a455d12e25abf8274b484bf",
+        "baseline_sha256": "fd5a62dbc16e61758dbbe36653969c15a0ef5bda3a455d12e25abf8274b484bf",
+        "matches": true
+      },
+      "app/Views/tenancy/tender-approval.php": {
+        "server_sha256": "7c8d6664f9b8eed67495d68aed0a136ccdd9a95e3f698c6829569c86965952a7",
+        "baseline_sha256": "7c8d6664f9b8eed67495d68aed0a136ccdd9a95e3f698c6829569c86965952a7",
+        "matches": true
+      },
+      "app/Views/tenancy/tender-delivery.php": {
+        "server_sha256": "decb4d251c0cb2f78439601b84a0efd63733b45092c1d095a51ca19e391c43bd",
+        "baseline_sha256": "decb4d251c0cb2f78439601b84a0efd63733b45092c1d095a51ca19e391c43bd",
+        "matches": true
+      },
+      "app/Http/routes.php": {
+        "server_sha256": "c6711b0a58f201bf028aa8b69e09824b382d3acd863fa7649df62f18a0648629",
+        "baseline_sha256": "c6711b0a58f201bf028aa8b69e09824b382d3acd863fa7649df62f18a0648629",
+        "matches": true
+      }
+    }
+  },
+  "tests": [
+    "tests/support/tenant_tender_document_cases.php",
+    "tests/support/tenant_tender_result_text_cases.php",
+    "tests/support/tender_result_text_page.php",
+    "tests/tender_result_text_content_test.php",
+    "tests/tender_result_text_controller_test.php"
+  ],
+  "validation": {
+    "integration": "Full isolated synthetic MariaDB tender suite passed (PHP output_buffering=1).",
+    "controller": "Signed tenant/actor/workspace, CSRF, permissions, preserved conflict text, redirect passed.",
+    "visual": "Chrome 1440/390: editor and variables, empty/filled/long/error/locked/multiple paragraphs; synthetic save and reload; no horizontal overflow.",
+    "design": "Shared sections/fields/actions; strict design audit passed; 467 existing graphics warnings.",
+    "limits": "No production upload/migration, productive write/send or post-upload target review."
+  },
+  "backup_basis": "/private/tmp/weconnect-result-text-20261005/baseline",
+  "rollback": "Before first text use restore saved PHP after comparison; retain additive table. After text use preserve texts and bound approvals and forward-fix; no blanket database rollback."
+}

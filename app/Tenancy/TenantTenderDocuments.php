@@ -13,6 +13,17 @@ final class TenantTenderDocuments
     public function __construct(private PDO $pdo,private string $root) {}
     public function authorize(int $actor,int $tenant,int $tender,bool $write=false): array
     {
+        $row=$this->authorizeAccess($actor,$tenant,$tender,$write);
+        if($write&&TenantTenderWorkspace::workflowLocked((string)$row['status_code']))throw new DomainException('Dokumentstand ist durch Freigabe, Abgabe oder Ergebnis geschützt.');
+        return $row;
+    }
+    /** Append-only Graph import: the same live write rights, without changing a protected stand. */
+    public function authorizeMailAppend(int $actor,int $tenant,int $tender): array
+    {
+        return $this->authorizeAccess($actor,$tenant,$tender,true);
+    }
+    private function authorizeAccess(int $actor,int $tenant,int $tender,bool $write): array
+    {
         $workspace=new TenantTenderWorkspace($this->pdo);
         $row=$workspace->find($actor,$tenant,$tender,$write);
         $filter=TenantScopeReadFilter::forUser($actor,$tenant,'tenders.documents','',$write?3:2);
@@ -20,14 +31,19 @@ final class TenantTenderDocuments
         if(!$s->fetchColumn())throw new DomainException('Kein Dokumentrecht für diese Ausschreibung.');
         if($write){
             $workspace->requireWrite($actor,$tenant);
-            if(TenantTenderWorkspace::workflowLocked((string)$row['status_code']))throw new DomainException('Dokumentstand ist durch Freigabe, Abgabe oder Ergebnis geschützt.');
         }
         return $row;
     }
-    public function listing(int $actor,int $tenant,int $tender): array
+    public function listing(int $actor,int $tenant,int $tender,bool $includeSupplements=true): array
     {
         $this->authorize($actor,$tenant,$tender);
-        $s=$this->pdo->prepare('SELECT id,original_name,document_group,size_bytes,version_no,created_at,note,(SELECT previous_document_id FROM tenant_tender_document_versions v WHERE v.document_id=tender_documents.id) AS previous_id,(SELECT document_id FROM tenant_tender_document_versions v WHERE v.previous_document_id=tender_documents.id) AS successor_id FROM tender_documents WHERE tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=tender_documents.id) ORDER BY id DESC');$s->execute([$tender]);return $s->fetchAll(PDO::FETCH_ASSOC);
+        $s=$this->pdo->prepare('SELECT id,original_name,document_group,size_bytes,version_no,created_at,note,(SELECT previous_document_id FROM tenant_tender_document_versions v WHERE v.document_id=tender_documents.id) AS previous_id,(SELECT document_id FROM tenant_tender_document_versions v WHERE v.previous_document_id=tender_documents.id) AS successor_id FROM tender_documents WHERE tender_id=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=tender_documents.id)'.($includeSupplements?'':' AND '.self::excludeSupplementsSql('tender_documents')).' ORDER BY id DESC');$s->execute([$tender]);return $s->fetchAll(PDO::FETCH_ASSOC);
+    }
+    /** Permanent append-only classification from the atomic import receipt; no schema migration. */
+    public static function excludeSupplementsSql(string $alias): string
+    {
+        if(!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D',$alias))throw new \InvalidArgumentException('Invalid document alias.');
+        return "NOT EXISTS(SELECT 1 FROM tender_activity_log mail_supplement WHERE mail_supplement.tender_id=$alias.tender_id AND mail_supplement.event_type IN ('result_mail.assigned','original_mail.assigned') AND JSON_EXTRACT(mail_supplement.metadata_json,'$.supplemental')=true AND JSON_EXTRACT(mail_supplement.metadata_json,'$.document_id')=$alias.id)";
     }
     public function contentCheck(int $actor,int $tenant,int $tender): array
     {
@@ -88,6 +104,14 @@ final class TenantTenderDocuments
         if(!$this->pdo->inTransaction())throw new \LogicException('Reply upload requires a transaction.');
         return $this->persist($actor,$tenant,$tender,$expected,$request,$name,'request',$bytes,0,'',false);
     }
+    /** Caller owns the transaction and rollback cleanup; only the Graph-import service uses this. */
+    public function storeResultMailUpload(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $bytes,string $group='final'): int
+    {
+        if(!in_array($group,['original','final'],true))throw new \InvalidArgumentException('Ungültige Mail-Dokumentgruppe.');
+        if(!$this->pdo->inTransaction())throw new \LogicException('Mail import requires a transaction.');
+        \App\Services\WeMailTenderSource::validateMime($bytes);
+        return $this->persist($actor,$tenant,$tender,$expected,$request,$name,$group,$bytes,0,'',false,true);
+    }
     public function cleanupUnreferencedUploads(): void
     {
         if($this->pdo->inTransaction())throw new \LogicException('Rollback must precede file cleanup.');
@@ -97,19 +121,20 @@ final class TenantTenderDocuments
         }
         $this->createdFiles=[];
     }
-    private function persist(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $group,string $bytes,int $previous,string $versionExpected,bool $ownTransaction): int
+    private function persist(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $group,string $bytes,int $previous,string $versionExpected,bool $ownTransaction,bool $resultMail=false): int
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$request)||!in_array($group,['original','request','working','final','archive'],true))throw new InvalidArgumentException('Ungültiger Uploadbezug.');
         if($bytes===''||strlen($bytes)>self::LIMIT)throw new InvalidArgumentException('Dateien müssen 1 Byte bis 20 MiB groß sein.');
         $name=\App\Services\UploadFilename::normalize($name);
-        $mime=(new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
-        if(!in_array($mime,['application/pdf','image/jpeg','image/png','image/webp','text/plain','text/csv','application/zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/msword','application/vnd.ms-excel'],true))throw new InvalidArgumentException('Dateityp ist nicht zugelassen.');
+        $mime=$resultMail?'message/rfc822':(new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        if(!$resultMail&&!in_array($mime,['application/pdf','image/jpeg','image/png','image/webp','text/plain','text/csv','application/zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/msword','application/vnd.ms-excel'],true))throw new InvalidArgumentException('Dateityp ist nicht zugelassen.');
         if($previous<0)throw new InvalidArgumentException('Ungültige Vorversion.');
         $hash=hash('sha256',$bytes);$payloadData=[$tender,$expected,$name,$group,$hash];if($previous)$payloadData[]=[$previous,$versionExpected];
         $payload=hash('sha256',json_encode($payloadData,JSON_THROW_ON_ERROR));$created=null;
         if($ownTransaction){$this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();}
         try{
-            $row=$this->authorize($actor,$tenant,$tender,true);
+            $row=$resultMail?$this->authorizeMailAppend($actor,$tenant,$tender):$this->authorize($actor,$tenant,$tender,true);
+            $supplemental=$resultMail&&TenantTenderWorkspace::workflowLocked((string)$row['status_code']);
             $s=$this->pdo->prepare('SELECT document_id,payload_hash FROM tenant_tender_document_writes WHERE tenant_id=? AND actor_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$actor,$request]);$prior=$s->fetch(PDO::FETCH_ASSOC);
             if($prior){if(!hash_equals($prior['payload_hash'],$payload))throw new PermissionConflict('Dieses Uploadformular wurde bereits anders verwendet.');if($ownTransaction)$this->pdo->commit();return (int)$prior['document_id'];}
             if(!hash_equals(TenantTenderWorkspace::version($row),$expected))throw new PermissionConflict('Die Ausschreibung wurde geändert. Bitte neu laden.');
@@ -122,7 +147,7 @@ final class TenantTenderDocuments
                 $rootDocument=(int)($s->fetchColumn()?:$previous);$nextVersion=(int)$predecessor['version_no']+1;
                 if($nextVersion>10000)throw new DomainException('Versionsgrenze erreicht.');
             }
-            \App\Services\TenderDocumentContentGuard::assertDistinct($this->pdo,$this->root,$tender,$group,$hash,true);
+            if(!$supplemental)\App\Services\TenderDocumentContentGuard::assertDistinct($this->pdo,$this->root,$tender,$group,$hash,true);
             $relative=$tender.'/'.bin2hex(random_bytes(24)).'.bin';
             $directory=$this->directory($tender,true);$created=$directory.'/'.basename($relative);
             $handle=fopen($created,'xb');if(!$handle)throw new \RuntimeException('Datei konnte nicht angelegt werden.');
@@ -169,7 +194,7 @@ final class TenantTenderDocuments
         if($ownsTransaction){$this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();}
         try{
             $this->authorize($actor,$tenant,$tender);
-            $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d LEFT JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.tender_id=? AND d.document_group=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=d.id)'.($currentOnly?' AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_versions v WHERE v.previous_document_id=d.id)':'').' ORDER BY d.id LIMIT 101');
+            $s=$this->pdo->prepare('SELECT d.*,w.sha256 FROM tender_documents d LEFT JOIN tenant_tender_document_writes w ON w.document_id=d.id AND w.tenant_id=? AND w.tender_id=d.tender_id WHERE d.tender_id=? AND d.document_group=? AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals removed WHERE removed.document_id=d.id)'.($currentOnly?' AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_versions v WHERE v.previous_document_id=d.id) AND '.self::excludeSupplementsSql('d'):'').' ORDER BY d.id LIMIT 101');
             $s->execute([$tenant,$tender,$group]);$rows=$s->fetchAll(PDO::FETCH_ASSOC);
             if($selectedIds!==null){
                 foreach($selectedIds as $selectedId)if(!is_int($selectedId)||$selectedId<1)throw new InvalidArgumentException('Ungültige Dateiauswahl.');

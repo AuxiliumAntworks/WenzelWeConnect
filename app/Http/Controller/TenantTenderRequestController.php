@@ -62,8 +62,8 @@ final class TenantTenderRequestController extends AbstractController
             }
             $requests=$service->listing($actor,$tenant,$id);$documents=[];$canUpload=false;
             if($canWrite){try{(new TenantTenderDocuments(Database::pdo(),dirname(__DIR__,3)))->authorize($actor,$tenant,$id,true);$canUpload=true;}catch(\DomainException){}}
-            try{$documents=(new TenantTenderDocuments(Database::pdo(),dirname(__DIR__,3)))->listing($actor,$tenant,$id);}catch(\DomainException){}
-            $hasOriginals=TenantTenderRequests::hasOriginalDocuments($documents);
+            $hasOriginals=false;
+            try{$documents=(new TenantTenderDocuments(Database::pdo(),dirname(__DIR__,3)))->listing($actor,$tenant,$id);$hasOriginals=$service->originalsAvailable($actor,$documents);}catch(\DomainException){}
             $canCreate=$canWrite&&$hasOriginals;
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
             $editing=null;$initialRecipient=null;$draftId=0;$expected=TenantTenderWorkspace::version($row);

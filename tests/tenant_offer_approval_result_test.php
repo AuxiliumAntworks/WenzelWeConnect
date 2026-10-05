@@ -15,3 +15,8 @@ foreach(['requested'=>'approval_requested','partial'=>'approval_decision_saved',
     }
 }
 echo "PASS: 40 outcome/notification combinations, existing destinations/notices, tenant retention, confirmed-only mail and archive claims.\n";
+foreach(['failed','none','unknown'] as $archive){
+    parse_str((string)parse_url(App\Tenancy\TenantOfferApprovalResult::redirect(42,7,'approved','sent',$archive),PHP_URL_QUERY),$q);
+    if(!isset($q['approval_approved'],$q['pdf_archive_error'],$q['approval_notice_sent'])||isset($q['pdf_archived']))throw new RuntimeException('Unconfirmed archive reported as success');
+}
+echo "PASS: committed historical approval keeps existing archive-error notice without a false archive-success flag.\n";

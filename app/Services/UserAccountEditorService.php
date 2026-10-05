@@ -243,6 +243,11 @@ final class UserAccountEditorService
     $devicePolicySubmitted = false;
     $devicePolicyValue = $devicePolicyExpected;
 
+    $originalPolicyAvailable = isset($userColumns['tender_original_documents_required']);
+    $originalPolicyExpected = (int)UserTenderOriginalPolicy::required($u);
+    $originalPolicySubmitted = false;
+    $originalPolicyValue = $originalPolicyExpected;
+
     $approvalPolicyAvailable=(new ApprovalRequirementService($pdo))->available();
     if (($server['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $devicePolicySubmitted = array_key_exists('device_authentication_required', $input);
@@ -256,6 +261,19 @@ final class UserAccountEditorService
                 $devicePolicyValue = (int)$input['device_authentication_required'];
                 $devicePolicyExpected = (int)$input['device_authentication_expected'];
                 $u['device_authentication_required'] = $devicePolicyValue;
+            }
+        }
+        $originalPolicySubmitted = array_key_exists('tender_original_documents_required', $input);
+        if ($originalPolicySubmitted) {
+            if (!$originalPolicyAvailable) {
+                $formErrors[] = 'Die Originaldokumentpflicht ist noch nicht eingerichtet. Bitte die Datenbankmigration ausführen.';
+            } elseif (!is_string($input['tender_original_documents_required']) || !in_array($input['tender_original_documents_required'], ['0', '1'], true)
+                || !is_string($input['tender_original_documents_expected'] ?? null) || !in_array($input['tender_original_documents_expected'], ['0', '1'], true)) {
+                $formErrors[] = 'Bitte die Originaldokumentpflicht prüfen und das Formular neu öffnen.';
+            } else {
+                $originalPolicyValue = (int)$input['tender_original_documents_required'];
+                $originalPolicyExpected = (int)$input['tender_original_documents_expected'];
+                $u['tender_original_documents_required'] = $originalPolicyValue;
             }
         }
         $approvalValues=ApprovalRequirementService::input($input);
@@ -341,6 +359,10 @@ final class UserAccountEditorService
                     UserDeviceAuthenticationPolicy::authorizeChange($pdo, (int)$actorId, $id, $devicePolicyExpected);
                 }
 
+                if ($originalPolicySubmitted) {
+                    UserTenderOriginalPolicy::authorizeChange($pdo, (int)$actorId, $id, $originalPolicyExpected);
+                }
+
                 if ($id > 0) {
                     $sets = [];
                     $params = [':id'=>$id];
@@ -361,6 +383,7 @@ final class UserAccountEditorService
                     $setValue('force_password_change', 0);
                     $setValue('device_pairing_required', 1);
                     if ($devicePolicySubmitted) { $setValue('device_authentication_required', $devicePolicyValue); }
+                    if ($originalPolicySubmitted) { $setValue('tender_original_documents_required', $originalPolicyValue); }
                     $setValue('reply_to_email', \App\Services\MailAddressService::validOrEmpty((string)$u['reply_to_email']) ?: null);
                     $setValue('send_as_email', \App\Services\MailAddressService::validOrEmpty((string)$u['send_as_email']) ?: null);
                     $setValue('send_as_name', trim((string)$u['send_as_name']) ?: null);
@@ -394,6 +417,7 @@ final class UserAccountEditorService
                     $addValue('two_factor_secret_encrypted', null);
                     $addValue('device_pairing_required', 1);
                     if ($devicePolicySubmitted) { $addValue('device_authentication_required', $devicePolicyValue); }
+                    if ($originalPolicySubmitted) { $addValue('tender_original_documents_required', $originalPolicyValue); }
                     $addValue('reply_to_email', \App\Services\MailAddressService::validOrEmpty((string)$u['reply_to_email']) ?: null);
                     $addValue('send_as_email', \App\Services\MailAddressService::validOrEmpty((string)$u['send_as_email']) ?: null);
                     $addValue('send_as_name', trim((string)$u['send_as_name']) ?: null);
@@ -456,6 +480,10 @@ final class UserAccountEditorService
                 if ($devicePolicySubmitted && $devicePolicyValue !== $devicePolicyExpected) {
                     Audit::log('user.device_authentication_changed', $actorId, 'user', (string)$id,
                         ['before'=>$devicePolicyExpected, 'after'=>$devicePolicyValue]);
+                }
+                if ($originalPolicySubmitted && $originalPolicyValue !== $originalPolicyExpected) {
+                    Audit::log('user.tender_original_documents_changed', $actorId, 'user', (string)$id,
+                        ['before'=>$originalPolicyExpected, 'after'=>$originalPolicyValue]);
                 }
                 if ((int)($input['id'] ?? 0) <= 0) {
                     return ['redirect'=>'/system/users/edit?id='.$id.'&created=1'];

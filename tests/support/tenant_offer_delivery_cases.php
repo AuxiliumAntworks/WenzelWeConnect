@@ -152,6 +152,8 @@ require __DIR__.'/tenant_offer_no_approval_cases.php';
  require __DIR__.'/tenant_offer_contact_notification_cases.php';
  require __DIR__.'/tenant_offer_approval_state_cases.php';
  require __DIR__.'/tenant_offer_approval_page_workflow_cases.php';
+ require __DIR__.'/tenant_offer_legacy_delivery_cases.php';
+ require __DIR__.'/tenant_offer_legacy_pending_cases.php';
 }finally{
  $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
  foreach($iterator as $file){if($file->isDir())rmdir($file->getPathname());else unlink($file->getPathname());}rmdir($root);

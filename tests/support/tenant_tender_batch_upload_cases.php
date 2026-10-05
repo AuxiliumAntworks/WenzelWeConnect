@@ -1,6 +1,5 @@
 <?php
 // Included only by the guarded synthetic MariaDB test.
-$pdo->exec('CREATE TABLE tender_activity_log(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,tender_id BIGINT UNSIGNED,actor_user_id INT UNSIGNED,event_type VARCHAR(60),message TEXT,metadata_json LONGTEXT,created_at DATETIME)');
 $batchTender=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$data);
 $batchVersion=App\Tenancy\TenantTenderWorkspace::version($service->find(1,$w,$batchTender));
 $batchKey=bin2hex(random_bytes(16));

@@ -1,0 +1,24 @@
+.wemail-mailbox-switcher {
+    display: grid;
+    gap: var(--wc-gap-inline);
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: var(--wc-gap-field) var(--wc-gap-block);
+    border-bottom: 1px solid var(--wc-color-border);
+}
+.wemail-mailbox-switcher label {
+    font-weight: 600;
+}
+.wemail-mailbox-switcher .uk-select {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--wc-click-target-min, 44px);
+}
+.wemail-mailbox-switcher__hint {
+    font-size: var(--wc-font-size-small, 12px);
+    color: var(--wc-color-text-muted);
+}
+.wemail-mailbox-switcher noscript a {
+    display: block;
+    overflow-wrap: anywhere;
+}

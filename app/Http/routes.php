@@ -573,6 +573,8 @@ $router->post('/mail/move', [LeadMailInboxController::class, 'move'], 'customers
 $router->post('/mail/delete', [LeadMailInboxController::class, 'delete'], 'customers.edit');
 $router->get('/mail/attachments/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
 $router->post('/mail/attachments/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
+$router->get('/mail/tender-result', [\App\Http\Controller\WeMailTenderResultController::class, 'index'], 'tenders.edit');
+$router->post('/mail/tender-result', [\App\Http\Controller\WeMailTenderResultController::class, 'index'], 'tenders.edit');
 $router->get('/mail/assign/search', [\App\Http\Controller\WeMailAssignmentLookupController::class, 'search'], 'customers.edit');
 $router->get('/mail/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
 $router->post('/mail/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
@@ -783,6 +785,8 @@ $router->get('/system/tenders/overview-pdf', [\App\Http\Controller\TenantTenderO
 $router->post('/system/tenders/overview-pdf', [\App\Http\Controller\TenantTenderOverviewController::class, 'pdf'], 'tenders.view', true);
 $router->get('/system/tenders/overview-send', [\App\Http\Controller\TenantTenderOverviewController::class, 'send'], ['tenders.view','tenders.edit'], true);
 $router->post('/system/tenders/overview-send', [\App\Http\Controller\TenantTenderOverviewController::class, 'send'], ['tenders.view','tenders.edit'], true);
+$router->get('/system/tenders/result-text', [\App\Http\Controller\TenantTenderResultTextController::class, 'index'], 'tenders.view', true);
+$router->post('/system/tenders/result-text', [\App\Http\Controller\TenantTenderResultTextController::class, 'index'], 'tenders.edit', true);
 $router->get('/system/tenders/documents', [\App\Http\Controller\TenantTenderDocumentController::class, 'index'], 'tenders.view', true);
 $router->get('/system/tenders/approval-package', [\App\Http\Controller\TenantTenderApprovalPackageController::class,'download'], 'tenders.view', true);
 $router->get('/system/tenders/archive-download', [\App\Http\Controller\TenantTenderArchiveController::class,'download'], 'tenders.view', true);

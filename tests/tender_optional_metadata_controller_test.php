@@ -9,7 +9,7 @@ namespace App\Tenancy {
  final class PermissionFormContext {static function verify(mixed ...$args):array{return ['type'=>'tender_approval','tenant'=>1,'subject'=>138,'expected'=>str_repeat('a',64),'request'=>str_repeat('b',32),'workspace'=>1,'operation'=>$GLOBALS['operation'],'round'=>2,'submission'=>3];}}
  class PermissionConflict extends \DomainException {}
  final class TenantTenderWorkspace {function __construct(mixed ...$args){} function requireWrite(mixed ...$args):void{}}
- final class TenantTenderRequests {function __construct(mixed ...$args){} static function hasOriginalDocuments(array $docs):bool{return true;} function requireOriginalDocuments(mixed ...$args):void{}}
+ final class TenantTenderRequests {function __construct(mixed ...$args){} function originalsAvailable(int $actor,array $docs):bool{return true;} function requireOriginalDocuments(mixed ...$args):void{}}
  final class TenantTenderDocuments {function __construct(mixed ...$args){} function authorize(mixed ...$args):array{return ['id'=>138,'status_code'=>'approval'];} function listing(mixed ...$args):array{return [];}}
  final class TenantTenderApproval {function __construct(mixed ...$args){}}
  final class TenantTenderCorrection {function __construct(mixed ...$args){}}

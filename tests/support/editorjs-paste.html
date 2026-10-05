@@ -1,0 +1,11 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor – isolierte Einfügeprüfung</title>
+<link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><link rel="stylesheet" href="/assets/admin/editor-variables.css">
+<body class="wc-design-system"><main class="uk-container uk-padding">
+<h1>Editor – isolierte Einfügeprüfung</h1><p>Synthetische Inhalte. Keine Verbindung zur Produktivdatenbank.</p>
+<button type="button" class="uk-button uk-button-default" id="run">Regressionen prüfen</button><pre id="result" role="status">Bereit</pre>
+<form><label for="body">Ausleitender Text</label><textarea id="body" name="body" class="uk-textarea" data-editorjs="on" data-editor-variables='[{"token":"{company.name}","label":"Unternehmen","group":"Unternehmen"}]'></textarea><button class="uk-button uk-button-default" type="submit">Lokal speichern</button></form>
+<details><summary>Übermittelter Editorinhalt</summary><pre id="saved"></pre></details>
+<script>document.querySelector('textarea').value=localStorage.getItem('editor-paste-fixture')||'';HTMLFormElement.prototype.submit=function(){var value=new FormData(this).get('body');localStorage.setItem('editor-paste-fixture',value);document.getElementById('saved').textContent=value;};</script>
+<script src="/vendor/editorjs/editorjs.umd.js"></script><script src="/vendor/editorjs/header.umd.js"></script><script src="/vendor/editorjs/list.umd.js"></script><script src="/assets/admin/editor-variables.js"></script><script src="/assets/admin/editorjs-init.js"></script><script src="/tests/editorjs_paste_browser_test.js"></script>
+</main></body></html>

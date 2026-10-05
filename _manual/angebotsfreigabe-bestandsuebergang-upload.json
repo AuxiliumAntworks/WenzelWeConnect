@@ -1,0 +1,62 @@
+{
+  "status": "superseded_do_not_upload_separately",
+  "date": "2026-10-05",
+  "scope": "Explicit unchanged historical approved/sent offer transition; current PDF and delivery package; no activation",
+  "migration_required": false,
+  "activation_allowed": false,
+  "production_registration_performed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferLegacyApprovalTransition.php",
+      "sha256": "9b31be3f751f15b4bad1bd604e2279a17029cb824eb7dd7af8a8a53c422b14bc"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerPackage.php",
+      "sha256": "b4de5d5c0be51937701c01dc3abc3062d7a283a2664905b95ee6caa022a84213"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfOutput.php",
+      "sha256": "bd993fe4da64aefaed29cc2a1b19a9914ee9d7c3786c54ccfebb16b6b7ddc768"
+    },
+    {
+      "path": "tools/register-historical-offer-approval.php",
+      "sha256": "9815faf58586de21025fe28e439f048604322492897609dbf3e67873154891b1"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_legacy_transition_mariadb_test.php",
+      "sha256": "e9e498d2c76273066afff73f6829313a3eb40fcd06a4ea1a80c5d328a54d2979"
+    },
+    {
+      "path": "tests/tenant_offer_legacy_transition_cli_test.php",
+      "sha256": "67dad9324cac0909c9405a183b22c61bc7d5451f6c032e3439d2f75dc067169a"
+    },
+    {
+      "path": "tests/support/tenant_offer_legacy_delivery_cases.php",
+      "sha256": "0a84350d44194832243f09d195dd9e1681ce23394c4a5927b0371b6806811015"
+    },
+    {
+      "path": "tests/support/tenant_offer_delivery_cases.php",
+      "sha256": "3cae5ed842deb5ea033286c445cf316cbbef9fb2652514ee3bf2431e4539b112"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "67e62270ebe5a9fbeadb06c6b4b1ff6ee1bb06adae9bc2d3a5d4b2a38253c6f7"
+    }
+  ],
+  "production_baselines": {
+    "app/Tenancy/TenantOfferCustomerPackage.php": "6ad9b43f062bcd285364a9b73814a207244ac81c5d050728bbf3eacccaf87858",
+    "app/Tenancy/TenantOfferPdfOutput.php": "ec5a3907e90157bd5e28a3b4855f6bd309d267632a9de426d281c93dc4fd72bf"
+  },
+  "production_comparison": "Plesk editor content copied read-only 2026-10-05; both existing runtime files SHA-256 identical to development baseline; no save/upload",
+  "evidence_directory": "/private/tmp/weconnect-offer-legacy-pdf-4ihhxauq",
+  "documentation": "_manual/angebotsfreigabe-bestandsuebergang.md",
+  "limits": [
+    "No historical open-round continuation in this package.",
+    "Synthetic PDF factory and captured mail transport used in transition integration tests; visual/full PDF parity remains open.",
+    "Do not register production offers or activate the tenant pilot until remaining compatibility evidence is complete.",
+    "No existing public-link adoption or changed-baseline recapture implemented."
+  ],
+  "superseded_by": "_manual/angebotsfreigabe-offene-runden-upload.json"
+}

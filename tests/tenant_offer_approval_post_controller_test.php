@@ -24,6 +24,7 @@ namespace App\Tenancy {
             return $GLOBALS['outcome'];
         }
         public function notificationStatus():string{return $GLOBALS['notification'];}
+        public function archiveStatus():string{return $GLOBALS['archive_status']??'archived';}
     }
 }
 namespace App\Http\Controller {
@@ -55,6 +56,13 @@ namespace {
             if(count($calls)!==1 || $calls[0]['actor']!==11 || $calls[0]['tenant']!==7 || $calls[0]['id']!==42 || $calls[0]['action']!==$action || $calls[0]['input']!==$_POST || $GLOBALS['permission']!=='offers.edit')throw new \RuntimeException('Workflow or existing outer protection changed');
         }
     }
+    $GLOBALS['outcome']='approved';$GLOBALS['notification']='sent';$GLOBALS['archive_status']='failed';
+    $_POST=App\Tenancy\PermissionFormContext::sign(array_replace($context,['action'=>'approval.approve']),'synthetic-secret');
+    try{$controller->approve();throw new \LogicException('Missing historical redirect');}catch(App\Http\Controller\CapturedRedirect $redirect){
+        parse_str((string)parse_url($redirect->url,PHP_URL_QUERY),$query);
+        if(!isset($query['approval_approved'],$query['pdf_archive_error'])||isset($query['pdf_archived']))throw new \RuntimeException('Committed historical approval/archive error not preserved');
+    }
+    unset($GLOBALS['archive_status']);
     foreach(['tenant'=>8,'subject'=>43,'action'=>'approval.reject','workspace'=>'other','type'=>'other'] as $field=>$value){
         $_POST=App\Tenancy\PermissionFormContext::sign(array_replace($context,[$field=>$value]),'synthetic-secret');
         $GLOBALS['workflow_calls']=[];http_response_code(200);$controller->request();

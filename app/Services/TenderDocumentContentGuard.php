@@ -18,6 +18,7 @@ final class TenderDocumentContentGuard
         // Include retained previous versions, but exclude explicitly removed documents.
         $sql='SELECT d.storage_path FROM tender_documents d WHERE d.tender_id=? AND d.document_group=?';
         if($tenantWorkflow)$sql.=' AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals r WHERE r.document_id=d.id)';
+        if($tenantWorkflow)$sql.=' AND '.\App\Tenancy\TenantTenderDocuments::excludeSupplementsSql('d');
         if($tenantWorkflow&&$opposite==='final')$sql.=' AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_versions v WHERE v.previous_document_id=d.id)';
         if($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql')$sql.=' FOR UPDATE';
         $s=$pdo->prepare($sql);$s->execute([$tender,$opposite]);
@@ -32,7 +33,7 @@ final class TenderDocumentContentGuard
     public static function inspectExisting(PDO $pdo,string $projectRoot,int $tender): array
     {
         if(!$pdo->inTransaction())throw new \LogicException('Content inspection requires a transaction.');
-        $s=$pdo->prepare("SELECT d.id,d.original_name,d.document_group,d.storage_path FROM tender_documents d WHERE d.tender_id=? AND d.document_group IN ('original','final') AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals r WHERE r.document_id=d.id) AND (d.document_group='original' OR NOT EXISTS(SELECT 1 FROM tenant_tender_document_versions v WHERE v.previous_document_id=d.id)) ORDER BY d.id".($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' LOCK IN SHARE MODE':''));
+        $s=$pdo->prepare("SELECT d.id,d.original_name,d.document_group,d.storage_path FROM tender_documents d WHERE d.tender_id=? AND d.document_group IN ('original','final') AND NOT EXISTS(SELECT 1 FROM tenant_tender_document_removals r WHERE r.document_id=d.id) AND (d.document_group='original' OR NOT EXISTS(SELECT 1 FROM tenant_tender_document_versions v WHERE v.previous_document_id=d.id)) AND ".\App\Tenancy\TenantTenderDocuments::excludeSupplementsSql('d')." ORDER BY d.id".($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' LOCK IN SHARE MODE':''));
         $s->execute([$tender]);$rows=$s->fetchAll(PDO::FETCH_ASSOC);
         $originals=array_filter($rows,static fn(array $row):bool=>$row['document_group']==='original');
         $finals=array_filter($rows,static fn(array $row):bool=>$row['document_group']==='final');

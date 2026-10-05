@@ -19,7 +19,7 @@ final class TenantTenderPublicLinkController extends AbstractController
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ungültige Ausschreibung.');
             $pdo=Database::pdo();$root=dirname(__DIR__,3);$service=new TenantTenderPublicLink($pdo,$root);$approval=new TenantTenderApproval($pdo,$root);
             $row=(new TenantTenderDocuments($pdo,$root))->authorize($actor,$tenant,$id);$round=$approval->current($actor,$tenant,$id);
-            $originalsAvailable=\App\Tenancy\TenantTenderRequests::hasOriginalDocuments((new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id));
+            $originalsAvailable=(new \App\Tenancy\TenantTenderRequests($pdo))->originalsAvailable($actor,(new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id));
             $canAct=!Auth::isViewAsActive()&&!Auth::isImpersonating()&&Auth::can('tenders.edit');$canWrite=false;if($canAct)try{(new TenantTenderWorkspace($pdo))->requireWrite($actor,$tenant);$canWrite=true;}catch(\DomainException){}
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));$secret=$_SESSION['tenant_permission_form_key'];
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){

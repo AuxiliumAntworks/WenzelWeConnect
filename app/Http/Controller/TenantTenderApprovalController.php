@@ -17,7 +17,7 @@ final class TenantTenderApprovalController extends AbstractController
             $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ungültige Ausschreibung.');
             $pdo=Database::pdo();$root=dirname(__DIR__,3);$service=new TenantTenderApproval($pdo,$root);$submissionService=new TenantTenderSubmission($pdo,$root);$resultService=new TenantTenderResult($pdo,$root);$correctionService=new TenantTenderCorrection($pdo,$root);$archiveService=new TenantTenderArchive($pdo,$root);
             $row=(new TenantTenderDocuments($pdo,$root))->authorize($actor,$tenant,$id);
-            $originalsAvailable=\App\Tenancy\TenantTenderRequests::hasOriginalDocuments((new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id));
+            $originalsAvailable=(new \App\Tenancy\TenantTenderRequests($pdo))->originalsAvailable($actor,(new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id));
             $canWrite=false;$canAct=!Auth::isViewAsActive()&&!Auth::isImpersonating();
             if($canAct&&Auth::can('tenders.edit')){try{(new TenantTenderWorkspace($pdo))->requireWrite($actor,$tenant);$canWrite=true;}catch(\DomainException){}}
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
@@ -108,7 +108,8 @@ final class TenantTenderApprovalController extends AbstractController
             $canEdit=$canWrite&&!TenantTenderWorkspace::workflowLocked((string)$row['status_code']);
             $approvalRequired=(new \App\Services\ApprovalRequirementService($pdo))->required($actor,'tenders',$tenant);
             $workflowDocuments=(new TenantTenderDocuments($pdo,$root))->listing($actor,$tenant,$id);
-            $hasReviewDocuments=(bool)array_filter($workflowDocuments,static fn(array $document):bool=>in_array($document['document_group'],['working','final'],true));
+            $resultText=(new \App\Tenancy\TenantTenderResultText($pdo,$root))->current($actor,$tenant,$id);
+            $hasReviewDocuments=!empty($resultText['body'])||(bool)array_filter($workflowDocuments,static fn(array $document):bool=>in_array($document['document_group'],['working','final'],true));
             if(isset($forms['request'])&&$hasReviewDocuments&&(!$round||in_array($round['status'],['withdrawn','rejected','stopped'],true)))$forms['confirm_no_approval']=$sign('confirm_no_approval');
             if(!$originalsAvailable){$forms=array_intersect_key($forms,array_flip(['reopen','withdraw_result','withdraw_submission']));$canEdit=false;}
             $readiness=$embedded&&$guideStep===6&&$canEdit?(new \App\Tenancy\TenantTenderApprovalReadiness($pdo,$root))->inspect($actor,$tenant,$id):null;
@@ -126,7 +127,7 @@ final class TenantTenderApprovalController extends AbstractController
             }
             if($embedded&&$guideStep===7&&\App\Tenancy\TenantTenderPortalLink::ready($pdo))$selectedPortal=(new \App\Tenancy\TenantTenderPortalLink($pdo))->selectedPortal($actor,$tenant,$id);
             $customer=(new TenantTenderWorkspace($pdo))->customer($actor,$tenant,(int)$row['customer_id']);
-            return $this->render('tenancy/tender-approval',compact('portalData','submissionContent','selectedPortal','originalsAvailable','participationEvidence','readiness','embedded','guideStep','portalUrl','roundReasonOptions','hasReviewDocuments','approvalRequired','workflowDocuments','submissionRound','workflow','canWrite','canEdit','customer','tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
+            return $this->render('tenancy/tender-approval',compact('resultText','portalData','submissionContent','selectedPortal','originalsAvailable','participationEvidence','readiness','embedded','guideStep','portalUrl','roundReasonOptions','hasReviewDocuments','approvalRequired','workflowDocuments','submissionRound','workflow','canWrite','canEdit','customer','tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
 }

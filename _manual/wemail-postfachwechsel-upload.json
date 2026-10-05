@@ -1,0 +1,34 @@
+{
+  "created": "2026-10-05",
+  "status": "locally_verified_ready_for_user_upload",
+  "upload_by": "user",
+  "migration": null,
+  "server_comparison": "Browser reference and live Sales read verified; FTPS file comparison blocked by data-channel timeout. Back up and compare the two existing PHP files before upload.",
+  "upload_order": [
+    {
+      "path": "app/Services/WeMailMailboxNavigation.php",
+      "sha256": "e27542ed1d9bb631eab1de103ed40d345148b648c21482901c1e857c4c04d14d"
+    },
+    {
+      "path": "app/Views/mail/mailbox-switcher.php",
+      "sha256": "b3f2a9d226602f5897e71d8a952509c88b51b11fea8d441838f4d01438fc90eb"
+    },
+    {
+      "path": "public/assets/admin/wemail-mailbox-switcher.css",
+      "sha256": "3e6881f65dabe9b49db279e2efadcda7f65bc5575fcfc0c7b53117ffd24f9408"
+    },
+    {
+      "path": "public/assets/admin/wemail-mailbox-switcher.js",
+      "sha256": "4c9f1909385f5eadf673003894b887035a1fdea0618d0cf763aa09e609896946"
+    },
+    {
+      "path": "app/Services/WeMailInboxService.php",
+      "sha256": "72532859b379aebdc8642eabea18963ba2cb3f6a6167d03a7f6e66cb90934261"
+    },
+    {
+      "path": "app/Views/mail/inbox.php",
+      "sha256": "281c8b65757c2f76ad0682cf4645df59ad0e990ac9bc9bf62118af0ab3910bff"
+    }
+  ],
+  "post_upload": "Normal reload /mail; inspect content-versioned assets and personal/shared switching on desktop/mobile. Productive acceptance remains open."
+}

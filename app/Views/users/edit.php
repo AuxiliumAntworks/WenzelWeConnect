@@ -93,6 +93,7 @@ use App\Auth\Auth;
         echo '<div class="w-small w-muted">Keine Rollen verfügbar.</div>';
     }
     echo '</div>';
+    require __DIR__.'/tender-original-policy.php';
     $approvalPolicyRecord=$u;$approvalPolicyType='user';require __DIR__.'/approval-requirements.php';
     echo '</div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/system/users">Abbrechen</a></div></form>';
 

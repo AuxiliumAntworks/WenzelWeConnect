@@ -27,6 +27,7 @@ declare(strict_types=1);
         echo '<button class="wemail-folder-backdrop" type="button" data-wemail-folders-close aria-label="Postfach schließen" hidden></button>';
         echo '<div class="wemail-workspace">';
         echo '<aside class="wemail-folders" id="wemailFolders" data-wemail-folders><div class="wemail-pane-head"><span class="wemail-pane-icon"><span uk-icon="mail"></span></span><div><strong>Postfach</strong><span>'.\e($mailboxAddress).'</span></div><button class="wemail-icon-button wemail-folders-close" type="button" data-wemail-folders-close aria-label="Postfach ausblenden"><span uk-icon="chevron-left"></span></button></div>';
+        require __DIR__.'/mailbox-switcher.php';
         echo '<nav class="wemail-folder-list" aria-label="Mailordner">';
         foreach ($folders as $folder) {
             $fid = (string)($folder['id'] ?? '');
@@ -106,7 +107,9 @@ declare(strict_types=1);
             $composeUrl = '/mail/compose?'.http_build_query($leadActionQuery);
             $offerAction = \App\Auth\Auth::can('offers.edit') && !\App\Tenancy\OfferReadMode::enabled()
                 ? '<a class="wc-button wc-button--primary" href="'.\e('/mail/offer?'.http_build_query($leadActionQuery)).'"><span uk-icon="file-edit"></span> Angebot aus Mail</a>' : '';
-            echo '<div class="wemail-reader__toolbar"><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply').'"><span uk-icon="reply"></span> Antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply_all').'"><span uk-icon="users"></span> Allen antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=forward').'"><span uk-icon="forward"></span> Weiterleiten</a><span class="wemail-toolbar-spacer"></span>'.$offerAction.$leadMenu.'</div>';
+            $originalMailAction = !empty($resultMailAvailable) ? '<a class="wc-button wc-button--secondary" href="'.\e('/mail/tender-result?'.http_build_query($leadActionQuery + ['group'=>'original'])).'"><span uk-icon="link"></span> Als Originaldokument</a>' : '';
+            $resultMailAction = !empty($resultMailAvailable) ? '<a class="wc-button wc-button--secondary" href="'.\e('/mail/tender-result?'.http_build_query($leadActionQuery)).'"><span uk-icon="link"></span> Als Ergebnisdokument</a>' : '';
+            echo '<div class="wemail-reader__toolbar"><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply').'"><span uk-icon="reply"></span> Antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply_all').'"><span uk-icon="users"></span> Allen antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=forward').'"><span uk-icon="forward"></span> Weiterleiten</a><span class="wemail-toolbar-spacer"></span>'.$offerAction.$originalMailAction.$resultMailAction.$leadMenu.'</div>';
             $body = is_array($selectedMessage['body'] ?? null) ? $selectedMessage['body'] : [];
             $bodyContent = (string)($body['content'] ?? '');
             $bodyIsHtml = strtolower((string)($body['contentType'] ?? '')) === 'html';

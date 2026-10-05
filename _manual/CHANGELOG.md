@@ -1,3 +1,79 @@
+## 05.10.2026 – WeMail ergänzend ohne Original- und Statussperre zuordnen
+
+- Nutzerentscheidung „Ja, ergänzend zuordnen“: Original-/Ergebnis-Mailzuordnung auch ohne Originalunterlagen und bei Freigabe, Abgabe, Ergebnis, Abschluss oder Nichtteilnahme. Ausschreibungs-/Dokumentrechte, Postfachzugriff, Kontoaktivität, Live-Sysadmin, Mandantenbindung, CSRF, signierter Kontext, konkurrierende Änderungen und Dublettenprüfung bleiben wirksam.
+- Mails zu geschützten Ständen erhalten dauerhaft eine Ergänzungskennzeichnung im atomaren Importbeleg sowie Dateinamen/Notiz. Sie sind in der jeweiligen Dokumentgruppe sichtbar und herunterladbar, aber von Freigabeinhalt, Versanddateiauswahl, geschützten Paketen und deren Inhaltsprüfung ausgeschlossen. Bestehende Freigaben, Abgaben, Archive, Kundenlinks und Dateien bleiben unverändert. In offenen Ständen importierte Ergebnismails bleiben normale Ergebnisunterlagen; die Originalpflicht anderer Arbeitsschritte wird nicht aufgehoben.
+- Nach Ergebnis-Mailzuordnung öffnet sich die Dokumentübersicht der Ausschreibung, damit der gespeicherte Eintrag auch ohne Originalunterlagen sichtbar ist; Originalmail führt weiterhin zu Schritt 2. Vorhandene Komponenten, Filter und Gestaltung bleiben erhalten; nur der erklärende Hinweis der Zuordnungsseite ergänzt.
+- Vollständige isolierte MariaDB-Regressionssuite bestanden: alle geschützten Status, beide Dokumentgruppen, fehlende Originale, weiter entscheidbare offene Freigabe, unveränderte Paketdateien/Kundenlinks, Auswahlverbot ergänzender Dateien im Versandpaket, gewöhnliche Uploads weiterhin gesperrt, Rollenentzug und atomarer Rollback. Quell-/Controllerprüfungen, Syntax und Klassenimporte bestanden. Desktop und 390 px mit langen Inhalten visuell geprüft, kein horizontaler Überlauf. Design-Audit: unveränderte Fehlklassifizierung des Nummernbeispiels `#135` als Hexfarbe; 467 unveränderte Grafikwarnungen.
+- Neun PHP-Laufzeitdateien gemäß `ausschreibungs-mail-ergaenzung-upload.json` für Nutzerupload im Projektordner bereitgestellt. Keine Migration, keine Assets/Jobs/Umgebungsvariablen. Server-Ausgangsdateien lesend abgeglichen. Kein Upload oder produktiver Schreibtest durch den Agenten; produktive Darstellung/Zuordnung nach Upload noch offen.
+
+## 05.10.2026 – Postfachwechsel direkt in WeMail
+
+- Beauftragte kompakte Auswahl in der linken Ordnerleiste ergänzt: persönliche und freigegebene, aktuell lesbare Postfächer aus den eigenen Microsoft-Verbindungen. Gemeinsamer `uk-select`-Stil und globale Tokens; bisherige Oberfläche und Berechtigungswege erhalten.
+- Wechsel übermittelt Konto/Postfach gemeinsam und öffnet den jeweiligen Posteingang ohne alte Nachrichten-/Ordnerkennung; Versandabsender und Standard bleiben unverändert. CSS/JS mit Inhalts-Hash, direkte Links ohne JavaScript.
+- Neue Navigationstests und vorhandene Mailbox-, Verbindungs-, View- und Mailquellregressionen bestanden. Desktop/Mobil vor/nachher, lange Namen, zweites Konto, Neuladen, Tastatur und Fehlerzustand geprüft. Design-Audit erfolgreich; Grafikprüfung unverändert 467 Bestandswarnungen. Mobile WeConnect-Kopfüberlappung bleibt separat offen.
+- Sechs Laufzeitdateien im Projektordner gemäß `wemail-postfachwechsel-upload.json` bereitgestellt, keine Migration. Nutzer führt Upload durch; neue Auswahl noch nicht produktiv abgenommen. Bestehender Sales-Zugriff unter Werner Moritz live bestätigt. Details/Abschlusskriterium in `03-microsoft-365.md`.
+
+
+## 05.10.2026 – WeMail-Ausschreibungsauswahl vereinfacht
+
+- Kombinierbare Unternehmens-Livesuche, exakte interne Ausschreibungsnummer (`135`/`#135`), Titel/Suchbegriff und Filter zurücksetzen. Vor Zählung/Seiteneinteilung gefiltert; Mail, Mandant und Original-/Ergebnisgruppe bleiben erhalten. Gemeinsame `company-picker`-/`wc-form-grid`-Muster, Assetversionen per Inhalts-Hash.
+- Parallele Original-/Ergebnis-Erweiterung erhalten. Vollständige isolierte Datenbankregression, kombinierte Filter-/Rechte-/Controllerfälle und Syntax bestanden; Desktop/Mobil visuell geprüft. Design-Audit bestanden, 467 bestehende Grafiksignale.
+- Fünf Filterdateien in den Projektordner übernommen; vollständiges gemeinsames Uploadpaket neun Dateien laut `ausschreibungs-mail-filter-upload.json`. Keine Migration, kein Agenten-Upload, produktive Abnahme nach Nutzerupload offen. Details und Rückweg: `ausschreibungsworkflow.md`.
+## 05.10.2026 – Mailzuordnung aus jedem Ordner, auch als Originaldokument
+
+- Nutzerkorrektur umgesetzt: **Als Ergebnisdokument** steht für Mails in jedem WeMail-Ordner bereit. Neue gleichartige Aktion **Als Originaldokument**, Ablage in Schritt 2 statt Schritt 5. Ordner und Gesendet-Status sind keine Zugangsbedingung mehr; Entwürfe werden ausdrücklich gekennzeichnet und als aktueller EML-Stand gespeichert.
+- Dokumentgruppe im signierten Formular, in Speicherung und Dublettenerkennung gebunden. Das erste Original ist auch bei aktiver Originalpflicht zuordenbar. Bestehende Ergebnisbelege und offene Formulare ohne Gruppenfeld bleiben kompatibel. Unveränderte Rechte, Postfachprüfung, Freigabe-/Abgabesperren und Inhaltsvergleich Original/Ergebnis.
+- Vollständige isolierte Ausschreibungsregression, Original- und Ergebnis-EML, erste Originalmail, Rollback, Sysadmin ohne Mitgliedschaft, Rollenentzug, Gruppenmanipulation sowie Quelltests für Posteingang, Gesendet, Archiv, Gelöscht, Junk, Postausgang, eigene Ordner und Entwürfe bestanden. Originalviews auf Desktop/Mobil einschließlich Suche, langer Inhalte, Draft-Kennzeichnung und Feldpositionen geprüft. Keine CSS-/JS-Änderung; globale Komponenten bleiben erhalten.
+- Sieben geänderte PHP-Dateien im Projektordner für den Nutzerupload bereitgestellt; keine Migration. Aktualisierte Liste `ausschreibungs-mail-ergebnis-upload.json` ersetzt den vorherigen Mailumfang. Noch kein Upload oder produktive Abnahme dieser Erweiterung. Unveränderte bekannte mobile WeMail-Kopfüberlappung bleibt separat offen.
+
+## 05.10.2026 – Offene historische Angebotsfreigaben ohne Neuanforderung fortführen
+
+## 2026-10-05 – Editor.js: kopierte Steuerzeichen bereinigen
+
+- Auf Nutzerauftrag für alle bestehenden Felder des gemeinsamen Editor.js: rohe Umbrüche in kopiertem Fließtext normalisieren und unsichtbare Steuer-/Trennzeichen entfernen. Absätze, Listen, erlaubte Formatierung, explizite HTML-Umbrüche sowie manuelles Enter/Umschalt+Enter bleiben erhalten; ZWJ/ZWNJ und Variablen bleiben intakt. Keine nachträgliche Änderung gespeicherter Angebote oder versendeter PDFs.
+- Bestehende Editor-/Variablenkomponente unverändert gestaltet. 13 Browserregressionen jeweils Desktop/390 px, lokale Formularübermittlung/Wiederladen, Tastaturumbrüche und JavaScript-Syntax geprüft; PHP-HTML-Regressionsprüfung und Design-Audit bestanden. Grafikcheck: 467 Bestandssignale.
+- Isoliert entwickelt, öffentlichen Serverstand vor Übernahme bytegleich abgeglichen und ausschließlich geprüftes Paket in den Projektordner übernommen. Nutzerupload: nur `public/assets/admin/editorjs-init.js`; keine Migration. Bestehende Asset-Versionierung per Änderungszeitpunkt erhalten. Noch nicht hochgeladen oder produktiv abgenommen. Anleitung/Prüfgrenzen: [Editor-Einfügen](editor-einfuegen.md), Manifest: `editor-einfuegen-upload.json`.
+
+
+- Ausdrücklich erfasste offene Runden mit vorhandenen Teilentscheidungen und all/any-Regel fortsetzbar. Aktuelle Entscheidungen/Akteure atomar protokolliert und mit dem Übergang verknüpft; neue Freigaberunden, Fremdmandanten, Rollenentzug und widersprüchliche/beschädigte Stände eröffnen keinen Ersatzweg.
+- Teilentscheidungen/Ablehnungen ohne PDF; vollständige Zustimmung vor separater Archivierung wie im Echtbetrieb. Archivfehler widerruft die Entscheidung nicht und nutzt den bestehenden Fehlerhinweis. Neue Runden behalten ihre Dokumentintegrität; Sysadmin-Regel und alte Entscheidungen/Archive bleiben erhalten.
+- Vollständige synthetische Angebots-Workflowregression samt neuen historischen Fällen, Vorschau/Registrierung und CLI-/Controller-/Redirectprüfungen bestanden; 17 PHP-Dateien syntaxgeprüft. Keine neue Oberfläche/Layoutänderung, keine visuelle PDF-Parität aus Test-Bytes abgeleitet.
+- Zwölf Laufzeitdateien einschließlich des vorigen Übergangspakets im Projektordner bereitgestellt. Zehn Server-Ausgangsdateien lesend hashgleich bestätigt, fachliche Legacy-Referenz erneut gelesen. Uploadliste: `angebotsfreigabe-offene-runden-upload.json`; Anleitung: `angebotsfreigabe-bestandsuebergang.md`. Kein Agenten-Upload, keine produktive Registrierung/Entscheidung/Mail oder Aktivierung. E-Mail-Prüferzuordnung und vollständige Endabnahme bleiben offen (OP-005).
+
+## 05.10.2026 – Gesendete WeMail als Ausschreibungs-Ergebnisdokument
+
+- Neue direkte Aktion **Als Ergebnisdokument** bei Nachrichten in Gesendete Elemente. Ausschreibung im aktuellen Arbeitsmandanten über Titel/Unternehmen suchen und direkt zuordnen; Rückkehr zu Schritt 5.
+- Vollständigen Graph-MIME-Export einschließlich Anhängen unverändert als EML-Finaldokument ablegen. Live-Prüfung von Postfach und Ausschreibungsrechten, signierter Quell-/Mandanten-/Versionsbezug, Dublettenerkennung und atomarer Aktivitätsnachweis. Keine Mailversendung oder automatische Statusänderung.
+- Vollständige synthetische Ausschreibungsregression, Quelle-/Controllertests, EML ohne/mit Anhang, ZIP, Doppelzuordnung, Rechteentzug, Sysadmin ohne Mandantenmitgliedschaft, geschützte Zustände und Rollback geprüft. Desktop 1280/1800 und Mobil 390, leere Suche, lange Texte, Fehlermeldung und Feldpositionen lokal geprüft. Gemeinsamer Seitenkopf, `wc-section`, `wc-form-grid` und Buttons; keine CSS-/JS-Änderung.
+- Bekannter unveränderter Bestand: mobiles WeMail-Kopfende überlappt; Vorher/Nachher bestätigt. `wemail_surface_test.php` scheitert bereits an der alten wörtlichen Menüannahme `['/mail', 'WeMail', 'mail']`. Grafikprüfung meldet unverändert 467 Bestandswarnungen. Kein Umbau dieser Bereiche.
+- Neun PHP-Laufzeitdateien im normalen Projektordner zum Nutzerupload bereitgestellt; **keine neue Migration**. Umfang/Hashes: `ausschreibungs-mail-ergebnis-upload.json`. Nicht hochgeladen, aktiviert oder produktiv abgenommen. Betriebsablauf, Grenzen und Rückweg in `ausschreibungsworkflow.md`.
+
+## 05.10.2026 – Klaus Kurzmann als Disponent auswählbar (produktiv)
+
+- Auf Nutzerauftrag Kontakt 14 über das bestehende Ansprechpartnerformular von Kontaktrolle „Bereichsleitung“ auf „Disposition“ gestellt. Vor Absenden war ausschließlich `role_id` unter den nicht versteckten Formularfeldern geändert. Kein Programmumbau, keine Benutzerrechteänderung und kein Dateiupload erforderlich.
+- Nach Speichern und erneutem Öffnen bestätigt: Disposition aktiv; Innen-/Außendienst und Abteilungen Intermodal sowie LTL/FTL INT. STMK erhalten. Die separat gepflegte Bereichsleitung für beide Abteilungen bleibt bestehen. Im frisch geladenen produktiven Angebotsformular erscheint Klaus jetzt unter Disponenten einschließlich Abteilungsauswahl.
+- Vorab synthetischer In-Memory-Test mit bestehenden Services: Disponentenauswahl, beide Abteilungen speichern/neu laden und Erhalt von Bereichsleitung, Innen- und Außendienst bestanden (`/private/tmp/weconnect-kurzmann-disposition-20261005/check.php`). Kein operatives Angebot gespeichert, kein Versand/PDF-Test ausgelöst. Keine Layout-/Assetänderung. Bedienhinweis in `01-systemueberblick.md`, Abschnitt „Ansprechpartner in Angeboten“ ergänzt.
+
+## 05.10.2026 – Ausschreibungsergebnis als Text statt Ergebnisdatei
+
+- Schritt 5 um Ergebnistext mit ausdrücklich bestätigtem Editor.js und Variablenauswahl ergänzt. Nicht leerer Text genügt als Ergebnis; vorhandene Datei-, Rechte-, Originalpflicht- und Freigabewege bleiben erhalten.
+- Versionierte, gegen parallele Änderungen geschützte Textstände mit aufgelösten Variablen und atomarem Aktivitätsnachweis. Freigabe/Abgabe binden den konkreten Inhalt; vollständige Pakete/Archive enthalten einen TXT-Export. Keine automatische Nachricht oder Änderung an Mailvorlagen.
+- Isolierte vollständige Ausschreibungsregression, Inhalt-/Controllertests, Rechteentzug/Sysadmin, Freigaben, Text-only-Testmail, Link/Archiv/Wiederaufnahme und Desktop/Mobil mit echtem Editor bestanden. Gemeinsame Komponenten; keine CSS-/JS-Änderung. Alle elf Bestandsdateien vor Bereitstellung lesend hashgleich zum Serverstand bestätigt.
+- 16 PHP-Dateien und additive Migration **377** zum Nutzerupload bereitgestellt. Erst Dateien vollständig übertragen, dann 377 ausführen. Nicht hochgeladen oder produktiv abgenommen. Umfang/Hashes: `ausschreibungs-ergebnistext-upload.json`; Ablauf/Rückweg: `ausschreibungsworkflow.md`.
+
+## 05.10.2026 – Historische Angebotsfreigaben: PDF-/Versandübergang zum Nutzerupload
+
+- Ausdrücklicher Einzelübergang mit Nur-Lese-Vorschau, aktuellem Sysadmin-Check, Vorschau-Hash und atomarem Audit. Bestehende Entscheidung bleibt erhalten; heutiger Inhaltsstand wird nicht als historischer PDF-Prüfernachweis ausgegeben.
+- PDF-Öffnen, neuer PDF-Versand und neue Kundenlink-Pakete verwenden für unveränderte registrierte Altstände aktuelle PDFs; Archivdateien/Prüferdaten bleiben erhalten. Neue Freigaberunden, beschädigte Bindungen und Inhaltsänderungen umgehen keine Integritätsprüfung.
+- Isolierte Registrierungstests, vollständige synthetische Angebots-Workflowregression einschließlich Versand mit/ohne Altarchiv, Wiederholschutz, Dateiintegrität, Rollback und Rechteentzug sowie CLI-Argumenttests bestanden; neun PHP-Dateien syntaxgeprüft. Keine PDF-Layoutparität aus synthetischen Bytes behauptet.
+- Vier Laufzeitdateien bereitgestellt; vorhandene Serverfassungen zuvor lesend hashgleich zur Basis. Kein Agenten-Upload, keine produktive Registrierung/Mail oder Aktivierung. Offene historische Runden und Gesamtparität bleiben OP-005. Umfang und Rückweg: `angebotsfreigabe-bestandsuebergang-upload.json`, Anleitung: `angebotsfreigabe-bestandsuebergang.md`.
+
+## 05.10.2026 – Persönliche Originaldokumentpflicht zum Nutzerupload bereitgestellt
+
+- Vorbereitetes Paket auf aktuellen Stand übertragen; zwölf PHP-Dateien und Migration **376** im normalen Projektordner. Frühere Nummer 372 nicht verwenden. Auswahl unter Benutzer bearbeiten → Ausschreibungen; Standard bleibt aktiviert.
+- Speichern/Neuladen, alte Formulare, konkurrierende Änderungen, Live-Berechtigungen, Migration und vollständige Ausschreibungsregression isoliert bestanden. Desktop/Mobil mit gemeinsamen Formular-Komponenten geprüft; bestehende Freigabefelder erhalten.
+- Uploadliste: `ausschreibungs-originalpflicht-upload.json`; Reihenfolge, SQL, Nachweise und Rückweg in `ausschreibungsworkflow.md`. FTPS-Serverabgleich wegen Timeout offen, Plesk-Sitzung angefragt. Kein tatsächlicher Upload, keine produktive Migration/Benutzeränderung; Zielsystemprüfung offen (OP-007).
+
 ## 2026-10-03 – Kompakter Prüfhinweis per Variable und Dokumentenmail ohne Anhänge
 
 - `{mail.pruefhinweis}` für vollständigen kompakten Prüfbereich in Mailtext/Fußzeile; beide Klammerformen, HTML/Text und gemeinsamer Mailbutton. Auf ausdrückliche Entscheidung kein automatischer Prüfbereich mehr, auch ohne Variable. `{mail.pruefziffer}` bleibt erhalten.

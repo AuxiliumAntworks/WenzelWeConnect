@@ -1,0 +1,34 @@
+{
+  "status": "prepared_for_user_upload",
+  "deployed": false,
+  "production_verified": false,
+  "runtime_files": [
+    {
+      "path": "public/assets/admin/editorjs-init.js",
+      "sha256": "6dda069412af3012087754d9cee04d7194bb3f52eb27dba75eaeb7ec77a6a44b",
+      "previous_sha256": "5051ae465bb8bab615da6227f20a4f2dca89395e8aa62cdf67179e7fd93e637a"
+    }
+  ],
+  "migrations": [],
+  "local_support_files": [
+    "tests/editorjs_paste_browser_test.js",
+    "tests/support/editorjs-paste.html",
+    "_manual/editor-einfuegen.md",
+    "_manual/editor-einfuegen-upload.json",
+    "_manual/CHANGELOG.md"
+  ],
+  "checks": {
+    "desktop_browser": 13,
+    "mobile_390px_browser": 13,
+    "keyboard_breaks": true,
+    "form_serialization_reload": true,
+    "php_html_regression": true,
+    "design_audit": true,
+    "graphics_existing_signals": 467
+  },
+  "pending": [
+    "Nutzerupload",
+    "Versionierte Asset-URL nach normalem Neuladen produktiv kontrollieren",
+    "Einfügeverhalten im Zielsystem abnehmen"
+  ]
+}

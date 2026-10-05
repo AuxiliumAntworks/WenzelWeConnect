@@ -1,0 +1,107 @@
+{
+  "date": "2026-10-05",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "Explicit historical pending-round continuation plus existing historical approved PDF/delivery transition",
+  "migration_required": false,
+  "activation_allowed": false,
+  "production_registration_performed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferLegacyApprovalTransition.php",
+      "sha256": "e7f2ec3dd6567697166416523d2ddb7e53d2d4771c7226ea8a248ea293ff059e"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferLegacyApprovalArchive.php",
+      "sha256": "3adbbe1261f7d35421f15d16477d41bf88cfe6592f0588fe6cc7cd3b6010f613"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApproval.php",
+      "sha256": "bf71b595be97a91db050a13d646f2346745ee3df9f1f5a2833ff3e0c56168228"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDesign.php",
+      "sha256": "dad8a76de662efd6aeef51f911ffc43b15afe456c22ac0303dc500a492bca42a"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMaps.php",
+      "sha256": "7f79d1aa519321af8350cd50cbc7f553e69accf1570797d3ce7527f84e35a5d6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "1175b7b279914ca24ac5b1637514e59c07c0f3454c61d3a99f181127c1babb68"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfOutput.php",
+      "sha256": "bd993fe4da64aefaed29cc2a1b19a9914ee9d7c3786c54ccfebb16b6b7ddc768"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerPackage.php",
+      "sha256": "b4de5d5c0be51937701c01dc3abc3062d7a283a2664905b95ee6caa022a84213"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApprovalWorkflow.php",
+      "sha256": "d756fa0219ff9a4dbf4b3a9829477c407923d622b46b2bc73f9d5f909fce9576"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApprovalResult.php",
+      "sha256": "6f2473848604e8abd1926469c3e15b84e68245be2497ffa8839682b9eeb011bb"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferOperationController.php",
+      "sha256": "301368aede902987da2816aa96468a3b096496e6a98c1a46364c045781c6c86b"
+    },
+    {
+      "path": "tools/register-historical-offer-approval.php",
+      "sha256": "52253976079b71d6f659ce418aa1cfe9d09a72098e454bf3790a09100cf67c79"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/support/tenant_offer_legacy_pending_cases.php",
+      "sha256": "8d61206310d3e03102de1736dd7261b39c5158f456d419e6087dcc3dbd191b66"
+    },
+    {
+      "path": "tests/support/tenant_offer_delivery_cases.php",
+      "sha256": "d7cf2abbbe98bea24fff39222d3fe69b3d98b94c9923a20e5de1ee185cc5a8b4"
+    },
+    {
+      "path": "tests/tenant_offer_legacy_transition_mariadb_test.php",
+      "sha256": "ff9dc5ceb706a9d1d6c6888d6c59e6480dd2922e58b27f4a65f07f63c165006a"
+    },
+    {
+      "path": "tests/tenant_offer_approval_result_test.php",
+      "sha256": "2412b3f98ee3ebb325650a8a36b705dedf4c23b56049e619a030596c04b79297"
+    },
+    {
+      "path": "tests/tenant_offer_approval_post_controller_test.php",
+      "sha256": "5ee95428080191c2187d7f672f82f7b534c430b7dff046c5c90ad7d74f0ee0b9"
+    }
+  ],
+  "regression_driver": "tests/tenant_offer_workflow_mariadb_test.php",
+  "prerequisite": "Complete prior approval page package and existing tenant schema; keep pilot disabled",
+  "supersedes": "_manual/angebotsfreigabe-bestandsuebergang-upload.json",
+  "documentation": "_manual/angebotsfreigabe-bestandsuebergang.md",
+  "evidence_directory": "/private/tmp/weconnect-offer-pending-3wxgu38d",
+  "production_comparison": {
+    "app/Tenancy/TenantOfferApproval.php": "f7541ad4aee934a9365176daaa4369ea5cd4bfcbe10012ccd9e43eaa178e1602",
+    "app/Tenancy/TenantOfferApprovalWorkflow.php": "990adceea6824467b75fd19f8d5094cad77aeb7a629d885ceab5979ba396fb65",
+    "app/Tenancy/TenantOfferApprovalResult.php": "7b88342dc27ef4bae71a59b4df3e051fe959ba68f4e77e9d74d067b5c2d30b61",
+    "app/Tenancy/TenantOfferPdfPreparation.php": "ff23ac0c4200f3e1f3529f9dd0415dca61c8a74eca3065f39cd05d7cb4cdf918",
+    "app/Tenancy/TenantOfferPdfDesign.php": "cac3d115a448640adcd0178022e7c7930ffc42224367e0625c2fd2cb029ae73c",
+    "app/Tenancy/TenantOfferPdfMaps.php": "24a89a31a114042e2b80455ad3be9f9790c5763647026a434f88fb55d655bf68",
+    "app/Http/Controller/TenantOfferOperationController.php": "85c2b83ba73daf125cba4e49fee045cba69796b1a590c7367fab1900b8ea5527",
+    "app/Tenancy/TenantOfferLegacyApprovalTransition.php": "9b31be3f751f15b4bad1bd604e2279a17029cb824eb7dd7af8a8a53c422b14bc",
+    "app/Tenancy/TenantOfferCustomerPackage.php": "b4de5d5c0be51937701c01dc3abc3062d7a283a2664905b95ee6caa022a84213",
+    "app/Tenancy/TenantOfferPdfOutput.php": "bd993fe4da64aefaed29cc2a1b19a9914ee9d7c3786c54ccfebb16b6b7ddc768"
+  },
+  "production_reference": {
+    "app/Services/OfferApprovalActionService.php": "e00b05b2b8c7a3958bc38193570363cc7a371a65db353883b7cad5a6b857192b"
+  },
+  "limits": [
+    "No upload, production registration or activation performed.",
+    "PDF factories and mail transport in the added integration cases are synthetic.",
+    "Historical email-only reviewer mapping, full PDF/UI/delivery parity, changed captured states and productive acceptance remain open.",
+    "Preserve audit chain, completed decisions and immutable archives on any rollback."
+  ],
+  "previous_package_observed_on_server": true
+}

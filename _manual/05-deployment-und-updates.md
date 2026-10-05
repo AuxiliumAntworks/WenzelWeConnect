@@ -1221,3 +1221,13 @@ Zwei geprüfte Laufzeitdateien stehen für den Nutzerupload in ihren normalen Pr
 JSON-Vertrag: `report_version=2`, `requires_compatible_transition` ersetzt `requires_new_approval_round`; drei Klassen sind wie oben umbenannt. `binding.current_content_verified` ist nur bei tatsächlich geprüftem aktuellem Dokument-/Inhaltsbezug wahr. Vorhandene Verbraucher des JSON-Berichts auf Version 2 umstellen; im Projekt wurden nur das zugehörige CLI und sein Integrationstest als Codeverbraucher gefunden. Alte private Berichte bleiben unverändert als historische Nachweise erhalten.
 
 Die Nur-Lese- und Datei-Integritätsprüfungen bleiben erhalten. Isolierter MariaDB-Test bestätigt Filter, intakte/fehlende/beschädigte Archive, aktuelle/veraltete Bindung, erhaltene Freigaberegeln sowie vollständige Gleichheit aller betroffenen Tabellen und Archivdateien vor/nach der Diagnose. PHP-Syntax bestanden. Der operative Mandantenweg wird mit diesem Paket noch nicht für historische Freigaben freigeschaltet.
+
+
+### Historische Angebotsfreigaben: PDF-/Versandübergang, 05.10.2026
+
+Vier Laufzeitdateien lokal geprüft zum Nutzerupload: `angebotsfreigabe-bestandsuebergang-upload.json`. Keine Migration oder automatische Übernahme/Aktivierung. `tools/register-historical-offer-approval.php` liest standardmäßig nur und registriert ausschließlich mit ausdrücklichem `--apply`, aktivem Sysadmin, exaktem Vorschau-Hash und Auftragsschlüssel einen heutigen Einzelstand. Historische Entscheidungen/PDFs bleiben unverändert. **Jetzt keine pauschale Registrierung oder Pilotaktivierung:** offene Runden und vollständige PDF-/Versandparität sind noch offen. Betriebsanleitung, Sicherungs-/Rückweggrenzen und Tests in `angebotsfreigabe-bestandsuebergang.md`.
+
+
+### Offene historische Angebotsrunden, Erweiterung 05.10.2026
+
+`angebotsfreigabe-offene-runden-upload.json` fasst jetzt zwölf Laufzeitdateien zusammen und ersetzt die Vier-Dateien-Liste `angebotsfreigabe-bestandsuebergang-upload.json`. Vorheriges Paket nicht getrennt mit alten Prüfsummen hochladen. Lokale Tests belegen die Fortsetzung vorhandener all/any-Runden und Teilentscheidungen ohne neue Anforderung. Entscheidung und nachgelagerte Archivierung bleiben fachlich getrennt; Archivfehler nutzt den bisherigen Hinweis und lässt die bestätigte Entscheidung erhalten. Anleitung/Rückweg: `angebotsfreigabe-bestandsuebergang.md`. Keine Migration, keine produktive Registrierung oder Aktivierung vorgenommen; Gesamtparität und E-Mail-Prüferzuordnung noch offen.

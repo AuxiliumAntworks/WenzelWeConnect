@@ -42,6 +42,8 @@ final class TenantTenderApproval
     public function version(int $actor,int $tenant,int $tender): string
     {
         $row=(new TenantTenderWorkspace($this->pdo))->find($actor,$tenant,$tender);
+        $text=(new TenantTenderResultText($this->pdo,$this->root))->revision($actor,$tenant,$tender);
+        if($text!==null)$row['result_text']=$text;
         return hash('sha256',json_encode([$row,$this->current($actor,$tenant,$tender)],JSON_THROW_ON_ERROR));
     }
     private function snapshot(int $actor,int $tenant,int $tender): array
@@ -49,11 +51,13 @@ final class TenantTenderApproval
         $documents=new TenantTenderDocuments($this->pdo,$this->root);$row=$documents->authorize($actor,$tenant,$tender);
         unset($row['status_code'],$row['updated_at']);
         $manifest=[];
-        foreach($documents->listing($actor,$tenant,$tender) as $document)if($document['document_group']==='final'&&empty($document['successor_id'])){
+        foreach($documents->listing($actor,$tenant,$tender,false) as $document)if($document['document_group']==='final'&&empty($document['successor_id'])){
             if(count($manifest)>=100)throw new DomainException('Zu viele finale Dokumente.');
             $manifest[]=$documents->attachmentSnapshot($actor,$tenant,$tender,(int)$document['id'])+['name'=>$document['original_name'],'version'=>(int)$document['version_no']];
         }
-        if(!$manifest)throw new DomainException('Finale Dokumente fehlen.');
+        $resultText=(new TenantTenderResultText($this->pdo,$this->root))->current($actor,$tenant,$tender);
+        if(!$manifest&&empty($resultText['body']))throw new DomainException('Finale Dokumente oder Ergebnistext fehlen.');
+        if(!empty($resultText['body']))$row['result_text']=['id'=>$resultText['id'],'hash'=>$resultText['content_hash']];
         $s=$this->pdo->prepare('SELECT id,reference_text,description,assigned_user_id,status_code,accepted_message_id,accepted_by,accepted_at,updated_at FROM tender_price_requests WHERE tender_id=? ORDER BY id');$s->execute([$tender]);$requests=$s->fetchAll(PDO::FETCH_ASSOC);
         $s=$this->pdo->prepare('SELECT COALESCE(MAX(id),0) FROM tenant_tender_request_changes WHERE tenant_id=? AND tender_id=?');$s->execute([$tenant,$tender]);
         $revision=$s->fetchColumn();
@@ -117,7 +121,9 @@ final class TenantTenderApproval
             if(!$round||(int)$round['id']!==$roundId||!in_array($round['status'],$reviewed?['approved']:['approved','prepared'],true)||(new TenantTenderReopen($this->pdo,$this->root))->record($tenant,$tender,$roundId)||(new TenantTenderParticipation($this->pdo))->record($tenant,$tender,$roundId)||!in_array($parent['status_code'],['approval','submitted','won','lost'],true))throw new DomainException('Dieser Dokumentstand ist nicht als aktuelles Ergebnispaket verfügbar.');
             $snapshot=$this->snapshot($actor,$tenant,$tender);
             if(!$this->matchesSnapshot($round['snapshot_hash'],$snapshot)||$round['document_manifest']!==json_encode($snapshot['manifest'],JSON_THROW_ON_ERROR))throw new PermissionConflict('Der freigegebene Stand wurde verändert. Kein Paketdownload möglich.');
-            $file=$selectedIds===[]?['bytes'=>'']:$documents->groupDownload($actor,$tenant,$tender,'final',true,$selectedIds);
+            $resultText=(new TenantTenderResultText($this->pdo,$this->root))->current($actor,$tenant,$tender);
+            $file=$selectedIds===[]||(!$snapshot['manifest']&&$selectedIds===null)?['bytes'=>'']:$documents->groupDownload($actor,$tenant,$tender,'final',true,$selectedIds);
+            if($selectedIds===null&&!empty($resultText['body']))$file['bytes']=\App\Services\TenderResultTextContent::package($file['bytes'],$resultText['resolved_body']);
             $file['name']='ausschreibung-'.$tender.($round['status']==='approved'?'-freigabe-':'-ergebnis-').$roundId.'.zip';
             if($ownsTransaction)$this->pdo->commit();return $file;
         }catch(\Throwable $error){if($ownsTransaction&&$this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}

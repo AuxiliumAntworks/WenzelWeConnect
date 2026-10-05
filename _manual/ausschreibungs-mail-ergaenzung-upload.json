@@ -1,0 +1,77 @@
+{
+  "task": "Ergänzende Original-/Ergebnis-Mailzuordnung ohne Original- und Statussperre",
+  "date": "2026-10-05",
+  "status": "lokal geprüft; im Projektordner bereitgestellt; kein Upload/keine produktive Abnahme",
+  "migration": null,
+  "upload_order": [
+    "app/Tenancy/TenantTenderDocuments.php",
+    "app/Tenancy/TenantTenderApproval.php",
+    "app/Tenancy/TenantTenderApprovalReadiness.php",
+    "app/Tenancy/TenantTenderDelivery.php",
+    "app/Http/Controller/TenantTenderDeliveryController.php",
+    "app/Services/TenderDocumentContentGuard.php",
+    "app/Http/Controller/WeMailTenderResultController.php",
+    "app/Views/mail/tender-result.php",
+    "app/Tenancy/TenantTenderResultMail.php"
+  ],
+  "runtime": [
+    {
+      "path": "app/Tenancy/TenantTenderDocuments.php",
+      "sha256": "fdb4733c66aa6dd7f32a52b007a2b13155fd466afd0981264c3b858a6f9dcf34",
+      "baseline_sha256": "98ab463776f63459784f6ab519cac8a571f31c26d117886ea05d270cfca50638"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderResultMail.php",
+      "sha256": "3ae9ba32329d1f2af5cbb932d884d40ddf68ac7009887b655f0300068dba9e8f",
+      "baseline_sha256": "33575e80476685a7d70117360e3469b30b4afdb58e3786fa2d2c9a04a2ab718f"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderApproval.php",
+      "sha256": "7e402dd93e3f6e8bfea95ef98a5acd5af3a87a7dc181b5623d0108b02ef7a688",
+      "baseline_sha256": "ddad52416f0b9b9c9070e49bd084050cb398604fe17630ef47887441481766ad"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderApprovalReadiness.php",
+      "sha256": "3aeb09b428b79e807a823be4f4b75398f05f06ae637907a15446dc555c0be420",
+      "baseline_sha256": "6a5e58aed7cc61a1a385c3f7da04a3ad1179c49fe997a1342838ae6359411a48"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderDelivery.php",
+      "sha256": "2a99346de3af113e5ae3fc5c7676daf5787d7d0ff3dfc0d76995b65a2e922da2",
+      "baseline_sha256": "bd44f7a3b2c7f072764cc9e0c7b6b26b85c7d031afc79abab75f77b976361040"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDeliveryController.php",
+      "sha256": "01ee2b7f9f589ba8ebfeb933c2652dbbe013f4bf4e17f7e379441b67b8269ac5",
+      "baseline_sha256": "ef375d20b1622e93960b91c282fb594d27f7eba60e07e9faca7ef24bd6068840"
+    },
+    {
+      "path": "app/Services/TenderDocumentContentGuard.php",
+      "sha256": "a07a699c3f03d4ea7a197c174c41eb885b684b41079cdcf6e95da5bab036fd5d",
+      "baseline_sha256": "3b64b98937cbcccb2e152f428f0a654a76e3afe5368198f2ce18c421d5ec3b9c"
+    },
+    {
+      "path": "app/Http/Controller/WeMailTenderResultController.php",
+      "sha256": "3c92dae55ae8538229527296e6b84848603b50c76da25b73168f11ebed2baa60",
+      "baseline_sha256": "395169835d56d2c3311149d08dc7a38a37675e716dd27a20ed58ae5154989ff1"
+    },
+    {
+      "path": "app/Views/mail/tender-result.php",
+      "sha256": "a666cb6e12e5018b179b3a16058033b395f75cfd5a8bf3d1137fe5cf896b9b87",
+      "baseline_sha256": "93b7955217be4e47a2fed144502598412ac2c596d8efbec7c8867c16a4f7325c"
+    }
+  ],
+  "tests": [
+    "tests/support/tenant_tender_result_mail_cases.php",
+    "tests/wemail_tender_result_controller_test.php",
+    "tests/support/wemail_tender_result_page.php",
+    "tests/support/tenant_tender_document_cases.php",
+    "tests/support/tenant_tender_batch_upload_cases.php"
+  ],
+  "documentation": [
+    "_manual/CHANGELOG.md",
+    "_manual/ausschreibungsworkflow.md",
+    "_docs/projektauftrag-mandantenfaehigkeit.md"
+  ],
+  "rollback": "Nur Importklasse zurücksetzen; nach ersten Ergänzungen die neuen Leser-/Paketfilter unbedingt beibehalten. Keine Datenbank zurückspielen."
+}

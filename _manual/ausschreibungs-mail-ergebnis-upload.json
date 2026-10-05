@@ -1,0 +1,73 @@
+{
+  "task": "WeMail Original-/Ergebnisdokumente mit Unternehmens-, interner Nummern- und Textfilterung",
+  "date": "2026-10-05",
+  "status": "lokal geprüft; im Projektordner für Nutzerupload bereitgestellt; noch nicht hochgeladen/produktiv abgenommen",
+  "migration": null,
+  "runtime": [
+    {
+      "path": "app/Services/WeMailTenderSource.php",
+      "sha256": "c6b5dde0cf460fc0acf75b3a790782a33fd4c4a36827f86d85379e6aa69cc0da",
+      "baseline_sha256": "7d99e81d20978c25a734983f5c3a52a3aa39a014920370f2b1d61309bc311c73"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderResultMail.php",
+      "sha256": "33575e80476685a7d70117360e3469b30b4afdb58e3786fa2d2c9a04a2ab718f",
+      "baseline_sha256": "0aff9adbe617e8df30b7069a6806ce796f8b32a401e019d73c8d9e3cb2073d0e"
+    },
+    {
+      "path": "app/Http/Controller/WeMailTenderResultController.php",
+      "sha256": "395169835d56d2c3311149d08dc7a38a37675e716dd27a20ed58ae5154989ff1",
+      "baseline_sha256": "3c2b3798bd724fb47c44e7ecf99f660f1abb0845ecc891549a66c3038269bc8d"
+    },
+    {
+      "path": "app/Views/mail/tender-result.php",
+      "sha256": "93b7955217be4e47a2fed144502598412ac2c596d8efbec7c8867c16a4f7325c",
+      "baseline_sha256": "1332db2dbfda5be48c46fff831578490ef51a5b95efd2f787dbf51116ea51b95"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderDocuments.php",
+      "sha256": "98ab463776f63459784f6ab519cac8a571f31c26d117886ea05d270cfca50638",
+      "baseline_sha256": "883ec64a7434f3cf2f68ca3c7c3a874c81e706d6cfc8c45d28f7182ffe88b3f8"
+    },
+    {
+      "path": "app/Services/WeMailInboxService.php",
+      "sha256": "f1aa0ed4d4968fdfbeeea42dbf11c32edf67a1b8693445a6528b66c76bcc56a0",
+      "baseline_sha256": "bd2d8ebed054a12deb92795eaab649c4773b36811a40e065ae40c293b2fc87bd"
+    },
+    {
+      "path": "app/Views/mail/inbox.php",
+      "sha256": "4a692c86cf2bd55ad2a6be9329087599a47f0c70b1572258b40a9931ac206e5f",
+      "baseline_sha256": "683b9525daf25170db90f41e60aa213f0cc832147a2bbe9d9c72826892865b46"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderWorkspace.php",
+      "baseline_sha256": "865f754f3b04d01fd061173e8083712dc9a035487069ececc350f7b218c846ca",
+      "sha256": "a3ddade503f1788c48028fd18349f6d8f2c0c630cdc6059244debc520570dd7b"
+    },
+    {
+      "path": "public/assets/admin/wemail-tender-result.js",
+      "baseline_sha256": null,
+      "sha256": "9f557e3c1d62b9445a14879e27302946d46b1fa22b392a2b63a7eef103a631d5"
+    }
+  ],
+  "tests": [
+    "tests/wemail_tender_source_test.php",
+    "tests/wemail_tender_result_controller_test.php",
+    "tests/support/tenant_tender_result_mail_cases.php",
+    "tests/support/wemail_tender_result_page.php"
+  ],
+  "documentation": [
+    "_manual/CHANGELOG.md",
+    "_manual/ausschreibungsworkflow.md",
+    "_docs/projektauftrag-mandantenfaehigkeit.md"
+  ],
+  "verification": {
+    "integration": "vollständige isolierte Ausschreibungsregression bestanden",
+    "source": "alle Ordner einschließlich Entwürfen; kein Ordnerfilter; Quellrechte und MIME-Integrität erhalten",
+    "ui": "Originalviews 1800/1280 und 390 px; beide Aktionen, Gruppenwahl nach Suche, lange Inhalte, Entwürfe, fluchtende Felder",
+    "known_existing": "mobiler WeMail-Kopf; zuvor dokumentierte alte Menütest-Annahme; 467 unveränderte Grafikwarnungen",
+    "filters": "Kombination vor Paginierung, exakte interne ID, ungültige Werte, Mandant/Benutzer/Sysadmin und Entzug; zusammengeführte Regression bestanden",
+    "filter_ui": "Gemeinsamer Picker/Formulargrid; Desktop/390 px, lange/leere/befüllte Werte, Tastatur, Entfernen, Wechsel, Zurücksetzen; Inhalts-Hash"
+  },
+  "note": "Gemeinsame Dateien enthalten die parallel bereitgestellte Original-/Ergebnis-Erweiterung. Vollständiges Paket neun Dateien; keine Migration; produktive Abnahme nach Nutzerupload offen."
+}

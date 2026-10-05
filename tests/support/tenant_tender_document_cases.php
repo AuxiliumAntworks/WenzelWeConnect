@@ -1,4 +1,5 @@
 <?php
+$pdo->exec('CREATE TABLE tender_activity_log(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,tender_id BIGINT UNSIGNED,actor_user_id INT UNSIGNED,event_type VARCHAR(60),message TEXT,metadata_json LONGTEXT,created_at DATETIME)');
 $pdo->exec('CREATE TABLE tender_documents(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,tender_id BIGINT UNSIGNED NOT NULL,document_group VARCHAR(30),original_name VARCHAR(255),storage_path VARCHAR(500),mime_type VARCHAR(120),size_bytes BIGINT UNSIGNED,version_no INT,note TEXT,uploaded_by INT,created_at DATETIME)');
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-documents.sql')) as $sql)$pdo->exec($sql);
 foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/tenant-tender-document-removals.sql')) as $sql)$pdo->exec($sql);
@@ -15,6 +16,19 @@ try{
  $tid=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$data);$version=App\Tenancy\TenantTenderWorkspace::version($service->find(1,$w,$tid));$key=bin2hex(random_bytes(16));
  $blocked(fn()=>$docs->store(1,$w,$tid,$version,$key,'test.txt','original','Synthetic document'),'Document permission not enforced');
  $pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,1,'tenders.documents',3)");
+ $pdo->exec(file_get_contents(dirname(__DIR__,2).'/_database/migrations/376_user_tender_original_documents_policy.sql'));
+ $originals=new App\Tenancy\TenantTenderRequests($pdo,$root);
+ $blocked(fn()=>$originals->requireOriginalDocuments(1,$w,$tid),'Required originals missing but guard accepted');
+ $pdo->exec('UPDATE users SET tender_original_documents_required=0 WHERE id=1');
+ $originals->requireOriginalDocuments(1,$w,$tid);
+ $blocked(fn()=>$originals->requireOriginalDocuments(1,$w,$gid),'Exemption bypassed foreign tenant');
+ $pdo->exec("UPDATE tenant_role_permissions SET access_level=0 WHERE tenant_id=$w AND scope_code='tenders.documents'");
+ $blocked(fn()=>$originals->requireOriginalDocuments(1,$w,$tid),'Exemption bypassed document rights');
+ $pdo->exec("UPDATE tenant_role_permissions SET access_level=3 WHERE tenant_id=$w AND scope_code='tenders.documents'");
+ $pdo->exec('UPDATE users SET tender_original_documents_required=1 WHERE id=1');
+ $pdo->beginTransaction();
+ $blocked(fn()=>$originals->requireOriginalDocuments(1,$w,$tid),'Reactivation was not enforced inside transaction');
+ $pdo->rollBack();
  $doc=$docs->store(1,$w,$tid,$version,$key,'test.txt','original','Synthetic document');
  repairAssert($docs->store(1,$w,$tid,$version,$key,'test.txt','original','Synthetic document')===$doc,'Upload replay duplicated file');
  repairAssert(count($docs->listing(1,$w,$tid))===1&&$docs->download(1,$w,$tid,$doc)['bytes']==='Synthetic document','Listing/download failed');
@@ -94,6 +108,8 @@ try{
  require __DIR__.'/tenant_tender_existing_content_cases.php';
  require __DIR__.'/tenant_tender_participation_cases.php';
  require __DIR__.'/tenant_tender_status_cases.php';
+ require __DIR__.'/tenant_tender_result_text_cases.php';
+ require __DIR__.'/tenant_tender_result_mail_cases.php';
  echo "Tender documents: rights, tenant/parent binding, binary download, replay, traversal/symlink/integrity rejection, rollback cleanup and protected stages passed.\n";
 }finally{
  $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $entry){if($entry->isDir()&&!$entry->isLink())rmdir($entry->getPathname());else unlink($entry->getPathname());}rmdir($root);

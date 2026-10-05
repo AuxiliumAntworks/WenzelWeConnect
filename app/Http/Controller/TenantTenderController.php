@@ -81,7 +81,7 @@ final class TenantTenderController extends AbstractController
                 }
                 $reminderFields=$canEditNotes?static fn(array $rule=[]):string=>TenantTenderReminderController::fields($actor,$tenant,$revision,$id,$rule):null;
                 $guideStep=\App\Views\TenderGuide::selectedStep($_GET);
-                $guide=\App\Views\TenderGuide::build($detail,$workflow);
+                $guide=\App\Views\TenderGuide::build($detail,$workflow,\App\Services\UserTenderOriginalPolicy::requiredFor(Database::pdo(),$actor));
                 $participation=new \App\Tenancy\TenantTenderParticipation(Database::pdo());
                 $participationHistory=$participation->history($actor,$tenant,$id);
                 $overviewStatusForm='';

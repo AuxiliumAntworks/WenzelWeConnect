@@ -53,7 +53,10 @@ final class TenantOfferApproval
             $query->execute([$tenant, $offerId]);
             $after = ['offer'=>$query->fetch(PDO::FETCH_ASSOC), 'approvals'=>$this->rows($offerId), 'outcome'=>$outcome];
             if ($action !== 'request') { $after['decision_authority'] = $this->sysadminDecision ? 'global_sysadmin' : 'assigned_approver'; }
-            if($this->effect!==null)($this->effect)($before,$after,$action,$outcome);
+            if($this->effect!==null){
+                $transition=($this->effect)($before,$after,$action,$outcome);
+                if(is_array($transition))$after['legacy_transition']=$transition;
+            }
             $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit (tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES (?,?,?,?,?,?,?)')
                 ->execute([$tenant, $offerId, $actor, 'approval.'.$action, $request, json_encode($before, JSON_THROW_ON_ERROR), json_encode($after, JSON_THROW_ON_ERROR)]);
             $this->pdo->commit();

@@ -70,6 +70,16 @@ $pdo->exec("UPDATE users SET status='active' WHERE id=99; DELETE FROM user_roles
 $blocked(fn()=>$requests->activate(99,$w,$gateTender,$adminRequest,$adminDraft['expected'],bin2hex(random_bytes(16))),'Revoked sysadmin activated request');
 $requests->cancel(1,$w,$gateTender,$adminRequest,$requests->editable(1,$w,$gateTender,$adminRequest)['expected'],bin2hex(random_bytes(16)));
 echo "Price-request prerequisite: no originals, wrong group, removed originals, stale draft activation/edit, unchanged records and cancellation passed.\n";
+$exemptTender=$service->save(1,$w,0,1,'',bin2hex(random_bytes(16)),$data);
+$exemptVersion=App\Tenancy\TenantTenderWorkspace::version($service->find(1,$w,$exemptTender));
+$pdo->exec('UPDATE users SET tender_original_documents_required=0 WHERE id=1');
+$exemptRequest=$requests->create(1,$w,$exemptTender,$exemptVersion,bin2hex(random_bytes(16)),1,'Without originals','','2026-12-01T12:30',[]);
+$exemptDraft=$requests->editable(1,$w,$exemptTender,$exemptRequest);
+repairAssert($exemptRequest>0,'Exempt draft saved');
+$pdo->exec('UPDATE users SET tender_original_documents_required=1 WHERE id=1');
+$blocked(fn()=>$requests->activate(1,$w,$exemptTender,$exemptRequest,$exemptDraft['expected'],bin2hex(random_bytes(16))),'Policy reactivation accepted stale forward action');
+$requests->cancel(1,$w,$exemptTender,$exemptRequest,$exemptDraft['expected'],bin2hex(random_bytes(16)));
+echo "Per-user originals: exempt create/save, live reactivation and safe cancellation passed.\n";
 require __DIR__.'/tenant_tender_reply_cases.php';
 echo "Tender draft changes: edit/cancel, replay, stale forms, mail/response protection and atomic audit rollback passed.\n";
 echo "Tender price-request drafts: scoped recipients/documents, replay, conflict, deadline, reference protection and audit rollback passed.\n";

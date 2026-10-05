@@ -71,7 +71,7 @@ final class TenantOfferOperationController extends AbstractController
                 $notification='none';$followUp='none';
                 if($operation==='pdf.send'){$deliveryService=new TenantOfferDelivery($pdo,dirname(__DIR__,3));$outcome=$deliveryService->send($actor,$tenant,$id,$f['expected'],$f['request'],$_POST);$followUp=$deliveryService->followUpStatus();}
                 else{$workflow=new TenantOfferApprovalWorkflow($pdo,dirname(__DIR__,3));$outcome=$workflow->execute($actor,$tenant,$id,substr($operation,9),$f['expected'],$f['request'],$_POST);$notification=$workflow->notificationStatus();}
-                if($operation!=='pdf.send')$this->redirect(\App\Tenancy\TenantOfferApprovalResult::redirect($id,$tenant,$outcome,$notification),303);
+                if($operation!=='pdf.send')$this->redirect(\App\Tenancy\TenantOfferApprovalResult::redirect($id,$tenant,$outcome,$notification,$workflow->archiveStatus()),303);
                 $query=['id'=>$id,'tenant'=>$tenant,'result'=>$outcome];if($operation==='pdf.send')$query['follow_up']=$followUp;else $query['notification']=$notification;
                 $this->redirect('/system/offers/'.($operation==='pdf.send'?'send-mail':'approval').'?'.http_build_query($query),303);
             }

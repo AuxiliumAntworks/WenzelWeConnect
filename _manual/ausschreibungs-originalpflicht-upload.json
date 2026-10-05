@@ -1,0 +1,146 @@
+{
+  "status": "prepared_in_project_for_user_upload_not_uploaded",
+  "migration": "_database/migrations/376_user_tender_original_documents_policy.sql",
+  "upload_order": [
+    "app/Services/UserTenderOriginalPolicy.php",
+    "app/Views/users/tender-original-policy.php",
+    "app/Tenancy/TenantTenderRequests.php",
+    "app/Views/TenderGuide.php",
+    "app/Services/UserAccountEditorService.php",
+    "app/Views/users/edit.php",
+    "app/Http/Controller/TenantTenderApprovalController.php",
+    "app/Http/Controller/TenantTenderController.php",
+    "app/Http/Controller/TenantTenderDeliveryController.php",
+    "app/Http/Controller/TenantTenderDocumentController.php",
+    "app/Http/Controller/TenantTenderPublicLinkController.php",
+    "app/Http/Controller/TenantTenderRequestController.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/UserTenderOriginalPolicy.php",
+      "sha256": "e503ccfeeff56104a77d47d29ae21879de528b61dadab383ce3ff9ae27b99149"
+    },
+    {
+      "path": "app/Views/users/tender-original-policy.php",
+      "sha256": "48f45e8077a98c5b00b82a3838e95d3f84e5568bbd189c73f97c8335a9699e91"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderRequests.php",
+      "sha256": "f5a16de644c854e8133d4d412f144fcb67211d8b09396d5d6b54d93b601f10a3"
+    },
+    {
+      "path": "app/Views/TenderGuide.php",
+      "sha256": "c0c0ad0c93a59307400206be9e6476aa4f179ac93a7b89518786f4e1e748a89a"
+    },
+    {
+      "path": "app/Services/UserAccountEditorService.php",
+      "sha256": "5ac64f37362f9cd54ec2eb07f7c7d0a74e6bac2f8af012d5cdf213fcd3beb695"
+    },
+    {
+      "path": "app/Views/users/edit.php",
+      "sha256": "3c7b6e05b27441bae1d530d4e7f6d137360b8f644a25a4cf7a95b55847d62f78"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderApprovalController.php",
+      "sha256": "f326d066dbac3a9aa032b11d6bc8d292cdc8d8f87f53d534bd873a360cac946d"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderController.php",
+      "sha256": "917ce2cf1b8541abd8e7701b432426515d7141dbf4cdb52c7537549bb7f02b06"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDeliveryController.php",
+      "sha256": "404f51296703a5d368d30ffeb928729e501d0badc8c16848debc9c86c9e45f42"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDocumentController.php",
+      "sha256": "af259173028e14006a1925f3239a585fefc998d2a0e9aad134e7ceff0b4fac53"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderPublicLinkController.php",
+      "sha256": "969d7d02e2efe95c4542e8a88793f12544ca72a4fb0e3a554a863e96db1c53ba"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderRequestController.php",
+      "sha256": "23528d4bc0252514d1e42e12a0621f8ed6fd3903ac4570e2a5099028d7be73d4"
+    },
+    {
+      "path": "_database/migrations/376_user_tender_original_documents_policy.sql",
+      "sha256": "f76748d36f0ed219a1ddd1d8a980cadd33800715a2bf0d2b9d6ae34c2a7b3c61"
+    }
+  ],
+  "server_comparison": {
+    "status": "pending",
+    "reason": "FTPS data-channel timeout; Plesk login requested in this task session. Existing production user form read-only confirmed without setting.",
+    "baseline": [
+      {
+        "path": "app/Http/Controller/TenantTenderApprovalController.php",
+        "sha256": "5063434cd05849136bde1ed95d39095dbd52ae7d45d3dc6bcd7d1331807f7bd1"
+      },
+      {
+        "path": "app/Http/Controller/TenantTenderController.php",
+        "sha256": "a66ae38cd6ef0b16fd15d532a374ac3086bcb2cc3a3f5093a647e06ce9d27266"
+      },
+      {
+        "path": "app/Http/Controller/TenantTenderDeliveryController.php",
+        "sha256": "ba899fa22bb65ef2084f83532313bd4cc4dc5b388e1c4ff6cc03a283879eea52"
+      },
+      {
+        "path": "app/Http/Controller/TenantTenderDocumentController.php",
+        "sha256": "d5cb590dedde88b3d6d1c320c24db47f9569629bc1ff027165fd376248885022"
+      },
+      {
+        "path": "app/Http/Controller/TenantTenderPublicLinkController.php",
+        "sha256": "ff3a39923b45010e93e6dfa5586b0d7d9969c60d9771e71fc658f20cab84d7f9"
+      },
+      {
+        "path": "app/Http/Controller/TenantTenderRequestController.php",
+        "sha256": "b48365148c8976470466534d784e22432bf072318efdb75bc8948e64731c314e"
+      },
+      {
+        "path": "app/Services/UserAccountEditorService.php",
+        "sha256": "fad3df1dac7eeb0d251807a16c491e969cb2b3e9dddc210a5836ed05a5fd86c5"
+      },
+      {
+        "path": "app/Services/UserTenderOriginalPolicy.php",
+        "sha256": null
+      },
+      {
+        "path": "app/Tenancy/TenantTenderRequests.php",
+        "sha256": "d3363324858a232cb76bdb81476361407986e9b0838f7efd17854995876906ea"
+      },
+      {
+        "path": "app/Views/TenderGuide.php",
+        "sha256": "948866328325fc8f7801255c7f04a42e5b7bc5e703fc0ad7dd4a2ccbbc26d47d"
+      },
+      {
+        "path": "app/Views/users/edit.php",
+        "sha256": "6f4f67565693cb47cfb398f376888d510ad7304510a75b66c1306c249d84cdbb"
+      },
+      {
+        "path": "app/Views/users/tender-original-policy.php",
+        "sha256": null
+      }
+    ]
+  },
+  "validation": [
+    "user administration save/reload, old forms, concurrent changes and access regression",
+    "dedicated synthetic MariaDB migration/defaults/idempotence/sysadmin/revocation tests",
+    "complete synthetic MariaDB tender suite (CLI output_buffering=16777216)",
+    "navigation, direct controller, upload, detail/approval view, onboarding and access tests",
+    "PHP syntax, design-system audit and graphics check",
+    "desktop 1440px and mobile 390px synthetic form inspection"
+  ],
+  "production_acceptance": "Pending actual user upload, migration and target-system inspection; no user exception changed",
+  "tests": [
+    "tests/support/tenant_tender_document_cases.php",
+    "tests/support/tenant_tender_request_cases.php",
+    "tests/support/user_onboarding_page.php",
+    "tests/tender_document_upload_response_test.php",
+    "tests/tender_original_policy_test.php",
+    "tests/user_administration_services_test.php",
+    "tests/user_tender_original_policy_mariadb_test.php",
+    "tests/tender_optional_metadata_controller_test.php",
+    "tests/tenant_customer_tenders_mariadb_test.php"
+  ]
+}

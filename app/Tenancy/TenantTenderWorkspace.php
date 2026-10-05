@@ -32,14 +32,15 @@ final class TenantTenderWorkspace
         if(count($contacts)>1)$row['customer_contact_ids']=$contacts;return $row;
     }
     public static function version(array $row): string {return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));}
-    public function page(int $actor,int $tenant,string $query='',int $page=1,int $customer=0): array
+    public function page(int $actor,int $tenant,string $query='',int $page=1,int $customer=0,int $tender=0): array
     {
         if(!$this->allowed($actor,$tenant))throw new DomainException('Kein Leserecht für Ausschreibungen.');
-        if(mb_strlen($query)>120||$page<1||$page>100000||$customer<0)throw new InvalidArgumentException('Ungültige Suche.');
+        if(mb_strlen($query)>120||$page<1||$page>100000||$customer<0||$tender<0)throw new InvalidArgumentException('Ungültige Suche.');
         $scope=TenantScopeReadFilter::forUser($actor,$tenant,'tenders');
         $where="t.tenant_id=:tenant AND ".$scope['where']." AND CONCAT_WS(' ',t.title,c.name) LIKE :q ESCAPE '!'";
         $params=[':tenant'=>$tenant,':q'=>'%'.strtr(trim($query),['!'=>'!!','%'=>'!%','_'=>'!_']).'%']+$scope['params'];
         if($customer){$where.=' AND t.customer_id=:customer';$params[':customer']=$customer;}
+        if($tender){$where.=' AND t.id=:tender';$params[':tender']=$tender;}
         $s=$this->pdo->prepare('SELECT COUNT(*) FROM tenders t JOIN customers c ON c.id=t.customer_id WHERE '.$where);$s->execute($params);$count=(int)$s->fetchColumn();
         $s=$this->pdo->prepare('SELECT t.id,t.title,t.status_code,t.submission_deadline,c.name AS customer_name FROM tenders t JOIN customers c ON c.id=t.customer_id WHERE '.$where.' ORDER BY t.id DESC LIMIT 25 OFFSET '.(($page-1)*25));$s->execute($params);
         return ['count'=>$count,'rows'=>$s->fetchAll(PDO::FETCH_ASSOC)];

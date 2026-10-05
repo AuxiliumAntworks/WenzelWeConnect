@@ -5,6 +5,7 @@ $labels=['sending'=>'Übertragung läuft','sent'=>'Versendet','uncertain'=>'Ausg
 <?php if(isset($originalsAvailable)&&!$originalsAvailable): ?><?= Ui::alert(\App\Tenancy\TenantTenderRequests::ORIGINALS_REQUIRED,'warning') ?><?php endif; ?>
 
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title"><?= e(!empty($embedded)?'Einreichung per E-Mail':$row['title']) ?></h2><?php if(empty($embedded)): ?><?= Ui::button('Zur Freigabe','/system/tenders/approval-workflow?'.http_build_query(['tenant'=>$tenant,'id'=>$id]),'secondary') ?><?php endif; ?></header><div class="wc-section__body">
+<?php if(empty($embedded))require __DIR__.'/tender-result-text-summary.php'; ?>
 <p>Versendet werden die ausgewählten Ergebnisdokumente über die Maileinstellungen des aktiven Mandanten.</p>
 <?php if(isset($_GET['result'])): ?><?= Ui::alert(match((string)$_GET['result']){'sent'=>'Der Versand wurde bestätigt und als Abgabe dokumentiert.','failed'=>'Der Versandversuch wurde als nicht versendet geklärt.','uncertain','sending'=>'Der Ausgang des Versandversuchs ist ungeklärt. Vor einem neuen Versuch muss er geprüft werden.',default=>'Der Vorgang wurde verarbeitet.'},in_array((string)$_GET['result'],['sent','failed'],true)?'success':'warning') ?><?php endif; ?>
 <?php if(isset($forms['send'])): ?><section class="wc-section"><header class="wc-section__header"><h3 class="wc-section__title">Ergebnisdokumente einreichen</h3></header><div class="wc-section__body">

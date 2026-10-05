@@ -1,4 +1,5 @@
 <?php use App\Admin\Ui; page_back_action('/system/tenders/approval-workflow?'.http_build_query(['id'=>$id,'tenant'=>$tenant]),'Zum Ablauf'); page_start('Dokumente – '.$row['title'],'Ausschreibungen'); ?>
+<?= $resultTextPanel??'' ?>
 <section class="wc-section"><header class="wc-section__header"><h2 class="wc-section__title">Dokumente</h2><?= Ui::button('Zur Ausschreibung','/system/tenders/show?'.http_build_query(['id'=>$id,'tenant'=>$tenant]),'secondary') ?></header><div class="wc-section__body">
 <?php if(isset($_GET['saved'])): ?><p role="status">Dokument gespeichert.</p><?php endif; ?>
 <?php if(isset($_GET['removed'])): ?><p role="status">Dokument aus der aktiven Liste entfernt.</p><?php endif; ?>

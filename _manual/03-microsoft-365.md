@@ -154,6 +154,22 @@ Für Verschieben und Löschen in einer Shared Mailbox sind zusätzlich `Mail.Rea
 
 Für Antworten und Weiterleiten aus einer Shared Mailbox werden zusätzlich `Mail.ReadWrite.Shared`, `Mail.Send.Shared`, `Full Access` sowie `Send As` oder `Send on behalf` benötigt.
 
+### WeMail-Postfachwechsel (05.10.2026)
+
+Unter `/mail` erscheint bei mindestens zwei aktuell lesbaren Postfächern **Postfach wechseln** oben in der bestehenden linken Ordnerleiste. Die native Auswahl verwendet den gemeinsamen `uk-select`-Stil und globale Abstands-/Farb-Tokens. Persönliche Postfächer und Shared Mailboxes können auch aus mehreren eigenen Microsoft-Verbindungen stammen; Name, Adresse, Postfachtyp und gegebenenfalls Verbindungskonto sind in den Optionen angegeben. Auf Mobilgeräten zuerst die Postfachleiste öffnen. Die sichtbare Ergänzung wurde am 05.10.2026 ausdrücklich beauftragt; übrige Darstellung und Abläufe bleiben erhalten.
+
+Der Wechsel führt per GET zum Posteingang des gewählten Postfachs. Konto- und Postfachkennung werden gemeinsam übertragen; alte Ordner-, Nachrichten-, Such- und Seitenparameter werden nicht mitgenommen. Die bestehende letzte Auswahl wird nach erfolgreichem Laden weiterhin gespeichert. Standard-Eingang und Versandabsender werden nicht geändert. Ohne JavaScript stehen direkte Postfachlinks bereit. Bei keinem oder nur einem lesbaren Postfach entfällt die zusätzliche Auswahl.
+
+Die Einträge stammen ausschließlich aus der bestehenden benutzereigenen `M365SelectionService`-Auswahl und werden mit `M365MailboxService::canRead()` gefiltert. Deaktivierte, getrennte, reine Versandpostfächer und Verbindungen ohne passenden Lesescope erscheinen nicht. Bestehende Anmeldung, Sysadmin-/Ansichtsregeln, Eigentumsprüfung und Microsoft-Zugriffsprüfung bleiben unverändert; es werden keine Microsoft-Rechte erteilt.
+
+**Serververgleich:** Der produktive Ablauf wurde im Browser aufgenommen. Der zusätzliche FTPS-Dateiabgleich scheiterte am 05.10.2026 trotz erfolgreicher TLS-Anmeldung zweimal am Datenkanal-Timeout; ein vollständiger Serverdateivergleich und eine Serversicherung liegen daher nicht vor. Vor Upload die beiden bestehenden PHP-Dateien serverseitig sichern und auf zwischenzeitliche Änderungen abgleichen. Parallele lokale Änderungen wurden unverändert erhalten.
+
+**Bereitstellung:** Sechs Laufzeitdateien gemäß `wemail-postfachwechsel-upload.json` im normalen Projektordner. Zuerst die vier neuen Dateien (Service, Teilansicht, CSS, JavaScript), dann `WeMailInboxService.php`, zuletzt `mail/inbox.php` hochladen. Keine Migration, Einstellung oder neue externe Runtime-URL erforderlich. CSS und JavaScript werden per Inhalts-Hash versioniert. Rückweg: die beiden geänderten Bestandsdateien aus der vor dem Upload gezogenen Sicherung gemeinsam wiederherstellen; neue Dateien dürfen unreferenziert liegen bleiben. Keine Datenbank zurückspielen.
+
+**Prüfung:** Isolierte synthetische Tests für Leserechte, mehrere Konten, selektiertes Postfach, leere/einzelne Auswahl, Escaping, vollständige Zielparameter und Asset-Versionen bestanden. Bestehende Mailbox-/Verbindungs-, WeMail-View-, Angebotsquell- und Ausschreibungsquell-/Controllerregressionen bestanden. Browservergleich vor/nachher bei 1440 × 900 und 390 × 844, lange Namen, Hin-/Rückwechsel, zweites Konto, Neuladen, Tastatur und Graph-Fehlerzustand geprüft. Design-Audit erfolgreich; Grafikprüfung weiterhin 467 Bestandswarnungen. Unveränderte mobile Überlappung am WeConnect-Link bleibt außerhalb dieses Auftrags.
+
+**Status:** Lokal geprüft und für Nutzerupload bereitgestellt; neue Auswahl noch nicht hochgeladen oder produktiv abgenommen. Der bestehende reale Sales-Lesezugriff wurde am 05.10.2026 unter Werner Moritz über die vorhandene Postfachauswahl und anschließend in WeMail erfolgreich bestätigt. Nach Upload: normales Neuladen, Auswahl persönlich ↔ Sales, Ordner/Nachrichten und neue Asset-URLs auf Desktop/Mobil im Zielsystem prüfen. Keine produktiven Schreib-/Versandtests durchführen.
+
 ### Kontakt-/Adressbuch-Synchronisierung
 
 Für den bewussten Kontaktabgleich wird `Contacts.ReadWrite` ergänzt. Die Queue läuft über `customer-contact-address-book-sync` minütlich. Nicht pauschal allen Benutzern zusätzliche Scopes erteilen.

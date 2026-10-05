@@ -1,9 +1,104 @@
 (function () {
+  // Only clipboard input is normalized. Loading/saving existing documents and
+  // Enter/Shift+Enter keep their original meaning and stored representation.
+  function cleanClipboardCharacters(text) {
+    return text.replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u200b\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, '');
+  }
+
+  function cleanClipboardHtml(html) {
+    // An inert template decodes entities without executing clipboard markup.
+    // Normalize text nodes only; the editor's existing sanitizer still owns
+    // allowed tags/attributes. BR, paragraphs, lists and inline formats survive.
+    var template = document.createElement('template');
+    template.innerHTML = html;
+    var walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      walker.currentNode.nodeValue = cleanClipboardCharacters(walker.currentNode.nodeValue)
+        .replace(/[\t\n\r\v\f\u0085\u2028\u2029]+/g, ' ');
+    }
+    return template.innerHTML;
+  }
+
+  function cleanClipboardPlain(text) {
+    text = cleanClipboardCharacters(text).replace(/\r\n?/g, '\n')
+      .replace(/[\v\f\u0085\u2028]/g, '\n').replace(/\u2029/g, '\n\n')
+      .replace(/\t/g, ' ');
+    return text.split(/\n[ ]*\n+/).map(function (paragraph) {
+      // Line-based plain-text lists have visible markers. Keep their structure.
+      if (/^\s*(?:[-*•‣▪]|\d+[.)])\s+/m.test(paragraph)) return paragraph;
+      return paragraph.replace(/ *\n */g, ' ');
+    }).join('\n\n');
+  }
+
+  function cleanClipboardBlocks(blocks) {
+    function cleanItems(items) {
+      return items.map(function (item) {
+        if (typeof item === 'string') return cleanClipboardHtml(item);
+        if (!item || typeof item !== 'object') return item;
+        ['content', 'text'].forEach(function (key) {
+          if (typeof item[key] === 'string') item[key] = cleanClipboardHtml(item[key]);
+        });
+        if (Array.isArray(item.items)) item.items = cleanItems(item.items);
+        return item;
+      });
+    }
+    blocks.forEach(function (block) {
+      if (!block || !block.data) return;
+      var type = block.tool || block.type;
+      if (['paragraph', 'header'].includes(type) && typeof block.data.text === 'string') {
+        block.data.text = cleanClipboardHtml(block.data.text);
+      }
+      if (['list', 'checklist'].includes(type) && Array.isArray(block.data.items)) {
+        block.data.items = cleanItems(block.data.items);
+      }
+    });
+    return blocks;
+  }
+
+  function installClipboardCleaning(holder) {
+    var forwarded = new WeakSet();
+    holder.addEventListener('paste', function (event) {
+      if (forwarded.has(event) || event.defaultPrevented || !event.clipboardData) return;
+      var target = event.target;
+      if (!(target instanceof Element) || !target.isContentEditable) return;
+      // Keep native URL/input fields and file/image paste handlers unchanged.
+      if (target.closest('input, textarea') || event.clipboardData.files.length) return;
+      var cleaned = new DataTransfer();
+      var changed = false;
+      Array.from(event.clipboardData.types).forEach(function (type) {
+        var original = event.clipboardData.getData(type);
+        var value = original;
+        if (type === 'text/html') value = cleanClipboardHtml(original);
+        if (type === 'text/plain') value = cleanClipboardPlain(original);
+        if (type === 'application/x-editor-js') {
+          try {
+            var blocks = JSON.parse(original);
+            if (Array.isArray(blocks)) value = JSON.stringify(cleanClipboardBlocks(blocks));
+          } catch (error) { /* The editor retains its normal fallback for invalid data. */ }
+        }
+        cleaned.setData(type, value);
+        changed = changed || value !== original;
+      });
+      if (!changed) return;
+      var replacement = new ClipboardEvent('paste', { clipboardData: cleaned, bubbles: true, cancelable: true });
+      forwarded.add(replacement);
+      // Reuse Editor.js paste handling for caret placement, selected text,
+      // structured blocks and sanitization instead of inserting HTML ourselves.
+      target.dispatchEvent(replacement);
+      if (replacement.defaultPrevented) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+  }
+
   // Inline markup stays in the existing paragraph/header/list data format.
   class SmallText {
     static get isInline() { return true; }
     static get title() { return 'Kleine Schrift'; }
-    static get sanitize() { return { small: {} }; }
+    // Editor.js also uses inline-tool rules while pasting into paragraphs.
+    // Keep explicit BRs; only raw clipboard control characters are flattened.
+    static get sanitize() { return { small: {}, br: {} }; }
 
     constructor({ api }) { this.api = api; }
 
@@ -157,6 +252,7 @@
       holder.id = 'editorjs_' + Date.now() + '_' + index;
       textarea.style.display = 'none';
       textarea.parentNode.insertBefore(holder, textarea.nextSibling);
+      installClipboardCleaning(holder);
 
       var editor = new EditorJS({
         holder: holder.id,

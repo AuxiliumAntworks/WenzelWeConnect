@@ -7,7 +7,8 @@ use PDO;
 /** Capture once, render without live business reads, then recheck authority and content. */
 final class TenantOfferPdfOutput
 {
-    public function __construct(private readonly PDO $pdo,private readonly string $root) {}
+    /** Optional current-PDF factory has the same result contract as create(). */
+    public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?\Closure $renderCurrent=null) {}
 
     public function hasPreparedPackage(int $actor,int $tenant,int $offer,string $action): bool
     {
@@ -23,6 +24,21 @@ final class TenantOfferPdfOutput
         $this->pdo->beginTransaction();
         try{
             (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,$action,true);
+            $transition=new TenantOfferLegacyApprovalTransition($this->pdo);
+            $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offer);
+            if($transition->current($tenant,$offer,$snapshot)){
+                $transition->verifyPreparedBinding($actor,$tenant,$offer,$action,$snapshot,$this->root);
+                $this->pdo->commit();
+                $result=$this->renderCurrent?($this->renderCurrent)($actor,$tenant,$offer,$action):$this->create($actor,$tenant,$offer,$action);
+                // Rendering must not hold write locks; recheck the transition after rendering.
+                $this->pdo->beginTransaction();
+                (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,$action,true);
+                $current=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offer);
+                if(!$transition->matches($tenant,$offer,$current)||!hash_equals($result['content_hash'],hash('sha256',json_encode($current,JSON_THROW_ON_ERROR))))throw new PermissionConflict('Bestandsübergang während der PDF-Erstellung geändert.');
+                $transition->verifyPreparedBinding($actor,$tenant,$offer,$action,$current,$this->root);
+                $this->pdo->commit();
+                return $result;
+            }
             $s=$this->pdo->prepare('SELECT b.document_id,d.archive_event FROM tenant_offer_approval_documents b JOIN offer_documents d ON d.id=b.document_id AND d.offer_id=b.offer_id WHERE b.tenant_id=? AND b.offer_id=?');$s->execute([$tenant,$offer]);$binding=$s->fetch(PDO::FETCH_ASSOC);$id=(int)($binding['document_id']??0);
             if(!$id)throw new \DomainException('Kein Freigabedokument vorhanden.');
             $binary=(new TenantOfferArchive($this->pdo,$this->root))->forWorkflow($actor,$tenant,$offer,$id,$action);

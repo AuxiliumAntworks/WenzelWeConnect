@@ -8,7 +8,7 @@ namespace App\Tenancy {
  final class TenantCustomerRelation {static function tenderContext(\PDO $p):array{return ['actor'=>1,'tenant'=>1,'workspace'=>1];}}
  final class PermissionFormContext {static function verify(mixed ...$args):array{return ['type'=>'tender_document_batch','tenant'=>1,'subject'=>138,'expected'=>str_repeat('a',64),'request'=>str_repeat('b',32),'workspace'=>1];}}
  class PermissionConflict extends \DomainException {}
- final class TenantTenderRequests {static function hasOriginalDocuments(array $docs):bool{return true;}}
+ final class TenantTenderRequests {function originalsAvailable(int $actor,array $docs):bool{return true;}}
  final class TenantTenderDocuments {
   const LIMIT=20971520;
   function __construct(mixed ...$args){}

@@ -38,14 +38,16 @@ $asset=static fn(string $name):string=>substr(hash_file('sha256',dirname(__DIR__
 <p><?= [2=>'Legen Sie hier die vom Kunden erhaltenen Ausschreibungsunterlagen ab.',4=>'Hinterlegen Sie bei Bedarf Zwischenstände und bearbeitete Unterlagen.',5=>'Legen Sie hier die fertigen Dokumente für die Abgabe an den Kunden ab.'][ $number ] ?></p>
 <?php if($documentGroups[$group]): ?><div class="wc-table-wrap"><table class="wc-table wc-table--responsive"><thead><tr><th scope="col">Dokument</th><th scope="col">Version</th><th scope="col">Erfasst am</th></tr></thead><tbody><?php foreach($documentGroups[$group] as $document): ?><tr><td data-label="Dokument"><a href="<?= e($url('/system/tenders/document-download',['document_id'=>$document['id']])) ?>"><?= e($document['original_name']) ?></a></td><td data-label="Version">V<?= (int)$document['version_no'] ?></td><td data-label="Erfasst am"><?= e(date('d.m.Y H:i',strtotime($document['created_at']))) ?></td></tr><?php endforeach; ?></tbody></table></div><?php else: ?><p>Noch keine Dokumente erfasst.</p><?php endif; ?>
 <div class="wc-actions"><?= Ui::button(!empty($canEdit)?'Dokumente erfassen':'Dokumente ansehen',$url('/system/tenders/documents',['group'=>$group]).(!empty($canEdit)?'#tender-document-upload':''),'secondary','file-text') ?></div>
+<?php if($number===5){require __DIR__.'/tender-result-text-summary.php';} ?>
 <?php elseif($number===3): ?>
 <p>Holen Sie bei Bedarf Preise von Disponenten ein. Bereits gestartete Preisanfragen müssen vor der Freigabe geklärt werden.</p>
 <div class="wc-actions"><?= Ui::button('Preisanfragen öffnen',$url('/system/tenders/requests'),'secondary','users') ?></div>
 <?php elseif($number===6): ?>
+<?php require __DIR__.'/tender-result-text-summary.php'; ?>
 <?php if($hasReviewDocuments||$round||isset($forms['reopen'])): ?>
 <?php if($hasReviewDocuments&&isset($forms['confirm_no_approval'])): ?>
 <p>Fordern Sie eine Freigabe an oder bestätigen Sie selbst, dass Sie keine Freigabe einholen.</p>
-<?php if(empty($documentGroups['final'])): ?><p role="status">Die Auswahl ist bereits möglich. Erfassen Sie vor dem Bestätigen oder Anfordern die Ergebnisdokumente in Schritt 5.</p><?php endif; ?>
+<?php if(empty($documentGroups['final'])&&empty($resultText['body'])): ?><p role="status">Die Auswahl ist bereits möglich. Erfassen Sie vor dem Bestätigen oder Anfordern Ergebnisdokumente oder einen Ergebnistext in Schritt 5.</p><?php endif; ?>
 <div class="wc-form-grid"><label class="wc-field"><span class="wc-field__label">Freigabeentscheidung</span><select class="wc-select" data-approval-choice aria-controls="tender-confirm-no-approval tender-request-approval"><option value="request" <?= !empty($approvalRequired)?'selected':'' ?>>Freigabe einholen</option><option value="none" <?= empty($approvalRequired)?'selected':'' ?>>Keine Freigabe nötig</option></select><span class="wc-field__help">Die Vorauswahl folgt Ihrer Benutzer- und Rolleneinstellung. Sie können sie für diese Ausschreibung ändern.</span></label></div>
 <form method="post" action="<?= e($url('/system/tenders/approval-workflow',['guide'=>!empty($embedded)?$guideStep:0])) ?>" id="tender-confirm-no-approval" data-tender-confirm-no-approval class="wc-stack wc-stack--vertical">
 <?php $hidden($forms['confirm_no_approval']); ?>
@@ -58,6 +60,7 @@ $asset=static fn(string $name):string=>substr(hash_file('sha256',dirname(__DIR__
 <?php if(isset($forms['request'])||!$plainApproval): ?><div class="wc-actions"><?php if(isset($forms['request'])): ?><?= Ui::button('Voraussetzungen prüfen',$url('/system/tenders/approval-check'),'secondary') ?><?php endif; ?><?php if(!$plainApproval): ?><?= Ui::button('Meine Freigaben','/system/tenders/approvals?'.http_build_query(['tenant'=>$tenant]),'secondary') ?><?php endif; ?></div><?php endif; ?>
 <?php else: ?><p>Die Freigabeoptionen erscheinen, sobald bearbeitete Dokumente oder Ergebnisdokumente erfasst sind.</p><?php endif; ?>
 <?php elseif($number===7): ?>
+<?php require __DIR__.'/tender-result-text-summary.php'; ?>
 <?php if(!empty($embedded)): ?>
 <?php require __DIR__.'/tender-submission-tabs.php'; ?>
 <?php elseif($resolved): ?>

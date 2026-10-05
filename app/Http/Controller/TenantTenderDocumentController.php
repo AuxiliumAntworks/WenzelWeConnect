@@ -43,7 +43,7 @@ final class TenantTenderDocumentController extends AbstractController
                 try{$service->authorize($actor,$tenant,$id,true);$canUpload=true;}catch(\DomainException){}
             }
             $availableDocuments=$service->listing($actor,$tenant,$id);
-            $originalsAvailable=\App\Tenancy\TenantTenderRequests::hasOriginalDocuments($availableDocuments);
+            $originalsAvailable=(new \App\Tenancy\TenantTenderRequests(Database::pdo()))->originalsAvailable($actor,$availableDocuments);
             $requestedGroup=$embedded?[2=>'original',4=>'working',5=>'final'][$guideStep]:($_POST['document_group']??$_POST['group']??$_GET['group']??'original');
             if(!$originalsAvailable&&in_array($requestedGroup,['working','final','request','archive'],true)){
                 if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')throw new \DomainException(\App\Tenancy\TenantTenderRequests::ORIGINALS_REQUIRED);
@@ -116,9 +116,11 @@ final class TenantTenderDocumentController extends AbstractController
                 if($versionSelection&&$versionSelection['document_group']!==$selectedGroup)throw new \DomainException('Vorversion gehört zu einem anderen Bereich.');
                 $documents=array_values(array_filter($documents,static fn(array $document):bool=>$document['document_group']===$selectedGroup));
                 $batchFields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision,'type'=>'tender_document_batch','subject'=>$id,'expected'=>TenantTenderWorkspace::version($row),'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
-                return $this->render('tenancy/tender-documents-guide',compact('uploadError','uploadNote','originalsAvailable','guideStep','selectedGroup','tenant','id','row','canUpload','documents','fields','batchFields','groups','removalForms','versionable','versionSelection'));
+                $resultTextPanel=$guideStep===5?(new TenantTenderResultTextController())->index(true):'';
+                return $resultTextPanel.$this->render('tenancy/tender-documents-guide',compact('uploadError','uploadNote','originalsAvailable','guideStep','selectedGroup','tenant','id','row','canUpload','documents','fields','batchFields','groups','removalForms','versionable','versionSelection'));
             }
-            return $this->render('tenancy/tender-documents',compact('uploadError','uploadNote','uploadGroups','selectedGroup','tenant','id','row','canUpload','documents','fields','groups','removalForms','versionable','versionSelection'));
+            $resultTextPanel=$selectedGroup==='final'?(new TenantTenderResultTextController())->index(true):'';
+            return $this->render('tenancy/tender-documents',compact('resultTextPanel','uploadError','uploadNote','uploadGroups','selectedGroup','tenant','id','row','canUpload','documents','fields','groups','removalForms','versionable','versionSelection'));
         }catch(\Throwable $error){
             $status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));
             if(!$status)throw $error;

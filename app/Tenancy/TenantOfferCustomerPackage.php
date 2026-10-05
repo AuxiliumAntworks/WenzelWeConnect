@@ -15,7 +15,8 @@ final class TenantOfferCustomerPackage
     public function prepare(int $actor,int $tenant,int $offer,string $action): ?array
     {
         $row=(new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,$action);
-        if(($row['approval_status']??'')==='approved'||$row['status']==='sent')return null;
+        $legacy=(new TenantOfferLegacyApprovalTransition($this->pdo))->allowsCurrentPdf($actor,$tenant,$offer,$action);
+        if(!$legacy&&(($row['approval_status']??'')==='approved'||$row['status']==='sent'))return null;
         if(!OfferApprovalService::customerSendAllowed($row,$this->pdo,$actor))return null;
         return $this->render?($this->render)($actor,$tenant,$offer,$action):(new TenantOfferPdfOutput($this->pdo,$this->root))->create($actor,$tenant,$offer,$action);
     }
@@ -29,7 +30,10 @@ final class TenantOfferCustomerPackage
         if($snapshot!==$liveSnapshot)throw new PermissionConflict('Angebotsstand wurde inzwischen geändert.');
         if(!OfferApprovalService::customerSendAllowed($row,$this->pdo,$actor))throw new DomainException('Vor dem Versand ist eine Freigabe erforderlich.');
         $hash=TenantOfferApprovalWorkflow::businessHash($snapshot);
-        if(($row['approval_status']??'')!=='approved'&&$row['status']!=='sent'){
+        $transition=new TenantOfferLegacyApprovalTransition($this->pdo);
+        $legacy=$transition->current($tenant,$offer,$snapshot);
+        if($legacy||(($row['approval_status']??'')!=='approved'&&$row['status']!=='sent')){
+            if($legacy)$transition->verifyPreparedBinding($actor,$tenant,$offer,$action,$snapshot,$this->root);
             if(!$prepared||!hash_equals($prepared['content_hash'],hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR))))throw new PermissionConflict('Angebotsstand während der PDF-Erstellung geändert.');
             $document=$this->archive->append($actor,$tenant,$offer,'prepared',$prepared['binary']);
             $this->pdo->prepare('INSERT INTO tenant_offer_approval_documents(tenant_id,offer_id,document_id,business_hash,requested_by) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE document_id=VALUES(document_id),business_hash=VALUES(business_hash),requested_by=VALUES(requested_by),created_at=NOW()')->execute([$tenant,$offer,$document,$hash,$actor]);

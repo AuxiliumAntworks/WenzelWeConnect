@@ -12,7 +12,7 @@ final class TenantOfferPdfPreparation
 
     public function capture(int $actor,int $tenant,int $offerId,string $action='pdf.open'): array
     {
-        if(!in_array($action,['pdf.open','pdf.download','pdf.send','link.send','approval.request','internal.send'],true))throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
+        if(!in_array($action,['pdf.open','pdf.download','pdf.send','link.send','approval.request','approval.approve','internal.send'],true))throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
         if($this->pdo->inTransaction())throw new \LogicException('PDF preparation owns its read-only transaction');
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
         $this->pdo->beginTransaction();
