@@ -8,10 +8,15 @@ final class PublicOfferAssetController
 {
     public function contactPhoto(): void
     {
-        if(\App\Tenancy\OfferReadMode::enabled()){\App\Tenancy\TenantPublicOfferAccess::headers();http_response_code(403);return;}
-        $asset=PublicOfferAssetService::photo(Database::pdo(),(string)($_GET['token']??''),(int)($_GET['id']??0),dirname(__DIR__,3));
+        $tenantMode=\App\Tenancy\OfferReadMode::enabled();
+        if($tenantMode){\App\Tenancy\TenantPublicOfferAccess::headers();}
+        $token=is_string($_GET['token']??null)?$_GET['token']:'';
+        $contactId=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);
+        $asset=PublicOfferAssetService::photo(Database::pdo(),$token,$contactId&&$contactId>0?$contactId:0,dirname(__DIR__,3));
         if(!$asset){http_response_code(404);return;}
-        header('Content-Type: '.$asset['mime']);header('Cache-Control: public, max-age=86400');readfile($asset['path']);
+        header('Content-Type: '.$asset['mime']);
+        if(!$tenantMode){header('Cache-Control: public, max-age=86400');}
+        readfile($asset['path']);
     }
     public function download(): void
     {

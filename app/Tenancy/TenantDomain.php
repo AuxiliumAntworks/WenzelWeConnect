@@ -2,9 +2,23 @@
 declare(strict_types=1);
 namespace App\Tenancy;
 
-/** Domain master data lists candidate tenants; it grants no permissions. */
+/** Explicit host assignments and domain master data list candidates; neither grants permissions. */
 final class TenantDomain
 {
+    /** Explicitly assigned entry points; canonical URL generation stays in master data. */
+    private const DEDICATED_TENANTS = [
+        'wemail.wenzel-logistics.com' => 'wenzel',
+        'wemail.global-mind.at' => 'globalmind',
+        'weconnect.global-mind.at' => 'globalmind',
+    ];
+
+    public static function dedicatedTenant(string $authority): ?string
+    {
+        if (!preg_match('/^([a-z0-9.-]+)(?::(?:80|443))?$/iD', $authority, $match)) return null;
+        try { $host = self::normalize($match[1]); } catch (\InvalidArgumentException) { return null; }
+        return self::DEDICATED_TENANTS[$host ?? ''] ?? null;
+    }
+
     public static function normalize(string $value): ?string
     {
         if(preg_match('/[\x00-\x20\x7f]/',trim($value,' ')))throw new \InvalidArgumentException('Bitte eine Domain ohne Leerzeichen oder Steuerzeichen eingeben.');
@@ -34,6 +48,12 @@ final class TenantDomain
         if(!$pdo)return [];
         try{$host=self::normalize($match[1]);}catch(\InvalidArgumentException){return [];}
         if($host===null)return [];
+        $dedicatedTenant = self::dedicatedTenant($authority);
+        if ($dedicatedTenant !== null) {
+            $s = $pdo->prepare('SELECT code FROM app_tenants WHERE code=?');
+            $s->execute([$dedicatedTenant]);
+            return $s->fetchAll(\PDO::FETCH_COLUMN);
+        }
         $s=$pdo->prepare('SELECT code FROM app_tenants WHERE entry_domain=? ORDER BY code');$s->execute([$host]);
         return $s->fetchAll(\PDO::FETCH_COLUMN);
     }

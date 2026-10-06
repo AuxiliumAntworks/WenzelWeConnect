@@ -71,6 +71,16 @@ max_input_vars = 5000
 
 PDF-Erzeugung und große Importe können mehr Laufzeit benötigen. Cronjobs laufen über CLI-PHP und dürfen nicht an niedrigen Web-Timeouts hängen.
 
+### Ausschreibungs-Mehrfachupload – Betriebsprüfung 06.10.2026
+
+Der Dokumentupload erlaubt bereits bis zu 20 Dateien, jeweils maximal 20 MiB und zusammen maximal 64 MiB. Die Dateianzahl war nicht die Ursache des gemeldeten Abbruchs: Das Serverprotokoll belegte drei abgewiesene POST-Anfragen mit 33.626.981 Byte bei `post_max_size=32M`. PHP verwirft dabei auch die Formularfelder, wodurch im Browser die allgemeine Meldung „Der Upload konnte nicht bestätigt werden“ erscheinen kann.
+
+Der Nutzer hat die PHP-Grenzen in Plesk zunächst auf 64M und anschließend auf 72M erhöht. Auf `/system/settings/upload-info` wurden am 06.10.2026 um 08:57 Uhr sowohl `upload_max_filesize=72M` als auch `post_max_size=72M` im laufenden Webbetrieb bestätigt. Keine zusätzliche `.user.ini` bereitgestellt und keine Anwendungsdatei geändert. Die engeren fachlichen Grenzen des Dokumentuploads bleiben wirksam.
+
+Isolierter PHP-CGI-Nachweis mit synthetischen Multipart-Anfragen: elf Dateien zu je 3 MiB werden bei 32M verworfen; bei 64M kommen elf bzw. zwanzig Dateien einschließlich der Formularfelder vollständig und ohne Uploadfehler an. Das ist ein Nachweis der PHP-Übertragungsgrenze, kein produktiver Speicher-/Uploadtest. Der erneute Upload der betroffenen Originaldateien bleibt offen.
+
+`post_max_size` umfasst zusätzlich die Multipart- und Formularinformationen. Die jetzt bestätigten `72M` bieten die nötige Reserve für volle 64 MiB reine Dateidaten; passende Webserver-/Proxygrenzen bleiben Voraussetzung. `max_file_uploads` muss mindestens 20 betragen; dieser Wert wurde produktiv noch nicht ausgelesen. Die Plesk-Einstellungen bleiben die Konfigurationsquelle. Keine Migration und kein Codeupload erforderlich. Eine spätere Rücknahme auf 32M würde größere Mehrfachuploads erneut verhindern.
+
 ## Zusätzliche Host-Werkzeuge
 
 Für Deployment und Betrieb:
@@ -159,6 +169,19 @@ Empfehlung: Verzeichnisse 750/770, Dateien 640/660, Besitzer/Gruppe passend zu D
 ## Netzwerk und Firewall
 
 Eingehend werden HTTPS sowie Microsoft-Webhook-Aufrufe benötigt. Ausgehend müssen DNS, HTTPS und gegebenenfalls SMTP/MSSQL erreichbar sein. Typische Ziele sind Microsoft Login/Graph, OneDrive über rclone, VIES, HMRC, OSRM, Nominatim, OpenStreetMap Tiles, Overpass, EZB und BMWET. Die vollständige aktuelle Liste steht in `_docs/externe-quellen.md`.
+
+### Plesk: eingerichtete ModSecurity-Ausnahme
+
+Am 06.10.2026 vom Nutzer als **bereits eingestellt** bestätigt:
+
+```apache
+<IfModule mod_security2.c>
+	SecRule REMOTE_ADDR "@ipMatch 80.122.187.245,80.122.187.246,81.28.132.94" \
+	"id:1000001,phase:1,pass,nolog,ctl:ruleEngine=Off"
+</IfModule>
+```
+
+Die Regel mit ID `1000001` nimmt Anfragen der drei genannten Quell-IP-Adressen von der ModSecurity-Regelprüfung aus. Der dokumentierte Einrichtungsstatus beruht auf der Nutzerbestätigung; eine zusätzliche technische Prüfung oder Änderung der Plesk-Konfiguration wurde im Rahmen dieser Dokumentation nicht vorgenommen.
 
 ## Erste technische Prüfung
 

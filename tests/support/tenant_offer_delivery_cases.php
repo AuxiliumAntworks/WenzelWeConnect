@@ -50,6 +50,7 @@ try{
  try{$run('approve');throw new RuntimeException('Changed business data approved');}catch(App\Tenancy\PermissionConflict){}
  $pdo->exec("UPDATE offers SET status='review',approval_status='rejected' WHERE id=1");
  $pdo->exec("CREATE TABLE user_preferences(user_id INT UNSIGNED NOT NULL,preference_key VARCHAR(190) NOT NULL,preference_value VARCHAR(20) NOT NULL,created_at DATETIME,updated_at DATETIME,PRIMARY KEY(user_id,preference_key));INSERT INTO user_preferences VALUES(1,'notifications.offer_approval_requested','0',NOW(),NOW())");$notificationCount=count($notificationTransport->messages);
+ $pdo->exec("INSERT INTO user_preferences VALUES(1,'notifications.offer_mail_copy','0',NOW(),NOW())");
  $run('request',['approver_contact_ids'=>[11]]);
  repairAssert(count($notificationTransport->messages)===$notificationCount&&$pdo->query("SELECT status FROM tenant_offer_approval_notifications WHERE event_type='requested' ORDER BY id DESC LIMIT 1")->fetchColumn()==='skipped','Approval notification preference or pre-send recheck ignored');
  $pdo->exec("CREATE TRIGGER reject_operational_audit BEFORE INSERT ON tenant_offer_workflow_audit FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback archive and approval'");
@@ -66,7 +67,7 @@ try{
  repairAssert(count($notificationTransport->messages)===$grantedBefore+1&&str_contains($notificationTransport->messages[$grantedBefore]->subject,'Freigabe erteilt'),'Granted notification missing: '.json_encode($pdo->query('SELECT event_type,status,recipient,error_message FROM tenant_offer_approval_notifications ORDER BY id')->fetchAll(),JSON_THROW_ON_ERROR));
  repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_approval_notifications WHERE event_type='granted' AND status='sent'")->fetchColumn()===1,'Granted notification proof missing');
  $sentNotifier=new App\Tenancy\TenantOfferSentNotification($pdo,$salesTransport);$send=new App\Tenancy\TenantOfferDelivery($pdo,$root,$transport,$sentNotifier);
- $expected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);$key=bin2hex(random_bytes(16));$mail=['to'=>'customer@example.invalid','subject'=>'Synthetic offer','body'=>'Attached approved PDF'];
+ $expected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);$key=bin2hex(random_bytes(16));$mail=['to'=>'customer@example.invalid','subject'=>'Synthetic offer','body'=>'Attached approved PDF','cc_email'=>'cc@example.invalid;cc2@example.invalid','bcc_email'=>'private@example.invalid','reply_to_email'=>'reply@example.invalid'];
  $fails(fn()=>$send->send(1,$g,1,$expected,$key,$mail));
  repairAssert(count($transport->messages)===0,'Foreign tenant contacted transport');
  $disabled=$settings;$disabled['transport']='disabled';
@@ -82,7 +83,16 @@ try{
  $pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='pending',started_at=NULL,completed_at=NULL WHERE id=?")->execute([$sentNotice['id']]);$pdo->exec("DELETE FROM tenant_offer_assignments WHERE tenant_id=$w AND offer_id=1 AND user_id=2");$salesBefore=count($salesTransport->messages);$revoked=$sentNotifier->dispatchPending(1);repairAssert($revoked['skipped']===1&&count($salesTransport->messages)===$salesBefore,'Revoked sales assignment reached transport');$pdo->exec("INSERT INTO tenant_offer_assignments VALUES($w,1,2)");
  repairAssert($send->send(1,$w,1,$expected,$key,$mail)==='sent'&&count($transport->messages)===1,'Replay resent mail');
  repairAssert($transport->messages[0]->fromEmail==='tenant@example.invalid','Wrong tenant sender');
+ repairAssert($transport->messages[0]->cc==='cc@example.invalid, cc2@example.invalid'&&$transport->messages[0]->bcc==='private@example.invalid'&&$transport->messages[0]->replyTo==='reply@example.invalid','Customer envelope lost CC/BCC/reply-to');
+ foreach(['cc_email','bcc_email','reply_to_email'] as $field){$changedMail=$mail;$changedMail[$field]='changed@example.invalid';try{$send->send(1,$w,1,$expected,$key,$changedMail);throw new RuntimeException('Changed envelope reused request');}catch(App\Tenancy\PermissionConflict){}}
+ repairAssert(count($transport->messages)===1,'Changed envelope caused replay delivery');
  repairAssert($transport->messages[0]->attachments[0]['content']===$binary,'Sent PDF differs from approved snapshot');
+ repairAssert($transport->messages[0]->attachments[0]['name']==='angebot-OWN-CREATOR.pdf','Customer attachment uses database ID instead of offer number');
+ $sentDocument=(int)$pdo->query('SELECT document_id FROM tenant_offer_deliveries ORDER BY id LIMIT 1')->fetchColumn();
+ $pdo->beginTransaction();
+ try{
+ repairAssert((new App\Tenancy\TenantOfferArchive($pdo,$root))->forWorkflow(1,$w,1,$sentDocument,'pdf.send')===$transport->messages[0]->attachments[0]['content'],'Sent archive bytes differ from actual attachment');
+ }finally{$pdo->rollBack();}
  try{$send->send(1,$w,1,$expected,bin2hex(random_bytes(16)),$mail);throw new RuntimeException('Stale new request resent');}catch(App\Tenancy\PermissionConflict){}
  repairAssert($pdo->query('SELECT status FROM offers WHERE id=1')->fetchColumn()==='sent','Accepted transport not recorded');
  $salesTransport->fail=true;$salesBefore=count($salesTransport->messages);$resendVersion=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);
@@ -155,6 +165,7 @@ require __DIR__.'/tenant_offer_no_approval_cases.php';
  require __DIR__.'/tenant_offer_approver_identity_cases.php';
  require __DIR__.'/tenant_offer_legacy_delivery_cases.php';
  require __DIR__.'/tenant_offer_legacy_pending_cases.php';
+ if(defined('TENANT_OFFER_PERSONAL_SENDER_TEST'))require __DIR__.'/tenant_offer_personal_sender_cases.php';
 }finally{
  $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
  foreach($iterator as $file){if($file->isDir())rmdir($file->getPathname());else unlink($file->getPathname());}rmdir($root);

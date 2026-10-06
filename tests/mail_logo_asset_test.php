@@ -10,7 +10,9 @@ $routes = file_get_contents(dirname(__DIR__).'/app/Http/routes.php');
 mailCheck(str_contains($routes, "->get('/asset/mail-logo', [BrandAssetController::class, 'mailLogo'], Router::PUBLIC)"), 'Mail clients can retrieve the dedicated public logo');
 
 foreach ([App\Services\LeadExternalMailService::class=>'absoluteSignatureUrl', App\Services\NewsletterService::class=>'absoluteMailUrl'] as $class=>$method) {
-    $service = (new ReflectionClass($class))->newInstanceWithoutConstructor();
+    $service = $class === App\Services\NewsletterService::class
+        ? new App\Services\NewsletterService($pdo)
+        : (new ReflectionClass($class))->newInstanceWithoutConstructor();
     $url = (new ReflectionMethod($class, $method))->invoke($service, '/asset/mail-logo');
     mailCheck(str_starts_with($url, 'https://') && str_ends_with($url, '/asset/mail-logo'), 'Mail rendering retains the selected mail logo instead of replacing it with the legacy PNG');
 }

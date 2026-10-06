@@ -16,6 +16,18 @@ final class TenantOfferPdfMaps
         if (!$this->pdo->inTransaction()) throw new \LogicException('PDF maps require snapshot transaction');
         if (!in_array($action,['pdf.open','pdf.download','pdf.send','link.send','approval.request','approval.approve','internal.send'],true)) throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
         $offer = (new TenantOfferAccess($this->pdo))->offer($actor, $tenant, $offerId, $action);
+        return $this->forOffer($offer,$actor);
+    }
+
+    public function capturePublic(string $token,string $host):array
+    {
+        if(!$this->pdo->inTransaction())throw new \LogicException('Public PDF maps require snapshot transaction.');
+        return $this->forOffer(TenantPublicOfferAccess::offer($this->pdo,$token,$host),null);
+    }
+
+    private function forOffer(array $offer,?int $actor):array
+    {
+        $tenant=(int)$offer['tenant_id'];$offerId=(int)$offer['id'];
         $query = $this->pdo->prepare('SELECT a.map_id,m.id,m.tenant_id,m.customer_id,m.title,m.rows_json,m.image_name
             FROM offer_address_maps a LEFT JOIN customer_address_maps m ON m.id=a.map_id
             WHERE a.offer_id=? ORDER BY a.created_at,a.map_id LIMIT 101');
@@ -23,10 +35,12 @@ final class TenantOfferPdfMaps
         $maps = $query->fetchAll(PDO::FETCH_ASSOC);
         if (count($maps)>100) throw new DomainException('Zu viele Lagepläne im Angebot.');
         if (!$maps) return [];
+        if($actor!==null){
         $permission = TenantScopeReadFilter::forUser($actor,$tenant,'documents');
         $check = $this->pdo->prepare('SELECT 1 WHERE '.$permission['where']);
         $check->execute($permission['params']);
         if (!$check->fetchColumn()) throw new DomainException('Keine Leseberechtigung für Lagepläne.');
+        }
         $result = []; $total = 0;
         foreach ($maps as $map) {
             if (!$map['id'] || (int)$map['tenant_id']!==$tenant || (int)$map['customer_id']!==(int)$offer['customer_id']) {

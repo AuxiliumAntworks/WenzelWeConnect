@@ -30,6 +30,16 @@ final class UserEditPageService
             'saved'=>!empty($query['sales_assignment_saved']),
         ];
         unset($state['sales_assignment_user_error']);
+        $data['smsPermissionRows']=[];
+        if($id>0 && SmsAccess::ready($pdo) && !\App\Auth\Auth::isViewAsActive() && !\App\Auth\Auth::isImpersonating()) {
+            $actor=(int)(\App\Auth\Auth::user()['id']??0);
+            $state['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+            $data['smsPermissionRows']=(new SmsAdministration($pdo))->userRows($actor,$id);
+            foreach($data['smsPermissionRows'] as &$row)$row['fields']=\App\Tenancy\PermissionFormContext::sign([
+                'actor'=>$actor,'tenant'=>(int)$row['id'],'user'=>$id,'type'=>'sms_user','revision'=>(int)$row['revision'],
+            ],$state['tenant_permission_form_key']);
+            unset($row);
+        }
         return $data;
     }
 }

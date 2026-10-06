@@ -1,0 +1,43 @@
+{
+  "package": "sms-servicetool-v1",
+  "date": "2026-10-06",
+  "state": "locally-tested-prepared-for-user-upload",
+  "runtime_and_install_files": {
+    "app/Admin/NavigationCatalog.php": "273dbd49b22c63edf65a637c15de95c10b2c9db37a953f99813a034b7d56a3b4",
+    "app/Admin/SettingsNavigationCatalog.php": "c43f7f5c5fde19f37b8697bbca68770a12ef45985d19a0b5a15d1f06c03cdff4",
+    "app/Http/routes.php": "0ffdf62921317b8070fac6dd6ba43ac93554e3e6bd2c28134ebba652d63dbea6",
+    "app/Services/UserEditPageService.php": "d6e6e920e82c5f210b48be9e16992967918f759d20d238d64c343b4efbe89c3e",
+    "app/Views/users/edit.php": "e486310b690b61b0d8c706c58f8ef13fd2a86d0d816a90d1f239586891268fe3",
+    "app/Services/SmsAccess.php": "248d29aad4fb57dc343077974e42bb351b884f5b075564b28cf6611229176e84",
+    "app/Services/SmsAdministration.php": "395d0af7943eb499a5887778c7251ad59eb6705be4b9c99fcffff52bdac1aca1",
+    "app/Services/SmsContacts.php": "5a656487b672001235c301a762d5068808d3354de42d72afb8ced12a3d6b6c7e",
+    "app/Services/SmsSecret.php": "2309246478776b3a82f7d14aa31802bb1ba4430dc93ed9ad76f4155b06b488bf",
+    "app/Services/SmsService.php": "0555272b01039d7414aefdc22dbae9b476613df1998bf7f1725b667364756f32",
+    "app/Services/LinkMobilitySmsClient.php": "bda616c827d5561380dad665cc0b19abaf543dec7af71fa7a86e72b179cd0c8b",
+    "app/Http/Controller/SmsController.php": "043538a09c4f5d50bea9ca908a95e65bb5769c09ed97ed90085265cad718127b",
+    "app/Views/sms/index.php": "7ba1e9945ad71725d63f745b77525cfbbb429d691631733a6807269b4073dde1",
+    "app/Views/sms/settings.php": "1d7af118fdc7163505fd760ec8deaab2960b558f0fb01bc89b244c8ca5e9d687",
+    "app/Views/users/sms-permissions.php": "4dd4f62ce51109a173899be546206708c5a5c3c201e122ab658f2985f5f2a3af",
+    "public/assets/admin/sms.js": "096be7089220d0257bf073a3ff24ed20515d3b2f963d9ae5bdbdc83831e0b0d9",
+    "_database/migrations/385_tenant_sms.sql": "c2f8d83c05f1f7b1d7b71b7569a2ece9ac9ddf7aa78efd022495453ac6b90bae",
+    "tools/install-tenant-sms.php": "24388e822ba0367ba8bda0634224939282123ce51b9c766671996ec491ab3521"
+  },
+  "documentation": {
+    "_manual/CHANGELOG.md": "6bf01362dc5c555548cdd3ea42a833a7c8e207b3130bc26acd7e1007ba6f113b",
+    "_docs/externe-quellen.md": "19f957e0b281b4c71610ad5f26fc914370cdd0ec339a9c2e4f5c45a077af9119",
+    "_manual/sms-servicetool.md": "65832e95e25c6ce1d9c3ae0256956f425b2fe9006fa99ae753c3d114e3947e36"
+  },
+  "local_tests_do_not_upload": {
+    "tests/settings_tenant_navigation_test.php": "117c7ac20f1172d06c9604e781b77b42c80d1564844adfaed51b643b99068832",
+    "tests/sms_mariadb_test.php": "0fbdf9db2f7f6be95897372b7a8f0305aa507d0325e1d7dd78bb39c3aeee0c72",
+    "tests/support/sms_preview.php": "134b752a6e976c6c8624185d56b49a1a6749aece113b0830497b44edafdc02ac"
+  },
+  "prerequisites": [
+    "_manual/newsletter-versandarten-upload.json: prepare together or first; shared navigation/routes must use current SMS package files"
+  ],
+  "supersedes_shared_file_hashes_in": "_manual/newsletter-versandarten-upload.json",
+  "installation": "php tools/install-tenant-sms.php; then php tools/install-tenant-sms.php --apply --confirm=EMPTY_SMS_TABLES",
+  "activation": "Configure each tenant under /system/settings/sms, default test mode; grant user permissions explicitly. No production activation or real SMS test performed.",
+  "verification": "_manual/sms-servicetool.md",
+  "hotfix": "sms-suche-hotfix-upload.json"
+}

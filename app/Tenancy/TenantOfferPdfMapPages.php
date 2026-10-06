@@ -13,6 +13,12 @@ final class TenantOfferPdfMapPages
         TenantOfferPdfLayout::assertStand($stand);
         $maps=$stand['assets']['maps']??[];
         if(!is_array($maps)||!array_is_list($maps)||count($maps)>100)throw new DomainException('Ungültige Lageplanliste.');
+        // Wenzel keeps the existing shared map writer's geometry and colors.
+        // Other tenants continue to use their captured design and bounded image height.
+        $legacy=TenantOfferPdfSettings::legacyValues($stand)!==null;
+        $design=TenantDesignCatalog::validate($stand['design']['values'],true);
+        $colors=$legacy?['dark'=>'#111429','surface'=>'#ffffff']
+            :['dark'=>$design['color_background_dark'],'surface'=>$design['color_surface']];
         $result=[];$seen=[];$total=0;
         foreach($maps as $map){
             if(!is_array($map)||(int)($map['id']??0)<1||isset($seen[$map['id']])
@@ -33,8 +39,17 @@ final class TenantOfferPdfMapPages
             if($decoded===false)throw new DomainException('Lageplanbild kann nicht dekodiert werden.');
             unset($decoded);
             $total+=strlen($png);if($total>40*1024*1024)throw new DomainException('Lageplanbilder überschreiten die Gesamtgröße.');
-            $map['customer_name']=(string)$stand['parties']['recipient']['name'];
-            $result[]=['map'=>$map,'png'=>$png,'width_mm'=>min(180,130*$size[0]/$size[1])];
+            // The existing attachment labels its owning company, not a selected branch recipient.
+            $customer=$stand['parties']['customer']??null;
+            if($customer!==null){
+                if(!is_array($customer)||(int)($customer['id']??0)!==(int)$map['customer_id']||!is_string($customer['name']??null))throw new DomainException('Ungültiger Lageplankunde.');
+                $map['customer_name']=$customer['name'];
+            }else{
+                // Older internal fixtures without a separate company projection have no branch.
+                if(!empty($stand['content']['offer']['customer_address_id']))throw new DomainException('Erfasster Lageplankunde fehlt.');
+                $map['customer_name']=(string)$stand['parties']['recipient']['name'];
+            }
+            $result[]=['map'=>$map,'png'=>$png,'width_mm'=>$legacy?180.0:min(180,130*$size[0]/$size[1]),'colors'=>$colors];
         }
         return $result;
     }

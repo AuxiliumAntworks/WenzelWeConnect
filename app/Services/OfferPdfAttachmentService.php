@@ -8,6 +8,12 @@ use RuntimeException;
 
 final class OfferPdfAttachmentService
 {
+    /** Existing public/mail filename; use only an already authorized offer row. */
+    public static function filename(array $offer): string
+    {
+        return 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
+    }
+
     public static function create(PDO $pdo, ?int $actorId, int $offerId): array {
         \App\Tenancy\LegacyOfferAccess::requireLegacy();
         $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.name_addition AS customer_name_addition, c.main_customer_number, c.street, c.street_addition, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
@@ -30,7 +36,7 @@ final class OfferPdfAttachmentService
         $letterheadPath = \App\Services\SettingsReader::offer($pdo, 'pdf_use_letterhead', '1') === '1' ? \App\Services\OfferCompanyService::letterheadPath($pdo, $offer) : null;
         if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar. Für den Mailversand mit PDF-Anhang wird mPDF benötigt.'); }
         $binary = \App\Services\OfferPdfGenerationService::render($pdo, $offer, $rows, $settings, $letterheadPath, $actorId);
-        $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
+        $filename = self::filename($offer);
         return [$offer, $filename, $binary];
     }
 }

@@ -6,10 +6,31 @@ final class PublicOfferAssetService
 {
     public static function photo(\PDO $pdo,string $token,int $contactId,string $projectRoot): ?array
     {
-        $offer = \App\Services\OfferPortalTokenService::find($pdo, $token);
-        if (!$offer || $contactId <= 0) {
+        if (!\App\Tenancy\OfferReadMode::enabled()) {
+            $offer = OfferPortalTokenService::find($pdo, $token);
+            return $offer && $contactId > 0 ? self::photoForOffer($pdo, $offer, $contactId, $projectRoot) : null;
+        }
+        // A bearer link is the sole authority here; an authenticated session cannot widen it.
+        if ($contactId <= 0 || $pdo->inTransaction()) { return null; }
+        $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $pdo->exec('START TRANSACTION READ ONLY');
+        try {
+            $offer = \App\Tenancy\TenantPublicOfferAccess::find($pdo, $token);
+            $asset = null;
+            if ($offer) {
+                (new \App\Tenancy\TenantOfferAccess($pdo))->contact((int)$offer['tenant_id'], $contactId);
+                $asset = self::photoForOffer($pdo, $offer, $contactId, $projectRoot);
+            }
+            $pdo->commit();
+            return $asset;
+        } catch (Throwable) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
             return null;
         }
+    }
+
+    private static function photoForOffer(\PDO $pdo, array $offer, int $contactId, string $projectRoot): ?array
+    {
         $allowed = [];
         foreach (['processor', 'sales'] as $role) {
             $contact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int) $offer['id'], $role, $pdo);

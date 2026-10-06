@@ -25,7 +25,7 @@ $routes = (string)file_get_contents($root.'/app/Http/routes.php');
 $service = (string)file_get_contents($root.'/app/Services/NewsletterService.php');
 $controller = (string)file_get_contents($root.'/app/Http/Controller/NewsletterController.php');
 $audit = (string)file_get_contents($root.'/app/Core/Audit.php');
-$layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
+$layout = (string)file_get_contents($root.'/app/Admin/Layout.php').file_get_contents($root.'/app/Admin/NavigationCatalog.php');
 $settings = (string)file_get_contents($root.'/app/Views/newsletters/settings.php');
 $editor = (string)file_get_contents($root.'/app/Views/newsletters/campaign-edit.php');
 $indexView = (string)file_get_contents($root.'/app/Views/newsletters/index.php');
@@ -267,7 +267,7 @@ foreach ([
     'newsletter.global_attachment_created' => $controller,
     'newsletter.global_attachment_archived' => $controller,
     'Cache-Control: public, max-age=31536000, immutable' => $controller,
-    'DATE_SUB(NOW(), INTERVAL 1 HOUR)' => $service,
+    'DATE_SUB(NOW(),INTERVAL 1 HOUR)' => $service,
     'insertIdForTable(\'newsletter_recipient_lists\')' => $service,
     'insertIdForTable(\'newsletter_campaigns\')' => $service,
     'lastInsertIdForTable' => $service,
@@ -439,11 +439,11 @@ if (str_contains($service,'direct_recipient_context_json')) {
     throw new RuntimeException('Systemempfänger dürfen beim Speichern nicht aus dem manipulierbaren Vorschaukontext übernommen werden.');
 }
 
-$saveCampaignStart=strpos($service,'public function saveCampaign');
-$saveCampaignEnd=$saveCampaignStart===false ? false : strpos($service,'public function findCampaign',$saveCampaignStart);
+$saveCampaignStart=strpos($service,'public function saveCampaign(');
+$saveCampaignEnd=$saveCampaignStart===false ? false : strpos($service,'public function findCampaign(',$saveCampaignStart);
 $saveCampaignSection=$saveCampaignStart===false ? '' : substr($service,$saveCampaignStart,$saveCampaignEnd===false ? null : $saveCampaignEnd-$saveCampaignStart);
 $storedSnapshotBranch=strpos($saveCampaignSection,'$existing && (string)($existing[\'recipient_mode\'] ?? \'\')===\'system\'');
-$liveContactLookup=strpos($saveCampaignSection,'$this->customerContactPreset($systemContactId)');
+$liveContactLookup=strpos($saveCampaignSection,'$this->companyPresentationRecipientPreset($systemCustomerId,$systemContactId)');
 if ($storedSnapshotBranch===false || $liveContactLookup===false || $storedSnapshotBranch>$liveContactLookup) {
     throw new RuntimeException('Bestehende Systemkampagnen verwenden nicht vorrangig ihren gespeicherten Empfänger-Snapshot.');
 }
@@ -458,7 +458,7 @@ foreach (['recipient_mode="system"','status IN ("sent","failed","cancelled")','N
 $queueStart=strpos($service,'public function queueCampaign');
 $queueEnd=$queueStart === false ? false : strpos($service,'public function processCampaign',$queueStart);
 $queueSection=$queueStart === false ? '' : substr($service,$queueStart,$queueEnd === false ? null : $queueEnd-$queueStart);
-if (strpos($queueSection,'$senderSnapshot=$this->senderIdentity($campaign);') === false || strpos($queueSection,'$senderSnapshot=$this->senderIdentity($campaign);') > strpos($queueSection,'$this->pdo->beginTransaction();')) {
+if (strpos($queueSection,'$senderSnapshot=$this->senderIdentity($campaign);') === false || strpos($queueSection,'$senderSnapshot=$this->senderIdentity($campaign);') > strpos($queueSection,'$this->beginWrite();')) {
     throw new RuntimeException('Die Newsletter-Absenderauflösung läuft noch innerhalb der Queue-Transaktion.');
 }
 

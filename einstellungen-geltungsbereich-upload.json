@@ -12,7 +12,7 @@
     },
     {
       "path": "app/Admin/SettingsNavigationCatalog.php",
-      "sha256": "f2dd749cc77455004f8bc86614d1305dfc452bda1bf34c17502e2d1f145e4c6f"
+      "sha256": "068f60bacae213b84339b3f32427139b592015ec34f08daf3a90ac14293482d5"
     },
     {
       "path": "app/Views/SubmenuLinkRenderer.php",
@@ -51,5 +51,8 @@
     "_docs/mandantenfaehigkeit-bestandsmatrix.md",
     "_docs/mandantenfaehigkeit/tabellen.md"
   ],
-  "supplement": "einstellungen-global-angebote-upload.json"
+  "supplement": "einstellungen-global-angebote-upload.json",
+  "supplement_note": "06.10.2026: Sparten und KI-Einstellungen global ergänzt; aktueller Stand und Prüfgrenzen im ergänzenden einstellungen-global-angebote-upload.json.",
+  "latest_catalog_package": "einstellungen-design-mandanten-upload.json",
+  "latest_catalog_note": "06.10.2026: kumulative Katalogdatei um M-Kennzeichnung der fünf Designseiten ergänzt; aktuelle Prüfsumme im neuesten Manifest."
 }

@@ -17,7 +17,7 @@ final class NewsletterController extends AbstractController
     {
         $this->authorize();
         $service = $this->service();
-        return $this->render('newsletters/index', $service->dashboard() + [
+        return $this->newsletterRender('newsletters/index', $service->dashboard() + [
             'queue' => $service->queueOverview(),
             'flash' => $this->flash(),
         ]);
@@ -26,7 +26,7 @@ final class NewsletterController extends AbstractController
     public function templates(): string
     {
         $this->authorize();
-        return $this->render('newsletters/templates',['templates'=>$this->service()->campaignTemplates(),'flash'=>$this->flash()]);
+        return $this->newsletterRender('newsletters/templates',['templates'=>$this->service()->campaignTemplates(),'flash'=>$this->flash()]);
     }
 
     public function createCampaignTemplate(): string
@@ -56,12 +56,13 @@ final class NewsletterController extends AbstractController
                 ];
             }
         }
+        $onlyPresentation=$service->dispatchTypes()===['presentation'];
         $template ??= [
             'id'=>0,
             'name'=>'',
             'description'=>'',
-            'category'=>(string)($_GET['category'] ?? 'general'),
-            'design_style'=>'newsletter_classic',
+            'category'=>$onlyPresentation?'presentation':(string)($_GET['category'] ?? 'general'),
+            'design_style'=>$onlyPresentation?'info_mail':(array_values(array_diff($service->dispatchTypes(),['presentation']))[0]??'info_mail'),
             'subject'=>'',
             'preview_text'=>'',
             'blocks'=>[['type'=>'text','text'=>'','url'=>''],['type'=>'signature','text'=>'<p>Freundliche Grüße</p>{signatur}','url'=>'']],
@@ -71,14 +72,14 @@ final class NewsletterController extends AbstractController
         try { $globalAttachmentImages=$service->globalAttachmentImages(); }
         catch (Throwable $exception) { $globalAttachmentImages=[]; }
         $newsletterSettings=$service->settings();
-        return $this->render('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$newsletterSettings['mail_width'],'columnGap'=>(int)$newsletterSettings['column_gap'],'twoColumnBackgroundColor'=>(string)$newsletterSettings['two_column_background_color'],'twoColumnRatios'=>(array)$newsletterSettings['two_column_ratio_options'],'twoColumnTextPaddingTop'=>(int)$newsletterSettings['two_column_text_padding_top'],'twoColumnTextPaddingBottom'=>(int)$newsletterSettings['two_column_text_padding_bottom'],'twoColumnTextPaddingOuter'=>(int)$newsletterSettings['two_column_text_padding_outer'],'isNew'=>true,'flash'=>$this->flash()]);
+        return $this->newsletterRender('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$newsletterSettings['mail_width'],'columnGap'=>(int)$newsletterSettings['column_gap'],'twoColumnBackgroundColor'=>(string)$newsletterSettings['two_column_background_color'],'twoColumnRatios'=>(array)$newsletterSettings['two_column_ratio_options'],'twoColumnTextPaddingTop'=>(int)$newsletterSettings['two_column_text_padding_top'],'twoColumnTextPaddingBottom'=>(int)$newsletterSettings['two_column_text_padding_bottom'],'twoColumnTextPaddingOuter'=>(int)$newsletterSettings['two_column_text_padding_outer'],'isNew'=>true,'flash'=>$this->flash()]);
     }
 
     public function attachments(): string
     {
         $this->authorize();
         $service=$this->service();
-        return $this->render('newsletters/attachments',['attachments'=>$service->globalAttachments(null,true),'categories'=>$service->attachmentCategories(),'flash'=>$this->flash()]);
+        return $this->newsletterRender('newsletters/attachments',['attachments'=>$service->globalAttachments(null,true),'categories'=>$service->attachmentCategories(),'flash'=>$this->flash()]);
     }
 
     public function uploadAttachment(): never
@@ -160,7 +161,7 @@ final class NewsletterController extends AbstractController
         try { $globalAttachmentImages=$service->globalAttachmentImages(); }
         catch (Throwable $exception) { $globalAttachmentImages=[]; }
         $newsletterSettings=$service->settings();
-        return $this->render('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$newsletterSettings['mail_width'],'columnGap'=>(int)$newsletterSettings['column_gap'],'twoColumnBackgroundColor'=>(string)$newsletterSettings['two_column_background_color'],'twoColumnRatios'=>(array)$newsletterSettings['two_column_ratio_options'],'twoColumnTextPaddingTop'=>(int)$newsletterSettings['two_column_text_padding_top'],'twoColumnTextPaddingBottom'=>(int)$newsletterSettings['two_column_text_padding_bottom'],'twoColumnTextPaddingOuter'=>(int)$newsletterSettings['two_column_text_padding_outer'],'flash'=>$this->flash()]);
+        return $this->newsletterRender('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$newsletterSettings['mail_width'],'columnGap'=>(int)$newsletterSettings['column_gap'],'twoColumnBackgroundColor'=>(string)$newsletterSettings['two_column_background_color'],'twoColumnRatios'=>(array)$newsletterSettings['two_column_ratio_options'],'twoColumnTextPaddingTop'=>(int)$newsletterSettings['two_column_text_padding_top'],'twoColumnTextPaddingBottom'=>(int)$newsletterSettings['two_column_text_padding_bottom'],'twoColumnTextPaddingOuter'=>(int)$newsletterSettings['two_column_text_padding_outer'],'flash'=>$this->flash()]);
     }
 
     public function saveCampaignTemplate(): never
@@ -206,7 +207,7 @@ final class NewsletterController extends AbstractController
                 $this->redirect('/system/newsletters/lists/create');
             }
         }
-        return $this->render('newsletters/list-create', $service->filterOptions() + ['flash'=>$this->flash()]);
+        return $this->newsletterRender('newsletters/list-create', $service->filterOptions() + ['flash'=>$this->flash()]);
     }
 
     public function showList(): string
@@ -214,7 +215,7 @@ final class NewsletterController extends AbstractController
         $this->authorize();
         $list = $this->service()->findList((int)($_GET['id'] ?? 0), true);
         if (!$list) { throw new RuntimeException('Die Empfängerliste wurde nicht gefunden.'); }
-        return $this->render('newsletters/list-show', ['list'=>$list,'flash'=>$this->flash()]);
+        return $this->newsletterRender('newsletters/list-show', ['list'=>$list,'flash'=>$this->flash()]);
     }
 
     public function editList(): string
@@ -237,7 +238,7 @@ final class NewsletterController extends AbstractController
                 $this->redirect('/system/newsletters/lists/edit?id='.$id);
             }
         }
-        return $this->render('newsletters/list-edit',['list'=>$list,'flash'=>$this->flash()]);
+        return $this->newsletterRender('newsletters/list-edit',['list'=>$list,'flash'=>$this->flash()]);
     }
 
     public function deleteList(): never
@@ -264,6 +265,7 @@ final class NewsletterController extends AbstractController
         $this->authorize();
         $service = $this->service();
         $id = max(0, (int)($_GET['id'] ?? $_POST['id'] ?? 0));
+        if($id<1 && $service->dispatchTypes()===['presentation'])$_GET['preset']='company_presentation';
         $leadIdRaw=trim((string)($_GET['lead_id'] ?? ''));
         $presetLeadId=preg_match('/^[1-9][0-9]*$/',$leadIdRaw)===1 ? (int)$leadIdRaw : 0;
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET')==='GET' && $id<1 && (string)($_GET['preset'] ?? '')==='company_presentation' && $presetLeadId>0) {
@@ -370,7 +372,7 @@ final class NewsletterController extends AbstractController
             }
         }
         $newsletterSettings=$service->settings();
-        return $this->render('newsletters/campaign-edit', $senderOptions + [
+        return $this->newsletterRender('newsletters/campaign-edit', $senderOptions + [
             'campaign'=>$campaign,
             'lists'=>$lists,
             'images'=>$images,
@@ -738,7 +740,7 @@ final class NewsletterController extends AbstractController
             echo json_encode(['ok'=>false,'error'=>$expected === '' ? 'cron_key_not_configured' : 'forbidden']); exit;
         }
         try {
-            $queue = $this->service()->processQueue();
+            $queue = $this->service()->processCronQueue();
             \App\Services\CronStatusService::record(\App\Core\Database::pdo(), 'newsletter_queue', ['status'=>'ok'] + $queue);
             echo json_encode(['ok'=>true,'queue'=>$queue,'time'=>date('c')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (Throwable $exception) {
@@ -761,7 +763,7 @@ final class NewsletterController extends AbstractController
         }
         try { $attachmentCategories=$service->attachmentCategories(true); }
         catch (Throwable $exception) { $attachmentCategories=[]; }
-        return $this->render('newsletters/settings', ['settings'=>$service->settings(),'queue'=>$service->queueOverview(),'attachmentCategories'=>$attachmentCategories,'cronKeyConfigured'=>\App\Services\CronAccessService::key(\App\Core\Database::pdo()) !== '','flash'=>$this->flash()]);
+        return $this->newsletterRender('newsletters/settings', ['settings'=>$service->settings(),'queue'=>$service->queueOverview(),'attachmentCategories'=>$attachmentCategories,'cronKeyConfigured'=>\App\Services\CronAccessService::key(\App\Core\Database::pdo()) !== '','flash'=>$this->flash()]);
     }
 
     public function unsubscribe(): string
@@ -770,7 +772,39 @@ final class NewsletterController extends AbstractController
         return $this->render('newsletters/unsubscribe', ['success'=>$success]);
     }
 
-    private function authorize(): void { \require_login(); Auth::requirePermission('newsletters.manage'); }
+    protected function redirect(string $url,int $status=302):never
+    {
+        if(($_SERVER['HTTP_X_NEWSLETTER_FORM']??'')==='1'){
+            header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+            $flash=$_SESSION['newsletter_flash']??null;
+            if(($flash['type']??'')==='danger'){http_response_code(422);echo json_encode(['error'=>$flash['message']],JSON_THROW_ON_ERROR);}
+            else echo json_encode(['redirect'=>\App\Http\SystemUrl::canonical($url)],JSON_THROW_ON_ERROR);
+            exit;
+        }
+        parent::redirect($url,$status);
+    }
+
+    private function authorize(): void
+    {
+        \require_login(); Auth::requirePermission('newsletters.manage');
+        $scope=$this->service()->tenantScope();
+        if($scope){
+            if($scope->types()===[])throw new \DomainException('Dieser Bereich ist nicht verfügbar.');
+            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
+                \verify_csrf();
+                try{$scope->verifyForm($_POST);}catch(\DomainException $e){
+                    if(($_SERVER['HTTP_X_NEWSLETTER_FORM']??'')!=='1')throw $e;
+                    http_response_code(409);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode(['error'=>$e->getMessage()],JSON_THROW_ON_ERROR);exit;
+                }
+            }
+            $path=(string)parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
+            if(str_starts_with($path,'/system/newsletters/lists/')&&!$scope->general())throw new \DomainException('Dieser Bereich ist nicht verfügbar.');
+        }
+    }
+    private function newsletterRender(string $view,array $data):string
+    {
+        return $this->render($view,$data+\App\Views\NewsletterViewState::data($this->service()));
+    }
     private function service(): NewsletterService { return new NewsletterService(Database::pdo()); }
     private function userId(): int { return (int)($_SESSION['user_id'] ?? 0); }
     private function setFlash(string $type, string $message): void { $_SESSION['newsletter_flash']=['type'=>$type,'message'=>$message]; }

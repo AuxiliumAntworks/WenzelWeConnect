@@ -9,9 +9,13 @@ final class TenantLoginAccess
 {
     public static function allows(PDO $pdo, int $actor, array $server): bool
     {
-        if (!TenantWorkspace::enabled()) { return true; }
         $host=$server['HTTP_HOST']??null;
+        $dedicated = is_string($host) && TenantDomain::dedicatedTenant($host) !== null;
+        if (!TenantWorkspace::enabled()) { return !$dedicated; }
         if ($actor<=0 || !is_string($host) || $host==='') { return false; }
+        // Dedicated hosts require their operational workspace even for a sysadmin.
+        // The canonical administration entry remains available before operational release.
+        if ($dedicated) { return (new TenantWorkspace($pdo,$host))->available($actor)!==[]; }
         // Administration must remain reachable before any operational workspace is ready.
         // This does not activate a workspace or accept unregistered/forged hosts.
         if(\App\Auth\SysadminAccess::allows($pdo,$actor)) {

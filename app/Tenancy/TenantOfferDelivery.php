@@ -11,10 +11,13 @@ use PDO;
 final class TenantOfferDelivery
 {
     private string $followUpStatus='none';
+    private string $userCopyStatus='none';
 
     public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?MailTransport $transport=null,private readonly ?TenantOfferSentNotification $notifications=null,private readonly ?TenantOfferSentLead $leads=null,private readonly ?TenantOfferCustomerPackage $packages=null) {}
 
     public function followUpStatus(): string {return $this->followUpStatus;}
+
+    public function userCopyStatus(): string {return $this->userCopyStatus;}
 
     public function allowedToReconcile(int $actor,int $tenant,int $offer): bool
     {
@@ -40,13 +43,25 @@ final class TenantOfferDelivery
 
     public function send(int $actor,int $tenant,int $offer,string $expected,string $request,array $input): string
     {
+        $this->userCopyStatus='none';
         if(!preg_match('/^[a-f0-9]{32}$/D',$request))throw new \InvalidArgumentException('Ungültiger Versandauftrag.');
         foreach(['to','subject','body'] as $key)if(!is_string($input[$key]??null))throw new \InvalidArgumentException('Ungültige Versanddaten.');
         $to=trim($input['to']);$subject=trim($input['subject']);$body=trim($input['body']);
         foreach([$subject,$body] as $text)if(!mb_check_encoding($text,'UTF-8')||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$text))throw new \InvalidArgumentException('Ungültiger Nachrichtentext.');
         if(!filter_var($to,FILTER_VALIDATE_EMAIL)||strlen($to)>254||preg_match('/[\r\n]/',$subject)||$subject===''||mb_strlen($subject)>255||mb_strlen($body)>100000)throw new \InvalidArgumentException('Empfänger, Betreff oder Nachricht ungültig.');
         if(!$this->transport&&Env::get('APP_ENV')==='local')throw new DomainException('Externer Versand ist in der lokalen Testinstallation gesperrt.');
-        $payload=hash('sha256',json_encode([$actor,$offer,$expected,$to,$subject,$body],JSON_THROW_ON_ERROR));$notifications=$this->notifications??new TenantOfferSentNotification($this->pdo);$leads=$this->leads??new TenantOfferSentLead($this->pdo);
+        $envelope=TenantOfferMailEnvelope::fromInput($input);
+        $mailbox=TenantOfferPersonalSender::mailboxId($input);
+        $payload=TenantOfferPersonalSender::payload(TenantOfferMailEnvelope::payload([$actor,$offer,$expected,$to,$subject,$body],$envelope),$mailbox);$notifications=$this->notifications??new TenantOfferSentNotification($this->pdo);$leads=$this->leads??new TenantOfferSentLead($this->pdo);
+        $sender=null;
+        if($mailbox!==null){
+            if($this->pdo->inTransaction())throw new \LogicException('Delivery owns transaction.');
+            (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,'pdf.send');
+            // A recorded request must not refresh OAuth or resend, even after mailbox revocation.
+            $s=$this->pdo->prepare('SELECT payload_hash,status FROM tenant_offer_deliveries WHERE tenant_id=? AND request_key=?');$s->execute([$tenant,$request]);$prior=$s->fetch(PDO::FETCH_ASSOC);
+            if($prior){if(!hash_equals($prior['payload_hash'],$payload))throw new PermissionConflict('Versandauftrag wurde mit anderen Daten verwendet.');return $prior['status'];}
+            $sender=(new TenantOfferPersonalSender($this->pdo))->token($actor,$tenant,$mailbox);
+        }
         $customerPackage=$this->packages??new TenantOfferCustomerPackage($this->pdo,$this->root);
         $preparedPdf=$customerPackage->prepare($actor,$tenant,$offer,'pdf.send');
         if($this->pdo->inTransaction())throw new \LogicException('Delivery owns transaction.');
@@ -61,16 +76,22 @@ final class TenantOfferDelivery
             if(!hash_equals($expected,hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR))))throw new PermissionConflict('Angebotsstand geändert. Versand neu öffnen.');
             $binding=$customerPackage->bind($actor,$tenant,$offer,'pdf.send',$row,$snapshot,$preparedPdf);
             $pdf=$binding['binary'];
-            $message=new MailMessage($to,$subject,$body,'','','',attachments:[['name'=>'angebot-'.$offer.'.pdf','mime'=>'application/pdf','content'=>$pdf]],format:'pdf');
-            try{$prepared=TenantMailDelivery::prepare($this->pdo,$tenant,$message);}catch(\RuntimeException $error){throw new DomainException('Mailversand dieses Mandanten ist nicht verfügbar. Bitte die mandanteneigenen Maileinstellungen prüfen.',0,$error);}
+            $message=new MailMessage($to,$subject,$body,'','',$envelope['reply_to'],$envelope['cc'],$envelope['bcc'],attachments:[['name'=>\App\Services\OfferPdfAttachmentService::filename($row),'mime'=>'application/pdf','content'=>$pdf]],format:'pdf');
+            if($sender!==null)$prepared=(new TenantOfferPersonalSender($this->pdo))->prepare($actor,$tenant,$message,$sender);
+            else try{$prepared=TenantMailDelivery::prepare($this->pdo,$tenant,$message,$envelope['reply_to']!=='');}catch(\RuntimeException $error){throw new DomainException('Mailversand dieses Mandanten ist nicht verfügbar. Bitte die mandanteneigenen Maileinstellungen prüfen.',0,$error);}
             $s=$this->pdo->prepare("INSERT INTO tenant_offer_deliveries(tenant_id,offer_id,actor_id,request_key,payload_hash,document_id,status,recipient,subject) VALUES(?,?,?,?,?,?,'sending',?,?)");
             $s->execute([$tenant,$offer,$actor,$request,$payload,$binding['document_id'],$to,$subject]);
             $delivery=(int)$this->pdo->lastInsertId();if($delivery<1)throw new \RuntimeException('Versandnachweis konnte nicht verifiziert werden.');
+            if($sender!==null){
+                \App\Services\M365SenderService::saveLast($this->pdo,$actor,$mailbox);
+                $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit(tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES(?,?,?,?,?,NULL,?)')
+                    ->execute([$tenant,$offer,$actor,'pdf.send.prepared',substr(hash('sha256','pdf.send.prepared:'.$request),0,32),json_encode(['request_key'=>$request,'delivery_id'=>$delivery,'sender'=>$prepared['sender_evidence']],JSON_THROW_ON_ERROR)]);
+            }
             $this->pdo->commit();$customerPackage->committed();
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();$customerPackage->rollback();throw $error;}
         $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);
         try {
-            $transport=$this->transport??($prepared['transport']==='smtp'?new SmtpMailTransport(settings:$prepared['smtp']):new PhpMailTransport());
+            $transport=$this->transport??($sender===null?TenantMailDelivery::transport($prepared):new \App\Services\GraphMailTransport($prepared['graph_sender']));
             if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Nachricht nicht bestätigt.');
             $this->pdo->beginTransaction();
             $s=$this->pdo->prepare('SELECT id FROM tenant_offer_deliveries WHERE tenant_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$request]);
@@ -88,6 +109,8 @@ final class TenantOfferDelivery
             error_log('Tenant offer delivery needs reconciliation: '.$tenant.'/'.$offer.' '.get_class($error));
             return 'uncertain';
         }
+        try{$this->userCopyStatus=(new TenantOfferUserCopy($this->pdo))->send($actor,$tenant,$offer,$delivery,$prepared,$this->transport);}
+        catch(\Throwable $error){$this->userCopyStatus='failed';error_log('Tenant offer user copy failed: '.$tenant.'/'.$offer.' '.get_class($error));}
         try{$this->followUpStatus=$notifications->dispatchDelivery($tenant,$offer,$delivery);}catch(\Throwable $error){$this->followUpStatus='failed';error_log('Tenant offer sent notification dispatch failed: '.$tenant.'/'.$offer.' '.get_class($error));}
         return 'sent';
     }

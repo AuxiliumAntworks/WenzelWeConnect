@@ -85,7 +85,7 @@ final class LeadNotificationQueueService
                         $changes = json_decode($row['changes_json'], true, 512, JSON_THROW_ON_ERROR);
                         $summary = "Zusammengefasste Änderungen:\n• ".implode("\n• ", $changes);
                         $body = str_replace(self::CHANGE_MARKER, $summary, $mail['body']);
-                        if (!MailDeliveryService::text($mail['to'], $mail['subject'], $body, $mail['from_email'], $mail['from_name'], $mail['reply_to'], '', $mail['bcc'] ?? '', false, null, $transport)) {
+                        if (!((int)($mail['tenant_id']??0)>0 ? \App\Tenancy\TenantMailDelivery::send($pdo,(int)$mail['tenant_id'],new MailMessage($mail['to'],$mail['subject'],$body,'','','','','',false)) : MailDeliveryService::text($mail['to'], $mail['subject'], $body, $mail['from_email'], $mail['from_name'], $mail['reply_to'], '', $mail['bcc'] ?? '', false, null, $transport))) {
                             throw new RuntimeException('Mail konnte nicht übergeben werden.');
                         }
                         $delete->execute($key);
@@ -119,6 +119,8 @@ final class LeadNotificationQueueService
 
     private static function stillResponsible(PDO $pdo, array $lead, array $row): bool
     {
+        $payload=json_decode((string)($row['payload_json']??''),true);
+        if((int)($payload['tenant_id']??0)>0)return \App\Tenancy\TenantNewsletterLeadNotification::stillResponsible($pdo,$lead,$row,(int)$payload['tenant_id']);
         if ($row['event'] === 'lead_responsible_changed') return (int)($lead['responsible_user_id'] ?? 0) === (int)$row['recipient_user_id'];
         $stmt = $pdo->prepare('SELECT default_sales_contact_id FROM customers WHERE id=?');
         $stmt->execute([$lead['customer_id']]);

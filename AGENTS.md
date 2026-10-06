@@ -25,6 +25,8 @@ WeConnect wird produktiv genutzt. Auf ausdrücklichen Nutzerauftrag vom 01.10.20
 
 ## Globale Sysadmin-Berechtigung
 
+- **Persönliche Microsoft-Absender – ausdrücklich bestätigt am 06.10.2026:** Ein aktiver globaler Sysadmin darf seine eigenen Microsoft-Postfächer ohne ausdrückliche WeConnect-Mandantenfreigabe verwenden. „Eigen“ bedeutet: Die Microsoft-Verbindung gehört zum tatsächlich handelnden WeConnect-Benutzer. Fremde persönliche Verbindungen sind dadurch nicht freigegeben. Microsoft-Senderechte, Kontoaktivität, gültige Verbindung und technische/fachliche Versandprüfungen bleiben erforderlich. Für andere Benutzer ist die ausdrückliche Postfachfreigabe je Mandant erforderlich; keine automatische Übernahme aus Microsoft-Rechten oder vom primären Mandanten.
+
 - Ein aktiver globaler Sysadmin hat generell Vollzugriff auf alle Bereiche, Funktionen und Datensätze aller Mandanten. Zusätzliche Einzelrechte, Mandantenmitgliedschaften, Verwaltungsdelegationen, Objektzuordnungen oder persönliche Verweigerungen dürfen diesen Zugriff nicht einschränken. Das gilt auch für neue Funktionen.
 - Die gemeinsame Live-Prüfung `App\Auth\SysadminAccess` verwenden; `Auth::isSysadmin()` und `TenantAdministrationAuthority` bauen darauf auf. Bei SQL-basierten Datenfiltern die globale Berechtigung im selben Abfragestand berücksichtigen. Keine fest hinterlegten Benutzer-IDs, dauerhaften Hilfsgrants oder automatisch angelegten Mitgliedschaften.
 - Kontoaktivität und Rollenentzug bei jedem Zugriff prüfen, beim Schreiben innerhalb der Transaktion erneut. Superadmin und andere Rollen erhalten durch diese Regel keine zusätzlichen Rechte.

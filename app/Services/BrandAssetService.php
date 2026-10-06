@@ -53,8 +53,19 @@ final class BrandAssetService
         }
     }
 
-    public function mailLogo(): never
+    public function mailLogo(mixed $tenant = null): never
     {
+        if ($tenant !== null) {
+            $id=filter_var($tenant,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            if ($id===false) $this->notFound();
+            try {$asset=TenantMailLogoService::asset(Database::pdo(),$id);}
+            catch (\Throwable) {$asset=null;}
+            if (!$asset) $this->notFound();
+            header('Content-Type: '.$asset['mime_type']);
+            header('X-Content-Type-Options: nosniff');
+            header('Cache-Control: public, max-age=300');
+            echo $asset['contents'];exit;
+        }
         $asset = $this->asset('main_logo_mail');
         if ($asset !== null && in_array((string)($asset['mime_type'] ?? ''), ['image/png', 'image/jpeg'], true)) {
             $this->outputAsset($asset, 300);

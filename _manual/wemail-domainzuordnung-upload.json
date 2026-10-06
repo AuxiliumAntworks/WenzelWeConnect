@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-06",
+  "status": "Lokal geprüft; für Nutzerupload bereitgestellt; nicht hochgeladen/aktiviert/produktiv abgenommen",
+  "migration": null,
+  "upload_order": [
+    {
+      "path": "app/Tenancy/TenantDomain.php",
+      "sha256": "56e47bea2c4de3f72c4d42bb8b4f280c18eb5ce7c16af64443175d48fca8d8b4"
+    },
+    {
+      "path": "app/Tenancy/TenantWorkspace.php",
+      "sha256": "969fea2657a812652a1772be6e2c783b1cd6bc56e45d9d521680826f75e964c3"
+    },
+    {
+      "path": "app/Tenancy/TenantLoginAccess.php",
+      "sha256": "18d86799a1baf1a118f72b240fe27624ea2d0233d8e78bd1207a3828888bd7d0"
+    }
+  ],
+  "before_upload": [
+    "Drei Serverdateien erneut mit dem Ausgangsstand vergleichen; abschließender FTPS-Versuch hatte Timeout.",
+    "Dateien sichern; anschließend Reihenfolge einhalten."
+  ],
+  "activation": "Bestehende Einrichtungssperre bleibt bestehen; DNS/VHost/TLS, Arbeitsbereichsfreigaben, Login und OAuth separat prüfen.",
+  "manual": "_manual/32-mandantendomains.md"
+}

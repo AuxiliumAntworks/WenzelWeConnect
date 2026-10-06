@@ -50,6 +50,13 @@ final class EditorVariableCatalogService
 
     public static function items(string $context): array
     {
+        if ($context === 'mail-signature') {
+            return [...self::items('offer-mail'), [
+                'token'=>'{company.logo_url:100}', 'label'=>'Firmenlogo (Breite in px)',
+                'group'=>'Mandant – Angebots-Mail',
+                'description'=>'Logo als Bild mit 100 px Breite und proportionaler Höhe. Breite von 1 bis 2000 px; ohne Unternehmenslogo wird das Mail-Logo des Nachrichtenmandanten verwendet.',
+            ]];
+        }
         if ($context === 'tender-package') {
             return self::withCompany([self::item('tender.title'), self::item('company.name', 'Name', 'Mandant'), self::item('download.expires_at')]);
         }

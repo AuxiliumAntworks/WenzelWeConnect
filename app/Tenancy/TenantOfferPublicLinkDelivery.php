@@ -69,7 +69,7 @@ final class TenantOfferPublicLinkDelivery
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
         $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);
         try{
-            $transport=$this->transport??($prepared['transport']==='smtp'?new SmtpMailTransport(settings:$prepared['smtp']):new PhpMailTransport());if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Nachricht nicht bestätigt.');
+            $transport=$this->transport??TenantMailDelivery::transport($prepared);if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Nachricht nicht bestätigt.');
             $this->pdo->beginTransaction();$s=$this->pdo->prepare("SELECT id FROM tenant_offer_customer_link_deliveries WHERE id=? AND tenant_id=? AND offer_id=? AND status='sending' FOR UPDATE");$s->execute([$delivery,$tenant,$offer]);if(!$s->fetchColumn())throw new PermissionConflict('Linkversand ist nicht mehr offen.');
             if(!hash_equals($expected,(new TenantOfferContentSnapshot($this->pdo))->fingerprint($tenant,$offer)))throw new PermissionConflict('Der Angebotsstand wurde während des Versands geändert.');
             $s=$this->pdo->prepare("UPDATE offers SET status='sent',sent_at=COALESCE(sent_at,NOW()),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=? AND approval_status NOT IN ('requested','rejected') AND status IN ('draft','created','calculation','review','ready','change_requested','approved','sent')");$s->execute([$actor,$tenant,$offer]);

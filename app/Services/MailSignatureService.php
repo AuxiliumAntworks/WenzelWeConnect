@@ -11,6 +11,8 @@ final class MailSignatureService
         $tenant=$pdo?((int)($offer['tenant_id']??0)?: (TenantMailTemplateStore::explicitTenant($pdo)??TenantMailTemplateStore::forRecord($pdo,$offer))):null;
         if($pdo&&$tenant&&TenantMailConfiguration::active($pdo)&&TenantMailTemplateStore::explicitTenant($pdo)!==$tenant)return TenantMailTemplateStore::within($pdo,$tenant,fn()=>self::html($offer,$user));
 
+        if ($tenant && empty($offer['tenant_id']) && empty($offer['id']) && empty($offer['offer_id'])) { $offer['tenant_id'] = $tenant; }
+
         $enabled = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_signature_enabled', '1') === '1';
         if (!$enabled) { return ''; }
     
@@ -25,8 +27,10 @@ final class MailSignatureService
     
         $textHtml = '';
         if ($textRaw !== '') {
-            $textRaw = MailEditorService::applyMap($textRaw, \App\Services\OfferMailTemplateDataService::values($offer, $user));
-            $textHtml = \App\Services\MailEditorService::html($textRaw);
+            $map = \App\Services\OfferMailTemplateDataService::values($offer, $user);
+            $textHtml = MailEditorService::htmlWithMap($textRaw, $map);
+            if ($logoUrl !== '' && $logoUrl === ($map['{company.logo_url}'] ?? '')
+                && str_contains($textHtml, 'class="w-mail-company-logo"')) { $logoUrl = ''; }
         }
     
         if ($textHtml === '' && $logoUrl === '') { return ''; }

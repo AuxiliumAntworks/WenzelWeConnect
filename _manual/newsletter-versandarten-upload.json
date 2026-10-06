@@ -1,0 +1,101 @@
+{
+  "package": "tenant-newsletter-types-v1",
+  "date": "2026-10-06",
+  "state": "locally-tested-upload-by-user-pending",
+  "files": {
+    "_database/migrations/384_tenant_newsletter_policy.sql": "cca2b3d72f9f5830b9f1d62271f03325929125695df761cce18562b89628ce84",
+    "app/Admin/NavigationCatalog.php": "3f918286071a169ca4515f237095e055298f5f56abb184163b4558a6da51fa84",
+    "app/Admin/SettingsNavigationCatalog.php": "431508be382bd8bb4d258079af898bd75183f211674dfc748ef9bb7e15d4b163",
+    "app/Admin/lead_detail_view.php": "16a264b73f402b3f9027d6b55232f53ac85cba9f28f15b20c9cbaf35114ce16f",
+    "app/Http/Controller/LeadIntroductionController.php": "2f9b252ac6b8b145911bfa55440d4115dd70e4071fa35de5c985716f326d3dc1",
+    "app/Http/Controller/NewsletterController.php": "e208501eef45366e7655537a5b77889550ee232b1d5e313729945674e0d651d3",
+    "app/Http/Controller/TenantNewsletterPolicyController.php": "7f0a90bc79b3188bdb21daafabf51ec7a3b04b8a5afdc28bb643918e8f2d2b74",
+    "app/Http/routes.php": "f44f6860ea071b8f01591507b1867d2895b8d51494ecf6176274eff3c1da3895",
+    "app/Services/CustomerContactIntroductionService.php": "a779d49b7a34d759b420e88881f7f6b13a1b722fa98a7f8d499f96b555e6b6f6",
+    "app/Services/LeadNotificationQueueService.php": "0868444aaef8aad0f065e4c00647cbe15db719f0afdc7d5174f2b17fb69dd2b5",
+    "app/Services/NewsletterService.php": "81e8216ee919051e74049888b171d836df81f7e34b4c48ee4cf2fb0e731ee384",
+    "app/Tenancy/NewsletterTenantScope.php": "5d2b1b11543eced1741ca40a2c48f2fc06687cd9610dc1bd4a72132ce0ea98c8",
+    "app/Tenancy/TenantNewsletterLeadNotification.php": "eff639ede15e5709d30edd6d3537ef47602ea9a9e078e32ba2234d11a31b3005",
+    "app/Tenancy/TenantNewsletterMail.php": "2b4f7c23cde54dda097f2311e19c6e6a5d178c35a504fd67906e34813d3f040c",
+    "app/Tenancy/TenantNewsletterPolicy.php": "b9105cd8dd72b2874d3795c20c88a18f70a12ac4315647832196b387c96ad3b7",
+    "app/Tenancy/TenantNewsletterSchema.php": "24138fe577d0c9351515f89970ee07d51f53b15f5be7e709dc6d5b48e840deee",
+    "app/Tenancy/TenantNewsletterUnsubscribe.php": "4a5e94a42910ffeb29a0b8d3b50f7446d4d931ecfb2b18b276cfc20dff248310",
+    "app/Views/NewsletterViewState.php": "a259266112d745b228bcc577fb082ec0ae472df727e2ff78ec30c76383375f65",
+    "app/Views/customer-contacts/introduction.php": "62b3270853b0e5350bbc5f4c07e0d28174a928fbaf318c785152b04a5484562d",
+    "app/Views/customers/show.php": "14df03650126dfd5569ad7a638a778fee113ac3a7b6c8bd00e865661120797fe",
+    "app/Views/leads/introduction.php": "4f23177fe4c6df26272036d32520636b439b86aa3944b83014cb80801cfab338",
+    "app/Views/newsletters/attachments.php": "baffb48e54e81e68bc995aa00d9104596371c4e787f8d91726aabe5bf60434ef",
+    "app/Views/newsletters/campaign-edit.php": "52fab11b38f552543ea89b0790256a63337e91ed4de45aee43c06c4a49370db0",
+    "app/Views/newsletters/index.php": "a72b5a08efd0ef7c7533dbc5a11105b131485f9aaf941380659dcc22dd279180",
+    "app/Views/newsletters/list-create.php": "4084c3e665b6e96c1a0f23aae71f0881b2610d99e75cff7bb963547a035583a5",
+    "app/Views/newsletters/list-edit.php": "928ef0be0c7ca9038b269f132d61f53c8bb4be716a37b5d1f9ff3d498a23bcee",
+    "app/Views/newsletters/list-show.php": "63b73450fc824bf053b38f32ab43bd339759915205bdc12da33a4d82fb86b54c",
+    "app/Views/newsletters/settings.php": "a344aed4e0367b8e310791cd47614f34d9b09859afb3d8b6c0d067adf60a10fd",
+    "app/Views/newsletters/template-edit.php": "48dc87fed393d55b081555cb45c6d9b9c46a39482e37a2f4978659b34db48fcd",
+    "app/Views/newsletters/templates.php": "b4007d42025f5ce37e7ccdd2d401dd2d88a9a343e0de6e6905e02b6755785353",
+    "app/Views/settings/newsletter-types.php": "eaf7764c36e90c23196d4542b6ccbde9ca563e598c6391c085d1c8485ae0b795",
+    "public/assets/admin/newsletters.js": "be465547eb023b7230bc64341d24c830128de0fe0faa2334f4acdf0b96d01726",
+    "tools/tenant-newsletter-rollout.php": "94e8b7b7c2e23fa1a3aed0d8c7778ca8dfba468953f92460d4d2e930db1403be"
+  },
+  "documentation": [
+    "_manual/newsletter-versandarten.md",
+    "_manual/CHANGELOG.md",
+    "_manual/newsletter-versandarten-upload.json"
+  ],
+  "activation": "See _manual/newsletter-versandarten.md; prepare and activate separately. Global Mind host stays locked.",
+  "upload_phases": [
+    {
+      "order": 1,
+      "files": [
+        "_database/migrations/384_tenant_newsletter_policy.sql",
+        "app/Http/Controller/TenantNewsletterPolicyController.php",
+        "app/Tenancy/NewsletterTenantScope.php",
+        "app/Tenancy/TenantNewsletterLeadNotification.php",
+        "app/Tenancy/TenantNewsletterMail.php",
+        "app/Tenancy/TenantNewsletterPolicy.php",
+        "app/Tenancy/TenantNewsletterSchema.php",
+        "app/Tenancy/TenantNewsletterUnsubscribe.php",
+        "app/Views/NewsletterViewState.php",
+        "app/Views/settings/newsletter-types.php",
+        "tools/tenant-newsletter-rollout.php"
+      ]
+    },
+    {
+      "order": 2,
+      "files": [
+        "app/Services/CustomerContactIntroductionService.php",
+        "app/Services/LeadNotificationQueueService.php",
+        "app/Services/NewsletterService.php"
+      ]
+    },
+    {
+      "order": 3,
+      "files": [
+        "app/Http/Controller/LeadIntroductionController.php",
+        "app/Http/Controller/NewsletterController.php",
+        "public/assets/admin/newsletters.js"
+      ]
+    },
+    {
+      "order": 4,
+      "files": [
+        "app/Admin/NavigationCatalog.php",
+        "app/Admin/SettingsNavigationCatalog.php",
+        "app/Admin/lead_detail_view.php",
+        "app/Http/routes.php",
+        "app/Views/customer-contacts/introduction.php",
+        "app/Views/customers/show.php",
+        "app/Views/leads/introduction.php",
+        "app/Views/newsletters/attachments.php",
+        "app/Views/newsletters/campaign-edit.php",
+        "app/Views/newsletters/index.php",
+        "app/Views/newsletters/list-create.php",
+        "app/Views/newsletters/list-edit.php",
+        "app/Views/newsletters/list-show.php",
+        "app/Views/newsletters/settings.php",
+        "app/Views/newsletters/template-edit.php",
+        "app/Views/newsletters/templates.php"
+      ]
+    }
+  ]
+}

@@ -46,6 +46,7 @@
     $key=bin2hex(random_bytes(16));
     repairAssert($send($key,$expected)==='sent','Historical approved delivery failed');
     repairAssert(count($transport->messages)===1&&$transport->messages[0]->attachments[0]['content']==='%PDF-1.7 Current historical offer 1','Historical delivery reused old archive');
+    repairAssert($transport->messages[0]->attachments[0]['name']==='angebot-LEGACY-TRANSITION.pdf','Historical current-PDF attachment lost offer number');
     repairAssert($send($key,$expected)==='sent'&&count($transport->messages)===1,'Historical delivery replay resent');
     $preparedBefore=(int)$pdo->query("SELECT COUNT(*) FROM offer_documents WHERE offer_id=$offer AND archive_event='prepared'")->fetchColumn();
     $fresh=$snapshots->fingerprint($w,$offer);

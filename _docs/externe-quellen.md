@@ -152,3 +152,16 @@ Die vorhandenen Bahn-Router- und Overpass-Endpunkte werden durch „Strecke auto
 - `https://api.openai.com/v1/responses`: zusätzlicher optionaler HTTPS-POST aus `OfferLoadingImportAiService`, ausschließlich nach **Mit KI erkennen** im Lademittelimport der Angebotsbausteinseite.
 - Daten: eingefügter Mailtext, Lademittelcodes/-bezeichnungen, Name und postalische Adressen des Angebotskunden, Extraktionsanweisung und JSON-Schema. Kein Versand von Kontaktpersonen, Preisen oder internen Notizen; keine Websuche. Kundenkontext stammt serverseitig aus dem gewählten Angebot.
 - Gemeinsame KI-Aktivierung, Modell und Projekt-Key aus `AiSettingsService`; `store: false`, keine Inhaltsprotokollierung, keine neuen externen Runtime-URLs. Limits und Bereitstellung siehe `_manual/06-integrationen.md`, Bedienung `_manual/26-angebote-nach-typ.md`.
+
+
+### 06.10.2026 – Dedizierte WeMail-Einstiegsdomains
+
+Zusätzliche geplante eigene Runtime-URL: `https://wemail.global-mind.at` (Global Mind). Die bereits geplante URL `https://wemail.wenzel-logistics.com` ist Wenzel zugeordnet. Beide verwenden dieselbe WeConnect-Anwendung und deren bestehende Microsoft-Schnittstellen; keine neue Fremdquelle. Domainzuordnung ebenfalls für `https://weconnect.global-mind.at`; dessen bestehende Einrichtungssperre bleibt erhalten. DNS/VHost/TLS sowie Anmeldung und Microsoft-Rücksprünge vor operativer Nutzung separat prüfen; Stand und Abnahmegrenzen in `_manual/32-mandantendomains.md`.
+
+
+## SMS-Servicetool – LINK Mobility (06.10.2026)
+
+- Dokumentation: https://developer.linkmobility.eu/sms-api/rest-api sowie die vollständig lesbare Fassung https://developer.linkmobility.eu/de/sms-api/rest-api (am 06.10.2026 geprüft).
+- Neue serverseitige Runtime-Ziele, je Mandant auswählbar passend zum Anbieter-Konto: `https://api.linkmobility.eu/rest/smsmessaging/text` und `https://api.websms.com/rest/smsmessaging/text`.
+- POST/JSON mit Bearer-Token im Header; keine Zugangsdaten in URLs, kein Redirect-Following. Übertragen werden ausgewählte Mobilnummer, Klartextnachricht, Absender, Anfrage-ID, Testmodus und Segmentlimit. TLS-Verifikation aktiv. Keine neuen Browser-CDNs oder Trackingquellen.
+- HTTP 200 allein gilt nicht als Erfolg: Providerstatus wird ausgewertet. Testmodus ist Simulation; Annahme/Einreihung ist keine bestätigte Zustellung. Keine automatische Wiederholung bei unklarem Ergebnis. Lokale Tests ohne Anbieterkommunikation. Details: `_manual/sms-servicetool.md`.

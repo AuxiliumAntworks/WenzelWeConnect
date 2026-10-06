@@ -28,6 +28,8 @@ final class CustomerContactIntroductionService
         }
 
         $newsletterService=new NewsletterService($pdo);
+        $scope=$newsletterService->tenantScope();$scope?->requireType('presentation');$scope?->customer((int)$contact['customer_id']);
+        if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')$scope?->verifyForm($_POST);
         $templates=$newsletterService->campaignTemplates('presentation');
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             csrf_check();

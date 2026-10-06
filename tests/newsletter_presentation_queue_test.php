@@ -39,6 +39,7 @@ namespace App\Services {
     }
 }
 namespace {
+require __DIR__.'/support/newsletter_test_autoload.php';
 require __DIR__.'/../app/Services/NewsletterService.php';
 require __DIR__.'/../app/Http/Controller/NewsletterController.php';
 function require_login(): void {}
@@ -48,7 +49,7 @@ $reject=static function(callable $action,string $message) use ($assert): void {
     try { $action(); } catch (RuntimeException $e) { $assert(str_contains($e->getMessage(),$message),$e->getMessage()); return; }
     throw new RuntimeException('Expected rejection: '.$message);
 };
-$uid=posix_geteuid(); $runtime='/private/tmp/weconnect-mariadb-'.$uid;
+$uid=posix_geteuid(); $runtime=getenv('WECONNECT_NEWSLETTER_TEST_RUNTIME')?:'/private/tmp/weconnect-mariadb-'.$uid;
 $assert(!is_link($runtime) && is_dir($runtime) && fileowner($runtime)===$uid,'Local runtime ownership mismatch');
 $assert(trim((string)file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Local instance marker missing');
 $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid($uid)['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);

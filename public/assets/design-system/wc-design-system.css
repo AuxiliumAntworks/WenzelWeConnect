@@ -1474,6 +1474,27 @@
 .wc-badge--neutral { background: var(--wc-color-neutral-surface); color: var(--wc-color-neutral); }
 .wc-badge--primary { background: rgba(130, 188, 33, 0.18); color: #294707; }
 
+/* Compact scope markers shared by settings cards and navigation. */
+.wc-design-system .wc-settings-scope-badge.wc-badge {
+  flex: 0 0 auto;
+  /* Override the legacy settings-wide badge dimensions. */
+  min-height: var(--wc-space-4) !important;
+  padding: 0 var(--wc-space-1) !important;
+  border-radius: var(--wc-space-1) !important;
+  line-height: 1 !important;
+  font-size: calc(var(--wc-font-size-xs) * 5 / 6);
+  font-weight: var(--wc-font-weight-medium);
+}
+.wc-settings-scope-badge.wc-badge--info { background: color-mix(in srgb, var(--wc-color-info-surface) 50%, var(--wc-color-surface)); }
+.wc-settings-scope-badge.wc-badge--warning { background: color-mix(in srgb, var(--wc-color-warning-surface) 50%, var(--wc-color-surface)); }
+.w-submenu-link > .w-submenu-label--scope {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--wc-gap-inline);
+}
+.w-submenu-label--scope > .wc-settings-scope-badge { margin-inline-start: auto; }
+
 .wc-alert {
   display: grid;
   grid-template-columns: auto 1fr;

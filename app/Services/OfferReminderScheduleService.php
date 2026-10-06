@@ -62,54 +62,58 @@ final class OfferReminderScheduleService
         return $days > 0 ? 'DATE_ADD(NOW(), INTERVAL '.(int)$days.' DAY)' : 'NULL';
     }
 
-    public static function sales(PDO $pdo, int $offerId): void {
+    public static function sales(PDO $pdo, int $offerId, ?int $tenant = null): void {
+        $scope=$tenant===null?'':' AND tenant_id='.(int)$tenant;
+        if($tenant!==null&&$tenant<1)throw new \InvalidArgumentException('Ungültiger Erinnerungsmandant.');
         if (!DatabaseSchema::hasColumn($pdo, 'offers', 'sales_reminder_days') || !DatabaseSchema::hasColumn($pdo, 'offers', 'sales_reminder_due_at')) { return; }
-        if (!\App\Services\OfferReminderSettingsService::salesEnabled($pdo)) {
-            $pdo->prepare('UPDATE offers SET sales_reminder_due_at=NULL, sales_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id')->execute([':id'=>$offerId]);
+        if (!\App\Services\OfferReminderSettingsService::salesEnabled($pdo,$tenant)) {
+            $pdo->prepare('UPDATE offers SET sales_reminder_due_at=NULL, sales_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id'.$scope)->execute([':id'=>$offerId]);
             return;
         }
         $hasDeliveredAt = DatabaseSchema::hasColumn($pdo, 'offers', 'delivered_at');
         $selectDelivered = $hasDeliveredAt ? 'COALESCE(NULLIF(delivered_at,""), sent_at)' : 'sent_at';
-        $stmt = $pdo->prepare('SELECT sales_reminder_days, '.$selectDelivered.' AS delivered_at FROM offers WHERE id=:id');
+        $stmt = $pdo->prepare('SELECT sales_reminder_days, '.$selectDelivered.' AS delivered_at FROM offers WHERE id=:id'.$scope);
         $stmt->execute([':id'=>$offerId]);
         $row = $stmt->fetch();
         if (!$row) { return; }
         // v455: Maileinstellung ist fuer noch nicht erinnerte Angebote fuehrend.
         // Alte Angebots-Snapshots duerfen die Reminder-Pruefung nicht blockieren.
-        $days = \App\Services\OfferReminderSettingsService::salesDays($pdo);
+        $days = \App\Services\OfferReminderSettingsService::salesDays($pdo,$tenant);
         $deliveredAt = trim((string)($row['delivered_at'] ?? ''));
         if ($days > 0 && $deliveredAt !== '') {
-            $pdo->prepare('UPDATE offers SET sales_reminder_days=:days, sales_reminder_due_at=DATE_ADD(:delivered_at, INTERVAL '.(int)$days.' DAY), sales_reminder_sent_at=NULL, sales_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id')->execute([':days'=>$days, ':delivered_at'=>$deliveredAt, ':id'=>$offerId]);
+            $pdo->prepare('UPDATE offers SET sales_reminder_days=:days, sales_reminder_due_at=DATE_ADD(:delivered_at, INTERVAL '.(int)$days.' DAY), sales_reminder_sent_at=NULL, sales_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id'.$scope)->execute([':days'=>$days, ':delivered_at'=>$deliveredAt, ':id'=>$offerId]);
         } else {
-            $pdo->prepare('UPDATE offers SET sales_reminder_due_at=NULL, sales_reminder_sent_at=NULL, sales_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id')->execute([':id'=>$offerId]);
+            $pdo->prepare('UPDATE offers SET sales_reminder_due_at=NULL, sales_reminder_sent_at=NULL, sales_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id'.$scope)->execute([':id'=>$offerId]);
         }
     }
 
-    public static function customer(PDO $pdo, int $offerId): void {
+    public static function customer(PDO $pdo, int $offerId, ?int $tenant = null): void {
+        $scope=$tenant===null?'':' AND tenant_id='.(int)$tenant;
+        if($tenant!==null&&$tenant<1)throw new \InvalidArgumentException('Ungültiger Erinnerungsmandant.');
         if (!DatabaseSchema::hasColumn($pdo, 'offers', 'customer_reminder_days') || !DatabaseSchema::hasColumn($pdo, 'offers', 'customer_reminder_due_at')) { return; }
-        if (!\App\Services\OfferReminderSettingsService::customerEnabled($pdo)) {
-            $pdo->prepare('UPDATE offers SET customer_reminder_due_at=NULL, customer_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id')->execute([':id'=>$offerId]);
+        if (!\App\Services\OfferReminderSettingsService::customerEnabled($pdo,$tenant)) {
+            $pdo->prepare('UPDATE offers SET customer_reminder_due_at=NULL, customer_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id'.$scope)->execute([':id'=>$offerId]);
             return;
         }
         $hasDeliveredAt = DatabaseSchema::hasColumn($pdo, 'offers', 'delivered_at');
         $selectDelivered = $hasDeliveredAt ? 'COALESCE(NULLIF(delivered_at,""), sent_at)' : 'sent_at';
-        $stmt = $pdo->prepare('SELECT customer_reminder_days, '.$selectDelivered.' AS delivered_at FROM offers WHERE id=:id');
+        $stmt = $pdo->prepare('SELECT customer_reminder_days, '.$selectDelivered.' AS delivered_at FROM offers WHERE id=:id'.$scope);
         $stmt->execute([':id'=>$offerId]);
         $row = $stmt->fetch();
         if (!$row) { return; }
         // v455: Maileinstellung ist fuer noch nicht erinnerte Angebote fuehrend.
-        $days = \App\Services\OfferReminderSettingsService::customerDays($pdo);
+        $days = \App\Services\OfferReminderSettingsService::customerDays($pdo,$tenant);
         $deliveredAt = trim((string)($row['delivered_at'] ?? ''));
         if ($days > 0 && $deliveredAt !== '') {
-            $pdo->prepare('UPDATE offers SET customer_reminder_days=:days, customer_reminder_due_at=DATE_ADD(:delivered_at, INTERVAL '.(int)$days.' DAY), customer_reminder_sent_at=NULL, customer_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id')->execute([':days'=>$days, ':delivered_at'=>$deliveredAt, ':id'=>$offerId]);
+            $pdo->prepare('UPDATE offers SET customer_reminder_days=:days, customer_reminder_due_at=DATE_ADD(:delivered_at, INTERVAL '.(int)$days.' DAY), customer_reminder_sent_at=NULL, customer_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id'.$scope)->execute([':days'=>$days, ':delivered_at'=>$deliveredAt, ':id'=>$offerId]);
         } else {
-            $pdo->prepare('UPDATE offers SET customer_reminder_due_at=NULL, customer_reminder_sent_at=NULL, customer_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id')->execute([':id'=>$offerId]);
+            $pdo->prepare('UPDATE offers SET customer_reminder_due_at=NULL, customer_reminder_sent_at=NULL, customer_reminder_last_error=NULL, updated_at=NOW() WHERE id=:id'.$scope)->execute([':id'=>$offerId]);
         }
     }
 
-    public static function schedule(PDO $pdo, int $offerId): void {
-        self::sales($pdo, $offerId);
-        self::customer($pdo, $offerId);
+    public static function schedule(PDO $pdo, int $offerId, ?int $tenant = null): void {
+        self::sales($pdo, $offerId,$tenant);
+        self::customer($pdo, $offerId,$tenant);
     }
 
     public static function salesContact(PDO $pdo, int $offerId): array {

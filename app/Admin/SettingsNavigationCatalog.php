@@ -12,6 +12,15 @@ final class SettingsNavigationCatalog
     public static function tenantCapable(string $href): bool
     {
         $path = rtrim((string) parse_url($href, PHP_URL_PATH), '/');
+        if (in_array($path, [
+            '/system/settings/design-patterns',
+            '/system/settings/design',
+            '/system/settings/design-system',
+            '/system/settings/project-colors',
+            '/system/settings/customer-portal',
+        ], true) && \App\Tenancy\TenantDesignParameters::enabled()) {
+            return true;
+        }
         if ($path === '/system/settings/design-patterns') {
             return \App\Http\Controller\TenantDesignController::enabled();
         }
@@ -25,6 +34,7 @@ final class SettingsNavigationCatalog
             }
         }
         return in_array($path, [
+            '/system/settings/sms',
             '/system/settings/tenant-rights',
             '/system/settings/tenants',
             '/system/settings/tenant-memberships',
@@ -33,10 +43,11 @@ final class SettingsNavigationCatalog
             '/system/settings/warehouse-logistics',
             '/system/settings/tenant-design',
             '/system/settings/tenant-menu',
+            '/system/settings/newsletter-types',
         ], true);
     }
 
-    /** Confirmed global reference catalogs (user decision 2026-10-05). */
+    /** Confirmed global settings (user decisions 2026-10-05/06). */
     public static function scopeCode(string $href): string
     {
         $path = rtrim((string) parse_url($href, PHP_URL_PATH), '/');
@@ -56,6 +67,8 @@ final class SettingsNavigationCatalog
             '/system/settings/block-templates',
             '/system/settings/global-variables',
             '/system/settings/block-groups',
+            '/system/settings/sectors',
+            '/system/settings/ai',
             '/system/settings/service-categories',
             '/system/settings/services',
             '/system/settings/blocks',
@@ -97,6 +110,12 @@ final class SettingsNavigationCatalog
                 ['/system/settings/departments','Abteilungen','Abteilungen anlegen und pflegen.','users'],
                 ['/system/settings/responsibilities','Verantwortlichkeiten','Bereiche, Abteilungen und Bereichsleitungen zuordnen.','thumbnails'],
                 ['/system/settings/contact-roles','Rollen','Fachliche Rollen der Ansprechpartner pflegen.','tag'],
+                ['/system/users','Benutzer','Benutzerkonten verwalten.','users'],
+                ['/system/roles','Rollen & Berechtigungen','Rollen und Rechte administrieren.','lock'],
+            ],
+            'Mail' => [
+                ['/system/settings/mail','Mail','Technische Maileinstellungen und Versandfunktionen.','mail'],
+                ['/system/settings/mail-templates','Mailvorlagen','Mailtexte und Reminder verwalten.','file-text'],
             ],
             'Bausteine & Preise' => [
                 ['/system/settings/blocks','Bausteine','Zentrale Bausteinbibliothek verwalten.','list'],
@@ -121,19 +140,15 @@ final class SettingsNavigationCatalog
             ]],
             'System' => [
                 ['/system/settings/ai','KI-Einstellungen','OpenAI-Zugang, Erkennungsregeln und Abrechnung verwalten.','bolt'],
-                ['/system/settings/mail','Mail','Technische Maileinstellungen und Versandfunktionen.','mail'],
                 ['/system/settings/address-data-quality','Adressdaten & UID','Adress- und UID-Prüfungen überwachen.','database'],
                 ['/system/settings/contact-data-completion','Kontaktdaten-Prüfung','Ansprechpartner auf Pflichtfelder prüfen.','receiver'],
                 ['/system/settings/monthly-vat-check','Monatliche UID-/VAT-Prüfung','EU- und britische Steuer-IDs prüfen.','check'],
                 ['/system/vat-checks','UID-/VAT-Prüfberichte','Prüfergebnisse und Korrekturen bearbeiten.','file-text'],
-                ['/system/settings/mail-templates','Mailvorlagen','Mailtexte und Reminder verwalten.','file-text'],
                 ['/system/settings/dashboard-greetings','Startseiten-Begrüßung','Begrüßungen und Sprüche pflegen.','happy'],
                 ['/system/system/oauth-login','Microsoft Login','Microsoft-365-Anmeldung konfigurieren.','sign-in'],
                 ['/system/system/mssql-contacts','MSSQL-Datenbank','Externe Kontaktdatenbank prüfen.','database'],
                 ['/system/settings/backups','Backups','OneDrive-Sicherung, Aufbewahrung und Reporting konfigurieren.','cloud-upload'],
                 ['/system/settings/shippingnet-companies','Shipping.net-Unternehmensabgleich','Adressdateien simulieren, zuordnen und unabhängig abgleichen.','database'],
-                ['/system/users','Benutzer','Benutzerkonten verwalten.','users'],
-                ['/system/roles','Rollen & Berechtigungen','Rollen und Rechte administrieren.','lock'],
                 ['/system/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','lock'],
                 ['/system/settings/improvement-suggestions','Verbesserungsvorschläge','Vorschläge und Bearbeitungsstatus verwalten.','comments'],
                 ['/system/system/offer-freight-snapshot-check','Angebots-Frachtprüfung','Historische Angebots-Frachtstände ausschließlich lesend prüfen.','check'],
@@ -158,6 +173,12 @@ final class SettingsNavigationCatalog
         if (\App\Http\Controller\TenantDesignController::enabled()) {
             $groups['Mandanten & Rechte'][] = ['/system/settings/tenant-design','Mandantendesign','Design je Mandant bearbeiten und prüfen.','paint-bucket'];
             if (\App\Auth\Auth::isSysadmin()) $groups['Mandanten & Rechte'][] = ['/system/settings/tenant-menu','Menüstruktur je Mandant','Bezeichnungen, Gruppen, Reihenfolge und Sichtbarkeit prüfen.','list'];
+        }
+        if (\App\Tenancy\TenantNewsletterPolicy::administrationVisible()) {
+            $groups['Mandanten & Rechte'][] = ['/system/settings/newsletter-types','Newsletter-Versandarten','Erlaubte Versandarten je Mandant festlegen.','mail'];
+        }
+        if (\App\Services\SmsAccess::menu(true)) {
+            $groups['SMS'] = [['/system/settings/sms','SMS','SMS-Zugang, Absender und Versandfreigabe je Mandant.','comment']];
         }
         return $groups;
     }

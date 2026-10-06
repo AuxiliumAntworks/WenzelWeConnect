@@ -25,7 +25,8 @@ function repairAssert(bool $condition, string $message): void {
     if (!$condition) { throw new RuntimeException($message); }
 }
 $uid = posix_geteuid();
-$runtime = '/private/tmp/weconnect-mariadb-'.$uid;
+$runtime = getenv('WECONNECT_TRANSITION_TEST_RUNTIME') ?: '/private/tmp/weconnect-mariadb-'.$uid;
+repairAssert(str_starts_with($runtime,'/private/tmp/weconnect-mariadb-'.$uid), 'Local runtime path mismatch');
 repairAssert(!is_link($runtime) && is_dir($runtime) && fileowner($runtime)===$uid, 'Local runtime ownership mismatch');
 repairAssert(trim((string)file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1', 'Local instance marker missing');
 $user = posix_getpwuid($uid)['name'];
@@ -75,5 +76,7 @@ try {
     repairAssert(App\Services\OfferPortalActionService::apply($pdo,$token,['action'=>'accept'],[],null,$callback,$callback)===['error'=>'tenant_workflow_unavailable']&&!$called,'Legacy action side effects allowed');
     foreach(['TENANT_PUBLIC_OFFER_LINKS','TENANT_OFFER_READS'] as $flag){$_ENV[$flag]='0';repairAssert($find()===null,'Flag bypass');$_ENV[$flag]='1';}
     $_ENV['APP_ENV']='production';repairAssert($find()===null,'Production pilot enabled');
+    if(defined('TENANT_PUBLIC_OFFER_PHOTOS_TEST'))require __DIR__.'/support/tenant_public_offer_photo_cases.php';
+    if(defined('TENANT_PUBLIC_OFFER_RESPONSES_TEST'))require __DIR__.'/support/tenant_public_offer_response_cases.php';
     echo "Public links: explicit binding, host, tenant, workspace, shared customer identity, token, trash and pilot gates passed.\n";
 } finally { if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`'); }

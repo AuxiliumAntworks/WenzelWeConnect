@@ -82,7 +82,7 @@ final class TenantOfferApprovalNotification
             return 'failed';
         }
         try{
-            $transport=$this->transport??($prepared['transport']==='smtp'?new SmtpMailTransport(settings:$prepared['smtp']):new PhpMailTransport());
+            $transport=$this->transport??TenantMailDelivery::transport($prepared);
             if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Benachrichtigung nicht bestätigt.');
             $this->pdo->prepare("UPDATE tenant_offer_approval_notifications SET status='sent',completed_at=NOW(6),error_message=NULL WHERE id=? AND tenant_id=? AND status='sending'")->execute([$id,$tenant]);return 'sent';
         }catch(\Throwable $error){try{$this->pdo->prepare("UPDATE tenant_offer_approval_notifications SET status='uncertain',error_message=? WHERE id=? AND tenant_id=? AND status='sending'")->execute([mb_substr($error->getMessage(),0,1000),$id,$tenant]);}catch(\Throwable){}error_log('Tenant offer approval notification needs review: '.$tenant.'/'.$offer.' '.get_class($error));return 'uncertain';}

@@ -14,7 +14,7 @@ final class TenantWorkspace
         // Only the synthetic local host and hostless CLI tests are neutral.
         $neutral=($host===''&&PHP_SAPI==='cli') || (Env::get('APP_ENV')==='local'&&in_array($host,['127.0.0.1:8088','localhost:8088'],true));
         $codes=$neutral?[]:TenantDomain::tenants($host,false,$this->pdo);
-        return ['neutral'=>$neutral,'codes'=>$codes,'key'=>hash('sha256',$host.'|'.($neutral?'local-neutral':implode(',', $codes)))];
+        return ['neutral'=>$neutral,'codes'=>$codes,'dedicated'=>TenantDomain::dedicatedTenant($host)!==null,'key'=>hash('sha256',$host.'|'.($neutral?'local-neutral':implode(',', $codes)))];
     }
     public static function enabled():bool{return Env::get('TENANT_WORKSPACE_UI')==='1';}
     public function available(int $actor):array
@@ -35,6 +35,12 @@ final class TenantWorkspace
             $stored=['actor'=>$actor,'tenant'=>count($available)===1?(int)$available[0]['id']:0,'revision'=>bin2hex(random_bytes(16)),'domain'=>$domain['key']];
         } elseif(($stored['domain']??null)!==$domain['key']) {
             $stored=['actor'=>$actor,'tenant'=>0,'revision'=>bin2hex(random_bytes(16)),'domain'=>$domain['key']];
+        }
+        // A dedicated host is the selection. Recheck access first and invalidate
+        // stale forms when replacing an old/empty workspace; never select another tenant.
+        if ($domain['dedicated'] && count($available) === 1 && $stored['tenant'] !== (int)$available[0]['id']) {
+            $stored['tenant'] = (int)$available[0]['id'];
+            $stored['revision'] = bin2hex(random_bytes(16));
         }
         $current=null;
         foreach($available as $tenant)if((int)$tenant['id']===$stored['tenant'])$current=$tenant;

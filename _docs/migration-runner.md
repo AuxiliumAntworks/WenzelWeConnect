@@ -44,3 +44,7 @@ Schemaänderungen im HTTP-Request-Pfad voraussetzen.
 Der lesende Live-Abgleich hat nur vier protokollierte Migrationen festgestellt. Eine pauschale Baseline ist deshalb noch nicht begründet. Siehe [Schema-Baseline und Migrationsabgleich](mandantenfaehigkeit/schema-baseline-und-migrationsabgleich.md) für die Prüfliste aller Dateien und konkrete Schemaabweichungen.
 
 Auch `status` ist nicht garantiert rein lesend: `applied()` ruft `ensureTable()` auf. Für die Bestandsaufnahme das lokale Werkzeug `tools/migration-inventory.php` mit gesichertem Metadatenbeleg verwenden. Dieses führt kein SQL aus und bestätigt niemals automatisch die vollständige Wirkung einer Migration.
+
+## Korrektur 06.10.2026: Migrationen 383–385
+
+Die Postfachfreigaben, Newsletter-Schemavorbereitung und SMS-Tabellen liegen als fortlaufende Migrationen 383, 384 und 385 im regulären Verzeichnis. Die früher separat bereitgestellten `schema.sql` sind keine zweite Schemaquelle mehr. Migration 384 umfasst auch die bisherigen Spalten-/Indexänderungen des Newsletter-Installers; Bestandsbindung und Aktivierung bleiben ausdrücklich getrennt. Bereits angelegte Tabellen und befüllte Datensätze bleiben bei Wiederholung erhalten. Frühere Installer-Aufrufe erzeugten keine Runner-Einträge; der reguläre Runner führt die wiederholbaren Dateien aus und protokolliert sie. Bestehende Einträge und Dateien bis 382 nicht verändern oder pauschal neu baselinen.

@@ -9,7 +9,7 @@ page_start('Vorstellung senden', 'Unternehmen, Empfänger und Vorstellungsvorlag
     <div class="uk-alert-danger" role="alert"><?= e((string)$flash['message']) ?></div>
 <?php endif; ?>
 <form method="post" action="/system/leads/introduction" class="uk-card uk-card-default uk-card-body w-card" id="leadIntroductionForm">
-    <?= csrf_field() ?>
+    <?= csrf_field().\App\Views\NewsletterViewState::fields() ?>
     <div class="uk-grid uk-grid-medium uk-child-width-1-2@m" uk-grid>
         <div class="uk-margin-bottom">
             <label for="introductionCustomerSearch">Unternehmen *</label>

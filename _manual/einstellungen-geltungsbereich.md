@@ -10,12 +10,14 @@ Festlegung des Nutzers am 05.10.2026; maßgeblich für Übersicht `/system/setti
 
 Die Kennzeichnung ist keine Berechtigung und keine Betriebsfreigabe. Vorhandene Rechte, Sysadmin-Regel, Rollenansicht, Impersonation, technische Freigaben und fachliche Zustandsregeln bleiben wirksam. Gemeinsame Statuskataloge ändern weder die Mandantenzugehörigkeit eines Angebots/Leads/einer Ausschreibung noch die zulässigen Übergänge. Historische Inhalte, gespeicherte PDFs und Archive werden nicht geändert.
 
-## Verbindlich globale Kataloge
+## Verbindlich globale Einstellungen und Kataloge
 
 | Einstellung | Ziel | Quelle |
 | --- | --- | --- |
 | Zentrale Variablen | `/system/settings/global-variables` | `global_text_variables` und gemeinsamer Systemvariablenkatalog |
 | Bausteine | `/system/settings/blocks` | `offer_blocks` einschließlich Vorgabewerten und `offer_block_sector_map` |
+| KI-Einstellungen | `/system/settings/ai` | `offer_settings.contact_signature_ai_secret_config` (Schlüssel), gemeinsame Erkennungsprofile und Zugangskonfiguration |
+| Sparten | `/system/settings/sectors` | `offer_block_sectors` |
 | Kategorien (Bausteine) | `/system/settings/block-groups` | `offer_block_groups` |
 | Leistungskategorien | `/system/settings/service-categories` | `offer_service_categories` |
 | Leistungen | `/system/settings/services` | `offer_service_options` |
@@ -37,7 +39,7 @@ Die Bestätigung umfasst die gepflegten Katalogwerte einschließlich ihrer bishe
 
 ## Bestehende M-Zuordnung
 
-Mandanten & Rechte, Mandantenpflege, Benutzerzuordnung, Unternehmen, Nummernkreise, Lagerlogistik, Mandantendesign und Menüstruktur je Mandant. Die Design-Musterseite trägt M nur bei aktiviertem Mandantendesign. Mailvorlagen tragen M nur bei tatsächlich aktivem `TenantMailTemplateStore`; bei nicht verfügbarer Datenbank wird keine Fähigkeit behauptet. Bestehende Eintrags- und Berechtigungsfilter bleiben unverändert.
+Mandanten & Rechte, Mandantenpflege, Benutzerzuordnung, Unternehmen, Nummernkreise, Lagerlogistik, Mandantendesign und Menüstruktur je Mandant. Die fünf Seiten im Bereich Design tragen M bei aktiviertem `TENANT_DESIGN_PARAMETERS`; die Design-Musterseite außerdem weiterhin beim älteren aktivierten Mandantendesign. Mailvorlagen tragen M nur bei tatsächlich aktivem `TenantMailTemplateStore`; bei nicht verfügbarer Datenbank wird keine Fähigkeit behauptet. Bestehende Eintrags- und Berechtigungsfilter bleiben unverändert.
 
 ## Darstellung und Pflege
 
@@ -86,3 +88,49 @@ Alle vier produktiven Seiten ohne Formularspeicherung aufgenommen; vorhandene Sp
 Lokal: drei Navigationsregressionen, Syntax und Design-Audit bestanden; Kennzeichnung in Übersicht, Desktop- und Mobilmenü bei 1440/390 px visuell geprüft. Grafikscanner weiterhin 467 Bestandssignale. Vorhandenes `SettingsScopeBadge` unverändert genutzt. Uploadumfang bleibt **nur `app/Admin/SettingsNavigationCatalog.php`** mit allen bisherigen Ergänzungen; aktualisierte Prüfsumme in `einstellungen-global-angebote-upload.json`. Keine Migration/Aktivierung. **Bereitgestellt, Nutzerupload und produktive Nachprüfung der zusätzlichen G-Kennzeichnungen offen.**
 
 Der Serverkatalog wurde nach Aufnahme aller vier Seiten erneut ausschließlich lesend abgeglichen: weiterhin SHA-256 `9166bcbc678ad410958813c4936c778ceab43fe239c661fefaaddfcc9e6873d5`. Die bisher bereitgestellte Variablen-Kennzeichnung und diese vier Ergänzungen sind gemeinsam im aktuellen Ein-Datei-Paket enthalten.
+
+
+## Ergänzung 06.10.2026 – Sparten als globaler Datenbestand
+
+Der Nutzer bestätigt `/system/settings/sectors` als gemeinsamen globalen Datenbestand für alle Mandanten. `offer_block_sectors` enthält bereits im geprüften lokalen Speicherweg keine Mandantenzuordnung; Lesen, Anlage, Änderung und Deaktivierung beziehen sich auf denselben Katalog. Die Entscheidung ersetzt die frühere M/F-Einordnung dieser Tabelle. Codes, Beschreibungen, Sortierung, Aktivierung, Zuordnungen, Rechte und bestehende Formulare bleiben erhalten. Keine Datenmigration, Aktivierung oder Änderung von CSS/JavaScript erforderlich.
+
+In der gemeinsamen G-Positivliste wurde ausschließlich Sparten ergänzt. Übersicht und beide Menüvarianten verwenden weiterhin `SettingsScopeBadge` mit `wc-badge--warning`. Drei Navigationsregressionen, PHP-Syntax und Design-System-Audit bestanden. Isolierte Vorschau: Spartenkarte und Einstellungsmenü bei 1440 und 390 px visuell geprüft; keine Überlappung am ergänzten Badge. Der Grafikscanner meldet 468 Hinweise im unveränderten Bestand; Ausgabe mit Ausgangsstand identisch.
+
+Die produktive Spartenliste wurde am 06.10.2026 ausschließlich lesend aufgenommen (sechs Einträge). Kein Speichern, keine Echtaktionen. Der aktuelle lesende Plesk-Abgleich der zwei ausdrücklich freigegebenen Dateien blieb durch automatische Freigabeprüfung blockiert, auch beim direkten Dateiziel: Zugriff auf den Plesk-Ursprung wurde als zu weitreichend bewertet. Daher kein aktueller produktiver Quellcode-/Datenbanknachweis.
+
+Bereitstellung: Geprüfter Navigationskatalog, Regression und Dokumentation im normalen Projektordner; Uploadumfang **nur `app/Admin/SettingsNavigationCatalog.php`**, kumulativ mit den bisherigen globalen Angebotskatalogen. Manifest `einstellungen-global-angebote-upload.json` fortgeschrieben. Vor Nutzerupload Serverdatei sichern und zwischenzeitliche Änderungen vergleichen. Rückweg: gesicherte Katalogdatei wiederherstellen, keine Datenbank zurückspielen. Upload und produktive Abnahme bleiben offen. Abschlusskriterium: Serverabgleich sowie nach normalem Neuladen G bei Sparten in Übersicht und Desktop-/Mobilmenü; keine operative Formularspeicherung erforderlich.
+
+
+## Ergänzung 06.10.2026 – KI-Einstellungen global
+
+Auf Nutzerauftrag gilt `/system/settings/ai` global für die gesamte Installation und alle Mandanten, ohne eigene Mandantenwerte. Die produktive Seite zeigt diesen Geltungsbereich bereits ausdrücklich. `AiSettingsService` liest und speichert die gemeinsame Konfiguration unter dem Schlüssel `contact_signature_ai_secret_config` in `offer_settings`; Erkennungsprofile, Anweisungen und ihre Versionen sowie Zugangskonfiguration sind installationsweit. Vorhandene Berechtigungen, Verschlüsselung, Versionsprüfung, Formulare und KI-Laufzeitfunktionen bleiben unverändert. Weder fachliche Eingaben/Ergebnisse noch das separate KI-Protokoll werden dadurch global freigegeben. Keine Secrets gelesen oder dokumentiert; keine Einstellungen gespeichert und keine KI-Testanfrage ausgelöst.
+
+Nur die G-Positivliste im `SettingsNavigationCatalog` erweitert. Gemeinsames `SettingsScopeBadge` unverändert genutzt; Karte und Desktop-/Mobilmenü bei 1440/390 px visuell geprüft. Drei Navigationsregressionen einschließlich vorhandener Berechtigungsfilter, PHP-Syntax und Design-Audit bestanden. Grafikscanner unverändert mit 468 Bestandshinweisen.
+
+Uploadumfang weiterhin ausschließlich `app/Admin/SettingsNavigationCatalog.php`, kumulativ einschließlich Sparten und bisheriger G-Ergänzungen; beide bestehenden Uploadmanifeste fortgeschrieben. Keine Migration/Aktivierung, keine CSS-/JS-Änderung. Geprüfte Dateien im normalen Projektordner bereitgestellt; Nutzerupload und produktive G-Nachprüfung offen. Der zuvor von automatischer Freigabeprüfung blockierte Plesk-Serverabgleich bleibt offen; kein erneuter Zugriff versucht. Vor Upload aktuelle Serverdatei sichern und abgleichen. Rückweg nur gesicherter Navigationskatalog. Abschlusskriterium: nach Nutzerupload G bei KI-Einstellungen in Übersicht und beiden Menüs bei normalem Neuladen.
+
+
+## Ergänzung 06.10.2026 – Mandantenkennzeichnung im Designmenü
+
+Nutzerauftrag: Designseiten im Menü als mandantenfähig kennzeichnen. Der gemeinsame Katalog berücksichtigt jetzt `TenantDesignParameters::enabled()` für Design-Musterseite, Design & PDF, Design-System, Aktionsfarben und Kundenportal. Diese fünf bestehenden Controller verwenden bereits diesen Schalter für ihre mandantenbezogene Verwaltung beziehungsweise Vorschau. Bei ausgeschaltetem Schalter wird keine neue Fähigkeit behauptet; der ältere Mandantendesign-Weg der Musterseite bleibt berücksichtigt. M bezeichnet die Verwaltung/Vorschau und aktiviert keine operativen Designverbraucher.
+
+Gemeinsames Muster: `SettingsScopeBadge` mit unverändertem blauem `wc-badge--info`. Desktopmenü, Mobilmenü und Einstellungsübersicht beziehen die Kennzeichnung aus derselben Quelle. Rechte, Menübezeichnungen, Gruppen, Reihenfolge, Formulare, Speicherwege und Assets bleiben unverändert. Parallel bereitgestellte globale Zuordnungen einschließlich Sparten und KI-Einstellungen bleiben erhalten.
+
+Prüfung: drei Navigationsregressionen, PHP-Syntax und Design-System-Audit bestanden. Regression umfasst beide Zustände des Parameterschalters, Kombinationen mit dem älteren Designschalter, URL-Parameter, Grundwert und Mandant, Rollenansichten, Menüanpassungen sowie Gleichheit von Übersicht und beiden Menüs. Isolierte Browserprüfung des Designmenüs bei 1440 und 390 px: alle fünf M-Badges lesbar, keine Überlagerung. Synthetische Navigation mit unveränderten lokalen Assets; kein vollständiger Produktivvergleich der Designformulare. Grafikscanner: 468 Bestandssignale, keine in der geänderten Katalogdatei.
+
+Produktive Musterseite und das bestehende Menü ausschließlich lesend aufgenommen: Mandantenreiter vorhanden, fünf Designmenüeinträge ohne M. Der aktuelle lesende Plesk-Dateiabgleich wurde von der automatischen Freigabeprüfung wegen fehlender ausdrücklicher Zielautorisierung blockiert; Freigabe angefragt. Kein aktueller Serverdateivergleich behauptet.
+
+**Bereitgestellt zum Nutzerupload; nicht hochgeladen und nicht produktiv abgenommen.** Upload nur `app/Admin/SettingsNavigationCatalog.php`, Manifest `einstellungen-design-mandanten-upload.json`. Keine Migration, Konfigurationsänderung oder Aktivierung nötig; keine CSS-/JS-Änderung. Vor Upload aktuellen Serverkatalog vergleichen und sichern, um parallele Änderungen zu erhalten. Rückweg ausschließlich über diese gesicherte Datei, keine Datenbankwiederherstellung. Offen: Serverabgleich und nach Nutzerupload die fünf Kennzeichnungen durch normales Neuladen in Übersicht, Desktop- und Mobilmenü prüfen.
+
+
+## Ergänzung 06.10.2026 – Gruppierung und kleinere Kennzeichen
+
+Nutzerauftrag: Benutzer und Rollen & Berechtigungen unter Kontaktdaten; neue gleichrangige Einstellungsgruppe Mail mit Mail und Mailvorlagen direkt danach. Die fachlichen Kontaktrollen bleiben als „Rollen“ erhalten. Auftragsmail bleibt in Kontaktdaten, Mail-Log in Protokollierung. Ziele, Rechte, Tenant-Menüanpassungen und G/M-Zuordnungen ändern sich nicht. Vorhandene explizite Mandanten-Menüanpassungen behalten ihren bisherigen Vorrang.
+
+Auf ergänzenden Nutzerauftrag werden G/M in Übersicht und beiden Menüvarianten kleiner, dezenter und rechtsbündig dargestellt: `SettingsScopeBadge` mit `wc-settings-scope-badge` auf Basis der vorhandenen Badge-Komponente; 10 px Schrift, 16 px Mindesthöhe, reduzierter Innenabstand und aufgehellte bestehende Farbflächen. In Menüzeilen rechts am Ende des Beschriftungsbereichs vor der unveränderten Neu-Tab-Aktion. Tooltip und Screenreader-Bedeutung bleiben erhalten. Eine gezielte globale Komponentenregel übersteuert die älteren pauschalen Badge-Maße der Einstellungsübersicht; keine anderen Badges werden verändert.
+
+Vier Dateien gemäß `einstellungen-navigation-upload.json` zusammen hochladen: CSS, Badge- und Linkrenderer sowie Navigationskatalog. Das Paket enthält die bereits vorbereiteten globalen Kennzeichnungen und Design-M-Kennzeichnungen. Die vorherigen Ein-Datei-Manifeststände beschreiben ältere Katalogbytes; für diese Änderung ist das neue Manifest maßgeblich. Keine Migration, Konfigurationsänderung oder Betriebsaktivierung. Vor Upload den aktuellen Serverstand dieser vier Dateien sichern und mit dem lokalen Ausgangsstand abgleichen; Rückweg nur über diese gesicherten Dateien, keine Datenbankwiederherstellung. Der vorhandene `Layout::staticAssetVersion()` liefert für das CSS den neuen SHA-256-Präfix `bb94443c0ab7` automatisch.
+
+Prüfung: drei PHP-Navigationsregressionen einschließlich Katalog-/Übersichts-/Desktop-/Mobil-Parität, Gruppenzuordnung ohne Duplikate und bestehender Rollen-/Ansichts-/Mandantenfilter; Syntax und Design-Audit erfolgreich. Grafikscanner meldet weiterhin 468 Bestandshinweise. Isolierte Browserprüfung mit synthetischem Benutzer ohne Datenbank bei 1440 und 390 px: Karte, Desktopmenü, dunkles Mobilmenü, lange Bezeichnungen, aktive/hovernde Zeilen, neue Gruppen und rechte Badge-Kanten. Schrift 10 px, Höhe 16 px, kein horizontaler Seitenüberlauf; Desktoptexte und Kennzeichen ohne Überschneidung. Die Vorschau nutzt keinen produktiven Datenbestand; fehlendes Vorschau-Logo und vereinfachter Seitenkopf sind Fixture-Grenzen, keine ausgelieferten Änderungen.
+
+**Bereitgestellt zum Nutzerupload, nicht hochgeladen oder produktiv abgenommen.** Die produktive Einstellungsübersicht vor der Änderung lesend geprüft. Der erneute Quellcodeabgleich im Plesk-Dateieditor scheiterte an `ERR_CONNECTION_REFUSED`; kein erfolgreicher aktueller Serverdateivergleich behauptet. Abschlusskriterium: nach Nutzerupload normal neu laden, neue CSS-URL sowie Gruppierung und rechte, kleine G/M-Kennzeichen in produktiver Übersicht und Desktop-/Mobilmenü prüfen.

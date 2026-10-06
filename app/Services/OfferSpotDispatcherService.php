@@ -9,9 +9,9 @@ use App\Core\DatabaseSchema;
 
 final class OfferSpotDispatcherService
 {
-    public static function userId(PDO $pdo, int $offerId): int {
+    public static function userId(PDO $pdo, int $offerId, bool $ensureSchema = true): int {
         if ($offerId <= 0) { return 0; }
-        \App\Services\OfferSpotDispatcherSchemaService::ensure($pdo);
+        if ($ensureSchema) { \App\Services\OfferSpotDispatcherSchemaService::ensure($pdo); }
         if (!DatabaseSchema::hasColumn($pdo, 'offers', 'spot_dispatcher_user_id')) { return 0; }
         try {
             $stmt = $pdo->prepare('SELECT spot_dispatcher_user_id FROM offers WHERE id=:id LIMIT 1');
@@ -30,10 +30,10 @@ final class OfferSpotDispatcherService
         ]);
     }
 
-    public static function recipients(PDO $pdo, int $offerId): array {
+    public static function recipients(PDO $pdo, int $offerId, bool $ensureSchema = true): array {
         if ($offerId <= 0) { return []; }
         $userIds = [];
-        $storedUserId = \App\Services\OfferSpotDispatcherService::userId($pdo, $offerId);
+        $storedUserId = \App\Services\OfferSpotDispatcherService::userId($pdo, $offerId, $ensureSchema);
         if ($storedUserId > 0) { $userIds[$storedUserId] = true; }
 
         // Rückwärtskompatibilität für Bausteine, die bereits vor der angebotsweiten

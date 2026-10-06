@@ -6,20 +6,42 @@ use App\Tenancy\{TenantOfferPublicLink,TenantPublicOfferAccess};
 use App\Services\OfferPortalPresentationService;
 final class TenantPublicOfferController extends AbstractController
 {
+    public function __construct(?\App\Views\ViewRenderer $views=null,private readonly ?\App\Tenancy\TenantOfferCustomerResponse $responses=null)
+    {
+        parent::__construct($views);
+    }
+
     public function index():string
     {
         TenantPublicOfferAccess::headers();
-        if(($_SERVER['REQUEST_METHOD']??'GET')!=='GET'){http_response_code(403);return 'Kundenrückmeldungen sind im lokalen Mandantenpilot noch nicht freigegeben.';}
+        $method=$_SERVER['REQUEST_METHOD']??'GET';
+        if(!in_array($method,['GET','POST'],true)){http_response_code(403);return 'Anfrage nicht verfügbar.';}
+        if($method==='POST'&&!\App\Security\Csrf::valid($_SESSION??[],$_POST,$_SERVER)){
+            http_response_code(419);return 'Die Formularsitzung ist nicht mehr gültig. Bitte die Seite neu laden und erneut speichern.';
+        }
         $link=filter_var($_GET['link']??null,FILTER_VALIDATE_INT);
-        if($link&&$link>0&&TenantOfferPublicLink::enabled()){
+        if(array_key_exists('link',$_GET)){
+            if($method!=='GET'||array_key_exists('token',$_GET)||!$link||$link<=0||!TenantOfferPublicLink::enabled()){
+                http_response_code(404);return 'Angebot nicht gefunden oder Link nicht mehr aktiv.';
+            }
             $pdo=Database::pdo();$portalStyle=OfferPortalPresentationService::style($pdo);$portalFooter=OfferPortalPresentationService::footerSettings($pdo);
             return $this->render('tenancy/public-offer',compact('link','portalStyle','portalFooter'));
         }
-        $token=$_GET['token']??'';$pdo=Database::pdo();$offer=is_string($token)?TenantPublicOfferAccess::find($pdo,$token):null;
-        if(!$offer){http_response_code(404);return 'Angebot nicht gefunden oder Link nicht mehr aktiv.';}
-        // Only Wenzel is released; global Wenzel presentation is not used for other tenants.
-        $portalStyle=OfferPortalPresentationService::style($pdo);$portalFooter=OfferPortalPresentationService::footerSettings($pdo);
-        return $this->render('tenancy/public-offer',compact('offer','portalStyle','portalFooter'));
+        $token=$_GET['token']??$_POST['token']??'';
+        if(!is_string($token)||(isset($_GET['token'],$_POST['token'])&&$_GET['token']!==$_POST['token'])){
+            http_response_code(404);return 'Angebot nicht gefunden oder Link nicht mehr aktiv.';
+        }
+        $pdo=Database::pdo();
+        if(!TenantPublicOfferAccess::find($pdo,$token)){http_response_code(404);return 'Angebot nicht gefunden oder Link nicht mehr aktiv.';}
+        if($method==='POST'){
+            $responses=$this->responses??new \App\Tenancy\TenantOfferCustomerResponse($pdo,dirname(__DIR__,3));
+            $result=$responses->apply($token,$_POST,$_SERVER);
+            $this->redirect('/angebot?'.http_build_query(['token'=>$token]+$result));
+        }
+        try{
+            $data=(new \App\Tenancy\TenantOfferPublicPortal($pdo))->page($token,$_GET,(string)($_SERVER['HTTP_HOST']??''));
+            return $this->render('offers/public-portal',$data);
+        }catch(\DomainException){http_response_code(404);return 'Angebot nicht gefunden oder Link nicht mehr aktiv.';}
     }
 
     public function access(): string
@@ -37,6 +59,17 @@ final class TenantPublicOfferController extends AbstractController
     public function download(): string
     {
         TenantPublicOfferAccess::headers();
+        if(array_key_exists('token',$_GET)){
+            $token=is_string($_GET['token'])?$_GET['token']:'';
+            if(array_key_exists('link',$_GET)||!TenantPublicOfferAccess::find(Database::pdo(),$token)){http_response_code(404);return 'Angebot nicht gefunden oder Link nicht mehr aktiv.';}
+            try{
+                $pdf=(new \App\Tenancy\TenantOfferPublicDownload(Database::pdo(),dirname(__DIR__,3)))->create($token,$_SERVER);
+                header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="'.str_replace('"','',$pdf['filename']).'"');header('Content-Length: '.strlen($pdf['binary']));
+                return $pdf['binary'];
+            }catch(\App\Tenancy\PermissionConflict){http_response_code(409);return 'Angebot wurde während der Erstellung geändert. Bitte erneut öffnen.';}
+            catch(\DomainException){http_response_code(404);return 'Angebot nicht gefunden oder Link nicht mehr aktiv.';}
+            catch(\Throwable $error){error_log('Tenant public offer PDF failed: '.get_class($error));http_response_code(500);return 'PDF konnte nicht erzeugt werden.';}
+        }
         try{
             $link=filter_var($_GET['link']??null,FILTER_VALIDATE_INT);$grant=$link?($_SESSION['tenant_offer_public_grants'][(string)$link]??null):null;
             if(!TenantOfferPublicLink::enabled()||!$link||$link<1||!is_array($grant)||!is_string($grant['token_hash']??null)||!is_int($grant['until']??null)||$grant['until']<time())throw new \DomainException('Kundenlink-Freigabe nicht verfügbar.');

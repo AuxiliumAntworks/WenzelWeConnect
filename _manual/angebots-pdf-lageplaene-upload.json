@@ -1,0 +1,321 @@
+{
+  "date": "2026-10-06",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "Preserve existing Wenzel offer map size/colors and owning-company heading in captured map attachments",
+  "migration_required": false,
+  "activation_allowed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightZoneLabelService.php",
+      "sha256": "a959698042153f8776c7c1132e6510a83effaa523e8e68a064a1340c7a7f6da2"
+    },
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "b8ab4fe43b4a5e70bf439d706d6bd245b49bb6a307d6c5c722ba40348fb3fc98"
+    },
+    {
+      "path": "app/Services/OfferContactBlockService.php",
+      "sha256": "25c747ea30d1ad715f0a2e5e9966b56ae2542c9d2b7e7a008770d919ae6460d8"
+    },
+    {
+      "path": "app/Services/OfferContactDataService.php",
+      "sha256": "204d63c31778765e0cb8184ed382bd0d82ac8dbcbd980621fa1aa77908db72c9"
+    },
+    {
+      "path": "app/Services/OfferContactAssignmentService.php",
+      "sha256": "ded19877a38a76d8ba4f59a63ec312039008226a6ed4c3516dfddbc3817bd00d"
+    },
+    {
+      "path": "app/Views/offers/contact/booking-pdf.php",
+      "sha256": "5f4db788061cd7a0aa79cdd6ce48de5042e974bf38602b820162327b448b9064"
+    },
+    {
+      "path": "app/Views/OfferContactRenderer.php",
+      "sha256": "eea7667ef1438612464d846f74440db86292cef7cd435131b9a69b6f67b0f97e"
+    },
+    {
+      "path": "app/Services/OfferValidationService.php",
+      "sha256": "95327ebb3b62aaf59bdbe2e01efa61daca1aed7f426ce746a1c2f815d6f9af67"
+    },
+    {
+      "path": "app/Services/OfferContactRoleService.php",
+      "sha256": "fc0f4cfb9168b171750d0c9cf1c57eef993051397a11d7ea6fca8bc1f9a1aad6"
+    },
+    {
+      "path": "app/Services/OfferPaymentTermsService.php",
+      "sha256": "cfd11db75d9be8b9f1ec79ea143f6a07d16b3ff936dfaf014f07deca18347d09"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "af0dbfeabc2086fdcd142e179da04dad3163ee354ee3b36e838941888acb9b56"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfListIcon.php",
+      "sha256": "2532da78f14d4f306ff7dec2927fd32407df09a8ac12b679a4cf96e975998613"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfToc.php",
+      "sha256": "0a42cb0304a0b5cc04d146c2493cf2257920f3ec92717fef360657492f05d102"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLoadSecuring.php",
+      "sha256": "20e5f5fd7c2e4585e9e06d5bca4eaae080442786c7d288ad518307974c2d2e03"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLayout.php",
+      "sha256": "d72841c2b858fd3762c3f0588632fdca29db27aa266d33f3eee7c51473ad33a4"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "36ce56f4c599a5f44b75b28c0516093882d9a5717e118c80a5645c421e7b4fd8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfAssets.php",
+      "sha256": "88bfff4e73cba6b48324fa75f68b8ee22a7dc4c21190a77aebdc1a7115882b90"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPersons.php",
+      "sha256": "5e1a55e2c6faa2a67f5597e7e8846d4310f73c1211430acf77b14c5d075376e6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCompanyContact.php",
+      "sha256": "61ce2cafb5cc25903eb43e4e0a8ef8615b089f931492b0ea80448d2f635b730a"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServices.php",
+      "sha256": "fd407706a2357d82cb025307a4074607a663e596e80793b8f1b46fd9823588e3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSignature.php",
+      "sha256": "3c9bef1777fbdea8acaeeab0493d07243e00eeebb045036502a7a5981cde52c3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPaymentTerms.php",
+      "sha256": "156930d7443eadb4880ea9cae96b01f7fa07740fefd2841cbd9e535f59d14073"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLogisticsSections.php",
+      "sha256": "304c13df838028a20221c88517a1bf3f43b69fe82e58bc1feafb8a582aaac67f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfText.php",
+      "sha256": "68cedc89cb4e05f94828fef7092ddea4e3f8f16aa40db13c476961722668eb26"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfRichText.php",
+      "sha256": "ecb12b1f8a13b1578b7417cd35d11f404acbb4a68e8b1869e5d74ea3941f8ca6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactPresentation.php",
+      "sha256": "d87efb1fea39409baef23ff779928b31baca70b5dd98ea2dfbc6e0904b736c4f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactOutput.php",
+      "sha256": "f52e967efe63abad1f050bc0a711ef4a3a8ddf5c6c4f7ce8f7c94fff00c1d678"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMatrixLabels.php",
+      "sha256": "dc713b3818583401d7f266c8ffd17e412ea053ad8049d6fc52c32b57c7343380"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMatrixPresentation.php",
+      "sha256": "96a3800edd6f2bedea3fc035ffb2dc39f47c2c7082a801985d19cb6668b07dc4"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMatrices.php",
+      "sha256": "a965a73831a945ce8433be0d9c5170f682cd3a2048429ae9a5552d5e4d4db9ef"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "4427737feb93fdf8c82115168ea3beff0b8ca8621c0d555b317974b665b1d69e"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "07084c45131790fea8959fe215e53f0107f4a71a6f97cb1ab999bdbc896f8a84"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMapPages.php",
+      "sha256": "431795d8e3c85317d5301ac66ed63d977024aecfbb938ba8a34f6edf72b7f559"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfRenderer.php",
+      "sha256": "4e75edddb9feb114f6c9d6c062c85d70b8fdd5a2536d1e3b84c97e12c438f6dc"
+    }
+  ],
+  "delta_runtime_files": [
+    "app/Tenancy/TenantOfferPdfMapPages.php",
+    "app/Tenancy/TenantOfferPdfRenderer.php"
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_pdf_settings_parity_test.php",
+      "sha256": "083ab990fd1646f6a08cfb69ff7fb7114560ebc48f69dacc768813ebe96ecf42"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_typography_parity_test.php",
+      "sha256": "fc36cf21d677a2ed65dadf0a23f63f84bcd97c4c21ae50d65db8927157c88ba5"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_toc_test.php",
+      "sha256": "15d59e9a254cc15ced24a14c7a513712e227c750a8dea7f6809b0171f5992c90"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_asset_cases.php",
+      "sha256": "f0e5bb2cca175e9ff873692732826089c31c60dafa307c6f6a2ef3640fa452bc"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_settings_cases.php",
+      "sha256": "383dd0b665f2ec23eebeb958fa8469804d1c9797a7b406904948eff2ac8e3cdd"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_letterhead_failure_test.php",
+      "sha256": "8916be5e676f23d7578c90a1a6fde1e944b7dad93fdfb7b1f07e6d967c5a1b56"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_terms_typography_test.php",
+      "sha256": "e0e86da3f7732582ce1d0c309e39a803da3a2b28f58747dd6e971a1dca2cd6cc"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_payment_terms_test.php",
+      "sha256": "7cd68c699b9c23a44a88dcc2bec76ede9d12a52e2a459a2ea705188a84fa04c7"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_payment_cases.php",
+      "sha256": "4a05bd63d59a8a25206446025c4f4d60216d101821ead6fa83665a08ec2d502a"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "61b8e77beec29d3d58273aa74660a1d3f9954ce3276b85243dc92f0a66d21a03"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_list_geometry_test.php",
+      "sha256": "b992fac9925e19521294d43f1ceac675eadf9f0c3da65de4cbfd428b8cf1b487"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_list_icon_test.php",
+      "sha256": "1184a76c2ec9356ea9951eb79e1d8a2761bd25e420a31c3997be9f6f2898c626"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_list_fixture.php",
+      "sha256": "bd0689ab1eb6c88f558fdb3b4e74e787b3f612eef0bc94727aa73e1ed048ce4b"
+    },
+    {
+      "path": "tests/support/tenant_offer_pdf_list_cases.php",
+      "sha256": "3e7750a0c8da3114ed40edf126895c990ad9e4ad1b596af6a55f72ec31ec1666"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_text_flow_parity_test.php",
+      "sha256": "3418baf075e502c23ff3fd869649f9dbf1865f1817d397fac2aab0e55f228b65"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_mini_table_parity_test.php",
+      "sha256": "0f9fa723e953e119983e30583cd0b861ebf3368c856e2959f20c0d041dfef8f3"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_logistics_parity_test.php",
+      "sha256": "0e1a7eae16ff750cf5c633bd1ef6e6bf93cc2dabfe51c410ab3d0222b611e41d"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_signature_test.php",
+      "sha256": "36c95b5125a1f4fe573f9780abf5638cc14e3602826840d59008e3d9f1e3ad57"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_contact_variables_test.php",
+      "sha256": "c093a521997b60cf1a8968c2cc0b13f358cea8d757c56480503182241a6d0067"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_contact_group_parity_test.php",
+      "sha256": "118e8b46b001dc4f2d4798bec405d1786b032a6066017ac4e0b1a5814ac5dd04"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_contact_output_test.php",
+      "sha256": "bd4ba947727c0edcc654d2e7f15c6c3257d4bcce2ccfe62f2c614d7293e6cd10"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_contact_capture_mariadb_test.php",
+      "sha256": "64b1eb3f403ed47f7a722e84f127cd24309a21cca3bca23e0e96e75462958dfd"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_company_contact_test.php",
+      "sha256": "6325e41ec7b93050f24e37e90a5ecb5e6a5335c4e980505805056c429e4408e6"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_persons_test.php",
+      "sha256": "04e5c7a585c61dca6da8ca37d194b0f9480a1e1da3605c7d2d4490153314f913"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_composite_parity_test.php",
+      "sha256": "eb10000ada850beb5075014725f8c14d7df8ade4f62d2c7c23742953cc3f1641"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_matrix_labels_test.php",
+      "sha256": "9b399f2cf360fd9c0761077935627ced64696f37ff82ff4765c67ddfb0ac85cf"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_matrix_labels_mariadb_test.php",
+      "sha256": "6d4c6ed12e554566f891526ed5d7067fdff123eba95bee980f1753b29abfe38f"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_matrices_test.php",
+      "sha256": "2b7dd804c0fcdc1207f3926223ee205fd65818a657276b576f9b2de47e184d89"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_legacy_content_test.php",
+      "sha256": "45b68c42ea2d4fd62947d3377afc0c348c36f940e4c78bc827ecb3a1f82d54d8"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_matrix_presentation_test.php",
+      "sha256": "d59830d8867b3db147a83dc8dedc0091c9c99be09e7122a4eba42a317220d2c1"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_matrix_presentation_mariadb_test.php",
+      "sha256": "a2ce6172607bfb3c0ac8949888d9a58084e8924d2ffbd12ae84fbab55b90ca81"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_map_parity_test.php",
+      "sha256": "856eba3d8a602280b1212fd8bc1d2282f9da5cdd85b5fb381d01b7d7a80f4c1d"
+    }
+  ],
+  "supersedes": "angebots-pdf-matrix-plz-upload.json",
+  "prerequisite": "Existing tenant PDF foundation and previous approval packages; keep pilot disabled",
+  "documentation": "_manual/angebots-pdf-bestandsvergleich.md",
+  "evidence_directory": "/private/tmp/weconnect-pdf-maps-4e6bsrl4/evidence",
+  "limitations": [
+    "No agent upload, activation or productive acceptance.",
+    "Full operative PDF/delivery acceptance remains open.",
+    "Missing/corrupt registered branding files abort capture; legacy failure compatibility requires separate acceptance before activation.",
+    "Other tenants retain their existing own-color bullets; administrative design parameter assets are not activated by this package.",
+    "Central fallback letterhead ownership awaits a separate user answer; native emergency mode and cooperation PDFs remain open.",
+    "Contact groups locally compared only; full productive offer/PDF/delivery acceptance remains open.",
+    "Historical contact children without parent group remain rejected; inventory and legacy comparison required before activation.",
+    "Uncaptured external/active booking HTML remains rejected; assess actual content before activation.",
+    "Legacy long-text heading/page split preserved intentionally; no unrequested design change.",
+    "Legacy matrix header at page end and explicit terminal blank page intentionally preserved.",
+    "Real historical matrices with duplicate source references remain explicitly rejected until separately assessed; full productive PDF/delivery acceptance remains open.",
+    "Map parity is synthetic only; existing portrait title/image/legend page splits and 100-row table headers intentionally preserved. Branch map heading separately checked, not a full branch PDF acceptance."
+  ],
+  "production_read_comparison": {
+    "date": "2026-10-06",
+    "files": {
+      "app/Services/AddressMapPdfService.php": "70e33ccdd5eec1ecc16417f16ed26e9c070f64164aad95a2a72940567d0903de",
+      "app/Tenancy/TenantOfferPdfMapPages.php": "116c620fb454b6b9bc1a6fd1294c1cb3f002f1d1b2a5cbcb817544dc95181615",
+      "app/Tenancy/TenantOfferPdfRenderer.php": "b3cb19339640f3d5654861b8bba16211e48cf9280c63910f198855ed8c98f0d4",
+      "app/Services/OfferPdfGenerationService.php": "3d3906c10ecd2f8980aea5b8ff3b90aa3c83e9e8ce3b7e460a21e6081b9c388b",
+      "app/Services/AddressMapSnapshotService.php": "9cbb9c1e9ba6438debc6b25528f4b30a7b3261aea483f68dfcc26e13b6a5f22c",
+      "app/Views/tools/address-map-pdf.php": "a6732d1618ee5031062e683aacd3241c0021bba7f70c7c4e3961fe47c1071ed2"
+    },
+    "all_match_baseline": true,
+    "server_writes": false
+  },
+  "validation": {
+    "php_test_programs": 48,
+    "php_lint_files": 3,
+    "native_mariadb_rerun": false,
+    "reason": "No database/capture/write changes",
+    "complete_composite_variants": 8,
+    "pixel_equal_composite_page_pairs": 54,
+    "raster_dpi": 100,
+    "production_assets_in_visual_test": false,
+    "production_runtime_files_read_only_compared": 6
+  }
+}

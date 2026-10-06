@@ -16,6 +16,18 @@ final class TenantOfferPdfDesign
             throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
         }
         (new TenantOfferAccess($this->pdo))->offer($actor, $tenant, $offerId, $action);
+        return $this->forTenant($tenant);
+    }
+
+    public function forPublicOffer(string $token,string $host):array
+    {
+        if(!$this->pdo->inTransaction())throw new \LogicException('Public PDF design requires snapshot transaction.');
+        $offer=TenantPublicOfferAccess::offer($this->pdo,$token,$host);
+        return $this->forTenant((int)$offer['tenant_id']);
+    }
+
+    private function forTenant(int $tenant):array
+    {
         // One statement prevents mixing base/profile revisions from different reads.
         $query = $this->pdo->prepare('SELECT p.values_json profile_values,p.revision profile_revision,b.values_json base_values,b.revision base_revision FROM tenant_design_profiles p JOIN tenant_design_profiles b ON b.scope_id=0 AND b.tenant_id IS NULL WHERE p.scope_id=? AND p.tenant_id=?');
         $query->execute([$tenant, $tenant]);

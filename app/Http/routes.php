@@ -49,6 +49,7 @@ use App\Http\Controller\MailSettingsController;
 use App\Http\Controller\MailTemplateSettingsController;
 use App\Http\Controller\MonthlyVatCheckActionController;
 use App\Http\Controller\NewsletterController;
+use App\Http\Controller\TenantNewsletterPolicyController;
 use App\Http\Controller\OfferBlockTemplateController;
 use App\Http\Controller\OfferController;
 use App\Http\Controller\PriceRequestConversationController;
@@ -87,6 +88,14 @@ $router->get('/signatur/logo', [BrandAssetController::class, 'loginLogo'], Route
 $router->get('/signatur/robots.txt', [\App\Http\Controller\SignatureContactController::class, 'robots'], Router::PUBLIC);
 $router->get('/signatur', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
 $router->get('/signatur/*', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
+
+// SMS: controller enforces live tenant, user grants and signed form contexts.
+$router->get('/system/tools/sms', [\App\Http\Controller\SmsController::class, 'index'], Router::LOGIN);
+$router->post('/system/tools/sms', [\App\Http\Controller\SmsController::class, 'index'], Router::LOGIN);
+$router->get('/system/tools/sms/search', [\App\Http\Controller\SmsController::class, 'search'], Router::LOGIN);
+$router->get('/system/settings/sms', [\App\Http\Controller\SmsController::class, 'settings'], Router::LOGIN);
+$router->post('/system/settings/sms', [\App\Http\Controller\SmsController::class, 'settings'], Router::LOGIN);
+$router->post('/system/users/sms-permissions', [\App\Http\Controller\SmsController::class, 'userPermissions'], Router::LOGIN);
 
 $router->post('/system/users/notification-preferences', [\App\Http\Controller\UserNotificationSettingsController::class, 'save'], 'users.manage');
 $router->get('/system/settings/tenant-rights', [\App\Http\Controller\TenantAdministrationController::class, 'index'], Router::LOGIN);
@@ -298,6 +307,8 @@ $router->get('/system/customer-address/edit', [CustomerAddressController::class,
 $router->post('/system/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');
 $router->post('/system/customer-address/delete', [CustomerAddressController::class, 'delete'], 'customers.edit');
 $router->get('/system/newsletters', [NewsletterController::class, 'index'], 'newsletters.manage');
+$router->get('/system/settings/newsletter-types', [TenantNewsletterPolicyController::class, 'index'], Router::LOGIN, true);
+$router->post('/system/settings/newsletter-types', [TenantNewsletterPolicyController::class, 'index'], Router::LOGIN, true);
 $router->get('/system/newsletters/templates', [NewsletterController::class, 'templates'], 'newsletters.manage');
 $router->get('/system/newsletters/templates/create', [NewsletterController::class, 'createCampaignTemplate'], 'newsletters.manage');
 $router->post('/system/newsletters/templates/create', [NewsletterController::class, 'createCampaignTemplate'], 'newsletters.manage');
@@ -443,6 +454,8 @@ $router->get('/system/settings/signatures', [SignatureSettingsController::class,
 $router->post('/system/settings/signatures', [SignatureSettingsController::class, 'index'], 'settings.signatures');
 $router->get('/system/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail');
 $router->post('/system/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail');
+$router->get('/system/settings/mail-senders', [\App\Http\Controller\TenantM365SenderController::class, 'index'], Router::LOGIN);
+$router->post('/system/settings/mail-senders', [\App\Http\Controller\TenantM365SenderController::class, 'index'], Router::LOGIN);
 $router->get('/system/settings/mail/run-sales-reminders', [MailSettingsController::class, 'runSalesReminders'], ['settings.mail','offers.mail']);
 $router->get('/system/settings/mail/oauth/start', [MailSettingsController::class, 'oauthStart'], 'settings.mail');
 $router->get('/system/settings/mail/oauth/callback', [MailSettingsController::class, 'oauthCallback'], 'settings.mail');

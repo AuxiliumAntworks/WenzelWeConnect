@@ -31,6 +31,9 @@ final class OfferMailTemplateDataService
             'company_legal_notes'=>(string)($globalCompanyCentral['legal_notes'] ?? ''),
             'company_certifications'=>(string)($globalCompanyCentral['certifications'] ?? ''),
         ], $_SERVER);
+        if (trim((string)($companySignatureValues['logo_url'] ?? '')) === '') {
+            $companySignatureValues['logo_url'] = TenantMailLogoService::forRecord(Database::pdo(), $offer);
+        }
         $userId = (int)($user['id'] ?? 0);
         if ($offerId > 0 && $userId > 0) {
             try {
@@ -40,7 +43,8 @@ final class OfferMailTemplateDataService
                 error_log('Offer company signature values failed for offer '.$offerId.': '.$e->getMessage());
             }
         }
-        $portalUrl = ($offerId > 0 && is_callable([\App\Services\OfferPortalTokenService::class, 'url'])) ? \App\Services\OfferPortalTokenService::url(\App\Core\Database::pdo(), $offerId, $_SERVER) : '';
+        $portalUrl = \App\Tenancy\TenantOfferMailPortalContext::url(Database::pdo(), $offer)
+            ?? (($offerId > 0 && is_callable([\App\Services\OfferPortalTokenService::class, 'url'])) ? \App\Services\OfferPortalTokenService::url(Database::pdo(), $offerId, $_SERVER) : '');
         $processorContact = $offerId > 0 ? \App\Services\OfferSignatureService::contactForRole($offerId, 'processor', \current_user_id()) : null;
         $salesContact = $offerId > 0 ? \App\Services\OfferSignatureService::contactForRole($offerId, 'sales', \current_user_id()) : null;
         $processorSignature = $offerId > 0 ? \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'processor', false, \current_user_id()) : '';

@@ -13,6 +13,6 @@ final class SettingsScopeBadge
             default => null,
         };
         if ($scope === null) return '';
-        return '<span class="wc-badge wc-badge--'.$scope[1].'" role="img" aria-label="'.e($scope[0]).'" title="'.e($scope[0]).'">'.e($code).'</span>';
+        return '<span class="wc-settings-scope-badge wc-badge wc-badge--'.$scope[1].'" role="img" aria-label="'.e($scope[0]).'" title="'.e($scope[0]).'">'.e($code).'</span>';
     }
 }

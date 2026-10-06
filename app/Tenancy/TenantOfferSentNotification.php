@@ -58,7 +58,7 @@ final class TenantOfferSentNotification
             $this->pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='sending',started_at=NOW(6),error_message=NULL WHERE id=?")->execute([$id]);$this->pdo->commit();
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();try{$this->pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='failed',error_message=?,completed_at=NOW(6) WHERE id=? AND tenant_id=? AND status='pending'")->execute([mb_substr($error->getMessage(),0,1000),$id,$tenant]);}catch(\Throwable){}return 'failed';}
         try{
-            $transport=$this->transport??($prepared['transport']==='smtp'?new SmtpMailTransport(settings:$prepared['smtp']):new PhpMailTransport());if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Außendienstinformation nicht bestätigt.');
+            $transport=$this->transport??TenantMailDelivery::transport($prepared);if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Außendienstinformation nicht bestätigt.');
             $this->pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='sent',completed_at=NOW(6),error_message=NULL WHERE id=? AND tenant_id=? AND status='sending'")->execute([$id,$tenant]);return 'sent';
         }catch(\Throwable $error){try{$this->pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='uncertain',error_message=? WHERE id=? AND tenant_id=? AND status='sending'")->execute([mb_substr($error->getMessage(),0,1000),$id,$tenant]);}catch(\Throwable){}error_log('Tenant offer sent notification needs review: '.$tenant.'/'.$offer.' '.get_class($error));return 'uncertain';}
     }

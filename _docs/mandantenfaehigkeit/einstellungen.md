@@ -246,3 +246,8 @@ Ein abschließender Unterstrich bezeichnet in dieser Erhebung regelmäßig einen
 | `wenzel_company_contact_central_json` | M | S05 | Firmenangaben/Profil/Design; globalen Login-Auftritt separat festlegen; Bestand Wenzel. | [OfferContactDataService.php](../../app/Services/OfferContactDataService.php), [SignatureBrandingService.php](../../app/Services/SignatureBrandingService.php), [SignatureContactService.php](../../app/Services/SignatureContactService.php) |
 | `wenzel_company_contact_page_break_mode` | M | S05 | Firmenangaben/Profil/Design; globalen Login-Auftritt separat festlegen; Bestand Wenzel. | [OfferContactDataService.php](../../app/Services/OfferContactDataService.php) |
 | `wenzel_company_contact_pdf_title` | M | S05 | Firmenangaben/Profil/Design; globalen Login-Auftritt separat festlegen; Bestand Wenzel. | [OfferContactDataService.php](../../app/Services/OfferContactDataService.php) |
+
+
+## Fortschreibung 06.10.2026 – bestätigte globale KI-Einstellungen
+
+`contact_signature_ai_secret_config` in `offer_settings` ist auf Nutzerauftrag global (G): gemeinsame Aktivierung, Zugangskonfiguration, Erkennungsprofile und versionierte Anweisungen der Seite `/system/settings/ai`. Beleg: `AiSettingsService::stored()` und `persist()` verwenden einen gemeinsamen Schlüssel ohne Mandantenzuordnung. Die historische Zählung oben bleibt unverändert. Kein Export von Werten oder Geheimnissen; andere Schlüssel in `offer_settings` werden hierdurch nicht umklassifiziert.

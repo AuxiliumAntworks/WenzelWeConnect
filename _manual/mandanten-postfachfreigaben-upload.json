@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-06",
+  "purpose": "Vorbereitete Verwaltung persönlicher Microsoft-Absenderpostfächer je Mandant; bestehender Angebotsversand unverändert",
+  "status": "lokal geprüft; für Nutzerupload bereitgestellt; nicht vom Agenten hochgeladen oder aktiviert",
+  "previous_offer_manifests_remain_valid": true,
+  "schema_step": "Installer zuerst ohne --apply ausführen; Schemaeinrichtung separat. Keine automatische Postfachfreigabe.",
+  "files": [
+    {
+      "path": "app/Tenancy/TenantM365SenderAccess.php",
+      "sha256": "51bb6bde879c5a76691f67907df4d822e7226c506b67018d113ebf086f831062",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantM365SenderAdministration.php",
+      "sha256": "6dd827e847c3ae015de0dca5894b7affeef4b17479733e1a756c461e9303b572",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantM365SenderSchema.php",
+      "sha256": "dce0981ed54ca38158cd0fc489172e07a815875a82c75c7c0e14c26a148fbd12",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/TenantM365SenderController.php",
+      "sha256": "17f568abc66d6270aee6bfcbd49c199913b1c6ac2e21fca822a4f0b7bb5ca6c3",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Views/settings/mail-senders.php",
+      "sha256": "284ab5e17f465ea84196c765a82ec596e3a320f78e262c0810339af5e77f713b",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "8dd7ae05bbb06c98da15446c905c9fda80223592cc479accfae0c9cb5a20d8e8",
+      "server_baseline_sha256": "391d197af43cca596d9eb242a25d84cc6e04a145cc9a86e760a3a7a123a44a5e"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "354ab2465e4008b4bb032d6ec01700e86a3cc7adde33f2f0ce1db7deb34bc3d7",
+      "server_baseline_sha256": "27b5bf755a0c45b2c2e73bc6775c3f50ca3b6d2e645ce22a9d541c418a5da434"
+    },
+    {
+      "path": "app/Views/settings/mail.php",
+      "sha256": "573189a081e789b647a774e2d4494685108441c95237e13c081d7f1f1b0daa2f",
+      "server_baseline_sha256": "f5467cb72dba137381da87d397c97144ef50ff4aece4ecf00d22f525aac5cc10"
+    },
+    {
+      "path": "tools/install-tenant-mailbox-grants.php",
+      "sha256": "dda63da14fff9de57578889ee3a651fc1e0f3f5fcad608b9461f5b058cbe3a91",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "_database/migrations/383_tenant_m365_sender_grants.sql",
+      "sha256": "a60b7985d2b28826d6f790d98438654b1c730ba380051d0645dc1299201465c4",
+      "server_baseline_sha256": null
+    }
+  ],
+  "not_for_upload": [
+    "tests/",
+    "tests/support/tenant_m365_sender_preview.php"
+  ],
+  "manual": "_manual/mandanten-postfachfreigaben.md"
+}

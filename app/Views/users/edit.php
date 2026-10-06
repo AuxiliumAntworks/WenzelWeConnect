@@ -150,4 +150,5 @@ use App\Auth\Auth;
 
     echo (new \App\Views\ViewRenderer())->render('users/sales-assignment-access', $salesAssignmentUserData);
     echo (new \App\Views\ViewRenderer())->render('users/notification-preferences', $notificationPreferencesData);
+    require __DIR__.'/sms-permissions.php';
     page_end();

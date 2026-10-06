@@ -23,12 +23,24 @@ final class TenantMailDelivery
         $message=new MailMessage($input->to,$input->subject,$input->body,$v['from_email'],$v['from_name'],($preserveReplyTo?$input->replyTo:$v['reply_to_email']),$input->cc,$bcc,$input->html,$input->attachments,$input->format,$tenant);
         return ['message'=>$message,'transport'=>$v['transport'],'smtp'=>$settings,'graph_sender'=>$sender];
     }
+    /** Select only the explicitly prepared tenant transport; never fall back to global mail. */
+    public static function transport(array $prepared): MailTransport
+    {
+        return match($prepared['transport']??null) {
+            'smtp'=>new SmtpMailTransport(settings:$prepared['smtp']),
+            'microsoft_graph_system'=>is_array($prepared['graph_sender']??null)
+                ? new \App\Services\GraphMailTransport($prepared['graph_sender'])
+                : throw new RuntimeException('Microsoft-Absender des Mandanten fehlt.'),
+            'php_mail'=>new PhpMailTransport(),
+            default=>throw new RuntimeException('Mailversand dieses Mandanten ist nicht verfügbar.'),
+        };
+    }
     public static function send(PDO $pdo,int $tenant,MailMessage $input,bool $preserveReplyTo=false):bool
     {
         // Synthetic development must never send messages or open SMTP connections.
         if(Env::get('APP_ENV')==='local')throw new RuntimeException('Externer Mailversand bleibt in der lokalen Testinstallation gesperrt.');
         $prepared=self::prepare($pdo,$tenant,$input,$preserveReplyTo);
-        $transport=match($prepared['transport']){'smtp'=>new SmtpMailTransport(settings:$prepared['smtp']),'microsoft_graph_system'=>new \App\Services\GraphMailTransport($prepared['graph_sender']),default=>new PhpMailTransport()};
+        $transport=self::transport($prepared);
         (new TenantMailRelease($pdo))->requireEnabled($tenant);
         return $transport->send($prepared['message']);
     }

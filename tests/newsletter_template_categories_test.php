@@ -24,7 +24,7 @@ $assert=static function(bool $condition,string $message): void {
 foreach (["DEFAULT 'general'","category='presentation'",'name=\'Firmenvorstellung\''] as $needle) {
     $assert(str_contains($migration,$needle),'Migration der Vorlagenkategorien fehlt: '.$needle);
 }
-foreach (['campaignTemplateCategoryOptions','presentation\'=>\'Vorstellung','WHERE category=:category','nur eine Vorlage der Kategorie „Vorstellung“','category=:category'] as $needle) {
+foreach (['campaignTemplateCategoryOptions','presentation\'=>\'Vorstellung','AND category=:category','nur eine Vorlage der Kategorie „Vorstellung“','category=:category'] as $needle) {
     $assert(str_contains($service,$needle),'Kategorielogik im NewsletterService fehlt: '.$needle);
 }
 $assert(str_contains($templateEdit,'name="category"'),'Kategorie kann in der Vorlagenbearbeitung nicht gepflegt werden.');

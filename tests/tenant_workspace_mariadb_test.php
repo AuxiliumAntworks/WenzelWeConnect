@@ -70,10 +70,10 @@ try {
     $fails(function()use($wenzel,&$bound,$ws){$wenzel->select(1,2,$ws['revision'],$bound);},DomainException::class);
     $freshGlobal=[];$gs=$global->state(1,$freshGlobal);repairAssert((int)$gs['current']['id']===2,'Configured GlobalMind domain ignored');
     $noMembership=[];repairAssert($global->state(2,$noMembership)['current']===null,'Domain granted membership');
-    $cross=$global->state(1,$bound);repairAssert($cross['current']===null&&$cross['revision']!==$ws['revision'],'Cross-domain session reused');
+    $cross=$global->state(1,$bound);repairAssert((int)$cross['current']['id']===2&&$cross['revision']!==$ws['revision'],'Dedicated GlobalMind domain must replace old selection and revision');
     $fails(function()use($global,&$bound,$ws){$global->select(1,2,$ws['revision'],$bound);},App\Tenancy\PermissionConflict::class);
     $pdo->exec("UPDATE app_tenants SET entry_domain='new.example.test' WHERE id=2");
-    repairAssert($global->state(1,$freshGlobal)['current']===null,'Removed domain retained workspace');
+    repairAssert((int)$global->state(1,$freshGlobal)['current']['id']===2,'Dedicated GlobalMind domain lost explicit binding');
     $freshNew=[];$newHost=new App\Tenancy\TenantWorkspace($pdo,'new.example.test');
     repairAssert((int)$newHost->state(1,$freshNew)['current']['id']===2,'New configured domain not recognized');
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=2");

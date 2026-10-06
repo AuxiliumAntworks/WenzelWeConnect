@@ -1,0 +1,30 @@
+{
+  "package": "Einstellungsnavigation: Kontaktdaten, Mail und dezente rechtsbündige G/M-Kennzeichen",
+  "date": "2026-10-06",
+  "status": "Lokal geprüft und im Projektordner bereitgestellt; Serverdateiabgleich und produktive Abnahme offen",
+  "upload_order": [
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "bb94443c0ab7776d9b3c2bcb9c90a9904bcb78c93530c108997b459c50eab9f4"
+    },
+    {
+      "path": "app/Views/SettingsScopeBadge.php",
+      "sha256": "1ee86cfc2b831b14001d0e8fdb49d8b78b8d9a06dc203da93bfee53b73f471f3"
+    },
+    {
+      "path": "app/Views/SubmenuLinkRenderer.php",
+      "sha256": "61216a4dbee51b076ca8caf8f6d73272aa74b0fa375907dd75086704aafe2d12"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "10fdecc9718791f6c3f98a24438c90b80b527687eee6734aaf7a230070fb5639"
+    }
+  ],
+  "migration_required": false,
+  "activation_required": false,
+  "documentation": "_manual/einstellungen-geltungsbereich.md",
+  "baseline_directory": "/private/tmp/weconnect-settings-menu-x2b2anj2/baseline",
+  "server_comparison": "Produktive Übersicht lesend aufgenommen; Plesk-Dateiabgleich mit ERR_CONNECTION_REFUSED gescheitert. Aktuelle Serverdateien vor Upload abgleichen und sichern.",
+  "rollback": "Nur vier zuvor gesicherte Dateien zurückspielen; keine Datenbankänderung.",
+  "css_version": "bb94443c0ab7"
+}

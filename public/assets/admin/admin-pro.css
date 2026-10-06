@@ -4076,7 +4076,8 @@ body.w-tabs-size-compact .w-tab-count{
 .w-customer-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
 .w-customer-overview-grid > .w-card{height:100%}
 .w-customer-overview-grid .w-card h3{margin:0 0 12px;font-size:1rem;font-weight:900;color:#111429}
-.w-customer-fact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"address uid" "contact register";gap:9px}
+.w-customer-fact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"name name" "legal-name legal-name" "address uid" "contact register";gap:9px}
+.w-customer-fact-name{grid-area:name}.w-customer-fact-legal-name{grid-area:legal-name}
 .w-customer-fact-address{grid-area:address}.w-customer-fact-contact{grid-area:contact}.w-customer-fact-uid{grid-area:uid}.w-customer-fact-register{grid-area:register}
 .w-customer-fact-grid div{background:#f7f8fa;border:1px solid rgba(17,20,41,.06);border-radius:8px;padding:10px;min-width:0}
 .w-customer-fact-grid span{display:block;color:#667085;font-size:.72rem;font-weight:850;text-transform:uppercase;letter-spacing:.035em;margin-bottom:4px}
@@ -4088,7 +4089,7 @@ body.w-tabs-size-compact .w-tab-count{
 .w-customer-system-list code{font-size:.82rem;white-space:nowrap}
 .w-customer-overview-note{background:#f7f8fa;border:1px solid rgba(17,20,41,.06);border-radius:8px;padding:12px;color:#344054;line-height:1.5;min-height:74px}
 @media(max-width:1180px){.w-customer-overview-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.w-customer-overview-grid{grid-template-columns:1fr}}
-@media(max-width:760px){.w-customer-overview-hero{grid-template-columns:56px minmax(0,1fr);align-items:start}.w-customer-overview-logo{width:52px;height:52px}.w-customer-overview-status{grid-column:1/-1;justify-content:flex-start}.w-customer-overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.w-customer-fact-grid{grid-template-columns:1fr;grid-template-areas:"address" "contact" "uid" "register"}}
+@media(max-width:760px){.w-customer-overview-hero{grid-template-columns:56px minmax(0,1fr);align-items:start}.w-customer-overview-logo{width:52px;height:52px}.w-customer-overview-status{grid-column:1/-1;justify-content:flex-start}.w-customer-overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.w-customer-fact-grid{grid-template-columns:1fr;grid-template-areas:"name" "legal-name" "address" "contact" "uid" "register"}}
 @media(max-width:900px){
   .w-customer-offer-filter{grid-template-columns:1fr}
   .w-customer-offer-filter .uk-button{width:100%}

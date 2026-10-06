@@ -152,6 +152,15 @@ final class MailEditorService
         return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
+    /** Final HTML rendering for mail fields that support sized company logos. */
+    public static function htmlWithMap(string $template, array $map): string
+    {
+        return \App\Views\MailLogoVariableRenderer::html(
+            self::html(self::applyMap($template, $map)),
+            (string)($map['{company.logo_url}'] ?? $map['{{company.logo_url}}'] ?? '')
+        );
+    }
+
     public static function html(string $value): string {
         $value = trim($value);
         if ($value === '') { return ''; }

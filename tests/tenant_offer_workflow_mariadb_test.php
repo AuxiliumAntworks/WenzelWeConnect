@@ -138,6 +138,13 @@ try {
     require __DIR__.'/support/tenant_offer_pdf_settings_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_payment_cases.php';
     require __DIR__.'/support/tenant_offer_pdf_list_cases.php';
+    if(defined('TENANT_PUBLIC_OFFER_DOWNLOAD_TEST')) require __DIR__.'/support/tenant_public_offer_download_cases.php';
+    if(defined('TENANT_PUBLIC_OFFER_ACCEPTANCE_ARCHIVE_TEST')) require __DIR__.'/support/tenant_public_offer_acceptance_archive_cases.php';
+    if(defined('TENANT_PUBLIC_OFFER_NOTIFICATION_TEST')) require __DIR__.'/support/tenant_public_offer_notification_cases.php';
+    if(defined('TENANT_PUBLIC_OFFER_PORTAL_TEST')) require __DIR__.'/support/tenant_public_offer_portal_cases.php';
+    if(defined('TENANT_OFFER_MAIL_PORTAL_CONTEXT_TEST')) require __DIR__.'/support/tenant_offer_mail_portal_context_cases.php';
+    if(defined('TENANT_OFFER_MAIL_TEMPLATES_TEST')) require __DIR__.'/support/tenant_offer_mail_templates_cases.php';
+    if(defined('TENANT_OFFER_MAIL_SIGNATURES_TEST')) require __DIR__.'/support/tenant_offer_mail_signatures_cases.php';
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
     $fails(fn()=>$access->requireAction(1,$w,'create'));
     echo "Offer workflow boundary: actions, own/all scope, foreign child IDs, source family, delivery lock, resource ownership/grant/revocation and membership passed.\n";

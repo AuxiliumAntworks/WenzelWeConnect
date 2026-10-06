@@ -1,3 +1,31 @@
+## 06.10.2026 – Git-Upload und nummerierte Migrationen 383–385
+
+Verbindlicher Nutzerablauf: Control–Option–U startet `SFTP: Upload Changed Files`. Maßgeblich sind alle geänderten und neuen Dateien in der Git-Änderungsliste; solange sie dort stehen, werden sie bei jedem Lauf erneut hochgeladen, auch bei bereits identischem Serverinhalt. Ein Upload ersetzt keinen Commit. Die ergänzenden `*upload.json`-Paketnachweise ersetzen oder filtern diese Liste nicht. Keine Dateien für einen kleineren Uploadumfang committen, verwerfen oder aus Git ausblenden.
+
+Lesender Nachweis am 06.10.2026: Die Läufe 17:43:55, 17:44:12 und 17:46:05 enthalten jeweils 206 erfolgreiche Dateitransfers, vollständig gegen die damalige Git-Liste abgeglichen. Die SFTP-Statusleiste zeigt schnell wechselnde Einzeldateien; die Einzelanzeige ist kein Dateizähler. Anschließender SFTP-Download aller 206 Dateien ergab identische SHA-256-Prüfsummen. Der konkret gemeldete Lauf 17:54:03–17:54:05 enthält erneut 206 erfolgreiche Transfers; 17:55:09–17:55:11 enthält alle inzwischen 221 Git-Dateien (rund 4,55 MB). Die zusätzlichen 15 Dateien gehören zur parallel bereitgestellten Signatur-/Logoänderung. Kein Upload durch den Agenten. Dieser Nachweis betrifft den Stand vor der folgenden Migrationskorrektur, nicht deren Bereitstellung oder produktive Anwendung.
+
+Die irrtümlich separat bereitgestellten drei `schema.sql` sind durch fortlaufende Migrationen im regulären Verzeichnis ersetzt:
+
+- `_database/migrations/383_tenant_m365_sender_grants.sql`
+- `_database/migrations/384_tenant_newsletter_policy.sql`
+- `_database/migrations/385_tenant_sms.sql`
+
+Alle Installer, Schema-Dienste, Tests und betroffenen Paketverweise verwenden diese Pfade. Migration 384 enthält auch die bisher im Newsletter-Schemadienst ausgeführten Spalten-/Indexänderungen. Postfach-, Newsletter- und SMS-Daten, Freigaben, bestehende Aktivierung und historische Inhalte bleiben bei erneuter Ausführung erhalten; keine automatische Freigabe oder Aktivierung. Bereits ausgeführte Migrationen bis 382 bleiben unverändert.
+
+Nach dem normalen Git-gesteuerten Dateiupload den bestehenden CLI-Migrationsweg verwenden: `php tools/migrate.php status`, `php tools/migrate.php migrate --dry-run`, nach Prüfung der offenen Liste `php tools/migrate.php migrate` und `php tools/migrate.php status --check`. Keine pauschale Baseline setzen und keine ungeprüften älteren offenen Migrationen ausführen. Bereits über die bisherigen Installer angelegte Tabellen werden wiederholbar erhalten und die neuen Dateinamen vom Runner protokolliert. Die vorhandenen Installer bleiben für Kompatibilität nutzbar und lesen dasselbe nummerierte SQL; ihre direkte Ausführung ersetzt nicht die Protokollierung durch den Migration-Runner. Newsletter-Bestandsbindung und fachliche Aktivierung bleiben separate Schritte laut `newsletter-versandarten.md`.
+
+Alte unversionierte `schema.sql` werden lokal entfernt. Bereits hochgeladene Kopien werden dadurch vom Git-Upload nicht automatisch gelöscht; nach dem vollständigen neuen Dateiupload werden sie nicht mehr verwendet. Keine produktive Löschung oder Datenbankänderung durch den Agenten. Rückweg: zusammengehörige PHP-Dateien und SQL-Pfade aus der Sicherung wiederherstellen, ohne Datenbank-Restore oder Entfernen bereits genutzter Tabellen.
+
+Prüfung: isolierte MariaDB mit frischem und bereits befülltem Schema, regulärem Runner/Protokoll, Wiederholung und Erhalt vorhandener Freigaben/Aktivierung; bestehende Postfach-, Newsletter-, SMS- und Runner-Regressionen. Kein UI-Eingriff und kein Versand. Produktive Ausführung der Migrationen bleibt separat nachzuweisen.
+
+## SFTP statt FTP – 06.10.2026
+
+Auf Nutzerauftrag verwendet die lokale VS-Code-Konfiguration `.vscode/sftp.json` nun SFTP auf Port 22 mit dem erfolgreich getesteten Zugang aus `.env`. Protokoll, Host, Port, Benutzername und Passwort wurden aus den `SFTP_*`-Werten übernommen. Das Passwort ist lokal im vorhandenen Passwortfeld der Clientkonfiguration hinterlegt; spätere Änderungen in `.env` werden nicht automatisch in diese Datei übernommen. Beide Dateien sind per `.gitignore` ausgeschlossen; keine Zugangsdaten in die Dokumentation oder Uploadpakete übernehmen.
+
+Der bisherige FTP-Pfad `/httpdocs` wird für denselben Webordner über SFTP als `/var/www/vhosts/weconnect.wenzel-logistics.com/httpdocs` angegeben. Anmeldung, Wechsel in diesen Ordner und lesende Auflistung von `public/index.php` erfolgreich geprüft, mit aktivierter SSH-Hostschlüsselprüfung. Die gespeicherte JSON-Konfiguration wurde auf die übernommenen Werte und unveränderten übrigen Optionen geprüft. Ein Upload aus VS Code und Schreibrechte wurden nicht getestet.
+
+`uploadOnSave=false`, `useTempFile=false` und `openSsh=false` bleiben erhalten. Es wurde kein Upload ausgelöst und keine Serverdatei geändert. Künftige Serverabgleiche und ausdrücklich beauftragte Übertragungen über SFTP durchführen. Die lokale `.env` und `.vscode/sftp.json` hierfür nicht auf den Server übertragen. Frühere FTP-/FTPS-Nachweise in diesem Handbuch beschreiben den damaligen Stand.
+
 ## Benutzerübersicht: Anzahl deaktivierter Geräteprüfungen – 02.10.2026 (zum Nutzerupload bereitgestellt)
 
 ## Echtheitsprüfung für E-Mails und Dateien (02.10.2026)
@@ -1317,3 +1345,31 @@ Sechs vollständige synthetische Angebote/35 Seitenpaare pixelgleich; 43 Testpro
 `angebots-pdf-matrix-plz-upload.json` ersetzt das Frachtbeschriftungsmanifest: 33 kumulative Laufzeitdateien, fünf Deltadateien. Zuerst optionale gemeinsame Fracht-/PLZ-Helfer und neue `TenantOfferPdfMatrixPresentation`, danach Matrixrenderer/Vorbereitung gemäß Liste. Vier geänderte Serverdateien und beide unveränderten Views vollständig lesend hashgleich zur Ausgangsbasis geprüft. Vor Nutzerupload sichern und spätere Änderungen erhalten. Keine Migration oder Aktivierung; Nutzer lädt hoch. Rückweg: vier geänderte Dateien gemeinsam auf die Sicherung zurücknehmen; neue ungenutzte Klasse kann bleiben. Keine Daten-/Archivwiederherstellung.
 
 14 vollständige synthetische PDF-Vergleiche/64 pixelgleiche Seitenpaare; 50 Testprogramme einschließlich nativer schreibgeschützter MariaDB-Erfassung und bestehender Workflowregression erfolgreich. Reale historische Mehrdeutigkeiten und produktive Gesamt-PDF-/Versandabnahme bleiben offen; Details in `angebots-pdf-bestandsvergleich.md`.
+
+
+### 06.10.2026 – Angebots-PDF: Lageplananhänge
+
+Wenzel-Kartengröße und Farben im vorbereiteten Mandantenpfad auf den lesend belegten Bestand zurückgeführt; Karten-Unternehmensname unabhängig von der Empfänger-Niederlassung aus bereits erfasstem Kundenstand. Bestehende gemeinsame Kartendarstellung, Mandantengrenzen, Bildprüfungen und andere Mandantendesigns erhalten. Acht vollständige synthetische PDF-Paare mit 54 pixelgleichen Seitenpaaren, 48 Testprogramme und drei Syntaxprüfungen bestanden. Keine neue Datenbanklogik, keine Echtaktion.
+
+Zwei geänderte Laufzeitdateien (`TenantOfferPdfMapPages` vor `TenantOfferPdfRenderer`) zum Nutzerupload im normalen Projektordner. Kumulativ `_manual/angebots-pdf-lageplaene-upload.json` mit 34 Dateien ersetzt die Matrix-/PLZ-Liste; vorherige Freigabepakete bleiben Voraussetzungen. Vor Upload die beiden Dateien sichern und aktuelle Serveränderungen abgleichen; Rückweg gemeinsam über diese Dateisicherung, ohne Daten-/Archivrestore. Keine Migration, Einstellungsschreibung oder Aktivierung. Reale Gesamt-PDFs, übrige Sonderfälle und operative PDF-/Versand-/Archivabnahme bleiben gemäß `_manual/angebots-pdf-bestandsvergleich.md` offen. Bereitstellung ist kein Nachweis eines Uploads oder einer produktiven Abnahme.
+
+
+### 06.10.2026 – PDF-Dateinamen und Versand-/Archivbytes
+
+Drei Laufzeitdateien erhalten die bestehende Benennung `angebot-<Angebotsnummer>.pdf` auch bei neu erzeugter Mandanten-PDF-Ausgabe und Kundenversand. Unveränderte gemeinsame Bereinigung, keine neue Fachbedingung, PDF-/Designänderung oder historische Datenkorrektur. Vier Serverdateien nur lesend hashgleich abgeglichen; vier Testprogramme einschließlich vollständiger isolierter MariaDB-Workflowregression und sechs Syntaxprüfungen bestanden. Regulärer und historischer Anhangsname sowie identische freigegebene/versendete/archivierte Bytes lokal nachgewiesen; keine Echtmail.
+
+Kumulativ `_manual/angebots-pdf-versanddateiname-upload.json` mit 37 Laufzeitdateien ersetzt das Lageplanmanifest. Delta: `OfferPdfAttachmentService.php` zuerst, danach `TenantOfferPdfOutput.php` und `TenantOfferDelivery.php`. Vor Upload sichern und zwischenzeitliche Änderungen vergleichen; Rückweg über gesicherte Mandantenaufrufer vor dem gemeinsamen Helfer, ohne Daten-/Archivrestore. Dateien im Projektordner zum Nutzerupload; keine Migration oder Aktivierung. Absenderauswahl, Reply-To, CC/BCC und Versandkopien sind noch an den Bestand anzugleichen; vollständige produktive Versand-/Archivabnahme und getrennte Freigabedateinamen bleiben offen. Details und Abschlusskriterien in `_manual/angebots-pdf-bestandsvergleich.md`.
+
+
+### 06.10.2026 – Angebotsversand: lokaler Backendstand, noch keine Bereitstellung
+
+Persönliche Microsoft-Absenderpostfächer dürfen laut ausdrücklicher Nutzerentscheidung nur nach Freigabe für den jeweiligen WeConnect-Mandanten auswählbar sein. Keine automatische Übernahme aus Microsoft-Berechtigungen. Zuordnung, Verwaltung und Widerruf sind noch umzusetzen.
+
+Isoliert vorbereitet: Graph statt unbeabsichtigtem PHP-Mail-Rückfall in fünf Angebotsversand-/Benachrichtigungswegen; optionale CC/BCC-/Antwortadresse im Kunden-PDF-Backend mit bestehendem Parser und kompatiblem Wiederholungsschutz. Sieben Testprogramme einschließlich vollständiger nativer MariaDB-Workflowregression und zehn Syntaxprüfungen bestanden; keine Echtmail. Laufzeitdateien bleiben bis zum aktuellen lesenden Serververgleich außerhalb des Uploadordners. Bisherige Uploadliste bleibt gültig. Keine vollständige Formular-/Absender-/Benutzerkopien-Parität, kein Upload und keine Aktivierung. Dateiliste, Nachweise und Abschlusskriterien: `_manual/angebotsversand-backend-pruefstand.md`.
+
+
+### 06.10.2026 – Angebotsversand-Backend nach Serverabgleich bereitgestellt
+
+Der zuvor isolierte Prüfstand ist jetzt im Projektordner bereitgestellt. Elf Produktivdateien ausschließlich lesend und vollständig hashgleich zur geprüften Ausgangsbasis verglichen (sechs bestehende Deltadateien, fünf Mailreferenzen). Sieben unveränderte, bereits getestete Laufzeitdateien und drei Tests übernommen; parallele Änderungen erhalten. Sieben Testprogramme einschließlich vollständiger MariaDB-Workflowregression und zehn Syntaxprüfungen gelten für genau diesen Stand. Keine erneute Fachprüfung unveränderter Dateien ohne Anlass; abschließender Paket-/Hashabgleich und Diff-Prüfung.
+
+Aktuell `_manual/angebotsversand-backend-upload.json`: 43 kumulative Laufzeitdateien, sieben Deltadateien. Gemeinsame `TenantMailDelivery` und neue `TenantOfferMailEnvelope` vor Angebotsaufrufern; übrige PDF-Voraussetzungen gemäß Manifest. Nutzerupload, keine Migration/Aktivierung. Vor Upload sechs vorhandene Deltadateien sichern und spätere Serveränderungen prüfen. Rückweg Angebotsaufrufer vor gemeinsamem Transport; kein Daten-/Archivrestore. Persönliche Absender ausschließlich mit ausdrücklicher Mandantenfreigabe: Entscheidung dokumentiert, Verwaltung/Zuordnung noch offen. Vollständiges Versandformular, Antwortvorgaben, Benutzerkopien, weitere Versandarten und produktive Gesamtabnahme bleiben offen. Details: `_manual/angebotsversand-backend-pruefstand.md`.

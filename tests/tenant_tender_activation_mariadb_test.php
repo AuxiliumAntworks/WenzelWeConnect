@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__).'/app/Database/MigrationRunner.php';
+require_once dirname(__DIR__).'/app/Auth/SysadminAccess.php';
 require_once dirname(__DIR__).'/app/Tenancy/TenantAdministrationAuthority.php';
 require_once dirname(__DIR__).'/app/Tenancy/TenantRegistry.php';
 require_once dirname(__DIR__).'/app/Tenancy/PermissionConflict.php';

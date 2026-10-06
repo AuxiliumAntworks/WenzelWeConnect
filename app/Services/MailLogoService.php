@@ -27,6 +27,10 @@ final class MailLogoService
             }
         }
         $path = (string)($parts['path'] ?? '');
+        if ($path === '/asset/mail-logo' && isset($parts['query'])) {
+            parse_str($parts['query'], $query);
+            if (isset($query['tenant'])) { return $configured; }
+        }
         if (in_array($path, ['/asset/public-logo','/asset/public-logo-dark','/asset/portal-logo','/asset/mail-logo','/assets/branding/wenzel-logo-mail.png','/assets/branding/wenzel-logo-mail-v2.png'], true)) {
             return self::url();
         }

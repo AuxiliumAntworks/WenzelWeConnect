@@ -2,6 +2,10 @@
 
 **Nutzerentscheidung 05.10.2026 – globale Einstellungskataloge:** Bausteinbibliothek einschließlich Vorgabewerten, Bausteinkategorien (`block-groups`), Leistungskategorien, Leistungen einschließlich ihrer zentralen Katalogpreisregeln, zentrale Variablen, Kundenarten, Länder, Bundesländer/Regionen, Angebots-/Ausschreibungs-/Leadstati, Ablehnungsgründe, Ausschreibungskategorien, Lademittel, Intermodal-Umschlagplätze, Angebotsstruktur, Angebotsprüfung und die Angebotsvorlagen unter `/system/settings/block-templates` gelten verbindlich für alle Mandanten ohne eigene Mandantenwerte. Diese Festlegung ersetzt ältere M/F- bzw. G+M-Vorschläge nur für diese Kataloge; Geschäftsdatensätze, angebotsspezifische Preise und historische Stände bleiben unverändert. [Definition und Kennzeichnung G/M](../_manual/einstellungen-geltungsbereich.md).
 
+**Nutzerentscheidung 06.10.2026 – Sparten:** `/system/settings/sectors` verwaltet den gemeinsamen globalen Datenbestand `offer_block_sectors` für alle Mandanten, ohne eigene Mandantenwerte. Dies ersetzt die bisherige M/F-Zuordnung ausschließlich dieses Referenzkatalogs; historische Angebote und operative Zuordnungen bleiben erhalten.
+
+**Nutzerentscheidung 06.10.2026 – KI-Einstellungen:** `/system/settings/ai` und die gemeinsame Konfiguration `contact_signature_ai_secret_config` gelten installationsweit für alle Mandanten ohne eigene Mandantenwerte. Bestehende Zugriffsrechte und Kontextgrenzen fachlicher KI-Eingaben/-Ergebnisse bleiben erhalten.
+
 **Aktueller Stand 29.09.2026:** Die Frachtprüfungen und Korrekturen für 3, 6, 16 und 166 sind abgeschlossen. Die Entwürfe 209/210/430 mit vier fehlenden Matrizen bleiben auf ausdrücklichen Nutzerwunsch offen. Alle 1.068 registrierten PDF-Archive haben die lesende Größen-/Prüfsummen-/Zuordnungsprüfung bestanden. Die produktiven Mandanten-Workflowtabellen sind vorhanden, aber leer; damit fehlt die Dokument-/Inhaltsbindung der neuen Mandantenfreigabe weiterhin. Nachweise: [Fracht-Einzelprüfung](angebot-fracht-einzelpruefung-3-6-16.md), [Archiv- und Freigabebestand](angebot-archiv-freigabe-bestand.md).
 
 

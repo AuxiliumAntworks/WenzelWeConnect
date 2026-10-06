@@ -8,7 +8,7 @@ foreach (['/system/settings/design-patterns', '/system/settings/mail?tab=deliver
         throw new RuntimeException('Missing settings navigation: '.$uri);
     }
 }
-foreach (['/system/settings', '/system/settings/offers?ok=1', '/admin/settings/offers/', '/system/offers/show?id=1', '/system/settings-other/test'] as $uri) {
+foreach (['/system/settings', '/system/settings/offers?ok=1', '/admin/settings/offers/', '/system/offers/show?id=1', '/system/settings-other/test', '/system/settings/mail-senders?tenant=1', '/admin/settings/mail-senders'] as $uri) {
     if (SettingsNavigation::backButton($uri) !== '') throw new RuntimeException('Unexpected settings navigation: '.$uri);
 }
 echo "Settings header navigation passed.\n";

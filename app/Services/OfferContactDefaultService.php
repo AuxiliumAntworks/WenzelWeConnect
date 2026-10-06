@@ -212,26 +212,31 @@ final class OfferContactDefaultService
         }
     }
 
-    public static function authorContact(?int $offerId): ?array {
+    public static function authorContact(?int $offerId, ?PDO $connection = null): ?array {
         if (!$offerId || $offerId <= 0) {
             return null;
         }
 
         static $cache = [];
-        if (array_key_exists($offerId, $cache)) {
+        if ($connection === null && array_key_exists($offerId, $cache)) {
             return $cache[$offerId];
         }
 
+        // Explicit callers need a fresh read on their own connection, never the request cache.
+        $result = static function(mixed $value) use (&$cache, $offerId, $connection): mixed {
+            if ($connection === null) { $cache[$offerId] = $value; }
+            return $value;
+        };
         try {
-            $pdo = Database::pdo();
-            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offers', 'created_by')) {
-                return $cache[$offerId] = null;
+            $pdo = $connection ?? Database::pdo();
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'users') || !\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'created_by')) {
+                return $result(null);
             }
 
-            $contactIdSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'wenzel_contact_id')
+            $contactIdSelect = \App\Core\DatabaseSchema::hasColumn($pdo, 'users', 'wenzel_contact_id')
                 ? 'u.wenzel_contact_id'
                 : 'NULL AS wenzel_contact_id';
-            $signatureSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users', 'signature_text')
+            $signatureSelect = \App\Core\DatabaseSchema::hasColumn($pdo, 'users', 'signature_text')
                 ? 'u.signature_text'
                 : 'NULL AS signature_text';
             $stmt = $pdo->prepare('SELECT u.id, u.username, u.name, u.email, '.$contactIdSelect.', '.$signatureSelect.'
@@ -242,7 +247,7 @@ final class OfferContactDefaultService
             $stmt->execute([':offer_id' => $offerId]);
             $author = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
             if (!$author) {
-                return $cache[$offerId] = null;
+                return $result(null);
             }
 
             if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
@@ -259,7 +264,7 @@ final class OfferContactDefaultService
                     $stmt->execute([':id' => $contactId]);
                     $contact = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
                     if ($contact) {
-                        return $cache[$offerId] = $contact;
+                        return $result($contact);
                     }
                 }
 
@@ -272,7 +277,7 @@ final class OfferContactDefaultService
                     $stmt->execute([':email' => $authorEmail]);
                     $contact = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
                     if ($contact) {
-                        return $cache[$offerId] = $contact;
+                        return $result($contact);
                     }
                 }
             }
@@ -281,10 +286,10 @@ final class OfferContactDefaultService
             if ($authorName === '') { $authorName = trim((string)($author['username'] ?? '')); }
             if ($authorName === '') { $authorName = trim((string)($author['email'] ?? '')); }
             if ($authorName === '') {
-                return $cache[$offerId] = null;
+                return $result(null);
             }
 
-            return $cache[$offerId] = [
+            return $result([
                 'id' => 0,
                 'name' => $authorName,
                 'role_title' => '',
@@ -293,10 +298,10 @@ final class OfferContactDefaultService
                 'phone' => '',
                 'mobile' => '',
                 'signature_text' => (string)($author['signature_text'] ?? ''),
-            ];
+            ]);
         } catch (Throwable $e) {
             error_log('Offer author contact resolution failed: '.$e->getMessage());
-            return $cache[$offerId] = null;
+            return $result(null);
         }
     }
 

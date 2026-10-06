@@ -12,6 +12,7 @@ final class SettingsNavigation
             || $path === '/system/system/offer-freight-snapshot-check';
         if (!$isSettingsDetail
             || in_array($path, ['/system/settings/offers', '/admin/settings/offers',
+                '/system/settings/mail-senders', '/admin/settings/mail-senders',
                 '/system/settings/mail-log', '/admin/settings/mail-log',
                 '/system/settings/mail-log/show', '/admin/settings/mail-log/show'], true)) {
             return '';

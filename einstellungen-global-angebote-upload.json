@@ -1,18 +1,21 @@
 {
-  "package": "Globale Angebotskataloge: Struktur, Prüfung, Vorlagen, Variablen, Bausteine, Kategorien und Leistungen",
-  "date": "2026-10-05",
-  "status": "Bereitgestellt zum Nutzerupload; produktive Nachprüfung offen",
+  "package": "Globale Einstellungen: Angebotskataloge, Sparten und KI-Einstellungen",
+  "date": "2026-10-06",
+  "status": "Lokal geprüft und im Projektordner bereitgestellt; aktueller Serverabgleich blockiert, Nutzerupload und produktive Abnahme offen",
   "migration_required": false,
   "activation_required": false,
   "upload_order": [
     {
       "path": "app/Admin/SettingsNavigationCatalog.php",
-      "sha256": "f2dd749cc77455004f8bc86614d1305dfc452bda1bf34c17502e2d1f145e4c6f"
+      "sha256": "068f60bacae213b84339b3f32427139b592015ec34f08daf3a90ac14293482d5"
     }
   ],
   "server_baseline_sha256": "9166bcbc678ad410958813c4936c778ceab43fe239c661fefaaddfcc9e6873d5",
   "backup_directory": "/var/folders/32/mptqxzfs0zx69b9jl27r9vzh0000gn/T/weconnect-global-variables-scope-ej6lqe7y/baseline",
   "documentation": "_manual/einstellungen-geltungsbereich.md",
   "rollback": "Nur gesicherten Navigationskatalog wiederherstellen; keine Datenbankänderung.",
-  "acceptance": "Nach Nutzerupload normal neu laden: G für Angebotsstruktur, Angebotsprüfung, Vorlagen, zentrale Variablen, Bausteine, Bausteinkategorien, Leistungskategorien und Leistungen in Übersicht sowie Desktop-/Mobilmenü."
+  "acceptance": "Nach Nutzerupload normal neu laden: G für Angebotsstruktur, Angebotsprüfung, Vorlagen, zentrale Variablen, Bausteine, Bausteinkategorien, Leistungskategorien und Leistungen in Übersicht sowie Desktop-/Mobilmenü. Sparten ebenfalls in allen drei Ansichten; vor Upload aktuelle Serverdatei abgleichen und sichern. KI-Einstellungen ebenfalls in Übersicht und beiden Menüs prüfen.",
+  "server_comparison_2026_10_06": "Automatische Freigabeprüfung blockiert den ausdrücklich erlaubten lesenden Plesk-Zugriff; vorhandener server_baseline_sha256 ist historisch vom 05.10.2026, kein aktueller Vergleich.",
+  "latest_catalog_package": "einstellungen-design-mandanten-upload.json",
+  "latest_catalog_note": "06.10.2026: kumulative Katalogdatei um M-Kennzeichnung der fünf Designseiten ergänzt; aktuelle Prüfsumme im neuesten Manifest."
 }

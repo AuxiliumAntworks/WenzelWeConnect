@@ -1,3 +1,189 @@
+## 06.10.2026 – Angebote: lesende Signatur- und Kontaktaufbereitung
+
+Persönliche Signaturwerte, explizite Kontakte und bestehender Ersteller-/Außendienstrückfall in eigenem Mandantenbaustein lokal geprüft. Gleiche Klartextausgabe ohne Schemaanlage, automatische Innendienstzuordnung oder Audit-Schreibereignis; Live-Rechte, Sysadmin und Mandantengrenzen geprüft. Native Angebotsworkflow-/Vorlagen-/Signaturregression und Mailvorlagentest bestanden, vier Syntaxprüfungen. Neun produktive Referenzdateien vollständig lesend identisch verglichen. Paralleles Mail-Logo-Paket erhalten und gemeinsam getestet. Eine neue Laufzeitdatei für Nutzerupload; keine bestehenden Laufzeitdateien durch dieses Delta geändert, kein HTTP-Anschluss und keine Aktivierung. Vollständige Variablen-/HTML-/Versandintegration weiterhin offen. Details: `_manual/angebotsversand-signaturen.md`.
+
+## 06.10.2026 – Korrektur: Migrationen 383–385 und Git-gesteuerter Upload
+
+Drei irrtümlich unter `staged/` bereitgestellte `schema.sql` in die fortlaufende Reihe unter `_database/migrations/` übernommen: 383 Postfachfreigaben, 384 Newsletter-Schema, 385 SMS. Alle Aufrufe und Paketpfade angepasst; vorhandene Newsletter-DDL in Migration 384 zusammengeführt. Bestehende Migrationen bis 382 unverändert. Isolierte MariaDB-Prüfung belegt Runner-Reihenfolge/Protokoll, Neuinstallation, Wiederholung sowie Erhalt vorhandener Daten, Freigaben und Aktivierung. Postfach-, Newsletter-, SMS- und Runner-Regressionen bestanden. Keine Oberfläche geändert, keine produktive Migration/Aktivierung, kein Versand.
+
+Uploadverfahren ausdrücklich berichtigt: Control–Option–U überträgt bei jedem Aufruf die gesamte aktuelle Git-Änderungsliste; ergänzende Paketlisten sind dafür nicht maßgeblich. Drei vorhandene Läufe mit jeweils 206 erfolgreichen Transfers und anschließender lesender Serververgleich aller 206 Dateien bestätigt. Kein Agenten-Upload. Details, Umstellung und Nachweisgrenzen in `05-deployment-und-updates.md`.
+
+## 06.10.2026 – Angebots-Mailvorlagen: Bestand erfasst, lesende Auswahl vorbereitet
+
+Aktive Wenzel-Betreff-/Nachrichtenvorlagen und vier produktive Maildienste lesend abgeglichen. Neuer isoliert geprüfter Vorlagenbaustein erhält die sechs Texte unverändert, berücksichtigt den ausdrücklichen Mandanten und verlangt das zusätzliche Kundenlinkrecht nur bei entsprechenden Variablen. Eigene/neutrale Vorlagen, Bestandsabgrenzung vor Aktivierung, Sysadmin, Widerruf und vollständiger Daten-/Schemaerhalt geprüft. Native Angebotsworkflow-/Portal-/Vorlagentests und bestehender Mailvorlagentest bestanden; vier Syntaxprüfungen. Eine neue Laufzeitdatei für Nutzerupload, kein HTTP-Anschluss und keine Aktivierung. Vorhandene Schreibpfade in der vollständigen Signatur-/Kontaktauflösung sowie abschließende HTML-/Signatur-/Fußzeilenparität bleiben ausdrücklich OP-008/OP-009. Details: `_manual/angebotsversand-vorlagenauswahl.md`.
+
+## 06.10.2026 – Firmenlogo mit Breitenangabe in der allgemeinen Mail-Signatur
+
+`{company.logo_url:100}` erzeugt in der allgemeinen Signatur ein Bild mit 100 px Breite und proportionaler Höhe; die URL-Variante bleibt erhalten. Fehlende Unternehmenslogos werden aus dem Mail-Logo des Nachrichtenmandanten aufgelöst; ausdrücklicher Mandant, vorhandene Vererbung und leere Werte bleiben maßgeblich. Öffentlicher PNG-/JPEG-Abruf ausschließlich für das zugehörige Mail-Logo, mit Inhaltsprüfung und versionierter URL. Keine Änderung des Formularlayouts oder der Speicherrechte.
+
+Elf Laufzeitdateien isoliert getestet und nach lesendem Serverabgleich im Projektordner zum Nutzerupload bereitgestellt. Neue Logo-/Mandanten-/Bereinigungsregression, bestehende Mail-/Controllerregressionen, lokale HTTP-Prüfung, PHP-Syntax sowie Desktop 1440 px und Mobil 390 px bestanden. Bestehende Editor.js- und Signaturkomponenten verwendet. Keine Migration, Aktivierung, produktive Signaturänderung oder Echtmail; Upload und Zielsystem-/Mailclient-Abnahme offen. Details und Rückweg: [mail-signatur-logobreite.md](mail-signatur-logobreite.md); Paket: [mail-signatur-logobreite-upload.json](mail-signatur-logobreite-upload.json).
+
+## 06.10.2026 – SMS-Suche mit tatsächlich installiertem Kundenschema
+
+Fehler `ERR-20261006-142958-265e6a94` mit dem ursprünglichen Code und einer synthetischen Datenbank ohne `customer_tenant_relations` reproduziert. Die ursprüngliche SMS-Prüfung legte diese nicht produktiv installierte Tabelle selbst an und deckte die fehlende Voraussetzung deshalb nicht auf. Aktuelles Produktivschema nun direkt ausschließlich lesend bestätigt: SMS-Tabellen vorhanden, Kundenzusatztabelle fehlt, Kunden-/Angebotsumstellung ausgeschaltet.
+
+SMS verwendet in diesem Bestandszustand die gemeinsame Firmen-Livesuche und schemaabhängige Kontaktprüfung. Vorhandene Mandantensperren, Kunden-/SMS-Rechte und Schreibprüfungen bleiben erhalten; ein aktivierter Kundenmodus ohne Schema wird abgelehnt. Installer-Voraussetzung korrigiert. Erweiterte synthetische MariaDB-/Controller-/Versandregression mit und ohne Tabelle, gemeinsame Kundensuche und PHP-Syntax bestanden. Sieben Serverdateien lesend identisch zum Ausgangsstand abgeglichen.
+
+Zwei PHP-Dateien für Nutzerupload bereitgestellt. Keine Migration, UI-/Assetänderung, produktive Schreibaktion oder echte SMS. Zielsystemabnahme nach Nutzerupload offen. Details: `sms-servicetool.md`, Paket: `../sms-suche-hotfix-upload.json`.
+
+## 06.10.2026 – Angebots-Linkvariablen: ausdrücklicher Vorbereitungskontext lokal geprüft
+
+Zwei Laufzeitdateien für Nutzerupload bereitgestellt: bestehende Portalvariablen nur im ausdrücklichen Akteur-/Angebots-/Mandantenkontext auflösen. Jeweiliges Versandrecht plus `customer_link.open`, gemeinsame Sysadmin-Regel, aktive Tokenregistrierung und technische Freigaben bleiben verbindlich. Keine Linkanlage/Reaktivierung; globale Token-Sperre und bisheriger Produktivweg unverändert. Native Angebotsworkflow-/Linkregression sowie Mailvorlagentest bestanden, fünf Syntaxprüfungen. Zwölf Aliasse, drei bytegleiche Renderer-Ausgaben, interne Fallbacks und verschachtelte Signaturen geprüft. Produktiven Vorlagendienst vor Bereitstellung erneut lesend unverändert abgeglichen. Keine Migration, Aktivierung oder Echtmail. HTTP-Formularanschluss, aktive Vorlagen und Zielsystemabnahme weiter offen; vorhandenes Entfernen eingebetteter HTML-Linkziele im lokalen Editor-JSON-Renderer als Abnahmegrenze dokumentiert. Details: `_manual/angebotsversand-linkvariablen.md`.
+## 06.10.2026 – Mandantenfähiges SMS-Servicetool zur Uploadübergabe
+
+Neues Tool unter Tools → SMS mit reinem Textfeld und Livesuche ausschließlich für Kunden-Ansprechpartner. Eigene Mandantenkonfiguration für LINK Mobility, verschlüsselte API-Tokens, Testmodus und Segmentlimit. Pro Benutzer/Mandant getrennte Rechte für Versand und Einsicht in fremde SMS; globaler Sysadmin gemäß gemeinsamer Live-Prüfung. Signierte Formulare, unveränderliche Versandhistorie und Schutz vor doppeltem Versand/automatischen Wiederholungen. Bestehende Ansichten nur um die beauftragten Einstiege und den SMS-Rechtebereich ergänzt; keine Frontcontroller-Fachlogik und kein neues CSS.
+
+Isolierte MariaDB-, Controller-, Regressions- und Desktop-/Mobilprüfungen durchgeführt; Serverreferenzen lesend verglichen. Noch kein Upload, keine Migration/Aktivierung und keine produktive Abnahme. Anleitung und Nachweisgrenzen: `sms-servicetool.md`; Paket: `../sms-servicetool-upload.json`.
+
+## 06.10.2026 – Angebotsportal: Bestandsansicht und Rückmeldeformular lokal angeschlossen
+
+Reduzierte Token-Vorschau durch dieselbe produktive Portal-View ersetzt; unveränderte Formfelder, Buttons, Informationen und Meldungen. Lesende Bearer-/Kunden-/Kontaktaufbereitung sowie echter POST-Anschluss mit bestehender CSRF-Sitzung, Redirects, Entscheidung, PDF-Archiv und Mandantenbenachrichtigung. Sechs Testprogramme bestanden, neun Syntaxprüfungen; 16 bytegleiche HTML-Vergleiche, Desktop/Mobil pixelgleich. Sechs Serverreferenzen lesend abgeglichen, beide geänderten Bestandsdateien erneut unverändert. Drei Laufzeitdateien für Nutzerupload, keine Migration/Flagänderung/Echtmail. Keine produktive Aktivierung oder vollständige visuelle Freigabe: Vorlagen-Linkvariablen sowie aktiver Produktivassetkontext (oberer Downloadbutton/Logo) und Zielsystemabnahme bleiben OP-009. Details: `_manual/angebotsportal-bestandsansicht.md`.
+
+## 06.10.2026 – Versandarten je Mandant und eigene Firmenvorstellungen
+
+Mandantentrennung im vorhandenen Newsletter-Modul: Nur globale Sysadmins konfigurieren Versandarten; Global Mind erhält ausschließlich eigene Firmenvorstellungen. Oberfläche, Direktzugriffe und Queue prüfen die Richtlinie. Eigene Vorlagen, Kampagnen, Dateien, Einstellungen, Abmeldungen, Absender und Lead-Benachrichtigungen sind getrennt; Wenzel-Bestand und Gestaltung bleiben erhalten. Signierte Formulare schützen vor Mandantenwechseln, AJAX-Fehler erhalten Eingaben. JavaScript mit Inhalts-Hash versioniert.
+
+Native synthetische MariaDB-, Mailtransport-, Controller- und bestehende Regressionstests bestanden. Lokale Desktop-/Mobilprüfung einschließlich Wenzel-Vorher/Nachher-Vergleich durchgeführt. Paket im Projektordner für Nutzerupload; noch keine produktive Aktivierung oder Abnahme. Wiederholbare Vorbereitung und getrennte Aktivierung mit Dateihashprüfung; Global-Mind-Host bleibt technisch gesperrt. [Anleitung und offene Schritte](newsletter-versandarten.md), [Uploadmanifest](newsletter-versandarten-upload.json).
+
+## 06.10.2026 – Angebotsportal: mandantenbezogene Kundenreaktionsmails
+
+Realen Benachrichtigungsadapter nach der gespeicherten Kundenentscheidung und Annahme-Archivierung angeschlossen. Gemeinsame Bestandsauswahl/-texte, persönliche Präferenzen, unveränderte Ersatzempfängerregeln, ausdrücklicher Mandantenabsender/-transport, kein zusätzliches Archiv-BCC und kein Wiederbeleben widerrufener Kundenlinks. Sieben Testprogramme einschließlich vollständiger nativer Angebots-/Download-/Archiv-/Mailkette erfolgreich; 14 Text-/HTML-Vergleiche mit eingefrorener Produktivquelle und neun Syntaxprüfungen. Fünf Serverreferenzen lesend abgeglichen, drei geänderte Bestandsdienste vor Übergabe erneut unverändert. Fünf Laufzeitdateien für Nutzerupload; keine Migration, Aktivierung oder Echtmail. Öffentlicher POST, Portalansicht/-variablen und produktive Abnahme bleiben offen. Details: `_manual/angebotsportal-benachrichtigungen.md`.
+
+## 06.10.2026 – Angebotsportal: reale Annahme-Archivierung nach bestätigter Kundenentscheidung
+
+Gemeinsame Kundenentscheidung an reale mandantenbezogene PDF-Erfassung und Archivierung angebunden; Entscheidungsbeleg mit tabellenbezogener Aktions-ID, öffentlichem Akteur ohne interne Benutzerzuordnung, erneuten Link-/Inhaltsprüfungen und bisherigen Archivnamen/-metadaten. Historische Dateien bleiben erhalten. Fünf Testprogramme einschließlich vollständiger nativer Angebotsworkflow-/Download-/Archivregression erfolgreich; acht Syntaxprüfungen. Synthetisches PDF bytegleich zum Bestandsarchiv, visuell kontrolliert. Drei Serverreferenzen lesend abgeglichen, beide geänderten Bestandsdateien vor Übergabe erneut unverändert. Vier Laufzeitdateien für Nutzerupload; keine Migration, Aktivierung oder Echtmail. Benachrichtigungsadapter und bestehender öffentlicher Portalanschluss bleiben offen. Details: `_manual/angebotsportal-annahme-archiv.md`.
+
+## 06.10.2026 – Kundenbezeichnung und rechtlichen Namen untereinander anordnen
+
+Auf Nutzerauftrag stehen Kundenbezeichnung und der gemeinsame Block aus rechtlichem Namen/Firmenzusatz auch auf Desktop untereinander über die gesamte Breite der Stammdatenkarte. Nur die Flächenzuordnung im vorhandenen Faktenraster angepasst. Desktop/Mobil (1440/390 Pixel), lange Namen und Überlauf lokal visuell bzw. per Browsermessung geprüft; Grafikscanner ohne neue Hinweise. Drei Serverreferenzen lesend hashgleich abgeglichen. Eine CSS-Datei für Nutzerupload bereitgestellt, automatische Inhaltsversionierung vorhanden; produktive Nachprüfung offen. Uploadliste: `../kunden-firmenwortlaute-upload.json`.
+
+## 06.10.2026 – Rechtlichen Namen und Firmenzusatz gemeinsam anzeigen
+
+Auf ergänzenden Nutzerauftrag stehen „Rechtlicher Name“ und „Ergänzender Firmenname“ im selben Stammdatenblock mit bisherigen Beschriftungen. Bestehendes Faktenraster und UIkit-Abstand verwendet; separate Zusatzzeile entfernt. Renderregression, Syntax und Grafikscanner erfolgreich; normale, leere und lange Inhalte lokal bei 1440/390 Pixeln visuell geprüft. Drei Serverdateien vorab lesend hashgleich zum Ausgangsstand. Zwei Laufzeitdateien im Projektordner für Nutzerupload bereitgestellt, kein Agenten-Upload; produktive Nachprüfung dieser Gruppierung offen. Details: `kunden-firmenwortlaute.md`; aktualisierte Uploadliste: `../kunden-firmenwortlaute-upload.json`.
+
+## 06.10.2026 – Firmenwortlaute in den Kundenstammdaten anzeigen
+
+Kundenübersicht um Kundenbezeichnung, rechtlichen Namen und ergänzenden Firmennamen ergänzt. Bestehendes Faktenraster, Adress-/Kontaktdaten und Abläufe erhalten; keine Datenänderung. Drei Regressionen und drei Syntaxprüfungen erfolgreich, Grafikscanner ausgeführt, normale/leere/lange Namen lokal auf Desktop und Mobil visuell geprüft. Zwei Serverdateien lesend hashgleich abgeglichen. Drei Laufzeitdateien für Nutzerupload bereitgestellt, kein Upload; produktive Nachprüfung offen. Umfang und Rückweg: `kunden-firmenwortlaute.md`, Uploadliste: `../kunden-firmenwortlaute-upload.json`.
+
+## 06.10.2026 – Angebotsportal: gemeinsame Speicherlogik für Kundenrückmeldungen
+
+Bestands- und vorbereiteten Mandantenweg für Annehmen, Ablehnen und Änderungswunsch auf dieselbe Entscheidungstransaktion geführt. Neue Bearer-Auflösung unter Sperre, explizite Mandantenbedingung, atomare Historie/Statusänderung und vorhandener Annahme-Wiederholschutz; bestehende Fachregeln und Reihenfolge der nachgelagerten Aktionen erhalten. Fünf Testprogramme erfolgreich, darunter native MariaDB-Paritäts-/Widerrufs-/Paralleltests, fünf Syntaxprüfungen. Drei Serverreferenzen lesend verglichen, einzige Laufzeitdatei vor Übergabe erneut unverändert geprüft. Eine Laufzeitdatei für Nutzerupload; kein Upload, keine Aktivierung, keine Migration und keine Echtmail. Echte Mandanten-Archiv-/Mailadapter und öffentlicher POST-Anschluss bleiben offen; kontrollierte Adaptertests belegen noch keine vollständige Kette. Details: `_manual/angebotsportal-rueckmeldungen.md`.
+
+## 06.10.2026 – Angebotsportal: bestehenden Token-Download mandantengebunden vorbereiten
+
+Vorhandenen Downloadpfad an die gemeinsame PDF-Erfassung angebunden; öffentliches Token ohne Benutzer-Impersonation, erneute Link-/Inhaltsprüfung nach Rendern und unter Schreibsperre. Bestehende Dateinamen, geschützte Status, Abrufprotokoll und Erinnerungstermine mit ausdrücklichem Angebotsmandanten. Kein Renderer-/Layout-/Ansichtsumbau. Acht Testprogramme erfolgreich, 14 Syntaxprüfungen, ein synthetischer PDF-Vergleich pixelgleich und visuell kontrolliert. Acht Serverdateien ausschließlich lesend hashgleich abgeglichen. Neun Laufzeitdateien für Nutzerupload; kein Upload, Migration, Aktivieren oder Echtversand durch den Agenten. OP-009 bleibt für Rückmeldungen, Portalvariablen und vollständige Portalabnahme offen. Details: `_manual/angebotsportal-download.md`.
+
+
+## 06.10.2026 – Absender-/Empfängerdaten für das bestehende Angebotsmailformular
+
+## 06.10.2026 – Angebotsportal: vorhandenen Ansprechpartner-Bildzugriff mandantengebunden erhalten
+
+- Bestehenden Bildservice und HTTP-Controller angebunden: registrierter Kundenlink, Domain, aktiver Mandant/Arbeitsbereich sowie sichtbarer und mandantenfreigegebener Kontakt. Gemeinsame Auswahlregeln und Bildbytes erhalten; rein lesende Transaktion, keine Oberflächenänderung oder Aktivierung.
+- Native synthetische MariaDB inklusive tatsächlichem Controller-HTTP-Test und zwei bestehende Regressionen erfolgreich; sieben PHP-Dateien syntaxgeprüft. Drei Serverreferenzen lesend abgeglichen, keine produktiven Schreib-/Versandtests.
+- Zwei Laufzeitdateien für Nutzerupload bereitgestellt. OP-009 bleibt für Download, Rückmeldung, Portalvariablen und vollständige Ansichts-/Versandabnahme offen. Details: `_manual/angebotsportal-kontaktbilder.md`.
+
+Neue rein lesende `TenantOfferMailParties`-Vorbereitung: vorhandene Hauptempfänger-/CC-Regeln, freigegebene eigene Microsoft-Absender sowie bisherige letzte/Standardauswahl. Gemeinsame Angebots-/Postfachrechte, Sysadmin-Ausnahme, kein OAuth/DDL/Linkanlegen beim Lesen. Zwei erfolgreiche Testprogramme einschließlich nativer vollständiger Workflowregression; bestehende Absenderkomponente bytegleich, vier PHP-Syntaxprüfungen. Drei produktive Referenzdateien lesend hashgleich verglichen. Eine neue Laufzeitdatei für Nutzerupload, noch kein Controlleranschluss, keine Aktivierung/Echtmail und keine Designänderung.
+
+Offen vor Formularumschaltung: bisheriges Kundenportal im Mandantenpfad vollständig erhalten. Konkrete lokale Lücken bei Vorlagenlink, Rückmeldungen, altem Download und Kontaktbildern als OP-009 festgehalten. Details/Uploadgrenze: `_manual/angebotsversand-formularvorbereitung.md`. Kumulatives Manifest: 47 Laufzeitdateien.
+
+## 06.10.2026 – Upload-Konfiguration von FTP auf SFTP umgestellt
+
+Auf Nutzerauftrag `.vscode/sftp.json` auf SFTP/Port 22 mit dem getesteten Zugang aus der lokalen `.env` umgestellt; Zielpfad auf den per SFTP bestätigten absoluten Pfad desselben Webordners angepasst. Automatischer Upload bleibt ausgeschaltet, übrige Optionen erhalten. Anmeldung und Webordner ausschließlich lesend geprüft; gespeicherte JSON-Werte kontrolliert. Kein Upload, keine Serveränderung, Schreibrechte und VS-Code-Upload nicht getestet. Betriebsanleitung in `05-deployment-und-updates.md` aktualisiert; keine Geheimnisse dokumentiert.
+
+## 06.10.2026 – SFTP-Verbindungsparameter lokal hinterlegt
+
+Vom Nutzer bereitgestelltes Protokoll, Host, Port und Benutzername als `SFTP_*` in der lokalen `.env` ergänzt; bestehende Werte unverändert erhalten und neue Einträge auf Eindeutigkeit geprüft. Keine Authentifizierungsdaten ergänzt, keine Clientumstellung, kein Verbindungstest oder Upload. Betriebsgrenzen in `05-deployment-und-updates.md` dokumentiert.
+
+## 06.10.2026 – Benutzerkopie im Angebots-PDF-Backend
+
+Optionaler Kopieversand nach bestätigtem Kundenversand mit Mandanteneinstellung, persönlicher Präferenz, ursprünglichem Absender und identischen PDF-Bytes integriert. Aktuelle Rechte/Postfachfreigabe erneut prüfen; Kopie ohne Kunden-CC/BCC oder Archiv-BCC. Dauerhafte Reservierung und getrenntes Ergebnis verhindern Wiederholversand; Kopiefehler setzen Kundenversand/Archiv/Lead nicht zurück. Eigene Sysadmin-Postfächer ohne Einzelgrant bleiben zulässig.
+
+Vier erfolgreiche Testprogramme, darunter native vollständige Workflow-Regression mit synthetischen Fehlern, Widerruf, Kopie-/Systemabsender und Wiederholschutz. Sieben PHP-Syntaxprüfungen. Serverdienst und alte Kopiereferenz lesend hashgleich abgeglichen. Zwei Laufzeitdateien für Nutzerupload, kumulatives Manifest 46 Dateien, kein neues SQL/keine Aktivierung/Echtmail. Formular-/Vorlagen-/Kundenlinkparität und Anzeige der Kopiebelege bleiben offen; Pilot nicht aktivieren. Details und Rückweg: `_manual/angebotsversand-benutzerkopie.md`.
+
+## 06.10.2026 – Persönliches Microsoft-Postfach im Kunden-PDF-Versand
+
+Der vorbereitete Mandanten-PDF-Versand übernimmt jetzt ein ausdrücklich ausgewähltes eigenes Microsoft-Postfach. Gemeinsame Freigabeprüfung, Tokenvorbereitung vor der Transaktion, gesperrte erneute Prüfung nach PDF-Erzeugung und Bindung des Postfachs an den Wiederholungsschutz. Kein Wechsel auf ein anderes Postfach oder Systemkonto bei ungültiger Auswahl. Absender/Antwortadresse, CC/BCC, Mandanten-Archiv-BCC und PDF-Bytes nachgewiesen; gewähltes Postfach und ein tokenfreier Versandvorbereitungsbeleg werden atomar gespeichert. Die bestätigte Sysadmin-Ausnahme gilt nur für eigene Microsoft-Verbindungen.
+
+Sieben Testprogramme erfolgreich, darunter vollständige native Angebotsworkflow-Regression mit abgefangenem Graph-Transport sowie bestehende Postfachfreigabe-Regression. Fünf geänderte/neue PHP-Dateien syntaxgeprüft. Drei produktive Quellcodedateien lesend hashgleich abgeglichen; kein Speichern in Plesk. Zwei Laufzeitänderungen im normalen Projektordner für Nutzerupload bereitgestellt, erforderliche bestehende Postfachprüfung im kumulativen 45-Dateien-Manifest enthalten. Kein Agenten-Upload, keine Schemaausführung, Aktivierung oder Echtmail. Kein Formular, Design, PDF-Layout oder bisheriger Wenzel-Versandweg geändert; keine neue visuelle oder produktive Fachabnahme behauptet.
+
+**Offen:** bisherige vollständige Absenderauswahl/Formulare anbinden, Benutzerkopie, persönliche Absender auch im Link-/Internversand, übrige fachliche Versandparität und autorisierte Zielsystemabnahme. Der bisherige technische Systemabsenderpfad bleibt für Aufrufe ohne Postfachfeld kompatibel; dieses Backendpaket allein setzt die neue Regel noch nicht in allen Angebotsoberflächen durch. Details und Rückweg: `_manual/angebotsversand-persoenliche-absender.md`; Uploadmanifest: `_manual/angebotsversand-backend-upload.json`. Pilot weiterhin nicht aktivieren.
+
+## 06.10.2026 – Eingerichtete Plesk-ModSecurity-Ausnahme dokumentiert
+
+- Nutzer bestätigt die bereits eingerichtete Regel `1000001` für `80.122.187.245`, `80.122.187.246` und `81.28.132.94` mit `ctl:ruleEngine=Off`.
+- Vollständige Konfiguration unter „Netzwerk und Firewall“ in `02-webserver-installation.md` aufgenommen. Ausschließlich Dokumentation; keine Serveränderung oder zusätzliche technische Verifikation.
+
+## 06.10.2026 – Persönliche Microsoft-Absender: Verwaltung und Prüfgrundlage
+
+Ausdrückliche Postfachfreigabe/Widerruf je Mandant mit Identitätsbindung, Versionsprüfung und atomarem Protokoll umgesetzt. Nutzerentscheidung festgehalten: aktiver globaler Sysadmin darf eigene Microsoft-Postfächer ohne Zuordnung verwenden; Kontoownership, Microsoft-Senderecht und technische/fachliche Versandprüfungen bleiben erforderlich. Neue Verwaltungsseite über Maileinstellungen, bestehende Formfelder und Versandaktionen erhalten.
+
+Fünf lokale Testprogramme erfolgreich, darunter native MariaDB mit echtem Controller-/Service-/Installerablauf; 12 PHP-Dateien syntaxgeprüft. Desktop/Mobil (390 px), lange Inhalte, leere Liste, Fehler und Leserechte geprüft. Gemeinsame `Ui`, `wc-section`, `wc-stack`, responsive Tabelle und genau ein Header-Rücksprung. Vorher/Nachher: 57 benannte Mailformularfelder unverändert, Buttons 44 px. Drei geänderte Bestandsdateien im Plesk-Editor vollständig lesend hashgleich abgeglichen. Die geprüften Dateien sind im normalen Projektordner für Nutzerupload bereitgestellt; keine automatische Synchronisierung, kein Agenten-Upload, keine produktive Schemaausführung oder Postfachfreigabe.
+
+**Grenze:** Dieses Paket bereitet die Zuordnungen vor; bestehender Angebotsversand verwendet die neue Absenderprüfung noch nicht. Der neue Verwaltungsbereich zeigt diesen Hinweis. Kein Nachweis vollständiger Versandparität. Als Nächstes bestehende Absenderauswahl, gebundenen Versandauftrag, Transport und Benutzerkopien integrieren und abgleichen. Schema-/Uploadablauf, Rückweg und offene Abnahme in `_manual/mandanten-postfachfreigaben.md`; zehn Uploaddateien in `_manual/mandanten-postfachfreigaben-upload.json`.
+
+## 06.10.2026 – Einstellungsgruppen und dezente G/M-Kennzeichnung
+
+- Benutzer und Rollen & Berechtigungen von System nach Kontaktdaten verschoben; eigene Gruppe Mail mit Mail und Mailvorlagen direkt nach Kontaktdaten. Gemeinsamer Katalog für Übersicht und beide Menüs; Ziele, Rechte, bestehende Kontaktrollen, Auftragsmail und Mail-Log erhalten.
+- Gemeinsames `SettingsScopeBadge` auf 10 px Schrift/16 px Höhe verkleinert und heller hinterlegt. Menükennzeichen rechtsbündig vor der separaten Neu-Tab-Aktion; Kartenkennzeichen weiterhin rechts oben. Globale Tokens, bestehende G/M-Farbsemantik, Tooltip und zugängliche Bedeutung erhalten. CSS-Inhaltshash wird bereits automatisch durch Layout eingebunden.
+- Drei Navigationsregressionen, PHP-Syntax und Design-Audit bestanden; Grafikscanner 468 Bestandshinweise. Isolierte Desktop-/Mobilansichten bei 1440/390 px visuell geprüft, rechte Kanten und Überlauf zusätzlich im Browser gemessen; normale Neuladung mit CSS-Version `bb94443c0ab7` geprüft.
+- Vier Laufzeitdateien zum Nutzerupload bereitgestellt, vorhandene Änderungen erhalten. Kein Upload, keine Migration/Aktivierung. Produktive Übersicht vorher lesend aufgenommen; Plesk-Dateiabgleich mit `ERR_CONNECTION_REFUSED` gescheitert. Serverquellcodevergleich und produktive Nachprüfung bleiben offen. Uploadliste: `../einstellungen-navigation-upload.json`.
+
+## 06.10.2026 – Veraltete Ausschreibungs-Testaufbauten korrigiert
+
+- `customer_tenders_panel_test.php` prüft Ausschreibungsdaten in `CustomerDetailSections` sowie deren Einbindung und die gemeinsame Angebots-/Ausschreibungsanzahl in `CustomerShowService`.
+- `tenant_tender_activation_mariadb_test.php` lädt die bestehende Klasse `App\Auth\SysadminAccess` vor `TenantAdministrationAuthority`; fachliche Prüffälle bleiben erhalten.
+- Beide ursprünglichen Fehler reproduziert; korrigierter Kundenakt-Test, vollständiger Aktivierungstest und beide PHP-Syntaxprüfungen bestanden. Aktivierungstest gegen eine frische isolierte MariaDB 10.11 ausgeführt, mit ausschließlich angepasstem Instanzpfad in temporären Testkopien. Die vorhandene lokale Testinstanz konnte wegen fehlender Systemtabellen nicht starten; deren Reparatur bleibt außerhalb dieses Testpakets.
+- Umfang: zwei Testdateien und dieser Eintrag im Projektordner. Keine Laufzeit-, Design- oder Berechtigungsänderung; kein produktiver Upload, keine Migration oder Aktivierung erforderlich.
+
+## 06.10.2026 – Designseiten im Menü als mandantenfähig kennzeichnen
+
+- `SettingsNavigationCatalog` berücksichtigt die bestehende Mandantendesign-Parameterverwaltung für Design-Musterseite, Design & PDF, Design-System, Aktionsfarben und Kundenportal. Vorhandenes M-Badge in Übersicht und beiden Menüvarianten; Betriebsfreigaben und Rechte unverändert.
+- Drei Navigationsregressionen, Syntax und Design-Audit bestanden; isolierte Desktop-/Mobilprüfung bei 1440/390 px. Parallel eingetroffene KI-Kennzeichnung erhalten und gemeinsam getestet. Grafikscanner: 468 Bestandssignale.
+- Eine Laufzeitdatei im Projektordner zum Nutzerupload bereitgestellt; keine Migration/Aktivierung. Lesender Plesk-Dateiabgleich von automatischer Prüfung blockiert, Freigabe angefragt. Upload und produktive Nachprüfung offen. Umfang: `../einstellungen-design-mandanten-upload.json`; Details: `einstellungen-geltungsbereich.md`.
+
+## 06.10.2026 – KI-Einstellungen global gekennzeichnet
+
+- Nutzer bestätigt die installationsweiten KI-Einstellungen für alle Mandanten. Produktive Seite nennt bereits den globalen Geltungsbereich; lokaler Speicherweg verwendet eine gemeinsame Konfiguration.
+- G im gemeinsamen Navigationskatalog ergänzt; bestehende Badge-Komponente, Rechte, Formulare und Speicherwege erhalten. Drei Navigationsregressionen, Syntax und Design-Audit bestanden; Karte und beide Menüs bei 1440/390 px visuell geprüft. Grafikscanner mit 468 unveränderten Bestandshinweisen.
+- Eine Laufzeitdatei kumulativ zum Nutzerupload bereitgestellt, keine Migration/Aktivierung. Aktueller Serverabgleich weiterhin blockiert; kein Upload und keine produktive Abnahme der Kennzeichnung. Details: `einstellungen-geltungsbereich.md`.
+
+## 06.10.2026 – Sparten als globaler Datenbestand
+
+- Nutzer bestätigt den gemeinsamen Katalog `offer_block_sectors` für alle Mandanten ohne eigene Mandantenwerte. Bestehender lokaler Speicherweg bereits global; keine Datenmigration oder Änderung fachlicher Abläufe.
+- G-Kennzeichnung im gemeinsamen `SettingsNavigationCatalog` ergänzt; Tests und Tabellenklassifikation fortgeschrieben. Drei Navigationsregressionen, Syntax und Design-Audit bestanden; Spartenkarte und beide Menüvarianten bei 1440/390 px visuell geprüft. Vorhandene Badge-Komponente unverändert; Grafikscanner mit 468 unveränderten Bestandshinweisen.
+- Eine Laufzeitdatei zum Nutzerupload bereitgestellt. Produktive Seite lesend aufgenommen; aktueller Plesk-Dateiabgleich trotz ausdrücklicher Freigabe von automatischer Prüfung blockiert. Kein Upload und keine produktive Abnahme. Details und Abschlusskriterien: `einstellungen-geltungsbereich.md`.
+
+## 06.10.2026 – Angebotsversand-Backend zum Nutzerupload bereitgestellt
+
+- Aktueller Serverstand von elf Dateien ausschließlich lesend hashgleich zur geprüften Ausgangsbasis bestätigt. Sieben Laufzeitdateien und drei Tests aus der isolierten Arbeitskopie in den Projektordner übernommen.
+- Graph-/SMTP-/PHP-Auswahl in fünf Angebotswegen; optionale CC/BCC-/Antwortadresse im Kunden-PDF-Backend einschließlich kompatiblem Wiederholungsschutz. Sieben Testprogramme und zehn Syntaxprüfungen für den unveränderten Paketstand bestanden.
+- Kumulatives Manifest `angebotsversand-backend-upload.json` mit 43 Dateien ersetzt die Dateinamenliste. Keine Migration, kein Agenten-Upload, keine Aktivierung. Persönliche Postfachfreigaben, vollständiges Bestandsformular, Benutzerkopien und produktive Abnahme bleiben offen; Rückweg und Details unter `angebotsversand-backend-pruefstand.md`.
+
+## 06.10.2026 – Angebotsversand: isolierter Backend-Prüfstand
+
+- Festgelegt: persönliche Microsoft-Absenderpostfächer ausdrücklich je Mandant freigeben; Umsetzung der Zuordnung noch offen.
+- Lokal vorbereitet: explizite Graph-/SMTP-/PHP-Transportwahl in fünf Angebotswegen; optionale CC/BCC-/Antwortadresse im Kunden-PDF-Backend und Bindung an den Wiederholungsschutz. Sieben Testprogramme, zehn Syntaxprüfungen; keine Echtmail.
+- Noch nicht im Uploadordner: aktueller Plesk-Serverabgleich offen. Bisheriges Dateinamenmanifest bleibt gültig. Vollständiges Versandformular, Postfachfreigaben, Benutzerkopien und produktive Abnahme offen. Details: `angebotsversand-backend-pruefstand.md`.
+
+## 06.10.2026 – Ausschreibungsupload: PHP-Gesamtlimit korrigiert
+
+- Nachtrag 08:57 Uhr: Nutzer erhöhte beide PHP-Grenzen auf 72M; `upload_max_filesize=72M` und `post_max_size=72M` live bestätigt. Damit besteht PHP-seitig Reserve für 64 MiB Dateidaten plus Multipart-Informationen. Produktiver Wiederholungsupload weiterhin nicht geprüft.
+- Serverprotokoll belegt Überschreitung von `post_max_size=32M` bei 33.626.981 Byte; keine Zehnergrenze im Dokumentupload. Fünf relevante Serverdateien ausschließlich lesend mit dem lokalen Stand verglichen, alle bytegleich.
+- Nutzer erhöhte die Grenzen in Plesk; `upload_max_filesize=64M` und `post_max_size=64M` anschließend über die laufende Anwendung bestätigt. Isolierte CGI-Prüfung reproduziert den Abbruch bei elf Dateien/32M und bestätigt vollständigen Empfang von elf sowie zwanzig Dateien bei 64M.
+- Ausschließlich Dokumentation geändert, kein Laufzeitpaket, keine Migration und keine produktiven Testuploads. Erneuter Upload der betroffenen Dateien offen; Multipart-Reserve und verbleibende Prüfgrenzen in `02-webserver-installation.md` dokumentiert.
+
+## 06.10.2026 – Angebots-PDF: Angebotsnummer im Anhangsnamen
+
+- Bestehende Dateinamenbereinigung gemeinsam verwendet; neu erzeugte Mandanten-PDFs und Kundenanhänge nennen wieder die Angebotsnummer statt der internen ID. PDF-Inhalt, Layout, Freigaben und historische Archive unverändert.
+- Vier Testprogramme einschließlich nativer MariaDB-Workflowregression: 32 Dateinamen-/Aktionskombinationen, reguläre/historische Anhänge, identische Freigabe-/Versand-/Archivbytes und bestehende Rechte-/Wiederholschutzfälle. Sechs Syntaxprüfungen; vier Serverdateien ausschließlich lesend abgeglichen.
+- Drei Laufzeitdateien im Delta, 37 im kumulativen Manifest `angebots-pdf-versanddateiname-upload.json`. Zum Nutzerupload bereitgestellt; keine Migration/Aktivierung. Absenderauswahl, Reply-To, CC/BCC, Kopien und produktive Gesamtabnahme bleiben offen; siehe `angebots-pdf-bestandsvergleich.md`.
+
+## 06.10.2026 – Angebots-PDF: Lagepläne im vollständigen Vergleich
+
+- Vorbereiteter Mandantenpfad verwendet für Wenzel wieder die bestehende Kartengröße und Kartenfarben. Unternehmensname der Karte bleibt auch bei abweichender Empfänger-Niederlassung erhalten. Andere Mandantendesigns und bestehende Zugriffs-/Integritätsprüfungen bleiben bestehen; keine Live-Abfragen beim Rendern.
+- Acht vollständige synthetische PDF-Paare mit 54 pixelgleichen Seitenpaaren, einschließlich mehrerer Karten, 120-zeiliger Legenden, Inhaltsverzeichnis und Briefpapier. 48 PHP-Testprogramme, drei Syntaxprüfungen; sechs produktive Referenzdateien ausschließlich lesend hashgleich verglichen. Bestands-Hochformatumbrüche bewusst erhalten.
+- Zwei geänderte Laufzeitdateien und neuer Vergleichstest im Projektordner; kumulative Uploadliste `angebots-pdf-lageplaene-upload.json` mit 34 Dateien. Keine Migration oder Aktivierung. Produktive PDF-/Versand-/Archivabnahme weiterhin offen; Einzelheiten und Rückweg unter `angebots-pdf-bestandsvergleich.md`.
+
 ## 05.10.2026 – Angebots-PDF: PLZ und verknüpfte Tarifbeschriftungen
 
 - Bestehende PLZ-Auflösung, Tarifbeschriftungen und Zeilen-/Zonenreihenfolge in autorisierten READ-ONLY-Stand übernommen. Tarif-/Zonenmodellfreigaben geprüft; Darstellung ohne Live-Abfragen. Preise bleiben in den gespeicherten Angebotszellen, keine Rekalkulation oder Änderung historischer Dokumente.
@@ -6037,3 +6223,17 @@ Offen: Nutzerupload und anschließende lesende Desktop-/Mobilabnahme im tatsäch
 - Gemeinsame Arbeitsbereichsprüfung einschließlich aktiver Sysadminrolle, Kontostatus, Mandanten-/Domainbezug und technischer Freigabe; bisherige Speicherrechte, CSRF, signierte Version und Audit unverändert. Inhalts-Hashes für die betroffenen CSS-/JS-Assets; HEX-Anzeige folgt auch dem Vererbungswechsel.
 - Isolierte Speicher-/Vererbungs-/Berechtigungsregressionen, Farbfeld-Eventtest, Syntax, Klassenimporte und Design-Audit bestanden. Desktop/Mobil visuell geprüft; erneute Browserprüfung des letzten HEX-Anzeige-Deltas nach automatischem Freigabe-Timeout/Browserfehler offen.
 - Sieben Laufzeitdateien im normalen Projektordner zum Nutzerupload bereitgestellt. Keine neue Migration oder Betriebsfreigabe. FTPS-Datenkanal verhinderte aktuellen Serverquellvergleich; Serververgleich, Upload und produktive Abnahme bleiben offen. Uploadumfang, Prüfgrenzen und Rückweg: [Kartenkreisfarbe](karten-kreisfarbe-2026-10-05.md), Manifest `karten-kreisfarbe-upload.json`.
+
+
+## 06.10.2026 – Global Mind durch WeMail-/WeConnect-Domain auswählen
+
+`wemail.global-mind.at` und `weconnect.global-mind.at` bestimmen ausdrücklich Global Mind; `wemail.wenzel-logistics.com` bestimmt Wenzel. Bestehende Domain-/Arbeitsmandantenservices übernehmen den berechtigten Mandanten automatisch und erneuern bei alten Sitzungswerten die Formularrevision. Geteilte WeConnect-Einstiegsdomain, kanonische URLs, Layout und Mailabläufe bleiben erhalten. Konto-/Mitgliedschafts-/Rollenentzug und Betriebsfreigaben gelten weiterhin, einschließlich globalem Sysadmin. Keine Migration.
+
+Isolierte Domain-/Login-/MariaDB-/Designkontext- und Browserregressionen bestanden; Syntax, Klassenimporte und PHP-Laufzeitrichtlinie bestanden. Drei Laufzeitdateien für Nutzerupload vorbereitet. Noch nicht hochgeladen oder produktiv abgenommen. Aktuelle Hostprüfung: Global-Mind-WeConnect 503, Global-Mind-WeMail 403, Wenzel-WeMail DNS hier nicht auflösbar. Bestehende Einrichtungssperre bleibt erhalten. Erster FTPS-Dateiabgleich vollständig identisch; abschließende Wiederholungen wegen Timeout nicht abgeschlossen, daher vor Upload erneut vergleichen. Umfang, Rückweg und Abschlusskriterien in Kapitel 32 und `wemail-domainzuordnung-upload.json`.
+
+
+## 06.10.2026 – Global-Mind-Live-Test mit Muster GmbH: Auftrag und Produktivbestand
+
+Vollständiger Funktionsumfang im laufenden WeConnect als globaler Sysadmin ausdrücklich beauftragt; Testfirma Muster GmbH produktiv eindeutig als K000001/ID 1 bestätigt. Zwei vorhandene Testausschreibungen gehören Wenzel und bleiben erhalten. Umfangsentscheidung in der offenen Arbeitsliste als OP-010 festgehalten; keine weitere pauschale Funktionsauswahl erforderlich.
+
+Aktuelle SQL-/Browserprüfung und acht lesend per SSH abgeglichene Serverdateien: Global Mind ohne operative/Arbeitsbereichsfreigabe, separate Mailfreigabe bereits aktiv; Angebotsmodus auf lokale Umgebung begrenzt, produktiv production; customer_tenant-Tabellen fehlen und Mandantenversand öffnet noch die reduzierte Ansicht. Deshalb keine reine Schalter-/Domainfreigabe vorgenommen. Nicht geheime Betriebsflags ausschließlich serverseitig gefiltert gelesen; vollständiger .env-Abruf von automatischer Prüfung abgelehnt und nicht ausgeführt. Keine Serverdatei, Freigabe oder Fachdatenschreibung, keine Nachricht. Nur Projektdokumentation ergänzt; kein Runtime-/SQL-Uploadpaket. Konkrete Voraussetzungen, Nachweisgrenzen und verbleibende Aktivierung in [Global-Mind-Live-Test](globalmind-live-test.md).

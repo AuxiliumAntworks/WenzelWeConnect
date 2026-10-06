@@ -1,0 +1,12 @@
+{
+  "description": "Kundenbezeichnung über dem gemeinsamen Block für rechtlichen Namen und Firmenzusatz",
+  "status": "prepared_for_user_upload",
+  "migration_required": false,
+  "prerequisite": "Bereits ausgelieferte app/Views/customers/master-data.php mit gemeinsamem Namensblock und Einbindung in show.php",
+  "files": [
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "d7190fd2b12b97d8d0ef1dbb189b157a9640d36e731444d35691a1ace0f5a825"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "package": "M-Kennzeichnung der fünf Designseiten im Einstellungsmenü",
+  "date": "2026-10-06",
+  "status": "Lokal geprüft und bereitgestellt; Serverdateiabgleich blockiert, Nutzerupload und produktive Abnahme offen",
+  "upload_order": [
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "7a47ca10a4db6171ce649169b5e2037581881fedf03f094724813b5ab48ea10d"
+    }
+  ],
+  "migration_required": false,
+  "activation_required": false,
+  "documentation": "_manual/einstellungen-geltungsbereich.md",
+  "baseline_directory": "/var/folders/32/mptqxzfs0zx69b9jl27r9vzh0000gn/T/weconnect-design-badge-2uc0pk0x/baseline",
+  "server_comparison": "Automatische Freigabeprüfung blockiert lesenden Plesk-Zugriff; ausdrückliche Freigabe angefragt. Vor Upload aktuellen Serverkatalog vergleichen und sichern.",
+  "rollback": "Nur zuvor gesicherten Serverkatalog zurückspielen; keine Datenbankänderung.",
+  "acceptance": "Nach Nutzerupload normal neu laden: fünf M-Badges in Übersicht und Desktop-/Mobilmenü bei aktivem TENANT_DESIGN_PARAMETERS.",
+  "preserved_parallel_changes": "Globale Kennzeichnungen einschließlich Sparten und KI-Einstellungen erhalten."
+}

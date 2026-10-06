@@ -41,9 +41,10 @@ final class NavigationCatalog
         if (Auth::can('customer_reconciliation.view')) {
             $toolItems[] = ['/system/tools/customer-reconciliation', 'Excel-Abgleich', 'upload'];
         }
-        if (Auth::can('newsletters.manage')) {
-            $toolItems[] = ['/system/newsletters', 'Newsletter', 'mail'];
+        if (Auth::can('newsletters.manage') && ($newsletterTypes=\App\Tenancy\NewsletterTenantScope::menuTypes())!==[]) {
+            $toolItems[] = ['/system/newsletters', $newsletterTypes===['presentation']?'Firmenvorstellungen':'Newsletter', 'mail'];
         }
+        if (\App\Services\SmsAccess::menu()) { $toolItems[] = ['/system/tools/sms', 'SMS', 'comment']; }
         $toolItems[] = ['/anfrage', 'Anfrageformular', 'file-edit'];
         if (Auth::can('customers.view') && Auth::can('customers.edit') && Auth::can('offers.mail')) {
             $toolItems[] = ['/system/transport-requests/create', 'Interne Transportanfrage', 'file-edit'];
@@ -61,7 +62,7 @@ final class NavigationCatalog
                 ['/system/leads/outlook-inbox', 'Outlook-Termine', 'calendar'],
             ],
         ];
-        if (Auth::can('customers.view') && Auth::can('customers.edit') && Auth::can('newsletters.manage')) {
+        if (Auth::can('customers.view') && Auth::can('customers.edit') && Auth::can('newsletters.manage') && in_array('presentation',\App\Tenancy\NewsletterTenantScope::menuTypes(),true)) {
             $leadSections['Leads'][] = ['/system/leads/introduction', 'Vorstellung senden', 'forward'];
         }
         $leadItems = array_merge(...array_values($leadSections));

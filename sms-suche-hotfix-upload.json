@@ -1,0 +1,21 @@
+{
+  "package": "sms-search-schema-hotfix",
+  "date": "2026-10-06",
+  "state": "locally-tested-prepared-for-user-upload",
+  "error_reference": "ERR-20261006-142958-265e6a94",
+  "runtime_and_install_files": {
+    "app/Services/SmsContacts.php": "5a656487b672001235c301a762d5068808d3354de42d72afb8ced12a3d6b6c7e",
+    "tools/install-tenant-sms.php": "24388e822ba0367ba8bda0634224939282123ce51b9c766671996ec491ab3521"
+  },
+  "documentation": {
+    "_manual/sms-servicetool.md": "65832e95e25c6ce1d9c3ae0256956f425b2fe9006fa99ae753c3d114e3947e36",
+    "_manual/CHANGELOG.md": "6bf01362dc5c555548cdd3ea42a833a7c8e207b3130bc26acd7e1007ba6f113b",
+    "sms-servicetool-upload.json": "7c32f9512328cc9bff405bc981c6c10ab1f111c9574c51c21707caf1f2feb43e"
+  },
+  "local_tests_do_not_upload": {
+    "tests/sms_mariadb_test.php": "0fbdf9db2f7f6be95897372b7a8f0305aa507d0325e1d7dd78bb39c3aeee0c72"
+  },
+  "installation": "Upload the two PHP files at their relative paths. No migration, installer rerun or switch change for the existing SMS installation.",
+  "verification": "_manual/sms-servicetool.md",
+  "production_verification": "Pending after user upload; no SMS sent."
+}

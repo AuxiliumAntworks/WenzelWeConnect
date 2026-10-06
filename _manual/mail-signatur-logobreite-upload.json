@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-06",
+  "status": "prepared_for_user_upload_not_deployed",
+  "runtime_files": [
+    {
+      "path": "app/Services/TenantMailLogoService.php",
+      "sha256": "7d903ebe4cc23ce6242e07977cc177fa738a7e632dc489bf7117b153f3c8669e",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/MailLogoVariableRenderer.php",
+      "sha256": "04add5e4dc2cbaa0787447f397bb2ed0e97ec8f835dcc4cd31b198ad3dc45bae",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Services/MailLogoService.php",
+      "sha256": "78ad3d9da4190df67339848d4e4b798931cb047c12de536395edfddd8abcc4ab",
+      "server_before_sha256": "a545f30c574de0472459a701d1010538763e5a954d5b996bc7323341b0767940"
+    },
+    {
+      "path": "app/Services/MailEditorService.php",
+      "sha256": "038304dc2d0aaef45fce3a7787f4d15126a7977c69213989747ce2c8ec44e729",
+      "server_before_sha256": "dafc96dc0b5b75cf9d190915bad2901fd681bb350b8babb3f1e7c69827c00fce"
+    },
+    {
+      "path": "app/Services/BrandAssetService.php",
+      "sha256": "3599f553145b9c9391938dfb2decee8d4c8ded264c63b58a7f296a09445018c4",
+      "server_before_sha256": "d622136fc2375357d8f6850d91158c13d5458b96d8b0c771d567b85f0d6744bc"
+    },
+    {
+      "path": "app/Http/Controller/BrandAssetController.php",
+      "sha256": "5f139777cf09f4f5df5f8391c77a8135139f305d89cce6edf853b20f6f2a871f",
+      "server_before_sha256": "fb1b795014c77c3b5b1d2b54d1ac0f06e636e24165fdfb4e139378a2579a86e7"
+    },
+    {
+      "path": "app/Services/OfferMailTemplateDataService.php",
+      "sha256": "3c14708509186a270e7af6810ea7bdcf3096834e42c00222331d4616463e4ca4",
+      "server_before_sha256": "16cad17d134e1bf861292d83427dec94c34f2083f4139c2aac39b2974e702e2f"
+    },
+    {
+      "path": "app/Services/MailSignatureService.php",
+      "sha256": "6a5f044e7aab342dc62bb759075502d17551edae573b2cb37f0522911710ba9f",
+      "server_before_sha256": "e9bbce3d252626b6caf4825b0b766d4685a9486d5946e1c85509937962501cc4"
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "30c54b93c9aae28b75d6c0e1d1fa92be1caea6df2de563712a845f611dcb7d5f",
+      "server_before_sha256": "aa0671152e64018c21f629644b5f94f5781e1bbd56069f264bdf75223e66d264"
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "38fb7eb9b0df168eed405c511313a97312cb8759e9eb90e06118416ee0a8d482",
+      "server_before_sha256": "454c7145594a297dd81020fb6d4035d6892e75b492b7f34b30e4976a9eb0aed2"
+    },
+    {
+      "path": "app/Views/settings/mail.php",
+      "sha256": "af95de2a08bfe4cdd2179284d4f498c6a21d4fcd0a20225896650068ea1480d0",
+      "server_before_sha256": "573189a081e789b647a774e2d4494685108441c95237e13c081d7f1f1b0daa2f"
+    }
+  ],
+  "migration": null,
+  "activation": null,
+  "documentation": "_manual/mail-signatur-logobreite.md",
+  "verification": {
+    "desktop_width": 1440,
+    "mobile_width": 390,
+    "logo_width_px": 100,
+    "logo_height_px": 21.2578125,
+    "http": "PNG 200; missing/unknown/base/invalid tenant 404",
+    "production": "original defect read-only confirmed; new version not uploaded"
+  }
+}
