@@ -109,8 +109,13 @@ final class OfferContactDataService
         $save('wenzel_company_contact_branches_json', json_encode(array_values($branches), JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES), 'Wenzel Niederlassungen', 'Weitere Niederlassungen für den Pflichtblock Firmenkontaktdaten.');
     }
 
-    public static function bookingData(): array {
-        $raw = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'wenzel_booking_contacts_json', '[]');
+    public static function bookingData(?PDO $connection = null, bool $fresh = false): array {
+        if ($fresh && $connection) {
+            $query=$connection->prepare('SELECT setting_value FROM offer_settings WHERE setting_key=? AND is_active=1 LIMIT 1');
+            $query->execute(['wenzel_booking_contacts_json']);$raw=(string)($query->fetchColumn() ?: '[]');
+        } else {
+            $raw = \App\Services\SettingsReader::offer($connection ?? \App\Core\Database::optionalPdo(), 'wenzel_booking_contacts_json', '[]');
+        }
         $decoded = $raw !== '' ? json_decode($raw, true) : null;
         if (!is_array($decoded)) { return []; }
         $rows = [];
@@ -174,12 +179,12 @@ final class OfferContactDataService
         $stmt->execute([':v' => json_encode(array_values($clean), JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);
     }
 
-    public static function warehouseBookingContacts(int $offerId): array {
+    public static function warehouseBookingContacts(int $offerId, ?PDO $connection = null, bool $strict = false, ?array $warehouseCatalog = null): array {
         if ($offerId <= 0) { return []; }
         try {
-            $pdo = Database::pdo();
-            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances', 'data_json')) { return []; }
-            $enabledSql = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances', 'is_enabled') ? ' AND COALESCE(is_enabled,1)=1' : '';
+            $pdo = $connection ?? Database::pdo();
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances') || !\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'data_json')) { return []; }
+            $enabledSql = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'is_enabled') ? ' AND COALESCE(is_enabled,1)=1' : '';
             $stmt = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE offer_id=:offer_id'.$enabledSql.' ORDER BY sort_order,id');
             $stmt->execute([':offer_id'=>$offerId]);
             $rows = [];
@@ -189,7 +194,8 @@ final class OfferContactDataService
                 if ($raw === '' || !str_contains($raw, 'warehouse')) { continue; }
                 $decoded = json_decode($raw, true);
                 if (!is_array($decoded)) { continue; }
-                $warehouse = \App\Services\OfferWarehouseService::effectiveData($decoded);
+                if ($strict && !$warehouseCatalog) { throw new \DomainException('Erfasster Lagerkatalog für Auftragskontakte fehlt.'); }
+                $warehouse = \App\Services\OfferWarehouseService::effectiveData($decoded, $warehouseCatalog);
                 $email = trim((string)($warehouse['warehouse_order_email'] ?? ''));
                 $location = trim((string)($warehouse['warehouse_location'] ?? ''));
                 if ($email === '') { continue; }
@@ -210,6 +216,7 @@ final class OfferContactDataService
             }
             return $rows;
         } catch (Throwable $e) {
+            if ($strict) { throw $e; }
             error_log('wenzel_offer_warehouse_booking_contacts failed: '.$e->getMessage());
             return [];
         }
@@ -296,21 +303,23 @@ final class OfferContactDataService
         };
     }
 
-    public static function bookingRowsForPdf(?int $offerId = null): array {
-        $warehouseBookingRows = ($offerId !== null && $offerId > 0) ? self::warehouseBookingContacts((int)$offerId) : [];
+    public static function bookingRowsForPdf(?int $offerId = null, ?PDO $connection = null, ?callable $authorizeContact = null, bool $allowGlobalDefaults = true, ?array $warehouseCatalog = null): array {
+        $pdo = $connection ?? ($offerId !== null && $offerId > 0 ? Database::pdo() : null);
+        $warehouseBookingRows = ($offerId !== null && $offerId > 0) ? self::warehouseBookingContacts((int)$offerId, $pdo, $authorizeContact !== null, $warehouseCatalog) : [];
         if ($offerId !== null && $offerId > 0) {
-            $fallbackRows = OfferBookingFallbackService::rowsWhenMissing(Database::pdo(), $offerId, (bool)$warehouseBookingRows);
+            $fallbackRows = OfferBookingFallbackService::rowsWhenMissing($pdo, $offerId, (bool)$warehouseBookingRows);
             if ($fallbackRows) {
-                $hasDepartmentMail = OfferContactAreaService::orderMailContextsForDispatchers(Database::pdo(), array_column(
-                    OfferContactAssignmentService::contactsByRole($offerId, 'dispatcher'), 'id'
-                ), false, OfferContactDepartmentService::stored(Database::pdo(),$offerId)['dispatcher']??[]);
-                $dispatcherRows = $hasDepartmentMail ? OfferContactAssignmentService::dispatcherBookingContacts($offerId) : [];
+                $hasDepartmentMail = OfferContactAreaService::orderMailContextsForDispatchers($pdo, array_column(
+                    OfferContactAssignmentService::contactsByRole($offerId, 'dispatcher', $pdo), 'id'
+                ), false, OfferContactDepartmentService::stored($pdo,$offerId)['dispatcher']??[]);
+                $dispatcherRows = $hasDepartmentMail ? OfferContactAssignmentService::dispatcherBookingContacts($offerId, $pdo, $authorizeContact) : [];
                 return array_merge($fallbackRows, $dispatcherRows, $warehouseBookingRows);
             }
         }
-        $dispatcherBookingRows = ($offerId !== null && $offerId > 0) ? \App\Services\OfferContactAssignmentService::dispatcherBookingContacts((int)$offerId) : [];
+        $dispatcherBookingRows = ($offerId !== null && $offerId > 0) ? \App\Services\OfferContactAssignmentService::dispatcherBookingContacts((int)$offerId, $pdo, $authorizeContact) : [];
         $offerSpecificRows = array_values(array_merge($dispatcherBookingRows, $warehouseBookingRows));
-        $rows = $offerSpecificRows ?: array_values(array_filter(self::bookingData(), static fn($r) => !empty($r['is_active'])));
+        if (!$offerSpecificRows && !$allowGlobalDefaults) { throw new \DomainException('Globale Buchungskontakte sind diesem Mandanten nicht freigegeben.'); }
+        $rows = $offerSpecificRows ?: array_values(array_filter(self::bookingData($pdo, $authorizeContact !== null), static fn($r) => !empty($r['is_active'])));
 
         // v1079: Auftragskontakte exakt nach den im Angebot aktiven Fachprofilen filtern.
         // Es gibt keinen stillen Stückgut-Fallback mehr. Damit erhält ein reines
@@ -318,7 +327,7 @@ final class OfferContactDataService
         if (!$offerSpecificRows && $rows && $offerId !== null && $offerId > 0) {
             $allRowsBeforeProfileFilter = $rows;
             try {
-                $profiles = \App\Services\OfferStructureService::profilesForOffer(Database::pdo(), (int)$offerId);
+                $profiles = \App\Services\OfferStructureService::profilesForOffer($pdo, (int)$offerId);
                 $filteredRows = array_values(array_filter($rows, static fn(array $row): bool => \App\Services\OfferStructureService::contactMatchesProfiles($row, $profiles)));
                 // v1160: Auftragskontakt im PDF nicht komplett ausblenden, wenn ein
                 // Angebotsprofil noch nicht auf die gepflegten Buchungskontakte passt.
@@ -326,6 +335,7 @@ final class OfferContactDataService
                 // Pflicht-/Kontaktabschnitt im Angebot erzeugen.
                 $rows = $filteredRows ?: $allRowsBeforeProfileFilter;
             } catch (Throwable $e) {
+                if ($authorizeContact !== null) { throw $e; }
                 error_log('wenzel_booking_contacts_pdf_html profile filter failed: '.$e->getMessage());
                 $rows = $allRowsBeforeProfileFilter;
             }

@@ -6,7 +6,7 @@
     $intro = trim((string)($blockData['booking_intro_text'] ?? ''));
     $footer = trim((string)($blockData['booking_footer_text'] ?? ''));
     if ($headline === '') { $headline = 'Auftragsabwicklung'; }
-    $baseFontSize = \App\Services\OfferPdfSettingsService::baseFontSize();
+    $baseFontSize = $capturedContactFontSize ?? \App\Services\OfferPdfSettingsService::baseFontSize();
     $baseFontSizeCss = number_format($baseFontSize, 2, '.', '').'pt';
     $labelFontSizeCss = number_format(max(6.6, $baseFontSize - 2.4), 2, '.', '').'pt';
     $smallFontSizeCss = number_format(max(7.4, $baseFontSize - 1.4), 2, '.', '').'pt';
@@ -23,7 +23,7 @@
     $html .= '</td>';
     $html .= '<td style="width:70%;vertical-align:bottom;padding:0;">';
     if (\App\Views\OfferContactRenderer::bookingTextPlain($intro) !== '') {
-        $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.35;color:#344054;margin:0 0 2.4mm 0;">'.\App\Views\OfferContactRenderer::bookingTextHtml($intro).'</div>';
+        $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.35;color:#344054;margin:0 0 2.4mm 0;">'.\App\Views\OfferContactRenderer::bookingTextHtml($intro, $bookingTextOptions ?? []).'</div>';
     }
     $html .= '<div style="height:0;border-top:0.2mm solid #d9dee8;margin:0;"></div>';
     $html .= '</td></tr></table>';
@@ -45,7 +45,7 @@
             $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.15;letter-spacing:.10em;text-transform:uppercase;color:#98a2b3;font-weight:bold;margin:1.1mm 0 0 0;">'.htmlspecialchars($area, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
         }
         if (\App\Views\OfferContactRenderer::bookingTextPlain($note) !== '') {
-            $html .= '<div style="font-size:'.$smallFontSizeCss.';line-height:1.32;color:#667085;margin:2.2mm 0 0 0;">'.\App\Views\OfferContactRenderer::bookingTextHtml($note).'</div>';
+            $html .= '<div style="font-size:'.$smallFontSizeCss.';line-height:1.32;color:#667085;margin:2.2mm 0 0 0;">'.\App\Views\OfferContactRenderer::bookingTextHtml($note, $bookingTextOptions ?? []).'</div>';
         }
         $html .= '</td>';
         $html .= '<td style="width:52%;vertical-align:top;padding:0 5mm 0 0;">';
@@ -77,7 +77,7 @@
     }
 
     if (\App\Views\OfferContactRenderer::bookingTextPlain($footer) !== '') {
-        $html .= '<div style="margin:6mm 0 0 30%;padding:3mm 0 0 0;border-top:0.18mm solid #e7ebf2;font-size:'.$smallFontSizeCss.';line-height:1.35;color:#667085;">'.\App\Views\OfferContactRenderer::bookingTextHtml($footer).'</div>';
+        $html .= '<div style="margin:6mm 0 0 30%;padding:3mm 0 0 0;border-top:0.18mm solid #e7ebf2;font-size:'.$smallFontSizeCss.';line-height:1.35;color:#667085;">'.\App\Views\OfferContactRenderer::bookingTextHtml($footer, $bookingTextOptions ?? []).'</div>';
     }
     $html .= '</div>';
     echo $html;

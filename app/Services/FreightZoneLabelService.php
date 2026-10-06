@@ -36,9 +36,15 @@ final class FreightZoneLabelService
         return ['label' => $label, 'sort' => $sort];
     }
 
-    public static function forZones(PDO $pdo, array $zoneIds): array {
+    public static function forZones(PDO $pdo, array $zoneIds, ?callable $authorize = null): array {
         $zoneIds = array_values(array_unique(array_filter(array_map('intval', $zoneIds))));
         if (!$zoneIds) { return []; }
+        if ($authorize !== null) {
+            $query = $pdo->query('SELECT id,tariff_set_id FROM freight_tariff_zones WHERE id IN ('.implode(',', $zoneIds).')');
+            $found = [];
+            foreach ($query->fetchAll(PDO::FETCH_ASSOC) as $zone) { $authorize('tariff', (int)$zone['tariff_set_id']); $found[(int)$zone['id']] = true; }
+            foreach ($zoneIds as $zoneId) { if (!isset($found[$zoneId])) { throw new \DomainException('Erfasste Tarifzone fehlt.'); } }
+        }
         try {
             $map = [];
             $missingZoneIds = [];
@@ -71,6 +77,7 @@ final class FreightZoneLabelService
                         $zoneId = (int)($zoneRow['id'] ?? 0);
                         $zoneModelId = (int)($zoneRow['zone_model_id'] ?? 0);
                         if ($zoneId <= 0 || $zoneModelId <= 0) { continue; }
+                        if ($authorize !== null) { $authorize('zone_model', $zoneModelId); }
                         $zoneNumber = (int)($zoneRow['zone_number'] ?? 0);
                         $zoneName = trim((string)($zoneRow['zone_name'] ?? ''));
                         $zoneNameVariants = array_values(array_unique(array_filter([
@@ -128,7 +135,8 @@ final class FreightZoneLabelService
                 $out[$zoneId] = implode(', ', array_column($items, 'label'));
             }
             return $out;
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            if ($authorize !== null) { throw $error; }
             return [];
         }
     }

@@ -1361,3 +1361,24 @@ Aktuelles kumulatives Manifest `_manual/angebots-pdf-textfluss-upload.json` (wei
 Bestehende gemeinsame Tabellen-/Abschnittsviews im autorisierten PDF-Stand angebunden, ohne neue Gestaltung oder Datenänderung. Signaturgrenzen, Gruppen-/Kindumbrüche, Inhaltsverzeichnis und eigenständige Bausteine erhalten. 40 Programme sowie 41 Fachvarianten bestanden; einschließlich zwei Basisfällen 155 pixelgleiche vollständige PDF-Seitenpaare. Produktiven Stand nur gelesen.
 
 Vier Laufzeitdateien dieses Deltas samt Tests und Unterlagen im normalen Projektordner; kumulatives Manifest `_manual/angebots-pdf-minitabellen-gruppen-upload.json` mit 21 Dateien. Nutzerupload, keine Migration/Aktivierung und keine Änderung historischer Dokumente. Offen: Kontaktgruppen einschließlich Ersatzkontakten als nächster unabhängiger Vergleich, komplexe reale Angebots-/Versandabnahme und weitere in `_manual/angebots-pdf-bestandsvergleich.md` geführte Sonderfälle. Keine Gesamtfertigmeldung für Angebote.
+
+
+### 05.10.2026 – Angebote: Kontaktgruppen lokal mit Bestand abgeglichen
+
+Bestehende Firmen-/Personen-/Auftragskontaktviews an den autorisiert erfassten Mandantenstand angeschlossen. Ersatzabschnitte, entfernte/deaktivierte Kinder, Bereichsleitungen, Abteilungs-Auftragsmail, Lagerkontakt, Sichtbarkeit, Reihenfolge, Nummerierung und QR beibehalten. Keine Reparatur von Angebotsdaten, keine Änderung von Workflows oder Gestaltung. Endumbruch und bisherige 3,2-mm-Auftragslistenbilder erhalten.
+
+24 vollständige Fachvarianten plus zwei Basisdokumente: 26 PDF-Paare, 68 pixelgleiche Seitenpaare. Native MariaDB-Prüfung mit schreibgeschützter Transaktion, paralleler Kontaktänderung und Mandantengrenzen sowie bestehende Workflowregression bestanden. Zehn produktive Deltadateien lesend abgeglichen. Zwölf Laufzeit-Deltadateien samt Tests/Dokumentation im normalen Projektordner; kumulatives Manifest `_manual/angebots-pdf-kontaktgruppen-upload.json` mit 28 Dateien. Nutzerupload; keine Migration/Aktivierung. Produktive Gesamt-PDF-/Versandabnahme, historische alleinstehende Kontaktkinder und weitere Sonderfälle bleiben gemäß `_manual/angebots-pdf-bestandsvergleich.md` offen.
+
+
+### 05.10.2026 – Angebote: Frachtmatrix-Beschriftung im vollständigen PDF-Vergleich
+
+Zusätzliche Matrixüberschrift/Währungszeile im vorbereiteten Mandantenrenderer entfernt, bestehendes Lademittelkürzel im autorisierten Angebotsstand erfasst. Vorhandene gemeinsame Matrixview, Preise, Workflows und historische Dokumente erhalten. Sechs synthetische Gesamtangebote mit zwei Matrizen, Leistungen, Zahlungsbedingungen und Kontakten: 35 Seitenpaare pixelgleich. 43 Testprogramme einschließlich nativer MariaDB-Erfassung und bestehender Workflowregression bestanden.
+
+Drei Laufzeit-Deltadateien samt Tests/Unterlagen im normalen Projektordner; `_manual/angebots-pdf-frachtbeschriftung-upload.json` enthält 30 kumulative Dateien zum Nutzerupload. Keine Migration oder Aktivierung. PLZ-Zeilen, Quell-Tarifbeschriftungen und besondere Zeilensortierung/-modi ausdrücklich in der offenen PDF-Liste ergänzt; produktive Gesamt-PDF-/Versandabnahme bleibt offen. Kein Abschluss der gesamten Angebotsumstellung behauptet.
+
+
+### 05.10.2026 – Angebote: PLZ und Tarifbeschriftungen lokal nachgewiesen
+
+Bestehende PLZ-Auflösung einschließlich Zonenmodell-Rückfall, verknüpfte Tarifbeschriftungen und natürliche Reihenfolge mandantenbezogen erfasst. Gemeinsame vorhandene Views erhalten, gespeicherte Angebotspreise unverändert, kein Nachladen aktueller Daten beim Rendern. 14 vollständige synthetische Angebote/64 Seitenpaare pixelgleich; 50 Testprogramme inklusive nativer MariaDB-Erfassung, Freigaben/Widerruf und bestehender Workflowregression erfolgreich.
+
+Fünf Laufzeit-Deltadateien samt Tests/Unterlagen im normalen Projektordner. `_manual/angebots-pdf-matrix-plz-upload.json` enthält 33 kumulative Dateien zum Nutzerupload, ohne Migration/Aktivierung. Reale historische Mehrdeutigkeiten, weitere Gesamt-PDF-/Anhangsfälle sowie produktive PDF-/Versandabnahme bleiben in der offenen PDF-Liste. Keine Fertigmeldung für die gesamte Angebotsumstellung.

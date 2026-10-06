@@ -35,6 +35,8 @@ $departmentHtml=$adapter->render($departmentStand,$block,[]);
 documentAssert(str_contains($departmentHtml,'Zweiter Bereich')&&!str_contains($departmentHtml,'Transport'),'Captured role-specific department was not used');
 $missingDepartment=$departmentStand;unset($missingDepartment['parties']['internal_contact_departments']);
 try{$adapter->render($missingDepartment,$block,[]);throw new RuntimeException('Missing captured department accepted');}catch(DomainException){}
+$personRows=[$persons['parties']['internal_contacts'][17]+['assignment_role'=>'sales']];
+$persons['contact_presentation']=['tenant_id'=>1,'offer_id'=>7,'default'=>['persons'=>$personRows,'booking'=>[],'suppressed'=>['company'=>true,'booking'=>true]],'blocks'=>[10=>['persons'=>$personRows,'booking'=>[]]]];
 $pdf=$renderer->render($sign($persons));documentAssert($guard->calls===0,'Persons renderer performed live queries: '.json_encode($guard->traces));
 if($path=getenv('TENANT_PERSONS_TEST_PDF'))file_put_contents($path,$pdf);
 echo "Captured persons: explicit assignments, visibility, role overrides, grouping, deduplication and zero live reads passed.\n";

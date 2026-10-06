@@ -25,6 +25,7 @@ try{$read(1,[$block]);throw new RuntimeException('Malformed stored JSON accepted
 $company=$stand;$company['company_contact']=$first;
 $company['content']['offer_block_instances'][]=['id'=>11,'offer_id'=>7,'block_code'=>'wenzel.contact_group','title'=>'Kontakt','sort_order'=>9,'data_json'=>'{"contact_child_ids":[10]}'];
 $company['content']['offer_block_instances'][]=$block;
+$company['contact_presentation']=['tenant_id'=>$company['tenant_id'],'offer_id'=>$company['offer_id'],'default'=>['persons'=>[],'booking'=>[],'suppressed'=>['persons'=>true,'booking'=>true]],'blocks'=>[10=>['persons'=>[],'booking'=>[]]]];
 $html=$composer->compose($company)['body_html'];
 documentAssert(str_contains($html,'Beispiel &amp; Partner GmbH')&&str_contains($html,'Standort Graz'),'Captured company/branch missing');
 foreach(['tenant','missing','name','nested','branch','field'] as $case){$bad=$company;

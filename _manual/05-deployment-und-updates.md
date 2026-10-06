@@ -1296,3 +1296,24 @@ Aktuell `_manual/angebots-pdf-bedingungsschrift-upload.json` verwenden: 17 kumul
 `_manual/angebots-pdf-minitabellen-gruppen-upload.json` ersetzt das Textflussmanifest: 21 kumulative Laufzeitdateien, davon vier Deltadateien. Neue `TenantOfferPdfLogisticsSections` und Textadapter zuerst, Komponist anschließend. Drei vorhandene produktive Dateien lesend hashgleich zur Ausgangsbasis geprüft. Vor Nutzerupload sichern und spätere Serveränderungen erneut vergleichen. Rückweg gemeinsam über die drei gesicherten Altdateien; die neue ungenutzte Klasse kann bleiben. Kein Daten-/Archivrestore.
 
 40 Testprogramme und 41 neue vollständige Fachvarianten erfolgreich, zusammen mit zwei Basisfällen 155 pixelgleiche Seitenpaare. Keine Migration oder Aktivierung. Benutzer startet Upload selbst; Zielsystemabnahme, Kontaktgruppen und operative PDF-/Versandabnahme bleiben offen. Nachweisgrenzen und Abschlusskriterien in `angebots-pdf-bestandsvergleich.md`.
+
+
+### 05.10.2026 – Kontaktgruppen: aktuelles kumulatives Angebots-PDF-Paket
+
+`angebots-pdf-kontaktgruppen-upload.json` ersetzt das Mini-Tabellen-/Gruppenmanifest. 28 kumulative Laufzeitdateien; zwölf Deltadateien (zehn bestehende, zwei neue). Gemeinsame Dienste/Views und neue Kontaktklassen zuerst, danach Vorbereitung/Komposition/Renderer gemäß Liste. Zehn bestehende Produktivdateien wurden nur lesend hashgleich zur Ausgangsbasis abgeglichen. Vor Nutzerupload sichern; spätere Änderungen erhalten. Kein Agenten-Upload, keine Migration und keine Aktivierung. Rückweg: zehn geänderte Dateien gemeinsam zurücknehmen, neue ungenutzte Klassen können bleiben; keine Daten/Archive zurücksetzen.
+
+Vorhandene Kontaktgruppen inklusive Ersatzabschnitten/Ausblendungen und Auftragskontakten aus dem autorisierten Stand lokal verglichen. 26 PDF-Paare/68 pixelgleiche Seitenpaare; native schreibgeschützte MariaDB-Erfassung und bestehende Angebots-Workflowregression bestanden. Grenzen, visuelle Bestandsbesonderheiten und produktive Abnahmekriterien: `angebots-pdf-bestandsvergleich.md`, Abschnitt Kontaktgruppen. Upload erfolgt durch den Nutzer; produktive Gesamt-PDF-/Versandabnahme bleibt offen.
+
+
+### 05.10.2026 – Frachtmatrix-Beschriftung: aktuelles Angebots-PDF-Paket
+
+`angebots-pdf-frachtbeschriftung-upload.json` ersetzt das Kontaktgruppenmanifest: 30 kumulative Laufzeitdateien, drei Dateien dieses Deltas. Neue `TenantOfferPdfMatrixLabels` vor Vorbereitung und Matrixrenderer hochladen; bisherige Abhängigkeiten gemäß Manifest. Beide geänderten Produktivdateien und bestehende Frachtaufbereitung lesend hashgleich geprüft. Vor Nutzerupload sichern und spätere Änderungen erhalten. Keine Migration/Aktivierung; Nutzer startet Upload. Rückweg: Vorbereitung und Matrixrenderer gemeinsam auf die Sicherung zurücknehmen; neue ungenutzte Klasse kann bleiben. Keine Daten oder Archive zurücksetzen.
+
+Sechs vollständige synthetische Angebote/35 Seitenpaare pixelgleich; 43 Testprogramme einschließlich nativer READ-ONLY-MariaDB-Erfassung und bestehender Workflowregression erfolgreich. PLZ-/Quell-Tarifbeschriftungen, spezielle Zeilenfälle und produktive Gesamt-PDF-/Versandabnahme bleiben offen; Details und bestehende Layoutbesonderheiten in `angebots-pdf-bestandsvergleich.md`.
+
+
+### 05.10.2026 – PLZ-/Tarifbeschriftungen: aktuelles Angebots-PDF-Paket
+
+`angebots-pdf-matrix-plz-upload.json` ersetzt das Frachtbeschriftungsmanifest: 33 kumulative Laufzeitdateien, fünf Deltadateien. Zuerst optionale gemeinsame Fracht-/PLZ-Helfer und neue `TenantOfferPdfMatrixPresentation`, danach Matrixrenderer/Vorbereitung gemäß Liste. Vier geänderte Serverdateien und beide unveränderten Views vollständig lesend hashgleich zur Ausgangsbasis geprüft. Vor Nutzerupload sichern und spätere Änderungen erhalten. Keine Migration oder Aktivierung; Nutzer lädt hoch. Rückweg: vier geänderte Dateien gemeinsam auf die Sicherung zurücknehmen; neue ungenutzte Klasse kann bleiben. Keine Daten-/Archivwiederherstellung.
+
+14 vollständige synthetische PDF-Vergleiche/64 pixelgleiche Seitenpaare; 50 Testprogramme einschließlich nativer schreibgeschützter MariaDB-Erfassung und bestehender Workflowregression erfolgreich. Reale historische Mehrdeutigkeiten und produktive Gesamt-PDF-/Versandabnahme bleiben offen; Details in `angebots-pdf-bestandsvergleich.md`.

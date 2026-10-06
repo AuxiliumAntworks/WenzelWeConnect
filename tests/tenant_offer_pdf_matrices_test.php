@@ -18,7 +18,8 @@ $guard=new class extends PDO {public int $calls=0; public function __construct()
  public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false{$this->calls++;throw new LogicException('Live database read');}};
 $property=new ReflectionProperty(App\Core\Database::class,'pdo');$property->setValue(null,$guard);
 $renderer=new App\Tenancy\TenantOfferPdfMatrices();$result=$renderer->render($stand);$html=$result[3]['html'];
-foreach(['1.457,65','0,00','-10,25','—','Fracht &lt;Test&gt;','EUR','1 EUP','2 EUP'] as $text)matrixAssert(str_contains($html,$text),'Missing matrix content: '.$text);
+foreach(['1.457,65','0,00','-10,25','—','1 EUP','2 EUP'] as $text)matrixAssert(str_contains($html,$text),'Missing matrix content: '.$text);
+matrixAssert(!str_contains($html,'<h3>')&&!str_contains($html,'Währung:'),'Matrix adds a heading or currency line absent from the existing PDF');
 matrixAssert($guard->calls===0,'Renderer accessed database');
 $mutated=$stand;$mutated['catalogs']['tariff_children']=[999=>['prices'=>[['price'=>999999]]]];
 matrixAssert($renderer->render($mutated)===$result,'Catalog price changed offer matrix');

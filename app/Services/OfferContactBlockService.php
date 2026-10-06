@@ -56,6 +56,23 @@ final class OfferContactBlockService
         return $defaultSource;
     }
 
+    /** Contact-only projection of effectiveInstanceData; no unrelated warehouse catalog expansion. */
+    public static function pdfData(array $block): array {
+        $raw = json_decode((string)($block['data_json'] ?? ''), true);
+        $raw = is_array($raw) ? $raw : [];
+        $defaults = OfferBlockDataService::libraryDefaultDataFromJoin($block);
+        $data = [];
+        foreach (['booking_headline','booking_intro_text','booking_footer_text'] as $key) {
+            $value = (string)($raw[$key] ?? '');
+            $data[$key] = $value === '' ? ($defaults[$key] ?? '') : $value;
+        }
+        // The existing normalizer does not pass raw contact_output_roles through;
+        // personsForPdf still applies the saved offer-wide role controls.
+        $config = OfferBlockDataService::config($block);
+        $data['placeholder_source'] = $defaults['placeholder_source'] ?? $config['placeholder_source'] ?? $config['source'] ?? OfferBlockEditorRegistry::contactPlaceholderDefaultSource($block);
+        return $data;
+    }
+
     public static function isCompany(array $block): bool {
         return \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) && self::placeholderSource($block) === 'company_contact';
     }
@@ -103,7 +120,7 @@ final class OfferContactBlockService
         };
     }
 
-    public static function childDeletedOrSuppressed(PDO $pdo, int $offerId, string $key): bool {
+    public static function childDeletedOrSuppressed(PDO $pdo, int $offerId, string $key, bool $strict = false): bool {
         if ($offerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return false; }
         $code = self::blockCodeForKey($key);
         if ($code === '') { return false; }
@@ -125,16 +142,17 @@ final class OfferContactBlockService
             $stmt = $pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id AND block_code=:code AND COALESCE(is_enabled,1)=0');
             $stmt->execute([':offer_id'=>$offerId, ':code'=>$code]);
             return (int)$stmt->fetchColumn() > 0;
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            if ($strict) { throw $error; }
             return false;
         }
     }
 
-    public static function groupSections(array $blocks, array $contactBlock = []): array {
+    public static function groupSections(array $blocks, array $contactBlock = [], ?OfferStructureLayout $layout = null): array {
         $sections = ['company'=>[], 'persons'=>[], 'booking'=>[]];
-        foreach (\App\Services\OfferStructureService::sortBlocks($blocks) as $block) {
-            if (\App\Services\OfferStructureService::area($block) === 'contact_container') { continue; }
-            $area = \App\Services\OfferStructureService::area($block);
+        foreach (($layout ? $layout->sortBlocks($blocks) : \App\Services\OfferStructureService::sortBlocks($blocks)) as $block) {
+            if (($layout ? $layout->area($block) : \App\Services\OfferStructureService::area($block)) === 'contact_container') { continue; }
+            $area = $layout ? $layout->area($block) : \App\Services\OfferStructureService::area($block);
             if ($area === 'contact_company') { $sections['company'][] = $block; continue; }
             if ($area === 'contact_persons') { $sections['persons'][] = $block; continue; }
             if ($area === 'contact_booking') { $sections['booking'][] = $block; continue; }
@@ -143,17 +161,21 @@ final class OfferContactBlockService
     }
 
     /** Contact PDF sections, including legacy fallbacks, follow global structure order. */
-    public static function orderedSectionLabels(): array {
+    public static function orderedSectionLabels(?OfferStructureLayout $layout = null): array {
         $labels = ['company'=>'Unternehmen', 'persons'=>'Ansprechpartner', 'booking'=>'Auftragskontakt'];
         $areas = ['company'=>'contact_company', 'persons'=>'contact_persons', 'booking'=>'contact_booking'];
-        $order = OfferBlockOrderingService::templateStructureOrderMap();
+        $order = $layout ? [] : OfferBlockOrderingService::templateStructureOrderMap();
+        if ($layout) foreach ($areas as $area) {
+            $rule = $layout->rule($area);
+            $order[$area] = [(int)($rule['sort_order'] ?? 999999), (int)($rule['id'] ?? 0)];
+        }
         uksort($labels, static fn(string $a, string $b): int =>
             ($order[$areas[$a]] ?? 999999) <=> ($order[$areas[$b]] ?? 999999));
         return $labels;
     }
 
-    public static function sectionsForOutput(array $blocks, array $contactBlock = []): array {
-        $rawSections = self::groupSections($blocks, $contactBlock);
+    public static function sectionsForOutput(array $blocks, array $contactBlock = [], ?OfferStructureLayout $layout = null): array {
+        $rawSections = self::groupSections($blocks, $contactBlock, $layout);
         $filteredSections = \App\Services\OfferBlockOrderingService::filterSectionsByParentNumber($rawSections, $contactBlock);
         $sections = $filteredSections;
         foreach (['company','persons','booking'] as $sectionKey) {

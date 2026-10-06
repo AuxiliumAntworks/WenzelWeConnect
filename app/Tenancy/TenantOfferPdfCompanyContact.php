@@ -14,7 +14,7 @@ final class TenantOfferPdfCompanyContact
     {
         if(!$pdo->inTransaction())throw new \LogicException('Company contact capture requires snapshot transaction');
         $needed=false;
-        foreach($structure['blocks'] as $block)if(OfferContactBlockService::isCompany($block)){$needed=true;break;}
+        foreach($structure['blocks'] as $block)if(OfferContactBlockService::isCompany($block)||OfferContactBlockService::isGroup($block)){$needed=true;break;}
         if(!$needed)return null;
         if($tenant<1)throw new DomainException('Ungültiger Firmenkontakt-Mandant.');
         $query=$pdo->prepare('SELECT central_json,branches_json FROM tenant_company_contacts WHERE tenant_id=?');

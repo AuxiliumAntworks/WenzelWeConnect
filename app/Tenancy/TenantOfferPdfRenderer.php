@@ -53,6 +53,8 @@ final class TenantOfferPdfRenderer
             if($wrote)$pdf->AddPage();
             $pdf->WriteHTML($segment,HTMLParserMode::HTML_BODY);$wrote=true;
         }
+        // Preserve the existing explicit page after a terminal contact group (including its footer).
+        if(!empty($document['contact_end_page_break']))$pdf->AddPage();
         $design=TenantDesignCatalog::validate($stand['design']['values'],true);
         foreach($maps as $map)\App\Services\AddressMapPdfService::write($pdf,$map['map'],$map['png'],true,$map['width_mm'],['dark'=>$design['color_background_dark'],'surface'=>$design['color_surface']]);
         return $pdf->Output('','S');

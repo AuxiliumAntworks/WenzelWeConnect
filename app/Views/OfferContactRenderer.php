@@ -12,15 +12,15 @@ final class OfferContactRenderer
         return (new ViewRenderer())->render('offers/contact/company-pdf',compact('central','branches','baseFont'));
     }
 
-    public static function personsPdfHtml(array $rows): string {
+    public static function personsPdfHtml(array $rows, ?float $capturedContactFontSize = null): string {
         if (!$rows) { return ''; }
         $groups=\App\Services\OfferContactDataService::groupPersons($rows);
-        return (new ViewRenderer())->render('offers/contact/persons-pdf',compact('groups'));
+        return (new ViewRenderer())->render('offers/contact/persons-pdf',compact('groups','capturedContactFontSize'));
     }
 
-    public static function bookingPdfHtml(array $rows, array $blockData = []): string {
+    public static function bookingPdfHtml(array $rows, array $blockData = [], ?float $capturedContactFontSize = null, array $bookingTextOptions = []): string {
         if (!$rows) { return ''; }
-        return (new ViewRenderer())->render('offers/contact/booking-pdf',compact('rows','blockData'));
+        return (new ViewRenderer())->render('offers/contact/booking-pdf',compact('rows','blockData','capturedContactFontSize','bookingTextOptions'));
     }
 
     public static function bookingQrValue(array $row): string {
@@ -28,11 +28,11 @@ final class OfferContactRenderer
         return $email !== '' ? 'mailto:' . $email : '';
     }
 
-    public static function bookingTextHtml(?string $value): string {
+    public static function bookingTextHtml(?string $value, array $options = []): string {
         $value = trim((string)$value);
         if ($value === '') { return ''; }
         if (function_exists('editorjs_is_json') && editorjs_is_json($value)) {
-            $html = function_exists('editorjs_html') ? editorjs_html($value) : '';
+            $html = function_exists('editorjs_html') ? editorjs_html($value, $options) : '';
             if (trim($html) !== '') { return $html; }
             return nl2br(htmlspecialchars(editorjs_plain_text($value), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
         }
@@ -83,12 +83,12 @@ final class OfferContactRenderer
     public static function childPdfHtml(array $b, array $blockData, array $offer, array $rows): string {
         if (!\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($b)) { return ''; }
         $source = \App\Services\OfferContactBlockService::placeholderSource($b, $blockData);
-        if ($source === 'contact_persons') { return self::personsPdfHtml($b['_contactPresentation']['persons'] ?? []); }
-        if ($source === 'booking_contact') { return self::bookingPdfHtml($b['_contactPresentation']['booking'] ?? [], $blockData); }
+        if ($source === 'contact_persons') { return self::personsPdfHtml($b['_contactPresentation']['persons'] ?? [], $b['_contactPresentation']['baseFontSize'] ?? null); }
+        if ($source === 'booking_contact') { return self::bookingPdfHtml($b['_contactPresentation']['booking'] ?? [], $blockData, $b['_contactPresentation']['baseFontSize'] ?? null, $b['_contactPresentation']['bookingTextOptions'] ?? []); }
         return self::companyPdfHtml($b['_contactPresentation']['company']);
     }
 
-    public static function groupPdfHtml(array $blocks, array $offer, array $rows, array $contactBlock = []): string {
+    public static function groupPdfHtml(array $blocks, array $offer, array $rows, array $contactBlock = [], ?\App\Services\OfferStructureLayout $layout = null): string {
         /*
          * v1160: Kontakt-Gesamtbaustein robust rendern.
          * Ansprechpartner und Auftragskontakt sind fachliche Pflichtausgaben des
@@ -97,8 +97,8 @@ final class OfferContactRenderer
          * je Abschnitt zuerst ein vorhandener Child-Baustein gerendert; fehlt dieser,
          * rendert der Kontakt-Gesamtbaustein den jeweiligen Systeminhalt direkt.
          */
-        $sections = \App\Services\OfferContactBlockService::sectionsForOutput($blocks, $contactBlock);
-        $labels = \App\Services\OfferContactBlockService::orderedSectionLabels();
+        $sections = \App\Services\OfferContactBlockService::sectionsForOutput($blocks, $contactBlock, $layout);
+        $labels = \App\Services\OfferContactBlockService::orderedSectionLabels($layout);
         $parentNumber = trim((string)($contactBlock['display_number'] ?? ''));
         $childNo = 1;
         $renderedSections = [];
@@ -107,7 +107,7 @@ final class OfferContactRenderer
             $inner = '';
             $childRows = (array)($sections[$key] ?? []);
             foreach ($childRows as $child) {
-                $inner .= self::childPdfHtml($child, \App\Services\OfferBlockDataService::effectiveInstanceData($child), $offer, $rows);
+                $inner .= self::childPdfHtml($child, $child['_contactPresentation']['blockData'] ?? \App\Services\OfferBlockDataService::effectiveInstanceData($child), $offer, $rows);
             }
 
             // Direkter Fallback nur fuer echte Altangebote ohne technische Platzhalter.
@@ -120,9 +120,9 @@ final class OfferContactRenderer
                     if ($key === 'company') {
                         $inner = self::companyPdfHtml($rows['_contactPresentation']['company']);
                     } elseif ($key === 'persons') {
-                        $inner = self::personsPdfHtml($rows['_contactPresentation']['persons'] ?? []);
+                        $inner = self::personsPdfHtml($rows['_contactPresentation']['persons'] ?? [], $rows['_contactPresentation']['baseFontSize'] ?? null);
                     } elseif ($key === 'booking') {
-                        $inner = self::bookingPdfHtml($rows['_contactPresentation']['booking'] ?? [], []);
+                        $inner = self::bookingPdfHtml($rows['_contactPresentation']['booking'] ?? [], [], $rows['_contactPresentation']['baseFontSize'] ?? null, $rows['_contactPresentation']['bookingTextOptions'] ?? []);
                     }
                 }
             }

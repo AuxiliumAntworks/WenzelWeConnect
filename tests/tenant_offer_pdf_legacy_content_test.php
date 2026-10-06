@@ -39,7 +39,7 @@ $guard=new class extends PDO {public int $calls=0;public function __construct(){
     public function query(string $q,?int $fetchMode=null,mixed ...$args):PDOStatement|false{$this->calls++;throw new LogicException('Live database');}};
 (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$guard);
 $composer=new App\Tenancy\TenantOfferPdfDocument();$html=$composer->compose($stand)['body_html'];
-foreach(['Gespeicherte Matrix','123,45','Angebotspositionen','Zusatzleistungen','Sonderverpackung','25,00 EUR','Expressbearbeitung','Abhol- und Lieferorte','Zentrallager','Österreich','Max Test','08:00–12:00'] as $needle)legacyPdfAssert(str_contains($html,$needle),'Legacy PDF content missing: '.$needle);
+foreach(['Frachtkosten','123,45','Angebotspositionen','Zusatzleistungen','Sonderverpackung','25,00 EUR','Expressbearbeitung','Abhol- und Lieferorte','Zentrallager','Österreich','Max Test','08:00–12:00'] as $needle)legacyPdfAssert(str_contains($html,$needle),'Legacy PDF content missing: '.$needle);
 foreach(['NICHT-DOPPELT-AUSGEBEN','INTERNE-ÄNDERUNG-NICHT-DRUCKEN'] as $needle)legacyPdfAssert(!str_contains($html,$needle),'Matrix provenance printed twice: '.$needle);
 legacyPdfAssert(substr_count($html,'123,45')===1,'Saved matrix price was duplicated');
 
@@ -63,6 +63,6 @@ legacyPdfAssert($guard->calls===0,'Invalid legacy content caused live reads');
 $disabled=$stand;
 $disabled['content']['offer_block_instances'][]=['id'=>3,'offer_id'=>7,'block_code'=>'freight.matrix','title'=>'Deaktivierte Altmatrix','sort_order'=>3,'is_enabled'=>0,'data_json'=>'{}'];
 $disabled['content']['offer_freight_tariff_lines'][]=['id'=>52,'offer_id'=>7,'block_instance_id'=>3,'quantity'=>1,'net_price'=>50,'net_total'=>50];
-legacyPdfAssert(str_contains($composer->compose($disabled)['body_html'],'Gespeicherte Matrix'),'Disabled historical freight line blocked the active PDF');
+legacyPdfAssert(str_contains($composer->compose($disabled)['body_html'],'123,45'),'Disabled historical freight line blocked the active PDF');
 if($path=getenv('TENANT_LEGACY_CONTENT_TEST_PDF'))file_put_contents($path,$pdf);
 echo "Captured offer legacy content: items, sections, locations, matrix provenance, rejection paths and zero live reads passed.\n";

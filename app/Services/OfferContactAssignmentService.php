@@ -36,20 +36,20 @@ final class OfferContactAssignmentService
         return $offerId>0&&\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId);
     }
 
-    public static function dispatcherBookingContacts(int $offerId): array {
+    public static function dispatcherBookingContacts(int $offerId, ?PDO $connection = null, ?callable $authorizeContact = null): array {
         if ($offerId <= 0) { return []; }
         try {
-            $pdo = Database::pdo();
+            $pdo = $connection ?? Database::pdo();
             if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) { return []; }
             $visibleSql = self::visibleSql($pdo, 'oca');
-            $hasArea = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'area_id');
-            $hasRole = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'role_id');
+            $hasArea = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas') && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'area_id');
+            $hasRole = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_roles') && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'role_id');
             $areaSelect = $hasArea ? ', ca.name AS area_name, ca.sort_order AS area_sort' : ', NULL AS area_name, 999 AS area_sort';
             $roleSelect = $hasRole ? ', cr.name AS contact_role_name, cr.sort_order AS contact_role_sort' : ', NULL AS contact_role_name, 999 AS contact_role_sort';
             $orderParts = [];
             $orderParts[] = $hasArea ? 'COALESCE(ca.sort_order,999)' : '999';
             $orderParts[] = $hasRole ? 'COALESCE(cr.sort_order,999)' : '999';
-            if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contacts', 'sort_order')) { $orderParts[] = 'COALESCE(wc.sort_order,100)'; }
+            if (\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'sort_order')) { $orderParts[] = 'COALESCE(wc.sort_order,100)'; }
             $orderParts[] = 'wc.name';
             $sql = 'SELECT wc.*, oca.assignment_role'.$areaSelect.$roleSelect.'
                 FROM offer_contact_assignments oca
@@ -65,9 +65,10 @@ final class OfferContactAssignmentService
             $stmt->execute([':offer_id'=>$offerId]);
             $rows = [];
             $seen = [];
-            $appendBookingContact = static function(array $contact) use ($pdo, &$rows, &$seen): void {
+            $appendBookingContact = static function(array $contact) use ($pdo, &$rows, &$seen, $authorizeContact): void {
                 $contactId = (int)($contact['id'] ?? 0);
                 if ($contactId <= 0 || !\App\Services\OfferContactRoleService::isValid($pdo, $contactId, 'mailbox')) { return; }
+                if ($authorizeContact !== null) { $authorizeContact($contactId); }
                 $name = \App\Services\PersonNameService::display((string)($contact['first_name'] ?? ''), (string)($contact['last_name'] ?? ''), (string)($contact['name'] ?? ''));
                 if ($name === '') { $name = 'Auftragsmail'; }
                 $email = trim((string)($contact['email'] ?? ''));
@@ -138,12 +139,13 @@ final class OfferContactAssignmentService
             }
             return $rows;
         } catch (Throwable $e) {
+            if ($authorizeContact !== null) { throw $e; }
             error_log('wenzel_offer_dispatcher_booking_contacts failed: '.$e->getMessage());
             return [];
         }
     }
 
-    public static function personsForPdf(PDO $pdo, ?int $offerId = null, array $outputData = []): array {
+    public static function personsForPdf(PDO $pdo, ?int $offerId = null, array $outputData = [], bool $strict = false): array {
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
             return [];
         }
@@ -307,6 +309,7 @@ final class OfferContactAssignmentService
                     $rows = $contextualRows;
                 }
             } catch (Throwable $contactAssignmentError) {
+                if ($strict) { throw $contactAssignmentError; }
                 error_log('Offer contact persons assignment rows failed: '.$contactAssignmentError->getMessage());
             }
         }
@@ -317,7 +320,8 @@ final class OfferContactAssignmentService
             if (!$rows && !$assignmentRowsLoaded && ($offerId === null || $offerId <= 0)) {
                 $rows = $loadRows(false);
             }
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            if ($strict) { throw $error; }
             return [];
         }
         if (!$rows) { return []; }

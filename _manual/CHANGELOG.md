@@ -1,3 +1,22 @@
+## 05.10.2026 – Angebots-PDF: PLZ und verknüpfte Tarifbeschriftungen
+
+- Bestehende PLZ-Auflösung, Tarifbeschriftungen und Zeilen-/Zonenreihenfolge in autorisierten READ-ONLY-Stand übernommen. Tarif-/Zonenmodellfreigaben geprüft; Darstellung ohne Live-Abfragen. Preise bleiben in den gespeicherten Angebotszellen, keine Rekalkulation oder Änderung historischer Dokumente.
+- 14 vollständige synthetische Angebote/64 Seitenpaare pixelgleich, einschließlich langer PLZ, Zonenmodell-Rückfall und WP/FP/VP. 50 Testprogramme einschließlich nativer MariaDB-Erfassung und bestehendem Angebotsworkflow erfolgreich; sieben PHP-Syntaxprüfungen. Sechs produktive Referenzdateien nur lesend hashgleich abgeglichen.
+- Fünf Laufzeit-Deltadateien; kumulatives 33-Dateien-Manifest `angebots-pdf-matrix-plz-upload.json` zum Nutzerupload bereitgestellt. Keine Migration/Aktivierung. Produktive Gesamtabnahme, reale historische Mehrdeutigkeiten und übrige Sonderfälle bleiben laut `angebots-pdf-bestandsvergleich.md` offen.
+
+## 05.10.2026 – Angebots-PDF: Frachtmatrix-Beschriftung im Gesamtvergleich
+
+- Unbeauftragte zusätzliche Matrixüberschrift/Währungszeile im Mandantenrenderer entfernt; vorhandenes Lademittelkürzel aus der autorisierten schreibgeschützten Erfassung an die unveränderte gemeinsame Matrixview übergeben. Preise, Währungen, Legenden, Workflows und gespeicherte Dokumente bleiben erhalten.
+- Sechs vollständige synthetische Angebote mit zwei Matrizen, Leistungen, Zahlungsbedingungen und Kontakten: 35 Seitenpaare pixelgleich. 43 Testprogramme inklusive nativer MariaDB-Beschriftungserfassung und bestehender Workflowregression erfolgreich; acht PHP-Syntaxprüfungen. Drei Produktivdateien ausschließlich lesend hashgleich abgeglichen.
+- Drei Laufzeit-Deltadateien; kumulatives 30-Dateien-Manifest `angebots-pdf-frachtbeschriftung-upload.json` zum Nutzerupload. Keine Migration/Aktivierung. PLZ-/Quell-Tarifbeschriftungen, besondere Zeilenmodi sowie vollständige produktive Abnahme bleiben gemäß `angebots-pdf-bestandsvergleich.md` offen.
+
+## 05.10.2026 – Angebots-PDF: Kontaktgruppen und Auftragskontakte
+
+- Bestehende Kontaktviews an den lesend erfassten Angebotsmandanten angebunden. Historische Ersatzabschnitte, Ausblendungen, abgeleitete Bereichsleitungen, Abteilungs-Auftragsmail, Lagerkontakt und Angebotsrollen erhalten; abgeleitete Personen/Mailkontakte zusätzlich mandantenbezogen geprüft.
+- PDF-Ausgabe ohne aktuelle Kontakt-/Einstellungsabfragen. Vorlagentexte, QR, Reihenfolge, Nummern, Inhaltsverzeichnis, expliziter Endumbruch und bisherige 3,2-mm-Auftragslistenbilder erhalten. Keine Layout-/Workflowänderung.
+- 43 PHP-Testprogramme bestanden. 26 echte PDF-Paare, 68 Seitenpaare bei 100 dpi pixelgleich; relevante Seiten visuell kontrolliert. Native MariaDB-Erfassung unter READ ONLY mit konkurrierender Änderung und fremden Kontakten sowie vollständige bestehende Workflowregression bestanden. Zehn geänderte Serverdateien nur lesend hashgleich zur Ausgangsbasis bestätigt.
+- Zwölf Laufzeitdateien im Delta, kumulatives 28-Dateien-Manifest `angebots-pdf-kontaktgruppen-upload.json`. Zum Nutzerupload bereitgestellt; keine Migration/Aktivierung/Echtmail, keine Änderung historischer Dokumente. Produktive Abnahme und Sonderfälle bleiben in `angebots-pdf-bestandsvergleich.md` offen.
+
 ## 05.10.2026 – Angebots-PDF: Mini-Tabellen und Logistikgruppen
 
 - Bestehenden Mini-Tabellenrenderer an die autorisierte Textausgabe angeschlossen. Zusammenhängende Editorabsätze bilden wie bisher eine Tabelle mit gemeinsamen Spaltenbreiten; Signaturblöcke trennen Tabellen und behalten ihre Position. Werte, Formatierung, Leerzellen, Variablen und manuelle Umbrüche bleiben erhalten.

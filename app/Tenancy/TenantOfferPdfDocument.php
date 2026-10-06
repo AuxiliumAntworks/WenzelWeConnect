@@ -20,6 +20,15 @@ final class TenantOfferPdfDocument
         $matrixHtml=(new TenantOfferPdfMatrices())->render($selected);$byBlock=[];
         foreach($matrixHtml as $matrix)$byBlock[$matrix['block_instance_id']]=$matrix['html'];
         $legacyAdapter=new TenantOfferPdfLegacyContent();$legacy=$legacyAdapter->prepare($stand,$selected);
+        $contacts=new TenantOfferPdfContactOutput();$contactRows=$contacts->prepare($stand,$structure['blocks']);
+        $contactBlocks=$contactRows===null?[]:array_column($contactRows['blocks'],null,'id');$contactChildren=[];
+        foreach($structure['blocks'] as $parent){
+            if(!\App\Services\OfferContactBlockService::isGroup($parent))continue;
+            if($contactRows===null)throw new DomainException('Erfasster Kontaktgruppenstand fehlt.');
+            $sections=\App\Services\OfferBlockOrderingService::filterSectionsByParentNumber(
+                \App\Services\OfferContactBlockService::groupSections($contactRows['blocks'],$parent,$structureLayout),$parent);
+            foreach($sections as $children)foreach($children as $child)$contactChildren[(int)$child['id']]=true;
+        }
         // Structure already has the shared visible numbering and authorized parent/child order.
         $logistics=new TenantOfferPdfLogisticsSections();$groupParents=[];$groupChildren=[];$groupEnds=[];
         foreach($structure['units'] as $unit){
@@ -29,7 +38,7 @@ final class TenantOfferPdfDocument
             foreach($children as $child)$groupChildren[(int)$child['id']]=$parentId;
             if($children)$groupEnds[(int)$children[array_key_last($children)]['id']]=$parent;
         }
-        $text=new TenantOfferPdfRichText();$html='';$introContentHtml='';$introSeparate=false;$tocCandidates=[];
+        $text=new TenantOfferPdfRichText();$html='';$introContentHtml='';$introSeparate=false;$tocCandidates=[];$contactEndBreak=false;
         foreach($structure['blocks'] as $block){
             $id=(int)$block['id'];$code=(string)($block['block_code']??$block['library_code']??'');
             $content=trim((string)($block['content']??''));
@@ -51,6 +60,11 @@ final class TenantOfferPdfDocument
             if($kind==='warehouse_logistics')$data=(new TenantOfferPdfWarehouse())->prepare($block,$data,$stand);
             if($kind==='intermodal_route')$data=(new TenantOfferPdfIntermodal())->prepare($block,$data,$stand);
             $serviceItems=$kind==='service_options'?(new TenantOfferPdfServices())->items($block,$data):[];
+            if(isset($contactChildren[$id])){
+                $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>$contacts->block($contactBlocks[$id])!==''];
+                continue;
+            }
+            $contactEndBreak=false;
             $mode=OfferBlockPageFlowService::mode($block,$data);
             $isIntro=OfferPdfDocumentService::isIntroBlock($block);
             $isGrouped=isset($groupChildren[$id]);
@@ -60,6 +74,13 @@ final class TenantOfferPdfDocument
             if(!$isIntro && !$isGrouped && OfferPdfDocumentService::showBlockTitle($block)){
                 $title=OfferPdfDocumentService::blockTitle($block);
                 if($title!=='')$html.='<h3>'.htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</h3>';
+            }
+            if($kind==='contact_group'){
+                $html.=$contacts->group($contactRows,$block,$structureLayout);
+                $contactEndBreak=in_array($mode,['after','before_after'],true);
+                $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>false];
+                if(in_array($mode,['after','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();
+                continue;
             }
             if(array_key_exists($id,$groupParents)){
                 $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>false];
@@ -92,6 +113,7 @@ final class TenantOfferPdfDocument
             }
             $structuredStart=strlen($html);
             if($matrix)$html.=$byBlock[$id];
+            elseif($kind==='contact_placeholder'&&isset($contactBlocks[$id]))$html.=$contacts->block($contactBlocks[$id]);
             elseif($kind==='contact_placeholder')$html.=(\App\Services\OfferContactBlockService::placeholderSource($block,$data)==='company_contact' ? new TenantOfferPdfCompanyContact() : new TenantOfferPdfPersons())->render($stand,$block,$data);
             elseif($kind==='service_options')$html.=(new TenantOfferPdfServices())->render($stand,$block,$serviceItems);
             elseif($kind==='destination')$html.=(new TenantOfferPdfDestinations())->render($stand,$data);
@@ -126,12 +148,13 @@ final class TenantOfferPdfDocument
         }
         $toc=(new TenantOfferPdfToc())->render($stand,$tocCandidates);
         $html=(new TenantOfferPdfCover())->render($stand,$introContentHtml,$introSeparate).($toc!==''?$toc.OfferContentRenderer::pageBreakHtml():'').$html;
-        $html.=$legacyAdapter->render($stand,$legacy);
+        $legacyHtml=$legacyAdapter->render($stand,$legacy);$html.=$legacyHtml;
+        if(trim($legacyHtml)!=='')$contactEndBreak=false;
         // No trailing explicit break: it would create an otherwise empty final page.
         $html=OfferContentRenderer::normalizePageBreakHtml($html);
         $html=preg_replace('~(?:\s*<!--WENZEL_PDF_PAGEBREAK-->\s*)+$~','',$html)??$html;
         $loadSecuring=(new TenantOfferPdfLoadSecuring())->render($stand);
         if($loadSecuring!=='')$html.=OfferContentRenderer::pageBreakHtml().$loadSecuring;
-        return $layout+['body_html'=>$html];
+        return $layout+['body_html'=>$html,'contact_end_page_break'=>$contactEndBreak&&$loadSecuring===''];
     }
 }

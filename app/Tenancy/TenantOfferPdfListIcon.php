@@ -33,8 +33,12 @@ final class TenantOfferPdfListIcon
         foreach($stand['structure']['blocks'] as $block){
             $data=$block['data_json']??[];
             if(is_string($data))$data=json_decode($data,true)??[];
-            if(self::needed((string)($block['content']??''))||self::needed((string)($data['post_content']??''))){$needed=true;break;}
+            if(\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block))$data=\App\Services\OfferContactBlockService::pdfData($block)+$data;
+            foreach (['content'=>$block['content']??'', 'post'=>$data['post_content']??'', 'intro'=>$data['booking_intro_text']??'', 'footer'=>$data['booking_footer_text']??''] as $text) {
+                if(self::needed((string)$text)){$needed=true;break 2;}
+            }
         }
+        foreach($stand['contact_presentation']['default']['booking']??[] as $row)if(self::needed((string)($row['note']??'')))$needed=true;
         if(!$needed)return null;
         $tenant=(int)$stand['tenant_id'];
         $query=$pdo->prepare('SELECT code FROM app_tenants WHERE id=?');$query->execute([$tenant]);

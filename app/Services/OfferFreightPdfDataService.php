@@ -374,7 +374,7 @@ final class OfferFreightPdfDataService
         return $freightRows;
     }
 
-    public static function applySystemMatrixLabels(PDO $pdo, array $freightRows): array {
+    public static function applySystemMatrixLabels(PDO $pdo, array $freightRows, ?callable $authorize = null): array {
         if (!$freightRows) { return $freightRows; }
         try {
             $rowIds = [];
@@ -408,6 +408,7 @@ final class OfferFreightPdfDataService
                 $rowId = (int)($line['price_row_id'] ?? 0);
                 $systemRow = $systemRows[$rowId] ?? null;
                 if ($systemRow && ($tariffSetId <= 0 || (int)$systemRow['tariff_set_id'] === $tariffSetId)) {
+                    if ($authorize !== null) { $authorize('tariff', (int)$systemRow['tariff_set_id']); }
                     $label = trim((string)($systemRow['row_label'] ?? ''));
                     if ($label !== '') {
                         // Exakt aus der Systemmatrix übernehmen, z. B. „1 EUP“.
@@ -422,6 +423,7 @@ final class OfferFreightPdfDataService
                 $zoneId = (int)($line['zone_id'] ?? 0);
                 $systemZone = $systemZones[$zoneId] ?? null;
                 if ($systemZone && ($tariffSetId <= 0 || (int)$systemZone['tariff_set_id'] === $tariffSetId)) {
+                    if ($authorize !== null) { $authorize('tariff', (int)$systemZone['tariff_set_id']); }
                     $zoneLabel = trim((string)($systemZone['zone_name'] ?? ''));
                     if ($zoneLabel !== '') { $line['zone_name'] = $zoneLabel; }
                     $line['zone_number'] = (int)($systemZone['zone_number'] ?? $line['zone_number'] ?? 0);
@@ -431,12 +433,13 @@ final class OfferFreightPdfDataService
             }
             unset($line);
         } catch (Throwable $e) {
+            if ($authorize !== null) { throw $e; }
             error_log('freight pdf system matrix labels failed: '.$e->getMessage());
         }
         return $freightRows;
     }
 
-    public static function matrixGroups(array $freightRows, ?int $blockInstanceId = null): array {
+    public static function matrixGroups(array $freightRows, ?int $blockInstanceId = null, ?PDO $pdo = null, ?callable $authorize = null): array {
         $groups = [];
         foreach ($freightRows as $line) {
             if ($blockInstanceId !== null) {
@@ -535,7 +538,8 @@ final class OfferFreightPdfDataService
                     continue;
                 }
                 try {
-                    $pdo = Database::pdo();
+                    $pdo ??= Database::pdo();
+                    if ($authorize !== null) { $authorize('tariff', $tariffSetId); }
                     if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_zones')) {
                         $stmt = null;
                         if ($zoneNumber > 0) {
@@ -553,14 +557,15 @@ final class OfferFreightPdfDataService
                             }
                         }
                     }
-                } catch (Throwable) {}
+                } catch (Throwable $error) { if ($authorize !== null) { throw $error; } }
             }
         }
         $plzMap = [];
         if ($allZoneIds) {
             try {
-                $plzMap = \App\Services\FreightZoneLabelService::forZones(Database::pdo(), $allZoneIds);
-            } catch (Throwable) {
+                $plzMap = \App\Services\FreightZoneLabelService::forZones($pdo ?? Database::pdo(), $allZoneIds, $authorize);
+            } catch (Throwable $error) {
+                if ($authorize !== null) { throw $error; }
                 // Wie bisher bleiben Matrixdaten auch bei fehlender PLZ-Verbindung nutzbar.
             }
         }

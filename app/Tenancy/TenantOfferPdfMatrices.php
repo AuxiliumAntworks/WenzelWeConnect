@@ -60,11 +60,11 @@ final class TenantOfferPdfMatrices
             $currency=null;
             foreach($rows[$id]??[] as $rowId=>$row){
                 $label=trim((string)($row['row_label']??''));
-                if($label==='')throw new DomainException('Gespeicherte Matrixzeilenbeschriftung fehlt.');
+                if($label===''&&!isset($stand['matrix_presentation']))throw new DomainException('Gespeicherte Matrixzeilenbeschriftung fehlt.');
                 $group['rows'][$rowId]=['id'=>$rowId,'label'=>$label,'sort'=>(int)($row['sort_order']??0),'mode'=>''];
                 foreach($cells[$id][$rowId]??[] as $zone=>$cell){
                     $name=trim((string)($cell['zone_label']??''));if($name==='')$name='Zone '.$zone;
-                    if(isset($group['zones'][$zone])&&$group['zones'][$zone]['label']!==$name)throw new DomainException('Widersprüchliche Matrixzonenbeschriftung.');
+                    if(isset($group['zones'][$zone])&&$group['zones'][$zone]['label']!==$name&&!isset($stand['matrix_presentation']))throw new DomainException('Widersprüchliche Matrixzonenbeschriftung.');
                     $unit=strtoupper(trim((string)($cell['currency']??$matrix['currency']??'')));
                     if(!preg_match('/^[A-Z]{3}$/D',$unit)||($currency!==null&&$currency!==$unit))throw new DomainException('Uneindeutige Matrixwährung.');
                     $currency=$unit;
@@ -97,10 +97,9 @@ final class TenantOfferPdfMatrices
                 $key='freight_matrix_basis_'.$target;
                 if(trim((string)($basis[$key]??''))==='')$basis[$key]=$matrix[$source]??'';
             }
-            // The existing template does not print currency per cell; identify it explicitly above the table.
-            $title=htmlspecialchars((string)($matrix['name']??'Frachtmatrix'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-            $html='<h3>'.$title.'</h3><p>Währung: '.htmlspecialchars((string)$currency,ENT_QUOTES,'UTF-8').'</p>';
-            $html.=OfferFreightPdfRenderer::html(['groups'=>[$group],'block_data'=>$basis]);
+            $group=(new TenantOfferPdfMatrixPresentation())->apply($stand,$matrix,$group);
+            $group['first_column_label']=(new TenantOfferPdfMatrixLabels())->label($stand,$id,$group['first_column_label']);
+            $html=OfferFreightPdfRenderer::html(['groups'=>[$group],'block_data'=>$basis]);
             $result[$id]=['matrix_id'=>$id,'block_instance_id'=>$block,'html'=>$html];
         }
         return $result;
