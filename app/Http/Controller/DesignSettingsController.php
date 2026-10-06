@@ -112,7 +112,7 @@ final class DesignSettingsController extends AbstractController
             $customerDocumentLetterheadPath=\App\Tenancy\TenantDesignParameterContext::value('asset:customer_document_letterhead_pdf');
             $customerDocumentFollowingLetterheadPath=\App\Tenancy\TenantDesignParameterContext::value('asset:customer_document_following_letterhead_pdf');
             $customerDocumentLetterheadAvailable=$customerDocumentLetterheadPath!=='';
-            $media = new \App\Tenancy\TenantDesignParameterAssets($pdo);
+            $media = new \App\Tenancy\TenantDesignParameterAssets($pdo,(int)\App\Tenancy\TenantDesignParameterContext::scope());
             if ($customerDocumentLetterheadPath !== '') $customerDocumentLetterheadPath = $media->read($customerDocumentLetterheadPath)['file_name'];
             if ($customerDocumentFollowingLetterheadPath !== '') $customerDocumentFollowingLetterheadPath = $media->read($customerDocumentFollowingLetterheadPath)['file_name'];
         }
@@ -800,7 +800,7 @@ final class DesignSettingsController extends AbstractController
             $result=[];
             foreach(\App\Tenancy\TenantDesignParameterCatalog::FILES as $key) {
                 $sha=\App\Tenancy\TenantDesignParameterContext::value('asset:'.$key);
-                if($sha!==''){$asset=(new \App\Tenancy\TenantDesignParameterAssets($pdo))->read($sha);$result[$key]=['file_path'=>$asset['file_name'],'mime_type'=>$asset['mime_type'],'updated_at'=>$sha];}
+                if($sha!==''){$asset=(new \App\Tenancy\TenantDesignParameterAssets($pdo,(int)\App\Tenancy\TenantDesignParameterContext::scope()))->read($sha);$result[$key]=['file_path'=>$asset['file_name'],'mime_type'=>$asset['mime_type'],'updated_at'=>$sha];}
             }
             return $result;
         }

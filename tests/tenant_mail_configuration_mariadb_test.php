@@ -211,6 +211,7 @@ $configuration->save(2,22,$p['revision'],$p['base_revision'],$p['profile_revisio
 $snapshot=App\Services\SettingsSnapshot::fromValues($configuration->load(2,22)['values']);
 check($snapshot->get('offer_mail_test_to','actor@example.test')===''&&$snapshot->get('offer_mail_test_reply_to','fixed@example.test')==='','Explicit empty test addresses survive reload without fallback');
 check($pdo->query('SELECT COUNT(*) FROM tenant_mail_test_log')->fetchColumn()===0,'Saving test addresses never sends or logs a test mail');
+require __DIR__.'/support/tenant_mail_header_logo_cases.php';
 echo "Mail configuration: inheritance, isolated transport, atomic save, versions, live permissions, activation, local send block passed.\n";
 
 rejected(fn()=>(new App\Tenancy\TenantM365Connection($pdo))->disconnect(22,2,$configuration->load(2,22)['profile_revision']),DomainException::class);

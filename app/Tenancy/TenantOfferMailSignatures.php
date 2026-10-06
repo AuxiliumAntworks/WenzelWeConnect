@@ -13,15 +13,14 @@ final class TenantOfferMailSignatures
 
     public function capture(int $actor, int $tenant, int $offerId, string $action): array
     {
-        if (!OfferReadMode::enabled() || min($actor, $tenant, $offerId) <= 0
-            || !in_array($action, ['pdf.send','link.send','internal.send'], true)) {
-            throw new \DomainException('Ungültiger Angebots-Signaturkontext.');
-        }
-        if ($this->pdo->inTransaction()) { throw new \LogicException('Signature capture requires a fresh read snapshot.'); }
+        return $this->within($actor, $tenant, $offerId, $action, static fn(array $offer, array $signatures): array => $signatures);
+    }
+
+    /** Runs preparation in the same fresh read-only snapshot as its signature inputs. */
+    public function within(int $actor, int $tenant, int $offerId, string $action, callable $prepare): mixed
+    {
         $pdo = $this->pdo;
-        $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
-        $pdo->beginTransaction();
-        try {
+        return TenantOfferMailReadSnapshot::run($pdo,$actor,$tenant,$offerId,$action,function () use ($pdo,$actor,$tenant,$offerId,$action,$prepare): mixed {
             $access = new TenantOfferAccess($pdo);
             $offer = $access->offer($actor, $tenant, $offerId, $action);
             $code = $pdo->prepare('SELECT code FROM app_tenants WHERE id=?');
@@ -51,16 +50,13 @@ final class TenantOfferMailSignatures
                 $access->contact($tenant, $id);
                 if (!array_key_exists($id, $linkedSignatures)) { $linkedSignatures[$id] = $this->linkedSignature($id); }
             }
-            $pdo->commit();
-            return ['actor_id'=>$actor,'tenant_id'=>$tenant,'offer_id'=>$offerId,
+            $signatures = ['actor_id'=>$actor,'tenant_id'=>$tenant,'offer_id'=>$offerId,
                 'user_values'=>$userValues,'processor'=>$processor,'sales'=>$sales,'linked_signatures'=>$linkedSignatures,
                 'user_signature'=>\App\Views\UserSignatureRenderer::plain($userValues),
                 'processor_signature'=>self::plain($processor,$linkedSignatures),
                 'sales_signature'=>self::plain($sales,$linkedSignatures)];
-        } catch (\Throwable $error) {
-            if ($pdo->inTransaction()) { $pdo->rollBack(); }
-            throw $error;
-        }
+            return $prepare($offer, $signatures);
+        });
     }
 
     private function contact(int $offer, string $role): ?array

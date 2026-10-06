@@ -1,10 +1,26 @@
 {
   "date": "2026-10-06",
   "status": "locally_tested_ready_for_user_upload",
-  "scope": "Cumulative offer backend/PDF package; delta: explicit read-only signature capture with preserved personal/processor/sales/author plain output; no schema/assignment/audit writes, no HTTP integration or activation",
+  "scope": "Cumulative offer backend/PDF package; delta: edited mail composition with legacy subject/HTML/Editor semantics and fresh literal customer-link checks; HTTP/send-boundary integration remains open; no activation or real send",
   "migration_required": false,
   "activation_allowed": false,
   "runtime_upload_order": [
+    {
+      "path": "app/Services/UserPhoneVariableService.php",
+      "sha256": "3bf9a57d3f59345be643a38925055eec94922f65f5cb13170025e135edd361e6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailLinks.php",
+      "sha256": "bc946eb6518f79f3abe48970b30076d0505f5a156c5bdea0219687999139ae64"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailReadSnapshot.php",
+      "sha256": "f0ed6407ff467a78d39c6fea1d86fc507d6635d3a8e4d0a23fc75128c8ecd685"
+    },
+    {
+      "path": "app/Services/OfferMailVariableMap.php",
+      "sha256": "a8d86933b6674c9d60f92c3744ad248cef408c252eb58f512ee006ad71ec4f9d"
+    },
     {
       "path": "app/Tenancy/TenantM365SenderAccess.php",
       "sha256": "51bb6bde879c5a76691f67907df4d822e7226c506b67018d113ebf086f831062"
@@ -275,23 +291,37 @@
     },
     {
       "path": "app/Tenancy/TenantOfferMailPortalContext.php",
-      "sha256": "4e9d3adb58ae1f8539f86355c06614c0c8a375b6737b1e9cf13e15e592439818"
+      "sha256": "c8e3b09bab67ed4e68457b5400d93d2cc7b4100badec14992ae463603ecdeee3"
     },
     {
       "path": "app/Services/OfferMailTemplateDataService.php",
-      "sha256": "3c14708509186a270e7af6810ea7bdcf3096834e42c00222331d4616463e4ca4"
+      "sha256": "83ba69f0fbc636dcf2404f05adba2a58180bb971a220e53e9f5b7ca65f974d53"
     },
     {
       "path": "app/Tenancy/TenantOfferMailTemplates.php",
-      "sha256": "01cfb02ca0c97aebd3267756f907739400afec90e0a0c2da30ce09f2c51f9a55"
+      "sha256": "4bad7deb532d075eccbe7f57bda525f97c70ba8b750eb2f140fcd41118eb2ea8"
     },
     {
       "path": "app/Tenancy/TenantOfferMailSignatures.php",
-      "sha256": "a28a2cf9f018c81c5b5813e4ade661e17b775363ca028220241ad35934a681cc"
+      "sha256": "6e30bae4f2376c822559fb4509c6d42e8176d33ba0fe9e611ac961c17b4c991f"
+    },
+    {
+      "path": "app/Services/MailSignatureService.php",
+      "sha256": "2b0b3d746d2c231dd0124ec807376d42498623845119c4900bf584d6e7be9085"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailPreparation.php",
+      "sha256": "20bd0cba953d128bade1043a335f8e83dcb6576e5ed7995b9681c6337b82e988"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailHtml.php",
+      "sha256": "d1b3dc84293c0f6c642dba83bebc27905ab492c47ebf91ebc06e35f72c4a6923"
     }
   ],
   "delta_runtime_files": [
-    "app/Tenancy/TenantOfferMailSignatures.php"
+    "app/Tenancy/TenantOfferMailLinks.php",
+    "app/Tenancy/TenantOfferMailPreparation.php",
+    "app/Tenancy/TenantOfferMailHtml.php"
   ],
   "tests": [
     {
@@ -444,7 +474,7 @@
     },
     {
       "path": "tests/support/tenant_offer_personal_sender_cases.php",
-      "sha256": "3f779719fa8802b59876d37ad17ded027a94329a12185952bd67eaa87214721c"
+      "sha256": "6b71e4e393b3639a42e0651cc4fba9ba566b63f3624b6ae4bd82d14b32147f98"
     },
     {
       "path": "tests/tenant_offer_user_copy_mariadb_test.php",
@@ -547,10 +577,6 @@
       "sha256": "89e5257e7d337c8823e86f6b69188ea687ed599995005f710a421bab344e8092"
     },
     {
-      "path": "tests/tenant_offer_workflow_mariadb_test.php",
-      "sha256": "07145b6b141ce647bdccfb7876951101e5c95df605003faef6ce7503cb50ceee"
-    },
-    {
       "path": "tests/tenant_offer_mail_templates_mariadb_test.php",
       "sha256": "f472728fc74076e2d657fad34ec9a8f46915772d969fbbc26c3121aab0c6d6e4"
     },
@@ -569,12 +595,52 @@
     {
       "path": "tests/support/tenant_offer_mail_signatures_cases.php",
       "sha256": "edf349349d9e1dff8d41af6e39cb17e14545b9be6b3b24f835e0b8b937fd8b75"
+    },
+    {
+      "path": "tests/tenant_offer_mail_preparation_mariadb_test.php",
+      "sha256": "42db0c23824a4618dae693e85ef3d42e60a515c509522fcff0a208ac18a91d61"
+    },
+    {
+      "path": "tests/support/offer_mail_template_data_reference.php",
+      "sha256": "bb6f2ed64f546cd994c38fd45e65fe749b2adb84dce32f4565820009e0814979"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_preparation_cases.php",
+      "sha256": "d00ee2e6d3d089e4e0326f898fc36a4fdbc2868cb1b69f006b81aab2ba903760"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "190065566d866610ac73e93427909c38d36cf0e7009c859d3e5c512957267785"
+    },
+    {
+      "path": "tests/tenant_offer_mail_html_mariadb_test.php",
+      "sha256": "efd53eeeb290e7679597cb86250ee792212ec3035d43b394db90af27842fcff3"
+    },
+    {
+      "path": "tests/support/OfferMailTemplateServiceReference.php",
+      "sha256": "9b7f6f89e3911f25af496e53f240f7d7379f0b5afd326e2d3a3d0286b630fcb0"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_html_cases.php",
+      "sha256": "de29360d726bec1f927e45595ce20541c62fbad02285a00a532e1e6ef524e3e9"
+    },
+    {
+      "path": "tests/support/MailSignatureServiceReference.php",
+      "sha256": "a53d1aefafc9828e5709c03221c93e3b8ae0f632abd37e3245be4517a8d272f3"
+    },
+    {
+      "path": "tests/tenant_offer_mail_edited_mariadb_test.php",
+      "sha256": "536d00a55c0be30b6a9fd2bb8cdc469f0d890ecf5e21b00ade15650f91a2e508"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_edited_cases.php",
+      "sha256": "21fbaaa35472880a873c9e772c357541964e40ede15ef9b300fdf677333b4704"
     }
   ],
   "supersedes": "angebots-pdf-versanddateiname-upload.json",
   "prerequisite": "Existing offer backend/PDF packages and tenant-mailbox-grants preparation package. Empty grants schema must be separately installed before personal sender use. Keep pilot disabled. Preserve and upload the parallel mail-signatur-logobreite package with its own manifest when deploying the shared current mail variable service.",
-  "documentation": "_manual/angebotsversand-signaturen.md",
-  "evidence_directory": "/private/tmp/weconnect-mail-signatures-zxqrbabk/evidence",
+  "documentation": "_manual/angebotsversand-bearbeitete-nachrichten.md",
+  "evidence_directory": "/private/tmp/weconnect-mail-edited-exhsqm33/evidence",
   "limitations": [
     "No agent upload, activation or productive acceptance.",
     "Full operative PDF/delivery acceptance remains open.",
@@ -601,40 +667,48 @@
     "Customer notification transport captured in memory; no real mail or productive acceptance. Existing best-effort post-commit behavior retained, no new durable retry queue. Existing token portal HTTP POST is integrated within the local pilot only; productive activation remains forbidden.",
     "Local token portal reuses the unchanged legacy view; 16 HTML states match exactly and desktop/mobile pixels match. Upper download-button contrast and the fixture fallback logo need active productive asset-context comparison before visual acceptance. Portal/template variables and production mode remain open.",
     "Explicit portal-link context is prepared only; no HTTP mail-form opt-in. Live stored templates and final mail preparation remain to be compared. Existing local Editor.js inline sanitizer strips anchor targets; no renderer change in this delta and no productive template defect asserted. OP-008/OP-009 remain open.",
-    "Active Wenzel subject/body inventory completed (PDF no portal, link bare portal variable, internal admin link). Template selection is read-only and tested, but no HTTP/rendering integration. Existing full variable resolver can create signature schema and backfill processor assignment; this must be resolved before form preview integration. Final signature/footer/HTML transport parity and send-time edited-content checks remain open. No existing runtime file changed by this delta.",
-    "Signature capture and plain outputs are now independently read-only and locally compared to existing services/renderers. Full OfferMailTemplateDataService still uses old signature paths until explicitly connected. Final variable map, HTML signature/footer/buttons, edited-body validation, HTTP form and real transport acceptance remain open. This delta changes no existing runtime file."
+    "Existing signature text links, stripped Editor.js link targets and fixed Wenzel image alt text remain unchanged and tracked before activation.",
+    "Edited messages are locally composed and revalidated in fresh read snapshots only. Final transactional send binding, HTTP forms and productive receipt/archive acceptance remain open (OP-008/OP-009)."
   ],
   "production_read_comparison": {
     "date": "2026-10-06",
     "files": {
-      "app/Services/OfferSignatureService.php": "cd884d9023e1a1d212fea9f79798b9de803b68ff7ab0fc146b8c47baf4538e44",
-      "app/Services/OfferCompanySignatureService.php": "d38b252d23e47c47b7a44e2e16eb248cdb5864199583d83801d6c790900c6aef",
-      "app/Services/UserSignatureSchemaService.php": "da1073c9e493de991b0f86a77eef118452de9782c24ba150b83a8ee6d4a175dd",
-      "app/Views/OfferContactRenderer.php": "eea7667ef1438612464d846f74440db86292cef7cd435131b9a69b6f67b0f97e",
-      "app/Services/UserSignatureService.php": "7d18cb0d8db417aae09e6f322a8b8c0e0f76611bd5304f5dcbbfa711c43ef18b",
-      "app/Views/UserSignatureRenderer.php": "72d6f565ce7bc568306360003c6ce9755aa17efb00cb14469701229346984623",
-      "app/Views/OfferSignatureRenderer.php": "c0709e6673893597238cfa985d59ab4c3ca50f5c4291233b7a09cc531a7e79cb",
-      "app/Services/OfferContactDefaultService.php": "687ab1e91385dbbef4ed5fc980332e90765c6b7f747f2f8dced192bbfef20444",
-      "app/Services/OfferContactAssignmentService.php": "ded19877a38a76d8ba4f59a63ec312039008226a6ed4c3516dfddbc3817bd00d"
+      "app/Tenancy/TenantOfferMailPreparation.php": "ddf7c491bb7e7adfa928b997ef9d58e66019c077ed97a704fdd633767e3071a8",
+      "app/Services/OfferMailSendService.php": "b57976adab4365a23233f1243c824a6bc30deb994874e584567b23dffa1b46a6",
+      "app/Tenancy/TenantOfferMailHtml.php": "612a1ad6cb01e7d74833f2286aeea88ebccb6a3761291cec0857b17f1d0470c6",
+      "app/Tenancy/TenantOfferDelivery.php": "601834e8870d0a36952a5c739b2c992a47aa662ef5181bdf097ec09cd4f97a71",
+      "app/Services/OfferMailRequestService.php": "ec31b4e43292858215db9223138808ac8c93aabf70e1fd0bcb32130ca87af0fb"
     },
-    "all_match_baseline": true,
-    "existing_runtime_files_changed": false,
-    "server_writes": false
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "parallel_change_reconciled": [
+      "app/Tenancy/TenantOfferMailPreparation.php"
+    ],
+    "final_preparation_sha256": "e33ee58d69dc6c2c9010abb5fc9a242aa915514353f8a62b1e7eb55baa871d76"
   },
   "validation": {
-    "php_test_programs": 2,
-    "php_lint_files": 4,
-    "native_offer_workflow_templates_and_signatures_passed": true,
-    "plain_virtual_author_comparisons": 4,
-    "personal_signature_parity": true,
-    "all_tables_data_and_schema_unchanged": true,
-    "legacy_assignment_and_audit_reproduced_synthetically": true,
-    "global_pdo_guard_passed": true,
-    "foreign_company_boundary_passed": true,
-    "parallel_logo_package_combined_regression_passed": true,
+    "php_test_programs": 3,
+    "php_lint_files": 6,
+    "native_whole_mail_comparisons": 66,
+    "edited_mail_comparisons": 27,
+    "unchanged_default_comparisons": 39,
+    "memory_only_transport": true,
+    "committed_revocation_second_connection": true,
+    "parallel_phone_package_preserved_and_tested": true,
+    "data_and_schema_unchanged_for_new_reader": true,
+    "synthetic_desktop_mobile_screenshots_identical": true,
+    "desktop_viewport": [
+      1440,
+      1000
+    ],
+    "mobile_viewport": [
+      390,
+      844
+    ],
     "production_acceptance": false,
     "real_mail_sent": false,
-    "visual_acceptance": false
+    "http_integration": false,
+    "send_boundary_integration": false
   },
   "prior_validation": {
     "php_test_programs": 6,
@@ -721,7 +795,137 @@
     {
       "manifest": "_manual/mail-signatur-logobreite-upload.json",
       "sha256": "3693eec8565e82b2cba60433dfa9dce3c7de45d0399bc660ce2d62502476971f",
-      "reason": "Preserve concurrent MailLogo changes; shared OfferMailTemplateDataService hash includes both prepared packages; tested together, not modified by this delta."
+      "reason": "Logo implementation preserved. Shared OfferMailTemplateDataService superseded by the current combined offer package; do not overwrite it with the earlier logo-package copy.",
+      "shared_file_superseded_by_this_delta": {
+        "path": "app/Services/OfferMailTemplateDataService.php",
+        "sha256": "83ba69f0fbc636dcf2404f05adba2a58180bb971a220e53e9f5b7ca65f974d53"
+      }
+    },
+    {
+      "manifest": "_manual/mail-signatur-vorschau-upload.json",
+      "sha256": "0a6824cab335925034d104259d4e49dd56485befb64740cc370b7c89e9b6ed2a",
+      "reason": "Preserve optional draft settings and MailStyleService signature size. Shared MailSignatureService superseded by current combined offer package; do not overwrite with older preview package copy.",
+      "shared_file_superseded_by_this_delta": {
+        "path": "app/Services/MailSignatureService.php",
+        "sha256": "2b0b3d746d2c231dd0124ec807376d42498623845119c4900bf584d6e7be9085"
+      }
+    },
+    {
+      "manifest": "_manual/user-telefonvariablen-upload.json",
+      "sha256": "97155209de4a17baedd4e06a34196080e0c68e18937f1502304cea7634db1e7b",
+      "reason": "Parallel phone aliases and signature fields preserved; deploy its required helpers with this combined package. Do not overwrite combined TenantOfferMailPreparation with its older copy.",
+      "shared_file_superseded_by_this_delta": {
+        "path": "app/Tenancy/TenantOfferMailPreparation.php",
+        "sha256": "20bd0cba953d128bade1043a335f8e83dcb6576e5ed7995b9681c6337b82e988"
+      }
     }
-  ]
+  ],
+  "previous_signature_validation": {
+    "php_test_programs": 2,
+    "php_lint_files": 4,
+    "native_offer_workflow_templates_and_signatures_passed": true,
+    "plain_virtual_author_comparisons": 4,
+    "personal_signature_parity": true,
+    "all_tables_data_and_schema_unchanged": true,
+    "legacy_assignment_and_audit_reproduced_synthetically": true,
+    "global_pdo_guard_passed": true,
+    "foreign_company_boundary_passed": true,
+    "parallel_logo_package_combined_regression_passed": true,
+    "production_acceptance": false,
+    "real_mail_sent": false,
+    "visual_acceptance": false
+  },
+  "previous_signature_production_read_comparison": {
+    "date": "2026-10-06",
+    "files": {
+      "app/Services/OfferSignatureService.php": "cd884d9023e1a1d212fea9f79798b9de803b68ff7ab0fc146b8c47baf4538e44",
+      "app/Services/OfferCompanySignatureService.php": "d38b252d23e47c47b7a44e2e16eb248cdb5864199583d83801d6c790900c6aef",
+      "app/Services/UserSignatureSchemaService.php": "da1073c9e493de991b0f86a77eef118452de9782c24ba150b83a8ee6d4a175dd",
+      "app/Views/OfferContactRenderer.php": "eea7667ef1438612464d846f74440db86292cef7cd435131b9a69b6f67b0f97e",
+      "app/Services/UserSignatureService.php": "7d18cb0d8db417aae09e6f322a8b8c0e0f76611bd5304f5dcbbfa711c43ef18b",
+      "app/Views/UserSignatureRenderer.php": "72d6f565ce7bc568306360003c6ce9755aa17efb00cb14469701229346984623",
+      "app/Views/OfferSignatureRenderer.php": "c0709e6673893597238cfa985d59ab4c3ca50f5c4291233b7a09cc531a7e79cb",
+      "app/Services/OfferContactDefaultService.php": "687ab1e91385dbbef4ed5fc980332e90765c6b7f747f2f8dced192bbfef20444",
+      "app/Services/OfferContactAssignmentService.php": "ded19877a38a76d8ba4f59a63ec312039008226a6ed4c3516dfddbc3817bd00d"
+    },
+    "all_match_baseline": true,
+    "existing_runtime_files_changed": false,
+    "server_writes": false
+  },
+  "baseline_manifest_corrections": [
+    {
+      "path": "tests/support/tenant_offer_personal_sender_cases.php",
+      "previous_manifest_sha256": "3f779719fa8802b59876d37ad17ded027a94329a12185952bd67eaa87214721c",
+      "current_sha256": "6b71e4e393b3639a42e0651cc4fba9ba566b63f3624b6ae4bd82d14b32147f98",
+      "reason": "Pre-existing test hash drift; file unchanged by this delta, not rerun or newly accepted in this task."
+    }
+  ],
+  "previous_plain_preparation_validation": {
+    "php_test_programs": 2,
+    "php_lint_files": 11,
+    "native_complete_mail_preparation_passed": true,
+    "full_variable_parity_modes": 3,
+    "subject_body_parity_modes": 3,
+    "all_tables_data_and_schema_unchanged_for_new_reader": true,
+    "original_reference_signature_schema_write_observed": true,
+    "owned_snapshot_and_context_boundary_passed": true,
+    "production_acceptance": false,
+    "real_mail_sent": false,
+    "visual_acceptance": false
+  },
+  "previous_plain_preparation_production_read_comparison": {
+    "date": "2026-10-06",
+    "files": {
+      "app/Services/OfferMailTemplateDataService.php": "3c14708509186a270e7af6810ea7bdcf3096834e42c00222331d4616463e4ca4",
+      "app/Tenancy/TenantOfferMailPortalContext.php": "4e9d3adb58ae1f8539f86355c06614c0c8a375b6737b1e9cf13e15e592439818",
+      "app/Tenancy/TenantOfferMailTemplates.php": "01cfb02ca0c97aebd3267756f907739400afec90e0a0c2da30ce09f2c51f9a55",
+      "app/Tenancy/TenantOfferMailSignatures.php": "a28a2cf9f018c81c5b5813e4ade661e17b775363ca028220241ad35934a681cc"
+    },
+    "all_match_baseline": true,
+    "server_writes": false,
+    "changed_existing_files_rechecked_unchanged": true
+  },
+  "previous_default_html_validation": {
+    "php_test_programs": 3,
+    "php_lint_files": 8,
+    "native_whole_mail_comparisons": 39,
+    "memory_only_transport": true,
+    "signature_portal_permission_aliases": 8,
+    "parallel_signature_preview_regression_passed": true,
+    "data_and_schema_unchanged_for_new_reader": true,
+    "synthetic_desktop_mobile_screenshots_identical": true,
+    "desktop_viewport": [
+      1800,
+      802
+    ],
+    "mobile_viewport": [
+      390,
+      844
+    ],
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_default_html_production_read_comparison": {
+    "date": "2026-10-06",
+    "files": {
+      "app/Tenancy/TenantOfferMailPreparation.php": "dda8ceaf7b7a0df690d51793a6a438ca04bc6ff2fb3672f113878afae7e46541",
+      "app/Services/MailFooterService.php": "ded978a8cd64f0beac85ec21ac526420bce39f0be6acde5cc81d4b5cd9aaa5b4",
+      "app/Services/MailStyleService.php": "8e0238eef405132e34643f1c4d49ddb743ebf20919a97db3ef2c24739671bd01",
+      "app/Services/OfferMailTemplateService.php": "2386d3c8cd9df332c3e486922f835a9b36209c0636c5d489d389061286b1b973",
+      "app/Views/MailFooterRenderer.php": "1d68cda58e3a28608f4ae9caa4b5b6d1a43a15a237c804f4a0d0872a5891b045",
+      "app/Services/MailSignatureService.php": "6663f4bd9adcc7fb4ff2c2cd1425460103fcee175b4b1073a01f21f941493acd",
+      "app/Services/OfferMailRequestService.php": "ec31b4e43292858215db9223138808ac8c93aabf70e1fd0bcb32130ca87af0fb",
+      "app/Services/MailBadgeService.php": "f9b0b9371b3ae8f6f351df433bcc0628db9ef7c005ebd557fbc0a0528331799e",
+      "app/Views/MailSignatureRenderer.php": "eb63047d1b59cd72a67fac46c111057082deea384bc3fb843310d79864503c0d",
+      "app/Views/SystemMailRenderer.php": "0766da40ab7134754a14a2479874ba06249fdc9042d3b0fa6e410988139df403",
+      "app/Services/MailDeliveryService.php": "e24dfff8694108512a644ec0d55963e4085e3ef1caecc975e70b1a2b0e74ef9a",
+      "app/Services/SystemMailTemplateService.php": "83ca09781fa9bc7e8968aeda7943d06bc92fb7f17a8ed40be2d9d83e7b81858e"
+    },
+    "parallel_change_reconciled": [
+      "app/Services/MailSignatureService.php",
+      "app/Services/MailStyleService.php"
+    ],
+    "server_writes": false,
+    "final_changed_files_rechecked": true
+  }
 }

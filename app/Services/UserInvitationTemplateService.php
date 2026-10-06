@@ -15,6 +15,7 @@ final class UserInvitationTemplateService
     public static function subject(PDO $pdo, array $user): string {
         return strtr((string)OfferSettingStore::get($pdo, 'user_invitation_mail_subject', 'Ihr Zugang zum Wenzel Angebots- und Kalkulationstool'), [
             '{user.name}' => (string)($user['name'] ?? ''),
+            ...UserPhoneVariableService::forUser($pdo, $user),
             '{user.email}' => (string)($user['email'] ?? ''),
             '{user.username}' => (string)($user['username'] ?? ''),
             '{invite.expires_days}' => (string)\App\Services\UserInvitationTemplateService::expiresDays($pdo),
@@ -42,6 +43,7 @@ final class UserInvitationTemplateService
         $expiresDays = \App\Services\UserInvitationTemplateService::expiresDays($pdo);
         return [
             '{user.name}' => (string)($user['name'] ?? ''),
+            ...UserPhoneVariableService::forUser($pdo, $user),
             '{user.email}' => (string)($user['email'] ?? ''),
             '{user.username}' => (string)($user['username'] ?? ''),
             '{invite.link}' => $link,

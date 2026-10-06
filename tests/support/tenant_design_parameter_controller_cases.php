@@ -36,6 +36,7 @@ namespace {
  $_GET=['scope'=>'2'];$_POST=$post;$_POST['_csrf']='wrong';$fails(fn()=>$controller->page('project-colors'),RuntimeException::class);
  $_SERVER['REQUEST_METHOD']='GET';$_POST=[];App\Auth\Auth::$actor=2;$response=$controller->page('project-colors');repairAssert(http_response_code()===403,'Unauthorized GET accepted');
  App\Auth\Auth::$actor=4;App\Auth\Auth::$viewAs=true;$controller->page('project-colors');repairAssert(http_response_code()===403,'View-as accepted');App\Auth\Auth::$viewAs=false;
+ $image=(new App\Tenancy\TenantDesignParameterAssets($pdo,2))->store('main_logo',$png,'tenant-two.png');
  $mediaValues=$service->load(4,2)['own'];$mediaValues['asset:main_logo']=$image;
  $pdo->prepare('UPDATE tenant_design_parameter_profiles SET values_json=? WHERE scope_id=2')->execute([json_encode($mediaValues,JSON_THROW_ON_ERROR)]);
  $_GET=['scope'=>'2','key'=>'main_logo'];

@@ -21,8 +21,13 @@ final class TenantMailLogoService
         $values=array_replace($base,$own);
         $sha=$values['asset:main_logo_mail']??'';
         if (!is_string($sha) || !preg_match('/^[a-f0-9]{64}$/D',$sha)) return null;
-        $s=$pdo->prepare('SELECT sha256,mime_type FROM tenant_design_parameter_assets WHERE sha256=?');
-        $s->execute([$sha]);$asset=$s->fetch(PDO::FETCH_ASSOC);
+        $owner=array_key_exists('asset:main_logo_mail',$own)?$tenant:0;
+        $asset=false;
+        if(DatabaseSchema::tableExists($pdo,'tenant_brand_media')){
+            $s=$pdo->prepare('SELECT sha256,mime_type FROM tenant_brand_media WHERE scope_id=? AND sha256=?');$s->execute([$owner,$sha]);$asset=$s->fetch(PDO::FETCH_ASSOC);
+        }
+        if(!$asset){$s=$pdo->prepare('SELECT sha256,mime_type FROM tenant_design_parameter_assets WHERE sha256=?');$s->execute([$sha]);$asset=$s->fetch(PDO::FETCH_ASSOC);}
+        if($asset)$asset['owner']=$owner;
         if (!$asset) return null;
         return in_array($asset['mime_type'],['image/png','image/jpeg'],true) ? $asset : null;
     }
@@ -30,7 +35,7 @@ final class TenantMailLogoService
     public static function asset(PDO $pdo, int $tenant): ?array
     {
         $reference=self::reference($pdo,$tenant);
-        return $reference ? (new TenantDesignParameterAssets($pdo))->read($reference['sha256']) : null;
+        return $reference ? (new TenantDesignParameterAssets($pdo,$reference['owner']))->read($reference['sha256']) : null;
     }
 
     public static function forRecord(PDO $pdo, array $record): string

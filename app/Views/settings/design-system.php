@@ -89,7 +89,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                     </div>
                 <?php endforeach; ?>
             </div>
-            <div class="wc-actions wc-spacing-form__actions"><?= Ui::button('Abstände speichern', '', 'primary', 'check', ['type' => 'submit']) ?></div>
+            <div class="wc-actions wc-spacing-form__actions"><?= Ui::button('Abstände speichern', '', 'primary', 'check', ['data-tenant-save' => '', 'type' => 'submit']) ?></div>
         </form>
         <ul class="wc-guideline-list">
             <li>Alle Abstände basieren auf dem globalen 4‑px-Raster; freie Zwischenwerte werden nicht eingeführt.</li>
@@ -440,6 +440,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
 
         <section class="wc-card">
             <div class="wc-card__header"><div><h2 class="wc-card__title">Registerkarten</h2><p class="wc-card__subtitle">Ein globales Muster für Kundenakt, Leads, Angebote und Einstellungen.</p></div></div>
+            <p class="wc-field__help">Mandantenreiter verwenden zusätzlich <code>wc-tenant-switcher</code>. Die gemeinsame <code>wc-tenant-toolbar</code> dockt unter der Hauptnavigation an. Ein bestehender direkter Speicherbutton mit <code>data-tenant-save</code> wird rechts als Speichern-Icon erreichbar; Vorschauaktionen bleiben unverändert. Reiter scrollen horizontal, die 44-px-Speicheraktion bleibt sichtbar.</p>
             <nav class="wc-tabs" aria-label="Beispiel Registerkarten"><a class="wc-tabs__item is-active" href="#" aria-current="page"><span uk-icon="comment"></span> Leads</a><a class="wc-tabs__item" href="#"><span uk-icon="file-text"></span> Angebote</a><a class="wc-tabs__item" href="#"><span uk-icon="location"></span> Adressen</a><a class="wc-tabs__item" href="#"><span uk-icon="database"></span> Stammdaten</a></nav>
         </section>
 

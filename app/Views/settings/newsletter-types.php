@@ -23,6 +23,6 @@ page_start('Newsletter-Versandarten', 'Erlaubte Versandarten je Mandant festlege
 <?php endforeach; ?>
 </div></div>
 </section>
-<div class="wc-actions"><?= Ui::button('Speichern', '', 'primary', 'check', ['type' => 'submit']) ?></div>
+<div class="wc-actions"><?= Ui::button('Speichern', '', 'primary', 'check', ['data-tenant-save' => '', 'type' => 'submit']) ?></div>
 </form>
 <?php page_end(); ?>

@@ -15,8 +15,8 @@ final class UserSignatureRenderer
       <div style="color:#657080;">{position}</div>
       <div style="margin-top:8px;color:#111429;">{company}</div>
       <div style="margin-top:8px;">
-        <span style="color:#657080;">T</span> {phone}<br>
-        <span style="color:#657080;">M</span> {mobile}<br>
+        <span style="color:#657080;">T</span> {user.phone}<br>
+        <span style="color:#657080;">M</span> {user.mobile}<br>
         <span style="color:#657080;">E</span> <a href="mailto:{email}" style="color:#111429;text-decoration:none;">{email}</a><br>
         <span style="color:#657080;">W</span> <a href="{url}" style="color:#111429;text-decoration:none;">{website}</a>
       </div>
@@ -63,7 +63,7 @@ final class UserSignatureRenderer
         $template = trim($template);
         if ($template === '') { return \App\Views\UserSignatureRenderer::defaultHtml(); }
         $plainProbe = trim(strip_tags(str_replace(['&nbsp;', "\xc2\xa0"], ' ', $template)));
-        preg_match_all('/\{([a-z0-9_]+)(?::\d{1,3})?\}/i', $template, $placeholderMatches);
+        preg_match_all('/\{([a-z0-9_.]+)(?::\d{1,3})?\}/i', $template, $placeholderMatches);
         $placeholders = array_unique($placeholderMatches[1] ?? []);
         $contentPlaceholders = array_diff($placeholders, ['logo_url', 'photo_url']);
         if ($plainProbe === '' && !$contentPlaceholders) {
@@ -115,6 +115,7 @@ final class UserSignatureRenderer
         $replace = [];
         foreach (\App\Services\SignatureFieldService::definitions() as $key => $_def) {
             $replace['{'.$key.'}'] = e((string)($values[$key] ?? ''));
+            $replace['{'.\App\Services\SignatureFieldService::variableKey($key).'}'] = $replace['{'.$key.'}'];
         }
         return strtr($template, $replace);
     }

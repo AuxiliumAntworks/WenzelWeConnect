@@ -40,7 +40,7 @@ alert_saved();
     <?php else: ?>
     <p class="w-small w-muted uk-margin-top">Vorbelegung für neue Kundenbeziehungen bei <?= e($tenantName) ?>. Bestehende Zahlungsbedingungen bleiben unverändert.</p>
     <?php endif; ?>
-    <div class="uk-text-right"><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Standardwerte speichern</button></div>
+    <div class="uk-text-right"><button data-tenant-save class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Standardwerte speichern</button></div>
 </form>
 <script src="/assets/admin/customer-defaults.js" defer></script>
 <?php page_end(); ?>

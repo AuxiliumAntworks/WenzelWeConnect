@@ -75,14 +75,17 @@ final class TenantDesignParameters
             foreach($keys as $key){
                 if($source!==null){
                     if($copy&&str_starts_with($key,'asset:')&&empty($post['copy_media']))continue;
-                    if(array_key_exists($key,$source))$values[$key]=$source[$key];else unset($values[$key]);
+                    if(array_key_exists($key,$source)){
+                        $values[$key]=$source[$key];
+                        if($copy&&str_starts_with($key,'asset:')&&$source[$key]) (new TenantDesignParameterAssets($this->pdo,$scope))->copyFrom(new TenantDesignParameterAssets($this->pdo,(int)$copy['scope']),$source[$key]);
+                    }else unset($values[$key]);
                     continue;
                 }
                 if($scope>0&&!isset($post['own'][$key])){unset($values[$key]);continue;}
                 $field=TenantDesignParameterCatalog::fields()[$key];
                 if($field['type']==='asset'){
                     $assetKey=substr($key,6);$input=array_search($assetKey,TenantDesignParameterCatalog::FILES,true);$file=$files[$input]??[];
-                    if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE)$values[$key]=(new TenantDesignParameterAssets($this->pdo))->upload($assetKey,$file);
+                    if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE)$values[$key]=(new TenantDesignParameterAssets($this->pdo,$scope))->upload($assetKey,$file);
                     elseif(isset($post['clear_media'][$assetKey]))$values[$key]='';
                     else $values[$key]=$panel['effective'][$key]??null;
                     continue;
@@ -101,7 +104,7 @@ final class TenantDesignParameters
             }
             $values=TenantDesignParameterCatalog::validate($values);
             TenantDesignParameterCatalog::validateEffective(array_replace($panel['base'],$values));
-            foreach($values as $key=>$value)if(str_starts_with($key,'asset:')&&$value)(new TenantDesignParameterAssets($this->pdo))->read($value);
+            foreach($values as $key=>$value)if(str_starts_with($key,'asset:')&&$value){$media=new TenantDesignParameterAssets($this->pdo,$scope);$media->read($value);$media->copyFrom($media,$value);}
             $before=$panel['own'];ksort($before);
             if($before!==$values){
                 $json=json_encode($values,JSON_THROW_ON_ERROR);

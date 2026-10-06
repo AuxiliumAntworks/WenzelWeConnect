@@ -206,7 +206,7 @@ final class Layout
     private static function staticAssetVersion(string $publicPath, string $fallback): string
     {
         $absolutePath = dirname(__DIR__, 2) . '/public/' . ltrim($publicPath, '/');
-        if (in_array($publicPath, ['assets/design-system/wc-design-system.css', 'assets/admin/responsive-admin.js', 'assets/admin/admin-pro.css'], true)) {
+        if (in_array($publicPath, ['assets/design-system/wc-design-system.css', 'assets/admin/responsive-admin.js', 'assets/admin/admin-pro.css', 'assets/admin/tenant-toolbar.css', 'assets/admin/tenant-toolbar.js'], true)) {
             $hash = @hash_file('sha256', $absolutePath);
             return $hash !== false ? substr($hash, 0, 12) : $fallback;
         }
@@ -468,6 +468,7 @@ final class Layout
 
     public static function nav(?array $user = null, string $activePath = ''): void
     {
+        echo '<link rel="stylesheet" href="/assets/admin/tenant-toolbar.css?v=' . self::staticAssetVersion('assets/admin/tenant-toolbar.css', '1') . '"><script src="/assets/admin/tenant-toolbar.js?v=' . self::staticAssetVersion('assets/admin/tenant-toolbar.js', '1') . '" defer></script>';
         echo '<link rel="stylesheet" href="/assets/admin/navigation-panel.css?v=' . self::staticAssetVersion('assets/admin/navigation-panel.css', '1') . '"><script src="/assets/admin/navigation-panel.js?v=' . self::staticAssetVersion('assets/admin/navigation-panel.js', '1') . '" defer></script>';
         $activePath = $activePath ?: (parse_url($_SERVER['REQUEST_URI'] ?? '/system', PHP_URL_PATH) ?: '/system');
         $isSysadmin = $user && Auth::isSysadmin((int)($user['id'] ?? 0));

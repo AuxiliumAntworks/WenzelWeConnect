@@ -208,6 +208,7 @@ final class OfferTextVariableService
             '{offer.version}' => (string)($offer['version_label'] ?? ''),
             '{user.name}' => (string)($wenzelContact['name'] ?? ''),
             '{user.email}' => (string)($wenzelContact['email'] ?? ''),
+            '{user.mobile}' => (string)($wenzelContact['mobile'] ?? ''),
             '{user.phone}' => (string)(($wenzelContact['phone'] ?? '') ?: ($wenzelContact['mobile'] ?? '')),
             '{{customer.name}}' => (string)($offer['customer_name'] ?? ''),
             '{{customer.contact_name}}' => $contactName,
@@ -268,6 +269,8 @@ final class OfferTextVariableService
     /** Zentrales Verzeichnis der dynamisch vom System aufgelösten Textvariablen. */
     public static function systemVariableCatalog(): array {
         return [
+            ['category'=>'Benutzer', 'key'=>'user.phone', 'display'=>'{user.phone}', 'label'=>'Telefon (Festnetz)', 'example'=>'+43 316 000000', 'description'=>'Telefonnummer des im jeweiligen Textkontext verwendeten Benutzers bzw. Angebotskontakts; in Angebotstexten wie bisher ersatzweise dessen Mobilnummer.'],
+            ['category'=>'Benutzer', 'key'=>'user.mobile', 'display'=>'{user.mobile}', 'label'=>'Mobiltelefon', 'example'=>'+43 664 000000', 'description'=>'Separate Mobilnummer des im jeweiligen Textkontext verwendeten Benutzers bzw. Angebotskontakts.'],
             ['category'=>'Kunde', 'key'=>'customer_briefanrede', 'display'=>'{customer_briefanrede}', 'label'=>'Briefanrede des Kunden', 'example'=>'Sehr geehrte Frau Dr. Muster,', 'description'=>'Aus Anrede, Titel und Nachname des im Angebot gewählten Kunden-Ansprechpartners. Ohne passenden Ansprechpartner: Sehr geehrte Damen und Herren,'],
             ['category'=>'Kunde', 'key'=>'customer.name', 'display'=>'{customer.name}', 'label'=>'Unternehmensname', 'example'=>'Muster GmbH', 'description'=>'Name des Unternehmens bzw. Angebotsempfängers.'],
             ['category'=>'Kunde', 'key'=>'customer.contact_name', 'display'=>'{customer.contact_name}', 'label'=>'Ansprechpartner', 'example'=>'Dr. Maria Muster', 'description'=>'Vollständiger Name des im Angebot gewählten Kunden-Ansprechpartners.'],

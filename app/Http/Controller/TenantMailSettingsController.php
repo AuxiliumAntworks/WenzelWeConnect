@@ -54,6 +54,8 @@ final class TenantMailSettingsController extends AbstractController
         $oauthStartUrl='/system/settings/mail/oauth/start?'.$query;
         $oauthDisconnectUrl='/system/settings/mail/oauth/disconnect?'.$query;
         $reminderRunUrl='/system/settings/mail/run-sales-reminders?'.$query;
+        $logoService=new \App\Services\TenantMailHeaderLogoService($pdo);
+        if($logoService->ready())$mailHeaderLogoChoices=$logoService->choices($actor,$tenant);
         $settingsSnapshot=SettingsSnapshot::fromValues($panel['values']);
         $systemMailRedirectUri=$tenant>0?(new TenantM365Connection($pdo))->redirectUri($tenant):'';
         $prepare=function()use($pdo,$tenant){return [SystemMailTemplateService::html('Beispielmail aus WeConnect','<p>So werden allgemeine Systemmails künftig formatiert.</p>'),MailSignatureService::html(['tenant_id'=>$tenant],Auth::user()?:[])];};

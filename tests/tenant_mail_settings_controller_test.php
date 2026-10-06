@@ -4,6 +4,7 @@ namespace App\Http { final class OfferModuleAccess {public static function requi
 namespace App\Auth { final class Auth { public static bool $view=false; public static function requireLogin():void{} public static function requirePermission(string $p):void{} public static function user():array{return ['id'=>7,'email'=>'actor@example.test'];} public static function isViewAsActive():bool{return self::$view;} public static function isImpersonating():bool{return false;} } }
 namespace App\Core { final class Database { public static function pdo():\PDO {return new class extends \PDO {public function __construct(){}};} } }
 namespace App\Services {
+ final class TenantMailHeaderLogoService {public function __construct(\PDO $pdo){} public function ready():bool{return true;} public function choices(int $actor,int $tenant):array{return [];} }
  final class TenantMailConfiguration { const DEFAULTS=['offer_mail_signature_text'=>'']; }
  final class TenantMailConfigurationAdministration {
   public static array $writes=[];public static bool $conflict=false;

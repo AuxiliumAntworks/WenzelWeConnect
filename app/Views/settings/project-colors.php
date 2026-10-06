@@ -26,7 +26,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
         <div class="w-actions">
             <?= Ui::button('Design-Katalog', '/system/settings/design-system', 'secondary', 'thumbnails') ?>
             <?= Ui::button('Kundenportal', '/system/settings/customer-portal', 'secondary') ?>
-            <button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Speichern</button>
+            <button data-tenant-save class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Speichern</button>
         </div>
     </div>
 

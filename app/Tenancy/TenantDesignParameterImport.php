@@ -87,7 +87,7 @@ final class TenantDesignParameterImport
                 $effective=array_replace($oldBase,json_decode($row['values_json'],true,512,JSON_THROW_ON_ERROR));$own=[];
                 foreach($effective as $key=>$value)if(isset(TenantDesignParameterCatalog::fields()[$key]))$own[$key]=$value;
                 if(!empty($effective['logo'])&&preg_match('~^data:(image/(?:png|jpeg|svg\+xml));base64,(.+)$~D',$effective['logo'],$m)){
-                    $ext=['image/png'=>'png','image/jpeg'=>'jpg','image/svg+xml'=>'svg'][$m[1]];$hash=$assets->store('main_logo',base64_decode($m[2],true)?:'','logo.'.$ext);
+                    $ext=['image/png'=>'png','image/jpeg'=>'jpg','image/svg+xml'=>'svg'][$m[1]];$hash=(new TenantDesignParameterAssets($this->pdo,$scope))->store('main_logo',base64_decode($m[2],true)?:'','logo.'.$ext);
                     $own['asset:main_logo']=$own['asset:main_logo_dark']=$hash;
                 } elseif (array_key_exists('logo',$effective) && $effective['logo']==='') {
                     $own['asset:main_logo']=$own['asset:main_logo_dark']='';
@@ -95,6 +95,7 @@ final class TenantDesignParameterImport
                 $profiles[$scope]=$own;
             }
             foreach($profiles as $scope=>$values){
+                if($scope===$snapshot['wenzel'])foreach($values as $key=>$sha)if(str_starts_with($key,'asset:')&&$sha)(new TenantDesignParameterAssets($this->pdo,$scope))->copyFrom($assets,$sha);
                 TenantDesignParameterCatalog::validate($values);$json=json_encode($values,JSON_THROW_ON_ERROR);
                 $this->pdo->prepare('INSERT INTO tenant_design_parameter_profiles(scope_id,values_json) VALUES(?,?)')->execute([$scope,$json]);
                 $this->pdo->prepare('INSERT INTO tenant_design_parameter_history(scope_id,actor_id,before_values,after_values,reason) VALUES(?,?,\'{}\',?,?)')->execute([$scope,$actor,$json,$scope===0?'Wenzel-Ausgangswerte als Grundwert übernommen':'Ausgangsstand gesichert']);

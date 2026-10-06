@@ -14,10 +14,11 @@
         echo '<div class="uk-grid-small" uk-grid><div class="uk-width-1-2@l">';
         echo '<div class="uk-card uk-card-default uk-card-body w-card"><h3>Outlook-HTML-Template</h3><textarea class="uk-textarea js-signature-jodit" id="signatureTemplateHtml"'.\App\Services\EditorVariableCatalogService::attributes('signature').' rows="22" name="template_html" spellcheck="false" data-editorjs="off" data-signature-source="1">'.\e($template).'</textarea><div class="w-small w-muted uk-margin-small-top">Platzhalter: ';
         foreach (array_keys($defs) as $key) {
+                $variableKey = \App\Services\SignatureFieldService::variableKey($key);
             $tokenHtml = $key === 'logo_url'
                 ? '<div style="margin:0 0 12px 0;"><img src="{logo_url}" alt="Wenzel Logistics" width="150" style="display:block;width:150px;height:auto;border:0;"></div>'
-                : '{'.$key.'}';
-            echo '<button class="uk-button uk-button-default uk-button-small js-signature-token" type="button" data-token="'.\e($tokenHtml).'"><code>{'.\e($key).'}</code></button> ';
+                : '{'.$variableKey.'}';
+            echo '<button class="uk-button uk-button-default uk-button-small js-signature-token" type="button" data-token="'.\e($tokenHtml).'"><code>{'.\e($variableKey).'}</code></button> ';
         }
         echo '</div><div class="w-small w-muted uk-margin-small-top">Fuer Outlook bitte Tabellenlayout, Inline-CSS und oeffentliche HTTPS-Bild-URLs verwenden. Jodit bearbeitet das HTML komfortabel; die Textarea bleibt als Fallback erhalten.</div></div>';
         echo '</div><div class="uk-width-1-2@l">';
@@ -36,7 +37,7 @@
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>Feldrechte und AD-Writeback</h3><div class="w-small w-muted uk-margin-small-bottom">Bearbeiten und AD-Schreiben sind getrennt. Der Writeback laeuft ueber die System-App per Client-Credentials und benoetigt Application Permissions mit Admin Consent.</div>';
         echo '<table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Feld</th><th>Quelle</th><th>AD-Attribut</th><th>User darf bearbeiten</th><th>Ins AD schreiben</th><th>Freigabe noetig</th></tr></thead><tbody>';
         foreach ($rules as $key => $rule) {
-            echo '<tr><td><strong>'.\e((string)$rule['label']).'</strong><div class="w-small w-muted"><code>{'.\e($key).'}</code></div></td>';
+            echo '<tr><td><strong>'.\e((string)$rule['label']).'</strong><div class="w-small w-muted"><code>{'.\e(\App\Services\SignatureFieldService::variableKey($key)).'}</code></div></td>';
             echo '<td><select class="uk-select uk-form-small" name="fields['.\e($key).'][source]">';
             foreach (['ad'=>'AD/Microsoft 365','weconnect'=>'WeConnect','system'=>'System','manual'=>'Manuell'] as $source => $label) {
                 echo '<option value="'.\e($source).'"'.\selected((string)$rule['source'], $source).'>'.\e($label).'</option>';

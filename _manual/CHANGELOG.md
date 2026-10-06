@@ -1,3 +1,41 @@
+## 06.10.2026 – Mandantenleiste bündig mit vorheriger Fläche
+
+## 2026-10-06 – Angebote: bearbeitete Mailtexte und ausgeschriebene Kundenlinks
+
+- Bearbeitete Betreff-/Nachrichtenwerte im bestehenden HTML-/Editor-/Signaturablauf aufbereitet; keine Rechte aus unbenutzten Standardvorlagen oder bereits ersetzten allgemeinen Signaturen ableiten.
+- Kundenlinks im endgültigen Inhalt zusätzlich auf aktuelle Zuordnung, Aktivität und Offenlegungsrecht prüfen; keine Tokenanlage. Neue Aufbereitung bleibt lesend und noch ohne HTTP-/Versandanschluss.
+- Native MariaDB: 27 bearbeitete und 39 Standard-Gesamtmails bytegleich zur Bestandsreferenz, Widerrufe über zweite Verbindung und Mandanten-/Sysadmin-Grenzen geprüft. Desktop/Mobil identisch; sechs Syntaxprüfungen und parallele Telefonvariablen-Tests bestanden.
+- Drei Laufzeitdateien für Nutzerupload bereitgestellt; parallele Telefonvariablen in der gemeinsamen Datei erhalten. Keine Migration/Aktivierung und kein echtes Mail. Nachweise, Upload und verbleibende Transportprüfung: `angebotsversand-bearbeitete-nachrichten.md`.
+
+Auf Nutzerpräzisierung Abstand oberhalb der gemeinsamen Mandantenleiste entfernt und ausschließlich die vier Ecken an der gemeinsamen Kante begradigt. Bestehende äußere Radien, Scroll-Andocken und direkte Speicheraktion erhalten; Anschluss berücksichtigt verschachtelte Container und geschlossene Meldungen. Desktop-/Mobilprüfung, Clientregressionen, Syntax und Design-Audit bestanden; produktive Asset-Basis lesend abgeglichen. Zwei Assets im Projektordner zum Nutzerupload, keine Migration; produktive Prüfung der Ergänzung offen. Details und Uploaddelta: `mandantenleiste.md`, `mandantenleiste-upload.json`.
+
+
+Auf Nutzerpräzisierung Abstand oberhalb der gemeinsamen Mandantenleiste entfernt und ausschließlich die vier Ecken an der gemeinsamen Kante begradigt. Bestehende äußere Radien, Scroll-Andocken und direkte Speicheraktion erhalten; Anschluss berücksichtigt verschachtelte Container und geschlossene Meldungen. Desktop-/Mobilprüfung, Clientregressionen, Syntax und Design-Audit bestanden; produktive Asset-Basis lesend abgeglichen. Zwei Assets im Projektordner zum Nutzerupload, keine Migration; produktive Prüfung der Ergänzung offen. Details und Uploaddelta: `mandantenleiste.md`, `mandantenleiste-upload.json`.
+
+## 06.10.2026 – Einheitliche Benutzer-Telefonvariablen
+
+`{user.phone}` und `{user.mobile}` für persönliche/zentrale Signaturen, Angebots-/PDF-Texte und Mailkontexte einschließlich Newsletter ergänzt; gemeinsame Variablenauswahl, Vorschauen und Newsletter-Asset-Version angepasst. Kurze Signatur-Aliase bleiben gültig. Bestehender Mobil-Ersatz in Angebotstexten bleibt auf ausdrücklichen Nutzerentscheid erhalten; keine Vorlagen-/Datenmigration. Benutzerzuordnung, Mandantenprüfung, Snapshot, Rechte, Layout und Versandbedingungen erhalten. Parallel erweiterten Mailvorbereitungsdienst beim Zusammenführen erhalten und erneut geprüft.
+
+19 Laufzeitdateien plus Tests/Dokumentation im normalen Projektordner zum Nutzerupload. PHP-/JavaScript-, Renderer-/Mail-/Katalogregressionen, vollständige synthetische MariaDB-Workflow-/Mailprüfung und lokale Desktop-/Mobilprüfung von Variableneinfügen/Signatur-/Newsletter-Vorschau bestanden. Keine Echtmail, Migration, Aktivierung oder Agenten-Upload. Produktive Abnahme sowie bestehende mobile Layoutabweichung der Signatur-Einstellungen offen. Uploadumfang, Rückweg und Nachweisgrenzen: `user-telefonvariablen.md` und `user-telefonvariablen-upload.json`.
+
+## 06.10.2026 – Angebote: vollständige HTML-Vorgaben mit Signatur und Fußzeile
+
+## 2026-10-06 – Mandantenleiste mit direkter Speicheraktion
+
+- Mandantenreiter docken beim Scrollen unter der Hauptnavigation an; rechts steht bei vorhandener direkter Speicheraktion ein reines Speichern-Icon mit Tooltip, Screenreader-Namen und 44-px-Klickfläche. Vorschauformulare erhalten gemäß Nutzerpräzisierung kein Icon.
+- Gemeinsame Assets mit Inhalts-Hash; bestehende Speicherbuttons, Validierung, Editor-Synchronisierung, Rechte und Mandantenbindung bleiben erhalten. Kein Testmailversand durch das Icon.
+- Isoliert auf Desktop/Mobil, mit Editorinhalt, nativer Validierung und Menüs geprüft; PHP-/Client-Regressionen und Design-Audit bestanden. Serverbasis vor Bereitstellung lesend abgeglichen. Im Projektordner bereitgestellt; Nutzerupload und produktive Nachprüfung offen. Umfang und Nachweise: `mandantenleiste.md`, `mandantenleiste-upload.json`.
+
+Bestehende HTML-Mailkomposition an die autorisierte lesende Angebotsvorbereitung angeschlossen: allgemeine Signatur, Logos, Versandkennzeichnung, gewählte Fußzeile und Systemrahmen. 39 bytegleiche vollständige Mailvergleiche über Speicher-Testtransport, zusätzliche Signatur-Linkrechte und Mandantengrenzen geprüft; Desktop-/Mobilbilder einer synthetischen Mail identisch. Parallele Erweiterung der Signaturvorschau erkannt, erhalten und kombiniert erneut geprüft. Drei Laufzeitdateien zum Nutzerupload, keine Migration, HTTP-Umschaltung, Aktivierung oder Echtmail. Bearbeitete Nachrichten und operative Versandabnahme bleiben offen; bestehende Textlink-/Editor-/Logo-Alternativtextabweichungen dokumentiert. Details: `_manual/angebotsversand-html.md`.
+
+## 06.10.2026 – Signaturvorschau über „Aktualisieren“
+
+Auf Nutzerpräzisierung ausschließlich per Button: aktuelle Editor.js-Eingaben, Variablen, Logoangaben, Schriftgröße und Grundwertquellen ohne Speichern oder Versand in der bestehenden Vorschau anzeigen. Eigener lesender Controller/Service mit CSRF, signiertem Mandantenbezug und gemeinsamen Live-Rechten; bestehender Signaturrenderer und neutraler Standardbutton, inhaltsversioniertes JavaScript. Funktionale Rechte-/Mandanten-/Clientregression, Bestandsregressionen, Syntax und lokale Desktop-/Mobilprüfung bestanden. Sieben Laufzeitdateien nach lesendem Serverhashvergleich im Projektordner bereitgestellt; parallele Änderungen erhalten. Keine Migration, kein Upload und keine produktive Abnahme. Der unverändert fehlschlagende globale Architekturtest zum Angebots-Kommentarbereich bleibt auftragsfremd. Umfang, Rückweg und offene Zielsystemprüfung: `mail-signatur-vorschau.md`, Manifest `mail-signatur-vorschau-upload.json`.
+
+## 06.10.2026 – Angebote: Vorlagen, Signaturen und Mailvariablen zusammengeführt
+
+Vollständige Klartextvorgaben für PDF-/Link-/Internversand in einem autorisierten, frisch begonnenen lesenden Datenbankstand vorbereitet. Bestehende Variablenbelegung gemeinsam extrahiert; alle Werte, Betreff und Mailtext gegen die aktuelle Serverreferenz verglichen. Keine Schema-/Kontakt-/Token-Schreibvorgänge durch die neue Vorbereitung; gemeinsamer Snapshot verhindert fremde/ältere Transaktionskontexte. Native MariaDB-Gesamtprüfung, Mailvorlagentest und elf PHP-Syntaxprüfungen bestanden. Sieben Laufzeitdateien im Projektordner zum Nutzerupload; keine Migration, HTTP-Umschaltung, Aktivierung oder Echtmail. HTML-/Fußzeilenkomposition und operative Abnahme bleiben offen. Details: `_manual/angebotsversand-mailvorbereitung.md`.
+
 ## 06.10.2026 – Angebote: lesende Signatur- und Kontaktaufbereitung
 
 Persönliche Signaturwerte, explizite Kontakte und bestehender Ersteller-/Außendienstrückfall in eigenem Mandantenbaustein lokal geprüft. Gleiche Klartextausgabe ohne Schemaanlage, automatische Innendienstzuordnung oder Audit-Schreibereignis; Live-Rechte, Sysadmin und Mandantengrenzen geprüft. Native Angebotsworkflow-/Vorlagen-/Signaturregression und Mailvorlagentest bestanden, vier Syntaxprüfungen. Neun produktive Referenzdateien vollständig lesend identisch verglichen. Paralleles Mail-Logo-Paket erhalten und gemeinsam getestet. Eine neue Laufzeitdatei für Nutzerupload; keine bestehenden Laufzeitdateien durch dieses Delta geändert, kein HTTP-Anschluss und keine Aktivierung. Vollständige Variablen-/HTML-/Versandintegration weiterhin offen. Details: `_manual/angebotsversand-signaturen.md`.
@@ -6237,3 +6275,12 @@ Isolierte Domain-/Login-/MariaDB-/Designkontext- und Browserregressionen bestand
 Vollständiger Funktionsumfang im laufenden WeConnect als globaler Sysadmin ausdrücklich beauftragt; Testfirma Muster GmbH produktiv eindeutig als K000001/ID 1 bestätigt. Zwei vorhandene Testausschreibungen gehören Wenzel und bleiben erhalten. Umfangsentscheidung in der offenen Arbeitsliste als OP-010 festgehalten; keine weitere pauschale Funktionsauswahl erforderlich.
 
 Aktuelle SQL-/Browserprüfung und acht lesend per SSH abgeglichene Serverdateien: Global Mind ohne operative/Arbeitsbereichsfreigabe, separate Mailfreigabe bereits aktiv; Angebotsmodus auf lokale Umgebung begrenzt, produktiv production; customer_tenant-Tabellen fehlen und Mandantenversand öffnet noch die reduzierte Ansicht. Deshalb keine reine Schalter-/Domainfreigabe vorgenommen. Nicht geheime Betriebsflags ausschließlich serverseitig gefiltert gelesen; vollständiger .env-Abruf von automatischer Prüfung abgelehnt und nicht ausgeführt. Keine Serverdatei, Freigabe oder Fachdatenschreibung, keine Nachricht. Nur Projektdokumentation ergänzt; kein Runtime-/SQL-Uploadpaket. Konkrete Voraussetzungen, Nachweisgrenzen und verbleibende Aktivierung in [Global-Mind-Live-Test](globalmind-live-test.md).
+
+
+## 06.10.2026 – Mailkopf-Logoauswahl und mandantengetrennte Markenmedien
+
+- Mailkopf-URL um Auswahl vorhandener PNG-/JPEG-Logos des gewählten Mandantendesigns ergänzt; bestehende URL-Eingabe, Quelle, Layout und parallele Signaturvorschau bleiben erhalten. Gemeinsames `uk-select`-Muster, Inhaltsversionierung des neuen JavaScripts.
+- Additive Migration 386: getrennte Markenmedien und unveränderliche, ausdrücklich veröffentlichte Mailkopf-Dateistände. Leser/Upload/Kopieren/Wiederherstellen, WeMail und Mail-Signaturlogo berücksichtigen den Ablagekontext. Neue Ablage und Auswahl werden erst bei expliziter Übernahme aktiviert.
+- Nutzerentscheidung: sämtliche Dateiablagen trennen; bisher gemeinsame Bestandsdateien ausschließlich Wenzel zuordnen. Markenmedien-Übernahme mit Vorschau, Audit, Versionskonflikt für alte Formulare, Wiederaufnahme und Erhalt historischer Dateien. Weitere Ablagen bleiben im offenen Register; keine pauschale Umstellung ungeklärter Produktivbestände.
+- Isolierte MariaDB-/Controllerregressionen, öffentliche Bildauslieferung und PHP-/JS-/Importprüfungen bestanden. Vollständiger betroffener Mailvorlagenbereich lokal bei 1440/390 px einschließlich Auswahl, langen Namen, Leerzustand und Quellenwechsel geprüft. Grafikprüfung enthält bestehende projektweite Hinweise; keine neuen lokalen Styles.
+- Dateien im Projektordner zur Nutzerübertragung bereitgestellt; kein Upload, keine Aktivierung und keine produktive Abnahme. Anleitung: `mailkopf-logoauswahl.md`, Paket: `mailkopf-logoauswahl-upload.json`. Lesender Produktiv-Dateibestandsabgleich für den Gesamtauftrag benötigt noch ausdrücklich autorisierten SSH-Zugriff oder Betreiberinventar.

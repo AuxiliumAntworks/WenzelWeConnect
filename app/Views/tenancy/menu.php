@@ -15,7 +15,7 @@ $hidden=static function()use($fields){echo csrf_field();foreach($fields as $key=
 <?php foreach($navigation as $group): ?><div><h3><?= e($group['label']) ?></h3><?php foreach($group['sections'] as $section=>$items): ?><?php if($section!==''): ?><h4><?= e($section) ?></h4><?php endif; ?><ul><?php foreach($items as $item): ?><li><?= e($item[1]) ?> <small><?= e($item[0]) ?></small></li><?php endforeach; ?></ul><?php endforeach; ?></div><?php endforeach; ?>
 </div></section>
 <?php if($preview): ?>
-<form method="post" action="/system/settings/tenant-menu"><?php $hidden(); ?><input type="hidden" name="operation" value="save"><input type="hidden" name="draft" value="<?= e($id) ?>"><div class="wc-actions"><?= Ui::button('Menüstruktur speichern','','secondary','check',['type'=>'submit']) ?><?= Ui::button('Verwerfen','/system/settings/tenant-menu?tenant='.$tenant,'secondary','close') ?></div></form>
+<form method="post" action="/system/settings/tenant-menu"><?php $hidden(); ?><input type="hidden" name="operation" value="save"><input type="hidden" name="draft" value="<?= e($id) ?>"><div class="wc-actions"><?= Ui::button('Menüstruktur speichern','','secondary','check',['data-tenant-save' => '', 'type'=>'submit']) ?><?= Ui::button('Verwerfen','/system/settings/tenant-menu?tenant='.$tenant,'secondary','close') ?></div></form>
 <?php endif; ?>
 <?php if (!$preview): ?>
 <form method="post" action="/system/settings/tenant-menu" data-menu-editor>

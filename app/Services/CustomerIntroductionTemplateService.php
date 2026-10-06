@@ -29,6 +29,7 @@ final class CustomerIntroductionTemplateService
             '{contact.salutation_formal}' => \App\Services\CustomerContactNameService::formalSalutation($contact),
             '{contact.url}' => $contactId > 0 ? $baseUrl.'/system/customer-contact/edit?customer_id='.$customerId.'&id='.$contactId : $baseUrl.'/system/customer-contacts',
             '{user.name}' => $userName,
+            ...UserPhoneVariableService::forUser($pdo, $user),
             '{user.email}' => $userEmail,
             '{user.signature}' => $userSignature,
         ];

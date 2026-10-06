@@ -46,6 +46,7 @@ final class SpotPriceRequestService
             '{offer.label}' => $offerLabel,
             '{created_by.name}' => (string)($request['created_by_name'] ?? ''),
             '{user.name}' => $userName,
+            ...UserPhoneVariableService::forUser(\App\Core\Database::optionalPdo(), $user),
             '{user.email}' => $userEmail,
         ] + MailCompanyVariableService::values(\App\Core\Database::optionalPdo(), $request);
     }

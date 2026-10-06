@@ -88,7 +88,7 @@ final class TenantDesignParameterController extends AbstractController
             $values=$profile[($_GET['source']??'')==='base'?'base':'effective'];$sha=$values['asset:'.$key]??null;
             if(!$sha&&$key==='main_logo_dark')$sha=$values['asset:main_logo']??null;
             if(!$sha){http_response_code(404);return '';}
-            $asset=(new TenantDesignParameterAssets(Database::pdo()))->read($sha);
+            $asset=(new TenantDesignParameterAssets(Database::pdo(),($_GET['source']??'')==='base'?0:$scope))->read($sha);
             header('Content-Type: '.$asset['mime_type']);header('X-Content-Type-Options: nosniff');
             header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox");
             return $asset['contents'];

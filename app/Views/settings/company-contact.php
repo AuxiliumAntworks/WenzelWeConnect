@@ -69,6 +69,6 @@ page_start('Mandanten · Firmendaten', 'Firmenkontakt, Niederlassungen und Signa
         echo '<div class="uk-width-1-3@m"><label>E-Mail</label><input class="uk-input" name="branches['.$i.'][email]" value="'.e((string)($branch['email'] ?? '')).'"></div>';
         echo '</div></div>';
     }
-    echo '</div><div class="uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Firmendaten speichern</button></div></form>';
+    echo '</div><div class="uk-margin-top"><button data-tenant-save class="uk-button w-primary"><span uk-icon="check"></span> Firmendaten speichern</button></div></form>';
     echo '<script src="/assets/admin/country-select.js" defer></script>';
     page_end();

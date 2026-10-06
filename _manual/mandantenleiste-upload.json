@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-06",
+  "status": "bereitgestellt, nicht durch Agenten hochgeladen; produktive Nachprüfung offen",
+  "migrations": [],
+  "runtime_files": [
+    "app/Admin/Layout.php",
+    "app/Views/settings/mail.php",
+    "app/Views/settings/mail-templates.php",
+    "app/Views/settings/company-contact.php",
+    "app/Views/settings/tenant-offer-numbering.php",
+    "app/Views/system/customer-defaults.php",
+    "app/Views/settings/newsletter-types.php",
+    "app/Views/sms/settings.php",
+    "app/Views/settings/design.php",
+    "app/Views/settings/design-system.php",
+    "app/Views/settings/project-colors.php",
+    "app/Views/settings/customer-portal.php",
+    "app/Views/tenancy/design.php",
+    "app/Views/tenancy/menu.php",
+    "app/Views/tenancy/operations.php",
+    "public/assets/admin/tenant-toolbar.css",
+    "public/assets/admin/tenant-toolbar.js",
+    "public/assets/admin/tenant-toolbar.LICENSE.txt"
+  ],
+  "support_files": [
+    "tests/tenant_toolbar_client_test.js",
+    "tests/support/tenant_toolbar_router.php",
+    "_manual/mandantenleiste.md",
+    "_docs/grafik-und-designregeln.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "sha256": {
+    "app/Admin/Layout.php": "548384ea5ec0ec4271cd1befc2ec7cf841d733f21401d9167153a1fcf10c5128",
+    "app/Views/settings/mail.php": "ffc2b14292538ccc1003fd8d8ffc34bd6716f72e8796d05be112d6095855c860",
+    "app/Views/settings/mail-templates.php": "781590a2b70bd47c8989e9f6d04a88ddc61d0aa7b171a59c216387fee15327b7",
+    "app/Views/settings/company-contact.php": "f9dbeed8802d483945c76696dcc1e9ec37201cc7a848617f611a7542081bb2a0",
+    "app/Views/settings/tenant-offer-numbering.php": "dcc77a1c1e6b9f818039854509fc212e70a10f8cd6310bbccfe6ddae8a831571",
+    "app/Views/system/customer-defaults.php": "399af7436a8dabc96afa6717f5bcc40cedf8c8ad2eed66b7ce9daee9e474a02b",
+    "app/Views/settings/newsletter-types.php": "dd7ef3f2ec3e3ac17fed7cf780ea5ef341e4902794d83e7e53476d8f6c5cb1bc",
+    "app/Views/sms/settings.php": "f9fd137a434e4b82e3cc377fafa13e306a8ef7e7f8651361eb29c3910432b214",
+    "app/Views/settings/design.php": "436b1ac579a879a1dc2de02dcc600304a62945903d0c0d96996c6c63a9f71384",
+    "app/Views/settings/design-system.php": "a9e404c0be08e8878a6663b5684575f1e3de77ff0dad8b75a961aedfce2d0a44",
+    "app/Views/settings/project-colors.php": "101dabbd40ba19d59728a720c49724aae68aa8c04f48a4a667ae7d0330e34616",
+    "app/Views/settings/customer-portal.php": "f3a966281f082710fce01034e11c669ec6e939f078e9a9422f37954f5a407e5a",
+    "app/Views/tenancy/design.php": "f18cd674ffa3f4983194212643ebfade51c46bf80a552de4bb91db4859c3b2fd",
+    "app/Views/tenancy/menu.php": "64060be236f8b0e7124992cd522982598f384c92819a29b10693421cee15030d",
+    "app/Views/tenancy/operations.php": "d2de64c36f3e768aa7e551097ff45e3166cf0a197e9684adaa8cde8a4cc15c8f",
+    "public/assets/admin/tenant-toolbar.css": "84e542234f26b1c429b18b68e6d6c521eab5816047404ccc702de814d9004517",
+    "public/assets/admin/tenant-toolbar.js": "895fe0520e8dfbf27962611cf29a7e94fd3e8284d5bfdafd1031bf1df697ddf0",
+    "public/assets/admin/tenant-toolbar.LICENSE.txt": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
+  },
+  "notes": "Zusammengehöriges Paket; normale Upload-Changed-Files-Liste kann zusätzlich parallele Änderungen enthalten. Bestehende direkte Speicheraktionen; keine Vorschauaktion und kein Testmailversand.",
+  "latest_delta": {
+    "description": "Bündiger Anschluss an vorherige Fläche, nur gemeinsame Ecken ohne Radius",
+    "runtime_files": [
+      "public/assets/admin/tenant-toolbar.css",
+      "public/assets/admin/tenant-toolbar.js"
+    ],
+    "status": "lokal geprüft und im Projektordner bereitgestellt; Nutzerupload und produktive Nachprüfung offen"
+  }
+}

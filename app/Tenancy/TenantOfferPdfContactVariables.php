@@ -24,6 +24,8 @@ final class TenantOfferPdfContactVariables
             $values['mandant_'.$suffix] = OfferSignatureService::contactValue($contact, $field);
         }
         foreach ($values as $key=>$value) $values['wenzel'.substr($key, 7)] = $value;
+        $values['user.phone'] = (string)(($contact['phone'] ?? '') ?: ($contact['mobile'] ?? ''));
+        $values['user.mobile'] = (string)($contact['mobile'] ?? '');
         return $values;
     }
 

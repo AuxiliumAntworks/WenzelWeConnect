@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-06",
+  "status": "prepared_for_user_upload_not_deployed",
+  "runtime_files": [
+    {
+      "path": "app/Services/MailSignatureService.php",
+      "sha256": "6663f4bd9adcc7fb4ff2c2cd1425460103fcee175b4b1073a01f21f941493acd",
+      "server_before_sha256": "6a5f044e7aab342dc62bb759075502d17551edae573b2cb37f0522911710ba9f"
+    },
+    {
+      "path": "app/Services/MailStyleService.php",
+      "sha256": "8e0238eef405132e34643f1c4d49ddb743ebf20919a97db3ef2c24739671bd01",
+      "server_before_sha256": "bd9a2bf5fa07cb0efed6945d04449fa43975a06daebb489dc6ad64ead17fd250"
+    },
+    {
+      "path": "app/Services/MailSignaturePreviewService.php",
+      "sha256": "e08a2c62af476bb96bd024a4468dba21682e08b8bc2bed48389665d611aa7799",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/MailSignaturePreviewController.php",
+      "sha256": "bc3af20f88d479af1671790d1ba7223052b624774bd8cb54644edeb720fe1d2f",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "78ebd42250011a00c418b0c250752e74546305c599ea81231b5af55730f21d38",
+      "server_before_sha256": "0ffdf62921317b8070fac6dd6ba43ac93554e3e6bd2c28134ebba652d63dbea6"
+    },
+    {
+      "path": "public/assets/admin/mail-signature-preview.js",
+      "sha256": "2ed2d707f98a5bab929f5d56979d33d9999d4e5ceddfec103995b8e8e2b413c4",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/settings/mail.php",
+      "sha256": "d841e620cc87c514dedf50b96172db83813234100a61a2cf2771f5716cbed761",
+      "server_before_sha256": "af95de2a08bfe4cdd2179284d4f498c6a21d4fcd0a20225896650068ea1480d0"
+    }
+  ],
+  "migration_required": false,
+  "activation_required": false,
+  "upload": "User starts upload. Control–Option–U uses the full Git change list, not this manifest.",
+  "verification": "Local functional/rights/client regression and desktop/mobile visual checks passed; production acceptance pending.",
+  "known_unrelated_failure": "monolith_growth_guard_test.php fails identically in unchanged repository: offer comments view."
+}

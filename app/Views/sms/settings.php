@@ -22,6 +22,6 @@ page_start('SMS-Einstellungen','LINK Mobility · Zugang und Absender je Mandant'
 <div class="wc-field"><label for="sms-max">Maximale SMS-Segmente je Nachricht</label><input id="sms-max" class="uk-input" type="number" name="max_segments" min="1" max="10" value="<?= (int)$values['max_segments'] ?>" required></div>
 <div class="wc-field"><label for="sms-clear">Zugang entfernen</label><label><input id="sms-clear" class="uk-checkbox" type="checkbox" name="clear_token" value="1"> Gespeicherten API-Zugang löschen</label></div>
 </div>
-<div class="wc-stack"><?= Ui::button('Speichern','','primary','check',['type'=>'submit']) ?></div>
+<div class="wc-stack"><?= Ui::button('Speichern','','primary','check',['data-tenant-save' => '', 'type'=>'submit']) ?></div>
 </form></div></section>
 <?php page_end(); ?>

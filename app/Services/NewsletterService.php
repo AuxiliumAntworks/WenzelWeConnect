@@ -2755,7 +2755,7 @@ final class NewsletterService
             return $signatureContext ? $this->replaceSignatureContentTokens($this->replaceSignatureLogoTokens($rendered,$variables),$variables) : $rendered;
         }
         $safe = $this->sanitizeRichText($html);
-        $replacements=$this->recipientVariableMap($variables,true)+[
+        $replacements=$this->recipientVariableMap($variables,true)+array_map(static fn(string $value): string => htmlspecialchars($value,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8'), UserPhoneVariableService::fromValues($variables['signature_values'] ?? []))+[
             '{jahr}'=>date('Y'),
             '{absender}'=>htmlspecialchars((string)($variables['sender_name'] ?? ''),ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8'),
             '{absender_email}'=>htmlspecialchars((string)($variables['sender_email'] ?? ''),ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8'),
@@ -2775,6 +2775,7 @@ final class NewsletterService
         foreach (self::SIGNATURE_VARIABLES as $key) {
             $value=(string)($values[$key] ?? '');
             $map['{'.$key.'}']=$escape ? htmlspecialchars($value,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8') : $value;
+            $map['{'.SignatureFieldService::variableKey($key).'}']=$map['{'.$key.'}'];
         }
         return $map;
     }
@@ -2896,7 +2897,7 @@ final class NewsletterService
 
     private function replaceVariables(string $text, array $recipient): string
     {
-        return strtr($text, $this->recipientVariableMap($recipient)+[
+        return strtr($text, $this->recipientVariableMap($recipient)+UserPhoneVariableService::fromValues($recipient['signature_values'] ?? [])+[
             '{jahr}'=>date('Y'), '{absender}'=>(string)($recipient['sender_name'] ?? ''),
             '{absender_email}'=>(string)($recipient['sender_email'] ?? ''), '{absender_telefon}'=>(string)($recipient['sender_phone'] ?? ''),
             '{absender_signatur}'=>(string)($recipient['sender_signature'] ?? ''),

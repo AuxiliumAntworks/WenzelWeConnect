@@ -7,6 +7,11 @@ use PDO;
 
 final class SignatureFieldService
 {
+    /** Public placeholder name; stored field keys and Microsoft mappings stay unchanged. */
+    public static function variableKey(string $field): string {
+        return in_array($field, ['phone', 'mobile'], true) ? 'user.'.$field : $field;
+    }
+
     public static function definitions(): array {
         return [
             'name' => ['label'=>'Name', 'source'=>'ad', 'ad_attribute'=>'displayName', 'editable'=>false, 'writeback'=>false, 'approval'=>false],

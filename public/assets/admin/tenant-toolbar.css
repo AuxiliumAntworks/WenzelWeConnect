@@ -1,0 +1,61 @@
+/* Shared tenant tabs and their existing page save action. */
+.wc-tenant-toolbar {
+  position: sticky;
+  top: var(--wc-tenant-toolbar-top, 0px);
+  z-index: 970; /* Below navigation/dropdowns (980), above scrolling page content. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--wc-gap-inline);
+  min-width: 0;
+  padding-right: var(--wc-space-1);
+  border: 1px solid var(--wc-color-border);
+  border-radius: var(--wc-radius-lg);
+  background: var(--wc-color-surface-muted);
+}
+/* Only the common edge is square; all outer corners keep their existing radius. */
+.wc-tenant-toolbar {
+  margin-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+.wc-tenant-toolbar > .wc-tenant-switcher {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+.wc-tenant-toolbar-previous {
+  margin-bottom: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+.wc-tenant-toolbar-join {
+  margin-top: 0 !important;
+}
+.wc-tenant-toolbar:has(> .wc-tenant-toolbar__save) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.wc-tenant-toolbar > .wc-tenant-switcher {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.wc-tenant-toolbar__save {
+  --wc-control-height: var(--wc-click-target-min, 44px);
+}
+.wc-tenant-toolbar__save > svg {
+  width: var(--wc-space-5);
+  height: var(--wc-space-5);
+}
+html.wc-has-tenant-toolbar {
+  scroll-padding-top: calc(var(--wc-tenant-toolbar-offset, 0px) + var(--wc-gap-inline));
+}
+@media print {
+  .wc-tenant-toolbar { position: static; }
+  .wc-tenant-toolbar__save { display: none !important; }
+}

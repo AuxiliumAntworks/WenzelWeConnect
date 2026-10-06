@@ -13,6 +13,8 @@ $sourceProfiles = [
 foreach ($sourceProfiles as $profile=>$file) {
     $source = file_get_contents(__DIR__.'/../app/Services/'.$file);
     if (str_contains($source, 'MailCompanyVariableService::values')) $source .= file_get_contents(__DIR__.'/../app/Services/MailCompanyVariableService.php');
+    if (str_contains($source, 'OfferMailVariableMap::build')) $source .= file_get_contents(__DIR__.'/../app/Services/OfferMailVariableMap.php');
+    if (str_contains($source, 'UserPhoneVariableService::')) $source .= file_get_contents(__DIR__.'/../app/Services/UserPhoneVariableService.php');
     $items = Catalog::items($profile);
     mailCheck(count($items)>0, $profile.' has insertion choices');
     $tokens=[];

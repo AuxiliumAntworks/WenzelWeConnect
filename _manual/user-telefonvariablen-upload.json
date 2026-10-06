@@ -1,0 +1,121 @@
+{
+  "date": "2026-10-06",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration_required": false,
+  "activation_required": false,
+  "runtime_file_count": 19,
+  "upload_note": "Upload Changed Files follows the complete Git change list; this manifest does not filter other task packages.",
+  "runtime_files": [
+    {
+      "path": "app/Services/UserPhoneVariableService.php",
+      "sha256": "3bf9a57d3f59345be643a38925055eec94922f65f5cb13170025e135edd361e6",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Services/SignatureFieldService.php",
+      "sha256": "f6776eab15e5379ab3ef14d226b0c72cce263e630bbbdd97b70f985b582c4364",
+      "server_baseline_sha256": "6b5de44f21f2290484e5d55d00e082a6f38012198aafda8aace0dac320aa0737"
+    },
+    {
+      "path": "app/Services/OfferMailVariableMap.php",
+      "sha256": "a8d86933b6674c9d60f92c3744ad248cef408c252eb58f512ee006ad71ec4f9d",
+      "server_baseline_sha256": "5dcdcecba491803e50d74c022cc89e02aaf30bb22949a4e6956d29f87efff78f"
+    },
+    {
+      "path": "app/Views/UserSignatureRenderer.php",
+      "sha256": "16f85402ac2b67d58bac9b860852d7db41d61ca49f076e4d0b6ac87e6a32f130",
+      "server_baseline_sha256": "72d6f565ce7bc568306360003c6ce9755aa17efb00cb14469701229346984623"
+    },
+    {
+      "path": "app/Services/NewsletterService.php",
+      "sha256": "44517bd799220a1fe413ef1e5592b09581b9f50a41276e0d0af6436b2f0c8c63",
+      "server_baseline_sha256": "81e8216ee919051e74049888b171d836df81f7e34b4c48ee4cf2fb0e731ee384"
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "c719734a300cc5aad51cd903b6f44d9b20dea14418b92e98fc45386bb462ce26",
+      "server_baseline_sha256": "30c54b93c9aae28b75d6c0e1d1fa92be1caea6df2de563712a845f611dcb7d5f"
+    },
+    {
+      "path": "app/Services/OfferMailTemplateDataService.php",
+      "sha256": "83ba69f0fbc636dcf2404f05adba2a58180bb971a220e53e9f5b7ca65f974d53",
+      "server_baseline_sha256": "6297541d9cb0df2de947833c7a891f5a7323fb7a1b8dedab8823fbdd0e027b10"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailPreparation.php",
+      "sha256": "e33ee58d69dc6c2c9010abb5fc9a242aa915514353f8a62b1e7eb55baa871d76",
+      "server_baseline_sha256": "dda8ceaf7b7a0df690d51793a6a438ca04bc6ff2fb3672f113878afae7e46541"
+    },
+    {
+      "path": "app/Services/LeadMailTemplateDataService.php",
+      "sha256": "539349771a94dd3ac7c3a95214c74aa832322b314c11dd351969ff88e23f29e9",
+      "server_baseline_sha256": "a75f4b08da60391c62cb60ba6d3e6c396efb395adc39888a742a7eff03a2c7b7"
+    },
+    {
+      "path": "app/Services/CustomerIntroductionTemplateService.php",
+      "sha256": "18b358ccba26efbb867ca2c9bbda91fb993d96f6d784aa16bd46064c67ec1bc3",
+      "server_baseline_sha256": "f26aa1f139b3566b3e5643c675d0b9ad7aa6ae35374a8628fe3a73bc4c82a089"
+    },
+    {
+      "path": "app/Services/UserInvitationTemplateService.php",
+      "sha256": "3808dc49d0cfc35c36750d97c726446f2037555ceadafa7746370a3925de19c2",
+      "server_baseline_sha256": "ebbf16d54eb2bf93a18660c32f86b89acff0453db51d91f156e0aa8d742a6b9b"
+    },
+    {
+      "path": "app/Services/SpotPriceRequestService.php",
+      "sha256": "3ca7daff3c76762eae9da43088d41680ef1f50ac6cfe74aa1bcdf5ff3d59a4cf",
+      "server_baseline_sha256": "73f6a88d4df6a993fd6a1ec6bfff8ea5786fea0e6eb84057432c9df6dd0f0a23"
+    },
+    {
+      "path": "app/Services/TenderMailService.php",
+      "sha256": "2387d72ada2c7dbc51e94d5bd1f8ebeb2c90eeb65b97dbf0ac6911e95852f1a7",
+      "server_baseline_sha256": "68ce730717a4163431c7bc903d4c59790f42c33055055eefc31a0f8fa07834c9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactVariables.php",
+      "sha256": "6bebd7d729c789d314843248620052af9acfeafdb554020809c4ee0bb6978761",
+      "server_baseline_sha256": "d37471b726193970cb895cae09bc101daa0b73d2dce390924749baa0dc25ab74"
+    },
+    {
+      "path": "public/assets/admin/newsletters.js",
+      "sha256": "c96beb88a981831cdb209d6c71612abe5a18a0dd5ffd90547ec66dc441682465",
+      "server_baseline_sha256": "be465547eb023b7230bc64341d24c830128de0fe0faa2334f4acdf0b96d01726"
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "69c0f73e7f041ab0712bd44b7c0080d95fbe5da0564d2045f2ac12a9cce6b057",
+      "server_baseline_sha256": "38fb7eb9b0df168eed405c511313a97312cb8759e9eb90e06118416ee0a8d482"
+    },
+    {
+      "path": "app/Views/users/signature.php",
+      "sha256": "196bfa4e3082abad8c2cc22aca10369f3802e535995c131880041546e858b183",
+      "server_baseline_sha256": "08c18b35cdf81681a5a26fca879d54203859ebf81191d8318f8948e39e461196"
+    },
+    {
+      "path": "app/Views/settings/signatures.php",
+      "sha256": "1e465ed363dfdea2223f6e1ace0046523ef13ba6976c5d0006f6befbea5d7b77",
+      "server_baseline_sha256": "1e30a351b2f38a1122bd5331c1ee60e5e18acb0b818754103d5a06175d555e43"
+    },
+    {
+      "path": "app/Views/newsletters/campaign-edit.php",
+      "sha256": "2b19e069fc8bc052d3cf61dcd39667c258fa4d28f105921ac9d6e1a5edc63281",
+      "server_baseline_sha256": "52fab11b38f552543ea89b0790256a63337e91ed4de45aee43c06c4a49370db0"
+    }
+  ],
+  "test_files": [
+    "tests/editor_variable_catalog_test.php",
+    "tests/support/tenant_offer_mail_preparation_cases.php",
+    "tests/user_phone_variables_test.php",
+    "tests/user_phone_offer_variables_test.php",
+    "tests/user_phone_newsletter_preview_test.js",
+    "tests/user_phone_variables_browser_test.js",
+    "tests/support/user_phone_variables_page.php",
+    "tests/support/user_phone_variables_router.php"
+  ],
+  "documentation": "_manual/user-telefonvariablen.md",
+  "open": [
+    "User upload",
+    "Target-system verification after normal reload",
+    "Existing signature settings mobile layout deviations, unchanged"
+  ]
+}

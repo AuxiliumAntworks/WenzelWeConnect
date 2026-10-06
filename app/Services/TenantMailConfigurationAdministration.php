@@ -68,6 +68,7 @@ final class TenantMailConfigurationAdministration
                 if($key==='offer_mail_signature_logo_height') $value=(string)max(20,min(180,(int)$value));
                 if($key==='system_mail_template_primary'&&!preg_match('/^#[0-9a-fA-F]{6}$/D',$value)) throw new InvalidArgumentException('Ungültige Akzentfarbe.');
                 if($key==='offer_mail_reply_to_mode'&&!in_array($value,['user','fixed','empty'],true)) throw new InvalidArgumentException('Ungültige Reply-To-Vorbelegung.');
+                if($key==='system_mail_template_logo_url')$value=(new TenantMailHeaderLogoService($this->pdo))->save($actor,$tenant,trim($value),(string)$panel['values'][$key]);
                 $values[$key]=$value;
             }
             if($tenant>0) {

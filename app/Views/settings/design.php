@@ -119,7 +119,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
             <div class="wc-actions">
                 <?= Ui::button('UI-Katalog', '/system/settings/design-system', 'secondary', 'thumbnails') ?>
                 <?= Ui::button('Upload-Info', '/system/settings/upload-info', 'secondary', 'info') ?>
-                <?= Ui::button('Speichern', '', 'primary', 'check', ['type' => 'submit']) ?>
+                <?= Ui::button('Speichern', '', 'primary', 'check', ['data-tenant-save' => '', 'type' => 'submit']) ?>
             </div>
         </div>
 

@@ -314,6 +314,7 @@
     function personalize(value, signatureContext) {
       var sender=senderPreview();
       var output=String(value || '');
+      ['phone','mobile'].forEach(function(key){var number=String(sender.signatureValues[key]||'');output=output.replaceAll('{{user.'+key+'}}',number).replaceAll('{user.'+key+'}',number);});
       var sample={};
       if(selectedValue('recipient_mode','list')==='list'){
         var listSelect=form.querySelector('[name="list_id"]'),option=listSelect&&listSelect.selectedOptions?listSelect.selectedOptions[0]:null;

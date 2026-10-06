@@ -47,6 +47,9 @@ Referenzen in benannte, wiederverwendbare UI-Elemente.
 - Die aktive Auswahl wird zusätzlich mit `aria-current="page"` ausgezeichnet; Tastaturfokus bleibt sichtbar. Inaktive Mandanten verwenden die neutrale Tab-Darstellung.
 - Reiter sind bündig mit dem Seiteninhalt und haben den Abstand der globalen Tab-Komponente. Keine lokalen Farbwerte oder grünen Primärbuttons für die Mandantenauswahl.
 - Die Regel gilt für Unternehmensvorgaben, Mandantendesign/Musterseiten, Menüstruktur und operative Mandanteneinstellungen.
+- Nutzerauftrag 06.10.2026: Mandantenleisten docken beim Scrollen direkt unter der Hauptnavigation an (`wc-tenant-toolbar`). Ihre Höhe folgt der tatsächlichen Navbar, auch mobil. Reiter bleiben horizontal scrollbar; rechts steht bei vorhandener direkter Speicheraktion ein fest erreichbarer Icon-Button (`wc-button--icon`, Lucide Save), mindestens 44 × 44 px, mit `aria-label` und Tooltip „Speichern“.
+- Nutzerpräzisierung 06.10.2026: Ist eine Mandantenleiste vorhanden, schließt sie ohne vertikalen Abstand an die vorherige Fläche an. Nur ihre oberen und die unteren Ecken der vorherigen Fläche sind gerade; die äußeren Radien bleiben erhalten. Dies ist die ausdrücklich beauftragte Ausnahme vom allgemeinen Tab-Abstand. Der Anschluss wird auch nach dem Schließen einer vorgeschalteten Meldung aktualisiert.
+- Nur vorhandene direkte Speicheraktionen werden über `data-tenant-save` angebunden. Seiten mit vorgeschalteter Vorschau oder ohne seitenweite Speicheraktion erhalten keinen zusätzlichen Speicherbutton. Die bestehenden Buttons, Formulare, Validierungen, Rechte und Bestätigungsschritte bleiben erhalten.
 
 ## Grundwerte und Vererbung
 

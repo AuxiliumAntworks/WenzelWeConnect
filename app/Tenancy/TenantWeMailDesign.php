@@ -42,7 +42,7 @@ final class TenantWeMailDesign
         $sha = $design['values']['asset:'.$key] ?? '';
         if (!$sha && $key === 'main_logo_dark') $sha = $design['values']['asset:main_logo'] ?? '';
         if (!$sha) throw new DomainException('Kein Markenmedium hinterlegt.');
-        $asset = (new TenantDesignParameterAssets($this->pdo))->read($sha);
+        $asset = (new TenantDesignParameterAssets($this->pdo,$tenant))->read($sha);
         if (!str_starts_with($asset['mime_type'], 'image/')) throw new DomainException('Ungültiges Markenmedium.');
         return $asset;
     }

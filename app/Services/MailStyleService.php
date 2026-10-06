@@ -21,8 +21,8 @@ final class MailStyleService
         return 'font-family:Montserrat,Arial,sans-serif;font-size:'.\App\Services\MailStyleService::fontSizeCss().';line-height:'.$lineHeight.';color:#111429';
     }
 
-    public static function signature(): string {
-        $signatureSize = max(8.0, \App\Services\MailStyleService::fontSizePt() - 1.0);
+    public static function signature(?float $fontSizePt = null): string {
+        $signatureSize = max(8.0, ($fontSizePt === null ? self::fontSizePt() : max(8.0, min(14.0, $fontSizePt))) - 1.0);
         $value = rtrim(rtrim(number_format($signatureSize, 1, '.', ''), '0'), '.').'pt';
         return 'margin-top:26px;padding-top:16px;border-top:1px solid #dfe5ec;font-family:Montserrat,Arial,sans-serif;color:#111429;font-size:'.$value.';line-height:1.45;';
     }

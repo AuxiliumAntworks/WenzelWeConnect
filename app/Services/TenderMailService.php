@@ -280,6 +280,7 @@ final class TenderMailService
             '{{documents.list}}' => $documentsList,
             '{user.name}' => $userName,
             '{{user.name}}' => $userName,
+            ...UserPhoneVariableService::forUser(\App\Core\Database::optionalPdo(), $user),
             '{user.email}' => $userEmail,
             '{{user.email}}' => $userEmail,
             '{user.signature}' => $userSignature,

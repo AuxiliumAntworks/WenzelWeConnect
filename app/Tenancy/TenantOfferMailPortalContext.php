@@ -36,29 +36,28 @@ final class TenantOfferMailPortalContext
             || (int)($offer['tenant_id'] ?? 0) !== $context['tenant']) {
             throw new DomainException('Angebot und Mandant passen nicht zum Mailkontext.');
         }
-        // A caller's older transaction must not carry revoked rights into a new preview.
-        if ($pdo->inTransaction()) { throw new \LogicException('Link preparation owns its read snapshot.'); }
-        $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
-        $pdo->beginTransaction();
-        try {
-            $access = new TenantOfferAccess($pdo);
-            $current = $access->offer($context['actor'], $context['tenant'], $context['offer'], $context['action']);
-            $access->offer($context['actor'], $context['tenant'], $context['offer'], 'customer_link.open');
-            $internal = TenantOfferUrl::internal($pdo, $context['offer']);
-            $parts = parse_url($internal);
-            $token = (string)($current['public_access_token'] ?? '');
-            $host = (string)($parts['host'] ?? '');
-            if (isset($parts['port'])) { $host .= ':'.$parts['port']; }
-            $public = $host === '' ? null : TenantPublicOfferAccess::find($pdo, $token, $host);
-            $url = '';
-            if ($public && (int)$public['id'] === $context['offer'] && (int)$public['tenant_id'] === $context['tenant']) {
-                $url = $parts['scheme'].'://'.$host.'/angebot?token='.rawurlencode($token);
-            }
-            $pdo->commit();
-            return $url;
-        } catch (\Throwable $error) {
-            if ($pdo->inTransaction()) { $pdo->rollBack(); }
-            throw $error;
-        }
+        return TenantOfferMailReadSnapshot::run($pdo,$context['actor'],$context['tenant'],$context['offer'],$context['action'],
+            static fn():string=>self::inSnapshot($pdo,$context['actor'],$context['tenant'],$context['offer'],$context['action']));
     }
+
+    /** Internal composition API; the outer preparation must own a fresh read-only snapshot. */
+    public static function inSnapshot(PDO $pdo, int $actor, int $tenant, int $offerId, string $action): string
+    {
+        TenantOfferMailReadSnapshot::assertCurrent($pdo,$actor,$tenant,$offerId,$action);
+        $access = new TenantOfferAccess($pdo);
+        $current = $access->offer($actor, $tenant, $offerId, $action);
+        $access->offer($actor, $tenant, $offerId, 'customer_link.open');
+        $internal = TenantOfferUrl::internal($pdo, $offerId);
+        $parts = parse_url($internal);
+        $token = (string)($current['public_access_token'] ?? '');
+        $host = (string)($parts['host'] ?? '');
+        if (isset($parts['port'])) { $host .= ':'.$parts['port']; }
+        $public = $host === '' ? null : TenantPublicOfferAccess::find($pdo, $token, $host);
+        $url = '';
+        if ($public && (int)$public['id'] === $offerId && (int)$public['tenant_id'] === $tenant) {
+            $url = $parts['scheme'].'://'.$host.'/angebot?token='.rawurlencode($token);
+        }
+        return $url;
+    }
+
 }

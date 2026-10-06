@@ -197,6 +197,7 @@ $router->get('/asset/login-logo', [BrandAssetController::class, 'loginLogo'], Ro
 $router->get('/asset/public-logo', [BrandAssetController::class, 'publicLogo'], Router::PUBLIC);
 $router->get('/asset/public-logo-dark', [BrandAssetController::class, 'publicLogoDark'], Router::PUBLIC);
 $router->get('/asset/portal-logo', [BrandAssetController::class, 'portalLogo'], Router::PUBLIC);
+$router->get('/asset/mail-header-logo', [\App\Http\Controller\MailHeaderLogoController::class, 'show'], Router::PUBLIC);
 $router->get('/asset/mail-logo', [BrandAssetController::class, 'mailLogo'], Router::PUBLIC);
 $router->get('/asset/favicon', [BrandAssetController::class, 'favicon'], Router::PUBLIC);
 $router->get('/favicon.ico', [BrandAssetController::class, 'favicon'], Router::PUBLIC);
@@ -454,6 +455,7 @@ $router->get('/system/settings/signatures', [SignatureSettingsController::class,
 $router->post('/system/settings/signatures', [SignatureSettingsController::class, 'index'], 'settings.signatures');
 $router->get('/system/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail');
 $router->post('/system/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail');
+$router->post('/system/settings/mail/signature-preview', [\App\Http\Controller\MailSignaturePreviewController::class, 'preview'], 'settings.mail');
 $router->get('/system/settings/mail-senders', [\App\Http\Controller\TenantM365SenderController::class, 'index'], Router::LOGIN);
 $router->post('/system/settings/mail-senders', [\App\Http\Controller\TenantM365SenderController::class, 'index'], Router::LOGIN);
 $router->get('/system/settings/mail/run-sales-reminders', [MailSettingsController::class, 'runSalesReminders'], ['settings.mail','offers.mail']);
