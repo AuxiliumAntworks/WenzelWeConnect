@@ -37,12 +37,12 @@ final class LeadAddressMapController extends AbstractController
             (new LeadAddressMapService())->assign(Database::pdo(), $leadId, $mapId, (int)\current_user_id(), $remove);
         } catch (Throwable $e) {
             if (!$e instanceof DomainException) error_log('Lead address map assignment failed: '.$e->getMessage());
-            \redirect('/system/leads/show?id='.$leadId.'&map_error='.rawurlencode($e instanceof DomainException ? $e->getMessage() : 'Die Kartenzuordnung konnte nicht gespeichert werden.').'#lead-documents');
+            \redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&map_error='.rawurlencode($e instanceof DomainException ? $e->getMessage() : 'Die Kartenzuordnung konnte nicht gespeichert werden.').'#lead-documents'));
             return;
         }
         try {
             Audit::log($remove ? 'lead.address_map.removed' : 'lead.address_map.added', \current_user_id(), 'lead', (string)$leadId, ['map_id' => $mapId]);
         } catch (Throwable $e) { error_log('Lead address map audit failed: '.$e->getMessage()); }
-        \redirect('/system/leads/show?id='.$leadId.'&map_saved=1#lead-documents');
+        \redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&map_saved=1#lead-documents'));
     }
 }

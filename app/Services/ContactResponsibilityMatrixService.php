@@ -22,15 +22,15 @@ final class ContactResponsibilityMatrixService
         return array_values(array_filter($groups, static fn(array $group): bool => (bool)$group['people']));
     }
 
-    public static function prepare(PDO $pdo, array $areas, array $departments, array $contacts, int $editAreaId): array
+    public static function prepare(PDO $pdo, array $areas, array $departments, array $contacts, int $editAreaId, ?int $tenant = null): array
     {
-        $roles = ['area_lead'=>OfferContactAreaService::roleRows($pdo,'area_lead'), 'dispatcher'=>OfferContactAreaService::roleRows($pdo,'dispatcher')];
+        $roles = ['area_lead'=>OfferContactAreaService::roleRows($pdo,'area_lead',0,$tenant), 'dispatcher'=>OfferContactAreaService::roleRows($pdo,'dispatcher',0,$tenant)];
         $rolesByArea = [];
         $selected = ['area_lead'=>[], 'dispatcher'=>[]];
         $departmentLeads = [];
         $ready = DepartmentAreaLeadService::ready($pdo);
         $overview = [];
-        $configured = DepartmentAreaLeadService::configured($pdo);
+        $configured = DepartmentAreaLeadService::configured($pdo,$tenant);
         $versions = [];
         foreach ($departments as $department) $versions[(int)$department['id']] = DepartmentAreaLeadService::version($configured,(int)$department['id']);
         foreach ($areas as $area) {
@@ -61,6 +61,6 @@ final class ContactResponsibilityMatrixService
         if ($ready) foreach ($departments as $department) {
             if (!empty($department['is_active']) && !in_array((int)$department['id'],array_column($candidates,'id'),true)) $candidates[] = ['id'=>(int)$department['id'],'name'=>$department['name'],'active'=>true,'people'=>[]];
         }
-        return ['hierarchy'=>DepartmentResponsibilityService::prepare($pdo,$areas,$departments,$contacts,$roles), 'candidates'=>$candidates, 'selected'=>$selected, 'overview'=>$overview, 'roles_by_area'=>$rolesByArea, 'department_leads'=>$departmentLeads, 'leader_candidates'=>$contacts, 'department_leads_ready'=>$ready, 'department_lead_versions'=>$versions];
+        return ['hierarchy'=>DepartmentResponsibilityService::prepare($pdo,$areas,$departments,$contacts,$roles,$tenant), 'candidates'=>$candidates, 'selected'=>$selected, 'overview'=>$overview, 'roles_by_area'=>$rolesByArea, 'department_leads'=>$departmentLeads, 'leader_candidates'=>$contacts, 'department_leads_ready'=>$ready, 'department_lead_versions'=>$versions];
     }
 }

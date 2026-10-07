@@ -39,8 +39,16 @@ final class CustomerShowService
 
     extract($sections->leads($id,$query,$permissions));
     $customerPresentationTemplates=[];
-    if ($offerContext===null && !empty($permissions['customers.edit']) && !empty($permissions['newsletters.manage']) && \App\Core\DatabaseSchema::tableExists($pdo,'newsletter_campaign_templates')) {
-        try { $customerPresentationTemplates=(new NewsletterService($pdo))->campaignTemplates('presentation'); }
+    $customerPresentationFields='';
+    $customerPresentationTemplateUrl='/system/newsletters/templates/create?category=presentation';
+    if (($offerContext===null || \App\Tenancy\LeadTenantMode::enabled()) && !empty($permissions['customers.edit']) && !empty($permissions['newsletters.manage']) && \App\Core\DatabaseSchema::tableExists($pdo,'newsletter_campaign_templates')) {
+        try {
+            $presentations=NewsletterService::forRequest($pdo);
+            $presentationAccess=$presentations->requestContext();
+            $customerPresentationTemplates=$presentations->campaignTemplates('presentation');
+            $customerPresentationFields=\App\Views\NewsletterViewState::fields($presentations->tenantScope()?->formFields()??[]).($presentationAccess?\App\Tenancy\LeadRequestContext::fieldsFor($presentationAccess):'');
+            $customerPresentationTemplateUrl=LeadNewsletterNavigation::url($customerPresentationTemplateUrl,$presentationAccess);
+        }
         catch (Throwable $e) { error_log('Customer presentation templates load failed: '.$e->getMessage()); }
     }
 

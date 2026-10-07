@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-07",
+  "server_comparison": {
+    "checked_at_utc": "2026-10-07T08:26:48.129863+00:00",
+    "read_only": true,
+    "files": [
+      {
+        "path": "app/Services/SmsAdministration.php",
+        "state": "matches_package",
+        "sha256": "ed74b82ddaa617403ff850f3c850505ffa7cd97601558dd9000c6ad810d15677"
+      },
+      {
+        "path": "app/Services/LinkMobilitySmsClient.php",
+        "state": "matches_package",
+        "sha256": "773d11ebbefe9b99a0757d6425bf93710fee65cc0d576c80b1bf3859a8fc144a"
+      },
+      {
+        "path": "app/Views/sms/settings.php",
+        "state": "matches_package",
+        "sha256": "73c28b99606337cfb72cc21f521621a8336a2b3f04f62df53c4818861ef2f3d6"
+      },
+      {
+        "path": "public/assets/admin/sms-settings.js",
+        "state": "matches_package",
+        "sha256": "78f47a69fa37436123b7841c2968f5aa28f68cdc7f0d81e043960b8debc669ee"
+      },
+      {
+        "path": "app/Services/SmsService.php",
+        "state": "matches_package",
+        "sha256": "75a5b7a4b59ee27ed5ba827264119e1637a002480734aa95ac287004172b9f98"
+      }
+    ]
+  },
+  "setting_before": {
+    "tenant_id": 1,
+    "enabled": 1,
+    "test_mode": 0,
+    "sender": "WeConnect",
+    "sender_type": "alphanumeric",
+    "max_segments": 3,
+    "revision": 6,
+    "has_token": true
+  },
+  "setting_after": {
+    "tenant_id": 1,
+    "enabled": 1,
+    "test_mode": 0,
+    "sender": "",
+    "sender_type": "alphanumeric",
+    "max_segments": 3,
+    "revision": 7,
+    "has_token": true
+  },
+  "change": {
+    "sender": "",
+    "sender_type": "alphanumeric",
+    "revision": 7,
+    "other_settings_preserved": true,
+    "settings_audit": {
+      "id": 20,
+      "actor_id": 15,
+      "action": "settings",
+      "subject_id": 1,
+      "details": "{\"enabled\":1,\"test_mode\":0,\"endpoint\":\"https:\\/\\/api.linkmobility.eu\",\"sender\":\"\",\"sender_type\":\"alphanumeric\",\"max_segments\":3,\"token_changed\":false}"
+    },
+    "sms_sent": false
+  },
+  "asset": {
+    "url": "https://weconnect.wenzel-logistics.com/assets/admin/sms-settings.js?v=78f47a69fa374361",
+    "status": 200,
+    "sha256": "78f47a69fa37436123b7841c2968f5aa28f68cdc7f0d81e043960b8debc669ee",
+    "matches_package": true
+  },
+  "method": "Vorhandener SSH/SFTP-Zugang; PHP 8.5, bestehender SmsAdministration-Dienst mit Rechteprüfung, Versionsprüfung und Audit. Keine Serverdatei geschrieben.",
+  "visual_browser_acceptance": false,
+  "provider_send_test": false
+}

@@ -6,6 +6,7 @@ use App\Core\DatabaseSchema;
 use DomainException;
 use PDO;
 use Throwable;
+use App\Tenancy\{LeadRecordAccess,LeadRequestContext};
 
 final class LeadAddressMapService
 {
@@ -18,6 +19,9 @@ final class LeadAddressMapService
 
     public function pageData(PDO $pdo, array $lead, bool $canEdit): array
     {
+        $access=LeadRequestContext::access($pdo);
+        $access?->requireRecord((int)$lead['id']);
+        if($access)$canEdit=$canEdit && $access->allowed(true);
         $ready = self::ready($pdo);
         $assigned = [];
         if ($ready) {
@@ -32,20 +36,25 @@ final class LeadAddressMapService
         return compact('ready', 'canEdit', 'assigned', 'available');
     }
 
-    public function selection(PDO $pdo, int $mapId): array
+    public function selection(PDO $pdo, int $mapId, ?LeadRecordAccess $access=null): array
     {
         if (!self::ready($pdo)) throw new DomainException('Bitte zuerst die Datenbankmigration 320 ausführen.');
         $map = $this->maps->find($pdo, $mapId);
-        $stmt = $pdo->prepare('SELECT l.id,l.subject FROM leads l WHERE l.customer_id=:customer AND l.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM lead_address_maps a WHERE a.lead_id=l.id AND a.map_id=:map) ORDER BY l.subject,l.id');
-        $stmt->execute([':customer' => $map['customer_id'], ':map' => $mapId]);
+        $access ??= LeadRequestContext::access($pdo);
+        $filter=$access?->filter(true) ?? ['where'=>'l.deleted_at IS NULL','params'=>[]];
+        $stmt = $pdo->prepare('SELECT l.id,l.subject FROM leads l WHERE l.customer_id=:customer AND '.$filter['where'].' AND NOT EXISTS (SELECT 1 FROM lead_address_maps a WHERE a.lead_id=l.id AND a.map_id=:map) ORDER BY l.subject,l.id');
+        $stmt->execute([':customer' => $map['customer_id'], ':map' => $mapId]+$filter['params']);
         return ['map' => $map, 'leads' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     }
 
-    public function assign(PDO $pdo, int $leadId, int $mapId, int $actorId, bool $remove = false): void
+    public function assign(PDO $pdo, int $leadId, int $mapId, int $actorId, bool $remove = false, ?LeadRecordAccess $access=null): void
     {
         if (!self::ready($pdo)) throw new DomainException('Bitte zuerst die Datenbankmigration 320 ausführen.');
         $pdo->beginTransaction();
         try {
+            $access ??= LeadRequestContext::access($pdo);
+            if($access && $access->actor!==$actorId)throw new DomainException('Ungültiger Benutzerbezug.');
+            $access?->requireRecord($leadId,true);
             $lock = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
             $stmt = $pdo->prepare('SELECT id,customer_id,deleted_at FROM leads WHERE id=:id'.$lock);
             $stmt->execute([':id' => $leadId]);

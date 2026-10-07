@@ -11,6 +11,9 @@ namespace App\Auth {
 }
 
 namespace {
+    require_once dirname(__DIR__).'/app/Core/Env.php';
+    require_once dirname(__DIR__).'/app/Tenancy/LeadTenantMode.php';
+    require_once dirname(__DIR__).'/app/Tenancy/LeadRequestContext.php';
     function e(mixed $value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
     function selected(string $actual, string $expected): string { return $actual === $expected ? ' selected' : ''; }
     function csrf_field(): string { return '<input type="hidden" name="csrf_token" value="test-token">'; }

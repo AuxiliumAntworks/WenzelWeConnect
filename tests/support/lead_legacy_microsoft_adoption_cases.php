@@ -1,0 +1,73 @@
+<?php
+// Follows the read-only inventory cases in the disposable local calendar fixture.
+$pdo->exec("INSERT INTO roles VALUES(98,'sysadmin','Sysadmin'); INSERT INTO user_roles VALUES(1,98)");
+$adoption=new App\Services\LeadLegacyMicrosoftAdoption($pdo);
+$binding=(int)$wenzelBinding['id'];
+$requestCount=count($transport->requests);
+try {
+    $proposal=$adoption->proposal(1,'lead',20001,$binding);
+    repairAssert($proposal['historical_source_verified']===false && !str_contains(json_encode($proposal),'legacy-event'),'Proposal inferred confirmation or exposed event ID');
+    $fails(fn()=>$adoption->apply(1,$proposal,'synthetic proof'),DomainException::class);
+    $proposal['historical_source_verified']=true;
+    $before=$pdo->query('SELECT * FROM leads WHERE id=20001')->fetch();
+    $pdo->exec("UPDATE leads SET subject='Concurrent edit' WHERE id=20001");
+    $fails(fn()=>$adoption->apply(1,$proposal,'synthetic proof'),App\Tenancy\PermissionConflict::class);
+    repairAssert((int)$pdo->query('SELECT outlook_binding_id FROM leads WHERE id=20001')->fetchColumn()===0,'Stale proposal changed source');
+    $pdo->prepare('UPDATE leads SET subject=? WHERE id=20001')->execute([$before['subject']]);
+    $pdo->exec("CREATE TRIGGER reject_legacy_audit BEFORE INSERT ON tenant_lead_microsoft_audit FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic audit failure'");
+    $fails(fn()=>$adoption->apply(1,$proposal,'synthetic proof'),PDOException::class);
+    repairAssert((int)$pdo->query('SELECT outlook_binding_id FROM leads WHERE id=20001')->fetchColumn()===0,'Audit failure did not roll back source');
+    $pdo->exec('DROP TRIGGER reject_legacy_audit');
+    repairAssert($adoption->apply(1,$proposal,'Synthetic reviewed inbox origin')['state']==='adopted','Explicit source not adopted');
+    $after=$pdo->query('SELECT * FROM leads WHERE id=20001')->fetch();
+    $expected=$before;$expected['outlook_binding_id']=$binding;
+    repairAssert($after===$expected,'Source adoption rewrote content, timestamp, responsible person or event');
+    repairAssert($adoption->apply(1,$proposal,'Synthetic retry')['state']==='already_bound','Source adoption not restartable');
+    $inboxPlan=$adoption->proposal(1,'inbox',20001,$binding);$inboxPlan['historical_source_verified']=true;
+    $inboxBefore=$pdo->query('SELECT * FROM lead_outlook_inbox WHERE id=20001')->fetch();
+    $adoption->apply(1,$inboxPlan,'Synthetic inbox source proof');
+    $inboxExpected=$inboxBefore;$inboxExpected['binding_id']=$binding;$inboxExpected['tenant_id']=1;
+    repairAssert($pdo->query('SELECT * FROM lead_outlook_inbox WHERE id=20001')->fetch()===$inboxExpected,'Inbox contents or conversion changed');
+    $reminderBinding=$bindings->current(2,1,'leads');
+    $pdo->exec("INSERT INTO lead_follow_up_outlook_events(lead_id,source_type,source_id,responsible_user_id,follow_up_at,calendar_id,outlook_event_id,created_at,updated_at) VALUES(20002,'lead',20002,4,NOW(),'other-calendar','synthetic-reminder',NOW(),NOW())");
+    $reminder=$pdo->query("SELECT * FROM lead_follow_up_outlook_events WHERE source_type='lead' AND source_id=20002")->fetch();
+    $reminderPlan=$adoption->proposal(1,'follow_up',(int)$reminder['id'],(int)$reminderBinding['id']);$reminderPlan['historical_source_verified']=true;
+    $adoption->apply(1,$reminderPlan,'Synthetic reminder source proof');
+    $reminder['binding_id']=(int)$reminderBinding['id'];
+    repairAssert($pdo->query('SELECT * FROM lead_follow_up_outlook_events WHERE id='.(int)$reminder['id'])->fetch()===$reminder,'Reminder date/responsibility/content changed');
+    $subscription=$pdo->query('SELECT * FROM lead_calendar_subscriptions WHERE binding_id=0')->fetch();
+    $subscriptionPlan=$adoption->proposal(1,'subscription',(int)$subscription['id'],$binding);$subscriptionPlan['historical_source_verified']=true;
+    $adoption->apply(1,$subscriptionPlan,'Synthetic subscription source proof');$subscription['binding_id']=$binding;
+    repairAssert($pdo->query('SELECT * FROM lead_calendar_subscriptions WHERE id='.(int)$subscription['id'])->fetch()===$subscription,'Subscription secret/state changed');
+    $wenzelMail=$wenzel('mailbox','wenzel@example.test');$wenzelMail['mailbox_id']=2;
+    $write([$source(2,'appointments','same-calendar'),$source(2,'leads','other-calendar'),$wenzel('appointments','same-calendar'),$wenzel('leads','other-calendar'),$mailSource,$wenzelMail]);
+    $pdo->exec("UPDATE user_m365_connections SET granted_scopes='Calendars.ReadWrite Mail.Read' WHERE id=11");
+    $mailBinding=$bindings->current(2,1,'mailbox');$mail=$pdo->query('SELECT * FROM lead_email_imports WHERE lead_id=20001')->fetch();
+    $mailPlan=$adoption->proposal(1,'mail',(int)$mail['id'],(int)$mailBinding['id']);$mailPlan['historical_source_verified']=true;
+    $pdo->exec('UPDATE user_m365_mailboxes SET is_enabled=0 WHERE id=2');
+    $fails(fn()=>$adoption->apply(1,$mailPlan,'Synthetic disabled mailbox'),DomainException::class);
+    $pdo->exec('UPDATE user_m365_mailboxes SET is_enabled=1 WHERE id=2');
+    $adoption->apply(1,$mailPlan,'Synthetic exact stored mail account');$mail['source_binding_id']=(int)$mailBinding['id'];
+    repairAssert($pdo->query('SELECT * FROM lead_email_imports WHERE id='.(int)$mail['id'])->fetch()===$mail,'Stored message/body/attachments/source identity changed');
+    $fails(fn()=>$adoption->proposal(1,'lead',20003,$binding),DomainException::class);
+    $fails(fn()=>$adoption->proposal(1,'lead',20004,$binding),DomainException::class);
+    $fails(fn()=>$adoption->proposal(1,'lead',20002,(int)$globalBinding['id']),DomainException::class);
+    // A pre-existing new cursor is never overwritten by an old partition-zero cursor.
+    $cursor=(int)$pdo->query('SELECT id FROM lead_calendar_sync_states WHERE binding_id=0 LIMIT 1')->fetchColumn();
+    $cursorPlan=$adoption->proposal(1,'cursor',$cursor,$binding);$cursorPlan['historical_source_verified']=true;
+    $beforeCursors=$pdo->query('SELECT * FROM lead_calendar_sync_states ORDER BY id')->fetchAll();
+    $fails(fn()=>$adoption->apply(1,$cursorPlan,'Synthetic duplicate target'),PDOException::class);
+    repairAssert($beforeCursors===$pdo->query('SELECT * FROM lead_calendar_sync_states ORDER BY id')->fetchAll(),'Duplicate cursor merged/deleted state');
+    $plan=$adoption->proposal(1,'lead',20002,$binding);$plan['historical_source_verified']=true;
+    $pdo->exec("UPDATE user_m365_connections SET connection_status='disconnected' WHERE id=11");
+    $fails(fn()=>$adoption->apply(1,$plan,'Synthetic disconnected source'),DomainException::class);
+    $pdo->exec("UPDATE user_m365_connections SET connection_status='connected' WHERE id=11");
+    $pdo->exec("UPDATE users SET status='locked' WHERE id=1");
+    $fails(fn()=>$adoption->apply(1,$plan,'Synthetic locked admin'),DomainException::class);
+    $pdo->exec("UPDATE users SET status='active' WHERE id=1; DELETE FROM user_roles WHERE user_id=1 AND role_id=98");
+    $fails(fn()=>$adoption->apply(1,$plan,'Synthetic revoked admin'),DomainException::class);
+    repairAssert(count($transport->requests)===$requestCount,'Legacy adoption contacted Microsoft');
+} finally {
+    $pdo->exec("UPDATE users SET status='active' WHERE id=1; DELETE FROM user_roles WHERE role_id=98; DELETE FROM roles WHERE id=98");
+}
+echo "Legacy source adoption: explicit proof, changed snapshot, transactional audit, restart, duplicate preservation, actor/account revocation and no network passed.\n";

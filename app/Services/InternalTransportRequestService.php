@@ -9,7 +9,8 @@ final class InternalTransportRequestService
 {
     public function recipients(PDO $pdo): array
     {
-        $rows = $pdo->query('SELECT id,name,email FROM wenzel_contacts WHERE is_active=1 ORDER BY name,id')->fetchAll(PDO::FETCH_ASSOC);
+        $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
+        $rows = $pdo->query('SELECT id,name,email FROM wenzel_contacts wc WHERE is_active=1'.\App\Tenancy\TenantContactScope::optionPredicate($pdo,$context['tenant']??null).' ORDER BY name,id')->fetchAll(PDO::FETCH_ASSOC);
         $users = $pdo->query('SELECT * FROM users ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
         $result = [];
         foreach ($rows as $row) {

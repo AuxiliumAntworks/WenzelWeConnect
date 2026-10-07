@@ -26,7 +26,9 @@ function fails(callable $fn,string $type=DomainException::class):void{try{$fn();
 $uid=posix_geteuid();$runtime=getenv('WECONNECT_TRANSITION_TEST_RUNTIME')?:'/private/tmp/weconnect-mariadb-'.$uid.'-offer-transition-contactgroups_1';
 check(preg_match('~^/private/tmp/weconnect-mariadb-'.$uid.'-offer-transition-[a-z0-9_]+$~D',$runtime)===1,'Unsafe runtime');
 check(!is_link($runtime)&&fileowner($runtime)===$uid&&trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Synthetic marker missing');
-$pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid($uid)['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+$audited=!in_array('--plain',$argv,true);
+$pdoClass=$audited?App\Core\AuditedPDO::class:PDO::class;
+$pdo=new $pdoClass('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid($uid)['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
 $server=$pdo->query('SELECT @@datadir path,@@skip_networking isolated,@@event_scheduler events')->fetch();
 check(realpath($server['path'])===realpath($runtime.'/data')&&(int)$server['isolated']===1&&$server['events']==='OFF','Wrong database');
 $db='weconnect_sms_'.bin2hex(random_bytes(6));$pdo->exec('CREATE DATABASE `'.$db.'`');
@@ -55,6 +57,7 @@ check(!SmsAccess::ready($pdo),'Schema unexpectedly exists');
 $schema=file_get_contents(dirname(__DIR__).'/_database/migrations/385_tenant_sms.sql');
 foreach(App\Database\MigrationRunner::splitStatements($schema) as $s)$pdo->exec($s);
 check(SmsAccess::ready($pdo),'Schema not ready');
+if($audited){App\Core\Audit::ensureChangeLogStorage($pdo);$pdo->exec('ALTER TABLE change_logs AUTO_INCREMENT=9000000');}
 $_ENV['TENANT_SMS_KEY']=str_repeat('s',32);
 $a=new SmsAccess($pdo);$admin=new SmsAdministration($pdo);$contacts=new SmsContacts($pdo);
 check($a->rights(1,2)['send']&&$a->rights(1,2)['others'],'Sysadmin needs membership');
@@ -80,6 +83,8 @@ $calls=0;$wire=[];
 $service=new SmsService($pdo,function($settings,$token,$mobile,$body,$request)use(&$calls,&$wire){$calls++;$wire=func_get_args();return ['status'=>'simulated','provider_code'=>2000,'transfer_id'=>'synthetic-transfer'];});
 $form=['request'=>bin2hex(random_bytes(16)),'revision'=>1];
 $id=$service->send(2,1,$form,$contact,'Test message');check($calls===1&&$wire[2]==='+43 664 0000001','Transport recipient mismatch');
+check((int)$pdo->query("SELECT id FROM tenant_sms_messages WHERE request_id='".$form['request']."'")->fetchColumn()===$id,'Returned SMS ID replaced by audit ID');
+check($pdo->query('SELECT status FROM tenant_sms_messages WHERE id='.$id)->fetchColumn()==='simulated','Provider result was not saved to SMS');
 check($service->send(2,1,$form,$contact,'Changed replay')===$id&&$calls===1,'Duplicate sends');
 $second=$service->send(3,1,['request'=>bin2hex(random_bytes(16)),'revision'=>1],$contact,'Other sender');
 $service->send(2,2,['request'=>bin2hex(random_bytes(16)),'revision'=>1],$contact,'Other tenant');
@@ -180,7 +185,68 @@ fails(fn()=>$contacts->companies(1,1,''));fails(fn()=>$contacts->search(1,1,10,'
 $response=json_decode($controller->search(),true,512,JSON_THROW_ON_ERROR);
 check(http_response_code()===403&&isset($response['error']),'Missing active overlay should deny cleanly');
 $_ENV['APP_ENV']='production';$_ENV['TENANT_OFFER_READS']='0';
+// Production audit must not replace the business ID or lose any provider result.
+$revision=(int)$admin->settings(1)['revision'];
+$untouched=$pdo->query('SELECT id,tenant_id,status,provider_code,transfer_id FROM tenant_sms_messages ORDER BY id')->fetchAll();
+foreach([
+ ['accepted',2000,'synthetic-accepted'],['queued',2001,'synthetic-queued'],
+ ['simulated',2000,'synthetic-simulated'],['rejected',4003,null],['uncertain',null,null],
+] as [$status,$code,$transfer]){
+ $attempts=0;$request=['request'=>bin2hex(random_bytes(16)),'revision'=>$revision];
+ $outcome=new SmsService($pdo,function()use(&$attempts,$status,$code,$transfer){$attempts++;return ['status'=>$status,'provider_code'=>$code,'transfer_id'=>$transfer];});
+ $messageId=$outcome->send(1,1,$request,$contact,'Synthetic outcome '.$status);
+ $q=$pdo->prepare('SELECT id,status,provider_code,transfer_id FROM tenant_sms_messages WHERE tenant_id=1 AND actor_id=1 AND request_id=?');$q->execute([$request['request']]);$message=$q->fetch();
+ check((int)$message['id']===$messageId&&$message['status']===$status&&$message['provider_code']===$code&&$message['transfer_id']===$transfer,'SMS outcome or returned ID lost: '.$status);
+ $q=$pdo->prepare("SELECT action,details FROM tenant_sms_audit WHERE tenant_id=1 AND subject_id=? ORDER BY id");$q->execute([$messageId]);$entries=$q->fetchAll();
+ check(count($entries)===2&&$entries[0]['action']==='send_prepared'&&$entries[1]['action']==='send_result','Audit references wrong SMS: '.$status);
+ check(json_decode($entries[1]['details'],true)===['status'=>$status,'provider_code'=>$code],'Audit outcome mismatch');
+ check($outcome->send(1,1,$request,$contact,'Replay')===$messageId&&$attempts===1,'Outcome replay sent twice');
+ if($audited){
+  check((int)$pdo->query("SELECT COUNT(*) FROM change_logs WHERE table_name='tenant_sms_messages' AND event_type='db.insert' AND id>=9000000")->fetchColumn()>0,'Real audit layer not exercised');
+ }
+}
+foreach($untouched as $old){$q=$pdo->prepare('SELECT id,tenant_id,status,provider_code,transfer_id FROM tenant_sms_messages WHERE id=?');$q->execute([$old['id']]);check($q->fetch()===$old,'Unrelated message changed');}
+// A failed result audit must keep the durable uncertain state, without resending.
+$pdo->exec("CREATE TRIGGER deny_sms_result_audit BEFORE INSERT ON tenant_sms_audit FOR EACH ROW BEGIN IF NEW.action='send_result' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic result audit failure'; END IF; END");
+$attempts=0;$request=['request'=>bin2hex(random_bytes(16)),'revision'=>$revision];
+$outcome=new SmsService($pdo,function()use(&$attempts){$attempts++;return ['status'=>'accepted','provider_code'=>2000,'transfer_id'=>'synthetic-rollback'];});
+$messageId=$outcome->send(1,1,$request,$contact,'Synthetic result rollback');
+check($pdo->query('SELECT status FROM tenant_sms_messages WHERE id='.$messageId)->fetchColumn()==='uncertain','Failed result audit committed success');
+check($outcome->send(1,1,$request,$contact,'Replay')===$messageId&&$attempts===1,'Failed result audit retried');
+$pdo->exec('DROP TRIGGER deny_sms_result_audit');
+// Dynamic sender: real signed controller save/reload, isolated tenant and no resend.
+$otherTenantSettings=$admin->settings(2);$oldCipher=$admin->settings(1)['token_cipher'];
+foreach([['alphanumeric',''],['alphanumeric','   '],['alphanumeric','WeConnect'],['international','+436640000001'],['alphanumeric','']] as [$senderType,$senderValue]){
+ $_SERVER['REQUEST_METHOD']='GET';$_GET=['tenant'=>'1'];$_POST=[];
+ $senderPage=json_decode($controller->settings(),true,512,JSON_THROW_ON_ERROR);
+ $_SERVER['REQUEST_METHOD']='POST';$_POST=$senderPage['fields']+array_replace($settings,['sender'=>$senderValue,'sender_type'=>$senderType,'token'=>''])+['_csrf'=>'synthetic'];
+ try{$controller->settings();throw new RuntimeException('Dynamic settings redirect missing');}catch(App\Http\Controller\SmsRedirect $e){check($e->getCode()===303,'Dynamic settings redirect');}
+ $stored=$admin->settings(1);check($stored['sender']===trim($senderValue)&&$stored['sender_type']===$senderType,'Sender save/reload mismatch');
+ check($stored['token_cipher']===$oldCipher&&$admin->settings(2)===$otherTenantSettings,'Sender change affected token or another tenant');
+ $_SERVER['REQUEST_METHOD']='GET';$_POST=[];$reloaded=json_decode($controller->settings(),true,512,JSON_THROW_ON_ERROR);
+ check($reloaded['values']['sender']===trim($senderValue)&&$reloaded['values']['sender_type']===$senderType,'Settings GET lost sender mode');
+}
+$revision=(int)$admin->settings(1)['revision'];
+foreach([['international',''],['international','   '],['international','invalid'],['alphanumeric','name-too-long'],['unknown','']] as [$senderType,$senderValue]){
+ fails(fn()=>$admin->saveSettings(1,1,$revision,array_replace($settings,['sender'=>$senderValue,'sender_type'=>$senderType,'token'=>''])),InvalidArgumentException::class);
+ check((int)$admin->settings(1)['revision']===$revision,'Invalid sender saved');
+}
+fails(fn()=>$admin->saveSettings(2,1,$revision,array_replace($settings,['sender'=>'','token'=>''])));
+fails(fn()=>$admin->saveSettings(4,1,$revision,array_replace($settings,['sender'=>'','token'=>''])));
+$pdo->exec('DELETE FROM user_roles WHERE user_id=1');
+fails(fn()=>$admin->saveSettings(1,1,$revision,array_replace($settings,['sender'=>'','token'=>''])));
+$pdo->exec('INSERT INTO user_roles VALUES(1,1)');
+$dynamicCalls=0;$dynamic=new SmsService($pdo,function($config)use(&$dynamicCalls){
+ $dynamicCalls++;check($config['sender']===''&&$config['sender_type']==='alphanumeric','Dynamic sender altered before transport');
+ return ['status'=>'simulated','provider_code'=>2000,'transfer_id'=>'synthetic-dynamic'];
+});
+$request=['request'=>bin2hex(random_bytes(16)),'revision'=>$revision];
+$dynamicId=$dynamic->send(1,1,$request,$contact,'Synthetic dynamic sender');
+check($pdo->query('SELECT sender FROM tenant_sms_messages WHERE id='.$dynamicId)->fetchColumn()==='','History invented a dynamic sender');
+check($dynamic->send(1,1,$request,$contact,'Replay')===$dynamicId&&$dynamicCalls===1,'Dynamic sender resent');
+fails(fn()=>$dynamic->send(1,1,['request'=>bin2hex(random_bytes(16)),'revision'=>$revision-1],$contact,'Stale'),PermissionConflict::class);
+check($dynamicCalls===1,'Stale sender configuration sent');
 $audit=json_encode($pdo->query('SELECT * FROM tenant_sms_audit')->fetchAll());check(!str_contains($audit,'SYNTHETIC-TOKEN')&&!str_contains($audit,'Test message'),'Audit secret/body leak');
-echo "SMS: tenant isolation, independent grants, live revocation, contacts, stale forms/settings, encrypted secrets, atomic audit, duplicate/uncertain sends, provider outcomes and controller checks passed. No network traffic.\n";
+echo ($audited?"AuditedPDO":"PDO")." SMS: tenant isolation, independent grants, live revocation, contacts, stale forms/settings, encrypted secrets, atomic audit, duplicate/uncertain sends, provider outcomes and controller checks passed. No network traffic.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$db.'`');}
 }

@@ -19,7 +19,7 @@ final class OfferApprovalService
         return trim((string)($offer['approval_status'] ?? '')) ?: 'not_requested';
     }
 
-    public static function customerSendAllowed(array $offer, ?\PDO $pdo=null, ?int $actor=null): bool {
+    public static function customerSendAllowed(array $offer, ?\PDO $pdo=null, ?int $actor=null, bool $lock=true): bool {
         // Die Bearbeitungssperre schützt ausschließlich den Angebotsinhalt und darf den Versand nicht blockieren.
         // Fachlich freigegebene Angebote dürfen gesendet werden. Ein bereits auf "Gesendet" stehendes Angebot
         // darf ebenfalls erneut versendet werden, auch wenn historische Datensätze keinen Approval-Status enthalten.
@@ -32,7 +32,7 @@ final class OfferApprovalService
         }
         if($actor<1)return false;
         $pdo??=\App\Core\Database::pdo();
-        return !(new ApprovalRequirementService($pdo))->required($actor,'offers',isset($offer['tenant_id'])?(int)$offer['tenant_id']:null);
+        return !(new ApprovalRequirementService($pdo))->required($actor,'offers',isset($offer['tenant_id'])?(int)$offer['tenant_id']:null,$lock);
     }
 
     public static function notePlain(?string $value): string {

@@ -9,12 +9,12 @@ use App\Core\DatabaseSchema;
 
 final class CountryCatalogService
 {
-    public static function options(PDO $pdo, bool $activeOnly = true): array {
+    public static function options(PDO $pdo, bool $activeOnly = true, bool $fresh = false): array {
         static $caches;
         $caches ??= new \WeakMap();
         $cache = $caches[$pdo] ?? [];
         $key = $activeOnly ? 'active' : 'all';
-        if (isset($cache[$key])) { return $cache[$key]; }
+        if (!$fresh && isset($cache[$key])) { return $cache[$key]; }
         $options = [];
         try {
             if (DatabaseSchema::tableExists($pdo, 'freight_countries')) {
@@ -40,6 +40,7 @@ final class CountryCatalogService
         if (!$options) {
             $options = ['AT'=>'Österreich (AT)', 'DE'=>'Deutschland (DE)', 'PL'=>'Polen (PL)'];
         }
+        if ($fresh) { return $options; }
         return ($caches[$pdo] = array_replace($cache, [$key=>$options]))[$key];
     }
 

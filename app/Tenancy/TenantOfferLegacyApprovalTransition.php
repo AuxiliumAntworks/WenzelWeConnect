@@ -137,7 +137,7 @@ final class TenantOfferLegacyApprovalTransition
         $s->execute([$tenant, $offer]);
         $binding = $s->fetch(PDO::FETCH_ASSOC);
         if (!$binding) return;
-        if ($binding['archive_event'] !== 'prepared' || !hash_equals($binding['business_hash'], TenantOfferApprovalWorkflow::businessHash($snapshot))) {
+        if ($binding['archive_event'] !== 'prepared' || !TenantOfferDeliveredState::matches($this->pdo, $tenant, $offer, $snapshot, $binding['business_hash'])) {
             throw new PermissionConflict('Vorhandene Dokumentbindung passt nicht zum Bestandsübergang.');
         }
         (new TenantOfferArchive($this->pdo, $root))->forWorkflow($actor, $tenant, $offer, (int)$binding['document_id'], $action);

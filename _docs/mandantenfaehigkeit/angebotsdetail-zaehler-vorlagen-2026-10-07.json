@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_tested_unconnected_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferShowOverview.php"
+  ],
+  "validation": {
+    "native_existing_offer_workflow_chain": true,
+    "existing_overview_reference_cases": 11,
+    "existing_staff_reference_cases": 7,
+    "exact_native_supplement_reference_cases": 5,
+    "legacy_non_immutable_archive_count_preserved": true,
+    "separate_document_archive_download_log_read_permissions": true,
+    "template_owner_explicit_grant_revocation_unassigned_denial": true,
+    "concurrent_document_and_grant_snapshot": true,
+    "data_unchanged": true,
+    "sysadmin_without_membership_explicit_denies_locked_account_role_revocation": true,
+    "php_lint_files": 7,
+    "route_connected": false,
+    "ui_changes": false,
+    "browser_visual_acceptance": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Services/OfferDetailSupplementService.php": "ca899cc3c71257a59ee6ab9d937043ddf3dd0d2584fdcc2918be69cc868aa8b1",
+      "app/Services/OfferPdfArchiveService.php": "e4b64d98f128eab1429844ad57e00c53cf43efe2764225ad53bd13388d56f29e",
+      "app/Services/OfferPublicDownloadService.php": "d1507f330f1e3f62a9899d30272e24d8f35394fb8d6b77850e021de1cbb2e30c",
+      "app/Http/Controller/OfferController.php": "b5489dab3e2dcccdfcf03a93df386bec8e8842795b9f612ec0a50d6cf09445db",
+      "app/Tenancy/TenantOfferShowOverview.php": "a0f66b338ee6f16d67ae4b698f7a09843696dfea821c9fc181edc4c87bc9f252",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f"
+    }
+  },
+  "manual": "_manual/angebotsdetail-zaehler-vorlagen.md",
+  "activation_allowed": false
+}

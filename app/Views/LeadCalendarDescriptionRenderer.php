@@ -6,7 +6,7 @@ namespace App\Views;
 /** Compact plain text for Outlook event bodies, including absolute WeConnect links. */
 final class LeadCalendarDescriptionRenderer
 {
-    public static function contacts(array $data, int $leadId, string $baseUrl): string
+    public static function contacts(array $data, int $leadId, string $baseUrl, ?int $tenant=null): string
     {
         $base = rtrim($baseUrl, '/');
         $company = $data['company'] ?? [];
@@ -34,7 +34,7 @@ final class LeadCalendarDescriptionRenderer
             $lines[] = 'Ansprechpartner öffnen: '.$base.'/system/customer-contact/edit?id='.(int)$contact['id'];
         }
         $lines[] = '';
-        $lines[] = 'Lead öffnen: '.$base.'/system/leads/show?id='.$leadId;
+        $lines[] = 'Lead öffnen: '.$base.'/system/leads/show?id='.$leadId.($tenant?'&tenant='.$tenant:'');
         return implode("\n", $lines);
     }
 

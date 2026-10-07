@@ -7,6 +7,9 @@ namespace App\Services {
 }
 namespace App\Auth { class Auth { public static function can($permission): bool { return true; } } }
 namespace {
+ require_once __DIR__.'/../../vendor/autoload.php';
+ $leadAccess=isset($argv[1])?new \App\Tenancy\LeadRecordAccess(new \PDO('sqlite::memory:'),1,(int)$argv[1]):null;
+ $leadUrl=static fn(string $url):string=>\App\Tenancy\LeadRequestContext::urlFor($url,$leadAccess);
  function e($value): string { return htmlspecialchars((string)$value,ENT_QUOTES); }
  function selected($value,$expected): string { return $value===$expected?' selected':''; }
  $scope='mine';$offerId=0;$pagination=['per_page'=>25];$query='';$type='';$status='';$completion='active';$softDeleteEnabled=false;$responsibleUserFilter='7';$leadFilterUsers=[['id'=>7,'display_name'=>'Muster, Michaela']];$leadStatusOptions=['open'=>'Offen'];$leadTotal=0;$leadListReturnParam='';

@@ -48,7 +48,7 @@ final class TenantOfferApprovalWorkflow
                 $s->execute([$tenant,$offer,$document,$hash,$actor]);
             }else{
                 $s=$this->pdo->prepare('SELECT * FROM tenant_offer_approval_documents WHERE tenant_id=? AND offer_id=? FOR UPDATE');$s->execute([$tenant,$offer]);$binding=$s->fetch(PDO::FETCH_ASSOC);
-                if(!$binding||!hash_equals($binding['business_hash'],$hash))throw new PermissionConflict('Freigabedokument fehlt oder Angebotsinhalt wurde geändert. Bitte den Freigabestand prüfen.');
+                if(!$binding||!TenantOfferDeliveredState::matches($this->pdo,$tenant,$offer,$snapshot,$binding['business_hash']))throw new PermissionConflict('Freigabedokument fehlt oder Angebotsinhalt wurde geändert. Bitte den Freigabestand prüfen.');
                 $binary=(new TenantOfferArchive($this->pdo,$this->root))->forWorkflow($actor,$tenant,$offer,(int)$binding['document_id'],'approval.'.$action);
                 if($outcome==='approved') {
                     $document=$archive->append($actor,$tenant,$offer,'approved',$binary);

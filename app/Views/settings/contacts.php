@@ -1,6 +1,10 @@
 <?php
 
 $contactSection = $contactSection ?? 'contacts';
+$contactTenantFields = $contactTenantFields ?? '';
+$contactTenantQuery = isset($contactTenant) ? 'tenant='.(int)$contactTenant.'&' : '';
+$contactTenantSuffix = isset($contactTenant) ? '?tenant='.(int)$contactTenant : '';
+
 $contactPages = ['contacts'=>'Ansprechpartner', 'order-mail'=>'Auftragsmail', 'departments'=>'Abteilungen', 'responsibilities'=>'Verantwortlichkeiten', 'contact-roles'=>'Rollen'];
 page_start($contactPages[$contactSection], 'Kontaktdaten und Zuständigkeiten zentral pflegen.'); alert_saved(); if(!empty($_SESSION['contact_save_error'])){ echo '<div class="uk-alert-danger" uk-alert><strong>Ansprechpartner konnte nicht gespeichert werden.</strong><br>'.e((string)$_SESSION['contact_save_error']).'</div>'; unset($_SESSION['contact_save_error']); } if(!empty($_SESSION['contact_upload_error'])){ echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_SESSION['contact_upload_error']).'</div>'; unset($_SESSION['contact_upload_error']); } if(!empty($_SESSION['contact_delete_error'])){ echo '<div class="uk-alert-danger" uk-alert><strong>Ansprechpartner konnte nicht gelöscht werden.</strong><br>'.e((string)$_SESSION['contact_delete_error']).'</div>'; unset($_SESSION['contact_delete_error']); } if(!empty($_SESSION['contact_delete_notice'])){ echo '<div class="uk-alert-success" uk-alert>'.e((string)$_SESSION['contact_delete_notice']).'</div>'; unset($_SESSION['contact_delete_notice']); }
 
@@ -47,14 +51,20 @@ $areaForm = $editArea ?: ['id'=>0,'name'=>'','sort_order'=>100,'is_active'=>1];
 	        return $html.'</div>';
 	    };
 
-$contactEditorOpen = !empty($contactForm['id']) || ($_GET['new'] ?? '') === 'contact' || ($_GET['open'] ?? '') === 'contact' || ($_GET['error'] ?? '') !== '';
+$contactEditorOpen = $contactEditorOpen ?? (!empty($contactForm['id']) || ($_GET['new'] ?? '') === 'contact' || ($_GET['open'] ?? '') === 'contact' || ($_GET['error'] ?? '') !== '');
 ?>
 <link rel="stylesheet" href="/assets/admin/contact-settings.css?v=3">
+<?php if (!empty($contactError)): ?><div class="uk-alert-danger" role="alert"><?= e($contactError) ?></div><?php endif; ?>
+<?php if (isset($contactTenant) && in_array($contactSection,['contacts','responsibilities','order-mail'],true)): ?>
+<nav class="wc-tabs wc-tenant-switcher uk-margin-bottom" aria-label="Mandant auswählen">
+    <?php foreach ($contactTenants as $item): ?><a class="wc-tabs__item" href="<?= e('/system/settings/'.$contactSection.'?tenant='.(int)$item['id']) ?>"<?= (int)$item['id']===$contactTenant?' aria-current="page"':'' ?>><?= e($item['name']) ?></a><?php endforeach; ?>
+</nav>
+<?php endif; ?>
 <div class="wc-contact-settings" data-contact-settings>
     <div class="w-actionbar"><p class="w-card-subtitle">Ansprechpartner und ihre Einstellungen zentral pflegen.</p><a class="uk-button uk-button-default" href="/system/settings"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a></div>
     <nav class="wc-tabs uk-margin-bottom" aria-label="Kontaktdaten">
         <?php foreach ($contactPages as $slug=>$label): ?>
-            <a class="wc-tabs__item" href="/system/settings/<?= e($slug) ?>"<?= $slug===$contactSection?' aria-current="page"':'' ?>><?= e($label) ?></a>
+            <a class="wc-tabs__item" href="/system/settings/<?= e($slug.$contactTenantSuffix) ?>"<?= $slug===$contactSection?' aria-current="page"':'' ?>><?= e($label) ?></a>
         <?php endforeach; ?>
     </nav>
     <?php if ($contactSection === 'contacts'): ?>

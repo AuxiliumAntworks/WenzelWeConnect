@@ -49,5 +49,13 @@ $assert($xpath->query('//form[@id="newsletterCampaignForm"]/input[@name="preset"
 $assert($xpath->query('//input[@name="presentation_template_id" and @value="1"]')->length===1,'Editor must submit template for server validation');
 $assert($xpath->query('//input[@name="system_lead_id" and @value="0"]')->length===1,'New editor must not reference a lead');
 $assert($xpath->query('//a[contains(@href,"/leads/show")]')->length===0,'No lead link before queuing');
+foreach(['contacts','no-template']as$mode){
+    $html=shell_exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/support/customer_presentation_page.php').' '.escapeshellarg('tenant=2&mode='.$mode));
+    $dom=new DOMDocument();@$dom->loadHTML($html);$xpath=new DOMXPath($dom);
+    if($mode==='contacts'){
+        foreach(['_lead_tenant','_lead_context','_lead_signature']as$name)$assert($xpath->query('//form//input[@name="'.$name.'"]')->length===1,'Customer presentation lost signed field '.$name);
+        $assert($xpath->query('//form//input[@name="_lead_tenant" and @value="2"]')->length===1,'Customer presentation followed wrong workspace');
+    }else $assert($xpath->query('//a[contains(@href,"templates/create") and contains(@href,"tenant=2")]')->length===1,'Create-template link lost customer workspace');
+}
 echo "customer presentation recipient tests passed\n";
 }

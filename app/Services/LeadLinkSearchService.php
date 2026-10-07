@@ -45,6 +45,9 @@ final class LeadLinkSearchService
         if ($currentLeadId < 1) {
             throw new InvalidArgumentException('Aktueller Lead fehlt.');
         }
+        $access=\App\Tenancy\LeadRequestContext::access($pdo);
+        $access?->requireRecord($currentLeadId);
+        $scope=$access?->filter() ?? ['where'=>'1=1','params'=>[]];
         $statement = $pdo->prepare('SELECT id,customer_id,parent_lead_id,subject FROM leads WHERE id=:id LIMIT 1');
         $statement->execute([':id' => $currentLeadId]);
         $currentLead = $statement->fetch();
@@ -57,8 +60,8 @@ final class LeadLinkSearchService
         }
 
         $activeSql = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads', 'deleted_at') ? ' AND deleted_at IS NULL' : '';
-        $mapStatement = $pdo->prepare('SELECT id,parent_lead_id FROM leads WHERE customer_id=:customer_id'.$activeSql);
-        $mapStatement->execute([':customer_id' => $customerId]);
+        $mapStatement = $pdo->prepare('SELECT l.id,l.parent_lead_id FROM leads l WHERE l.customer_id=:customer_id AND '.$scope['where'].$activeSql);
+        $mapStatement->execute([':customer_id' => $customerId]+$scope['params']);
         $parentMap = [];
         $childrenMap = [];
         foreach ($mapStatement->fetchAll() ?: [] as $row) {
@@ -90,8 +93,8 @@ final class LeadLinkSearchService
             }
         }
 
-        $where = ['l.customer_id=:customer_id', 'l.id<>:current_id'];
-        $params = [':customer_id' => $customerId, ':current_id' => $currentLeadId];
+        $where = ['l.customer_id=:customer_id', 'l.id<>:current_id',$scope['where']];
+        $params = [':customer_id' => $customerId, ':current_id' => $currentLeadId]+$scope['params'];
         if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads', 'deleted_at')) {
             $where[] = 'l.deleted_at IS NULL';
         }
@@ -108,7 +111,7 @@ final class LeadLinkSearchService
             }
             $where[] = '('.implode(' OR ', $searchParts).')';
         }
-        $sql = 'SELECT l.id,l.subject,l.lead_type_code,l.status_code,l.start_at,l.created_at,l.parent_lead_id,u.name user_name,c.name customer_name,p.subject parent_subject FROM leads l LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN leads p ON p.id=l.parent_lead_id WHERE '.implode(' AND ', $where).' ORDER BY '.($query !== '' && isset($params[':exact_id']) ? 'CASE WHEN l.id=:order_exact_id THEN 0 ELSE 1 END,' : '').'COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT 30';
+        $sql = 'SELECT l.id,l.subject,l.lead_type_code,l.status_code,l.start_at,l.created_at,l.parent_lead_id,u.name user_name,c.name customer_name,p.subject parent_subject FROM leads l LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN leads p ON p.id=l.parent_lead_id'.($access?' AND p.tenant_id=l.tenant_id':'').' WHERE '.implode(' AND ', $where).' ORDER BY '.($query !== '' && isset($params[':exact_id']) ? 'CASE WHEN l.id=:order_exact_id THEN 0 ELSE 1 END,' : '').'COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT 30';
         if (isset($params[':exact_id'])) {
             $params[':order_exact_id'] = $params[':exact_id'];
         }

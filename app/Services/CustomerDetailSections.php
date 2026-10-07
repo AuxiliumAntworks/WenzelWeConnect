@@ -14,19 +14,22 @@ final class CustomerDetailSections
     {
         $pdo=$this->pdo;$offerContext=$this->context;
     \App\Services\LeadSchemaService::ensure($pdo);
-    if($offerContext!==null){
+    $leadAccess=\App\Tenancy\LeadRequestContext::access($pdo);
+    if($offerContext!==null && !$leadAccess){
         $scopedLeads=(new \App\Tenancy\TenantCustomerLeads($pdo))->page($offerContext['actor'],$offerContext['tenant'],$id);
         $customerLeadCount=$scopedLeads['count'];$customerLeads=$scopedLeads['rows'];
     } else {
     $leadWhere='l.customer_id=:id'.(\App\Core\DatabaseSchema::hasColumn($pdo, 'leads','deleted_at')?' AND l.deleted_at IS NULL':'');
+    $leadParams=[':id'=>$id];$leadOfferJoin=$leadAccess?->offerJoin() ?? ['sql'=>'','params'=>[]];
+    if($leadAccess){$scope=$leadAccess->filter();$leadWhere.=' AND '.$scope['where'];$leadParams+=$scope['params'];}
     $leadCountStmt=$pdo->prepare('SELECT COUNT(*) FROM leads l WHERE '.$leadWhere);
-    $leadCountStmt->execute([':id'=>$id]);
+    $leadCountStmt->execute($leadParams);
     $customerLeadCount=(int)($leadCountStmt->fetchColumn() ?: 0);
     $leadUserFirstNameSelect=\App\Core\DatabaseSchema::hasColumn($pdo, 'users','first_name')?',u.first_name user_first_name':',NULL user_first_name';
     $leadUserLastNameSelect=\App\Core\DatabaseSchema::hasColumn($pdo, 'users','last_name')?',u.last_name user_last_name':',NULL user_last_name';
-    $leadStmt=$pdo->prepare('SELECT l.*,o.offer_number,u.name user_name'.$leadUserFirstNameSelect.$leadUserLastNameSelect.' FROM leads l LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.$leadWhere.' ORDER BY COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT 100');
-    $leadStmt->execute([':id'=>$id]);
-    $customerLeads=$leadStmt->fetchAll();
+    $leadStmt=$pdo->prepare('SELECT l.*,o.offer_number,u.name user_name'.$leadUserFirstNameSelect.$leadUserLastNameSelect.' FROM leads l LEFT JOIN offers o ON o.id=l.offer_id'.$leadOfferJoin['sql'].' LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.$leadWhere.' ORDER BY COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT 100');
+    $leadStmt->execute($leadParams+$leadOfferJoin['params']);
+    $customerLeads=$leadStmt->fetchAll();if($leadAccess)$customerLeads=array_map($leadAccess->protect(...),$customerLeads);
     }
         return array_intersect_key(get_defined_vars(),array_flip(['customerLeadCount','customerLeads']));
     }

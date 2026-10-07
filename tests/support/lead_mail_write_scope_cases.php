@@ -1,0 +1,38 @@
+<?php
+// Validate the narrower alternative: one atomic SQL predicate, no dispatch/transaction wrapper.
+$_ENV['TENANT_LEAD_WORKFLOWS']='1';
+$scope=App\Services\LeadMailWriteScope::class;
+$access=new App\Tenancy\LeadRecordAccess($pdo,1,$w);
+$foreign=new App\Tenancy\LeadRecordAccess($pdo,1,$g);
+$sql='UPDATE leads SET result_text=:text WHERE id=:lead_id AND status_code="waiting_customer"';
+$params=[':text'=>'Synthetic permitted change',':lead_id'=>1];
+repairAssert(!$pdo->inTransaction(),'Fixture unexpectedly in transaction');
+$scope::authorize($pdo,1,$access);
+repairAssert(!$pdo->inTransaction(),'Read-only dispatch check opened a transaction');
+repairAssert($scope::update($pdo,$sql,$params,$access)->rowCount()===1,'Permitted atomic lead mail update refused');
+repairAssert(!$pdo->inTransaction(),'Atomic write changed transaction ownership');
+$entry=['lead_id'=>1,'user_id'=>1,'entry_text'=>'Synthetic permitted mail trace','result_code'=>null,'follow_up_at'=>null];
+repairAssert($scope::append($pdo,'lead_entries',$entry,$access)->rowCount()===1,'Permitted mail trace refused');
+repairAssert(!$pdo->inTransaction(),'Mail trace changed transaction ownership');
+repairAssert($scope::append($pdo,'lead_entries',$entry,$foreign)->rowCount()===0,'Mail trace crossed tenant');
+repairAssert($scope::update($pdo,$sql,array_replace($params,[':text'=>'Foreign']),$foreign)->rowCount()===0,'Atomic mail write crossed tenant');
+repairAssert($refused(fn()=>$scope::authorize($pdo,1,$foreign)),'Foreign dispatch check allowed');
+$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'leads',2)");
+repairAssert($scope::update($pdo,$sql,array_replace($params,[':text'=>'Denied']),$access)->rowCount()===0,'Atomic mail write ignored revoked permission');
+repairAssert($refused(fn()=>$scope::authorize($pdo,1,$access)),'Read-only actor passed dispatch gate');
+repairAssert($scope::append($pdo,'lead_entries',$entry,$access)->rowCount()===0,'Mail trace ignored revoked write access');
+$pdo->exec('DELETE FROM tenant_user_permission_overrides');
+$pdo->beginTransaction();
+$scope::update($pdo,$sql,array_replace($params,[':text'=>'Rolled back']),$access);
+repairAssert($pdo->inTransaction(),'Atomic scope committed caller transaction');
+$pdo->rollBack();
+repairAssert($pdo->query('SELECT result_text FROM leads WHERE id=1')->fetchColumn()==='Synthetic permitted change','Scope prevented caller rollback');
+$pdo->exec("INSERT INTO roles VALUES(98,'sysadmin','Sysadmin')");$pdo->exec('INSERT INTO user_roles VALUES(3,98)');
+$sysadmin=new App\Tenancy\LeadRecordAccess($pdo,3,$w);
+repairAssert($scope::update($pdo,$sql,array_replace($params,[':text'=>'Sysadmin']),$sysadmin)->rowCount()===1,'Global sysadmin without membership denied');
+$pdo->exec("UPDATE users SET status='locked' WHERE id=3");
+repairAssert($scope::update($pdo,$sql,array_replace($params,[':text'=>'Locked']),$sysadmin)->rowCount()===0,'Locked sysadmin allowed atomic mail write');
+$pdo->exec("UPDATE users SET status='active' WHERE id=3");$pdo->exec('DELETE FROM user_roles WHERE user_id=3');$pdo->exec('DELETE FROM roles WHERE id=98');
+repairAssert($scope::update($pdo,$sql,array_replace($params,[':text'=>'Revoked role']),$sysadmin)->rowCount()===0,'Revoked sysadmin role retained write');
+unset($_ENV['TENANT_LEAD_WORKFLOWS']);
+echo "Lead mail SQL scope: tenant, live write permission, global sysadmin, caller rollback and unchanged transaction ownership passed.\n";

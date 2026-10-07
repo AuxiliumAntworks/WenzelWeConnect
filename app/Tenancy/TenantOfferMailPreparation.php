@@ -78,7 +78,7 @@ final class TenantOfferMailPreparation
                         if (preg_match('/^\{\{?offer[._](?:portal_url|url)\}\}?$/D',$key)) { unset($values[$key]); }
                     }
                 }
-                $plain=static fn(string $text):string=>strtr(MailEditorService::signatureLinebreaks(MailEditorService::plain($text),"\n"),$values);
+                $plain=static fn(string $text):string=>MailEditorService::plainWithMap($text,$values,true);
                 $prepared = $templates+['subjectDefault'=>$plain($templates['subjectTemplate']),
                     'bodyDefault'=>$submittedBody ?? $plain($templates['bodyTemplate']),'values'=>$values];
                 return $compose($offer,$user,$prepared);

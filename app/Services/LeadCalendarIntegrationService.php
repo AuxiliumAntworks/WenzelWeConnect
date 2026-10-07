@@ -22,9 +22,11 @@ final class LeadCalendarIntegrationService
             if (!$subscription || !hash_equals((string)$subscription['client_state'], $clientState)) {
                 continue;
             }
-            $pdo->prepare('UPDATE lead_calendar_subscriptions SET last_notification_at=NOW(),updated_at=NOW() WHERE id=:id')->execute([':id' => $subscription['id']]);
             try {
-                \App\Services\LeadCalendarDeltaService::apply($actorId, $server, $pdo, (int) $subscription['user_id'], false);
+                $context=LeadCalendarContext::forBinding($pdo,(int)$subscription['user_id'],(int)($subscription['binding_id']??0),$actorId);
+                if($context->binding && ($context->binding['source_kind']!=='appointments' || $context->binding['source_id']!==$subscription['calendar_id']))continue;
+                $context->write(fn()=>$pdo->prepare('UPDATE lead_calendar_subscriptions SET last_notification_at=NOW(),updated_at=NOW() WHERE id=:id AND subscription_id=:sid AND client_state=:state')->execute([':id'=>$subscription['id'],':sid'=>$subscriptionId,':state'=>$clientState]));
+                \App\Services\LeadCalendarDeltaService::apply($actorId, $server, $pdo, (int) $subscription['user_id'], false, false, (int)($subscription['binding_id']??0));
             } catch (Throwable $ignored) {
             }
         }

@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_tested_unconnected_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferAutomaticStructure.php"
+  ],
+  "validation": {
+    "native_existing_offer_workflow_chain": true,
+    "exact_native_structure_reference_cases": 9,
+    "intro_reference_cases_in_same_run": 7,
+    "read_only_foreign_offer_no_writes": true,
+    "inactive_default_rules_preserved": true,
+    "hierarchy_order_normalized_in_memory": true,
+    "catalog_rules_grants_unchanged": true,
+    "own_explicit_granted_revoked_blocks_and_rules": true,
+    "account_edit_right_sysadmin_role_revocation": true,
+    "mid_write_permission_revocation_rolls_back": true,
+    "existing_offer_edit_lock_rule": true,
+    "atomic_parent_number_order_rollback": true,
+    "caller_transaction_rejected": true,
+    "php_lint_files": 5,
+    "ui_changes": false,
+    "route_connected": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "unchanged_during_work": true,
+    "files": {
+      "app/Services/OfferStructureService.php": "e72de8c1b374a501143f3dbe06046f78ca8650b336939a3d47a0980c9565b9ab",
+      "app/Services/OfferStructureLayout.php": "9c28307b86949c124cf7a73feb03d577d83de6c994782d11056a8693b3916d47",
+      "app/Services/OfferTextTemplateService.php": "db2caf3086befe24856c6ec64583ffec313dc59b7d88fa0fa37f1e2b6d6fc41e",
+      "app/Services/OfferContactRoleService.php": "fc0f4cfb9168b171750d0c9cf1c57eef993051397a11d7ea6fca8bc1f9a1aad6",
+      "app/Services/OfferShowMaintenanceService.php": "e9ef740dd796a9d0e3b5d64c2400a2a3dbc8e1b4516fd050ceba0284098920ce",
+      "app/Services/OfferContactCatalogService.php": "11676cb44aa9ead50cd2227a1ec47945c39d913b4af9844e377415bab2219615",
+      "app/Services/OfferEditLockService.php": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c"
+    },
+    "new_class_absent": true,
+    "previous_edit_only_guard_not_on_server": true
+  },
+  "manual": "_manual/angebotsdetail-automatische-struktur.md",
+  "activation_allowed": false,
+  "user_decision": "Automatic structure persistence requires edit rights"
+}

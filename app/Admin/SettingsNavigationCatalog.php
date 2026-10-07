@@ -24,6 +24,7 @@ final class SettingsNavigationCatalog
         if ($path === '/system/settings/design-patterns') {
             return \App\Http\Controller\TenantDesignController::enabled();
         }
+        if (in_array($path,['/system/settings/contacts','/system/settings/responsibilities','/system/settings/order-mail'],true)) return \App\Tenancy\TenantContactScope::enabled();
         if ($path === '/system/settings/mail-templates') {
             // An unavailable status must not break navigation or claim tenant support.
             try {
@@ -53,6 +54,8 @@ final class SettingsNavigationCatalog
         $path = rtrim((string) parse_url($href, PHP_URL_PATH), '/');
         if (in_array($path, [
             '/system/settings/customer-types',
+            '/system/settings/departments',
+            '/system/settings/contact-roles',
             '/system/settings/tariff-countries',
             '/system/settings/country-regions',
             '/system/settings/offer-statuses',

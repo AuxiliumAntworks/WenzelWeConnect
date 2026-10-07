@@ -40,10 +40,10 @@ final class LeadCalendarSettingsService
 
     public static function followUpDuration(PDO $pdo): int { return max(5,min(480,(int)\App\Services\LeadCalendarSettingsService::get($pdo, 'lead_calendar_duration_follow_up','30'))); }
 
-    public static function followUpCategory(PDO $pdo): array {
-        return [
+    public static function followUpCategory(PDO $pdo,?int $tenant=null): array {
+        return LeadCalendarLabels::category($pdo,[
             'name'=>\App\Services\LeadCalendarSettingsService::get($pdo, 'lead_calendar_category_follow_up_name','Wenzel – Wiedervorlage'),
             'color'=>\App\Services\LeadCalendarSettingsService::get($pdo, 'lead_calendar_category_follow_up_color','preset1')
-        ];
+        ],$tenant);
     }
 }

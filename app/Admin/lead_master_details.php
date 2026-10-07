@@ -83,7 +83,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
     <?php if ($canEditLeadMaster): ?>
         <?php require __DIR__.'/../Views/leads/appointment-defaults-script.php'; ?>
         <form class="w-lead-master-form" data-lead-master-form method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" hidden novalidate>
-            <?= csrf_field() ?>
+            <?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?>
             <input type="hidden" name="id" value="<?= (int)$leadId ?>">
             <input type="hidden" name="lead_action" value="update_master_data">
             <div class="w-lead-master-validation" data-lead-master-validation hidden></div>

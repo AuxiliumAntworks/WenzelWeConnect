@@ -53,7 +53,7 @@ final class TenantLeadFormController extends AbstractController
 
     private function form(bool $edit): string
     {
-        if(!OfferReadMode::enabled()) {
+        if(\App\Tenancy\LeadTenantMode::enabled() || !OfferReadMode::enabled()) {
             $legacy=new LeadController();
             if($edit)$legacy->edit();else $legacy->create();
             return '';

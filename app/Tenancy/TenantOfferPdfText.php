@@ -35,6 +35,8 @@ final class TenantOfferPdfText
         $values+=(new TenantOfferPdfPaymentTerms())->values($stand);
         $values+=(new TenantOfferPdfCustomerVariables())->values($stand);
         $values+=(new TenantOfferPdfContactVariables())->values($stand);
+        $phoneMap=[];foreach($values as $key=>$value)$phoneMap['{'.$key.'}']=$value;
+        $content=\App\Services\PhoneClearLineService::prepare($content,$phoneMap);
         foreach($values as $value)if(!is_scalar($value)&&$value!==null)throw new DomainException('Ungültiger PDF-Textwert.');
         $replace=static function(string $text,bool $inline)use($values):string{
             $text=OfferContentRenderer::markPageBreakPlaceholders($text);

@@ -27,13 +27,13 @@ final class LeadStatisticsController extends AbstractController
         header('Cache-Control: no-store');
         $context = null;
         $pdo = Database::pdo();
-        if (OfferReadMode::enabled()) {
+        if (\App\Tenancy\LeadTenantMode::enabled() || OfferReadMode::enabled()) {
             if (Auth::isViewAsActive() || Auth::isImpersonating()) {
                 http_response_code(403);
                 return 'Mandantenprüfung ist im Ansichtswechsel gesperrt.';
             }
             try {
-                $context = TenantCustomerRelation::context($pdo);
+                $context = \App\Tenancy\LeadRequestContext::context($pdo) ?? TenantCustomerRelation::context($pdo);
             } catch (\RuntimeException $error) {
                 if ($error->getCode() !== 403) throw $error;
                 http_response_code(403);

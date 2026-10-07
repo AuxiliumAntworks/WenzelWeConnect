@@ -23,3 +23,8 @@
 }
 
 .wc-hierarchy-actions .wc-hierarchy-edit-icon { display: inline-block; width: 20px; height: 20px; flex: 0 0 20px; vertical-align: middle; margin: 0; }
+
+/* The shared live picker must be allowed to shrink inside the existing field grid. */
+.wc-department-assignment [data-leader-choices] { min-width: 0; }
+.wc-leader-choice { min-width: 0; width: 100%; }
+.wc-leader-choice > .wc-company-picker { flex: 1; }

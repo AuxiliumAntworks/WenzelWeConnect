@@ -18,7 +18,7 @@ final class OfferApprovalPageService
         if (!$offer) { return null; }
         $approvalStatus=\App\Services\OfferApprovalService::status($offer);
         $approvalMeta=\App\Services\OfferApprovalService::statusMeta($approvalStatus);
-        $approvalContacts=\App\Services\OfferApprovalDataService::contacts($pdo);
+        $approvalContacts=\App\Services\OfferApprovalDataService::contacts($pdo,isset($offer['tenant_id'])?(int)$offer['tenant_id']:null);
         $approvalRows=\App\Services\OfferApprovalDataService::rows($pdo,$id);
         $selectedApproverIds=array_values(array_unique(array_map('intval',array_column($approvalRows,'approver_contact_id'))));
         $approvalMode=in_array((string)($offer['approval_mode'] ?? ''),['all','any'],true)?(string)$offer['approval_mode']:'all';

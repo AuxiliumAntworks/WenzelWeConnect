@@ -289,9 +289,7 @@ final class TenderMailService
     }
 
     public static function finalDocumentsTemplateText(string $template, array $tender, array $user, string $downloadUrl, int $expiresAt, array $documents): string {
-        $template = \App\Services\MailEditorService::plain($template);
-        $template = \App\Services\MailEditorService::signatureLinebreaks($template, "\n");
-        return strtr($template, \App\Services\TenderMailService::finalDocumentsTemplateMap($tender, $user, $downloadUrl, $expiresAt, $documents));
+        return MailEditorService::plainWithMap($template, self::finalDocumentsTemplateMap($tender, $user, $downloadUrl, $expiresAt, $documents), true);
     }
 
     public static function finalDocumentsTemplateHtml(string $template, array $tender, array $user, string $downloadUrl, int $expiresAt, array $documents): string {

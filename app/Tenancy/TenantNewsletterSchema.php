@@ -51,10 +51,27 @@ final class TenantNewsletterSchema
             $this->pdo->query('SELECT dispatch_kind,dispatch_actor_id,dispatch_restricted_view,dispatch_view_role_id FROM newsletter_campaigns LIMIT 0');
             $this->pdo->query('SELECT setting_key,setting_value FROM tenant_newsletter_settings LIMIT 0')->fetchAll();
             $this->pdo->query('SELECT tenant_id,email FROM tenant_newsletter_suppressions LIMIT 0')->fetchAll();
+            $this->assertLeadBindings($id);
             if(!(int)$binding['is_active'])$this->pdo->prepare('UPDATE tenant_newsletter_binding SET is_active=1,activated_by=?,activated_at=NOW() WHERE id=1')->execute([$actor]);
             $this->pdo->commit();
         }catch(\Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}
         finally{$this->pdo->query("SELECT RELEASE_LOCK('weconnect_newsletter_queue')");}
+    }
+
+    /** Never reinterpret an existing explicit Lead owner when enabling the general module. */
+    private function assertLeadBindings(int $legacy):void
+    {
+        foreach(['newsletter_campaigns'=>'tenant_lead_newsletter_campaigns','newsletter_campaign_templates'=>'tenant_lead_newsletter_templates'] as $table=>$bindings){
+            if(!\App\Core\DatabaseSchema::cachedTableExists($this->pdo,$bindings))continue;
+            $key=$table==='newsletter_campaigns'?'campaign_id':'template_id';
+            $extra=$table==='newsletter_campaigns'?' OR (n.dispatch_actor_id IS NOT NULL AND m.queued_by IS NOT NULL AND n.dispatch_actor_id<>m.queued_by)':'';
+            $q=$this->pdo->prepare('SELECT n.id FROM '.$table.' n JOIN '.$bindings.' m ON m.'.$key.'=n.id WHERE COALESCE(n.tenant_id,?)<>m.tenant_id'.$extra.' LIMIT 1 FOR UPDATE');
+            $q->execute([$legacy]);
+            if($q->fetchColumn()!==false)throw new RuntimeException('Newsletter- und Lead-Zuordnungen widersprechen einander. Bestehende ausdrückliche Zuordnungen vor Aktivierung abgleichen; Inhalte und Versandhistorie nicht neu zuordnen.');
+        }
+        $q=$this->pdo->prepare('SELECT c.id FROM newsletter_campaigns c JOIN leads l ON l.id=c.system_lead_id WHERE COALESCE(c.tenant_id,?)<>COALESCE(l.tenant_id,?) LIMIT 1 FOR UPDATE');
+        $q->execute([$legacy,$legacy]);
+        if($q->fetchColumn()!==false)throw new RuntimeException('Eine Newsletter-Kampagne verweist auf einen Lead eines anderen Mandanten. Aktivierung abgebrochen.');
     }
 
 }

@@ -16,8 +16,9 @@ final class DepartmentAreaLeadService
     }
 
     /** A present department with an empty array deliberately has no leader. */
-    public static function configured(PDO $pdo): array
+    public static function configured(PDO $pdo, ?int $tenant = null): array
     {
+        if ($tenant !== null) return (new \App\Tenancy\TenantDepartmentContacts($pdo))->leaders($tenant);
         if (!self::ready($pdo)) return [];
         $stmt = $pdo->prepare('SELECT department_id FROM wenzel_department_lead_scopes');
         $stmt->execute();
@@ -33,6 +34,15 @@ final class DepartmentAreaLeadService
 
     public static function hasRole(PDO $pdo, int $contactId): bool
     {
+        if (\App\Tenancy\TenantContactScope::enabled($pdo)) {
+            $tenant = \App\Tenancy\TenantContactScope::forContacts($pdo, [$contactId]);
+            foreach ((new \App\Tenancy\TenantDepartmentContacts($pdo))->leaders($tenant) as $department=>$rows) {
+                $active=$pdo->prepare('SELECT is_active FROM wenzel_contact_departments WHERE id=?');$active->execute([$department]);
+                if (!(int)$active->fetchColumn()) continue;
+                foreach ($rows as $row) if ((int)$row['contact_id'] === $contactId) return true;
+            }
+            return false;
+        }
         if (!self::ready($pdo)) return false;
         $notDeleted = DatabaseSchema::hasColumn($pdo,'wenzel_contacts','deleted_at') ? ' AND wc.deleted_at IS NULL' : '';
         $stmt = $pdo->prepare('SELECT 1 FROM wenzel_department_leads m JOIN wenzel_contacts wc ON wc.id=m.contact_id AND wc.is_active=1 JOIN wenzel_contact_departments d ON d.id=m.department_id AND d.is_active=1 WHERE m.contact_id=?'.$notDeleted.' LIMIT 1');

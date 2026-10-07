@@ -39,6 +39,7 @@ final class LeadHistoryService
     {
         $data = self::input($input);
         self::atomic($pdo, static function() use ($pdo, $leadId, $actorId, $data): void {
+            \App\Tenancy\LeadRecordAccess::forRecord($pdo,(int)$actorId,$leadId)?->requireRecord($leadId,true);
             $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,:result_code,:follow_up_at,NOW(),NOW())')->execute([
                 ':lead_id'=>$leadId, ':user_id'=>$actorId ?: null, ':entry_text'=>$data['entryText'], ':result_code'=>$data['entryResultCode'] ?: null, ':follow_up_at'=>$data['entryFollowUpAt'],
             ]);
@@ -51,6 +52,7 @@ final class LeadHistoryService
     public static function update(PDO $pdo, int $leadId, int $entryId, array $input, ?int $actorId, bool $isAdmin): array
     {
         $existingEntry = self::entry($pdo, $leadId, $entryId);
+        $isAdmin=$isAdmin || (\App\Tenancy\LeadTenantMode::enabled() && \App\Auth\SysadminAccess::allows($pdo,(int)$actorId));
         if (!$isAdmin && ($actorId === null || $actorId < 1 || (int)$existingEntry['user_id'] !== $actorId)) {
             throw new DomainException('Dieser Verlaufseintrag darf nur vom Ersteller oder von einem Administrator bearbeitet werden.', 403);
         }
@@ -64,6 +66,7 @@ final class LeadHistoryService
         }
         $reopen = array_key_exists('entry_follow_up_at', $input) && $data['entryFollowUpAt'] !== null;
         self::atomic($pdo, static function() use ($pdo, $leadId, $entryId, $actorId, $data, $reopen): void {
+            \App\Tenancy\LeadRecordAccess::forRecord($pdo,(int)$actorId,$leadId)?->requireRecord($leadId,true);
             $pdo->prepare('UPDATE lead_entries SET entry_text=:entry_text,result_code=:result_code,follow_up_at=:follow_up_at,updated_at=NOW() WHERE id=:entry_id AND lead_id=:lead_id')->execute([
                 ':entry_text'=>$data['entryText'], ':result_code'=>$data['entryResultCode'] ?: null, ':follow_up_at'=>$data['entryFollowUpAt'], ':entry_id'=>$entryId, ':lead_id'=>$leadId,
             ]);
@@ -84,6 +87,7 @@ final class LeadHistoryService
         if ($entryId < 1 || $text === '') { throw new DomainException('empty', 422); }
         self::entry($pdo, $leadId, $entryId);
         self::atomic($pdo, static function() use ($pdo, $leadId, $entryId, $text, $actorId): void {
+            \App\Tenancy\LeadRecordAccess::forRecord($pdo,(int)$actorId,$leadId)?->requireRecord($leadId,true);
             $pdo->prepare('INSERT INTO lead_entry_comments (lead_entry_id,lead_id,user_id,comment_text,created_at) VALUES (:entry_id,:lead_id,:user_id,:comment_text,NOW())')->execute([
                 ':entry_id'=>$entryId, ':lead_id'=>$leadId, ':user_id'=>$actorId ?: null, ':comment_text'=>$text,
             ]);
@@ -95,9 +99,11 @@ final class LeadHistoryService
 
     public static function delete(PDO $pdo, int $leadId, int $entryId, ?int $actorId, bool $isAdmin): void
     {
+        $isAdmin=$isAdmin || (\App\Tenancy\LeadTenantMode::enabled() && \App\Auth\SysadminAccess::allows($pdo,(int)$actorId));
         if (!$isAdmin) { throw new DomainException('Nur Administratoren dürfen Verlaufseinträge löschen.', 403); }
         $existingEntry = self::entry($pdo, $leadId, $entryId);
         self::atomic($pdo, static function() use ($pdo, $leadId, $entryId, $actorId): void {
+            \App\Tenancy\LeadRecordAccess::forRecord($pdo,(int)$actorId,$leadId)?->requireRecord($leadId,true);
             $pdo->prepare('DELETE FROM lead_entries WHERE id=:entry_id AND lead_id=:lead_id')->execute([':entry_id'=>$entryId, ':lead_id'=>$leadId]);
             self::touch($pdo, $leadId, $actorId, false);
         });

@@ -1,3 +1,151 @@
+## 07.10.2026 – Angebote: vollständige Prüfliste mit explizitem Datenstand vorbereitet
+
+Optionaler `OfferValidationSnapshot` für bestehende Checkliste: einheitliche Verbindung/Struktur, frische globale Grundregeln/Länder und ausdrücklich übergebene Kontakt-/Treibstoffdaten. 23 vollständige Serverreferenzvergleiche einschließlich unverändertem Altaufruf, Paralleländerungen und gespeicherter Fracht ohne Matrix bestanden; sechs zusätzliche Regressionen. Vier Laufzeitdateien zum Nutzerupload. Keine Route, Migration, Aktivierung oder Layoutänderung. Mandantenadapter und Umsetzung der bestätigten globalen Katalogverwendung offen. Details: `angebotspruefung-datenstand.md`.
+
+## 07.10.2026 – Mandantenbezogene Ansprechpartner, Bereichsleitung und Auftragsmail vorbereitet
+
+Globale Abteilungen von mandantenbezogenen Kontaktangaben, Signaturen, Leitern und Auftragsmails getrennt. Freigegebene Mandantenleiste, Editor.js-Variablen und Formularaufteilung umgesetzt. Additive Migration 395, wiederholbare Bestandsübernahme und getrennte atomare Aktivierung; aktive Sysadmins ohne Einzelmitgliedschaft berücksichtigt. Bestehende Wenzel-Signaturen als Ausgangswert, historische Angebote/PDFs unverändert. Kontakt-Livesuche bei Mehrfachauswahl repariert und mobil begrenzt; Assets mit Inhalts-Hash. Lokal mit synthetischer MariaDB, bestehenden Regressionen und Browser geprüft; Upload, Aktivierung und Zielsystemabnahme stehen aus. Details und Uploadumfang: `mandanten-kontaktpflege.md` und `mandanten-kontaktpflege-upload.json`.
+
+## 07.10.2026 – Angebote: Einzelbausteinauswahl und Prüfkandidaten vorbereitet
+
+Bestehende Bausteinauswahl mit explizitem Mandanten-/Strukturkontext und unveränderten Spartenlabels in der Detailaufbereitung ergänzt. `TenantOfferBlockCatalog` beschränkt Prüfkandidaten vor Trefferlimit und bevorzugtem Kontakt-Platzhalter auf freigegebene Ressourcen; bestehende ungefilterte Aufrufer behalten ihren Weg. Sechs native Auswahldatenvergleiche, 106-Kandidaten-Grenzfall, Freigabeentzug/Paralleländerung und fünf zusätzliche Regressionen bestanden. Vier Laufzeitdateien zum Nutzerupload; keine Migration/Route/Aktivierung. Vollständige Checkliste weiter offen. Details: `angebotsdetail-bausteinauswahl.md`.
+
+## 07.10.2026 – Angebote: Bausteinanzeige mit ausdrücklichem Strukturkontext
+
+`TenantOfferShowOverview` erhält die bisherigen geladenen Bausteine samt Nummerierung/Reihenfolge aus ausdrücklich freigegebenen Regeln. Gemeinsame Sortierdienste akzeptieren optional einen Strukturkontext; bestehende Standardaufrufe bleiben erhalten. Regelaufbereitung der automatischen Pflege in `TenantOfferStructureRules` wiederverwendet, keine Katalogschreibwirkung beim Lesen. Neun native Anzeigevergleiche, neun unveränderte Strukturpflegevergleiche und fünf Sortier-/Nummerierungs-/Kontakt-/PDF-Regressionen bestanden. Fünf Laufzeitdateien zum Nutzerupload; keine Migration/Route/Aktivierung. Einzelbausteinauswahl und Vollständigkeitsprüfung weiter offen. Details: `angebotsdetail-bausteinanzeige.md`.
+
+## 07.10.2026 – Angebote: gespeicherte Positionen und Frachtzeilen lesend vorbereitet
+
+`TenantOfferShowOverview` ergänzt die bisherigen Positions-/Frachtzeilendaten mit aktuellen Mandanten-/Quellenprüfungen. Gespeicherte Preise, inaktive/gelöschte Quellen und Fracht ohne Angebotsmatrix bleiben erhalten; keine Reparatur oder Neuberechnung. Acht native Datenvergleiche sowie ungültige Fremdbezüge, Freigabeentzug und Paralleländerung bestanden; bisherige Übersicht-/Kontakt-/Zähler-/Workflowtests bestehen. Eine Laufzeitdatei zum Nutzerupload; keine Routenanbindung oder Aktivierung. Bausteinaufbereitung und Vollständigkeitsprüfung bleiben offen. Details: `angebotsdetail-positionen-fracht.md`.
+
+## 07.10.2026 – SMS: Funktion vom Nutzer bestätigt
+
+Nach produktiver Umstellung auf leeren dynamischen Absender bestätigt der Nutzer „Funktioniert“. Auftrag funktional bestätigt; kein weiterer Agentenversand. Nachweisgrenzen zur vollständigen visuellen Prüfung und zu Zustellberichten bleiben dokumentiert in `sms-dynamischer-absender.md`.
+
+## 07.10.2026 – SMS: dynamischen Absender produktiv geleert
+
+Alle fünf Dateien des SMS-Pakets über den bestehenden SFTP-Zugang lesend mit dem Server abgeglichen: vollständig vorhanden und identisch. Produktiven Absender in Mandant 1 über den bestehenden `SmsAdministration`-Dienst mit Rechte-/Versionsprüfung geleert; Revision 7, Audit 20. Token und übrige Einstellungen unverändert, separate Verbindung bestätigt Speicherung. Neues Formularskript über HTTPS mit passendem Inhalts-Hash bestätigt. Kein Agenten-Dateiupload, keine SMS und keine Migration. Chrome weiterhin nicht verfügbar; visuelle Desktop-/Mobilabnahme und Formularinitialisierung offen. Nachweise: `sms-dynamischer-absender-servernachweis-20261007.json`, Ablauf: `sms-dynamischer-absender.md`.
+
+## 07.10.2026 – Angebote: Zähler und Vorlagenauswahl lesend vorbereitet
+
+`TenantOfferShowOverview` erhält Dokument-, Originalstand- und Download-Protokollzähler mit den bisherigen Zählregeln und getrennten Leserechten. Bausteinvorlagen behalten Datenvertrag/Reihenfolge/Positionszahl und werden auf Eigentum oder ausdrückliche Mandantenfreigabe beschränkt. Fünf native Bestandsvergleiche, Freigabeentzug, Paralleländerung und Sysadmin-/Kontogrenzen bestanden; vorherige Übersicht-/Kontakt-/Workflowtests bestehen. Eine Laufzeitdatei zum Nutzerupload; keine Routenanbindung, Migration oder Aktivierung. Details: `angebotsdetail-zaehler-vorlagen.md`.
+
+## 07.10.2026 – SMS: optionaler dynamischer Absender
+
+Absendertypen nach Nutzerentscheidung „Rufnummer“ und „Dynamischer Absender“. Nur Rufnummer bleibt verpflichtend; leerer dynamischer Absender wird gespeichert und ohne `senderAddress`/`senderAddressType` an die API übergeben. Eigene ausgefüllte Absender bleiben erhalten. Signiertes Speichern/Neuladen, Rechte, Mandanten-/Tokenerhalt, Typwechsel, tatsächliche abgefangene Nutzlast und bestehende Statusregression mit beiden PDO-Varianten bestanden. Neues Formularskript mit Inhalts-Hash; bestehendes Formularraster erhalten. Kein Echtversand, keine Migration. Produktive Einstellung nicht geändert: Browserzugriff fehlt, daher aktueller Serververgleich sowie visuelle und produktive Abnahme offen. Details und Uploadumfang: `sms-dynamischer-absender.md`, `sms-dynamischer-absender-upload.json`. Die frühere Aussage, für dynamischen Betrieb müsse zwingend `WeConnect` freigeschaltet werden, ist korrigiert.
+
+## 07.10.2026 – Angebote: interne Ansprechpartner lesend vorbereitet
+
+`TenantOfferShowOverview` ergänzt direkte Innendienst-/Außendienst-/Disponentenzuordnungen unter Mandantenbezug, mit gespeicherter Angebotsabteilung und unverändertem Kontaktkartenvertrag. Sieben native Daten-/HTML-Bestandsvergleiche sowie Freigabeentzug, Paralleländerung und Konto-/Sysadmin-Grenzen bestanden; elf bisherige Übersichtsvergleiche und Angebots-Workflowkette bestehen. Eine Laufzeitdatei zum Nutzerupload; keine Routenanbindung, Migration oder Aktivierung. Historischer Tagespreis-Disponentenrückfall bis zur angefragten Nutzerentscheidung offen. Details: `angebotsdetail-interne-kontakte.md`.
+
+## 07.10.2026 – Angebote: Stammdaten, Kundenkontakte und Vorversionen lesend vorbereitet
+
+Neue `TenantOfferShowOverview` erhält den bestehenden Angebotskopf und Kundenkontaktvertrag in einer schreibgeschützten gemeinsamen Momentaufnahme. Fehlende historische Hauptkontaktverknüpfung nur für die Anzeige ergänzt, keine Nachtragung; jede Vorversion unter aktueller Mandanten-/Objektberechtigung. Elf native Bestandsvergleiche, parallele Stammdatenänderung, Datenbank-Schreibschutz und Rechtefälle bestanden. Eine neue, noch nicht angebundene Laufzeitdatei zum Nutzerupload; keine Migration/Produktivaktivierung. Vollständige Detailanbindung offen. Details: `angebotsdetail-stammdaten.md`.
+
+## 07.10.2026 – Angebote: automatische Strukturpflege mandantenbezogen vorbereitet
+
+Neue `TenantOfferAutomaticStructure` erhält Reihenfolge, Nummerierung und historische Parentzuordnungen mit aktueller Bearbeitungsberechtigung. Parentreparatur und Nummerierung atomar; nur eigene/freigegebene Bibliotheken und Regeln, keine Katalog- oder Schemaänderung. Neun native Serverreferenzvergleiche, Mandanten-/Rechte-/Rollbackfälle sowie vorhandene Angebots-Workflowkette bestanden. Eine neue, noch nicht angebundene Laufzeitdatei zum Nutzerupload; keine Migration/Produktivaktivierung. Vollständige Detailanbindung und operative Abnahme offen. Details: `angebotsdetail-automatische-struktur.md`.
+
+## 07.10.2026 – Kalender-Cron: ParseError während Dateiupload eingegrenzt
+
+Fehler `ERR-20261007-073012-3f2ea283` zeitgleich mit dem SFTP-Upload von `app/Http/routes.php` um 09:30:12 Uhr. Anschließend Serverdatei ausschließlich lesend bytegleich zum lokalen Stand bestätigt; beide Syntaxprüfungen und isoliertes Laden aller 810 Routen einschließlich der drei Kalender-Cron-Pfade erfolgreich. Direkter Upload ohne temporären/atomaren Austausch spricht für einen unvollständigen Zwischenstand; damalige Fehlerbytes und späterer produktiver Cronerfolg nicht geprüft. Auf ausdrückliche Nutzerwahl nur dokumentiert: keine Code-/Uploadkonfigurationsänderung, kein Upload und kein ausgelöster Cronlauf. Nachweis und Grenzen: `05-deployment-und-updates.md`, Abschnitt „07.10.2026 – Vorübergehender ParseError während des SFTP-Uploads“.
+
+## 07.10.2026 – Angebote: automatische Einleitung mandantenbezogen vorbereitet
+
+Neuer, noch nicht angebundener Backenddienst erhält Einleitungsprofile, manuelle Texte bei gleichem Profil und vorhandene Tagespreis-Fertigmarkierungen. Nur eigene/ausdrücklich freigegebene Vorlagen; atomare Prüfung/Änderung am Angebot, keine Katalog- oder Schemaänderung. Sieben native Serverreferenzvergleiche und Rechte-/Mandanten-/Fehlerregressionen bestanden. Zwei Laufzeitdateien zum Nutzerupload, keine Mandantenaktivierung. Nutzerentscheidung vom 07.10.2026 umgesetzt: bestehende automatische Strukturpflege nur mit Bearbeitungsrecht (37 Kontrollflussfälle bestanden). Volle Mandanten-Detailanbindung und Produktivabnahme offen. Details: `angebotsdetail-automatische-einleitung.md`.
+
+## 06.10.2026 – SMS-Status trotz zentraler Datenbankprotokollierung korrekt zuordnen
+
+`SmsService` bestimmt die neue SMS-ID über den eindeutigen Mandanten-/Akteur-/Anfrageschlüssel innerhalb der Transaktion; die durch `AuditedPDO` überschriebene Verbindungs-ID wird nicht mehr verwendet. Fehler mit Originalcode und produktiver Audit-Klasse isoliert reproduziert; erweiterte SMS-Regression mit beiden PDO-Varianten einschließlich Anbieterablehnung 4003, Ergebnisprotokollierung, Rollback und Doppelsendeschutz bestanden. Keine Oberflächen-/Rechteänderung, keine Migration, keine echte SMS durch den Agenten.
+
+Absender auf ausdrückliche Nutzerwahl bereits produktiv auf `WeConnect` umgestellt. Zwei belegte Ablehnungen (SMS 4/5) fallbezogen mit zusätzlichem Audit nachgetragen und im Zielsystem nachgelesen; alte Inhalte/Protokolle erhalten. Ein erneuter zwischenzeitlicher Nutzerversuch wurde ebenfalls mit 4003 abgelehnt: Anbieterfreischaltung für `WeConnect` bleibt offen. Geprüfte PHP-Korrektur zum Nutzerupload bereitgestellt; noch kein Agenten-Dateiupload und keine produktive Abnahme des neuen Versandcodes. Details und Nachweise: `sms-servicetool.md`, Paket: `sms-status-fix-upload.json`.
+
+## 06.10.2026 – Angebote: genehmigte Warnhinweise nach Versandklärung
+
+Nach Bestätigung eines Versands liest die Klärungsansicht den tatsächlich gespeicherten Versuch mit aktuellem Klärungsrecht. Die ausdrücklich genehmigten bestehenden Hinweise melden Folge- und Archivfehler, ohne bestätigten Versand umzudeuten. Ursprünglicher Versender und aktueller Klärender bleiben getrennt; historische unmarkierte Versuche unverändert. Native Rechte-/Fehler-/Replaytests, Controllerregression und Desktop-/Mobilvergleich bestanden. Drei Laufzeitdateien zum Nutzerupload, keine Migration/Aktivierung/Echtmail; Produktivabnahme und volle Angebotsdetailanbindung offen. Details: `angebotsversand-klaerungsrueckmeldung.md`.
+
+## 06.10.2026 – Angebote: Lead-Ereignis und bestehende Folgeadapter
+
+Zusammengesetzter Kunden-PDF-Versand legt den Lead mit ursprünglichem Mailbetreff und Bestandsmetadaten an. Kundenaktivitätsinformation und persönlicher Kalender werden erst nach Commit separat und wiederholgeschützt angestoßen. Historische Ereignisse bleiben unverändert. Rechte, Sysadmin, Mandantengrenzen, Fehler und verlorene Ergebnisspeicherung nativ geprüft; bestehende Adapter mit Speicher-Graph geprüft. Sechs Laufzeitdateien zum Nutzerupload; keine Migration im Delta, keine Aktivierung oder echte Nachricht. Betriebsnachweis/kalenderseitige Cron-Nachholung bleiben offen. Details: `angebotsversand-lead-ereignis.md`.
+
+## 06.10.2026 – Angebote: Transportbestätigung von Nachbereitungsfehlern getrennt
+
+Zusammengesetzter Kunden-PDF-Versand speichert die Transportbestätigung vor Status/Erinnerungen, Lead, Archiv und Hauptprotokoll. Jeder Folgeschritt erhält ein unabhängiges, wiederholgeschütztes Ergebnis; Fehler drehen den Kundenversand nicht auf „ungeklärt“ zurück. Vorhandene Rückmeldungen melden ein fehlendes Versandarchiv korrekt. Bei nicht speicherbarer Bestätigung bleibt der unmittelbare Transporterfolg mit Speicherwarnung erkennbar, ohne automatischen Neuversand. Bestätigte Klärung verwendet dieselbe Trennung.
+
+Native MariaDB-Fehlermatrix, signierter Formulareingang, Replay-/Mandanten-/PDF-Grenzen, vorherige 48 Status-/Erinnerungsfälle und vollständige Versandregression erfolgreich. Fünf Laufzeitdateien zum Nutzerupload; keine neue Migration, UI-Änderung, Aktivierung oder echte Nachricht. Lead-/Kalenderparität, vollständige Zielansicht/Klärungsrückmeldung, Worker und echte Abnahme bleiben offen. Details: `angebotsversand-nachbereitung.md`.
+
+## 06.10.2026 – Angebote: Versandstatus und Erinnerungsplanung mit erhaltener PDF-Bindung
+
+Zusammengesetzter Kunden-PDF-Versand und bestätigte Klärung verwenden die vorhandene Status-/Erinnerungslogik mit ausdrücklichem Mandanten. Erster Versand-/Zustellzeitpunkt und `accepted` bleiben erhalten; Replay plant nicht erneut. Die alte Drei-Argument-API bleibt kompatibel. Ein zusätzlicher, vor Transport belegter Inhaltsnachweis hält unveränderte PDFs trotz technischer Terminänderungen erneut versendbar, ohne historische Hashes, Freigaben oder Dokumente umzuschreiben. Inhaltsänderungen bleiben gesperrt.
+
+48 native Zustandsvergleiche mit der aktuellen Serverreferenz, komplette Versandkette mit Wiederholversand/Klärung, konkurrierende Inhaltsänderung, historische Inventarisierung und bestehende Reminder-/Controllerregressionen geprüft. Neun Laufzeitdateien zum Nutzerupload; keine neue Migration, Aktivierung oder echte Nachricht. Lead-/Kalenderfolgen, Folgefehler nach bestätigtem Transport und vollständige Zielansicht bleiben Aktivierungsblocker. Details: `angebotsversand-status-erinnerungen.md`.
+
+## 06.10.2026 – Angebote: bestehendes PDF-Mailformular lokal angeschlossen
+
+Neuer benannter Controller verwendet im bestehenden lokalen Mandantenmodus die unveränderte Mail-View und signierte Feldübernahme. Versand-/Archiv-/Außendienst-Ergebnisse werden aus gespeicherten Nachweisen für die bisherigen Rückleitungsparameter gelesen; Replay versendet nicht erneut, unklar bleibt ungeklärt. Genehmigter Klärungsweg und Ergebnisansicht erhalten, alter Klartext-Composer auf Klärungsseiten ausgeschlossen. Bei ausgeschaltetem Modus bleiben produktive GET/POST unverändert.
+
+Native MariaDB-Kette, Controller-/Router-/Freigaberegressionen, 66 Mail- und neun Formularvergleiche sowie neun Syntaxprüfungen erfolgreich. Lokale Controller-/View-Vorschau auf Desktop/Mobil geprüft; globale Editor-/Browser-POST-/Produktivabnahme offen. Überholte Erwartung entfernter Editorlinks an das ausdrücklich beauftragte Parallelpaket angepasst. Zwölf Serverquellen lesend abgeglichen; vier Laufzeitdateien zum Nutzerupload. Keine neue Migration, Aktivierung oder echte Nachricht. Weitere belegte Aktivierungsblocker: Status/Versanddatum, Erinnerungen, Lead/Kalender, Trennung bestätigter Zustellung von Folgefehlern und vollständige Bestandsdetailansicht. Details: `angebotsversand-http-formular.md`.
+
+## 06.10.2026 – Telefon-/E-Mail-Links bei leeren Signaturzeilen
+
+Fehler der Vorschau reproduziert und korrigiert: Beim Entfernen leerer `.cl`-Zeilen kodiert DOMDocument benachbarte Telefon-/E-Mail-Linkziele. `EditorLinkService` löst diese Variablen nun einschließlich `tel:`/`mailto:` auf; bestehende Zielprüfung bleibt erhalten. Vorlagen unverändert weiterverwendbar.
+
+Neue Renderer-/Vorschaucontroller-Regressionen vor Korrektur fehlgeschlagen, danach acht PHP-Suiten erfolgreich; lokale tatsächliche Maileinstellungs-View auf Desktop/Mobil einschließlich „Aktualisieren“ geprüft. Eine PHP-Laufzeitdatei im Projektordner bereitgestellt, Serverbasis unmittelbar vorher ausschließlich lesend identisch bestätigt. Kein Upload, keine Migration, keine produktive Mail; Zielsystemabnahme nach Nutzerupload offen. Umfang/Rückweg: `editor-telefon-mail-links-fix.md`, `editor-telefon-mail-links-fix-upload.json`.
+
+## 06.10.2026 – Angebote: Außendienstinformation dauerhaft an Kundenversand gebunden
+
+Kontaktbezogene Nachrichten mit ursprünglichem Inhalt/Absender vor Versand speichern, erst nach bestätigtem Kundenversand freigeben. Atomare Reservierung, frische Rechte-/Kontakt-/Postfachprüfung, getrennte Ergebnisse/Historie; unklare Versuche nicht wiederholen. Spätere Kundenversandklärung verwendet den gespeicherten Plan, historische Benutzeraufträge bleiben unverändert. Additive Migration 393 und begrenzter Installer vorbereitet.
+
+Native isolierte MariaDB-Kette einschließlich Parallelzugriff, Widerruf, Fehler-/Wiederaufnahmefällen und wiederholbarer Migration bestanden; 66 Mail- und neun Formularvergleiche, acht Syntaxprüfungen. Bestehende Historien-View Desktop/Mobil geprüft; mobile Überbreite als unveränderte Abweichung dokumentiert. Sechs Uploaddateien im Projektordner, Server ausschließlich lesend abgeglichen. Kein Upload, produktiver Schemaeingriff, Echtversand oder HTTP-Aktivierung. Umfang, Installationsschritte, Rückweg und OP-008: `angebotsversand-aussendienst-versand.md`.
+
+## 06.10.2026 – Variablen im Editor verlinken
+
+Bestehende Editor.js-/Jodit-Linkdialoge unterstützen Website- und Telefonvariablen als Linktext und Ziel, z. B. `{company.website}` → `{company.url}` und `{user.mobile}` → `tel:{user.mobile}`. Blockeditor-Protokollvorsatz korrigiert, sichere Links in der HTML-Ausgabe erhalten, Attributauflösung getrennt validiert und Signatur-/Newslettervorschauen angeschlossen. Leere/ungültige variable Ziele bleiben ohne anklickbaren Link; `.cl` bleibt kompatibel. Keine Vorlagenmigration.
+
+Ausdrücklicher Nutzerentscheid: Website-/Telefonangaben in Signaturen als normale Textlinks; dokumentierte Ausnahme zur allgemeinen Mail-Buttonregel, bestehende sonstige Buttons unverändert. Vorhandene Editoren und gemeinsame Variablenauswahl beibehalten. PHP-/JS-, Speicher-/Render- und Sicherheitsregressionen sowie native Linkdialoge und reale Signatur-/Newsletter-Views bei 1280/390 Pixeln geprüft; neun Serverbasen lesend identisch abgeglichen. Zehn Laufzeitdateien im Projektordner für Nutzerupload, keine Migration/Aktivierung oder echte Nachricht. Upload und Zielsystemabnahme offen. Umfang und Rückweg: `editor-variablen-links.md`, `editor-variablen-links-upload.json`.
+
+## 06.10.2026 – Angebote: kontaktbezogene Außendienstinformation vorbereitet
+
+Lesender Vorbereitungsbaustein erhält aktive Angebotskontakte auch ohne Benutzerkonto, An/CC/BCC-Abgleich, Präferenzen, Vorlagen, Signatur/Fußzeile sowie ursprünglichen Absender und Antwortadresse. Isolierte MariaDB: 94 bytegleiche vollständige Nachrichten, Mandanten-/Kontakt-/Rechte-/Sysadminprüfungen und Fremdmandantentrennung erfolgreich; Desktop/Mobil pixelgleich. 14 Serverreferenzen vor Übernahme per SFTP ausschließlich lesend identisch bestätigt. Eine neue Laufzeitdatei samt vier Testdateien und Dokumentation im Projektordner; kein Upload, Schemaeingriff, Echtversand oder Aktivierung. Dauerhafter Versand/Protokollierung und HTTP-Anschluss bleiben OP-008. Umfang, Rückweg und Nachweisgrenzen: `angebotsversand-aussendienst-vorbereitung.md`.
+
+## 06.10.2026 – Angebote: bestehende Mailfelder, Formularbindung und Historie
+
+## 06.10.2026 – Begrenzter Lead-Migrationslauf 386–392
+
+Fester Operatoraufruf `tools/lead-schema.php`: lesende Vorschau standardmäßig, explizites `--apply` ausschließlich für das Lead-Paket. Gemeinsame Migrationssperre, Prüfsummen und Protokollierung; keine Ausführung oder Baseline fremder Altmigrationen. Native Tests für frisches/vorbereitetes Schema, Sperrkonkurrenz und Bestandserhalt sowie bestehende Runner-Regression bestanden. Drei Laufzeitdateien und zwei Tests zum Nutzerupload bereitgestellt; kein produktiver Schreibzugriff und keine UI-Änderung. Ablauf und Nachweisgrenzen in `leads-mandanten-upload.md`.
+
+## 06.10.2026 – Lead-Microsoft-Zuordnung: Unicode-Migration 392
+
+Produktiven Paketstand mit 147 SFTP-Downloads vollständig per SHA-256 bestätigt und Lead-Schema/Indizes lesend abgeglichen. Microsoft-Zuordnungstabellen übernehmen dort noch utf8mb3. Additive Migration 392 für vollständige Unicode-Kalendernamen bereitgestellt; ASCII-Quellenhashes bleiben unverändert. Native Regression mit altem Zeichensatz, befüllten Tabellen, wiederholter Migration und Unicode-Speichern/Neuladen bestanden. CLI-Hilfe auf aktuelle Migrationen und ausdrücklich zu wählende Bestandsgrenze berichtigt. Keine UI-Änderung, kein produktiver Schreibzugriff, kein Upload und keine Aktivierung durch den Agenten.
+
+Vorhandene Kunden-PDF-Mailwerte im gemeinsamen Lesestand aufbereitet, eingereichte Felder an signierten Akteur/Mandant/Angebot/Arbeitsbereich gebunden und gespeicherte Absender-/Antwortadressen für die Historie erhalten. Genehmigte Ergänzung „ungeklärt“ plus berechtigtem Klärungslink vorbereitet; normale Bestandsausgabe unverändert. Sechs Laufzeitdateien für Nutzerupload, keine Migration/Aktivierung.
+
+Native synthetische Formular-/Versand-/Archivtests, bestehende Absenderregression und 66 Mailvergleiche bestanden; neun bytegleiche Formularvergleiche, pixelgleiche normale Desktop-/Mobilbilder, 13 Syntaxprüfungen. Komponenten-Vorschau, keine Rich-Editor-/HTTP-/Produktivabnahme. **HTTP-Anschluss bleibt zurückgestellt:** Produktive Außendienstinformationen richten sich an zugeordnete Kontakte ohne Kontopflicht und berücksichtigen TO/CC/BCC; der vorbereitete Mandantendienst bildet dies noch nicht vollständig ab. Details, Nachweise, Nutzerentscheidung und nächster notwendiger Schritt: `angebotsversand-formularbindung.md`.
+
+## 06.10.2026 – Angebote: bearbeitete PDF-Mail bis zur Transportübergabe
+
+## 06.10.2026 – Lead-Einführung: lesender Zielsystemabgleich
+
+Bereitgestellter Lead-Controller auf dem Server nachgewiesen; Schemaergänzungen vorhanden, Migrationsprotokolle 386–391 jedoch leer. 850 Leads noch ohne Mandant, keine Hauptmandanten/Microsoft-Bindings; historische Quellpartitionen gezählt. Bestandsübersicht lesend am Desktop geprüft. Kein Schreiben, keine Migration/Aktivierung und kein Versand. Nachweisgrenzen und nächste Einführungsschritte in `_manual/leads-mandanten-pruefstand.md` aktualisiert.
+
+Separater `sendComposed()`-Einstieg mit frischer Prüfung von Rechten, Angebots-/Freigabestand, PDF-/Nachrichtenbindung, Mailprofil und persönlichem Absender vor Transport. Vorheriger Abbruch bleibt eindeutig nicht gesendet, unklarer Transport bleibt klärpflichtig; Wiederholschutz erhalten. Bestehende HTTP-/Klartextwege unverändert, keine Design-/Workflowumstellung.
+
+Native synthetische MariaDB: vollständige Workflowkette, 66 Mailvergleiche, reale Versand-/Archiv-/Auditpfade mit Speichertransport, konkurrierende Widerrufe und Sysadmin-Ausnahmen bestanden. Acht Syntaxprüfungen und zwei Telefon-/Clear-Line-Testprogramme erfolgreich. Vier Serverdateien zweimal lesend identisch abgeglichen; paralleles Clear-Line-Paket erhalten. Fünf Laufzeitdateien für Nutzerupload, keine Migration oder Aktivierung. Formular-, Link-/internes Versand- und Zielsystemabnahme bleiben offen. Details: `angebotsversand-transportbindung.md`.
+
+## 06.10.2026 – Lead-Mandantenfähigkeit: abgegrenztes Vorbereitungspaket
+
+- Leadzugriffe, geschützte Angebots-/Ausschreibungsbezüge, Benutzer-Mandanten/Hauptmandant und ausdrückliche Microsoft-Quellen umgesetzt. Bestandsansichten erhalten; zusätzliche Benutzerfelder wie beauftragt.
+- Verbundene Unternehmensvorstellungen, Mandantenbriefpapier, System-/persönliche Absender, Ansprechpartner-Signaturen/Reply-To, Mandantenlogo und Outlook-Bezeichnungen eingebunden. Parallele Newsletter-, SMS-, Mail-/Logo- und Telefonvariablenänderungen erhalten.
+- Sechs noch nicht produktiv ausgeführte Migrationen endgültig 386–391; wiederholbare Inventar-/Zuordnungswerkzeuge. Native Tests mit synthetischen Daten und Speichertransport, 23 gezielte Regressionen, JavaScript-Formularbindung und Syntaxprüfungen erfolgreich. Lokale Desktop-/Mobilnachweise und unveränderte Bestandsabweichungen dokumentiert.
+- Uploadumfang und getrennte Schema-/Aktivierungs-/Rückwegbedingungen: `leads-mandanten-upload.md` und `.json`. Nutzer startet Upload. Leadschalter bleibt aus; reale Altquellen, laufende Altprozesse und Zielsystemabnahme bleiben vor Aktivierung zu prüfen. Keine produktive Migration oder echte Zustellung vorgenommen.
+
+
+## 06.10.2026 – Telefonvariablen mit `.cl` (Clear Line)
+
+`{user.phone.cl}` und `{user.mobile.cl}` für Signaturen, Angebots-/PDF- und Mailtexte einschließlich Newsletter ergänzt. Bei leerem Wert entfällt die zugehörige Textzeile samt Beschriftung; auf ausdrücklichen Nutzerentscheid bleiben Tabellenzellen/-zeilen und separate Beschriftungszellen erhalten. Bestehender Mobil-Ersatz in Angebotstexten bleibt wirksam. Gemeinsame Variablenauswahl und Vorschauen ergänzt, Assets mit Inhaltsversionierung; keine Vorlagen-/Datenmigration oder Layoutumgestaltung.
+
+Lokal: PHP/JS-Vertrag, Speicher-/Renderprüfungen, Angebots-/Mailregressionen, isolierte MariaDB mit 39 Standard- und 27 bearbeiteten Referenzmails, Desktop/Mobil geprüft. Serverbasis lesend abgeglichen, parallele Mailänderung erhalten. 26 Laufzeitdateien im Projektordner für Nutzerupload; Upload und Zielsystemabnahme offen. Umfang, Rückweg und Nachweise: `user-telefonvariablen-clear-line.md` und `user-telefonvariablen-clear-line-upload.json`.
+
 ## 06.10.2026 – Mandantenleiste bündig mit vorheriger Fläche
 
 ## 2026-10-06 – Angebote: bearbeitete Mailtexte und ausgeschriebene Kundenlinks
@@ -6284,3 +6432,76 @@ Aktuelle SQL-/Browserprüfung und acht lesend per SSH abgeglichene Serverdateien
 - Nutzerentscheidung: sämtliche Dateiablagen trennen; bisher gemeinsame Bestandsdateien ausschließlich Wenzel zuordnen. Markenmedien-Übernahme mit Vorschau, Audit, Versionskonflikt für alte Formulare, Wiederaufnahme und Erhalt historischer Dateien. Weitere Ablagen bleiben im offenen Register; keine pauschale Umstellung ungeklärter Produktivbestände.
 - Isolierte MariaDB-/Controllerregressionen, öffentliche Bildauslieferung und PHP-/JS-/Importprüfungen bestanden. Vollständiger betroffener Mailvorlagenbereich lokal bei 1440/390 px einschließlich Auswahl, langen Namen, Leerzustand und Quellenwechsel geprüft. Grafikprüfung enthält bestehende projektweite Hinweise; keine neuen lokalen Styles.
 - Dateien im Projektordner zur Nutzerübertragung bereitgestellt; kein Upload, keine Aktivierung und keine produktive Abnahme. Anleitung: `mailkopf-logoauswahl.md`, Paket: `mailkopf-logoauswahl-upload.json`. Lesender Produktiv-Dateibestandsabgleich für den Gesamtauftrag benötigt noch ausdrücklich autorisierten SSH-Zugriff oder Betreiberinventar.
+
+
+### 06.10.2026 – Dateiablagen: Serverquellabgleich für Folgepakete
+
+19 Dateien zu Kundenlogos, Kontaktbildern, Lead-Dateien samt Mail/PDF-Weiterverwendung, Kundendokumenten und Ladungssicherungsbildern lesend per FTPS vollständig zur lokalen Ausgangsbasis abgeglichen. Zusammengehörige Schreib-/Lesepfade und Abschlusskriterien im Dateiablagen-Auftrag ergänzt. Keine weitere Laufzeitänderung, Aktivierung, Datenmigration oder Nachricht. Produktive Metadaten-/Ablagezuordnung bleibt bis zum ausdrücklich autorisierten lesenden SSH-Zugriff offen.
+
+
+### 06.10.2026 – Dateiablagen: lesender Produktivbestand und Mailkopf-Upload bestätigt
+
+Nach ausdrücklicher Nutzerfreigabe SSH ausschließlich lesend verwendet. Aggregierte Datei-/Schemastruktur und Vorgangszuordnungen erhoben: 1.173 Angebotsdokumente sowie 132 Ausschreibungsdokumente, 17 Notizbilder und zwei Nachrichtenanhänge eindeutig Wenzel. Lead-/Newsletter-Elterntabellen noch ohne produktive Mandantenspalten. 28 Kundenlogos, ein Kontaktfoto und drei Unterschriften als gemeinsame Verweise festgestellt; Umstellung der Folgeablagen offen. Keine Produktivdatenänderung.
+
+Zwischenzeitlicher Nutzerupload des Mailkopf-Pakets mit 19/19 identischen Dateihashes bestätigt, Migration 386 vorhanden. Übernahmemarker und neue Medienzeilen fehlen. Die aktuelle Formular-Benutzer-ID 1 wurde schon bei der Vorschau durch die gemeinsame Live-Sysadminprüfung abgewiesen; keine fremde Akteurs-ID, Rechteänderung oder Umgehung. Mailkopf-Auswahl deshalb weiterhin ausgeschaltet; Produktivabnahme nach berechtigter Übernahme offen. Nachweise im Dateiablagen-Auftrag.
+
+
+## 06.10.2026 – Lead-Schema produktiv protokolliert; Inventar-Kollation korrigiert
+
+Nach ausdrücklicher Freigabe ausschließlich 386–392 ausgeführt (Batch 4); leere Nachvorschau, sieben korrekte Prüfsummen, alte Historie und fachliche Daten unverändert. Keine Zuordnung/Aktivierung. Anschließende lesende Quelleninventur fand unterschiedliche SQL-Kollationen: isoliert durch exakten Kontokennungsvergleich behoben und mit vollständiger nativer Benutzer-/Kalenderregression geprüft. Eine Laufzeitdatei nach Serverabgleich zum Nutzerupload bereitgestellt; noch keine produktive Inventurabnahme. Keine UI-Änderung. Nachweise und Grenzen: `leads-mandanten-pruefstand.md`, Upload: `leads-mandanten-upload.md`.
+
+
+## 06.10.2026 – Lead-Altbestand produktiv Wenzel zugeordnet
+
+Inventarkorrektur nach Nutzerupload per Hash und lesendem Produktivlauf bestätigt. 850 bestehende Leads bis frisch geprüfter ID 852 in neun kurzen, protokollierten Chargen Wenzel zugeordnet; fachliche Daten und Zeitstempel vor/nach jeder Charge identisch, 850 passende Audits. Erneute Quelleninventur erfolgreich, Herkunfts- und Konfigurationslücken dokumentiert. Keine Microsoft-Übernahme, Rechteänderung, Aktivierung, Echtmail oder UI-Änderung. Einzelheiten und offene Abschlusskriterien: `leads-mandanten-pruefstand.md`.
+
+
+## 06.10.2026 – Lead-Mandanten: vier Benutzer eingerichtet
+
+Werner Moritz, Anja Gödl, Michael Pink und Justyna Kaltzin nach ausdrücklicher Nutzerentscheidung über die produktive Benutzerverwaltung Wenzel und Global Mind zugeordnet, Hauptmandant jeweils Wenzel. Speichern und erneutes Laden aller vier Formulare bestätigt. Keine Rollen-/Microsoft-/Betriebsfreigabe oder Designänderung, kein zusätzlicher Upload. Weitere Einführungsgrenzen im Lead-Prüfstand.
+
+
+## 06.10.2026 – Wenzel-Kalender für drei Lead-Benutzer zugeordnet
+
+Eigene Microsoft-Konten von Werner Moritz, Michael Pink und Justyna Kaltzin mit WeConnect-/WeLead-Kalendern Wenzel zugeordnet und nach Speichern neu geladen geprüft. Serverinventur liefert 702 eindeutige historische Quellkandidaten; keine automatische Altquellenübernahme. Global-Mind-Zugangsart, Anjas fehlendes Kalenderpaar und Postfachauswahl offen. Keine Kalender-/Mailmutation, Aktivierung oder Code-/Designänderung. Details im Lead-Prüfstand.
+
+
+## 06.10.2026 – Anjas Wenzel-Kalender angelegt; zusätzliche Microsoft-Konten vorbereitet
+
+Zwei ausdrücklich gewünschte Kalender in Anjas Microsoft-Konto erstellt, lesend bestätigt und Wenzel zugeordnet. Alle vier benannten Benutzer haben nun gespeicherte Kalenderpaare. Für separate Global-Mind-Konten OAuth-Modus `additional_calendar` ohne Ersatz des Wenzel-Standards und ohne automatische Kalenderanlage ergänzt; Erneuerung erhält Kalenderrechte ohne Legacy-Umschaltung. Controller-/Verbindungs-/Strukturregressionen bestanden. Zwei Laufzeitdateien nach Serverabgleich zum Nutzerupload bereitgestellt, keine UI-/Schemaänderung. Zusatzkonto-Login und organisationsgebundene Entra-Konfiguration noch offen; Details im Lead-Prüfstand.
+
+
+## 06.10.2026 – Global-Mind-Konten in derselben Microsoft-Organisation
+
+Nutzerbestätigung dokumentiert; bestehende organisationsgebundene Anmeldung bleibt bestehen. Zwei vorbereitete Zusatzkonto-Dateien laut erneutem SFTP-Abgleich noch nicht hochgeladen. Keine Laufzeit-/Entra-Änderung oder Kontoverbindung in dieser Nachprüfung.
+
+
+## 06.10.2026 – Zusatzkonto-Anmeldung ausgeliefert und bis Microsoft geprüft
+
+Beide Zusatzkonto-Dateien auf dem Server hashgleich bestätigt. Produktiver Aufruf erreicht die Microsoft-Kontoauswahl mit Kalenderprofil und registriertem Callback. Keine persönliche Verbindung aus der Admin-Sitzung angelegt; eigener Login der vier Kontoinhaber erforderlich. Kein weiterer Upload, keine Aktivierung oder Nachricht. Vorgehen und Nachweisgrenzen im Lead-Prüfstand.
+
+### 07.10.2026 – Microsoft-Zuordnung: Rückmeldung beim Laden
+
+- Manueller Kalender-/Postfachabruf bestätigt Anzahl und erforderlichen separaten Speicherschritt über den vorhandenen globalen Toast. Beschäftigtzustand bleibt bis zum Abschluss bestehen; veraltete Antworten nach Kontowechsel melden keinen Erfolg. Bestehende Kalender-/Mandantengrenzen unverändert.
+- Lokal: Clientregression, Syntax, PHP-Katalogtest und isolierter vollständiger Benutzereditor mit Speichern/Neuladen bestanden. Eine JS-Datei zum Nutzerupload bereitgestellt; Browserverbindung fehlt, produktive Klick- und Desktop-/Mobil-Sichtprüfung offen. Details in `leads-mandanten-pruefstand.md`.
+
+- Nachprüfung 07.10.2026, 09:55 Uhr: Ladebutton-Korrektur auf dem Server per SHA-256 bestätigt. Browserprüfung weiterhin nicht möglich; keine neue Global-Mind-Verbindung/-Kalenderbindung bei Werner. Kein zusätzlicher Upload oder Aktivierungswechsel.
+
+### 07.10.2026 – Ein Mandantenpostfach für Kalender und Mailimport
+
+Nutzerpräzisierung umgesetzt: ein ausgewähltes eigenes/freigegebenes Postfach für Kalender und Mailimport; dasselbe Postfach einschließlich Alias/delegiertem Zugriff darf nicht einem zweiten Mandanten dienen. Fehlende Mandantenkalender werden über den vorhandenen Ladebutton angelegt, vorhandene wiederverwendet. Termine, Wiedervorlagen und Import führen den gespeicherten Eigentümerpostfach-Kontext mit; kein Ersatz im persönlichen Kalender. Shared-Kalender verwenden den vorhandenen Abrufjob statt nicht unterstützter delegierter Subscriptions. Der bestätigte Werner-Speicherfehler war die doppelte Wenzel-Quellenzuordnung.
+
+Abgegrenztes Paket im normalen Projektordner: `leads-postfach-kalender-upload.json`, Ablauf/Nachweise in `leads-postfach-kalender.md`. Neue additive Migration 394 nur über begrenztes CLI; nicht produktiv ausgeführt. PHP/JS-, OAuth- und synthetische MariaDB-Prüfungen bestanden. Produktiver Ausgang von 15 betroffenen Laufzeitdateien bestätigt; neuer Upload sowie produktive Desktop-/Mobil-/Klick-/Speicherabnahme offen (Browser nicht verbunden). Kein echtes Postfach/kein echter Kalender angelegt, keine Aktivierung.
+
+### Nachprüfung 07.10.2026, 10:39 Uhr – Upload vollständig
+
+Alle 19 Laufzeit-/SQL-/CLI-Dateien stimmen nun auf dem Produktivserver mit dem geprüften Paket überein. Das hochgeladene begrenzte Werkzeug wurde ausschließlich ohne `--apply` aufgerufen; seine lesende Vorschau enthält genau `394_lead_microsoft_mailbox_ownership.sql`. Drei Tabellen weiterhin vorhanden und leer, Journalzeile fehlt, CLI-Leadschalter aus. Schema-/SQL-Prüfsummen für eine unmittelbar erneut abzugleichende Ausführung gesichert. Konkrete Zustimmung für den auf 394 begrenzten produktiven Lauf angefragt; bisherige ausdrückliche Freigabe galt 386–392. Kein Lauf von 394 durch den Agenten erfolgt. Browserinventur weiterhin leer, produktive Formular-/Asset-/Desktop-/Mobilabnahme offen.
+
+### Migration 394 – produktiv ausgeführt und nachgelesen, 07.10.2026, 10:43–10:47 Uhr
+
+Nach ausdrücklicher Nutzerfreigabe „Ja, ausschließlich Migration 394 ausführen“ wurde um 10:43:49 Uhr ausschließlich `394_lead_microsoft_mailbox_ownership.sql` über `tools/lead-mailbox-schema.php --apply` ausgeführt (Batch 5). Unmittelbar davor SQL-/Werkzeug-/Runner-Prüfsummen, drei leere Tabellen und deren Strukturen erneut abgeglichen. Der wiederholbare Lauf hat die bereits vorhandenen Tabellen unverändert erhalten und genau den fehlenden Migrationseintrag ergänzt; Migration 393 und andere Migrationen wurden nicht ausgeführt.
+
+Vorher-/Nachher-Prüfsummen der zwölf betrachteten operativen Tabellen identisch: Leads, Outlook-Eingang, Wiedervorlagen, Synchronisationsstände, Subscriptions, Mailimporte, Microsoft-Bindings/-Defaults/-Quellen/-Audit sowie Benutzer-Mandantenmitgliedschaften und Hauptmandanten. Alte Migrationshistorie unverändert. Unabhängige lesende Nachprüfung um 10:47 Uhr bestätigt den Eintrag mit der Paketprüfsumme und eine leere begrenzte Migrationsvorschau; alle drei neuen Tabellen weiterhin leer. CLI-Leadschalter weiterhin aus. Keine Kalender-/Postfachanlage, Quellenübernahme, Nachricht oder Aktivierung durch diesen Schritt.
+
+Die 19 Paketdateien waren zuvor vollständig auf dem Server bestätigt. Offen bleiben ein tatsächlich verfügbares und ausdrücklich gewähltes eigenes/freigegebenes Global-Mind-Postfach, dessen Microsoft-/Exchange-Rechte sowie produktive Kalenderanlage und Formular-/Asset-/Desktop-/Mobilabnahme. Browserzugriff weiterhin nicht verfügbar; keine vollständige Produktivabnahme behauptet. Die übrigen Herkunfts- und Aktivierungsbedingungen der Lead-Umstellung bleiben bestehen.
+

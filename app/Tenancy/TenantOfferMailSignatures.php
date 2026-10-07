@@ -88,6 +88,7 @@ final class TenantOfferMailSignatures
 
     private function linkedSignature(int $contact): string
     {
+        if(TenantContactScope::enabled($this->pdo))return TenantContactSignature::text($this->pdo,$contact);
         foreach (['wenzel_contact_id','signature_text'] as $column) {
             if (!DatabaseSchema::hasColumn($this->pdo, 'users', $column)) { return ''; }
         }

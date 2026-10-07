@@ -8,7 +8,7 @@ use Throwable;
 
 final class OfferContactAreaService
 {
-    public static function roleRows(PDO $pdo, string $role, int $areaId = 0): array {
+    public static function roleRows(PDO $pdo, string $role, int $areaId = 0, ?int $tenant = null): array {
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts') || !\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'area_id')) { return []; }
         $role = in_array($role, ['dispatcher','area_lead'], true) ? $role : 'dispatcher';
         \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo);
@@ -20,6 +20,7 @@ final class OfferContactAreaService
             $select .= \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'function_title') ? ', wc.function_title' : ', NULL AS function_title';
             $select .= \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'role_title') ? ', wc.role_title' : ', NULL AS role_title';
             $where = 'car.is_active=1 AND wc.is_active=1 AND car.role_code=:role';
+            if ($tenant !== null) $where .= ' AND EXISTS(SELECT 1 FROM tenant_contact_settings tcs WHERE tcs.contact_id=wc.id AND tcs.tenant_id='.(int)$tenant.')';
             if (\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'deleted_at')) { $where .= ' AND wc.deleted_at IS NULL'; }
             $params = [':role' => $role];
             if ($areaId > 0) {
@@ -46,6 +47,7 @@ final class OfferContactAreaService
         $select .= \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'function_title') ? ', wc.function_title' : ', NULL AS function_title';
         $select .= \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'role_title') ? ', wc.role_title' : ', NULL AS role_title';
         $where = 'wc.is_active=1 AND wc.area_id IS NOT NULL AND '.$roleCheck['where'];
+        if ($tenant !== null) $where .= ' AND EXISTS(SELECT 1 FROM tenant_contact_settings tcs WHERE tcs.contact_id=wc.id AND tcs.tenant_id='.(int)$tenant.')';
         if (\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'deleted_at')) { $where .= ' AND wc.deleted_at IS NULL'; }
         $params = [];
         if ($areaId > 0) {
@@ -134,9 +136,10 @@ final class OfferContactAreaService
         return $ids;
     }
 
-    public static function leadContextsForDispatchers(PDO $pdo, array $dispatcherContactIds, array $departments = []): array {
+    public static function leadContextsForDispatchers(PDO $pdo, array $dispatcherContactIds, array $departments = [], ?int $tenant = null): array {
+        $tenant = \App\Tenancy\TenantContactScope::forContacts($pdo, $dispatcherContactIds, $tenant);
         $areaIds = self::dispatcherAreaIds($pdo, $dispatcherContactIds, $departments);
-        $configured = DepartmentAreaLeadService::configured($pdo);
+        $configured = DepartmentAreaLeadService::configured($pdo, $tenant);
         if (!$areaIds && !$configured) { return []; }
 
         // Configured leadership belongs to the dispatcher's department in every area.
@@ -178,7 +181,7 @@ final class OfferContactAreaService
         $contexts = [];
         foreach (array_keys($departmentAreas) as $areaId) {
             $meta = $areaMeta[$areaId] ?? ['id'=>$areaId, 'name'=>'Bereich #'.$areaId, 'sort_order'=>999];
-            $legacy = $areaId > 0 ? self::roleRows($pdo, 'area_lead', $areaId) : [];
+            $legacy = $areaId > 0 ? self::roleRows($pdo, 'area_lead', $areaId, $tenant) : [];
             $leadContacts = [];
             foreach (array_keys($departmentAreas[$areaId] ?? []) as $departmentId) {
                 $rows = array_key_exists($departmentId, $configured) ? $configured[$departmentId]
@@ -215,7 +218,10 @@ final class OfferContactAreaService
         return $contexts;
     }
 
-    public static function orderMailContextsForDispatchers(PDO $pdo, array $dispatcherContactIds, bool $includeMissing = false, array $departments = []): array {
+    public static function orderMailContextsForDispatchers(PDO $pdo, array $dispatcherContactIds, bool $includeMissing = false, array $departments = [], ?int $tenant = null): array {
+        $tenant = \App\Tenancy\TenantContactScope::forContacts($pdo, $dispatcherContactIds, $tenant);
+        $mailSource = $tenant === null ? 'd.order_mail_contact_id' : 'tenant_mail.order_mail_contact_id';
+        $tenantJoin = $tenant === null ? '' : ' LEFT JOIN tenant_department_contact_settings tenant_mail ON tenant_mail.department_id=d.id AND tenant_mail.tenant_id='.(int)$tenant;
         $dispatcherContactIds = array_values(array_unique(array_filter(array_map('intval', $dispatcherContactIds))));
         if (!$dispatcherContactIds
             || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments')
@@ -231,7 +237,8 @@ final class OfferContactAreaService
                     COALESCE(d.sort_order,999) AS department_sort
                 FROM wenzel_contacts dispatcher
                 JOIN wenzel_contact_departments d ON d.id='.OfferContactDepartmentService::departmentSql($departments,'dispatcher').' AND d.is_active=1
-                '.($includeMissing ? 'LEFT JOIN' : 'JOIN').' wenzel_contacts mail ON mail.id=d.order_mail_contact_id AND mail.is_active=1
+                '.$tenantJoin.'
+                '.($includeMissing ? 'LEFT JOIN' : 'JOIN').' wenzel_contacts mail ON mail.id='.$mailSource.' AND mail.is_active=1
                   AND TRIM(COALESCE(mail.email,""))<>""
                 WHERE dispatcher.id IN ('.$placeholders.') AND dispatcher.is_active=1
                 ORDER BY COALESCE(d.sort_order,999), d.name, mail.name, mail.id');
@@ -330,7 +337,7 @@ final class OfferContactAreaService
         }
     }
 
-    public static function saveResponsibilities(PDO $pdo, int $contactId, array $areaLeadAreaIds, array $dispatcherAreaIds): void {
+    public static function saveResponsibilities(PDO $pdo, int $contactId, array $areaLeadAreaIds, array $dispatcherAreaIds, bool $strict=false): void {
         if ($contactId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) { return; }
         \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo);
         if (!\App\Services\OfferContactSchemaService::areaRolesReady($pdo)) { return; }
@@ -362,6 +369,7 @@ final class OfferContactAreaService
                 }
             }
         } catch (Throwable $e) {
+            if ($strict) throw $e;
             error_log('Wenzel contact responsibilities save failed: '.$e->getMessage());
         }
     }

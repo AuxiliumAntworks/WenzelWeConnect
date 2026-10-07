@@ -28,7 +28,7 @@ if (!str_contains($service, 'use App\\Auth\\Auth;') || str_contains($service, 'u
     fwrite(STDERR, "Lead internal mail service imports the wrong Auth class\n");
     exit(1);
 }
-foreach (["Auth::requirePermission('offers.mail')", 'csrf_check()', '\App\Services\MailDeliveryService::attachments', 'lead.mail.internal.sent', 'INSERT INTO lead_mail_log'] as $needle) {
+foreach (["Auth::requirePermission('offers.mail')", 'csrf_check()', '\App\Services\MailDeliveryService::attachments', 'lead.mail.internal.sent', "LeadMailWriteScope::append(\$pdo,'lead_mail_log'"] as $needle) {
     if (!str_contains($service, $needle)) {
         fwrite(STDERR, "Missing internal lead mail invariant: {$needle}\n");
         exit(1);

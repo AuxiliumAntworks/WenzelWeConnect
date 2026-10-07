@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-06",
+  "status": "locally_tested_ready_for_user_upload",
+  "authorized_visible_change": "Existing follow-up/archive warnings in clarification result; explicitly approved by user",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferMailResult.php",
+    "app/Views/tenancy/offer-operation.php",
+    "app/Http/Controller/TenantOfferOperationController.php"
+  ],
+  "validation": {
+    "native_full_offer_mail_chain": true,
+    "persisted_sender_reviewer_feedback_parity": true,
+    "archive_and_followup_failure_after_confirmation": true,
+    "no_read_writes_or_transport": true,
+    "tenant_offer_attempt_review_permission_checks": true,
+    "sysadmin_and_original_sender_inactive": true,
+    "current_account_and_role_revocation": true,
+    "historical_unmarked_attempts_preserved": true,
+    "controller_post_redirect_get_and_invalid_context": true,
+    "four_existing_states_markup_identical": true,
+    "existing_success_failed_review_screenshots_identical_widths": [
+      1440,
+      390
+    ],
+    "warning_visual_widths": [
+      1440,
+      390
+    ],
+    "warning_horizontal_overflow": false,
+    "mobile_single_followup_no_archive_warning": true,
+    "php_lint_files": 11,
+    "component_preview_only": true,
+    "real_mail_sent": false,
+    "production_acceptance": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-06",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "server_unchanged_during_work": true,
+    "initial_all_eight_match_project": true,
+    "files": {
+      "app/Http/Controller/OfferController.php": "b5489dab3e2dcccdfcf03a93df386bec8e8842795b9f612ec0a50d6cf09445db",
+      "app/Http/Controller/TenantOfferController.php": "683bd963860b8ea9d5db5099b33f2d665f9de67bd8b9639deda89da4f690e5f8",
+      "app/Http/Controller/TenantOfferOperationController.php": "185e89f2a168917defb9e7a40943de67cd74f2995c2cfe07557d19cda1599ae6",
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/OfferShowMaintenanceService.php": "e9ef740dd796a9d0e3b5d64c2400a2a3dbc8e1b4516fd050ceba0284098920ce",
+      "app/Views/offers/show.php": "f493127fe07a26b9c8d900ba9e12e61e06a6294239e41c87b6b978992400f4e1",
+      "app/Views/tenancy/offer-operation.php": "ff1b7930fa3cb6ab4b74949b43e4ffd14eabd1e2193a4c9dd9392d81ae1aa833",
+      "app/Tenancy/TenantOfferMailResult.php": "6e7c068dfdb00c75bdb5afa5d39a42551849f05ed3c5a45ca1ef0477269baca9"
+    }
+  },
+  "manual": "_manual/angebotsversand-klaerungsrueckmeldung.md",
+  "detail_inventory": "_docs/mandantenfaehigkeit/angebotsdetail-bestandsanbindung-2026-10-06.md",
+  "activation_allowed": false
+}

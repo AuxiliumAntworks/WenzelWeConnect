@@ -71,3 +71,8 @@ contactRoleAssert(in_array('mandant.signatur.aussendienst',array_column($catalog
 $pdo->exec('DROP TABLE global_text_variables');
 contactRoleAssert(!Variables::globalVariablesReady() && Variables::globalVariableMap()===[],'Older schema without global variables no longer degrades gracefully.');
 echo "offer text variable service test passed\n";
+
+$pdo->exec("UPDATE wenzel_contacts SET phone='',mobile='+43 664 987'");
+orderingAssertSame('Telefon: +43 664 987',Variables::replace('Telefon: {user.phone.cl}',$offer,10,104),'Clear-line must retain mobile fallback in legacy offer text');
+$pdo->exec("UPDATE wenzel_contacts SET phone='',mobile=''");
+orderingAssertSame("Vorher\nNachher",Variables::replace("Vorher\nTelefon: {user.phone.cl}\nNachher",$offer,10,104),'Clear-line must remove empty legacy offer text line');

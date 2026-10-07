@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/mail_calendar_customer_bootstrap.php';
+use App\Services\{CustomerActivityNotificationService,LeadCalendarSyncService,LeadAttendeeService,GraphClient};
+$pdo=packageFixture();packageCalendarConnection($pdo);
+$pdo->exec((string)file_get_contents(dirname(__DIR__).'/_database/migrations/329_lead_notification_queue.sql'));
+$pdo->exec('ALTER TABLE customers ADD COLUMN default_sales_contact_id INTEGER');
+$pdo->exec('CREATE TABLE wenzel_contact_departments (id INTEGER PRIMARY KEY,name TEXT)');
+$pdo->exec('UPDATE customers SET default_sales_contact_id=11 WHERE id=1');
+$pdo->exec("UPDATE leads SET source='offer_mail',lead_type_code='mail',status_code='completed',subject='Actual customer mail subject',description='Angebot ANG-Ä-21 wurde per PDF-Mail versendet.',start_at='2026-10-06 10:00:00',end_at='2026-10-06 10:00:00' WHERE id=31");
+$pdo->exec("INSERT INTO customer_contacts(id,customer_id,first_name,last_name,email) VALUES(41,1,'Customer','Contact','contact@customer.example.test')");
+LeadAttendeeService::save(7,$pdo,31,['attendee_contact_ids'=>[41],'external_attendees'=>'external@customer.example.test']);
+$recipients=CustomerActivityNotificationService::notify($pdo,'customer_lead_created',31,8);
+mailSame(['joerg@example.test'],$recipients,'Existing activity recipient changed');
+$queued=$pdo->query('SELECT * FROM lead_notification_queue WHERE lead_id=31')->fetchAll(PDO::FETCH_ASSOC);
+mailSame(1,count($queued),'Activity queue not created');$message=json_decode($queued[0]['payload_json'],true);
+mailCheck(str_contains($message['subject'],'Actual customer mail subject'),'Customer subject absent from activity');
+mailCheck(!str_contains($message['to'],'customer'),'Customer unexpectedly notified');
+$graph=new MailGraphAdapter();$graph->handler=static fn(array $r):array=>['status'=>200,'headers'=>[],'body'=>json_encode(str_contains($r['url'],'masterCategories')?['value'=>[]]:['id'=>'synthetic-offer-event','lastModifiedDateTime'=>'2026-10-06T08:00:00Z'])];
+GraphClient::usingTransport($graph,function()use($pdo,$graph):void{
+ mailSame(true,LeadCalendarSyncService::sync(8,[],$pdo,31,true),'Existing protected offer sync failed');
+ $events=array_values(array_filter($graph->requests,static fn(array $r):bool=>$r['method']==='POST'&&str_contains($r['url'],'/events')));
+ mailSame(1,count($events),'Unexpected number of event creations');$payload=json_decode($events[0]['body'],true);
+ mailCheck(str_contains($events[0]['url'],'/me/calendars/leads/events'),'Wrong calendar bucket');
+ mailCheck(str_contains($payload['subject'],'ANG-Ä-21')&&str_contains($payload['subject'],'gesendet'),'Protected offer calendar title changed');
+ mailSame('free',$payload['showAs'],'Offer event blocks calendar');mailSame(false,$payload['isReminderOn'],'Offer event unexpectedly reminds');
+ mailCheck(empty($payload['attendees']),'Offer event invited customers or stored attendees');
+ mailCheck(str_contains($payload['body']['content'],'/system/offers/show?id=21'),'Calendar missing original offer link');
+ mailSame('synced',$pdo->query('SELECT outlook_sync_status FROM leads WHERE id=31')->fetchColumn(),'Calendar result not stored');
+ $before=count($graph->requests);communicationSetting($pdo,'lead_calendar_sync_enabled','0');LeadCalendarSyncService::sync(8,[],$pdo,31,true);mailSame($before,count($graph->requests),'Disabled calendar sent external request');
+});
+echo "Offer-mail adapters: original internal activity queue and actual protected calendar payload, own lead calendar, no customer invitations, saved sync result and disabled-sync gate passed (memory transports only).\n";

@@ -22,12 +22,16 @@ $canSendCompanyPresentation = \App\Auth\Auth::can('newsletters.manage') && in_ar
 $companyPresentationCampaignId=(int)($leadCompanyPresentationCampaign['id'] ?? 0);
 $companyPresentationTemplates=[];
 if ($canSendCompanyPresentation && \App\Core\DatabaseSchema::cachedTableExists($pdo,'newsletter_campaign_templates')) {
-    try { $companyPresentationTemplates=(new \App\Services\NewsletterService($pdo))->campaignTemplates('presentation'); }
+    try { $companyPresentationTemplates=\App\Services\NewsletterService::forRequest($pdo)->campaignTemplates('presentation'); }
     catch (Throwable $e) { error_log('Lead presentation templates load failed: '.$e->getMessage()); }
 }
 $companyPresentationTemplateOptions='';
 foreach ($companyPresentationTemplates as $presentationTemplate) { $companyPresentationTemplateOptions.='<option value="'.(int)$presentationTemplate['id'].'">Vorlage · '.e((string)$presentationTemplate['name']).'</option>'; }
 $companyPresentationHref=$companyPresentationCampaignId>0 ? '/system/newsletters/campaigns/edit?id='.$companyPresentationCampaignId : '/system/newsletters/campaigns/edit?preset=company_presentation&lead_id='.(int)$leadId;
+$companyPresentationAccess=\App\Tenancy\LeadRequestContext::access($pdo);
+$companyPresentationHref=\App\Services\LeadNewsletterNavigation::url($companyPresentationHref,$companyPresentationAccess);
+$leadUrl=static fn(string $url):string=>\App\Tenancy\LeadRequestContext::urlFor($url,$companyPresentationAccess);
+$customerMailActionHref=$leadUrl($customerMailActionHref);
 $companyPresentationLabel=$companyPresentationCampaignId>0 ? 'Kampagne öffnen' : 'Unternehmensvorstellung';
 $isOfferSentSystemEvent = (string)($lead['source'] ?? '') === 'offer_mail';
 $leadTypeCaption = $isOfferSentSystemEvent ? 'Angebot gesendet' : \App\Services\LeadCatalogService::typeLabel((string)($lead['lead_type_code'] ?? ''));
@@ -232,7 +236,7 @@ if ($leadIsDeleted) {
                     <span class="w-lead-badge type"><span uk-icon="<?= e($leadTypeIcon) ?>"></span><?= e($leadTypeCaption) ?></span>
                     <span class="w-lead-badge status <?= e($statusClass) ?>"><?= e($statusLabel) ?></span>
                     <?php if ($leadIsDeleted): ?><span class="w-lead-badge status is-cancelled">Gelöscht</span><?php endif; ?>
-                    <?php if ($leadParent): ?><a class="w-lead-badge relation" href="/system/leads/show?id=<?= (int)$leadParent['id'] ?>"><span uk-icon="link"></span> Folgelead von #<?= (int)$leadParent['id'] ?></a><?php endif; ?>
+                    <?php if ($leadParent): ?><a class="w-lead-badge relation" href="<?= e($leadUrl('/system/leads/show?id='.((int)$leadParent['id']))) ?>"><span uk-icon="link"></span> Folgelead von #<?= (int)$leadParent['id'] ?></a><?php endif; ?>
                 </div>
                 <h2 class="w-lead-action-surface__title">Lead im Überblick</h2>
                 <div class="w-lead-action-surface__meta">
@@ -250,34 +254,34 @@ if ($leadIsDeleted) {
                 <?php endif; ?>
                 <?php if ($primaryPhone !== ''): ?><a class="wc-button wc-button--secondary" href="<?= e($normalizePhoneHref($primaryPhone)) ?>"><span uk-icon="receiver"></span> Anrufen</a><?php endif; ?>
                 <?php if (!$leadIsDeleted && $canWriteCustomerMail): ?><a class="wc-button wc-button--main-action" href="<?= e($customerMailActionHref) ?>"><span uk-icon="mail"></span> <?= e($customerMailActionLabel) ?></a><?php elseif ($primaryEmailHref !== ''): ?><a class="wc-button wc-button--secondary" href="<?= e($primaryEmailHref) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
-                <a class="wc-button wc-button--secondary" href="/system/leads/pdf?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a>
-                <a class="wc-button wc-button--secondary" href="/system/leads/pdf-with-documents?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="copy"></span> PDF mit Dokumenten</a>
-                <?php if (!$leadIsDeleted && $canSendLeadMail): ?><a class="wc-button wc-button--secondary" href="/system/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="forward"></span> Intern senden</a><?php endif; ?>
-                <?php if ($canSendCompanyPresentation && $companyPresentationCampaignId>0): ?><a class="wc-button wc-button--secondary" href="<?= e($companyPresentationHref) ?>"><span uk-icon="album"></span> <?= e($companyPresentationLabel) ?></a><?php elseif($canSendCompanyPresentation && !$leadIsDeleted && $contactId>0 && $contactEmailAddress!=='' && $companyPresentationTemplateOptions!==''): ?><form method="get" action="/system/newsletters/campaigns/edit" class="wc-lead-presentation-choice"><input type="hidden" name="preset" value="company_presentation"><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><select class="wc-select" name="template_id" required aria-label="Vorstellungsvorlage"><?= $companyPresentationTemplateOptions ?></select><button class="wc-button wc-button--secondary" type="submit"><span uk-icon="album"></span> Unternehmensvorstellung</button></form><?php endif; ?>
-                <?php if ($companyPresentationCampaignId>0 && !$leadIsDeleted && $canSendCompanyPresentation && $customerId>0 && $contactId>0 && $contactEmailAddress!=='' && $companyPresentationTemplateOptions!==''): ?><form method="post" action="/system/newsletters/company-presentation/customer" class="wc-lead-presentation-choice"><?= csrf_field() ?><?= \App\Views\NewsletterViewState::fields() ?><input type="hidden" name="customer_id" value="<?= $customerId ?>"><input type="hidden" name="customer_contact_id" value="<?= $contactId ?>"><select class="wc-select" name="template_id" required aria-label="Vorstellungsvorlage"><?= $companyPresentationTemplateOptions ?></select><button class="wc-button wc-button--secondary" type="submit"><span uk-icon="plus-circle"></span> Neue Leadkampagne</button></form><?php endif; ?>
+                <a class="wc-button wc-button--secondary" href="<?= e($leadUrl('/system/leads/pdf?id='.((int)$leadId))) ?>" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a>
+                <a class="wc-button wc-button--secondary" href="<?= e($leadUrl('/system/leads/pdf-with-documents?id='.((int)$leadId))) ?>" target="_blank" rel="noopener"><span uk-icon="copy"></span> PDF mit Dokumenten</a>
+                <?php if (!$leadIsDeleted && $canSendLeadMail): ?><a class="wc-button wc-button--secondary" href="<?= e($leadUrl('/system/leads/send-internal?id='.((int)$leadId))) ?>"><span uk-icon="forward"></span> Intern senden</a><?php endif; ?>
+                <?php if ($canSendCompanyPresentation && $companyPresentationCampaignId>0): ?><a class="wc-button wc-button--secondary" href="<?= e($companyPresentationHref) ?>"><span uk-icon="album"></span> <?= e($companyPresentationLabel) ?></a><?php elseif($canSendCompanyPresentation && !$leadIsDeleted && $contactId>0 && $contactEmailAddress!=='' && $companyPresentationTemplateOptions!==''): ?><form method="get" action="/system/newsletters/campaigns/edit" class="wc-lead-presentation-choice"><?php if($companyPresentationAccess): ?><input type="hidden" name="tenant" value="<?= $companyPresentationAccess->tenant ?>"><?php endif; ?><input type="hidden" name="preset" value="company_presentation"><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><select class="wc-select" name="template_id" required aria-label="Vorstellungsvorlage"><?= $companyPresentationTemplateOptions ?></select><button class="wc-button wc-button--secondary" type="submit"><span uk-icon="album"></span> Unternehmensvorstellung</button></form><?php endif; ?>
+                <?php if ($companyPresentationCampaignId>0 && !$leadIsDeleted && $canSendCompanyPresentation && $customerId>0 && $contactId>0 && $contactEmailAddress!=='' && $companyPresentationTemplateOptions!==''): ?><form method="post" action="/system/newsletters/company-presentation/customer" class="wc-lead-presentation-choice"><?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><?= \App\Views\NewsletterViewState::fields() ?><input type="hidden" name="customer_id" value="<?= $customerId ?>"><input type="hidden" name="customer_contact_id" value="<?= $contactId ?>"><select class="wc-select" name="template_id" required aria-label="Vorstellungsvorlage"><?= $companyPresentationTemplateOptions ?></select><button class="wc-button wc-button--secondary" type="submit"><span uk-icon="plus-circle"></span> Neue Leadkampagne</button></form><?php endif; ?>
                 <div class="uk-inline">
                     <button class="wc-button wc-button--secondary" type="button"><span uk-icon="more-vertical"></span> Mehr</button>
                     <div class="w-lead-more-menu" uk-dropdown="mode: click; pos: bottom-right; boundary: .w-lead-action-surface">
                         <ul class="uk-nav uk-dropdown-nav">
-                            <li><a href="/system/leads/pdf?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF-Bericht öffnen</a></li>
-                            <li><a href="/system/leads/pdf-with-documents?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="copy"></span> PDF mit Dokumenten öffnen</a></li>
+                            <li><a href="<?= e($leadUrl('/system/leads/pdf?id='.((int)$leadId))) ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF-Bericht öffnen</a></li>
+                            <li><a href="<?= e($leadUrl('/system/leads/pdf-with-documents?id='.((int)$leadId))) ?>" target="_blank"><span uk-icon="copy"></span> PDF mit Dokumenten öffnen</a></li>
                             <?php if ($canSendCompanyPresentation && $companyPresentationCampaignId>0): ?><li><a href="<?= e($companyPresentationHref) ?>"><span uk-icon="album"></span> Verknüpfte Kampagne öffnen</a></li><?php endif; ?>
                             <?php if ($companyPresentationCampaignId>0 && !$leadIsDeleted && $canSendCompanyPresentation && $customerId>0 && $contactId>0 && $contactEmailAddress!=='' && $companyPresentationTemplates): ?><li><a href="/system/customers/show?id=<?= $customerId ?>#customer-tab-leads"><span uk-icon="plus-circle"></span> Neue Leadkampagne anlegen</a></li><?php endif; ?>
-                            <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="/system/leads/create?parent_lead_id=<?= (int)$leadId ?>&type=appointment"><span uk-icon="link"></span> Folgelead erstellen</a></li><?php endif; ?>
+                            <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="<?= e($leadUrl('/system/leads/create?parent_lead_id='.((int)$leadId).'&type=appointment')) ?>"><span uk-icon="link"></span> Folgelead erstellen</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-link-modal" uk-toggle><span uk-icon="git-branch"></span> Lead-Verknüpfung bearbeiten</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('offers.edit') && $customerId > 0): ?><li><a href="/system/offers/create?customer_id=<?= $customerId ?>&customer_contact_id=<?= $contactId ?>"><span uk-icon="file-edit"></span> Angebot anlegen</a></li><?php endif; ?>
                             <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && $leadCalendarEligible): ?>
                                 <li class="uk-nav-divider"></li>
                                 <?php if ($shouldOfferOutlookRecreate): ?>
-                                    <li><form method="post" action="/system/leads/recreate-outlook" onsubmit="return confirm('Der Eintrag wird neu in Outlook angelegt. Fortfahren?');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><button type="submit"><span uk-icon="plus-circle"></span> Neu in Outlook anlegen</button></form></li>
+                                    <li><form method="post" action="/system/leads/recreate-outlook" onsubmit="return confirm('Der Eintrag wird neu in Outlook angelegt. Fortfahren?');"><?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><button type="submit"><span uk-icon="plus-circle"></span> Neu in Outlook anlegen</button></form></li>
                                 <?php else: ?>
-                                    <li><a href="/system/leads/sync?id=<?= (int)$leadId ?>"><span uk-icon="upload"></span> Nach Outlook synchronisieren</a></li>
-                                    <?php if ($outlookEventId !== ''): ?><li><a href="/system/leads/pull?id=<?= (int)$leadId ?>"><span uk-icon="download"></span> Aus Outlook abgleichen</a></li><?php endif; ?>
+                                    <li><a href="<?= e($leadUrl('/system/leads/sync?id='.((int)$leadId))) ?>"><span uk-icon="upload"></span> Nach Outlook synchronisieren</a></li>
+                                    <?php if ($outlookEventId !== ''): ?><li><a href="<?= e($leadUrl('/system/leads/pull?id='.((int)$leadId))) ?>"><span uk-icon="download"></span> Aus Outlook abgleichen</a></li><?php endif; ?>
                                 <?php endif; ?>
                             <?php endif; ?>
                             <?php if (!$leadIsDeleted && !$isOfferSentSystemEvent && \App\Auth\Auth::can('customers.edit')): ?>
                                 <li class="uk-nav-divider"></li>
-                                <li class="danger"><form method="post" action="/system/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead bleibt protokolliert.');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><button type="submit"><span uk-icon="trash"></span> Lead löschen</button></form></li>
+                                <li class="danger"><form method="post" action="/system/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead bleibt protokolliert.');"><?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><button type="submit"><span uk-icon="trash"></span> Lead löschen</button></form></li>
                             <?php endif; ?>
                         </ul>
                     </div>
@@ -331,7 +335,7 @@ if ($leadIsDeleted) {
                             <div><div class="w-lead-kicker">Aktivität dokumentieren</div><h2>Neuer Verlaufseintrag</h2><p>Gespräch, Rückmeldung, Vereinbarung oder nächsten Schritt direkt festhalten.</p></div>
                         </div>
                         <form method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" id="leadEntryForm">
-                            <?= csrf_field() ?>
+                            <?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?>
                             <input type="hidden" name="id" value="<?= (int)$leadId ?>">
                             <input type="hidden" name="lead_action" value="create_entry">
                             <textarea class="uk-textarea" name="entry_text" id="leadEntryText" data-editorjs="on" placeholder="Was wurde besprochen oder vereinbart?"></textarea>
@@ -380,15 +384,15 @@ if ($leadIsDeleted) {
                                         <div class="w-lead-entry-actions">
                                             <button type="button" class="wc-button wc-button--secondary wc-button--icon js-lead-entry-comment" aria-label="Kommentar hinzufügen" title="Kommentar hinzufügen"><span uk-icon="comment"></span></button>
                                             <?php if ($canEditEntry): ?><button type="button" class="wc-button wc-button--secondary wc-button--icon js-lead-entry-edit" aria-label="Eintrag bearbeiten" title="Eintrag bearbeiten"><span uk-icon="pencil"></span></button><?php endif; ?>
-                                            <?php if ($canDeleteEntry): ?><form class="w-lead-entry-delete" method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Verlaufseintrag wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="delete_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><button type="submit" class="wc-button wc-button--danger wc-button--icon" aria-label="Eintrag löschen" title="Eintrag löschen"><span uk-icon="trash"></span></button></form><?php endif; ?>
+                                            <?php if ($canDeleteEntry): ?><form class="w-lead-entry-delete" method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Verlaufseintrag wirklich löschen?');"><?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="delete_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><button type="submit" class="wc-button wc-button--danger wc-button--icon" aria-label="Eintrag löschen" title="Eintrag löschen"><span uk-icon="trash"></span></button></form><?php endif; ?>
                                         </div>
                                     </div>
                                     <?php if (!empty($entry['follow_up_at'])): ?><div class="w-lead-entry-tags"><span class="w-lead-entry-tag followup"><span uk-icon="clock"></span><?= e(date('d.m.Y H:i', strtotime((string)$entry['follow_up_at']))) ?></span></div><?php endif; ?>
                                     <div class="w-lead-entry-text"><?= $entryDisplayHtml ?></div>
                                     <?php if ($commentsForEntry): ?><div class="w-lead-entry-comments"><strong>Kommentare</strong><?php foreach ($commentsForEntry as $commentRow): ?><div class="w-lead-entry-comment"><div class="w-lead-entry-comment-meta"><?= e((string)($commentRow['user_name'] ?: 'System')) ?> · <?= e(date('d.m.Y H:i', strtotime((string)$commentRow['created_at']))) ?></div><div><?= nl2br(e((string)$commentRow['comment_text'])) ?></div></div><?php endforeach; ?></div><?php endif; ?>
-                                    <form class="w-lead-entry-comment-form" method="post" action="/system/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="add_entry_comment"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><label>Kommentar</label><textarea class="uk-textarea" name="comment_text" rows="3" placeholder="Kommentar, Rückfrage oder Ergänzung" required></textarea><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-comment-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Kommentar speichern</button></div></div></form>
+                                    <form class="w-lead-entry-comment-form" method="post" action="/system/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="add_entry_comment"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><label>Kommentar</label><textarea class="uk-textarea" name="comment_text" rows="3" placeholder="Kommentar, Rückfrage oder Ergänzung" required></textarea><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-comment-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Kommentar speichern</button></div></div></form>
                                     <?php if ($canEditEntry): ?>
-                                        <form class="w-lead-entry-edit" method="post" action="/system/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="update_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><textarea class="uk-textarea" name="entry_text" data-editorjs="on" required><?= e($entryEditorValue) ?></textarea><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-entry-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Änderung speichern</button></div></div></form>
+                                        <form class="w-lead-entry-edit" method="post" action="/system/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="update_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><textarea class="uk-textarea" name="entry_text" data-editorjs="on" required><?= e($entryEditorValue) ?></textarea><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-entry-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Änderung speichern</button></div></div></form>
                                     <?php endif; ?>
                                 </article>
                             <?php endforeach; ?>
@@ -408,11 +412,11 @@ if ($leadIsDeleted) {
                 <div class="w-lead-card">
                     <div class="w-lead-card-head">
                         <div><div class="w-lead-kicker">Dateien & E-Mails</div><h2>Dokumente</h2><p>Dateien hochladen oder eine vollständige Outlook-E-Mail als .eml übernehmen.</p></div>
-                        <a class="uk-button uk-button-default uk-button-small" href="/system/leads/email-import?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> E-Mail hinzufügen</a>
+                        <a class="uk-button uk-button-default uk-button-small" href="<?= e($leadUrl('/system/leads/email-import?id='.((int)$leadId))) ?>"><span uk-icon="mail"></span> E-Mail hinzufügen</a>
                     </div>
                     <?php require dirname(__DIR__).'/Views/leads/address-maps.php'; ?>
-                    <?php if (!$leadIsDeleted): ?><form method="post" action="/system/leads/document-upload" enctype="multipart/form-data" class="w-lead-document-upload uk-margin-bottom"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><?= \App\Admin\Ui::filePicker('documents[]', 'leadDocuments', true, '.pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx,.eml,message/rfc822', ['required' => true]) ?><button class="wc-button wc-button--primary" type="submit"><span uk-icon="upload"></span> Hochladen</button></form><?php endif; ?>
-                    <?php if (!$leadDocuments): ?><div class="w-lead-empty">Noch keine Dateien hochgeladen.</div><?php else: ?><div class="w-lead-document-list"><?php foreach ($leadDocuments as $doc): ?><div class="w-lead-document"><div><div class="w-lead-document-name"><?= e((string)$doc['original_name']) ?></div><div class="w-lead-document-meta"><?= e(date('d.m.Y H:i', strtotime((string)$doc['created_at']))) ?> · <?= e((string)($doc['uploaded_by_name'] ?: 'System')) ?> · <?= e(number_format(((int)$doc['file_size']) / 1024, 1, ',', '.')) ?> KB</div></div><div class="w-lead-document-actions"><a class="wc-button wc-button--main-action wc-button--small" href="/system/leads/document-download?id=<?= (int)$leadId ?>&document_id=<?= (int)$doc['id'] ?>&disposition=inline" target="_blank" rel="noopener" aria-label="Dokument in neuem Fenster öffnen" title="Dokument in neuem Fenster öffnen"><span uk-icon="external-link"></span> Öffnen</a><a class="wc-button wc-button--secondary wc-button--icon" href="/system/leads/document-download?id=<?= (int)$leadId ?>&document_id=<?= (int)$doc['id'] ?>" aria-label="Dokument herunterladen" title="Dokument herunterladen"><span uk-icon="download"></span></a><?php if (!$leadIsDeleted): ?><form method="post" action="/system/leads/document-delete" onsubmit="return confirm('Dokument wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>"><button class="wc-button wc-button--danger wc-button--icon" type="submit" aria-label="Dokument löschen" title="Dokument löschen"><span uk-icon="trash"></span></button></form><?php endif; ?></div></div><?php endforeach; ?></div><?php endif; ?>
+                    <?php if (!$leadIsDeleted): ?><form method="post" action="/system/leads/document-upload" enctype="multipart/form-data" class="w-lead-document-upload uk-margin-bottom"><?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><?= \App\Admin\Ui::filePicker('documents[]', 'leadDocuments', true, '.pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx,.eml,message/rfc822', ['required' => true]) ?><button class="wc-button wc-button--primary" type="submit"><span uk-icon="upload"></span> Hochladen</button></form><?php endif; ?>
+                    <?php if (!$leadDocuments): ?><div class="w-lead-empty">Noch keine Dateien hochgeladen.</div><?php else: ?><div class="w-lead-document-list"><?php foreach ($leadDocuments as $doc): ?><div class="w-lead-document"><div><div class="w-lead-document-name"><?= e((string)$doc['original_name']) ?></div><div class="w-lead-document-meta"><?= e(date('d.m.Y H:i', strtotime((string)$doc['created_at']))) ?> · <?= e((string)($doc['uploaded_by_name'] ?: 'System')) ?> · <?= e(number_format(((int)$doc['file_size']) / 1024, 1, ',', '.')) ?> KB</div></div><div class="w-lead-document-actions"><a class="wc-button wc-button--main-action wc-button--small" href="<?= e($leadUrl('/system/leads/document-download?id='.((int)$leadId).'&document_id='.((int)$doc['id']).'&disposition=inline')) ?>" target="_blank" rel="noopener" aria-label="Dokument in neuem Fenster öffnen" title="Dokument in neuem Fenster öffnen"><span uk-icon="external-link"></span> Öffnen</a><a class="wc-button wc-button--secondary wc-button--icon" href="<?= e($leadUrl('/system/leads/document-download?id='.((int)$leadId).'&document_id='.((int)$doc['id']))) ?>" aria-label="Dokument herunterladen" title="Dokument herunterladen"><span uk-icon="download"></span></a><?php if (!$leadIsDeleted): ?><form method="post" action="/system/leads/document-delete" onsubmit="return confirm('Dokument wirklich löschen?');"><?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>"><button class="wc-button wc-button--danger wc-button--icon" type="submit" aria-label="Dokument löschen" title="Dokument löschen"><span uk-icon="trash"></span></button></form><?php endif; ?></div></div><?php endforeach; ?></div><?php endif; ?>
                 </div>
             </section>
         </main>
@@ -431,13 +435,13 @@ if ($leadIsDeleted) {
                             <div class="w-lead-chain-label">Folgeleads</div>
                             <?php foreach ($leadChildren as $childLead): ?>
                                 <div class="w-lead-chain-row">
-                                    <a class="w-lead-chain-item is-followup" href="/system/leads/show?id=<?= (int)$childLead['id'] ?>">
+                                    <a class="w-lead-chain-item is-followup" href="<?= e($leadUrl('/system/leads/show?id='.((int)$childLead['id']))) ?>">
                                         <span class="w-lead-chain-icon" uk-icon="arrow-up"></span>
                                         <span class="w-lead-chain-copy"><strong><?= e((string)$childLead['subject']) ?></strong><small><?= e(\App\Services\LeadCatalogService::typeLabel((string)$childLead['lead_type_code'])) ?> · <?= e(\App\Services\LeadCatalogService::label($leadStatusLabels, (string)$childLead['status_code'])) ?> · Lead #<?= (int)$childLead['id'] ?></small></span>
                                     </a>
                                     <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
                                         <form method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Folgelead aus der Lead-Kette lösen?');">
-                                            <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="unlink_child_lead"><input type="hidden" name="related_lead_id" value="<?= (int)$childLead['id'] ?>">
+                                            <?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="unlink_child_lead"><input type="hidden" name="related_lead_id" value="<?= (int)$childLead['id'] ?>">
                                             <button class="w-lead-chain-unlink" type="submit" title="Folgelead lösen" aria-label="Folgelead lösen"><span uk-icon="close"></span></button>
                                         </form>
                                     <?php endif; ?>
@@ -458,13 +462,13 @@ if ($leadIsDeleted) {
                         <div class="w-lead-chain-section w-lead-chain-section--previous">
                             <div class="w-lead-chain-label">Voriger Lead</div>
                             <div class="w-lead-chain-row">
-                                <a class="w-lead-chain-item is-parent" href="/system/leads/show?id=<?= (int)$leadParent['id'] ?>">
+                                <a class="w-lead-chain-item is-parent" href="<?= e($leadUrl('/system/leads/show?id='.((int)$leadParent['id']))) ?>">
                                     <span class="w-lead-chain-icon" uk-icon="arrow-down"></span>
                                     <span class="w-lead-chain-copy"><strong><?= e((string)$leadParent['subject']) ?></strong><small><?= e(\App\Services\LeadCatalogService::typeLabel((string)$leadParent['lead_type_code'])) ?> · <?= e(\App\Services\LeadCatalogService::label($leadStatusLabels, (string)$leadParent['status_code'])) ?> · Lead #<?= (int)$leadParent['id'] ?></small></span>
                                 </a>
                                 <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
                                     <form method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Verknüpfung zum vorigen Lead wirklich lösen?');">
-                                        <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="unlink_parent_lead">
+                                        <?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="unlink_parent_lead">
                                         <button class="w-lead-chain-unlink" type="submit" title="Verknüpfung lösen" aria-label="Verknüpfung zum vorigen Lead lösen"><span uk-icon="close"></span></button>
                                     </form>
                                 <?php endif; ?>
@@ -475,7 +479,7 @@ if ($leadIsDeleted) {
                     <?php endif; ?>
                     <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
                         <div class="w-lead-chain-actions">
-                            <a class="uk-button w-primary" href="/system/leads/create?parent_lead_id=<?= (int)$leadId ?>&type=appointment"><span uk-icon="plus-circle"></span> Neuen Folgelead erstellen</a>
+                            <a class="uk-button w-primary" href="<?= e($leadUrl('/system/leads/create?parent_lead_id='.((int)$leadId).'&type=appointment')) ?>"><span uk-icon="plus-circle"></span> Neuen Folgelead erstellen</a>
                             <button class="uk-button uk-button-default" type="button" uk-toggle="target: #lead-link-modal"><span uk-icon="git-branch"></span> Bestehenden Lead verknüpfen</button>
                         </div>
                     <?php endif; ?>
@@ -520,7 +524,7 @@ if ($leadIsDeleted) {
         <div class="w-lead-kicker">Folgeaktivität</div><h2 class="uk-modal-title uk-margin-remove">Folgetermin anlegen</h2><p class="w-small w-muted uk-margin-small-top">Kunde, Ansprechpartner sowie Angebots- und Ausschreibungsbezug werden automatisch übernommen.</p>
         <?php $defaultStart = date('Y-m-d\TH:i', strtotime('+1 day 09:00')); $defaultEnd = date('Y-m-d\TH:i', strtotime('+1 day 10:00')); ?>
         <form method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" id="leadFollowupAppointmentForm" class="uk-margin-top">
-            <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="create_followup_appointment"><input type="hidden" name="entry_id" id="leadFollowupEntryId" value="">
+            <?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="create_followup_appointment"><input type="hidden" name="entry_id" id="leadFollowupEntryId" value="">
             <div class="uk-grid-small" uk-grid>
                 <div class="uk-width-1-1"><label>Terminbezeichnung *</label><input class="uk-input" name="appointment_subject" required value="<?= e($customerName.' * Folgetermin * Termin') ?>"></div>
                 <div class="uk-width-1-2@m"><label>Beginn *</label><input class="uk-input" type="datetime-local" name="appointment_start_at" id="leadFollowupStart" required value="<?= e($defaultStart) ?>"></div>
@@ -553,7 +557,7 @@ if ($leadIsDeleted) {
                 <section class="w-lead-link-panel w-lead-link-panel--followup">
                     <div class="w-lead-link-panel-head"><span class="w-lead-link-panel-icon" uk-icon="arrow-up"></span><div><h3>Bestehenden Folgelead auswählen</h3><p>Der ausgewählte Lead wird oberhalb als nächster Schritt dieser Lead-Kette zugeordnet.</p></div></div>
                     <form method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" class="js-lead-link-form" data-mode="child" data-current-id="<?= (int)$leadId ?>">
-                        <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="set_child_lead"><input type="hidden" name="related_lead_id" class="js-lead-link-id" value="">
+                        <?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="set_child_lead"><input type="hidden" name="related_lead_id" class="js-lead-link-id" value="">
                         <label for="leadChildSearch">Lead suchen</label>
                         <div class="w-lead-link-search"><span uk-icon="search"></span><input class="uk-input js-lead-link-search" id="leadChildSearch" type="search" autocomplete="off" placeholder="Lead-ID, Betreff, Art oder Verantwortlicher …"></div>
                         <div class="w-lead-link-results js-lead-link-results" role="listbox"></div>
@@ -566,7 +570,7 @@ if ($leadIsDeleted) {
                     <div class="w-lead-link-panel-head"><span class="w-lead-link-panel-icon is-parent" uk-icon="arrow-down"></span><div><h3>Vorigen Lead auswählen</h3><p>Dieser Lead wird unterhalb als Folgeschritt des ausgewählten Leads eingeordnet.</p></div></div>
                     <?php if ($leadParent): ?><div class="w-lead-link-current"><span>Aktuell</span><strong><?= e((string)$leadParent['subject']) ?></strong><small>Lead #<?= (int)$leadParent['id'] ?></small></div><?php endif; ?>
                     <form method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" class="js-lead-link-form" data-mode="parent" data-current-id="<?= (int)$leadId ?>" data-current-parent-id="<?= (int)($leadParent['id'] ?? 0) ?>">
-                        <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="set_parent_lead"><input type="hidden" name="related_lead_id" class="js-lead-link-id" value="">
+                        <?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="set_parent_lead"><input type="hidden" name="related_lead_id" class="js-lead-link-id" value="">
                         <label for="leadParentSearch">Lead suchen</label>
                         <div class="w-lead-link-search"><span uk-icon="search"></span><input class="uk-input js-lead-link-search" id="leadParentSearch" type="search" autocomplete="off" placeholder="Lead-ID, Betreff, Art oder Verantwortlicher …"></div>
                         <div class="w-lead-link-results js-lead-link-results" role="listbox"></div>
@@ -575,7 +579,7 @@ if ($leadIsDeleted) {
                     </form>
                     <?php if ($leadParent): ?>
                         <form method="post" action="/system/leads/show?id=<?= (int)$leadId ?>" class="uk-margin-small-top" onsubmit="return confirm('Verknüpfung zum vorigen Lead wirklich lösen?');">
-                            <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="unlink_parent_lead">
+                            <?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="unlink_parent_lead">
                             <button class="uk-button uk-button-danger uk-width-1-1" type="submit"><span uk-icon="close"></span> Vorigen Lead lösen</button>
                         </form>
                     <?php endif; ?>
@@ -588,4 +592,4 @@ if ($leadIsDeleted) {
 </div>
 <?php endif; ?>
 
-<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1450-system1" defer></script>
+<script src="/assets/admin/lead-detail-workspace-v1442.js?v=<?= substr(hash_file('sha256', dirname(__DIR__, 2).'/public/assets/admin/lead-detail-workspace-v1442.js'),0,16) ?>" defer></script>

@@ -11,6 +11,8 @@ use Throwable;
 
 final class LeadInternalMailService
 {
+    public function __construct(private readonly ?\Closure $tenantTransportFactory=null) {}
+
     public function handle(): void
     {
         require_login();
@@ -19,6 +21,13 @@ final class LeadInternalMailService
         $pdo = Database::pdo();
         \App\Services\LeadSchemaService::ensure($pdo);
         \App\Services\LeadSchemaService::ensureDocuments($pdo);
+        $access=\App\Tenancy\LeadRequestContext::access($pdo);
+        if($access){TenantMailTemplateStore::within($pdo,$access->tenant,fn()=>$this->handleForm($pdo));return;}
+        $this->handleForm($pdo);
+    }
+
+    private function handleForm(\PDO $pdo): void
+    {
         $leadId = (int) ($_GET['id'] ?? $_POST['lead_id'] ?? 0);
         if ($leadId < 1) {
             http_response_code(400);
@@ -29,26 +38,27 @@ final class LeadInternalMailService
         $user = Auth::user() ?: [];
         $toDefault = trim((string) ($user['email'] ?? ''));
         \App\Services\M365ConnectionSchemaService::ensure($pdo);
-        $senderOptions = \App\Services\M365SenderService::options($pdo, (int) current_user_id());
-        $senderSelected = \App\Services\M365SenderService::selection($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), false);
-        $contactRecipients = \App\Services\LeadMailCustomerService::internalRecipients($pdo);
+        $senderOptions = LeadMailSenderService::options($pdo, (int) current_user_id());
+        try {$senderSelected = LeadMailSenderService::selection($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0));}
+        catch (\DomainException) {$senderSelected=null;} // The existing POST failure path reports a stale or revoked choice.
+        $contactRecipients = \App\Services\LeadMailCustomerService::internalRecipients($pdo, isset($lead['tenant_id']) ? (int)$lead['tenant_id'] : null);
         $contactRecipientMap = [];
         foreach ($contactRecipients as $recipient) {
             $contactRecipientMap[(int) $recipient['id']] = $recipient;
         }
         $subjectTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_internal_subject', 'Lead intern: {customer.name} · {lead.subject}', TenantMailTemplateStore::forRecord($pdo, $lead));
         $bodyTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_internal_body', "Hallo,\n\nbitte den folgenden Lead prüfen bzw. bearbeiten.\n\nKunde: {customer.name}\nLead: {lead.subject}\nTyp: {lead.type}\nStatus: {lead.status}\n\nLead im System: {lead.url}\n\nFreundliche Grüße\n{user.name}", TenantMailTemplateStore::forRecord($pdo, $lead));
-        $subjectDefault = strtr($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($lead, $user, ''));
+        $subjectDefault = PhoneClearLineService::replace($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($lead, $user, ''));
         $bodyDefault = \App\Services\MailEditorService::textareaValue($bodyTemplate);
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            $this->send($pdo, $leadId, $lead, $docs, $user, $contactRecipientMap);
+            redirect($this->send($pdo, $leadId, $lead, $docs, $user, $contactRecipientMap));
         }
 
         require dirname(__DIR__).'/Views/leads/send-internal.php';
     }
 
-    private function send($pdo, int $leadId, array $lead, array $docs, array $user, array $contactRecipientMap): void
+    private function send($pdo, int $leadId, array $lead, array $docs, array $user, array $contactRecipientMap): string
     {
         csrf_check();
         $toList = [];
@@ -99,9 +109,16 @@ final class LeadInternalMailService
                     $names[] = $document['original_name'];
                 }
             }
-            [$fromEmail, $fromName, $reply, $m365Sender] = \App\Services\M365SenderService::context($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), $user);
-            $bcc = trim((string) \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_archive_bcc', ''));
-            if (!\App\Services\MailDeliveryService::attachments($to, $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender)) {
+            $access=\App\Tenancy\LeadRequestContext::access($pdo);$transport=null;
+            if($access){
+                [$fromEmail,$fromName,$reply,$m365Sender,$transport]=(new LeadTenantMailTransport($pdo,$access,$leadId,(int)($_POST['sender_mailbox_id']??0),$user,true,$this->tenantTransportFactory))->context();
+                $bcc=''; // The adapter supplies only this lead tenant's archive copy.
+            }else{
+                [$fromEmail, $fromName, $reply, $m365Sender] = \App\Services\M365SenderService::context($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), $user);
+                $bcc = trim((string) \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_mail_archive_bcc', ''));
+            }
+            LeadMailWriteScope::authorize($pdo,$leadId);
+            if (!\App\Services\MailDeliveryService::attachments($to, $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender, $transport)) {
                 throw new RuntimeException('Mail konnte nicht übergeben werden.');
             }
             $status = 'sent';
@@ -109,8 +126,7 @@ final class LeadInternalMailService
         } catch (Throwable $exception) {
             $error = $exception->getMessage();
         }
-        $statement = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email,subject,body,attachment_names,status,error_message,sender_connection_id,sender_mailbox_id,from_email,created_at) VALUES (:lead_id,:sent_by,:to_email,:cc_email,:subject,:body,:attachments,:status,:error,:sender_connection_id,:sender_mailbox_id,:from_email,NOW())');
-        $statement->execute([':lead_id' => $leadId, ':sent_by' => current_user_id() ?: null, ':to_email' => $to, ':cc_email' => $cc, ':subject' => $subject, ':body' => $bodyRaw, ':attachments' => implode(', ', $names), ':status' => $status, ':error' => $error, ':sender_connection_id' => (int) ($m365Sender['connection_id'] ?? 0) ?: null, ':sender_mailbox_id' => (int) ($m365Sender['id'] ?? 0) ?: null, ':from_email' => $fromEmail]);
-        redirect('/system/leads/show?id='.$leadId.($status === 'sent' ? '&lead_mail_sent=1' : '&lead_mail_error='.urlencode($error)));
+        LeadMailWriteScope::append($pdo,'lead_mail_log',['lead_id' => $leadId, 'sent_by' => current_user_id() ?: null, 'to_email' => $to, 'cc_email' => $cc, 'subject' => $subject, 'body' => $bodyRaw, 'attachment_names' => implode(', ', $names), 'status' => $status, 'error_message' => $error, 'sender_connection_id' => (int) ($m365Sender['connection_id'] ?? 0) ?: null, 'sender_mailbox_id' => (int) ($m365Sender['id'] ?? 0) ?: null, 'from_email' => $fromEmail]);
+        return \App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.($status === 'sent' ? '&lead_mail_sent=1' : '&lead_mail_error='.urlencode($error)));
     }
 }

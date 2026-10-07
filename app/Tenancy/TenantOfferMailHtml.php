@@ -71,7 +71,8 @@ final class TenantOfferMailHtml
                     // Also cover literal links already resolved when a form was opened, and links in signatures/footers.
                     TenantOfferMailLinks::assertInSnapshot($pdo,$actor,$tenant,$offerId,$mode,$subject,$html);
                     return ['subject'=>$subject,'body'=>$html,'html'=>$isHtml,
-                        'signaturePortalVariablesRequired'=>$needsSignatureLink];
+                        'signaturePortalVariablesRequired'=>$needsSignatureLink,
+                        ...($input!==null?['content_hash'=>(new TenantOfferContentSnapshot($pdo))->fingerprint($tenant,$offerId)]:[])];
                 });
             },$input['body']??null);
     }

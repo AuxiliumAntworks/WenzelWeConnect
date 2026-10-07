@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_tested_unconnected_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Services/OfferBlockOrderingService.php",
+    "app/Services/OfferValidationService.php",
+    "app/Tenancy/TenantOfferBlockCatalog.php",
+    "app/Tenancy/TenantOfferShowOverview.php"
+  ],
+  "validation": {
+    "native_existing_offer_workflow_chain": true,
+    "existing_overview_reference_cases": 11,
+    "existing_staff_reference_cases": 7,
+    "existing_supplement_reference_cases": 5,
+    "existing_position_reference_cases": 8,
+    "existing_block_reference_cases": 9,
+    "exact_native_picker_reference_cases": 6,
+    "standalone_catalog_order_sector_validation_regression_programs": 5,
+    "authorization_before_50_candidate_cap": true,
+    "authorized_preferred_placeholder_and_fallback": true,
+    "existing_unfiltered_candidate_caller_preserved": true,
+    "library_owner_explicit_grant_revocation": true,
+    "concurrent_library_and_sector_snapshot": true,
+    "catalog_content_rules_unchanged": true,
+    "sysadmin_without_membership_locked_account_role_revocation_feature_gate": true,
+    "php_lint_files": 8,
+    "route_connected": false,
+    "picker_preparation_complete": true,
+    "candidate_adapter_prepared": true,
+    "full_checklist_complete": false,
+    "ui_changes": false,
+    "browser_visual_acceptance": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/OfferBlockOrderingService.php": "cd7868cf49269c136d84b606425531dff32686e989f3b4950e41a96c3ce6e1f5",
+      "app/Services/OfferValidationService.php": "95327ebb3b62aaf59bdbe2e01efa61daca1aed7f426ce746a1c2f815d6f9af67",
+      "app/Services/OfferBlockSectorService.php": "4d83b520df97f6ff17ed241d064bf654b16d7ce98eebb5736241bbfe3b151c3c",
+      "app/Services/OfferBlockSectorSchemaService.php": "81fcc873e8798f7d7abe2e7b6abd456b427d7c368fc5d4c3a2d64ebd10129a7a",
+      "app/Tenancy/TenantOfferStructureRules.php": "3c718392b25c2816538d1edde51c5f0f2244c36bf7a2a6917c02d62105a9c6f7",
+      "app/Tenancy/TenantOfferShowOverview.php": "17fb78a43c272ae3b4f1e255a2b8546b77a0a4eee95c6bbcafd7e65156f8992c",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f"
+    }
+  },
+  "manual": "_manual/angebotsdetail-bausteinauswahl.md",
+  "activation_allowed": false
+}

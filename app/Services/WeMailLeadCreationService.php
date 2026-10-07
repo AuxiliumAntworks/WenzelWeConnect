@@ -33,12 +33,25 @@ final class WeMailLeadCreationService
             }
         }
 
+        $mailContext=LeadMailTenantContext::resolve($pdo,$currentUserId,$connectionId,$mailboxId);
+        $ownsTransaction=!$pdo->inTransaction();
+        if($ownsTransaction)$pdo->beginTransaction();
+        try {
+        if($mailContext) {
+            $mailContext->revalidate();$mailContext->access->requireCreate();
+            $mailContext->access->validateReferences($customerId,$contactId,0,0,0);
+            if(!(new \App\Tenancy\LeadRecordAccess($pdo,$responsibleUserId,$mailContext->access->tenant))->allowed())throw new RuntimeException('Der Verantwortliche ist für diesen Mandanten nicht zugriffsberechtigt.');
+            $prior=$mailContext->existing($sourceReference,true);
+            if($prior>0){if($ownsTransaction)$pdo->commit();return ['leadId'=>$prior,'importMode'=>$importMode,'warning'=>''];}
+            $sourceReference=$mailContext->reference($sourceReference);
+        }
         $existing = $pdo->prepare('SELECT id FROM leads WHERE source="outlook_mail" AND source_reference=:reference LIMIT 1');
         $existing->execute([':reference'=>$sourceReference]);
         $existingId = (int)($existing->fetchColumn() ?: 0);
-        if ($existingId > 0) { return ['leadId'=>$existingId, 'importMode'=>$importMode, 'warning'=>'']; }
+        if ($existingId > 0) { if($mailContext)$mailContext->access->requireRecord($existingId,true);if($ownsTransaction)$pdo->commit();return ['leadId'=>$existingId, 'importMode'=>$importMode, 'warning'=>'']; }
         $metadata = [
             'origin' => 'outlook_mail',
+            'source_binding_id'=>(int)($mailContext?->binding['id']??0),
             'source_connection_id' => $connectionId,
             'source_mailbox_id' => $mailboxId,
             'source_mailbox_address' => (string)$mailbox['mailbox_address'],
@@ -52,7 +65,8 @@ final class WeMailLeadCreationService
             'datetime_schema_version' => 2,
             'datetime_timezone' => defined('WENZEL_APP_TIMEZONE') ? WENZEL_APP_TIMEZONE : 'Europe/Vienna',
         ];
-        $insert = $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id,:contact_id,NULL,:responsible_user_id,:created_by,:updated_by,"mail",:status_code,:subject,:description,NULL,:start_at,NULL,:follow_up_at,:completed_at,"outlook_mail",:source_reference,:metadata_json,NOW(),NOW())');
+        $leadTenantInsert = \App\Tenancy\LeadCreationTenant::parts($pdo, 'outlook', (int)($mailContext?->binding['id']??0));
+        $insert = $pdo->prepare('INSERT INTO leads (customer_id'.$leadTenantInsert['column'].',customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id'.$leadTenantInsert['value'].',:contact_id,NULL,:responsible_user_id,:created_by,:updated_by,"mail",:status_code,:subject,:description,NULL,:start_at,NULL,:follow_up_at,:completed_at,"outlook_mail",:source_reference,:metadata_json,NOW(),NOW())');
         $insert->execute([
             ':customer_id' => $customerId,
             ':contact_id' => $contactId ?: null,
@@ -74,6 +88,9 @@ final class WeMailLeadCreationService
         if ($leadId < 1) {
             throw new RuntimeException('Der Lead wurde gespeichert, konnte aber nicht eindeutig ermittelt werden.');
         }
+
+        if($ownsTransaction)$pdo->commit();
+        }catch(Throwable $error){if($ownsTransaction&&$pdo->inTransaction())$pdo->rollBack();throw $error;}
 
         $warning = '';
         try {

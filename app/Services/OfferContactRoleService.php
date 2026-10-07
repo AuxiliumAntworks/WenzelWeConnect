@@ -75,7 +75,7 @@ final class OfferContactRoleService
         }
     }
 
-    public static function options(PDO $pdo, string $role): array {
+    public static function options(PDO $pdo, string $role, ?int $tenant = null): array {
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) { return []; }
         $hasContactDepartments = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments');
         $hasContactAreas = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas');
@@ -104,7 +104,7 @@ final class OfferContactRoleService
         }
         $order = ' ORDER BY area_sort_order, department_sort_order'.($hasSortOrder ? ', wc.sort_order' : '').', wc.name';
         try {
-            $stmt = $pdo->query('SELECT '.implode(', ', $select).' FROM wenzel_contacts wc '.implode(' ', $joins).' WHERE wc.is_active=1 AND '.$where.$order);
+            $stmt = $pdo->query('SELECT '.implode(', ', $select).' FROM wenzel_contacts wc '.implode(' ', $joins).' WHERE wc.is_active=1 AND '.$where.\App\Tenancy\TenantContactScope::optionPredicate($pdo,$tenant).$order);
             $rows = $stmt ? ($stmt->fetchAll() ?: []) : [];
             foreach ($rows as &$row) {
                 if (empty($row['area_name']) && !empty($row['assigned_area_names'])) { $row['area_name'] = (string)$row['assigned_area_names']; }
@@ -117,9 +117,9 @@ final class OfferContactRoleService
         }
     }
 
-    public static function safeOptions(PDO $pdo, string $role): array {
+    public static function safeOptions(PDO $pdo, string $role, ?int $tenant = null): array {
         try {
-            return self::options($pdo, $role);
+            return self::options($pdo, $role, $tenant);
         } catch (Throwable $e) {
             error_log('Wenzel contact options safe fallback for role '.$role.': '.$e->getMessage());
             return [];
@@ -135,12 +135,13 @@ final class OfferContactRoleService
     }
 
     public static function config(PDO $pdo, array $offer = []): array {
+        $tenant = isset($offer['tenant_id']) ? (int)$offer['tenant_id'] : null;
         return [
-            'processor' => ['label'=>'Innendienst', 'contacts'=>self::safeOptions($pdo, 'processor'), 'required'=>true],
-            'sales' => ['label'=>'Außendienst', 'contacts'=>self::safeOptions($pdo, 'sales'), 'required'=>false],
-            'dispatcher' => ['label'=>'Disponent', 'contacts'=>self::safeOptions($pdo, 'dispatcher'), 'required'=>false],
-            'area_lead' => ['label'=>'Bereichsleitung', 'contacts'=>self::safeOptions($pdo, 'area_lead'), 'required'=>false],
-            'mailbox' => ['label'=>'Auftragsmail', 'contacts'=>self::safeOptions($pdo, 'mailbox'), 'required'=>false],
+            'processor' => ['label'=>'Innendienst', 'contacts'=>self::safeOptions($pdo, 'processor',$tenant), 'required'=>true],
+            'sales' => ['label'=>'Außendienst', 'contacts'=>self::safeOptions($pdo, 'sales',$tenant), 'required'=>false],
+            'dispatcher' => ['label'=>'Disponent', 'contacts'=>self::safeOptions($pdo, 'dispatcher',$tenant), 'required'=>false],
+            'area_lead' => ['label'=>'Bereichsleitung', 'contacts'=>self::safeOptions($pdo, 'area_lead',$tenant), 'required'=>false],
+            'mailbox' => ['label'=>'Auftragsmail', 'contacts'=>self::safeOptions($pdo, 'mailbox',$tenant), 'required'=>false],
         ];
     }
 

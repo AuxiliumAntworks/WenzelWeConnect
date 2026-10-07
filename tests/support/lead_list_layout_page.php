@@ -24,6 +24,8 @@ $leadStatusLabels = ['open'=>'Offen'];
 if ($mode === 'long-status') { $leadStatusLabels['open'] = 'Kunde nicht erreicht'; }
 $showDeleted = $mode === 'deleted';
 $leadListReturnParam = '';
+$leadAccess=isset($argv[2])?new App\Tenancy\LeadRecordAccess(new PDO('sqlite::memory:'),1,(int)$argv[2]):null;
+$leadUrl=static fn(string $url):string=>App\Tenancy\LeadRequestContext::urlFor($url,$leadAccess);
 $source = file_get_contents(dirname(__DIR__, 2).'/app/Views/leads/index.php');
 preg_match('~<section.*?</section>~s', $source, $match);
 echo '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';

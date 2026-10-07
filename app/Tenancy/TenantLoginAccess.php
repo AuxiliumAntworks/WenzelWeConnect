@@ -26,7 +26,12 @@ final class TenantLoginAccess
 
     public static function guardGrant(PDO $pdo, int $actor, array $server, array &$session): void
     {
-        if (self::allows($pdo,$actor,$server)) { return; }
+        if (self::allows($pdo,$actor,$server)) {
+            // Every new authentication starts at the configured primary tenant.
+            // This is a session preference reset, not a membership grant.
+            unset($session['tenant_workspace'],$session['tenant_permission_form_key']);
+            return;
+        }
         // Failed login must not retain a previous authenticated account or pending factor.
         foreach (['user_id','2fa_passed','pre_2fa_user_id','pre_device_user_id',
             'device_credential_id','device_trusted_network_ip','browser_test_access_id',

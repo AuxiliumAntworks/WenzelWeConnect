@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_tested_unconnected_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferShowOverview.php"
+  ],
+  "validation": {
+    "native_existing_offer_workflow_chain": true,
+    "exact_native_reference_cases": 11,
+    "read_only_transaction_engine_enforced": true,
+    "concurrent_customer_and_contact_snapshot": true,
+    "unchanged_header_aliases_and_decoding": true,
+    "historical_inactive_branch_and_fallback_preserved": true,
+    "missing_primary_association_display_without_backfill": true,
+    "existing_contact_primary_mail_order_preserved": true,
+    "company_ownership_explicit_grant_revocation": true,
+    "version_tenant_object_hidden_filters": true,
+    "foreign_version_root_optional_error": true,
+    "optional_contact_failure_preserves_header": true,
+    "account_action_sysadmin_locked_sysadmin_role_revocation": true,
+    "caller_transaction_rejected": true,
+    "php_lint_files": 6,
+    "route_connected": false,
+    "ui_changes": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "unchanged_during_work": true,
+    "files": {
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/CustomerAddressService.php": "41daf173690189de3e6012f1152bbb05b8116aea128bb2d378fc4c0d766a94d8",
+      "app/Services/OfferCompanyService.php": "4996e06dc6f688f66bb642c5bddb18705cbb6d3e850a71029569d8bb0eac2fba",
+      "app/Services/OfferCustomerContactService.php": "90ea81593670780c5b4445075ada84bf8316662efbc54291cb94886c575cb6c1",
+      "app/Services/OfferPreviousVersionsService.php": "a0a189f3d81fe288a2b574a1ad41a12494c11d88d700b0467f35fa1d2666bf22",
+      "app/Http/Controller/OfferController.php": "b5489dab3e2dcccdfcf03a93df386bec8e8842795b9f612ec0a50d6cf09445db",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c",
+      "app/Tenancy/OfferReadFilter.php": "fd88ce668bffa31018198f96edcbaf65377b9c75032552c87c1841d2be4a644a"
+    },
+    "new_class_absent": true
+  },
+  "manual": "_manual/angebotsdetail-stammdaten.md",
+  "activation_allowed": false
+}

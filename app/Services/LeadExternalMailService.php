@@ -12,6 +12,8 @@ use Throwable;
 
 final class LeadExternalMailService
 {
+    public function __construct(private readonly ?\Closure $tenantTransportFactory=null) {}
+
     public function handle(): void
     {
         require_login();
@@ -24,10 +26,17 @@ final class LeadExternalMailService
         \App\Services\LeadSchemaService::ensureDocuments($pdo);
         \App\Services\M365ConnectionSchemaService::ensure($pdo);
 
+        $access=\App\Tenancy\LeadRequestContext::access($pdo);
+        if($access){TenantMailTemplateStore::within($pdo,$access->tenant,fn()=>$this->handleForm($pdo));return;}
+        $this->handleForm($pdo);
+    }
+
+    private function handleForm(PDO $pdo): void
+    {
         $mailLeadId = max(0, (int)($_GET['mail_lead_id'] ?? $_POST['mail_lead_id'] ?? 0));
         $draft = $mailLeadId > 0 ? \App\Services\LeadDataService::find($pdo, $mailLeadId) : null;
         if ($draft && (string)($draft['source'] ?? '') === 'weconnect_mail' && (string)($draft['status_code'] ?? '') === 'completed') {
-            redirect('/system/leads/show?id='.$mailLeadId);
+            redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$mailLeadId));
         }
         if ($draft && (string)($draft['source'] ?? '') !== 'weconnect_mail_draft') {
             throw new RuntimeException('Der ausgewählte Lead ist kein bearbeitbarer Kundenmail-Entwurf.');
@@ -47,13 +56,15 @@ final class LeadExternalMailService
         $ccDefault = (string)($_POST['cc_email'] ?? ($draftMetadata['cc_email'] ?? ''));
         $bccDefault = (string)($_POST['bcc_email'] ?? ($draftMetadata['bcc_email'] ?? ''));
         $senderMailboxId = max(0, (int)($_POST['sender_mailbox_id'] ?? ($draftMetadata['sender_mailbox_id'] ?? 0)));
-        $senderOptions = \App\Services\M365SenderService::options($pdo, (int)current_user_id());
-        $senderSelected = \App\Services\M365SenderService::selection($pdo, (int)current_user_id(), $senderMailboxId, false);
+        $senderOptions = LeadMailSenderService::options($pdo, (int)current_user_id());
+        $senderError='';
+        try {$senderSelected = LeadMailSenderService::selection($pdo, (int)current_user_id(), $senderMailboxId);}
+        catch (\DomainException $error) {$senderSelected=null;$senderError=$error->getMessage();}
 
         $subjectDefault = trim((string)($_POST['subject'] ?? ($draft['subject'] ?? '')));
         if ($subjectDefault === '' && $parentLead) {
             $subjectTemplate = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'lead_mail_external_subject', 'Nachricht zu {lead.subject}', TenantMailTemplateStore::forRecord($pdo, ($draft ?: $parentLead ?: [])));
-            $subjectDefault = strtr($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($parentLead, $user, ''));
+            $subjectDefault = PhoneClearLineService::replace($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($parentLead, $user, ''));
         }
         $bodyDefault = (string)($_POST['body'] ?? ($draft['description'] ?? ''));
         if ($bodyDefault === '') {
@@ -62,7 +73,7 @@ final class LeadExternalMailService
         $bodyDefault = \App\Services\MailEditorService::html($bodyDefault);
         $signaturePreview = $this->personalSignatureHtml($pdo, (int)current_user_id());
         $draftDocuments = $mailLeadId > 0 ? \App\Services\LeadDocumentStorageService::rows($pdo, $mailLeadId) : [];
-        $formError = '';
+        $formError = $senderError;
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             try {
@@ -82,7 +93,7 @@ final class LeadExternalMailService
                     if (!empty($uploadResult['errors'])) {
                         $url .= '&document_error='.urlencode(implode(' | ', $uploadResult['errors']));
                     }
-                    redirect($url);
+                    redirect(\App\Tenancy\LeadRequestContext::url($url));
                 }
 
                 if ($mailAction === 'send') {
@@ -91,14 +102,14 @@ final class LeadExternalMailService
                     if (!empty($uploadResult['errors'])) {
                         $url .= '&document_error='.urlencode(implode(' | ', $uploadResult['errors']));
                     }
-                    redirect($url);
+                    redirect(\App\Tenancy\LeadRequestContext::url($url));
                 }
 
                 $url = '/system/leads/send-external?mail_lead_id='.$mailLeadId.'&draft_saved=1';
                 if (!empty($uploadResult['errors'])) {
                     $url .= '&document_error='.urlencode(implode(' | ', $uploadResult['errors']));
                 }
-                redirect($url);
+                redirect(\App\Tenancy\LeadRequestContext::url($url));
             } catch (Throwable $exception) {
                 $formError = $exception->getMessage();
                 $draftDocuments = $mailLeadId > 0 ? \App\Services\LeadDocumentStorageService::rows($pdo, $mailLeadId) : [];
@@ -150,6 +161,24 @@ final class LeadExternalMailService
         $userId = (int)(current_user_id() ?: ($user['id'] ?? 0));
 
         $notificationBefore = $mailLeadId > 0 ? LeadChangeSnapshotService::snapshot($pdo, $mailLeadId) : null;
+        $pdo->beginTransaction();
+        try {
+        $access=\App\Tenancy\LeadRequestContext::access($pdo);
+        if($access){
+            $before=$mailLeadId>0?$access->requireRecord($mailLeadId,true):null;
+            if(!$before)$access->requireCreate();
+            if($sameCustomerParentId>0){
+                $parent=$access->requireRecord($sameCustomerParentId,true);
+                if((int)$parent['customer_id']!==$customerId)throw new RuntimeException('Die Firmenzuordnung des Ausgangsleads wurde inzwischen geändert.');
+            }
+            if($before)[$offerId]=$access->retainProtectedReferences($before,$customerId,(int)$offerId,0);
+            $access->validateReferences($customerId,$contactId,0,(int)$offerId,0,$before);
+            $sender=LeadMailSenderService::forAccess($pdo,$access,$senderMailboxId);
+            if($sender)(new \App\Tenancy\TenantM365SenderAccess($pdo))->requireSender($access->actor,$access->tenant,(int)$sender['id'],true);
+            $mailMetadata=json_decode($metadata,true,512,JSON_THROW_ON_ERROR);
+            $mailMetadata['sender_mailbox_id']=(int)($sender['id']??0);
+            $metadata=json_encode($mailMetadata,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+        }
         if ($mailLeadId > 0) {
             $statement = $pdo->prepare('UPDATE leads SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:responsible_user_id,updated_by=:updated_by,subject=:subject,description=:description,result_text="Mailentwurf – noch nicht versendet.",metadata_json=:metadata_json,parent_lead_id=:parent_lead_id,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="open"');
             $statement->execute([
@@ -174,7 +203,8 @@ final class LeadExternalMailService
         } else {
             $sourceReference = 'weconnect_mail_draft:'.bin2hex(random_bytes(16));
             $newCustomerLead=true;
-            $statement = $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,parent_lead_id,created_at,updated_at) VALUES (:customer_id,:contact_id,:offer_id,:responsible_user_id,:created_by,:updated_by,"mail","open",:subject,"",0,:description,"Mailentwurf – noch nicht versendet.",NULL,NULL,NULL,NULL,"weconnect_mail_draft",:source_reference,:metadata_json,:parent_lead_id,NOW(),NOW())');
+            $leadTenantInsert = \App\Tenancy\LeadCreationTenant::parts($pdo, $sameCustomerParentId > 0 ? 'lead' : 'manual', $sameCustomerParentId);
+            $statement = $pdo->prepare('INSERT INTO leads (customer_id'.$leadTenantInsert['column'].',customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,parent_lead_id,created_at,updated_at) VALUES (:customer_id'.$leadTenantInsert['value'].',:contact_id,:offer_id,:responsible_user_id,:created_by,:updated_by,"mail","open",:subject,"",0,:description,"Mailentwurf – noch nicht versendet.",NULL,NULL,NULL,NULL,"weconnect_mail_draft",:source_reference,:metadata_json,:parent_lead_id,NOW(),NOW())');
             $statement->execute([
                 ':customer_id' => $customerId,
                 ':contact_id' => $contactId,
@@ -195,6 +225,8 @@ final class LeadExternalMailService
                 throw new RuntimeException('Die ID des Mail-Lead-Entwurfs konnte nicht verifiziert werden.');
             }
         }
+        $pdo->commit();
+        }catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
 
         Audit::log('lead.mail.customer.draft_saved', $userId ?: null, 'lead', (string)$mailLeadId, ['customer_id' => $customerId, 'contact_id' => $contactId, 'cc' => $cc, 'bcc' => $bcc, 'parent_lead_id' => $sameCustomerParentId ?: null]);
         if ($notificationBefore === null || LeadChangeSnapshotService::changed($pdo, $mailLeadId, $notificationBefore)) {
@@ -215,7 +247,7 @@ final class LeadExternalMailService
         $metadata = $this->metadata($draft['metadata_json'] ?? null);
         $cc = $this->recipientList((string)($metadata['cc_email'] ?? ''), 'CC');
         $manualBcc = $this->recipientList((string)($metadata['bcc_email'] ?? ''), 'BCC');
-        $bcc = \App\Services\MailAddressService::merge($manualBcc, trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc', '')));
+        $bcc = \App\Tenancy\LeadTenantMode::enabled() ? $manualBcc : \App\Services\MailAddressService::merge($manualBcc, trim((string)\App\Services\SettingsReader::offer($pdo, 'offer_mail_archive_bcc', '')));
         $documents = \App\Services\LeadDocumentStorageService::rows($pdo, $mailLeadId);
         [$attachments, $attachmentNames] = $this->storedAttachments($documents);
 
@@ -225,16 +257,16 @@ final class LeadExternalMailService
             'contact_email' => $recipient['email'],
         ]);
         $body = $this->infoMailBody($bodyRaw, $mailContext, $user, $pdo, (int)current_user_id());
-        [$fromEmail, $fromName, $reply, $m365Sender] = \App\Services\M365SenderService::context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
+        [$fromEmail, $fromName, $reply, $m365Sender, $transport] = $this->deliveryContext($pdo,$mailLeadId,(int)($metadata['sender_mailbox_id']??0),$user,true);
 
-        $claim = $pdo->prepare('UPDATE leads SET status_code="planned",result_text="Versand wird ausgeführt.",updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="open"');
-        $claim->execute([':updated_by' => current_user_id() ?: null, ':lead_id' => $mailLeadId]);
+        $claim = LeadMailWriteScope::claim($pdo,$draft,(int)current_user_id());
         if ($claim->rowCount() !== 1) {
-            throw new RuntimeException('Der Versand wurde bereits ausgelöst oder der Mail-Lead ist kein offener Entwurf mehr.');
+            throw new RuntimeException('Der Versand wurde bereits ausgelöst oder der Mailentwurf inzwischen geändert. Bitte den Entwurf erneut öffnen.');
         }
 
         try {
-            $sent = \App\Services\MailDeliveryService::attachments($recipient['email'], $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender);
+            LeadMailWriteScope::authorize($pdo,$mailLeadId);
+            $sent = \App\Services\MailDeliveryService::attachments($recipient['email'], $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender,$transport);
         } catch (Throwable $exception) {
             $this->restoreDraftAfterSendFailure($pdo, $mailLeadId, $exception->getMessage());
             $this->logMail($pdo, $mailLeadId, $recipient['email'], $cc, $manualBcc, $subject, $bodyRaw, $attachmentNames, 'failed', $exception->getMessage(), $fromEmail, $m365Sender);
@@ -252,8 +284,7 @@ final class LeadExternalMailService
         $metadata['sender_email'] = $fromEmail;
         $metadata['sender_mailbox_id'] = (int)($m365Sender['id'] ?? 0);
         $metadata['sender_connection_id'] = (int)($m365Sender['connection_id'] ?? 0);
-        $complete = $pdo->prepare('UPDATE leads SET status_code="completed",source="weconnect_mail",result_text=:result_text,start_at=NOW(),completed_at=NOW(),metadata_json=:metadata_json,updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="planned"');
-        $complete->execute([
+        $complete = LeadMailWriteScope::update($pdo,'UPDATE leads SET status_code="completed",source="weconnect_mail",result_text=:result_text,start_at=NOW(),completed_at=NOW(),metadata_json=:metadata_json,updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="planned"', [
             ':result_text' => 'Über WeConnect an '.$recipient['contact_name'].' <'.$recipient['email'].'> versendet.',
             ':metadata_json' => json_encode($metadata, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
             ':updated_by' => current_user_id() ?: null,
@@ -268,10 +299,11 @@ final class LeadExternalMailService
         $parentLeadId = (int)($draft['parent_lead_id'] ?? 0);
         if ($parentLeadId > 0) {
             try {
-                $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
-                    ':lead_id' => $parentLeadId,
-                    ':user_id' => current_user_id() ?: null,
-                    ':entry_text' => 'Kundenmail über WeConnect gesendet: '.$subject.' · Lead #'.$mailLeadId,
+                LeadMailWriteScope::append($pdo,'lead_entries',[
+                    'lead_id' => $parentLeadId,
+                    'user_id' => current_user_id() ?: null,
+                    'entry_text' => 'Kundenmail über WeConnect gesendet: '.$subject.' · Lead #'.$mailLeadId,
+                    'result_code'=>null,'follow_up_at'=>null,
                 ]);
             } catch (Throwable $exception) {
                 Audit::log('lead.mail.customer.parent_history_failed', current_user_id(), 'lead', (string)$mailLeadId, ['parent_lead_id' => $parentLeadId, 'error' => $exception->getMessage()]);
@@ -304,10 +336,11 @@ final class LeadExternalMailService
             'contact_email' => $recipient['email'],
         ]);
         $body = $this->infoMailBody($bodyRaw, $mailContext, $user, $pdo, (int)current_user_id());
-        [$fromEmail, $fromName, $reply, $m365Sender] = \App\Services\M365SenderService::context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
+        [$fromEmail, $fromName, $reply, $m365Sender, $transport] = $this->deliveryContext($pdo,$mailLeadId,(int)($metadata['sender_mailbox_id']??0),$user,false);
 
         try {
-            $sent = \App\Services\MailDeliveryService::attachments($testRecipient, $subject, $body, $fromEmail, $fromName, $reply, $attachments, '', '', true, $m365Sender);
+            LeadMailWriteScope::authorize($pdo,$mailLeadId);
+            $sent = \App\Services\MailDeliveryService::attachments($testRecipient, $subject, $body, $fromEmail, $fromName, $reply, $attachments, '', '', true, $m365Sender,$transport);
         } catch (Throwable $exception) {
             $this->logMail($pdo, $mailLeadId, $testRecipient, '', '', $subject, $bodyRaw, $attachmentNames, 'test_failed', $exception->getMessage(), $fromEmail, $m365Sender);
             Audit::log('lead.mail.customer.test_failed', current_user_id(), 'lead', (string)$mailLeadId, ['to' => $testRecipient, 'error' => $exception->getMessage()]);
@@ -324,42 +357,56 @@ final class LeadExternalMailService
         Audit::log('lead.mail.customer.test_sent', current_user_id(), 'lead', (string)$mailLeadId, ['to' => $testRecipient, 'attachments' => $attachmentNames, 'from' => $fromEmail]);
     }
 
+    private function deliveryContext(PDO $pdo,int $leadId,int $mailbox,array $user,bool $archive): array
+    {
+        $access=\App\Tenancy\LeadRequestContext::access($pdo);
+        if(!$access)return [...M365SenderService::context($pdo,(int)current_user_id(),$mailbox,$user),null];
+        return (new LeadTenantMailTransport($pdo,$access,$leadId,$mailbox,$user,$archive,$this->tenantTransportFactory))->context();
+    }
+
     private function restoreDraftAfterSendFailure(PDO $pdo, int $mailLeadId, string $error): void
     {
-        $pdo->prepare('UPDATE leads SET status_code="open",result_text=:result_text,updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="planned"')->execute([
+        LeadMailWriteScope::update($pdo,'UPDATE leads SET status_code="open",result_text=:result_text,updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="planned"', [
             ':result_text' => 'Versand fehlgeschlagen: '.$error,
             ':updated_by' => current_user_id() ?: null,
             ':lead_id' => $mailLeadId,
         ]);
     }
 
-    private function applyPersonalSignature(string $html, PDO $pdo, int $userId): string
+    private function applyPersonalSignature(string $html, PDO $pdo, int $userId, ?int $tenant=null): string
     {
         if (stripos($html, 'w-user-mail-signature') !== false) {
             return $html;
         }
-        $signature = $this->personalSignatureHtml($pdo, $userId);
+        $signature = $this->personalSignatureHtml($pdo, $userId, $tenant);
         return $signature !== '' ? rtrim($html).$signature : $html;
     }
 
     private function infoMailBody(string $bodyRaw, array $mailContext, array $user, PDO $pdo, int $userId): string
     {
         $content = \App\Services\LeadMailTemplateService::contentHtml($bodyRaw, $mailContext, $user, '');
-        $content = $this->applyPersonalSignature($content, $pdo, $userId);
+        $tenant=TenantMailTemplateStore::relatedTenant($pdo,$mailContext);
+        $content = $this->applyPersonalSignature($content, $pdo, $userId, $tenant);
         $content = \App\Services\MailBadgeService::withoutBadge($content);
 
-        $footer = MailFooterService::resolve('lead_mail_external', TenantMailTemplateStore::relatedTenant($pdo,$mailContext), $pdo);
+        $footer = MailFooterService::resolve('lead_mail_external', $tenant, $pdo);
         return NewsletterService::infoMailFrameHtml($content, footerHtml:$footer['html'] ?? '');
     }
 
-    public function personalSignatureHtml(PDO $pdo, int $userId): string
+    public function personalSignatureHtml(PDO $pdo, int $userId, ?int $tenant=null): string
     {
         if ($userId < 1) {
             return '';
         }
-        \App\Services\UserSignatureSchemaService::ensure($pdo);
-        $values = \App\Services\UserSignatureService::effectiveValues($pdo, $userId);
-        $html = trim((string)\App\Services\SignatureTemplateService::renderHtml($pdo, $values));
+        $tenant=\App\Tenancy\LeadTenantMode::enabled()?($tenant??TenantMailTemplateStore::explicitTenant($pdo)):null;
+        if($tenant){
+            $signature=new LeadTenantSignature($pdo,$tenant);
+            $html=trim($signature->html($signature->user($userId)));
+        }else{
+            \App\Services\UserSignatureSchemaService::ensure($pdo);
+            $values=\App\Services\UserSignatureService::effectiveValues($pdo,$userId);
+            $html=trim((string)\App\Services\SignatureTemplateService::renderHtml($pdo,$values));
+        }
         if ($html === '') {
             return '';
         }
@@ -468,16 +515,15 @@ final class LeadExternalMailService
         return [$attachments, $names];
     }
 
-    private function logMail(PDO $pdo, int $leadId, string $to, string $cc, string $bcc, string $subject, string $bodyRaw, array $names, string $status, string $error, ?string $fromEmail, array $m365Sender): void
+    private function logMail(PDO $pdo, int $leadId, string $to, string $cc, string $bcc, string $subject, string $bodyRaw, array $names, string $status, string $error, ?string $fromEmail, ?array $m365Sender): void
     {
         try {
             $hasBcc = \App\Core\DatabaseSchema::hasColumn($pdo, 'lead_mail_log', 'bcc_email');
-            $statement = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email'.($hasBcc ? ',bcc_email' : '').',subject,body,attachment_names,status,error_message,sender_connection_id,sender_mailbox_id,from_email,created_at) VALUES (:lead_id,:sent_by,:to_email,:cc_email'.($hasBcc ? ',:bcc_email' : '').',:subject,:body,:attachments,:status,:error,:sender_connection_id,:sender_mailbox_id,:from_email,NOW())');
-            $params = [':lead_id' => $leadId, ':sent_by' => current_user_id() ?: null, ':to_email' => $to, ':cc_email' => $cc, ':subject' => $subject, ':body' => $bodyRaw, ':attachments' => implode(', ', $names), ':status' => $status, ':error' => $error, ':sender_connection_id' => (int)($m365Sender['connection_id'] ?? 0) ?: null, ':sender_mailbox_id' => (int)($m365Sender['id'] ?? 0) ?: null, ':from_email' => $fromEmail];
+            $params = ['lead_id' => $leadId, 'sent_by' => current_user_id() ?: null, 'to_email' => $to, 'cc_email' => $cc, 'subject' => $subject, 'body' => $bodyRaw, 'attachment_names' => implode(', ', $names), 'status' => $status, 'error_message' => $error, 'sender_connection_id' => (int)($m365Sender['connection_id'] ?? 0) ?: null, 'sender_mailbox_id' => (int)($m365Sender['id'] ?? 0) ?: null, 'from_email' => $fromEmail];
             if ($hasBcc) {
-                $params[':bcc_email'] = $bcc;
+                $params['bcc_email'] = $bcc;
             }
-            $statement->execute($params);
+            if(LeadMailWriteScope::append($pdo,'lead_mail_log',$params)->rowCount()!==1)throw new RuntimeException('Kein Schreibrecht für das Lead-Mailprotokoll.');
         } catch (Throwable $exception) {
             Audit::log('lead.mail.customer.log_failed', current_user_id(), 'lead', (string)$leadId, ['status' => $status, 'error' => $exception->getMessage()]);
         }

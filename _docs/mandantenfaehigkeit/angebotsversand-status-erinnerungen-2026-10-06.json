@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-06",
+  "status": "locally_tested_prepared_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferDeliveredState.php",
+    "app/Services/OfferDeliveryStatusService.php",
+    "app/Tenancy/TenantOfferCustomerPackage.php",
+    "app/Tenancy/TenantOfferDispatchGuard.php",
+    "app/Tenancy/TenantOfferApprovalWorkflow.php",
+    "app/Tenancy/TenantOfferLegacyApprovalTransition.php",
+    "app/Tenancy/TenantOfferApprovalTransitionInventory.php",
+    "app/Tenancy/TenantOfferPublicLinkDelivery.php",
+    "app/Tenancy/TenantOfferDelivery.php"
+  ],
+  "validation": {
+    "native_server_state_comparisons": 48,
+    "native_complete_mail_workflow_chain": true,
+    "new_request_resend_and_reconciliation": true,
+    "original_binding_unchanged": true,
+    "concurrent_business_edit_not_legitimized": true,
+    "proof_tenant_offer_content_missing_malformed_checks": true,
+    "historical_inventory_old_schema_passed": true,
+    "existing_reminder_approval_controller_tests_passed": true,
+    "php_lint_files": 14,
+    "memory_only_transport": true,
+    "production_acceptance": false,
+    "real_mail_sent": false,
+    "visual_changes": false,
+    "reminder_worker_installed": false
+  },
+  "server_read_comparison": {
+    "date": "2026-10-06",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "files": {
+      "app/Services/OfferDeliveryStatusService.php": "254b775c7fcd6413de2af442750d5bb0bf7d2b5caf61ff6e65aa28f95b000df4",
+      "app/Services/OfferReminderScheduleService.php": "246eb4fdb440f5fdc051a4fe119bba891fe28e0934b7a830df63f7d1ebf78902",
+      "app/Services/OfferReminderSettingsService.php": "8599bafed5884bae3ee600db85623d6f219bd7abedf3f2209b7e3f1228828355",
+      "app/Services/OfferSettingStore.php": "082347540b420b982d50bf2773fffa679b62a1cc8841dd3ab84c6bba12281936",
+      "app/Services/TenantMailConfiguration.php": "be46b5f70fdbf7a8d8aa0c058f639994a14603f87c764028dba30a880d760a10",
+      "app/Services/TenantMailTemplateStore.php": "4108ca4cf8425fa19ee9ab5445321c6ec640ef072a34b153df4ab8192bb787ae",
+      "app/Tenancy/TenantOfferDelivery.php": "7489affd9b22263b32d482c9fa81711336ff13ac6fb1c1441163cba9985e2d5c",
+      "app/Tenancy/TenantOfferCustomerPackage.php": "b4de5d5c0be51937701c01dc3abc3062d7a283a2664905b95ee6caa022a84213",
+      "app/Tenancy/TenantOfferDispatchGuard.php": "a8ac1af75631068c1b6c245e219db354c2986269ea7ceb583de89740ee2aeec6",
+      "app/Tenancy/TenantOfferApprovalWorkflow.php": "d756fa0219ff9a4dbf4b3a9829477c407923d622b46b2bc73f9d5f909fce9576",
+      "app/Tenancy/TenantOfferApprovalTransitionInventory.php": "f268599f1b14f8d73351744ffb3eae6eff61568471bc87f50be69b0e72a9c2e2",
+      "app/Tenancy/TenantOfferLegacyApprovalTransition.php": "e7f2ec3dd6567697166416523d2ddb7e53d2d4771c7226ea8a248ea293ff059e",
+      "app/Tenancy/TenantOfferPublicLinkDelivery.php": "350539217d447578583d9d16de5f0b7dba73abe64a86e4f81a90cb7572673f2e"
+    },
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "new_files_absent": true
+  },
+  "native_test": "tests/tenant_offer_delivered_state_mariadb_test.php",
+  "native_log_sha256": "d2feac2a61cde12c8682cfec408e8a67d63945b43e8f6c501fc425577e8d2614",
+  "production_changed": false,
+  "activation_allowed": false,
+  "manual": "_manual/angebotsversand-status-erinnerungen.md",
+  "activation_blockers": [
+    "Lead contents/customer activity/calendar side effects",
+    "Confirmed transport versus archive/follow-up failure",
+    "Full production detail/feedback view",
+    "Open-form transition, actual browser/editor and authorized real-mail acceptance",
+    "Contact worker and authorized reminder delivery acceptance; link/internal workflow completion"
+  ]
+}

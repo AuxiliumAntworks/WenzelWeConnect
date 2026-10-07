@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__).'/app/Core/DatabaseSchema.php';
 require_once dirname(__DIR__).'/app/Tenancy/TenantOfferContentSnapshot.php';
 require_once dirname(__DIR__).'/app/Tenancy/TenantOfferApprovalWorkflow.php';
+require_once dirname(__DIR__).'/app/Tenancy/TenantOfferDeliveredState.php';
 require_once dirname(__DIR__).'/app/Tenancy/TenantOfferApprovalTransitionInventory.php';
 
 use App\Tenancy\TenantOfferApprovalTransitionInventory;
@@ -16,7 +17,7 @@ function approvalTransitionAssert(bool $condition,string $message): void
 }
 
 $uid = posix_geteuid();
-$runtime = '/private/tmp/weconnect-mariadb-'.$uid;
+$runtime = getenv('WECONNECT_TRANSITION_TEST_RUNTIME') ?: '/private/tmp/weconnect-mariadb-'.$uid;
 approvalTransitionAssert(!is_link($runtime) && is_dir($runtime) && fileowner($runtime) === $uid,'Local runtime ownership mismatch');
 approvalTransitionAssert(trim((string)file_get_contents($runtime.'/instance-marker')) === 'weconnect-local-synthetic-only-v1','Local instance marker missing');
 $user = posix_getpwuid($uid)['name'];

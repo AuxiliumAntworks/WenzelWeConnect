@@ -34,3 +34,7 @@ Die folgenden Befunde betreffen den **vorbereiteten lokalen Mandantenpfad**, nic
 - Kontaktbilder sind im Mandantenpfad bisher ausdrücklich gesperrt.
 
 **OP-009 bleibt Aktivierungsblocker:** bestehenden Portalinhalt, Download, Kontaktbilder und Kundenrückmeldungen mit unveränderten Linkzielen/Workflows mandantengebunden nachweisen. Historische Links nicht durch neue Laufzeiten oder einen reduzierten PDF-Link ersetzen. Keine automatische Linkanlage oder Rückmeldung an operativen Angeboten als Test. Danach Vorlagen/Signaturen, unverändertes vollständiges Versandformular, Kopiehistorie und Rückkehransicht anschließen sowie Desktop/Mobil und autorisierte Zielsystemabnahme durchführen. Diese Regeln folgen dem bestehenden Auftrag zum Workflow-/Designschutz; keine neue Entscheidung des Nutzers wird daraus abgeleitet.
+
+## Ergänzung 06.10.2026 – bestehendes Versandformular
+
+Formulardaten, signierte Übernahme und Historie gemeinsam lokal geprüft und bereitgestellt. Die normale Bestandsausgabe bleibt unverändert; „ungeklärt“/Klärungslink wurden ausdrücklich genehmigt. HTTP-Anschluss ist wegen belegter Abweichungen der Außendienstinformation weiterhin offen. Aktuelle Nachweise und nächster Schritt: `angebotsversand-formularbindung.md`.

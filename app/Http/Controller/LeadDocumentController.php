@@ -19,7 +19,7 @@ final class LeadDocumentController
         csrf_check();
         $result = \App\Services\LeadDocumentStorageService::upload($pdo, $leadId, $_FILES['documents'] ?? null, current_user_id());
         if ($result['count'] < 1 && !$result['errors']) {
-            redirect('/system/leads/show?id='.$leadId.'&document_error='.urlencode('Keine Dokumente gewählt.').'#lead-documents');
+            redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&document_error='.urlencode('Keine Dokumente gewählt.').'#lead-documents'));
         }
         Audit::log('lead.documents.uploaded', current_user_id(), 'lead', (string) $leadId, ['count' => $result['count'], 'errors' => $result['errors']]);
         if ($result['count'] > 0) {
@@ -29,7 +29,7 @@ final class LeadDocumentController
         if ($result['errors']) {
             $url .= '&document_error='.urlencode(implode(' | ', $result['errors']));
         }
-        redirect($url.'#lead-documents');
+        redirect(\App\Tenancy\LeadRequestContext::url($url.'#lead-documents'));
     }
 
     public function download(): void
@@ -79,7 +79,7 @@ final class LeadDocumentController
         csrf_check();
         $documentId = (int) ($_POST['document_id'] ?? 0);
         LeadDocumentService::delete($pdo,$leadId,$documentId,current_user_id());
-        redirect('/system/leads/show?id='.$leadId.'&document_deleted=1#lead-documents');
+        redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&document_deleted=1#lead-documents'));
     }
 
     public function pdf(): void
@@ -108,7 +108,7 @@ final class LeadDocumentController
             $reference = 'LEADPDF-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)), 0, 8);
             error_log($reference.' '.$exception->getMessage()."\n".$exception->getTraceAsString());
             http_response_code(422);
-            echo (new \App\Views\ViewRenderer())->render('leads/pdf-error',['leadId'=>$leadId,'reference'=>$reference,'message'=>$exception->getMessage()]);
+            echo (new \App\Views\ViewRenderer())->render('leads/pdf-error',['backUrl'=>\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId,$pdo),'leadId'=>$leadId,'reference'=>$reference,'message'=>$exception->getMessage()]);
             exit;
         }
     }

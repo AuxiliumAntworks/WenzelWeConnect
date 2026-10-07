@@ -3,10 +3,13 @@
   "prepared_at": "2026-10-06T16:52:30.746747+00:00",
   "status": {
     "prepared_in_project": true,
-    "uploaded": false,
+    "uploaded": true,
     "activated": false,
     "production_accepted": false,
-    "all_file_storages_complete": false
+    "all_file_storages_complete": false,
+    "schema_386_present": true,
+    "uploaded_by_agent": false,
+    "activation_blocker": "Current signed mail form actor 1 rejected by live SysadminAccess in read-only preview. No --apply executed."
   },
   "upload_file_count": 19,
   "scope": "Mailkopf-Logoauswahl, getrennte Design-Markenmedien und Wenzel-Altzuordnung. Übrige Dateiablagen offen.",
@@ -32,9 +35,9 @@
     "Graphics check: existing project-wide warnings, no new component CSS"
   ],
   "limits": [
-    "Not uploaded, activated or production accepted",
-    "Full remaining file storage inventory needs explicitly authorized read-only SSH or operator inventory",
-    "Read-only production design UI denied access for current session"
+    "Uploaded files and schema confirmed; not activated or production accepted",
+    "Current authenticated actor is rejected by live SysadminAccess; existing active sysadmin required for backfill",
+    "Lead/newsletter production parent tables lack tenant_id; remaining file stores not yet migrated"
   ],
   "files": [
     {
@@ -43,7 +46,8 @@
       "sha256": "e67995473d7ce19b4b473ee96dd5c2ebb5f8344ef2aa3c5eeb7fc44f1457544b",
       "local_before_sha256": "fc77613a1f242eb40a3ece25fb6f76ba8de78da7122a19bfe777fc1e9c53378e",
       "server_before_sha256": "fc77613a1f242eb40a3ece25fb6f76ba8de78da7122a19bfe777fc1e9c53378e",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "e67995473d7ce19b4b473ee96dd5c2ebb5f8344ef2aa3c5eeb7fc44f1457544b"
     },
     {
       "path": "app/Tenancy/TenantBrandMediaBackfill.php",
@@ -51,7 +55,8 @@
       "sha256": "cb8c62d87439f34612d6a0fb242adec94bc33266a0fd8faab3a23b378ad1d3d9",
       "local_before_sha256": null,
       "server_before_sha256": null,
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "cb8c62d87439f34612d6a0fb242adec94bc33266a0fd8faab3a23b378ad1d3d9"
     },
     {
       "path": "app/Tenancy/TenantWeMailDesign.php",
@@ -59,7 +64,8 @@
       "sha256": "7fad44074f46a1fb74a4717fb0cf7348e9cae90c254d2557feee65d596471f7b",
       "local_before_sha256": "5b0c49f2f46f271d4c2147689ca3a55492046dc7dee97ea8c25e3846476fca18",
       "server_before_sha256": "5b0c49f2f46f271d4c2147689ca3a55492046dc7dee97ea8c25e3846476fca18",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "7fad44074f46a1fb74a4717fb0cf7348e9cae90c254d2557feee65d596471f7b"
     },
     {
       "path": "app/Tenancy/TenantDesignParameters.php",
@@ -67,7 +73,8 @@
       "sha256": "edcaa46c72d7b59c1914bfae3fd7ac8313c2891087894a137d05342ba8a679c5",
       "local_before_sha256": "a96e36b3a14d7a70912e3a69fbd6db9a15265039a74e72f79484d2d2116ec6e7",
       "server_before_sha256": "a96e36b3a14d7a70912e3a69fbd6db9a15265039a74e72f79484d2d2116ec6e7",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "edcaa46c72d7b59c1914bfae3fd7ac8313c2891087894a137d05342ba8a679c5"
     },
     {
       "path": "app/Tenancy/TenantDesignParameterImport.php",
@@ -75,7 +82,8 @@
       "sha256": "8a51092f06ac85a0c7df74950d8e7d523e6d274573ee8f8976e1a6c10c5ec0b2",
       "local_before_sha256": "cd0c214897483a1cf861d305bde244fdf93649f86c4bc791357b95ea02093d21",
       "server_before_sha256": "cd0c214897483a1cf861d305bde244fdf93649f86c4bc791357b95ea02093d21",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "8a51092f06ac85a0c7df74950d8e7d523e6d274573ee8f8976e1a6c10c5ec0b2"
     },
     {
       "path": "app/Http/routes.php",
@@ -83,7 +91,8 @@
       "sha256": "2931274b15b543f304edb442e8d24e2f98c11046ef4aa716f2c6ee1a2bad9933",
       "local_before_sha256": "78ebd42250011a00c418b0c250752e74546305c599ea81231b5af55730f21d38",
       "server_before_sha256": "78ebd42250011a00c418b0c250752e74546305c599ea81231b5af55730f21d38",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "2931274b15b543f304edb442e8d24e2f98c11046ef4aa716f2c6ee1a2bad9933"
     },
     {
       "path": "app/Http/Controller/TenantMailSettingsController.php",
@@ -91,7 +100,8 @@
       "sha256": "de8aa69f346f7e4ec09905bd4cc98a93350495dadb130d78a770fbe9713aa159",
       "local_before_sha256": "3df33eb75edf0a7823888846aa5e1fe116837f0af51ff267ec447b6b220ed3ae",
       "server_before_sha256": "3df33eb75edf0a7823888846aa5e1fe116837f0af51ff267ec447b6b220ed3ae",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "de8aa69f346f7e4ec09905bd4cc98a93350495dadb130d78a770fbe9713aa159"
     },
     {
       "path": "app/Http/Controller/DesignSettingsController.php",
@@ -99,7 +109,8 @@
       "sha256": "67efc33abcb1cb9e78a7d364380ec674a7904957199dca519d9d4d704e793b38",
       "local_before_sha256": "7d7eaeccf4f108b6415eaa40dcc7ceb829d909ac0ff3d18009716e7bec7934cd",
       "server_before_sha256": "7d7eaeccf4f108b6415eaa40dcc7ceb829d909ac0ff3d18009716e7bec7934cd",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "67efc33abcb1cb9e78a7d364380ec674a7904957199dca519d9d4d704e793b38"
     },
     {
       "path": "app/Http/Controller/TenantDesignParameterController.php",
@@ -107,7 +118,8 @@
       "sha256": "67ff0af5e4f7b551a2086175f05b9582a038037809d86a9c14298c1360a6d10e",
       "local_before_sha256": "d1b28a561180ac9b0e862adae7c01b516bd770b1f47891a6f6c5fdefc02c2d6b",
       "server_before_sha256": "d1b28a561180ac9b0e862adae7c01b516bd770b1f47891a6f6c5fdefc02c2d6b",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "67ff0af5e4f7b551a2086175f05b9582a038037809d86a9c14298c1360a6d10e"
     },
     {
       "path": "app/Http/Controller/MailHeaderLogoController.php",
@@ -115,7 +127,8 @@
       "sha256": "fc532259e565445140c4b3516e92e7db98de6c1314d7468f8800cbac3509d248",
       "local_before_sha256": null,
       "server_before_sha256": null,
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "fc532259e565445140c4b3516e92e7db98de6c1314d7468f8800cbac3509d248"
     },
     {
       "path": "app/Views/settings/mail.php",
@@ -123,7 +136,8 @@
       "sha256": "71d3b034fc556be86a46e46c1420051367f40c1260eeceaab0c4f0605f972f5d",
       "local_before_sha256": "ffc2b14292538ccc1003fd8d8ffc34bd6716f72e8796d05be112d6095855c860",
       "server_before_sha256": "ffc2b14292538ccc1003fd8d8ffc34bd6716f72e8796d05be112d6095855c860",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "71d3b034fc556be86a46e46c1420051367f40c1260eeceaab0c4f0605f972f5d"
     },
     {
       "path": "app/Views/settings/mail-header-logo-picker.php",
@@ -131,7 +145,8 @@
       "sha256": "88446298f1a833bb6b76956b355ba826654ce35001b0117a842bf9b1d2e5face",
       "local_before_sha256": null,
       "server_before_sha256": null,
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "88446298f1a833bb6b76956b355ba826654ce35001b0117a842bf9b1d2e5face"
     },
     {
       "path": "app/Services/TenantMailHeaderLogoService.php",
@@ -139,7 +154,8 @@
       "sha256": "5b0a3f5a66e027df3b8da83965b448399b664f64661f16b3dba098a7a600eb3a",
       "local_before_sha256": null,
       "server_before_sha256": null,
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "5b0a3f5a66e027df3b8da83965b448399b664f64661f16b3dba098a7a600eb3a"
     },
     {
       "path": "app/Services/TenantMailLogoService.php",
@@ -147,7 +163,8 @@
       "sha256": "e8e57edbe06c7411d4a71aed656e8287f9f78d43442499cabb6f208305c173c2",
       "local_before_sha256": "7d903ebe4cc23ce6242e07977cc177fa738a7e632dc489bf7117b153f3c8669e",
       "server_before_sha256": "7d903ebe4cc23ce6242e07977cc177fa738a7e632dc489bf7117b153f3c8669e",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "e8e57edbe06c7411d4a71aed656e8287f9f78d43442499cabb6f208305c173c2"
     },
     {
       "path": "app/Services/TenantMailConfigurationAdministration.php",
@@ -155,7 +172,8 @@
       "sha256": "e4ec1f47c97b171ba0e6aea4399591b9b268c9ce8c661aaf2611781ec4a4f3c0",
       "local_before_sha256": "c12cb953423eae392f0a760d738b77ea5754e8397263cb214430600b3de52a55",
       "server_before_sha256": "c12cb953423eae392f0a760d738b77ea5754e8397263cb214430600b3de52a55",
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "e4ec1f47c97b171ba0e6aea4399591b9b268c9ce8c661aaf2611781ec4a4f3c0"
     },
     {
       "path": "public/assets/admin/mail-header-logo-picker.js",
@@ -163,7 +181,8 @@
       "sha256": "34bbad374691ee4b3442b15d1797352da5592b5e54495ebf1a98dbfb24c8d7a3",
       "local_before_sha256": null,
       "server_before_sha256": null,
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "34bbad374691ee4b3442b15d1797352da5592b5e54495ebf1a98dbfb24c8d7a3"
     },
     {
       "path": "tests/tenant_mail_configuration_mariadb_test.php",
@@ -207,7 +226,8 @@
       "sha256": "58f5f44437536814f825ff7f7740565b0fc998288da5cd82856bc6187258e6b6",
       "local_before_sha256": null,
       "server_before_sha256": null,
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "58f5f44437536814f825ff7f7740565b0fc998288da5cd82856bc6187258e6b6"
     },
     {
       "path": "_database/migrations/386_tenant_brand_media.sql",
@@ -215,7 +235,8 @@
       "sha256": "2b8f3afd62c3f359e300364110e9ee472de8ec921aa9fd79d2f7b38f1d5e2ec7",
       "local_before_sha256": null,
       "server_before_sha256": null,
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "2b8f3afd62c3f359e300364110e9ee472de8ec921aa9fd79d2f7b38f1d5e2ec7"
     },
     {
       "path": "tests/mail_header_logo_controller_test.php",
@@ -229,7 +250,8 @@
       "sha256": "93bd23c0858801f2e3102816414143d2b5c92e2e919d306bb56d6fa12a9800c7",
       "local_before_sha256": null,
       "server_before_sha256": null,
-      "server_matches_local_before": true
+      "server_matches_local_before": true,
+      "server_deployed_sha256": "93bd23c0858801f2e3102816414143d2b5c92e2e919d306bb56d6fa12a9800c7"
     },
     {
       "path": "tests/tenant_file_storage_inventory_test.php",
@@ -240,26 +262,51 @@
     {
       "path": "_manual/mailkopf-logoauswahl.md",
       "upload": false,
-      "sha256": "758b884e769d4c8a470e33f90b9a602e6c5747307d0a34eac8e8f55b18fe02e7",
+      "sha256": "e324f0b72718b4fc46563377d67a4fc4c3a600e083842e375bdd5cd62a0fd4d6",
       "local_before_sha256": null
     },
     {
       "path": "_docs/mandantenfaehigkeit/dateiablagen-auftrag-2026-10-06.md",
       "upload": false,
-      "sha256": "a1b451b32001729926bb62090aa9645d358cd589d842eeab0169ef48e4deb09a",
+      "sha256": "2dd127c023235172e4a1ae74379ef0c2ddcac8e88bf23c807a90ad24196794fe",
       "local_before_sha256": null
     },
     {
       "path": "_manual/CHANGELOG.md",
       "upload": false,
-      "sha256": "60b889cfc3502dad481a219fd9778078302755be0bbb14dfd6bf9f7776c8f0a3",
+      "sha256": "611fc3328ddd416a75840fef038b39592d29e292017c2a8490cd5a961686b058",
       "local_before_sha256": "79dbc6fb86e34167026f22e415e749c98ba3b1694eff366c9e1bc4ba4a1b7f5d"
     },
     {
       "path": "_docs/projektauftrag-mandantenfaehigkeit.md",
       "upload": false,
-      "sha256": "1660c3ff22ede72adfe7c9f53118feaa1c15fbda6c8b75d8c7b07147d376154d",
+      "sha256": "514eaf666b6cc177b5bc576ca1df66b209107909310acc19228766e7fd4cba52",
       "local_before_sha256": "9f5e1519cffe0e01b94f3dc828737f5218a02d5a5712802e5b13567721ae294f"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/dateiablagen-quellabgleich-2026-10-06.json",
+      "upload": false,
+      "sha256": "b3960aebfcd79adc671250768e3f73375bdd606f9bb8df5a00e071de2eaebb5e",
+      "local_before_sha256": null
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/dateiablagen-produktiv-inventar-2026-10-06.json",
+      "upload": false,
+      "local_before_sha256": null,
+      "sha256": "4964333c2077459060922d72d39bbbbd74f1917ab6860adc28c9fa7323e169bf"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/dateiablagen-produktiv-zuordnung-2026-10-06.json",
+      "upload": false,
+      "local_before_sha256": null,
+      "sha256": "1b0f31c9e1c9de229cb45815e47448a91b055911d7938a2a9efc99f9b1e6b396"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/mailkopf-produktiv-dateiabgleich-2026-10-06.json",
+      "upload": false,
+      "local_before_sha256": null,
+      "sha256": "ea077a1f1ece2dbe17c6660288083b1200bd20a767307956f793ffdba832d59a"
     }
-  ]
+  ],
+  "follow_up_source_comparison": "19 additional source files match production. Explicitly authorized SSH inventory and parent ownership counts completed read-only; remaining module implementation open."
 }

@@ -28,7 +28,7 @@ final class SystemMailRenderer
     }
 
     /** Formats the generated URL in already sanitized message HTML. */
-    public static function withLinkButton(string $html, string $url, string $label, string $primary): string
+    public static function withLinkButton(string $html, string $url, string $label, string $primary, string $foreground = '#111429'): string
     {
         if($url===''||!filter_var($url,FILTER_VALIDATE_URL)||!in_array(parse_url($url,PHP_URL_SCHEME),['https','http'],true))return $html;
         $document=\Dom\HTMLDocument::createFromString('<!doctype html><html><body>'.$html.'</body></html>',LIBXML_NOERROR,'UTF-8');
@@ -45,7 +45,8 @@ final class SystemMailRenderer
             $text->parentNode->replaceChild($fragment,$text);
         }
         $primary=preg_match('/^#[0-9a-fA-F]{6}$/D',$primary)?$primary:'#82BC21';
-        $style='display:inline-block;background:'.$primary.';color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;line-height:24px;';
+        $foreground=preg_match('/^#[0-9a-fA-F]{6}$/D',$foreground)?$foreground:'#111429';
+        $style='display:inline-block;background:'.$primary.';color:'.$foreground.';text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;line-height:24px;';
         foreach($xpath->query('//h:body//h:a[@href]') as $anchor){
             if(!in_array(strtolower(parse_url($anchor->getAttribute('href'),PHP_URL_SCHEME)??''),['http','https'],true))continue;
             $anchor->setAttribute('style',$style);

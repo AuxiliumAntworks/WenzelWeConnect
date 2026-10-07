@@ -35,7 +35,8 @@ foreach([
     "WHERE id=:address_id AND customer_id=:customer_id",
     "customer_address_id=:customer_address_id",
     "'customer_address_id'=>\$customerAddressId?:null",
-    '/assets/admin/leads-form.js?v=6-system1',
+    '/assets/admin/leads-form.js?v=',
+    "substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/leads-form.js'),0,16)",
 ] as $needle){
     if(!str_contains($controller,$needle)){
         throw new RuntimeException('Lead-Adresszuordnung fehlt: '.$needle);

@@ -114,7 +114,34 @@
         });
         return function () { document.removeEventListener('selectionchange', remember); if (ownDialog) ownDialog.close(); button.remove(); };
     }
+    function variableLinkTarget(value) {
+        var decoded; try { decoded = decodeURIComponent(value); } catch (ignore) { return value; }
+        var match = decoded.match(/^(?:https?:\/\/)?(\{\{?[a-zA-Z_][a-zA-Z0-9_.]*\}\}?)$/);
+        return match ? match[1] : value;
+    }
+    function safeLinkTarget(value) {
+        value = String(value || '').trim();
+        if (/[\x00-\x1f\x7f<>"']/.test(value)) return '';
+        if (/^https?:\/\//i.test(value)) { try { var url = new URL(value); return url.hostname ? value : ''; } catch (ignore) { return ''; } }
+        if (/^mailto:[^\s@?]+@[^\s@?]+(?:\?[^\s]*)?$/i.test(value)) return value;
+        if (/^tel:\+?[0-9][0-9 ().-]*(?:;ext=[0-9]+)?$/i.test(value)) return value.replace(/[ ().-]/g, '');
+        return '';
+    }
+    function preserveVariableLinks(root) {
+        function normalize() {
+            root.querySelectorAll('a[href]').forEach(function (anchor) {
+                var current = anchor.getAttribute('href'), target = variableLinkTarget(current);
+                if (target !== current) anchor.setAttribute('href', target);
+            });
+        }
+        normalize();
+        var observer = new MutationObserver(normalize);
+        observer.observe(root, {subtree:true, childList:true, attributes:true, attributeFilter:['href']});
+        return function () { observer.disconnect(); };
+    }
     window.WenzelEditorVariables = {
+        variableLinkTarget: variableLinkTarget,
+        safeLinkTarget: safeLinkTarget,
         items: itemsFor,
         jodit: function (editor, textarea, extra) {
             if (!editor || textarea.disabled || textarea.readOnly || (!itemsFor(textarea).length && !extra)) return;
@@ -136,6 +163,7 @@
         },
         editorjs: function (editor, textarea, holder) {
             if (!itemsFor(textarea).length || textarea.disabled || textarea.readOnly) return;
+            preserveVariableLinks(holder);
             var toolbar = document.createElement('div'); toolbar.className = 'w-editor-variable-toolbar';
             holder.prepend(toolbar);
             mount(holder.querySelector('.codex-editor__redactor'), toolbar, function () { return itemsFor(textarea); }, function () {

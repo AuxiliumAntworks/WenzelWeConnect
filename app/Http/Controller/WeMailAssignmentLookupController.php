@@ -18,7 +18,9 @@ final class WeMailAssignmentLookupController
         $kind=(string)($_GET['kind']??'customer');
         if(!in_array($kind,['customer','lead','contact'],true)){http_response_code(400);return '{"ok":false,"items":[]}';}
         try{
-            $result=WeMailAssignmentSelectionService::search(Database::pdo(),$kind,(string)($_GET['q']??''),(int)($_GET['customer_id']??0),(int)($_GET['page']??1));
+            $pdo=Database::pdo();
+            $mailContext=$kind==='lead'?\App\Services\LeadMailTenantContext::resolve($pdo,(int)Auth::user()['id'],(int)($_GET['connection_id']??0),(int)($_GET['mailbox_id']??0)):null;
+            $result=WeMailAssignmentSelectionService::search($pdo,$kind,(string)($_GET['q']??''),(int)($_GET['customer_id']??0),(int)($_GET['page']??1),$mailContext?->access);
             return (string)json_encode(['ok'=>true]+$result,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
         }catch(Throwable $error){
             error_log('WeMail assignment search failed: '.$error->getMessage());

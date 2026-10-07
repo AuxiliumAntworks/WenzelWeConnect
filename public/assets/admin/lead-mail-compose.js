@@ -82,7 +82,7 @@
     }
 
     function request(url) {
-        return fetch(url, {credentials: 'same-origin', headers: {'Accept': 'application/json'}}).then(function (response) {
+        return fetch((function(){var field=document.querySelector('[name="_lead_tenant"]');return field?url+(url.indexOf('?')<0?'?':'&')+'tenant='+encodeURIComponent(field.value):url;})(), {credentials: 'same-origin', headers: {'Accept': 'application/json'}}).then(function (response) {
             if (!response.ok) throw new Error('HTTP ' + response.status);
             return response.json();
         });
@@ -92,7 +92,7 @@
     customerSearch.parentElement.querySelector('.uk-form-icon')?.remove();
     function resetCustomerContact(){resetOffer();clearTimeout(contactTimer);contactId.value='';contactSearch.value='';contactSearch.disabled=!customerId.value;close(contactResults);}
     WenzelCompanyPicker.mount({input:customerSearch,value:customerId,label:'Unternehmen *',
-        search:async(q,signal)=>{const response=await fetch('/system/leads/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+        search:async(q,signal)=>{const response=await fetch('/system/leads/customer-search?q='+encodeURIComponent(q)+(form.elements._lead_tenant?'&tenant='+encodeURIComponent(form.elements._lead_tenant.value):''),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
         onSelect:()=>{resetCustomerContact();contactSearch.focus();},onClear:resetCustomerContact
     });
 

@@ -10,8 +10,8 @@ $fieldValue = static fn(string $key): string => e((string)($contactForm[$key] ??
 <details id="contact-editor" class="wc-contact-editor wc-accordion"<?= $contactEditorOpen ? ' open' : '' ?>>
     <summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="user" aria-hidden="true"></span><span class="wc-accordion__title"><?= !empty($contactForm['id']) ? 'Ansprechpartner: '.e(\App\Services\PersonNameService::admin($contactForm)) : 'Ansprechpartner anlegen' ?></span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>
     <div class="wc-accordion__body">
-    <form method="post" action="/system/settings/contacts/" enctype="multipart/form-data" class="wc-contact-editor-form">
-        <?= csrf_field() ?>
+    <form method="post" action="<?= e('/system/settings/contacts'.$contactTenantSuffix) ?>" enctype="multipart/form-data" class="wc-contact-editor-form">
+        <?= csrf_field().$contactTenantFields ?><input type="hidden" name="revision" value="<?= (int)($contactForm['revision']??0) ?>">
         <input type="hidden" name="action" value="save_contact">
         <input type="hidden" name="id" value="<?= (int)$contactForm['id'] ?>">
         <input type="hidden" name="name" value="<?= e(\App\Services\PersonNameService::display((string)($contactForm['first_name'] ?? ''),(string)($contactForm['last_name'] ?? ''),(string)($contactForm['name'] ?? ''))) ?>">
@@ -68,14 +68,14 @@ $fieldValue = static fn(string $key): string => e((string)($contactForm[$key] ??
             <div class="wc-contact-options"><label><input class="uk-checkbox" type="checkbox" name="show_on_pdf_default"<?= checked((bool)($contactForm['show_on_pdf_default'] ?? 1)) ?>> Standardmäßig im PDF anzeigen</label></div>
             <div class="wc-form-grid">
                 <div class="wc-field wc-form-grid__full">
-                    <?php if ($contactFormLinkedUser): ?>
+                    <?php if ($contactFormLinkedUser && !isset($contactTenant)): ?>
                         <label for="contactUserSignature">Signatur des verknüpften Benutzers</label>
                         <textarea id="contactUserSignature" class="uk-textarea" rows="4" readonly><?= e($contactFormLinkedUserSignature !== '' ? $contactFormLinkedUserSignature : 'Keine Signatur im Benutzerprofil hinterlegt.') ?></textarea>
                         <input type="hidden" name="signature_text" value="<?= $fieldValue('signature_text') ?>">
                         <p class="wc-field__help">Für Angebote und Mailvariablen wird die Signatur von <?= e(\App\Services\PersonNameService::admin($contactFormLinkedUser) ?: (string)($contactFormLinkedUser['email'] ?? 'verknüpftem Benutzer')) ?> verwendet.</p>
                     <?php else: ?>
-                        <label for="contactSignature">Signaturtext</label><textarea id="contactSignature" class="uk-textarea" name="signature_text" rows="4"><?= $fieldValue('signature_text') ?></textarea>
-                        <p class="wc-field__help">Wird verwendet, solange kein Benutzer mit eigener Signatur verknüpft ist.</p>
+                        <label for="contactSignature">Signaturtext</label><textarea id="contactSignature" class="uk-textarea" name="signature_text" rows="4"<?= isset($contactTenant) ? ' data-editorjs="on"'.\App\Services\EditorVariableCatalogService::attributes([['token'=>'{company.name}','label'=>'Unternehmen','group'=>'Mandant'],['token'=>'{company.phone}','label'=>'Telefon des Unternehmens','group'=>'Mandant'],['token'=>'{company.email}','label'=>'E-Mail des Unternehmens','group'=>'Mandant']]) : '' ?>><?= $fieldValue('signature_text') ?></textarea>
+                        <p class="wc-field__help"><?= isset($contactTenant)?'Eigene Signatur dieses Mandanten.':'Wird verwendet, solange kein Benutzer mit eigener Signatur verknüpft ist.' ?></p>
                     <?php endif; ?>
                 </div>
                 <div class="wc-field"><label for="contactPhoto">Foto</label><input id="contactPhoto" class="uk-input" type="file" name="photo_file" accept="image/png,image/jpeg,image/webp,image/svg+xml"><p class="wc-field__help">JPG, PNG, WEBP oder SVG.</p>
@@ -94,8 +94,8 @@ $fieldValue = static fn(string $key): string => e((string)($contactForm[$key] ??
         <div class="w-actions wc-contact-save"><a class="uk-button uk-button-default" href="#contact-list">Zur Ansprechpartnerliste</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Ansprechpartner speichern</button></div>
     </form>
     <?php if ((int)$contactForm['id'] > 0 && current_user_is_superadmin() && !$contactFormIsDeleted): ?>
-        <form method="post" action="/system/settings/contacts/" class="wc-contact-delete" onsubmit="return confirm(&quot;Ansprechpartner wirklich löschen? Er steht danach für neue Angebote nicht mehr zur Verfügung. Historische Zuordnungen bleiben erhalten.&quot;);">
-            <?= csrf_field() ?><input type="hidden" name="action" value="delete_contact"><input type="hidden" name="id" value="<?= (int)$contactForm['id'] ?>"><button class="uk-button uk-button-danger uk-button-small" type="submit"><span uk-icon="trash"></span> Ansprechpartner löschen</button>
+        <form method="post" action="<?= e('/system/settings/contacts'.$contactTenantSuffix) ?>" class="wc-contact-delete" onsubmit="return confirm(&quot;Ansprechpartner wirklich löschen? Er steht danach für neue Angebote nicht mehr zur Verfügung. Historische Zuordnungen bleiben erhalten.&quot;);">
+            <?= csrf_field().$contactTenantFields ?><input type="hidden" name="revision" value="<?= (int)($contactForm['revision']??0) ?>"><input type="hidden" name="action" value="delete_contact"><input type="hidden" name="id" value="<?= (int)$contactForm['id'] ?>"><button class="uk-button uk-button-danger uk-button-small" type="submit"><span uk-icon="trash"></span> Ansprechpartner löschen</button>
         </form>
     <?php endif; ?>
     </div>

@@ -16,7 +16,7 @@ final class LeadLookupController extends AbstractController
 
         try {
             $pdo = Database::pdo();
-            $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
+            $context=(\App\Tenancy\LeadRequestContext::context($pdo) ?? \App\Tenancy\TenantCustomerRelation::context($pdo));
             if($context!==null)return $this->json(['ok'=>true,'items'=>(new \App\Tenancy\TenantCustomerSearch($pdo))->search($context['tenant'],is_string($_GET['q']??null)?$_GET['q']:'')]);
             $columns = $this->tableColumns($pdo, 'customers');
             $q = trim((string)($_GET['q'] ?? ''));
@@ -79,7 +79,7 @@ final class LeadLookupController extends AbstractController
 
         try {
             $pdo = Database::pdo();
-            $context = \App\Tenancy\TenantCustomerRelation::context($pdo);
+            $context = (\App\Tenancy\LeadRequestContext::context($pdo) ?? \App\Tenancy\TenantCustomerRelation::context($pdo));
             $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
             $q = trim((string)($_GET['q'] ?? ''));
             if ($customerId <= 0 && mb_strlen($q, 'UTF-8') < 2) {
@@ -191,7 +191,7 @@ final class LeadLookupController extends AbstractController
 
         try {
             $pdo = Database::pdo();
-            $context = \App\Tenancy\TenantCustomerRelation::context($pdo);
+            $context = (\App\Tenancy\LeadRequestContext::context($pdo) ?? \App\Tenancy\TenantCustomerRelation::context($pdo));
             $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
             if ($customerId < 1) {
                 return $this->json(['ok' => true, 'offers' => [], 'addresses' => []]);

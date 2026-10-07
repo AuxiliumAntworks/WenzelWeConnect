@@ -25,6 +25,6 @@ declare(strict_types=1);
                 echo '<input type="hidden" id="assignCustomerTarget" name="target_id" value="'.(int)$selectedTargetId.'">';
             }
             echo '</div><noscript><p>Bitte JavaScript für die Firmen-Livesuche aktivieren.</p></noscript><div class="uk-margin-top"><button class="wc-button wc-button--primary'.($content === 'attachments' ? ' wemail-attachment-save' : '').'" type="submit">'.($content === 'mail' ? '<span uk-icon="mail"></span> Mail zuordnen' : 'Anhänge speichern').'</button></div></form>';
-            echo '<script src="/assets/admin/wemail-assignment.js?v=3" defer></script>';
+            echo '<script src="/assets/admin/wemail-assignment.js?v='.(string)substr(hash_file('sha256', dirname(__DIR__,3).'/public/assets/admin/wemail-assignment.js'),0,16).'" defer></script>';
         }
         \page_end();

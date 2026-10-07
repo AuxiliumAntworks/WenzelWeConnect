@@ -321,6 +321,7 @@ final class OfferTextVariableService
             }
         }
         $replacements = self::withBraceAliases($replacements);
+        $text = EditorLinkService::resolve(PhoneClearLineService::prepare($text, $replacements), $replacements);
 
         if (editorjs_is_json($text)) {
             $data = json_decode($text, true);

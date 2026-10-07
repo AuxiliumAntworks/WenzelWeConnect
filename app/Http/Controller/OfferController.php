@@ -253,6 +253,7 @@ final class OfferController extends AbstractController
         if ($id <= 0 || !in_array($type, ['photo', 'signature'], true)) { http_response_code(404); return; }
         $field = $type === 'signature' ? 'signature_svg_path' : 'photo_path';
         try {
+            if (\App\Tenancy\TenantContactScope::enabled(Database::pdo())) \App\Tenancy\TenantContactScope::requireAsset(Database::pdo(),(int)Auth::user()['id'],$id);
             $stmt = Database::pdo()->prepare('SELECT '.$field.' AS file_path FROM wenzel_contacts WHERE id=:id LIMIT 1');
             $stmt->execute([':id'=>$id]);
             $relativePath = (string)($stmt->fetchColumn() ?: '');
@@ -482,7 +483,7 @@ final class OfferController extends AbstractController
             return;
         }
         $customerContacts = \App\Services\CooperationAgreementService::customerContacts($pdo, (int)($offer['customer_id'] ?? 0));
-        $wenzelContacts = \App\Services\CooperationAgreementService::wenzelContacts($pdo);
+        $wenzelContacts = \App\Services\CooperationAgreementService::wenzelContacts($pdo,isset($offer['tenant_id'])?(int)$offer['tenant_id']:null);
         $existingAgreements = \App\Services\CooperationAgreementService::forOffer($pdo, $offerId);
         if ($existingAgreements) {
             echo $this->render('offers/cooperation-existing', ['offerId'=>$offerId,'existingAgreement'=>$existingAgreements[0]]);

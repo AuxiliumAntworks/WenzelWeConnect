@@ -35,7 +35,10 @@
     company.setCustomValidity('Bitte ein Unternehmen aus den Suchtreffern auswählen.');
   }
   function request(kind, query, customer, requestedPage) {
-    var url = '/mail/assign/search?' + new URLSearchParams({kind: kind, q: query, customer_id: customer || '', page: requestedPage || 1});
+    var form = root.closest('form');
+    var url = '/mail/assign/search?' + new URLSearchParams({kind: kind, q: query, customer_id: customer || '', page: requestedPage || 1,
+      connection_id: form && form.elements.connection_id ? form.elements.connection_id.value : '',
+      mailbox_id: form && form.elements.mailbox_id ? form.elements.mailbox_id.value : ''});
     return fetch(url, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
       .then(function (response) { if (!response.ok) { throw new Error('Suche fehlgeschlagen'); } return response.json(); })
       .then(function (data) { if (!data.ok || !Array.isArray(data.items)) { throw new Error('Ungültige Suchantwort'); } return data; });

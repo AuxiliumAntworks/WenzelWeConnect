@@ -6,6 +6,7 @@ namespace App\Services;
 use PDO;
 use RuntimeException;
 use App\Core\DatabaseSchema;
+use App\Tenancy\{LeadRecordAccess,LeadRequestContext};
 
 final class WeMailAssignmentSelectionService
 {
@@ -35,7 +36,7 @@ final class WeMailAssignmentSelectionService
         ],static fn(string $value):bool=>$value!==''))];
     }
 
-    public static function search(PDO $pdo, string $kind, string $query, int $customerId=0, int $page=1): array
+    public static function search(PDO $pdo, string $kind, string $query, int $customerId=0, int $page=1, ?LeadRecordAccess $access=null): array
     {
         if ($kind==='contact') { return ['items'=>self::customer($pdo,$customerId)?LeadMailContactService::options($pdo,$customerId):[], 'more'=>false]; }
         $query=mb_substr(trim($query),0,200,'UTF-8');
@@ -44,6 +45,8 @@ final class WeMailAssignmentSelectionService
         if ($kind==='lead' && !self::customer($pdo,$customerId)) { return ['items'=>[], 'more'=>false]; }
         $where=[self::customerWhere($pdo)];
         if ($kind==='lead') {
+            $access ??= LeadRequestContext::access($pdo);
+            if($access){$filter=$access->filter(true);$where[]=$filter['where'];$params+=$filter['params'];}
             $where[]='l.customer_id=:customer_id';$params[':customer_id']=$customerId;
             if (DatabaseSchema::hasColumn($pdo,'leads','deleted_at')) { $where[]='l.deleted_at IS NULL'; }
             $columns=['l.subject','CAST(l.id AS CHAR)'];
@@ -77,28 +80,30 @@ final class WeMailAssignmentSelectionService
         return count($matches)===1?array_values($matches)[0]:null;
     }
 
-    public static function validateTarget(PDO $pdo, string $target, int $targetId, int $customerId): void
+    public static function validateTarget(PDO $pdo, string $target, int $targetId, int $customerId, ?LeadRecordAccess $access=null): void
     {
         if (!self::customer($pdo,$customerId)) { throw new RuntimeException('Bitte ein verfügbares Unternehmen auswählen.'); }
         if ($target==='customer') {
             if($targetId!==$customerId){throw new RuntimeException('Die Zielzuordnung stimmt nicht mit dem Unternehmen überein.');}
             return;
         }
-        $lead=self::lead($pdo,$targetId);
+        $lead=self::lead($pdo,$targetId,$access);
         if(!$lead || (int)$lead['customer_id']!==$customerId){throw new RuntimeException('Bitte einen Lead des ausgewählten Unternehmens auswählen.');}
     }
 
-    private static function lead(PDO $pdo, int $id): ?array
+    private static function lead(PDO $pdo, int $id, ?LeadRecordAccess $access=null): ?array
     {
         if($id<1){return null;}
+        $access ??= LeadRequestContext::access($pdo);
+        if($access)return $access->requireRecord($id);
         $where=DatabaseSchema::hasColumn($pdo,'leads','deleted_at')?' AND deleted_at IS NULL':'';
         $stmt=$pdo->prepare('SELECT id,customer_id,customer_contact_id,subject FROM leads WHERE id=:id'.$where.' LIMIT 1');$stmt->execute([':id'=>$id]);
         return $stmt->fetch(PDO::FETCH_ASSOC)?:null;
     }
 
-    public static function initial(PDO $pdo, array $message, array $mailbox, array $user, string $target, int $targetId, int $customerId, ?int $contactId=null): array
+    public static function initial(PDO $pdo, array $message, array $mailbox, array $user, string $target, int $targetId, int $customerId, ?int $contactId=null, ?LeadRecordAccess $access=null): array
     {
-        $lead=$target==='lead'?self::lead($pdo,$targetId):null;
+        $lead=$target==='lead'?self::lead($pdo,$targetId,$access):null;
         if($customerId<1 && $targetId>0){$customerId=$target==='customer'?$targetId:(int)($lead['customer_id']??0);}
         $selectedCustomer=self::customer($pdo,$customerId);
         $matchLabel='';

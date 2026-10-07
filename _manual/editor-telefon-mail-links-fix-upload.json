@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-06",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration_required": false,
+  "activation_required": false,
+  "runtime_file_count": 1,
+  "runtime_files": [
+    {
+      "path": "app/Services/EditorLinkService.php",
+      "sha256": "7464ffa0140cd63dd834cc0ebee9d3663a979de6034f5adabafc3d522e937fd9",
+      "server_baseline_sha256": "d5ed326a415223da2cda803474d8ec2b3bcabdd5075e6782e89b093a852fcf27"
+    }
+  ],
+  "test_files": [
+    "tests/editor_variable_links_test.php",
+    "tests/mail_signature_live_preview_test.php",
+    "tests/support/mail_signature_live_bootstrap.php",
+    "tests/support/mail_signature_live_page.php"
+  ],
+  "documentation": "_manual/editor-telefon-mail-links-fix.md",
+  "open": [
+    "Nutzerupload",
+    "Zielsystemabnahme der Korrektur"
+  ]
+}

@@ -52,7 +52,8 @@ final class OfferCommentService
 
         $pdo->beginTransaction();
         try {
-            $leadInsert = $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id,:customer_contact_id,:offer_id,:responsible_user_id,:created_by,:updated_by,"comment","open",:subject,NULL,:description,NULL,NULL,NULL,NULL,NULL,"offer_comment",:source_reference,:metadata_json,NOW(),NOW())');
+            $leadTenantInsert = \App\Tenancy\LeadCreationTenant::parts($pdo, 'offer', $offerId);
+            $leadInsert = $pdo->prepare('INSERT INTO leads (customer_id'.$leadTenantInsert['column'].',customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id'.$leadTenantInsert['value'].',:customer_contact_id,:offer_id,:responsible_user_id,:created_by,:updated_by,"comment","open",:subject,NULL,:description,NULL,NULL,NULL,NULL,NULL,"offer_comment",:source_reference,:metadata_json,NOW(),NOW())');
             $leadInsert->execute([
                 ':customer_id' => $customerId,
                 ':customer_contact_id' => ((int)($offer['customer_contact_id'] ?? 0) > 0) ? (int)$offer['customer_contact_id'] : null,

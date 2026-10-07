@@ -6,7 +6,7 @@
     const contact = form.querySelector('#introductionContactId');
     const contactInput = form.querySelector('#introductionContactSearch');
     async function search(url, signal) {
-        const response = await fetch(url, {signal, headers: {'Accept': 'application/json'}});
+        const response = await fetch((function(){var field=document.querySelector('[name="_lead_tenant"]');return field?url+(url.indexOf('?')<0?'?':'&')+'tenant='+encodeURIComponent(field.value):url;})(), {signal, headers: {'Accept': 'application/json'}});
         if (!response.ok) throw new Error('Suche nicht verfügbar');
         const data = await response.json();
         if (!data.ok) throw new Error('Suche nicht verfügbar');

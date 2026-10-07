@@ -10,7 +10,7 @@ final class TenantLeadController extends AbstractController
 {
     public function index(): string
     {
-        if(!OfferReadMode::enabled()){(new LeadController())->index();return '';}
+        if(\App\Tenancy\LeadTenantMode::enabled() || !OfferReadMode::enabled()){(new LeadController())->index();return '';}
         Auth::requireLogin();Auth::requirePermission('customers.view');
         header('Cache-Control: no-store');
         if(Auth::isViewAsActive()||Auth::isImpersonating()){http_response_code(403);return 'Mandantenprüfung ist im Ansichtswechsel gesperrt.';}
@@ -30,7 +30,7 @@ final class TenantLeadController extends AbstractController
 
     public function show(): string
     {
-        if (!OfferReadMode::enabled()) {
+        if (\App\Tenancy\LeadTenantMode::enabled() || !OfferReadMode::enabled()) {
             (new LeadController())->show();
             return '';
         }

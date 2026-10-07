@@ -65,8 +65,12 @@ final class TenantOfferPdfParties
             if (!$meta) throw new DomainException('Referenzierte Angebotsabteilung fehlt.');
             $assignmentDepartments[$role][(int)$assignment['contact_id']]=$meta;
         }
-        $userSignatures=(new TenantOfferPdfUserSignatures($this->pdo))->capture($tenant,array_keys($internal));
-        foreach($internal as $id=>&$contact)$contact['signature_user']=$userSignatures[$id];
+        $tenantContacts=TenantContactScope::enabled($this->pdo);
+        $userSignatures=$tenantContacts?[]:(new TenantOfferPdfUserSignatures($this->pdo))->capture($tenant,array_keys($internal));
+        foreach($internal as $id=>&$contact){
+            $contact['signature_user']=$userSignatures[$id]??null;
+            if($tenantContacts){$contact['signature_text']=TenantContactSignature::text($this->pdo,(int)$id,$tenant);$contact['signature_user']=null;}
+        }
         unset($contact);
         $companyId=(int)$offer['offer_company_id'];
         (new TenantOfferResources($this->pdo))->require($tenant,'company',$companyId);

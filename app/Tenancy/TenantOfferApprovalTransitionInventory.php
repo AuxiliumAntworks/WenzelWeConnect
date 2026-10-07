@@ -85,7 +85,6 @@ final class TenantOfferApprovalTransitionInventory
 
         if ($binding !== null) {
             $snapshot = (new TenantOfferContentSnapshot($this->pdo))->capture($tenantId, $offerId);
-            $currentHash = TenantOfferApprovalWorkflow::businessHash($snapshot);
             $expectedEvent = $offer['approval_status'] === 'approved' ? 'approved' : 'approval_requested';
             $document = null;
             foreach ($documents as $candidate) if ((int)$candidate['id'] === (int)$binding['document_id']) { $document = $candidate; break; }
@@ -93,7 +92,7 @@ final class TenantOfferApprovalTransitionInventory
                 && $document['archive_event'] === $expectedEvent
                 && $document['integrity'] === 'ok'
                 && preg_match('/^[a-f0-9]{64}$/D', (string)$binding['business_hash']) === 1
-                && hash_equals((string)$binding['business_hash'], $currentHash)
+                && TenantOfferDeliveredState::matches($this->pdo, $tenantId, $offerId, $snapshot, (string)$binding['business_hash'])
                 ? 'current'
                 : 'review_required';
             if ($bindingState === 'current') {

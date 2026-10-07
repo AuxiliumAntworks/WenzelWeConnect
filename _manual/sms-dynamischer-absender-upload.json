@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-07",
+  "status": "Produktiv umgesetzt; Funktion vom Nutzer am 07.10.2026 bestätigt.",
+  "runtime_upload": [
+    {
+      "path": "app/Services/SmsAdministration.php",
+      "sha256": "ed74b82ddaa617403ff850f3c850505ffa7cd97601558dd9000c6ad810d15677",
+      "baseline_sha256": "395d0af7943eb499a5887778c7251ad59eb6705be4b9c99fcffff52bdac1aca1"
+    },
+    {
+      "path": "app/Services/LinkMobilitySmsClient.php",
+      "sha256": "773d11ebbefe9b99a0757d6425bf93710fee65cc0d576c80b1bf3859a8fc144a",
+      "baseline_sha256": "bda616c827d5561380dad665cc0b19abaf543dec7af71fa7a86e72b179cd0c8b"
+    },
+    {
+      "path": "app/Views/sms/settings.php",
+      "sha256": "73c28b99606337cfb72cc21f521621a8336a2b3f04f62df53c4818861ef2f3d6",
+      "baseline_sha256": "f9fd137a434e4b82e3cc377fafa13e306a8ef7e7f8651361eb29c3910432b214"
+    },
+    {
+      "path": "public/assets/admin/sms-settings.js",
+      "sha256": "78f47a69fa37436123b7841c2968f5aa28f68cdc7f0d81e043960b8debc669ee",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/SmsService.php",
+      "sha256": "75a5b7a4b59ee27ed5ba827264119e1637a002480734aa95ac287004172b9f98",
+      "baseline_sha256": "75a5b7a4b59ee27ed5ba827264119e1637a002480734aa95ac287004172b9f98"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/sms_mariadb_test.php",
+      "sha256": "5bc113b998da30134f749ae365e53b98aacb8238fc620d696311c7b1b7249621"
+    },
+    {
+      "path": "tests/sms_sender_payload_test.php",
+      "sha256": "c40b9368f5d959dd7827b2159e94de02635b43f173f39d3b303e57261d923dc8"
+    },
+    {
+      "path": "tests/sms_settings_required_test.js",
+      "sha256": "f50745cf4fdbb6fa331f36fa377ede1d19eee183914b468f5300b73c2cf6023d"
+    },
+    {
+      "path": "tests/sms_settings_view_test.php",
+      "sha256": "cc6564f5538d559fb70db8bbfb024585ad919b58028e11f8b4483191956f4cf7"
+    }
+  ],
+  "documentation": [
+    "_manual/sms-dynamischer-absender.md",
+    "_manual/sms-servicetool.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "migration_required": false,
+  "activation": "Bereits erledigt: Mandant 1, dynamischer Absender leer, Revision 7; kein erneuter Aktivierungsschritt erforderlich.",
+  "browser_status": "Chrome in dieser Sitzung weiterhin nicht verfügbar; Servernachweis über bestehenden SSH/SFTP-Zugang durchgeführt.",
+  "open": [],
+  "includes_previous_status_fix": true,
+  "no_sms_sent": true,
+  "server_evidence": "sms-dynamischer-absender-servernachweis-20261007.json",
+  "user_acceptance": {
+    "date": "2026-10-07",
+    "statement": "Funktioniert",
+    "scope": "Funktionale Bestätigung des dynamischen SMS-Absenders; keine gesonderte vollständige visuelle Abnahme oder ausgelesener Zustellbericht."
+  },
+  "verification_limits": [
+    "Keine vollständige visuelle Desktop-/Mobilabnahme durch den Agenten; Browserzugriff nicht verfügbar.",
+    "Kein Agentenversand und kein unabhängig ausgelesener Zustellbericht."
+  ]
+}

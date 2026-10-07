@@ -89,6 +89,7 @@ final class UserSignatureRenderer
         return \App\Services\OfferSignatureService::normalizeText(trim(implode("\n", $lines)));
     }
     public static function html(array $values, string $template): string {
+        $template = \App\Services\PhoneClearLineService::prepare($template, \App\Services\UserPhoneVariableService::fromValues($values));
         $template = preg_replace('/href=("|\')\{website\}\1/i', 'href=$1{url}$1', $template) ?? $template;
         $logoUrl = e((string)($values['logo_url'] ?? ''));
         $template = preg_replace_callback(
@@ -117,6 +118,8 @@ final class UserSignatureRenderer
             $replace['{'.$key.'}'] = e((string)($values[$key] ?? ''));
             $replace['{'.\App\Services\SignatureFieldService::variableKey($key).'}'] = $replace['{'.$key.'}'];
         }
+        $replace += ['{company.website}'=>e((string)($values['website'] ?? '')), '{company.url}'=>e((string)($values['url'] ?? ''))];
+        $template = \App\Services\EditorLinkService::resolve($template, array_map(static fn(string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $replace));
         return strtr($template, $replace);
     }
 

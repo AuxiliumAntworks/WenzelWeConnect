@@ -32,7 +32,7 @@ final class TenantWorkspace
     {
         $domain=$this->domainContext();$available=$this->availableInDomain($actor,$domain);$stored=$session['tenant_workspace']??null;
         if(!is_array($stored)||($stored['actor']??null)!==$actor) {
-            $stored=['actor'=>$actor,'tenant'=>count($available)===1?(int)$available[0]['id']:0,'revision'=>bin2hex(random_bytes(16)),'domain'=>$domain['key']];
+            $stored=['actor'=>$actor,'tenant'=>(new UserTenantAssignment($this->pdo))->primary($actor,$available),'revision'=>bin2hex(random_bytes(16)),'domain'=>$domain['key']];
         } elseif(($stored['domain']??null)!==$domain['key']) {
             $stored=['actor'=>$actor,'tenant'=>0,'revision'=>bin2hex(random_bytes(16)),'domain'=>$domain['key']];
         }

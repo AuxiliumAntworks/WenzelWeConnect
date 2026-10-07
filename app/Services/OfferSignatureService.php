@@ -209,6 +209,7 @@ final class OfferSignatureService
     }
 
     public static function effectiveContactPlain(?array $contact): string {
+        if ($contact && (int)($contact['id']??0)>0 && \App\Tenancy\TenantContactScope::enabled(Database::pdo())) return \App\Tenancy\TenantContactSignature::text(Database::pdo(),(int)$contact['id']);
         $userSignature = self::linkedUserPlain($contact);
         if ($userSignature !== '') { return $userSignature; }
         return self::userPlain(['signature_text' => (string)($contact['signature_text'] ?? '')]);

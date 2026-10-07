@@ -12,7 +12,11 @@ final class TenantOfferOperationController extends AbstractController
     public function request(): string {return $this->handle('approval.request');}
     public function approve(): string {return $this->handle('approval.approve');}
     public function reject(): string {return $this->handle('approval.reject');}
-    public function mail(): string {return $this->handle('pdf.send');}
+    public function mail(): string
+    {
+        if(OfferReadMode::enabled()&&!isset($_GET['review_delivery'])&&!isset($_GET['result'])&&!isset($_GET['result_delivery']))return (new TenantOfferMailController())->mail();
+        return $this->handle('pdf.send');
+    }
 
     public function reconcile(): string
     {
@@ -28,7 +32,7 @@ final class TenantOfferOperationController extends AbstractController
             $f=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$_SESSION['tenant_permission_form_key'],$actor);
             if(($f['type']??null)!=='offer_delivery_reconciliation'||($f['tenant']??null)!==$tenant||($f['subject']??null)!==$id||($f['workspace']??null)!==$c['workspace']||!is_int($f['delivery']??null)||!is_string($f['resolution']??null)||!is_string($f['request']??null))throw new \DomainException('Falscher Formularbezug.');
             $deliveryService=new TenantOfferDelivery($pdo,dirname(__DIR__,3));$result=$deliveryService->reconcile($actor,$tenant,$id,$f['delivery'],$f['resolution'],$_POST['reconciliation_reason'],$f['request']);
-            $this->redirect('/system/offers/send-mail?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'result'=>$result,'follow_up'=>$deliveryService->followUpStatus()]),303);
+            $this->redirect('/system/offers/send-mail?'.http_build_query(['id'=>$id,'tenant'=>$tenant,'result'=>$result,'result_delivery'=>$f['delivery'],'follow_up'=>$deliveryService->followUpStatus()]),303);
         }catch(PermissionConflict $error){http_response_code(409);return \e($error->getMessage());}
         catch(\DomainException $error){http_response_code(403);return \e($error->getMessage());}
         catch(\InvalidArgumentException $error){http_response_code(422);return \e($error->getMessage());}
@@ -49,6 +53,7 @@ final class TenantOfferOperationController extends AbstractController
             if(Auth::isViewAsActive()||Auth::isImpersonating())throw new \DomainException('Im Ansichtswechsel gesperrt.');
             $pdo=Database::pdo();$c=TenantCustomerRelation::context($pdo);$actor=$c['actor'];$tenant=$c['tenant'];
             $id=filter_var($_GET['id']??0,FILTER_VALIDATE_INT)?:0;
+            if($operation==='pdf.send'&&($_SERVER['REQUEST_METHOD']??'GET')!=='GET')throw new \InvalidArgumentException('Ungültige Klärungsanfrage.');
             $access=new TenantOfferAccess($pdo);
             if($operation==='approval') {
                 // The full existing view replaces only the inactive tenant pilot view.
@@ -81,11 +86,26 @@ final class TenantOfferOperationController extends AbstractController
                 $forms[$action]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'offer_operation','action'=>$action,'workspace'=>$c['workspace'],'request'=>bin2hex(random_bytes(16)),'expected'=>(new TenantOfferContentSnapshot($pdo))->fingerprint($tenant,$id)],$secret);
             }catch(\DomainException){}
             $approvers=[];$rows=[];$deliveries=[];$reconcileForms=[];$approvalNotifications=[];$sentNotifications=[];$sentLeadEvents=[];
+            $deliveryFeedback=[];$deliveryResult=null;
+            if($operation==='pdf.send'&&isset($_GET['result_delivery'])){
+                $resultDelivery=filter_var($_GET['result_delivery'],FILTER_VALIDATE_INT);
+                if(!$resultDelivery||$resultDelivery<1)throw new \InvalidArgumentException('Ungültiger Versandversuch.');
+                $stored=(new \App\Tenancy\TenantOfferMailResult($pdo))->reconciliation($actor,$tenant,$id,$resultDelivery);
+                $deliveryResult=$stored['result'];$deliveryFeedback=$stored['feedback'];
+            }
             $deliveryService=new TenantOfferDelivery($pdo,dirname(__DIR__,3));$deliveries=$deliveryService->history($actor,$tenant,$id);
+            if($operation==='pdf.send'&&isset($_GET['review_delivery'])){
+                $review=filter_var($_GET['review_delivery'],FILTER_VALIDATE_INT);
+                $found=array_filter($deliveries,static fn(array $row):bool=>(int)$row['id']===$review&&TenantOfferDelivery::reconcilable($row));
+                if(!$review||!$found||!$deliveryService->allowedToReconcile($actor,$tenant,$id))throw new \DomainException('Versandversuch nicht zur Klärung verfügbar.');
+                // Only the existing clarification workflow; never expose the old plain-mail composer here.
+                $forms=[];
+            }
+            if($operation==='pdf.send')$forms=[];
             $sentNotifications=(new TenantOfferSentNotification($pdo))->history($tenant,$id);$sentLeadEvents=(new TenantOfferSentLead($pdo))->history($tenant,$id);
             if($deliveryService->allowedToReconcile($actor,$tenant,$id))foreach($deliveries as $delivery)if(TenantOfferDelivery::reconcilable($delivery))foreach(['confirmed_sent','confirmed_failed'] as $resolution)$reconcileForms[(int)$delivery['id']][$resolution]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'type'=>'offer_delivery_reconciliation','delivery'=>(int)$delivery['id'],'resolution'=>$resolution,'workspace'=>$c['workspace'],'request'=>bin2hex(random_bytes(16))],$secret);
             $customerSendAllowed=\App\Services\OfferApprovalService::customerSendAllowed($offer,$pdo,$actor);
-            return $this->render('tenancy/offer-operation',compact('customerSendAllowed','operation','offer','tenant','id','forms','approvers','rows','deliveries','reconcileForms','approvalNotifications','sentNotifications','sentLeadEvents'));
+            return $this->render('tenancy/offer-operation',compact('deliveryFeedback','deliveryResult','customerSendAllowed','operation','offer','tenant','id','forms','approvers','rows','deliveries','reconcileForms','approvalNotifications','sentNotifications','sentLeadEvents'));
         }catch(PermissionConflict $error){http_response_code(409);return \e($error->getMessage());}
         catch(\DomainException $error){http_response_code(403);return \e($error->getMessage());}
         catch(\InvalidArgumentException $error){http_response_code(422);return \e($error->getMessage());}

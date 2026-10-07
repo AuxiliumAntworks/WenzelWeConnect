@@ -252,7 +252,7 @@ final class TenderRepository
             if (\App\Core\DatabaseSchema::cachedTableExists($pdo,'wenzel_contacts')) {
                 $cols=\App\Core\DatabaseSchema::cachedColumns($pdo,'wenzel_contacts');
                 $name=isset($cols['name'])?'name':'id'; $first=isset($cols['first_name'])?'first_name':'NULL'; $last=isset($cols['last_name'])?'last_name':'NULL'; $role=isset($cols['role_title'])?'role_title':'NULL'; $email=isset($cols['email'])?'email':'NULL'; $where=isset($cols['is_active'])?' WHERE is_active=1':''; $order=(isset($cols['sort_order'])?'sort_order, ':'').(isset($cols['last_name'])?'last_name, ':'').(isset($cols['first_name'])?'first_name, ':'').(isset($cols['name'])?'name':'id');
-                $wenzelContacts=$pdo->query('SELECT id,'.$name.' AS name,'.$first.' AS first_name,'.$last.' AS last_name,'.$role.' AS role_title,'.$email.' AS email FROM wenzel_contacts'.$where.' ORDER BY '.$order.' LIMIT 1000')->fetchAll() ?: [];
+                $wenzelContacts=$pdo->query('SELECT id,'.$name.' AS name,'.$first.' AS first_name,'.$last.' AS last_name,'.$role.' AS role_title,'.$email.' AS email FROM wenzel_contacts wc'.($where?:' WHERE 1=1').\App\Tenancy\TenantContactScope::optionPredicate($pdo).' ORDER BY '.$order.' LIMIT 1000')->fetchAll() ?: [];
             }
         } catch (Throwable $e) { error_log('Tender Wenzel contacts select failed: '.$e->getMessage()); }
         try {

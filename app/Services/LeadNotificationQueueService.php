@@ -26,6 +26,11 @@ final class LeadNotificationQueueService
         $pdo->beginTransaction();
         try {
             self::lockLead($pdo, $leadId);
+            if(\App\Tenancy\LeadTenantMode::enabled()) {
+                if(!LeadNotificationMessageService::visible($pdo,$leadId,$userId)){$pdo->commit();return;}
+                $mail=LeadNotificationMessageService::build($pdo,$leadId,$userId,$event,$actorId,self::CHANGE_MARKER);
+                $email=strtolower(trim($mail['to']));
+            }
             $find = $pdo->prepare('SELECT changes_json FROM lead_notification_queue WHERE lead_id=? AND recipient_email=?');
             $find->execute([$leadId, $email]);
             $previous = $find->fetchColumn();
@@ -73,7 +78,7 @@ final class LeadNotificationQueueService
                     $user = $pdo->prepare('SELECT * FROM users WHERE id=?');
                     $user->execute([$row['recipient_user_id']]);
                     $recipient = $user->fetch(PDO::FETCH_ASSOC) ?: [];
-                    if (!$lead || !empty($lead['deleted_at']) || !$recipient || !self::stillResponsible($pdo, $lead, $row) || !UserNotificationPreferenceService::active($recipient)
+                    if (!$lead || !LeadNotificationMessageService::visible($pdo,(int)$leadId,(int)$row['recipient_user_id']) || !empty($lead['deleted_at']) || !$recipient || !self::stillResponsible($pdo, $lead, $row) || !UserNotificationPreferenceService::active($recipient)
                         || strtolower(trim((string)($recipient['email'] ?? ''))) !== $row['recipient_email']
                         || !UserNotificationPreferenceService::enabled($pdo, (int)$row['recipient_user_id'], $row['event'])) {
                         $delete->execute($key);
@@ -84,8 +89,9 @@ final class LeadNotificationQueueService
                         $mail = json_decode($row['payload_json'], true, 512, JSON_THROW_ON_ERROR);
                         $changes = json_decode($row['changes_json'], true, 512, JSON_THROW_ON_ERROR);
                         $summary = "Zusammengefasste Änderungen:\n• ".implode("\n• ", $changes);
+                        if(\App\Tenancy\LeadTenantMode::enabled())$mail=LeadNotificationMessageService::build($pdo,(int)$leadId,(int)$row['recipient_user_id'],$row['event'],$row['actor_id']?(int)$row['actor_id']:null,self::CHANGE_MARKER);
                         $body = str_replace(self::CHANGE_MARKER, $summary, $mail['body']);
-                        if (!((int)($mail['tenant_id']??0)>0 ? \App\Tenancy\TenantMailDelivery::send($pdo,(int)$mail['tenant_id'],new MailMessage($mail['to'],$mail['subject'],$body,'','','','','',false)) : MailDeliveryService::text($mail['to'], $mail['subject'], $body, $mail['from_email'], $mail['from_name'], $mail['reply_to'], '', $mail['bcc'] ?? '', false, null, $transport))) {
+                        if (!(\App\Tenancy\LeadTenantMode::enabled()?LeadNotificationMessageService::send($pdo,$mail,$body,$transport):((int)($mail['tenant_id']??0)>0?\App\Tenancy\TenantMailDelivery::send($pdo,(int)$mail['tenant_id'],new MailMessage($mail['to'],$mail['subject'],$body,'','','','','',false)):MailDeliveryService::text($mail['to'], $mail['subject'], $body, $mail['from_email'], $mail['from_name'], $mail['reply_to'], '', $mail['bcc'] ?? '', false, null, $transport)))) {
                             throw new RuntimeException('Mail konnte nicht übergeben werden.');
                         }
                         $delete->execute($key);
@@ -119,9 +125,10 @@ final class LeadNotificationQueueService
 
     private static function stillResponsible(PDO $pdo, array $lead, array $row): bool
     {
-        $payload=json_decode((string)($row['payload_json']??''),true);
-        if((int)($payload['tenant_id']??0)>0)return \App\Tenancy\TenantNewsletterLeadNotification::stillResponsible($pdo,$lead,$row,(int)$payload['tenant_id']);
         if ($row['event'] === 'lead_responsible_changed') return (int)($lead['responsible_user_id'] ?? 0) === (int)$row['recipient_user_id'];
+        $payload=json_decode((string)($row['payload_json']??''),true);
+        $binding=\App\Tenancy\NewsletterTenantScope::binding($pdo);
+        if((int)($payload['tenant_id']??0)>0 && (int)($binding['is_active']??0))return \App\Tenancy\TenantNewsletterLeadNotification::stillResponsible($pdo,$lead,$row,(int)$payload['tenant_id']);
         $stmt = $pdo->prepare('SELECT default_sales_contact_id FROM customers WHERE id=?');
         $stmt->execute([$lead['customer_id']]);
         $contactId = (int)$stmt->fetchColumn();

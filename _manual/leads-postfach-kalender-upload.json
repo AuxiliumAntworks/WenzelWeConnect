@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-07",
+  "state": "uploaded-schema-applied-production-acceptance-pending",
+  "upload": {
+    "app/Services/UserMicrosoftAssignmentService.php": "f5f5bac32d07645c193ec13bf17f679a7ade0af694ef28baeef154611fd50c5a",
+    "app/Http/Controller/UserAdministrationController.php": "318ba5a59f2ae2084c9812f654387f0413daabcbc26edd9d32153fa8f16ea099",
+    "app/Http/routes.php": "f3510bef3f29382e8405f4e0799e4211f58218406ae298a876888d4f52e5fff6",
+    "app/Views/users/microsoft-assignment.php": "3d83ec719f8315e15474ff6960d47fb12ba958992ce706f4f491bcc9aef68b04",
+    "public/assets/admin/user-microsoft-assignment.js": "f111f94fd357e40eca60058524ac76935b4fd18d3f4f93e3561fa354cdb193a9",
+    "app/Tenancy/LeadMicrosoftBindings.php": "564f4ddeb5993b3851fa4b0057872ac352e32fc57cf07907a9a30256a5b58ad7",
+    "app/Services/LeadCalendarContext.php": "91f5327504646ed2be87ed974bd2fd60f92654089bc69c80eb4e06bfbac1eb98",
+    "app/Services/LeadCalendarGraphService.php": "4ca9af987f58bacc0f7340fc8ffd3be4a2b7eacdca91826fff9d688d5b585f4b",
+    "app/Services/LeadCalendarSyncService.php": "601dc84839093be037d4d71eb3d3757d28830db034edd2a93a7c4646bfa4acde",
+    "app/Services/LeadCalendarDeltaService.php": "0b411f2e227b99f86d2901b3a1b3f34d2c8f1ab76d3d24d584e477869d0120d2",
+    "app/Services/LeadCalendarSubscriptionService.php": "97e878fce5f88ed1b54dc3a3eefaa81731152edf6493f675eefcfe3265dd84ab",
+    "app/Services/LeadFollowUpCalendarService.php": "61bb6dec771d5604792ff423925dc1b700b39a0e0124397f8cd1413f5339b489",
+    "app/Services/M365ConnectionService.php": "63a83b50582bcc1f1ce1da2af3996c8bf3f6828c4a3054aa51bfb95e1535ae30",
+    "app/Http/Controller/LeadMicrosoftOAuthController.php": "2d008b3c38e503be4538552d5599792f4bd0d635b2b1040b34d52fb2cf50451a",
+    "app/Services/LeadCalendarCategoryService.php": "68887c85b6a1391a2437ed17e5e6e6ffbaf1650bffc3914d659cd60a9b6328d0",
+    "_database/migrations/394_lead_microsoft_mailbox_ownership.sql": "48c08f8153d2f55b0e2b647a4760fea9d11398e7942260814d6e49362888b69c",
+    "app/Services/LeadMicrosoftMailboxTarget.php": "cccad1a965fd01fd041a4ed6666d6ea10a53fb0001e787e7382105edfa81e2b7",
+    "app/Services/LeadTenantCalendarProvisionService.php": "d2a0246e0bce1c42e201502bd2386f06139b617a1d28178ec159490173fe84cd",
+    "tools/lead-mailbox-schema.php": "1c3c8f0c5e7753ea33039c5eef1d747ccc99b729f67211a3ccf8813e102890ed"
+  },
+  "development": {
+    "tests/user_primary_tenant_mariadb_test.php": "dace79e0ea96056c0bbafa636604f90092ed177fd5daf46fa7749f22e2a22bdb",
+    "tests/user_microsoft_assignment_client_test.js": "075b7f480215cc22a98e6d3979de0eb5c3f1e5c7de31b0efaac99e9bba9862a3",
+    "tests/support/lead_mailbox_provision_cases.php": "20670fc8e576a81317644a3dfeecf14d2a3c953421320800f62a935153c0cf74",
+    "tests/lead_shared_calendar_oauth_test.php": "083ca8a5a1e040e3571c3522b6d3acba45cedf3c48c2f7cb08621395bca740d1"
+  },
+  "migration": [
+    "394_lead_microsoft_mailbox_ownership.sql"
+  ],
+  "schema_preview": "php tools/lead-mailbox-schema.php",
+  "schema_apply": "php tools/lead-mailbox-schema.php --apply",
+  "verification": {
+    "client_regression": true,
+    "catalog_regression": true,
+    "oauth_own_shared_identity": true,
+    "synthetic_mariadb": true,
+    "runtime_baseline_server_matched": 15,
+    "desktop_mobile_visual": false,
+    "production_verified": false,
+    "production_file_hashes": true,
+    "migration_applied": true,
+    "migration_readback_verified": true
+  },
+  "notes": [
+    "All 19 runtime files verified on production; migration 394 applied after explicit user authorization on 2026-10-07 at 10:43:49 Europe/Vienna and independently read back.",
+    "Existing 386–392 schema tool unchanged; unrelated migration 393 is excluded.",
+    "No production Graph calendar creation, mail transmission or activation performed.",
+    "Browser connection unavailable; live UI and actual shared Exchange permissions still require verification."
+  ],
+  "server_observation": {
+    "observed_at_local": "2026-10-07 10:39 Europe/Vienna",
+    "matching_runtime_files": 19,
+    "previous_runtime_files": 0,
+    "missing_new_files": 0,
+    "all_three_schema_tables_exist": true,
+    "all_three_schema_tables_empty": true,
+    "migration_394_journaled": true,
+    "lead_mode": false,
+    "migration_preview": [],
+    "schema_observed_at_local": "2026-10-07 10:47 Europe/Vienna",
+    "migration_394_applied_at_local": "2026-10-07 10:43:49 Europe/Vienna",
+    "migration_batch": 5,
+    "operational_tables_unchanged_count": 12,
+    "previous_migration_history_unchanged": true
+  },
+  "availability_observation": {
+    "observed_at_local": "2026-10-07 10:54 Europe/Vienna",
+    "additional_global_mind_account_available": false,
+    "global_mind_mailbox_available_in_werner_catalog": false,
+    "browser_available": false,
+    "target_mailbox_address_requested": true
+  }
+}

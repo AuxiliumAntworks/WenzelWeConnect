@@ -15,8 +15,14 @@
         add.hidden=false;
         add.addEventListener('click',()=>{
             const choice=choices.firstElementChild.cloneNode(true);
-            choice.querySelector('select').value='';
-            choices.appendChild(choice);refresh();choice.querySelector('select').focus();
+            const select=choice.querySelector('select');
+            choice.querySelectorAll('.wc-company-picker').forEach(picker=>picker.remove());
+            select.value='';select.hidden=false;delete select.dataset.companyPickerReady;
+            select.classList.remove('uk-hidden');
+            const caption=document.createElement('label');caption.textContent='Bereichsleitung';select.before(caption);
+            choices.appendChild(choice);refresh();
+            const picker=window.WenzelCompanyPicker?.enhanceSelect(select,{kind:'contact'});
+            (picker?.root.querySelector('input') || select).focus();
         });
         choices.addEventListener('click',event=>{
             const button=event.target.closest('[data-remove-leader]');

@@ -11,6 +11,7 @@ final class LeadImportedMailService
     public static function forEntries(PDO $pdo, int $leadId, array $entries): array
     {
         if (!$entries || !DatabaseSchema::columns($pdo, 'lead_email_imports')) { return []; }
+        \App\Tenancy\LeadRequestContext::access($pdo)?->requireRecord($leadId);
         $query = $pdo->prepare('SELECT * FROM lead_email_imports WHERE lead_id=:lead_id AND body_html IS NOT NULL AND body_html<>\'\' ORDER BY imported_at DESC,id DESC');
         $query->execute([':lead_id'=>$leadId]);
         $originals = [];

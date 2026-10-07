@@ -17,6 +17,19 @@ final class ContactSettingsController extends AbstractController
 
     public function index(string $contactSection = 'contacts'): void
     {
+        require_login();
+        $pdo=Database::pdo();
+        \App\Tenancy\TenantContactScope::lockRollout($pdo);
+        // Redirects terminate PHP; shutdown also releases the connection-owned lock.
+        register_shutdown_function(static fn()=>\App\Tenancy\TenantContactScope::unlockRollout($pdo));
+        try {
+            if (\App\Tenancy\TenantContactScope::enabled($pdo)) (new TenantContactSettingsController())->index($contactSection);
+            else $this->legacyIndex($contactSection);
+        } finally { \App\Tenancy\TenantContactScope::unlockRollout($pdo); }
+    }
+
+    private function legacyIndex(string $contactSection): void
+    {
             require_login(); Auth::requirePermission('offers.blocks'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
 
             if ($contactSection === 'contacts' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {

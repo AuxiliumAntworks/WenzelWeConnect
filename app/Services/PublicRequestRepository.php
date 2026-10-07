@@ -119,7 +119,8 @@ final class PublicRequestRepository
             $leadDescription = PublicRequestFormatter::summary($data);
             if (!empty($data['load_items'])) { $leadDescription .= "\n\nLadungspositionen\n".PublicRequestFormatter::loadItemsText((array)$data['load_items']); }
             if (!empty($data['selected_services'])) { $leadDescription .= "\n\nGewählte Leistungen (Preisliste Version ".(int)($data['price_list_version']??0).")\n".PublicRequestFormatter::selectedServicesText((array)$data['selected_services']); }
-            $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id,:customer_contact_id,:user_id,:created_by,:updated_by,"request",:status_code,:subject,:description,"public_request",:source_reference,:metadata_json,NOW(),NOW())')->execute([
+            $leadTenantInsert = \App\Tenancy\LeadCreationTenant::parts($pdo, $internalActorId !== null ? 'manual' : 'public_request');
+            $pdo->prepare('INSERT INTO leads (customer_id'.$leadTenantInsert['column'].',customer_contact_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id'.$leadTenantInsert['value'].',:customer_contact_id,:user_id,:created_by,:updated_by,"request",:status_code,:subject,:description,"public_request",:source_reference,:metadata_json,NOW(),NOW())')->execute([
                 ':customer_id' => $customerId,
                 ':customer_contact_id' => $accessContactId ?: null,
                 ':user_id' => $userId ?: 1,

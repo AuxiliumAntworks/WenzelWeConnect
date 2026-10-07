@@ -13,8 +13,11 @@ final class M365ConnectionService
         $connection=\App\Services\M365ConnectionService::find($pdo,$userId,$connectionId);
         if(!$connection)throw new RuntimeException('Die ausgewählte Microsoft-Verbindung wurde nicht gefunden.');
         $scopes=['openid profile email offline_access User.Read'];
-        $needsCalendar=!empty($connection['is_default_calendar']);
+        $syncLegacyCalendar=!empty($connection['is_default_calendar']);
+        // Additional tenant calendars retain their consent without replacing the legacy default.
+        $needsCalendar=$syncLegacyCalendar || M365ScopeService::has((string)($connection['granted_scopes']??''),'Calendars.ReadWrite');
         if($needsCalendar)$scopes[]='Mail.Read Calendars.ReadWrite MailboxSettings.ReadWrite';
+        if(M365ScopeService::has((string)($connection['granted_scopes']??''),'Calendars.ReadWrite.Shared'))$scopes[]='Calendars.ReadWrite.Shared';
         $st=$pdo->prepare('SELECT mailbox_type,can_read,can_send,is_enabled FROM user_m365_mailboxes WHERE connection_id=:connection_id');
         $st->execute([':connection_id'=>$connectionId]);
         $needsPersonalRead=false;$needsPersonalSend=false;$needsSharedRead=false;$needsSharedSend=false;
@@ -36,7 +39,7 @@ final class M365ConnectionService
         return [
             'connection'=>$connection,
             'scope'=>\App\Services\M365ScopeService::join($scopes),
-            'sync_calendar'=>$needsCalendar,
+            'sync_calendar'=>$syncLegacyCalendar,
             'uses_shared'=>$needsSharedRead||$needsSharedSend,
         ];
     }

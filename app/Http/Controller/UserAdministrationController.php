@@ -51,7 +51,7 @@ final class UserAdministrationController extends AbstractController
         $pdo = Database::pdo();
         $result = UserAccountEditorService::process($pdo, $_GET, $_POST, $_SERVER, $_SESSION, \current_user_id(), \current_user_is_sysadmin(), \current_user_is_superadmin());
         if (isset($result['data'])) {
-            $result['data'] = (new UserEditPageService())->data($pdo, $result['data'], $_GET, $_SESSION, Auth::isSuperadmin());
+            $result['data'] = (new UserEditPageService())->data($pdo, $result['data'], $_GET, $_SESSION, Auth::isSuperadmin(), (int)\current_user_id());
         }
         $this->respond($result, 'users/edit');
     }
@@ -61,6 +61,40 @@ final class UserAdministrationController extends AbstractController
         $this->access();
         $result = UserRoleEditorService::process(Database::pdo(), (int)\current_user_id(), \current_user_is_sysadmin(), $_GET, $_POST, $_SERVER);
         $this->respond($result, 'users/role');
+    }
+
+    public function microsoftAssignmentCatalog(): void
+    {
+        $this->access();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        try {
+            $data=(new \App\Services\UserMicrosoftAssignmentService(Database::pdo()))->catalog((int)\current_user_id(),(int)($_GET['user_id']??0),(int)($_GET['connection_id']??0),(int)($_GET['mailbox_id']??0));
+            echo json_encode(['calendars'=>$data['calendars'],'mailboxes'=>$data['mailboxes']],JSON_THROW_ON_ERROR);
+        } catch (Throwable $error) {
+            http_response_code(422);
+            echo json_encode(['error'=>'Die Kalender und Postfächer konnten nicht geladen werden. Bitte Kontoverbindung und Berechtigung prüfen.']);
+        }
+    }
+
+    public function provisionMicrosoftCalendars(): void
+    {
+        $this->access();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        try {
+            $data=(new \App\Services\LeadTenantCalendarProvisionService(Database::pdo()))->ensure(
+                (int)\current_user_id(),(int)($_POST['user_id']??0),(int)($_POST['tenant_id']??0),
+                (int)($_POST['connection_id']??0),(int)($_POST['mailbox_id']??0),(string)($_POST['expected']??''));
+            echo json_encode(['calendars'=>$data['calendars'],'mailboxes'=>$data['mailboxes'],'selection'=>$data['selection'],'created'=>$data['created']],JSON_THROW_ON_ERROR);
+        } catch (\DomainException $error) {
+            http_response_code(422);
+            echo json_encode(['error'=>$error->getMessage()],JSON_THROW_ON_ERROR);
+        } catch (Throwable $error) {
+            error_log('Microsoft calendar provisioning failed: '.$error->getMessage());
+            http_response_code(422);
+            echo json_encode(['error'=>'Die Kalender konnten im gewählten Postfach nicht eingerichtet werden. Bitte Microsoft-Kalenderberechtigung prüfen und erneut laden.'],JSON_THROW_ON_ERROR);
+        }
     }
 
     public function reassignRecords(): void

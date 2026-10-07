@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_tested_unconnected_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferShowOverview.php"
+  ],
+  "validation": {
+    "native_existing_offer_workflow_chain": true,
+    "existing_overview_reference_cases": 11,
+    "existing_staff_reference_cases": 7,
+    "existing_supplement_reference_cases": 5,
+    "exact_native_position_reference_cases": 8,
+    "stored_prices_and_duplicate_source_references_preserved": true,
+    "no_offer_matrix_requirement_for_line_display": true,
+    "missing_and_inactive_historical_sources_preserved": true,
+    "source_owner_explicit_grant_revocation": true,
+    "mismatched_zone_row_and_foreign_block_rejected": true,
+    "concurrent_saved_price_and_source_name_snapshot": true,
+    "saved_content_unchanged": true,
+    "sysadmin_without_membership_locked_account_role_revocation": true,
+    "php_lint_files": 4,
+    "route_connected": false,
+    "block_display_complete": false,
+    "full_checklist_complete": false,
+    "ui_changes": false,
+    "browser_visual_acceptance": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/FreightMatrixCatalogService.php": "f01ce76d756ccb5d74eb350d30d71af153383bba39e6eea23dea4cfbb0afb691",
+      "app/Tenancy/TenantOfferShowOverview.php": "1351b98ce9ad76878518de70a92914458c39f11581a90737e1ac447939caf95f",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f",
+      "app/Services/OfferValidationService.php": "95327ebb3b62aaf59bdbe2e01efa61daca1aed7f426ce746a1c2f815d6f9af67",
+      "app/Services/OfferBlockOrderingService.php": "f61329f03915f56ada2d736983ee9d86f9a473ab067b170835e2a83cd267bf8e",
+      "app/Views/offers/show.php": "f493127fe07a26b9c8d900ba9e12e61e06a6294239e41c87b6b978992400f4e1"
+    }
+  },
+  "manual": "_manual/angebotsdetail-positionen-fracht.md",
+  "activation_allowed": false
+}

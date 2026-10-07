@@ -41,10 +41,10 @@ final class CooperationAgreementService
         return $stmt->fetchAll() ?: [];
     }
 
-    public static function wenzelContacts(PDO $pdo): array {
+    public static function wenzelContacts(PDO $pdo,?int $tenant=null): array {
         if (!DatabaseSchema::tableExists($pdo, 'wenzel_contacts')) { return []; }
         $order = DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'sort_order') ? 'sort_order, name' : 'name';
-        $stmt = $pdo->query('SELECT id, name, role_title, email FROM wenzel_contacts WHERE is_active=1 ORDER BY '.$order);
+        $stmt = $pdo->query('SELECT id, name, role_title, email FROM wenzel_contacts wc WHERE is_active=1'.\App\Tenancy\TenantContactScope::optionPredicate($pdo,$tenant).' ORDER BY '.$order);
         return $stmt ? ($stmt->fetchAll() ?: []) : [];
     }
 

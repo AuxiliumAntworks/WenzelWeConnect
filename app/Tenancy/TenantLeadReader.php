@@ -44,13 +44,15 @@ final class TenantLeadReader
     public function find(int $actor, int $tenant, int $id): ?array
     {
         $filter = LeadReadFilter::forUser($actor, $tenant);
+        $offer = LeadReadFilter::offerReference($actor, $tenant);
+        $tender = LeadReadFilter::tenderReference($actor, $tenant);
         $statement = $this->pdo->prepare(
-            'SELECT l.id,l.customer_id,l.offer_id,l.subject,l.description,l.status_code,
+            'SELECT l.id,l.customer_id,'. $offer['sql'].' AS offer_id,'. $tender['sql'].' AS tender_id,l.subject,l.description,l.status_code,
                     l.start_at,l.end_at,l.follow_up_at,l.completed_at,l.location,l.result_text,
                     l.lead_type_code,COALESCE(l.start_at,l.created_at) AS activity_at
              FROM leads l WHERE l.id=:lead_id AND '.$filter['where'].' LIMIT 1'
         );
-        $statement->execute($filter['params'] + [':lead_id'=>$id]);
+        $statement->execute($filter['params'] + $offer['params'] + $tender['params'] + [':lead_id'=>$id]);
         return $statement->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 }

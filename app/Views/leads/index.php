@@ -18,9 +18,13 @@ use App\Admin\Ui;
 /** @var array<string,int> $pagination */
 /** @var list<array<string,mixed>> $rows */
 
+$leadUrl=static fn(string $url):string=>\App\Tenancy\LeadRequestContext::urlFor($url,$leadAccess??null);
+$leadPageQuery=$_GET;
+if(isset($leadAccess))$leadPageQuery['tenant']=$leadAccess->tenant;
 \page_start($pageTitle, $pageSubtitle);
 \alert_saved();
 $leadListReturnTo = \App\Services\AdminFilterMemoryService::returnUrl($_SESSION, $_SERVER['REQUEST_URI'] ?? '/system/leads', ['/system/leads'], '/system/leads');
+$leadListReturnTo=$leadUrl($leadListReturnTo);
 $leadListReturnParam = rawurlencode($leadListReturnTo);
 $leadPeriods = \App\Services\LeadListPeriodService::prepare($rows);
 $rows = $leadPeriods['rows'];
@@ -53,6 +57,7 @@ $leadPeriodMeta = [
 
 <div class="wc-filter-surface w-lead-filter-surface">
     <form method="get" class="wc-filter-surface__form w-lead-list-filters" id="leadFilterForm">
+        <?php if(isset($leadAccess)): ?><input type="hidden" name="tenant" value="<?= $leadAccess->tenant ?>"><?php endif; ?>
         <?php if ($scope === 'mine'): ?><input type="hidden" name="scope" value="mine"><?php endif; ?>
         <?php if ($offerId > 0): ?><input type="hidden" name="offer_id" value="<?= $offerId ?>"><?php endif; ?>
         <input type="hidden" name="page" value="1">
@@ -106,25 +111,25 @@ $leadPeriodMeta = [
         </div>
         <div class="wc-actions w-lead-filter-submit">
             <?= Ui::button('Filtern', '', 'secondary', 'search', ['type' => 'submit']) ?>
-            <?= Ui::button('Zurücksetzen', '/system/leads?_filter_reset=1', 'ghost', 'close', ['id' => 'leadLiveSearchReset', 'data-filter-reset' => 'true']) ?>
+            <?= Ui::button('Zurücksetzen', $leadUrl('/system/leads?_filter_reset=1'), 'ghost', 'close', ['id' => 'leadLiveSearchReset', 'data-filter-reset' => 'true']) ?>
         </div>
     </form>
 
     <div class="wc-actions wc-filter-surface__actions w-lead-list-actions-bar">
         <span class="w-small w-muted w-lead-live-meta" id="leadLiveSearchCount"><?= $query !== '' ? $leadTotal.' Treffer im Gesamtbestand' : '' ?></span>
         <?= $scope === 'mine'
-            ? Ui::button('Alle Leads', '/system/leads?_filter_reset=1', 'secondary', 'list', ['data-filter-reset' => 'true'])
-            : Ui::button('Meine Leads', '/system/leads?scope=mine', 'secondary', 'user') ?>
-        <?= Ui::button('Kalender', '/system/leads/calendar', 'secondary', 'calendar') ?>
-        <?= Ui::button('Auswertung', '/system/leads/statistics', 'secondary', 'table') ?>
-        <?= Ui::button('E-Mail einlesen', '/system/leads/mail-inbox', 'secondary', 'mail') ?>
-        <?php if (\App\Auth\Auth::can('offers.mail') && \App\Auth\Auth::can('customers.edit')): ?><?= Ui::button('Mail an Kunde', '/system/leads/send-external', 'main-action', 'mail') ?><?php endif; ?>
-        <?= Ui::button('Neuer Lead', '/system/leads/create?return_to='.$leadListReturnParam, 'primary', 'plus') ?>
+            ? Ui::button('Alle Leads', $leadUrl('/system/leads?_filter_reset=1'), 'secondary', 'list', ['data-filter-reset' => 'true'])
+            : Ui::button('Meine Leads', $leadUrl('/system/leads?scope=mine'), 'secondary', 'user') ?>
+        <?= Ui::button('Kalender', $leadUrl('/system/leads/calendar'), 'secondary', 'calendar') ?>
+        <?= Ui::button('Auswertung', $leadUrl('/system/leads/statistics'), 'secondary', 'table') ?>
+        <?= Ui::button('E-Mail einlesen', $leadUrl('/system/leads/mail-inbox'), 'secondary', 'mail') ?>
+        <?php if (\App\Auth\Auth::can('offers.mail') && \App\Auth\Auth::can('customers.edit')): ?><?= Ui::button('Mail an Kunde', $leadUrl('/system/leads/send-external'), 'main-action', 'mail') ?><?php endif; ?>
+        <?= Ui::button('Neuer Lead', $leadUrl('/system/leads/create?return_to='.$leadListReturnParam), 'primary', 'plus') ?>
         <?php if (\App\Auth\Auth::can('customers.view') && \App\Auth\Auth::can('customers.edit') && \App\Auth\Auth::can('offers.mail')): ?><?= Ui::button('Interne Transportanfrage', '/system/transport-requests/create', 'secondary', 'file-edit') ?><?php endif; ?>
     </div>
 </div>
 
-<?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
+<?= \App\Views\PaginationRenderer::render($leadPageQuery, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 
 <section class="w-card w-table-card" aria-label="Leads">
     <?php if ($rows): ?>
@@ -192,7 +197,7 @@ $leadPeriodMeta = [
                         </td>
                     </tr>
                 <?php endif; ?>
-                <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row w-lead-period-row is-<?= e($leadPeriod) ?><?= $isFollowUpDate ? ' has-follow-up is-follow-up-'.e($followUpState) : '' ?>" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/system/leads/show?id=<?= (int)$row['id'] ?>">
+                <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row w-lead-period-row is-<?= e($leadPeriod) ?><?= $isFollowUpDate ? ' has-follow-up is-follow-up-'.e($followUpState) : '' ?>" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="<?= e($leadUrl('/system/leads/show?id='.(int)$row['id'])) ?>">
                     <td class="w-lead-type-cell"><span class="w-lead-type-icon" uk-icon="<?= e($typeIcon) ?>" title="<?= e($typeLabel) ?>" aria-label="<?= e($typeLabel) ?>"></span></td>
                     <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e($leadDisplayDate->format('d.m.Y')) ?></div><div class="w-small w-muted w-lead-date-time"><?= e($leadDisplayDate->format('H:i')) ?></div><?php if ($isFollowUpDate): ?><span class="w-lead-follow-up-label is-<?= e($followUpState) ?>"><span uk-icon="clock"></span><?= $followUpState==='overdue'?'Überfällige Wiedervorlage':($followUpState==='today'?'Wiedervorlage heute':'Wiedervorlage') ?><?= $followUpCount>1?' · '.$followUpCount:'' ?></span><?php endif; ?></td>
                     <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e(\App\Services\PersonNameService::admin(['name'=>$row['contact_name']])) : '' ?></div></td>
@@ -211,7 +216,7 @@ $leadPeriodMeta = [
                     <td>
                         <div class="w-lead-list-actions">
                             <div class="w-lead-list-actions__primary">
-                                <?= Ui::button('', '/system/leads/show?id='.(int)$row['id'], 'main-action', 'search', [
+                                <?= Ui::button('', $leadUrl('/system/leads/show?id='.(int)$row['id']), 'main-action', 'search', [
                                     'class' => 'wc-button--small',
                                     'aria-label' => 'Details',
                                     'title' => 'Details',
@@ -229,7 +234,7 @@ $leadPeriodMeta = [
     </div>
 </section>
 
-<?= \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
+<?= \App\Views\PaginationRenderer::render($leadPageQuery, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 <?= \App\Views\PaginationRenderer::liveSearchScript('leadLiveSearch') ?>
 
 <?= (new \App\Views\ViewRenderer())->render('shared/detail-pane', ['paneEntity'=>'leads', 'paneTitle'=>'Leaddetails']) ?>

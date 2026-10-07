@@ -9,6 +9,7 @@ final class LeadAppointmentSnapshotService
 {
     public static function snapshot(PDO $pdo,int $leadId): array {
         if($leadId<1) return [];
+        \App\Tenancy\LeadRequestContext::access($pdo)?->requireRecord($leadId);
         $st=$pdo->prepare('SELECT id,customer_id,customer_contact_id,offer_id,responsible_user_id,lead_type_code,subject,location,is_teams_meeting,description,start_at,end_at,source FROM leads WHERE id=:lead_id LIMIT 1');
         $st->execute([':lead_id'=>$leadId]);
         $lead=$st->fetch();

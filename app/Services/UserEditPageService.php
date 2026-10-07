@@ -6,7 +6,7 @@ use PDO;
 /** Prepared display data for the existing user editor. */
 final class UserEditPageService
 {
-    public function data(PDO $pdo,array $data,array $query,array &$state,bool $canConfigure): array
+    public function data(PDO $pdo,array $data,array $query,array &$state,bool $canConfigure,int $actor=0): array
     {
         $id=(int)($data['id']??0);$devices=[];
         if($id>0){
@@ -20,6 +20,21 @@ final class UserEditPageService
             'saved'=>!empty($query['notification_preferences_saved']),
         ];
         unset($state['notification_preferences_error']);
+        $data['tenantAssignmentData']=$actor>0?(new \App\Tenancy\UserTenantAssignment($pdo))->page($actor,$id):null;
+        if($data['tenantAssignmentData'] && isset($data['input']['tenant_assignment_expected'])) {
+            $submitted=$data['input'];
+            $data['tenantAssignmentData']['allowed']=array_map('intval',is_array($submitted['allowed_tenants']??null)?$submitted['allowed_tenants']:[]);
+            $data['tenantAssignmentData']['primary']=(int)($submitted['primary_tenant_id']??0);
+            $data['tenantAssignmentData']['expected']=(string)$submitted['tenant_assignment_expected'];
+        }
+        $data['microsoftAssignmentData']=$data['tenantAssignmentData']?(new \App\Tenancy\LeadMicrosoftBindings($pdo))->page($actor,$id):null;
+        if($data['microsoftAssignmentData']) {
+            $data['microsoftAssignmentData']['selection']=UserMicrosoftAssignmentService::selection($data['microsoftAssignmentData']['rows']);
+            if(isset($data['input']['microsoft_assignment_expected']) && is_array($data['input']['microsoft_assignment']??null)) {
+                $data['microsoftAssignmentData']['selection']=$data['input']['microsoft_assignment'];
+                $data['microsoftAssignmentData']['expected']=(string)$data['input']['microsoft_assignment_expected'];
+            }
+        }
         $data['devices']=$devices;
         $data['hasActiveDevice']=(bool)array_filter($devices,static fn(array $device): bool=>empty($device['revoked_at']));
         $config=SalesAssignmentSettingsService::config($pdo);

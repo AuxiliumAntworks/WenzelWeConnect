@@ -371,12 +371,12 @@ final class OfferStructureService
         return null;
     }
     
-    public static function adminNumberMapForSuperblock(array $blocks, string $parentArea): array {
+    public static function adminNumberMapForSuperblock(array $blocks, string $parentArea, ?OfferStructureLayout $layout = null): array {
         $map = [];
     
-        foreach (self::units($blocks) as $unit) {
+        foreach (($layout !== null ? $layout->units($blocks) : self::units($blocks)) as $unit) {
             $parent = (array)($unit['parent'] ?? []);
-            if (self::area($parent) !== $parentArea) { continue; }
+            if (($layout !== null ? $layout->area($parent) : self::area($parent)) !== $parentArea) { continue; }
     
             $parentNumber = trim((string)($parent['display_number'] ?? ''));
             if ($parentNumber === '') {
@@ -393,7 +393,9 @@ final class OfferStructureService
                     'parent_number' => $parentNumber,
                     'section_number' => $number,
                     'number' => $number,
-                    'label' => self::superblockChildLabel($parentArea, self::area($child)),
+                    'label' => $layout !== null
+                        ? (string)($layout->rule($layout->area($child))['label'] ?? $layout->area($child))
+                        : self::superblockChildLabel($parentArea, self::area($child)),
                 ];
                 $sectionNo++;
             }
@@ -799,10 +801,10 @@ final class OfferStructureService
         return true;
     }
     
-    public static function detectProfiles(array $blocks): array {
+    public static function detectProfiles(array $blocks, ?OfferStructureLayout $layout = null): array {
         $profiles = ['general'=>true];
         foreach ($blocks as $block) {
-            $area = self::area($block);
+            $area = $layout !== null ? $layout->area($block) : self::area($block);
             $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? $block['library_code'] ?? '')));
             $editor = strtolower(trim((string)(\App\Services\OfferBlockDataService::config($block)['editor'] ?? '')));
     

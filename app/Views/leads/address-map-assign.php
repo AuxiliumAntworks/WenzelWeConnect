@@ -7,7 +7,7 @@ page_start('Karte einem Lead zuordnen'); ?>
 <h3><?= e($map['title']) ?></h3><p><?= e($map['customer_name']) ?> · <?= e($map['created_at']) ?></p>
 <?php if($leads): ?>
 <form method="post" action="/system/leads/address-map" class="wc-actions">
-<?= csrf_field() ?><input type="hidden" name="map_id" value="<?= (int)$map['id'] ?>">
+<?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="map_id" value="<?= (int)$map['id'] ?>">
 <label class="wc-field"><span>Lead</span><select name="lead_id" class="wc-select" required><option value="">Lead auswählen</option><?php foreach($leads as $item): ?><option value="<?= (int)$item['id'] ?>"><?= e($item['subject']) ?> · #<?= (int)$item['id'] ?></option><?php endforeach; ?></select></label>
 <button type="submit" class="wc-button wc-button--primary">Karte zuordnen</button>
 </form>

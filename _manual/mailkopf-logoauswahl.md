@@ -18,7 +18,7 @@ Die Logoauswahl und neue getrennte Schreibablage werden erst nach dieser explizi
 
 ## Upload und Aktivierung
 
-Der Nutzer lädt ausschließlich die im Manifest `mailkopf-logoauswahl-upload.json` mit `upload=true` markierten Dateien hoch. Das Paket liegt an den regulären Projektpfaden. Kein Upload wurde durch diesen Auftrag ausgeführt.
+Der Nutzer lädt ausschließlich die im Manifest `mailkopf-logoauswahl-upload.json` mit `upload=true` markierten Dateien hoch. Das Paket liegt an den regulären Projektpfaden. Der Agent führte keinen Upload aus. Der zwischenzeitliche Nutzerupload wurde mit 19/19 identischen Serverdateien lesend bestätigt; Migration 386 ist vorhanden.
 
 1. Aktuelle Datei-/Datenbanksicherung; zwischenzeitliche Änderungen mit dem Manifest abgleichen. Die parallel ausgelieferte Signaturvorschau ist in `mail.php` und `routes.php` erhalten.
 2. Migration `386_tenant_brand_media.sql` über den bestehenden Migrationsweg ausführen. Sie legt nur neue Tabellen an; Wiederholung ist möglich. Voraussetzungen sind die bestehenden Migrationen 380/381 und das aktivierte Mandantendesign. Keine globale Sperre oder Abmeldung.
@@ -35,4 +35,4 @@ Lokal: synthetische MariaDB, wiederholte additive Migration, getrennte Inhalte/D
 
 Browser lokal bei 1440 und 390 Pixeln: Auswahl, lange Namen, leere Auswahl, geerbter deaktivierter Zustand, Quellenwechsel und Wiederherstellung eigener URL. Desktop-Eingabekanten von Logo, Höhe und Akzentfarbe fluchten (44 px Höhe); mobil kein horizontaler Überlauf. Vorhandene Komponenten verwendet. Grafikrichtlinienprüfung durchgeführt; bestehende projektweite Risikosignale bleiben, neue Auswahl ohne eigene Styles. Produktive Ausgangs-Mailseite lesend aufgenommen; Designverwaltung verweigerte der aktuellen Sitzung den Zugriff.
 
-Nicht produktiv hochgeladen, aktiviert oder abgenommen. Vollständige Dateiablagen-Trennung ist ausdrücklich noch offen; siehe `_docs/mandantenfaehigkeit/dateiablagen-auftrag-2026-10-06.md`.
+Produktivdateien und Migration 386 inzwischen lesend bestätigt. Noch nicht aktiviert oder abgenommen. Die aktuelle Benutzer-ID 1 wird vom Werkzeug bereits in der Vorschau als nicht berechtigter Sysadmin abgewiesen; Anmeldung/Übernahme durch einen bestehenden aktiven globalen Sysadmin erforderlich. Kein `--apply` ausgeführt. Vollständige Dateiablagen-Trennung ist ausdrücklich noch offen; siehe `_docs/mandantenfaehigkeit/dateiablagen-auftrag-2026-10-06.md`.

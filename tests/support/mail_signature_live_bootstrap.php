@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Auth {final class Auth {
  public static int $actor=1;
- public static function user():array{return ['id'=>self::$actor,'name'=>'Test User','email'=>'fixture@example.test'];}
+ public static function user():array{return ['id'=>self::$actor,'name'=>'Test User','email'=>'fixture@example.test','phone'=>'','mobile'=>'+43 664 123-45'];}
  public static function requireLogin():void{} public static function requirePermission(string $permission):void{}
 }}
 namespace App\Http {final class OfferModuleAccess {public static function requireReady():void{}}}

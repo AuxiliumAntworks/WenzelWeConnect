@@ -65,8 +65,8 @@ final class LeadPdfRenderer
         return [$css, $html];
     }
 
-    public static function footer(string $createdAt): string
+    public static function footer(string $createdAt,string $author='Wenzel WeConnect / WeLead'): string
     {
-        return '<div style="font-size:8pt;color:#667085;text-align:left">Bericht erstellt am '.e($createdAt).' · Wenzel WeConnect / WeLead</div>';
+        return '<div style="font-size:8pt;color:#667085;text-align:left">Bericht erstellt am '.e($createdAt).' · '.e($author).'</div>';
     }
 }

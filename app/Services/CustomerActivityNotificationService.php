@@ -32,6 +32,7 @@ final class CustomerActivityNotificationService
                 $email=trim((string)($user['email']??''));
                 if (!UserNotificationPreferenceService::active($user) || !filter_var($email,FILTER_VALIDATE_EMAIL)
                     || !UserNotificationPreferenceService::enabled($pdo,(int)$user['id'],$event) || in_array(strtolower($email),$sent,true)) { continue; }
+                if(!$isOffer && !LeadNotificationMessageService::visible($pdo,$entityId,(int)$user['id']))continue;
                 $sender??=MailSenderService::context([]);
                 if (!$isOffer) {
                     LeadNotificationQueueService::enqueue($pdo, $entityId, (int)$user['id'], $event, $actorId, $change, [

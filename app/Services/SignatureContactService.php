@@ -53,7 +53,7 @@ final class SignatureContactService
             $match .= ' OR LOWER(email_secondary)=LOWER(:email_secondary)';
             $params[':email_secondary'] = $email;
         }
-        $sql = 'SELECT '.implode(',', $select).' FROM wenzel_contacts WHERE ('.$match.') AND is_active=1';
+        $sql = 'SELECT '.implode(',', $select).' FROM wenzel_contacts wc WHERE ('.$match.') AND is_active=1'.\App\Tenancy\TenantContactScope::optionPredicate($this->pdo);
         if (isset($columns['deleted_at'])) { $sql .= ' AND deleted_at IS NULL'; }
         $stmt = $this->pdo->prepare($sql.' LIMIT 2');
         $stmt->execute($params);

@@ -29,10 +29,11 @@ final class LeadCalendarActionController
         Auth::requirePermission('customers.edit');
         $leadId = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
         try {
+            \App\Tenancy\LeadRequestContext::access(Database::pdo())?->requireRecord($leadId);
             $status = \App\Services\LeadCalendarSyncService::pull(\current_user_id(), $_SERVER, Database::pdo(), $leadId, true);
-            redirect('/system/leads/show?id='.$leadId.'&calendar_pulled='.urlencode($status));
+            redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&calendar_pulled='.urlencode($status)));
         } catch (Throwable $exception) {
-            redirect('/system/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage()));
+            redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage())));
         }
     }
 
@@ -66,10 +67,11 @@ final class LeadCalendarActionController
         Auth::requirePermission('customers.edit');
         $leadId = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
         try {
+            \App\Tenancy\LeadRequestContext::access(Database::pdo())?->requireRecord($leadId);
             \App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, Database::pdo(), $leadId, true, true);
-            redirect('/system/leads/show?id='.$leadId.'&calendar_synced=1');
+            redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&calendar_synced=1'));
         } catch (Throwable $exception) {
-            redirect('/system/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage()));
+            redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage())));
         }
     }
 
@@ -87,13 +89,13 @@ final class LeadCalendarActionController
         }
         try {
             LeadCalendarActionService::recreate($pdo, current_user_id(), $_SERVER, $leadId);
-            redirect('/system/leads/show?id='.$leadId.'&calendar_recreated=1');
+            redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&calendar_recreated=1'));
         } catch (Throwable $exception) {
             try {
-                $pdo->prepare('UPDATE leads SET outlook_sync_status="error",outlook_sync_error=:error WHERE id=:lead_id')->execute([':error' => mb_substr($exception->getMessage(), 0, 2000), ':lead_id' => $leadId]);
+                \App\Services\LeadCalendarMutation::execute($pdo,current_user_id(),$leadId,'UPDATE leads SET outlook_sync_status="error",outlook_sync_error=:error WHERE id=:lead_id',[':error'=>mb_substr($exception->getMessage(),0,2000),':lead_id'=>$leadId]);
             } catch (Throwable $ignored) {
             }
-            redirect('/system/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage()));
+            redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&calendar_error='.urlencode($exception->getMessage())));
         }
     }
 }

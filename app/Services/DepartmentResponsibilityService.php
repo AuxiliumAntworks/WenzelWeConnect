@@ -71,9 +71,9 @@ final class DepartmentResponsibilityService
         return (int)$value;
     }
 
-    public static function prepare(PDO $pdo,array $areas,array $departments,array $contacts,array $roleRows): array
+    public static function prepare(PDO $pdo,array $areas,array $departments,array $contacts,array $roleRows,?int $tenant=null): array
     {
-        $assignments=self::assignments($pdo);$leaders=DepartmentAreaLeadService::configured($pdo);
+        $assignments=self::assignments($pdo);$leaders=DepartmentAreaLeadService::configured($pdo,$tenant);
         $areaNames=[];foreach ($areas as $area) $areaNames[(int)$area['id']]=$area;
         $dispatchers=[];$legacyLeads=[];
         foreach ($roleRows as $role=>$rows) foreach ($rows as $row) {
@@ -90,7 +90,7 @@ final class DepartmentResponsibilityService
         if (ContactDepartmentService::ready($pdo)) {
             $dispatchers=[];
             $allowedContactIds=array_fill_keys(array_map('intval',array_column($contacts,'id')),true);
-            foreach (['dispatcher','processor'] as $role) foreach (OfferContactRoleService::options($pdo,$role) as $contact) {
+            foreach (['dispatcher','processor'] as $role) foreach (OfferContactRoleService::options($pdo,$role,$tenant) as $contact) {
                 if (!isset($allowedContactIds[(int)$contact['id']]) || !empty($contact['deleted_at'])) continue;
                 $contact['contact_id']=(int)$contact['id'];
                 foreach (ContactDepartmentService::options($pdo,(int)$contact['id'],$role) as $department) {
@@ -107,7 +107,7 @@ final class DepartmentResponsibilityService
                 'leaders'=>array_key_exists($id,$leaders)?$leaders[$id]:PersonNameService::sorted(array_values($legacyLeads[$id]??[])),
                 'legacy_leaders'=>!array_key_exists($id,$leaders),'dispatchers'=>PersonNameService::sorted(array_values($dispatchers[$id]??[])),
                 'processors'=>PersonNameService::sorted(array_values($processors[$id]??[])),
-                'version'=>self::version($assignments,$leaders,$id)];
+                'version'=>$tenant===null?self::version($assignments,$leaders,$id):(new \App\Tenancy\TenantDepartmentContacts($pdo))->version($tenant,$id)];
         }
         usort($rows,static fn(array $a,array $b): int => (($a['area_id']===0)<=>($b['area_id']===0)) ?: strnatcasecmp($a['area_name'],$b['area_name']) ?: strnatcasecmp($a['department']['name'],$b['department']['name']));
         return ['ready'=>self::ready($pdo),'rows'=>$rows,'areas'=>$areas,'assignments'=>$assignments,

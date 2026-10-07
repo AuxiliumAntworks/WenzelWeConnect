@@ -192,7 +192,7 @@ final class LeadMailInboxController extends AbstractController
             }
             try {
                 $result = \App\Services\WeMailAssignmentService::assign($context, $messageId, $target, $targetId, $content, (int)($_POST['customer_id'] ?? 0), (int)($_POST['customer_contact_id'] ?? 0));
-                if ($target === 'lead') { $this->redirect('/system/leads/show?id='.$targetId.'&mail_imported=1&documents_uploaded='.$result['count'].'#lead-documents'); }
+                if ($target === 'lead') { $this->redirect('/system/leads/show?id='.$targetId.'&mail_imported=1&documents_uploaded='.$result['count'].(!empty($result['tenant_id'])?'&tenant='.(int)$result['tenant_id']:'').'#lead-documents'); }
                 $this->redirect('/system/customers/show?id='.$targetId.'&documents_uploaded='.$result['count'].'#customer-tab-documents');
             } catch (Throwable $exception) {
                 $this->redirect('/mail/assign?'.http_build_query($this->mailContextQuery($context) + ['message_id'=>$messageId, 'assign_to'=>$target, 'content'=>$content, 'customer_contact_id'=>(int)($_POST['customer_contact_id']??0), 'customer_id'=>(int)($_POST['customer_id']??0),'target_id'=>$targetId,'error'=>$exception->getMessage()]));
@@ -272,20 +272,22 @@ final class LeadMailInboxController extends AbstractController
             if (!$mailbox) {
                 throw new RuntimeException('Bitte zuerst ein Microsoft-Konto und Postfach auswählen.');
             }
-            $access = \App\Services\M365ConnectionTokenService::accessToken($pdo, $currentUserId, $connectionId);
+            $mailContext=\App\Services\LeadMailTenantContext::resolve($pdo,$currentUserId,$connectionId,$mailboxId);
+            $access = $mailContext?->token() ?? \App\Services\M365ConnectionTokenService::accessToken($pdo, $currentUserId, $connectionId);
             $select = 'id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,body,hasAttachments';
             $message = \App\Services\GraphClient::request('GET', \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'?%24select='.\rawurlencode($select), $access);
             $sender = \App\Services\GraphMailMessageService::addressParts(is_array($message['from'] ?? null) ? $message['from'] : null);
             $sourceReference = \App\Services\LeadMailMessageService::sourceReference($currentUserId, $message, $mailboxId, (string)$mailbox['mailbox_address']);
             $duplicate = $pdo->prepare('SELECT id FROM leads WHERE source="outlook_mail" AND source_reference=:source_reference LIMIT 1');
             $duplicate->execute([':source_reference' => $sourceReference]);
-            $existingLeadId = (int)($duplicate->fetchColumn() ?: 0);
+            $existingLeadId = $mailContext?$mailContext->existing($sourceReference):(int)($duplicate->fetchColumn() ?: 0);
             if ($existingLeadId > 0) {
-                $this->redirect('/system/leads/show?id='.$existingLeadId.'&mail_already_imported=1');
+                $this->redirect('/system/leads/show?id='.$existingLeadId.'&mail_already_imported=1'.($mailContext?'&tenant='.$mailContext->access->tenant:''));
             }
 
             $match = \App\Services\LeadMailCustomerService::matchSender($pdo, (string)$sender['email']);
             [$customers, $contacts, $users] = \App\Services\LeadMailCustomerService::formData($pdo);
+            if($mailContext)$users=array_values(array_filter($users,fn(array $u):bool=>(new \App\Tenancy\LeadRecordAccess($pdo,(int)$u['id'],$mailContext->access->tenant))->allowed()));
             $body = is_array($message['body'] ?? null) ? $message['body'] : [];
             $bodyContent = (string)($body['content'] ?? '');
             if (strtolower((string)($body['contentType'] ?? '')) === 'html' && trim($bodyContent) !== '') {
@@ -323,12 +325,14 @@ final class LeadMailInboxController extends AbstractController
         } catch (\InvalidArgumentException $error) {
             $this->redirect('/system/leads/mail-inbox/create?message_id='.\rawurlencode($messageId).'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).'&customer_id='.(int)($_POST['customer_id'] ?? 0).'&error=validation');
         }
-        $this->redirect('/system/leads/show?id='.$result['leadId'].'&created_from_mail=1&import_mode='.\rawurlencode($result['importMode']).($result['warning'] !== '' ? '&mail_warning='.\urlencode($result['warning']) : ''));
+        $mailContext=\App\Services\LeadMailTenantContext::resolve(Database::pdo(),(int)\current_user_id(),$connectionId,$mailboxId);
+        $this->redirect('/system/leads/show?id='.$result['leadId'].($mailContext?'&tenant='.$mailContext->access->tenant:'').'&created_from_mail=1&import_mode='.\rawurlencode($result['importMode']).($result['warning'] !== '' ? '&mail_warning='.\urlencode($result['warning']) : ''));
     }
 
     private function renderCreateForm(array $message, string $messageId, array $mailbox, array $sender, array $match, array $customers, array $contacts, array $users, int $currentUserId, int $connectionId, int $mailboxId, string $folderId, string $bodyText, string $bodyContent, bool $bodyIsHtml): void
     {
         $input = $_POST; $query = $_GET;
+        $mailContext=\App\Services\LeadMailTenantContext::resolve(Database::pdo(),$currentUserId,$connectionId,$mailboxId);
         $statuses = \App\Services\LeadCatalogService::statuses(Database::pdo());
         echo $this->render('mail/lead-create', get_defined_vars());
     }

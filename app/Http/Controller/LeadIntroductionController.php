@@ -15,12 +15,12 @@ final class LeadIntroductionController extends AbstractController
         Auth::requirePermission('customers.view');
         Auth::requirePermission('customers.edit');
         Auth::requirePermission('newsletters.manage');
-        (new NewsletterService(Database::pdo()))->tenantScope()?->requireType('presentation');
+        NewsletterService::forRequest(Database::pdo())->tenantScope()?->requireType('presentation');
         $flash = $_SESSION['lead_introduction_flash'] ?? null;
         unset($_SESSION['lead_introduction_flash']);
 
         return $this->render('leads/introduction', [
-            'templates' => (new NewsletterService(Database::pdo()))->campaignTemplates('presentation'),
+            'templates' => NewsletterService::forRequest(Database::pdo())->campaignTemplates('presentation'),
             'flash' => $flash,
         ]);
     }

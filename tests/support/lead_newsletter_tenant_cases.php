@@ -1,0 +1,75 @@
+<?php
+// Native SQL policy checks; no transport or real recipients.
+$_ENV['TENANT_LEAD_WORKFLOWS']='1';
+try {
+    for($pass=0;$pass<2;$pass++)foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/_database/migrations/391_lead_newsletter_ownership.sql')) as $sql)$pdo->exec($sql);
+    $pdo->exec('CREATE TABLE newsletter_campaigns(id BIGINT UNSIGNED PRIMARY KEY,recipient_mode VARCHAR(20),system_lead_id BIGINT UNSIGNED,direct_recipients_json LONGTEXT,created_by INT UNSIGNED)');
+    $insert=$pdo->prepare('INSERT INTO newsletter_campaigns VALUES(?,?,?,?,1)');
+    foreach([[1,'direct',null,null],[2,'system',1,null],[3,'system',null,'[{"workflow":"company_presentation"}]'],[4,'system',null,'[{"workflow":"company_presentation"}]'],[5,'system',999999,null],[6,'system',20002,null]] as $row)$insert->execute($row);
+    $policy=new App\Services\LeadNewsletterContext($pdo);
+    $campaign=static function(int $id)use($pdo):array{$s=$pdo->prepare('SELECT * FROM newsletter_campaigns WHERE id=?');$s->execute([$id]);return $s->fetch(PDO::FETCH_ASSOC);};
+    $bound=static function(int $id,$access,bool $new=false)use($pdo,$policy):void {
+        $pdo->beginTransaction();try{$policy->bind($id,$access,true,$new);$pdo->commit();}catch(Throwable $e){$pdo->rollBack();throw $e;}
+    };
+    repairAssert($policy->tenant($campaign(1))===null,'Ordinary newsletter acquired lead scope');
+    repairAssert($policy->tenant($campaign(2))===$w && $policy->tenant($campaign(4))===$w,'Historical presentation lost Wenzel owner');
+    $bound(3,$gAccess,true);
+    repairAssert($policy->tenant($campaign(3))===$g && $policy->deliveryActor($campaign(3))===1,'New presentation lost captured tenant or queue actor');
+    $visible=static function(int $tenant)use($pdo,$policy):array{$filter=$policy->filter(1,$tenant);$s=$pdo->prepare('SELECT c.id FROM newsletter_campaigns c WHERE '.$filter['where'].' ORDER BY c.id');$s->execute($filter['params']);return array_map('intval',$s->fetchAll(PDO::FETCH_COLUMN));};
+    repairAssert($visible($w)===[1,2,4],'Wenzel campaign list leaked other owner or orphan');
+    repairAssert($visible($g)===[1,3,6],'Global campaign list leaked historical presentation or orphan');
+    $runnable=static function()use($pdo,$policy):array{$f=$policy->workerFilter();$s=$pdo->prepare('SELECT c.id FROM newsletter_campaigns c WHERE '.$f['where'].' ORDER BY c.id');$s->execute($f['params']);return array_map('intval',$s->fetchAll(PDO::FETCH_COLUMN));};
+    repairAssert(in_array(3,$runnable(),true) && !in_array(5,$runnable(),true),'Worker SQL omitted valid campaign or accepted orphan');
+    repairAssert($refused(fn()=>$bound(3,$wAccess)),'Existing presentation changed tenant');
+    repairAssert($refused(fn()=>$bound(4,$gAccess)),'Historical presentation silently reassigned');
+    repairAssert($refused(fn()=>$bound(6,$wAccess,true)),'New campaign bypassed source lead owner');
+    $pdo->exec("UPDATE users SET status='locked' WHERE id=1");
+    repairAssert($refused(fn()=>$policy->authorize($campaign(3),1)),'Locked queue actor retained lead access');
+    repairAssert($visible($g)===[1],'Locked actor read lead campaigns');
+    repairAssert($runnable()===[1],'Worker retained a locked queue actor');
+    $pdo->exec("UPDATE users SET status='active' WHERE id=1");
+    repairAssert($policy->templateTenant(['id'=>11,'category'=>'presentation'])===$w,'Historical template lost Wenzel owner');
+    repairAssert($policy->templateTenant(['id'=>12,'category'=>'general'])===null,'Ordinary template acquired lead scope');
+    $pdo->prepare('INSERT INTO tenant_lead_newsletter_templates(template_id,tenant_id,created_by) VALUES(?,?,1)')->execute([13,$g]);
+    repairAssert($policy->templateTenant(['id'=>13,'category'=>'presentation'])===$g,'Bound template lost Global owner');
+    $pdo->exec('DELETE FROM tenant_lead_newsletter_templates');
+    foreach(['288_newsletter_campaign_templates.sql','297_newsletter_template_categories.sql'] as $file)foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/_database/migrations/'.$file)) as $sql)$pdo->exec($sql);
+    $wNewsletter=new App\Services\NewsletterService($pdo,$wAccess);
+    $gNewsletter=new App\Services\NewsletterService($pdo,$gAccess);
+    repairAssert(count($wNewsletter->campaignTemplates('presentation'))===1 && $gNewsletter->campaignTemplates('presentation')===[],'Actual template list crossed tenant');
+    $input=['name'=>'Synthetic Global presentation','category'=>'presentation','design_style'=>'info_mail','subject'=>'Synthetic subject','content_json'=>'[{"type":"text","text":"<p>Synthetic content</p>"}]'];
+    $template=$gNewsletter->createCampaignTemplate($input,1);$templateId=(int)$template['id'];
+    repairAssert($policy->templateTenant($template)===$g,'Actual template create did not capture owner');
+    repairAssert($refused(fn()=>$wNewsletter->findCampaignTemplate($templateId)),'Direct foreign template read permitted');
+    repairAssert($refused(fn()=>$wNewsletter->updateCampaignTemplate($templateId,$input,1)),'Foreign template update permitted');
+    repairAssert($refused(fn()=>$wNewsletter->deleteCampaignTemplate($templateId)),'Foreign template deletion permitted');
+    $input['category']='general';$input['subject']='Changed synthetic subject';
+    $template=$gNewsletter->updateCampaignTemplate($templateId,$input,1);
+    repairAssert($template['subject']===$input['subject'] && $policy->templateTenant($template)===$g,'Category change erased owner or update did not reload');
+    repairAssert(!in_array($templateId,array_map('intval',array_column($wNewsletter->campaignTemplates(),'id')),true),'Changed category exposed bound template');
+    $pdo->exec("UPDATE tenant_user_permission_overrides SET access_level=2 WHERE user_id=1 AND tenant_id=$g AND scope_code='leads'");
+    repairAssert($gNewsletter->findCampaignTemplate($templateId)!==null,'Read-only user lost readable template');
+    repairAssert($refused(fn()=>$gNewsletter->updateCampaignTemplate($templateId,$input,1)),'Revoked write right retained update');
+    repairAssert($refused(fn()=>$gNewsletter->deleteCampaignTemplate($templateId)),'Revoked write right retained deletion');
+    $pdo->exec("UPDATE tenant_user_permission_overrides SET access_level=3 WHERE user_id=1 AND tenant_id=$g AND scope_code='leads'");
+    $pdo->exec("CREATE TRIGGER reject_template_binding BEFORE INSERT ON tenant_lead_newsletter_templates FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic owner failure'");
+    $before=(int)$pdo->query('SELECT COUNT(*) FROM newsletter_campaign_templates')->fetchColumn();
+    $input['name']='Synthetic rollback';$input['category']='presentation';
+    repairAssert($refused(fn()=>$gNewsletter->createCampaignTemplate($input,1)),'Binding failure not raised');
+    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM newsletter_campaign_templates')->fetchColumn()===$before,'Failed binding left unowned template');
+    $pdo->exec('DROP TRIGGER reject_template_binding');
+    $pdo->exec("INSERT INTO roles VALUES(98,'sysadmin','Synthetic sysadmin')");$pdo->exec('INSERT INTO user_roles VALUES(3,98)');
+    $sysNewsletter=new App\Services\NewsletterService($pdo,new App\Tenancy\LeadRecordAccess($pdo,3,$g));
+    repairAssert($sysNewsletter->findCampaignTemplate($templateId)!==null,'Global sysadmin without membership lost template access');
+    $input['name']='Synthetic admin template';
+    $adminTemplate=$sysNewsletter->createCampaignTemplate($input,3);
+    $pdo->exec("UPDATE users SET status='locked' WHERE id=3");
+    repairAssert($refused(fn()=>$sysNewsletter->findCampaignTemplate((int)$adminTemplate['id'])),'Locked sysadmin retained direct template access');
+    $pdo->exec("UPDATE users SET status='active' WHERE id=3");$pdo->exec('DELETE FROM user_roles WHERE user_id=3 AND role_id=98');
+    repairAssert($refused(fn()=>$sysNewsletter->deleteCampaignTemplate((int)$adminTemplate['id'])),'Revoked sysadmin retained template write');
+    $pdo->exec('DELETE FROM roles WHERE id=98');
+    $gNewsletter->deleteCampaignTemplate($templateId);
+    repairAssert($gNewsletter->findCampaignTemplate($templateId)===null,'Deleted template remained selectable');
+    require __DIR__.'/lead_newsletter_runtime_cases.php';
+}finally{unset($_ENV['TENANT_LEAD_WORKFLOWS']);}
+echo "Lead presentations/templates: immutable owner, historical Wenzel, source lead integrity, native list/direct/CRUD, rollback, queue actor and live user/sysadmin revocation passed.\n";

@@ -58,10 +58,15 @@ final class LeadDocumentStorageService
             $full=$dir.'/'.$stored;
             if(!move_uploaded_file($tmp,$full)){$errors[]=$original.': konnte nicht gespeichert werden.';continue;}
             $rel=$leadId.'/'.$stored;
+            $ownedTransaction=!$pdo->inTransaction();
             try {
+            if($ownedTransaction)$pdo->beginTransaction();
+            \App\Tenancy\LeadRecordAccess::forRecord($pdo,(int)$userId,$leadId)?->requireRecord($leadId,true);
             $st=$pdo->prepare('INSERT INTO lead_documents (lead_id,uploaded_by,original_name,stored_name,mime_type,file_size,storage_path,created_at) VALUES (:lead_id,:uploaded_by,:original_name,:stored_name,:mime_type,:file_size,:storage_path,NOW())');
             $st->execute([':lead_id'=>$leadId,':uploaded_by'=>$userId?:null,':original_name'=>basename((string)$original),':stored_name'=>$stored,':mime_type'=>$mime,':file_size'=>$size,':storage_path'=>$rel]);
+            if($ownedTransaction)$pdo->commit();
             } catch (Throwable $error) {
+                if($ownedTransaction && $pdo->inTransaction())$pdo->rollBack();
                 @unlink($full);
                 $errors[] = $original.': konnte nicht registriert werden.';
                 error_log('Lead document upload failed: '.$error->getMessage());
@@ -75,8 +80,10 @@ final class LeadDocumentStorageService
     public static function rows(\PDO $pdo, int $leadId): array
     {
         \App\Services\LeadSchemaService::ensureDocuments($pdo);
-        $st=$pdo->prepare('SELECT d.*,u.name uploaded_by_name FROM lead_documents d LEFT JOIN users u ON u.id=d.uploaded_by WHERE d.lead_id=:lead_id ORDER BY d.created_at DESC,d.id DESC');
-        $st->execute([':lead_id'=>$leadId]);
+        $access=\App\Tenancy\LeadRequestContext::access($pdo);
+        $scope=$access?->filter(false,true) ?? ['where'=>'1=1','params'=>[]];
+        $st=$pdo->prepare('SELECT d.*,u.name uploaded_by_name FROM lead_documents d JOIN leads l ON l.id=d.lead_id LEFT JOIN users u ON u.id=d.uploaded_by WHERE d.lead_id=:lead_id AND '.$scope['where'].' ORDER BY d.created_at DESC,d.id DESC');
+        $st->execute([':lead_id'=>$leadId]+$scope['params']);
         return $st->fetchAll();
     }
 
@@ -95,7 +102,10 @@ final class LeadDocumentStorageService
         $full=$dir.'/'.$stored;
         if(file_put_contents($full,$binary)!==$size) { @unlink($full); throw new RuntimeException('Anhang „'.$originalName.'“ konnte nicht gespeichert werden.'); }
         $rel=$leadId.'/'.$stored;
+        $ownedTransaction=!$pdo->inTransaction();
         try {
+        if($ownedTransaction)$pdo->beginTransaction();
+        \App\Tenancy\LeadRecordAccess::forRecord($pdo,(int)$userId,$leadId)?->requireRecord($leadId,true);
         $cols=DatabaseSchema::columns($pdo,'lead_documents');
         if(isset($cols['source_type'],$cols['source_email_import_id'],$cols['source_meta_json'])){
             $st=$pdo->prepare('INSERT INTO lead_documents (lead_id,uploaded_by,original_name,stored_name,mime_type,file_size,storage_path,source_type,source_email_import_id,source_meta_json,created_at) VALUES (:lead_id,:uploaded_by,:original_name,:stored_name,:mime_type,:file_size,:storage_path,:source_type,:source_email_import_id,:source_meta_json,NOW())');
@@ -104,7 +114,9 @@ final class LeadDocumentStorageService
             $st=$pdo->prepare('INSERT INTO lead_documents (lead_id,uploaded_by,original_name,stored_name,mime_type,file_size,storage_path,created_at) VALUES (:lead_id,:uploaded_by,:original_name,:stored_name,:mime_type,:file_size,:storage_path,NOW())');
             $st->execute([':lead_id'=>$leadId,':uploaded_by'=>$userId?:null,':original_name'=>basename($originalName),':stored_name'=>$stored,':mime_type'=>$mime?:'application/octet-stream',':file_size'=>$size,':storage_path'=>$rel]);
         }
+        if($ownedTransaction)$pdo->commit();
         } catch (Throwable $error) {
+            if($ownedTransaction && $pdo->inTransaction())$pdo->rollBack();
             @unlink($full);
             throw $error;
         }

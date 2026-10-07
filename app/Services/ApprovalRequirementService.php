@@ -23,11 +23,12 @@ final class ApprovalRequirementService
             && DatabaseSchema::tableExists($this->pdo,'workflow_approval_policy_audit');
     }
 
-    public function required(int $actor,string $module,?int $tenant=null): bool
+    /** Read snapshots may explicitly disable locks; existing write callers retain locking. */
+    public function required(int $actor,string $module,?int $tenant=null,bool $lock=true): bool
     {
         $field=self::FIELDS[$module]??throw new InvalidArgumentException('Unbekannter Freigabebereich.');
         if(!$this->available())return true;
-        $lock=$this->pdo->inTransaction()?' FOR UPDATE':'';
+        $lock=$lock&&$this->pdo->inTransaction()?' FOR UPDATE':'';
         $s=$this->pdo->prepare("SELECT status,$field FROM users WHERE id=?".$lock);$s->execute([$actor]);$user=$s->fetch(PDO::FETCH_ASSOC);
         if(!$user||$user['status']!=='active')throw new DomainException('Benutzer ist nicht aktiv.');
         if($user[$field]!==null)return (bool)$user[$field];

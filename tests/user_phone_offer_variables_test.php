@@ -14,3 +14,13 @@ $html=$text->render('{user.phone} / {{user.mobile}}',$phones);
 documentAssert(str_contains($html,'+43 316 123 / +43 664 987'),'Offer PDF text does not resolve aliases');
 documentAssert($guard->calls===0,'Phone variables performed live database reads');
 echo "Offer phone and mobile variables: passed\n";
+
+$phones['parties']['internal_contacts'][17]['phone']='';
+$html=$text->render("Vorher\nTelefon: {user.phone.cl}\nNachher",$phones);
+documentAssert(str_contains($html,'Telefon: +43 664 987') && !str_contains($html,'.cl}'),'Clear-line removed populated mobile fallback');
+$phones['parties']['internal_contacts'][17]['mobile']='';
+$content=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'Vorher']],['type'=>'paragraph','data'=>['text'=>'Mobil: {user.mobile.cl}']],['type'=>'paragraph','data'=>['text'=>'Nachher']]]]);
+$html=$text->render($content,$phones);
+documentAssert(!str_contains($html,'Mobil:') && str_contains($html,'Nachher') && substr_count($html,'<p')===2,'PDF clear-line paragraph remained');
+documentAssert($guard->calls===0,'Clear-line performed live reads');
+echo "Offer clear-line output and existing mobile fallback: passed\n";

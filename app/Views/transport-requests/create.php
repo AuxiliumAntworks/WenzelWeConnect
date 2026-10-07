@@ -44,7 +44,7 @@ $renderItem = static function(string $index, array $item) use ($field, $packages
 <?php page_end(); return; endif; ?>
 <?php if ($errors): ?><div class="uk-alert-danger" role="alert" tabindex="-1" id="itr-errors"><strong>Bitte die Eingaben prüfen:</strong><ul><?php foreach ($errors as $error): ?><li><?= e($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
 <form method="post" action="/system/transport-requests/create" id="internal-transport-request" class="wc-stack wc-stack--vertical">
-<?= csrf_field() ?><input type="hidden" name="form_token" value="<?= e($formToken) ?>">
+<?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?><input type="hidden" name="form_token" value="<?= e($formToken) ?>">
 <section class="wc-section"><div class="wc-section__header"><h2 class="wc-section__heading">Kunde und interner Empfänger</h2></div><div class="wc-section__body">
 <div class="itr-grid">
 <div class="wc-field itr-customer-picker"><label class="uk-hidden" for="itr-customer-search">Unternehmen *</label><input class="wc-input" id="itr-customer-search" type="search" autocomplete="off" required value="<?= e($customer['name'] ?? '') ?>"><input type="hidden" name="customer_id" value="<?= (int)($customer['id'] ?? 0) ?>"></div>

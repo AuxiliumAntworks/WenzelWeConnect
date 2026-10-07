@@ -36,7 +36,7 @@ final class CustomerIntroductionTemplateService
     }
 
     public static function subject(PDO $pdo, ?int $actorId, string $template, array $contact, array $user): string {
-        $subject = trim(strtr(\App\Services\MailEditorService::plain($template), \App\Services\CustomerIntroductionTemplateService::values($pdo, $actorId, $contact, $user)));
+        $subject = trim(MailEditorService::plainWithMap($template, \App\Services\CustomerIntroductionTemplateService::values($pdo, $actorId, $contact, $user)));
         return $subject !== '' ? $subject : 'Vorstellung Wenzel Logistics';
     }
 

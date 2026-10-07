@@ -354,7 +354,15 @@ final class UserAccountEditorService
 
         if (!$formErrors) {
             try {
+                $microsoftSources=null;
+                if(array_key_exists('microsoft_assignment_expected',$input)) {
+                    if(!is_string($input['microsoft_assignment_expected']) || !is_array($input['microsoft_assignment']??[])) throw new \DomainException('Ungültige Microsoft-Zuordnung.');
+                    $microsoftSources=(new UserMicrosoftAssignmentService($pdo))->prepare((int)$actorId,$id,$input['microsoft_assignment_expected'],$input['microsoft_assignment']??[]);
+                }
                 $pdo->beginTransaction();
+                if(array_key_exists('tenant_assignment_expected',$input) || array_key_exists('microsoft_assignment_expected',$input)) {
+                    (new \App\Tenancy\UserTenantAssignment($pdo))->authorizeWrite((int)$actorId,$id);
+                }
                 if ($devicePolicySubmitted) {
                     UserDeviceAuthenticationPolicy::authorizeChange($pdo, (int)$actorId, $id, $devicePolicyExpected);
                 }
@@ -464,6 +472,19 @@ final class UserAccountEditorService
                     }
                 }
 
+                if(array_key_exists('tenant_assignment_expected',$input)) {
+                    $allowedRaw=$input['allowed_tenants']??[];
+                    $primary=filter_var($input['primary_tenant_id']??0,FILTER_VALIDATE_INT);
+                    if(!is_array($allowedRaw)||!is_string($input['tenant_assignment_expected'])||$primary===false)throw new \DomainException('Ungültige Mandantenauswahl.');
+                    $allowed=[];foreach($allowedRaw as $value){$tenant=filter_var($value,FILTER_VALIDATE_INT);if($tenant===false||$tenant<1)throw new \DomainException('Ungültige Mandantenauswahl.');$allowed[]=$tenant;}
+                    (new \App\Tenancy\UserTenantAssignment($pdo))->save((int)$actorId,$id,$input['tenant_assignment_expected'],$allowed,$primary);
+                }
+                if($microsoftSources!==null) {
+                    (new \App\Tenancy\LeadMicrosoftBindings($pdo))->save((int)$actorId,$id,$input['microsoft_assignment_expected'],$microsoftSources);
+                } elseif(array_key_exists('microsoft_assignment_expected',$input)) {
+                    $current=(new \App\Tenancy\LeadMicrosoftBindings($pdo))->snapshot($id);
+                    if(!hash_equals(\App\Tenancy\UserTenantAssignment::version($current),$input['microsoft_assignment_expected'])) throw new \App\Tenancy\PermissionConflict('Die Microsoft-Zuordnung wurde inzwischen geändert. Bitte neu laden.');
+                }
                 (new ApprovalRequirementService($pdo))->save((int)$actorId,'user',$id,$approvalValues,$approvalExpected);
                 $pdo->commit();
                 $targetHasSysadminRole = $sysadminRoleId > 0 && in_array($sysadminRoleId, $userRoles, true);
@@ -496,6 +517,8 @@ final class UserAccountEditorService
                 error_log($reference.' user save failed: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());
                 if ($e instanceof PDOException && (string)$e->getCode() === '23000') {
                     $formErrors[] = 'Benutzername oder E-Mail-Adresse ist bereits vergeben.';
+                } elseif($e instanceof \DomainException || $e instanceof \App\Tenancy\PermissionConflict) {
+                    $formErrors[]=$e->getMessage();
                 } else {
                     $formErrors[] = 'Benutzer konnte nicht gespeichert werden. Fehlerreferenz: '.$reference;
                 }

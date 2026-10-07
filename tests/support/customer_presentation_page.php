@@ -17,6 +17,13 @@ $id = 1;
 $c = ['email'=>$mode === 'invalid' ? 'invalid' : 'office@very-long-company-name-for-logistics.example.test'];
 $contacts = $mode === 'contacts' ? [['id'=>2,'first_name'=>'Erika','last_name'=>'Muster','email'=>'erika@example.test']] : [];
 $customerPresentationTemplates = $mode === 'no-template' ? [] : [['id'=>7,'name'=>'Firmenvorstellung']];
+if(isset($_GET['tenant'])){
+    require_once __DIR__.'/../../vendor/autoload.php';
+    $presentationAccess=new \App\Tenancy\LeadRecordAccess(new \PDO('sqlite::memory:'),1,(int)$_GET['tenant']);
+    $_SESSION=['tenant_permission_form_key'=>str_repeat('a',64)];
+    $customerPresentationFields=\App\Tenancy\LeadRequestContext::fieldsFor($presentationAccess);
+    $customerPresentationTemplateUrl=\App\Services\LeadNewsletterNavigation::url('/system/newsletters/templates/create?category=presentation',$presentationAccess);
+}
 // Render the actual customer-view action, including its existing responsive styles.
 $view = file_get_contents(__DIR__.'/../../app/Views/customers/show.php');
 $start = strpos($view, '$customerPresentationContacts=[];');

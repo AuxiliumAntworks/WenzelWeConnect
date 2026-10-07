@@ -51,6 +51,11 @@ mailSame(0, (int)$mailboxes[0]['can_send'], 'Legacy calendar grants no Mail.Send
 $profile = M365ConnectionService::reconnectProfile($legacy, 7, 1);
 mailCheck($profile['sync_calendar'], 'Legacy calendar remains the default');
 mailCheck(M365ScopeService::has($profile['scope'], 'Calendars.ReadWrite'), 'Reconnect retains calendar scope');
+$additional=mailConnection($legacy,7,M365ScopeService::standard(),'global@example.test');
+$additionalProfile=M365ConnectionService::reconnectProfile($legacy,7,$additional);
+mailCheck(M365ScopeService::has($additionalProfile['scope'],'Calendars.ReadWrite'),'Additional calendar keeps calendar permission on reconnect');
+mailCheck(!$additionalProfile['sync_calendar'],'Additional calendar reconnect must not replace the legacy calendar connection');
+mailSame(1,(int)$legacy->query('SELECT id FROM user_m365_connections WHERE user_id=7 AND is_default_calendar=1')->fetchColumn(),'Additional calendar preserved Wenzel default');
 mailCheck(!M365ScopeService::has('Mail.Send.Shared', 'Mail.Send'), 'Permission names match exactly');
 mailSame('User.Read Mail.Send', M365ScopeService::join(['User.Read Mail.Send','user.read']), 'Case insensitive scope deduplication');
 

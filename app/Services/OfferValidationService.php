@@ -37,24 +37,27 @@ final class OfferValidationService
         else { $result['green_count']++; }
     }
     
-    public static function groupCandidateBlocks(PDO $pdo, string $groupCode): array {
+    public static function groupCandidateBlocks(PDO $pdo, string $groupCode, ?callable $authorizeRows = null): array {
         $groupCode = trim($groupCode);
         if ($groupCode === '' || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) { return []; }
         try {
+            $limit = $authorizeRows === null ? ' LIMIT 50' : '';
             $preferredByGroup = [
                 'contact' => 'wenzel.contact_placeholder',
                 'contact_persons' => 'wenzel.contact_persons_placeholder',
                 'ansprechpartner' => 'wenzel.contact_persons_placeholder',
             ];
             if (isset($preferredByGroup[$groupCode])) {
-                $stmt = $pdo->prepare('SELECT id, name, code, block_type, COALESCE(default_title,"") AS default_title, COALESCE(default_display_number,"") AS default_display_number, COALESCE(is_repeatable,0) AS is_repeatable FROM offer_blocks WHERE is_active=1 AND group_code=:code AND code=:placeholder ORDER BY sort_order, name, id LIMIT 50');
+                $stmt = $pdo->prepare('SELECT id, name, code, block_type, COALESCE(default_title,"") AS default_title, COALESCE(default_display_number,"") AS default_display_number, COALESCE(is_repeatable,0) AS is_repeatable FROM offer_blocks WHERE is_active=1 AND group_code=:code AND code=:placeholder ORDER BY sort_order, name, id'.$limit);
                 $stmt->execute([':code'=>$groupCode, ':placeholder'=>$preferredByGroup[$groupCode]]);
                 $rows = $stmt->fetchAll() ?: [];
+                if ($authorizeRows !== null) { $rows = array_slice($authorizeRows($rows), 0, 50); }
                 if ($rows) { return $rows; }
             }
-            $stmt = $pdo->prepare('SELECT id, name, code, block_type, COALESCE(default_title,"") AS default_title, COALESCE(default_display_number,"") AS default_display_number, COALESCE(is_repeatable,0) AS is_repeatable FROM offer_blocks WHERE is_active=1 AND group_code=:code ORDER BY sort_order, name, id LIMIT 50');
+            $stmt = $pdo->prepare('SELECT id, name, code, block_type, COALESCE(default_title,"") AS default_title, COALESCE(default_display_number,"") AS default_display_number, COALESCE(is_repeatable,0) AS is_repeatable FROM offer_blocks WHERE is_active=1 AND group_code=:code ORDER BY sort_order, name, id'.$limit);
             $stmt->execute([':code'=>$groupCode]);
-            return $stmt->fetchAll() ?: [];
+            $rows = $stmt->fetchAll() ?: [];
+            return $authorizeRows !== null ? array_slice($authorizeRows($rows), 0, 50) : $rows;
         } catch (Throwable $e) { return []; }
     }
     
@@ -121,7 +124,7 @@ final class OfferValidationService
         return $out;
     }
     
-    public static function blockHasContent(array $block, array $freightCountsByBlock): bool {
+    public static function blockHasContent(array $block, array $freightCountsByBlock, ?int $visibleContacts = null): bool {
         $blockCode = strtolower(trim((string)($block['block_code'] ?? '')));
         $groupCode = strtolower(trim((string)($block['group_code'] ?? '')));
         $type = strtolower(trim((string)($block['block_type'] ?? '')));
@@ -135,6 +138,7 @@ final class OfferValidationService
             if ($source === 'contact_persons') {
                 $offerId = (int)($block['offer_id'] ?? 0);
                 if ($offerId <= 0) { return false; }
+                if ($visibleContacts !== null) { return $visibleContacts > 0; }
                 try {
                     $pdo = Database::pdo();
                     $visibleSql = \App\Services\OfferContactAssignmentService::visibleSql($pdo);
@@ -203,12 +207,12 @@ final class OfferValidationService
         return ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE'];
     }
     
-    public static function countryIsEu(string $countryCode): bool {
+    public static function countryIsEu(string $countryCode, ?PDO $pdo = null): bool {
         $code = strtoupper(trim($countryCode));
         if ($code === '') { return true; }
     
         try {
-            $pdo = Database::pdo();
+            $pdo ??= Database::pdo();
             if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_countries') && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'freight_countries', 'is_eu')) {
                 $stmt = $pdo->prepare('SELECT is_eu FROM freight_countries WHERE country_code=:code LIMIT 1');
                 $stmt->execute([':code'=>$code]);
@@ -222,12 +226,12 @@ final class OfferValidationService
         return in_array($code, self::euCountryCodes(), true);
     }
     
-    public static function countryCodesFromValue(PDO $pdo, mixed $value): array {
+    public static function countryCodesFromValue(PDO $pdo, mixed $value, ?array $snapshotCountryMap = null): array {
         $rawValues = is_array($value) ? $value : [$value];
         $tokens = [];
         foreach ($rawValues as $rawValue) {
             if (is_array($rawValue)) {
-                foreach (self::countryCodesFromValue($pdo, $rawValue) as $nestedCode) { $tokens[$nestedCode] = $nestedCode; }
+                foreach (self::countryCodesFromValue($pdo, $rawValue, $snapshotCountryMap) as $nestedCode) { $tokens[$nestedCode] = $nestedCode; }
                 continue;
             }
             $raw = trim((string)$rawValue);
@@ -240,7 +244,7 @@ final class OfferValidationService
         }
     
         static $countryMap = null;
-        if ($countryMap === null) {
+        if ($snapshotCountryMap === null && $countryMap === null) {
             $countryMap = [];
             try {
                 if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_countries')) {
@@ -257,6 +261,7 @@ final class OfferValidationService
             } catch (Throwable) {}
         }
     
+        $lookupMap = $snapshotCountryMap ?? $countryMap;
         $codes = [];
         foreach ($tokens as $token) {
             $token = trim((string)$token);
@@ -271,15 +276,15 @@ final class OfferValidationService
                 continue;
             }
             $lookup = mb_strtolower($token, 'UTF-8');
-            if (!empty($countryMap[$lookup])) {
-                $code = (string)$countryMap[$lookup];
+            if (!empty($lookupMap[$lookup])) {
+                $code = (string)$lookupMap[$lookup];
                 $codes[$code] = $code;
             }
         }
         return array_values($codes);
     }
     
-    public static function destinationCountryCodes(PDO $pdo, int $offerId): array {
+    public static function destinationCountryCodes(PDO $pdo, int $offerId, ?array $snapshotCountryMap = null): array {
         $codes = [];
         try {
             if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
@@ -291,7 +296,7 @@ final class OfferValidationService
                     $dest = method_exists(\App\Services\OfferDestinationService::class, 'normalize') ? \App\Services\OfferDestinationService::normalize($data) : ($data['destinations'] ?? []);
                     foreach (['pickup','delivery'] as $role) {
                         $value = $dest[$role]['country'] ?? $dest[$role]['country_code'] ?? '';
-                        foreach (self::countryCodesFromValue($pdo, $value) as $code) { $codes[$code] = $code; }
+                        foreach (self::countryCodesFromValue($pdo, $value, $snapshotCountryMap) as $code) { $codes[$code] = $code; }
                     }
                 }
             }
@@ -301,41 +306,41 @@ final class OfferValidationService
                 $stmt = $pdo->prepare('SELECT DISTINCT country_code FROM offer_locations WHERE offer_id=:id AND COALESCE(country_code,"")<>""');
                 $stmt->execute([':id'=>$offerId]);
                 foreach ($stmt->fetchAll() as $row) {
-                    foreach (self::countryCodesFromValue($pdo, $row['country_code'] ?? '') as $code) { $codes[$code] = $code; }
+                    foreach (self::countryCodesFromValue($pdo, $row['country_code'] ?? '', $snapshotCountryMap) as $code) { $codes[$code] = $code; }
                 }
             }
         } catch (Throwable) {}
         return array_values($codes);
     }
     
-    public static function dailyPriceCountryCodes(PDO $pdo, int $offerId, array $structureBlocks = []): array {
+    public static function dailyPriceCountryCodes(PDO $pdo, int $offerId, array $structureBlocks = [], ?array $snapshotCountryMap = null): array {
         $codes = [];
         if (!$structureBlocks && true) {
             try { $structureBlocks = OfferStructureService::fetchBlocks($pdo, $offerId); } catch (Throwable) { $structureBlocks = []; }
         }
         foreach ($structureBlocks as $block) {
             if (!is_array($block) || !self::isDailyPriceBlock($block)) { continue; }
-            foreach (self::spotRows($block) as $row) {
+            foreach (self::spotRows($block, $snapshotCountryMap !== null ? [] : null) as $row) {
                 foreach (['sender_country','sender_countries','from_country','recipient_country','recipient_countries','to_country'] as $key) {
                     if (!array_key_exists($key, $row)) { continue; }
-                    foreach (self::countryCodesFromValue($pdo, $row[$key]) as $code) { $codes[$code] = $code; }
+                    foreach (self::countryCodesFromValue($pdo, $row[$key], $snapshotCountryMap) as $code) { $codes[$code] = $code; }
                 }
             }
         }
         return array_values($codes);
     }
     
-    public static function relationCountryCodes(PDO $pdo, int $offerId, array $structureBlocks = []): array {
+    public static function relationCountryCodes(PDO $pdo, int $offerId, array $structureBlocks = [], ?array $snapshotCountryMap = null): array {
         $codes = [];
-        foreach (self::destinationCountryCodes($pdo, $offerId) as $code) { $codes[$code] = $code; }
-        foreach (self::dailyPriceCountryCodes($pdo, $offerId, $structureBlocks) as $code) { $codes[$code] = $code; }
+        foreach (self::destinationCountryCodes($pdo, $offerId, $snapshotCountryMap) as $code) { $codes[$code] = $code; }
+        foreach (self::dailyPriceCountryCodes($pdo, $offerId, $structureBlocks, $snapshotCountryMap) as $code) { $codes[$code] = $code; }
         return array_values($codes);
     }
     
-    public static function nonEuCountryCodes(PDO $pdo, int $offerId, array $structureBlocks = []): array {
+    public static function nonEuCountryCodes(PDO $pdo, int $offerId, array $structureBlocks = [], ?array $snapshotCountryMap = null): array {
         $nonEu = [];
-        foreach (self::relationCountryCodes($pdo, $offerId, $structureBlocks) as $code) {
-            if (!self::countryIsEu($code)) { $nonEu[$code] = $code; }
+        foreach (self::relationCountryCodes($pdo, $offerId, $structureBlocks, $snapshotCountryMap) as $code) {
+            if (!self::countryIsEu($code, $snapshotCountryMap !== null ? $pdo : null)) { $nonEu[$code] = $code; }
         }
         return array_values($nonEu);
     }
@@ -445,9 +450,13 @@ final class OfferValidationService
         static $cache = null;
         if ($cache !== null && !$forceRefresh) { return $cache; }
     
+        return $cache = self::baseRulesFromJson((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_validation_base_rules_json', ''));
+    }
+
+    public static function baseRulesFromJson(string $raw): array {
         $defaults = self::baseRuleDefaults();
         $saved = [];
-        $raw = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'offer_validation_base_rules_json', ''));
+        $raw = trim($raw);
         if ($raw !== '') {
             $decoded = json_decode($raw, true);
             if (is_array($decoded)) { $saved = $decoded; }
@@ -460,8 +469,7 @@ final class OfferValidationService
             $rule['level'] = in_array($level, ['red','yellow'], true) ? $level : (string)$rule['level'];
         }
         unset($rule);
-        $cache = $defaults;
-        return $cache;
+        return $defaults;
     }
     
     public static function baseRule(string $key): array {
@@ -522,11 +530,11 @@ final class OfferValidationService
             || (str_contains($blob, 'deckblatt') && (str_contains($blob, 'kundendaten') || str_contains($blob, 'kunde')));
     }
     
-    public static function spotRows(array $block): array {
-        $data = method_exists(\App\Services\OfferBlockDataService::class, 'effectiveInstanceData') ? \App\Services\OfferBlockDataService::effectiveInstanceData($block) : [];
+    public static function spotRows(array $block, ?array $countryOptions = null): array {
+        $data = $countryOptions !== null ? OfferValidationSnapshot::spotData($block) : (method_exists(\App\Services\OfferBlockDataService::class, 'effectiveInstanceData') ? \App\Services\OfferBlockDataService::effectiveInstanceData($block) : []);
         $rows = is_array($data['spot_rows'] ?? null) ? $data['spot_rows'] : [];
         $rows = \App\Services\OfferFreightSpotService::normalizeRows($rows);
-        $rows = \App\Services\OfferFreightSpotService::filterBusinessRows($rows);
+        $rows = \App\Services\OfferFreightSpotService::filterBusinessRows($rows, $countryOptions);
         return array_values(array_filter($rows, 'is_array'));
     }
     
@@ -536,18 +544,18 @@ final class OfferValidationService
         return in_array($type, ['ltl', 'piecegut', 'ftl', 'other'], true) ? $type : 'ltl';
     }
     
-    public static function spotRowHasRelation(array $row): bool {
+    public static function spotRowHasRelation(array $row, ?array $countryOptions = null): bool {
         $senderStops = \App\Services\SpotPriceRequestService::relationStops($row, 'sender');
         $recipientStops = \App\Services\SpotPriceRequestService::relationStops($row, 'recipient');
-        $senderLabel = \App\Services\SpotPriceRequestService::stopsCompactLabel($senderStops);
-        $recipientLabel = \App\Services\SpotPriceRequestService::stopsCompactLabel($recipientStops);
+        $senderLabel = \App\Services\SpotPriceRequestService::stopsCompactLabel($senderStops, $countryOptions);
+        $recipientLabel = \App\Services\SpotPriceRequestService::stopsCompactLabel($recipientStops, $countryOptions);
         $from = trim($senderLabel) !== '' || trim((string)($row['sender_zip'] ?? '')) !== '';
         $to = trim($recipientLabel) !== '' || trim((string)($row['recipient_zip'] ?? '')) !== '';
         // Länder-Defaultwerte wie AT -> AT gelten allein nicht als erfasste Relation.
         return $from && $to;
     }
     
-    public static function spotRowComplete(array $row): bool {
+    public static function spotRowComplete(array $row, ?array $countryOptions = null): bool {
         $type = self::spotRowType($row);
         $priceRaw = trim((string)($row['price'] ?? ''));
         $price = \App\Services\OfferFreightSpotService::priceFloat($priceRaw);
@@ -558,7 +566,7 @@ final class OfferValidationService
                 || trim((string)($row['description'] ?? '')) !== '';
         }
     
-        if (!self::spotRowHasRelation($row)) { return false; }
+        if (!self::spotRowHasRelation($row, $countryOptions)) { return false; }
         if ($type === 'ftl') {
             return trim((string)($row['loading_unit_label'] ?? '')) !== ''
                 || trim((string)($row['description'] ?? '')) !== ''
@@ -569,7 +577,7 @@ final class OfferValidationService
             || trim((string)($row['description'] ?? '')) !== '';
     }
     
-    public static function structureContext(array $blocks): array {
+    public static function structureContext(array $blocks, ?OfferStructureLayout $layout = null): array {
         $context = [
             'modules' => ['base'=>true,'intermodal'=>false,'regular_freight'=>false,'daily_price'=>false],
             'cover_customer' => false,
@@ -585,7 +593,7 @@ final class OfferValidationService
         ];
     
         foreach ($blocks as $block) {
-            if (OfferStructureService::area($block) === 'intermodal_delivery') { $context['modules']['intermodal'] = true; }
+            if (($layout !== null ? $layout->area($block) : OfferStructureService::area($block)) === 'intermodal_delivery') { $context['modules']['intermodal'] = true; }
             if (self::isCoverCustomerBlock($block)) { $context['cover_customer'] = true; }
             if (self::isDailyPriceBlock($block)) {
                 $context['modules']['daily_price'] = true;
@@ -594,13 +602,13 @@ final class OfferValidationService
                 $context['modules']['regular_freight'] = true;
                 $context['regular_freight_blocks'][] = $block;
             }
-            if (self::isDailyTermsBlock($block)) { $context['daily_terms_blocks'][] = $block; }
+            if (self::isDailyTermsBlock($block, $layout)) { $context['daily_terms_blocks'][] = $block; }
         }
     
-        $units = true ? OfferStructureService::units($blocks) : [];
+        $units = $layout !== null ? $layout->units($blocks) : OfferStructureService::units($blocks);
         foreach ($units as $unit) {
             $parent = is_array($unit['parent'] ?? null) ? $unit['parent'] : [];
-            $parentArea = true ? OfferStructureService::area($parent) : '';
+            $parentArea = true ? ($layout !== null ? $layout->area($parent) : OfferStructureService::area($parent)) : '';
             $children = is_array($unit['children'] ?? null) ? $unit['children'] : [];
             if ($parentArea === 'logistics_container') {
                 $context['logistics_container'] = true;
@@ -613,7 +621,7 @@ final class OfferValidationService
             if ($parentArea === 'contact_container') {
                 $context['contact_container'] = true;
                 foreach ($children as $child) {
-                    $childArea = true ? OfferStructureService::area($child) : '';
+                    $childArea = true ? ($layout !== null ? $layout->area($child) : OfferStructureService::area($child)) : '';
                     if ($childArea === 'contact_company' || (method_exists(\App\Services\OfferContactBlockService::class, 'isCompany') && \App\Services\OfferContactBlockService::isCompany($child))) {
                         $context['company_contact_nested'] = true;
                     }
@@ -668,9 +676,17 @@ final class OfferValidationService
         return '/system/offers/show/?id=' . $offerId . ($suffix !== '' ? '&' . $suffix : '') . '#validation';
     }
     
-    public static function checklist(int $offerId): array {
+    public static function checklist(int $offerId, ?OfferValidationSnapshot $snapshot = null): array {
+        $snapshot?->assertOffer($offerId);
+        $layout = $snapshot?->layout;
+        $ruleActive = static fn(string $key): bool => $snapshot !== null ? !empty($snapshot->baseRules[$key]['active']) : self::ruleActive($key);
+        $ruleLevel = static function(string $key, string $fallback = 'yellow') use ($snapshot): string {
+            if ($snapshot === null) { return self::ruleLevel($key, $fallback); }
+            $level = strtolower(trim((string)($snapshot->baseRules[$key]['level'] ?? $fallback)));
+            return in_array($level, ['red','yellow'], true) ? $level : $fallback;
+        };
         $result = ['ready'=>false,'status'=>'red','required'=>[],'warnings'=>[],'issues'=>[],'missing_count'=>0,'red_count'=>0,'yellow_count'=>0,'green_count'=>0,'summary'=>'','modules'=>[],'module_labels'=>[]];
-        try { $pdo = Database::pdo(); $blocksReady = \App\Services\OfferBlockReadinessService::blocks($pdo); }
+        try { $pdo = $snapshot?->pdo ?? Database::pdo(); $blocksReady = \App\Services\OfferBlockReadinessService::blocks($pdo); }
         catch (Throwable) { $blocksReady = false; }
         if (!$blocksReady) {
             self::addIssue($result,'red','Bausteinsystem fehlt','Die Baustein-Migration ist nicht vollständig installiert.','/system/offers/blocks','Bausteine öffnen');
@@ -690,7 +706,7 @@ final class OfferValidationService
         $structureBlocks = \App\Services\OfferBlockReadinessService::editor($pdo) ? OfferStructureService::fetchBlocks($pdo, $offerId) : [];
         foreach ($structureBlocks as &$structureBlock) { $structureBlock['offer_id'] = $offerId; }
         unset($structureBlock);
-        $context = self::structureContext($structureBlocks);
+        $context = self::structureContext($structureBlocks, $layout);
         $result['modules'] = $context['modules'];
         $result['module_labels'] = self::moduleLabels($context['modules']);
 
@@ -702,26 +718,26 @@ final class OfferValidationService
         }
     
         // Administrierbare Grundprüfungen.
-        if (self::ruleActive('customer')) {
+        if ($ruleActive('customer')) {
             if ((int)($offer['customer_id'] ?? 0) <= 0) {
-                self::addIssue($result,self::ruleLevel('customer','red'),'Kunde fehlt','Dem Angebot ist kein Kunde zugeordnet.','/system/offers/edit?id='.$offerId,'Angebot bearbeiten',['module'=>'base']);
+                self::addIssue($result,$ruleLevel('customer','red'),'Kunde fehlt','Dem Angebot ist kein Kunde zugeordnet.','/system/offers/edit?id='.$offerId,'Angebot bearbeiten',['module'=>'base']);
             } else {
                 self::addIssue($result,'green','Kunde vorhanden','Kunde: '.(string)($offer['customer_name'] ?? ''),'','',['module'=>'base']);
             }
         }
     
-        if (self::ruleActive('customer_contact')) {
+        if ($ruleActive('customer_contact')) {
             if ((int)($offer['customer_contact_id'] ?? 0) <= 0) {
-                self::addIssue($result,self::ruleLevel('customer_contact','red'),'Kunden-Ansprechpartner fehlt','Für ein sendefähiges Angebot muss ein Ansprechpartner beim Kunden ausgewählt sein.','/system/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
+                self::addIssue($result,$ruleLevel('customer_contact','red'),'Kunden-Ansprechpartner fehlt','Für ein sendefähiges Angebot muss ein Ansprechpartner beim Kunden ausgewählt sein.','/system/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
                 $result['warnings'][]=['Ansprechpartner des Kunden fehlt','/system/offers/edit?id='.$offerId];
             } else {
                 self::addIssue($result,'green','Kunden-Ansprechpartner vorhanden','Der Kundenkontakt ist zugeordnet.','','',['module'=>'base']);
             }
         }
     
-        if (self::ruleActive('valid_until')) {
+        if ($ruleActive('valid_until')) {
             if (trim((string)($offer['valid_until'] ?? '')) === '') {
-                self::addIssue($result,self::ruleLevel('valid_until','red'),'Gültigkeit fehlt','Das Angebot hat kein Gültig-bis-Datum.','/system/offers/edit?id='.$offerId,'Datum setzen',['module'=>'base']);
+                self::addIssue($result,$ruleLevel('valid_until','red'),'Gültigkeit fehlt','Das Angebot hat kein Gültig-bis-Datum.','/system/offers/edit?id='.$offerId,'Datum setzen',['module'=>'base']);
             } elseif (strtotime((string)$offer['valid_until']) < strtotime(date('Y-m-d'))) {
                 self::addIssue($result,'yellow','Gültigkeit abgelaufen','Das Gültig-bis-Datum liegt in der Vergangenheit.','/system/offers/edit?id='.$offerId,'Datum prüfen',['module'=>'base']);
             } else {
@@ -729,13 +745,17 @@ final class OfferValidationService
             }
         }
     
-        if (self::ruleActive('internal_contact')) {
+        if ($ruleActive('internal_contact')) {
             try {
-                $visibleSql = \App\Services\OfferContactAssignmentService::visibleSql($pdo);
-                $contactStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:id AND '.$visibleSql.'=1');
-                $contactStmt->execute([':id'=>$offerId]);
-                if((int)$contactStmt->fetchColumn()===0){
-                    self::addIssue($result,self::ruleLevel('internal_contact','yellow'),'Wenzel-Ansprechpartner fehlt','Im Angebot ist noch kein sichtbarer Wenzel-Ansprechpartner ausgewählt.','/system/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
+                $visibleContacts = $snapshot?->visibleContacts;
+                if ($visibleContacts === null) {
+                    $visibleSql = \App\Services\OfferContactAssignmentService::visibleSql($pdo);
+                    $contactStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:id AND '.$visibleSql.'=1');
+                    $contactStmt->execute([':id'=>$offerId]);
+                    $visibleContacts = (int)$contactStmt->fetchColumn();
+                }
+                if($visibleContacts===0){
+                    self::addIssue($result,$ruleLevel('internal_contact','yellow'),'Wenzel-Ansprechpartner fehlt','Im Angebot ist noch kein sichtbarer Wenzel-Ansprechpartner ausgewählt.','/system/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
                     $result['warnings'][]=['Kein Wenzel-Ansprechpartner ausgewählt','/system/offers/edit?id='.$offerId];
                 } else {
                     self::addIssue($result,'green','Wenzel-Ansprechpartner vorhanden','Mindestens ein Ansprechpartner wird im Angebot angezeigt.','','',['module'=>'base']);
@@ -743,33 +763,33 @@ final class OfferValidationService
             } catch(Throwable) {}
         }
     
-        if (self::ruleActive('cover_customer')) {
+        if ($ruleActive('cover_customer')) {
             if (empty($context['cover_customer'])) {
-                self::addIssue($result,self::ruleLevel('cover_customer','red'),'Deckblatt „Kundendaten“ fehlt','Die globale Mindeststruktur verlangt ein unnummeriertes Deckblatt mit Kundendaten.','/system/offers/show/?id='.$offerId.'#offer-blocks','Bausteine öffnen',['module'=>'base']);
+                self::addIssue($result,$ruleLevel('cover_customer','red'),'Deckblatt „Kundendaten“ fehlt','Die globale Mindeststruktur verlangt ein unnummeriertes Deckblatt mit Kundendaten.','/system/offers/show/?id='.$offerId.'#offer-blocks','Bausteine öffnen',['module'=>'base']);
             } else {
                 self::addIssue($result,'green','Deckblatt vorhanden','Das Deckblatt „Kundendaten“ ist enthalten.','','',['module'=>'base']);
             }
         }
     
-        if (self::ruleActive('contact_container')) {
+        if ($ruleActive('contact_container')) {
             if (empty($context['contact_container'])) {
-                self::addIssue($result,self::ruleLevel('contact_container','red'),'Kontakt-Überbaustein fehlt','Die globale Mindeststruktur verlangt den Hauptbaustein „Kontakt“.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'contact_group','module'=>'base']);
+                self::addIssue($result,$ruleLevel('contact_container','red'),'Kontakt-Überbaustein fehlt','Die globale Mindeststruktur verlangt den Hauptbaustein „Kontakt“.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'contact_group','module'=>'base']);
             } else {
                 self::addIssue($result,'green','Kontakt-Überbaustein vorhanden','Der Hauptbaustein „Kontakt“ ist enthalten.','','',['module'=>'base']);
             }
         }
     
-        if (self::ruleActive('company_contact')) {
+        if ($ruleActive('company_contact')) {
             if (empty($context['company_contact_nested'])) {
-                self::addIssue($result,self::ruleLevel('company_contact','red'),'Unternehmen im Kontakt fehlt','Der Baustein „Unternehmen“ muss dem Kontakt-Überbaustein untergeordnet sein.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'contact','module'=>'base']);
+                self::addIssue($result,$ruleLevel('company_contact','red'),'Unternehmen im Kontakt fehlt','Der Baustein „Unternehmen“ muss dem Kontakt-Überbaustein untergeordnet sein.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'contact','module'=>'base']);
             } else {
                 self::addIssue($result,'green','Unternehmen im Kontakt vorhanden','Der Unternehmensbaustein ist korrekt unter „Kontakt“ eingeordnet.','','',['module'=>'base']);
             }
         }
     
-        if (self::ruleActive('booking_contact')) {
+        if ($ruleActive('booking_contact')) {
             if (empty($context['booking_contact_nested'])) {
-                self::addIssue($result,self::ruleLevel('booking_contact','red'),'Auftragskontakt fehlt','Der Baustein „Auftragskontakt“ muss dem Kontakt-Überbaustein untergeordnet sein.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'booking_contact','module'=>'base']);
+                self::addIssue($result,$ruleLevel('booking_contact','red'),'Auftragskontakt fehlt','Der Baustein „Auftragskontakt“ muss dem Kontakt-Überbaustein untergeordnet sein.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'booking_contact','module'=>'base']);
             } else {
                 self::addIssue($result,'green','Auftragskontakt vorhanden','Der Auftragskontakt ist korrekt unter „Kontakt“ eingeordnet.','','',['module'=>'base']);
             }
@@ -787,12 +807,12 @@ final class OfferValidationService
                 if ($blockId <= 0 || empty($context['daily_price_nested_ids'][$blockId])) {
                     self::addIssue($result,'red','Frachtkosten Tagespreis falsch eingeordnet','„'.$name.'“ muss als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'daily_price']);
                 }
-                $rows = self::spotRows($dailyBlock);
-                $tourData = OfferBlockDataService::effectiveInstanceData($dailyBlock);
+                $rows = self::spotRows($dailyBlock, $snapshot?->countryOptions);
+                $tourData = $snapshot !== null ? OfferValidationSnapshot::spotData($dailyBlock) : OfferBlockDataService::effectiveInstanceData($dailyBlock);
                 $tours = OfferFreightTourService::normalize($tourData['spot_tours'] ?? []);
                 if ($tours) {
                     try {
-                        OfferFreightTourService::fromPost(['spot_tours_marker'=>1, 'spot_tours'=>$tours], [], CountryCatalogService::options(\App\Core\Database::pdo()));
+                        OfferFreightTourService::fromPost(['spot_tours_marker'=>1, 'spot_tours'=>$tours], [], ($snapshot !== null ? $snapshot->countryOptions : CountryCatalogService::options(\App\Core\Database::pdo())));
                         self::addIssue($result,'green','Tourangebot vollständig','Start- und Endpunkt, Lade- und Entladestellen sowie Tourtarife sind erfasst.','','',['module'=>'daily_price']);
                     } catch (\InvalidArgumentException $exception) {
                         self::addIssue($result,'red','Tourangebot unvollständig',$exception->getMessage(),'/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tour ergänzen',['module'=>'daily_price']);
@@ -810,7 +830,7 @@ final class OfferValidationService
                     }
                     $completeCount = 0;
                     if ($rowsByArea['ltl']) {
-                        $completeLtl = array_values(array_filter($rowsByArea['ltl'], [self::class, 'spotRowComplete']));
+                        $completeLtl = array_values(array_filter($rowsByArea['ltl'], $snapshot !== null ? static fn(array $row): bool => self::spotRowComplete($row, $snapshot->countryOptions) : [self::class, 'spotRowComplete']));
                         if (!$completeLtl) {
                             self::addIssue($result,'red','Stückgut-/LTL-Angebot unvollständig','Da Stückgut/LTL angeboten wird, benötigt mindestens eine Stückgut-/LTL-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'LTL-Position vervollständigen',['module'=>'daily_price']);
                         } else {
@@ -819,7 +839,7 @@ final class OfferValidationService
                         }
                     }
                     if ($rowsByArea['ftl']) {
-                        $completeFtl = array_values(array_filter($rowsByArea['ftl'], [self::class, 'spotRowComplete']));
+                        $completeFtl = array_values(array_filter($rowsByArea['ftl'], $snapshot !== null ? static fn(array $row): bool => self::spotRowComplete($row, $snapshot->countryOptions) : [self::class, 'spotRowComplete']));
                         if (!$completeFtl) {
                             self::addIssue($result,'red','FTL-Angebot unvollständig','Da FTL angeboten wird, benötigt mindestens eine FTL-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'FTL-Relation vervollständigen',['module'=>'daily_price']);
                         } else {
@@ -828,7 +848,7 @@ final class OfferValidationService
                         }
                     }
                     if ($rowsByArea['other']) {
-                        $completeOther = array_values(array_filter($rowsByArea['other'], [self::class, 'spotRowComplete']));
+                        $completeOther = array_values(array_filter($rowsByArea['other'], $snapshot !== null ? static fn(array $row): bool => self::spotRowComplete($row, $snapshot->countryOptions) : [self::class, 'spotRowComplete']));
                         if (!$completeOther) {
                             self::addIssue($result,'red','Weitere Tagespreisposition unvollständig','Weitere Tagespreispositionen benötigen eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Position vervollständigen',['module'=>'daily_price']);
                         } else {
@@ -846,7 +866,7 @@ final class OfferValidationService
             } else {
                 $validTerms = false;
                 foreach ($context['daily_terms_blocks'] as $termsBlock) {
-                    if (self::blockHasContent($termsBlock, [])) { $validTerms = true; break; }
+                    if (self::blockHasContent($termsBlock, [], $snapshot?->visibleContacts)) { $validTerms = true; break; }
                 }
                 if (!$validTerms) {
                     self::addIssue($result,'red','Tagespreisbedingungen ohne Inhalt','Der Tagespreis-Bedingungsbaustein ist vorhanden, enthält aber keinen verwertbaren Text.','','',['module'=>'daily_price']);
@@ -859,7 +879,7 @@ final class OfferValidationService
         // Reguläre Fracht: bestehende administrierte Pflichtkategorien nur dann prüfen,
         // wenn tatsächlich ein regulärer Frachtmatrix-Baustein enthalten ist.
         $presentGroups=self::presentGroups($pdo,$offerId);
-        $validationProfiles = OfferStructureService::detectProfiles($structureBlocks);
+        $validationProfiles = OfferStructureService::detectProfiles($structureBlocks, $layout);
         if (!empty($context['modules']['regular_freight'])) {
             foreach ($context['regular_freight_blocks'] as $freightBlock) {
                 $blockId=(int)($freightBlock['id'] ?? 0);
@@ -888,13 +908,13 @@ final class OfferValidationService
             }
         }
     
-        if (self::ruleActive('non_eu_customs')) {
-            $nonEuCountryCodes = self::nonEuCountryCodes($pdo, $offerId, $structureBlocks);
+        if ($ruleActive('non_eu_customs')) {
+            $nonEuCountryCodes = self::nonEuCountryCodes($pdo, $offerId, $structureBlocks, $snapshot?->countryMap);
             $hasNonEuDestination = $nonEuCountryCodes !== [];
             $countryHint = $nonEuCountryCodes ? ' Betroffene Nicht-EU-Länder: '.implode(', ', $nonEuCountryCodes).'.' : '';
             if ($hasNonEuDestination && !self::customsBlockPresent($pdo, $offerId)) {
                 $result['missing_count']++;
-                self::addIssue($result, self::ruleLevel('non_eu_customs','red'), 'Zollbaustein fehlt', 'Mindestens ein Lade- oder Entladeland liegt außerhalb der EU. Der Zollbaustein ist deshalb verpflichtend.'.$countryHint, '', 'Zollbaustein hinzufügen', ['action_type'=>'load_group','group_code'=>'customs','module'=>'conditional']);
+                self::addIssue($result, $ruleLevel('non_eu_customs','red'), 'Zollbaustein fehlt', 'Mindestens ein Lade- oder Entladeland liegt außerhalb der EU. Der Zollbaustein ist deshalb verpflichtend.'.$countryHint, '', 'Zollbaustein hinzufügen', ['action_type'=>'load_group','group_code'=>'customs','module'=>'conditional']);
             } elseif ($hasNonEuDestination) {
                 self::addIssue($result, 'green', 'Zollbaustein vorhanden', 'Für die Nicht-EU-Relation ist ein Zollbaustein im Angebot enthalten.'.$countryHint,'','',['module'=>'conditional']);
             }
@@ -907,7 +927,7 @@ final class OfferValidationService
             foreach($stmt->fetchAll() as $row){ $freightCountsByBlock[(int)$row['block_instance_id']]=(int)$row['cnt']; }
         }
     
-        if(\App\Services\OfferBlockReadinessService::editor($pdo) && (self::ruleActive('required_block_complete') || self::ruleActive('required_block_content'))){
+        if(\App\Services\OfferBlockReadinessService::editor($pdo) && ($ruleActive('required_block_complete') || $ruleActive('required_block_content'))){
             $stmt=$pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.block_type, ob.code AS library_code, ob.code AS block_code, COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") AS group_code, g.name AS group_name, COALESCE(g.is_required_offer,0) AS group_required_offer, COALESCE(g.is_required_pdf,0) AS group_required_pdf, COALESCE(g.is_validation_relevant,1) AS group_validation_relevant FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id LEFT JOIN offer_block_groups g ON g.code=COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") WHERE obi.offer_id=:id AND obi.is_enabled=1 ORDER BY obi.document_sort_order, obi.sort_order, obi.id');
             $stmt->execute([':id'=>$offerId]);
             foreach($stmt->fetchAll() as $block){
@@ -917,28 +937,28 @@ final class OfferValidationService
                 if(!$required){ continue; }
     
                 // Tagespreis, Deckblatt und Kontaktstruktur werden bereits präziser durch die Modul-/Basisregeln geprüft.
-                if (self::isDailyPriceBlock($block) || self::isDailyTermsBlock($block) || self::isCoverCustomerBlock($block) || \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) || \App\Services\OfferContactBlockService::isGroup($block)) {
+                if (self::isDailyPriceBlock($block) || self::isDailyTermsBlock($block, $layout) || self::isCoverCustomerBlock($block) || \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) || \App\Services\OfferContactBlockService::isGroup($block)) {
                     continue;
                 }
     
                 $status=trim((string)($block['edit_status']??'open'));
                 if($status==='skipped'){
-                    self::addIssue($result,self::ruleLevel('required_block_content','red'),'Pflichtbaustein übersprungen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Ein aktiver Pflichtbaustein darf nicht übersprungen sein.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
+                    self::addIssue($result,$ruleLevel('required_block_content','red'),'Pflichtbaustein übersprungen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Ein aktiver Pflichtbaustein darf nicht übersprungen sein.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
                     continue;
                 }
-                if(self::ruleActive('required_block_complete') && $status!=='complete'){
-                    self::addIssue($result,self::ruleLevel('required_block_complete','yellow'),'Pflichtbaustein nicht abgeschlossen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Der Baustein ist noch nicht als fertig markiert.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
+                if($ruleActive('required_block_complete') && $status!=='complete'){
+                    self::addIssue($result,$ruleLevel('required_block_complete','yellow'),'Pflichtbaustein nicht abgeschlossen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Der Baustein ist noch nicht als fertig markiert.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
                 }
-                if(self::ruleActive('required_block_content') && !self::blockHasContent($block,$freightCountsByBlock)){
-                    self::addIssue($result,self::ruleLevel('required_block_content','red'),'Baustein ohne verwertbaren Inhalt: '.$name,'Der Pflichtbaustein enthält keine erkennbaren Angebotsdaten oder keine eingefügten Frachtpositionen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Inhalt ergänzen',['module'=>'quality']);
+                if($ruleActive('required_block_content') && !self::blockHasContent($block,$freightCountsByBlock,$snapshot?->visibleContacts)){
+                    self::addIssue($result,$ruleLevel('required_block_content','red'),'Baustein ohne verwertbaren Inhalt: '.$name,'Der Pflichtbaustein enthält keine erkennbaren Angebotsdaten oder keine eingefügten Frachtpositionen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Inhalt ergänzen',['module'=>'quality']);
                 }
             }
         }
     
-        if (!empty($context['modules']['regular_freight']) && self::ruleActive('fuel_surcharge')) {
+        if (!empty($context['modules']['regular_freight']) && $ruleActive('fuel_surcharge')) {
             try {
-                if (!self::fuelSurchargeAvailable($pdo, $offerId)) {
-                    self::addIssue($result, self::ruleLevel('fuel_surcharge','yellow'), 'Treibstoffzuschlags-Staffel fehlt', 'Im Baustein „Treibstoffzuschläge“ ist keine verwertbare Staffel definiert.', '/system/offers/blocks', 'Baustein pflegen', ['module'=>'regular_freight']);
+                if (!($snapshot?->fuelSurchargeAvailable ?? self::fuelSurchargeAvailable($pdo, $offerId))) {
+                    self::addIssue($result, $ruleLevel('fuel_surcharge','yellow'), 'Treibstoffzuschlags-Staffel fehlt', 'Im Baustein „Treibstoffzuschläge“ ist keine verwertbare Staffel definiert.', '/system/offers/blocks', 'Baustein pflegen', ['module'=>'regular_freight']);
                     $result['warnings'][] = ['Treibstoffzuschlags-Staffel im Baustein nicht definiert', '/system/offers/blocks'];
                 }
             } catch (Throwable) {}

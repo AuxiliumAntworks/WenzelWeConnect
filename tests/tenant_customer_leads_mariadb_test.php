@@ -25,7 +25,8 @@ function repairAssert(bool $condition, string $message): void {
     if (!$condition) { throw new RuntimeException($message); }
 }
 $uid = posix_geteuid();
-$runtime = '/private/tmp/weconnect-mariadb-'.$uid;
+$runtime = getenv('WECONNECT_LEAD_TEST_RUNTIME') ?: '/private/tmp/weconnect-mariadb-'.$uid;
+repairAssert(str_starts_with($runtime, '/private/tmp/weconnect-mariadb-'.$uid), 'Unexpected local runtime');
 repairAssert(!is_link($runtime) && is_dir($runtime) && fileowner($runtime)===$uid, 'Local runtime ownership mismatch');
 repairAssert(trim((string)file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1', 'Local instance marker missing');
 $user = posix_getpwuid($uid)['name'];
@@ -101,26 +102,31 @@ try {
     repairAssert($reader->page(1,$w,1)===['count'=>0,'rows'=>[]],'Implicit lead access');
     $pdo->exec("INSERT INTO tenant_permission_scopes VALUES($w,'leads',1)");
     $pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,1,'leads',2)");
-    $page=$reader->page(1,$w,1);repairAssert($page['count']===2,'Own scope/linked restrictions failed');
+    $page=$reader->page(1,$w,1);repairAssert($page['count']===6,'Own leads must remain visible independently of linked rights');
     repairAssert(!str_contains(json_encode($page),'private-marker'),'Description leaked');
     repairAssert($detail->find(1,$w,1)['description']==='private-marker','Authorized description missing');
     repairAssert($detail->find(1,$w,2)!==null,'Readable offer-linked lead missing');
-    foreach([3,4,5,6,7,8,9,10,11,999] as $deniedId)repairAssert($detail->find(1,$w,$deniedId)===null,'Direct lead boundary failed: '.$deniedId);
+    foreach([6,7,8,9,11,999] as $deniedId)repairAssert($detail->find(1,$w,$deniedId)===null,'Direct lead boundary failed: '.$deniedId);
     repairAssert($detail->find(1,$g,1)===null,'Foreign tenant direct access');
+    foreach ([3,4,10] as $id) repairAssert($detail->find(1,$w,$id)['offer_id']===null,'Unreadable/foreign/hidden offer ID leaked');
+    repairAssert((int)$detail->find(1,$w,2)['offer_id']===1,'Readable offer reference removed');
+    repairAssert($detail->find(1,$w,5)['tender_id']===null,'Unreadable tender ID leaked');
 
-    $pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,1,'tenders',2)");repairAssert($reader->page(1,$w,1)['count']===3,'Linked tender permission missing');
-    $pdo->exec("UPDATE tenant_role_offer_scopes SET scope_mode='all_read' WHERE tenant_id=$w");repairAssert($reader->page(1,$w,1)['count']===4,'Linked all-read scope failed');repairAssert($detail->find(1,$w,3)!==null,'Expanded offer scope not applied to lead detail');
-    $pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(1,$w,'offers','action.offers.view',0)");repairAssert($reader->page(1,$w,1)['count']===2,'Linked offer deny leaked');$pdo->exec('DELETE FROM tenant_user_action_overrides');
+
+    $pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,1,'tenders',2)");repairAssert($reader->page(1,$w,1)['count']===6,'Tender grant must not change own lead count');
+    $pdo->exec("UPDATE tenant_role_offer_scopes SET scope_mode='all_read' WHERE tenant_id=$w");repairAssert($reader->page(1,$w,1)['count']===6,'Offer grant must not change own lead count');repairAssert($detail->find(1,$w,3)!==null,'Expanded offer scope not applied to lead detail');
+    $pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(1,$w,'offers','action.offers.view',0)");repairAssert($reader->page(1,$w,1)['count']===6,'Offer deny must retain own lead');repairAssert($detail->find(1,$w,2)['offer_id']===null,'Denied offer ID leaked');$pdo->exec('DELETE FROM tenant_user_action_overrides');
+    repairAssert((int)$detail->find(1,$w,5)['tender_id']===1,'Readable tender reference removed');
     foreach([0,1] as $level){$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(1,$w,'leads',$level)");repairAssert($reader->page(1,$w,1)===['count'=>0,'rows'=>[]],'Lead override/info leaked');repairAssert($detail->find(1,$w,1)===null,'Direct lead override/info leaked');$pdo->exec('DELETE FROM tenant_user_permission_overrides');}
     $insert=$pdo->prepare("INSERT INTO leads(id,customer_id,subject,status_code,lead_type_code,created_at,tenant_id) VALUES(?,1,'Synthetic','open','note',NOW(),?)");for($i=20;$i<130;$i++)$insert->execute([$i,$w]);
-    $page=$reader->page(1,$w,1);repairAssert($page['count']===114&&count($page['rows'])===100,'Limit/count mismatch');
+    $page=$reader->page(1,$w,1);repairAssert($page['count']===116&&count($page['rows'])===100,'Limit/count mismatch');
     $list=$detail->page(1,$w);
-    repairAssert($list['count']===114&&count($list['rows'])===50&&$list['more'],'Lead list total/page size mismatch');
+    repairAssert($list['count']===116&&count($list['rows'])===50&&$list['more'],'Lead list total/page size mismatch');
     $second=$detail->page(1,$w,'','',$list['next']);$third=$detail->page(1,$w,'','',$second['next']);
     $ids=array_merge(array_column($list['rows'],'id'),array_column($second['rows'],'id'),array_column($third['rows'],'id'));
-    repairAssert(count($ids)===114&&count(array_unique($ids))===114&&!$third['more'],'Lead list cursor duplicated or omitted records');
-    repairAssert($detail->page(1,$w,'Foreign')['count']===0,'Search leaked forbidden leads');
-    repairAssert($detail->page(1,$w,'Wenzel Test')['count']===114,'Customer search mismatch');
+    repairAssert(count($ids)===116&&count(array_unique($ids))===116&&!$third['more'],'Lead list cursor duplicated or omitted records');
+    repairAssert($detail->page(1,$w,'Foreign')['count']===1,'Own lead subject must remain searchable without foreign record access');
+    repairAssert($detail->page(1,$w,'Wenzel Test')['count']===116,'Customer search mismatch');
     repairAssert($detail->page(1,$w,'','completed')['count']===0,'Status filter mismatch');
     $pdo->exec("UPDATE leads SET subject='Literal 100%_!' WHERE id=1");
     repairAssert($detail->page(1,$w,'%_!')['count']===1,'SQL wildcard characters not treated literally');
@@ -190,9 +196,31 @@ try {
     repairAssert($statistics->report($statisticsPeriod,$statisticsContext)['total']===0,'Statistics leaked through information-only permission');
     repairAssert($statistics->companies($statisticsPeriod,$statisticsContext)['total']===0,'Company drilldown information-only permission');
     $pdo->exec('DELETE FROM tenant_user_permission_overrides');
+    require __DIR__.'/support/lead_record_access_cases.php';
+    require __DIR__.'/support/lead_notification_tenant_cases.php';
+    require __DIR__.'/support/lead_auxiliary_tenant_cases.php';
+    require __DIR__.'/support/lead_mail_import_tenant_cases.php';
+    require __DIR__.'/support/lead_mail_sender_fixture.php';
+    require __DIR__.'/support/lead_form_context_cases.php';
+    require __DIR__.'/support/lead_mail_write_scope_cases.php';
+    require __DIR__.'/support/lead_mail_dispatch_scope_cases.php';
+    require __DIR__.'/support/lead_mail_sender_cases.php';
+    require __DIR__.'/support/lead_internal_mail_tenant_cases.php';
+    require __DIR__.'/support/lead_report_tenant_cases.php';
+    require __DIR__.'/support/lead_newsletter_tenant_cases.php';
+    require __DIR__.'/support/lead_newsletter_combined_cases.php';
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");repairAssert($reader->page(1,$w,1)['count']===0,'Revoked membership leaked');repairAssert($detail->find(1,$w,1)===null,'Revoked direct lead access');repairAssert($detail->page(1,$w)['count']===0,'Revoked lead list leaked');
     $mustFail(fn()=>$writer->save(1,$w,0,1,0,'',bin2hex(random_bytes(16)),'Revoked',''), 'Revoked member wrote lead');
     repairAssert($statistics->report($statisticsPeriod,$statisticsContext)['total']===0,'Statistics leaked revoked membership');
     repairAssert($statistics->companies($statisticsPeriod,$statisticsContext)['total']===0,'Company drilldown revoked membership');
+    $pdo->exec("INSERT INTO roles VALUES(99,'sysadmin','Sysadmin')");
+    $pdo->exec('INSERT INTO user_roles VALUES(3,99)');
+    repairAssert($detail->find(3,$w,1)!==null,'Global sysadmin without membership denied');
+    repairAssert($writer->allowed(3,$w),'Global sysadmin write without grant denied');
+    $pdo->exec("UPDATE users SET status='locked' WHERE id=3");
+    repairAssert($detail->find(3,$w,1)===null && !$writer->allowed(3,$w),'Locked sysadmin retained access');
+    $pdo->exec("UPDATE users SET status='active' WHERE id=3");
+    $pdo->exec('DELETE FROM user_roles WHERE user_id=3');
+    repairAssert($detail->find(3,$w,1)===null && !$writer->allowed(3,$w),'Revoked sysadmin retained access');
     echo "Company leads and manual writes: tenant/customer ownership, linked offer/tender rights, contact/address consistency, trash, overrides, sensitive-field exclusion, limit/count and revocation passed.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`');}

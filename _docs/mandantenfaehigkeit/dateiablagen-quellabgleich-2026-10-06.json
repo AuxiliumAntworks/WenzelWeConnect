@@ -1,0 +1,122 @@
+{
+  "mode": "read-only FTPS source comparison",
+  "date": "2026-10-06",
+  "writes": false,
+  "schema_or_file_ownership_verified": false,
+  "files": [
+    {
+      "path": "app/Services/CustomerContactImageService.php",
+      "server_sha256": "58e89e7019b89a6edf50222f3533fe520a2b3de1e5f78ed58cc63e430bba182a",
+      "baseline_sha256": "58e89e7019b89a6edf50222f3533fe520a2b3de1e5f78ed58cc63e430bba182a",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/CustomerLogoService.php",
+      "server_sha256": "f53ecbf5ce85f8131d0d9be869152f3ca36f785214f731198b8888c490978737",
+      "baseline_sha256": "f53ecbf5ce85f8131d0d9be869152f3ca36f785214f731198b8888c490978737",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/StoredAssetService.php",
+      "server_sha256": "fbecb2b54df958ef68674b7f92cd0244e7f135b2860bf8d367811f72da380bf5",
+      "baseline_sha256": "fbecb2b54df958ef68674b7f92cd0244e7f135b2860bf8d367811f72da380bf5",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "server_sha256": "bf2d6490e855dc2db3df2cd5d4e6c3535254a18a22690ee3acc36f8a3a90ec08",
+      "baseline_sha256": "bf2d6490e855dc2db3df2cd5d4e6c3535254a18a22690ee3acc36f8a3a90ec08",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "server_sha256": "e1048f43ab4c0611b1607b132e56d4c308ff3f11736f12aa7d98b872690a335b",
+      "baseline_sha256": "e1048f43ab4c0611b1607b132e56d4c308ff3f11736f12aa7d98b872690a335b",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Http/Controller/ContactSettingsController.php",
+      "server_sha256": "00a3c08dda61f57fc32d6e7f71d3ce88e1fac557fc55cffb438efea86d2c903f",
+      "baseline_sha256": "00a3c08dda61f57fc32d6e7f71d3ce88e1fac557fc55cffb438efea86d2c903f",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfImages.php",
+      "server_sha256": "77a6ee58227b0de05bf159bb346f277b0b997df42982199964b406280f253135",
+      "baseline_sha256": "77a6ee58227b0de05bf159bb346f277b0b997df42982199964b406280f253135",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/SignatureContactService.php",
+      "server_sha256": "1c9a2b146c490c973de057283d41d6761e9bba3ba3fbaf86396f7b0e6ff6b70e",
+      "baseline_sha256": "1c9a2b146c490c973de057283d41d6761e9bba3ba3fbaf86396f7b0e6ff6b70e",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/LeadDocumentStorageService.php",
+      "server_sha256": "7fadf5b59aa8150aa5e3a29e3e03d4119e19af77662b0320e47d160a007a7894",
+      "baseline_sha256": "7fadf5b59aa8150aa5e3a29e3e03d4119e19af77662b0320e47d160a007a7894",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/LeadDocumentService.php",
+      "server_sha256": "017be11ec6fd4ef0a8efb5658e48cf39b1ab8042e50e2e9691655d0d30346cf0",
+      "baseline_sha256": "017be11ec6fd4ef0a8efb5658e48cf39b1ab8042e50e2e9691655d0d30346cf0",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Http/Controller/LeadDocumentController.php",
+      "server_sha256": "f60523f3418964b6a86c769e7bb678ca094c1141a729546755fdabc5d23a4dac",
+      "baseline_sha256": "f60523f3418964b6a86c769e7bb678ca094c1141a729546755fdabc5d23a4dac",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/LeadDataService.php",
+      "server_sha256": "0b7db5c648dda35e86b8e1dfdb3d36e810c7bf1f9596c79374aabcb95dc2a0bd",
+      "baseline_sha256": "0b7db5c648dda35e86b8e1dfdb3d36e810c7bf1f9596c79374aabcb95dc2a0bd",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/LeadMailImportService.php",
+      "server_sha256": "3e32fc648c62a00c340559a11f7a581c8a508ed8293b0020e1d42e5d42196aa7",
+      "baseline_sha256": "3e32fc648c62a00c340559a11f7a581c8a508ed8293b0020e1d42e5d42196aa7",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/LeadInternalMailService.php",
+      "server_sha256": "7f77fc889c3a9584857278cdac3a15ada2aedfe00625541ff4e952aecdbf6129",
+      "baseline_sha256": "7f77fc889c3a9584857278cdac3a15ada2aedfe00625541ff4e952aecdbf6129",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/LeadExternalMailService.php",
+      "server_sha256": "56811b17de454d03c05b1cd5df8477517077afaa402147a25f70e0f88fcfb687",
+      "baseline_sha256": "56811b17de454d03c05b1cd5df8477517077afaa402147a25f70e0f88fcfb687",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferDocumentService.php",
+      "server_sha256": "c16490bd7417b269506f20b542b6f55011dd5f1a4e424f52e02a39586165ee1b",
+      "baseline_sha256": "c16490bd7417b269506f20b542b6f55011dd5f1a4e424f52e02a39586165ee1b",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/LeadPdfService.php",
+      "server_sha256": "bf0e44fdf3194873b72944a154f2d8319fb575c2d01904389c694c7162c051f8",
+      "baseline_sha256": "bf0e44fdf3194873b72944a154f2d8319fb575c2d01904389c694c7162c051f8",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "server_sha256": "f171d50263d5e264188b23a09f1a8543354fb04654f8ed90888641a8e52fae5a",
+      "baseline_sha256": "f171d50263d5e264188b23a09f1a8543354fb04654f8ed90888641a8e52fae5a",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/LoadSecuringService.php",
+      "server_sha256": "0a2f2b2d35c0a530812e6f70cf053cf6e4b0439981395d0f2e24067550765abf",
+      "baseline_sha256": "0a2f2b2d35c0a530812e6f70cf053cf6e4b0439981395d0f2e24067550765abf",
+      "matches_baseline": true
+    }
+  ]
+}

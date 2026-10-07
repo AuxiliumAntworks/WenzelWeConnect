@@ -135,6 +135,10 @@ final class LeadStatisticsService
 
     private function scope(?array $context): array
     {
+        if (\App\Tenancy\LeadTenantMode::enabled()) {
+            if (!$context) throw new \RuntimeException('Lead-Mandantenbezug fehlt.',403);
+            return (new \App\Tenancy\LeadRecordAccess($this->pdo,(int)$context['actor'],(int)$context['tenant']))->filter();
+        }
         if (OfferReadMode::enabled()) {
             if (!$context || (int)($context['actor'] ?? 0) < 1 || (int)($context['tenant'] ?? 0) < 1) {
                 throw new \DomainException('Mandantenkontext fehlt.');

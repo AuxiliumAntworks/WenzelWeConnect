@@ -1,6 +1,31 @@
 (function () {
   'use strict';
 
+  function newsletterFetch(url, options) {
+    options = options || {};
+    var context = document.querySelector('[data-newsletter-context]');
+    var tenant = context && context.querySelector('[name="_lead_tenant"]');
+    if (tenant && tenant.value) {
+      var target = new URL(url, window.location.href);
+      target.searchParams.set('tenant', tenant.value);
+      url = target.pathname + target.search + target.hash;
+      if ((options.method || 'GET').toUpperCase() === 'POST') {
+        var data = typeof options.body === 'string' ? new URLSearchParams(options.body) : options.body;
+        if (data && typeof data.set === 'function') {
+          ['_lead_tenant', '_lead_context', '_lead_signature'].forEach(function (name) {
+            var field = context.querySelector('[name="' + name + '"]');
+            if (field) data.set(name, field.value);
+          });
+          options.body = typeof options.body === 'string' ? data.toString() : data;
+        }
+      }
+    }
+    if ((options.method || 'GET').toUpperCase() === 'POST' && options.body) {
+      var body = typeof options.body === 'string' ? new URLSearchParams(options.body) : options.body;
+      if (typeof body.set === 'function') { tenantContext(body); options.body = typeof options.body === 'string' ? body.toString() : body; }
+    }
+    return window.fetch(url, options);
+  }
   function tenantContext(data) {
     ['newsletter_context','newsletter_signature'].forEach(function(name){
       var field=document.querySelector('[name="'+name+'"]');
@@ -165,7 +190,7 @@
     function selectSystemRecipient(item) {
       if (!item || !item.id) return;
       systemResultState('Systemkontakt wird geprüft …');
-      fetch('/system/newsletters/system-recipient-preset?contact_id='+encodeURIComponent(String(item.id)),{credentials:'same-origin',headers:{Accept:'application/json'}})
+      newsletterFetch('/system/newsletters/system-recipient-preset?contact_id='+encodeURIComponent(String(item.id)),{credentials:'same-origin',headers:{Accept:'application/json'}})
         .then(function(response){return response.json().then(function(data){if(!response.ok||!data.ok)throw new Error(data.error||'Systemkontakt konnte nicht geladen werden.');return data;});})
         .then(function(data){
           if(systemCustomerId)systemCustomerId.value=String(data.customer_id||0);
@@ -193,7 +218,7 @@
       var query=systemSearch.value.trim();
       if(query.length<2){systemResultState('Mindestens zwei Zeichen eingeben.');return;}
       systemResultState('Systemkontakte werden gesucht …');
-      fetch('/system/leads/contact-search?q='+encodeURIComponent(query),{credentials:'same-origin',headers:{Accept:'application/json'}})
+      newsletterFetch('/system/leads/contact-search?q='+encodeURIComponent(query),{credentials:'same-origin',headers:{Accept:'application/json'}})
         .then(function(response){return response.json();})
         .then(function(data){
           var items=(data&&Array.isArray(data.items)?data.items:[]).filter(function(item){return item&&item.id&&item.email;});
@@ -292,7 +317,8 @@
         var alignment='';
         if(['P','UL','OL','LI','BLOCKQUOTE','H3','H4'].indexOf(node.tagName)!==-1){var alignmentMatch=String(node.getAttribute('style')||'').match(/(?:^|;)\s*text-align\s*:\s*(left|center|right|justify)\s*(?:;|$)/i);alignment=alignmentMatch?alignmentMatch[1].toLowerCase():'';}
         Array.from(node.attributes).forEach(function (attribute) {
-          if (node.tagName !== 'A' || attribute.name !== 'href' || !/^https:\/\//i.test(attribute.value)) node.removeAttribute(attribute.name);
+          if (node.tagName !== 'A' || attribute.name !== 'href' || !window.WenzelEditorVariables.safeLinkTarget(attribute.value)) node.removeAttribute(attribute.name);
+          else node.setAttribute('href',window.WenzelEditorVariables.safeLinkTarget(attribute.value));
         });
         if(alignment)node.setAttribute('style','text-align:'+alignment);
       });
@@ -313,8 +339,9 @@
 
     function personalize(value, signatureContext) {
       var sender=senderPreview();
-      var output=String(value || '');
+      var output=window.WenzelPhoneClearLine.prepare(String(value || ''),{'{user.phone}':sender.signatureValues.phone||'', '{user.mobile}':sender.signatureValues.mobile||''});
       ['phone','mobile'].forEach(function(key){var number=String(sender.signatureValues[key]||'');output=output.replaceAll('{{user.'+key+'}}',number).replaceAll('{user.'+key+'}',number);});
+      ['website','url'].forEach(function(key){output=output.replaceAll('{{company.'+key+'}}',String(sender.signatureValues[key]||'')).replaceAll('{company.'+key+'}',String(sender.signatureValues[key]||''));});
       var sample={};
       if(selectedValue('recipient_mode','list')==='list'){
         var listSelect=form.querySelector('[name="list_id"]'),option=listSelect&&listSelect.selectedOptions?listSelect.selectedOptions[0]:null;
@@ -430,24 +457,24 @@
       var select=event.target.closest('[data-image-select]');if(select){chooseImage(select);return;}
       var archive=event.target.closest('[data-image-archive]');if(!archive)return;
       if(!window.confirm('Bild aus der Verwaltung ausblenden? Bestehende Kampagnen behalten es.'))return;
-      var data=tenantContext(new URLSearchParams());data.set('_csrf',form.querySelector('[name="_csrf"]').value);data.set('id',archive.getAttribute('data-image-id'));
-      fetch('/system/newsletters/images/archive',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:data.toString()}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht ausgeblendet werden.');return result;});}).then(function(){archive.closest('[data-image-card]').remove();var empty=document.querySelector('[data-image-empty]');if(empty&&!library.querySelector('[data-image-card]'))empty.hidden=false;}).catch(function(error){window.alert(error.message);});
+      var data=new URLSearchParams();data.set('_csrf',form.querySelector('[name="_csrf"]').value);data.set('id',archive.getAttribute('data-image-id'));
+      newsletterFetch('/system/newsletters/images/archive',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:data.toString()}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht ausgeblendet werden.');return result;});}).then(function(){archive.closest('[data-image-card]').remove();var empty=document.querySelector('[data-image-empty]');if(empty&&!library.querySelector('[data-image-card]'))empty.hidden=false;}).catch(function(error){window.alert(error.message);});
     });
 
     var globalAttachmentImages=document.querySelector('[data-global-attachment-image-library]');
     if(globalAttachmentImages)globalAttachmentImages.addEventListener('click',function(event){
       var button=event.target.closest('[data-import-global-attachment-image]');if(!button||button.disabled)return;
       var status=document.querySelector('[data-global-attachment-image-status]');
-      var data=tenantContext(new URLSearchParams());data.set('_csrf',form.querySelector('[name="_csrf"]').value);data.set('attachment_id',button.getAttribute('data-attachment-id')||'0');button.disabled=true;if(status)status.textContent='Bild wird aus den globalen Anhängen übernommen …';
-      fetch('/system/newsletters/images/import-attachment',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:data.toString()}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht übernommen werden.');return result.image;});}).then(function(image){var choice=addImageToLibrary(image);if(!choice)throw new Error('Die Bildverwaltung ist nicht verfügbar.');if(status)status.textContent='Bild wurde aus den globalen Anhängen übernommen und eingefügt.';chooseImage(choice);}).catch(function(error){button.disabled=false;if(status)status.textContent=error.message;});
+      var data=new URLSearchParams();data.set('_csrf',form.querySelector('[name="_csrf"]').value);data.set('attachment_id',button.getAttribute('data-attachment-id')||'0');button.disabled=true;if(status)status.textContent='Bild wird aus den globalen Anhängen übernommen …';
+      newsletterFetch('/system/newsletters/images/import-attachment',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:data.toString()}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht übernommen werden.');return result.image;});}).then(function(image){var choice=addImageToLibrary(image);if(!choice)throw new Error('Die Bildverwaltung ist nicht verfügbar.');if(status)status.textContent='Bild wurde aus den globalen Anhängen übernommen und eingefügt.';chooseImage(choice);}).catch(function(error){button.disabled=false;if(status)status.textContent=error.message;});
     });
 
     var uploadButton=document.querySelector('[data-image-upload-button]');
     if(uploadButton)uploadButton.addEventListener('click',function(){
       var picker=document.querySelector('[data-image-upload]'),alt=document.querySelector('[data-image-upload-alt]'),status=document.querySelector('[data-image-status]');
       if(!picker||!picker.files||!picker.files[0]){if(status)status.textContent='Bitte zuerst eine Bilddatei auswählen.';return;}
-      var data=tenantContext(new FormData());data.append('_csrf',form.querySelector('[name="_csrf"]').value);data.append('image',picker.files[0]);data.append('alt_text',alt?alt.value:'');uploadButton.disabled=true;if(status)status.textContent='Bild wird hochgeladen …';
-      fetch('/system/newsletters/images/upload',{method:'POST',credentials:'same-origin',headers:{'Accept':'application/json'},body:data}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht hochgeladen werden.');return result.image;});}).then(function(image){
+      var data=new FormData();data.append('_csrf',form.querySelector('[name="_csrf"]').value);data.append('image',picker.files[0]);data.append('alt_text',alt?alt.value:'');uploadButton.disabled=true;if(status)status.textContent='Bild wird hochgeladen …';
+      newsletterFetch('/system/newsletters/images/upload',{method:'POST',credentials:'same-origin',headers:{'Accept':'application/json'},body:data}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Bild konnte nicht hochgeladen werden.');return result.image;});}).then(function(image){
         var choice=addImageToLibrary(image);if(!choice)throw new Error('Die Bildverwaltung ist nicht verfügbar.');picker.value='';if(alt)alt.value='';if(status)status.textContent='Bild wurde hochgeladen und eingefügt.';chooseImage(choice);
       }).catch(function(error){if(status)status.textContent=error.message;}).finally(function(){uploadButton.disabled=false;});
     });
@@ -460,8 +487,8 @@
       var csrf = document.querySelector('input[name="_csrf"]');
       if (!csrf) return;
       button.disabled = true;
-      var body = tenantContext(new URLSearchParams()); body.set('_csrf', csrf.value);
-      fetch('/system/newsletters/process', {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},body:body.toString(),credentials:'same-origin'})
+      var body = new URLSearchParams(); body.set('_csrf', csrf.value);
+      newsletterFetch('/system/newsletters/process', {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},body:body.toString(),credentials:'same-origin'})
         .then(function (response) { return response.json(); })
         .then(function (result) { if (!result.ok) throw new Error(result.error || 'Queue-Fehler'); window.location.reload(); })
         .catch(function (error) { button.disabled = false; window.alert(error.message); });
@@ -479,7 +506,7 @@
     function schedule(){if(active&&document.visibilityState!=='hidden')timer=window.setTimeout(load,3000);}
     function load(){
       window.clearTimeout(timer);
-      fetch('/system/newsletters/campaigns/progress?id='+encodeURIComponent(campaignId),{credentials:'same-origin',headers:{'Accept':'application/json'},cache:'no-store'})
+      newsletterFetch('/system/newsletters/campaigns/progress?id='+encodeURIComponent(campaignId),{credentials:'same-origin',headers:{'Accept':'application/json'},cache:'no-store'})
         .then(function(response){return response.json().then(function(result){if(!response.ok||!result.ok)throw new Error(result.error||'Status konnte nicht geladen werden.');return result.progress;});})
         .then(function(progress){
           var total=Number(progress.total||0),pending=Number(progress.pending||0),done=Math.max(0,total-pending),percent=total>0?Math.round(done/total*100):0;

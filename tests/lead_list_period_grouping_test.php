@@ -53,6 +53,7 @@ namespace {
     $leadStatusLabels = [];
     $showDeleted = false;
     $leadListReturnParam = '';
+    $leadUrl=static fn(string $url):string=>$url;
     $source = file_get_contents(dirname(__DIR__).'/app/Views/leads/index.php');
     preg_match('~<tbody>(.*?)</tbody>~s', $source, $match);
     date_default_timezone_set('UTC');

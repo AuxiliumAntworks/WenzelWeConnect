@@ -1,0 +1,62 @@
+{
+  "date": "2026-10-06",
+  "status": "locally_tested_prepared_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferConfirmationStorageFailed.php",
+    "app/Tenancy/TenantOfferDeliveryCompletion.php",
+    "app/Tenancy/TenantOfferMailResult.php",
+    "app/Tenancy/TenantOfferMailSubmission.php",
+    "app/Tenancy/TenantOfferDelivery.php"
+  ],
+  "validation": {
+    "native_complete_mail_workflow_chain": true,
+    "independent_failure_cases": [
+      "status",
+      "lead",
+      "archive",
+      "audit",
+      "step_result_storage"
+    ],
+    "durable_confirmation_before_followups": true,
+    "http_signed_confirmation_storage_failure": true,
+    "replay_no_transport_or_side_effects": true,
+    "completion_idempotency_and_context_pdf_checks": true,
+    "manual_confirmation_archive_failure": true,
+    "previous_status_reference_cases": 48,
+    "existing_router_controller_legacy_test": true,
+    "php_lint_files": 8,
+    "memory_only_transport": true,
+    "ui_changes": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "server_read_comparison": {
+    "date": "2026-10-06",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "files": {
+      "app/Services/OfferMailSendService.php": "b57976adab4365a23233f1243c824a6bc30deb994874e584567b23dffa1b46a6",
+      "app/Services/OfferMailConsequenceService.php": "e86a6d2aec03e05acfb7d2e70220a7c4b8087cc8df95380f03b62f97aca0817c",
+      "app/Tenancy/TenantOfferDelivery.php": "765d759403e695fc7423c35176c232a5c9e686b07eb1ad46e56c473909720540",
+      "app/Tenancy/TenantOfferMailResult.php": "c1ce20b05d038ef7e2fd58410830d480ff2074db2c5edd086a7833e7bb277856",
+      "app/Tenancy/TenantOfferMailSubmission.php": "10e291f8f6b0a95ea34f4c72a9649d6644706f76d72487fd14ed0888b52b0c03",
+      "app/Http/Controller/OfferMailController.php": "6508282f961332c3fd822e6a31788d16d1a2e6a70ec34036b29036fb657ee67f",
+      "app/Views/offers/show.php": "f493127fe07a26b9c8d900ba9e12e61e06a6294239e41c87b6b978992400f4e1"
+    },
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "new_files_absent": true
+  },
+  "native_test": "tests/tenant_offer_completion_mariadb_test.php",
+  "native_log_sha256": "eca6a552513cf7d90f6ec2393e8386a2cbbb1a4274c369ae3280ab1a5806b05e",
+  "production_changed": false,
+  "activation_allowed": false,
+  "manual": "_manual/angebotsversand-nachbereitung.md",
+  "activation_blockers": [
+    "Lead contents/customer activity/calendar side effects",
+    "Full production detail/feedback view",
+    "Open-form transition, actual browser/editor and authorized real-mail acceptance",
+    "Contact worker and authorized reminder delivery acceptance; link/internal workflow completion",
+    "Full clarification-page follow-up error feedback",
+    "Contact-worker ordering while confirmed customer delivery is still completing"
+  ]
+}

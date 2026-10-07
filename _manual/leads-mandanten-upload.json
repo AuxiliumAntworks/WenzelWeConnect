@@ -1,0 +1,479 @@
+{
+  "package": "lead-tenancy-preparation-2026-10-06",
+  "state": "mailbox-calendar-files-uploaded-schema-applied-production-acceptance-pending",
+  "feature_flag": "TENANT_LEAD_WORKFLOWS absent from observed production .env; external process environment not verified",
+  "upload": {
+    "_database/migrations/386_lead_tenant_ownership.sql": "8e4ff22c0a0cf267b088116c61388481983977a24f5d158d7278592223d06396",
+    "_database/migrations/387_user_primary_tenant.sql": "65f9af34252785d4e1b5f92b5870b21d5c8acbc8b28643ce8209ef081ec1bd1c",
+    "_database/migrations/388_lead_microsoft_bindings.sql": "3706ef6588162ef7e08a59b2d078e92fa798721903ffedb436f627a73a6f3d7b",
+    "_database/migrations/389_lead_microsoft_runtime_context.sql": "269d86589e389d8a39b4e9059e06447846c786080c1b6ba3af7f18a6b3122371",
+    "_database/migrations/390_lead_mail_source_context.sql": "fe200559b133705f4aaf75750c47a683eab1556463bcadd576de88497eec9d9c",
+    "_database/migrations/391_lead_newsletter_ownership.sql": "bf89d7c8f456d1b3b767e317aa1e502b7b1b4b65410d925a30bfe75b46a0fabd",
+    "app/Admin/lead_detail_view.php": "bc36d33d29e29e7b3af301b7ddd882897bb8af6ac088432f595a233f9bf9b9bc",
+    "app/Admin/lead_master_details.php": "27ef73c031286f8a864a0a584eb459bde62aef2124b36cf7e696a73dd451f3c2",
+    "app/Http/Controller/LeadAddressMapController.php": "0f80ce650470fc264b80ffe64a35dceb857092a4257756cc4f40fa7845925125",
+    "app/Http/Controller/LeadCalendarActionController.php": "8d6ab9ed5bb0c2bedecceba602e5fb8b1348472e65a90380f6198f26dbe744c0",
+    "app/Http/Controller/LeadController.php": "1194a55c0317d9d9dff2889871ea2f97912707c60a5ba648d11626da93d90c24",
+    "app/Http/Controller/LeadDocumentController.php": "c5ce8781c723251597f265fb46da1871b39d7a97a0e786233295feaf7d581b22",
+    "app/Http/Controller/LeadIntroductionController.php": "576cb2f3e74578581f1a430c4d5cb72146a941d535e3c3bac8d687293d61a96e",
+    "app/Http/Controller/LeadLookupController.php": "cfd738bd5dfe6340eae657e2db79462fd8ad127efeada4d97d743209a1c75f28",
+    "app/Http/Controller/LeadMailInboxController.php": "05cff9662a4d3f8a6b926f753e5ff72092a4915deb28693c0d4b16c76072e2de",
+    "app/Http/Controller/LeadOutlookInboxController.php": "7fc7567275b21284ab42c4565f508f707ebe0b510e0b21cc543c25f8c97efb17",
+    "app/Http/Controller/LeadStatisticsController.php": "ad079c09c6e30c950721603a9f51c56934f7ae84b4999eac38c06af8aac804ec",
+    "app/Http/Controller/NewsletterController.php": "f8fd8636531e9e444b739061da691c9e2b5f967ef9dc3f039042299a3c6979f5",
+    "app/Http/Controller/TenantLeadController.php": "a9e68748f00e4d87138e1282126928d101131874c7507af1b46504b573543f7b",
+    "app/Http/Controller/TenantLeadFormController.php": "76ffa9ceb0293dcd91f198d750cb32e6d74af23daf4da8147c1a8d30d7e91eed",
+    "app/Http/Controller/UserAdministrationController.php": "318ba5a59f2ae2084c9812f654387f0413daabcbc26edd9d32153fa8f16ea099",
+    "app/Http/Controller/WeMailAssignmentLookupController.php": "60be9ce990e1749cd57d24fbdb90ce2ef6a213082791622ee89fc30a2361c98b",
+    "app/Http/routes.php": "f3510bef3f29382e8405f4e0799e4211f58218406ae298a876888d4f52e5fff6",
+    "app/Services/CustomerActivityNotificationService.php": "0415fd0f0c5274dac464f88ee3faeddbbdc717416f6186a1eded694713472965",
+    "app/Services/CustomerContactIntroductionService.php": "b4366f3821479eee43954aff4933b23ae92ff445dae79560b724ac903948c7a7",
+    "app/Services/CustomerDetailSections.php": "34b7b5588097b024bad2476ec09c14d4cb2a2daf2d53350cd3cfcde005dc7a1f",
+    "app/Services/CustomerShowService.php": "4ae94f39636999d63a79c3f8b8e01376392dbcd8306dd71b0d749db90f32b807",
+    "app/Services/LeadAddressMapService.php": "76f1056af9786d4ad3645d60e7896b46ed29f01d223f35d2aee843147293c2b0",
+    "app/Services/LeadAppointmentSnapshotService.php": "92c2fc5d3a2beea60889aba789c53fdb2d476ee07061e6fe00bdbed3de96532d",
+    "app/Services/LeadAttendeeService.php": "be5b21a6f893fb47861df8b2ee719f5c9031b8e9ce1420bcef5bc404ccec5c86",
+    "app/Services/LeadCalendarActionService.php": "d90a43cdceb77032027f6edefa6c601b64759ad54dcc8030b459a0afcb135da0",
+    "app/Services/LeadCalendarAutoService.php": "1f4d8941ef9e19146da66bc407b0522a4293aa161477bc1aea2ab5d972cd1ad6",
+    "app/Services/LeadCalendarCategoryService.php": "68887c85b6a1391a2437ed17e5e6e6ffbaf1650bffc3914d659cd60a9b6328d0",
+    "app/Services/LeadCalendarContext.php": "91f5327504646ed2be87ed974bd2fd60f92654089bc69c80eb4e06bfbac1eb98",
+    "app/Services/LeadCalendarDeltaService.php": "0b411f2e227b99f86d2901b3a1b3f34d2c8f1ab76d3d24d584e477869d0120d2",
+    "app/Services/LeadCalendarInboxService.php": "dbeaa3eebb837369dd733b7350732cea82bedfe84334eb9046c7bbe6380b9ed6",
+    "app/Services/LeadCalendarIntegrationService.php": "81209fa5eab256810d86daa0daea4393bf10df039d9d9c375927d750e4399ace",
+    "app/Services/LeadCalendarLabels.php": "362744055dbac90ee01b9c99b69c837d53cc67a6ca7d45613cca76f691b3bbf9",
+    "app/Services/LeadCalendarMutation.php": "8412a3c184f133178f0d4c6d7a8456525e5aabacc19b8c41fb57048fe9bff9c8",
+    "app/Services/LeadCalendarSettingsService.php": "b3fb5644e6b2f89dc8d5adc23099327d72a19bce9dc90af51b9227022d95bcfb",
+    "app/Services/LeadCalendarSubscriptionService.php": "97e878fce5f88ed1b54dc3a3eefaa81731152edf6493f675eefcfe3265dd84ab",
+    "app/Services/LeadCalendarSyncService.php": "601dc84839093be037d4d71eb3d3757d28830db034edd2a93a7c4646bfa4acde",
+    "app/Services/LeadDataService.php": "3536899e642f6b900bec43e6a5035593fe5a3c725c588b27471d8e72447a3077",
+    "app/Services/LeadDocumentService.php": "60d037a3883a2c869b3295b547a2e9a53be9bba4128a1c62c3124d7667218885",
+    "app/Services/LeadDocumentStorageService.php": "1d71fce70f1b0374cd8f213e21c2e7df4a12873efc8471ee4aa7dd5a944d1fe8",
+    "app/Services/LeadExternalMailService.php": "d7598a019a5ce37357fbf8aef574daf66df50fdf482da3831879c1b52b8f3f4a",
+    "app/Services/LeadFollowUpCalendarService.php": "61bb6dec771d5604792ff423925dc1b700b39a0e0124397f8cd1413f5339b489",
+    "app/Services/LeadHistoryService.php": "fd3ea6fdd16597c3055f6af985877d41109634da4728c869d63e37fd71c28301",
+    "app/Services/LeadImportedMailService.php": "df8eea4174185caedbe42731dd039951ebcd07041aacdbfe7f4e139003ad5a20",
+    "app/Services/LeadInternalMailService.php": "1b59e6e48e4b2039ba95e3ff144bd80e0417a3b9476b11476be83d03ef2c14f6",
+    "app/Services/LeadLegacyMicrosoftAdoption.php": "fb7838b9d081b89bf18e39efae27d18c5b65b792a4f5d15e37a9aef7fc1325ba",
+    "app/Services/LeadLegacyMicrosoftInventory.php": "44c3101d1d148afc7762d7e9c5dec29b41ee16719d718c046d75e9dd474a760f",
+    "app/Services/LeadLinkSearchService.php": "c35d5a67230dbd6bd29886ac5678f73cc12383e006fef4c77bc80b77276d2f32",
+    "app/Services/LeadMailContactService.php": "b97c452c950bd11f145f1be33bb93be00bb9e913e892d1dec3d1651535d1c7f0",
+    "app/Services/LeadMailImportService.php": "5614bc2efd3e33fe64ce28719580c51d98cc098342f966beec5574d87d502be9",
+    "app/Services/LeadMailOfferReferenceService.php": "ee838a57767286446a1740da9efcea65e05d42767e8774b760530a135b795b8b",
+    "app/Services/LeadMailSenderService.php": "398513566e657013ee26d87e9e5aaeb9d10546e710a7fcd883d013e4e301c740",
+    "app/Services/LeadMailTemplateDataService.php": "f73995565f4a92d01ca075b41629359e6ac2f54ae361a342b53ee5b54a12d11d",
+    "app/Services/LeadMailTenantContext.php": "94a2a7ee28c31337b3b956aba7635c92f02fe19fd3fc690ec0ff92d2ff840c1f",
+    "app/Services/LeadMailWriteScope.php": "67e85c3c8716007abca6303b354e6e04347ea2d1f5793bf2b36674ccfb1e014d",
+    "app/Services/LeadNewsletterContext.php": "cb069deb88d3c0b01e59ed1efaa90086d2332ab4c70ac9088a238f754a955812",
+    "app/Services/LeadNewsletterNavigation.php": "9fcc9f3aca69538ad792ce50cf2a5ad9335aaf633076ff02331022860909c4d1",
+    "app/Services/LeadNotificationMessageService.php": "f52f223284ffc91b87d5353f941720d99475686db4837f2b6b2425ae3dbdcc1e",
+    "app/Services/LeadNotificationQueueService.php": "dfc1b147858e4217dc65b8b2fea087f1514b2f6c9bdd5c0c618d09c83342c4e9",
+    "app/Services/LeadOfferMailEventService.php": "28952dc78c9a5930f273a2065890e360c30f97fb8c1435291302b160090c8c87",
+    "app/Services/LeadOutlookInboxAccess.php": "c64a0b172e343fd9650ceb899d9aa3d524622dbb7ad8b76226329645342d31b9",
+    "app/Services/LeadOutlookInboxConversionService.php": "8ff227ced6bd4eee610c1c52d52eddfc82646d995049c80d1149c4a036ba78c0",
+    "app/Services/LeadOutlookLegacyLinkRepairService.php": "f8ea23a571da6c6c6b89a29ab6f243b630ba5f515525335bf13254ec8f90b678",
+    "app/Services/LeadPdfService.php": "fe5c5beb879b32e64d8f217152f95539aab2cb1e85a4e76b5a3dfb1780f31f57",
+    "app/Services/LeadReportLetterheadService.php": "2ce828f2b2a32717d8364126f4fde61fee152f51c72ac36dd7a1b31578fc01b9",
+    "app/Services/LeadResponsibleNotificationService.php": "5a8f5b3aee0e0f1573e58b630b2252de4b5f3de8dede221a6e5b1e21611f8c3a",
+    "app/Services/LeadStatisticsService.php": "c0a23ace4c6c383e5d2aa14e7464e9ff0ef4bc4f4d561a450c9324c2fcce3fbd",
+    "app/Services/LeadStatusService.php": "7cc03341c0b6b211b112c71e07478b06b11a2c76d40e29eaa4adfe7447636bf3",
+    "app/Services/LeadTenantMailTransport.php": "29399941e25c043aa21a9072cf32293f762bf8c4faca3e592e9efea862be0689",
+    "app/Services/LeadTenantSignature.php": "d70e1ddcc90a0540d6097530624e714d53bd5c68d3b4e1691295ec30d16ec745",
+    "app/Services/M365ConnectionTokenService.php": "324c2daedb2e56d906cb79b1693241e908630881cf155f6eb0952de6b525fa9e",
+    "app/Services/NewsletterService.php": "f99feb9ea2e44e62dfd6a35de4a8590151ddbef2ec260c252535070944d36367",
+    "app/Services/OfferCommentService.php": "8658cad9f0362bb2eeb5bbca95d86cb0ee97346b455ab92ec3c25739336e45df",
+    "app/Services/PublicRequestRepository.php": "aedf75528d0783ba4dde90d3c9b2a8bdb7668b8ecd42697d5a498857aa685088",
+    "app/Services/UserAccountEditorService.php": "16af365e6ef9d27f34ff7d199233746341260491f000dafa1059fee40520e599",
+    "app/Services/UserEditPageService.php": "f8a1cd845a0946ab59d684d9a956fbd86496a8d1e910e0392ea8df8fd0d18d5d",
+    "app/Services/UserMicrosoftAssignmentService.php": "f5f5bac32d07645c193ec13bf17f679a7ade0af694ef28baeef154611fd50c5a",
+    "app/Services/WeMailAssignmentSelectionService.php": "a310146d2ce9bd10635e734a991afcdcaeae6ca16f53e2f2ce0b010b5700229b",
+    "app/Services/WeMailAssignmentService.php": "a41d45869aa52564ccb16317e6c0d61362d180d5593defdbc570c7f78e52085d",
+    "app/Services/WeMailCustomerService.php": "4bfc9bc74c9a8fb6b61b34056a878558adaa1a064ddb04eb395109ae169356f3",
+    "app/Services/WeMailLeadCreationService.php": "09131be53048e246c2dd0a8db93d67f1c27f9076798ce829cd6edee228edfa3f",
+    "app/Tenancy/LeadCreationTenant.php": "6f3dba4ecb9927c6b7aaa1ade05de28907939319ac02a3f1f7f58fe235c93479",
+    "app/Tenancy/LeadMicrosoftBindings.php": "564f4ddeb5993b3851fa4b0057872ac352e32fc57cf07907a9a30256a5b58ad7",
+    "app/Tenancy/LeadReadFilter.php": "f271cff7bd795552d8cd0348616e9f5194de7a3b051023cdf4b3796232b46173",
+    "app/Tenancy/LeadRecordAccess.php": "98437c49d27768bb29c0f02ccdaa27293f140f1b35eb38ef2f2402a419564647",
+    "app/Tenancy/LeadRequestContext.php": "3aa0f862b309bc82bc432eb6ab9c13f94dd4e9a0f88522b4cfbab64f13eb2318",
+    "app/Tenancy/LeadTenantMode.php": "d44f3f49948a7d297340299810e41ef231dc6e4a8f809855fa0a2834fa81a9f0",
+    "app/Tenancy/LeadTenantOwnership.php": "4df05320a27e38e9a58746162fe29d9a5e3becf478d7ea6dd60b3f82d9e5c244",
+    "app/Tenancy/TenantLeadReader.php": "90270b56e6f33e58353205e16228201a7ba8e4084572df1058142694189af5d2",
+    "app/Tenancy/TenantLoginAccess.php": "6ec074d9b12b17230355aea1dc8da76b4d19a5d10739032ef36e29f2eb0b2ae4",
+    "app/Tenancy/TenantNewsletterMail.php": "563aa0ad2736e2b6402de1cc3c2f7fe9cf91cf7064756515909517e8ff2106d1",
+    "app/Tenancy/TenantNewsletterSchema.php": "01972c455df238dab9b5601eecec341ad13c3232a8fa6db8abd378d7b6c21cf2",
+    "app/Tenancy/TenantWorkspace.php": "8feac5930046d3494d5fe23bbc77b01a783691c0eac23f7742d635ee63868cf3",
+    "app/Tenancy/UserTenantAssignment.php": "75095d199c361ccd9af0c520f0bb99803132ecf4593ba8e06057929dbc44c644",
+    "app/Views/LeadCalendarDescriptionRenderer.php": "d12297575ee7eabf18451f2229772fd1d28becc9d1a5a90b858ead6eb65d5d42",
+    "app/Views/LeadPdfRenderer.php": "cb02acddd0399a26963978a554abd47bfdf7b7e6d972d45f9c0fe0ec65c5cf9c",
+    "app/Views/NewsletterViewState.php": "59e8fb8dd1293a291a3567a4b738abe2ff5713fb142f7a18aef3639ea06e14ed",
+    "app/Views/SystemMailRenderer.php": "16759701a129d5690a0515ee6eb29ea2748b15fb83a5eb7b497c8dd045571e0e",
+    "app/Views/customers/show.php": "cd6f51f3d649ce84f3b487c5dd8f3826688b0d7b94e0d467494bb604c905d1ca",
+    "app/Views/leads/address-map-assign.php": "aedde11295831f0ca07b83c015fac5ed19fb09a8aa94fd787a0fa39eb92dbab9",
+    "app/Views/leads/address-maps.php": "70ddbf6dc7eabb86cdec4d174499fcbe57fad3fb61e4c032d31464defc6f77b3",
+    "app/Views/leads/calendar.php": "a01838931458dde641675e0462f62f0bf7f279a595d36d67df7af900cb89c829",
+    "app/Views/leads/email-import.php": "4965ef29ee1fdb546984b3d461a6ce1009ef1dca2c89effc4741987331ef9c5e",
+    "app/Views/leads/index.php": "16f0bea75a7abd2ad1c673a7673eb64f946f039e7efcce60894f926d7d4ab2d3",
+    "app/Views/leads/introduction.php": "80494fad96088b5611fa674d024d42ff9b240da8a6259d1b3c5746e6d8e4f78a",
+    "app/Views/leads/pdf-error.php": "636837b540748918ed402b20a902653ee4677e586c0ff936a4fb756fb214e829",
+    "app/Views/leads/send-external.php": "d9f447ee025193bcd4f0d5f019ce9a4a4138ad93f550f8fefc51cf4aa08ee2ef",
+    "app/Views/leads/send-internal.php": "69d33b0200f992236af60340f1467f6d8318e506b2e10a4bada2b0a60e7f2a46",
+    "app/Views/leads/status-form.php": "7b9c7119db371a1673b66e5f4b2db94a000f740753136f36b09a0a6270106bab",
+    "app/Views/mail/assign.php": "a5c5c8031b067ef19eaed63ebdefac236a2a2f5c331da3440c3e5d58dba3f230",
+    "app/Views/mail/lead-create.php": "da65459bf08c80c51575908e03c94b63b88afec03136e5448a0ff8e0c405a7a8",
+    "app/Views/newsletters/attachments.php": "46961e70f53acb934c4dc38927e6ee702f5bc142f0da7659bfd342ddb30ddcaf",
+    "app/Views/newsletters/campaign-edit.php": "2145f33d61d9ce61e61162ea39bf2c892f504b13da00244ef1e115972e268971",
+    "app/Views/newsletters/index.php": "b9f161494253d46d7855266a38a126c739e329932cebe72356e54b7a6ed08396",
+    "app/Views/newsletters/list-create.php": "b450c01dcfb9337a03d1ed87c7dd2a9e94d46f5716e314536297f72f3af60839",
+    "app/Views/newsletters/list-edit.php": "c4e6ae11ae1d2d0ff72ec289d15fb7d82b069fc6193eb6a3d0f0b1735f43168a",
+    "app/Views/newsletters/list-show.php": "fe9aaf122c8f5c52462e23afb402c4205092adb2c8be0644dc0ce1e08c424cb8",
+    "app/Views/newsletters/settings.php": "440c96d6d535c5b0d2d8932a3c0b9cd51fac8fad08936a397dfd2c6efc075628",
+    "app/Views/newsletters/template-edit.php": "620f5763ee8178fae324332bb65b9f64670a46927442723ce9da993f88b41a6b",
+    "app/Views/newsletters/templates.php": "4bf285d3d3d649ce96b40c5801a1b6685e3db88eb60d76d08206a2b9bb5fc0cc",
+    "app/Views/transport-requests/create.php": "d9fdc75df4611a60a39f06ffa05ee18519cce0d1257efd915d19be7c2bc2e7a1",
+    "app/Views/users/edit.php": "57b541c5296a591955f9b0fb9f77c7553f6a8ee4729778d66e75a0d6e2d1caaf",
+    "app/Views/users/microsoft-assignment.php": "3d83ec719f8315e15474ff6960d47fb12ba958992ce706f4f491bcc9aef68b04",
+    "app/Views/users/tenant-assignment.php": "c7844d27e9123eedcedb5d211590d21528d5bae3c33cbe0c582e6e35830c12a5",
+    "public/assets/admin/lead-detail-workspace-v1442.js": "a2f1c3dadce9d5896790002e472ce47f2d9a0fb31441850452f446f59dbbd8b6",
+    "public/assets/admin/lead-introduction.js": "e18152e3f5204afa9f4276e0808de2c72e2b3c6e0571becb024543b7da23295c",
+    "public/assets/admin/lead-mail-compose.js": "2cc9f5056dc7c74e5a65ee249752e2baac85c859d60c7afd2cfa83e86c45d416",
+    "public/assets/admin/lead-mail-create.js": "60e3eb456650b077720ce50cee7231da453b8ed77f753c8eabc03915393b0b92",
+    "public/assets/admin/leads-form.js": "964d70abfcf103243baa57f442200e09281c003251eb3374390bf2d7644f1ee5",
+    "public/assets/admin/newsletters.js": "19a8d8343eae786baf49ea52949ac6bcb2ed222eb4e1ba3165840559dc34b1bf",
+    "public/assets/admin/user-microsoft-assignment.js": "f111f94fd357e40eca60058524ac76935b4fd18d3f4f93e3561fa354cdb193a9",
+    "public/assets/admin/user-tenant-assignment.js": "efeafb9a2879a2bd2cef4ca96f2b446f2cb1f2011b69d74d6fbea51adb8c0639",
+    "public/assets/admin/wemail-assignment.js": "02533e50e72ff0a7791d0b7cb574121c29bfe0d41f677d88a6473f5ffdd2a2c3",
+    "tools/lead-microsoft-legacy-adopt.php": "f9ce6c63ee58c70d1f4cda8c7ac856e72a4d011bc805fd30a124566c566939db",
+    "tools/lead-microsoft-legacy-inventory.php": "9846dcb6994122c9963a7f62271a41a3dab4b34f0dfce02b2693d3695e743306",
+    "tools/lead-tenant-backfill.php": "d3a582677fc2fe211071893b61d3b633a132af817d3f4b62c295e0a398df0aea",
+    "app/Services/PhoneClearLineService.php": "41e65b19d44ed78b22c510dc61521e388ca07a472288edb1a1445d1da06f7f19",
+    "app/Services/UserPhoneVariableService.php": "3bf9a57d3f59345be643a38925055eec94922f65f5cb13170025e135edd361e6",
+    "app/Services/MailEditorService.php": "0bc243d53d273f050c326ad35714298fce01fd5173e6d406862d18e89cc78582",
+    "app/Views/UserSignatureRenderer.php": "bde2ea4428202f98e73bb58a7070c52a48e90df800ffa900de9359957d5b610f",
+    "public/assets/admin/phone-clear-line.js": "ef92d8d57ac96222a989d8211089f389096460bfcbdcff9d5f8b6b2f73c65f56",
+    "app/Services/TenantMailLogoService.php": "e8e57edbe06c7411d4a71aed656e8287f9f78d43442499cabb6f208305c173c2",
+    "_database/migrations/392_lead_microsoft_unicode.sql": "babcc05c5e9d42cc98e5430e4716d05e011bf258d67c7afbd433ece4a9a8e4c2",
+    "app/Database/MigrationRunner.php": "d78595f6d7ff2fc20f6ac26e8960d927ad8596604a626c9a61ac15c4ad2c8c1c",
+    "app/Database/LeadMigrationPackage.php": "b6db67e33ba75774e04bf28c5d20e18e1448583c6534130919cd0b9fa2b94cbc",
+    "tools/lead-schema.php": "af9ef8fc77c1fc62ba83fb0ac5b6dda002b9f9d2793e5ebac04a385c20022fa6",
+    "app/Http/Controller/LeadMicrosoftOAuthController.php": "2d008b3c38e503be4538552d5599792f4bd0d635b2b1040b34d52fb2cf50451a",
+    "app/Services/M365ConnectionService.php": "63a83b50582bcc1f1ce1da2af3996c8bf3f6828c4a3054aa51bfb95e1535ae30",
+    "app/Services/LeadCalendarGraphService.php": "4ca9af987f58bacc0f7340fc8ffd3be4a2b7eacdca91826fff9d688d5b585f4b",
+    "_database/migrations/394_lead_microsoft_mailbox_ownership.sql": "48c08f8153d2f55b0e2b647a4760fea9d11398e7942260814d6e49362888b69c",
+    "app/Services/LeadMicrosoftMailboxTarget.php": "cccad1a965fd01fd041a4ed6666d6ea10a53fb0001e787e7382105edfa81e2b7",
+    "app/Services/LeadTenantCalendarProvisionService.php": "d2a0246e0bce1c42e201502bd2386f06139b617a1d28178ec159490173fe84cd",
+    "tools/lead-mailbox-schema.php": "1c3c8f0c5e7753ea33039c5eef1d747ccc99b729f67211a3ccf8813e102890ed"
+  },
+  "development": {
+    "tests/customer_presentation_recipient_test.php": "286393ab8a3e81f3d719e7c9ff4475f3ffc2f6be1ba4e6c54e4e5e65831e23bf",
+    "tests/lead_calendar_navigation_test.php": "ed808a1ff90d9122729943de8538cc7700d733f6b65f0a4103c0b863745b4d39",
+    "tests/lead_create_input_integrity_test.php": "23c2d3e8688cc43bff9db5a19957de3844afbe219c5b1d60e6f16cb8e9066db5",
+    "tests/lead_customer_address_selection_test.php": "7de4449ebe8a443c5861022e5dd848e5f114a5d51f7080182164058eeaae4612",
+    "tests/lead_external_mail_new_structure_test.php": "2457795c8f804a1d714af0484eb79acee77788702b777962fbc64942b3792796",
+    "tests/lead_internal_mail_new_structure_test.php": "b3b7d019c84a8665ed09d94eccace3d36c2c1c53f4ecaf8051d97715e3c56c41",
+    "tests/lead_introduction_test.php": "020c6a2055b94cf8e1e38401804bdb34776cc7a51828e8e4f8b02d5291d309a8",
+    "tests/lead_list_period_grouping_test.php": "9524eb968ee022ab0f57a5bb86089f0f285ffd108b30b9382cda9e79cf487371",
+    "tests/lead_list_period_separation_test.php": "8e8db378a01b907d513ff97d8a3917f908997f463ce3201bf4da310638c7e136",
+    "tests/lead_navigation_context_test.php": "95fef94f929d5f404545c47fae09411cc436b5ee01ed259ef753c71a976d7baa",
+    "tests/lead_newsletter_aux_forms_test.php": "a4b43d031a05bb8d5610813ddef25bd678225aa3ffee6f920c080bf6ebd2d9be",
+    "tests/lead_newsletter_fetch_test.js": "0f80e8cdea8844a43009176b533903690378ed83d165f48eaa3cb64e28395f97",
+    "tests/lead_newsletter_forms_test.php": "8a90f1cc3bb7abfefbb04c86c5d7adb2d18d75bea9c611f628f193bc99444af9",
+    "tests/lead_status_form_test.php": "e5740563e09335c160875999c4ed8d65209e2d4a6415dcd1d0f893ce1aab98b5",
+    "tests/lead_tenant_ownership_mariadb_test.php": "64ce7b93784a6c7a2ff23e983fe3a7b7de831e9222127ea122e75825a10b30db",
+    "tests/support/customer_presentation_page.php": "ab991f010ee3d8ee4f50d0220c171daad30c0976346b2f9edb6bbaca3e9f2a35",
+    "tests/support/fixtures/lead-newsletter-aux/attachments.php": "baffb48e54e81e68bc995aa00d9104596371c4e787f8d91726aabe5bf60434ef",
+    "tests/support/fixtures/lead-newsletter-aux/list-create.php": "44bb6a1260031a7217520c02ca3646f71ba021266a2a4ab9c24d6e161aa60583",
+    "tests/support/fixtures/lead-newsletter-aux/list-edit.php": "928ef0be0c7ca9038b269f132d61f53c8bb4be716a37b5d1f9ff3d498a23bcee",
+    "tests/support/fixtures/lead-newsletter-aux/list-show.php": "63b73450fc824bf053b38f32ab43bd339759915205bdc12da33a4d82fb86b54c",
+    "tests/support/fixtures/lead-newsletter-aux/settings.php": "44abc25c746080de7b51728db23a5b19dec758368e9e1811b76b3864fa9f6f8f",
+    "tests/support/lead_auxiliary_tenant_cases.php": "1347a744df5a81443a88d753d36da16d2116d7e05e11eb61c18676dbedc74ad5",
+    "tests/support/lead_calendar_label_cases.php": "6e273a339ece9ee44471f48c2f675997fc3778512ed8acb056e161ce3b64b194",
+    "tests/support/lead_calendar_preview.php": "7840c062dc5e65a123686c455ea228366e226bf04a73a92c1a5ac17b14233a30",
+    "tests/support/lead_calendar_tenant_cases.php": "7584dff01f59ce6b43ed4d01cd9be16b3e6bfe495076ddddee6331cc2e46a2d4",
+    "tests/support/lead_form_context_cases.php": "b55768875e8aea6d6d22175bb1f9c80dd2c0551e76fdf6adebdd0456cb3a2dc8",
+    "tests/support/lead_internal_mail_preview.php": "d35e59fc9b243b836ba5623bde4966780515102b674e8d0d2b70ca8bf4400876",
+    "tests/support/lead_internal_mail_tenant_cases.php": "2aecf3e7339e46a9182052c13f2570d97e9c24aa475d9497b9a955c630d99e33",
+    "tests/support/lead_legacy_microsoft_adoption_cases.php": "059cacba124057fa2846a4d8610d76957535420be658e2d8641e0a8cb27f7fa7",
+    "tests/support/lead_legacy_microsoft_inventory_cases.php": "7dafe5d3abf28f5512e5383ceb52ad55b7198f14460af241e4a86083a040d50f",
+    "tests/support/lead_list_filters_page.php": "aec9d40126f2a30994db61d073f16fe814ccb0ac30b65c7b888f1946704d6f10",
+    "tests/support/lead_list_layout_page.php": "3dd7545756cb60366ecd276d6b5a84f87605490da9fc7e0e96325081a5484fb0",
+    "tests/support/lead_list_navigation_preview.php": "330696ee3118fe3a83c6aa4ffd26dea3018f76ddb484509a1ce6078067a99036",
+    "tests/support/lead_mail_assignment_page.php": "cd1bbec758ab3c721f71d4b1a885f8ca2b026525fa2b9383c15758eaf6f5e9d3",
+    "tests/support/lead_mail_compose_preview.php": "f763a98d8b5900f50ac0c18989f04111e135e82cdafd0861619ec0efbc179176",
+    "tests/support/lead_mail_dispatch_fake.php": "74411155819218c8a562d4099f929d94093beedd895dec639e74322f7132bb34",
+    "tests/support/lead_mail_dispatch_scope_cases.php": "19544f99bae18b21c6f230948f5dcbb59ede4a77a47a91b1f5749220d8da4564",
+    "tests/support/lead_mail_import_tenant_cases.php": "5a0b31a2e642ae921dda89561c8296ab51bd8835f1750f81db6e0fea7e2a7e13",
+    "tests/support/lead_mail_sender_cases.php": "2b7268b2ec79491a7ef8b8689f871d8b9ba6ad0c7a9fa755d88417f87fc0498e",
+    "tests/support/lead_mail_sender_fixture.php": "91bef9acdf9aa98713101663e71957707866998ef525136c0ea202a7afb0ae6c",
+    "tests/support/lead_mail_write_scope_cases.php": "c4f38268edb4f5e5f4e9a84e392f7362fdcfad34bdc2c44ba2b118b7154a2e82",
+    "tests/support/lead_microsoft_binding_cases.php": "906c015e5c67c09e1fcc0f44240832632b195a7b8cd585a02684fcec8ac2683a",
+    "tests/support/lead_newsletter_aux_preview.php": "0baae5a9193a2bc2d05ed1624f4fd15baf3cbdbd2ce0ec6b505f07c76c4c8c3d",
+    "tests/support/lead_newsletter_combined_cases.php": "2be67516f5feb499730c5f66bad4fd3b505bb8e2d0f609b3ef4fbde3471264bd",
+    "tests/support/lead_newsletter_combined_form_cases.php": "1967bfbf99706ccfc71bf649c1da2295e00a345b797786cc5653a56574e41c53",
+    "tests/support/lead_newsletter_completion_cases.php": "ad376003d5f135bbfd2469f58840a83cc32a77834458bc6591ab9a6055ea9d9f",
+    "tests/support/lead_newsletter_preview.php": "fd28664aa9562b233e9504a81060f31310ab133aec81d8a89167fafbdf65c2c5",
+    "tests/support/lead_newsletter_runtime_cases.php": "5a69ec7bd0d3122f70e4bb2fd3a3b1858482635af50ce10935cade5cc7b8d672",
+    "tests/support/lead_newsletter_sender_cases.php": "540298fe2fd7b6f093906d4424c962aea89c8e50b11c29862c498420df73efbc",
+    "tests/support/lead_newsletter_tenant_cases.php": "0e7f7e781a3cb69fd1ee849320e5b2f94db86248d95f0b0ec7289da7b97ce14e",
+    "tests/support/lead_notification_tenant_cases.php": "ae7ae45202dba22b5303e5b34295333d2cc2c51944f40926810d80add000eedf",
+    "tests/support/lead_outlook_repair_cases.php": "fbdf17779f64184725b78a85beb110a8141851ec8b4db325231f551e605d7083",
+    "tests/support/lead_record_access_cases.php": "03a0655453528581dd38f70254a60b810d65a6570e81815c1b256afb2dc8a75a",
+    "tests/support/lead_report_tenant_cases.php": "3dddd2bf61ad75d37dede821dd0fc180d961f2f96b9df5205968d05ab54e43e2",
+    "tests/support/submenu_navigation_page.php": "6206ea04b4bc377892f645be6854d87dd9d16ac422d0bae2c9a7462eea2c0ed8",
+    "tests/support/user_tenant_assignment_page.php": "2937933df6b47dbf7b7d9faea07d22d443a56d84cbe1ac32191910448bb387d5",
+    "tests/support/user_tenant_editor_cases.php": "4814fb6155a060fbb547d990e3e2eccad5fb9d384769899a0a610f9a1f41544d",
+    "tests/tenant_customer_leads_mariadb_test.php": "6b60d1ba1b8b0f6a467564d5a64e0adc629b8586f90524dd0108f939e405d8a4",
+    "tests/tenant_newsletter_runtime_mariadb_test.php": "ff6b7392ff144b42b4ea330a5d462c33d3963457b76280514bdbd2f6bc38f099",
+    "tests/user_microsoft_assignment_test.php": "583390de31ea04c56acaa371f5f8b475c99cd1a215c5b26079493e927e1dbca5",
+    "tests/user_primary_tenant_mariadb_test.php": "dace79e0ea96056c0bbafa636604f90092ed177fd5daf46fa7749f22e2a22bdb",
+    "tests/migration_selected_test.php": "b7f5b9c3e9004fe80b7d374943f1d1b307297f5ff5458498c239e6afd0dcd10f",
+    "tests/lead_migration_package_mariadb_test.php": "2be927ce5a8dea9f076e4ceea38f5fd883cadc091bf3d7d929308aa0f6c93fd1",
+    "tests/m365_connection_services_test.php": "ea5079c99963a68da42185fc96ea203eec370b9d6ce4875f4585f915dd86e9dd",
+    "tests/lead_additional_calendar_oauth_test.php": "a7b154d03a750dffa2aeb218b473ab743d9e31b441eb28e9bc781cbadced7e5e",
+    "tests/user_microsoft_assignment_client_test.js": "075b7f480215cc22a98e6d3979de0eb5c3f1e5c7de31b0efaac99e9bba9862a3",
+    "tests/support/lead_mailbox_provision_cases.php": "20670fc8e576a81317644a3dfeecf14d2a3c953421320800f62a935153c0cf74",
+    "tests/lead_shared_calendar_oauth_test.php": "083ca8a5a1e040e3571c3522b6d3acba45cedf3c48c2f7cb08621395bca740d1"
+  },
+  "documentation": {
+    "_docs/projektauftrag-mandantenfaehigkeit.md": "6cf18ddc4c1d6892c6c8aa249469bbc96a3c0ab85e12898a9dd71b8f4670c1af",
+    "_manual/CHANGELOG.md": "867cfb182cbe582d8620b42be2679e989dee66f7bb5ad6132ce2bc8c824b4cd3",
+    "_manual/leads-mandanten-pruefstand.md": "5fc4c834abc2d56143f055e3d26f666ca83d259bb2a1ddbbc60855527c135d21",
+    "_manual/leads-mandanten-upload.md": "0211f06d25fa6d98217eff7c4f21b5a2c706508c6f25201552a3b1addf6f2837",
+    "_manual/leads-postfach-kalender.md": "acd265dab6977f85b073f845f943acfa273a6cd43757da2bcede6b76b799dcb6",
+    "_manual/leads-postfach-kalender-upload.json": "e68005d23f02da682735936d8b339199daf6718cd44cffdccbaacb20e6227a71"
+  },
+  "unchanged_shared_dependencies": [
+    "app/Services/PhoneClearLineService.php",
+    "app/Services/UserPhoneVariableService.php",
+    "app/Services/MailEditorService.php",
+    "app/Views/UserSignatureRenderer.php",
+    "public/assets/admin/phone-clear-line.js",
+    "app/Services/TenantMailLogoService.php"
+  ],
+  "server_source_comparisons": {
+    "app/Http/Controller/LeadController.php": {
+      "length": 141157,
+      "fnv1a": "0df862fd"
+    },
+    "app/Views/customers/show.php": {
+      "length": 100113,
+      "fnv1a": "4151ebf6"
+    },
+    "app/Services/NewsletterService.php": {
+      "length": 239611,
+      "fnv1a": "a90b3f5f"
+    }
+  },
+  "verification": {
+    "syntax_files": 196,
+    "targeted_php_regressions": 23,
+    "native_suites": [
+      "tenant_customer_leads_mariadb_test",
+      "user_primary_tenant_mariadb_test",
+      "tenant_newsletter_runtime_mariadb_test",
+      "lead_tenant_ownership_mariadb_test"
+    ],
+    "real_delivery": false,
+    "production_acceptance": false,
+    "calendar_refresh_feedback": {
+      "locally_tested": true,
+      "uploaded": true,
+      "production_click_verified": false,
+      "desktop_mobile_visual_verified": false,
+      "browser_blocker": "No available browser connection",
+      "synthetic_save_reload_passed": true,
+      "user_selected_existing_wenzel_account": true,
+      "save_attempt_details_pending": true,
+      "production_file_hash_verified": true
+    },
+    "mailbox_calendar_provision": {
+      "client_regression": true,
+      "catalog_regression": true,
+      "oauth_own_shared_identity": true,
+      "synthetic_mariadb": true,
+      "runtime_baseline_server_matched": 15,
+      "desktop_mobile_visual": false,
+      "production_verified": false,
+      "uploaded": true,
+      "migration_applied": true,
+      "production_graph_creation": false,
+      "migration_readback_verified": true,
+      "migration_applied_at_local": "2026-10-07 10:43:49 Europe/Vienna"
+    }
+  },
+  "server_observation": {
+    "date": "2026-10-06T20:27:51+02:00",
+    "controller_matches": true,
+    "full_package_verified": false,
+    "schema_completion_verified": true,
+    "lead_rows_unassigned": 0,
+    "highest_lead_id_observed": 852,
+    "activation_approved": false,
+    "production_acceptance": false,
+    "verified_package_file_count": 153,
+    "verification_method": "SFTP download, strict host key checking, SHA-256",
+    "schema_386_391_structure_verified": true,
+    "unicode_392_production_applied": true,
+    "new_delta_pending_upload": [],
+    "bounded_migration_tool_production_executed": true,
+    "bounded_migration_apply_authorized": true,
+    "migration_batch": 4,
+    "migration_preview_pending_count": 0,
+    "previous_history_unchanged": true,
+    "operational_tables_unchanged_count": 15,
+    "cli_lead_mode": false,
+    "verification_scope": "Catalogued runtime files verified cumulatively including two additional-calendar files; separate parallel local shared changes remain outside the lead verification",
+    "inventory_production_status": "read-only inventory successful after user upload and after ownership backfill",
+    "lead_rows_wenzel": 850,
+    "ownership_backfill_through_id": 852,
+    "ownership_audit_rows": 850,
+    "ownership_business_data_and_timestamps_preserved": true,
+    "source_adoption_completed": false,
+    "user_primary_tenant_configuration_completed": false,
+    "source_inventory": {
+      "lead": {
+        "rows": 612,
+        "states": {
+          "requires_source_verification": 612
+        },
+        "origin_evidence": {
+          "unknown": 605,
+          "converted_inbox": 7
+        },
+        "candidate_counts": {
+          "1": 612
+        }
+      },
+      "follow_up": {
+        "rows": 51,
+        "states": {
+          "requires_source_verification": 51
+        },
+        "origin_evidence": {
+          "unknown": 51
+        },
+        "candidate_counts": {
+          "1": 51
+        }
+      },
+      "inbox": {
+        "rows": 36,
+        "states": {
+          "requires_source_verification": 33,
+          "missing_lead": 3
+        },
+        "origin_evidence": {
+          "stored_source_user": 33,
+          "not_evaluated": 3
+        },
+        "candidate_counts": {
+          "1": 33,
+          "0": 3
+        }
+      },
+      "cursor": {
+        "rows": 3,
+        "states": {
+          "source_state_requires_verification": 3
+        },
+        "origin_evidence": {
+          "stored_source_user": 3
+        },
+        "candidate_counts": {
+          "1": 3
+        }
+      },
+      "subscription": {
+        "rows": 3,
+        "states": {
+          "source_state_requires_verification": 3
+        },
+        "origin_evidence": {
+          "stored_source_user": 3
+        },
+        "candidate_counts": {
+          "1": 3
+        }
+      },
+      "mail": {
+        "rows": 25,
+        "states": {
+          "requires_source_verification": 25
+        },
+        "origin_evidence": {
+          "stored_source_user": 25
+        },
+        "candidate_counts": [
+          25
+        ]
+      }
+    },
+    "named_user_assignment": {
+      "user_ids": [
+        1,
+        5,
+        3,
+        6
+      ],
+      "allowed_tenant_ids": [
+        1,
+        2
+      ],
+      "primary_tenant_id": 1,
+      "saved_via": "existing authenticated production user editor",
+      "reload_verified": true,
+      "real_login_verified": false,
+      "other_users_primary_tenants_not_configured": true
+    },
+    "wenzel_calendar_configuration": {
+      "user_ids": [
+        1,
+        3,
+        5,
+        6
+      ],
+      "saved_and_reloaded": true,
+      "appointments": "Wenzel WeConnect",
+      "leads": "Wenzel WeLead",
+      "mailbox_configured": false,
+      "global_mind_configured": false,
+      "anja_calendar_pair_missing": false,
+      "anja_calendars_created_and_readback_verified": true,
+      "binding_count": 8
+    },
+    "source_inventory_date": "2026-10-06T19:06:45+00:00",
+    "additional_calendar_oauth": {
+      "locally_tested": true,
+      "uploaded": true,
+      "production_login_verified": false,
+      "authority_type": "specific_tenant",
+      "global_mind_organization_clarification_pending": false,
+      "global_mind_same_microsoft_organization_user_confirmed": true,
+      "server_still_previous_version": false,
+      "production_authorization_redirect_verified": true,
+      "production_account_selection_displayed": true,
+      "personal_global_mind_logins_pending_user_ids": [
+        1,
+        3,
+        5,
+        6
+      ]
+    },
+    "mailbox_calendar_schema_394": {
+      "applied": true,
+      "explicitly_authorized": true,
+      "batch": 5,
+      "applied_at_local": "2026-10-07 10:43:49 Europe/Vienna",
+      "readback_at_local": "2026-10-07 10:47 Europe/Vienna",
+      "pending_preview_count": 0,
+      "operational_tables_unchanged_count": 12,
+      "previous_history_unchanged": true,
+      "new_tables_empty": true,
+      "cli_lead_mode": false
+    }
+  },
+  "parallel_local_changes_not_in_lead_verification": [
+    "app/Services/NewsletterService.php",
+    "public/assets/admin/newsletters.js",
+    "app/Services/MailEditorService.php",
+    "app/Views/UserSignatureRenderer.php"
+  ]
+}

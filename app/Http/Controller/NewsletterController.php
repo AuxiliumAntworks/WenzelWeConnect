@@ -13,6 +13,17 @@ use Throwable;
 
 final class NewsletterController extends AbstractController
 {
+    protected function render(string $view,array $data=[]): string
+    {
+        if(str_starts_with($view,'newsletters/') && $view!=='newsletters/unsubscribe'){
+            $access=$this->service()->requestContext();
+            $data+=['newsletterLeadFields'=>$access?\App\Tenancy\LeadRequestContext::fieldsFor($access):'',
+                'newsletterLeadTenant'=>$access?->tenant,
+                'newsletterUrl'=>static fn(string $url):string=>\App\Services\LeadNewsletterNavigation::url($url,$access)];
+        }
+        return parent::render($view,$data);
+    }
+
     public function index(): string
     {
         $this->authorize();
@@ -311,6 +322,8 @@ final class NewsletterController extends AbstractController
                 $campaignPreset['title']='Unternehmensvorstellung · '.(string)$contact['customer_name'];
                 $campaignPreset['direct_recipients']=(string)$preset['recipient_line'];
                 $campaignPreset['direct_recipient_context']=[(array)$preset['recipient_context']];
+                $campaignPreset['recipient_mode']='system';
+                $campaignPreset['tenant_id']=$service->requestContext()?->tenant;
                 $campaignPreset['system_customer_id']=(int)($contact['customer_id'] ?? 0);
                 $campaignPreset['system_customer_contact_id']=(int)($contact['id'] ?? 0);
                 $campaignPreset['system_lead_id']=(int)($preset['lead']['lead_id'] ?? 0);
@@ -321,7 +334,7 @@ final class NewsletterController extends AbstractController
             'senderContacts'=>[],
             'weconnectSender'=>['name'=>'WeConnect','email'=>'','phone'=>'','signature'=>''],
         ];
-        try { $senderOptions=$service->senderOptions($this->userId()); }
+        try { $senderOptions=$service->senderOptions($this->userId(),$campaign??$campaignPreset); }
         catch (Throwable $exception) {
             error_log('Newsletter campaign editor sender options failed: '.$exception->getMessage());
             $editorWarnings[]='Die Absenderauswahl ist derzeit nur eingeschränkt verfügbar.';
@@ -460,7 +473,9 @@ final class NewsletterController extends AbstractController
         $templateId=max(0,(int)($_POST['template_id'] ?? 0));
         try {
             if ($fromLeadIntroduction) {
-                $context = \App\Tenancy\TenantCustomerRelation::context(Database::pdo());
+                $context = \App\Tenancy\LeadTenantMode::enabled()
+                    ? \App\Tenancy\LeadRequestContext::context(Database::pdo())
+                    : \App\Tenancy\TenantCustomerRelation::context(Database::pdo());
                 if ($context !== null && !(new \App\Tenancy\TenantLeadLookupScope(Database::pdo()))->customerAllowed($context['tenant'], $customerId)) {
                     throw new RuntimeException('Das Unternehmen ist im aktuellen Arbeitsmandanten nicht verfügbar.');
                 }
@@ -774,6 +789,7 @@ final class NewsletterController extends AbstractController
 
     protected function redirect(string $url,int $status=302):never
     {
+        if(preg_match('~^/system/(?:newsletters|leads|settings/newsletters)(?:[/?#]|$)~',$url))$url=\App\Services\LeadNewsletterNavigation::url($url,$this->service()->requestContext());
         if(($_SERVER['HTTP_X_NEWSLETTER_FORM']??'')==='1'){
             header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
             $flash=$_SESSION['newsletter_flash']??null;
@@ -805,7 +821,7 @@ final class NewsletterController extends AbstractController
     {
         return $this->render($view,$data+\App\Views\NewsletterViewState::data($this->service()));
     }
-    private function service(): NewsletterService { return new NewsletterService(Database::pdo()); }
+    private function service(): NewsletterService { return NewsletterService::forRequest(Database::pdo()); }
     private function userId(): int { return (int)($_SESSION['user_id'] ?? 0); }
     private function setFlash(string $type, string $message): void { $_SESSION['newsletter_flash']=['type'=>$type,'message'=>$message]; }
     private function flash(): ?array { $flash=$_SESSION['newsletter_flash'] ?? null; unset($_SESSION['newsletter_flash']); return is_array($flash) ? $flash : null; }

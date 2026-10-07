@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_tested_unconnected_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Services/OfferValidationSnapshot.php",
+    "app/Services/CountryCatalogService.php",
+    "app/Services/OfferStructureService.php",
+    "app/Services/OfferValidationService.php"
+  ],
+  "validation": {
+    "exact_full_checklist_reference_cases": 23,
+    "legacy_caller_result_parity": true,
+    "snapshot_no_global_database_calls": true,
+    "read_only_no_data_changes": true,
+    "saved_freight_without_matrix_accepted": true,
+    "concurrent_settings_country_snapshot": true,
+    "next_snapshot_refreshes_settings_country_names_and_tour_options": true,
+    "offer_id_and_active_transaction_checks": true,
+    "explicit_zero_contact_count": true,
+    "spot_fallback_projection_cases": 12,
+    "native_existing_workflow_chain": true,
+    "standalone_programs": 6,
+    "php_lint_files": 9,
+    "route_connected": false,
+    "tenant_checklist_integration_complete": false,
+    "ui_changes": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "pre_handoff_final_hashes_equal": true,
+    "preceding_package_upload": {
+      "changed_paths": [
+        "app/Services/OfferBlockOrderingService.php",
+        "app/Services/OfferValidationService.php",
+        "app/Tenancy/TenantOfferShowOverview.php"
+      ],
+      "all_equal_initial_project_baseline": true,
+      "new_references": [
+        "app/Services/OfferBlockDataService.php",
+        "app/Services/OfferFreightSpotService.php"
+      ]
+    },
+    "files": {
+      "app/Services/OfferBlockDataService.php": "a56e0d38a88d29ba7fdee4a2dd0ad4a132e2ff50aff9fa819c0f591bc05d36e8",
+      "app/Services/OfferFreightSpotService.php": "067a6b87c0364f055ca4078138b026ded03e1b8351944f1ebfbce0ba0dab5225",
+      "app/Services/OfferStructureService.php": "40d6d6ae3afbe98f7352d58b7c48cc36889eaa03542b5685c094612b9627244c",
+      "app/Services/CountryCatalogService.php": "ece2903e160f2d458da2bbbaa872ef6a3e8307a121c99981cc2a3690faad9f0b",
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/OfferBlockOrderingService.php": "76acd8e8e852574d0d313dfd988dddd62560f48fa1ff2d6002bed1dd16a298c9",
+      "app/Services/OfferValidationService.php": "fee7d786ad40383f62d72c3a7b796eea68270806a05f1cd3541f0e750768ff45",
+      "app/Services/OfferBlockSectorService.php": "4d83b520df97f6ff17ed241d064bf654b16d7ce98eebb5736241bbfe3b151c3c",
+      "app/Services/OfferBlockSectorSchemaService.php": "81fcc873e8798f7d7abe2e7b6abd456b427d7c368fc5d4c3a2d64ebd10129a7a",
+      "app/Tenancy/TenantOfferStructureRules.php": "3c718392b25c2816538d1edde51c5f0f2244c36bf7a2a6917c02d62105a9c6f7",
+      "app/Tenancy/TenantOfferShowOverview.php": "2f0adb936b2ac41a97fe2fc9317cd6d725cc2d04c9bda13c931271fa34f9d418",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f"
+    }
+  },
+  "manual": "_manual/angebotspruefung-datenstand.md",
+  "activation_allowed": false
+}

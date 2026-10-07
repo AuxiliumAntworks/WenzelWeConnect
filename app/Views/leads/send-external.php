@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 page_start('Kundenmail schreiben', 'Mail-Lead zuerst als Entwurf speichern und anschließend bewusst über WeConnect versenden.');
-$backUrl = $parentLeadId > 0 ? '/system/leads/show?id='.(int)$parentLeadId : '/system/leads';
+$backUrl = \App\Tenancy\LeadRequestContext::url($parentLeadId > 0 ? '/system/leads/show?id='.(int)$parentLeadId : '/system/leads');
 ?>
 <link rel="stylesheet" href="/assets/admin/leads.css?v=16">
 <link rel="stylesheet" href="/vendor/jodit/jodit.min.css">
@@ -11,7 +11,7 @@ $backUrl = $parentLeadId > 0 ? '/system/leads/show?id='.(int)$parentLeadId : '/s
 <?php if (!empty($_GET['document_error'])): ?><div class="uk-alert-warning" uk-alert><?= e((string)$_GET['document_error']) ?></div><?php endif; ?>
 <?php if ($formError !== ''): ?><div class="uk-alert-danger" uk-alert><strong>Mail konnte nicht versendet werden.</strong><br><?= e($formError) ?></div><?php endif; ?>
 <form method="post" enctype="multipart/form-data" class="w-form-panel" autocomplete="off" data-lead-mail-compose>
-    <?= csrf_field() ?>
+    <?= csrf_field() ?><?= \App\Tenancy\LeadRequestContext::formFields() ?>
     <input type="hidden" name="mail_lead_id" value="<?= (int)$mailLeadId ?>">
     <input type="hidden" name="parent_lead_id" value="<?= (int)$parentLeadId ?>">
     <div class="w-actionbar">
@@ -21,7 +21,7 @@ $backUrl = $parentLeadId > 0 ? '/system/leads/show?id='.(int)$parentLeadId : '/s
         </div>
         <div class="w-actions">
             <a class="wc-button wc-button--ghost" href="<?= e($backUrl) ?>"><span uk-icon="arrow-left"></span> Zurück</a>
-            <a class="wc-button wc-button--secondary" href="/system/settings/mail-templates"><span uk-icon="settings"></span> Standardtext</a>
+            <a class="wc-button wc-button--secondary" href="<?= e(\App\Tenancy\LeadRequestContext::url('/system/settings/mail-templates')) ?>"><span uk-icon="settings"></span> Standardtext</a>
         </div>
     </div>
 
@@ -59,7 +59,7 @@ $backUrl = $parentLeadId > 0 ? '/system/leads/show?id='.(int)$parentLeadId : '/s
         <div class="uk-width-1-2@m"><label for="leadMailCc">CC</label><textarea class="uk-textarea" id="leadMailCc" name="cc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="cc@firma.at; weitere@firma.at"><?= e($ccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Mehrere Adressen mit Komma, Semikolon oder Zeilenumbruch trennen.</div></div>
         <div class="uk-width-1-2@m"><label for="leadMailBcc">BCC</label><textarea class="uk-textarea" id="leadMailBcc" name="bcc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="bcc@firma.at; weitere@firma.at"><?= e($bccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">BCC bleibt für die übrigen Empfänger unsichtbar. Das zentrale Archiv-BCC wird zusätzlich ergänzt.</div></div>
         <div class="uk-width-1-1"><label for="leadExternalSubject">Betreff *</label><input class="uk-input" id="leadExternalSubject" name="subject" value="<?= e($subjectDefault) ?>" required></div>
-        <div class="uk-width-1-1"><label for="leadExternalBody">Nachricht *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" id="leadExternalBody"<?= \App\Services\EditorVariableCatalogService::attributes('lead') ?> name="body" rows="12" data-editorjs="off"><?= e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Rich-Text-Editor wie im Newsletterbereich. Der Standardtext wird unter <a href="/system/settings/mail-templates">Einstellungen → Mailvorlagen → Benutzer & Leads</a> gepflegt.</div></div>
+        <div class="uk-width-1-1"><label for="leadExternalBody">Nachricht *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" id="leadExternalBody"<?= \App\Services\EditorVariableCatalogService::attributes('lead') ?> name="body" rows="12" data-editorjs="off"><?= e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Rich-Text-Editor wie im Newsletterbereich. Der Standardtext wird unter <a href="<?= e(\App\Tenancy\LeadRequestContext::url('/system/settings/mail-templates')) ?>">Einstellungen → Mailvorlagen → Benutzer & Leads</a> gepflegt.</div></div>
 
         <div class="uk-width-1-2@m">
             <label for="leadMailDocuments">Anhänge</label>
@@ -85,5 +85,5 @@ $backUrl = $parentLeadId > 0 ? '/system/leads/show?id='.(int)$parentLeadId : '/s
     </div>
 </form>
 <script src="/vendor/jodit/jodit.min.js"></script>
-<script src="/assets/admin/lead-mail-compose.js?v=5-variables"></script>
+<script src="/assets/admin/lead-mail-compose.js?v=<?= substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/lead-mail-compose.js'),0,16) ?>"></script>
 <?php page_end(); ?>

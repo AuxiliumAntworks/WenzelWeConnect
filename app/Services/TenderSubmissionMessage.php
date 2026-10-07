@@ -40,7 +40,7 @@ final class TenderSubmissionMessage
             $map['{'.$key.'}'] = $value;
             $map['{{'.$key.'}}'] = $value;
         }
-        return $map + MailCompanyVariableService::values($pdo ?? \App\Core\Database::optionalPdo(), $tender);
+        return $map + UserPhoneVariableService::forUser($pdo ?? \App\Core\Database::optionalPdo(), $user) + MailCompanyVariableService::values($pdo ?? \App\Core\Database::optionalPdo(), $tender);
     }
 
     public static function needsDownload(string $subject, string $body): bool
@@ -55,7 +55,7 @@ final class TenderSubmissionMessage
         if($pdo&&$tenant&&TenantMailConfiguration::active($pdo)&&TenantMailTemplateStore::explicitTenant($pdo)!==$tenant)return TenantMailTemplateStore::within($pdo,$tenant,fn()=>self::render($subject,$body,$values,$tenant,$pdo));
 
         if(preg_match('/\{\{?download\.url\}\}?/',$subject))throw new \InvalidArgumentException('Der Kundenlink gehört in den Nachrichtentext, nicht in den Betreff.');
-        $subject = strtr($subject, $values);
+        $subject = PhoneClearLineService::replace($subject, $values);
         if ($subject === '' || mb_strlen($subject) > 255 || preg_match('/[\x00-\x1f\x7f]/u', $subject)) {
             throw new \InvalidArgumentException('Betreff nach Variablenauflösung ungültig.');
         }

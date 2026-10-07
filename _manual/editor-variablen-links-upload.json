@@ -1,0 +1,75 @@
+{
+  "date": "2026-10-06",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration_required": false,
+  "activation_required": false,
+  "runtime_file_count": 10,
+  "decision": "Website-/Telefonlinks in Signaturen als normale Textlinks; explizite Nutzerausnahme zur allgemeinen Mail-Buttonregel.",
+  "runtime_files": [
+    {
+      "path": "app/Services/EditorLinkService.php",
+      "sha256": "7464ffa0140cd63dd834cc0ebee9d3663a979de6034f5adabafc3d522e937fd9",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Views/UserSignatureRenderer.php",
+      "sha256": "da17ad42293b2fac1a39a9d4b5988fa183d94d3b6f507d1c064d9d1e2a54d08c",
+      "server_baseline_sha256": "bde2ea4428202f98e73bb58a7070c52a48e90df800ffa900de9359957d5b610f"
+    },
+    {
+      "path": "app/Views/users/signature.php",
+      "sha256": "ffdeddd4d363d32335d806e4fab2a96fc198d99ea7dbe773b1904a6429d90199",
+      "server_baseline_sha256": "04ae4d892bc2c43e5f16a82cc295eb7d8b12e6cf39378097b5aa1118cf9fa181"
+    },
+    {
+      "path": "app/Helpers/helpers.php",
+      "sha256": "c1a79379e0f4a5045142c07d6395f55de359760d161c9d3248c85c5a34394e2c",
+      "server_baseline_sha256": "e3fdbdbd23dba07e193a2210706a44e538ddff3758430f51468679ccfc93ad8f"
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "81efa42630744657737a7bc4d8e846fe28a458b81ff1594c9fb91dd98c7020c4",
+      "server_baseline_sha256": "14827e29ad7dba60c08d8a34d5e5a823594e7730befc9f227a14d431636a5ec0"
+    },
+    {
+      "path": "app/Services/MailEditorService.php",
+      "sha256": "c89bea5bd8ce2a10f1cfcb362b23088e86ad275b02695778532cce5fd8052ee4",
+      "server_baseline_sha256": "0bc243d53d273f050c326ad35714298fce01fd5173e6d406862d18e89cc78582"
+    },
+    {
+      "path": "app/Services/NewsletterService.php",
+      "sha256": "1a2a6598b1b8ba13883ff6d5e3b8777e044b197f635be2664fd8e057454e064a",
+      "server_baseline_sha256": "f99feb9ea2e44e62dfd6a35de4a8590151ddbef2ec260c252535070944d36367"
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "ab148ac444e149b9bc9052d7dad9d61a5564ea86a0c7ce0bdf96a3181e45b167",
+      "server_baseline_sha256": "5d9f66c02a7f8092b317b9c8593f1ced180cbdfd6218d0c27a7ae3beb8638676"
+    },
+    {
+      "path": "public/assets/admin/newsletters.js",
+      "sha256": "aceb9d19b97941dc4935a31e65f28f57ddbf8b99a3b72413ce4aaf1d81570239",
+      "server_baseline_sha256": "19a8d8343eae786baf49ea52949ac6bcb2ed222eb4e1ba3165840559dc34b1bf"
+    },
+    {
+      "path": "public/assets/admin/editor-variables.js",
+      "sha256": "77abfe4f567db8fea7eaca1c35af0f02121f24547a48cc0b0a010546ab65f9ec",
+      "server_baseline_sha256": "95bde2e3c3932b5485cfaa7c0b4a6a0658a30617a87391be72583ca40e6b3385"
+    }
+  ],
+  "test_files": [
+    "tests/editor_variable_links_test.php",
+    "tests/editor_variable_links_browser_test.js",
+    "tests/support/editor_variable_links_page.php",
+    "tests/support/editor_variable_links_router.php",
+    "tests/support/editor_variable_links_signature_page.php"
+  ],
+  "documentation": "_manual/editor-variablen-links.md",
+  "upload_note": "Das abgegrenzte Paket zusammen hochladen. Globale Upload-Aktionen können zusätzlich parallele Aufträge enthalten.",
+  "open": [
+    "Nutzerupload",
+    "Prüfung der ausgelieferten Assets und Linkausgabe nach normalem Neuladen",
+    "Keine produktive Versandprüfung durchgeführt"
+  ],
+  "followup_fix_manifest": "_manual/editor-telefon-mail-links-fix-upload.json"
+}

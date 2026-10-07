@@ -109,11 +109,11 @@ function editorjs_clean_text(?string $value): string
 }
 
 /**
- * Sanitizes Editor.js inline markup without preserving user-controlled attributes.
+ * Sanitizes Editor.js inline markup, retaining only validated link targets.
  *
  * Editor.js stores formatting as a small HTML subset. Unknown elements are
  * unwrapped so that their readable text remains, while attributes and comments
- * are always discarded. Entity-encoded markup deliberately remains text.
+ * are discarded except for safe href values. Entity-encoded markup remains text.
  */
 function editorjs_clean_inline_html(string $raw): string
 {
@@ -142,7 +142,8 @@ function editorjs_clean_inline_html(string $raw): string
         return e($raw);
     }
 
-    $allowedTags = ['b', 'i', 'strong', 'em', 'u', 'br', 'small'];
+    require_once __DIR__.'/../Services/EditorLinkService.php';
+    $allowedTags = ['b', 'i', 'strong', 'em', 'u', 'br', 'small', 'a'];
     $sanitizeNode = static function (DOMNode $node) use (&$sanitizeNode, $allowedTags): void {
         foreach (iterator_to_array($node->childNodes) as $child) {
             if ($child instanceof DOMComment) {
@@ -154,7 +155,8 @@ function editorjs_clean_inline_html(string $raw): string
             }
 
             $sanitizeNode($child);
-            if (!in_array(strtolower($child->tagName), $allowedTags, true)) {
+            $href = strtolower($child->tagName) === 'a' ? \App\Services\EditorLinkService::safeTarget($child->getAttribute('href'), true) : '';
+            if ((strtolower($child->tagName) === 'a' && $href === '') || !in_array(strtolower($child->tagName), $allowedTags, true)) {
                 while ($child->firstChild) {
                     $node->insertBefore($child->firstChild, $child);
                 }
@@ -164,6 +166,7 @@ function editorjs_clean_inline_html(string $raw): string
             foreach (iterator_to_array($child->attributes) as $attribute) {
                 $child->removeAttribute($attribute->name);
             }
+            if ($href !== '') $child->setAttribute('href', $href);
         }
     };
     $sanitizeNode($root);
@@ -264,9 +267,9 @@ function editorjs_list_item_text(mixed $item, bool $preserveSmall = false): stri
     } else {
         $content = (string)$item;
     }
-    if ($preserveSmall && preg_match('/<small(?:\\s|>)/i', $content)) {
-        // Keep the new size mark; all pre-existing list formatting rules remain.
-        $clean = editorjs_clean_inline_html(strip_tags($content, '<small>'));
+    if ($preserveSmall && preg_match('/<(?:small|a)(?:\\s|>)/i', $content)) {
+        // Keep size marks and safe links; other list formatting rules remain.
+        $clean = editorjs_clean_inline_html(strip_tags($content, '<small><a>'));
         return trim(preg_replace('/\\s+/u', ' ', $clean) ?? $clean);
     }
     return editorjs_clean_text($content);

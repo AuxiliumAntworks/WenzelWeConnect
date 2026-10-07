@@ -16,6 +16,12 @@ final class LeadPdfService
         if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar.'); }
         $lead=\App\Services\LeadDataService::find($pdo,$leadId); $entries=\App\Services\LeadDataService::entries($pdo,$leadId); $entryComments=\App\Services\LeadDataService::comments($pdo,$leadId); $documents=\App\Services\LeadDocumentStorageService::rows($pdo,$leadId); $attendees=\App\Services\LeadAttendeeService::load($pdo,$leadId);
 
+        return LeadReportLetterheadService::with($pdo,$leadId,fn(?string $letterheadPath,string $author):array=>self::renderReport($pdo,$lead,$entries,$entryComments,$documents,$attendees,$letterheadPath,$author));
+    }
+
+    private static function renderReport(PDO $pdo,array $lead,array $entries,array $entryComments,array $documents,array $attendees,?string $letterheadPath,string $author): array
+    {
+
         $layout=LeadPdfDesignService::load($pdo);
         $marginLeft=$layout['margin_left_mm'];
         $marginRight=$layout['margin_right_mm'];
@@ -41,13 +47,12 @@ final class LeadPdfService
         // Berichte besitzen ein eigenes, zentral administrierbares Briefpapier.
         // Es gibt bewusst keinen Fallback auf das Angebotsbriefpapier, damit beide
         // Dokumentarten unabhängig gestaltet und gewartet werden können.
-        $useLetterhead=OfferSettingStore::get($pdo, 'report_pdf_use_letterhead','1') === '1';
-        $letterheadPath=$useLetterhead ? \App\Services\StoredAssetService::branding($pdo, 'report_letterhead_pdf') : null;
         if($letterheadPath && is_file($letterheadPath)){
             try{
                 $mpdf->SetDocTemplate($letterheadPath,true);
             }catch(Throwable $e){
                 error_log('Lead PDF letterhead could not be loaded: '.$e->getMessage());
+                if(\App\Tenancy\LeadTenantMode::enabled())throw new RuntimeException('Das ausgewählte Berichtsbriefpapier konnte nicht geladen werden.',0,$e);
             }
         }
         [$css, $html] = \App\Views\LeadPdfRenderer::render(
@@ -57,7 +62,7 @@ final class LeadPdfService
             LeadSalesPotentialService::pdfSummary($lead), $layout
         );
         $mpdf->WriteHTML($css, \Mpdf\HTMLParserMode::HEADER_CSS);
-        $mpdf->SetHTMLFooter(\App\Views\LeadPdfRenderer::footer(date('d.m.Y H:i')));
+        $mpdf->SetHTMLFooter(\App\Views\LeadPdfRenderer::footer(date('d.m.Y H:i'),$author));
         $mpdf->WriteHTML($html, \Mpdf\HTMLParserMode::HTML_BODY);
         $filename=LeadPdfFilenameService::create($lead);
         $mpdf->SetTitle($filename);
@@ -89,7 +94,7 @@ final class LeadPdfService
             $filename = LeadPdfFilenameService::create($lead,true);
             $merged->SetTitle($filename);
             $merged->SetDisplayPreferences('DisplayDocTitle');
-            $merged->SetAuthor('Wenzel WeConnect / WeLead');
+            $merged->SetAuthor(LeadReportLetterheadService::load($pdo,$leadId)['author']);
             \App\Services\PdfPageAppendService::append($merged, $reportPath);
 
             $associatedFiles = [];

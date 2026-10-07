@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-06",
+  "status": "locally_tested_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferLeadEvent.php",
+    "app/Tenancy/TenantOfferLeadFollowUp.php",
+    "app/Tenancy/TenantOfferSentLead.php",
+    "app/Tenancy/TenantOfferDeliveryCompletion.php",
+    "app/Tenancy/TenantOfferMailResult.php",
+    "app/Tenancy/TenantOfferDelivery.php"
+  ],
+  "validation": {
+    "native_complete_mail_workflow_chain": true,
+    "exact_server_lead_field_comparisons": 6,
+    "historical_pilot_events_unchanged": true,
+    "committed_lead_before_external_adapters": true,
+    "actual_activity_queue_and_calendar_payload_tested": true,
+    "tenant_actor_account_role_revocation_and_sysadmin_tested": true,
+    "replay_and_lost_result_no_dispatcher_retry": true,
+    "php_lint_files": 11,
+    "memory_only_transport": true,
+    "real_mail_sent": false,
+    "real_graph_requests": false,
+    "ui_changes": false,
+    "production_acceptance": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-06",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "server_unchanged_during_work": true,
+    "files": {
+      "app/Services/LeadOfferMailEventService.php": "28952dc78c9a5930f273a2065890e360c30f97fb8c1435291302b160090c8c87",
+      "app/Services/CustomerActivityNotificationService.php": "0415fd0f0c5274dac464f88ee3faeddbbdc717416f6186a1eded694713472965",
+      "app/Services/LeadCalendarSyncService.php": "f2182e3b5f2186fc8b02e3ffb462967eaf8fa6a56b3618eee507732df34f86c9",
+      "app/Services/LeadCalendarContext.php": "fc0a2c6efcc2aafb21921cfe069d76fad21fb3047c02acb824edaeedab204cc0",
+      "app/Services/LeadNotificationQueueService.php": "dfc1b147858e4217dc65b8b2fea087f1514b2f6c9bdd5c0c618d09c83342c4e9",
+      "app/Tenancy/TenantOfferSentLead.php": "ee24914897eae72c51671b763ce306e65b5532457ee2f5d6d0ccefc2e5df27c8",
+      "app/Tenancy/TenantOfferDelivery.php": "765d759403e695fc7423c35176c232a5c9e686b07eb1ad46e56c473909720540",
+      "app/Tenancy/TenantOfferMailResult.php": "c1ce20b05d038ef7e2fd58410830d480ff2074db2c5edd086a7833e7bb277856"
+    },
+    "new_services_absent": true,
+    "pending_previous_package": "TenantOfferDeliveryCompletion.php absent on server; TenantOfferDelivery.php and TenantOfferMailResult.php still pre-completion. Upload cumulative dependencies, not this delta alone."
+  },
+  "evidence_directory": "/private/tmp/weconnect-offer-lead-event-bjhhr2xi/evidence",
+  "manual": "_manual/angebotsversand-lead-ereignis.md",
+  "activation_allowed": false
+}

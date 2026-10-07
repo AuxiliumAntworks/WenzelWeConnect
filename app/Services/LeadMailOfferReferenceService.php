@@ -22,8 +22,12 @@ final class LeadMailOfferReferenceService
         if ($customerId < 1 || $offerId < 1) return null;
         $where = ['o.id=:id', 'o.customer_id=:customer_id'];
         $params = [':id' => $offerId, ':customer_id' => $customerId];
-        $context = \App\Tenancy\TenantCustomerRelation::context($pdo);
-        if ($context !== null) {
+        $leadAccess=\App\Tenancy\LeadRequestContext::access($pdo);
+        $context = $leadAccess?['actor'=>$leadAccess->actor,'tenant'=>$leadAccess->tenant]:\App\Tenancy\TenantCustomerRelation::context($pdo);
+        if ($leadAccess) {
+            $scope=\App\Tenancy\OfferReadFilter::forAction($leadAccess->actor,$leadAccess->tenant,'action.offers.view','lead_mail_offer_');
+            $where=array_merge($where,['o.hidden_at IS NULL'],$scope['where']);$params+=$scope['params'];
+        } elseif ($context !== null) {
             if (!(new \App\Tenancy\TenantLeadLookupScope($pdo))->customerAllowed($context['tenant'], $customerId)) return null;
             $scope = \App\Tenancy\OfferReadFilter::forUser($context['actor'], $context['tenant']);
             $where = array_merge($where, ['o.hidden_at IS NULL'], $scope['where']);

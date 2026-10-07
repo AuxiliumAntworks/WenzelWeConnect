@@ -14,11 +14,12 @@ final class LeadResponsibleNotificationService
         try {
             $actorId = (int)($actorId ?: 0);
             if ($leadId < 1 || $actorId < 1) { return; }
-            $lead = \App\Services\LeadDataService::find($pdo, $leadId);
+            $lead = \App\Services\LeadDataService::find($pdo, $leadId,\App\Tenancy\LeadRecordAccess::forRecord($pdo,$actorId,$leadId));
             $responsibleId = (int)($lead['responsible_user_id'] ?? 0);
             $responsibleEmail = trim((string)($lead['user_email'] ?? ''));
             if ($responsibleId < 1 || $responsibleId === $actorId || !filter_var($responsibleEmail, FILTER_VALIDATE_EMAIL)) { return; }
     
+            if(!LeadNotificationMessageService::visible($pdo,$leadId,$responsibleId))return;
             if (in_array(strtolower($responsibleEmail),$salesUserRecipients,true)) { return; }
             if (!UserNotificationPreferenceService::enabled($pdo,$responsibleId,'lead_responsible_changed')) { return; }
             $actorStmt=$pdo->prepare('SELECT id,name,email,username FROM users WHERE id=:id LIMIT 1');
@@ -40,7 +41,7 @@ final class LeadResponsibleNotificationService
     Wenzel Kalkulation', TenantMailTemplateStore::forRecord($pdo, $lead));
     
             $map = \App\Services\LeadMailTemplateDataService::values($lead, $actor, $changeText);
-            $subject = trim(strtr(\App\Services\MailEditorService::plain($subjectTemplate), $map));
+            $subject = trim(MailEditorService::plainWithMap($subjectTemplate, $map));
             if ($subject === '') { $subject = 'Neuerung bei Lead: '.(string)($lead['subject'] ?? ('#'.$leadId)); }
             $body = \App\Services\MailBadgeService::withBadge(\App\Services\LeadMailTemplateService::html($bodyTemplate, $lead, $actor, $changeText), \App\Services\MailBadgeService::value('lead_responsible_update_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $lead), $pdo));
             $body = MailFooterService::attach($body, 'lead_responsible_update', TenantMailTemplateStore::forRecord($pdo, $lead), $pdo);

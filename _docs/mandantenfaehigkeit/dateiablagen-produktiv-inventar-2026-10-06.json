@@ -1,0 +1,598 @@
+{
+    "mode": "read-only",
+    "database": [
+        {
+            "table": "branding_assets",
+            "file_columns": [
+                "file_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 11
+                }
+            ]
+        },
+        {
+            "table": "customers",
+            "file_columns": [
+                "customer_logo_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 714
+                }
+            ]
+        },
+        {
+            "table": "customer_documents",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "offer_id",
+                "customer_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 19
+                }
+            ]
+        },
+        {
+            "table": "customer_document_attachments",
+            "file_columns": [
+                "attachment_document_id"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 0
+                }
+            ]
+        },
+        {
+            "table": "customer_load_securing_images",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "customer_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 1
+                }
+            ]
+        },
+        {
+            "table": "improvement_suggestion_replies",
+            "file_columns": [
+                "attachments_json"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 38
+                }
+            ]
+        },
+        {
+            "table": "lead_documents",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "lead_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 55
+                }
+            ]
+        },
+        {
+            "table": "lead_email_imports",
+            "file_columns": [
+                "attachment_count"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "lead_id",
+                "user_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 25
+                }
+            ]
+        },
+        {
+            "table": "lead_mail_log",
+            "file_columns": [
+                "attachment_names"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "lead_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 216
+                }
+            ]
+        },
+        {
+            "table": "newsletter_campaigns",
+            "file_columns": [
+                "attachments_as_links"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 32
+                }
+            ]
+        },
+        {
+            "table": "newsletter_campaign_attachments",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "campaign_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 0
+                }
+            ]
+        },
+        {
+            "table": "newsletter_campaign_global_attachments",
+            "file_columns": [
+                "attachment_id"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "campaign_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 3
+                }
+            ]
+        },
+        {
+            "table": "newsletter_global_attachments",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 4
+                }
+            ]
+        },
+        {
+            "table": "newsletter_images",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 2
+                }
+            ]
+        },
+        {
+            "table": "offer_companies",
+            "file_columns": [
+                "letterhead_path",
+                "document_letterhead_path",
+                "document_following_letterhead_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 3
+                }
+            ]
+        },
+        {
+            "table": "offer_documents",
+            "file_columns": [
+                "file_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "offer_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 1173
+                }
+            ]
+        },
+        {
+            "table": "offer_mail_log",
+            "file_columns": [
+                "attachment_filename"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "offer_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 1875
+                }
+            ]
+        },
+        {
+            "table": "public_lead_request_files",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "lead_id",
+                "request_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 0
+                }
+            ]
+        },
+        {
+            "table": "system_snapshots",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "user_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 1
+                }
+            ]
+        },
+        {
+            "table": "tenant_brand_media",
+            "file_columns": [
+                "contents"
+            ],
+            "owner_column": "scope_id",
+            "parent_columns": [],
+            "counts": []
+        },
+        {
+            "table": "tenant_design_parameter_assets",
+            "file_columns": [
+                "contents"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 23
+                }
+            ]
+        },
+        {
+            "table": "tenant_mail_header_logos",
+            "file_columns": [
+                "contents"
+            ],
+            "owner_column": "scope_id",
+            "parent_columns": [],
+            "counts": []
+        },
+        {
+            "table": "tenant_offer_customer_links",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": "tenant_id",
+            "parent_columns": [
+                "offer_id"
+            ],
+            "counts": []
+        },
+        {
+            "table": "tenant_tender_archives",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": "tenant_id",
+            "parent_columns": [
+                "tender_id"
+            ],
+            "counts": [
+                {
+                    "owner": 1,
+                    "records": 1
+                }
+            ]
+        },
+        {
+            "table": "tenant_tender_public_links",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": "tenant_id",
+            "parent_columns": [
+                "tender_id"
+            ],
+            "counts": [
+                {
+                    "owner": 1,
+                    "records": 8
+                }
+            ]
+        },
+        {
+            "table": "tender_documents",
+            "file_columns": [
+                "storage_path",
+                "source_message_attachment_id"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "tender_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 132
+                }
+            ]
+        },
+        {
+            "table": "tender_note_images",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "tender_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 17
+                }
+            ]
+        },
+        {
+            "table": "tender_price_request_message_attachments",
+            "file_columns": [
+                "storage_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "tender_id",
+                "request_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 2
+                }
+            ]
+        },
+        {
+            "table": "user_m365_mailboxes",
+            "file_columns": [
+                "can_read_attachments"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "connection_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 23
+                }
+            ]
+        },
+        {
+            "table": "user_webauthn_credentials",
+            "file_columns": [
+                "authenticator_attachment"
+            ],
+            "owner_column": null,
+            "parent_columns": [
+                "user_id"
+            ],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 6
+                }
+            ]
+        },
+        {
+            "table": "wenzel_contacts",
+            "file_columns": [
+                "photo_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 48
+                }
+            ]
+        },
+        {
+            "table": "zz_cleanup_20260916_customers",
+            "file_columns": [
+                "customer_logo_path"
+            ],
+            "owner_column": null,
+            "parent_columns": [],
+            "counts": [
+                {
+                    "owner": null,
+                    "records": 15019
+                }
+            ]
+        }
+    ],
+    "directories": {
+        "storage": {
+            "authenticity": {
+                "files": 141,
+                "bytes": 13029
+            },
+            "branding": {
+                "files": 17,
+                "bytes": 2361533
+            },
+            "cache": {
+                "files": 6,
+                "bytes": 4375256
+            },
+            "contacts": {
+                "files": 6,
+                "bytes": 344715
+            },
+            "customer-load-securing": {
+                "files": 1,
+                "bytes": 5863452
+            },
+            "customer_address_maps": {
+                "files": 2,
+                "bytes": 3650066
+            },
+            "customer_document_templates": {
+                "files": 3,
+                "bytes": 2155212
+            },
+            "customer_documents": {
+                "files": 18,
+                "bytes": 27999473
+            },
+            "customer_reconciliation": {
+                "files": 2,
+                "bytes": 154940
+            },
+            "customers": {
+                "files": 34,
+                "bytes": 1764274
+            },
+            "fonts": {
+                "files": 9,
+                "bytes": 2709356
+            },
+            "generated": {
+                "files": 192,
+                "bytes": 6923042
+            },
+            "improvement_suggestions": {
+                "files": 32,
+                "bytes": 45579547
+            },
+            "lead_documents": {
+                "files": 55,
+                "bytes": 34840433
+            },
+            "mail-log": {
+                "files": 215,
+                "bytes": 19548105
+            },
+            "newsletters": {
+                "files": 6,
+                "bytes": 6604646
+            },
+            "offer-company-letterheads": {
+                "files": 1,
+                "bytes": 505029
+            },
+            "offer_mail_originals": {
+                "files": 8,
+                "bytes": 1446305
+            },
+            "offer_pdf_archive": {
+                "files": 1165,
+                "bytes": 646210288
+            },
+            "shippingnet-companies-queue": {
+                "files": 831,
+                "bytes": 89142785
+            },
+            "system-error-reports": {
+                "files": 123,
+                "bytes": 81117
+            },
+            "tender_archives": {
+                "files": 1,
+                "bytes": 2412
+            },
+            "tender_documents": {
+                "files": 149,
+                "bytes": 59329484
+            },
+            "tender_message_attachments": {
+                "files": 2,
+                "bytes": 30814
+            },
+            "tender_public_packages": {
+                "files": 8,
+                "bytes": 9503208
+            }
+        },
+        "import": {
+            "import_adressen": {
+                "files": 5,
+                "bytes": 90425013
+            },
+            "import_sn": {
+                "files": 42,
+                "bytes": 52635376
+            }
+        }
+    },
+    "limits": "Counts identify candidates, not proven ownership or completed isolation. JSON references, external M365\/OneDrive files and temporary processing require separate review."
+}

@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_tested_unconnected_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferShowOverview.php"
+  ],
+  "validation": {
+    "native_existing_offer_workflow_chain": true,
+    "existing_overview_reference_cases": 11,
+    "exact_native_staff_reference_cases": 7,
+    "unchanged_existing_card_markup": true,
+    "stored_department_and_deleted_department_fallback": true,
+    "tenant_contact_filter_before_limit": true,
+    "explicit_contact_grant_and_revocation": true,
+    "concurrent_department_snapshot": true,
+    "data_unchanged": true,
+    "sysadmin_without_membership_locked_account_role_revocation": true,
+    "php_lint_files": 5,
+    "route_connected": false,
+    "ui_changes": false,
+    "browser_visual_acceptance": false,
+    "production_acceptance": false,
+    "real_mail_sent": false,
+    "spot_dispatcher_fallback_complete": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Services/OfferContactAssignmentService.php": "ded19877a38a76d8ba4f59a63ec312039008226a6ed4c3516dfddbc3817bd00d",
+      "app/Services/OfferContactDepartmentService.php": "078568405b83cb51335f2e21600ed921e7fc7fd1702a2de2325ab0dbcdc89cd1",
+      "app/Services/OfferSpotDispatcherService.php": "dcdff151c5104e8913fa6a1230c0313e91b2954ca4123d9bb7073ccd71dd68f5",
+      "app/Http/Controller/OfferController.php": "b5489dab3e2dcccdfcf03a93df386bec8e8842795b9f612ec0a50d6cf09445db",
+      "app/Views/OfferContactCardRenderer.php": "931457d0d2993a08e362cbc7e7ecfb553f09b03be8e7db3ad7e42223c3972fd6",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c",
+      "app/Tenancy/TenantOfferShowOverview.php": "2ab07a801bf19b97a02eba663c293549c5533c0c272b2b1773caf6103f45599b"
+    },
+    "intermediate_empty_read_rechecked": true
+  },
+  "manual": "_manual/angebotsdetail-interne-kontakte.md",
+  "activation_allowed": false,
+  "pending_user_decision": "Historical spot dispatcher display without current active tenant membership"
+}

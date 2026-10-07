@@ -69,3 +69,17 @@ $pdo->exec('RENAME TABLE offer_customer_contacts TO saved_offer_customer_contact
 repairAssert(!$pdo->inTransaction()&&TenantMailTemplateStore::explicitTenant($pdo)===null,'Failed preparation leaked snapshot/context');
 $_ENV['APP_ENV']='production';$fails(fn()=>$readPreparation());$_ENV['APP_ENV']='local';
 echo "Complete mail preparation: full variable/subject/body parity in all three modes, customer salutation, same-snapshot read-only capture, all portal aliases, tenant/action/account/Sysadmin boundaries and rollback passed.\n";
+
+// New modifier uses the authorized sender's captured values in every mail mode.
+$pdo->exec("UPDATE user_signature_values SET value_text='' WHERE user_id=1 AND field_key='mobile'");
+$clTemplates=$activeTemplates;
+foreach($clTemplates as $key=>&$value)if(str_ends_with($key,'_body'))$value="Vorher\nTelefon: {user.phone.cl}\nMobil: {user.mobile.cl}\nNachher";
+unset($value);$saveTemplates($w,$clTemplates);
+foreach(['pdf','link','internal'] as $mode){
+ $beforeRead=$databaseState();$cl=$readPreparation($mode);
+ repairAssert($databaseState()===$beforeRead,'Clear-line preparation wrote data');
+ repairAssert(str_contains($cl['bodyDefault'],'Telefon: +43 316 111') && !str_contains($cl['bodyDefault'],'Mobil:') && !str_contains($cl['bodyDefault'],'.cl}') && str_contains($cl['bodyDefault'],'Nachher'),'Clear-line sender output failed: '.$mode);
+}
+$saveTemplates($w,$activeTemplates);
+$pdo->exec("UPDATE user_signature_values SET value_text='+43 664 222' WHERE user_id=1 AND field_key='mobile'");
+echo "Clear-line sender capture in PDF/link/internal mail: passed\n";

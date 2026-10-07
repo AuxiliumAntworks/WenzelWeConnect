@@ -88,12 +88,12 @@ final class OfferBlockOrderingService
         return $map;
     }
 
-    public static function compareTemplates(array $a, array $b, ?array $orderMap = null): int {
+    public static function compareTemplates(array $a, array $b, ?array $orderMap = null, ?OfferStructureLayout $layout = null): int {
         // Exakt dieselbe Haupt-/Unterbereichsreihenfolge wie in
         // /system/settings/offer-structure verwenden.
         $orderMap ??= self::templateStructureOrderMap();
-        $areaA = OfferStructureService::area($a);
-        $areaB = OfferStructureService::area($b);
+        $areaA = $layout !== null ? $layout->area($a) : OfferStructureService::area($a);
+        $areaB = $layout !== null ? $layout->area($b) : OfferStructureService::area($b);
         $rankA = (int)($orderMap[$areaA] ?? 999999);
         $rankB = (int)($orderMap[$areaB] ?? 999999);
         if ($rankA !== $rankB) { return $rankA <=> $rankB; }
@@ -105,9 +105,9 @@ final class OfferBlockOrderingService
         return (int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0);
     }
 
-    public static function sortTemplates(array $blocks, ?array $rules = null): array {
+    public static function sortTemplates(array $blocks, ?array $rules = null, ?OfferStructureLayout $layout = null): array {
         $orderMap = self::templateStructureOrderMap($rules);
-        usort($blocks, static fn(array $a,array $b): int => self::compareTemplates($a,$b,$orderMap));
+        usort($blocks, static fn(array $a,array $b): int => self::compareTemplates($a,$b,$orderMap,$layout));
         return $blocks;
     }
 
@@ -135,9 +135,9 @@ final class OfferBlockOrderingService
         }
     }
 
-    public static function sortInstances(array $blocks): array {
-        $logisticsMap = OfferBlockNumberingService::logisticsGroupNumberMap($blocks);
-        $contactMap = OfferBlockNumberingService::contactGroupNumberMap($blocks);
+    public static function sortInstances(array $blocks, ?OfferStructureLayout $layout = null): array {
+        $logisticsMap = $layout !== null ? OfferStructureService::adminNumberMapForSuperblock($blocks, 'logistics_container', $layout) : OfferBlockNumberingService::logisticsGroupNumberMap($blocks);
+        $contactMap = $layout !== null ? OfferStructureService::adminNumberMapForSuperblock($blocks, 'contact_container', $layout) : OfferBlockNumberingService::contactGroupNumberMap($blocks);
         $groupMap = $logisticsMap + $contactMap;
         usort($blocks, function(array $a, array $b) use ($groupMap): int {
             $idA = (int)($a['id'] ?? 0);
@@ -168,7 +168,7 @@ final class OfferBlockOrderingService
         return $blocks;
     }
 
-    public static function prepareInstances(array $blocks): array {
+    public static function prepareInstances(array $blocks, ?OfferStructureLayout $layout = null): array {
         /*
          * v572: Eine einzige verbindliche Reihenfolge fuer Admin und PDF.
          * Zuerst werden die sichtbaren Nummern aus derselben Parent-Child-Struktur
@@ -178,7 +178,7 @@ final class OfferBlockOrderingService
          */
         if (!$blocks) { return []; }
 
-        $numbers = OfferBlockNumberingService::visibleNumbers($blocks);
+        $numbers = OfferBlockNumberingService::visibleNumbers($blocks, $layout);
 
         foreach ($blocks as &$block) {
             $id = (int)($block['id'] ?? 0);
@@ -188,7 +188,7 @@ final class OfferBlockOrderingService
         }
         unset($block);
 
-        return self::sortInstances($blocks);
+        return self::sortInstances($blocks, $layout);
     }
 
     public static function childNumberBelongsToParent(array $child, array $parent): bool {

@@ -32,8 +32,13 @@ final class TenantOfferSentLead
         return $id;
     }
 
+    public function recordComposed(int $actor,int $tenant,int $offer,int $delivery): int
+    {
+        return TenantOfferLeadEvent::record($this->pdo,$actor,$tenant,$offer,$delivery);
+    }
+
     public function history(int $tenant,int $offer): array
     {
-        $s=$this->pdo->prepare("SELECT id,subject,description,completed_at,created_at FROM leads WHERE tenant_id=? AND offer_id=? AND source='tenant_offer_delivery' ORDER BY id DESC");$s->execute([$tenant,$offer]);return $s->fetchAll(PDO::FETCH_ASSOC);
+        $s=$this->pdo->prepare("SELECT id,subject,description,completed_at,created_at FROM leads WHERE tenant_id=? AND offer_id=? AND (source='tenant_offer_delivery' OR (source='offer_mail' AND source_reference LIKE 'offer-mail:tenant-delivery:%')) ORDER BY id DESC");$s->execute([$tenant,$offer]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
 }

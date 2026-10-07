@@ -25,7 +25,7 @@ final class OfferNumberingSettingsService
         \App\Services\CooperationSchemaService::ensure($pdo);
         $settings=[]; foreach($pdo->query('SELECT * FROM offer_settings') as $r) $settings[$r['setting_key']]=$r;
         $wenzelContacts=[];
-        try { $wenzelContacts=$pdo->query('SELECT wc.*, d.name AS department_name FROM wenzel_contacts wc LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id WHERE wc.is_active=1 ORDER BY COALESCE(d.sort_order,999), wc.sort_order, wc.name')->fetchAll(); } catch(Throwable) {}
+        try { $wenzelContacts=$pdo->query('SELECT wc.*, d.name AS department_name FROM wenzel_contacts wc LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id WHERE wc.is_active=1'.\App\Tenancy\TenantContactScope::optionPredicate($pdo).' ORDER BY COALESCE(d.sort_order,999), wc.sort_order, wc.name')->fetchAll(); } catch(Throwable) {}
         $offerCompanies=OfferCompanyService::all($pdo,false);
         $numberFormat = $settings['offer_number_format']['setting_value'] ?? 'ANG-{yyyy}-{number}';
         $numberPreview = \App\Services\OfferNumberService::preview($pdo, (string)$numberFormat, (int)($settings['offer_number_next']['setting_value'] ?? 1));

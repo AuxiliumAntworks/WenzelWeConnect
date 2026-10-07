@@ -37,7 +37,7 @@ final class TenantOfferActorBootstrap
             $contacts = $this->pdo->exec(
                 'INSERT INTO tenant_internal_contacts(tenant_id,contact_id) '
                 .'SELECT '.$tenantId.',source.id FROM wenzel_contacts source '
-                .'LEFT JOIN tenant_internal_contacts target ON target.tenant_id='.$tenantId.' AND target.contact_id=source.id '
+                .'LEFT JOIN tenant_internal_contacts target ON target.contact_id=source.id '
                 .'WHERE target.contact_id IS NULL'
             );
             $creators = $this->pdo->exec(
@@ -93,7 +93,7 @@ final class TenantOfferActorBootstrap
         $ready = (int)$this->pdo->query('SELECT COUNT(*) FROM tenant_workspace_releases WHERE is_ready=1')->fetchColumn();
         $contactSource = (int)$this->pdo->query('SELECT COUNT(*) FROM wenzel_contacts')->fetchColumn();
         $contactTarget = (int)$this->pdo->query('SELECT COUNT(*) FROM tenant_internal_contacts WHERE tenant_id='.$tenantId)->fetchColumn();
-        $contactMissing = (int)$this->pdo->query('SELECT COUNT(*) FROM wenzel_contacts source LEFT JOIN tenant_internal_contacts target ON target.tenant_id='.$tenantId.' AND target.contact_id=source.id WHERE target.contact_id IS NULL')->fetchColumn();
+        $contactMissing = (int)$this->pdo->query('SELECT COUNT(*) FROM wenzel_contacts source LEFT JOIN tenant_internal_contacts target ON target.contact_id=source.id WHERE target.contact_id IS NULL')->fetchColumn();
         $contactOrphaned = (int)$this->pdo->query('SELECT COUNT(*) FROM tenant_internal_contacts target LEFT JOIN wenzel_contacts source ON source.id=target.contact_id WHERE target.tenant_id='.$tenantId.' AND source.id IS NULL')->fetchColumn();
 
         $creatorSource = (int)$this->pdo->query('SELECT COUNT(*) FROM offers WHERE tenant_id='.$tenantId)->fetchColumn();

@@ -24,6 +24,8 @@ final class NewsletterService
     private ?bool $campaignDeletionSchemaAvailable = null;
     private ?bool $globalAttachmentSchemaAvailable = null;
     private ?bool $attachmentCategorySchemaAvailable = null;
+    private bool $queueWorker = false;
+    private ?array $activeQueueFilter = null;
 
     private const FEEDBACK_OPTIONS = [
         'positive' => 'Interesse / positive Rückmeldung',
@@ -36,13 +38,45 @@ final class NewsletterService
         'other' => 'Sonstige Rückmeldung',
     ];
 
-    public function __construct(private readonly PDO $pdo, private ?NewsletterTenantScope $newsletterScope = null) {}
+    private readonly PDO $pdo;
+    private readonly ?\App\Tenancy\LeadRecordAccess $leadContext;
+    private ?NewsletterTenantScope $newsletterScope;
+
+    public function __construct(PDO $pdo, NewsletterTenantScope|\App\Tenancy\LeadRecordAccess|null $context=null,private readonly ?\Closure $transportFactory=null)
+    {
+        $this->pdo=$pdo;
+        $this->leadContext=$context instanceof \App\Tenancy\LeadRecordAccess?$context:null;
+        $this->newsletterScope=$context instanceof NewsletterTenantScope?$context:null;
+    }
+
+    /** A signed Lead form may retain its tenant while another browser tab switches workspace. */
+    public static function forRequest(PDO $pdo): self
+    {
+        if(!\App\Tenancy\LeadTenantMode::enabled())return new self($pdo);
+        $post=($_SERVER['REQUEST_METHOD']??'GET')==='POST';
+        $bound=isset($_GET['tenant']) || isset($_POST['_lead_context']) || isset($_POST['_lead_signature']);
+        $leadPath=str_starts_with((string)parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH),'/system/leads/');
+        $legacyPost=$post && !isset($_POST['newsletter_context']) && !isset($_POST['newsletter_signature']);
+        if($bound || $leadPath || $legacyPost){
+            try{return new self($pdo,\App\Tenancy\LeadRequestContext::access($pdo));}
+            catch(RuntimeException $e){if($bound || $leadPath || $e->getCode()!==403)throw $e;}
+        }
+        return new self($pdo);
+    }
+
     private bool $scopeResolved = false;
     private int $writeDepth = 0;
     private bool $globalWorker = false;
     public function tenantScope(): ?NewsletterTenantScope
     {
         if (!$this->scopeResolved && !$this->globalWorker) {
+            if(!$this->newsletterScope && $this->leadContext){
+                $binding=NewsletterTenantScope::binding($this->pdo);
+                if($binding && (int)$binding['is_active']){
+                    $this->newsletterScope=new NewsletterTenantScope($this->pdo,$this->leadContext->tenant,$this->leadContext->actor,(int)$binding['legacy_tenant_id']);
+                    $this->newsletterScope->guard();
+                }
+            }
             $this->newsletterScope ??= NewsletterTenantScope::request($this->pdo);
             $this->scopeResolved = true;
         }
@@ -64,15 +98,112 @@ final class NewsletterService
     private function rollbackWrite(): void { $this->writeDepth=0; if($this->pdo->inTransaction())$this->pdo->rollBack(); }
 
 
+
+    public function requestContext(): ?\App\Tenancy\LeadRecordAccess
+    {
+        $access=$this->leadAccess(false);
+        return $access && $access->allowed(true)?$access:null;
+    }
+
+    private function leadAccess(bool $required=true,?int $actor=null): ?\App\Tenancy\LeadRecordAccess
+    {
+        if(!\App\Tenancy\LeadTenantMode::enabled())return null;
+        try {
+            $scope=$this->tenantScope();
+            $access=$this->leadContext ?? ($scope?new \App\Tenancy\LeadRecordAccess($this->pdo,$scope->actor,$scope->tenant):\App\Tenancy\LeadRequestContext::access($this->pdo));
+            if($scope && ($scope->tenant!==$access->tenant || $scope->actor!==$access->actor))throw new RuntimeException('Lead und Newsletter haben unterschiedliche Mandantenbezüge.',403);
+            if($actor!==null && $access->actor!==$actor)throw new RuntimeException('Ungültiger Benutzerbezug.',403);
+            return $access;
+        }catch(RuntimeException $e){
+            // Ordinary newsletter templates remain available to newsletter-only users.
+            // A malformed signed form is not treated as an absent lead permission.
+            if(!$required && $e->getCode()===403)return null;
+            throw $e;
+        }
+    }
+
+    /** Only database mutations run here; no token lookup or mail transport. */
+    private function databaseWrite(callable $write): mixed
+    {
+        if(!\App\Tenancy\LeadTenantMode::enabled() || $this->pdo->inTransaction())return $write();
+        $this->pdo->beginTransaction();
+        try{$result=$write();$this->pdo->commit();return $result;}
+        catch(Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}
+    }
+
+    private function templateWriteOwner(int $id,string $category,int $actor,?array $campaign=null): ?\App\Tenancy\LeadRecordAccess
+    {
+        if(!\App\Tenancy\LeadTenantMode::enabled())return null;
+        $policy=new LeadNewsletterContext($this->pdo);
+        $owner=null;
+        if($id>0){
+            $s=$this->pdo->prepare('SELECT * FROM newsletter_campaign_templates WHERE id=? FOR UPDATE');$s->execute([$id]);
+            $template=$s->fetch(PDO::FETCH_ASSOC)?:throw new RuntimeException('Vorlage nicht gefunden.');
+            $owner=$policy->templateTenant($template);
+        }
+        if($campaign){
+            $s=$this->pdo->prepare('SELECT * FROM newsletter_campaigns WHERE id=? FOR UPDATE');$s->execute([(int)$campaign['id']]);
+            $campaign=$s->fetch(PDO::FETCH_ASSOC)?:throw new RuntimeException('Kampagne nicht gefunden.');
+            $owner=$policy->tenant($campaign)??$owner;
+        }
+        if($owner===null && $category!=='presentation')return null;
+        $access=$this->leadAccess(true,$actor);
+        if($owner!==null && $owner!==$access->tenant)throw new RuntimeException('Vorlage und Vorgang müssen zum gewählten Mandanten gehören.',403);
+        $access->requireCreate();
+        if(isset($template))$policy->authorizeTemplate($template,$access,true);
+        if($campaign)$policy->authorize($campaign,$actor,true);
+        if($id>0)$policy->bindTemplate($id,$access);
+        return $access;
+    }
+
+    private function campaignAccess(array $campaign,bool $write=false): ?\App\Tenancy\LeadRecordAccess
+    {
+        $policy=new LeadNewsletterContext($this->pdo);
+        $tenant=$policy->tenant($campaign);
+        if($tenant===null)return null;
+        if($this->queueWorker)return $policy->authorize($campaign,$policy->deliveryActor($campaign),$write);
+        $access=$this->leadAccess();
+        if($access->tenant!==$tenant)throw new RuntimeException('Die Kampagne gehört nicht zum gewählten Mandanten.',403);
+        return $policy->authorize($campaign,$access->actor,$write);
+    }
+
+    private function requireCampaignAccess(int $id,bool $write=false): array
+    {
+        $s=$this->pdo->prepare('SELECT * FROM newsletter_campaigns WHERE id=?'.($write && $this->pdo->inTransaction()?' FOR UPDATE':''));
+        $s->execute([$id]);$campaign=$s->fetch(PDO::FETCH_ASSOC)?:throw new RuntimeException('Kampagne nicht gefunden.');
+        $this->campaignAccess($campaign,$write);
+        return $campaign;
+    }
+
+    private function campaignWriteAccess(int $id,int $actor): ?\App\Tenancy\LeadRecordAccess
+    {
+        $campaign=$this->requireCampaignAccess($id,true);
+        $access=$this->campaignAccess($campaign,true);
+        if($access && $access->actor!==$actor)throw new RuntimeException('Ungültiger Benutzerbezug.',403);
+        return $access;
+    }
+
+    /** A live read gate for file preparation and dispatch; never holds a delivery transaction. */
+    private function campaignWriteGate(array $campaign): void
+    {
+        $access=$this->campaignAccess($campaign);
+        if(!$access)return;
+        if(!$access->allowed(true))throw new RuntimeException('Kein Schreibrecht für diese Leadkampagne.',403);
+        if((int)($campaign['system_lead_id']??0)>0)LeadMailWriteScope::authorize($this->pdo,(int)$campaign['system_lead_id'],$access);
+    }
+
     public function dashboard(): array
     {
-        $activeListWhere=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_recipient_lists','archived_at') ? ' AND l.archived_at IS NULL' : '';
-        $activeListWhere=' WHERE '.$this->scopeSql('l').$activeListWhere;
-        $lists = $this->pdo->query('SELECT l.*,COUNT(DISTINCT c.id) campaign_count FROM newsletter_recipient_lists l LEFT JOIN newsletter_campaigns c ON c.list_id=l.id'.$activeListWhere.' GROUP BY l.id ORDER BY l.id DESC LIMIT 50')->fetchAll() ?: [];
+        $activeListWhere=' WHERE '.$this->scopeSql('l').(\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_recipient_lists','archived_at') ? ' AND l.archived_at IS NULL' : '');
+        $access=$this->leadAccess(false);
+        $filter=(new LeadNewsletterContext($this->pdo))->filter($access?->actor??0,$access?->tenant??0);
+        $filter['where']='('.$filter['where'].') AND '.$this->scopeSql('c',true);
+        $statement=$this->pdo->prepare('SELECT l.*,COUNT(DISTINCT c.id) campaign_count FROM newsletter_recipient_lists l LEFT JOIN newsletter_campaigns c ON c.list_id=l.id AND '.$filter['where'].$activeListWhere.' GROUP BY l.id ORDER BY l.id DESC LIMIT 50');
+        $statement->execute($filter['params']);$lists=$statement->fetchAll()?:[];
         $campaignDeleteWhere=$this->campaignDeletionSchemaReady() ? ' AND c.deleted_at IS NULL' : '';
-        $campaignDeleteWhere=' WHERE '.$this->scopeSql('c',true).$campaignDeleteWhere;
-        $campaigns = $this->pdo->query('SELECT c.*,l.name list_name FROM newsletter_campaigns c LEFT JOIN newsletter_recipient_lists l ON l.id=c.list_id'.$campaignDeleteWhere.' ORDER BY c.id DESC LIMIT 50')->fetchAll() ?: [];
-        return ['lists' => $this->tenantScope() && !$this->tenantScope()->general() ? [] : $lists, 'campaigns' => $campaigns];
+        $statement=$this->pdo->prepare('SELECT c.*,l.name list_name FROM newsletter_campaigns c LEFT JOIN newsletter_recipient_lists l ON l.id=c.list_id WHERE '.$filter['where'].$campaignDeleteWhere.' ORDER BY c.id DESC LIMIT 50');
+        $statement->execute($filter['params']);$campaigns=$statement->fetchAll() ?: [];
+        return ['lists' => $this->tenantScope() && !$this->tenantScope()->general()?[]:$lists, 'campaigns' => $campaigns];
     }
 
     public function settings(): array
@@ -170,20 +301,40 @@ final class NewsletterService
 
     public function queueOverview(): array
     {
-        $settings=$this->settings();$filter=$this->scopeSql('c',true);
-        $globalSent=(int)$this->pdo->query("SELECT COUNT(*) FROM newsletter_deliveries WHERE status='sent' AND sent_at>=DATE_SUB(NOW(),INTERVAL 1 HOUR)")->fetchColumn();
-        $sent=(int)$this->pdo->query("SELECT COUNT(*) FROM newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id WHERE ".$filter." AND d.status='sent' AND d.sent_at>=DATE_SUB(NOW(),INTERVAL 1 HOUR)")->fetchColumn();
-        $pending=(int)$this->pdo->query("SELECT COUNT(*) FROM newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id WHERE ".$filter." AND d.status IN ('pending','sending')")->fetchColumn();
-        $ready=$pending;$scheduledCampaigns=0;$nextScheduledAt=null;
-        if($this->campaignScheduleSchemaReady()){
-            $ready=(int)$this->pdo->query("SELECT COUNT(*) FROM newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id WHERE ".$filter." AND d.status IN ('pending','sending') AND c.status IN ('queued','sending') AND (c.scheduled_at IS NULL OR c.scheduled_at<=NOW())")->fetchColumn();
-            $row=$this->pdo->query("SELECT COUNT(*) n,MIN(c.scheduled_at) next_at FROM newsletter_campaigns c WHERE ".$filter." AND c.status='queued' AND c.scheduled_at>NOW()")->fetch();
-            $scheduledCampaigns=(int)$row['n'];$nextScheduledAt=$row['next_at'];
+        $settings = $this->settings();
+        $filter=$this->queueFilter();
+        $scalar=function(string $sql)use($filter):mixed{$s=$this->pdo->prepare($sql.' AND '.$filter['where']);$s->execute($filter['params']);return $s->fetchColumn();};
+        $globalSent = (int)($this->pdo->query("SELECT COUNT(*) FROM newsletter_deliveries WHERE status='sent' AND sent_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)")->fetchColumn() ?: 0);
+        $sent=(int)$scalar("SELECT COUNT(*) FROM newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id WHERE d.status='sent' AND d.sent_at>=DATE_SUB(NOW(),INTERVAL 1 HOUR)");
+        $pending = (int)$scalar("SELECT COUNT(*) FROM newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id WHERE d.status IN ('pending','sending')");
+        $ready=$pending; $scheduledCampaigns=0; $nextScheduledAt=null;
+        if ($this->campaignScheduleSchemaReady()) {
+            $ready=(int)$scalar("SELECT COUNT(*) FROM newsletter_deliveries d INNER JOIN newsletter_campaigns c ON c.id=d.campaign_id WHERE d.status IN ('pending','sending') AND c.status IN ('queued','sending') AND (c.scheduled_at IS NULL OR c.scheduled_at<=NOW())");
+            $scheduledCampaigns=(int)$scalar("SELECT COUNT(*) FROM newsletter_campaigns c WHERE status='queued' AND scheduled_at>NOW()");
+            $nextScheduledAt=$scalar("SELECT MIN(scheduled_at) FROM newsletter_campaigns c WHERE status='queued' AND scheduled_at>NOW()") ?: null;
         }
         return ['hourly_limit'=>(int)$settings['hourly_limit'],'batch_size'=>(int)$settings['batch_size'],'sent_last_hour'=>$sent,'remaining_this_hour'=>max(0,(int)$settings['hourly_limit']-$globalSent),'pending'=>$pending,'ready'=>$ready,'scheduled_campaigns'=>$scheduledCampaigns,'next_scheduled_at'=>$nextScheduledAt];
     }
 
-    public function processQueue(): array
+    private function queueFilter(): array
+    {
+        if($this->activeQueueFilter!==null)return $this->activeQueueFilter;
+        $access=$this->leadAccess(false);
+        $filter=(new LeadNewsletterContext($this->pdo))->filter($access?->actor??0,$access?->tenant??0);
+        $filter['where']='('.$filter['where'].') AND '.$this->scopeSql('c',true);
+        return $filter;
+    }
+
+    public function processQueue(bool $background=false): array
+    {
+        $policy=new LeadNewsletterContext($this->pdo);$scope=$policy->workerFilter();
+        if(!$background && !$this->globalWorker){$request=$this->queueFilter();$scope=['where'=>'('.$scope['where'].') AND ('.$request['where'].')','params'=>$scope['params']+$request['params']];}
+        $before=$this->queueWorker;$beforeFilter=$this->activeQueueFilter;
+        $this->queueWorker=true;$this->activeQueueFilter=$scope;
+        try{return $this->runQueue();}finally{$this->queueWorker=$before;$this->activeQueueFilter=$beforeFilter;}
+    }
+
+    private function runQueue(): array
     {
         $binding=NewsletterTenantScope::binding($this->pdo);
         if($binding && (int)$binding['is_active'])return $this->processTenantQueue();
@@ -193,13 +344,16 @@ final class NewsletterService
             return $this->queueOverview() + ['processed'=>0,'rate_limited'=>false,'busy'=>true];
         }
         try {
-            $this->pdo->exec("UPDATE newsletter_deliveries SET status='pending',updated_at=NOW() WHERE status='sending' AND updated_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE)");
+            $filter=$this->queueFilter();
+            $reset=$this->pdo->prepare("UPDATE newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id SET d.status='pending',d.updated_at=NOW() WHERE d.status='sending' AND d.updated_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE) AND ".$filter['where']);
+            $reset->execute($filter['params']);
             $this->processCompletionNotifications(5);
             $queue = $this->queueOverview();
             $available = min((int)$queue['batch_size'], (int)$queue['remaining_this_hour']);
             if ($available < 1) { return $queue + ['processed'=>0,'rate_limited'=>true,'busy'=>false]; }
             $scheduleClause=$this->campaignScheduleSchemaReady() ? " AND (scheduled_at IS NULL OR scheduled_at<=NOW()) ORDER BY COALESCE(scheduled_at,queued_at),queued_at,id" : ' ORDER BY queued_at,id';
-            $campaign = $this->pdo->query("SELECT id FROM newsletter_campaigns WHERE status IN ('queued','sending')".$scheduleClause." LIMIT 1")->fetch();
+            $next=$this->pdo->prepare("SELECT id FROM newsletter_campaigns c WHERE status IN ('queued','sending') AND ".$filter['where'].$scheduleClause." LIMIT 1");
+            $next->execute($filter['params']);$campaign=$next->fetch();
             if (!$campaign) { return $queue + ['processed'=>0,'rate_limited'=>false,'busy'=>false]; }
             $before = $this->progress((int)$campaign['id']);
             $progress = $this->processBatch((int)$campaign['id'], $available, false);
@@ -218,7 +372,7 @@ final class NewsletterService
 
     public function processCronQueue():array
     {
-        $worker=new self($this->pdo);$worker->globalWorker=true;return $worker->processQueue();
+        $worker=new self($this->pdo,null,$this->transportFactory);$worker->globalWorker=true;return $worker->processQueue(true);
     }
     private function processTenantQueue():array
     {
@@ -226,24 +380,29 @@ final class NewsletterService
         $lock=$this->pdo->query("SELECT GET_LOCK('weconnect_newsletter_queue',0)");
         if((int)$lock->fetchColumn()!==1)return $this->queueOverview()+['processed'=>0,'rate_limited'=>false,'busy'=>true];
         try{
-            $filter=$scope?$scope->campaigns('c'):'1=1';
-            $this->pdo->exec("UPDATE newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id SET d.status='pending',d.updated_at=NOW() WHERE ".$filter." AND d.status='sending' AND d.updated_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE)");
-            $rows=$this->pdo->query("SELECT c.* FROM newsletter_campaigns c WHERE ".$filter." AND c.status IN ('queued','sending') AND (c.scheduled_at IS NULL OR c.scheduled_at<=NOW()) ORDER BY COALESCE(c.scheduled_at,c.queued_at),c.id")->fetchAll();
+            $leadFilter=$this->queueFilter();
+            $filter='('.$leadFilter['where'].') AND '.($scope?$scope->campaigns('c'):'1=1');
+            $query=function(string $sql)use($leadFilter):\PDOStatement{$q=$this->pdo->prepare($sql);$q->execute($leadFilter['params']);return $q;};
+            $query("UPDATE newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id SET d.status='pending',d.updated_at=NOW() WHERE ".$filter." AND d.status='sending' AND d.updated_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE)");
+            $rows=$query("SELECT c.* FROM newsletter_campaigns c WHERE ".$filter." AND c.status IN ('queued','sending') AND (c.scheduled_at IS NULL OR c.scheduled_at<=NOW()) ORDER BY COALESCE(c.scheduled_at,c.queued_at),c.id")->fetchAll();
             $stats=$this->queueOverview();$available=min($stats['batch_size'],$stats['remaining_this_hour']);$processed=0;$blocked=0;
             foreach($rows as $row){
                 if($available<1)break;
                 try{
-                    $worker=new self($this->pdo,NewsletterTenantScope::worker($this->pdo,$row));
+                    $worker=new self($this->pdo,NewsletterTenantScope::worker($this->pdo,$row),$this->transportFactory);$worker->queueWorker=true;
                     $worker->tenantScope()->assertCampaign($row);
                     $before=$worker->progress((int)$row['id']);$after=$worker->processBatch((int)$row['id'],$available,false);
                     $count=max(0,$after['sent']+$after['failed']-$before['sent']-$before['failed']);$available-=$count;$processed+=$count;
                     $worker->notifyCampaignCompletion((int)$row['id']);
-                }catch(\DomainException $e){$blocked++;}
+                }catch(\DomainException|RuntimeException $e){
+                    if($e instanceof RuntimeException && $e->getCode()!==403)throw $e;
+                    $blocked++;
+                }
             }
             if($this->completionNotificationSchemaReady()){
-                $rows=$this->pdo->query("SELECT c.* FROM newsletter_campaigns c WHERE ".$filter." AND c.status IN ('sent','failed','cancelled') AND c.completion_notified_at IS NULL ORDER BY c.id")->fetchAll();
+                $rows=$query("SELECT c.* FROM newsletter_campaigns c WHERE ".$filter." AND c.status IN ('sent','failed','cancelled') AND c.completion_notified_at IS NULL ORDER BY c.id")->fetchAll();
                 $attempted=0;
-                foreach($rows as $row){try{$worker=new self($this->pdo,NewsletterTenantScope::worker($this->pdo,$row));$worker->tenantScope()->assertCampaign($row);$worker->notifyCampaignCompletion((int)$row['id']);if(++$attempted>=5)break;}catch(\DomainException){}}
+                foreach($rows as $row){try{$worker=new self($this->pdo,NewsletterTenantScope::worker($this->pdo,$row),$this->transportFactory);$worker->queueWorker=true;$worker->tenantScope()->assertCampaign($row);$worker->notifyCampaignCompletion((int)$row['id']);if(++$attempted>=5)break;}catch(\DomainException|RuntimeException $e){if($e instanceof RuntimeException && $e->getCode()!==403)throw $e;}}
             }
             return $this->queueOverview()+['processed'=>$processed,'blocked'=>$blocked,'rate_limited'=>$available<1,'busy'=>false];
         }finally{$this->pdo->query("SELECT RELEASE_LOCK('weconnect_newsletter_queue')");}
@@ -453,6 +612,7 @@ final class NewsletterService
 
     public function leadContactPreset(int $leadId): array
     {
+        if($access=$this->leadAccess())$access->requireRecord($leadId);
         $this->tenantScope()?->lead($leadId);
         $statement=$this->pdo->prepare('SELECT l.id lead_id,l.subject lead_subject,l.customer_id,l.metadata_json,cc.id contact_id FROM leads l LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id AND cc.customer_id=l.customer_id WHERE l.id=:id LIMIT 1');
         $statement->execute([':id'=>$leadId]);
@@ -519,7 +679,15 @@ final class NewsletterService
             'recipient_kind'=>(string)($recipient['presentation_recipient_kind'] ?? ($contactId>0 ? 'customer_contact' : 'company_email')),
             'newsletter_campaign_id'=>(int)$campaign['id'],
         ]);
-        $insert=$this->pdo->prepare('INSERT INTO leads ('.$this->tenantInsertColumns().'customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES ('.($this->tenantScope() ? $this->tenantScope()->tenant.',' : '').':customer_id,:contact_id,NULL,:user_id,:created_by,:updated_by,"mail","open",:subject,:description,NULL,NOW(),NULL,NULL,NULL,"company_presentation",:source_reference,:metadata_json,NOW(),NOW())');
+        $access=$this->campaignAccess($campaign,true);
+        if($access){
+            $access->validateReferences($customerId,$contactId,0,0,0);
+            $leadTenantInsert=['column'=>',tenant_id','value'=>','.$access->tenant];
+        }else{
+            $scope=$this->tenantScope();
+            $leadTenantInsert=$scope?['column'=>',tenant_id','value'=>','.$scope->tenant]:\App\Tenancy\LeadCreationTenant::parts($this->pdo, 'manual');
+        }
+        $insert=$this->pdo->prepare('INSERT INTO leads (customer_id'.$leadTenantInsert['column'].',customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id'.$leadTenantInsert['value'].',:contact_id,NULL,:user_id,:created_by,:updated_by,"mail","open",:subject,:description,NULL,NOW(),NULL,NULL,NULL,"company_presentation",:source_reference,:metadata_json,NOW(),NOW())');
         $insert->execute([
             ':customer_id'=>$customerId,':contact_id'=>$contactId ?: null,':user_id'=>$userId,
             ':created_by'=>$userId,':updated_by'=>$userId,':subject'=>mb_substr($subject,0,255),
@@ -543,9 +711,9 @@ final class NewsletterService
             && (string)($campaign['direct_recipients'][0]['workflow'] ?? '')==='company_presentation';
     }
 
-    public function senderOptions(int $userId): array
+    public function senderOptions(int $userId, array $campaign=[]): array
     {
-        $scope=$this->tenantScope(); if($scope&&!$scope->legacy())return (new \App\Tenancy\TenantNewsletterMail($scope))->options($userId);
+        if($mail=$this->tenantMail($campaign))return $mail->options($userId);
         $user=['id'=>$userId,'name'=>'Angemeldeter Benutzer','email'=>'','signature_text'=>'','phone'=>'','mobile'=>''];
         $contacts=[];
         try {
@@ -839,6 +1007,7 @@ final class NewsletterService
         if (!$this->globalAttachmentSchemaReady()) { throw new RuntimeException('Die zentrale Anhangsbibliothek ist noch nicht installiert. Bitte Migration 295 ausführen.'); }
         if (!$this->attachmentCategorySchemaReady()) { throw new RuntimeException('Die Anhangskategorien sind noch nicht installiert. Bitte Migration 298 ausführen.'); }
         $campaignId=max(0,(int)$campaignId);
+        if($campaignId>0 && \App\Tenancy\LeadTenantMode::enabled())$this->requireCampaignAccess($campaignId);
         $where=' WHERE '.$this->scopeSql('a').($includeArchived ? '' : ' AND a.archived_at IS NULL');
         if ($campaignId>0) {
             $this->tenantScope()?->object('newsletter_campaigns',$campaignId);
@@ -925,6 +1094,9 @@ final class NewsletterService
         }
         $this->beginWrite();
         try {
+            $current=$this->requireCampaignAccess($campaignId,true);
+            if((string)$current['status']!=='draft')throw new RuntimeException('Anhänge können nur bei Entwürfen geändert werden.');
+            $this->campaignWriteAccess($campaignId,$userId);
             if($scope=$this->tenantScope()){$locked=$scope->object('newsletter_campaigns',$campaignId);if($locked['status']!=='draft')throw new RuntimeException('Anhänge können nur bei Entwürfen geändert werden.');}
             $this->pdo->prepare('DELETE FROM newsletter_campaign_global_attachments WHERE campaign_id=:campaign_id')->execute([':campaign_id'=>$campaignId]);
             $insert=$this->pdo->prepare('INSERT INTO newsletter_campaign_global_attachments (campaign_id,attachment_id,created_by,created_at) VALUES (:campaign_id,:attachment_id,:created_by,NOW())');
@@ -987,20 +1159,25 @@ final class NewsletterService
         $scope=$this->tenantScope();
         if($scope && !$scope->general()) { if($category!==null && $category!=='presentation')return []; $category='presentation'; }
         if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
+        $categoryColumn=\App\Core\DatabaseSchema::hasColumn($this->pdo,'newsletter_campaign_templates','category');
+        $filter=(new LeadNewsletterContext($this->pdo))->templateFilter($this->leadAccess(false),$categoryColumn);
         if ($category !== null) {
             $category=$this->normalizeCampaignTemplateCategory($category);
             if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaign_templates','category')) {
-                $statement=$this->pdo->prepare('SELECT * FROM newsletter_campaign_templates WHERE '.$this->scopeSql().' AND category=:category ORDER BY is_system DESC,name,id');
-                $statement->execute([':category'=>$category]);
+                $statement=$this->pdo->prepare('SELECT t.* FROM newsletter_campaign_templates t WHERE category=:category AND '.'('.$filter['where'].') AND '.$this->scopeSql('t').' ORDER BY is_system DESC,name,id');
+                $statement->execute([':category'=>$category]+$filter['params']);
                 return $this->visibleTemplates($statement->fetchAll() ?: []);
             }
             if ($category === 'presentation') {
-                $statement=$this->pdo->query("SELECT * FROM newsletter_campaign_templates WHERE ".$this->scopeSql()." AND name='Firmenvorstellung' ORDER BY is_system DESC,name,id");
-                return $statement ? ($this->visibleTemplates($statement->fetchAll() ?: [])) : [];
+                $statement=$this->pdo->prepare("SELECT t.* FROM newsletter_campaign_templates t WHERE name='Firmenvorstellung' AND ".'('.$filter['where'].') AND '.$this->scopeSql('t').' ORDER BY is_system DESC,name,id');
+                $statement->execute($filter['params']);
+                return $statement ? $this->visibleTemplates($statement->fetchAll() ?: []) : [];
             }
             return [];
         }
-        return $this->visibleTemplates($this->pdo->query('SELECT * FROM newsletter_campaign_templates WHERE '.$this->scopeSql().' ORDER BY is_system DESC,name,id')->fetchAll() ?: []);
+        $statement=$this->pdo->prepare('SELECT t.* FROM newsletter_campaign_templates t WHERE '.'('.$filter['where'].') AND '.$this->scopeSql('t').' ORDER BY is_system DESC,name,id');
+        $statement->execute($filter['params']);
+        return $this->visibleTemplates($statement->fetchAll() ?: []);
     }
 
     public function findCampaignTemplate(int $id): ?array
@@ -1010,7 +1187,11 @@ final class NewsletterService
         $statement->execute([':id'=>$id]);
         $template=$statement->fetch() ?: null;
         if ($template && !$this->visibleTemplates([$template]))return null;
-        if ($template) { $template['blocks']=json_decode((string)$template['content_json'],true) ?: []; }
+        if ($template) {
+            $policy=new LeadNewsletterContext($this->pdo);
+            if($policy->templateTenant($template)!==null)$policy->authorizeTemplate($template,$this->leadAccess());
+            $template['blocks']=json_decode((string)$template['content_json'],true) ?: [];
+        }
         return $template;
     }
 
@@ -1087,13 +1268,18 @@ final class NewsletterService
         $name=$this->required($name,'Bitte einen Namen für die Vorlage eingeben.',190);
         $description=mb_substr(trim($description),0,500);
         $category=$this->normalizeCampaignTemplateCategory($category);
+        return $this->databaseWrite(function()use($campaign,$name,$description,$category,$userId):array {
+        $access=$this->templateWriteOwner(0,$category,$userId,$campaign);
         $this->validateTemplateType($category,(string)$campaign['design_style']);
         $duplicate=$this->pdo->prepare('SELECT id FROM newsletter_campaign_templates WHERE '.$this->scopeSql().' AND name=:name LIMIT 1');
         $duplicate->execute([':name'=>$name]);
         if ($duplicate->fetchColumn()) { throw new RuntimeException('Eine Newsletter-Vorlage mit diesem Namen besteht bereits.'); }
         $statement=$this->pdo->prepare('INSERT INTO newsletter_campaign_templates ('.$this->tenantInsertColumns().'name,description,category,design_style,subject,preview_text,content_json,is_system,created_by,updated_by,created_at,updated_at) VALUES ('.$this->tenantInsertValues().':name,:description,:category,:design,:subject,:preview,:content,0,:created_by,:updated_by,NOW(),NOW())');
         $statement->execute([':name'=>$name,':description'=>$description ?: null,':category'=>$category,':design'=>(string)$campaign['design_style'],':subject'=>(string)$campaign['subject'],':preview'=>$campaign['preview_text'] ?: null,':content'=>(string)$campaign['content_json'],':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null]);
-        return $this->findCampaignTemplate($this->insertIdForTable('newsletter_campaign_templates')) ?? throw new RuntimeException('Die Newsletter-Vorlage konnte nicht gespeichert werden.');
+        $id=$this->insertIdForTable('newsletter_campaign_templates');
+        if($access)(new LeadNewsletterContext($this->pdo))->bindTemplate($id,$access,true);
+        return $this->findCampaignTemplate($id) ?? throw new RuntimeException('Die Newsletter-Vorlage konnte nicht gespeichert werden.');
+        });
     }
 
     public function createCampaignTemplate(array $input, int $userId): array
@@ -1118,12 +1304,17 @@ final class NewsletterService
         $subject=$this->required($input['subject'] ?? '','Bitte einen Betreff eingeben.',255);
         $preview=mb_substr(trim((string)($input['preview_text'] ?? '')),0,255);
         $blocks=$this->normalizeBlocks((string)($input['content_json'] ?? ''));
+        return $this->databaseWrite(function()use($name,$description,$category,$design,$subject,$preview,$blocks,$userId):array {
+        $access=$this->templateWriteOwner(0,$category,$userId);
         $duplicate=$this->pdo->prepare('SELECT id FROM newsletter_campaign_templates WHERE '.$this->scopeSql().' AND name=:name LIMIT 1');
         $duplicate->execute([':name'=>$name]);
         if ($duplicate->fetchColumn()) { throw new RuntimeException('Eine Newsletter-Vorlage mit diesem Namen besteht bereits.'); }
         $statement=$this->pdo->prepare('INSERT INTO newsletter_campaign_templates ('.$this->tenantInsertColumns().'name,description,category,design_style,subject,preview_text,content_json,is_system,created_by,updated_by,created_at,updated_at) VALUES ('.$this->tenantInsertValues().':name,:description,:category,:design,:subject,:preview,:content,0,:created_by,:updated_by,NOW(),NOW())');
         $statement->execute([':name'=>$name,':description'=>$description ?: null,':category'=>$category,':design'=>$design,':subject'=>$subject,':preview'=>$preview ?: null,':content'=>$this->json($blocks),':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null]);
-        return $this->findCampaignTemplate($this->insertIdForTable('newsletter_campaign_templates')) ?? throw new RuntimeException('Die Newsletter-Vorlage konnte nicht gespeichert werden.');
+        $id=$this->insertIdForTable('newsletter_campaign_templates');
+        if($access)(new LeadNewsletterContext($this->pdo))->bindTemplate($id,$access,true);
+        return $this->findCampaignTemplate($id) ?? throw new RuntimeException('Die Newsletter-Vorlage konnte nicht gespeichert werden.');
+        });
     }
 
     public function updateCampaignTemplate(int $id, array $input, int $userId): array
@@ -1149,12 +1340,15 @@ final class NewsletterService
         $subject=$this->required($input['subject'] ?? '','Bitte einen Betreff eingeben.',255);
         $preview=mb_substr(trim((string)($input['preview_text'] ?? '')),0,255);
         $blocks=$this->normalizeBlocks((string)($input['content_json'] ?? ''));
+        return $this->databaseWrite(function()use($id,$name,$description,$category,$design,$subject,$preview,$blocks,$userId):array {
+        $this->templateWriteOwner($id,$category,$userId);
         $duplicate=$this->pdo->prepare('SELECT id FROM newsletter_campaign_templates WHERE '.$this->scopeSql().' AND name=:name AND id<>:id LIMIT 1');
         $duplicate->execute([':name'=>$name,':id'=>$id]);
         if ($duplicate->fetchColumn()) { throw new RuntimeException('Eine Newsletter-Vorlage mit diesem Namen besteht bereits.'); }
         $statement=$this->pdo->prepare('UPDATE newsletter_campaign_templates SET name=:name,description=:description,category=:category,design_style=:design,subject=:subject,preview_text=:preview,content_json=:content,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
         $statement->execute([':name'=>$name,':description'=>$description ?: null,':category'=>$category,':design'=>$design,':subject'=>$subject,':preview'=>$preview ?: null,':content'=>$this->json($blocks),':updated_by'=>$userId ?: null,':id'=>$id]);
         return $this->findCampaignTemplate($id) ?? throw new RuntimeException('Die Newsletter-Vorlage konnte nicht gespeichert werden.');
+        });
     }
 
     public function deleteCampaignTemplate(int $id): array
@@ -1171,9 +1365,17 @@ final class NewsletterService
         if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
         $template=$this->findCampaignTemplate($id) ?? throw new RuntimeException('Die Newsletter-Vorlage wurde nicht gefunden.');
         if (!empty($template['is_system'])) { throw new RuntimeException('Systemvorlagen können nicht gelöscht werden.'); }
+        return $this->databaseWrite(function()use($id,$template):array {
+        if(\App\Tenancy\LeadTenantMode::enabled()){
+            $policy=new LeadNewsletterContext($this->pdo);
+            $s=$this->pdo->prepare('SELECT * FROM newsletter_campaign_templates WHERE id=? FOR UPDATE');$s->execute([$id]);
+            $current=$s->fetch(PDO::FETCH_ASSOC)?:throw new RuntimeException('Vorlage nicht gefunden.');
+            if($policy->templateTenant($current)!==null)$policy->authorizeTemplate($current,$this->leadAccess(),true);
+        }
         $statement=$this->pdo->prepare('DELETE FROM newsletter_campaign_templates WHERE '.$this->scopeSql().' AND id=:id AND is_system=0');
         $statement->execute([':id'=>$id]);
         return $template;
+        });
     }
 
     public function applyCampaignTemplate(int $campaignId, int $templateId, int $userId): array
@@ -1195,6 +1397,15 @@ final class NewsletterService
         if ($requiredCategory !== null && $this->campaignTemplateCategory($template) !== $requiredCategory) {
             throw new RuntimeException('Für diese Firmenvorstellung kann nur eine Vorlage der Kategorie „Vorstellung“ verwendet werden.');
         }
+        return $this->databaseWrite(function()use($campaignId,$templateId,$userId,$template,$campaign):array {
+        $current=$this->requireCampaignAccess($campaignId,true);
+        if((string)$current['status']!=='draft')throw new RuntimeException('Vorlagen können nur auf Kampagnenentwürfe angewendet werden.');
+        $policy=new LeadNewsletterContext($this->pdo);
+        $templateOwner=$policy->templateTenant($template);
+        $campaignOwner=$policy->tenant($current);
+        if($templateOwner!==null && $campaignOwner!==null && $templateOwner!==$campaignOwner)throw new RuntimeException('Vorlage und Kampagne müssen demselben Mandanten angehören.');
+        if($templateOwner!==null)$policy->authorizeTemplate($template,$this->leadAccess(true,$userId));
+        if($templateOwner!==null && $campaignOwner===null)$policy->bind($campaignId,$this->leadAccess(true,$userId));
         $statement=$this->pdo->prepare('UPDATE newsletter_campaigns SET design_style=:design,subject=:subject,preview_text=:preview,content_json=:content,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND status="draft"');
         $statement->execute([
             ':design'=>(string)$template['design_style'],
@@ -1205,6 +1416,7 @@ final class NewsletterService
             ':id'=>$campaignId,
         ]);
         return ['campaign'=>$this->findCampaign($campaignId) ?? $campaign,'template'=>$template];
+        });
     }
 
     public function saveCampaign(array $input, int $userId): array
@@ -1317,13 +1529,32 @@ final class NewsletterService
         if ($senderMode==='contact' && !$this->senderContact($senderContactId)) { throw new RuntimeException('Bitte einen gültigen Wenzel-Ansprechpartner als Absender auswählen.'); }
         if (trim((string)($input['reply_to'] ?? '')) !== '' && $replyTo === '') { throw new RuntimeException('Die Reply-To-Adresse ist ungültig.'); }
 
-        if($scope && !$scope->legacy() && $senderMode==='contact')throw new RuntimeException('Absender nicht verfügbar.');
         if ($recipientMode!=='system') { $systemCustomerId=0; $systemContactId=0; $systemLeadId=0; }
         $systemUpdateSql=$systemLinkSchema ? ',system_customer_id=:system_customer_id,system_customer_contact_id=:system_contact_id,system_lead_id=:system_lead_id' : '';
         $systemInsertColumns=$systemLinkSchema ? ',system_customer_id,system_customer_contact_id,system_lead_id' : '';
         $systemInsertValues=$systemLinkSchema ? ',:system_customer_id,:system_contact_id,:system_lead_id' : '';
         $systemParameters=$systemLinkSchema ? [':system_customer_id'=>$systemCustomerId?:null,':system_contact_id'=>$systemContactId?:null,':system_lead_id'=>$systemLeadId?:null] : [];
+        $sourceTemplateId=max(0,(int)($input['source_template_id']??0));
+        $sourceTemplate=$sourceTemplateId>0?$this->findCampaignTemplate($sourceTemplateId):null;
+        if($sourceTemplateId>0 && !$sourceTemplate)throw new RuntimeException('Die ursprüngliche Vorlage ist nicht mehr verfügbar.');
 
+        return $this->databaseWrite(function()use($id,$title,$subject,$previewText,$listId,$recipientMode,$designStyle,$directRecipients,$blocks,$senderName,$replyTo,$ccRecipientsText,$bccRecipientsText,$senderMode,$senderUserId,$senderContactId,$userId,$systemUpdateSql,$systemInsertColumns,$systemInsertValues,$systemParameters,$systemLeadId,$systemCustomerId,$systemContactId,$attachmentsAsLinks,$sourceTemplate,$scope,$dispatchKind):array {
+        $new=$id===0;$access=null;
+        if(\App\Tenancy\LeadTenantMode::enabled()){
+            if(!$new){
+                $current=$this->requireCampaignAccess($id,true);
+                if((string)$current['status']!=='draft')throw new RuntimeException('Nur Entwürfe können bearbeitet werden.');
+                $access=$this->campaignAccess($current,true);
+            }
+            $sourceOwner=$sourceTemplate?(new LeadNewsletterContext($this->pdo))->templateTenant($sourceTemplate):null;
+            if($access || $sourceOwner!==null || $systemLeadId>0 || ($directRecipients[0]['workflow']??'')==='company_presentation'){
+                $access=$this->leadAccess(true,$userId);$access->requireCreate();
+                if($sourceTemplate)(new LeadNewsletterContext($this->pdo))->authorizeTemplate($sourceTemplate,$access);
+                if($systemLeadId>0)$access->requireRecord($systemLeadId,true);
+                if($recipientMode==='system')$access->validateReferences($systemCustomerId,$systemContactId,0,0,0);
+                if(!$new)(new LeadNewsletterContext($this->pdo))->bind($id,$access);
+            }
+        }
         if ($id > 0) {
             $statement = $this->pdo->prepare('UPDATE newsletter_campaigns SET title=:title,subject=:subject,preview_text=:preview,list_id=:list_id,recipient_mode=:mode,design_style=:design,direct_recipients_json=:direct'.$systemUpdateSql.',content_json=:content,sender_name=:sender,reply_to=:reply,cc_recipients=:cc_recipients,bcc_recipients=:bcc_recipients,sender_mode=:sender_mode,sender_user_id=:sender_user,sender_contact_id=:sender_contact,sender_snapshot_json=NULL,updated_by=:user,updated_at=NOW() WHERE id=:id');
             $statement->execute([':title'=>$title,':subject'=>$subject,':preview'=>$previewText ?: null,':list_id'=>$listId ?: null,':mode'=>$recipientMode,':design'=>$designStyle,':direct'=>$directRecipients ? $this->json($directRecipients) : null,':content'=>$this->json($blocks),':sender'=>$senderName ?: null,':reply'=>$replyTo ?: null,':cc_recipients'=>$ccRecipientsText ?: null,':bcc_recipients'=>$bccRecipientsText ?: null,':sender_mode'=>$senderMode,':sender_user'=>$senderUserId ?: null,':sender_contact'=>$senderContactId ?: null,':user'=>$userId ?: null,':id'=>$id]+$systemParameters);
@@ -1332,6 +1563,7 @@ final class NewsletterService
             $statement->execute([':title'=>$title,':subject'=>$subject,':preview'=>$previewText ?: null,':list_id'=>$listId ?: null,':mode'=>$recipientMode,':design'=>$designStyle,':direct'=>$directRecipients ? $this->json($directRecipients) : null,':content'=>$this->json($blocks),':sender'=>$senderName ?: null,':reply'=>$replyTo ?: null,':cc_recipients'=>$ccRecipientsText ?: null,':bcc_recipients'=>$bccRecipientsText ?: null,':sender_mode'=>$senderMode,':sender_user'=>$senderUserId ?: null,':sender_contact'=>$senderContactId ?: null,':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null]+$systemParameters);
             $id = $this->insertIdForTable('newsletter_campaigns');
         }
+        if($new && $access)(new LeadNewsletterContext($this->pdo))->bind($id,$access,false,true);
         if($scope)$this->pdo->prepare('UPDATE newsletter_campaigns SET dispatch_kind=? WHERE id=?')->execute([$dispatchKind,$id]);
         if ($this->attachmentLinkSchemaReady()) {
             $statement=$this->pdo->prepare('UPDATE newsletter_campaigns SET attachments_as_links=:enabled WHERE id=:id');
@@ -1342,6 +1574,7 @@ final class NewsletterService
             $leadMetadata->execute([':campaign_id'=>$id,':lead_id'=>$systemLeadId]);
         }
         return $this->findCampaign($id) ?? throw new RuntimeException('Die Kampagne konnte nicht gespeichert werden.');
+        });
     }
 
     private function storedSystemRecipients(array $campaign): array
@@ -1396,6 +1629,7 @@ final class NewsletterService
         $statement->execute([':id'=>$id]);
         $campaign = $statement->fetch() ?: null;
         if ($campaign) {
+            $this->campaignAccess($campaign);
             $campaign['blocks'] = json_decode((string)$campaign['content_json'], true) ?: [];
             $campaign['direct_recipients'] = json_decode((string)($campaign['direct_recipients_json'] ?? ''), true) ?: [];
             foreach ($campaign['direct_recipients'] as &$directRecipient) {
@@ -1425,6 +1659,8 @@ final class NewsletterService
     {
         $this->tenantScope()?->object('newsletter_campaigns',$id);
         if (!$this->campaignDeletionSchemaReady()) { throw new RuntimeException('Das Löschen von Kampagnen ist noch nicht installiert. Bitte Migration 294 ausführen.'); }
+        return $this->databaseWrite(function()use($id,$userId):array {
+        $this->campaignWriteAccess($id,$userId);
         $statement=$this->pdo->prepare('SELECT id,title,status,system_lead_id FROM newsletter_campaigns WHERE '.$this->scopeSql('', true).' AND id=:id AND deleted_at IS NULL LIMIT 1');
         $statement->execute([':id'=>$id]);
         $campaign=$statement->fetch() ?: null;
@@ -1435,15 +1671,18 @@ final class NewsletterService
         $delete->execute([':user_id'=>$userId ?: null,':id'=>$id]);
         if ($delete->rowCount()!==1) { throw new RuntimeException('Die Kampagne konnte nicht gelöscht werden.'); }
         return $campaign;
+        });
     }
 
     public function campaignForSystemLead(int $leadId): ?array
     {
+        if($access=$this->leadAccess())$access->requireRecord($leadId);
         $this->tenantScope()?->lead($leadId);
         if ($leadId<1 || !$this->systemRecipientLinkSchemaReady()) { return null; }
+        $scope=(new LeadNewsletterContext($this->pdo))->filter($access?->actor??0,$access?->tenant??0);
         $activeCampaignWhere=$this->campaignDeletionSchemaReady() ? ' AND deleted_at IS NULL' : '';
-        $statement=$this->pdo->prepare('SELECT id,title,status,system_customer_id,system_customer_contact_id,system_lead_id,created_at,updated_at FROM newsletter_campaigns WHERE '.$this->scopeSql('', true).' AND system_lead_id=:lead_id'.$activeCampaignWhere.' ORDER BY CASE status WHEN "draft" THEN 1 WHEN "queued" THEN 2 WHEN "sending" THEN 3 WHEN "sent" THEN 4 WHEN "failed" THEN 5 WHEN "cancelled" THEN 6 ELSE 7 END,id DESC LIMIT 1');
-        $statement->execute([':lead_id'=>$leadId]);
+        $statement=$this->pdo->prepare('SELECT id,title,status,system_customer_id,system_customer_contact_id,system_lead_id,created_at,updated_at FROM newsletter_campaigns c WHERE system_lead_id=:lead_id'.$activeCampaignWhere.' AND '.$this->scopeSql('c',true).' AND '.$scope['where'].' ORDER BY CASE status WHEN "draft" THEN 1 WHEN "queued" THEN 2 WHEN "sending" THEN 3 WHEN "sent" THEN 4 WHEN "failed" THEN 5 WHEN "cancelled" THEN 6 ELSE 7 END,id DESC LIMIT 1');
+        $statement->execute([':lead_id'=>$leadId]+$scope['params']);
         $campaign=$statement->fetch() ?: null;
         if ($campaign) { return $campaign; }
 
@@ -1455,20 +1694,30 @@ final class NewsletterService
         $metadata=is_array($metadata) ? $metadata : [];
         $metadataCampaignId=max(0,(int)($metadata['newsletter_campaign_id'] ?? 0));
         if ($metadataCampaignId>0) {
-            $metadataCampaign=$this->pdo->prepare('SELECT id,title,status,system_customer_id,system_customer_contact_id,system_lead_id,created_at,updated_at FROM newsletter_campaigns WHERE '.$this->scopeSql('', true).' AND id=:campaign_id'.$activeCampaignWhere.' LIMIT 1');
-            $metadataCampaign->execute([':campaign_id'=>$metadataCampaignId]);
+            $sourceLinkWhere='';
+            if($access){
+                $sourceLinkWhere=' AND COALESCE(c.system_lead_id,0) IN (0,'.(int)$leadId.')';
+                if($access->tenant!==(new \App\Tenancy\LeadTenantOwnership($this->pdo))->legacyTenant()){
+                    $canonicalOwner=$this->tenantScope()?' OR c.tenant_id='.(int)$access->tenant:'';
+                    $sourceLinkWhere.=' AND (c.system_lead_id='.(int)$leadId.' OR EXISTS(SELECT 1 FROM tenant_lead_newsletter_campaigns source_owner WHERE source_owner.campaign_id=c.id AND source_owner.tenant_id='.(int)$access->tenant.')'.$canonicalOwner.')';
+                }
+            }
+            $metadataCampaign=$this->pdo->prepare('SELECT id,title,status,system_customer_id,system_customer_contact_id,system_lead_id,created_at,updated_at FROM newsletter_campaigns c WHERE id=:campaign_id'.$activeCampaignWhere.' AND '.$this->scopeSql('c',true).' AND '.$scope['where'].$sourceLinkWhere.' LIMIT 1');
+            $metadataCampaign->execute([':campaign_id'=>$metadataCampaignId]+$scope['params']);
             $campaign=$metadataCampaign->fetch() ?: null;
             if ($campaign) { return $campaign; }
         }
         $recipientEmail=$this->normalizeEmail($metadata['recipient_email'] ?? '');
         if ($recipientEmail==='') { return null; }
 
-        $leadTenantWhere=$this->tenantScope() ? 'tenant_id='.$this->tenantScope()->tenant.' AND ' : '';
-        $nextLeadStatement=$this->pdo->prepare('SELECT MIN(created_at) FROM leads WHERE '.$leadTenantWhere.'source="company_presentation" AND id<>:lead_id AND created_at>:created_at AND LOWER(CASE WHEN JSON_VALID(metadata_json) THEN JSON_UNQUOTE(JSON_EXTRACT(metadata_json,"$.recipient_email")) ELSE "" END)=:recipient_email');
+        $sourceTenant=$access?->tenant??$this->tenantScope()?->tenant;
+        $sameTenant=$sourceTenant?' AND tenant_id='.(int)$sourceTenant:'';
+        $nextLeadStatement=$this->pdo->prepare('SELECT MIN(created_at) FROM leads WHERE source="company_presentation" AND id<>:lead_id AND created_at>:created_at AND LOWER(CASE WHEN JSON_VALID(metadata_json) THEN JSON_UNQUOTE(JSON_EXTRACT(metadata_json,"$.recipient_email")) ELSE "" END)=:recipient_email'.$sameTenant);
         $nextLeadStatement->execute([':lead_id'=>$leadId,':created_at'=>(string)$lead['created_at'],':recipient_email'=>$recipientEmail]);
         $nextLeadAt=(string)($nextLeadStatement->fetchColumn() ?: '');
-        $legacySql='SELECT id,title,status,system_customer_id,system_customer_contact_id,system_lead_id,created_at,updated_at FROM newsletter_campaigns WHERE '.$this->scopeSql('', true).' AND system_lead_id IS NULL'.$activeCampaignWhere.' AND recipient_mode IN ("system","direct") AND LOWER(CASE WHEN JSON_VALID(direct_recipients_json) THEN JSON_UNQUOTE(JSON_EXTRACT(direct_recipients_json,"$[0].email")) ELSE "" END)=:recipient_email AND created_at>=:created_at AND (system_customer_id IS NULL OR system_customer_id=:customer_id)';
-        $legacyParameters=[':recipient_email'=>$recipientEmail,':created_at'=>(string)$lead['created_at'],':customer_id'=>(int)$lead['customer_id']];
+        $legacySql='SELECT id,title,status,system_customer_id,system_customer_contact_id,system_lead_id,created_at,updated_at FROM newsletter_campaigns c WHERE system_lead_id IS NULL'.$activeCampaignWhere.' AND '.$this->scopeSql('c',true).' AND '.$scope['where'].' AND recipient_mode IN ("system","direct") AND LOWER(CASE WHEN JSON_VALID(direct_recipients_json) THEN JSON_UNQUOTE(JSON_EXTRACT(direct_recipients_json,"$[0].email")) ELSE "" END)=:recipient_email AND created_at>=:created_at AND (system_customer_id IS NULL OR system_customer_id=:customer_id)';
+        $legacyParameters=[':recipient_email'=>$recipientEmail,':created_at'=>(string)$lead['created_at'],':customer_id'=>(int)$lead['customer_id']]+$scope['params'];
+        if($access && $access->tenant!==(new \App\Tenancy\LeadTenantOwnership($this->pdo))->legacyTenant())$legacySql.=' AND EXISTS(SELECT 1 FROM tenant_lead_newsletter_campaigns source_owner WHERE source_owner.campaign_id=c.id AND source_owner.tenant_id='.(int)$access->tenant.')';
         if ($nextLeadAt!=='') { $legacySql.=' AND created_at<:next_lead_at'; $legacyParameters[':next_lead_at']=$nextLeadAt; }
         $legacySql.=' ORDER BY CASE status WHEN "draft" THEN 1 WHEN "queued" THEN 2 WHEN "sending" THEN 3 WHEN "sent" THEN 4 WHEN "failed" THEN 5 WHEN "cancelled" THEN 6 ELSE 7 END,id DESC LIMIT 1';
         $legacyStatement=$this->pdo->prepare($legacySql);
@@ -1485,11 +1734,13 @@ final class NewsletterService
         $copyRecipientColumns=$this->campaignCopyRecipientSchemaReady() ? ',cc_recipients,bcc_recipients' : '';
         $this->beginWrite();
         try {
+            $access=$this->campaignWriteAccess($id,$userId);
             $insert = $this->pdo->prepare('INSERT INTO newsletter_campaigns ('.$this->tenantInsertColumns().'title,subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json'.$systemLinkColumns.',content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,status,created_by,updated_by,created_at,updated_at) SELECT '.$this->tenantInsertValues().'CONCAT(title," – Entwurf"),subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json'.$systemLinkColumns.',content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,"draft",:created_by,:updated_by,NOW(),NOW() FROM newsletter_campaigns WHERE '.$this->scopeSql('', true).' AND id=:id AND status="cancelled"');
             $insert->execute([':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null,':id'=>$id]);
             if ($insert->rowCount() !== 1) { throw new RuntimeException('Die abgebrochene Kampagne konnte nicht übernommen werden.'); }
             $draftId = $this->insertIdForTable('newsletter_campaigns');
             if($this->tenantScope())$this->pdo->prepare('UPDATE newsletter_campaigns SET dispatch_kind=? WHERE id=?')->execute([$campaign['dispatch_kind']??($this->campaignTemplateFilterForCampaign($campaign)==='presentation'?'presentation':$campaign['design_style']),$draftId]);
+            if($access)(new LeadNewsletterContext($this->pdo))->bind($draftId,$access,false,true);
             if ($this->attachmentLinkSchemaReady()) {
                 $this->pdo->prepare('UPDATE newsletter_campaigns target JOIN newsletter_campaigns source ON source.id=:source_id SET target.attachments_as_links=source.attachments_as_links WHERE target.id=:draft_id')->execute([':source_id'=>$id,':draft_id'=>$draftId]);
                 $attachments = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,public_token,mime_type,size_bytes,created_by,created_at) SELECT :draft_id,original_name,storage_path,SHA2(CONCAT(UUID(),":",id,":",RAND()),256),mime_type,size_bytes,:created_by,NOW() FROM newsletter_campaign_attachments WHERE campaign_id=:source_id');
@@ -1519,11 +1770,13 @@ final class NewsletterService
         $presentationCopy=$this->campaignTemplateFilterForCampaign($campaign)==='presentation';
         $this->beginWrite();
         try {
+            $access=$this->campaignWriteAccess($id,$userId);
             $insert=$this->pdo->prepare('INSERT INTO newsletter_campaigns ('.$this->tenantInsertColumns().'title,subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json,system_customer_id,system_customer_contact_id,system_lead_id,content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,status,created_by,updated_by,created_at,updated_at) SELECT '.$this->tenantInsertValues().'CONCAT(LEFT(title,165)," – Erneuter Versand"),subject,preview_text,NULL,"system",design_style,NULL,NULL,NULL,NULL,content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,"draft",:created_by,:updated_by,NOW(),NOW() FROM newsletter_campaigns WHERE '.$this->scopeSql('', true).' AND id=:id AND recipient_mode="system" AND status IN ("sent","failed","cancelled")');
             $insert->execute([':created_by'=>$userId?:null,':updated_by'=>$userId?:null,':id'=>$id]);
             if ($insert->rowCount()!==1) { throw new RuntimeException('Der neue Kampagnenentwurf konnte nicht erstellt werden.'); }
             $draftId=$this->insertIdForTable('newsletter_campaigns');
             if($this->tenantScope())$this->pdo->prepare('UPDATE newsletter_campaigns SET dispatch_kind=? WHERE id=?')->execute([$presentationCopy?'presentation':$campaign['design_style'],$draftId]);
+            if($access)(new LeadNewsletterContext($this->pdo))->bind($draftId,$access,false,true);
             if ($presentationCopy) {
                 // Keep the workflow while the new recipient is still unselected.
                 $this->pdo->prepare('UPDATE newsletter_campaigns SET direct_recipients_json=:context WHERE id=:id')->execute([
@@ -1555,6 +1808,7 @@ final class NewsletterService
         if ($id<1) { throw new RuntimeException('Die Kampagne wurde nicht gefunden.'); }
         $this->beginWrite();
         try {
+            $this->campaignWriteAccess($id,$userId);
             $lock=$this->pdo->prepare('SELECT status FROM newsletter_campaigns WHERE '.$this->scopeSql('', true).' AND id=:id FOR UPDATE');
             $lock->execute([':id'=>$id]);
             if ((string)($lock->fetchColumn() ?: '')!=='cancelled') { throw new RuntimeException('Die Kampagne ist nicht mehr abgebrochen.'); }
@@ -1605,8 +1859,17 @@ final class NewsletterService
         $createdLeadId=0;
         $this->beginWrite();
         try {
+            $current=$this->requireCampaignAccess($id,true);
+            // The sender is prepared before the transaction. Compare the complete
+            // persisted draft, including same-second edits, before using that snapshot.
+            foreach($current as $field=>$value){
+                if(!array_key_exists($field,$campaign) || $campaign[$field]!==$value){
+                    throw new RuntimeException('Der Entwurf wurde inzwischen geändert. Bitte neu laden und erneut zur Queue übergeben.');
+                }
+            }
+            if($access=$this->campaignAccess($current,true))(new LeadNewsletterContext($this->pdo))->bind($id,$access,true);
             if($scope=$this->tenantScope()){
-                $scope->object('newsletter_campaigns',$id);$campaign=$this->findCampaign($id);$scope->assertCampaign($campaign);
+                $scope->object('newsletter_campaigns',$id);$scope->assertCampaign($campaign);
                 $view=\App\Auth\Auth::isViewAsActive();$impersonation=\App\Auth\Auth::isImpersonating();
                 $this->pdo->prepare('UPDATE newsletter_campaigns SET dispatch_actor_id=?,dispatch_restricted_view=?,dispatch_view_role_id=? WHERE id=?')->execute([$scope->actor,(int)($view||$impersonation),$view?\App\Auth\Auth::viewAsRoleId():null,$id]);
             }
@@ -1657,6 +1920,7 @@ final class NewsletterService
         if (!\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','cancelled_at') || !\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','cancelled_by')) { throw new RuntimeException('Das Abbrechen der Newsletter-Queue ist noch nicht installiert. Bitte Migration 284 ausführen.'); }
         $this->beginWrite();
         try {
+            $this->campaignWriteAccess($id,$userId);
             $this->tenantScope()?->object('newsletter_campaigns',$id);
             $lock=$this->pdo->prepare('SELECT status FROM newsletter_campaigns WHERE '.$this->scopeSql('', true).' AND id=:id FOR UPDATE');
             $lock->execute([':id'=>$id]);
@@ -1727,6 +1991,7 @@ final class NewsletterService
 
     public function progress(int $id): array
     {
+        if(\App\Tenancy\LeadTenantMode::enabled())$this->requireCampaignAccess($id);
         $this->tenantScope()?->object('newsletter_campaigns',$id);
         $statement = $this->pdo->prepare('SELECT c.status,COUNT(d.id) total,SUM(d.status="pending" OR d.status="sending") pending,SUM(d.status="sent") sent,SUM(d.status="failed") failed,SUM(d.status="suppressed") suppressed,SUM(d.status="cancelled") cancelled FROM newsletter_campaigns c LEFT JOIN newsletter_deliveries d ON d.campaign_id=c.id WHERE '.$this->scopeSql('c',true).' AND c.id=:id GROUP BY c.id');
         $statement->execute([':id'=>$id]);
@@ -1778,12 +2043,15 @@ final class NewsletterService
         $status=trim($status);
         if ($status !== '' && !isset(self::FEEDBACK_OPTIONS[$status])) { throw new RuntimeException('Bitte eine gültige Rückmeldung auswählen.'); }
         $note=mb_substr(trim($note),0,2000);
+        return $this->databaseWrite(function()use($campaignId,$deliveryId,$status,$note,$userId):array {
+        $this->campaignWriteAccess($campaignId,$userId);
         $statement=$this->pdo->prepare('UPDATE newsletter_deliveries SET feedback_status=:status,feedback_note=:note,feedback_updated_at=:feedback_at,feedback_updated_by=:feedback_by,updated_at=NOW() WHERE id=:id AND campaign_id=:campaign');
         $hasFeedback=$status !== '' || $note !== '';
         $statement->execute([':status'=>$status ?: null,':note'=>$note ?: null,':feedback_at'=>$hasFeedback ? date('Y-m-d H:i:s') : null,':feedback_by'=>$hasFeedback && $userId > 0 ? $userId : null,':id'=>$deliveryId,':campaign'=>$campaignId]);
         $delivery=$this->pdo->prepare('SELECT id,email,feedback_status,feedback_note,feedback_updated_at FROM newsletter_deliveries WHERE id=:id AND campaign_id=:campaign LIMIT 1');
         $delivery->execute([':id'=>$deliveryId,':campaign'=>$campaignId]);
         return $delivery->fetch() ?: throw new RuntimeException('Der Kampagnen-Empfänger wurde nicht gefunden.');
+        });
     }
 
     public function customerPrefillForDelivery(int $campaignId, int $deliveryId, int $userId): array
@@ -1799,6 +2067,8 @@ final class NewsletterService
     {
         $this->tenantScope()?->object('newsletter_campaigns',$campaignId);
         if (!$this->feedbackCustomerSchemaReady()) { throw new RuntimeException('Die Unternehmensanlage aus Rückmeldungen ist noch nicht installiert. Bitte Migration 289 ausführen.'); }
+        return $this->databaseWrite(function()use($campaignId,$deliveryId,$userId):array {
+        $this->campaignWriteAccess($campaignId,$userId);
         $statement=$this->pdo->prepare('SELECT d.*,c.title campaign_title,r.customer_id source_customer_id FROM newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id LEFT JOIN newsletter_recipients r ON r.id=d.recipient_id WHERE d.id=:id AND d.campaign_id=:campaign LIMIT 1');
         $statement->execute([':id'=>$deliveryId,':campaign'=>$campaignId]);
         $delivery=$statement->fetch() ?: throw new RuntimeException('Der Kampagnen-Empfänger wurde nicht gefunden.');
@@ -1833,12 +2103,15 @@ final class NewsletterService
             'industry'=>$value(['warengruppen','branche','industry']),'general_info'=>$feedback !== '' ? $feedback : '',
             'internal_note'=>$sourceNote,
         ]];
+        });
     }
 
     private function processCompletionNotifications(int $limit): void
     {
         if (!$this->completionNotificationSchemaReady()) { return; }
-        $statement=$this->pdo->query('SELECT id FROM newsletter_campaigns WHERE status IN ("sent","failed","cancelled") AND completion_notified_at IS NULL AND (completion_notification_claimed_at IS NULL OR completion_notification_claimed_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE)) ORDER BY COALESCE(cancelled_at,sent_at,updated_at),id LIMIT '.max(1,min(20,$limit)));
+        $filter=$this->queueFilter();
+        $statement=$this->pdo->prepare('SELECT id FROM newsletter_campaigns c WHERE status IN ("sent","failed","cancelled") AND completion_notified_at IS NULL AND (completion_notification_claimed_at IS NULL OR completion_notification_claimed_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE)) AND '.$filter['where'].' ORDER BY COALESCE(cancelled_at,sent_at,updated_at),id LIMIT '.max(1,min(20,$limit)));
+        $statement->execute($filter['params']);
         foreach ($statement->fetchAll() ?: [] as $campaign) { $this->notifyCampaignCompletion((int)$campaign['id']); }
     }
 
@@ -1856,7 +2129,7 @@ final class NewsletterService
             $statusLabel=['sent'=>'Versendet','failed'=>'Fehlgeschlagen','cancelled'=>'Abgebrochen'][$status] ?? $status;
             $settings=$this->settings();
             $recipient=(string)$settings['status_recipient_email'];
-            $own=$this->tenantScope() && !$this->tenantScope()->legacy();
+            $tenantMail=$this->tenantMail($campaign);$own=$tenantMail!==null;
             if(!filter_var($recipient,FILTER_VALIDATE_EMAIL))throw new RuntimeException('Empfänger für Versandstatus ist nicht eingerichtet.');
             [$fromEmail,$fromName,$replyTo]=$own?['','','']: \App\Services\MailSenderService::context([]);
             $campaignUrl=$this->absoluteMailUrl('/system/newsletters/campaigns/edit?id='.$id);
@@ -1874,7 +2147,7 @@ final class NewsletterService
                 $this->pdo->prepare('UPDATE newsletter_campaigns SET completion_notified_at=NOW(),completion_notification_claimed_at=NULL,completion_notification_error=:error WHERE id=:id')->execute([':error'=>'E-Mail vom Empfänger deaktiviert.',':id'=>$id]);
                 return;
             }
-            if (!($own ? (new \App\Tenancy\TenantNewsletterMail($this->tenantScope()))->status(new MailMessage($recipient,$subject,$html,'','','','','',true)) : \App\Services\MailDeliveryService::text($recipient,$subject,$html,$fromEmail,$fromName,$replyTo,'','',true))) { throw new RuntimeException('Die Queue-Statusmail konnte nicht an den Mailserver übergeben werden.'); }
+            if (!($own ? $tenantMail->status(new MailMessage($recipient,$subject,$html,'','','','','',true),$campaign) : \App\Services\MailDeliveryService::text($recipient,$subject,$html,$fromEmail,$fromName,$replyTo,'','',true))) { throw new RuntimeException('Die Queue-Statusmail konnte nicht an den Mailserver übergeben werden.'); }
             $done=$this->pdo->prepare('UPDATE newsletter_campaigns SET completion_notified_at=NOW(),completion_notification_claimed_at=NULL,completion_notification_error=NULL WHERE id=:id');
             $done->execute([':id'=>$id]);
         } catch (Throwable $exception) {
@@ -2014,19 +2287,27 @@ final class NewsletterService
     {
         $campaign = $this->findCampaign($campaignId) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
         if ((string)$campaign['status'] !== 'draft') { throw new RuntimeException('Anhänge können nur bei Entwürfen geändert werden.'); }
+        $this->campaignWriteGate($campaign);
         $removeIds = array_values(array_unique(array_filter(array_map('intval', $removeIds), static fn(int $id): bool => $id > 0)));
         foreach ($removeIds as $attachmentId) {
+            $unusedPath=$this->databaseWrite(function()use($campaignId,$attachmentId,$userId):?string {
+            $current=$this->requireCampaignAccess($campaignId,true);
+            if((string)$current['status']!=='draft')throw new RuntimeException('Anhänge können nur bei Entwürfen geändert werden.');
+            $this->campaignWriteAccess($campaignId,$userId);
             $statement = $this->pdo->prepare('SELECT storage_path FROM newsletter_campaign_attachments WHERE id=:id AND campaign_id=:campaign LIMIT 1');
             $statement->execute([':id'=>$attachmentId,':campaign'=>$campaignId]);
             $path = $statement->fetchColumn();
-            if (!$path) { continue; }
+            if (!$path) { return null; }
             $this->pdo->prepare('DELETE FROM newsletter_campaign_attachments WHERE id=:id AND campaign_id=:campaign')->execute([':id'=>$attachmentId,':campaign'=>$campaignId]);
             $absolute = $this->attachmentAbsolutePath((string)$path);
             $references=$this->pdo->prepare('SELECT COUNT(*) FROM newsletter_campaign_attachments WHERE storage_path=:path');
             $references->execute([':path'=>(string)$path]);
-            if ((int)$references->fetchColumn() === 0 && is_file($absolute)) { @unlink($absolute); }
+            return (int)$references->fetchColumn()===0?$absolute:null;
+            });
+            if($unusedPath!==null && is_file($unusedPath))@unlink($unusedPath);
         }
 
+        unset($this->attachmentCache[$campaignId]);
         $normalized = $this->normalizeUploads($files);
         if ($normalized === []) { return; }
         $existing = $this->pdo->prepare('SELECT COUNT(*),COALESCE(SUM(size_bytes),0) FROM newsletter_campaign_attachments WHERE campaign_id=:id');
@@ -2059,6 +2340,10 @@ final class NewsletterService
             $target = $directory.'/'.$stored;
             if (!move_uploaded_file((string)$file['tmp_name'],$target) && !copy((string)$file['tmp_name'],$target)) { throw new RuntimeException('Ein Anhang konnte nicht gespeichert werden.'); }
             $relative = 'newsletters/'.$campaignId.'/'.$stored;
+            try{$this->databaseWrite(function()use($campaignId,$userId,$original,$relative,$mime,$size):void {
+            $current=$this->requireCampaignAccess($campaignId,true);
+            if((string)$current['status']!=='draft')throw new RuntimeException('Anhänge können nur bei Entwürfen geändert werden.');
+            $this->campaignWriteAccess($campaignId,$userId);
             if ($this->attachmentLinkSchemaReady()) {
                 $insert = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,public_token,mime_type,size_bytes,created_by,created_at) VALUES (:campaign,:name,:path,:token,:mime,:size,:user,NOW())');
                 $insert->execute([':campaign'=>$campaignId,':name'=>$original,':path'=>$relative,':token'=>bin2hex(random_bytes(32)),':mime'=>$mime,':size'=>$size,':user'=>$userId ?: null]);
@@ -2066,7 +2351,9 @@ final class NewsletterService
                 $insert = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,mime_type,size_bytes,created_by,created_at) VALUES (:campaign,:name,:path,:mime,:size,:user,NOW())');
                 $insert->execute([':campaign'=>$campaignId,':name'=>$original,':path'=>$relative,':mime'=>$mime,':size'=>$size,':user'=>$userId ?: null]);
             }
+            });}catch(Throwable $e){@unlink($target);throw $e;}
         }
+        unset($this->attachmentCache[$campaignId]);
     }
 
     private function customerRecipients(array $filters): array
@@ -2197,15 +2484,15 @@ final class NewsletterService
 
     private function sendMail(array $campaign, array $recipient, bool $test = false): void
     {
+        $this->campaignWriteGate($campaign);
         $scope=$this->tenantScope();
         if($scope)$scope->assertCampaign($campaign);
-        if($scope&&!$scope->legacy()) {
-            $mail=new \App\Tenancy\TenantNewsletterMail($scope);
+        if($mail=$this->tenantMail($campaign)) {
             $identity=$mail->identity($campaign);
             $variables=$recipient+['sender_name'=>$identity['name'],'sender_email'=>$identity['email'],'sender_phone'=>$identity['phone'],'sender_signature'=>$identity['signature'],'sender_signature_html'=>$identity['signature_html'],'signature_values'=>$identity['signature_values']];
             $subject=($test?'[TEST] ':'').$this->replaceVariables((string)$campaign['subject'],$variables);
             $attachments=!empty($campaign['attachments_as_links'])?[]:$this->mailAttachments((int)$campaign['id']);
-            $mail->send($campaign,new MailMessage((string)$recipient['email'],$subject,$this->previewHtml($campaign,$variables),'','',((string)($campaign['reply_to']??'')?:$identity['mail_reply_to']),$test?'':(string)($campaign['cc_recipients']??''),$test?'':(string)($campaign['bcc_recipients']??''),true,$attachments,$attachments?'attachments':'text',$scope->tenant));
+            $mail->send($campaign,new MailMessage((string)$recipient['email'],$subject,$this->previewHtml($campaign,$variables),'','',((string)($campaign['reply_to']??'')?:$identity['mail_reply_to']),$test?'':(string)($campaign['cc_recipients']??''),$test?'':(string)($campaign['bcc_recipients']??''),true,$attachments,$attachments?'attachments':'text',$scope->tenant),!$test);
             return;
         }
 
@@ -2224,6 +2511,7 @@ final class NewsletterService
         $cc=$test ? '' : (string)($campaign['cc_recipients'] ?? '');
         $bcc=$test ? '' : (string)($campaign['bcc_recipients'] ?? '');
         $attachments = !empty($campaign['attachments_as_links']) ? [] : $this->mailAttachments((int)$campaign['id']);
+        $this->campaignWriteGate($campaign);
         $sent = $attachments
             ? \App\Services\MailDeliveryService::attachments((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, $attachments, $cc, $bcc, true, $m365Sender)
             : \App\Services\MailDeliveryService::text((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, $cc, $bcc, true, $m365Sender);
@@ -2294,9 +2582,17 @@ final class NewsletterService
         return $statement->fetch() ?: null;
     }
 
+    private function tenantMail(array $campaign): ?\App\Tenancy\TenantNewsletterMail
+    {
+        $scope=$this->tenantScope();
+        if(!$scope)return null;
+        if(!$scope->legacy() || (\App\Tenancy\LeadTenantMode::enabled() && (new LeadNewsletterContext($this->pdo))->tenant($campaign)!==null))return new \App\Tenancy\TenantNewsletterMail($scope,$this->transportFactory);
+        return null;
+    }
+
     private function senderIdentity(array $campaign): array
     {
-        $scope=$this->tenantScope(); if($scope&&!$scope->legacy())return (new \App\Tenancy\TenantNewsletterMail($scope))->identity($campaign);
+        $mail=$this->tenantMail($campaign);if($mail)return $mail->identity($campaign);
         $snapshot=json_decode((string)($campaign['sender_snapshot_json'] ?? ''),true);
         if (is_array($snapshot) && isset($snapshot['name'],$snapshot['email'],$snapshot['phone'],$snapshot['signature'])) {
             $snapshot['signature_values']=is_array($snapshot['signature_values'] ?? null) ? $snapshot['signature_values'] : $this->signatureValues($snapshot);
@@ -2730,7 +3026,7 @@ final class NewsletterService
             $href = '';
             if (preg_match('/href\s*=\s*(["\'])(.*?)\1/isu',(string)$match[1],$hrefMatch) === 1) {
                 $candidate = trim(html_entity_decode((string)$hrefMatch[2],ENT_QUOTES | ENT_HTML5,'UTF-8'));
-                if ((filter_var($candidate,FILTER_VALIDATE_URL) && str_starts_with(strtolower($candidate),'https://')) || str_starts_with(strtolower($candidate),'mailto:')) { $href=$candidate; }
+                $href=EditorLinkService::safeTarget($candidate, true);
             }
             return $href === '' ? '<a>' : '<a href="'.htmlspecialchars($href,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'" target="_blank" rel="noopener noreferrer">';
         },$html) ?? $html;
@@ -2749,6 +3045,7 @@ final class NewsletterService
 
     private function renderRichText(string $html, array $variables, bool $signatureContext = false): string
     {
+        $html = PhoneClearLineService::prepare($html, UserPhoneVariableService::fromValues($variables['signature_values'] ?? []));
         if (!preg_match('/<[a-z][^>]*>/i',$html)) {
             if ($signatureContext) { $html=strtr($html,$this->signatureVariableMap($variables,false)); }
             $rendered=nl2br(htmlspecialchars($this->replaceVariables($html,$variables),ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8'));
@@ -2762,9 +3059,21 @@ final class NewsletterService
             '{absender_telefon}'=>htmlspecialchars((string)($variables['sender_phone'] ?? ''),ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8'),
             '{absender_signatur}'=>nl2br(htmlspecialchars((string)($variables['sender_signature'] ?? ''),ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8')),
         ];
+        $replacements += $this->companyWebsiteVariableMap($variables,true);
         if ($signatureContext) { $replacements=$this->signatureVariableMap($variables,true)+$replacements; }
+        $safe=EditorLinkService::resolve($safe,array_map(static fn(string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5,'UTF-8'),$replacements));
         $rendered=strtr($safe,$replacements);
         return $signatureContext ? $this->replaceSignatureContentTokens($this->replaceSignatureLogoTokens($rendered,$variables),$variables) : $rendered;
+    }
+
+    private function companyWebsiteVariableMap(array $variables, bool $escape): array
+    {
+        $map=[];
+        foreach (['website','url'] as $key) {
+            $value=(string)($variables['signature_values'][$key] ?? '');
+            $map['{company.'.$key.'}']=$map['{{company.'.$key.'}}']=$escape ? htmlspecialchars($value,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8') : $value;
+        }
+        return $map;
     }
 
     private function signatureVariableMap(array $variables, bool $escape): array
@@ -2775,7 +3084,6 @@ final class NewsletterService
         foreach (self::SIGNATURE_VARIABLES as $key) {
             $value=(string)($values[$key] ?? '');
             $map['{'.$key.'}']=$escape ? htmlspecialchars($value,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8') : $value;
-            $map['{'.SignatureFieldService::variableKey($key).'}']=$map['{'.$key.'}'];
         }
         return $map;
     }
@@ -2897,7 +3205,7 @@ final class NewsletterService
 
     private function replaceVariables(string $text, array $recipient): string
     {
-        return strtr($text, $this->recipientVariableMap($recipient)+UserPhoneVariableService::fromValues($recipient['signature_values'] ?? [])+[
+        return PhoneClearLineService::replace($text, $this->recipientVariableMap($recipient)+UserPhoneVariableService::fromValues($recipient['signature_values'] ?? [])+$this->companyWebsiteVariableMap($recipient,false)+[
             '{jahr}'=>date('Y'), '{absender}'=>(string)($recipient['sender_name'] ?? ''),
             '{absender_email}'=>(string)($recipient['sender_email'] ?? ''), '{absender_telefon}'=>(string)($recipient['sender_phone'] ?? ''),
             '{absender_signatur}'=>(string)($recipient['sender_signature'] ?? ''),

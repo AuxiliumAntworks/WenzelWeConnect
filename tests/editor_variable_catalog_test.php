@@ -20,7 +20,7 @@ foreach ($sourceProfiles as $profile=>$file) {
     $tokens=[];
     foreach ($items as $item) {
         // The proof code is resolved centrally at transport time, covered by mail_authenticity_variable_test.
-        mailCheck(in_array($item['token'], ['{mail.pruefziffer}', '{mail.pruefhinweis}'], true) || str_contains($source, "'".$item['token']."'"), $profile.' resolves '.$item['token']);
+        mailCheck(in_array($item['token'], ['{mail.pruefziffer}', '{mail.pruefhinweis}'], true) || str_contains($source, "'".str_replace('.cl}', '}', $item['token'])."'"), $profile.' resolves '.$item['token']);
         mailCheck($item['label'] !== '' && $item['group'] !== '' && $item['description'] !== '', 'Readable search metadata');
         $tokens[]=$item['token'];
     }

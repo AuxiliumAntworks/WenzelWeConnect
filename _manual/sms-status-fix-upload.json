@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-06",
+  "purpose": "SMS-Ergebnisse der richtigen Nachricht trotz zentralem AuditedPDO-Protokoll zuordnen",
+  "status": "lokal geprüft; im Projektordner für Nutzerupload bereitgestellt; Laufzeitdatei noch nicht hochgeladen",
+  "runtime_upload": [
+    {
+      "path": "app/Services/SmsService.php",
+      "sha256": "75a5b7a4b59ee27ed5ba827264119e1637a002480734aa95ac287004172b9f98",
+      "previous_sha256": "0555272b01039d7414aefdc22dbae9b476613df1998bf7f1725b667364756f32"
+    }
+  ],
+  "local_tests_and_documentation": [
+    {
+      "path": "tests/sms_mariadb_test.php",
+      "sha256": "73d6235aa2b5427461c5325f92c268a5b13d0e6017ba912e17b522d126a9f954"
+    },
+    {
+      "path": "tests/sms_status_repair_mariadb_test.php",
+      "sha256": "e3f7021da890ca7294dc99f199f24190084e158f37c11f0f6ff3ea73c2a97bea"
+    },
+    {
+      "path": "tests/sms_status_repair_second_case_mariadb_test.php",
+      "sha256": "2ac35b9f63df45decd5f7fc33f441530b1b9f3d3baa7c97d200463735b9108ad"
+    },
+    {
+      "path": "_manual/sms-status-repair-20261006.sql",
+      "sha256": "5bda8bbf17561263d31a6d611e4c0f2f926ef40f75927977ad991f6d3ad4cf3c"
+    },
+    {
+      "path": "_manual/sms-status-repair-20261006-213535.sql",
+      "sha256": "3ff90ec76e94d2dc2f1dcd7326bba2a73020dbf06cdbff137494457c71e4aabf"
+    },
+    {
+      "path": "_manual/sms-servicetool.md",
+      "sha256": "9ab65e2c82791b72f07eb318cf47a07f937cda16d9bfb60bf77c460fad399b9b"
+    }
+  ],
+  "additional_documentation": [
+    "_manual/CHANGELOG.md",
+    "_manual/sms-status-fix-upload.json"
+  ],
+  "migration_required": false,
+  "sql_repairs": {
+    "status": "bereits produktiv ausgeführt und nachgelesen; nicht erneut als Migrationsschritt ausführen",
+    "message_ids": [
+      4,
+      5
+    ],
+    "reconciliation_audit_ids": [
+      17,
+      18
+    ]
+  },
+  "live_sender": "WeConnect (alphanumeric)",
+  "open": [
+    "Nutzerupload ausschließlich app/Services/SmsService.php und danach Nachweis der ausgelieferten Korrektur",
+    "LINK-Mobility-Freischaltung des gewünschten Absenders; letzter Versuch mit Code 4003 abgelehnt",
+    "Ältere unklare SMS 1–3 nicht nachgepflegt"
+  ],
+  "validation": [
+    "Originalfehler mit echter AuditedPDO-Verbindung reproduziert",
+    "SMS-MariaDB-Regression mit AuditedPDO und einfachem PDO bestanden",
+    "Beide fallbezogenen Reparaturen mit synthetischen Datensätzen einschließlich Abweichungen, Auditfehler und Wiederholung bestanden",
+    "Kein Agentenversand; ausschließlich synthetischer Transport in Tests"
+  ],
+  "rollback": "Vor Upload Serverdatei sichern. Dateirücknahme stellt bekannten Zuordnungsfehler wieder her; kein Datenbank-Restore.",
+  "superseded_by": "sms-dynamischer-absender-upload.json",
+  "superseded_note": "Die Statuskorrektur bleibt enthalten. Absenderentscheidung und Freischaltungsanforderung sind für den dynamischen Betrieb überholt; neuer Gesamtumfang und aktuelle Nachweisgrenzen im Nachfolgepaket."
+}

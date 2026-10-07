@@ -45,7 +45,12 @@ final class SmsService
             $this->pdo->prepare("INSERT INTO tenant_sms_messages(tenant_id,actor_id,request_id,contact_kind,contact_id,customer_id,recipient_name,recipient_mobile,sender,body,test_mode)
                 VALUES(?,?,?,'customer',?,?,?,?,?,?,?)")
                 ->execute([$tenant,$actor,$form['request'],$contact['id'],$contact['customer'],$recipient['name'],$recipient['mobile'],$settings['sender'],$body,(int)$settings['test_mode']]);
-            $id=(int)$this->pdo->lastInsertId();
+            // Central auditing inserts its own rows on this connection. Resolve the
+            // SMS by its unique request key, never by the connection's last insert ID.
+            $s=$this->pdo->prepare('SELECT id FROM tenant_sms_messages WHERE tenant_id=? AND actor_id=? AND request_id=? FOR UPDATE');
+            $s->execute([$tenant,$actor,$form['request']]);
+            $id=(int)$s->fetchColumn();
+            if($id<1)throw new \RuntimeException('SMS-Versandbezug konnte nicht ermittelt werden.');
             $admin->audit($actor,$tenant,'send_prepared',$id,['test_mode'=>(bool)$settings['test_mode']]);
             $this->pdo->commit();
         }catch(\Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}

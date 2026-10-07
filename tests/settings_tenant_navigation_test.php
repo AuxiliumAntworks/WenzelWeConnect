@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Core {
     final class Database { public static bool $available = true; public static function optionalPdo(): ?\PDO { return self::$available ? self::pdo() : null; } public static function pdo(): \PDO { return new \PDO('sqlite::memory:'); } }
 }
+namespace App\Tenancy { final class TenantContactScope { public static bool $active=false; public static function enabled():bool{return self::$active;} } }
 namespace App\Services {
     final class SmsAccess { public static function menu(bool $settings=false):bool{return false;} }
     final class TenantMailTemplateStore {
@@ -104,7 +105,7 @@ namespace {
             if ($xpath->query('//a[@href="/system/networks"]//span[@uk-icon="lock"]')->length !== 1) throw new \RuntimeException('Settings overview lost the existing security lock icon');
             $expectedLinks = []; $expectedBadges = [];
             foreach ($xpath->query('//a[.//span[contains(@class,"wc-badge")]]') as $link) $expectedBadges[] = $link->getAttribute('href');
-            $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai']);
+            $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai']);
             $marked = array_merge($marked, ['/system/settings/customer-defaults','/system/settings/offer-numbering','/system/settings/warehouse-logistics']);
             if ($visible) $marked = array_merge(['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships'], $marked);
             if ($designParameters) foreach (['design-patterns','design','design-system','project-colors','customer-portal'] as $slug) $marked[] = '/system/settings/'.$slug;
@@ -167,7 +168,7 @@ namespace {
     if (!\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Active tenant design preview must be marked');
     \App\Http\Controller\TenantDesignController::$available = false;
     if (\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Global design preview must not be marked');
-    foreach (['customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai'] as $slug) {
+    foreach (['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai'] as $slug) {
         if (\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug.'?tenant=9#edit') !== 'G') throw new \RuntimeException('Global reference scope missing');
     }
     foreach (['mail','unknown'] as $slug) {
@@ -191,5 +192,7 @@ namespace {
         if (!str_contains($html,'wc-badge--'.$color) || !str_contains($html,'aria-label=') || !str_contains($html,'>'.$code.'</span>')) throw new \RuntimeException('Scope color or accessible meaning missing');
     }
     if (\App\Views\SettingsScopeBadge::render('<script>') !== '') throw new \RuntimeException('Unknown code rendered');
+    \App\Tenancy\TenantContactScope::$active=true;
+    foreach(['contacts','responsibilities','order-mail'] as $slug)if(\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug.'?tenant=2')!=='M')throw new \RuntimeException('Contact tenant scope missing');
     echo "Settings tenant navigation and visibility gates passed.\n";
 }

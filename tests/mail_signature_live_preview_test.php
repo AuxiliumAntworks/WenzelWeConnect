@@ -17,6 +17,14 @@ $render=function(int $tenant,array $input,array $binding)use($pdo):array{
 $r=$render(11,$input,$sign(11));mailCheck(str_contains($r['html'],'Live Tenant 11'),'Unsaved text resolves selected tenant');
 mailCheck(str_contains($r['html'],'width="100"'),'Unsaved logo width rendered');
 mailSame(null,Store::explicitTenant($pdo),'Context restored');
+// Actual preview controller: a missing landline must not remove adjacent mobile/email links.
+$links=$input;
+$links['offer_mail_signature_text']=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'<a href="tel:{user.mobile}">{user.mobile.cl}</a><br>Festnetz: <a href="tel:{user.phone}">{user.phone.cl}</a><br><a href="mailto:{user.email}">{user.email}</a><br>{company.logo_url:100}']]]]);
+$linkHtml=$render(11,$links,$sign(11))['html'];
+mailCheck(str_contains($linkHtml,'href="tel:+4366412345"'),'Preview keeps adjacent mobile link');
+mailCheck(str_contains($linkHtml,'href="mailto:fixture@example.test"'),'Preview keeps adjacent email link');
+mailCheck(!str_contains($linkHtml,'Festnetz:')&&!str_contains($linkHtml,'%7B'),'Preview removes empty landline only');
+mailSame(Signature::html(['tenant_id'=>11],Auth::user(),Preview::values($links,[])), $linkHtml, 'Linked preview equals send renderer');
 $r=$render(22,$input,$sign(22));mailCheck(str_contains($r['html'],'Tenant 22')&&!str_contains($r['html'],'<img'),'No foreign logo');
 $r=$render(0,$input,$sign(0));mailCheck(!str_contains($r['html'],'Tenant 11'),'Base has no owner fallback');
 $inherited=$input;$inherited['sources']['offer_mail_signature_text']='base';$inherited['offer_mail_signature_text']='Forged inherited text';

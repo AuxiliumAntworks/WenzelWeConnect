@@ -7,6 +7,7 @@ final class SpotPriceRequestRenderer
 {
     public static function mailTemplateHtml(string $template, array $request, array $payload, array $user): string {
         $map = \App\Services\SpotPriceRequestService::mailTemplateMap($request, $payload, $user);
+        $template = PhoneClearLineService::prepare($template, $map);
         // Render the template before inserting values, so user text cannot be
         // interpreted as HTML or Editor.js. The summary uses phrasing content
         // and therefore also fits inside existing paragraphs and list items.

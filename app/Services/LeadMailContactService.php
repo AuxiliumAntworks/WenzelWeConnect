@@ -56,6 +56,7 @@ final class LeadMailContactService
     public static function apply(PDO $pdo, int $leadId, int $customerId, int $contactId, ?int $actorId): void
     {
         if($contactId===0){return;}
+        \App\Tenancy\LeadRecordAccess::forRecord($pdo,(int)$actorId,$leadId)?->requireRecord($leadId,true);
         self::validate($pdo,$customerId,$contactId);
         $stmt=$pdo->prepare('SELECT customer_contact_id FROM leads WHERE id=:id AND customer_id=:customer_id');
         $stmt->execute([':id'=>$leadId,':customer_id'=>$customerId]);

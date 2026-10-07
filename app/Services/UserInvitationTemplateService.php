@@ -13,7 +13,7 @@ final class UserInvitationTemplateService
     }
 
     public static function subject(PDO $pdo, array $user): string {
-        return strtr((string)OfferSettingStore::get($pdo, 'user_invitation_mail_subject', 'Ihr Zugang zum Wenzel Angebots- und Kalkulationstool'), [
+        return PhoneClearLineService::replace((string)OfferSettingStore::get($pdo, 'user_invitation_mail_subject', 'Ihr Zugang zum Wenzel Angebots- und Kalkulationstool'), [
             '{user.name}' => (string)($user['name'] ?? ''),
             ...UserPhoneVariableService::forUser($pdo, $user),
             '{user.email}' => (string)($user['email'] ?? ''),

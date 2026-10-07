@@ -178,6 +178,8 @@ $router->get('/system/users/reassign-records', [UserAdministrationController::cl
 $router->post('/system/users/reassign-records', [UserAdministrationController::class, 'reassignRecords'], 'users.manage');
 $router->get('/system/users/edit', [UserAdministrationController::class, 'edit'], 'users.manage');
 $router->post('/system/users/edit', [UserAdministrationController::class, 'edit'], 'users.manage');
+$router->get('/system/users/microsoft-assignment-catalog', [UserAdministrationController::class, 'microsoftAssignmentCatalog'], 'users.manage');
+$router->post('/system/users/microsoft-assignment-catalog', [UserAdministrationController::class, 'provisionMicrosoftCalendars'], 'users.manage');
 $router->get('/system/roles/edit', [UserAdministrationController::class, 'editRole'], 'users.manage');
 $router->post('/system/roles/edit', [UserAdministrationController::class, 'editRole'], 'users.manage');
 

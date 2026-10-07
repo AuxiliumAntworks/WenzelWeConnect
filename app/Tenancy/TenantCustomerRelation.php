@@ -121,7 +121,7 @@ final class TenantCustomerRelation
     public function contactOptions(int $tenant,string $role): array
     {
         $s=$this->pdo->prepare('SELECT contact_id FROM tenant_internal_contacts WHERE tenant_id=?');$s->execute([$tenant]);$allowed=array_flip($s->fetchAll(PDO::FETCH_COLUMN));
-        return array_values(array_filter(\App\Services\OfferContactRoleService::options($this->pdo,$role),static fn($row)=>isset($allowed[$row['id']])));
+        return array_values(array_filter(\App\Services\OfferContactRoleService::options($this->pdo,$role,$tenant),static fn($row)=>isset($allowed[$row['id']])));
     }
 
     public function save(array $context,int $customer,array $data,array $tiers): void

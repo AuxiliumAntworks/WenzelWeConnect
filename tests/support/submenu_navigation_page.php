@@ -8,10 +8,10 @@ namespace App\Auth {
         public static function user():array{return ['id'=>1,'name'=>'Test User'];}
     }
 }
-namespace App\Tenancy { final class NewsletterTenantScope { public static function menuTypes():array {return !empty($_GET['newsletter_disabled'])?[]:(!empty($_GET['presentation_only'])?['presentation']:['presentation','newsletter_classic','newsletter_compact','info_mail']);} } }
 namespace App\Services { final class SalesAssignmentPolicy { public static function canManage():bool{return empty($_GET['restricted']);} } }
 namespace App\Core { final class Database { public static function optionalPdo(): ?\PDO { try { return self::pdo(); } catch (\Throwable) { return null; } } public static function pdo(): \PDO {throw new \RuntimeException('No database in navigation fixture');} } }
 namespace App\Help { final class HelpService { public static function canView(?array $user=null):bool{return empty($_GET['restricted']);} } }
+namespace App\Tenancy { final class NewsletterTenantScope { public static function menuTypes():array{return ['newsletter_classic','newsletter_compact','info_mail','presentation'];} } }
 namespace {
 require __DIR__.'/../../app/bootstrap.php';
 function current_user_is_superadmin():bool{return App\Auth\Auth::isSuperadmin();}

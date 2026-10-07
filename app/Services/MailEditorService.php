@@ -36,6 +36,12 @@ final class MailEditorService
         return implode("\n\n", $lines);
     }
 
+    public static function plainWithMap(string $template, array $map, bool $signatureBreaks = false): string {
+        $template = self::plain(PhoneClearLineService::prepare($template, $map));
+        if ($signatureBreaks) $template = self::signatureLinebreaks($template, "\n");
+        return PhoneClearLineService::replace($template, $map);
+    }
+
     public static function blockValue(string $value, bool $isSignature = false): string {
         $value = trim(str_replace(["\r\n", "\r"], "\n", $value));
         if ($value === '') { return ''; }
@@ -51,7 +57,7 @@ final class MailEditorService
     }
 
     public static function applyMap(string $template, array $map): string {
-        $template = trim($template);
+        $template = trim(EditorLinkService::resolve(PhoneClearLineService::prepare($template, $map), $map));
         if ($template === '') { return ''; }
         if (!function_exists('editorjs_is_json') || !editorjs_is_json($template)) {
             return strtr($template, $map);

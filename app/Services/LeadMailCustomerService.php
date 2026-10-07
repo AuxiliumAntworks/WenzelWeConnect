@@ -8,7 +8,7 @@ use App\Core\DatabaseSchema;
 
 final class LeadMailCustomerService
 {
-    public static function internalRecipients(\PDO $pdo): array
+    public static function internalRecipients(\PDO $pdo, ?int $tenant=null): array
     {
         if (!DatabaseSchema::tableExists($pdo, 'wenzel_contacts')) {
             return [];
@@ -36,7 +36,7 @@ final class LeadMailCustomerService
                 $select[] = 'NULL AS email';
             }
 
-            $where = [];
+            $where = ['1=1'];
             if ($hasActiveColumn) {
                 $where[] = 'wc.is_active=1';
             }
@@ -55,6 +55,7 @@ final class LeadMailCustomerService
             if ($where) {
                 $sql .= ' WHERE '.implode(' AND ', $where);
             }
+            $sql .= \App\Tenancy\TenantContactScope::optionPredicate($pdo,$tenant);
             $sql .= ' ORDER BY '.implode(', ', $order);
 
             $stmt = $pdo->query($sql);

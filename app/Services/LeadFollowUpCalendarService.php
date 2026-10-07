@@ -56,13 +56,19 @@ final class LeadFollowUpCalendarService
             $calendarId=trim((string)($row['calendar_id']??''));
             $eventId=trim((string)($row['outlook_event_id']??''));
             if($eventId!=='' && $calendarId!=='' && $userId>0){
-                $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);
-                \App\Services\LeadCalendarGraphService::deleteIfExists($access,$calendarId,$eventId);
+                if(\App\Tenancy\LeadTenantMode::enabled()){
+                $deleteLead=$pdo->prepare('SELECT * FROM leads WHERE id=?');$deleteLead->execute([(int)$row['lead_id']]);
+                $parent=$deleteLead->fetch(PDO::FETCH_ASSOC)?:throw new RuntimeException('Lead nicht gefunden.');
+                $parent=LeadCalendarContext::protectLead($pdo,$parent,$actorId);
+                $context=LeadCalendarContext::forLead($pdo,$parent,'leads',$row);$access=$context->token();
+                }else{$context=null;$access=M365LegacyCalendarConnectionService::accessToken($pdo,$userId);}
+                LeadCalendarMutation::authorize($pdo,$actorId,(int)$row['lead_id'],$context);
+                \App\Services\LeadCalendarGraphService::deleteIfExists($access,$calendarId,$eventId,$context);
             }
-            $pdo->prepare('DELETE FROM lead_follow_up_outlook_events WHERE id=:id')->execute([':id'=>(int)$row['id']]);
+            LeadCalendarMutation::execute($pdo,$actorId,(int)$row['lead_id'],'DELETE FROM lead_follow_up_outlook_events WHERE id=:id',[':id'=>(int)$row['id']],$context??null);
             return true;
         }catch(Throwable $e){
-            try{$pdo->prepare('UPDATE lead_follow_up_outlook_events SET sync_status="error",sync_error=:error,updated_at=NOW() WHERE id=:id')->execute([':error'=>mb_substr($e->getMessage(),0,2000),':id'=>(int)$row['id']]);}catch(Throwable $ignored){}
+            try{LeadCalendarMutation::execute($pdo,$actorId,(int)$row['lead_id'],'UPDATE lead_follow_up_outlook_events SET sync_status="error",sync_error=:error,updated_at=NOW() WHERE id=:id',[':error'=>mb_substr($e->getMessage(),0,2000),':id'=>(int)$row['id']],$context??null);}catch(Throwable $ignored){}
             Audit::log('lead.outlook.follow_up_delete_failed',$actorId,'lead',(string)($row['lead_id']??''),['source_type'=>$row['source_type']??null,'source_id'=>$row['source_id']??null,'error'=>$e->getMessage()]);
             if($throw) throw $e;
             return false;
@@ -75,6 +81,7 @@ final class LeadFollowUpCalendarService
             $st=$pdo->prepare('SELECT l.*,COALESCE(c.name,"Öffentliche Anfrage / Kunde fehlt") customer_name,o.offer_number FROM leads l LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id WHERE l.id=:lead_id LIMIT 1');
             $st->execute([':lead_id'=>$leadId]); $lead=$st->fetch();
             if(!$lead) throw new RuntimeException('Lead für die Wiedervorlagen-Synchronisierung nicht gefunden.');
+            $lead=LeadCalendarContext::protectLead($pdo,$lead,$actorId);
             $existingStmt=$pdo->prepare('SELECT * FROM lead_follow_up_outlook_events WHERE lead_id=:lead_id ORDER BY id ASC');
             $existingStmt->execute([':lead_id'=>$leadId]);
             $existing=[]; foreach($existingStmt->fetchAll() as $row){$existing[(string)$row['source_type'].':'.(int)$row['source_id']]=$row;}
@@ -93,26 +100,36 @@ final class LeadFollowUpCalendarService
             if(!$sources) return $ok;
             $userId=(int)($lead['responsible_user_id']??0);
             if($userId<1) throw new RuntimeException('Für die Wiedervorlage ist kein verantwortlicher Benutzer zugeordnet.');
-            $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);
-            $calendarId=\App\Services\LeadCalendarProvisionService::forBucket($actorId, $pdo,$userId,'leads');
-            if($calendarId==='') throw new RuntimeException('Der Outlook-Kalender „Wenzel WeLead“ konnte nicht ermittelt werden.');
+            $defaultContext=null;
+            $categoryAccounts=[];
             $base=trim((string)OfferSettingStore::get($pdo, 'app_url',''));
             if($base==='') $base=((!empty($server['HTTPS'])&&$server['HTTPS']!=='off')?'https':'http').'://'.($server['HTTP_HOST']??'localhost');
-            $contactDescription=\App\Views\LeadCalendarDescriptionRenderer::contacts(LeadCalendarContactService::load($pdo, $lead), $leadId, $base);
-            $category=\App\Services\LeadCalendarSettingsService::followUpCategory($pdo);
-            if(trim((string)$category['name'])!=='') \App\Services\LeadCalendarCategoryService::ensure($actorId, $access,(string)$category['name'],(string)$category['color']);
+            $base=LeadCalendarLabels::baseUrl($pdo,(int)($lead['tenant_id']??0),$base);
+            $contactDescription=\App\Views\LeadCalendarDescriptionRenderer::contacts(LeadCalendarContactService::load($pdo, $lead), $leadId, $base, \App\Tenancy\LeadTenantMode::enabled()?(int)$lead['tenant_id']:null);
+            $category=\App\Services\LeadCalendarSettingsService::followUpCategory($pdo,(int)($lead['tenant_id']??0));
             $duration=\App\Services\LeadCalendarSettingsService::followUpDuration($pdo);
             foreach($sources as $key=>$source){
                 $row=$existing[$key]??null;
                 try{
+                    $calendarContext=$row && (int)$row['responsible_user_id']===$userId
+                        ? LeadCalendarContext::forLead($pdo,$lead,'leads',$row) : ($defaultContext??=LeadCalendarContext::forLead($pdo,$lead,'leads',[]));
+                    $ownerLead=$calendarContext->protectForOwner($lead);
+                    $access=$calendarContext->token();$calendarId=$calendarContext->calendar($actorId,'leads');
+                    if($calendarId==='') throw new RuntimeException('Der Outlook-Kalender für Wiedervorlagen konnte nicht ermittelt werden.');
+                    $categoryAccount=($calendarContext->binding['connection_id']??$userId).':'.($calendarContext->binding['mailbox_context']['mailbox_key']??'me');
+                    if(trim((string)$category['name'])!=='' && !isset($categoryAccounts[$categoryAccount])){
+                        LeadCalendarMutation::authorize($pdo,$actorId,$leadId,$calendarContext);
+                        LeadCalendarCategoryService::ensure($actorId,$access,(string)$category['name'],(string)$category['color'],$calendarContext);
+                        $categoryAccounts[$categoryAccount]=true;
+                    }
                     $start=new DateTime((string)$source['follow_up_at'],new DateTimeZone('Europe/Vienna'));
                     $end=(clone $start)->modify('+'.$duration.' minutes');
                     $title=trim((string)$lead['customer_name']).' * '.trim((string)$lead['subject']).' * Wiedervorlage';
-                    $body="Systemeintrag aus Wenzel WeLead.\nDiese Wiedervorlage wird im Wenzel-System verwaltet.\n\n";
+                    $body=LeadCalendarLabels::intro($pdo,$calendarContext,true);
                     $body.='Kunde: '.(string)$lead['customer_name']."\n";
                     $body.='Leadart: '.\App\Services\LeadCatalogService::typeLabel((string)$lead['lead_type_code'])."\n";
                     $body.='Quelle: '.(string)$source['context']."\n";
-                    if(!empty($lead['offer_number'])) $body.='Angebot: '.(string)$lead['offer_number']."\n";
+                    if(!empty($ownerLead['offer_number'])) $body.='Angebot: '.(string)$ownerLead['offer_number']."\n";
                     if(!empty($source['excerpt'])) $body.="\nNotiz:\n".(string)$source['excerpt']."\n";
                     $body.="\n\n".$contactDescription;
                     $payload=[
@@ -138,33 +155,38 @@ final class LeadFollowUpCalendarService
                     $created=[];
                     if($eventId!==''){
                         try{
-                            \App\Services\GraphClient::request('PATCH','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId),$access,$payload);
+                            LeadCalendarMutation::authorize($pdo,$actorId,$leadId,$calendarContext);
+                            \App\Services\GraphClient::request('PATCH',$calendarContext->calendarUrl($calendarId).'/events/'.rawurlencode($eventId),$access,$payload);
                         }catch(Throwable $patchError){
                             if(\App\Services\LeadCalendarGraphService::isMissing($patchError->getMessage())) $eventId=''; else throw $patchError;
                         }
                     }
                     if($eventId===''){
-                        $created=\App\Services\GraphClient::request('POST','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events',$access,$payload);
+                        $access=$calendarContext->token();LeadCalendarMutation::authorize($pdo,$actorId,$leadId,$calendarContext);
+                        $created=\App\Services\GraphClient::request('POST',$calendarContext->calendarUrl($calendarId).'/events',$access,$payload);
                         $eventId=trim((string)($created['id']??''));
                         if($eventId==='') throw new RuntimeException('Microsoft hat keine Termin-ID für die Wiedervorlage geliefert.');
                     }
                     $eventState=$created;
-                    try{$eventState=\App\Services\GraphClient::request('GET','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,lastModifiedDateTime',$access);}catch(Throwable $ignored){}
+                    try{$eventState=\App\Services\GraphClient::request('GET',$calendarContext->calendarUrl($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,lastModifiedDateTime',$access);}catch(Throwable $ignored){}
                     $eventModified=\App\Services\LeadCalendarDateService::isoToDatabase((string)($eventState['lastModifiedDateTime']??''));
-                    $sql='INSERT INTO lead_follow_up_outlook_events (lead_id,source_type,source_id,responsible_user_id,follow_up_at,calendar_id,outlook_event_id,outlook_event_modified_at,sync_status,sync_error,last_synced_at,created_at,updated_at) VALUES (:lead_id,:source_type,:source_id,:user_id,:follow_up_at,:calendar_id,:event_id,:event_modified,"synced",NULL,NOW(),NOW(),NOW()) ON DUPLICATE KEY UPDATE lead_id=VALUES(lead_id),responsible_user_id=VALUES(responsible_user_id),follow_up_at=VALUES(follow_up_at),calendar_id=VALUES(calendar_id),outlook_event_id=VALUES(outlook_event_id),outlook_event_modified_at=VALUES(outlook_event_modified_at),sync_status="synced",sync_error=NULL,last_synced_at=NOW(),updated_at=NOW()';
-                    $pdo->prepare($sql)->execute([
+                    $bindingColumn=\App\Core\DatabaseSchema::hasColumn($pdo,'lead_follow_up_outlook_events','binding_id')?',binding_id':'';
+                    $bindingValue=$bindingColumn!==''?','.$calendarContext->id():'';
+                    $bindingUpdate=$bindingColumn!==''?',binding_id=VALUES(binding_id)':'';
+                    $sql='INSERT INTO lead_follow_up_outlook_events (lead_id'.$bindingColumn.',source_type,source_id,responsible_user_id,follow_up_at,calendar_id,outlook_event_id,outlook_event_modified_at,sync_status,sync_error,last_synced_at,created_at,updated_at) VALUES (:lead_id'.$bindingValue.',:source_type,:source_id,:user_id,:follow_up_at,:calendar_id,:event_id,:event_modified,"synced",NULL,NOW(),NOW(),NOW()) ON DUPLICATE KEY UPDATE lead_id=VALUES(lead_id)'.$bindingUpdate.',responsible_user_id=VALUES(responsible_user_id),follow_up_at=VALUES(follow_up_at),calendar_id=VALUES(calendar_id),outlook_event_id=VALUES(outlook_event_id),outlook_event_modified_at=VALUES(outlook_event_modified_at),sync_status="synced",sync_error=NULL,last_synced_at=NOW(),updated_at=NOW()';
+                    LeadCalendarMutation::execute($pdo,$actorId,$leadId,$sql,[
                         ':lead_id'=>$leadId,':source_type'=>$source['source_type'],':source_id'=>$source['source_id'],':user_id'=>$userId,
                         ':follow_up_at'=>$start->format('Y-m-d H:i:s'),':calendar_id'=>$calendarId,':event_id'=>$eventId,':event_modified'=>$eventModified
-                    ]);
+                    ],$calendarContext);
                 }catch(Throwable $sourceError){
                     $ok=false;
                     $sql='INSERT INTO lead_follow_up_outlook_events (lead_id,source_type,source_id,responsible_user_id,follow_up_at,sync_status,sync_error,created_at,updated_at) VALUES (:lead_id,:source_type,:source_id,:user_id,:follow_up_at,"error",:error,NOW(),NOW()) ON DUPLICATE KEY UPDATE lead_id=VALUES(lead_id),responsible_user_id=VALUES(responsible_user_id),follow_up_at=VALUES(follow_up_at),sync_status="error",sync_error=VALUES(sync_error),updated_at=NOW()';
-                    $pdo->prepare($sql)->execute([':lead_id'=>$leadId,':source_type'=>$source['source_type'],':source_id'=>$source['source_id'],':user_id'=>$userId,':follow_up_at'=>$source['follow_up_at'],':error'=>mb_substr($sourceError->getMessage(),0,2000)]);
+                    LeadCalendarMutation::execute($pdo,$actorId,$leadId,$sql,[':lead_id'=>$leadId,':source_type'=>$source['source_type'],':source_id'=>$source['source_id'],':user_id'=>$userId,':follow_up_at'=>$source['follow_up_at'],':error'=>mb_substr($sourceError->getMessage(),0,2000)],$calendarContext??null);
                     Audit::log('lead.outlook.follow_up_sync_failed',$actorId,'lead',(string)$leadId,['source_type'=>$source['source_type'],'source_id'=>$source['source_id'],'error'=>$sourceError->getMessage()]);
                     if($throw) throw $sourceError;
                 }
             }
-            if($ok) Audit::log('lead.outlook.follow_up_synced',$actorId,'lead',(string)$leadId,['count'=>count($sources),'calendar'=>'Wenzel WeLead']);
+            if($ok) Audit::log('lead.outlook.follow_up_synced',$actorId,'lead',(string)$leadId,['count'=>count($sources),'calendar'=>LeadCalendarLabels::calendarName($pdo,$calendarContext??null,'leads')]);
             return $ok;
         }catch(Throwable $e){
             Audit::log('lead.outlook.follow_up_sync_failed',$actorId,'lead',(string)$leadId,['error'=>$e->getMessage()]);

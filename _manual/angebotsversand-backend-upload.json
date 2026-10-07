@@ -1,10 +1,86 @@
 {
-  "date": "2026-10-06",
+  "date": "2026-10-07",
   "status": "locally_tested_ready_for_user_upload",
-  "scope": "Cumulative offer backend/PDF package; delta: edited mail composition with legacy subject/HTML/Editor semantics and fresh literal customer-link checks; HTTP/send-boundary integration remains open; no activation or real send",
-  "migration_required": false,
+  "scope": "Cumulative offer package; delta: optional explicit validation snapshot, unchanged full checklist evaluator and existing callers. Tenant authorization adapter and route integration remain open.",
+  "migration_required": true,
   "activation_allowed": false,
   "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferValidationSnapshot.php",
+      "sha256": "9fa3d9749c784c6ca337a9660780718d87653e9a73d7e1fba3f82c269a0b0906"
+    },
+    {
+      "path": "app/Services/CountryCatalogService.php",
+      "sha256": "14de2c5a61a50d7b495851133a727cb2b97bd7a7d218bfd481ffe694d734b3a6"
+    },
+    {
+      "path": "app/Services/OfferStructureService.php",
+      "sha256": "b93ce3b187bc7b84b9984faf9660e7bc0a23e12b2e8297e7cb7ccae9b0c60b4f"
+    },
+    {
+      "path": "app/Services/OfferValidationService.php",
+      "sha256": "a4de7669fc6543696ab1f75f6c07d7fad75f9bfa37ba2ef849eb5efa9b84374f"
+    },
+    {
+      "path": "app/Services/OfferBlockOrderingService.php",
+      "sha256": "76acd8e8e852574d0d313dfd988dddd62560f48fa1ff2d6002bed1dd16a298c9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferBlockCatalog.php",
+      "sha256": "90edefb161d6f8c4778ef25bb989695bd4367bc93059a3346dd7dfde084e624c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowOverview.php",
+      "sha256": "2f0adb936b2ac41a97fe2fc9317cd6d725cc2d04c9bda13c931271fa34f9d418"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferStructureRules.php",
+      "sha256": "3c718392b25c2816538d1edde51c5f0f2244c36bf7a2a6917c02d62105a9c6f7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferLeadEvent.php",
+      "sha256": "03d8ee54fc1634d681596a995cdf972e989cdc09016fd018b2eb3c51d4ec2686"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferLeadFollowUp.php",
+      "sha256": "1d3b7a6108645649942d9b7d6724fd7895c740ffff8ca89e2e6e1ba00f1b0377"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSentLead.php",
+      "sha256": "ce44a7201246980661999776ec737ad47e793006c6a311d5ab3bf1d1b25acb22"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferConfirmationStorageFailed.php",
+      "sha256": "cfe81afd2b6d670ccbf97ebcaea2a8bc0e0d915f35849dd46e88b85613e79608"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDeliveryCompletion.php",
+      "sha256": "748582c1ac31f88dbd1c0d65cc9d883074d336ee7ad19611e6ad1a2aa07925a1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDeliveredState.php",
+      "sha256": "93d5e0fb2c9a1671210897ffc7d82365815a5b7a5b37eb9723c09b88aa24b87a"
+    },
+    {
+      "path": "app/Services/OfferDeliveryStatusService.php",
+      "sha256": "dc40f341b2439b0328241da2fbd63ca3bd21fc9ce3e71e78f6cc976fb24b24b8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerPackage.php",
+      "sha256": "aec2d10571341a896308d5e64e85c9b1714edb07a1fac1eefeb75e2ca02fad7d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApprovalWorkflow.php",
+      "sha256": "571ff836ececa43f1a08c240b54b58c65418931b68e57e17610db4032cf39832"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferLegacyApprovalTransition.php",
+      "sha256": "8e186168238133690fbf22d56e16fcf752104e948c3980ab955c4221e9baa310"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferApprovalTransitionInventory.php",
+      "sha256": "a305cbf8235620509aaef4231a6b5b9f45dd20586a8ee638d71b6b5fcaa02f60"
+    },
     {
       "path": "app/Services/UserPhoneVariableService.php",
       "sha256": "3bf9a57d3f59345be643a38925055eec94922f65f5cb13170025e135edd361e6"
@@ -70,12 +146,8 @@
       "sha256": "eea7667ef1438612464d846f74440db86292cef7cd435131b9a69b6f67b0f97e"
     },
     {
-      "path": "app/Services/OfferValidationService.php",
-      "sha256": "95327ebb3b62aaf59bdbe2e01efa61daca1aed7f426ce746a1c2f815d6f9af67"
-    },
-    {
       "path": "app/Services/OfferContactRoleService.php",
-      "sha256": "fc0f4cfb9168b171750d0c9cf1c57eef993051397a11d7ea6fca8bc1f9a1aad6"
+      "sha256": "1f7589f63e98f12cffcd260dcfd0a105fabb2e1885c9dc82769e424855ea9d2e"
     },
     {
       "path": "app/Services/OfferPaymentTermsService.php",
@@ -135,7 +207,7 @@
     },
     {
       "path": "app/Tenancy/TenantOfferPdfText.php",
-      "sha256": "68cedc89cb4e05f94828fef7092ddea4e3f8f16aa40db13c476961722668eb26"
+      "sha256": "540905e155e387932c115fdedf89247488f2a303e8a59a5f0a43acb4a3d06652"
     },
     {
       "path": "app/Tenancy/TenantOfferPdfRichText.php",
@@ -182,10 +254,6 @@
       "sha256": "b2eef1b4d0be6a125d45ba09e9963c7d920cdbf90d5c41d347ff515d11b20ab7"
     },
     {
-      "path": "app/Tenancy/TenantOfferDelivery.php",
-      "sha256": "601834e8870d0a36952a5c739b2c992a47aa662ef5181bdf097ec09cd4f97a71"
-    },
-    {
       "path": "app/Tenancy/TenantOfferSentNotification.php",
       "sha256": "1bb731b28c2ef2895b4fd6c119282f8f6c8bed935e188d18bd9cac5126851552"
     },
@@ -195,15 +263,11 @@
     },
     {
       "path": "app/Tenancy/TenantOfferPublicLinkDelivery.php",
-      "sha256": "350539217d447578583d9d16de5f0b7dba73abe64a86e4f81a90cb7572673f2e"
+      "sha256": "ebaef2e100847392c5f1d4ef75449fec862dfb6b7b680f100bc794025d1e8aae"
     },
     {
       "path": "app/Tenancy/TenantOfferInternalDelivery.php",
       "sha256": "dbbba4b17aaf77ce6b776474e1650372dd40020b1d7b883160ecaf75d45b062d"
-    },
-    {
-      "path": "app/Tenancy/TenantOfferMailParties.php",
-      "sha256": "f1e43adeabc62fb0f7d977dc6926e1ffacaa197a84d7ffba5e919cfb3d6f53a3"
     },
     {
       "path": "app/Services/PublicOfferAssetService.php",
@@ -303,7 +367,7 @@
     },
     {
       "path": "app/Tenancy/TenantOfferMailSignatures.php",
-      "sha256": "6e30bae4f2376c822559fb4509c6d42e8176d33ba0fe9e611ac961c17b4c991f"
+      "sha256": "201a83731eeafe8a712478dcaf26cdc2b348f435cbd3114730aacede4c4cf487"
     },
     {
       "path": "app/Services/MailSignatureService.php",
@@ -311,17 +375,106 @@
     },
     {
       "path": "app/Tenancy/TenantOfferMailPreparation.php",
-      "sha256": "20bd0cba953d128bade1043a335f8e83dcb6576e5ed7995b9681c6337b82e988"
+      "sha256": "2279bb0e1ba4d1b96754d31230e40de3a65177981ea374bf38f7cf2fc71a7bd7"
+    },
+    {
+      "path": "app/Services/ApprovalRequirementService.php",
+      "sha256": "f997472339bfa3be3531e27f111ac044b741d34f2f61fbed2d7240b75fc5de06"
+    },
+    {
+      "path": "app/Services/OfferApprovalService.php",
+      "sha256": "10cb135647cac97fb3dcb99ade10764a3f7b98756f1cfc1e06d0ed0852bf27d5"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDispatchGuard.php",
+      "sha256": "64836b5633cb9e70e336775039188683204957a1f1636273abe70697fed2159f"
     },
     {
       "path": "app/Tenancy/TenantOfferMailHtml.php",
-      "sha256": "d1b3dc84293c0f6c642dba83bebc27905ab492c47ebf91ebc06e35f72c4a6923"
+      "sha256": "ad17ba9ef7bec7a6ab319ee3f7d399d3bd36ef0710f983a8446bd32b53551a09"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailParties.php",
+      "sha256": "d5238749681d30a2843a7839bedb81413b097278cfc38619982a5f825de584b7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailForm.php",
+      "sha256": "46387369d44714a318a1ba16639c6919dbd5810dd98bdcfad51aadcac63e155f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailHistory.php",
+      "sha256": "c24fbe6e08e73ff81ef6cd975094ec118f465519fa9a020f92d1f47a4051a9f2"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailPageData.php",
+      "sha256": "9b499fcc0d7c0917df2674b8069c7536c47134f57599647b80ee322aef434e9f"
+    },
+    {
+      "path": "_database/migrations/393_offer_sales_notice_batches.sql",
+      "sha256": "e1a9893a96b01755fcab11f183facf2906110d40c03805dc68c8cf6179c1ffd5"
+    },
+    {
+      "path": "tools/offer-sales-notice-schema.php",
+      "sha256": "03daeb7a1e920a319d707b97b62922273cf8709309a85f1bd5aeeef539a1c111"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesNoticeQueue.php",
+      "sha256": "88f004be1f6beb184f7e8dde032be759403f6cdacc3ac0b819f650d330a05dbc"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesNoticeDispatch.php",
+      "sha256": "ef7d5448218f6ad341434b986b2ff14aa059315371c2c03ca387ca4b1f4415f9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDelivery.php",
+      "sha256": "f188077765966ff1f6012ed7a5a74a202f3383831facfb1dd80fb3ae2cf82471"
+    },
+    {
+      "path": "app/Views/offers/send-mail.php",
+      "sha256": "2ebebf6197192bef202f56bf9f99b6f8f2260b3e594df7fd4e57875908430d67"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesNoticePreparation.php",
+      "sha256": "a02c75b5230ff41edfad29afd1c2909b4dbbd6977914688e317526c591791dc2"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailSubmission.php",
+      "sha256": "6db558324c119de1f1742ed8007a1be3d8026bbcedb77a4106e732831f8f8573"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferMailController.php",
+      "sha256": "58e03a79f4887ce6e0dd8f35ff4b7743a74465b046245589524a4833785c04b7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailResult.php",
+      "sha256": "b08bce655b6bf84db2d4467ce634df8a4ae8af3520000dde3fddda55c5bc57ec"
+    },
+    {
+      "path": "app/Views/tenancy/offer-operation.php",
+      "sha256": "79d0d9eb148b497245cbe056c2cd41a4e06aa6f2c8191726c98d1eac4f1ca134"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferOperationController.php",
+      "sha256": "a11996a7c4880db324f210a036f332f68a5bfa1181ce8de3a9ae57c9817c766f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferAutomaticIntro.php",
+      "sha256": "a23c56e190862325eeed2206fa03bbbedf4ed7a2e4dc8b8846071957358260a3"
+    },
+    {
+      "path": "app/Services/OfferShowMaintenanceService.php",
+      "sha256": "b4b6b79b5c29949bcf93b9196c3dcfb1237bc0943732e80b1c8c7010db0960c8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferAutomaticStructure.php",
+      "sha256": "30bdf6600bf5e0acb6fc4ddd7b30e8a361851d1408a6663cf981d3b8c6345b6a"
     }
   ],
   "delta_runtime_files": [
-    "app/Tenancy/TenantOfferMailLinks.php",
-    "app/Tenancy/TenantOfferMailPreparation.php",
-    "app/Tenancy/TenantOfferMailHtml.php"
+    "app/Services/OfferValidationSnapshot.php",
+    "app/Services/CountryCatalogService.php",
+    "app/Services/OfferStructureService.php",
+    "app/Services/OfferValidationService.php"
   ],
   "tests": [
     {
@@ -574,7 +727,7 @@
     },
     {
       "path": "tests/support/tenant_offer_mail_portal_context_cases.php",
-      "sha256": "89e5257e7d337c8823e86f6b69188ea687ed599995005f710a421bab344e8092"
+      "sha256": "c9662326d9cafaeea72169eba5e905e4d3b1d568f33c897a989d83701f6e0f5a"
     },
     {
       "path": "tests/tenant_offer_mail_templates_mariadb_test.php",
@@ -606,11 +759,11 @@
     },
     {
       "path": "tests/support/tenant_offer_mail_preparation_cases.php",
-      "sha256": "d00ee2e6d3d089e4e0326f898fc36a4fdbc2868cb1b69f006b81aab2ba903760"
+      "sha256": "3a444203ac34194607f1a64ce511852fcd998ce53301524e505478b54c98c58d"
     },
     {
       "path": "tests/tenant_offer_workflow_mariadb_test.php",
-      "sha256": "190065566d866610ac73e93427909c38d36cf0e7009c859d3e5c512957267785"
+      "sha256": "1fa3b8b90043dde95ec9052a55e3cbb72366adbbba7853e495e1574141697c98"
     },
     {
       "path": "tests/tenant_offer_mail_html_mariadb_test.php",
@@ -635,12 +788,264 @@
     {
       "path": "tests/support/tenant_offer_mail_edited_cases.php",
       "sha256": "21fbaaa35472880a873c9e772c357541964e40ede15ef9b300fdf677333b4704"
+    },
+    {
+      "path": "tests/tenant_offer_mail_dispatch_mariadb_test.php",
+      "sha256": "1df87c87e5a639bebe46df373fbb2a654fc1f6308c98a0fdc707c62b3b5fdaef"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_dispatch_cases.php",
+      "sha256": "a3f1c66fdeaf26f92469f02e56421adcbd16bb4d40de23ce7c327f1c01889066"
+    },
+    {
+      "path": "tests/tenant_offer_mail_form_mariadb_test.php",
+      "sha256": "f503d7dec82627c938b3a34820ef9b3417306bf5f3a265c5da62d013904e6f10"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_form_cases.php",
+      "sha256": "44f387190dcd050484befeed14feeb00b72c5e1f1b92cecd6f80c42865ba3c6f"
+    },
+    {
+      "path": "tests/tenant_offer_mail_form_view_test.php",
+      "sha256": "4af3edc7366396bb44712defde793e8e24be15896463faf9cc938c87c4aff65e"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_form_preview.php",
+      "sha256": "474bf23a16a609da3d3093dd5013b14e3e884feedbf2e03d599ddaa3c31760c3"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_form_router.php",
+      "sha256": "4e7b8c5a5a62704651e9f3cd60b34fb43f5f631fe73f1dde2735a234f1892703"
+    },
+    {
+      "path": "tests/support/OfferMailFormViewReference.php",
+      "sha256": "98177c48ac9ee6852cc0dd099e6c3f71ea5711b18cfe9d3b50ab55d8d88d1cf5"
+    },
+    {
+      "path": "tests/tenant_offer_sales_notice_mariadb_test.php",
+      "sha256": "1d39c97e96a3a0b8f18340ea39536a5e2396e9468b45574a6f17828926da6562"
+    },
+    {
+      "path": "tests/support/tenant_offer_sales_notice_cases.php",
+      "sha256": "611e81db6f0955e2409dbcb7acdc4eb2061784d20e8bd22509ab33d4cf064b00"
+    },
+    {
+      "path": "tests/support/OfferSalesNotificationServiceReference.php",
+      "sha256": "84102bc78b3859e9636975d4c3c7b7361f4f142858b98479d70cc9f6be27716b"
+    },
+    {
+      "path": "tests/tenant_offer_sales_dispatch_mariadb_test.php",
+      "sha256": "ec4d26ea4c568a3e67ca54f6ff1cc252f7aadde44c8575bb51888d85ebc6ce4f"
+    },
+    {
+      "path": "tests/support/tenant_offer_sales_dispatch_cases.php",
+      "sha256": "2e88a07c30729d433541388e987fd61f4cbc9eac0ef48eaf8295fa1d612fa40e"
+    },
+    {
+      "path": "tests/tenant_offer_mail_controller_test.php",
+      "sha256": "a46c8016e003a77bd6d479992bbfcbe0d616cbb11f6689999703603e04ed35af"
+    },
+    {
+      "path": "tests/tenant_offer_mail_submission_mariadb_test.php",
+      "sha256": "f3beae5fc72221641791366a95a8bd084ffba5d0e5f975ad43582d6480bb61b7"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_submission_cases.php",
+      "sha256": "01248a24d41fee9141665ec0617fd4677582c672597d1f17296b7bc3eae4cb65"
+    },
+    {
+      "path": "tests/tenant_offer_delivered_state_mariadb_test.php",
+      "sha256": "1f9777f538083a07f474143cc1473dc5ebbec2b45f5e4a8b882ab2d34d15a3b4"
+    },
+    {
+      "path": "tests/support/OfferDeliveryStatusReference.php",
+      "sha256": "e01257cc585b1cfb80a3c06bdcad1d02e5c286e4e4b427e8eb20a3c54df8e40e"
+    },
+    {
+      "path": "tests/support/tenant_offer_delivered_state_cases.php",
+      "sha256": "6500e3a47e0f16a7104db0891609e3703a35cf9c74977c95d8edb6edbeaffb3c"
+    },
+    {
+      "path": "tests/tenant_offer_approval_transition_inventory_mariadb_test.php",
+      "sha256": "b59aae45f9759c8c2e253cacd8fa83207638075aabc7f517ded0e2d5b03e89da"
+    },
+    {
+      "path": "tests/tenant_offer_completion_mariadb_test.php",
+      "sha256": "babced98b6e3336f5bde10f83be479bf9ecb3d3b9ef9f3cdbf9be94651fbc7f5"
+    },
+    {
+      "path": "tests/support/tenant_offer_completion_cases.php",
+      "sha256": "92b4c49d11db73b514ff033bae12cb8ca76859c71a257b020ec5b3d55e52c1d2"
+    },
+    {
+      "path": "tests/tenant_offer_lead_event_mariadb_test.php",
+      "sha256": "f34fc24f8904c073e691ea839ce7a9f427be33d24c40a567cf2964ef9d95f089"
+    },
+    {
+      "path": "tests/support/tenant_offer_lead_event_cases.php",
+      "sha256": "9be5f08b898c66d55c3f6b0fbcfeb00882e4f187c2df60eec7924569537b9b8d"
+    },
+    {
+      "path": "tests/support/OfferLeadEventReference.php",
+      "sha256": "38dff9b13ffcd3b0db187c94ce86dacca4c49a0445cf62d7f5cd952d8f76c15c"
+    },
+    {
+      "path": "tests/offer_sent_lead_adapters_test.php",
+      "sha256": "3f8f855094727a2928981eb107db2b2ef2ebcfef89920868dbc34ed8e8a31335"
+    },
+    {
+      "path": "tests/tenant_offer_reconciliation_result_mariadb_test.php",
+      "sha256": "06f0cfd81dee7e4dd4798cb02c0fb903cbf8e5d653071c5c7952b550dbbd4c46"
+    },
+    {
+      "path": "tests/support/tenant_offer_reconciliation_result_cases.php",
+      "sha256": "375b4bf5a16bc4edef2d089d7ecde9ac97011e3bca0ff818a01687ee532ee028"
+    },
+    {
+      "path": "tests/support/OfferClarificationViewReference.php",
+      "sha256": "ff1b7930fa3cb6ab4b74949b43e4ffd14eabd1e2193a4c9dd9392d81ae1aa833"
+    },
+    {
+      "path": "tests/support/offer_clarification_preview.php",
+      "sha256": "3784dfcbd34794a1077313955abb02d6f1550555b98c971dfe87350ece7b3b24"
+    },
+    {
+      "path": "tests/support/offer_clarification_router.php",
+      "sha256": "95801615c1be68c53883223555ab1ca6815b692f43a7d92d3c588faea6e93dd4"
+    },
+    {
+      "path": "tests/offer_clarification_view_test.php",
+      "sha256": "9841d9cfc87cf7dd036c762e24662fd8981bd77cd635e5dd2368459d0f3cc4dd"
+    },
+    {
+      "path": "tests/tenant_offer_automatic_intro_mariadb_test.php",
+      "sha256": "1127cba4b8f319929ffd460e872fc962283568df06a418652288da32a8738f4e"
+    },
+    {
+      "path": "tests/support/tenant_offer_automatic_intro_cases.php",
+      "sha256": "5023be7ada717ede0f1385f4251cd4fcd74ceec02246ae0919024e91ababe17f"
+    },
+    {
+      "path": "tests/support/OfferAutomaticIntroReference.php",
+      "sha256": "f02167443bb6f227f6ccde6bb2120d4f807e754fc0fccc8d1fd6fb4493294211"
+    },
+    {
+      "path": "tests/offer_show_maintenance_permission_test.php",
+      "sha256": "fbedf70f2e1915a7d3daa62082e59992b00b1d483a76da50ffc8545313962880"
+    },
+    {
+      "path": "tests/tenant_offer_automatic_structure_mariadb_test.php",
+      "sha256": "18b31ec99428a2bee224b907454327647381c375ff9419c19ae6fca4a3032733"
+    },
+    {
+      "path": "tests/support/tenant_offer_automatic_structure_cases.php",
+      "sha256": "8a9d3e7b131f597ac07e78532fb87784c453b8a86803315676452e25c32f159f"
+    },
+    {
+      "path": "tests/support/OfferAutomaticStructureReference.php",
+      "sha256": "daa00790027fed78c2bc1c5882a6fe86ef68ff84f41a0f555c676ee9e6197d81"
+    },
+    {
+      "path": "tests/tenant_offer_show_overview_mariadb_test.php",
+      "sha256": "20a95f61a91fa883171a6b3c4c54825fced775c3359a6e551636cbb7a5d719c4"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_overview_cases.php",
+      "sha256": "3d0e4e44e4e09a84dfa9b138f6dbd7c355c24386d06d6b3741eed3580c6b0c34"
+    },
+    {
+      "path": "tests/support/OfferShowDataServiceOverviewReference.php",
+      "sha256": "efa3fa5f923eaf9733ebe6111597c8b66c07d75545e7797a852e406a16b22f9f"
+    },
+    {
+      "path": "tests/support/OfferPreviousVersionsServiceOverviewReference.php",
+      "sha256": "37d3a2b6c3fc1b2a6751a15e68e10f726703b529d6fd51b031d5a53b29ef98f6"
+    },
+    {
+      "path": "tests/tenant_offer_show_staff_mariadb_test.php",
+      "sha256": "77efb57f9ad8b587c626843b1d6c054d1fd548bdff36ab9cf525ed22e54d4102"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_staff_cases.php",
+      "sha256": "d88d5fb9affc69aaff2cc613e2b827873cbb8df81dd68987a1230e4e87bd277f"
+    },
+    {
+      "path": "tests/support/OfferContactAssignmentOverviewReference.php",
+      "sha256": "8c805877bc3b0286ef3862b4d3c6a723ee557f29fbe9e1e6668d5eb348f0b950"
+    },
+    {
+      "path": "tests/tenant_offer_show_supplement_mariadb_test.php",
+      "sha256": "adc3ad35aec0cfff6ddee98550595735abb37059e5bd192e0380a3edf48a4112"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_supplement_cases.php",
+      "sha256": "75c7ebe24cf93bae8451f2ce9fb5a3e2b851b760ed82ae1284e21f76475d2c65"
+    },
+    {
+      "path": "tests/support/OfferDetailSupplementOverviewReference.php",
+      "sha256": "039c56657219e7c5d6cf01de3ed5af75debb7be322baaa3ae591c52acab86f9e"
+    },
+    {
+      "path": "tests/support/OfferPdfArchiveOverviewReference.php",
+      "sha256": "228f9fb3c13965b274cbc70dbb50ef7db2d96bc80cadfca1c8df7a51ba2350a4"
+    },
+    {
+      "path": "tests/support/OfferPublicDownloadOverviewReference.php",
+      "sha256": "9dc33aa966e77d14684eecf40d9270e7f4dda714c92871775ab19ef437e7af63"
+    },
+    {
+      "path": "tests/tenant_offer_show_positions_mariadb_test.php",
+      "sha256": "1cfd7e5b97f8b2615ef026741f2b7c9597bf7bccceceea236d3c7bed674391be"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_positions_cases.php",
+      "sha256": "cfd2699474f6807f476bb0e6797d88ecc248aefa1d91e08d4fdd22c2aa3a18a7"
+    },
+    {
+      "path": "tests/tenant_offer_show_blocks_mariadb_test.php",
+      "sha256": "5221e1850555a20e35b64db8ee6c2bb3afe577be3c0f316fd4956017e9ace742"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_blocks_cases.php",
+      "sha256": "3b3c1867503dfa099e92cc3497b23620ae38f628f97c95ed2c4bbb1f77ace9a0"
+    },
+    {
+      "path": "tests/support/OfferBlockOrderingOverviewReference.php",
+      "sha256": "f9ee14101896d6571aeaedbb3a17de2258545df9c640381d74c225257165593b"
+    },
+    {
+      "path": "tests/support/OfferStructureOverviewReference.php",
+      "sha256": "0b510cac31d488cce390abbb8d0bf510f38234df4fe1dca6219ad912946cfa88"
+    },
+    {
+      "path": "tests/tenant_offer_show_catalog_mariadb_test.php",
+      "sha256": "7cbc6f00105c02a1e69a7102f8f8a34f4636f40b5364904a4a863b946770cfb5"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_catalog_cases.php",
+      "sha256": "bc042126e058c81b88003ae895b89bef37ab298c0bff83d3add9d8a6ec7eb249"
+    },
+    {
+      "path": "tests/support/OfferValidationCatalogReference.php",
+      "sha256": "1470b42000d4ce20facc085fbbbd2dd8d616b371ee015e0abbc52f4f663c66e6"
+    },
+    {
+      "path": "tests/tenant_offer_validation_snapshot_mariadb_test.php",
+      "sha256": "34fbe7f8260fccb768371c30b632f859b2b26374bf1adf8578c7b801a1bc6284"
+    },
+    {
+      "path": "tests/support/tenant_offer_validation_snapshot_cases.php",
+      "sha256": "df757ba650f1b296ed61d03f85032cba55f3c1b4410efbd6b9918705767c0b40"
+    },
+    {
+      "path": "tests/support/OfferValidationChecklistReference.php",
+      "sha256": "3623c503315c09da308f4876becb65a57cff867f3a899e7b0861487d67e49266"
     }
   ],
   "supersedes": "angebots-pdf-versanddateiname-upload.json",
   "prerequisite": "Existing offer backend/PDF packages and tenant-mailbox-grants preparation package. Empty grants schema must be separately installed before personal sender use. Keep pilot disabled. Preserve and upload the parallel mail-signatur-logobreite package with its own manifest when deploying the shared current mail variable service.",
-  "documentation": "_manual/angebotsversand-bearbeitete-nachrichten.md",
-  "evidence_directory": "/private/tmp/weconnect-mail-edited-exhsqm33/evidence",
+  "documentation": "_manual/angebotsversand-aussendienst-vorbereitung.md",
+  "evidence_directory": "/private/tmp/weconnect-offer-validation-8c92ns59/evidence",
   "limitations": [
     "No agent upload, activation or productive acceptance.",
     "Full operative PDF/delivery acceptance remains open.",
@@ -668,47 +1073,63 @@
     "Local token portal reuses the unchanged legacy view; 16 HTML states match exactly and desktop/mobile pixels match. Upper download-button contrast and the fixture fallback logo need active productive asset-context comparison before visual acceptance. Portal/template variables and production mode remain open.",
     "Explicit portal-link context is prepared only; no HTTP mail-form opt-in. Live stored templates and final mail preparation remain to be compared. Existing local Editor.js inline sanitizer strips anchor targets; no renderer change in this delta and no productive template defect asserted. OP-008/OP-009 remain open.",
     "Existing signature text links, stripped Editor.js link targets and fixed Wenzel image alt text remain unchanged and tracked before activation.",
-    "Edited messages are locally composed and revalidated in fresh read snapshots only. Final transactional send binding, HTTP forms and productive receipt/archive acceptance remain open (OP-008/OP-009)."
+    "Edited messages are locally composed and revalidated in fresh read snapshots only. Final transactional send binding, HTTP forms and productive receipt/archive acceptance remain open (OP-008/OP-009).",
+    "2026-10-06 update: composed customer-PDF backend/transport boundary is tested; HTTP and link/internal adapters remain open. Read-only check ends before external I/O; no cross-system exactly-once guarantee. See angebotsversand-transportbindung.md.",
+    "Sales-contact recipient/template/sender preparation now locally proven with 94 byte-identical messages; durable contact delivery, original transport selection, replay/uncertain handling, log/history and final counters remain to be integrated before HTTP hookup. Legacy user-based outbox remains unchanged. See angebotsversand-aussendienst-vorbereitung.md.",
+    "New lead adapter processed status proves delegation only. Independent calendar cron and unknown Graph outcome require end-to-end acceptance; no worker installed. Previous completion package remains absent on read-only server comparison; use cumulative dependencies.",
+    "Clarification warnings locally verified with persisted reviewer authority and existing markup; full production page/HTTP acceptance remains open. Full offer detail has maintenance/token/write dependencies and is not yet switched."
   ],
   "production_read_comparison": {
-    "date": "2026-10-06",
-    "files": {
-      "app/Tenancy/TenantOfferMailPreparation.php": "ddf7c491bb7e7adfa928b997ef9d58e66019c077ed97a704fdd633767e3071a8",
-      "app/Services/OfferMailSendService.php": "b57976adab4365a23233f1243c824a6bc30deb994874e584567b23dffa1b46a6",
-      "app/Tenancy/TenantOfferMailHtml.php": "612a1ad6cb01e7d74833f2286aeea88ebccb6a3761291cec0857b17f1d0470c6",
-      "app/Tenancy/TenantOfferDelivery.php": "601834e8870d0a36952a5c739b2c992a47aa662ef5181bdf097ec09cd4f97a71",
-      "app/Services/OfferMailRequestService.php": "ec31b4e43292858215db9223138808ac8c93aabf70e1fd0bcb32130ca87af0fb"
-    },
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
     "server_writes": false,
-    "final_changed_files_rechecked": true,
-    "parallel_change_reconciled": [
-      "app/Tenancy/TenantOfferMailPreparation.php"
-    ],
-    "final_preparation_sha256": "e33ee58d69dc6c2c9010abb5fc9a242aa915514353f8a62b1e7eb55baa871d76"
+    "pre_handoff_final_hashes_equal": true,
+    "preceding_package_upload": {
+      "changed_paths": [
+        "app/Services/OfferBlockOrderingService.php",
+        "app/Services/OfferValidationService.php",
+        "app/Tenancy/TenantOfferShowOverview.php"
+      ],
+      "all_equal_initial_project_baseline": true,
+      "new_references": [
+        "app/Services/OfferBlockDataService.php",
+        "app/Services/OfferFreightSpotService.php"
+      ]
+    },
+    "files": {
+      "app/Services/OfferBlockDataService.php": "a56e0d38a88d29ba7fdee4a2dd0ad4a132e2ff50aff9fa819c0f591bc05d36e8",
+      "app/Services/OfferFreightSpotService.php": "067a6b87c0364f055ca4078138b026ded03e1b8351944f1ebfbce0ba0dab5225",
+      "app/Services/OfferStructureService.php": "40d6d6ae3afbe98f7352d58b7c48cc36889eaa03542b5685c094612b9627244c",
+      "app/Services/CountryCatalogService.php": "ece2903e160f2d458da2bbbaa872ef6a3e8307a121c99981cc2a3690faad9f0b",
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/OfferBlockOrderingService.php": "76acd8e8e852574d0d313dfd988dddd62560f48fa1ff2d6002bed1dd16a298c9",
+      "app/Services/OfferValidationService.php": "fee7d786ad40383f62d72c3a7b796eea68270806a05f1cd3541f0e750768ff45",
+      "app/Services/OfferBlockSectorService.php": "4d83b520df97f6ff17ed241d064bf654b16d7ce98eebb5736241bbfe3b151c3c",
+      "app/Services/OfferBlockSectorSchemaService.php": "81fcc873e8798f7d7abe2e7b6abd456b427d7c368fc5d4c3a2d64ebd10129a7a",
+      "app/Tenancy/TenantOfferStructureRules.php": "3c718392b25c2816538d1edde51c5f0f2244c36bf7a2a6917c02d62105a9c6f7",
+      "app/Tenancy/TenantOfferShowOverview.php": "2f0adb936b2ac41a97fe2fc9317cd6d725cc2d04c9bda13c931271fa34f9d418",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f"
+    }
   },
   "validation": {
-    "php_test_programs": 3,
-    "php_lint_files": 6,
-    "native_whole_mail_comparisons": 66,
-    "edited_mail_comparisons": 27,
-    "unchanged_default_comparisons": 39,
-    "memory_only_transport": true,
-    "committed_revocation_second_connection": true,
-    "parallel_phone_package_preserved_and_tested": true,
-    "data_and_schema_unchanged_for_new_reader": true,
-    "synthetic_desktop_mobile_screenshots_identical": true,
-    "desktop_viewport": [
-      1440,
-      1000
-    ],
-    "mobile_viewport": [
-      390,
-      844
-    ],
+    "exact_full_checklist_reference_cases": 23,
+    "legacy_caller_result_parity": true,
+    "snapshot_no_global_database_calls": true,
+    "read_only_no_data_changes": true,
+    "saved_freight_without_matrix_accepted": true,
+    "concurrent_settings_country_snapshot": true,
+    "next_snapshot_refreshes_settings_country_names_and_tour_options": true,
+    "offer_id_and_active_transaction_checks": true,
+    "explicit_zero_contact_count": true,
+    "spot_fallback_projection_cases": 12,
+    "native_existing_workflow_chain": true,
+    "standalone_programs": 6,
+    "php_lint_files": 9,
+    "route_connected": false,
+    "tenant_checklist_integration_complete": false,
+    "ui_changes": false,
     "production_acceptance": false,
-    "real_mail_sent": false,
-    "http_integration": false,
-    "send_boundary_integration": false
+    "real_mail_sent": false
   },
   "prior_validation": {
     "php_test_programs": 6,
@@ -818,6 +1239,11 @@
         "path": "app/Tenancy/TenantOfferMailPreparation.php",
         "sha256": "20bd0cba953d128bade1043a335f8e83dcb6576e5ed7995b9681c6337b82e988"
       }
+    },
+    {
+      "manifest": "_manual/user-telefonvariablen-clear-line-upload.json",
+      "sha256": "e86ca0f55c936921856fc65dd1937ebbc649d1970b2db57fad42a7805986a48e",
+      "reason": "Current parallel Clear-Line renderer/helper and shared preparation changes preserved and included in native delivery regression. Deploy together; older shared copies must not overwrite current files."
     }
   ],
   "previous_signature_validation": {
@@ -927,5 +1353,737 @@
     ],
     "server_writes": false,
     "final_changed_files_rechecked": true
-  }
+  },
+  "previous_edited_mail_validation": {
+    "php_test_programs": 3,
+    "php_lint_files": 6,
+    "native_whole_mail_comparisons": 66,
+    "edited_mail_comparisons": 27,
+    "unchanged_default_comparisons": 39,
+    "memory_only_transport": true,
+    "committed_revocation_second_connection": true,
+    "parallel_phone_package_preserved_and_tested": true,
+    "data_and_schema_unchanged_for_new_reader": true,
+    "synthetic_desktop_mobile_screenshots_identical": true,
+    "desktop_viewport": [
+      1440,
+      1000
+    ],
+    "mobile_viewport": [
+      390,
+      844
+    ],
+    "production_acceptance": false,
+    "real_mail_sent": false,
+    "http_integration": false,
+    "send_boundary_integration": false
+  },
+  "previous_edited_mail_production_read_comparison": {
+    "date": "2026-10-06",
+    "files": {
+      "app/Tenancy/TenantOfferMailPreparation.php": "ddf7c491bb7e7adfa928b997ef9d58e66019c077ed97a704fdd633767e3071a8",
+      "app/Services/OfferMailSendService.php": "b57976adab4365a23233f1243c824a6bc30deb994874e584567b23dffa1b46a6",
+      "app/Tenancy/TenantOfferMailHtml.php": "612a1ad6cb01e7d74833f2286aeea88ebccb6a3761291cec0857b17f1d0470c6",
+      "app/Tenancy/TenantOfferDelivery.php": "601834e8870d0a36952a5c739b2c992a47aa662ef5181bdf097ec09cd4f97a71",
+      "app/Services/OfferMailRequestService.php": "ec31b4e43292858215db9223138808ac8c93aabf70e1fd0bcb32130ca87af0fb"
+    },
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "parallel_change_reconciled": [
+      "app/Tenancy/TenantOfferMailPreparation.php"
+    ],
+    "final_preparation_sha256": "e33ee58d69dc6c2c9010abb5fc9a242aa915514353f8a62b1e7eb55baa871d76"
+  },
+  "previous_dispatch_validation": {
+    "php_test_programs": 3,
+    "php_lint_files": 8,
+    "native_whole_mail_comparisons": 66,
+    "memory_only_transport": true,
+    "actual_delivery_archive_audit": true,
+    "committed_revocation_second_connection": true,
+    "sysadmin_live_role_account_own_mailbox": true,
+    "parallel_clear_line_package_preserved_and_tested": true,
+    "production_acceptance": false,
+    "real_mail_sent": false,
+    "http_integration": false,
+    "customer_pdf_send_boundary_integration": true,
+    "link_internal_send_boundary_integration": false,
+    "new_visual_validation": false
+  },
+  "previous_dispatch_production_read_comparison": {
+    "date": "2026-10-06",
+    "files": {
+      "app/Services/ApprovalRequirementService.php": "e249ccbbd8588ecce3aec95d5a66b1e41cf06dc1ac2d68cc2f11d0fdb9319200",
+      "app/Services/OfferApprovalService.php": "fc96d07206e58be4e0cca63ce35e41425464b853e1f1fc9a616fc60f707831d0",
+      "app/Tenancy/TenantOfferMailHtml.php": "d1b3dc84293c0f6c642dba83bebc27905ab492c47ebf91ebc06e35f72c4a6923",
+      "app/Tenancy/TenantOfferDelivery.php": "601834e8870d0a36952a5c739b2c992a47aa662ef5181bdf097ec09cd4f97a71"
+    },
+    "server_writes": false,
+    "final_changed_files_rechecked": true
+  },
+  "previous_form_validation": {
+    "php_test_programs": 3,
+    "php_lint_files": 13,
+    "native_whole_mail_comparisons": 66,
+    "native_form_to_transport_archive_history": true,
+    "signed_context_and_stale_replay_checks": true,
+    "live_clarification_authority_and_sysadmin": true,
+    "legacy_parties_regression": true,
+    "form_html_comparisons": 9,
+    "normal_form_screenshots_pixel_identical": true,
+    "desktop_viewport": [
+      1440,
+      1000
+    ],
+    "mobile_viewport": [
+      390,
+      844
+    ],
+    "component_preview_only": true,
+    "http_integration": false,
+    "rich_editor_initialization_tested": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_form_production_read_comparison": {
+    "date": "2026-10-06",
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "files": {
+      "app/Tenancy/TenantOfferMailParties.php": "f1e43adeabc62fb0f7d977dc6926e1ffacaa197a84d7ffba5e919cfb3d6f53a3",
+      "app/Tenancy/TenantOfferDelivery.php": "fa2d9d0fe948788fdc55766664dde4c3e60425c0c54d4433f5fba31128bd7d96",
+      "app/Views/offers/send-mail.php": "4a7204ea30565589b38f0fd6efb8076b49f1f1bc997ea15d89c39c610f242d23"
+    },
+    "sales_notification_reference_sha256": "b3f1bb64fba7e7eddde9e906976d13e42a2959b2472e4696b291baf4490e53cc"
+  },
+  "previous_sales_preparation_validation": {
+    "native_sales_notice_full_message_comparisons": 94,
+    "existing_html_comparisons": 39,
+    "php_lint_files": 5,
+    "memory_only_reference_transport": true,
+    "read_only_new_service": true,
+    "contacts_without_user_account": true,
+    "to_cc_bcc_deduplication": true,
+    "contact_preferences_and_locked_accounts": true,
+    "original_sender_and_reply": true,
+    "tenant_contact_action_sysadmin_boundaries": true,
+    "foreign_tenant_own_recipients_and_appearance": true,
+    "portal_disclosure_right": true,
+    "desktop_mobile_pixel_identical": true,
+    "desktop_viewport": [
+      1440,
+      1000
+    ],
+    "mobile_viewport": [
+      390,
+      844
+    ],
+    "http_integration": false,
+    "contact_notice_delivery_integration": false,
+    "real_mail_sent": false,
+    "production_acceptance": false
+  },
+  "previous_sales_preparation_production_read_comparison": {
+    "date": "2026-10-06",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "files": {
+      "app/Services/OfferSalesNotificationService.php": "b3f1bb64fba7e7eddde9e906976d13e42a2959b2472e4696b291baf4490e53cc",
+      "app/Tenancy/TenantOfferMailPreparation.php": "2279bb0e1ba4d1b96754d31230e40de3a65177981ea374bf38f7cf2fc71a7bd7",
+      "app/Tenancy/TenantOfferMailSignatures.php": "6e30bae4f2376c822559fb4509c6d42e8176d33ba0fe9e611ac961c17b4c991f",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c",
+      "app/Services/UserNotificationPreferenceService.php": "d70b3c46d2c098d0073777a9393c0a551ea5defb8e1cd97daabf30fcc0397b64",
+      "app/Services/OfferMailTemplateService.php": "faeac4af69eb4428b704bc4027619cb4a740894a50e5c2b8b506871de59a3c94",
+      "app/Services/MailSignatureService.php": "2b0b3d746d2c231dd0124ec807376d42498623845119c4900bf584d6e7be9085",
+      "app/Services/MailBadgeService.php": "f9b0b9371b3ae8f6f351df433bcc0628db9ef7c005ebd557fbc0a0528331799e",
+      "app/Services/MailFooterService.php": "ded978a8cd64f0beac85ec21ac526420bce39f0be6acde5cc81d4b5cd9aaa5b4",
+      "app/Services/SystemMailTemplateService.php": "83ca09781fa9bc7e8968aeda7943d06bc92fb7f17a8ed40be2d9d83e7b81858e",
+      "app/Services/MailMessage.php": "ce215f91704eb5d460c965bc70e4e201e1b96fe22db918a56c04a0bdfe6bb63f",
+      "app/Tenancy/TenantOfferMailLinks.php": "bc946eb6518f79f3abe48970b30076d0505f5a156c5bdea0219687999139ae64",
+      "app/Services/TenantMailTemplateStore.php": "4108ca4cf8425fa19ee9ab5445321c6ec640ef072a34b153df4ab8192bb787ae",
+      "app/Services/TenantMailConfiguration.php": "be46b5f70fdbf7a8d8aa0c058f639994a14603f87c764028dba30a880d760a10"
+    },
+    "new_service_absent": true
+  },
+  "migration_files": [
+    "_database/migrations/393_offer_sales_notice_batches.sql"
+  ],
+  "migration_tool": "tools/offer-sales-notice-schema.php",
+  "current_handoff_manual": "_manual/angebotspruefung-datenstand.md",
+  "previous_sales_dispatch_validation": {
+    "native_customer_contact_dispatch_history_passed": true,
+    "existing_whole_mail_comparisons": 66,
+    "form_html_comparisons": 9,
+    "php_lint_files": 8,
+    "concurrent_claim_and_committed_revocation_passed": true,
+    "original_personal_sender_and_sysadmin_passed": true,
+    "pending_recovery_and_uncertain_no_retry_passed": true,
+    "customer_reconciliation_frozen_plan_passed": true,
+    "old_outbox_retained": true,
+    "repeated_and_selected_migration_passed": true,
+    "memory_only_transport": true,
+    "history_component_visual_checked": [
+      1440,
+      390
+    ],
+    "unchanged_mobile_history_overflow": true,
+    "http_integration": false,
+    "worker_installed": false,
+    "real_mail_sent": false,
+    "production_acceptance": false
+  },
+  "previous_sales_dispatch_production_read_comparison": {
+    "date": "2026-10-06",
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "new_files_absent": true,
+    "files": {
+      "app/Database/MigrationRunner.php": "d78595f6d7ff2fc20f6ac26e8960d927ad8596604a626c9a61ac15c4ad2c8c1c",
+      "app/Tenancy/TenantOfferDelivery.php": "054989e9383054a5c650a25622d2119c876c4424a6c229885f487bb85f8ba242",
+      "app/Tenancy/TenantOfferMailHistory.php": "14849ad9e645f8f502c2ed27b6a76d91aa93f2604ac38cfee59eaefbdf92f122",
+      "app/Tenancy/TenantOfferSentNotification.php": "1bb731b28c2ef2895b4fd6c119282f8f6c8bed935e188d18bd9cac5126851552",
+      "app/Tenancy/TenantOfferUserCopy.php": "b2eef1b4d0be6a125d45ba09e9963c7d920cdbf90d5c41d347ff515d11b20ab7",
+      "app/Services/OfferSalesNotificationService.php": "b3f1bb64fba7e7eddde9e906976d13e42a2959b2472e4696b291baf4490e53cc"
+    }
+  },
+  "delta_migration_required": false,
+  "activation_blockers": [
+    "Authorized real activity/calendar/queue acceptance; uncertain Graph result and independent cron recovery/concurrency",
+    "Full production detail/feedback view",
+    "Open-form transition, actual browser/editor and authorized real-mail acceptance",
+    "Contact worker and authorized reminder delivery acceptance; link/internal workflow completion",
+    "Productive acceptance of locally tested clarification warnings",
+    "Contact-worker ordering while confirmed customer delivery is still completing",
+    "Full detail maintenance: edit-only structure decision implemented in existing coordinator; tenant structure/intro integration and operative lock/load acceptance pending",
+    "Automatic structure locally tested, but full show maintenance/catalog/data/action integration and operative concurrency/load/visual acceptance remain open",
+    "Header/customer contacts/versions locally tested; internal contacts, sections/catalogs/checklist/comments/supplements/actions and full browser acceptance remain open",
+    "Direct internal contact assignments locally tested; historical spot dispatcher fallback awaits user decision, full detail sections/actions/browser acceptance remain open",
+    "Document/archive/access counters and template selection locally compared; full detail sections/actions/browser acceptance and historical dispatcher decision remain open",
+    "Saved item/freight display locally compared; full block ordering/library/checklist and complete page/action/browser acceptance remain open",
+    "Loaded block projection/numbering locally compared; available library, full checklist and complete page/action/browser acceptance remain open",
+    "Block picker and validation candidate adapter locally compared; full checklist and complete page/action/browser acceptance remain open",
+    "User confirmed global catalogs usable by all tenants without extra grants; align existing prepared read/write/PDF resource paths before activation. Checklist snapshot remains an unconnected evaluator, not an authorization adapter",
+    "Two pre-existing manifest/runtime hash mismatches corrected to unchanged project baseline; independent provenance review required before a cumulative full upload. Not included in this four-file delta."
+  ],
+  "previous_http_form_validation": {
+    "native_form_submission_transport_archive_history": true,
+    "persisted_result_replay_tenant_revocation": true,
+    "route_controller_get_post_csrf_context_and_legacy_dispatch": true,
+    "existing_clarification_and_result_view": true,
+    "html_mail_comparisons": 66,
+    "form_html_comparisons": 9,
+    "php_lint_files": 9,
+    "approval_controller_regressions_passed": true,
+    "synthetic_controller_view_browser_widths": [
+      1440,
+      390
+    ],
+    "browser_post_full_bootstrap": false,
+    "rich_editor_initialization_tested": false,
+    "http_integration": "local_route_controller_only",
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_http_form_production_read_comparison": {
+    "date": "2026-10-06",
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "new_files_absent": true,
+    "files": {
+      "app/Http/Controller/OfferMailController.php": "6508282f961332c3fd822e6a31788d16d1a2e6a70ec34036b29036fb657ee67f",
+      "app/Http/Controller/TenantOfferOperationController.php": "301368aede902987da2816aa96468a3b096496e6a98c1a46364c045781c6c86b",
+      "app/Http/routes.php": "ab52e65434fc7ad1b7a40d8704241a30b9b6f3008d9928bc937b6a5f05906efd",
+      "app/Services/OfferMailPageService.php": "ed8565d6c0bcb76dec6c0716844ce91ad524e008ab6f3de8a65f34fdbee8a6b7",
+      "app/Services/OfferMailSendService.php": "b57976adab4365a23233f1243c824a6bc30deb994874e584567b23dffa1b46a6",
+      "app/Services/OfferMailConsequenceService.php": "e86a6d2aec03e05acfb7d2e70220a7c4b8087cc8df95380f03b62f97aca0817c",
+      "app/Services/OfferDeliveryStatusService.php": "254b775c7fcd6413de2af442750d5bb0bf7d2b5caf61ff6e65aa28f95b000df4",
+      "app/Services/LeadOfferMailEventService.php": "28952dc78c9a5930f273a2065890e360c30f97fb8c1435291302b160090c8c87",
+      "app/Views/offers/send-mail.php": "2ebebf6197192bef202f56bf9f99b6f8f2260b3e594df7fd4e57875908430d67",
+      "app/Tenancy/TenantOfferDelivery.php": "7489affd9b22263b32d482c9fa81711336ff13ac6fb1c1441163cba9985e2d5c",
+      "app/Tenancy/TenantOfferMailPageData.php": "9b499fcc0d7c0917df2674b8069c7536c47134f57599647b80ee322aef434e9f",
+      "app/Tenancy/OfferReadMode.php": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4"
+    }
+  },
+  "previous_delivered_state_validation": {
+    "native_server_state_comparisons": 48,
+    "native_complete_mail_workflow_chain": true,
+    "new_request_resend_and_reconciliation": true,
+    "original_binding_unchanged": true,
+    "concurrent_business_edit_not_legitimized": true,
+    "proof_tenant_offer_content_missing_malformed_checks": true,
+    "historical_inventory_old_schema_passed": true,
+    "existing_reminder_approval_controller_tests_passed": true,
+    "php_lint_files": 14,
+    "memory_only_transport": true,
+    "production_acceptance": false,
+    "real_mail_sent": false,
+    "visual_changes": false,
+    "reminder_worker_installed": false
+  },
+  "previous_delivered_state_production_read_comparison": {
+    "date": "2026-10-06",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "files": {
+      "app/Services/OfferDeliveryStatusService.php": "254b775c7fcd6413de2af442750d5bb0bf7d2b5caf61ff6e65aa28f95b000df4",
+      "app/Services/OfferReminderScheduleService.php": "246eb4fdb440f5fdc051a4fe119bba891fe28e0934b7a830df63f7d1ebf78902",
+      "app/Services/OfferReminderSettingsService.php": "8599bafed5884bae3ee600db85623d6f219bd7abedf3f2209b7e3f1228828355",
+      "app/Services/OfferSettingStore.php": "082347540b420b982d50bf2773fffa679b62a1cc8841dd3ab84c6bba12281936",
+      "app/Services/TenantMailConfiguration.php": "be46b5f70fdbf7a8d8aa0c058f639994a14603f87c764028dba30a880d760a10",
+      "app/Services/TenantMailTemplateStore.php": "4108ca4cf8425fa19ee9ab5445321c6ec640ef072a34b153df4ab8192bb787ae",
+      "app/Tenancy/TenantOfferDelivery.php": "7489affd9b22263b32d482c9fa81711336ff13ac6fb1c1441163cba9985e2d5c",
+      "app/Tenancy/TenantOfferCustomerPackage.php": "b4de5d5c0be51937701c01dc3abc3062d7a283a2664905b95ee6caa022a84213",
+      "app/Tenancy/TenantOfferDispatchGuard.php": "a8ac1af75631068c1b6c245e219db354c2986269ea7ceb583de89740ee2aeec6",
+      "app/Tenancy/TenantOfferApprovalWorkflow.php": "d756fa0219ff9a4dbf4b3a9829477c407923d622b46b2bc73f9d5f909fce9576",
+      "app/Tenancy/TenantOfferApprovalTransitionInventory.php": "f268599f1b14f8d73351744ffb3eae6eff61568471bc87f50be69b0e72a9c2e2",
+      "app/Tenancy/TenantOfferLegacyApprovalTransition.php": "e7f2ec3dd6567697166416523d2ddb7e53d2d4771c7226ea8a248ea293ff059e",
+      "app/Tenancy/TenantOfferPublicLinkDelivery.php": "350539217d447578583d9d16de5f0b7dba73abe64a86e4f81a90cb7572673f2e"
+    },
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "new_files_absent": true
+  },
+  "previous_completion_validation": {
+    "native_complete_mail_workflow_chain": true,
+    "independent_failure_cases": [
+      "status",
+      "lead",
+      "archive",
+      "audit",
+      "step_result_storage"
+    ],
+    "durable_confirmation_before_followups": true,
+    "http_signed_confirmation_storage_failure": true,
+    "replay_no_transport_or_side_effects": true,
+    "completion_idempotency_and_context_pdf_checks": true,
+    "manual_confirmation_archive_failure": true,
+    "previous_status_reference_cases": 48,
+    "existing_router_controller_legacy_test": true,
+    "php_lint_files": 8,
+    "memory_only_transport": true,
+    "ui_changes": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_completion_production_read_comparison": {
+    "date": "2026-10-06",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "files": {
+      "app/Services/OfferMailSendService.php": "b57976adab4365a23233f1243c824a6bc30deb994874e584567b23dffa1b46a6",
+      "app/Services/OfferMailConsequenceService.php": "e86a6d2aec03e05acfb7d2e70220a7c4b8087cc8df95380f03b62f97aca0817c",
+      "app/Tenancy/TenantOfferDelivery.php": "765d759403e695fc7423c35176c232a5c9e686b07eb1ad46e56c473909720540",
+      "app/Tenancy/TenantOfferMailResult.php": "c1ce20b05d038ef7e2fd58410830d480ff2074db2c5edd086a7833e7bb277856",
+      "app/Tenancy/TenantOfferMailSubmission.php": "10e291f8f6b0a95ea34f4c72a9649d6644706f76d72487fd14ed0888b52b0c03",
+      "app/Http/Controller/OfferMailController.php": "6508282f961332c3fd822e6a31788d16d1a2e6a70ec34036b29036fb657ee67f",
+      "app/Views/offers/show.php": "f493127fe07a26b9c8d900ba9e12e61e06a6294239e41c87b6b978992400f4e1"
+    },
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "new_files_absent": true
+  },
+  "previous_lead_event_validation": {
+    "native_complete_mail_workflow_chain": true,
+    "exact_server_lead_field_comparisons": 6,
+    "historical_pilot_events_unchanged": true,
+    "committed_lead_before_external_adapters": true,
+    "actual_activity_queue_and_calendar_payload_tested": true,
+    "tenant_actor_account_role_revocation_and_sysadmin_tested": true,
+    "replay_and_lost_result_no_dispatcher_retry": true,
+    "php_lint_files": 11,
+    "memory_only_transport": true,
+    "real_mail_sent": false,
+    "real_graph_requests": false,
+    "ui_changes": false,
+    "production_acceptance": false
+  },
+  "previous_lead_event_production_read_comparison": {
+    "date": "2026-10-06",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "final_changed_files_rechecked": true,
+    "server_unchanged_during_work": true,
+    "files": {
+      "app/Services/LeadOfferMailEventService.php": "28952dc78c9a5930f273a2065890e360c30f97fb8c1435291302b160090c8c87",
+      "app/Services/CustomerActivityNotificationService.php": "0415fd0f0c5274dac464f88ee3faeddbbdc717416f6186a1eded694713472965",
+      "app/Services/LeadCalendarSyncService.php": "f2182e3b5f2186fc8b02e3ffb462967eaf8fa6a56b3618eee507732df34f86c9",
+      "app/Services/LeadCalendarContext.php": "fc0a2c6efcc2aafb21921cfe069d76fad21fb3047c02acb824edaeedab204cc0",
+      "app/Services/LeadNotificationQueueService.php": "dfc1b147858e4217dc65b8b2fea087f1514b2f6c9bdd5c0c618d09c83342c4e9",
+      "app/Tenancy/TenantOfferSentLead.php": "ee24914897eae72c51671b763ce306e65b5532457ee2f5d6d0ccefc2e5df27c8",
+      "app/Tenancy/TenantOfferDelivery.php": "765d759403e695fc7423c35176c232a5c9e686b07eb1ad46e56c473909720540",
+      "app/Tenancy/TenantOfferMailResult.php": "c1ce20b05d038ef7e2fd58410830d480ff2074db2c5edd086a7833e7bb277856"
+    },
+    "new_services_absent": true,
+    "pending_previous_package": "TenantOfferDeliveryCompletion.php absent on server; TenantOfferDelivery.php and TenantOfferMailResult.php still pre-completion. Upload cumulative dependencies, not this delta alone."
+  },
+  "previous_clarification_validation": {
+    "native_full_offer_mail_chain": true,
+    "persisted_sender_reviewer_feedback_parity": true,
+    "archive_and_followup_failure_after_confirmation": true,
+    "no_read_writes_or_transport": true,
+    "tenant_offer_attempt_review_permission_checks": true,
+    "sysadmin_and_original_sender_inactive": true,
+    "current_account_and_role_revocation": true,
+    "historical_unmarked_attempts_preserved": true,
+    "controller_post_redirect_get_and_invalid_context": true,
+    "four_existing_states_markup_identical": true,
+    "existing_success_failed_review_screenshots_identical_widths": [
+      1440,
+      390
+    ],
+    "warning_visual_widths": [
+      1440,
+      390
+    ],
+    "warning_horizontal_overflow": false,
+    "mobile_single_followup_no_archive_warning": true,
+    "php_lint_files": 11,
+    "component_preview_only": true,
+    "real_mail_sent": false,
+    "production_acceptance": false
+  },
+  "previous_clarification_production_read_comparison": {
+    "date": "2026-10-06",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "server_unchanged_during_work": true,
+    "initial_all_eight_match_project": true,
+    "files": {
+      "app/Http/Controller/OfferController.php": "b5489dab3e2dcccdfcf03a93df386bec8e8842795b9f612ec0a50d6cf09445db",
+      "app/Http/Controller/TenantOfferController.php": "683bd963860b8ea9d5db5099b33f2d665f9de67bd8b9639deda89da4f690e5f8",
+      "app/Http/Controller/TenantOfferOperationController.php": "185e89f2a168917defb9e7a40943de67cd74f2995c2cfe07557d19cda1599ae6",
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/OfferShowMaintenanceService.php": "e9ef740dd796a9d0e3b5d64c2400a2a3dbc8e1b4516fd050ceba0284098920ce",
+      "app/Views/offers/show.php": "f493127fe07a26b9c8d900ba9e12e61e06a6294239e41c87b6b978992400f4e1",
+      "app/Views/tenancy/offer-operation.php": "ff1b7930fa3cb6ab4b74949b43e4ffd14eabd1e2193a4c9dd9392d81ae1aa833",
+      "app/Tenancy/TenantOfferMailResult.php": "6e7c068dfdb00c75bdb5afa5d39a42551849f05ed3c5a45ca1ef0477269baca9"
+    }
+  },
+  "previous_intro_validation": {
+    "native_existing_offer_workflow_chain": true,
+    "exact_native_reference_cases": 7,
+    "same_profile_manual_text_preserved": true,
+    "profile_change_existing_template_behavior": true,
+    "existing_primary_daily_price_library_id": 45,
+    "own_explicit_granted_revoked_templates": true,
+    "foreign_high_priority_template_excluded_before_limit": true,
+    "disabled_foreign_blocks_unchanged": true,
+    "catalogs_rules_grants_unchanged": true,
+    "missing_or_inactive_template_and_missing_table": true,
+    "account_edit_right_sysadmin_role_revocation": true,
+    "existing_offer_edit_lock_rule": true,
+    "atomic_rollback_after_daily_status_change": true,
+    "caller_transaction_rejected": true,
+    "php_lint_files": 7,
+    "maintenance_permission_cases": 37,
+    "existing_show_structure_test": true,
+    "read_only_structure_writes": false,
+    "ui_changes": false,
+    "route_connected": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_intro_production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "unchanged_during_work": true,
+    "files": {
+      "app/Services/OfferStructureService.php": "e72de8c1b374a501143f3dbe06046f78ca8650b336939a3d47a0980c9565b9ab",
+      "app/Services/OfferStructureLayout.php": "9c28307b86949c124cf7a73feb03d577d83de6c994782d11056a8693b3916d47",
+      "app/Services/OfferTextTemplateService.php": "db2caf3086befe24856c6ec64583ffec313dc59b7d88fa0fa37f1e2b6d6fc41e",
+      "app/Services/OfferContactRoleService.php": "fc0f4cfb9168b171750d0c9cf1c57eef993051397a11d7ea6fca8bc1f9a1aad6",
+      "app/Services/OfferShowMaintenanceService.php": "e9ef740dd796a9d0e3b5d64c2400a2a3dbc8e1b4516fd050ceba0284098920ce",
+      "app/Services/OfferContactCatalogService.php": "11676cb44aa9ead50cd2227a1ec47945c39d913b4af9844e377415bab2219615",
+      "app/Services/OfferEditLockService.php": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c"
+    },
+    "new_class_absent": true
+  },
+  "previous_structure_validation": {
+    "native_existing_offer_workflow_chain": true,
+    "exact_native_structure_reference_cases": 9,
+    "intro_reference_cases_in_same_run": 7,
+    "read_only_foreign_offer_no_writes": true,
+    "inactive_default_rules_preserved": true,
+    "hierarchy_order_normalized_in_memory": true,
+    "catalog_rules_grants_unchanged": true,
+    "own_explicit_granted_revoked_blocks_and_rules": true,
+    "account_edit_right_sysadmin_role_revocation": true,
+    "mid_write_permission_revocation_rolls_back": true,
+    "existing_offer_edit_lock_rule": true,
+    "atomic_parent_number_order_rollback": true,
+    "caller_transaction_rejected": true,
+    "php_lint_files": 5,
+    "ui_changes": false,
+    "route_connected": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_structure_production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "unchanged_during_work": true,
+    "files": {
+      "app/Services/OfferStructureService.php": "e72de8c1b374a501143f3dbe06046f78ca8650b336939a3d47a0980c9565b9ab",
+      "app/Services/OfferStructureLayout.php": "9c28307b86949c124cf7a73feb03d577d83de6c994782d11056a8693b3916d47",
+      "app/Services/OfferTextTemplateService.php": "db2caf3086befe24856c6ec64583ffec313dc59b7d88fa0fa37f1e2b6d6fc41e",
+      "app/Services/OfferContactRoleService.php": "fc0f4cfb9168b171750d0c9cf1c57eef993051397a11d7ea6fca8bc1f9a1aad6",
+      "app/Services/OfferShowMaintenanceService.php": "e9ef740dd796a9d0e3b5d64c2400a2a3dbc8e1b4516fd050ceba0284098920ce",
+      "app/Services/OfferContactCatalogService.php": "11676cb44aa9ead50cd2227a1ec47945c39d913b4af9844e377415bab2219615",
+      "app/Services/OfferEditLockService.php": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c"
+    },
+    "new_class_absent": true,
+    "previous_edit_only_guard_not_on_server": true
+  },
+  "previous_overview_validation": {
+    "native_existing_offer_workflow_chain": true,
+    "exact_native_reference_cases": 11,
+    "read_only_transaction_engine_enforced": true,
+    "concurrent_customer_and_contact_snapshot": true,
+    "unchanged_header_aliases_and_decoding": true,
+    "historical_inactive_branch_and_fallback_preserved": true,
+    "missing_primary_association_display_without_backfill": true,
+    "existing_contact_primary_mail_order_preserved": true,
+    "company_ownership_explicit_grant_revocation": true,
+    "version_tenant_object_hidden_filters": true,
+    "foreign_version_root_optional_error": true,
+    "optional_contact_failure_preserves_header": true,
+    "account_action_sysadmin_locked_sysadmin_role_revocation": true,
+    "caller_transaction_rejected": true,
+    "php_lint_files": 6,
+    "route_connected": false,
+    "ui_changes": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_overview_production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "unchanged_during_work": true,
+    "files": {
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/CustomerAddressService.php": "41daf173690189de3e6012f1152bbb05b8116aea128bb2d378fc4c0d766a94d8",
+      "app/Services/OfferCompanyService.php": "4996e06dc6f688f66bb642c5bddb18705cbb6d3e850a71029569d8bb0eac2fba",
+      "app/Services/OfferCustomerContactService.php": "90ea81593670780c5b4445075ada84bf8316662efbc54291cb94886c575cb6c1",
+      "app/Services/OfferPreviousVersionsService.php": "a0a189f3d81fe288a2b574a1ad41a12494c11d88d700b0467f35fa1d2666bf22",
+      "app/Http/Controller/OfferController.php": "b5489dab3e2dcccdfcf03a93df386bec8e8842795b9f612ec0a50d6cf09445db",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c",
+      "app/Tenancy/OfferReadFilter.php": "fd88ce668bffa31018198f96edcbaf65377b9c75032552c87c1841d2be4a644a"
+    },
+    "new_class_absent": true
+  },
+  "previous_staff_validation": {
+    "native_existing_offer_workflow_chain": true,
+    "existing_overview_reference_cases": 11,
+    "exact_native_staff_reference_cases": 7,
+    "unchanged_existing_card_markup": true,
+    "stored_department_and_deleted_department_fallback": true,
+    "tenant_contact_filter_before_limit": true,
+    "explicit_contact_grant_and_revocation": true,
+    "concurrent_department_snapshot": true,
+    "data_unchanged": true,
+    "sysadmin_without_membership_locked_account_role_revocation": true,
+    "php_lint_files": 5,
+    "route_connected": false,
+    "ui_changes": false,
+    "browser_visual_acceptance": false,
+    "production_acceptance": false,
+    "real_mail_sent": false,
+    "spot_dispatcher_fallback_complete": false
+  },
+  "previous_staff_production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Services/OfferContactAssignmentService.php": "ded19877a38a76d8ba4f59a63ec312039008226a6ed4c3516dfddbc3817bd00d",
+      "app/Services/OfferContactDepartmentService.php": "078568405b83cb51335f2e21600ed921e7fc7fd1702a2de2325ab0dbcdc89cd1",
+      "app/Services/OfferSpotDispatcherService.php": "dcdff151c5104e8913fa6a1230c0313e91b2954ca4123d9bb7073ccd71dd68f5",
+      "app/Http/Controller/OfferController.php": "b5489dab3e2dcccdfcf03a93df386bec8e8842795b9f612ec0a50d6cf09445db",
+      "app/Views/OfferContactCardRenderer.php": "931457d0d2993a08e362cbc7e7ecfb553f09b03be8e7db3ad7e42223c3972fd6",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c",
+      "app/Tenancy/TenantOfferShowOverview.php": "2ab07a801bf19b97a02eba663c293549c5533c0c272b2b1773caf6103f45599b"
+    },
+    "intermediate_empty_read_rechecked": true
+  },
+  "previous_supplement_validation": {
+    "native_existing_offer_workflow_chain": true,
+    "existing_overview_reference_cases": 11,
+    "existing_staff_reference_cases": 7,
+    "exact_native_supplement_reference_cases": 5,
+    "legacy_non_immutable_archive_count_preserved": true,
+    "separate_document_archive_download_log_read_permissions": true,
+    "template_owner_explicit_grant_revocation_unassigned_denial": true,
+    "concurrent_document_and_grant_snapshot": true,
+    "data_unchanged": true,
+    "sysadmin_without_membership_explicit_denies_locked_account_role_revocation": true,
+    "php_lint_files": 7,
+    "route_connected": false,
+    "ui_changes": false,
+    "browser_visual_acceptance": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_supplement_production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Services/OfferDetailSupplementService.php": "ca899cc3c71257a59ee6ab9d937043ddf3dd0d2584fdcc2918be69cc868aa8b1",
+      "app/Services/OfferPdfArchiveService.php": "e4b64d98f128eab1429844ad57e00c53cf43efe2764225ad53bd13388d56f29e",
+      "app/Services/OfferPublicDownloadService.php": "d1507f330f1e3f62a9899d30272e24d8f35394fb8d6b77850e021de1cbb2e30c",
+      "app/Http/Controller/OfferController.php": "b5489dab3e2dcccdfcf03a93df386bec8e8842795b9f612ec0a50d6cf09445db",
+      "app/Tenancy/TenantOfferShowOverview.php": "a0f66b338ee6f16d67ae4b698f7a09843696dfea821c9fc181edc4c87bc9f252",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f"
+    }
+  },
+  "previous_positions_validation": {
+    "native_existing_offer_workflow_chain": true,
+    "existing_overview_reference_cases": 11,
+    "existing_staff_reference_cases": 7,
+    "existing_supplement_reference_cases": 5,
+    "exact_native_position_reference_cases": 8,
+    "stored_prices_and_duplicate_source_references_preserved": true,
+    "no_offer_matrix_requirement_for_line_display": true,
+    "missing_and_inactive_historical_sources_preserved": true,
+    "source_owner_explicit_grant_revocation": true,
+    "mismatched_zone_row_and_foreign_block_rejected": true,
+    "concurrent_saved_price_and_source_name_snapshot": true,
+    "saved_content_unchanged": true,
+    "sysadmin_without_membership_locked_account_role_revocation": true,
+    "php_lint_files": 4,
+    "route_connected": false,
+    "block_display_complete": false,
+    "full_checklist_complete": false,
+    "ui_changes": false,
+    "browser_visual_acceptance": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_positions_production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/FreightMatrixCatalogService.php": "f01ce76d756ccb5d74eb350d30d71af153383bba39e6eea23dea4cfbb0afb691",
+      "app/Tenancy/TenantOfferShowOverview.php": "1351b98ce9ad76878518de70a92914458c39f11581a90737e1ac447939caf95f",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f",
+      "app/Services/OfferValidationService.php": "95327ebb3b62aaf59bdbe2e01efa61daca1aed7f426ce746a1c2f815d6f9af67",
+      "app/Services/OfferBlockOrderingService.php": "f61329f03915f56ada2d736983ee9d86f9a473ab067b170835e2a83cd267bf8e",
+      "app/Views/offers/show.php": "f493127fe07a26b9c8d900ba9e12e61e06a6294239e41c87b6b978992400f4e1"
+    }
+  },
+  "previous_blocks_validation": {
+    "native_existing_offer_workflow_chain": true,
+    "existing_overview_reference_cases": 11,
+    "existing_staff_reference_cases": 7,
+    "existing_supplement_reference_cases": 5,
+    "existing_position_reference_cases": 8,
+    "exact_native_block_reference_cases": 9,
+    "automatic_structure_reference_cases": 9,
+    "standalone_ordering_numbering_contact_pdf_regression_programs": 5,
+    "existing_default_call_path_preserved": true,
+    "shared_read_only_authorized_rule_projection": true,
+    "missing_library_inactive_default_rules_legacy_editor_schema": true,
+    "library_rule_owner_explicit_grant_revocation": true,
+    "concurrent_saved_content_and_library_snapshot": true,
+    "saved_content_numbers_rules_unchanged": true,
+    "sysadmin_without_membership_locked_account_role_revocation": true,
+    "php_lint_files": 10,
+    "route_connected": false,
+    "block_instance_projection_complete": true,
+    "available_block_picker_complete": false,
+    "full_checklist_complete": false,
+    "ui_changes": false,
+    "browser_visual_acceptance": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_blocks_production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": false,
+    "recognized_prior_positions_upload": [
+      "app/Tenancy/TenantOfferShowOverview.php"
+    ],
+    "files": {
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/OfferBlockOrderingService.php": "f61329f03915f56ada2d736983ee9d86f9a473ab067b170835e2a83cd267bf8e",
+      "app/Services/OfferStructureService.php": "e72de8c1b374a501143f3dbe06046f78ca8650b336939a3d47a0980c9565b9ab",
+      "app/Services/OfferStructureLayout.php": "9c28307b86949c124cf7a73feb03d577d83de6c994782d11056a8693b3916d47",
+      "app/Services/OfferBlockNumberingService.php": "afb6ee3d0af31bf00deef78e23310475ccddf1721afb0f7c79fb79e07d90ee4d",
+      "app/Services/OfferBlockReadinessService.php": "7d927f713806f1c14147d7e78a1d7662eabc46b0ad204f0b91a0b4fcae5f1c23",
+      "app/Tenancy/TenantOfferAutomaticStructure.php": "f16d2a2d2a415c04a2f1ec17f3755b172d00f2752c2eda262458ad0adbe3f5ad",
+      "app/Tenancy/TenantOfferShowOverview.php": "d9fcd755354920c5fd8ce45f1a45f5251b92c54ef5ae2564bf1724fb61aaf922"
+    },
+    "overview_server_matches_prior_positions_handoff": true
+  },
+  "previous_catalog_validation": {
+    "native_existing_offer_workflow_chain": true,
+    "existing_overview_reference_cases": 11,
+    "existing_staff_reference_cases": 7,
+    "existing_supplement_reference_cases": 5,
+    "existing_position_reference_cases": 8,
+    "existing_block_reference_cases": 9,
+    "exact_native_picker_reference_cases": 6,
+    "standalone_catalog_order_sector_validation_regression_programs": 5,
+    "authorization_before_50_candidate_cap": true,
+    "authorized_preferred_placeholder_and_fallback": true,
+    "existing_unfiltered_candidate_caller_preserved": true,
+    "library_owner_explicit_grant_revocation": true,
+    "concurrent_library_and_sector_snapshot": true,
+    "catalog_content_rules_unchanged": true,
+    "sysadmin_without_membership_locked_account_role_revocation_feature_gate": true,
+    "php_lint_files": 8,
+    "route_connected": false,
+    "picker_preparation_complete": true,
+    "candidate_adapter_prepared": true,
+    "full_checklist_complete": false,
+    "ui_changes": false,
+    "browser_visual_acceptance": false,
+    "production_acceptance": false,
+    "real_mail_sent": false
+  },
+  "previous_catalog_production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/OfferBlockOrderingService.php": "cd7868cf49269c136d84b606425531dff32686e989f3b4950e41a96c3ce6e1f5",
+      "app/Services/OfferValidationService.php": "95327ebb3b62aaf59bdbe2e01efa61daca1aed7f426ce746a1c2f815d6f9af67",
+      "app/Services/OfferBlockSectorService.php": "4d83b520df97f6ff17ed241d064bf654b16d7ce98eebb5736241bbfe3b151c3c",
+      "app/Services/OfferBlockSectorSchemaService.php": "81fcc873e8798f7d7abe2e7b6abd456b427d7c368fc5d4c3a2d64ebd10129a7a",
+      "app/Tenancy/TenantOfferStructureRules.php": "3c718392b25c2816538d1edde51c5f0f2244c36bf7a2a6917c02d62105a9c6f7",
+      "app/Tenancy/TenantOfferShowOverview.php": "17fb78a43c272ae3b4f1e255a2b8546b77a0a4eee95c6bbcafd7e65156f8992c",
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f"
+    }
+  },
+  "preexisting_unrelated_manifest_corrections": [
+    {
+      "path": "app/Services/OfferContactRoleService.php",
+      "manifest": "fc0f4cfb9168b171750d0c9cf1c57eef993051397a11d7ea6fca8bc1f9a1aad6",
+      "project": "1f7589f63e98f12cffcd260dcfd0a105fabb2e1885c9dc82769e424855ea9d2e",
+      "initial_project": "1f7589f63e98f12cffcd260dcfd0a105fabb2e1885c9dc82769e424855ea9d2e",
+      "isolated": "1f7589f63e98f12cffcd260dcfd0a105fabb2e1885c9dc82769e424855ea9d2e"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailSignatures.php",
+      "manifest": "6e30bae4f2376c822559fb4509c6d42e8176d33ba0fe9e611ac961c17b4c991f",
+      "project": "201a83731eeafe8a712478dcaf26cdc2b348f435cbd3114730aacede4c4cf487",
+      "initial_project": "201a83731eeafe8a712478dcaf26cdc2b348f435cbd3114730aacede4c4cf487",
+      "isolated": "201a83731eeafe8a712478dcaf26cdc2b348f435cbd3114730aacede4c4cf487"
+    }
+  ],
+  "cumulative_upload_allowed": false
 }

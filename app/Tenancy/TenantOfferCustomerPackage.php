@@ -39,7 +39,7 @@ final class TenantOfferCustomerPackage
             $this->pdo->prepare('INSERT INTO tenant_offer_approval_documents(tenant_id,offer_id,document_id,business_hash,requested_by) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE document_id=VALUES(document_id),business_hash=VALUES(business_hash),requested_by=VALUES(requested_by),created_at=NOW()')->execute([$tenant,$offer,$document,$hash,$actor]);
         }
         $s=$this->pdo->prepare('SELECT document_id,business_hash FROM tenant_offer_approval_documents WHERE tenant_id=? AND offer_id=? FOR UPDATE');$s->execute([$tenant,$offer]);$binding=$s->fetch(PDO::FETCH_ASSOC);
-        if(!$binding||!hash_equals($binding['business_hash'],$hash))throw new PermissionConflict('Kein unveränderter PDF-Stand vorhanden.');
+        if(!$binding||!TenantOfferDeliveredState::matches($this->pdo,$tenant,$offer,$snapshot,$binding['business_hash']))throw new PermissionConflict('Kein unveränderter PDF-Stand vorhanden.');
         $binding['binary']=(new TenantOfferArchive($this->pdo,$this->root))->forWorkflow($actor,$tenant,$offer,(int)$binding['document_id'],$action);
         return $binding;
     }

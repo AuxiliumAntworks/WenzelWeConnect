@@ -13,7 +13,14 @@ $notificationLabels=['pending'=>'Ausstehend','sending'=>'Übertragung läuft','s
 <?php endif; ?>
 <?php if($mail): ?>
 <?= Ui::alert('Versendet wird ausschließlich der unveränderte freigegebene PDF-Stand. Bei ungeklärtem Versandstatus zuerst den tatsächlichen Versand prüfen.','info') ?>
-<?php if(isset($_GET['result'])): ?><?= Ui::alert(match((string)$_GET['result']){'sent'=>'Der Versand wurde als versendet bestätigt.','failed'=>'Der Versandversuch wurde als nicht versendet geklärt; ein neuer Versuch ist wieder möglich.','uncertain','sending'=>'Der Ausgang des Versandversuchs ist ungeklärt. Vor einem neuen Versuch muss er geprüft werden.',default=>'Der Vorgang wurde verarbeitet.'},in_array((string)$_GET['result'],['sent','failed'],true)?'success':'warning') ?><?php endif; ?>
+<?php $shownDeliveryResult=$deliveryResult??(isset($_GET['result'])?(string)$_GET['result']:null); ?>
+<?php if($shownDeliveryResult!==null): ?><?= Ui::alert(match($shownDeliveryResult){'sent'=>'Der Versand wurde als versendet bestätigt.','failed'=>'Der Versandversuch wurde als nicht versendet geklärt; ein neuer Versuch ist wieder möglich.','uncertain','sending'=>'Der Ausgang des Versandversuchs ist ungeklärt. Vor einem neuen Versuch muss er geprüft werden.',default=>'Der Vorgang wurde verarbeitet.'},in_array($shownDeliveryResult,['sent','failed'],true)?'success':'warning') ?><?php endif; ?>
+<?php if(!empty($deliveryFeedback['mail_followup_error'])): ?>
+<div class="uk-alert-warning" uk-alert>Die E-Mail wurde versendet. Ein nachgelagerter Verarbeitungsschritt konnte jedoch nicht abgeschlossen werden.</div>
+<?php endif; ?>
+<?php if(!empty($deliveryFeedback['pdf_archive_error'])): ?>
+<div class="uk-alert-danger" uk-alert>Der Vorgang wurde ausgeführt, der PDF-Originalstand konnte jedoch nicht archiviert werden. Bitte Migration 174 und die Schreibrechte für <code>storage/offer_pdf_archive</code> prüfen.</div>
+<?php endif; ?>
 <?php if(isset($_GET['follow_up'])&&$_GET['follow_up']!=='none'): ?><?= Ui::alert(match((string)$_GET['follow_up']){'sent'=>'Die zugeordneten Außendienstbenutzer wurden über den Mandanten-Mailtransport informiert.','blocked'=>'Das Versandereignis wurde angelegt; externe Außendienstinformationen sind lokal gesperrt.','skipped'=>'Das Versandereignis wurde angelegt; die vorgesehenen Empfänger waren nicht mehr zustellbar oder berechtigt.','uncertain'=>'Das Versandereignis wurde angelegt; mindestens eine Außendienstinformation hat einen ungeklärten Ausgang. Nicht automatisch wiederholen.','failed','partial'=>'Das Versandereignis wurde angelegt; mindestens eine Außendienstinformation konnte nicht gesendet werden. Details stehen bei den Folgeaktionen.',default=>'Die Versandfolgeaktionen wurden verarbeitet.'},in_array((string)$_GET['follow_up'],['sent','skipped'],true)?'success':((string)$_GET['follow_up']==='blocked'?'info':'warning')) ?><?php endif; ?>
 <?php endif; ?>
 <?php if(!$mail&&isset($_GET['notification'])): ?>

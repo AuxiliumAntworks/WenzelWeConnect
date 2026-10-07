@@ -1,3 +1,18 @@
+## 07.10.2026 – Vorübergehender ParseError während des SFTP-Uploads
+
+Fehlerreferenz `ERR-20261007-073012-3f2ea283`: GET `/cron/lead-calendar-sync` meldete am 07.10.2026 um 07:30:12 UTC / 09:30:12 Europe/Vienna einen ParseError in `app/Http/routes.php`, Zeile 609 (`unexpected string content "customers.edit", expecting ")"`), PHP 8.5.11, Build `v1447_admin_csrf_session_recovery`.
+
+Lesende Untersuchung:
+
+- Das lokale VS-Code-SFTP-Protokoll enthält für `app/Http/routes.php` einen Upload genau um `[10-07 09:30:12]`. Quelle: VS-Code-Loglauf `20261006T163729/window1/exthost/output_logging_20261006T163742/2-sftp.log`.
+- Die bestehenden SFTP-Einstellungen lauten `useTempFile=false`, `openSsh=false`, `uploadOnSave=false`. Der installierte SFTP-Client `natizyskunk.sftp` 1.16.3 öffnet damit unmittelbar die Zieldatei zum Schreiben. Gleichzeitige PHP-Aufrufe können einen unvollständigen Übertragungsstand lesen; ein manueller Upload ist trotz deaktiviertem Upload-on-Save betroffen.
+- Nach Abschluss des Uploads ausschließlich per SFTP GET und strikter Hostschlüsselprüfung abgeglichen: Serverdatei und lokale Datei bytegleich, jeweils 105891 Bytes, SHA-256 `ab52e65434fc7ad1b7a40d8704241a30b9b6f3008d9928bc937b6a5f05906efd`.
+- Beide Dateien bestehen `php -l` mit lokalem PHP 8.5.7. Die heruntergeladene Serverdatei registriert isoliert 810 Routen mit expliziten Zugriffsdeklarationen. Alle drei bestehenden Kalender-Cron-Pfade zeigen auf `LeadCalendarIntegrationController::cron` mit unveränderter Router-Zugriffsdeklaration. Kein Dispatch, kein Cronlauf, kein Datenbankzugriff und keine Kalenderaktion durch diese Prüfung.
+
+Bewertung: Der sekundengleiche Upload, das direkte Überschreiben der Zieldatei und die anschließend gültige, identische Datei sprechen stark für einen kurzzeitig gelesenen Upload-Zwischenstand. Die fehlerhaften Bytes zum Ereigniszeitpunkt wurden nicht gesichert; die Ursache ist daher eine durch diese Indizien gestützte Diagnose, keine Reproduktion des damaligen Dateiinhalts. Kein dauerhafter Syntaxfehler im jetzt gelesenen Stand nachweisbar. Ein erfolgreicher späterer produktiver Cronlauf wurde nicht geprüft.
+
+Nutzerentscheidung vom 07.10.2026: **Nur Fehlerursache dokumentieren.** Keine Änderung an `routes.php`, SFTP-Konfiguration oder Webserverregeln, kein Agenten-Upload und keine Migration. Eine mögliche spätere Absicherung über temporären Upload und atomaren Dateiaustausch einschließlich Abrufschutz temporärer Dateien ist ausdrücklich nicht Bestandteil dieses Abschlusses. Der bestehende Uploadweg bleibt bestehen; damit bleibt auch das Risiko kurzzeitig unvollständiger Dateien während künftiger Uploads bestehen.
+
 ## 06.10.2026 – Git-Upload und nummerierte Migrationen 383–385
 
 Verbindlicher Nutzerablauf: Control–Option–U startet `SFTP: Upload Changed Files`. Maßgeblich sind alle geänderten und neuen Dateien in der Git-Änderungsliste; solange sie dort stehen, werden sie bei jedem Lauf erneut hochgeladen, auch bei bereits identischem Serverinhalt. Ein Upload ersetzt keinen Commit. Die ergänzenden `*upload.json`-Paketnachweise ersetzen oder filtern diese Liste nicht. Keine Dateien für einen kleineren Uploadumfang committen, verwerfen oder aus Git ausblenden.

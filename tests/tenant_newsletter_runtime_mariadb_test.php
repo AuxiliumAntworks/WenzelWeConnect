@@ -48,7 +48,7 @@ use App\Tenancy\{NewsletterTenantScope,TenantNewsletterSchema};
 function check(bool $ok,string $message):void { if(!$ok) throw new RuntimeException($message); }
 function denied(callable $fn,string $class=DomainException::class):void { try{$fn();}catch(Throwable $e){check($e instanceof $class,'Wrong failure: '.$e->getMessage());return;}throw new RuntimeException('Expected denial'); }
 $uid=posix_geteuid();$runtime=getenv('WECONNECT_TRANSITION_TEST_RUNTIME')?:'/private/tmp/weconnect-mariadb-'.$uid.'-offer-transition-contactgroups_1';
-check(preg_match('~^/private/tmp/weconnect-mariadb-'.preg_quote((string)$uid,'~').'-offer-transition-[a-z0-9_]+$~D',$runtime)===1,'Unsafe test runtime');
+check(preg_match('~^/private/tmp/weconnect-mariadb-'.preg_quote((string)$uid,'~').'-(?:offer-transition-[a-z0-9_]+|leads-20261006)$~D',$runtime)===1,'Unsafe test runtime');
 check(!is_link($runtime)&&fileowner($runtime)===$uid&&trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Synthetic instance marker');
 $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid($uid)['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
 $server=$pdo->query('SELECT @@datadir path,@@skip_networking isolated,@@event_scheduler events')->fetch();
@@ -87,6 +87,10 @@ $create('newsletter_attachment_categories','name VARCHAR(100),sort_order INT,is_
 $pdo->exec('ALTER TABLE newsletter_campaigns ADD sent_count INT DEFAULT 0, ADD failed_count INT DEFAULT 0, ADD cancelled_at DATETIME, ADD cancelled_by INT, ADD sent_at DATETIME');
 $pdo->exec("ALTER TABLE newsletter_deliveries ADD sent_at DATETIME, ADD attempt_count INT DEFAULT 0, ADD error_message TEXT");
 $schema=new TenantNewsletterSchema($pdo,dirname(__DIR__));$schema->install();$schema->bind(1);$schema->install();
+$pdo->exec('CREATE TABLE tenant_lead_newsletter_templates(template_id INT PRIMARY KEY,tenant_id INT); INSERT INTO tenant_lead_newsletter_templates VALUES(1,2)');
+denied(fn()=>$schema->activate(1),RuntimeException::class);
+check((int)$pdo->query('SELECT is_active FROM tenant_newsletter_binding')->fetchColumn()===0 && $pdo->query('SELECT tenant_id FROM newsletter_campaign_templates WHERE id=1')->fetchColumn()===null,'Failed activation changed owner or activated module');
+$pdo->exec('UPDATE tenant_lead_newsletter_templates SET tenant_id=1');
 $schema->activate(1);$schema->activate(1);
 check((int)$pdo->query('SELECT activated_by FROM tenant_newsletter_binding')->fetchColumn()===1,'Activation actor');
 denied(fn()=>$schema->activate(2));

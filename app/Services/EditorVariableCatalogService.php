@@ -50,6 +50,28 @@ final class EditorVariableCatalogService
 
     public static function items(string $context): array
     {
+        $items = self::baseItems($context);
+        $tokens = array_column($items, 'token');
+        foreach (['website','url'] as $key) {
+            if (!in_array('{'.$key.'}', $tokens, true) || in_array('{company.'.$key.'}', $tokens, true)) continue;
+            $items[] = ['token'=>'{company.'.$key.'}', 'label'=>$key === 'url' ? 'Website (URL)' : 'Website (Anzeigetext)', 'group'=>'Signatur', 'description'=>'Website des Unternehmens aus den Signaturwerten.'];
+        }
+        $result = [];
+        foreach ($items as $item) {
+            $result[] = $item;
+            if (!in_array($item['token'], ['{user.phone}', '{user.mobile}'], true)) continue;
+            $token = substr($item['token'], 0, -1).'.cl}';
+            if (in_array($token, $tokens, true)) continue;
+            $item['token'] = $token;
+            $item['label'] .= ' – leere Zeile entfernen';
+            $item['description'] = 'Bei leerem Wert entfällt die ganze Textzeile einschließlich Beschriftung; in Tabellen nur innerhalb derselben Zelle.';
+            $result[] = $item;
+        }
+        return $result;
+    }
+
+    private static function baseItems(string $context): array
+    {
         if ($context === 'mail-signature') {
             return [...self::items('offer-mail'), [
                 'token'=>'{company.logo_url:100}', 'label'=>'Firmenlogo (Breite in px)',

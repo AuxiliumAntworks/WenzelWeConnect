@@ -24,9 +24,6 @@ final class OfferMailTemplateService
     }
 
     public static function plain(string $template, array $offer, array $user): string {
-        $template = \App\Services\MailEditorService::plain($template);
-        $template = \App\Services\MailEditorService::signatureLinebreaks($template, "
-");
-        return strtr($template, \App\Services\OfferMailTemplateDataService::values($offer, $user));
+        return MailEditorService::plainWithMap($template, OfferMailTemplateDataService::values($offer, $user), true);
     }
 }

@@ -1203,8 +1203,8 @@ final class SpotPriceRequestService
         $defaultBody = "Hallo,\n\nbitte prüfen Sie die folgende Tagespreis-Preisanfrage und speichern Sie Ihre eigene Preisantwort oder Ablehnung direkt im System.\n\n{price_request.summary}\n\nPreisantwort abgeben:\n{price_request.url}\n\nAblehnen:\n{price_request.reject_url}\n\nAndere Empfänger können unabhängig davon ebenfalls antworten oder ablehnen.\n\nFreundliche Grüße\n{user.name}";
         $subjectTemplate = \App\Services\SettingsReader::offer($pdo, 'spot_price_request_mail_subject', $defaultSubject, TenantMailTemplateStore::forRecord($pdo, $r));
         $bodyTemplate = \App\Services\SettingsReader::offer($pdo, 'spot_price_request_mail_body', $defaultBody, TenantMailTemplateStore::forRecord($pdo, $r));
-        $subject = trim(strtr(\App\Services\MailEditorService::plain($subjectTemplate), \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: [])));
-        if ($subject === '') { $subject = trim(strtr($defaultSubject, \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: []))); }
+        $subject = trim(MailEditorService::plainWithMap($subjectTemplate, \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: [])));
+        if ($subject === '') { $subject = trim(PhoneClearLineService::replace($defaultSubject, \App\Services\SpotPriceRequestService::mailTemplateMap($r, $payload, Auth::user() ?: []))); }
         $body = \App\Services\MailBadgeService::withBadge(\App\Services\SpotPriceRequestRenderer::mailTemplateHtml($bodyTemplate, $r, $payload, Auth::user() ?: []), \App\Services\MailBadgeService::value('spot_price_request_mail_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $r), $pdo));
         $body = MailFooterService::attach($body, 'spot_price_request_mail', TenantMailTemplateStore::forRecord($pdo, $r), $pdo);
         $upd = $pdo->prepare('UPDATE spot_price_request_dispatchers SET mail_status=:status, mail_error=:error, sent_at=IF(:status_for_sent="sent",NOW(),sent_at) WHERE id=:id');

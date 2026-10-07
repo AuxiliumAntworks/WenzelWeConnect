@@ -27,10 +27,10 @@ final class SmsAdministration
         $values['endpoint']=$input['endpoint']??'';
         if(!in_array($values['endpoint'],LinkMobilitySmsClient::ENDPOINTS,true))throw new InvalidArgumentException('Ungültiger SMS-Endpunkt.');
         $values['sender']=trim($input['sender']??'');$values['sender_type']=$input['sender_type']??'';
-        if($values['sender_type']==='alphanumeric'){$valid=preg_match('/\A[A-Za-z0-9 ]{1,11}\z/D',$values['sender']);}
+        if($values['sender_type']==='alphanumeric'){$valid=$values['sender']===''||preg_match('/\A[A-Za-z0-9 ]{1,11}\z/D',$values['sender']);}
         elseif($values['sender_type']==='international'){$valid=preg_match('/\A\+?[1-9][0-9]{6,14}\z/D',$values['sender']);}
         else $valid=false;
-        if(!$valid)throw new InvalidArgumentException('Absender: 1–11 Buchstaben/Ziffern oder internationale Rufnummer erforderlich.');
+        if(!$valid)throw new InvalidArgumentException('Absender: leer für dynamische Vergabe, sonst 1–11 Buchstaben/Ziffern oder internationale Rufnummer.');
         $values['max_segments']=filter_var($input['max_segments']??null,FILTER_VALIDATE_INT);
         if($values['max_segments']<1||$values['max_segments']>10)throw new InvalidArgumentException('Maximal 1 bis 10 SMS-Segmente wählen.');
         $token=trim($input['token']??'');

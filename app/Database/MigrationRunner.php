@@ -58,9 +58,19 @@ final class MigrationRunner
     }
 
     /** @return array<string,array{checksum:string,batch:int,execution_ms:int,executed_at:string}> */
-    public function applied(): array
+    public function applied(bool $ensureTable = true): array
     {
-        $this->ensureTable();
+        if ($ensureTable) {
+            $this->ensureTable();
+        } else {
+            $sql = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                ? "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
+                : "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='schema_migrations'";
+            $exists = $this->pdo->query($sql);
+            $found = (int)$exists->fetchColumn() > 0;
+            $exists->closeCursor();
+            if (!$found) { return []; }
+        }
         $stmt = $this->pdo->query('SELECT migration,checksum,batch,execution_ms,executed_at FROM schema_migrations ORDER BY migration');
         $rows = $stmt->fetchAll() ?: [];
         $stmt->closeCursor();
@@ -117,29 +127,87 @@ final class MigrationRunner
     {
         return $this->withLock(function () use ($dryRun): array {
             $status = $this->status();
-            if ($dryRun) {
-                return array_map(static fn(array $migration): array => [
-                    'migration'=>$migration['migration'],
-                    'execution_ms'=>0,
-                ], $status['pending']);
-            }
-            $batchStmt = $this->pdo->query('SELECT COALESCE(MAX(batch),0)+1 FROM schema_migrations');
-            $batch = (int)$batchStmt->fetchColumn();
-            $batchStmt->closeCursor();
-            $executed = [];
-            foreach ($status['pending'] as $migration) {
-                $sql = file_get_contents($migration['path']);
-                if ($sql === false) { throw new RuntimeException('Migration kann nicht gelesen werden: '.$migration['migration']); }
-                $started = hrtime(true);
-                foreach (self::splitStatements($sql) as $statement) {
-                    $this->pdo->exec($statement);
-                }
-                $executionMs = max(0, (int)round((hrtime(true) - $started) / 1_000_000));
-                $this->record($migration, $batch, $executionMs);
-                $executed[] = ['migration'=>$migration['migration'], 'execution_ms'=>$executionMs];
-            }
-            return $executed;
+            return $this->executePending($status['pending'], $dryRun);
         });
+    }
+
+    /**
+     * Read-only status for an explicit package. Does not certify or baseline the
+     * unrelated legacy history. Every selected file must exist and match its
+     * recorded checksum; dependency selection belongs to the package caller.
+     * @param list<string> $names
+     * @return array{pending:list<array{migration:string,path:string,checksum:string}>,applied:array}
+     */
+    public function selectedStatus(array $names): array
+    {
+        if (!$names || count(array_unique($names, SORT_REGULAR)) !== count($names)) {
+            throw new RuntimeException('Die Migrationsauswahl muss eindeutig und nicht leer sein.');
+        }
+        $available = array_column($this->discover(), null, 'migration');
+        foreach ($names as $name) {
+            if (!is_string($name) || !isset($available[$name])) {
+                throw new RuntimeException('Eine ausgewählte Migration fehlt im Repository.');
+            }
+        }
+        $applied = $this->applied(false);
+        sort($names, SORT_STRING);
+        $pending = [];
+        $selectedApplied = [];
+        foreach ($names as $name) {
+            if (isset($applied[$name])) {
+                if (!hash_equals($applied[$name]['checksum'], $available[$name]['checksum'])) {
+                    throw new RuntimeException('Bereits ausgeführte Migration wurde verändert: '.$name);
+                }
+                $selectedApplied[$name] = $applied[$name];
+            } else {
+                $pending[] = $available[$name];
+            }
+        }
+        return ['pending'=>$pending, 'applied'=>$selectedApplied];
+    }
+
+    /** @param list<string> $names @return list<array{migration:string,execution_ms:int}> */
+    public function migrateSelected(array $names, bool $dryRun = false): array
+    {
+        if ($dryRun) {
+            return $this->executePending($this->selectedStatus($names)['pending'], true);
+        }
+        return $this->withLock(function () use ($names): array {
+            $status = $this->selectedStatus($names);
+            if (!$status['pending']) { return []; }
+            $this->ensureTable();
+            return $this->executePending($status['pending'], false);
+        });
+    }
+
+    /** @param list<array{migration:string,path:string,checksum:string}> $pending */
+    private function executePending(array $pending, bool $dryRun): array
+    {
+        if ($dryRun) {
+            return array_map(static fn(array $migration): array => [
+                'migration'=>$migration['migration'],
+                'execution_ms'=>0,
+            ], $pending);
+        }
+        $batchStmt = $this->pdo->query('SELECT COALESCE(MAX(batch),0)+1 FROM schema_migrations');
+        $batch = (int)$batchStmt->fetchColumn();
+        $batchStmt->closeCursor();
+        $executed = [];
+        foreach ($pending as $migration) {
+            $sql = file_get_contents($migration['path']);
+            if ($sql === false) { throw new RuntimeException('Migration kann nicht gelesen werden: '.$migration['migration']); }
+            if (!hash_equals($migration['checksum'], hash('sha256', $sql))) {
+                throw new RuntimeException('Migration wurde während der Ausführung verändert: '.$migration['migration']);
+            }
+            $started = hrtime(true);
+            foreach (self::splitStatements($sql) as $statement) {
+                $this->pdo->exec($statement);
+            }
+            $executionMs = max(0, (int)round((hrtime(true) - $started) / 1_000_000));
+            $this->record($migration, $batch, $executionMs);
+            $executed[] = ['migration'=>$migration['migration'], 'execution_ms'=>$executionMs];
+        }
+        return $executed;
     }
 
     /** @return list<string> */

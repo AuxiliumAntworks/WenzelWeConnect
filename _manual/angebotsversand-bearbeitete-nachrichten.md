@@ -39,3 +39,7 @@ Rückweg: beide geänderten Bestandsdateien gemeinsam zur gesicherten aktuellen 
 Diese Aufbereitung ist noch kein Versandauftrag und keine dauerhafte Versandberechtigung. Sie ist nicht an die vorhandenen HTTP-Formulare oder `TenantOfferDelivery::send()` angeschlossen. Die produktive Versandabsicherung ist damit noch nicht abgeschlossen.
 
 Als nächster vollständiger Schritt muss der tatsächlich eingereichte Nachrichtentext an den bestehenden Versandablauf angebunden und unmittelbar vor der Transportübergabe gemeinsam mit dem gültigen Angebots-/PDF-Stand, Absender, Empfängern und aktuellen Rechten erneut gebunden/geprüft werden. Änderungen während PDF-Erzeugung oder Microsoft-Tokenbeschaffung, Wiederholschutz und gespeicherte Versandnachweise sind dabei abzudecken. Ein zuvor erzeugtes HTML-Array darf nicht als Ersatz für diese Prüfung gelten. Link- und interner Versand samt Nebenwirkungen bleiben Teil dieser ausstehenden Integration. Abschluss: isolierter vollständiger Versand-/Archiv-/Kopientest und anschließend gesonderte autorisierte Zielsystemabnahme.
+
+## Ergänzung 06.10.2026 – Kunden-PDF-Transport
+
+Der separat aufrufbare `sendComposed()`-Einstieg bindet bearbeitete HTML-Nachrichten jetzt an den echten Kunden-PDF-Versand einschließlich letzter Rechte-/PDF-/Absenderprüfung und Wiederholschutz. Lokal geprüft und bereitgestellt; bestehender `send()`- und HTTP-Einstieg unverändert. Link-/interner Versand und Formularanschluss bleiben offen. Aktueller Uploadumfang und Nachweise: `angebotsversand-transportbindung.md`.

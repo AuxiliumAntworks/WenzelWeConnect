@@ -12,7 +12,7 @@ final class NewsletterViewState
     }
     public static function fields(?array $fields=null):string
     {
-        $fields??=NewsletterTenantScope::request(\App\Core\Database::pdo())?->formFields()??[];
+        $fields??=NewsletterService::forRequest(\App\Core\Database::pdo())->tenantScope()?->formFields()??[];
         $html='';foreach($fields as $key=>$value)$html.='<input type="hidden" name="'.htmlspecialchars($key,ENT_QUOTES).'" value="'.htmlspecialchars($value,ENT_QUOTES).'">';return $html;
     }
 }

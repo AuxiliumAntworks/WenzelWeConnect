@@ -80,6 +80,7 @@ use App\Auth\Auth;
     }
     echo '</div>';
 
+    require __DIR__.'/tenant-assignment.php';
     echo '<div class="uk-width-1-1"><h3>Rollen</h3>';
     if ($sysadminCount === 0 && current_user_is_superadmin() && !current_user_is_sysadmin()) {
         echo '<div class="uk-alert-warning" uk-alert><strong>Erste Sysadmin-Zuweisung:</strong> Es existiert noch kein Sysadmin. Einmalig darf ein Superadmin diese Rolle vergeben. Danach ist die Rolle ausschließlich durch Sysadmins wartbar.</div>';

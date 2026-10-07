@@ -1,0 +1,209 @@
+{
+  "status": "prepared_not_uploaded_not_activated",
+  "migration": "395_tenant_internal_contact_settings.sql",
+  "upload": [
+    {
+      "path": "_database/migrations/395_tenant_internal_contact_settings.sql",
+      "sha256": "b4d8d3b7b64e0a7380e720aedba5d1f1fd8f121700e42f16f1b874210938749e"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "b46964b937e819fa72af173f810ae65dc61dc445b729d31767973b46748a7f98"
+    },
+    {
+      "path": "app/Http/Controller/ContactSettingsController.php",
+      "sha256": "79d7ec5e244caa04b919a7539dd8bc99b82c3b4d292f976a5179704667e6043b"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "5220b691a496f81d9458f1e3d0f6aa32920edef10f62795d8c502e5c26638ab7"
+    },
+    {
+      "path": "app/Http/Controller/TenantContactSettingsController.php",
+      "sha256": "c730282603533eed495da67279223c98fc5cce7ea70937aed9e8e730f8cf86da"
+    },
+    {
+      "path": "app/Services/ContactDepartmentSettingsService.php",
+      "sha256": "a9bd2001b2fa0de2d2c7849250d2ae791fafe9ebac39d20bbb57c62addb00b2c"
+    },
+    {
+      "path": "app/Services/ContactResponsibilityMatrixService.php",
+      "sha256": "62108ca8b0f869204602816bb77d6647a91f34393e9b96bba4b83545665b0dc7"
+    },
+    {
+      "path": "app/Services/CooperationAgreementService.php",
+      "sha256": "0b758a488c55dffd71de7f5c168fa1c9e4ded0531a3384d22e0732fd8755cce6"
+    },
+    {
+      "path": "app/Services/CustomerListService.php",
+      "sha256": "2f0b4ce2e94b3029ea039cb4ae7504bc556591eb7532be5fead73c334b7a348a"
+    },
+    {
+      "path": "app/Services/DepartmentAreaLeadService.php",
+      "sha256": "17804484adf7d5fef1afb74c0eba5c306d17ece42f97ccc2175108881a5faa41"
+    },
+    {
+      "path": "app/Services/DepartmentResponsibilityService.php",
+      "sha256": "97b4b4e0403579aca51d350e2d61a565f07d1f4c7bcc9a8c771f83ad88c5dae9"
+    },
+    {
+      "path": "app/Services/InternalTransportRequestService.php",
+      "sha256": "3c007370d592d444755927ed01d03eafd57f032253daf1f901fbf381fa5cf724"
+    },
+    {
+      "path": "app/Services/LeadInternalMailService.php",
+      "sha256": "31c04cb5d7b2ab0a6a3f836db3fc76236659d40235a0c5b34345aaabcbae7899"
+    },
+    {
+      "path": "app/Services/LeadMailCustomerService.php",
+      "sha256": "9e0c5a0c454d5fe749bfd30d9899fd0878725dcc37ff38f9c1488008a804b453"
+    },
+    {
+      "path": "app/Services/LeadTenantSignature.php",
+      "sha256": "ccf0b23fb03d98b971fef05ce35dca7a21984072d6486ed6096283b580b34ca9"
+    },
+    {
+      "path": "app/Services/OfferApprovalDataService.php",
+      "sha256": "6e3deaa0e3e3573cb6ea2dd4f72487181f38d20019c9c681ba0cb4ccdb66cd81"
+    },
+    {
+      "path": "app/Services/OfferApprovalPageService.php",
+      "sha256": "b3bf9c1f790050db065515a0b5909e854d68770d98f3e6d873372bf14be36017"
+    },
+    {
+      "path": "app/Services/OfferContactAreaService.php",
+      "sha256": "496d38b1d3a929112152daf54fea546e45f65ce68356fecf23642d176ea94304"
+    },
+    {
+      "path": "app/Services/OfferContactRoleService.php",
+      "sha256": "1f7589f63e98f12cffcd260dcfd0a105fabb2e1885c9dc82769e424855ea9d2e"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "456c55721ead3990f9e2b500cc266a39cd141090082615935458c5ef687cf411"
+    },
+    {
+      "path": "app/Services/OfferNumberingSettingsService.php",
+      "sha256": "6d14d03320d8433d0a6f92b57d2579fc4d13da3501547bb9fd11cc889893e840"
+    },
+    {
+      "path": "app/Services/OfferSignatureService.php",
+      "sha256": "699b65f99824e45cde460288958ca97c455af3f4b7e0ae81dc9e9f2c43c9aa79"
+    },
+    {
+      "path": "app/Services/SignatureContactService.php",
+      "sha256": "4d176941211f1260df6fdad937f16a78a8bf960a05879bb7cef6aaa8b41734e1"
+    },
+    {
+      "path": "app/Services/TenantContactCatalogEditor.php",
+      "sha256": "3b360ed583a99603c809bcb1e615a0574de113d6f9e67cddf6e69370af2b5042"
+    },
+    {
+      "path": "app/Services/TenantContactSettingsPageData.php",
+      "sha256": "40b632ee6f462ebc18191ddfb01a7ac1b702962f0a4db3399c364573621af556"
+    },
+    {
+      "path": "app/Services/TenderRepository.php",
+      "sha256": "765521da78d8a40e7b0c5c19ca184aeb4044eb4a6f552b94bff24392db06830c"
+    },
+    {
+      "path": "app/Tenancy/TenantContactAuthority.php",
+      "sha256": "d43ddd86e9b191e4ec21d6653e36ca2bae60c8c4b461bed9535d652ec7cd805b"
+    },
+    {
+      "path": "app/Tenancy/TenantContactEditor.php",
+      "sha256": "97e9ff36d265010dbbbc20af44196a843c6363672afff55f9aa341e8a8f1a2ca"
+    },
+    {
+      "path": "app/Tenancy/TenantContactInstaller.php",
+      "sha256": "928303ffbb585254d2608f74e4dd0db84e89bc7486ab6286d613ec6da9c1d3ea"
+    },
+    {
+      "path": "app/Tenancy/TenantContactScope.php",
+      "sha256": "d32e65e38b24625e02f45904c420162d072e758fa947f96f2325b3edced4bf8b"
+    },
+    {
+      "path": "app/Tenancy/TenantContactSignature.php",
+      "sha256": "e83269d29d765920e72ecc5fc92933cee16a74a1650b5ab499f4cd653847ba0e"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerRelation.php",
+      "sha256": "32780478231037859d2a690f32e59c28a9d1c79fae891fb272c4db38e2c6c635"
+    },
+    {
+      "path": "app/Tenancy/TenantDepartmentContacts.php",
+      "sha256": "0b67d7bb251dc47ea98b01a4ba7d6e3da84c1274260cacf63c4343682f989822"
+    },
+    {
+      "path": "app/Tenancy/TenantNewsletterMail.php",
+      "sha256": "9f415f993c869da8c710cd38effa8b5b5b211035da6cce8505d9901223161e1e"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferActorBootstrap.php",
+      "sha256": "0656385bd6f95d3de0774558bacf29928800f8c22ae82cca2458b901b554765f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailSignatures.php",
+      "sha256": "201a83731eeafe8a712478dcaf26cdc2b348f435cbd3114730aacede4c4cf487"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfParties.php",
+      "sha256": "2cbf05713dd1203d50c50a1099e945b1cca94db52184f31c7dfd36d216a10076"
+    },
+    {
+      "path": "app/Views/settings/contact-responsibility-choices.php",
+      "sha256": "146e56ea0219db445c0a0c0cdafb8250ff3d28485d8b0eb452717b92c0b34e2e"
+    },
+    {
+      "path": "app/Views/settings/contact-responsibility-matrix.php",
+      "sha256": "23d9b059130e2927506eebcdcd2ee2b41eea40781538aaaa6ed143215abb6ab0"
+    },
+    {
+      "path": "app/Views/settings/contact-settings-departments.php",
+      "sha256": "eb956a970aaab96d842255152714b4dea339e54bd311a64b36ec06132cd83918"
+    },
+    {
+      "path": "app/Views/settings/contact-settings-editor.php",
+      "sha256": "2a9477a9723745ae3efffbfd621fa07aaf2960cdbec65dec112a7336f95046e4"
+    },
+    {
+      "path": "app/Views/settings/contact-settings-list.php",
+      "sha256": "a96a51d4795af1e9f36f06d6a0a3e54a0d68b7ecabfaa605d69e34201aa2bcd1"
+    },
+    {
+      "path": "app/Views/settings/contact-settings-person-responsibilities.php",
+      "sha256": "b64f4583d1e93878adda1e6b8122ca43b77948eaef3e2623704f8766d7aca15c"
+    },
+    {
+      "path": "app/Views/settings/contact-settings-roles.php",
+      "sha256": "85e3fa73314a7dd51b6b53b7631a7c2741c74d24892efeb765c69cb04c21baf4"
+    },
+    {
+      "path": "app/Views/settings/contact-settings-tenant-departments.php",
+      "sha256": "45db1f018fae847d99bea5ed57729b027d24ed305ce72c7b5d6644469659de1b"
+    },
+    {
+      "path": "app/Views/settings/contacts.php",
+      "sha256": "654c2b5da32995b093930e58ae8090776ee84480f9a540723fba1f28f976c219"
+    },
+    {
+      "path": "public/assets/admin/contact-responsibility-matrix.css",
+      "sha256": "fd0db99c4f9d02dc44c0a3c3966bdd814c4fd74e65023e305043f8aa69a87dc7"
+    },
+    {
+      "path": "public/assets/admin/department-responsibility.js",
+      "sha256": "da40da88a0281fff245e1d6a5879b5240d333b1afd8a4a627a2f344bbe8deada"
+    },
+    {
+      "path": "tools/contact-tenancy.php",
+      "sha256": "a10cf419191898b969b75c158a1d7a703f92dbfdeb12078e0245d58a861ceda9"
+    }
+  ],
+  "local_tests_only": [
+    "tests/settings_tenant_navigation_test.php",
+    "tests/support/tenant_contact_settings_preview.php",
+    "tests/support/tenant_contact_settings_router.php",
+    "tests/tenant_contact_settings_mariadb_test.php"
+  ],
+  "instructions": "_manual/mandanten-kontaktpflege.md"
+}

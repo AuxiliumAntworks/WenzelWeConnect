@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+if (isset($contactTenant)) { require __DIR__.'/contact-settings-tenant-departments.php'; return; }
 echo '<div id="departments" class="uk-width-1-1"><div class="w-form-panel"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">Auftragsmail je Abteilung</h3><p class="w-card-subtitle">Der im Angebot gewählte Disponent bestimmt über seine Abteilung automatisch diese Auftragsmail. Nur Kontakte mit der Rolle „Auftragsmail“ und gepflegter E-Mail-Adresse werden angeboten.</p></div></div><div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Abteilung</th><th>Auftragsmail</th><th>Sort.</th><th>Status</th><th></th></tr></thead><tbody>';
 	    foreach ($departments as $department) {
 	        echo '<tr><td colspan="5"><form method="post" class="uk-grid-small uk-flex-middle" uk-grid>'.csrf_field().'<input type="hidden" name="action" value="save_department"><input type="hidden" name="id" value="'.(int)$department['id'].'"><div class="uk-width-1-4@m"><input class="uk-input uk-form-small" name="name" value="'.e((string)$department['name']).'" required></div><div class="uk-width-expand@m"><select class="uk-select uk-form-small" name="order_mail_contact_id"><option value="0">Keine Auftragsmail zugeordnet</option>';

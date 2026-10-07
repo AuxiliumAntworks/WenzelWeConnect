@@ -14,6 +14,9 @@ foreach(EditorVariableCatalogService::items('tender-submission') as $item) {
     if(in_array($item['token'],['{mail.pruefziffer}','{mail.pruefhinweis}'],true)){
         $reserved=TenderSubmissionMessage::render('Test',$item['token'],$values);
         mailCheck(str_contains($reserved['body'],$item['token']),'Transport variable remains reserved until send');
+    }elseif(str_ends_with($item['token'],'.cl}')){
+        $cleared=TenderSubmissionMessage::render('Test','Telefon: '.$item['token'], $values);
+        mailCheck(!str_contains($cleared['body'],'Telefon:') && !str_contains($cleared['body'],'.cl}'),'Empty phone line clears in submission mail');
     }else mailCheck(array_key_exists($item['token'],$values),'Every offered variable resolves: '.$item['token']);
 }
 $body=json_encode(['blocks'=>[

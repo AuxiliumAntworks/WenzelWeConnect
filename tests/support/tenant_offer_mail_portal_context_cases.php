@@ -102,9 +102,9 @@ repairAssert(str_contains($signature,$portalToken),'Nested signature resolver lo
 repairAssert(!str_contains(App\Services\MailSignatureService::html($offer,[]),$portalToken),'Signature leaked context');
 echo "Existing HTML/editor templates remain byte-identical with the authorized link map; unrelated variables and nested signature boundary passed.\n";
 
-// Existing inline sanitizer strips anchors in Editor.js in both reference and adapter output.
-// Record this separate compatibility limit; do not silently change global editor markup here.
+// The explicitly commissioned shared editor-link package now preserves safe inline anchors.
+// Keep the tenant test aligned with that source behavior without removing disclosure checks.
 $anchorJson=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'<a href="{offer.portal_url}">Angebot öffnen</a>']]],'version'=>'2.31.6']);
 $anchor=OfferMailTemplateService::renderHtml($anchorJson,$values);
-repairAssert(!str_contains($anchor,$portalToken)&&str_contains($anchor,'Angebot öffnen'),'Existing editor anchor behavior changed');
-echo "Known unchanged limit: Editor.js inline anchor targets are stripped by the shared renderer; controller activation remains blocked pending template inventory.\n";
+repairAssert(str_contains($anchor,'href="')&&str_contains($anchor,$portalToken)&&str_contains($anchor,'Angebot öffnen'),'Authorized shared editor link lost its target');
+echo "Shared editor-link package: authorized inline portal target preserved; unrelated tenant disclosure guards remain active.\n";

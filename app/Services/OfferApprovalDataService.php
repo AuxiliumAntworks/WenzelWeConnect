@@ -50,10 +50,10 @@ final class OfferApprovalDataService
         return array_values(array_unique(array_filter(array_map('intval', $ids))));
     }
 
-    public static function contacts(PDO $pdo): array {
+    public static function contacts(PDO $pdo,?int $tenant=null): array {
         try {
             if (!DatabaseSchema::tableExists($pdo, 'wenzel_contacts')) { return []; }
-            return $pdo->query('SELECT wc.*, COALESCE(ca.name,d.name,"Allgemein") AS area_name, cr.name AS role_name FROM wenzel_contacts wc LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id LEFT JOIN wenzel_contact_areas ca ON ca.id=wc.area_id LEFT JOIN wenzel_contact_roles cr ON cr.id=wc.role_id WHERE wc.is_active=1 ORDER BY COALESCE(ca.sort_order,d.sort_order,999), COALESCE(ca.name,d.name,"Allgemein"), COALESCE(cr.sort_order,999), wc.name')->fetchAll() ?: [];
+            return $pdo->query('SELECT wc.*, COALESCE(ca.name,d.name,"Allgemein") AS area_name, cr.name AS role_name FROM wenzel_contacts wc LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id LEFT JOIN wenzel_contact_areas ca ON ca.id=wc.area_id LEFT JOIN wenzel_contact_roles cr ON cr.id=wc.role_id WHERE wc.is_active=1'.\App\Tenancy\TenantContactScope::optionPredicate($pdo,$tenant).' ORDER BY COALESCE(ca.sort_order,d.sort_order,999), COALESCE(ca.name,d.name,"Allgemein"), COALESCE(cr.sort_order,999), wc.name')->fetchAll() ?: [];
         } catch (Throwable $e) { return []; }
     }
 }

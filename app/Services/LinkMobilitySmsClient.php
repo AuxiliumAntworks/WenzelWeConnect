@@ -10,12 +10,18 @@ final class LinkMobilitySmsClient
     {
         if(!in_array($settings['endpoint'],self::ENDPOINTS,true))throw new \InvalidArgumentException('Ungültiger SMS-Endpunkt.');
         if($token===''||preg_match('/[\x00-\x20\x7f]/',$token))throw new \InvalidArgumentException('Ungültiger SMS-Zugang.');
-        $payload=json_encode([
+        $data=[
             'recipientAddressList'=>[str_replace(['+',' '],'',$mobile)],'messageContent'=>$body,
-            'clientMessageId'=>$request,'senderAddress'=>$settings['sender'],'senderAddressType'=>$settings['sender_type'],
+            'clientMessageId'=>$request,
             'maxSmsPerMessage'=>(int)$settings['max_segments'],'test'=>(bool)$settings['test_mode'],
             'messageType'=>'default','sendAsFlashSms'=>false,
-        ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        ];
+        // An omitted sender uses the provider's configured default (dynamic sender).
+        if(trim($settings['sender'])!==''){
+            $data['senderAddress']=$settings['sender'];
+            $data['senderAddressType']=$settings['sender_type'];
+        }
+        $payload=json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         $ch=curl_init($settings['endpoint'].'/rest/smsmessaging/text');
         $response='';
         curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$payload,
