@@ -47,7 +47,8 @@ final class TenantOfferPdfScale
     {
         $rows=$data['scale_rows'];
         $headerDivider=OfferBlockEditorRegistry::isFuelSurcharge($block)||OfferBlockEditorRegistry::isAdditionalCosts($block)||OfferBlockEditorRegistry::isLengthSurcharge($block);
-        $html=$rows?(new TenantOfferPdfTable())->renderGrid($data['scale_headers'],$rows,$headerDivider):'';
+        $compactRows=OfferBlockEditorRegistry::hasCompactPdfRows($block);
+        $html=$rows?(new TenantOfferPdfTable())->renderGrid($data['scale_headers'],$rows,$headerDivider,$compactRows,OfferBlockEditorRegistry::isFuelSurcharge($block),OfferBlockEditorRegistry::isAdditionalCosts($block),OfferBlockEditorRegistry::isLengthSurcharge($block)?[2]:[]):'';
         if(OfferBlockEditorRegistry::isFuelSurcharge($block))$html.=OfferBlockRenderer::additionalInfoHtml($data);
         return $html;
     }

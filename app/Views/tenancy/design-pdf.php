@@ -5,4 +5,4 @@
 <article class="tenant-design-paper"><header><?php if($effective['logo']): ?><img src="<?= e($effective['logo']) ?>" alt="Mandantenlogo"><?php endif; ?><p><?= e($effective['pdf_header_text']?:$effective['admin_brand_title']) ?></p></header>
 <h2>Transportangebot · Muster</h2><p>Musterkunde GmbH · Angebot AN-MUSTER-001</p><p>Transport von Wels nach München. Diese Daten dienen ausschließlich der Designvorschau.</p>
 <table class="wc-table"><thead><tr><th>Leistung</th><th>Preis</th></tr></thead><tbody><tr><td>Transport · 4 Paletten</td><td>980,00 €</td></tr><tr><td>Zuschlag</td><td>268,00 €</td></tr></tbody></table>
-<footer><?= e($effective['pdf_footer_left_template']?:$effective['admin_footer_company_name']) ?> · Seite 1 von 1</footer></article></div><?php page_end(); ?>
+<footer><?= \App\Services\PdfFooterTemplateService::html($effective['pdf_footer_left_template']?:$effective['admin_footer_company_name'], \App\Services\OfferTextVariableService::withBraceAliases(['{{offer_number}}'=>'AN-MUSTER-001','{{customer_name}}'=>'Musterkunde GmbH','{{offer_date}}'=>date('d.m.Y')])) ?> · Seite 1 von 1</footer></article></div><?php page_end(); ?>

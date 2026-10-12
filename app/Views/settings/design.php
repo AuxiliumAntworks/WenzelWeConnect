@@ -79,6 +79,10 @@ $buttonVariants = [
     ],
 ];
 $footerTemplate = $offerValue('pdf_footer_left_template', '{{offer_number}} / {{customer_name}} / {{offer_date}}');
+if (\App\Tenancy\TenantDesignParameterContext::active()) {
+    $footerSubmitted=\App\Tenancy\TenantDesignParameterContext::panel()['submitted']['pdf_footer_left_template']??null;
+    if(is_string($footerSubmitted))$footerTemplate=$footerSubmitted;
+}
 $footerAccent = $offerValue('pdf_footer_accent_color', '#82BC21');
 $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
 $customerDocumentMarginFallbacks = [
@@ -92,7 +96,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
 \page_start('Design & PDF', 'Globale Gestaltung, Markenmedien und PDF-Ausgabe zentral verwalten.');
 require __DIR__.'/../tenancy/design-parameter-toolbar.php';
 ?>
-<link rel="stylesheet" href="/assets/admin/design-settings.css?v=3">
+<link rel="stylesheet" href="/assets/admin/design-settings.css?v=<?= e(substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/design-settings.css'), 0, 12)) ?>">
 <link rel="stylesheet" href="/assets/admin/customer-document-design-settings.css?v=1">
 <div class="wc-stack wc-stack--vertical wc-design-settings">
     <?php Ui::alertSaved(); ?>
@@ -494,11 +498,11 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                 <hr>
                 <h3 class="wc-card__title">PDF-Fußzeile</h3>
                 <div class="wc-design-checks"><?= Ui::checkbox('pdf_footer_enabled', 'Fußzeile in Angebots-PDFs anzeigen', $offerValue('pdf_footer_enabled', '1') === '1') ?></div>
-                <div class="wc-design-grid wc-design-grid--three">
-                    <label class="wc-design-field wc-design-field--wide"><span>Linker Fußzeilentext</span><input class="wc-input" name="pdf_footer_left_template" value="<?= e($footerTemplate) ?>"><small>Platzhalter: {{offer_number}}, {{customer_name}}, {{offer_date}}</small></label>
-                    <label class="wc-design-field"><span>Akzentfarbe</span><input class="wc-input wc-color-input" type="color" name="pdf_footer_accent_color" value="<?= e($footerAccent) ?>"></label>
+                <div class="wc-form-grid">
+                    <div class="wc-field wc-form-grid__wide"><label class="wc-field__label" for="design-parameter-pdf_footer_left_template">Linker Fußzeilentext</label><div><textarea id="design-parameter-pdf_footer_left_template" class="wc-textarea" name="pdf_footer_left_template" data-editorjs="on" data-editor-preserve-lines="1"<?= \App\Services\EditorVariableCatalogService::attributes(\App\Services\PdfFooterTemplateService::variables()) ?>><?= e(\App\Services\PdfFooterTemplateService::editorValue($footerTemplate)) ?></textarea></div><div data-design-source-container><small class="wc-field__help">Mehrere Zeilen und Absätze sind möglich. Über „Variablen“ Angebotsdaten einfügen. Gilt für neu erzeugte Angebots-PDFs.</small></div></div>
+                    <div class="wc-field wc-form-grid__third"><label class="wc-field__label" for="design-parameter-pdf_footer_accent_color">Akzentfarbe</label><div><input id="design-parameter-pdf_footer_accent_color" class="wc-input wc-color-input" type="color" name="pdf_footer_accent_color" value="<?= e($footerAccent) ?>"></div><div data-design-source-container></div></div>
                 </div>
-                <div class="wc-footer-preview" style="--wc-footer-accent:<?= e($footerAccent) ?>;font-size:<?= e($footerFontSize) ?>pt"><span><?= e(str_replace(['{{offer_number}}', '{{customer_name}}', '{{offer_date}}'], ['AN-2026-001', 'Musterkunde GmbH', date('d.m.Y')], $footerTemplate)) ?></span><span>Seite 1 von 3</span></div>
+                <div class="wc-footer-preview" style="--wc-footer-accent:<?= e($footerAccent) ?>;font-size:<?= e($footerFontSize) ?>pt"><span><?= \App\Services\PdfFooterTemplateService::html($footerTemplate, \App\Services\OfferTextVariableService::withBraceAliases(['{{offer_number}}'=>'AN-2026-001', '{{customer_name}}'=>'Musterkunde GmbH', '{{offer_date}}'=>date('d.m.Y')])) ?></span><span>Seite 1 von 3</span></div>
             </div>
         </details>
 

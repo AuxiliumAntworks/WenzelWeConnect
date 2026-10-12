@@ -8,7 +8,7 @@ $view = (string)file_get_contents($root.'/app/Views/customers/index.php');
 
 foreach ([
     '$customerPerPageOptions = [100, 250, 500]',
-    "\$input['per_page'] ?? 100",
+    "\$input['per_page'] ?? \$customerDefaultLength",
     "'allowed' => \$customerPerPageOptions",
 ] as $needle) {
     if (!str_contains($controller, $needle)) {

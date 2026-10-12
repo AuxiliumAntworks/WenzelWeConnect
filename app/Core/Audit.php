@@ -44,26 +44,12 @@ final class Audit
     {
         try {
             $pdo = Database::pdo();
-            if (!self::tableExists($pdo, 'change_logs')) { self::log($eventType, $userId, $entityType, $entityId, $meta + ['before'=>$before, 'after'=>$after]); return; }
+            if (!self::tableExists($pdo, 'change_logs')) { return; }
             [$changed, $diff] = self::diff($before ?? [], $after ?? []);
             if (!$changed && $eventType === 'change.updated') { return; }
-            $stmt = $pdo->prepare('INSERT INTO change_logs (user_id,event_type,entity_type,entity_id,table_name,record_id,url,method,ip_address,user_agent,before_data,after_data,changed_fields,meta_data,created_at) VALUES (:uid,:event,:etype,:eid,:table_name,:record_id,:url,:method,:ip,:ua,:before_data,:after_data,:changed_fields,:meta,NOW())');
-            $stmt->execute([
-                ':uid'=>$userId,
-                ':event'=>$eventType,
-                ':etype'=>$entityType,
-                ':eid'=>$entityId,
-                ':table_name'=>$meta['table_name'] ?? null,
-                ':record_id'=>$meta['record_id'] ?? null,
-                ':url'=>substr((string)($_SERVER['REQUEST_URI'] ?? ''),0,500),
-                ':method'=>(string)($_SERVER['REQUEST_METHOD'] ?? ''),
-                ':ip'=>$_SERVER['REMOTE_ADDR'] ?? null,
-                ':ua'=>$_SERVER['HTTP_USER_AGENT'] ?? null,
-                ':before_data'=>json_encode($before, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-                ':after_data'=>json_encode($after, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-                ':changed_fields'=>json_encode($diff, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-                ':meta'=>json_encode($meta, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-            ]);
+            // Deletion events contain the field names of the removed row.
+            if (!$diff && $before && !$after) { $diff = array_fill_keys(array_keys($before), null); }
+            self::insertChangeLog($pdo, $entityType, $entityId, $before, $after, $userId, $eventType, $meta, $diff);
         } catch (Throwable $e) { error_log('Audit change failed: '.$e->getMessage()); }
     }
 
@@ -91,28 +77,9 @@ final class Audit
 
     public static function restore(int $logId, ?int $userId = null): bool
     {
-        $pdo = Database::pdo();
-        if (!self::tableExists($pdo, 'change_logs')) { return false; }
-        $stmt = $pdo->prepare('SELECT * FROM change_logs WHERE id=:id LIMIT 1');
-        $stmt->execute([':id'=>$logId]);
-        $log = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$log || !empty($log['reverted_at'])) { return false; }
-        $table = (string)($log['table_name'] ?? ''); $recordId = (string)($log['record_id'] ?? '');
-        if ($table === '' || $recordId === '') { return false; }
-        $before = json_decode((string)($log['before_data'] ?? ''), true);
-        if (!is_array($before) || !$before) { return false; }
-        $cols = self::columns($pdo, $table);
-        $sets=[]; $params=[':id'=>$recordId];
-        foreach ($before as $k=>$v) {
-            if ($k === 'id' || !isset($cols[$k])) { continue; }
-            $safe = str_replace('`','``',$k); $ph=':c_'.$k; $sets[]="`{$safe}`={$ph}"; $params[$ph]=$v;
-        }
-        if (!$sets) { return false; }
-        $safeTable = str_replace('`','``',$table);
-        $pdo->prepare("UPDATE `{$safeTable}` SET ".implode(',', $sets)." WHERE id=:id LIMIT 1")->execute($params);
-        $pdo->prepare('UPDATE change_logs SET reverted_by=:uid,reverted_at=NOW() WHERE id=:id')->execute([':uid'=>$userId, ':id'=>$logId]);
-        self::log('change.reverted', $userId, (string)$log['entity_type'], (string)$log['entity_id'], ['log_id'=>$logId,'table'=>$table,'record_id'=>$recordId]);
-        return true;
+        // The compact log is an activity record, never a restoration source.
+        // Reject old forms/direct callers as well as future compact entries.
+        return false;
     }
 
     public static function ensureChangeLogStorage(PDO $pdo): void
@@ -326,32 +293,7 @@ final class Audit
     private static function insertChangeLog(PDO $pdo, string $entityType, string $entityId, ?array $before, ?array $after, ?int $userId, string $eventType, array $meta, array $diff, ?string $url = null, ?string $method = null): void
     {
         self::ensureChangeLogCompatible($pdo);
-        // Zentrale letzte Schutzschicht: Auch manuell erzeugte Snapshots dürfen
-        // keine Passwörter, Tokens, Secrets oder technische Felder persistieren.
-        $before = is_array($before) ? self::filterAuditRow($before, array_keys($before), true) : null;
-        $after = is_array($after) ? self::filterAuditRow($after, array_keys($after), true) : null;
-        $diff = array_filter(
-            $diff,
-            static fn (mixed $value, string|int $field): bool => self::isMeaningfulAuditField((string)$field),
-            ARRAY_FILTER_USE_BOTH
-        );
-        $stmt = $pdo->prepare('INSERT INTO change_logs (user_id,event_type,entity_type,entity_id,table_name,record_id,url,method,ip_address,user_agent,before_data,after_data,changed_fields,meta_data,created_at) VALUES (:uid,:event,:etype,:eid,:table_name,:record_id,:url,:method,:ip,:ua,:before_data,:after_data,:changed_fields,:meta,NOW())');
-        $stmt->execute([
-            ':uid'=>$userId,
-            ':event'=>$eventType,
-            ':etype'=>$entityType,
-            ':eid'=>$entityId,
-            ':table_name'=>$meta['table_name'] ?? null,
-            ':record_id'=>$meta['record_id'] ?? null,
-            ':url'=>substr(self::redactUrl((string)($url ?? ($_SERVER['REQUEST_URI'] ?? ''))),0,500),
-            ':method'=>(string)($method ?? ($_SERVER['REQUEST_METHOD'] ?? '')),
-            ':ip'=>$_SERVER['REMOTE_ADDR'] ?? null,
-            ':ua'=>$_SERVER['HTTP_USER_AGENT'] ?? null,
-            ':before_data'=>json_encode($before, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-            ':after_data'=>json_encode($after, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-            ':changed_fields'=>json_encode($diff, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-            ':meta'=>json_encode($meta, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-        ]);
+        CompactChangeLog::write($pdo, $entityType, $entityId, $userId, $eventType, $meta, array_keys($diff));
     }
 
     private static function sanitizePost(array $post): array
@@ -543,7 +485,8 @@ final class Audit
             $entityType = self::humanEntityTypeFromTable($table);
 
             if ($type === 'INSERT') {
-                $newId = self::extractInsertId($pdo, $sql, $params);
+                if ($affectedRows <= 0) { return; }
+                $newId = $ctx['insert_id'] ?? self::extractInsertId($pdo, $sql, $params);
                 $afterFull = $newId !== null ? self::snapshotRow($pdo, $table, $newId, 'id') : null;
                 $columns = is_array($ctx['insert_columns'] ?? null) ? $ctx['insert_columns'] : [];
                 $after = is_array($afterFull) ? self::filterAuditRow($afterFull, $columns ?: array_keys($afterFull), true) : null;
@@ -599,7 +542,7 @@ final class Audit
                         'change_kind'=>'field_exact_db_audit',
                         'sql_operation'=>$type,
                         'affected_rows'=>$affectedRows,
-                        'note'=>'Datensatz gelöscht. Vorher-Stand wurde für Nachvollziehbarkeit und Rückgängig gesichert.',
+                        'note'=>'Datensatz gelöscht. Nur die Namen der betroffenen Felder werden gespeichert.',
                     ], $diff, $url, $method);
                     return;
                 }

@@ -1,0 +1,14 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "b059619e1b6cb265cb80c6da5b998a1bb3d429e05647b673c4e94653f96f964b",
+      "server_baseline_sha256": "d12d264e8e6e5fcb567f02df1f29c961887a0c3f52e0707e67959ce6ec99bed7"
+    }
+  ],
+  "migration_required": false,
+  "production_acceptance": "pending_after_user_upload",
+  "change": "Alle zusätzlichen Bausteintitel-/Unterpunktzeilen entfernt; Geltungsbereich ohne Beschriftung"
+}

@@ -47,7 +47,7 @@ final class TenantOfferPdfDocument
                 continue;
             }
             $kind=OfferBlockEditorRegistry::kind($block);$matrix=isset($byBlock[$id]);
-            if(!$matrix&&!in_array($kind,['free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','sea_freight','warehouse_logistics','intermodal_route'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
+            if(!$matrix&&!in_array($kind,['free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','ftl_price_list','sea_freight','warehouse_logistics','intermodal_route'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
             $data=[];
             if(($block['data_json']??'')!==''){
                 try{$data=json_decode($block['data_json'],true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige PDF-Bausteindaten.',0,$error);}
@@ -56,6 +56,7 @@ final class TenantOfferPdfDocument
             if($kind==='scale')$data=(new TenantOfferPdfScale())->prepare($block,$data);
             if($kind==='destination')$data=(new TenantOfferPdfDestinations())->data($block,$data);
             if($kind==='freight_spot')$data=(new TenantOfferPdfFreightSpot())->prepare($block,$data);
+            if($kind==='ftl_price_list')$data=(new TenantOfferPdfFtlPriceList())->prepare($block,$data);
             if($kind==='sea_freight')$data=(new TenantOfferPdfSeaFreight())->prepare($block,$data);
             if($kind==='warehouse_logistics')$data=(new TenantOfferPdfWarehouse())->prepare($block,$data,$stand);
             if($kind==='intermodal_route')$data=(new TenantOfferPdfIntermodal())->prepare($block,$data,$stand);
@@ -120,6 +121,7 @@ final class TenantOfferPdfDocument
             elseif($kind==='scale')$html.=(new TenantOfferPdfScale())->render($block,$data);
             elseif($kind==='table')$html.=(new TenantOfferPdfTable())->render($block,$data);
             elseif($kind==='freight_spot')$html.=(new TenantOfferPdfFreightSpot())->render($stand,$data);
+            elseif($kind==='ftl_price_list')$html.=(new TenantOfferPdfFtlPriceList())->render($stand,$data);
             elseif($kind==='sea_freight')$html.=(new TenantOfferPdfSeaFreight())->render($stand,$data);
             elseif($kind==='warehouse_logistics')$html.=(new TenantOfferPdfWarehouse())->render($stand,$data);
             elseif($kind==='intermodal_route')$html.=(new TenantOfferPdfIntermodal())->render($stand,$data);

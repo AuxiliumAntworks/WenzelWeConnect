@@ -56,3 +56,19 @@ Vollständige Instanzprojektion einschließlich beider Editorschemata, Nummerier
 ## Fortschreibung 07.10.2026 – Vollständige Prüfliste mit explizitem Datenstand
 
 23 vollständige Ergebnisvergleiche gegen eingefrorenen Serverdienst bestanden, einschließlich bestehendem Aufruf ohne Kontext. Globale Regeln/Länder werden im expliziten Snapshot frisch gelesen; Struktur, sichtbare Kontakte und Treibstoffergebnis ausdrücklich übergeben. Noch kein autorisierter Mandantenadapter, kein `check` in der neuen Gesamtaufbereitung, keine Route/Aktivierung. Nutzerentscheidung 07.10.: Globale Kataloge unmittelbar für alle Mandanten verwendbar, ohne zusätzlichen Einzelgrant. Die überholten Katalogbeschränkungen in vorbereiteten Lese-/Schreib-/PDF-Pfaden sind vor Aktivierung konsistent anzupassen; Tarifmatrizen und Angebotsdaten bleiben mandantenbezogen. Details und Abschlusskriterien: `_manual/angebotspruefung-datenstand.md`.
+
+## Fortschreibung 07.10.2026 – Globale Katalognutzung umgesetzt
+
+Die gemeinsame Ressourcenprüfung erlaubt die vier ausdrücklich globalen Arten ohne Eigentum/Einzelfreigabe, prüft aber Quellzeile und gültigen Mandanten. Fünf übrige Arten bleiben mandantenbezogen; globale Bausteine umgehen keine verknüpften Tarifgrenzen. Das Übernahmetool spart globale Kataloge aus und erhält alte Registrierungen. Zwei Laufzeitdateien und aktualisierte Regressionen bereitgestellt, keine Routenanbindung/Migration. Der vollständige Prüfadapter und die Endabnahme bleiben offen. Details: `_manual/angebotskataloge-global.md`.
+
+## Fortschreibung 07.10.2026 – Vollständige Prüflistendaten angebunden
+
+Der vorbereitete Detailkoordinator enthält jetzt `check`, `issueGroupCandidates` und `validationErrors`. Der neue Adapter prüft Angebots-/Akteur-/Ausstellerbezug und sichtbare aktive interne Kontakte des Mandanten im selben konsistenten Datenstand. Globale Kataloge unmittelbar verwendbar, gespeicherte Frachtpositionen ohne zusätzliche Matrixpflicht. 23 bestehende Prüflistenreferenzen, 21 vollständige Adaptervergleiche, zwei bestehende Objektsperren und zusätzliche Rechte-/Parallelitäts-/Fehlerprüfungen bestanden. Zwei Dateien im Projekt für Nutzerupload; keine neue Route oder Aktivierung. Vollständige Bestandsansicht, Kommentare/Notizen, weitere Aktionen, historische Disponentenentscheidung und Browser-/Produktivabnahme bleiben offen. Details: `_manual/angebotspruefung-mandantenzugriff.md`.
+
+## Fortschreibung 07.10.2026 – Status und Freigabeanzeige
+
+`TenantOfferShowState` bindet die vorhandenen Status-/Ablehnungskataloge ohne Initialisierung und die historischen Freigabezeilen mit separatem Leserecht in den Detailkoordinator ein. Sechs exakte native Serverreferenzen und zusätzliche Rechte-/Parallelitäts-/Schreibversuchsprüfungen bestanden. Keine öffentliche Seitenaktivierung. Vier Laufzeitdateien im Projektordner bereitgestellt. Kommentar-/Notizrechteentscheidung, Gesamtansicht und Zielabnahme offen. Ein unverändert fehlschlagender älterer Formular-Testaufbau ist als eigener Nachweispunkt dokumentiert. Details: `_manual/angebotsdetail-status-freigaben.md`.
+
+## Fortschreibung 07.10.2026 – Preislisten- und Kooperationsbezüge
+
+`TenantOfferShowRelations` ergänzt die bisherigen Preislistenmetadaten und die jüngste Kooperationsreferenz aus dem autorisierten Quellangebot. Gemeinsame Kunden erweitern keinen Angebots-/Mandantenzugriff. Fehlerhafte Unternehmenszuordnung liefert keine Teilmetadaten; Kooperation benötigt ein eigenes Leserecht. Vier native Serverreferenzen und Grenz-/Parallelitäts-/Schreibschutzprüfungen sowie bestehende Angebotskette bestanden. Zwei Dateien im Projekt für Nutzerupload; keine vollständige Seiten- oder Schreibwegaktivierung. Offene Kommentare-/Notizenrechte, historische Disponentenentscheidung, Aktionsanbindung, ältere Formular-Testumgebung und Zielabnahme bleiben geführt. Details: `_manual/angebotsdetail-preislisten-kooperation.md`.

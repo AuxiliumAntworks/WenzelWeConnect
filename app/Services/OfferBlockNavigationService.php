@@ -5,6 +5,13 @@ namespace App\Services;
 
 final class OfferBlockNavigationService
 {
+    public static function previousUrl(int $offerId, int $previousId): string
+    {
+        return $previousId > 0
+            ? '/system/offers/block-edit/?offer_id='.$offerId.'&id='.$previousId.'&saved=1'
+            : '/system/offers/show?id='.$offerId.'&saved=1';
+    }
+
     public static function nextUrl(int $offerId, int $blockId, int $nextId, bool $freightStep = false, bool $saved = false, bool $completed = false): string
     {
         if ($freightStep) {

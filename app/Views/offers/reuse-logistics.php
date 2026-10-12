@@ -16,7 +16,7 @@ page_start('Logistik übernehmen', 'In ein bestehendes Angebot eines anderen Unt
             <h1>Logistik in bestehendes Angebot übernehmen</h1>
             <p class="w-logistics-reuse__lead">Die vollständige Logistikstruktur einschließlich Frachtkostentabellen wird als unabhängige Kopie in ein bestehendes, bearbeitbares Angebot des neuen Unternehmens importiert. Das angenommene Ausgangsangebot bleibt unverändert und gesperrt.</p>
         </div>
-        <div class="w-logistics-reuse__source"><small>Ausgangsangebot</small><strong><?= e((string)($source['offer_number'] ?? ('#'.$sourceId))) ?></strong><small><?= e((string)($source['customer_name'] ?? '')) ?></small></div>
+        <div class="w-logistics-reuse__source"><small>Ausgangsangebot</small><strong><?= e(trim((string)($source['offer_number'] ?? '')) ?: 'Angebot ohne Angebotsnummer') ?></strong><small><?= e((string)($source['customer_name'] ?? '')) ?></small></div>
     </section>
 
     <section class="w-logistics-reuse__panel">

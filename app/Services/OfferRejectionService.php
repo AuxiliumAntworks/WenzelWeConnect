@@ -8,8 +8,8 @@ use Throwable;
 
 final class OfferRejectionService
 {
-    public static function options(PDO $pdo, bool $activeOnly=true): array {
-        OfferRejectionSchemaService::ensure($pdo);
+    public static function options(PDO $pdo, bool $activeOnly=true, bool $initialize=true): array {
+        if ($initialize) { OfferRejectionSchemaService::ensure($pdo); }
         try {
             $sql='SELECT id,label,sort_order,is_active FROM offer_rejection_reasons'.($activeOnly?' WHERE is_active=1':'').' ORDER BY sort_order,label,id';
             return $pdo->query($sql)->fetchAll() ?: [];

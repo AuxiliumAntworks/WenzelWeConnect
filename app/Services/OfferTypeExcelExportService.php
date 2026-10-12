@@ -32,7 +32,7 @@ final class OfferTypeExcelExportService
         $metric = (['total'=>'Alle Status','sent'=>'Versendet'] + OfferTypeStatisticsService::STATUSES)[$detail['metric']];
         $rows = (static function() use ($pdo, $selection, $detail): iterable {
             foreach (OfferTypeStatisticsService::matchingOffers($pdo, $selection + $detail) as $offer) {
-                yield [trim((string)$offer['offer_number']) ?: 'Angebot #'.$offer['id'],
+                yield [trim((string)$offer['offer_number']) ?: 'Angebot ohne Angebotsnummer',
                     (string)$offer['offer_title'],
                     trim((string)$offer['customer_name']) ?: ((int)$offer['customer_id'] ? 'Kunde #'.(int)$offer['customer_id'] : 'Ohne Kunde'),
                     (string)($offer['customer_zip'] ?? ''), (string)($offer['customer_city'] ?? ''),

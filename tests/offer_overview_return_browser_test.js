@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const view = fs.readFileSync(path.join(__dirname, '../app/Views/offers/block-edit.php'), 'utf8');
-assert.match(view, /data-offer-overview-back href="\/system\/offers\/show\?id=/);
+assert.match(view, /page_back_action\('\/system\/offers\/show\?id='/);
+assert.match(view, /'data-offer-overview-back' => true/);
 const editor = '/system/offers/block-edit/?offer_id=562&id=8038&detail_full=1';
 const overview = '/system/offers/show?id=562';
 (async () => {
@@ -17,7 +18,7 @@ const overview = '/system/offers/show?id=562';
    const url = new URL(route.request().url());
    if (url.pathname.startsWith('/assets/')) return route.fulfill({path:path.join(__dirname, '../public', url.pathname)});
    const isEditor = url.pathname.includes('block-edit');
-   return route.fulfill({contentType:'text/html', body:`<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/admin/offer-pane.css"><style>:root{--wc-page-content-width:1280px;--wc-page-gutter:40px}body{margin:0}main.w-container{width:1280px;padding:40px;box-sizing:content-box}</style></head><body><main class="w-container"><header class="wc-page-header"><h1>${isEditor?'Baustein':'Übersicht'}</h1></header>${isEditor?`<a data-offer-overview-back href="${overview}">Zurück zur Übersicht</a><form><input value="Gespeichert"></form>`:'<p>Angebotsübersicht</p>'}</main><script src="/assets/admin/offer-pane.js"></script></body></html>`});
+   return route.fulfill({contentType:'text/html', body:`<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/admin/offer-pane.css"><style>:root{--wc-page-content-width:1280px;--wc-page-gutter:40px}body{margin:0}main.w-container{width:1280px;padding:40px;box-sizing:content-box}</style></head><body><main class="w-container"><header class="wc-page-header"><h1>${isEditor?'Baustein':'Übersicht'}</h1>${isEditor?`<a data-offer-overview-back href="${overview}">Zurück zur Übersicht</a>`:""}</header>${isEditor?`<form><input value="Gespeichert"></form>`:'<p>Angebotsübersicht</p>'}</main><script src="/assets/admin/offer-pane.js"></script></body></html>`});
   });
   for (const activation of ['click', 'Enter']) {
    await page.setViewportSize({width:2800,height:1000});

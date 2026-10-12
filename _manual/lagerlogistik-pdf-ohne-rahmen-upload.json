@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-09",
+  "status": "prepared_for_user_upload",
+  "uploaded": false,
+  "production_verified": false,
+  "files": [
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "sha256": "ab243aaff191d0a351bb2e7d40ef85fab7ac5ce5dd2f9a6ea3357d2ca19a0137",
+      "server_before_sha256": "678761ed1b3c3fb54939eaf8088642d68c3244ed4c9679f813e6fd0f21101a28"
+    }
+  ],
+  "migration": null,
+  "note": "Nur PDF-View hochladen; PDF anschließend neu erzeugen. Nutzerupload und Zielsystemprüfung offen."
+}

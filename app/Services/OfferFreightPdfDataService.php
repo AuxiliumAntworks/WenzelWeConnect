@@ -411,7 +411,8 @@ final class OfferFreightPdfDataService
                     if ($authorize !== null) { $authorize('tariff', (int)$systemRow['tariff_set_id']); }
                     $label = trim((string)($systemRow['row_label'] ?? ''));
                     if ($label !== '') {
-                        // Exakt aus der Systemmatrix übernehmen, z. B. „1 EUP“.
+                        // Keep the offer-owned quantity prefix when applying catalog labels.
+                        $label = OfferFreightRowLabelService::display($label, (string)(($line['customer_matrix_row_label'] ?? '') ?: ($line['from_text'] ?? '')));
                         $line['row_label'] = $label;
                         $line['customer_matrix_row_label'] = $label;
                         $line['from_text'] = $label;
@@ -576,7 +577,7 @@ final class OfferFreightPdfDataService
             }
             unset($zone);
             uasort($g['zones'], fn($a,$b) => ($a['sort'] <=> $b['sort']) ?: strcmp($a['label'], $b['label']));
-            uasort($g['rows'], function($a,$b){ return \App\Services\FreightMatrixCatalogService::compareRows(['id'=>$a['id'] ?? 0, 'row_label'=>$a['label'] ?? '', 'sort_order'=>$a['sort'] ?? 0], ['id'=>$b['id'] ?? 0, 'row_label'=>$b['label'] ?? '', 'sort_order'=>$b['sort'] ?? 0]); });
+            uasort($g['rows'], function($a,$b){ return \App\Services\FreightMatrixCatalogService::compareRows(['id'=>$a['id'] ?? 0, 'row_label'=>OfferFreightRowLabelService::withFrom((string)($a['label'] ?? ''), false), 'sort_order'=>$a['sort'] ?? 0], ['id'=>$b['id'] ?? 0, 'row_label'=>OfferFreightRowLabelService::withFrom((string)($b['label'] ?? ''), false), 'sort_order'=>$b['sort'] ?? 0]); });
         }
         unset($g);
         return $groups;

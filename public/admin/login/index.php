@@ -67,6 +67,9 @@ if (!empty($_GET['two_factor_locked'])) {
 if (!empty($_GET['device_paired'])) {
     echo '<div class="uk-alert-success" uk-alert>Gerät wurde erfolgreich registriert. Sie können sich jetzt anmelden.</div>';
 }
+if (\App\Auth\Auth::peekIntendedUrl(null) === '/system/device-requests/new') {
+    echo '<div class="uk-alert-primary" role="status">Antrag gestartet. Melden Sie sich jetzt an, um die Gerätefreigabe zu beantragen.</div>';
+}
 if ($error !== '') {
     echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
 }
@@ -83,5 +86,9 @@ if (direct_offer_setting_value('auth_m365_enabled','0') === '1') {
     echo '</form>';
 }
 
+if (\App\Services\DeviceRegistrationRequestService::available(Database::pdo())
+    && \App\Services\DeviceRegistrationRequestService::networkAllowed($_SERVER)) {
+    echo '<p><a class="uk-button uk-button-default uk-width-1-1" href="/system/login/device-request">Gerätefreigabe beantragen</a></p>';
+}
 echo '</div></main>';
 direct_admin_html_end();

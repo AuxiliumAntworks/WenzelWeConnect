@@ -22,6 +22,7 @@ final class OfferBlockSectorSchemaService
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             }
             foreach ([
+                ['basis','Basis','Angebotsweite Bausteine wie Deckblatt, Einleitung und Kontakt',5],
                 ['general','Allgemein','Allgemeine Leistungen ohne spezifische Sparte',10],
                 ['road','Straße','Straßen- und Stückgutlogistik',20],
                 ['rail','Schiene','Schienenverkehr',30],

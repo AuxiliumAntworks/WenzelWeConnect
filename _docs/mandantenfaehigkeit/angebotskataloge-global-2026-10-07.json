@@ -1,0 +1,72 @@
+{
+  "status": "locally_tested_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferResources.php",
+    "app/Tenancy/TenantOfferResourceOwnership.php"
+  ],
+  "tests": [
+    "tests/support/tenant_offer_automatic_intro_cases.php",
+    "tests/support/tenant_offer_automatic_structure_cases.php",
+    "tests/support/tenant_offer_pdf_rule_cases.php",
+    "tests/support/tenant_offer_show_blocks_cases.php",
+    "tests/support/tenant_offer_show_catalog_cases.php",
+    "tests/support/tenant_offer_show_supplement_cases.php",
+    "tests/tenant_offer_global_catalogs_test.php",
+    "tests/tenant_offer_resource_ownership_mariadb_test.php"
+  ],
+  "validation": {
+    "four_global_resource_kinds": [
+      "service",
+      "block",
+      "block_template",
+      "structure_rule"
+    ],
+    "five_scoped_resource_kinds": [
+      "company",
+      "template",
+      "text_template",
+      "tariff",
+      "zone_model"
+    ],
+    "source_and_tenant_existence_required": true,
+    "legacy_global_registry_and_grants_ignored_but_preserved": true,
+    "ownership_tool_only_assigns_scoped_kinds": true,
+    "native_ownership_idempotency_conflicts_and_preservation": true,
+    "global_block_does_not_grant_nested_private_tariff": true,
+    "native_offer_workflow_and_detail_chain": true,
+    "native_validation_reference_cases": 23,
+    "native_spot_projection_cases": 12,
+    "native_structure_reference_cases": 9,
+    "native_intro_references": true,
+    "batch_1101_rows_three_queries": true,
+    "standalone_programs": 4,
+    "php_lint_files": 10,
+    "ui_layout_changes": false,
+    "new_activation": false,
+    "production_acceptance": false,
+    "full_detail_route_connected": false,
+    "real_mail_sent": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Tenancy/TenantOfferResources.php": "2ae0e4ad9fe1cf0d6236dad1762e30d65ec4af766a92f9383a3ec06f9a0c054f",
+      "app/Tenancy/TenantOfferResourceOwnership.php": "a917bcc38c12128ca8a285bf5e4c01fe16d5c042db9b3f0abe8307483699cdfd",
+      "app/Tenancy/TenantOfferPdfRules.php": "c03525cd864272e2c105f66dd1a1556c268bb83a3b4e549c4ecea88bba943067",
+      "app/Tenancy/TenantOfferPdfCatalogs.php": "a38114c264a11e2311e5566471cc46816b3f554a7c524c267e7aa93750d1fc6f",
+      "app/Tenancy/TenantOfferPdfServiceReferences.php": "1fa11effb05b0e0c6da71b8e01cbbf62375be0af56c20782ebe371b4a7ce1bb7",
+      "app/Tenancy/TenantOfferCalculationAccess.php": "e87100e977160147c39a9d80ea24ec9834c0dfc0e288295e96a247f77183f403",
+      "app/Tenancy/TenantOfferCloneChildren.php": "688971f0eabaa2b7a480796a24df789162f6ee66665928857a89e77622edbbf6",
+      "app/Tenancy/TenantOfferWriter.php": "877f4bae90eb899a79c1450e5b867a47b14de562aadedc89048279c060f629c8",
+      "app/Tenancy/TenantOfferStructureRules.php": "3c718392b25c2816538d1edde51c5f0f2244c36bf7a2a6917c02d62105a9c6f7",
+      "app/Tenancy/TenantOfferAutomaticStructure.php": "30bdf6600bf5e0acb6fc4ddd7b30e8a361851d1408a6663cf981d3b8c6345b6a",
+      "app/Tenancy/TenantOfferBlockCatalog.php": "90edefb161d6f8c4778ef25bb989695bd4367bc93059a3346dd7dfde084e624c",
+      "app/Tenancy/TenantOfferShowOverview.php": "2f0adb936b2ac41a97fe2fc9317cd6d725cc2d04c9bda13c931271fa34f9d418"
+    }
+  },
+  "activation_allowed": false,
+  "manual": "_manual/angebotskataloge-global.md"
+}

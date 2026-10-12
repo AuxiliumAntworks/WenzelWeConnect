@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-08",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "WP retirement; historical rows/prices preserved; no data migration",
+  "migration_required": false,
+  "production_uploaded": false,
+  "production_accepted": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferFreightRowLabelService.php",
+      "sha256": "2311471a6d0d7dd8905f0ebfa91c0fa037f83aeb9a65766f1d3ef2389f249e70"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "b4444cda73e3f3824404ec154e8685bb29ac7ac9bdd99a44356799fdd50dbd7e"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "247ed3f807f00f30707c30ae26027e9f9fa84d7c02b5cc9f3b5e1ea325297469"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "d9cb76458adb6cb2b60c2e4ef01d2f449dae8c6701029df253fd0ce05d0a423e"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "29de3a456d094756c18ddf3078d934a6be26f4a4c356e7e2e9b368218aa09c5b"
+    },
+    {
+      "path": "app/Views/OfferFreightPdfRenderer.php",
+      "sha256": "800883f5135efeaa9521a666933b3cb9e020c62811fefcadc031b0db426c36af"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "960df2c18f7829bea307da0f4a94581dadf852b93dd72646fb387df191858009"
+    },
+    {
+      "path": "app/Views/offers/freight-row-label.php",
+      "sha256": "82d39c499bbc16d885cc0b0a54c90afd8d50296a6ef43cf78bf3d273fa6ccae1"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "141223302f8caeded3743f0892bded392d57ddb9edf9fce7e8b5e7919437711a"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix.php",
+      "sha256": "e93842b11adbb931f970ccc427dfef1333828040a583c2798013b3811326dde5"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "b4731a7c9d32c2cc81d632a7a42165ae36c0c1c3658652b9264d0eb0ca60dbab"
+    }
+  ]
+}

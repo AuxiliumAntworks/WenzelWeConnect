@@ -44,6 +44,7 @@ final class OfferPdfDataService
 
     public static function rows(PDO $pdo, int $offerId, ?int $actorId): array {
         $result = ['blocks'=>[], 'freight'=>[]];
+        $stageAt = microtime(true);
 
         // v1159: PDF-Erzeugung gegen unvollständige ältere Kontakt-Gesamtbausteine absichern.
         // Bei bestehenden Angeboten kann der Parent "Kontakt" vorhanden sein, während die
@@ -56,6 +57,7 @@ final class OfferPdfDataService
                 OfferContactBlockService::ensureChildren($pdo, $offerId, $actorId);
             }
         } catch (Throwable) {}
+        $stageAt = OfferPdfGenerationService::debugStage($offerId, 'contact-children', $stageAt);
 
         try {
             // Wichtig: Die PDF-Ausgabe darf nicht nur auf die gespeicherte alte
@@ -116,6 +118,7 @@ final class OfferPdfDataService
 
             $result['blocks'] = $blocks;
         } catch (Throwable) {}
+        $stageAt = OfferPdfGenerationService::debugStage($offerId, 'blocks', $stageAt);
 
         try {
             if (\App\Services\FreightMatrixCatalogService::tariffReady()) {
@@ -129,7 +132,10 @@ final class OfferPdfDataService
                 $result['freight'] = $fl->fetchAll();
             }
         } catch (Throwable) {}
+        $stageAt = OfferPdfGenerationService::debugStage($offerId, 'freight', $stageAt);
 
-        return OfferPdfPresentationService::prepareRows($pdo, $result, $offerId);
+        $result = OfferPdfPresentationService::prepareRows($pdo, $result, $offerId);
+        OfferPdfGenerationService::debugStage($offerId, 'rows-presentation', $stageAt);
+        return $result;
     }
 }

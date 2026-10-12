@@ -83,6 +83,9 @@ final class OfferBlockDataService
         } elseif ($editor === 'intermodal_route') {
             $data['editor'] = 'intermodal_route';
             $data['intermodal'] = \App\Services\IntermodalOfferService::effectiveData($data['intermodal'] ?? $data);
+        } elseif ($editor === 'ftl_price_list') {
+            $data['editor'] = 'ftl_price_list';
+            $data['ftl_price_list'] = FtlPriceListService::normalize($data['ftl_price_list'] ?? []);
         } elseif ($editor === 'sea_freight') {
             $data['editor'] = 'sea_freight';
             $data['sea_freight'] = \App\Services\SeaFreightOfferService::effectiveData($data['sea_freight'] ?? $data);
@@ -191,10 +194,16 @@ final class OfferBlockDataService
             'scale_headers' => (isset($data['scale_headers']) && is_array($data['scale_headers'])) ? $data['scale_headers'] : \App\Services\OfferBlockDataService::scaleHeadersForOutput($data, $block),
             'scale_rows' => (isset($data['scale_rows']) && is_array($data['scale_rows'])) ? $data['scale_rows'] : [],
             'scale_rows_touched' => (bool)($data['scale_rows_touched'] ?? false),
+            'svs_prohibited_customer' => !empty($data['svs_prohibited_customer']),
+            'svs_standard' => is_array($data['svs_standard'] ?? null) ? $data['svs_standard'] : [],
+            'lvs_prohibited_customer' => !empty($data['lvs_prohibited_customer']),
+            'lvs_standard' => is_array($data['lvs_standard'] ?? null) ? $data['lvs_standard'] : [],
             'table_headers' => (isset($data['table_headers']) && is_array($data['table_headers'])) ? $data['table_headers'] : [],
             'table_rows' => (isset($data['table_rows']) && is_array($data['table_rows'])) ? $data['table_rows'] : [],
             'destinations' => \App\Services\OfferDestinationService::normalize($data),
             'service_options' => \App\Services\OfferServiceOptionsService::normalizeOptions($data),
+            'additional_transit_page_break_before' => !empty($data['additional_transit_page_break_before']),
+            'additional_transit_options' => is_array($data['additional_transit_options'] ?? null) ? $data['additional_transit_options'] : null,
             'additional_services_offer_specific' => !empty($data['additional_services_offer_specific']) || !empty($data['service_options_offer_specific']) || in_array(strtolower(trim((string)($data['service_options_source'] ?? ''))), ['offer_snapshot','offer_specific'], true),
             'service_options_offer_specific' => !empty($data['service_options_offer_specific']) || !empty($data['additional_services_offer_specific']),
             'service_options_source' => (string)($data['service_options_source'] ?? ''),
@@ -234,10 +243,12 @@ final class OfferBlockDataService
             'booking_intro_text' => (string)($data['booking_intro_text'] ?? ''),
             'booking_footer_text' => (string)($data['booking_footer_text'] ?? ''),
             'selected_service_id' => \App\Services\OfferServiceOptionsService::selectedServiceIdFromData($data),
+            'transit_scale_overrides' => OfferTransitScaleService::overrides($data),
             // v1067: Lagerlogistik-Daten beim Einlesen der Angebotsinstanz erhalten.
             'editor' => (string)($data['editor'] ?? ''),
             'warehouse' => \App\Services\OfferWarehouseService::effectiveData($data),
             'intermodal' => \App\Services\IntermodalOfferService::effectiveData($data['intermodal'] ?? $data),
+            'ftl_price_list' => FtlPriceListService::normalize($data['ftl_price_list'] ?? []),
             'sea_freight' => \App\Services\SeaFreightOfferService::effectiveData($data['sea_freight'] ?? $data),
             'page_break_before' => !empty($data['page_break_before']),
             'page_break_after' => !empty($data['page_break_after']),
@@ -338,6 +349,10 @@ final class OfferBlockDataService
             $merged = array_replace_recursive($defaults, $data);
             $data['editor'] = 'intermodal_route';
             $data['intermodal'] = \App\Services\IntermodalOfferService::effectiveData($merged['intermodal'] ?? $merged);
+        } elseif ($kind === 'ftl_price_list') {
+            $data['editor'] = 'ftl_price_list';
+            // An explicitly empty offer snapshot must never reload current catalog prices.
+            $data['ftl_price_list'] = FtlPriceListService::normalize($data['ftl_price_list'] ?? []);
         } elseif ($kind === 'sea_freight') {
             $merged = array_replace_recursive($defaults, $data);
             $data['editor'] = 'sea_freight';

@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration": null,
+  "activation": null,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferBlockResetService.php",
+      "sha256": "f989259d115b7040a99230ba48ae202031c1c585203ed0b0c61a2c3dfab1793c",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferBlockActionService.php",
+      "sha256": "73c440b5be31535d50ec56b12d51df350be0438127244dce3d228d0341b1ed95",
+      "server_baseline_sha256": "52f74d7c549b0e33da36f158f16340ab261dcda41b2284838e7b7ecfb600ca83"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "f5fa969dc437e6a757d58cfe31063d544ff896e560ce702979b8b70bcbd23afa",
+      "server_baseline_sha256": "af9a426ae3833d2223365cd4969396ae50b58d3094d92b4ac0312675be43477f"
+    }
+  ],
+  "documentation": "_manual/angebotsbausteine-leeren-standard.md",
+  "pending_checks": [
+    "mobile_visual_check",
+    "production_acceptance_after_user_upload"
+  ]
+}

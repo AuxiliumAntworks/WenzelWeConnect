@@ -1,0 +1,17 @@
+{
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "1c25996be82c3bb98344e18b0049a687bdedf3abd34440c3ae1e36f5177e7bfb",
+      "server_before_sha256": "c07c490584a2f34511ff1228a3fc4618c987e2403985466ba90540f6ba840bc4"
+    },
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "bce64951071970e65c1b3c822fc0aa6a4b2dbac188cf0f24e31da1de02ab4dad",
+      "server_before_sha256": "f56072a62cbc6fea70bc91ae8ac8997fb855157ad47286bbd19476e6ffbdbdd0"
+    }
+  ],
+  "migration": null,
+  "note": "Aktualisierte zwei PHP-Dateien gemeinsam erneut hochladen, Styles vor View. Betrag normal, Einheit klein darunter; auch Zusatzleistungspreise rechtsbündig. Keine Migration; Zielsystemprüfung offen."
+}

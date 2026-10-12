@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'), fs=require('node:fs');
+const parser=require('../public/assets/admin/ftl-price-list.js');
+const data=JSON.parse(fs.readFileSync(require('node:path').join(require('node:os').tmpdir(),'ftl-price-list-parity.json'),'utf8'));
+assert.deepEqual(parser.parse(data.source,data.countries), data.rows);
+for(const source of ['DE | München | 1.650,50 EUR','Deutschland | München | EUR 1650,50','DE\tMünchen\t1650.50\tEUR','DEUTSCHLAND\nMünchen | 1 650,50'])assert.equal(parser.parse(source,data.countries)[0].price_cents,165050);
+for(const source of ['DE | Ort | -1','DE | Ort | 1,234','DE | Ort | =12','DE | Ort | 12 USD','Atlantis\nOrt | 10','Ort | 10','DE\nOrt | 10\nOrt | 20','DE','DE\nSI\nOrt | 10','DE | {customer.city} | 10','DE | Ort | 10000000'])assert.throws(()=>parser.parse(source,data.countries));
+assert.deepEqual(parser.parse('',data.countries),[]);
+assert.throws(()=>parser.parse('DE\n'+Array.from({length:501},(_,i)=>`Ort ${i} | 10`).join('\n'),data.countries));
+console.log('PASS: browser/server parser parity, decimal formats, invalid/duplicate rows, clearing and limits.');

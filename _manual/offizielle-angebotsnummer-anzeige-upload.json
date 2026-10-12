@@ -1,0 +1,121 @@
+{
+  "status": "bereitgestellt; Nutzerupload und Zielsystemabnahme offen",
+  "migration": false,
+  "upload_order": [
+    {
+      "path": "app/Services/OfferBlockContextService.php",
+      "sha256": "e9643314763d29c722ba92afab01a3b90fc23a8e9cfd65ef27b1091be485512e",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "6c04a28d7a82813fb85abe55ce817801a80e9745d0302dd5986c50bd009c377d",
+      "server_before_sha256": "5666f596881f3fcada98d5cb941569198d19b9ff4c8ce42e3d456bc2c3552205"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "3d9a6ac5d1aef2ac1f55eaa5e940be1a247c8680005d5bae183b1e7b16616462",
+      "server_before_sha256": "b23c648a61e8c28efa721f09fb56a9b221fb4b1cab37812417fa012e5d205529"
+    },
+    {
+      "path": "app/Views/offers/service-groups/action.php",
+      "sha256": "f79724e9ab62cf4d3ec884a4f1e56fea26c505e6ac95b7318dd9200af44f1538",
+      "server_before_sha256": "2ba87a7cdad8cb30cc2b4ee19b15a788d510adf88cc9521b0f4454cb6bc7a212"
+    },
+    {
+      "path": "app/Views/leads/index.php",
+      "sha256": "9f3b20e2f337459c7aae258e98ed0714b2861ccfc7e145fd683e64d190444f13",
+      "server_before_sha256": "16f0bea75a7abd2ad1c673a7673eb64f946f039e7efcce60894f926d7d4ab2d3"
+    },
+    {
+      "path": "app/Admin/lead_master_details.php",
+      "sha256": "928cecbf0762a23340fe1cd236ed5bbb69a59ed32803896da618eac27718b417",
+      "server_before_sha256": "27ef73c031286f8a864a0a584eb459bde62aef2124b36cf7e696a73dd451f3c2"
+    },
+    {
+      "path": "app/Views/reports/offer-type-details.php",
+      "sha256": "7444ccc373341239285ee99ef8d6e3517ee028958eaaf73a40c27f48dc2389e2",
+      "server_before_sha256": "b1cb75ac2630a7605a2d5e776856394b30baa2d19a843169c3fda3ab4950a277"
+    },
+    {
+      "path": "app/Tenancy/TenantLeadLookupScope.php",
+      "sha256": "e222868d65e5aed36774555f647828c0b8fc4e9b0a174672b0c6b7a46f0818c6",
+      "server_before_sha256": "4f782c93b3d0281c0e7c8c96edc4091981fc9989d92ff4e94078c6a7d46f1a2b"
+    },
+    {
+      "path": "app/Http/Controller/LeadLookupController.php",
+      "sha256": "abd4cfc21c8e1c163ed260c791819d5d6f5e52c1d35eccace26cf24c507a7474",
+      "server_before_sha256": "cfd738bd5dfe6340eae657e2db79462fd8ad127efeada4d97d743209a1c75f28"
+    },
+    {
+      "path": "app/Services/OfferTypeExcelExportService.php",
+      "sha256": "83f5fe0d4268a65e5b65b8910b0555ad234ef076a973bd37a416fcdffdcb02cd",
+      "server_before_sha256": "703c8d9713aa01f1f1af5b7356b14c14aa621851c5040ed72c2c34ef5a8aa119"
+    },
+    {
+      "path": "app/Services/OfferCommentService.php",
+      "sha256": "8e5d9ad80236ba1030dff2631f30bd013122f752ac04592806c543b9d21824d7",
+      "server_before_sha256": "8658cad9f0362bb2eeb5bbca95d86cb0ee97346b455ab92ec3c25739336e45df"
+    },
+    {
+      "path": "app/Services/LeadMailOfferReferenceService.php",
+      "sha256": "e1053081c12a628fbddfa0ffd86ab56ea0c06a471dbd3cced1470bd9bed53da8",
+      "server_before_sha256": "ee838a57767286446a1740da9efcea65e05d42767e8774b760530a135b795b8b"
+    },
+    {
+      "path": "app/Services/MailOfferPricePrefillService.php",
+      "sha256": "f03dbbc65dc0832773b07c3304056020a4c263e3b0558553e3ea8e902b503853",
+      "server_before_sha256": "68e7127aeab17492ee005f2cfb7edaa540226e0e4aee5afde47a7921fe81f8e0"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "620e81fe2824bcdb07796928d89519f48251cb58680a60f49844c46b5c2565c3",
+      "server_before_sha256": "f489ce46638626c4504796b66e7d2ed63852cd62101b8b33a25217d4ce706fd5"
+    },
+    {
+      "path": "public/assets/admin/leads-form.js",
+      "sha256": "8c27f606a3e0022b9418395c2e8ca07f356947fd9846d955640e1279f8d47b5a",
+      "server_before_sha256": "964d70abfcf103243baa57f442200e09281c003251eb3374390bf2d7644f1ee5"
+    },
+    {
+      "path": "public/assets/admin/customer-document-livesearch.js",
+      "sha256": "904e6d0b7bcc4eff987c56e6a17ef707fbb951f93f709cf1b6d784f6d74195c8",
+      "server_before_sha256": "f491cafa8e86d43078264af55ca761aa5210fd729564edb060522df14f645a73"
+    },
+    {
+      "path": "app/Views/documents/edit.php",
+      "sha256": "d85f4309247ec20453bc1d562e68f625b2f1d26b97d41380381ff080a229b547",
+      "server_before_sha256": "c47a04d2d241af0e1ff6dff012853f49cee2264782a9c9fd8176de0824413673"
+    },
+    {
+      "path": "app/Views/documents/index.php",
+      "sha256": "a2eaf35e4402979438629f53c482e46d963a0acf7cd778577637a12863db691d",
+      "server_before_sha256": "6801f520f7d7d28a7e01e059ea06ee352b6a52af47da588b6624b2e61c9f2f91"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSentLead.php",
+      "sha256": "2c1d321998a8b6cbbdb93ef794109bea9c12045e3af85ad8f87e6d05d62ca85d",
+      "server_before_sha256": "ce44a7201246980661999776ec737ad47e793006c6a311d5ab3bf1d1b25acb22"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "ede6c0a56ddf3a6e44591093b6c9f53a97e9b6c639971ba2938e3afad8474ed7",
+      "server_before_sha256": "d9cb76458adb6cb2b60c2e4ef01d2f449dae8c6701029df253fd0ce05d0a423e"
+    },
+    {
+      "path": "app/Views/offers/reuse-logistics.php",
+      "sha256": "f89beef83e272a3ab252bb9ff8f7a18bd1e62e63a59616345e32b24075162f71",
+      "server_before_sha256": "e708ed6b1c1a796f04a36724514513fb126f624611b453ec95a69d97041a1086"
+    },
+    {
+      "path": "app/Views/OfferReminderRenderer.php",
+      "sha256": "0a24e1720e2c584f03e6bff572fbd6925d54b708efb754388c160239a8e2933f",
+      "server_before_sha256": "6edebc973b1eadd85a18fcaa5ff3d648a9d726e14ced5543ce2a6c81ab4b974e"
+    },
+    {
+      "path": "app/Views/offers/freight-pdf-check.php",
+      "sha256": "cf989459109722960b60aca1a59e55faafb95fc57daa30bd193d3f6ce64dbc66",
+      "server_before_sha256": "42116e7ed45922fc00a7648d8a94270301f9d134d93bcabe9cf1b350049958a5"
+    }
+  ]
+}

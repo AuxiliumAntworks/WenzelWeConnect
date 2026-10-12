@@ -1,0 +1,23 @@
+{
+  "status": "prepared_for_user_upload_not_uploaded",
+  "date": "2026-10-08",
+  "migration": null,
+  "activation": null,
+  "files": [
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "2c6f8c072b11708e4e02b8be5cdb90a5847eb6eb2824706290382153ffb1af6c",
+      "server_before_sha256": "2cad84e303543fda7bd8d532a3e7dfb0955f5bd243571f3f7617a6b25fb60151"
+    },
+    {
+      "path": "app/Views/offers/service-options/row.php",
+      "sha256": "5dc8a26735cdaf268ec24e7fd60f3013feb5f6052115ed6a751d53deb95b777b",
+      "server_before_sha256": "a7f16fde97039b653ce8a982196ea6af9c597ececf42489dc67b2b73f7e7f484"
+    },
+    {
+      "path": "app/Views/offers/service-options/edit-form.php",
+      "sha256": "05d78ce877227a28d1ad6ea253cee8b2a64bd09bc686acbb72ce00436b725e3a",
+      "server_before_sha256": "9af45aacfc9f5f68ca1ddda693ccda4c7ec195fcdfa23cb21cd54fba43319979"
+    }
+  ]
+}

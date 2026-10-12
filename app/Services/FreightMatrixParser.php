@@ -108,7 +108,6 @@ final class FreightMatrixParser
     public static function modeLabel(string $mode): string {
         return match (strtoupper(trim($mode))) {
             'VP' => 'VP – Sendungspreis × Paletten',
-            'WP' => 'WP – jede weitere Palette',
             default => 'FP – Fixpreis pro Palette',
         };
     }
@@ -175,7 +174,7 @@ final class FreightMatrixParser
         return true;
     }
 
-    public static function validate(string $input): array {
+    public static function validate(string $input, string $priceBasis = ''): array {
         $errors = [];
         $warnings = [];
         $lines = self::splitLines($input);
@@ -183,7 +182,25 @@ final class FreightMatrixParser
             return ['ok'=>false, 'errors'=>['Datei ist leer oder konnte nicht gelesen werden.'], 'warnings'=>[], 'delimiter'=>'', 'country_code'=>'', 'zone_numbers'=>[], 'rows'=>[], 'row_count'=>0, 'price_count'=>0, 'raw'=>$input, 'metadata'=>[]];
         }
     
+        if (FreightMatrixParcelParser::matches($lines)) {
+            return FreightMatrixParcelParser::validate($input, $lines, $priceBasis);
+        }
         $delimiter = self::detectDelimiter($lines);
+        foreach ($lines as $line) {
+            $cells = self::splitCells($line, $delimiter);
+            if (preg_match('/^Zone\s+[1-9]\d*$/iu', (string)($cells[0] ?? ''))
+                || (($cells[0] ?? '') === '' && preg_match('/^Zone\s+[1-9]\d*$/iu', (string)($cells[1] ?? '')))
+                || preg_match('/^\s*\|\s*(?:\|\s*)?Zone\s+[1-9]\d*\s*\|/iu', $line)) {
+                return FreightMatrixSinglePriceParser::validate($input, $lines, $delimiter);
+            }
+            if (preg_match('/^Preise\s+pro\s+(?:Euro|Einweg)palette$/iu', (string)($cells[0] ?? ''))
+                || preg_match('/^\s*\|\s*Preise\s+pro\s+(?:Euro|Einweg)palette\s*\|/iu', $line)) {
+                return FreightMatrixEuropalletParser::validate($input, $lines, $delimiter, $priceBasis);
+            }
+            if (preg_match('/^Zone\s+\d+\s*:\s*$/iu', (string)($cells[0] ?? ''))) {
+                return FreightMatrixZoneBlockParser::validate($input, $lines, $delimiter, $priceBasis);
+            }
+        }
         $metadata = [];
         $headerIndex = -1;
         $head = [];
@@ -363,7 +380,10 @@ final class FreightMatrixParser
             $lineNo = $lineIndex + 1;
             $rowKeyRaw = trim((string)($cells[0] ?? ''));
     
-            $isWp = $schema === 'legacy' && strtoupper($rowKeyRaw) === 'WP';
+            if (OfferFreightRowLabelService::isLegacyWp($rowKeyRaw) || ($schema === 'legacy' && strtoupper(trim((string)($cells[1] ?? ''))) === 'WP')) {
+                $errors[] = 'Zeile '.$lineNo.': WP wird nicht mehr importiert. Bitte eine konkrete Menge verwenden und im Angebot „ab Menge“ auswählen.';
+                continue;
+            }
             $palletCount = 0;
             $rowDisplayLabel = '';
             $rowMeasureValue = null;
@@ -385,7 +405,7 @@ final class FreightMatrixParser
                     continue;
                 }
                 $rowKeyRaw = (string)$palletCount;
-            } elseif (!$isWp) {
+            } else {
                 if ($rowKeyRaw === '') { continue; }
                 $numeric = preg_replace('/[^0-9,\.\-]/u', '', $rowKeyRaw) ?? '';
                 $numeric = str_replace(',', '.', $numeric);
@@ -404,12 +424,14 @@ final class FreightMatrixParser
             $priceOffset = 1;
             if ($schema === 'legacy') {
                 $candidateMode = strtoupper(trim((string)($cells[1] ?? 'FP')));
-                if (in_array($candidateMode, ['FP','VP','WP'], true)) {
+                if (in_array($candidateMode, ['FP','VP'], true)) {
                     $mode = $candidateMode;
                     $priceOffset = 2;
                 }
             }
     
+            if ($priceBasis !== '') { $mode = $priceBasis; }
+
             $weightFrom = $weightFromColumn !== null ? self::optionalWeight((string)($cells[$weightFromColumn] ?? '')) : null;
             $weightTo = $weightToColumn !== null ? self::optionalWeight((string)($cells[$weightToColumn] ?? '')) : null;
             if ($weightFromColumn !== null && trim((string)($cells[$weightFromColumn] ?? '')) !== '' && $weightFrom === null) {
@@ -440,7 +462,7 @@ final class FreightMatrixParser
                     $errors[] = 'Zeile '.$lineNo.', Zone '.$zoneNumber.': Preis „'.$raw.'“ konnte nicht gelesen werden.';
                 }
                 if ($price !== null) {
-                    if ($schema === 'legacy' && $mode === 'VP' && !$isWp && $palletCount > 0) { $price = round($price / $palletCount, 2); }
+                    if (($schema === 'legacy' || $priceBasis !== '') && $mode === 'VP' && $palletCount > 0) { $price = round($price / ($schema === 'loading_measure' ? $rowMeasureValue : $palletCount), 2); }
                     $validPricesInRow++; $priceCount++;
                 }
                 $prices[$zoneNumber] = $price;
@@ -448,13 +470,13 @@ final class FreightMatrixParser
             if ($validPricesInRow === 0) { $warnings[] = 'Zeile '.$lineNo.': keine Preise erkannt.'; }
             $rows[] = [
                 'line'=>$lineNo,
-                'row_key'=>$isWp ? 'WP' : (string)$palletCount,
+                'row_key'=>(string)$palletCount,
                 'pallet_count'=>$palletCount,
                 'measure_value'=>$rowMeasureValue,
                 'measure_unit'=>$schema === 'loading_measure' ? (string)($metadata['row_unit_label'] ?? 'LDM') : '',
-                'is_wp'=>$isWp,
+                'is_wp'=>false,
                 'mode'=>$mode,
-                'label'=>($isWp ? 'WP' : ($rowDisplayLabel ?: (FreightMatrixCatalogService::weightTierLabel($weightFrom, $weightTo) ?: FreightMatrixCatalogService::priceRowLabel($palletCount, 'Lademittel')))),
+                'label'=>($rowDisplayLabel ?: (FreightMatrixCatalogService::weightTierLabel($weightFrom, $weightTo) ?: FreightMatrixCatalogService::priceRowLabel($palletCount, 'Lademittel'))),
                 'weight_from_kg'=>$weightFrom,
                 'weight_to_kg'=>$weightTo,
                 'info'=>$info,

@@ -1,0 +1,16 @@
+{
+  "status": "locally_verified_ready_for_user_upload",
+  "date": "2026-10-08",
+  "migration_required": false,
+  "upload_order": [
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "730d5955a4cbfe45df5e5f274aef51e231006a84b5969fb5dce359be9b20a35a"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "624d02bd7a245cb1c2295f8cf134a8388da30938437d9efe448056fc2d719253"
+    }
+  ],
+  "production_acceptance": "pending_user_upload"
+}

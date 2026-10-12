@@ -57,14 +57,14 @@ App\Services\OfferAutomaticStructureReference::rules(true);$setupStructure('ordi
 $restoreRules($dirtyRules);$setupStructure('ordinary');$catalog=$introCatalogState();$structure->apply(1,$w,9910);
 repairAssert($expected===$readStructure()&&$catalog===$introCatalogState(),'In-memory hierarchy/order normalization drift');$structureComparisons++;
 $restoreRules($rawRules);App\Services\OfferAutomaticStructureReference::rules(true);
-// No global 8500 fallback may silently renumber an offer when its rule belongs to another tenant.
+// Confirmed global rules retain identical numbering independently of legacy owner/grants.
 $ruleId=(int)$pdo->query("SELECT id FROM offer_structure_rules WHERE area_key='terms'")->fetchColumn();
 $setupStructure('ordinary');$before=$readStructure();$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$g WHERE resource_kind='structure_rule' AND resource_id=$ruleId");
 try{
- $fails(fn()=>$structure->apply(1,$w,9910));repairAssert($before===$readStructure(),'Foreign structure rule caused fallback writes');
+ $structure->apply(1,$w,9910);$globalResult=$readStructure();repairAssert($before!==$globalResult,'Global structure rule hidden by legacy owner');
  $pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('structure_rule',$ruleId,$w,1,NOW())");$structure->apply(1,$w,9910);
  $pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='structure_rule' AND resource_id=$ruleId AND tenant_id=$w");
- $setupStructure('ordinary');$before=$readStructure();$fails(fn()=>$structure->apply(1,$w,9910));repairAssert($before===$readStructure(),'Revoked rule grant caused writes');
+ $setupStructure('ordinary');$before=$readStructure();$structure->apply(1,$w,9910);repairAssert($readStructure()===$globalResult,'Legacy grant removal changed global structure');
 }finally{$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='structure_rule' AND resource_id=$ruleId");}
 $setupStructure('ordinary');$before=$readStructure();
 foreach([fn()=>$structure->apply(1,$g,9910),fn()=>$structure->apply(1,$w,9911)]as$call)$fails($call);
@@ -82,9 +82,9 @@ try{try{$structure->apply(1,$w,9910);throw new RuntimeException('Structure failu
 repairAssert($before===$readStructure(),'Structure failure left repaired parents, cleared numbers or partial order');
 $pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$g WHERE resource_kind='block' AND resource_id=9921");
 try{
- $fails(fn()=>$structure->apply(1,$w,9910));repairAssert($before===$readStructure(),'Foreign library wrote structure');
+ $structure->apply(1,$w,9910);$globalResult=$readStructure();repairAssert($before!==$globalResult,'Global block hidden by legacy owner');
  $pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('block',9921,$w,1,NOW())");$structure->apply(1,$w,9910);
- $pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='block' AND resource_id=9921 AND tenant_id=$w");$setupStructure('ordinary');$before=$readStructure();$fails(fn()=>$structure->apply(1,$w,9910));repairAssert($before===$readStructure(),'Revoked block grant wrote structure');
+ $pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='block' AND resource_id=9921 AND tenant_id=$w");$setupStructure('ordinary');$before=$readStructure();$structure->apply(1,$w,9910);repairAssert($readStructure()===$globalResult,'Legacy grant removal changed global block structure');
 }finally{$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='block' AND resource_id=9921");}
 // Rights disappearing during the write roll back earlier numbering and parent repair too.
 $setupStructure('ordinary');$before=$readStructure();

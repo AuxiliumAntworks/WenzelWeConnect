@@ -19,12 +19,12 @@ final class M365SenderService
         }));
     }
 
-    public static function selection(PDO $pdo,int $userId,int $mailboxId=0,bool $withToken=false): ?array {
+    public static function selection(PDO $pdo,int $userId,int $mailboxId=0,bool $withToken=false,?int $tenantId=null): ?array {
         $options=\App\Services\M365SenderService::options($pdo,$userId);$pref=\App\Services\M365SelectionService::preferences($pdo,$userId);
-        if($mailboxId<1)$mailboxId=(int)($pref['last_sender_mailbox_id']??$pref['default_sender_mailbox_id']??0);
-        $sender=null;foreach($options as $option){if((int)$option['id']===$mailboxId){$sender=$option;break;}}
-        if(!$sender){foreach($options as $option){if(!empty($option['is_default_sender'])){$sender=$option;break;}}}
-        if(!$sender&&$options)$sender=$options[0];
+        $sender=null;
+        // Explicit selections (including open forms) keep priority over automatic defaults.
+        if($mailboxId>0)foreach($options as $option){if((int)$option['id']===$mailboxId){$sender=$option;break;}}
+        if(!$sender)$sender=TenantSenderPreference::select($pdo,TenantSenderPreference::tenant($pdo,$tenantId),$options,$pref);
         if(!$sender)return null;
         if($withToken){$sender['access_token']=\App\Services\M365ConnectionTokenService::accessToken($pdo,$userId,(int)$sender['connection_id']);}
         return $sender;

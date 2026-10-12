@@ -202,7 +202,7 @@ final class TenantTenderRequests
             if(!is_array($upload)||!is_string($upload['name']??null)||!is_string($upload['bytes']??null))throw new InvalidArgumentException('Ungültiger Datei-Upload.');
             $upload['name']=\App\Services\UploadFilename::normalize($upload['name']);
             $size=strlen($upload['bytes']);$totalBytes+=$size;
-            if($size<1||$size>TenantTenderDocuments::LIMIT||$totalBytes>32*1024*1024)throw new InvalidArgumentException('Uploads: maximal 20 MiB je Datei und 32 MiB insgesamt.');
+            if($size<1||$size>TenantTenderDocuments::REPLY_UPLOAD_LIMIT||$totalBytes>32*1024*1024)throw new InvalidArgumentException('Uploads: maximal 20 MiB je Datei und 32 MiB insgesamt.');
             $uploadPayload[]=[$upload['name'],hash('sha256',$upload['bytes'])];
         }unset($upload);
         $uploads=array_values($uploads);

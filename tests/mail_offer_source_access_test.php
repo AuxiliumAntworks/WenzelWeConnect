@@ -26,9 +26,10 @@ namespace {
     $fixture=mailOfferFixture();$session=[];$token=MailOfferSessionService::start($session,1,$fixture['mail']);
     $fixture['analysis']=MailOfferAiService::validate($fixture['analysis'],$fixture['mail']['text'],[['id'=>7]],['EUR'=>'Europalette']);
     $fixture['offer_id']=77;$session['mail_offer_reviews'][$token]=$fixture;
-    $pdo->exec('CREATE TABLE offers(id INTEGER PRIMARY KEY,customer_id INTEGER,customer_contact_id INTEGER,created_by INTEGER)');
-    $pdo->exec('INSERT INTO offers VALUES(77,10,20,1)');
+    $pdo->exec('CREATE TABLE offers(id INTEGER PRIMARY KEY,customer_id INTEGER,customer_contact_id INTEGER,created_by INTEGER,offer_number TEXT)');
+    $pdo->exec("INSERT INTO offers VALUES(77,10,20,1,'WEL26-00642')");
     $prefill=MailOfferPricePrefillService::load($pdo,$session,['mail_offer_token'=>$token,'mail_type'=>'ltl'],1);
+    mailCheck(str_starts_with($prefill['note'], "Zu Angebotsentwurf WEL26-00642\n"), 'Official number in prefilled note');
     mailSame(10,$prefill['customer_id'],'Use actually saved customer, not stale mail match');mailSame(20,$prefill['contact_id'],'Use saved contact');
     mailSame('Wien',$prefill['ltl'][0]['sender_stops'][0]['city'],'Pre-filled pickup');mailSame('',$prefill['ltl'][0]['positions'][0]['price'],'Never set price');
     $post=['mail_offer_prefilled'=>'1','spot_request_type'=>'ltl','spot_request_ltl_relations'=>$prefill['ltl']];

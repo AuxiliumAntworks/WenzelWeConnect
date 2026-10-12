@@ -4,6 +4,7 @@ require __DIR__.'/support/mail_communication_bootstrap.php';
 use App\Auth\Auth;
 $_ENV['TENANT_WORKSPACE_UI']='0';
 $pdo=mailFixture();
+App\Services\OfferSettingStore::save($pdo, App\Services\SysadminDeviceAuthenticationPolicy::KEY, '0');
 $pdo->exec('CREATE TABLE users(id INTEGER PRIMARY KEY,status TEXT,device_pairing_required INTEGER,two_factor_enabled INTEGER)');
 $pdo->exec("INSERT INTO users VALUES(7,'active',0,1),(8,'active',0,0)");
 $pdo->exec('CREATE TABLE trusted_networks(ip_address TEXT,cidr_range TEXT,is_active INTEGER)');

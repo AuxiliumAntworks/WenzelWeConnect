@@ -1,0 +1,37 @@
+{
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Services/OfferAdditionalTransitService.php",
+      "sha256": "2e618d655323695f4b6d55c7d7111003673c849303b287668cd1b33201d0e4ad",
+      "server_before_sha256": "e2906744d95dc311186d3d236ca81e084ba382feb9d9ce669d9ec82bd888fc8e"
+    },
+    {
+      "path": "app/Views/offers/service-options/additional-transit.php",
+      "sha256": "3188928a6d1c29c7156fbd7b0e586edcdc6d698a75a4429d56a4c76c60e53a38",
+      "server_before_sha256": "b3e14c0aa708481c5715ce2084e96afdc157fb7d54bcddfadf300ae499c7b8fd"
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "9bf4d48e15a2abcb99df0e85873dc90384356a36a4a03cffac974b8a0ef46757",
+      "server_before_sha256": "fb491eaf62cd341dc958cac094aecd20f9083bf2ffe161630ac9e59e7ca6bc06"
+    },
+    {
+      "path": "app/Views/OfferLogisticsPdfRenderer.php",
+      "sha256": "05c378e7d83a6e27c9b5859d9855247af4847ab53417f7eca98e4b9df80c994b",
+      "server_before_sha256": "5da50674a72cb18620560749895474cecd1517233ea071c72ff9bfca786e0916"
+    },
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "c1199af5522fe018b03ea62c9324ff5e4501b08352561b6ad16481f6f8475cef",
+      "server_before_sha256": "213c7af32ab1abf19bc91243fe907c6f8e7a79dfc113452b2c7c88b3a4134d42"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "b14a43e18fcc93800b14c65aa10964ba686a8c4530ea3d7a9a79c792b1c8378e",
+      "server_before_sha256": "e91b5897f80ce6db37d64790fc2ae05f38b9969e4398e7649393cf5d87db67df"
+    }
+  ],
+  "migration": null,
+  "note": "Sechs Dateien; gefilterte Laufzeiten ohne vorheriges Speichern, explizite Entfernung und getrennte PDF-Tabellen. Erste Laufzeitbearbeitung bereits vorausgesetzt. Nutzerupload und produktive Abnahme offen."
+}

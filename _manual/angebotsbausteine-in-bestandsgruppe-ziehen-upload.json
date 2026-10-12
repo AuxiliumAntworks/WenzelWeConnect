@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-08",
+  "status": "Im Projektordner bereitgestellt; Nutzerupload und Zielsystemabnahme offen",
+  "migration_required": false,
+  "files": [
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "2dc1e485b03adcb9ff34783107f3a19833f8f79aaae4d9bbaca560a29ef7a55a",
+      "server_baseline_sha256": "ff4b8f23fbdeff5f2c86775acaea0281ecc8c888ab6fad151469a664bff5cf2b"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupLayout.php",
+      "sha256": "5c43fbf13d76928db249eb2a14b6205c22127128d11202538676150a1de14df8",
+      "server_baseline_sha256": "726b8ba073747694d4e4914a95d1578671e987c4b9fee7b788adde1031f23e63"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "9b43659b68b2c37ce717bf505fc52cc8d0e32bdb1c40469629ae09d3a643c398",
+      "server_baseline_sha256": "411468b855436c92e48fd02ffc270460bc2aa4c659c437352c2799a8e87ee8f3"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "d76e4a33c40cd7d9c6897735b49544e157e347ca94edb55519c91e2c875da61a",
+      "server_baseline_sha256": "19a1d06d1f91197d2fa242d0fb9e6dd4c2d93a8f3171a959d2cec4c470b39236"
+    },
+    {
+      "path": "app/Services/OfferBlockActionService.php",
+      "sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835",
+      "server_baseline_sha256": "73c440b5be31535d50ec56b12d51df350be0438127244dce3d228d0341b1ed95"
+    },
+    {
+      "path": "app/Http/Controller/OfferServiceGroupController.php",
+      "sha256": "ac4a1e0c0c135dc87acc9dfa5ec3c7913b1bf5a7bcae5392625732d49af8ed1e",
+      "server_baseline_sha256": "5fbdf923d9c8a0fb68688c1dc74d7dc535757d18a29b686235b5ffbd0d9c9e53"
+    },
+    {
+      "path": "app/Views/offers/service-groups/action.php",
+      "sha256": "2ba87a7cdad8cb30cc2b4ee19b15a788d510adf88cc9521b0f4454cb6bc7a212",
+      "server_baseline_sha256": "1eb8b409ee15b4fb1ff5b3a8e153df1caf3494ce76239a52434e0598e6cdbb7c"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "d12d264e8e6e5fcb567f02df1f29c961887a0c3f52e0707e67959ce6ec99bed7",
+      "server_baseline_sha256": "f5fa969dc437e6a757d58cfe31063d544ff896e560ce702979b8b70bcbd23afa"
+    },
+    {
+      "path": "public/assets/admin/offer-service-groups.js",
+      "sha256": "59ba254ef2a2a7412dcffcc0846aac075af74459091c7d41af6c1515f82ca065",
+      "server_baseline_sha256": "0af9c4bc2ce2ae7b3f9607e65813b826c7e6c4ccbb6a48c4c2a7ab90bcc31d62"
+    }
+  ]
+}

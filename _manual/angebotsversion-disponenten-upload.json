@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration_required": false,
+  "scope": "Existing legacy new-version operation only; no repair of offer 670",
+  "upload_order": [
+    {
+      "path": "app/Services/OfferDispatcherCloneService.php",
+      "sha256": "959ae8175adb7f64aad7a3e3f529636383fabbf9abf38bafae495e44bb67975c"
+    },
+    {
+      "path": "app/Services/OfferCloneService.php",
+      "sha256": "27ff79a5492747159f635ce2be70a86e73f589479899881719b495a8fc594009"
+    }
+  ],
+  "server_comparison": [
+    {
+      "path": "app/Services/OfferCloneService.php",
+      "server_sha256": "dd81202cfaf6c33a25c71e3846b0f20d2c0d5cd933ce01c32cb40931f48e2a93",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferContactAssignmentService.php",
+      "server_sha256": "ded19877a38a76d8ba4f59a63ec312039008226a6ed4c3516dfddbc3817bd00d",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferContactDepartmentService.php",
+      "server_sha256": "078568405b83cb51335f2e21600ed921e7fc7fd1702a2de2325ab0dbcdc89cd1",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/SalesAssignmentService.php",
+      "server_sha256": "17990a292c9e3943148ed3c534e41d9691148f4e339bf98d1a43b0f28df0b016",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCloneChildren.php",
+      "server_sha256": "688971f0eabaa2b7a480796a24df789162f6ee66665928857a89e77622edbbf6",
+      "matches_baseline": true
+    }
+  ],
+  "production_data_changed": false,
+  "pending": [
+    "Nutzerupload",
+    "Ausgelieferte Dateien prüfen",
+    "Neue Version ausschließlich an autorisiertem Testangebot produktiv abnehmen"
+  ],
+  "rollback": "Gesicherte bisherige OfferCloneService.php wiederherstellen; kein Datenbank-Restore."
+}

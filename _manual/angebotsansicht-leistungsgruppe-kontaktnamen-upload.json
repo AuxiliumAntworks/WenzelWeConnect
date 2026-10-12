@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-08",
+  "status": "Zum Nutzerupload bereitgestellt; Zielsystemabnahme offen",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Views/OfferContactCardRenderer.php",
+      "sha256": "198570a47d2c281f21c546572497612330cf0424ab85da548cccf56b2cea09ae",
+      "server_before_sha256": "931457d0d2993a08e362cbc7e7ecfb553f09b03be8e7db3ad7e42223c3972fd6"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "c11d963106ebb62502d949ab0406a29277411c3ce3380351cfddb1e744d64c34",
+      "server_before_sha256": "68d15ef6f3111f5b4922a0067b689a082920762d9bf848737d039b1a4722ce48"
+    },
+    {
+      "path": "app/Views/offers/service-groups/toolbar.php",
+      "sha256": "bf187486405ba4644c71dccf252f1518e07af0b139ef9ec4d5bca24e83222f17",
+      "server_before_sha256": "cc5d2b8c507892651eb333c326c24e663e9368916cc2e8bb792b1b2e981c885a"
+    }
+  ]
+}

@@ -94,6 +94,7 @@ try{
  $finalDoc=$docs->store(1,$w,$tid,$version,bin2hex(random_bytes(16)),'final.txt','final','Protected final');
  repairAssert(strlen($docs->removalVersion(1,$w,$tid,$finalDoc))===64,'Unused final removal unavailable');
  require __DIR__.'/tenant_tender_batch_upload_cases.php';
+ require __DIR__.'/tenant_tender_upload_limit_cases.php';
  require __DIR__.'/tenant_tender_version_cases.php';
  require __DIR__.'/tenant_tender_content_hash_cases.php';
  $pdo->exec("UPDATE tenders SET status_code='submitted' WHERE id=".$tid);

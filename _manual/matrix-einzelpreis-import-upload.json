@@ -1,0 +1,34 @@
+{
+  "date": "2026-10-08",
+  "status": "locally_tested_ready_for_user_upload",
+  "migration_required": false,
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixSinglePriceParser.php",
+      "sha256": "5130608b57843d9332bcafe7f961c826c57b785d14e1ad8400d87987bc336696"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "1b96029f159c1360cdecc098e5243f548269e09dda5fd2eae141e73b65b7cbc6"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "156c459a2919796dfae1367881373984295ddbe50f0f4b0c6369daf914275b09"
+    }
+  ],
+  "existing_unchanged_prerequisites": [
+    "app/Services/FreightMatrixEuropalletParser.php",
+    "app/Services/FreightMatrixZoneBlockParser.php"
+  ],
+  "checks": [
+    "six unchanged unit prices and all PLZ; title excluded",
+    "native synthetic MariaDB save/reload/replace/update/repeat and preview country",
+    "existing Europallet/zone-block storage and parser regressions",
+    "existing preview at 1440px/390px and last-zone reachability",
+    "PHP syntax",
+    "leading quantity column from actual failed Excel paste; 1 HP supported"
+  ],
+  "notes": "User starts upload. New parser first; back up and replace import service and main parser. No UI, schema, asset or permission changes."
+}

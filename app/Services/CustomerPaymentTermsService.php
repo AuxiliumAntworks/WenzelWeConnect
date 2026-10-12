@@ -26,6 +26,11 @@ final class CustomerPaymentTermsService
 
     /** @return list<array{days:int,discount_percent:float}> */
     public static function discountTiers(PDO $pdo, int $customerId): array {
+        $paymentStore=new \App\Tenancy\TenantCustomerPaymentTerms($pdo);
+        if ($paymentStore->enabled()) {
+            $tenant=\App\Tenancy\TenantCustomerRelation::context($pdo)['tenant']??$paymentStore->legacyTenant();
+            return $paymentStore->read($tenant,$customerId)['tiers'];
+        }
         $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
         if($context!==null)return (new \App\Tenancy\TenantCustomerRelation($pdo))->tiers($context['tenant'],$customerId);
         if ($customerId <= 0 || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customer_payment_discount_tiers')) { return []; }
@@ -73,6 +78,7 @@ final class CustomerPaymentTermsService
 
     /** @param list<array{days:int,discount_percent:float}> $tiers */
     public static function saveDiscountTiers(PDO $pdo, int $customerId, array $tiers): void {
+        if ((new \App\Tenancy\TenantCustomerPaymentTerms($pdo))->enabled()) throw new RuntimeException('Globales Speichern von Skontostufen ist nach der Mandantenumstellung gesperrt.');
         $pdo->prepare('DELETE FROM customer_payment_discount_tiers WHERE customer_id=:customer_id')->execute([':customer_id'=>$customerId]);
         if (!$tiers) { return; }
         $stmt = $pdo->prepare('INSERT INTO customer_payment_discount_tiers (customer_id, sort_order, days, discount_percent, created_at, updated_at) VALUES (:customer_id,:sort_order,:days,:discount_percent,NOW(),NOW())');

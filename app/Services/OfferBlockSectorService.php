@@ -10,6 +10,7 @@ final class OfferBlockSectorService
 {
     public static function options(PDO $pdo): array {
         $fallback = [
+            ['code'=>'basis','name'=>'Basis','sort_order'=>5],
             ['code'=>'general','name'=>'Allgemein','sort_order'=>10],
             ['code'=>'road','name'=>'Straße','sort_order'=>20],
             ['code'=>'rail','name'=>'Schiene','sort_order'=>30],
@@ -85,6 +86,10 @@ final class OfferBlockSectorService
         $fallback = trim((string)$fallback);
         if (!$clean && $fallback !== '' && isset($valid[$fallback])) { $clean[] = $fallback; }
         if (!$clean) { $clean[] = 'general'; }
+        // Basis denotes offer-wide content, including in the legacy single-sector column.
+        if (in_array('basis', $clean, true)) {
+            $clean = array_merge(['basis'], array_values(array_diff($clean, ['basis'])));
+        }
         if ($blockId <= 0) { return $clean[0]; }
         try {
             if (OfferBlockSectorSchemaService::tableExists($pdo, 'offer_block_sector_map')) {

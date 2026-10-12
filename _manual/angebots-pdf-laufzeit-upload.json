@@ -1,0 +1,27 @@
+{
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "39955b49587c7138042f6eea4f297f535b5c92c2b70ce8cead92ee4315cd1c07"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "b79238166608ac96553347b255b7fc4e6fb04d11055f9c58455aad336b1d8402"
+    },
+    {
+      "path": "app/Services/OfferContactAssignmentService.php",
+      "sha256": "b3b38ddef109a8e55b0563faf3a8e049897e5c5b43b330bf5084103a401f4b5c"
+    },
+    {
+      "path": "app/Services/OfferContactDepartmentService.php",
+      "sha256": "3158ae1ffbe7a98470113e94a946ca05d69346133a1a88619cee3e84b18d398c"
+    }
+  ],
+  "test_files": [
+    "tests/offer_text_variable_render_cache_test.php"
+  ],
+  "migration": null,
+  "production_verified": false,
+  "notes": "_manual/angebots-pdf-laufzeit.md"
+}

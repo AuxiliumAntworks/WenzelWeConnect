@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-10",
+  "status": "bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Views/customers/index.php",
+      "sha256": "880479ab9ceece1de40f29d78c8e8b490448636959779a66aa53e0f74dbc2845"
+    },
+    {
+      "path": "public/assets/admin/customer-search.css",
+      "sha256": "5924af9eaa40d419582d9be635571124a04dbf0693768ec0bf8f5e7d22c7018b"
+    }
+  ]
+}

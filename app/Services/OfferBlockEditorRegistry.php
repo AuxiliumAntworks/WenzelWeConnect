@@ -15,6 +15,7 @@ final class OfferBlockEditorRegistry
             'destination' => 'Destinationen',
             'service_options' => 'Laufzeiten / Leistungen',
             'freight_spot' => 'Frachtkosten Spot',
+            'ftl_price_list' => 'FTL-Preisliste',
             'logistics_group' => 'Überbaustein Logistik-Leistungen',
             'contact_group' => 'Überbaustein Kontakt',
             'contact_placeholder' => 'Kontakt-Platzhalter',
@@ -49,6 +50,15 @@ final class OfferBlockEditorRegistry
     public static function isLengthSurcharge(array $block): bool {
         $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? '')));
         return $code === 'surcharge.length';
+    }
+
+    // Shared PDF row spacing: data-rows-compact in offers/pdf/styles.php.
+    public static function hasCompactPdfRows(array $block): bool {
+        return self::isAdditionalCosts($block) || in_array(self::codeValue($block), [
+            'surcharge.svs', 'custom.text.lvs_versicherung',
+            'surcharge.fuel', 'surcharge.length',
+            'custom.text.lade_entladebedingungen',
+        ], true);
     }
 
     public static function isContactPlaceholder(array $block): bool {
@@ -132,6 +142,7 @@ final class OfferBlockEditorRegistry
         if (in_array($earlyCode, ['logistics.services','logistics.bundle','logistik.leistungen'], true)) {
             return 'logistics_group';
         }
+        if ($earlyCode === 'freight.ftl_price_list') { return 'ftl_price_list'; }
         if ($earlyCode === 'freight.spot' || $earlyCode === 'freight_costs.spot') {
             return 'freight_spot';
         }
@@ -158,6 +169,7 @@ final class OfferBlockEditorRegistry
         if (in_array($editor, ['scale','staffel'], true)) {
             return 'scale';
         }
+        if ($editor === 'ftl_price_list') { return 'ftl_price_list'; }
         if (in_array($editor, ['freight_spot','spot_freight','spot'], true)) {
             return 'freight_spot';
         }
@@ -213,7 +225,7 @@ final class OfferBlockEditorRegistry
         // v229: Die Erkennung darf nicht an einem einzigen technischen Code hängen.
         // In alten Angeboten/Bausteinen können Name, Titel, Gruppe oder Code unterschiedlich lauten.
         $detectedKind = self::kind($block);
-        if ($detectedKind === 'destination' || $detectedKind === 'freight_spot') {
+        if ($detectedKind === 'destination' || $detectedKind === 'freight_spot' || $detectedKind === 'ftl_price_list') {
             return false;
         }
 

@@ -29,6 +29,9 @@ try {
     // A remembered foreign default is only a preference, never an explicit request.
     $pdo->exec('INSERT INTO user_m365_mail_preferences(user_id,last_sender_mailbox_id) VALUES(1,102)');
     repairAssert((int)LeadSender::forAccess($pdo,$wAccess)['id']===101,'Foreign preference selected foreign mailbox');
+    $pdo->exec('UPDATE user_m365_mail_preferences SET last_sender_mailbox_id=104 WHERE user_id=1');
+    repairAssert((int)LeadSender::forAccess($pdo,$wAccess)['id']===101,'Matching personal sender must precede remembered permitted shared sender');
+    repairAssert((int)LeadSender::forAccess($pdo,$wAccess,104)['id']===104,'Explicit permitted shared sender must remain selected');
     $transport=new LeadTransport($pdo,$wAccess,1,101,$user,true,$factory);
     $transport->send($message);$sent=end(MemoryMail::$messages);
     repairAssert((int)$pdo->query('SELECT last_sender_mailbox_id FROM user_m365_mail_preferences WHERE user_id=1')->fetchColumn()===101,'Last sender preference not retained');

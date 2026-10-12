@@ -153,7 +153,7 @@
                     return;
                 }
                 items.forEach(function (item) {
-                    var name = item.name || (kind === 'customer' ? 'Kunde #' : (kind === 'contact' ? 'Kontakt #' : 'Angebot #')) + item.id;
+                    var name = item.name || (kind === 'offer' ? 'Angebot ohne Angebotsnummer' : (kind === 'customer' ? 'Kunde #' : 'Kontakt #') + item.id);
                     var meta = kind === 'customer'
                         ? [item.number, item.place].filter(Boolean).join(' · ')
                         : (kind === 'contact'

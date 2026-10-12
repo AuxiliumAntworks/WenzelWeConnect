@@ -1,0 +1,12 @@
+{
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "sha256": "5b898ce775e852eda62a4dc2df9f83f06b242957b0b3f7e66d3504334397e18c",
+      "server_before_sha256": "0b60fb0f417d5ccf88a11536dfadeb1937604949e55a66a2b35cf1c5086199ca"
+    }
+  ],
+  "migration": null,
+  "note": "Nur diese PDF-View hochladen; anschließend Angebots-PDF neu erzeugen. Keine Migration oder Assetversion. Nutzerupload und Zielsystemabnahme offen."
+}

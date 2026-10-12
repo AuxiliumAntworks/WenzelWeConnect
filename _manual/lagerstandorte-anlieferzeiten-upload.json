@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-07",
+  "status": "locally-tested-prepared-for-user-upload",
+  "uploaded": false,
+  "production_verified": false,
+  "migration_required": false,
+  "upload_order": [
+    "app/Services/WarehouseDeliveryHours.php",
+    "app/Tenancy/TenantWarehouseCatalogSettings.php",
+    "app/Views/settings/warehouse-location-card.php",
+    "public/assets/admin/warehouse-location-settings.js",
+    "app/Views/settings/warehouse-logistics.php"
+  ],
+  "runtime_files": [
+    {
+      "path": "app/Services/WarehouseDeliveryHours.php",
+      "sha256": "26a7a17f590eec5d95b93a893ccc2c910751c318147f806db124c3817bc1a340",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantWarehouseCatalogSettings.php",
+      "sha256": "e639f35cc50f0aa14f59006e317d9ecc2d8a8c6ceeda838d7f95544ce6a2fc3d",
+      "server_before_sha256": "0f27afdbc74966d0d9e1370c4deb73d1429e79b1f17ff571920fe33985deed6f"
+    },
+    {
+      "path": "app/Views/settings/warehouse-location-card.php",
+      "sha256": "4e00536bc551506dd71e6a64771122313b49f2f58af1d17fe1427b5e780ab6c7",
+      "server_before_sha256": null
+    },
+    {
+      "path": "public/assets/admin/warehouse-location-settings.js",
+      "sha256": "aecce240ebeaf4e28e8ceb19313aae9e77b9ab4f272e02427ba501c076cac0e3",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/settings/warehouse-logistics.php",
+      "sha256": "c4ea38d7875088979aa79ac9a3723a2e4dab0322f19e392d7c9759608765fb78",
+      "server_before_sha256": "831146e31b27023b8c77d44e22f25a5a759dc7c864ee51212ffc99e94937e7db"
+    }
+  ],
+  "asset_version": "aecce240ebea"
+}

@@ -160,6 +160,9 @@ try {
     if(defined('TENANT_OFFER_SHOW_BLOCKS_TEST'))require __DIR__.'/support/tenant_offer_show_blocks_cases.php';
     if(defined('TENANT_OFFER_SHOW_CATALOG_TEST'))require __DIR__.'/support/tenant_offer_show_catalog_cases.php';
     if(defined('TENANT_OFFER_VALIDATION_SNAPSHOT_TEST'))require __DIR__.'/support/tenant_offer_validation_snapshot_cases.php';
+    if(defined('TENANT_OFFER_CHECKLIST_TEST'))require __DIR__.'/support/tenant_offer_checklist_cases.php';
+    if(defined('TENANT_OFFER_SHOW_STATE_TEST'))require __DIR__.'/support/tenant_offer_show_state_cases.php';
+    if(defined('TENANT_OFFER_SHOW_RELATIONS_TEST'))require __DIR__.'/support/tenant_offer_show_relations_cases.php';
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
     $fails(fn()=>$access->requireAction(1,$w,'create'));
     echo "Offer workflow boundary: actions, own/all scope, foreign child IDs, source family, delivery lock, resource ownership/grant/revocation and membership passed.\n";

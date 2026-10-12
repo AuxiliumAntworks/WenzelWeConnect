@@ -12,6 +12,7 @@ final class OfferPdfDocumentService
     public static function blockTitle(array $block): string {
         $nr = trim((string)($block['display_number'] ?? ''));
         $title = trim((string)($block['title'] ?: ($block['library_name'] ?? '') ?: ($block['block_code'] ?? '')));
+        if (!empty($block['service_group_terms']) && !empty($block['_service_group_title'])) $title .= ' – '.$block['_service_group_title'];
         return trim(($nr !== '' ? $nr . ' ' : '') . $title);
     }
 
@@ -93,10 +94,28 @@ final class OfferPdfDocumentService
     }
 
     public static function footerLeftText(array $offer): string {
+        return PdfFooterTemplateService::plain(self::footerTemplate($offer), self::footerTokens($offer));
+    }
+
+    public static function footerLeftHtml(array $offer): string {
+        return PdfFooterTemplateService::html(self::footerTemplate($offer), self::footerTokens($offer));
+    }
+
+    private static function footerTemplate(array $offer): string {
+        $pdo = Database::optionalPdo();
+        if ($pdo && TenantPdfFooterTemplateReader::active($pdo)) {
+            $tenant = (int)($offer['tenant_id'] ?? 0);
+            if ($tenant < 1) $tenant = (new \App\Tenancy\TenantCustomerDefaults($pdo))->currentTenant();
+            return trim(TenantPdfFooterTemplateReader::read($pdo, $tenant) ?? '') ?: PdfFooterTemplateService::DEFAULT;
+        }
         $template = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_footer_left_template', '{offer_number} / {customer_name} / {offer_date}'));
         if ($template === '') {
             $template = '{offer_number} / {customer_name} / {offer_date}';
         }
+        return $template;
+    }
+
+    private static function footerTokens(array $offer): array {
         $date = trim((string)($offer['offer_date'] ?? ''));
         if ($date === '') { $date = date('Y-m-d'); }
         $dateDisplay = $date;
@@ -112,7 +131,7 @@ final class OfferPdfDocumentService
             '{{offer_date}}' => $dateDisplay,
             '{{datum}}' => $dateDisplay,
         ];
-        return trim(strtr($template, \App\Services\OfferTextVariableService::withBraceAliases($map)));
+        return \App\Services\OfferTextVariableService::withBraceAliases($map);
     }
 
     public static function tocEntries(array $blocks): array {

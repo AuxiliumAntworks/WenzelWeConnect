@@ -25,8 +25,10 @@ final class CustomerController extends AbstractController
         catch (\RuntimeException $error) { if($error->getCode()!==403)throw $error;http_response_code(403);return \e($error->getMessage()); }
         $permissions = [];
         foreach (['customers.edit', 'newsletters.manage', 'tenders.view', 'revenue.view'] as $permission) { $permissions[$permission] = Auth::can($permission); }
-        try { $data = (new CustomerShowService())->pageData($pdo, $id, $_GET, $_SESSION, $permissions, \App\Services\SalesAssignmentPolicy::canManage(),$offerContext); }
-        catch (\RuntimeException $error) { if ($error->getCode() === 404) { http_response_code(404); return $error->getMessage(); } throw $error; }
+        try {
+            $paymentContext=(new \App\Tenancy\CustomerPaymentRequest($pdo))->resolve((int)\current_user_id(),$id,$_GET,[],$_SESSION,'GET',false,$offerContext);
+            $data = (new CustomerShowService())->pageData($pdo, $id, $_GET, $_SESSION, $permissions, \App\Services\SalesAssignmentPolicy::canManage(),$offerContext,$paymentContext); }
+        catch (\RuntimeException $error) { if (in_array($error->getCode(),[403,404,409],true)) { http_response_code($error->getCode()); return $error->getMessage(); } throw $error; }
         // Routen vor der Darstellung über die Kunden-ID laden.
         ob_start();
         try { \App\Views\RouteDistanceRenderer::customerSection(\App\Services\RouteDistanceService::routesForCustomer($pdo, $id, 100), $id, Auth::can('customers.edit')); $data['customerRoutesHtml'] = (string)ob_get_clean(); }
@@ -69,7 +71,9 @@ final class CustomerController extends AbstractController
         $method = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if ($method === 'POST') { \csrf_check(); }
         $pdo = Database::pdo();
+        $paymentContext=null; $paymentProfiles=[];
         try {
+          $result=(new \App\Tenancy\TenantCustomerPaymentTerms($pdo))->locked(function() use($pdo,$method,&$tenantContext,&$tenantFormVersion,&$paymentContext,&$paymentProfiles) {
             $tenantContext=\App\Tenancy\TenantCustomerRelation::context($pdo);
             if($tenantContext!==null){
                 if(($_SESSION['customer_form_tenant']??null)!==$tenantContext['tenant'])unset($_SESSION['customer_form_recovery'],$_SESSION['customer_form_newsletter_delivery_id'],$_SESSION['customer_upload_error'],$_SESSION['customer_duplicate_uid'],$_SESSION['customer_address_duplicates']);
@@ -82,14 +86,20 @@ final class CustomerController extends AbstractController
                 }
             }
             $tenantFormVersion=$tenantContext!==null?($tenantContext['expected']??(new \App\Tenancy\TenantCustomerRelation($pdo))->version($tenantContext['tenant'],(int)($_GET['id']??0))):'';
-            $result = (new CustomerFormService())->process($pdo, (int)($_GET['id'] ?? 0), $_GET, $_POST, $_FILES, $_SESSION, $method, \current_user_id(), \App\Services\SalesAssignmentPolicy::canManage(), Auth::can('newsletters.manage'), $_SERVER, $tenantContext);
+            $paymentContext=(new \App\Tenancy\CustomerPaymentRequest($pdo))->resolve((int)\current_user_id(),(int)($_GET['id']??0),$_GET,$_POST,$_SESSION,$method,true,$tenantContext);
+            if ($paymentContext!==null && $method==='POST') $_SESSION['customer_payment_recovery_tenant']=$paymentContext['tenant'];
+            $paymentProfiles=$paymentContext!==null?(new \App\Tenancy\CustomerPaymentRequest($pdo))->profiles($paymentContext,(int)($_GET['id']??0),$_SESSION['customer_payment_form_key']):[];
+            return (new CustomerFormService())->process($pdo, (int)($_GET['id'] ?? 0), $_GET, $_POST, $_FILES, $_SESSION, $method, \current_user_id(), \App\Services\SalesAssignmentPolicy::canManage(), Auth::can('newsletters.manage'), $_SERVER, $tenantContext, $paymentContext);
+          });
         } catch (\RuntimeException $error) {
             if (in_array($error->getCode(),[403,404,409],true)) { http_response_code($error->getCode()); return $error->getMessage(); }
             throw $error;
         }
-        if (isset($result['redirect'])) { $this->redirect($result['redirect']); }
+        if (isset($result['redirect'])) { $this->redirect($paymentContext!==null?\App\Tenancy\CustomerPaymentRequest::redirect($result['redirect'],$paymentContext['tenant']):$result['redirect']); }
         $data = $result['data'];
         $customer = $data['customer'];
+        $data['paymentContext']=$paymentContext;
+        $data['paymentProfiles']=$paymentProfiles;
         $data['tenantFormFields']=[];
         if($tenantContext!==null){
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));

@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-09",
+  "status": "Lokal geprüft und bereitgestellt; Nutzerupload/Zielsystemabnahme offen",
+  "migration_required": false,
+  "files": [
+    {
+      "path": "app/Services/OfferBlockEditorRegistry.php",
+      "sha256": "3a3ecdbd3682e851dfd889b2130b8ff885aa0193ea90945332508c0711a9d2f6",
+      "server_baseline_sha256": "1703498cbd26da571116de29ffde8b6fb8f676ff3a49d3e4a79a639e074dc89e"
+    }
+  ]
+}

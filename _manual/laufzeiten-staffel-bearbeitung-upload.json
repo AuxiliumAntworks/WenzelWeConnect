@@ -1,0 +1,41 @@
+{
+  "status": "bereitgestellt; Nutzerupload und Zielsystemprüfung offen",
+  "migration": false,
+  "upload_order": [
+    {
+      "path": "app/Services/OfferTransitScaleService.php",
+      "sha256": "ce17b108a2bab6ed8e795ffe07f0c6f39bf6e5231bc9cf107501e7e9e5fc74fa",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/offers/service-options/transit-scale.php",
+      "sha256": "2a3506822665942b0b05d17c230b59777b2f8ec24a611fbc259f9bbd0f9cf865",
+      "server_before_sha256": null
+    },
+    {
+      "path": "public/assets/admin/transit-scale-editor.js",
+      "sha256": "353bc569761c53f014d1062477dcad93424c457d72e8ab1541913324ad8b3f01",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "16d0c57d6bfb701353c64de1525e1096476230041e781e59108ed068c5f8caf5",
+      "server_before_sha256": "f30df98da1af1609beff58a20ce8015654e21b1c70e3006765fdf386ffca1f8f"
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "sha256": "76c41b4a0b45f143a4ca6684ff6c14445ac56cf2535c3c21740c293d14824c2e",
+      "server_before_sha256": "07839e6d5ae5a9f1027cd4ade80a970cd9451562e3bea06640f5bdf72ae048b2"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "5a45f5c9af7c659d9e9c2ada73665df674be40331a5722c38396c6aa5c1d81ca",
+      "server_before_sha256": "0054515b5a2dca3b52543b79fb44474fcfdcab05002cdc7ca060da095d98a003"
+    },
+    {
+      "path": "app/Views/offers/service-options/transit-form.php",
+      "sha256": "792a2a596fb961182108f6db2ff6684aea3bfb022ad032e450a036077b95b6f2",
+      "server_before_sha256": "0eed444ccfc26775c8b5553dbcb57ec553a6865f9dfc601436314bfdbb61992d"
+    }
+  ]
+}

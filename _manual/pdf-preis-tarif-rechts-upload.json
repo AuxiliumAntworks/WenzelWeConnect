@@ -1,0 +1,14 @@
+{
+  "date": "2026-10-09",
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Views/offers/blocks/table-pdf.php",
+      "sha256": "880d4626877e361835e9097ee9fbb2186f4d0fc31343dc8a3f487ef55539037e"
+    }
+  ],
+  "dependencies": "pdf-table-numeric in app/Views/offers/pdf/styles.php auf Server bestätigt.",
+  "migration": null,
+  "activation": "Nach Nutzerupload PDF regulär neu erzeugen; vorhandene Archive erhalten.",
+  "scope": "Letzte Preis-/Tarifspalte und zusätzlich Prämie SP in EUR einschließlich Kopf und Werten rechtsbündig."
+}

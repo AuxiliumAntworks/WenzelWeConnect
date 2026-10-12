@@ -1,0 +1,52 @@
+{
+  "status": "locally_tested_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferChecklist.php",
+    "app/Tenancy/TenantOfferShowOverview.php"
+  ],
+  "tests": [
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/tenant_offer_checklist_mariadb_test.php",
+    "tests/support/tenant_offer_validation_snapshot_cases.php",
+    "tests/support/tenant_offer_checklist_cases.php"
+  ],
+  "validation": {
+    "native_full_workflow_and_detail_chain": true,
+    "legacy_full_checklist_references": 23,
+    "authorized_exact_checklist_and_candidate_references": 21,
+    "existing_no_customer_access_denials": 2,
+    "authorized_custom_rules": true,
+    "internal_contact_visibility_scope_and_revocation": true,
+    "issuer_grant_and_revocation": true,
+    "no_global_pdo_or_writes": true,
+    "overview_same_actor_settings_contact_snapshot": true,
+    "saved_freight_no_matrix_requirement": true,
+    "sysadmin_denied_override_and_no_membership": true,
+    "locked_account_and_role_revocation": true,
+    "failure_returns_null_check_and_no_candidates": true,
+    "php_lint_files": 6,
+    "ui_changes": false,
+    "route_activation": false,
+    "real_messages_sent": false,
+    "production_acceptance": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Tenancy/TenantOfferShowOverview.php": "2f0adb936b2ac41a97fe2fc9317cd6d725cc2d04c9bda13c931271fa34f9d418",
+      "app/Tenancy/TenantOfferResources.php": "8adc879fe9843167b6e6c00498e7c79c53a34c856428158f4a4c4dc00ce3ee3a",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c",
+      "app/Tenancy/TenantOfferStructureRules.php": "3c718392b25c2816538d1edde51c5f0f2244c36bf7a2a6917c02d62105a9c6f7",
+      "app/Tenancy/TenantOfferBlockCatalog.php": "90edefb161d6f8c4778ef25bb989695bd4367bc93059a3346dd7dfde084e624c",
+      "app/Services/OfferValidationService.php": "a4de7669fc6543696ab1f75f6c07d7fad75f9bfa37ba2ef849eb5efa9b84374f",
+      "app/Services/OfferValidationSnapshot.php": "9fa3d9749c784c6ca337a9660780718d87653e9a73d7e1fba3f82c269a0b0906",
+      "app/Services/OfferContactAssignmentService.php": "ded19877a38a76d8ba4f59a63ec312039008226a6ed4c3516dfddbc3817bd00d",
+      "app/Http/Controller/OfferController.php": "5220b691a496f81d9458f1e3d0f6aa32920edef10f62795d8c502e5c26638ab7"
+    }
+  },
+  "activation_allowed": false,
+  "manual": "_manual/angebotspruefung-mandantenzugriff.md"
+}

@@ -1,0 +1,20 @@
+{
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "ace38e0ff4b4cab73adbaf45004d574b1d88d1798d8f127d192785b0e0dfe63f"
+    },
+    {
+      "path": "app/Services/OfferPdfDataService.php",
+      "sha256": "ccac277192dd9d66c686687119f4a3a134890b231260b616665aa5df62c32a7f"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "1515694281dd1fc2598e8200511a0b6824710bd70d4975d6f04f7dfe00367d85"
+    }
+  ],
+  "migration": null,
+  "production_verified": false,
+  "notes": "_manual/angebots-pdf-laufzeit.md – Abschnitt Diagnose der Datenaufbereitung"
+}

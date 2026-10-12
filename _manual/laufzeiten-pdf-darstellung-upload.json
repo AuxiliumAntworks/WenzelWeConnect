@@ -1,0 +1,37 @@
+{
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "3104561b686985bc37a1ed2b6b3fb5ecfb4f3420566c293a82b9ea363c384e1a",
+      "server_before_sha256": "23939d9cc090e6733e3ebb38c5ec2ce9ffa9d0c6568ab7b8f479d5bc1456cb96"
+    },
+    {
+      "path": "app/Views/offers/service-options/scale-pdf.php",
+      "sha256": "a252e950f3bb388deacac4686bea703bca7744e46be3b5db2094907f109ff8f4",
+      "server_before_sha256": "0f18187b5678ff1a2d9de140608ac32fc7f41a5d7ecc2f5e89b69b3057e59633"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "c1ab70bd7460f4ca53568142069309939d9caea0a4257518a1eb7a1356113eee",
+      "server_before_sha256": "948f8d0905a919c78f1a7ea2426447d9a6e0b774817da8dbceeb51b9d24359b9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServiceScales.php",
+      "sha256": "042eada29f273cdc4c80ab1f73075431732c51b20e56d0e2d4354d7b54b45fb5",
+      "server_before_sha256": "959614213c1451c4636c3e38d738b4877ff3b6f1e1100490637cfee62a26b298"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServices.php",
+      "sha256": "61eedea46e71b87190e76d50b319f60efb15b590b4cbc334441178d361dfd256",
+      "server_before_sha256": "fd407706a2357d82cb025307a4074607a663e596e80793b8f1b46fd9823588e3"
+    },
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "b36deb8096a61c7ab4ac14d18e219f54f94e0ff35a6ca12929053bb10377b7a5",
+      "server_before_sha256": "9a769a4104d0170bb0965ee19db94279e11258fcbc675cc0ba31afa47f5015b2"
+    }
+  ],
+  "migration": null,
+  "note": "Sechs PHP-Dateien gemeinsam hochladen. Keine Migration oder Assetversion; neu erzeugtes Angebots-PDF nach Nutzerupload prüfen. Upload und produktive Abnahme offen."
+}

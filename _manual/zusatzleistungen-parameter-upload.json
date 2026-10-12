@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_not_uploaded",
+  "migration": 401,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "aa00098837873d0b503e7d698e878058828e5d5b6a1b813c6a4d8e07c7f25c58"
+    },
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "16d437d303adb3669bef459ca746d0050aa889fa9cb89773bd44376532505f73"
+    },
+    {
+      "path": "app/Services/CustomerPriceListService.php",
+      "sha256": "bcc98277515423fcebb1c92ab0e884ded1b89bfbff5e8133ca2946c75b772525"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "59f0315cbf1652736377ff709e2f10ed708cd7365ce60d3220d5df71f5d5041e"
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "9b7202368fc3c8fccdc34da0c2961f0317e33db2f7e23b41da25d16f0c453dfd"
+    },
+    {
+      "path": "_database/migrations/401_offer_service_aviso_time_slot.sql",
+      "sha256": "b145e07717fce3f72b19c6d691599d73b71102f8b2064cf43a3156f434b3ce6a"
+    }
+  ],
+  "tests": [
+    "tests/offer_service_event_parameters_test.php",
+    "tests/offer_service_event_parameters_mariadb_test.php"
+  ]
+}

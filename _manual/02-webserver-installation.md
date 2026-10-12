@@ -71,6 +71,10 @@ max_input_vars = 5000
 
 PDF-Erzeugung und große Importe können mehr Laufzeit benötigen. Cronjobs laufen über CLI-PHP und dürfen nicht an niedrigen Web-Timeouts hängen.
 
+### Ausschreibungs-Dokumentupload – Erweiterung 08.10.2026
+
+Anwendungsgrenze auf 64 MiB je Dokument erhöht; Mehrfachupload weiterhin 20 Dateien / 64 MiB insgesamt. Sieben Dateien zum Nutzerupload bereitgestellt, noch keine produktive Abnahme. Die unten dokumentierten PHP-Grenzen von 72M bieten die erforderliche Multipart-Reserve. Details, unveränderte Sondergrenzen und Uploadliste: [64-MiB-Dokumentupload](ausschreibungen-64mb.md).
+
 ### Ausschreibungs-Mehrfachupload – Betriebsprüfung 06.10.2026
 
 Der Dokumentupload erlaubt bereits bis zu 20 Dateien, jeweils maximal 20 MiB und zusammen maximal 64 MiB. Die Dateianzahl war nicht die Ursache des gemeldeten Abbruchs: Das Serverprotokoll belegte drei abgewiesene POST-Anfragen mit 33.626.981 Byte bei `post_max_size=32M`. PHP verwirft dabei auch die Formularfelder, wodurch im Browser die allgemeine Meldung „Der Upload konnte nicht bestätigt werden“ erscheinen kann.

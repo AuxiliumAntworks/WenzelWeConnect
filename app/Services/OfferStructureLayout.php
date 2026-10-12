@@ -65,6 +65,7 @@ final class OfferStructureLayout
         // Erkennung muss vor der Übernahme alter structure_area-Werte erfolgen,
         // da bestehende Instanzen häufig noch als general gespeichert sind.
         if ($kind === 'warehouse_logistics' || in_array($code, ['warehouse.logistics','logistics.warehouse','lagerlogistik'], true) || str_contains($group, 'warehouse_logistics') || str_contains($blob, 'lagerlogistik')) { return 'warehouse_logistics'; }
+        if ($kind === 'ftl_price_list') { return 'road_freight'; }
         if ($kind === 'freight_spot' || $code === 'freight.spot' || $code === 'freight_costs.spot' || str_contains($code, 'freight.spot') || str_contains($group, 'freight_spot') || str_contains($blob, 'frachtkosten spot')) { return 'road_freight'; }
         if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block) || str_contains($group, 'freight_cost') || str_contains($code, 'freight.table') || str_contains($blob, 'frachtkosten-tabelle')) { return 'road_freight'; }
         if ($kind === 'destination' || \App\Services\OfferBlockEditorRegistry::isDestination($block) || str_contains($group, 'destination') || str_contains($code, 'destination') || str_contains($blob, 'destinationen')) { return 'road_destination'; }
@@ -198,6 +199,7 @@ final class OfferStructureLayout
     }
 
     public function units(array $blocks): array {
+        if (OfferServiceGroupLayout::hasGroups($blocks)) return OfferServiceGroupLayout::units($blocks, $this);
         // Der frühere Zahlungsbedingungen-Systembaustein ist nur noch eine
         // technische Altdatenquelle und kein sichtbarer Dokumentbaustein.
         $blocks = array_values(array_filter($blocks, fn(array $block): bool => !\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)));

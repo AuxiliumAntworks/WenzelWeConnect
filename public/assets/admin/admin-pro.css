@@ -4371,6 +4371,28 @@ body.w-tabs-size-compact .w-tab-count{
   .w-offer-command-label{display:none}
 }
 
+/* Bausteinbearbeitung: die Schritt-Pfeile bleiben rechts in der Aktionsfläche. */
+.wc-design-system .w-block-edit-step-nav{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:var(--wc-space-2);
+  margin-left:auto;
+}
+.wc-design-system .w-block-edit-step-nav .w-icon-button{
+  flex:0 0 var(--wc-click-target-min);
+  width:var(--wc-click-target-min);
+  min-width:var(--wc-click-target-min);
+  height:var(--wc-click-target-min);
+  min-height:var(--wc-click-target-min);
+}
+@media(max-width:960px){
+  .wc-design-system .w-block-edit-actions > .w-block-edit-step-nav{
+    grid-column:1 / -1;
+    justify-self:end;
+  }
+}
+
 /* v1405: Angebotsdetail – verbindliche dunkle Aktionsfläche mit kompakten Themenbereichen */
 .w-offer-action-surface{
   --offer-accent:#cbd5e1;
@@ -4454,6 +4476,10 @@ body.w-tabs-size-compact .w-tab-count{
 .w-offer-action-button.is-primary{background:linear-gradient(135deg,#82bc21,#a3d34f);border-color:transparent;color:#111429;box-shadow:0 8px 18px rgba(130,188,33,.20)}
 .w-offer-action-button.is-primary>span:first-child{color:#111429}
 .w-offer-action-button.is-primary:hover{background:linear-gradient(135deg,#91ca2d,#b0dd62);color:#111429}
+.w-offer-action-button.is-alternative{background:var(--wc-button-alternative-background);border-color:transparent;color:var(--wc-button-alternative-text)}
+.w-offer-action-button.is-alternative>span:first-child{color:inherit}
+.w-offer-action-button.is-alternative:hover,.w-offer-action-button.is-alternative:focus{background:var(--wc-button-alternative-hover-background);color:var(--wc-button-alternative-text)}
+.w-offer-action-button:is(.is-primary,.is-alternative):focus-visible{outline:var(--wc-button-focus-width) solid var(--wc-color-surface);outline-offset:2px}
 .w-offer-action-button.is-disabled{opacity:.43;cursor:not-allowed;pointer-events:none}
 .w-offer-action-button b{margin-left:auto;min-width:19px;height:19px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:9px;line-height:1}
 .w-offer-rejection-fact{min-width:0;width:100%;padding:9px 10px;border-radius:12px;background:var(--w-color-danger,#B42318);border:1px solid transparent;display:block;text-align:left;font:inherit;color:#fff;cursor:pointer;box-shadow:0 8px 18px color-mix(in srgb,var(--w-color-danger,#B42318) 30%,transparent)}

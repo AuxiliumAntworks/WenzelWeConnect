@@ -136,6 +136,14 @@ final class OfferBlockOrderingService
     }
 
     public static function sortInstances(array $blocks, ?OfferStructureLayout $layout = null): array {
+        if (OfferServiceGroupLayout::hasGroups($blocks)) {
+            $layout ??= new OfferStructureLayout(OfferStructureService::rules());
+            $numbers=OfferBlockNumberingService::visibleNumbers($blocks,$layout);
+            $ordered=OfferServiceGroupLayout::flatten($layout->units($blocks));
+            foreach ($ordered as &$block) $block['display_number']=$numbers[(int)$block['id']]??'';
+            unset($block);
+            return $ordered;
+        }
         $logisticsMap = $layout !== null ? OfferStructureService::adminNumberMapForSuperblock($blocks, 'logistics_container', $layout) : OfferBlockNumberingService::logisticsGroupNumberMap($blocks);
         $contactMap = $layout !== null ? OfferStructureService::adminNumberMapForSuperblock($blocks, 'contact_container', $layout) : OfferBlockNumberingService::contactGroupNumberMap($blocks);
         $groupMap = $logisticsMap + $contactMap;

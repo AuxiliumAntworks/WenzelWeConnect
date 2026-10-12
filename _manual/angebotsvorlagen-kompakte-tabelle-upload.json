@@ -1,0 +1,31 @@
+{
+  "feature": "Kompakte Bausteintabelle der Angebotsvorlagen",
+  "prepared_at": "2026-10-08",
+  "prepared_in_project": true,
+  "uploaded": false,
+  "productively_accepted": false,
+  "instructions": "_manual/angebotsvorlagen-kompakte-tabelle.md",
+  "migration_required": false,
+  "files": [
+    {
+      "path": "public/assets/admin/block-templates.css",
+      "sha256": "dea6a64d290943b4c21dd9505e220d99ecdf95a046123cb75ee75b7585822184",
+      "server_base_sha256": "b527eb947fdd923651ef1327c8046a87ba8aacff27f3b6ee08ce9ed5cab62df1"
+    },
+    {
+      "path": "public/assets/admin/offer-template-service-groups.css",
+      "sha256": "162585c0fd3fa8709ceeda9267ff637416df0a3560180b5d7d3abfc4d85eb4ff",
+      "server_base_sha256": "df7bfa99f9215becce4a6634ae462bc84d9c5b0e355f76f0250e7d96d1bf77a8"
+    },
+    {
+      "path": "public/assets/admin/offer-template-service-groups.js",
+      "sha256": "930eade75a6ddbd660e5ed571fc3c7e40fe5fe02b60c3b0862097b35bd86a898",
+      "server_base_sha256": "433064d6c72b852a572ed31521fed835f975b9c326839c388954c43532a2dfaf"
+    },
+    {
+      "path": "app/Views/settings/block-templates.php",
+      "sha256": "0e6ceaf40b2c4289e589ada83cf08fa6e5b843654d4f2195f7b57bdacec1ebf0",
+      "server_base_sha256": "2b72af80c702d0bda291a5a360f8d12962ea09785d14141738b8c3a4bb512a7d"
+    }
+  ]
+}

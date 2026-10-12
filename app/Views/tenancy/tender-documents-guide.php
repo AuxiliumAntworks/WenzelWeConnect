@@ -29,7 +29,7 @@ $hidden=static function(array $signed):void{echo csrf_field();foreach($signed as
 <div class="wc-form-grid"><div class="wc-field"><label class="wc-field__label" for="tenderDocumentFiles">Dokumente</label><?= Ui::filePicker('tender_files[]','tenderDocumentFiles',true) ?></div><label class="wc-field"><span class="wc-field__label">Notiz</span><input class="wc-input" name="note" value="<?= e($uploadNote??'') ?>"></label></div>
 <div class="wc-actions"><?= Ui::button('Hochladen','','primary','upload',['type'=>'submit']) ?></div>
 <?php endif; ?>
-<p class="wc-field__help">Bis 20 MiB je Datei; für Mehrfachuploads maximal 20 Dateien und 64 MiB insgesamt. PDF, Bilder, Text, Office-Dokumente oder ZIP.</p>
+<p class="wc-field__help">Bis 64 MiB je Datei; für Mehrfachuploads maximal 20 Dateien und 64 MiB insgesamt. PDF, Bilder, Text, Office-Dokumente oder ZIP.</p>
 </form>
 <?php else: ?><p>Hochladen ist mit den aktuellen Rechten oder in diesem Ausschreibungsstatus nicht verfügbar.</p>
 <?php if($guideStep===2&&isset($originalsAvailable)&&!$originalsAvailable&&in_array($row['status_code'],['approval','submitted','won','lost'],true)): ?>

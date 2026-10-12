@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-08",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "migration_required": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixEuropalletParser.php",
+      "sha256": "bcffe86fbb31148b218b9e7fc52374c20597e1178de79c5d41747645b5a90481"
+    }
+  ],
+  "checks": [
+    "Exact 1100 kg source: 36 unit prices and all six postal zones",
+    "Previous input layouts and import regressions",
+    "Synthetic local MariaDB save/reload/replace/update/repeat and rejection without mutation",
+    "Existing preview at desktop 1440px/mobile 390px, visually inspected and pixel-equal to equivalent FP prices",
+    "PHP and JavaScript syntax"
+  ],
+  "notes": "Only the Europallet parser changes. Back up then replace. No UI, asset, permission or schema changes. User starts upload."
+}

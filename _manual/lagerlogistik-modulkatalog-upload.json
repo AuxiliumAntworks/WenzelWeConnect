@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-08",
+  "status": "Bereitgestellt zum Nutzerupload; nicht hochgeladen; produktive Abnahme offen",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Services/TenantWarehouseCatalogReader.php",
+      "sha256": "ce04f027d61d17b55a1cd220717f838a6e542469b42126ba787313c000ce38f4",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantWarehouseCatalogSettings.php",
+      "sha256": "8dcb96e80b70e4a6c58975095ef4a23a9187ca849390d37d7a1d527bd18d099e",
+      "server_before_sha256": "e639f35cc50f0aa14f59006e317d9ecc2d8a8c6ceeda838d7f95544ce6a2fc3d"
+    },
+    {
+      "path": "app/Services/SettingsReader.php",
+      "sha256": "2bfd92c006fd29a177d5b313b4c4c6204e8fc66e14b76f49a868e31d71ce3d03",
+      "server_before_sha256": "3b0322db12f63282cbe009dbf0ca1d7ea5fcc1953a148a10b6d540f35f148da8"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration_required": false,
+  "upload_order": [
+    {
+      "path": "public/assets/admin/offer-insurance-import.js",
+      "sha256": "5380f10fb0c3cd02042f585af58c7b61928c78c6b613f1ef7c8fefe1b38ed9dc"
+    },
+    {
+      "path": "app/Views/offers/insurance-import.php",
+      "sha256": "036866a752454a10db46c59bb0cf4e5f034f57e8bf36ceab6fe05ecc81ba73da"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "c8683cef08294a655ca1b6d45e039f7af0454e3e069f496842b72a0c05a02590"
+    }
+  ],
+  "asset_version": "5380f10fb0c3",
+  "server_comparison": [
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "server_sha256": "cfb3d63923a5fb0a5dc0cf9fa44e3392a468755c438241fbd172c982a29ab4c7",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferBlockTextParser.php",
+      "server_sha256": "93a3dae4846dedf8b7aff25abb1ec7819a5c7a8f6a66181f7c7a05a71b2d713b",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "server_sha256": "6771cfa424d460c8e8876670679d56ea307068a0f774f52adabff4806021ecd5",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfScale.php",
+      "server_sha256": "9d005238f9a11179cb7cb2b8391b7a53bbb0ca25f4ab2f7fadccde5a742a74ee",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "server_sha256": "e00e0ddfa9217bbef2d8678c2bc24ecd0cd81259d700d624e47f55e19681f339",
+      "matches_baseline": true
+    }
+  ],
+  "pending": [
+    "Nutzerupload",
+    "Normales Neuladen und produktive Desktop-/Mobilprüfung",
+    "Speichern/Wiederladen/PDF an ausdrücklich autorisiertem Testangebot"
+  ],
+  "notes": "Neue JavaScript-Datei und Partial zuerst, block-edit.php zuletzt. Bestehenden Hauptview-Stand sichern; keine Datenbankrücksicherung."
+}

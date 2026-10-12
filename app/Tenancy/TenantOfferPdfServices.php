@@ -65,7 +65,7 @@ final class TenantOfferPdfServices
         $typography=TenantOfferPdfSettings::typography($stand);
         $capturedBaseFontSize=$typography['base'];$capturedDescriptionFontSize=$typography['description'];
         $descriptionRenderer=fn(string $description)=>(new TenantOfferPdfText())->render($description,$stand);
-        $scaleRenderer=fn(array $item,float $base,float $small)=>(new TenantOfferPdfServiceScales())->chunks($item,$base,$small);
+        $scaleRenderer=fn(array $item,float $base,float $small,bool $transit=false)=>(new TenantOfferPdfServiceScales())->chunks($item,$base,$small,$transit);
         return (new ViewRenderer())->render('offers/service-options/pdf',compact('block','items','countryOptions','capturedBaseFontSize','capturedDescriptionFontSize','descriptionRenderer','scaleRenderer','priceLabelRenderer'));
     }
 }

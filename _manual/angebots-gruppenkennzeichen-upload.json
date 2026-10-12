@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-08",
+  "status": "Im Projektordner bereitgestellt; Nutzerupload und Zielsystemabnahme offen",
+  "migration_required": false,
+  "upload_order": [
+    "app/Services/OfferServiceGroupViewData.php",
+    "public/assets/admin/offer-service-groups.css",
+    "app/Views/offers/show.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/OfferServiceGroupViewData.php",
+      "sha256": "4d0027989e357efd265453fee29d7fc612c10904d7f8b9e94c9cf47552691bc2",
+      "server_baseline_sha256": "a04ca67cca2dfab5d3341cf7cc4dd3ac2df47cb978048b2381edca1eec15c7a1"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "d12d264e8e6e5fcb567f02df1f29c961887a0c3f52e0707e67959ce6ec99bed7",
+      "server_baseline_sha256": "72e691b5143862b036b475184c6aecfa7ef3daa978f17dfb00a7ea96b214ba34"
+    },
+    {
+      "path": "public/assets/admin/offer-service-groups.css",
+      "sha256": "5161a81af216d48d332227eb6c04dcdbffcfa894aba369dbf480ce91c34aa40f",
+      "server_baseline_sha256": "840d2feeacd744db1216f593a2e791dbc527c22e46bc7d9a66f9ec3dd166a2b5"
+    }
+  ]
+}

@@ -52,7 +52,7 @@ final class OfferStatusService
         return $map[$value] ?? preg_replace('/[^a-z0-9_\-]+/', '_', $value);
     }
 
-    public static function options(PDO $pdo): array {
+    public static function options(PDO $pdo, bool $initialize = true): array {
         $fallback = [
             'draft'=>'Entwurf',
             'calculation'=>'Kalkulation',
@@ -67,8 +67,15 @@ final class OfferStatusService
         ];
         try {
             if (OfferStatusSchemaService::tableExists($pdo)) {
-                OfferStatusSchemaService::seed($pdo);
+                if ($initialize) { OfferStatusSchemaService::seed($pdo); }
                 $rows = $pdo->query('SELECT status_key,label FROM offer_statuses WHERE is_active=1 ORDER BY sort_order,label')->fetchAll();
+                if (!$initialize && !$rows && (int)$pdo->query('SELECT COUNT(*) FROM offer_statuses')->fetchColumn() === 0) {
+                    // The old first read seeds these exact defaults. Project their labels without
+                    // writing in a read snapshot; unlike rejection reasons, status keys need no IDs.
+                    foreach (self::defaults() as $row) {
+                        if ($row[3]) { $rows[] = ['status_key'=>$row[0], 'label'=>$row[1]]; }
+                    }
+                }
                 $out = [];
                 foreach ($rows as $row) {
                     $key = trim((string)($row['status_key'] ?? ''));

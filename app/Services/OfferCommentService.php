@@ -38,7 +38,7 @@ final class OfferCommentService
 
         $offerNumber = trim((string)($offer['offer_number'] ?? ''));
         $offerTitle = trim((string)($offer['title'] ?? ''));
-        $subjectBase = 'Kommentar zu Angebot '.($offerNumber !== '' ? $offerNumber : '#'.$offerId);
+        $subjectBase = 'Kommentar zu Angebot '.($offerNumber !== '' ? $offerNumber : 'ohne Angebotsnummer');
         $subject = $offerTitle !== '' ? $subjectBase.' · '.mb_substr($offerTitle, 0, 120) : $subjectBase;
         $sourceRef = 'offer-comment:'.$offerId.':'.bin2hex(random_bytes(16));
         $meta = json_encode([

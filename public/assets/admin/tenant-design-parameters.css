@@ -1,5 +1,5 @@
 .wc-design-parameter-source{display:flex;align-items:center;gap:var(--wc-gap-inline);min-height:var(--wc-click-target-min);font-size:var(--wc-font-size-small);font-weight:400;grid-column:1/-1}
-.wc-design-parameter-source input{flex:none}
+.wc-design-parameter-source input{flex:none;width:auto}
 .wc-design-parameter-tools{margin-block:var(--wc-gap-block)}
 .wc-design-parameter-tools form+form{margin-top:var(--wc-gap-section)}
 .wc-design-parameter-inherited{opacity:var(--wc-disabled-opacity,.7)}

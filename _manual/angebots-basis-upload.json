@@ -1,0 +1,72 @@
+{
+  "feature": "Basis-Sparte als Ergänzung der Leistungsgruppen",
+  "prepared_at": "2026-10-08",
+  "status": {
+    "prepared_in_project": true,
+    "uploaded": false,
+    "migration_applied": false,
+    "productively_accepted": false
+  },
+  "requires": "Vollständiges Leistungsgruppenpaket; vorhandenes Spartenschema aus 035/036. Kein neuer Funktionsschalter.",
+  "instructions": "_manual/angebots-basis.md",
+  "upload_order": [
+    "app/Services/OfferServiceGroupPolicy.php",
+    "app/Services/OfferBlockSectorService.php",
+    "app/Services/OfferBlockSectorSchemaService.php",
+    "app/Http/Controller/OfferServiceCatalogController.php",
+    "app/Views/settings/blocks.php",
+    "_database/migrations/399_offer_basis_sector.sql"
+  ],
+  "files": [
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "ff4b8f23fbdeff5f2c86775acaea0281ecc8c888ab6fad151469a664bff5cf2b",
+      "baseline_sha256": "c7b6e53f78b5a6af12742fb9d089d7b920886ab75f2b220aeb62a5e7328cd86a"
+    },
+    {
+      "path": "app/Services/OfferBlockSectorService.php",
+      "sha256": "0a7062f9a526e55e1d15809a367e4684ffbb13f0a37be163ce82271241da5a88",
+      "baseline_sha256": "4d83b520df97f6ff17ed241d064bf654b16d7ce98eebb5736241bbfe3b151c3c"
+    },
+    {
+      "path": "app/Services/OfferBlockSectorSchemaService.php",
+      "sha256": "78d3adaa2626722a1e0b1a0fe2d0cc391c57e7101d9459c49ac85370ecef97fa",
+      "baseline_sha256": "81fcc873e8798f7d7abe2e7b6abd456b427d7c368fc5d4c3a2d64ebd10129a7a"
+    },
+    {
+      "path": "app/Http/Controller/OfferServiceCatalogController.php",
+      "sha256": "4493d2585833209819edd1e5bf2577b2811f197a95fbcab8f3230c26a112e840",
+      "baseline_sha256": "bb67e992d81dba4779451ce42bcb5d5e182312e289f5f859e684db3c8081b9c7"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "ed30cf671eba2722f82c5e5708011ef7cf2c5d508137c1e28b4f387fcc674f32",
+      "baseline_sha256": "2e83219e5c769d12a458b275b1382ebf9a93274c700b9d4d5fede33438e2ef75"
+    },
+    {
+      "path": "_database/migrations/399_offer_basis_sector.sql",
+      "sha256": "b2851dd91a54733f12a651a771b8e75160d9de3d7d22ed707b2a87f40b6aacf1",
+      "baseline_sha256": null
+    }
+  ],
+  "development_only": [
+    "tests/offer_service_groups_mariadb_test.php",
+    "tests/support/offer_service_groups_page.php",
+    "tests/offer_block_sector_schema_test.php",
+    "tests/offer_block_sector_service_test.php",
+    "tests/offer_block_sector_presentation_test.php",
+    "tests/offer_block_sector_catalog_test.php",
+    "tests/support/offer_basis_catalog_page.php",
+    "tests/support/offer_basis_router.php"
+  ],
+  "validation": {
+    "php_regressions": 30,
+    "native_mariadb": "passed",
+    "desktop_mobile_local": "passed",
+    "production": "pending"
+  },
+  "do_not_upload": [
+    "tests/",
+    "tools/local-test/"
+  ]
+}

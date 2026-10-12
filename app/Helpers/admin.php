@@ -69,9 +69,9 @@ function page_end(): void { Layout::pageEnd(); }
 }
 
 if (!function_exists('page_back_action')) {
-function page_back_action(string $href, string $label = 'Zurück'): void {
+function page_back_action(string $href, string $label = 'Zurück', array $attributes = []): void {
     $existing = trim((string)($GLOBALS['wenzel_page_header_aside_html'] ?? ''));
-    $button = Ui::button($label, $href, 'secondary', 'arrow-left', ['class'=>'wc-page-header__back']);
+    $button = Ui::button($label, $href, 'secondary', 'arrow-left', array_merge($attributes, ['class'=>'wc-page-header__back']));
     $GLOBALS['wenzel_page_header_aside_html'] = trim($button.' '.$existing);
 }
 }

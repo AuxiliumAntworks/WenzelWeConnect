@@ -16,7 +16,8 @@ function ownershipAssert(bool $condition, string $message): void
 
 $root = dirname(__DIR__);
 $uid = posix_geteuid();
-$runtime = '/private/tmp/weconnect-mariadb-'.$uid;
+$runtime = getenv('WECONNECT_TRANSITION_TEST_RUNTIME') ?: '/private/tmp/weconnect-mariadb-'.$uid;
+ownershipAssert(preg_match('~^/private/tmp/weconnect-mariadb-'.preg_quote((string)$uid,'~').'(?:-offer-transition-[a-z0-9_]+)?$~D',$runtime)===1,'Invalid synthetic runtime');
 ownershipAssert(!is_link($runtime) && is_dir($runtime) && fileowner($runtime) === $uid, 'Local runtime ownership mismatch');
 ownershipAssert(trim((string)file_get_contents($runtime.'/instance-marker')) === 'weconnect-local-synthetic-only-v1', 'Local instance marker missing');
 $user = posix_getpwuid($uid)['name'];
@@ -46,19 +47,24 @@ try {
 
     $service = new TenantOfferResourceOwnership($pdo);
     $plan = $service->inspect();
-    ownershipAssert($plan['can_apply'] && $plan['totals']['source'] === 18 && $plan['totals']['missing'] === 18, 'Initial ownership plan is wrong');
+    ownershipAssert($plan['can_apply'] && $plan['totals']['source'] === 10 && $plan['totals']['missing'] === 10, 'Initial ownership plan is wrong');
     ownershipAssert($plan['ready_workspaces'] === 0 && $plan['existing_grants'] === 0, 'Initial activation state is wrong');
     $result = $service->apply();
-    ownershipAssert($result['inserted']['total'] === 18, 'Not all existing resources were assigned');
-    ownershipAssert($result['after']['totals']['owned_by_target'] === 18 && $result['after']['totals']['missing'] === 0, 'Ownership verification failed');
+    ownershipAssert($result['inserted']['total'] === 10, 'Not all existing resources were assigned');
+    ownershipAssert($result['after']['totals']['owned_by_target'] === 10 && $result['after']['totals']['missing'] === 0, 'Ownership verification failed');
     ownershipAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_offer_resource_grants')->fetchColumn() === 0, 'Implicit resource grant created');
     ownershipAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_workspace_releases WHERE is_ready=1')->fetchColumn() === 0, 'Workspace activated');
     $access = new TenantOfferResources($pdo);
     foreach (TenantOfferResources::TABLES as $kind => $_) {
         ownershipAssert($access->permitted($wenzel, $kind, 1), 'Wenzel cannot use assigned resource: '.$kind);
-        ownershipAssert(!$access->permitted($globalMind, $kind, 1), 'Resource crossed tenant boundary: '.$kind);
+        ownershipAssert($access->permitted($globalMind, $kind, 1)===TenantOfferResources::isGlobal($kind), 'Global/scoped resource boundary wrong: '.$kind);
     }
     ownershipAssert($service->apply()['inserted']['total'] === 0, 'Idempotent rerun inserted rows');
+    ownershipAssert(count($plan['global_catalogs'])===4,'Global catalogs absent from inventory');
+    foreach(TenantOfferResources::GLOBAL_KINDS as $kind)ownershipAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_resources WHERE resource_kind=".$pdo->quote($kind))->fetchColumn()===0,'Global catalog registered by ownership tool');
+    $pdo->exec("INSERT INTO tenant_offer_resources VALUES('block',1,$globalMind)");
+    $legacyGlobal=$pdo->query("SELECT * FROM tenant_offer_resources WHERE resource_kind='block'")->fetchAll();
+    ownershipAssert($service->apply()['inserted']['total']===0&&$legacyGlobal===$pdo->query("SELECT * FROM tenant_offer_resources WHERE resource_kind='block'")->fetchAll(),'Existing global registry rewritten or blocks scoped assignment');
 
     $pdo->prepare("INSERT INTO tenant_offer_resource_grants(resource_kind,resource_id,tenant_id,created_by) VALUES('template',1,?,1)")->execute([$globalMind]);
     ownershipAssert($service->apply()['inserted']['total'] === 0 && $access->permitted($globalMind, 'template', 1), 'Explicit grant changed during rerun');
@@ -70,7 +76,31 @@ try {
     } catch (DomainException) {
     }
     ownershipAssert((int)$pdo->query("SELECT owner_tenant_id FROM tenant_offer_resources WHERE resource_kind='tariff' AND resource_id=1")->fetchColumn() === $globalMind, 'Conflicting owner changed');
-    echo "Tenant offer resource ownership: preview, nine-kind Wenzel assignment, isolation, grants, idempotency and conflict stop passed.\n";
+    // A globally usable block must never make its linked private matrix global.
+    require_once $root.'/app/Tenancy/TenantOfferPdfCatalogs.php';
+    $pdo->exec('ALTER TABLE offer_blocks ADD default_data_json TEXT');
+    $pdo->exec("UPDATE offer_blocks SET default_data_json='{\"tariff_set_id\":1}' WHERE id=1");
+    $pdo->exec('CREATE TABLE freight_tariff_zones(id INT PRIMARY KEY,tariff_set_id INT)');
+    $pdo->exec('CREATE TABLE freight_tariff_price_rows(id INT PRIMARY KEY,tariff_set_id INT)');
+    $pdo->exec('CREATE TABLE freight_tariff_prices(id INT PRIMARY KEY,tariff_set_id INT,zone_id INT,price_row_id INT,net_price DECIMAL(12,2))');
+    $pdo->exec('INSERT INTO freight_tariff_zones VALUES(1,1);INSERT INTO freight_tariff_price_rows VALUES(1,1);INSERT INTO freight_tariff_prices VALUES(1,1,1,1,25)');
+    $catalog = new App\Tenancy\TenantOfferPdfCatalogs($pdo);
+    $capture = static function(int $tenant) use ($pdo,$catalog):array {
+        $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');$pdo->beginTransaction();
+        try { return $catalog->capture($tenant,['offer'=>['tenant_id'=>$tenant],'offer_block_instances'=>[['block_id'=>1]]]); }
+        finally { $pdo->rollBack(); }
+    };
+    $beforeGlobal=$pdo->query('SELECT * FROM tenant_offer_resources ORDER BY resource_kind,resource_id')->fetchAll();
+    try { $capture($wenzel);throw new RuntimeException('Global block exposed foreign tariff'); } catch (DomainException) {}
+    $captured=$capture($globalMind);
+    ownershipAssert(isset($captured['block'][1],$captured['tariff'][1]),'Global block/private owned tariff cannot be captured');
+    $pdo->prepare("INSERT INTO tenant_offer_resource_grants(resource_kind,resource_id,tenant_id,created_by) VALUES('tariff',1,?,1)")->execute([$wenzel]);
+    ownershipAssert(isset($capture($wenzel)['tariff'][1]),'Explicit private tariff grant ignored through global block');
+    $pdo->prepare("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='tariff' AND resource_id=1 AND tenant_id=?")->execute([$wenzel]);
+    try { $capture($wenzel);throw new RuntimeException('Revoked tariff exposed through global block'); } catch (DomainException) {}
+    ownershipAssert($beforeGlobal===$pdo->query('SELECT * FROM tenant_offer_resources ORDER BY resource_kind,resource_id')->fetchAll(),'PDF capture mutated registrations');
+    echo "Global PDF references: shared block retains transitive private-tariff ownership, explicit grant/revocation and read-only preservation.\n";
+    echo "Tenant offer resource ownership: preview, five scoped kinds only, four global catalogs without registrations, isolation, grants, idempotency and conflict stop passed.\n";
 } finally {
     if ($pdo->inTransaction()) $pdo->rollBack();
     $pdo->exec('DROP DATABASE `'.$database.'`');

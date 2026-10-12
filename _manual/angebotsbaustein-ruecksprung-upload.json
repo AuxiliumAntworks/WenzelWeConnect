@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-07",
+  "status": "prepared_not_uploaded",
+  "migration_required": false,
+  "upload_order": [
+    {
+      "path": "app/Helpers/admin.php",
+      "sha256": "3d314b75ee220dbd981faee804b8484a62bba038eb2c9ccef956ed52b4c55422",
+      "server_before_sha256": "2061a783418c1d77ca1977ba720bb5d5f66bfc78c251e75b7665cbc20fc323fa"
+    },
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "4833ffaacee07d139d32f8f15d15a23dc980d79a72f45f2e5336e8f147687ad4",
+      "server_before_sha256": "d7190fd2b12b97d8d0ef1dbb189b157a9640d36e731444d35691a1ace0f5a825"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "16caa58fa42e601f3fb789ce701af1d447828ecf89de7ad6d8a3e0c5003f8b06",
+      "server_before_sha256": "9b4c005fa0526f0f4a9680ed69ac7d1f385e0efcbd5b7fe80dee9aef139023c7"
+    }
+  ],
+  "acceptance": "Nach Nutzerupload Zielsystem auf Desktop/Mobil, CSS-Inhalts-Hash, Rücksprung sowie Pfeilziele einschließlich Fracht prüfen."
+}

@@ -23,8 +23,8 @@ final class TenderReplyUploads
             if($error===UPLOAD_ERR_NO_FILE&&$name===''&&$path==='')continue;
             if($error!==UPLOAD_ERR_OK||!is_uploaded_file($path))throw new InvalidArgumentException('Eine Datei wurde nicht vollständig übertragen. Bitte erneut auswählen.');
             $size=filesize($path);$total+=$size;
-            if($size<1||$size>TenantTenderDocuments::LIMIT||$total>32*1024*1024)throw new InvalidArgumentException('Uploads: maximal 20 MiB je Datei und 32 MiB insgesamt.');
-            $bytes=file_get_contents($path,false,null,0,TenantTenderDocuments::LIMIT+1);
+            if($size<1||$size>TenantTenderDocuments::REPLY_UPLOAD_LIMIT||$total>32*1024*1024)throw new InvalidArgumentException('Uploads: maximal 20 MiB je Datei und 32 MiB insgesamt.');
+            $bytes=file_get_contents($path,false,null,0,TenantTenderDocuments::REPLY_UPLOAD_LIMIT+1);
             if(!is_string($bytes)||strlen($bytes)!==$size)throw new InvalidArgumentException('Upload konnte nicht vollständig gelesen werden.');
             $result[]=['name'=>$name,'bytes'=>$bytes];
         }

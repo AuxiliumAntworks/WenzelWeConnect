@@ -11,9 +11,10 @@ final class OfferPdfDocumentRenderer
     public static function footerHtml(array $offer): string {
         if (!OfferPdfSettingsService::footerEnabled()) { return ''; }
         $left = OfferPdfDocumentService::footerLeftText($offer);
+        $leftHtml = OfferPdfDocumentService::footerLeftHtml($offer);
         $accent = OfferPdfSettingsService::footerAccentColor();
         $fontSize = OfferPdfSettingsService::footerFontSize();
-        return (new ViewRenderer())->render('offers/pdf/footer', compact('left', 'accent', 'fontSize'));
+        return (new ViewRenderer())->render('offers/pdf/footer', compact('left', 'leftHtml', 'accent', 'fontSize'));
     }
 
     public static function tocHtml(array $entries): string {
@@ -186,6 +187,7 @@ final class OfferPdfDocumentRenderer
                 ? \App\Views\OfferContentRenderer::htmlForPdf($content, $offer, (int)$offer['id'], $termsListIconSize, $termsFontSize, $userId)
                 : '';
             $contentHtml = \App\Views\OfferContentRenderer::applyTextAlign($contentHtml, (string)($blockData['text_align'] ?? 'left'));
+            $b = \App\Services\OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, $userId);
             $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData);
             if (\App\Services\OfferPdfDocumentService::isIntroBlock($b)) {
                 $introHtml = $contentHtml . $structuredHtml;

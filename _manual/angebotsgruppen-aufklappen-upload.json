@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-08",
+  "revision": "persistent-collapse-and-subtle-toggle",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration": false,
+  "files": [
+    {
+      "path": "public/assets/admin/offer-block-overview.css",
+      "sha256": "29aa5bdc6a0afefb831bd3275b938ea078966fbddc93dafd7bd86eb36d19dd33",
+      "server_base_sha256": "8e0f687b05b9a21969740864bff0129b77402e6cbea911869af4da1100efd5d9"
+    },
+    {
+      "path": "public/assets/admin/offer-block-overview.js",
+      "sha256": "2b7b4be5d032fc84e6de3aa566ba99599aa2f65894e061365325ebd6e72abcfe",
+      "server_base_sha256": "08f428d1f03c74b22ce3acd8cdc69b99ef8f7bd747075b345d5b95c367191b07"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "68d15ef6f3111f5b4922a0067b689a082920762d9bf848737d039b1a4722ce48",
+      "server_base_sha256": "3c4de374133e5fdabdc0d270caa7fa47a552dadd1dccd2ab6368e2195a91f295"
+    }
+  ]
+}

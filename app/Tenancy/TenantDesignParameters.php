@@ -100,6 +100,7 @@ final class TenantDesignParameters
                 if($key==='toast_duration_ms')$value=(string)round((float)str_replace(',','.',$value)*1000);
                 elseif(in_array($field['type'],['number','spacing'],true))$value=str_replace(',','.',$value);
                 if(in_array($key,['customer_portal_footer_text','customer_document_meta_rows'],true))$value=TenantDesignParameterText::plain($value);
+                if($key==='pdf_footer_left_template')$value=\App\Services\PdfFooterTemplateService::normalize($value);
                 $values[$key]=$value;
             }
             $values=TenantDesignParameterCatalog::validate($values);

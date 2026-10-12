@@ -1,0 +1,17 @@
+{
+  "status": "prepared_for_user_upload_not_uploaded",
+  "date": "2026-10-08",
+  "migration_required": false,
+  "files": [
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "dac840e1db7a293404f16cbb2a98d048ac4d9d8448f08e09808e89b778abe0be",
+      "server_before_sha256": "6087b743b4c997123f2afece1e71f9c9bd72dd45c350bd23d662c46fcc434276"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "578f8463532d89c4f63801398d5f6fdd9940c52676883e65b70d56f35ad711b0",
+      "server_before_sha256": "0cf0ff75d762ee36d6cd334a5ade6482c25c0c07ceb5050fa7f0eaa1aba62250"
+    }
+  ]
+}

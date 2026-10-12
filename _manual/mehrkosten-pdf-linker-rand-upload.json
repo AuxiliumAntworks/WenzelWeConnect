@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-09",
+  "status": "Lokal geprüft und bereitgestellt; Nutzerupload und Zielsystemabnahme offen",
+  "migration_required": false,
+  "files": [
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "f338b439b728832e82a745aa7e558a5424e9c869852775802f4b2c4b56c8f782",
+      "server_baseline_sha256": "30ba7cd29d4899c4c2270ae67582c4ab18e81ea907581b71fae5e50cffe0d18a"
+    },
+    {
+      "path": "app/Views/offers/blocks/table-pdf.php",
+      "sha256": "7dc4067288c586e883720b7c8bae4c497012c9ea36b713b878955d64c02a5742",
+      "server_baseline_sha256": "829a45ea8b5f3acf2e4d24f1e4bc4cf463afbf6b8871afe5c6fd8251ef256278"
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "4e9c34e612c54aa6b5c83bd4c9227661efc9a1c69ae4a54e7ce498e642979640",
+      "server_baseline_sha256": "b623d3e0b47fd29baba0621c84c5346ce0b66a5ebdd6fb6a67bbccabfd5f0407"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "sha256": "1e018ddc4bfd2b539f691b1e6c37575334d27d8dafe394311f3f3f1a2e1f1137",
+      "server_baseline_sha256": "972455f26cc8e976625c8747b2ea209f3d2aaac57a38ae66161565484a80b2cc"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfScale.php",
+      "sha256": "a11171ca805204fc1f11f57551b8c0f6a149c54d77847fa4bc2f396894d6bf46",
+      "server_baseline_sha256": "f568ada70235ad0611708b6fd4374463f56ca92454f68f79095641831e954fea"
+    }
+  ]
+}

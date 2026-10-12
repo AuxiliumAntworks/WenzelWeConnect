@@ -12,6 +12,12 @@ use App\Services\MonthlyVatCheckService;
 use App\Services\MssqlAddressJobService;
 use App\Services\TrustedNetworkService;
 
+$deviceRequestAction = \App\Services\DeviceRegistrationRequestService::mayManage(\App\Core\Database::pdo(), $_SESSION)
+    && \App\Services\DeviceRegistrationRequestService::available(\App\Core\Database::pdo())
+    ? Ui::button('Geräteanträge', '/system/users/device-requests', 'secondary', 'desktop') : '';
+
+$GLOBALS['wenzel_page_header_aside_html'] = ($GLOBALS['wenzel_page_header_aside_html'] ?? '').$deviceRequestAction;
+
 page_start('Benutzer', 'Admin-Benutzer, Rollen, Ansprechpartner-Verknüpfung, Microsoft-365-Anmeldung und Gerätezugriff zentral verwalten.');
     if (isset($_GET['invite_sent'])) { echo '<div class="uk-alert-success" uk-alert>Einladungsmail wurde versendet.</div>'; }
     if (isset($_GET['invite_failed'])) { echo '<div class="uk-alert-danger" uk-alert>Einladungsmail konnte nicht versendet werden: '.e((string)$_GET['invite_failed']).'</div>'; }

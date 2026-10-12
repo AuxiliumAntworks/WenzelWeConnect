@@ -112,6 +112,9 @@ final class OfferCloneService
             }
 
             if($tenantId===null)SalesAssignmentService::fromOfferForm($pdo, $newId, (int)($src['customer_id'] ?? 0), [], false, true);
+            if ($tenantId === null && $mode === 'version') {
+                OfferDispatcherCloneService::copy($pdo, $sourceId, $newId);
+            }
 
             if (DatabaseSchema::tableExists($pdo, 'offer_customer_contacts')) {
                 $copyCustomerContacts = $pdo->prepare('INSERT INTO offer_customer_contacts
@@ -128,7 +131,7 @@ final class OfferCloneService
                 $rows->execute([':id'=>$sourceId]);
                 foreach($rows->fetchAll() as $r){
                     $copy=[];
-                    foreach(['block_id','block_code','group_code','display_number','document_sort_order','title','content','data_json','page_hint','sort_order','is_enabled','edit_status','required_hint','sector_code','text_align','page_break_mode'] as $c){ if(isset($biCols[$c])){ $copy[$c]=$r[$c] ?? null; } }
+                    foreach(['block_id','block_code','group_code','display_number','document_sort_order','title','content','data_json','page_hint','sort_order','is_enabled','edit_status','required_hint','sector_code','text_align','page_break_mode','service_group_kind','service_group_id','service_group_order','service_group_terms','service_group_deleted_token'] as $c){ if(isset($biCols[$c])){ $copy[$c]=$r[$c] ?? null; } }
                     if($tenantId!==null){$copy=$r;unset($copy['id']);}
                     $copy['offer_id']=$newId;
                     if(isset($biCols['created_by'])){ $copy['created_by']=$actorId; }
@@ -142,6 +145,7 @@ final class OfferCloneService
                 }
             }
 
+            OfferServiceGroupService::remapClonedGroups($pdo,$newId,$blockMap);
             if($tenantId!==null)(new \App\Tenancy\TenantOfferCloneChildren($pdo))->copy($tenantId,$sourceId,$newId,$blockMap,(int)$actorId);
             else OfferFreightCloneService::copy($pdo,$sourceId,$newId,$blockMap,$actorId);
             if ($startedTransaction) { $pdo->commit(); }

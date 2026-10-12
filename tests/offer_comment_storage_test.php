@@ -71,3 +71,7 @@ commentThrows(static fn()=>N::create($failed,11,'Text',7),'Test database failure
 commentSame(0,(int)$failed->query('SELECT COUNT(*) FROM offer_notes')->fetchColumn(),'Failed note insert stores nothing.');
 commentSame([],Audit::$events,'Failed note insert emits no success audit.');
 echo "offer comment storage test passed\n";
+
+$missingNumber=commentFixture();$missingNumber->exec("UPDATE offers SET offer_number='' WHERE id=11");
+$missingNumberId=C::createLead($missingNumber,11,'Ohne Nummer',7,$link);
+commentSame('Kommentar zu Angebot ohne Angebotsnummer · Lieferung Süd',$missingNumber->query('SELECT subject FROM leads WHERE id='.$missingNumberId)->fetchColumn(),'No internal ID in new comment subject.');

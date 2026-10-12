@@ -1,0 +1,12 @@
+{
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "4944b1a4d6a90491fb989a61cdf821023c9368838af16acea6aa29dfdd87866a",
+      "server_before_sha256": "bce64951071970e65c1b3c822fc0aa6a4b2dbac188cf0f24e31da1de02ab4dad"
+    }
+  ],
+  "migration": null,
+  "note": "Eine PHP-View hochladen. Verwendet vorhandene Laufzeiten-Styles; diese wurden auf dem Server abgeglichen. Upload und Zielsystemabnahme offen."
+}

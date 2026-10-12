@@ -150,6 +150,10 @@ final class OfferValidationService
             return true;
         }
     
+        if (OfferBlockEditorRegistry::kind($block) === 'ftl_price_list') {
+            $list = FtlPriceListService::normalize($data['ftl_price_list'] ?? []);
+            return $list['rows'] !== [] && trim($list['loading_place']) !== '';
+        }
         if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block)) {
             return ((int)($freightCountsByBlock[(int)$block['id']] ?? 0)) > 0;
         }
@@ -334,6 +338,12 @@ final class OfferValidationService
         $codes = [];
         foreach (self::destinationCountryCodes($pdo, $offerId, $snapshotCountryMap) as $code) { $codes[$code] = $code; }
         foreach (self::dailyPriceCountryCodes($pdo, $offerId, $structureBlocks, $snapshotCountryMap) as $code) { $codes[$code] = $code; }
+        if (!$structureBlocks && $snapshotCountryMap === null) $structureBlocks = OfferStructureService::fetchBlocks($pdo, $offerId);
+        foreach ($structureBlocks as $block) {
+            if (OfferBlockEditorRegistry::kind($block) !== 'ftl_price_list') continue;
+            $raw = json_decode((string)($block['data_json'] ?? '{}'), true, 64, JSON_THROW_ON_ERROR);
+            foreach (FtlPriceListService::normalize($raw['ftl_price_list'] ?? [])['rows'] as $row) $codes[$row['country']] = $row['country'];
+        }
         return array_values($codes);
     }
     
@@ -508,7 +518,7 @@ final class OfferValidationService
     
     public static function isRegularFreightBlock(array $block): bool {
         return !self::isDailyPriceBlock($block)
-            && \App\Services\OfferBlockEditorRegistry::isFreightMatrix($block);
+            && (OfferBlockEditorRegistry::kind($block) === 'ftl_price_list' || \App\Services\OfferBlockEditorRegistry::isFreightMatrix($block));
     }
     
     public static function isDailyTermsBlock(array $block, ?OfferStructureLayout $layout = null): bool {

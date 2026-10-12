@@ -1,5 +1,13 @@
 # Repository-Anweisungen
 
+## Globale NIS2-Vorgabe
+
+- Nutzerauftrag 10.10.2026: NIS2 ist bei jeder Entwicklung und Änderung projektweit verbindlich zu berücksichtigen. Maßgeblich sind die Richtlinie (EU) 2022/2555 und die jeweils anwendbare nationale Umsetzung in ihrer geltenden Fassung; Anwendungsbereich, Inkrafttreten und Übergangsfristen anhand offizieller Quellen prüfen.
+- Im betroffenen Umfang Sicherheitsrisiken, sichere Entwicklung und Wartung, Abhängigkeiten und Lieferkette, Schwachstellenbehandlung, Zugriffsschutz einschließlich MFA, Mandantentrennung, Kryptografie und Secret-Schutz, sicherheitsrelevante Protokollierung, Vorfallbehandlung sowie Backup, Wiederherstellung und Verfügbarkeit berücksichtigen. Maßnahmen risikogerecht auswählen und ihre Wirksamkeit mit geeigneten Prüfungen belegen.
+- Relevante Anforderungen, umgesetzte Maßnahmen, Prüfnachweise und offene Punkte im jeweiligen Arbeitspaket dokumentieren; betriebliche Zuständigkeiten und erforderliche Meldeprozesse im Betriebshandbuch berücksichtigen. Organisatorische und rechtliche Pflichten nicht als durch Code allein erfüllt behandeln. Ohne belastbare Prüfung keine NIS2-Konformität behaupten.
+- Unklare rechtliche Betroffenheit oder Konflikte mit bestehenden Vorgaben konkret benennen und vor Umsetzung des betroffenen Teils klären. Bestandsschutz, globale Sysadmin-Regel und Echtbetriebsschutz bleiben wirksam; diese Regel allein beauftragt keinen pauschalen Bestandsumbau und keine Änderung von Design, Berechtigungen oder fachlichen Abläufen.
+- Offizielle Grundlage: [NIS2-Richtlinie, insbesondere Artikel 20, 21 und 23](https://eur-lex.europa.eu/eli/dir/2022/2555/oj?locale=de). Hinweise zur betrieblichen Einordnung: `_manual/07-sicherheit-und-notfall.md`, Abschnitt „NIS2 in Entwicklung und Betrieb“.
+
 ## Globale Übergabe zum Nutzerupload
 
 - Auf ausdrücklichen Nutzerauftrag vom 02.10.2026 nach Abschluss der Umsetzung und der vor dem Upload möglichen Prüfungen alle zum Auftrag gehörenden hochzuladenden Dateien im normalen Projektordner an ihren vorgesehenen relativen Pfaden bereitstellen. Ein ausschließlich externes temporäres Paket genügt nicht als Übergabe.
@@ -25,6 +33,8 @@ WeConnect wird produktiv genutzt. Auf ausdrücklichen Nutzerauftrag vom 01.10.20
 
 ## Globale Sysadmin-Berechtigung
 
+- **Sysadmin-Geräteauthentifizierung – Nutzerauftrag 10.10.2026:** Die globale Zusatzpflicht ist in den Einstellungen ein- und ausschaltbar, standardmäßig aktiviert. Bei aktivierter Pflicht benötigen Sysadmins auch im Firmennetzwerk ein gültiges eigenes registriertes Gerät; Benutzer-Ausnahmen und Browser-Testzugänge dürfen sie nicht umgehen. Bei deaktivierter Zusatzpflicht gelten die bestehenden Benutzer-/Standortregeln. Änderungen nur durch aktive globale Sysadmins in eigener Rollenansicht, mit aktueller Berechtigungsprüfung und atomarer Protokollierung. Login und laufende Sitzungen müssen dieselbe Regel verwenden.
+
 - **Persönliche Microsoft-Absender – ausdrücklich bestätigt am 06.10.2026:** Ein aktiver globaler Sysadmin darf seine eigenen Microsoft-Postfächer ohne ausdrückliche WeConnect-Mandantenfreigabe verwenden. „Eigen“ bedeutet: Die Microsoft-Verbindung gehört zum tatsächlich handelnden WeConnect-Benutzer. Fremde persönliche Verbindungen sind dadurch nicht freigegeben. Microsoft-Senderechte, Kontoaktivität, gültige Verbindung und technische/fachliche Versandprüfungen bleiben erforderlich. Für andere Benutzer ist die ausdrückliche Postfachfreigabe je Mandant erforderlich; keine automatische Übernahme aus Microsoft-Rechten oder vom primären Mandanten.
 
 - Ein aktiver globaler Sysadmin hat generell Vollzugriff auf alle Bereiche, Funktionen und Datensätze aller Mandanten. Zusätzliche Einzelrechte, Mandantenmitgliedschaften, Verwaltungsdelegationen, Objektzuordnungen oder persönliche Verweigerungen dürfen diesen Zugriff nicht einschränken. Das gilt auch für neue Funktionen.
@@ -48,6 +58,7 @@ Diese Regel gilt projektweit für neue und bestehende Seiten, Formulare, Kompone
 
 - **Vor der Umsetzung** die einschlägigen Abschnitte von `_docs/grafik-und-designregeln.md` lesen und die betroffenen Bereiche mit den dort genannten Referenzmustern sowie vorhandenen globalen Komponenten vergleichen. Nicht erst auf einen Hinweis des Nutzers warten. Bestehende lokale Darstellung allein ist kein Nachweis der Richtlinienkonformität.
 - Insbesondere Position und Reihenfolge von Navigation und Buttons, Seitenkopf, Formularaktionen, Abstände, Größen, Farbsemantik und Verhalten auf Desktop und Mobilgeräten prüfen. Rücksprünge im gemeinsamen Seitenkopf über `page_back_action()` und die bestehende Header-Komponente umsetzen; keine frei gewählte Ersatzposition oder zusätzliche doppelte Rücksprungaktion ergänzen.
+- **Globaler Rücksprung-Check (Nutzerauftrag 07.10.2026):** Bei jeder Bearbeitung einer Seite ausdrücklich vor und nach der Änderung prüfen, ob „Zurück“, „Zurück zur Übersicht“ oder eine entsprechende Rücksprungaktion über `page_back_action()` im gemeinsamen Kopfbereich steht – auf Desktop und Mobil. Keine Rücksprünge in fachlichen Aktionsflächen belassen oder zusätzlich duplizieren. Linkziel, Tooltip, Datenattribute und vorhandenes Navigationsverhalten erhalten; Speicher-/Schließen-Aktionen bleiben eigenständige Formularaktionen. Unbeteiligte Seiten nicht pauschal umbauen.
 - **Abweichungen aktiv ansprechen:** Vor einer betroffenen Umsetzung die konkrete Stelle, die einschlägige Richtlinie mit Dateipfad/Abschnitt und die vorgeschlagene konforme Lösung nennen. Nicht stillschweigend eine Ausnahme einführen oder eine Abweichung übernehmen.
 - Eindeutig richtlinienkonforme Anpassungen innerhalb des beauftragten Umfangs selbstständig ausführen. Widerspricht der gewünschte Aufbau einer Richtlinie, sind Vorgaben mehrdeutig oder widersprüchlich, fehlt ein passendes gemeinsames Muster oder erfordert die Korrektur zusätzliche Änderungen außerhalb des Auftrags, **vor diesem Teil der Umsetzung gezielt rückfragen**. Die Rückfrage benennt Konflikt, empfohlene Lösung und relevante Alternative. Unabhängige beauftragte Arbeit fortsetzen.
 - Bereits ausdrücklich vereinbarte Abweichungen beachten; nicht erneut um dieselbe Entscheidung bitten. Neue ausdrücklich gewählte Ausnahmen mit Umfang und Begründung im selben Arbeitspaket dokumentieren. Die Richtlinie nicht eigenmächtig ändern, um eine Implementierung nachträglich zu rechtfertigen.
@@ -70,6 +81,11 @@ Diese Regel gilt projektweit für neue und bestehende Seiten, Formulare, Kompone
 - Die Einstellungsübersicht `/system/settings/offers` ist die verbindliche Referenz für das Einstellungsmenü auf Desktop und Mobilgeräten.
 - Menü und Übersicht müssen für denselben Benutzer und Mandanten dieselben Einträge, Ziele, Bezeichnungen, Gruppen und Reihenfolgen enthalten. Keine separaten Auslassungen oder Zusatzfilter im Menü.
 - Den gemeinsamen `SettingsNavigationCatalog` und dieselbe Mandantenaufbereitung verwenden. Änderungen durch einen Vergleich von Übersicht und beiden Menüvarianten absichern.
+
+## Globale Preis- und Tarifausrichtung im PDF
+
+- Nutzerauftrag 09.10.2026: In PDFs die letzte Preis-/Tarifspalte einschließlich Überschrift rechtsbündig ausrichten, ebenso Aufschläge und Prämien in dieser Spalte. Das gemeinsame Muster `pdf.table.numeric` verwenden. Texttarife wie „auf Anfrage“ gehören zur selben Spalte.
+- Bestehende weitere rechtsbündige Preisspalten erhalten. Beschreibungs-, Kontakt-, Adress- und eigenständige Hinweiszeilen behalten ihre Ausrichtung. Die Vorgabe betrifft PDFs; Webformulare bleiben unverändert.
 
 ## Globale Linkdarstellung in E-Mails
 
@@ -121,9 +137,10 @@ Immer auch `_manual/CHANGELOG.md` ergänzen. Keine echten Secrets, Tokens, Kennw
 
 ## Globaler Accordion-Stil
 
-- Aufklappbare Inhaltsbereiche verwenden verbindlich die globale Komponente `wc-accordion` aus `public/assets/design-system/wc-design-system.css`: hinterlegter Kopf, fachliches Icon, Titel und Chevron sowie ein abgesetzter Inhaltsbereich.
+- Aufklappbare Inhaltsbereiche verwenden verbindlich die globale Komponente `wc-accordion` aus `public/assets/design-system/wc-design-system.css`. Nutzerfreigabe 07.10.2026: Die kompakte, leichte Gestaltung der Zusatzleistungen ist der globale Standard: 16-px-Titel mit Schriftgewicht 600, neutrale 20-px-Icons ohne Kacheln, keine Schatten/Farbstreifen, 8-px-Listenabstand, hinterlegter Kopf und abgesetzter Inhalt. Titel und optionale Zusatzinformation stehen auf Desktop nebeneinander, bis 800 px untereinander; die gesamte Kopf-Klickfläche bleibt mindestens 44 px hoch. Keine zusätzliche Kompaktklasse erforderlich; bestehende `wc-accordion`-Komponenten übernehmen den Standard zentral.
 - Referenz sind `/system/settings/design-system#akkordeon` und die Ansprechpartnerseite `/system/settings/contacts`. Die vollständigen Vorgaben stehen in `_docs/grafik-und-designregeln.md` unter „Akkordeons“.
 - Für neue und im Auftrag überarbeitete Akkordeons die gemeinsame Struktur `wc-accordion__summary`, `wc-accordion__icon`, `wc-accordion__title`, `wc-accordion__chevron` und `wc-accordion__body` verwenden. Keine seitenlokalen Ersatzstile oder pauschale Umformatierung aller `details`-Elemente; Auswahlelemente wie Tag-Picker bleiben eigenständige Komponenten.
+- Nutzerauftrag 07.10.2026: Zusatzleistungen und Lagerlogistik über das führende Icon innerhalb ihrer jeweiligen Liste sortieren. Den gemeinsamen `wc-accordion__handle` und `public/assets/admin/accordion-sort.js` verwenden; 44-px-Ziehfläche, Tastaturbedienung und Abbruch erhalten. Reihenfolge mit dem vorhandenen Formular speichern. Diese explizite Ausnahme erlaubt den Sortiergriff im Summary; sonstige Aktionen bleiben im Inhalt. Andere Akkordeons nicht ohne fachlichen Speicherweg und Auftrag sortierbar machen.
 - Bestehende Öffnungszustände, Sprungziele, Formularvalidierung und Bedienabläufe erhalten. Die Designvorgabe ist kein Auftrag, unbeteiligte Bestandsseiten oder fachliche Accordion-Logik umzubauen.
 
 ## Globale Länderauswahl
@@ -140,3 +157,9 @@ Länderauswahlen als Livesuche mit `country-select.js` umsetzen. Fachlich erlaub
 - Telefonnummern projektweit immer in internationaler Schreibweise mit führendem `+` und Landesvorwahl speichern. Gewünschtes Format gemäß Nutzervorgabe: `+43 000 00 00 00 000-000`, mit Leerzeichen zur Gliederung und gegebenenfalls einem Bindestrich vor der Durchwahl.
 - Die Vorgabe betrifft die gespeicherten Werte, nicht nur deren Anzeige, und gilt ebenso für Formularverarbeitung, Importe und andere Schreibwege. Das Beispiel ist keine feste Vorgabe für Ziffernanzahl oder Gruppierung aller Länder; vorhandene Durchwahlen erhalten.
 - Fehlende oder mehrdeutige Landesvorwahlen nicht ungeprüft ergänzen. Diese Regeldefinition allein führt keine Bestandsdatenmigration aus; eine technische Umstellung muss die bestehenden Daten, Integrationen und Bedienabläufe berücksichtigen.
+
+## Globale mandantenbezogene Postfachwahl
+
+- Nutzerauftrag 09.10.2026: Bei automatischer Absenderwahl die zum Versandmandanten passende persönliche Microsoft-Adresse zuerst bevorzugen, danach dessen Systemadresse und weitere passende Postfächer. Erst ohne passenden zulässigen Kandidaten gilt die bisherige zulässige Auswahl.
+- Eine ausdrücklich gewählte andere zulässige Adresse bleibt für den jeweiligen Versand erhalten. Eine globale Letztverwendung darf beim nächsten automatischen Vorschlag keine besser passende Mandantenadresse verdrängen.
+- Die gemeinsame `App\Services\TenantSenderPreference` verwenden. Mandant aus dem Datensatz bzw. bestehenden Versandkontext beziehen; Postfachadresse gegen konfigurierte Mandanten-Maildomains prüfen, nicht gegen den Microsoft-Anmeldenamen. Vorhandene Zugriffs-/Microsoft-Senderechte und die Sysadmin-Regel bleiben erhalten.

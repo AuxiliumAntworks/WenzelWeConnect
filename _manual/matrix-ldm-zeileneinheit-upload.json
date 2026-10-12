@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-09",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "migration_required": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "e07af6dd81a38247b090aa5db4b73541c981dec6e695d29b4b400056494b58d2",
+      "previous_sha256": "8de9b949aca7a191f764833d3b5796717d0cad6436277cad30e3b58df2071035"
+    }
+  ],
+  "test_files": [
+    "tests/fixtures/freight_matrix_inline_ldm.tsv",
+    "tests/freight_matrix_inline_ldm_import_test.php",
+    "tests/freight_matrix_inline_ldm_storage_test.php",
+    "tests/offer_freight_inline_ldm_import_test.php",
+    "tests/freight_matrix_inline_ldm_browser_test.js"
+  ],
+  "documentation": "_manual/matrix-ldm-zeileneinheit.md",
+  "notes": "One runtime file only; keeps previous package-price extension. No view/CSS/JS/schema changes. Selected FP/VP contract preserved; VP uses actual LDM factor. Supersedes this file hash in the previous package-price manifest."
+}

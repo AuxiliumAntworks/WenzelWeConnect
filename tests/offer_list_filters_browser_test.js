@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  await page.goto('http://offers.test/system/offers?scope=mine&status=sent&q=Transport&sales_id=contact%3A2');
  const expectedStyleVersion=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'../public/assets/admin/mobile-entity-lists.css'))).digest('hex').slice(0,16);
  assert.equal(await page.locator('link[href*="mobile-entity-lists.css"]').getAttribute('href'), '/assets/admin/mobile-entity-lists.css?v='+expectedStyleVersion, 'CSS URL follows actual file content to bypass stale CDN entries');
- const actionbar=page.locator('.w-offers-actionbar');
+ const actionbar=page.locator('.w-offers-actionbar').first();
  for (const width of [1440,375]) {
   await page.setViewportSize({width,height:1000});
   const background=await actionbar.evaluate(el=>getComputedStyle(el).backgroundImage);
@@ -21,21 +21,13 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  assert.deepEqual(await page.locator('#offersFilterForm [name=sales_id] option').allTextContents(),['Alle','Außen, Anna','Müller, Jörg']);
  assert.equal(await page.locator('#offersFilterForm [name=dispatcher_id]').inputValue(),'contact:1');
  const heights=await page.locator('#offersFilterForm input:not([type=hidden]),#offersFilterForm select:not([hidden])').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().height));assert.equal(new Set(heights).size,1,'Equal field heights');
- const people=page.locator('.w-offer-person-filters select');
+ const people=page.locator('#offersPerson-processor, #offersPerson-sales, #offersPerson-dispatcher');
  assert.deepEqual(await people.evaluateAll(els=>els.map(e=>e.name)),['processor_id','sales_id','dispatcher_id']);
  for(const width of [1440,1024,768]) {
   await page.setViewportSize({width,height:1000});
-  const boxes=await people.evaluateAll(els=>els.map(e=>({top:e.getBoundingClientRect().top,width:e.getBoundingClientRect().width})));
-  assert.ok(boxes.every(b=>Math.abs(b.top-boxes[0].top)<1),'Person filters share desktop row at '+width);
-  assert.ok(boxes.every(b=>Math.abs(b.width-boxes[0].width)<1),'Equal person filter widths at '+width);
-  const main=await page.locator('.w-offer-main-filters input:not([type=hidden]),.w-offer-main-filters select:not([hidden])').evaluateAll(els=>els.map(e=>({top:e.getBoundingClientRect().top,left:e.getBoundingClientRect().left,width:e.getBoundingClientRect().width})));
-  const positions=await people.evaluateAll(els=>els.map(e=>({left:e.getBoundingClientRect().left,width:e.getBoundingClientRect().width})));
-  assert.equal(main.length,3);
-  assert.ok(main.every(b=>Math.abs(b.top-main[0].top)<1),'Main filters share desktop row at '+width);
-  assert.ok(main.every((b,i)=>Math.abs(b.left-positions[i].left)<1&&Math.abs(b.width-positions[i].width)<1),'Both rows use aligned columns at '+width);
-  assert.ok(main[0].top<boxes[0].top,'Main filters precede person filters');
-  const actions=await page.locator('.w-offer-filter-actions .uk-button').evaluateAll(els=>els.map(e=>({top:e.getBoundingClientRect().top,width:e.getBoundingClientRect().width})));
-  assert.ok(Math.abs(actions[0].top-actions[1].top)<1&&actions.every(a=>a.width<250),'Compact filter actions share one row at '+width);
+  const boxes=await page.locator('#offersPerson-processor, #offersPerson-sales').evaluateAll(els=>els.map(e=>({top:e.getBoundingClientRect().top,width:e.getBoundingClientRect().width})));
+  assert.ok(Math.abs(boxes[0].top-boxes[1].top)<1,'Paired person filters align at '+width);
+  assert.ok(Math.abs(boxes[0].width-boxes[1].width)<1,'Equal person filter widths at '+width);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No desktop overflow at '+width);
  }
  await page.setViewportSize({width:1440,height:1000});
@@ -83,9 +75,10 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  await page.locator('[data-filter-reset]').click();await page.waitForURL(u=>u.searchParams.has('_filter_reset'));
  assert.equal(new URL(page.url()).searchParams.get('scope'),'mine');assert.equal(await page.locator('#offersFilterForm [name=dispatcher_id]').inputValue(),'');assert.equal(await page.locator('#offersFilterForm [name=sales_id]').inputValue(),'');assert.equal(await page.locator('#offersFilterForm [name=processor_id]').inputValue(),'');
  assert.equal(await page.locator('#offersFilterForm [name=processor_id]').isVisible(),false,'Reset leaves mobile filters collapsed');
- await page.locator('label[for=offersMobileFilterToggle]').click();
+ await page.locator('#offersSearchFilters > summary').click();
  assert.equal(await page.locator('#offersFilterForm [name=processor_id]').isVisible(),true,'Mobile toggle opens filters');
  await page.goto('http://offers.test/system/offers?no_manage=1');
+ await page.locator('#offersSearchFilters > summary').click();
  await page.locator('.w-offer-list-admin-actions summary').click();
  assert.equal(await page.locator('.w-offer-list-admin-actions form').count(),0,'Bulk action stays permission-gated');
  assert.equal(await admin.locator('a[href="/system/offers/trash"]').isVisible(),true,'Existing trash access does not require sales-management permission');
@@ -95,9 +88,10 @@ const assert=require('node:assert/strict');const path=require('node:path');const
   for (const width of [320,390,474,600,760]) {
    await page.setViewportSize({width,height:1000});
    await page.goto('http://offers.test/system/offers?'+query);
-   await page.locator('label[for=offersMobileFilterToggle] [uk-icon="settings"] svg').waitFor();
+   await page.locator('#offersSearchFilters > summary [uk-icon="settings"] svg').waitFor();
+   if(await page.locator('#offersSearchFilters').getAttribute('open')===null)await page.locator('#offersSearchFilters > summary').click();
    await page.evaluate(() => document.fonts.ready);
-   const toggle = page.locator('label[for=offersMobileFilterToggle]');
+   const toggle = page.locator('#offersSearchFilters > summary');
    const alignment = await toggle.evaluate(el => {
     const rect = el.getBoundingClientRect();
     return {center:rect.y+rect.height/2, children:Array.from(el.children).map(child=>{const r=child.getBoundingClientRect();return r.y+r.height/2;})};

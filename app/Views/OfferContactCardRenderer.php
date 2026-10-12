@@ -8,7 +8,7 @@ final class OfferContactCardRenderer
 {
     public static function multiple(string $label, array $contacts, int $offerId): string
     {
-        $contacts = array_values(array_filter($contacts, static fn(mixed $contact): bool => is_array($contact)));
+        $contacts = array_values(\App\Services\PersonNameService::sorted(array_filter($contacts, static fn(mixed $contact): bool => is_array($contact))));
         if ($contacts === []) {
             return '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card">'
                 .'<div class="w-kpi-label">'.\e($label).'</div>'
@@ -26,7 +26,7 @@ final class OfferContactCardRenderer
             $showOnPdf = (int)($contact['assignment_show_on_pdf'] ?? 1) === 1;
 
             $html .= '<div'.($index > 0 ? ' class="uk-margin-small-top"' : '').'>';
-            $html .= '<div class="w-card-title">'.\e((string)($contact['name'] ?? '—')).'</div>';
+            $html .= '<div class="w-card-title">'.\e((\App\Services\PersonNameService::listLabel($contact) ?: '—')).'</div>';
             $html .= '<div class="w-small w-muted">'.\e($roleLine !== '' ? $roleLine : '—').'</div>';
             $html .= '<div class="w-small">'.\e($emailLine).' · '.\e($phoneLine).'</div>';
             if (!$showOnPdf) {
@@ -45,7 +45,7 @@ final class OfferContactCardRenderer
         $phoneLine = (string)((($contact['phone'] ?? '') ?: ($contact['mobile'] ?? '')) ?: '—');
         $html = '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card">';
         $html .= '<div class="w-kpi-label">'.e($label).'</div>';
-        $html .= '<div class="w-card-title">'.e((string)($contact['name'] ?? '—')).'</div>';
+        $html .= '<div class="w-card-title">'.e((\App\Services\PersonNameService::listLabel($contact) ?: '—')).'</div>';
         $html .= '<div class="w-small w-muted">'.e($roleLine ?: '—').'</div>';
         $html .= '<div class="w-small">'.e((string)(($contact['email'] ?? '') ?: '—')).' · '.e($phoneLine).'</div>';
         if (!$showOnPdf) {

@@ -1,0 +1,151 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload_not_deployed",
+  "runtime_and_migration": [
+    {
+      "path": "app/Services/OfferBlockEditorRegistry.php",
+      "sha256": "53688ffbf21bc82c7c421f0778f165087df76936f30392270f18afde1e76980d"
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "sha256": "07839e6d5ae5a9f1027cd4ade80a970cd9451562e3bea06640f5bdf72ae048b2"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "1a6272f9edc9846f96822e7ad744933bada7f0265208bc5507666473d0cf02d0"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "5666f596881f3fcada98d5cb941569198d19b9ff4c8ce42e3d456bc2c3552205"
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "31b834221df8515156898ef768fa41f82dff20b5677d8cbe4e5c86580c7e054b"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "536e67f97cb1cb7ae3c1f4856cbd7c2c8c9a438cf6b25218d5337ace9999d5c0"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "6eba05a5bc036eb4e5a6b8d48b51e4443db494b12604351be0aa9e431026cbf9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLogisticsSections.php",
+      "sha256": "36dd810a65e588c27051522b2eb70a26c2068fbece50884b27dc66e402acb76b"
+    },
+    {
+      "path": "app/Services/OfferBlockPageFlowService.php",
+      "sha256": "120c5d31e2287ff40c55475d2b1b9e2fed6e1b287a8093b5254d4dd26583ab7a"
+    },
+    {
+      "path": "app/Services/OfferStructureLayout.php",
+      "sha256": "ea59d6ad388ad2cf90aa23275803c8a2c2b3c4ad15959a65faa5de9e14141be5"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "733cfadd1ee33c7662071bf7c973dc4dbe7495c18e79b7d2afcfb6919254827e"
+    },
+    {
+      "path": "app/Views/OfferLogisticsPdfRenderer.php",
+      "sha256": "ab647936d2d86481941a401a3024616f67f403a15a7fa0ef45da1f1d91fe9cba"
+    },
+    {
+      "path": "app/Services/OfferValidationService.php",
+      "sha256": "4bf142b452335f679725c08899632cd2f3e6a535fe70977b12d48d50f4f86e4f"
+    },
+    {
+      "path": "app/Services/FtlPriceListValidationException.php",
+      "sha256": "2cbc9108e4e9e73565f2b593a7a4c1c696e01936258c7d8f3c8d1cb90d329b44"
+    },
+    {
+      "path": "app/Services/FtlPriceListService.php",
+      "sha256": "3c1e75434d21daa693954a4383a0c1f468c5fb2f8e08ab4da316ba280321642f"
+    },
+    {
+      "path": "app/Services/FtlPriceListWriteService.php",
+      "sha256": "a7080b6d2841c646d23853f0d5f8892946d7b6b2ecae7dc20286edc789d542f2"
+    },
+    {
+      "path": "app/Views/FtlPriceListRenderer.php",
+      "sha256": "668055f081252bc0c2c9916103eec9bf28d4b36452bdd357b55536cc18d12105"
+    },
+    {
+      "path": "app/Views/offers/ftl-price-list/form.php",
+      "sha256": "97cbf922a09b0e0e0de8ec4e7dbc8985ef58400266a8e47dc94af66039afcb85"
+    },
+    {
+      "path": "app/Views/offers/ftl-price-list/pdf.php",
+      "sha256": "aa8007a2fdd66b492a420cc78497c438bf4ce53cc213117ec60e0e63e94c4284"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfFtlPriceList.php",
+      "sha256": "828d455f808e0b4864f903a7431e0d79c314fab8fa269d973ccf7d815708f882"
+    },
+    {
+      "path": "public/assets/admin/ftl-price-list.js",
+      "sha256": "28715630bf7eb0c243d41276db7f850ad5c2b49fafce44c48b41c68f357f532a"
+    },
+    {
+      "path": "_database/migrations/400_offer_ftl_price_list.sql",
+      "sha256": "f76c1d0d9edf66e273714a2c0c7c143e0f90291cccdc2158584adaa9038f18fb"
+    },
+    {
+      "path": "_database/migrations/401_repair_ftl_price_list_block_type.sql",
+      "sha256": "bc2bb10a266c355a2573f772a2063e172b89b2c4620ba5b8a82296e9373d989e"
+    }
+  ],
+  "documentation": [
+    {
+      "path": "_manual/ftl-preisliste.md",
+      "sha256": "62ec4defb1d1153998b8b9fb1492278d58cb43a49267b649763edd6a51df8eb5"
+    },
+    {
+      "path": "_manual/ftl-preisliste-aktuelle-liste.txt",
+      "sha256": "44fb0251fd5fc3616b3f59cad9249d1fa250a98410cdd6c1d98d7845469b65ee"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "50131b215f59b9260d1f8341e73d7c579b2661151e275fab2753ffc1be4b3579"
+    }
+  ],
+  "local_tests": [
+    {
+      "path": "tests/ftl_price_list_test.php",
+      "sha256": "75dfcca491a6d94905c28c63a42be33f18c7b2b34074852fb8a82407baef1443"
+    },
+    {
+      "path": "tests/ftl_price_list_test.js",
+      "sha256": "681f9e4a8b90472e8c86ab56eb94c91660e550f4529e9f4b6522d7c35cf70774"
+    },
+    {
+      "path": "tests/ftl_price_list_mariadb_test.php",
+      "sha256": "cc02c9ef7bed9cc52b6f6ea3121694d1a05af11f09c4d573ca38b465218cd49f"
+    },
+    {
+      "path": "tests/ftl_price_list_pdf_test.php",
+      "sha256": "3cd9d27eec57c5e44c9241d0e23a05f59facb8eb3bc22515c2ca75bcf918c2e9"
+    },
+    {
+      "path": "tests/ftl_price_list_tenant_pdf_test.php",
+      "sha256": "9a2ac5d51fe6b75679d18fdbbf6ab4ece59792b4a7a30bdf0c6847bde9aba495"
+    },
+    {
+      "path": "tests/support/ftl_price_list.txt",
+      "sha256": "44fb0251fd5fc3616b3f59cad9249d1fa250a98410cdd6c1d98d7845469b65ee"
+    },
+    {
+      "path": "tests/support/ftl_price_list_page.php",
+      "sha256": "fbdf4c7516da985e9ae7f46edd06555ba6d2b52422bac32d8b80a28e9792c3f4"
+    },
+    {
+      "path": "tests/support/ftl_price_list_router.php",
+      "sha256": "d5e0ff26cf6c7ab066142bf56f539158251b34fb1118bc905c8891b18f636790"
+    }
+  ],
+  "migration": "400_offer_ftl_price_list.sql",
+  "requires_migration": 398,
+  "production_acceptance": "pending_after_user_upload",
+  "repair_migration": "401_repair_ftl_price_list_block_type.sql",
+  "repair_status": "prepared_locally_tested_production_pending"
+}

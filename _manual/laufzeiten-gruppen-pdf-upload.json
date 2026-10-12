@@ -1,0 +1,12 @@
+{
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Views/OfferLogisticsPdfRenderer.php",
+      "sha256": "5da50674a72cb18620560749895474cecd1517233ea071c72ff9bfca786e0916",
+      "server_before_sha256": "a35cff88e02a7edcdfbd30ff279798894791955bad3b29dfa3f8783b57f34074"
+    }
+  ],
+  "migration": null,
+  "note": "Nur Variablenauflösung gespeicherter weiterer Laufzeiten innerhalb von Logistikgruppen. Keine automatische Übernahme ungespeicherter Stammdaten ins PDF."
+}

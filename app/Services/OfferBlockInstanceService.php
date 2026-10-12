@@ -38,7 +38,7 @@ final class OfferBlockInstanceService
         } catch (Throwable) { return []; }
     }
 
-    public static function create(PDO $pdo, array $block, int $offerId, int $sort, ?int $actorId, ?string $pageHint = null): void {
+    public static function create(PDO $pdo, array $block, int $offerId, int $sort, ?int $actorId, ?string $pageHint = null, ?string $structureArea = null): void {
         $baseColumns = [
             'offer_id' => ':offer_id',
             'block_id' => ':block_id',
@@ -79,6 +79,19 @@ final class OfferBlockInstanceService
             $instanceDefaultData['placeholder_source'] = $instanceDefaultData['placeholder_source'] ?? \App\Services\OfferBlockEditorRegistry::contactPlaceholderDefaultSource($block);
             $instanceDefaultData['loaded_from_block'] = true;
         }
+        if (CustomerInsuranceStatusService::forOffer($pdo, $offerId, (string)$block['code'])) {
+            $insuranceBlock = $block + ['block_code' => (string)$block['code']];
+            $post = ['content' => (string)($instanceContent ?? '')];
+            if ((string)$block['code'] === 'surcharge.svs') {
+                $post['svs_prohibited_customer_present'] = '1';
+                $post['svs_prohibited_customer'] = '1';
+                [$instanceContent, $instanceDefaultData] = OfferSvsProhibitedCustomerService::forSave($insuranceBlock, [], $instanceDefaultData, $post);
+            } else {
+                $post['lvs_prohibited_customer_present'] = '1';
+                $post['lvs_prohibited_customer'] = '1';
+                [$instanceContent, $instanceDefaultData] = OfferLvsProhibitedCustomerService::forSave($insuranceBlock, [], $instanceDefaultData, $post);
+            }
+        }
         if (!isset($instanceDefaultData['text_align'])) {
             $instanceDefaultData['text_align'] = \App\Services\OfferTextAlignmentService::normalize($block['default_text_align'] ?? 'left');
         }
@@ -106,7 +119,7 @@ final class OfferBlockInstanceService
         $instanceColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_instances');
         if (isset($instanceColumns['structure_area'])) {
             $baseColumns['structure_area'] = ':structure_area';
-            $params[':structure_area'] = \App\Services\OfferStructureService::area($block);
+            $params[':structure_area'] = $structureArea ?? \App\Services\OfferStructureService::area($block);
         }
         if (isset($instanceColumns['group_code'])) {
             $baseColumns['group_code'] = ':group_code';
@@ -153,12 +166,16 @@ final class OfferBlockInstanceService
             return;
         }
 
+        if (OfferServiceGroupPolicy::ready($pdo)) {
+            $blocks=$pdo->query("SELECT * FROM offer_blocks WHERE is_active=1 AND code IN ('cover.customer','intro.signature','wenzel.contact_group','wenzel.contact_placeholder','wenzel.contact_persons_placeholder','wenzel.booking_contact_placeholder') ORDER BY sort_order,id")->fetchAll();
+        } else {
         $blocks = $pdo->query('SELECT * FROM offer_blocks WHERE is_required=1 AND is_active=1 ORDER BY sort_order')->fetchAll();
+        }
         $sort = 10;
         foreach ($blocks as $block) {
             $config = \App\Services\OfferBlockDataService::config($block);
             $pageHint = isset($config['page']) ? 'Seite '.$config['page'] : (isset($config['page_from']) ? 'ab Seite '.$config['page_from'] : null);
-            self::create($pdo, $block, $offerId, $sort, $actorId, $pageHint);
+            self::create($pdo, $block, $offerId, $sort, $actorId, $pageHint, OfferServiceGroupPolicy::ready($pdo) ? (new OfferStructureLayout(OfferStructureService::defaultRules()))->area($block) : null);
             $sort += 10;
         }
     }

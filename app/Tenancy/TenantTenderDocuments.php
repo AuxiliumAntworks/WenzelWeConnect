@@ -8,7 +8,8 @@ use InvalidArgumentException;
 
 final class TenantTenderDocuments
 {
-    public const LIMIT=20*1024*1024;
+    public const LIMIT=64*1024*1024;
+    public const REPLY_UPLOAD_LIMIT=20*1024*1024;
     private array $createdFiles=[];
     public function __construct(private PDO $pdo,private string $root) {}
     public function authorize(int $actor,int $tenant,int $tender,bool $write=false): array
@@ -133,7 +134,7 @@ final class TenantTenderDocuments
     private function persist(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $group,string $bytes,int $previous,string $versionExpected,bool $ownTransaction,bool $resultMail=false): int
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$request)||!in_array($group,['original','request','working','final','archive'],true))throw new InvalidArgumentException('Ungültiger Uploadbezug.');
-        if($bytes===''||strlen($bytes)>self::LIMIT)throw new InvalidArgumentException('Dateien müssen 1 Byte bis 20 MiB groß sein.');
+        if($bytes===''||strlen($bytes)>self::LIMIT)throw new InvalidArgumentException('Dateien müssen 1 Byte bis 64 MiB groß sein.');
         $name=\App\Services\UploadFilename::normalize($name);
         $mime=$resultMail?'message/rfc822':(new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
         if(!$resultMail&&!in_array($mime,['application/pdf','image/jpeg','image/png','image/webp','text/plain','text/csv','application/zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/msword','application/vnd.ms-excel'],true))throw new InvalidArgumentException('Dateityp ist nicht zugelassen.');

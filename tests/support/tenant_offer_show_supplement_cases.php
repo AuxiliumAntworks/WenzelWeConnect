@@ -27,19 +27,19 @@ $compareSupplement('mixed documents including non-immutable historical archive')
 $expected=$readSupplement();repairAssert($expected['offerDocumentCount']===4&&$expected['offerPdfArchiveCount']===2&&$expected['offerPublicPdfAccessCount']===2,'Existing counters changed');
 repairAssert(array_column($expected['tpls'],'id')===[9961,9960]&&array_column($expected['tpls'],'item_count')===[0,2],'Existing template sorting/count changed');
 $pdo->exec('UPDATE offer_block_template_sets SET is_active=1 WHERE id IN (9963,9964)');
-repairAssert($readSupplement()===$expected,'Foreign or unassigned template leaked');
+$expected=$readSupplement();repairAssert(array_column($expected['tpls'],'id')===[9964,9963,9961,9960],'Global unregistered/other-owner template hidden');
 $pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('block_template',9963,$w,1,NOW())");
-repairAssert(array_column($readSupplement()['tpls'],'id')===[9963,9961,9960],'Explicit shared template missing');
+repairAssert(array_column($readSupplement()['tpls'],'id')===[9964,9963,9961,9960],'Legacy grant changed global template selection');
 $pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='block_template' AND resource_id=9963 AND tenant_id=$w");
-repairAssert($readSupplement()===$expected,'Revoked template remains');
+repairAssert($readSupplement()===$expected,'Legacy grant removal changed global templates');
 foreach(['documents.view'=>'offerDocumentCount','archives.view'=>'offerPdfArchiveCount','download_log.view'=>'offerPublicPdfAccessCount']as$action=>$key){
  $setSupplementRight($action,0);$actual=$readSupplement();$denied=$expected;$denied[$key]=0;repairAssert($actual===$denied,'Separate action denied incorrectly: '.$action);$setSupplementRight($action,1);
 }
 $state=static function()use($pdo):string{$data=[];foreach(['offer_documents','offer_public_pdf_access_log','offer_block_template_sets','offer_block_template_items','tenant_offer_resources','tenant_offer_resource_grants']as$t)$data[$t]=$pdo->query('SELECT * FROM '.$t.' ORDER BY 1')->fetchAll();return serialize($data);};
 $before=$state();$readSupplement();repairAssert($before===$state(),'Supplement read changed stored data');
-// Concurrent document arrival and grant revocation must appear together in the next read.
+// Concurrent document arrival and template deactivation must appear together in the next read.
 $pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('block_template',9963,$w,1,NOW())");$old=$readSupplement();
-OfferOverviewTestPdo::$beforeHeader=static function()use($other,$w):void{$other->beginTransaction();try{$other->exec("INSERT INTO offer_documents(id,offer_id,document_type,archive_event,is_immutable,created_at) VALUES(9965,9940,'pdf','sent',1,NOW())");$other->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='block_template' AND resource_id=9963 AND tenant_id=$w");$other->commit();}catch(Throwable $e){$other->rollBack();throw $e;}};
+OfferOverviewTestPdo::$beforeHeader=static function()use($other,$w):void{$other->beginTransaction();try{$other->exec("INSERT INTO offer_documents(id,offer_id,document_type,archive_event,is_immutable,created_at) VALUES(9965,9940,'pdf','sent',1,NOW())");$other->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='block_template' AND resource_id=9963 AND tenant_id=$w");$other->exec('UPDATE offer_block_template_sets SET is_active=0 WHERE id IN (9963,9964)');$other->commit();}catch(Throwable $e){$other->rollBack();throw $e;}};
 repairAssert($readSupplement()===$old,'Mixed counter/grant snapshot');$fresh=$readSupplement();repairAssert($fresh['offerDocumentCount']===5&&$fresh['offerPdfArchiveCount']===3&&array_column($fresh['tpls'],'id')===[9961,9960],'Next snapshot missed committed changes');
 foreach(['documents.view','archives.view','download_log.view']as$a)$setSupplementRight($a,0);
 $pdo->exec('INSERT IGNORE INTO user_roles VALUES(1,90)');$pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
@@ -47,4 +47,4 @@ try{repairAssert($readSupplement()===$fresh,'Sysadmin without membership/with ex
 $pdo->exec('UPDATE offer_block_template_sets SET is_active=0 WHERE id IN (9963,9964)');
 $pdo->exec('ALTER TABLE offer_documents DROP COLUMN archive_event');$compareSupplement('missing historical archive column');$supplementCases++;
 $pdo->exec('DROP TABLE offer_block_template_items');$compareSupplement('missing template child table');$supplementCases++;
-echo "Offer supplement: $supplementCases native existing counter/template comparisons; separate read rights, foreign/unassigned/shared/revoked templates, concurrent snapshot, read-only state and Sysadmin boundaries passed.\n";
+echo "Offer supplement: $supplementCases native existing counter/template comparisons; separate read rights, global templates without registration/grants and inactive exclusion, concurrent snapshot, read-only state and Sysadmin boundaries passed.\n";

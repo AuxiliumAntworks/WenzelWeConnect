@@ -27,7 +27,8 @@ final class OfferBlockTemplateController extends AbstractController
             return $this->handlePost($pdo);
         }
 
-        \App\Services\OfferBlockOrderingService::normalizeAllTemplates($pdo);
+        $serviceGroupsReady=\App\Services\OfferServiceGroupPolicy::ready($pdo);
+        if (!$serviceGroupsReady) \App\Services\OfferBlockOrderingService::normalizeAllTemplates($pdo);
 
         $editId = max(0, (int)($_GET['edit'] ?? 0));
         $edit = null;
@@ -58,14 +59,22 @@ final class OfferBlockTemplateController extends AbstractController
             : ', \'\' AS structure_area_key';
         $order = $hasSector ? 'COALESCE(s.sort_order,10), g.sort_order,b.sort_order,b.name' : 'g.sort_order,b.sort_order,b.name';
         $blocks = $pdo->query(
-            'SELECT b.id,b.name,b.code,b.default_display_number,b.sort_order,b.group_code,b.block_type,'
+            'SELECT b.*, '
             .'c.name AS category_name,g.name AS group_name,g.default_number_prefix,g.sort_order AS group_sort_order'
             .$sectorSelect.$structureSelect.' FROM offer_blocks b LEFT JOIN offer_block_categories c ON c.id=b.category_id '
             .'LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 ORDER BY '.$order
         )->fetchAll() ?: [];
         $blocks = \App\Services\OfferBlockOrderingService::sortTemplates($blocks);
 
+        $serviceGroups=[];
+        if ($serviceGroupsReady) {
+            $blocks=array_values(array_filter($blocks,fn($b)=>!\App\Services\OfferServiceGroupPolicy::isGeneral($b) && $b['code']!=='logistics.services'));
+            $selected=array_values(array_intersect($selected,array_map(fn($b)=>(int)$b['id'],$blocks)));
+            $serviceGroups=json_decode((string)($form['service_groups_json']??''),true)?:\App\Services\OfferServiceTemplateService::proposal(array_values(array_filter($blocks,fn($b)=>in_array((int)$b['id'],$selected,true))));
+        }
         return $this->render('settings/block-templates', [
+            'serviceGroupsReady'=>$serviceGroupsReady,
+            'serviceGroups'=>$serviceGroups,
             'edit' => $edit,
             'form' => $form,
             'templates' => $templates,
@@ -73,7 +82,7 @@ final class OfferBlockTemplateController extends AbstractController
             'blockSectors' => \App\Services\OfferBlockSectorService::forBlocks($pdo, $blocks),
             'selected' => $selected,
             'templateNumberMap' => \App\Services\OfferBlockNumberingService::templateNumberMap($blocks),
-            'mandatoryCodes' => \App\Services\OfferBlockTemplateService::mandatoryCodes(),
+            'mandatoryCodes' => $serviceGroupsReady?[]:\App\Services\OfferBlockTemplateService::mandatoryCodes(),
         ]);
     }
 
@@ -96,7 +105,8 @@ final class OfferBlockTemplateController extends AbstractController
             static fn(int $value): bool => $value > 0
         )));
 
-        if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) {
+        $serviceGroupsReady=\App\Services\OfferServiceGroupPolicy::ready($pdo);
+        if (!$serviceGroupsReady && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) {
             $mandatoryCodes = \App\Services\OfferBlockTemplateService::mandatoryCodes();
             $placeholders = implode(',', array_fill(0, count($mandatoryCodes), '?'));
             $statement = $pdo->prepare('SELECT id FROM offer_blocks WHERE code IN ('.$placeholders.') AND is_active=1');
@@ -110,6 +120,16 @@ final class OfferBlockTemplateController extends AbstractController
         try {
             $pdo->beginTransaction();
             $existing = $this->existingTemplate($pdo, $id);
+            $serviceGroupsJson=null;
+            if ($serviceGroupsReady) {
+                (new \App\Services\OfferServiceGroupService($pdo))->authorizeActor((int)\current_user_id(),true);
+                if (!isset($_POST['service_groups_present'])) throw new RuntimeException('Bitte die Vorlage neu öffnen und die Leistungsgruppen festlegen. Bestehende Vorlagendaten wurden nicht geändert.');
+                if (!hash_equals(hash('sha256',json_encode($existing,JSON_THROW_ON_ERROR)),(string)($_POST['service_template_revision']??''))) throw new RuntimeException('Die Vorlage wurde inzwischen geändert. Bitte neu öffnen; Ihre Änderung wurde nicht gespeichert.');
+                $library=$pdo->query('SELECT * FROM offer_blocks WHERE is_active=1')->fetchAll(PDO::FETCH_ASSOC);
+                $plan=\App\Services\OfferServiceTemplateService::fromPost($pdo,$_POST,$library);
+                $serviceGroupsJson=json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+            }
+
             $this->assertUniqueName($pdo, $name, $id);
             $code = $this->templateCode($pdo, $existing, $postedCode, $name, $id);
             $setColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_template_sets');
@@ -121,6 +141,7 @@ final class OfferBlockTemplateController extends AbstractController
                 'description' => $description,
                 'sort_order' => $sortOrder,
                 'is_active' => $isActive,
+                ...($serviceGroupsReady?['service_groups_json'=>$serviceGroupsJson]:[]),
             ]);
             $this->saveTemplateItems($pdo, $itemColumns, $id, $blockIds);
             $pdo->commit();
@@ -186,7 +207,7 @@ final class OfferBlockTemplateController extends AbstractController
         if ($id <= 0) {
             return null;
         }
-        $statement = $pdo->prepare('SELECT * FROM offer_block_template_sets WHERE id=:id LIMIT 1');
+        $statement = $pdo->prepare('SELECT * FROM offer_block_template_sets WHERE id=:id LIMIT 1 FOR UPDATE');
         $statement->execute([':id' => $id]);
         $template = $statement->fetch() ?: null;
         if (!$template) {

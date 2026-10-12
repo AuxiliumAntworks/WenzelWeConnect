@@ -452,11 +452,15 @@ final class OfferSettingsController extends AbstractController
             \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
 
+        $freightEditStatus = 'open';
         if ($blockInstanceId > 0) {
-            $stmt = $pdo->prepare('SELECT id FROM offer_block_instances WHERE id=:id AND offer_id=:offer_id LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id, edit_status FROM offer_block_instances WHERE id=:id AND offer_id=:offer_id LIMIT 1');
             $stmt->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
-            if (!$stmt->fetchColumn()) {
+            $freightBlock = $stmt->fetch();
+            if (!$freightBlock) {
                 $blockInstanceId = 0;
+            } else {
+                $freightEditStatus = (string)$freightBlock['edit_status'];
             }
         }
 
@@ -637,7 +641,7 @@ final class OfferSettingsController extends AbstractController
                 $masterRowLabel = trim((string)($freightLineForGrid['row_label'] ?? ''));
                 $customerRowsById[$customerPriceRowId] = [
                     'id' => $customerPriceRowId,
-                    'row_label' => (string)($masterRowLabel ?: ('Zeile '.$customerPriceRowId)),
+                    'row_label' => \App\Services\OfferFreightRowLabelService::display($masterRowLabel ?: ('Zeile '.$customerPriceRowId), (string)($freightLineForGrid['from_text'] ?? '')),
                     'sort_order' => (int)($freightLineForGrid['row_sort_order'] ?? $freightLineForGrid['sort_order'] ?? 0),
                     'pallet_count' => (int)($freightLineForGrid['row_pallet_count'] ?? $freightLineForGrid['pallet_count'] ?? 0),
                 ];
@@ -789,6 +793,8 @@ final class OfferSettingsController extends AbstractController
                     $action = isset($_POST['direct_matrix_import']) ? 'import_matrix_schema' : 'preview_matrix_import';
                 }
 
+                if ($action === 'preview_matrix_import' && isset($_POST['direct_matrix_import'])) { $action = 'import_matrix_schema'; }
+
                 if ($action === 'copy_current_matrix') {
                     try {
                         $copyName = trim((string)($_POST['copy_name'] ?? ''));
@@ -810,7 +816,9 @@ final class OfferSettingsController extends AbstractController
                 if ($action === 'preview_matrix_import') {
                     try {
                         $importText = (new FreightMatrixImportService())->inputFromRequest();
-                        $preview = \App\Services\FreightMatrixParser::validate($importText);
+                        $priceBasis = \App\Services\FreightMatrixImportSelection::fromRequest($_POST);
+                        $preview = \App\Services\FreightMatrixImportSelection::validate($importText, $priceBasis);
+                        $preview = (new FreightMatrixImportService())->completePreviewCountry($pdo, $setId, $preview);
                         $importSenderLocation = trim((string)($_POST['matrix_import_sender_location'] ?? ''));
                         $zoneModelPayload = \App\Services\ZoneModelService::payloadFromValidation($preview, $importSenderLocation);
                         $senderForPreview = trim((string)($zoneModelPayload['sender_location_label'] ?? ''));
@@ -830,7 +838,7 @@ final class OfferSettingsController extends AbstractController
                         $replace = isset($_POST['matrix_import_replace']);
                         $createZones = isset($_POST['matrix_import_create_zones']);
                         $senderLocation = trim((string)($_POST['matrix_import_sender_location'] ?? ''));
-                        $result = (new FreightMatrixImportService())->import($pdo, $setId, $importText, $replace, $createZones, $senderLocation);
+                        $result = (new FreightMatrixImportService())->import($pdo, $setId, $importText, $replace, $createZones, $senderLocation, \App\Services\FreightMatrixImportSelection::fromRequest($_POST));
                         Audit::log('freight.matrix.imported', current_user_id(), 'freight_tariff_set', (string)$setId, $result);
                         redirect($matrixBasePath.'?set_id='.$setId.'&imported=1&rows='.(int)$result['rows'].'&prices='.(int)$result['prices'].'&zones='.(int)$result['zones'].'&zone_model_action='.rawurlencode((string)($result['zone_model_action'] ?? 'none')).'&zone_model_id='.(int)($result['zone_model_id'] ?? 0));
                     } catch (Throwable $e) {
@@ -1006,6 +1014,11 @@ final class OfferSettingsController extends AbstractController
                 }
 
                 $postedRows = $_POST['row'] ?? [];
+                try {
+                    \App\Services\OfferFreightRowLabelService::assertNoNewWpRows($pdo, $setId, $postedRows);
+                } catch (RuntimeException $e) {
+                    redirect($matrixBasePath.'?set_id='.$setId.'&zone_error='.urlencode($e->getMessage()));
+                }
                 if (is_array($postedRows)) {
                     $rowUpdate = $pdo->prepare('UPDATE freight_tariff_price_rows SET pallet_count=:pallet_count, weight_from_kg=:weight_from_kg, weight_to_kg=:weight_to_kg, row_label=:row_label, info_text=:info_text, sort_order=:sort_order, updated_at=NOW() WHERE id=:row_id AND tariff_set_id=:set_id');
                     foreach ($postedRows as $rowId => $rowData) {

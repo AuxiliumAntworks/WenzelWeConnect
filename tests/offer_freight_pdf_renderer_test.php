@@ -20,9 +20,10 @@ $prepared = Data::prepare($lines,120,$basis);
 $originalPrepared = $prepared;
 $html = Renderer::html($prepared);
 foreach (['Europalette &amp; Sonderformat','Abmessungen: 120 × 80 cm','Palettenhöhe: 180 cm','Gewicht: 0–800 kg','Stapelbar: Ja',
-    'Grüße &lt;script&gt; &amp; Åland','Zone Süd &lt;B&gt;','1.457,65','-10,25','0,00','WP = weitere Paletten','80-85, 90-99<br>100-199'] as $text) {
+    'Grüße &lt;script&gt; &amp; Åland','Zone Süd &lt;B&gt;','1.457,65','-10,25','0,00','80-85, 90-99<br>100-199'] as $text) {
     contactRoleAssert(str_contains($html,$text),'Matrix output lost expected content: '.$text);
 }
+contactRoleAssert(!str_contains($html,'WP = weitere Paletten'),'Retired automatic legend returned.');
 $dom = new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NOERROR|LIBXML_NOWARNING);$xpath = new DOMXPath($dom);
 orderingAssertSame(0,$xpath->query('//script')->length,'Matrix description was not escaped.');
 orderingAssertSame(['1','1.457,65','-10,25','WP','0,00','—'],array_map(static fn($node)=>trim($node->textContent),iterator_to_array($xpath->query('//tbody/tr[td/strong]/td'))),'Rows, prices, zero and missing-cell output changed.');

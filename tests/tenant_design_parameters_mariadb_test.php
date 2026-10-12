@@ -141,6 +141,28 @@ try {
     repairAssert(App\Tenancy\TenantCardCircleColor::rgba('</style>')==='rgba(130,188,33,.13)','Unsafe CSS colour accepted');
     $preview=App\Tenancy\TenantDesignParameterContext::within(2,$service->load(4,2)['effective'],fn()=>App\Tenancy\TenantDesignParameterContext::layout(['color_card_circle'=>'#82BC21']));
     repairAssert($preview['color_card_circle']==='#445566','Preview circle inheritance missing');
+    // Footer storage, live inheritance and immutable PDF capture use the same selected tenant.
+    $_ENV['TENANT_DESIGN_PARAMETERS']='1';
+    $footerKey='pdf_footer_left_template';
+    $footer=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'<b>Netto</b><br>{{offer_number}} / {{customer_name}}']]]]);
+    $footerPost=static fn(string $text):array=>['present'=>[$footerKey],'own'=>[$footerKey=>'1'],$footerKey=>$text];
+    $save(4,0,'design',$footerPost('Grundwert<br>{{offer_number}}'));
+    $save(4,2,'design',$footerPost($footer));
+    $save(4,3,'design',['present'=>[$footerKey]]);
+    $stored=$service->load(4,2)['effective'][$footerKey];
+    repairAssert(App\Services\PdfFooterTemplateService::plain($stored)==="Netto\n{{offer_number}} / {{customer_name}}",'Footer editor lost line breaks');
+    repairAssert(App\Services\TenantPdfFooterTemplateReader::read($pdo,2)===$stored,'Wrong tenant footer read');
+    repairAssert(App\Services\TenantPdfFooterTemplateReader::read($pdo,3)==='Grundwert<br>{{offer_number}}','Footer inheritance failed');
+    $pdo->beginTransaction();$captured=(new App\Tenancy\TenantOfferPdfSettings())->capture($pdo,2);$pdo->commit();
+    $save(4,2,'design',$footerPost('Neuer Stand'));
+    repairAssert($captured['footer_template']===$stored,'Captured footer changed');
+    $save(4,2,'design',['present'=>[$footerKey]]);
+    repairAssert(App\Services\TenantPdfFooterTemplateReader::read($pdo,2)==='Grundwert<br>{{offer_number}}','Reset footer inheritance failed');
+    $fails(fn()=>$save(4,2,'design',$footerPost(str_repeat('a',3001))),InvalidArgumentException::class);
+    $fails(fn()=>$save(3,2,'design',$footerPost('Locked')),DomainException::class);
+    $fails(fn()=>$save(2,2,'design',$footerPost('No grant')),DomainException::class);
+    $fails(fn()=>App\Services\TenantPdfFooterTemplateReader::read($pdo,999),DomainException::class);
+    $save(4,1,'design',$footerPost('Alle Angaben netto zzgl. USt.<br>{{offer_number}} / {{offer_date}} / {{customer_name}}'));
     $pdo->exec('DELETE FROM user_roles WHERE user_id=4');
     repairAssert($circle->forWorkspace(4,$session)==='#82BC21','Revoked sysadmin retained workspace colour');
     $pdo->exec('DELETE FROM user_roles WHERE user_id=4');$fails(fn()=>$service->load(4,2),DomainException::class);$fails(fn()=>$service->save(4,2,$before['version'],'design',[]),DomainException::class);

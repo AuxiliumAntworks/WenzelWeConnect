@@ -8,13 +8,24 @@ $customerView = (string)file_get_contents($root.'/app/Views/customers/index.php'
 $css = (string)file_get_contents($root.'/public/assets/admin/mobile-entity-lists.css');
 
 foreach ([$offerView, $customerView] as $view) {
-    foreach (['mobile-entity-lists.css?v=', 'w-mobile-list-filter-control', 'type="checkbox"', 'aria-controls=', 'w-mobile-list-filters', 'w-entity-mobile-list-card', 'w-entity-mobile-list', 'w-mobile-list-secondary-cell', 'w-mobile-list-action-cell'] as $needle) {
+    foreach (['mobile-entity-lists.css?v=', 'w-entity-mobile-list-card', 'w-entity-mobile-list', 'w-mobile-list-secondary-cell', 'w-mobile-list-action-cell'] as $needle) {
         if (!str_contains($view, $needle)) {
             throw new RuntimeException('Mobile Listenstruktur fehlt: '.$needle);
         }
     }
     if (str_contains($view, 'mobile-entity-lists.js')) {
         throw new RuntimeException('Mobile Filter dürfen nicht mehr von JavaScript abhängen');
+    }
+}
+
+foreach (['<details class="wc-accordion"', 'offersSearchFilters', 'wc-accordion__summary', 'wc-accordion__body'] as $needle) {
+    if (!str_contains($offerView, $needle)) {
+        throw new RuntimeException('Native Angebotssuche fehlt: '.$needle);
+    }
+}
+foreach (['<details class="wc-accordion"', 'customerSearchFilters', 'wc-accordion__summary', 'wc-accordion__body'] as $needle) {
+    if (!str_contains($customerView, $needle)) {
+        throw new RuntimeException('Native Kundensuche fehlt: '.$needle);
     }
 }
 
@@ -30,7 +41,7 @@ foreach (['w-mobile-customer-summary', 'w-mobile-list-summary__tags', 'Außendie
     }
 }
 
-foreach (['w-customer-list-toolbar', 'w-customer-list-card', 'w-customer-list-table', 'w-customer-name-cell'] as $needle) {
+foreach (['w-customer-search', 'w-customer-list-card', 'w-customer-list-table', 'w-customer-name-cell'] as $needle) {
     if (!str_contains($customerView, $needle)) {
         throw new RuntimeException('Desktop-Struktur der Kundenliste fehlt: '.$needle);
     }

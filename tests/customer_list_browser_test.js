@@ -22,10 +22,12 @@ const root=path.join(__dirname,'..');
   const page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('https://fixture.invalid/system/customers');
   assert.equal(await page.locator('a[href="/system/customers/creation-log"]').count(),0,'Creation log shortcut is removed even for superadmins');
-  assert.equal(await page.locator('label[for="customerMobileFilterToggle"]').isVisible(),false,'Mobile filter toggle stays hidden on desktop');
+  assert.equal(await page.locator('#customerLiveSearchInput').isVisible(),true,'Livesearch stays visible when collapsed');
+  assert.equal(await page.locator('[data-customer-export]').isVisible(),false,'Export is inside the collapsed filters');
+  await page.locator('#customerSearchFilters > summary').press('Enter');
   assert.equal(await page.locator('#customerLiveSearchResults tr').count(),6,'No revenue-based exclusion');
   async function checkFieldAlignment() {
-   const boxes=await page.locator('#customerLiveSearchInput, #customerLiveSearchStatus, #customerSalesFilter-search, #customerCreatedSince').evaluateAll(fields=>fields.map(field=>{const rect=field.getBoundingClientRect();return {top:rect.top,height:rect.height};}));
+   const boxes=await page.locator('#customerLiveSearchStatus, #customerSalesFilter-search').evaluateAll(fields=>fields.map(field=>{const rect=field.getBoundingClientRect();return {top:rect.top,height:rect.height};}));
    assert.ok(Math.max(...boxes.map(box=>box.top))-Math.min(...boxes.map(box=>box.top))<=1,'Filter controls share the same top edge');
    assert.ok(Math.max(...boxes.map(box=>box.height))-Math.min(...boxes.map(box=>box.height))<=1,'Filter controls share the same height');
   }
@@ -52,11 +54,11 @@ const root=path.join(__dirname,'..');
   await page.waitForFunction(()=>document.querySelector('#customerLiveSearchResults').textContent.includes('Äpfel')&&document.querySelectorAll('#customerLiveSearchResults tr').length===1);
   await page.screenshot({path:require('node:os').tmpdir()+'/weconnect-customer-list-desktop.png',fullPage:true});
   await page.setViewportSize({width:390,height:900});
-  const toggle=page.locator('#customerMobileFilterToggle');if(!await toggle.isChecked())await page.locator('label[for="customerMobileFilterToggle"]').click();
+  const toggle=page.locator('#customerSearchFilters');if(await toggle.getAttribute('open')===null)await toggle.locator('summary').first().click();
   assert.equal(await page.locator('#customerSalesFilter-search').isVisible(),true);assert.equal(await date.isVisible(),true);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'Mobile layout fits viewport');
   await page.screenshot({path:require('node:os').tmpdir()+'/weconnect-customer-list-mobile.png',fullPage:true});
-  assert.ok((await page.locator('label[for="customerMobileFilterToggle"]').boundingBox()).height>=44,'Mobile filter toggle is touch accessible');
+  assert.ok((await page.locator('#customerSearchFilters > summary').boundingBox()).height>=44,'Mobile filter toggle is touch accessible');
   await page.locator('#customerLiveSearchInput').fill('No matching company xyz');
   await page.waitForFunction(()=>document.querySelector('#customerLiveSearchResults').textContent.includes('Keine Kunden gefunden.'));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Empty state fits viewport');

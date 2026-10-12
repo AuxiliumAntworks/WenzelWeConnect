@@ -1,0 +1,100 @@
+{
+  "date": "2026-10-07",
+  "status": "production-activated-cleaned-rebuilt-verified",
+  "uploaded": true,
+  "retention_job_active": true,
+  "production_cleanup_executed": true,
+  "runtime_files": [
+    {
+      "path": "app/Core/CompactChangeLog.php",
+      "sha256": "8ff03cb70925559e4567d4b2e40f47b5b5b47650fd070331e6dfb63744a3e17f"
+    },
+    {
+      "path": "app/Services/ChangeLogMaintenance.php",
+      "sha256": "c597f17b1fb8ca883d3c98428afd5dcbbaf46151f5b354fcf7b4bf815a81034e"
+    },
+    {
+      "path": "app/Core/Audit.php",
+      "sha256": "307367e5c7437874dbddb0d570b42621ca2f328a165ebb0498e97399a2d4464e",
+      "server_before_sha256": "83fecc5ec46f1b4bcadb3da99a528b51c108035f1009937830b76851c1ca2464"
+    },
+    {
+      "path": "app/Core/AuditedPDO.php",
+      "sha256": "1c7a2261771ba47029edf8cdafd873eabff0530f283a51ae17986616f9b3d4e3",
+      "server_before_sha256": "e7ce100b50adf0a2c129b6c3c906ae1d729c67c0c28b756fd6958fe2268f1fdd"
+    },
+    {
+      "path": "app/Core/AuditedPDOStatement.php",
+      "sha256": "f5ad8f608303b288bfbe1d74bff9d1aaa9f5bbe1213af11ef0c1b078826db4b1",
+      "server_before_sha256": "3b4d6886c5b30bd191c20b12942d5dc6bd3be896198b3c33eb89019ce8f10796"
+    },
+    {
+      "path": "app/Http/Controller/SystemAdministrationController.php",
+      "sha256": "c35cb5bce4acffa347c5715dfffe3f43683d0ff99daa516b2f79bf8326846032",
+      "server_before_sha256": "12ef4ad09bb5b5996984ecdee598a747ad203c703c2a164d58b2c2b7a0338ade"
+    },
+    {
+      "path": "app/Views/system/logging.php",
+      "sha256": "550e941dc47cd431965d3adc4c77aa4f208e4e89caf92895737e280a583ec76f",
+      "server_before_sha256": "27755527108e517ffbba769de36d14d3afb3fd550d8b2bbab1b14369aecc0a40"
+    },
+    {
+      "path": "tools/change-log-maintenance.php",
+      "sha256": "a8a7926a83c6e9d92807f3ac560ee1dab58a4603942d36603b940a6c8337f75f"
+    }
+  ],
+  "verification_files": [
+    "tests/compact_change_log_mariadb_test.php",
+    "tests/compact_log_prepare_ui.php",
+    "tests/compact_log_http_test.py",
+    "tests/support/compact_log_page.php",
+    "tests/support/compact_log_router.php",
+    "tests/audit_url_redaction_test.php",
+    "tests/logging_page_pagination_test.php",
+    "tools/local-test/compact-logs-mariadb.sh",
+    "tests/change_log_initial_cursor_test.php"
+  ],
+  "documentation": [
+    "_manual/change-logs-kompakt.md",
+    "_manual/change-logs-kompakt-upload.json",
+    "_manual/CHANGELOG.md"
+  ],
+  "open_steps": [],
+  "production_cleanup_complete": true,
+  "production_files_verified": true,
+  "retention_job": {
+    "schedule": "*/5 * * * *",
+    "php": "/opt/plesk/php/8.5/bin/php",
+    "log": "/var/www/vhosts/weconnect.wenzel-logistics.com/private/change-log-retention.last-run.log",
+    "scheduler_invocation_verified": true,
+    "overlap_guard_verified": true,
+    "successful_scheduled_run_verified": true,
+    "last_verified_run": "2026-10-07 13:30:01 Europe/Vienna",
+    "last_verified_deleted": 9,
+    "last_verified_expired_remaining": false
+  },
+  "operational_tools": [
+    {
+      "path": "tools/change-log-initial-cleanup.php",
+      "sha256": "85668fcd5f605330ed2f911ec5bf14cf8fe2403a74f8505abf29656cb31caf30",
+      "purpose": "one-off expired-log primary-key cursor; executed by SSH stdin; additional upload unnecessary"
+    }
+  ],
+  "production_ui_verified": true,
+  "online_rebuild_complete": true,
+  "production_result": {
+    "date": "2026-10-07",
+    "initial_expired_rows": 2993294,
+    "compacted_rows_through_watermark": 260990,
+    "table_bytes_before": 18337415168,
+    "table_bytes_after": 72024064,
+    "disk_free_kib_before_rebuild": 38089712,
+    "disk_free_kib_after_rebuild": 57283684,
+    "rebuild_seconds": 2.5282580852508545,
+    "retained_comparison_rows": 261063,
+    "retained_fingerprint_unchanged": true,
+    "remaining_content_rows": 0,
+    "remaining_non_array_field_lists": 0,
+    "regular_new_entries_compact": true
+  }
+}

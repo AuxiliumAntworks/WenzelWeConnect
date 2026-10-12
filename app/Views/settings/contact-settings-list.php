@@ -47,7 +47,7 @@ $contactCount = count($contacts);
         echo '<td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/settings/contacts?'.e($contactTenantQuery).''.($isDeletedContact?'status=deleted&':'').'edit=contact&id='.(int)$c['id'].'#contact-editor" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil"></span></a></td>';
         echo '</tr>';
     }
-    if(!$contacts) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Wenzel-Ansprechpartner erfasst.</div></td></tr>';
+    if(!$contacts) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Ansprechpartner erfasst.</div></td></tr>';
     echo '</tbody></table><div id="contactNoResults" class="w-empty" style="display:none">Keine Ansprechpartner zu diesen Filtern gefunden.</div></div></div>';
 
     

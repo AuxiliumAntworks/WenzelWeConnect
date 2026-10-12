@@ -15,4 +15,5 @@
     $html .= '</div></div></div>';
     echo $html;
 ?>
-<script src="/assets/admin/offer-warehouse.js?v=1" data-warehouse-definitions="<?= e(json_encode($defs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}') ?>" data-warehouse-storage-options="<?= e(json_encode($storageOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}') ?>"></script>
+<script src="/assets/admin/accordion-sort.js?v=<?= e(substr(hash_file('sha256', dirname(__DIR__, 4).'/public/assets/admin/accordion-sort.js'), 0, 16)) ?>"></script>
+<script src="/assets/admin/offer-warehouse.js?v=<?= e(substr(hash_file('sha256', dirname(__DIR__, 4).'/public/assets/admin/offer-warehouse.js'), 0, 16)) ?>" data-warehouse-definitions="<?= e(json_encode($defs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}') ?>" data-warehouse-storage-options="<?= e(json_encode($storageOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}') ?>"></script>

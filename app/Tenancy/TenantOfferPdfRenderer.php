@@ -45,6 +45,7 @@ final class TenantOfferPdfRenderer
                 error_log('PDF letterhead skipped tenant '.(int)$stand['tenant_id'].' offer '.(int)$stand['offer_id'].': '.get_class($error));
             }
         }
+        $pdf->setAutoBottomMargin = 'stretch';
         $pdf->SetHTMLHeader($document['header_html']);$pdf->SetHTMLFooter($document['footer_html']);
         $pdf->WriteHTML($document['css'],HTMLParserMode::HEADER_CSS);
         $segments=preg_split(OfferContentRenderer::pageBreakPattern(),$document['body_html']);$wrote=false;

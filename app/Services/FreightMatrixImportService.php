@@ -10,7 +10,22 @@ use Throwable;
 
 final class FreightMatrixImportService
 {
-    public function import(PDO $pdo, int $setId, string $input, bool $replacePrices = true, bool $createMissingZones = true, string $senderLocation = ''): array
+    public function completePreviewCountry(PDO $pdo, int $setId, array $validation): array
+    {
+        if ((!in_array(($validation['schema'] ?? ''), ['zone_blocks', 'single_price_zones'], true) && empty($validation['uses_selected_matrix_country'])) || ($validation['country_code'] ?? '') !== '') {
+            return $validation;
+        }
+        $stmt = $pdo->prepare('SELECT * FROM freight_tariff_sets WHERE id=:id LIMIT 1');
+        $stmt->execute([':id'=>$setId]);
+        $set = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $validation['country_code'] = strtoupper((string)($set['country_code'] ?? ''));
+        if (!empty($validation['uses_selected_matrix_country'])) {
+            $validation['metadata']['lm'] = (string)(($set['pallet_type_name'] ?? '') ?: ($set['loading_equipment_name'] ?? '') ?: ($set['pallet_type_code'] ?? '') ?: ($set['loading_equipment_code'] ?? ''));
+        }
+        return $validation;
+    }
+
+    public function import(PDO $pdo, int $setId, string $input, bool $replacePrices = true, bool $createMissingZones = true, string $senderLocation = '', ?string $priceBasis = null): array
     {
         if (method_exists($pdo, 'auditEnabled') && method_exists($pdo, 'withoutAudit') && $pdo->auditEnabled()) {
             return $pdo->withoutAudit(fn(PDO $db): array => $this->import(
@@ -19,7 +34,8 @@ final class FreightMatrixImportService
                 $input,
                 $replacePrices,
                 $createMissingZones,
-                $senderLocation
+                $senderLocation,
+                $priceBasis
             ));
         }
         if ($setId <= 0) { throw new RuntimeException('Keine Matrix ausgewählt.'); }
@@ -28,7 +44,7 @@ final class FreightMatrixImportService
         $set = $setStmt->fetch();
         if (!$set) { throw new RuntimeException('Matrix wurde nicht gefunden.'); }
     
-        $validation = \App\Services\FreightMatrixParser::validate($input);
+        $validation = FreightMatrixImportSelection::validate($input, $priceBasis);
         if (empty($validation['ok'])) {
             throw new RuntimeException(implode("\n", $validation['errors'] ?? ['CSV ist nicht importfähig.']));
         }
@@ -106,11 +122,10 @@ final class FreightMatrixImportService
         foreach ((array)($validation['rows'] ?? []) as $parsedRow) {
             $rowKey = trim((string)($parsedRow['row_key'] ?? ''));
             $mode = strtoupper(trim((string)($parsedRow['mode'] ?? 'FP')));
-            if (!in_array($mode, ['FP','VP','WP'], true)) { $mode = 'FP'; }
+            if (!in_array($mode, ['FP','VP'], true)) { $mode = 'FP'; }
             if ($rowKey === '') { continue; }
     
-            $isWp = !empty($parsedRow['is_wp']) || strtoupper($rowKey) === 'WP' || $mode === 'WP';
-            $palletCount = $isWp ? 0 : max(1, (int)($parsedRow['pallet_count'] ?? $rowKey));
+            $palletCount = max(1, (int)($parsedRow['pallet_count'] ?? $rowKey));
             $weightFrom = isset($parsedRow['weight_from_kg']) && $parsedRow['weight_from_kg'] !== null ? (float)$parsedRow['weight_from_kg'] : null;
             $weightTo = isset($parsedRow['weight_to_kg']) && $parsedRow['weight_to_kg'] !== null ? (float)$parsedRow['weight_to_kg'] : null;
             $info = trim((string)($parsedRow['info'] ?? ''));
@@ -119,7 +134,7 @@ final class FreightMatrixImportService
             $parsedMeasureUnit = trim((string)($parsedRow['measure_unit'] ?? ''));
             $displayLabel = $parsedLabel !== '' && $parsedMeasureUnit !== ''
                 ? $parsedLabel
-                : ($isWp ? 'WP' : ($tierLabel ?: \App\Services\FreightMatrixCatalogService::priceRowLabel($palletCount, $loadingUnitShortLabel)));
+                : ($tierLabel ?: \App\Services\FreightMatrixCatalogService::priceRowLabel($palletCount, $loadingUnitShortLabel));
     
             $rowId = 0;
             if (!$replacePrices) {

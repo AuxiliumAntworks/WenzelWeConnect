@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-10",
+  "status": "bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "migration": null,
+  "files": [
+    {
+      "path": "public/assets/admin/list-search.css",
+      "sha256": "cb33e6ee456bd757c43d7b39cca8302b00d99dfcf1ec2a919a63011b8c41c182"
+    },
+    {
+      "path": "app/Views/offers/index.php",
+      "sha256": "68b846caaec1e519c939c881866439e4404c91724549f0457e0f68bc0ffa1f77"
+    },
+    {
+      "path": "app/Views/leads/index.php",
+      "sha256": "965c13fdeca43ed98d355b15644d1748961e9f879e0e9d9d7223eaa37875b26b"
+    }
+  ]
+}

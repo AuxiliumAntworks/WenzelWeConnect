@@ -42,8 +42,9 @@ $openFirmenbuchUrl = $companyRegisterNumber !== '' ? 'https://openfirmenbuch.at/
 </section>
 <section class="wc-section" aria-labelledby="customer-payment-terms-title">
     <header class="wc-section__header"><span class="wc-section__icon" uk-icon="credit-card" aria-hidden="true"></span><div class="wc-section__heading"><h2 class="wc-section__title" id="customer-payment-terms-title">Zahlungsbedingungen</h2></div></header>
+    <?php require __DIR__.'/payment-tenant-tabs.php'; ?>
     <div class="wc-section__body wc-form-grid">
-        <div class="wc-field wc-form-grid__full"><label for="customerBmdDebitorNumber">BMD-Debitorennummer</label><input class="uk-input" id="customerBmdDebitorNumber" name="bmd_debitor_number" value="<?= e((string)($customer['bmd_debitor_number'] ?? '')) ?>" placeholder="BMD Kto-Nr."></div>
+        <div class="wc-field wc-form-grid__full"><label for="customerBmdDebitorNumber">BMD-Debitorennummer</label><input class="uk-input" id="customerBmdDebitorNumber" name="bmd_debitor_number" value="<?= e((string)($customer['bmd_debitor_number'] ?? '')) ?>" placeholder="BMD Kto-Nr."><?php if (!empty($paymentContext)): ?><div class="wc-field__help">Mandantenübergreifende Kundennummer.</div><?php endif; ?></div>
 <?php
 echo '<div class="wc-field"><label>Netto-Zahlungsziel</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" type="number" min="0" max="3650" step="1" name="payment_terms_days" value="'.e((string)($customer['payment_terms_days'] ?? '')).'" placeholder="z. B. 30"></div><div class="w-small w-muted uk-margin-small-top">Fälligkeit ohne Abzug.</div></div>';
 echo '<div class="wc-field"><label>Fakturenlauf (Tage)</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" inputmode="numeric" name="invoice_cycle" value="'.e((string)($customer['invoice_cycle'] ?? '')).'" placeholder="z. B. 30"></div><div class="w-small w-muted uk-margin-small-top">Abstand zwischen Fakturenläufen.</div></div>';

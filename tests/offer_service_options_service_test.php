@@ -63,7 +63,7 @@ $assert(Options::optionsFromPost([]) === [] && Options::normalizeItem(null) === 
 $assert(Options::scaleRowsNormalize('{"blocks":[],"version":"2.31.6"}') === [], 'Editor version was mistaken for scale data.');
 $assert(Options::scaleRowsNormalize(['blocks'=>[], 'version'=>'2.31.6']) === [], 'Editor document was mistaken for scale rows.');
 $assert(Options::scaleRowsFromText(Options::scaleRowsToText($posted[0]['scale_rows'])) === $posted[0]['scale_rows'], 'Scale text round-trip changed rows.');
-$assert(Renderer::priceLabel($posted[0]) === '8,50 % der Frachtkostentabelle, mind. € 25,00', 'Freight percentage/minimum display changed.');
+$assert(Renderer::priceLabel($posted[0]) === '8,50 % der Frachtkosten, mind. € 25,00', 'Freight percentage/minimum display changed.');
 foreach (['percent'=>'8,50 % je Lieferung', 'absolute'=>'€ 8,50 je Lieferung', 'man_15'=>'€ 8,50 pro Mann und angefangenen 15 Minuten', 'man_30'=>'€ 8,50 pro Mann und angefangenen 30 Minuten', 'man_hour'=>'€ 8,50 pro Mann und angefangener Stunde', 'on_request'=>'auf Anfrage möglich'] as $mode=>$label) {
     $assert(Renderer::priceLabel(['price_mode'=>$mode,'price_value'=>'8.5']) === $label, 'Price mode label changed: '.$mode);
 }

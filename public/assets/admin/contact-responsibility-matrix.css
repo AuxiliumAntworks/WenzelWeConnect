@@ -28,3 +28,6 @@
 .wc-department-assignment [data-leader-choices] { min-width: 0; }
 .wc-leader-choice { min-width: 0; width: 100%; }
 .wc-leader-choice > .wc-company-picker { flex: 1; }
+
+/* The first picker shares the label row with the adjacent department fields. */
+.wc-department-assignment [data-leader-heading] { margin-bottom: 0; }

@@ -1,0 +1,75 @@
+/* Shared compact search layout for offer and lead lists. */
+.w-list-search {
+  display: grid;
+  gap: var(--wc-gap-inline);
+  margin-bottom: var(--wc-gap-block);
+}
+.w-list-search > .w-actionbar,
+.w-list-search > .wc-filter-surface,
+.w-list-search .wc-accordion__body > .w-actionbar,
+.w-list-search .wc-accordion__body > .wc-filter-surface {
+  margin: 0;
+}
+.wc-design-system .w-list-search .w-list-search__primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end!important;
+  gap: var(--wc-gap-field);
+  width: 100%;
+  min-width: 0;
+}
+.w-list-search__primary > div { min-width: 0; }
+.w-list-search__primary > .wc-actions { justify-content: flex-end; }
+.w-list-search__primary .w-lead-live-search .wc-input { padding-left: 2.625rem; }
+.wc-design-system .w-list-search #offersFilterForm.w-list-search__filters,
+.wc-design-system .w-list-search .w-list-search__filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr))!important;
+  width: 100%;
+}
+.w-list-search .w-lead-responsible-filter { grid-column: auto; }
+.w-list-search .w-offer-list-footer,
+.w-list-search .w-offer-list-secondary-actions { width: 100%; }
+@media (max-width: 960px) {
+  .wc-design-system .w-list-search .w-list-search__primary { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .wc-design-system .w-list-search #offersFilterForm.w-list-search__filters,
+  .wc-design-system .w-list-search .w-list-search__filters { grid-template-columns: minmax(0, 1fr)!important; }
+  .w-list-search__primary > .wc-actions > .wc-button { flex: 1 1 100%; }
+}
+
+.wc-design-system .w-list-search__filters .wc-field__label,
+.wc-design-system .w-list-search__filters .wc-company-picker__label {
+  display: flex;
+  align-items: center;
+  min-height: var(--wc-space-6);
+}
+@container lead-filters (max-width: 38rem) {
+  .wc-design-system .w-list-search .w-list-search__filters { grid-template-columns: minmax(0, 1fr)!important; }
+}
+
+.wc-design-system .w-list-search #offersFilterForm .uk-input,
+.wc-design-system .w-list-search #offersFilterForm .uk-select {
+  height: var(--wc-control-height)!important;
+  min-height: var(--wc-control-height);
+}
+
+@media (max-width: 760px) {
+  .w-list-search .w-offer-list-footer .w-offer-list-views {
+    display: grid!important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .w-list-search .w-offer-list-footer .uk-button {
+    white-space: normal!important;
+    height: auto!important;
+    min-height: var(--wc-click-target-min)!important;
+  }
+}
+
+@container lead-filters (max-width: 52rem) {
+  .wc-design-system .w-list-search .w-list-search__primary { grid-template-columns: minmax(0, 1fr); }
+}
+@container lead-filters (max-width: 38rem) {
+  .w-list-search__primary > .wc-actions > .wc-button { flex: 1 1 100%; }
+}

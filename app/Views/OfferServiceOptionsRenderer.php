@@ -35,17 +35,18 @@ final class OfferServiceOptionsRenderer
         return implode('; ', $parts);
     }
 
-    public static function scaleRowsPdfHtml(array $item, float $baseFontSize, float $smallFontSize): string {
+    public static function scaleRowsPdfHtml(array $item, float $baseFontSize, float $smallFontSize, bool $transit = false): string {
         $rows = \App\Services\OfferServiceOptionsService::scaleRowsNormalize($item['scale_rows'] ?? ($item['scale_json'] ?? []));
         if (!$rows) { return ''; }
 
         // v430: Staffel-/Laufzeitdaten nutzen die volle PDF-Breite.
         // Keine Hintergründe, keine Icons, keine grünen Innenlinien. Die Struktur entsteht
-        // ausschließlich über Typografie, Weißraum und drei gleich breite Informationsspalten.
-        $titleFont = max(7.3, $baseFontSize - 0.25);
+        // über Typografie, Weißraum und drei gleich breite Informationsspalten.
+        // Die gewählte Laufzeit erhält explizit die kompaktere Labelhierarchie und eine neutrale Trennlinie.
+        $titleFont = max(7.3, $baseFontSize - ($transit ? 1.0 : 0.25));
         $textFont = max(6.8, $smallFontSize - 0.15);
         $noteFont = max(6.3, $textFont - 0.35);
-        return (new ViewRenderer())->render('offers/service-options/scale-pdf', compact('rows', 'titleFont', 'textFont', 'noteFont'));
+        return (new ViewRenderer())->render('offers/service-options/scale-pdf', compact('rows', 'titleFont', 'textFont', 'noteFont', 'transit'));
     }
 
     public static function descriptionHtml(?string $description, array $options = []): string {
@@ -92,18 +93,22 @@ final class OfferServiceOptionsRenderer
 
     public static function priceLabel(array $item, ?string $capturedReference = null): string {
         $mode = (string)($item['price_mode'] ?? 'absolute');
-        if ($mode === 'on_request') { return 'auf Anfrage möglich'; }
         $value = \App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['price_value'] ?? '');
-        if ($value === '') { return 'kein Aufpreis'; }
         $displayValue = self::priceDisplay($value);
-        if ($mode === 'percent_freight') {
-            $label = $displayValue . ' % der Frachtkostentabelle';
-            $minimum = \App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['minimum_value'] ?? '');
-            if ($minimum !== '') { $label .= ', mind. € ' . self::priceDisplay($minimum); }
+        if ($mode === 'on_request') {
+            $label = 'auf Anfrage möglich';
+        } elseif ($value === '') {
+            $label = 'kein Aufpreis';
+        } elseif ($mode === 'percent_freight') {
+            $label = $displayValue . ' % der Frachtkosten';
         } elseif ($mode === 'percent') {
             $label = $displayValue . ' % je Lieferung';
         } elseif ($mode === 'per_booking') {
             $label = '€ ' . $displayValue . ' je Buchung';
+        } elseif ($mode === 'per_aviso') {
+            $label = '€ ' . $displayValue . ' je Aviso';
+        } elseif ($mode === 'per_time_slot_booking') {
+            $label = '€ ' . $displayValue . ' je Zeitfensterbuchung';
         } elseif ($mode === 'man_15') {
             $label = '€ ' . $displayValue . ' pro Mann und angefangenen 15 Minuten';
         } elseif ($mode === 'man_30') {
@@ -113,8 +118,14 @@ final class OfferServiceOptionsRenderer
         } else {
             $label = '€ ' . $displayValue . ' je Lieferung';
         }
+        if ($value !== '' && in_array($mode, ['percent_freight', 'percent'], true)) {
+            $minimum = \App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['minimum_value'] ?? '');
+            if ($minimum !== '') { $label .= ', mind. € ' . self::priceDisplay($minimum); }
+        }
         $reference = $capturedReference ?? self::referenceLabel($item);
         if ($reference !== '') { $label .= ' ' . $reference; }
+        $note = trim((string)($item['price_note'] ?? ''));
+        if ((int)($item['linked_service_option_id'] ?? 0) > 0 && $note !== '' && $note !== $reference) { $label .= ' · ' . $note; }
         return $label;
     }
 
@@ -134,17 +145,49 @@ final class OfferServiceOptionsRenderer
             $items = array_values(array_filter($items, static fn($item) => trim((string)($item['title'] ?? '')) !== '' || trim((string)($item['description'] ?? '')) !== '' || trim((string)($item['price_value'] ?? '')) !== '' || !empty($item['countries'])));
             if (!$items) { return ''; }
 
-            return (new ViewRenderer())->render('offers/service-options/pdf', compact('block', 'items', 'countryOptions'));
+            $additionalTransitPageBreak = !empty(\App\Services\OfferBlockDataService::effectiveInstanceData($block)['additional_transit_page_break_before']);
+            return (new ViewRenderer())->render('offers/service-options/pdf', compact('block', 'items', 'countryOptions', 'additionalTransitPageBreak'));
+    }
+
+    /** Separate native-PDF paragraphs at the same boundary as the HTML renderer. */
+    public static function plainPages(array $block, array $items, array $countryOptions = []): array
+    {
+        $data = \App\Services\OfferBlockDataService::effectiveInstanceData($block);
+        if (!\App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block)
+            || empty($data['additional_transit_page_break_before'])) return [self::plain($block, $items, $countryOptions)];
+        $additional = array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) <= 0);
+        $transit = array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) > 0);
+        $text = self::plain($block, $items, $countryOptions);
+        // The saved option remains a break before transit, now the first section.
+        // An empty first paragraph lets the caller break after the existing block introduction.
+        return self::plain($block, $additional, $countryOptions) !== '' && self::plain($block, $transit, $countryOptions) !== ''
+            ? ['', $text]
+            : [$text];
     }
 
     public static function plain(array $block, array $items, array $countryOptions = []): string {
             $out = [];
+            if (\App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block)) {
+                $transit = array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) > 0);
+                $additional = array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) <= 0);
+                $items = array_merge($transit, $additional);
+            }
+            $transitHeadingWritten = false;
             foreach ($items as $item) {
                 if (trim((string)($item['title'] ?? '')) === '' && trim((string)($item['description'] ?? '')) === '' && trim((string)($item['price_value'] ?? '')) === '' && empty($item['countries'])) { continue; }
                 $lines = [];
+                if (\App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block)
+                    && (int)($item['source_service_id'] ?? 0) > 0 && !$transitHeadingWritten) {
+                    $out[] = 'Weitere Laufzeiten';
+                    $transitHeadingWritten = true;
+                }
                 if (trim((string)$item['title']) !== '') { $lines[] = (string)$item['title']; }
                 if (trim((string)$item['description']) !== '') { $lines[] = self::descriptionPlain((string)$item['description']); }
+                if (trim((string)($item['transit_time'] ?? '')) !== '') { $lines[] = 'Laufzeit: '.trim((string)$item['transit_time']); }
                 $lines[] = (!empty($item['included']) ? 'Status: im Angebot enthalten · kein Aufpreis' : 'Aufpreis: ' . self::priceLabel($item));
+                foreach (\App\Services\OfferServiceOptionsService::scaleRowsNormalize($item['scale_rows'] ?? ($item['scale_json'] ?? [])) as $scale) {
+                    $lines[] = implode(' · ', array_filter($scale, static fn($value) => $value !== ''));
+                }
                 $lines[] = 'Gültig für Länder: ' . self::countriesLabel($item, $countryOptions);
                 $out[] = implode("\n", $lines);
             }
@@ -161,11 +204,15 @@ final class OfferServiceOptionsRenderer
         }
         $renderer = new ViewRenderer();
         $filters = isset($model['serviceFilters']) ? $renderer->render('offers/service-options/filters', $model) : '';
-        return $filters.$renderer->render('offers/service-options/'.$view, $model);
+        $html = $filters.$renderer->render('offers/service-options/'.$view, $model);
+        if (array_key_exists('additionalTransitItems', $model)) {
+            $html .= $renderer->render('offers/service-options/additional-transit', $model);
+        }
+        return $html;
     }
 
-    public static function rowHtml(array $item, int|string $index, string $prefix): string
+    public static function rowHtml(array $item, int|string $index, string $prefix, bool $accordion = false, array $referenceServices = []): string
     {
-        return (new ViewRenderer())->render('offers/service-options/row', compact('item', 'index', 'prefix'));
+        return (new ViewRenderer())->render('offers/service-options/row', compact('item', 'index', 'prefix', 'accordion', 'referenceServices'));
     }
 }

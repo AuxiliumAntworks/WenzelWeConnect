@@ -579,7 +579,7 @@ final class OfferContactAssignmentService
         }
         try {
             $pdo = $connection ?? Database::pdo();
-            if (!\App\Core\DatabaseSchema::tableExists($pdo, 'offer_contact_assignments') || !\App\Core\DatabaseSchema::tableExists($pdo, 'wenzel_contacts')) {
+            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contacts')) {
                 return null;
             }
             $hasShowOnPdf = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf');

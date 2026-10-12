@@ -1,0 +1,16 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload",
+  "migration": false,
+  "runtime_files": [
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "59f0315cbf1652736377ff709e2f10ed708cd7365ce60d3220d5df71f5d5041e",
+      "previous_server_sha256": "4aceeffb5211481219311923cc8be8d9f61006ebef8a3f82fa07f635ff5c6840"
+    }
+  ],
+  "preserved_parallel_changes": [
+    "per_aviso",
+    "per_time_slot_booking"
+  ]
+}

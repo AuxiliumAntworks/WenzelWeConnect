@@ -32,6 +32,7 @@
 
     if ($editBlock) {
         $defaults = \App\Services\OfferBlockDataService::defaultData($editBlock);
+        if (\App\Services\OfferServiceGroupPolicy::ready(\App\Core\Database::pdo()) && !\App\Services\OfferServiceGroupPolicy::isGeneral($editBlock) && $editBlock['code']!=='logistics.services') echo '<p><a class="uk-button uk-button-default" href="/system/settings/block-service-group?id='.(int)$editBlock['id'].'">Leistungszuordnung und Bedingungen</a></p>';
         if (current_user_is_admin()) {
             $currentEditorKind = \App\Services\OfferBlockEditorRegistry::kind($editBlock);
             $lockedKindNote = '';
@@ -95,7 +96,7 @@
         }
         echo '<div class="uk-width-1-2@m"><label>Sparten</label><div class="uk-grid-small uk-child-width-1-3@s" uk-grid>';
         foreach($sectors as $sector) echo '<label><input class="uk-checkbox" type="checkbox" name="sector_codes[]" value="'.e($sector['code']).'"'.checked(in_array((string)$sector['code'], $editSectorCodes, true)).'> '.e($sector['name']).'</label>';
-        echo '</div><div class="w-small w-muted">Mehrfachauswahl möglich, z. B. Allgemein + Straße + Lager.</div></div>';
+        echo '</div><div class="w-small w-muted">Basis: einmalig für das Angebot, z. B. Deckblatt, Einleitung und Kontakt. Allgemein: leistungsbezogen und in mehreren Sparten verwendbar. Mehrfachauswahl bleibt möglich; Basis kennzeichnet dabei den angebotsweiten Baustein.</div></div>';
         echo '<div class="uk-width-1-4@m"><label>Standard-Nummer</label><input class="uk-input" name="default_display_number" value="'.e($editBlock['default_display_number']).'" placeholder="z.B. 4.7"></div>';
         echo '<div class="uk-width-1-4@m"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$editBlock['sort_order']).'"></div>';
         echo '<div class="uk-width-1-4@m"><label>Status</label><div class="uk-margin-small-top"><label><input class="uk-checkbox" type="checkbox" name="is_active"'.checked((bool)$editBlock['is_active']).'> aktiv</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_required"'.checked((bool)$editBlock['is_required']).'> Pflicht</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_repeatable"'.checked((bool)$editBlock['is_repeatable']).'> wiederholbar</label></div></div>';

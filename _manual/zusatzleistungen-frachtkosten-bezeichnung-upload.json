@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-08",
+  "status": "bereitgestellt, Nutzerupload und Zielsystemprüfung offen",
+  "migration": false,
+  "files": [
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "f30df98da1af1609beff58a20ce8015654e21b1c70e3006765fdf386ffca1f8f"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "3e925ac52515cc4fa08608d1031072d28d74288999e7eff364084ddf96fefa3e"
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "0a041fd57e54c5b9a733eac2a3447d5f4237768491d3b79d6b0689f13599d4e3"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "c923aceb40a361a26dd871615cdd46738efd188ffdbc996085dbad18d63ce6aa"
+    },
+    {
+      "path": "app/Views/offers/service-options/additional-transit.php",
+      "sha256": "601814a5a14049c7a8e9c83bfae80f05191901e29008073212565917d8bb71ad"
+    }
+  ]
+}

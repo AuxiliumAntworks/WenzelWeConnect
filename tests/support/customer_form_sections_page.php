@@ -8,7 +8,7 @@ function page_back_action(string $href, string $label='Zurück'): void {
 function page_start(string $title, string $subtitle='', bool $compact=false, ?string $kicker=null): void {
     echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
     foreach (['vendor/uikit/uikit.min.css','assets/admin/admin-pro.css','assets/admin/offer-pane.css','assets/design-system/wc-design-system.css','assets/admin/company-picker.css','assets/admin/country-select.css'] as $asset) echo '<link rel="stylesheet" href="/'.$asset.'">';
-    echo '</head><body class="wc-design-system"><main class="uk-container w-container"><header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="wc-page-header__kicker">'.e($kicker ?? 'Kunden').'</div><h1 class="wc-page-header__title">'.e($title).'</h1><p class="wc-page-header__subtitle">'.e($subtitle).'</p></div><div class="wc-page-header__actions">'.$GLOBALS['wenzel_page_header_aside_html'].'</div></header>';
+    echo '</head><body class="wc-design-system"><main class="uk-container w-container"><header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">'.e($kicker ?? 'Kunden').'</div><h1 class="w-page-title wc-page-header__title">'.e($title).'</h1><p class="w-page-subtitle wc-page-header__subtitle">'.e($subtitle).'</p></div><div class="wc-page-header__actions w-page-header-aside">'.$GLOBALS['wenzel_page_header_aside_html'].'</div></header>';
 }
 function page_end(): void { echo '</main><script src="/assets/admin/offer-pane.js"></script><script src="/vendor/uikit/uikit.min.js"></script><script src="/assets/admin/row-link.js"></script></body></html>'; }
 function selected(mixed $a, mixed $b): string { return (string)$a === (string)$b ? ' selected' : ''; }
@@ -16,6 +16,8 @@ function checked(bool $value): string { return $value ? ' checked' : ''; }
 $id = ($_GET['scenario'] ?? '') === 'new' ? 0 : 42;
 $newsletterDeliveryId = 0;
 $customer = ['name'=>'Testunternehmen mit langer Firmenbezeichnung und internationalen Niederlassungen GmbH', 'status'=>'active', 'main_customer_number'=>'K00042', 'street'=>'Lange Teststraße 123', 'street_addition'=>'Tor 4 – Warenannahme im hinteren Gebäudetrakt', 'zip'=>'00123', 'city'=>'Testort', 'country_code'=>'AT', 'uid_absence_reason'=>'', 'default_delivery_equipment'=>'ramp', 'default_loading_schedule_json'=>'{"mon":[{"from":"08:00","to":"12:00"},{"from":"13:00","to":"16:30"}]}', 'default_loading_time_from'=>'08:00', 'default_loading_time_to'=>'16:30', 'default_loading_note'=>str_repeat('Freitags nur nach Voranmeldung. ', 6)];
+$customer['lvs_prohibited_customer'] = 1;
+$customer['svs_prohibited_customer'] = 0;
 $customer += ['legal_name'=>'Testunternehmen GmbH', 'uid_number'=>'ATU12345678', 'company_register_number'=>'123456a', 'zvr_number'=>'123456789', 'industry'=>'Transport', 'bmd_debitor_number'=>'000123', 'payment_terms_days'=>'30', 'invoice_cycle'=>'14', 'financial_data_source'=>'Jahresabschluss 2025', 'general_info'=>str_repeat('Unternehmensprofil mit mehreren internationalen Standorten. ', 8), 'financial_data'=>str_repeat('Dokumentierte Finanzdaten mit Quelle und Geschäftsjahr. ', 8)];
 if (!$id) $customer['uid_number'] = (string)($_GET['uid'] ?? '');
 if (($_GET['scenario'] ?? '') === 'empty') $customer = ['name'=>'', 'status'=>'active'];
@@ -23,6 +25,8 @@ $countrySelectHtml='<select class="uk-select" name="country_code"><option value=
 $regionSelectHtml='<select class="uk-select" name="region_id"><option value="">Keine Auswahl</option></select>';
 $customerNumberPreview='K00043';
 $customerTypeInstalled=true;
+$offerDeliveryPreferenceInstalled=($_GET['preference_schema'] ?? '') !== 'missing';
+$customer['preferred_offer_delivery']=$_GET['preference'] ?? null;
 $customerTypeOptions=\App\Services\CustomerTypeService::TYPES;
 $customer['customer_type_code']=$_GET['type'] ?? (($_GET['scenario'] ?? '') === 'empty' || !$id ? '' : 'company');
 $parentCompany=null;
@@ -55,6 +59,7 @@ if (($_GET['scenario'] ?? '') === 'populated') {
     $customerPriceLists=[['id'=>11,'name'=>str_repeat('Individuelle Preisliste ',6),'status'=>'draft','source_offer_id'=>21,'offer_number'=>'AN-2026-00021','item_count'=>1,'items'=>[['title'=>str_repeat('Transportleistung ',5),'description'=>str_repeat('Lange fachliche Leistungsbeschreibung. ',6),'unit_price'=>1234.56,'currency'=>'EUR','unit_label'=>'Palette']]],['id'=>12,'name'=>'Aktive Preisliste','status'=>'active','source_offer_id'=>22,'offer_number'=>'AN-2026-00022','item_count'=>0,'items'=>[]]];
     $customerPriceListOfferOptions=[['id'=>21,'offer_number'=>'AN-2026-00021','title'=>str_repeat('Angebot ',12),'status'=>'accepted']];
 }
+if (isset($paymentFixture) && is_callable($paymentFixture)) extract($paymentFixture($customer));
 ob_start();
 require __DIR__.'/../../app/Views/customers/form.php';
 $html=(string)ob_get_clean();

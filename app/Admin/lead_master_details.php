@@ -128,7 +128,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
 
                     <div class="w-lead-master-field">
                         <label for="leadMasterOffer">Angebot</label>
-                        <select class="uk-select" name="offer_id" id="leadMasterOffer"><option value="">Kein Angebot</option><?php foreach ($leadEditOffers as $offerRow): ?><?php $offerLabel=trim((string)($offerRow['offer_number']??'').' · '.(string)($offerRow['title']??''),' ·'); ?><option value="<?= (int)$offerRow['id'] ?>"<?= selected((string)$currentOfferId,(string)$offerRow['id']) ?>><?= e($offerLabel !== '' ? $offerLabel : 'Angebot #'.(int)$offerRow['id']) ?></option><?php endforeach; ?></select>
+                        <select class="uk-select" name="offer_id" id="leadMasterOffer"><option value="">Kein Angebot</option><?php foreach ($leadEditOffers as $offerRow): ?><?php $offerLabel=trim((string)($offerRow['offer_number']??'').' · '.(string)($offerRow['title']??''),' ·'); ?><option value="<?= (int)$offerRow['id'] ?>"<?= selected((string)$currentOfferId,(string)$offerRow['id']) ?>><?= e($offerLabel !== '' ? $offerLabel : 'Angebot ohne Angebotsnummer') ?></option><?php endforeach; ?></select>
                     </div>
                     <div class="w-lead-master-field">
                         <label for="leadMasterTender">Ausschreibung</label>

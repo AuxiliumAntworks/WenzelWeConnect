@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_not_uploaded",
+  "migration": false,
+  "files": [
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "580fad67e09d8b36c64810d552ac5cc4b57f5c89ab3428fdf82020bbe3a65956",
+      "baseline_sha256": "02c3d6314776f5535ed0974058a85e7aa571238af7b25a84b2027b2b6ce88ddd"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "f15484b9150f161cd2927d458f3a88b915dbe5c45bf327a206172773d6f4314a",
+      "baseline_sha256": "c62cc27edb99757f86dffbf8eba19776efe5b268442893cf698c5b845e7c5f7a"
+    }
+  ]
+}

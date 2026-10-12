@@ -1,5 +1,9 @@
 <?php
-    $html = '<div class="w-warehouse-module uk-card uk-card-default uk-card-body" data-warehouse-module style="border-left:4px solid #82BC21;margin-bottom:12px;">';
+    $summaryPrice = trim((string)$module['price_value']);
+    $summaryPrice = $summaryPrice === '' ? 'auf Anfrage' : 'EUR '.$summaryPrice.' '.\App\Services\OfferWarehouseCatalogService::moduleUnitLabel((string)$module['type'], (string)$module['unit']);
+    $html = '<details class="w-warehouse-module wc-accordion" data-warehouse-module>';
+    $html .= '<summary class="wc-accordion__summary"><button type="button" class="wc-accordion__handle" data-accordion-sort-handle disabled aria-label="Reihenfolge ändern" aria-pressed="false" title="Reihenfolge ändern: ziehen oder Pfeiltasten verwenden; Escape bricht ab"><span class="wc-accordion__icon" uk-icon="database" aria-hidden="true"></span></button><span class="wc-accordion__heading"><span class="wc-accordion__title uk-text-break" data-warehouse-summary-title>'.e($moduleTitle).'</span><span class="wc-accordion__subtitle uk-text-break" data-warehouse-summary-price>'.e($summaryPrice).'</span></span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>';
+    $html .= '<div class="wc-accordion__body">';
     $html .= '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom"><strong>Modul <span data-module-no>'.($index + 1).'</span></strong><button type="button" class="uk-button uk-button-default uk-button-small" data-remove-warehouse-module><span uk-icon="trash"></span> Entfernen</button></div>';
     $html .= '<div class="uk-grid-small" uk-grid>';
     $html .= '<div class="uk-width-1-3@m"><label>Modulart</label><select class="uk-select" name="warehouse_module_type[]" data-warehouse-module-type>';
@@ -18,5 +22,5 @@
     $html .= '<div class="uk-width-3-4@m"><label>Lagerbereich / Halle optional</label><input class="uk-input" name="warehouse_module_storage_location[]" value="'.e((string)$module['storage_location']).'" placeholder="z. B. Halle 2, Regalfeld A"></div>';
     $html .= '<div class="uk-width-1-1"><label>Beschreibung / Leistungsumfang</label><textarea class="uk-textarea" data-editorjs="off" rows="3" name="warehouse_module_description[]">'.e((string)$module['description']).'</textarea></div>';
     $html .= '<input type="hidden" name="warehouse_module_active[]" value="1">';
-    $html .= '</div></div>';
+    $html .= '</div></div></details>';
     echo $html;

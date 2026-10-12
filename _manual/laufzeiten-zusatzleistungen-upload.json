@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-08",
+  "status": "locally-tested-prepared-for-user-upload",
+  "uploaded": false,
+  "production_verified": false,
+  "migration_required": false,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferAdditionalTransitService.php",
+      "sha256": "e2906744d95dc311186d3d236ca81e084ba382feb9d9ce669d9ec82bd888fc8e",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/offers/service-options/additional-transit.php",
+      "sha256": "b3e14c0aa708481c5715ce2084e96afdc157fb7d54bcddfadf300ae499c7b8fd",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "sha256": "9faf03762b68c6cd96f35bc1d6b9319dbba203d40182c387b88e6a89eb7df804",
+      "server_before_sha256": "d43ba7649cc6fb8ca1f3f4b9cf1c109532592990748fa362d109849b71a1da96"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "b5c1d62f6df1ee63e02b8135a27f4e509ee8d78f1907d9de20fa4e7f31d5fb46",
+      "server_before_sha256": "ed442fb96df58566f7fc135d48fb0dd01901a48e22d8ec07095d7476fe659573"
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "70ed23d4501bb419a240d19b8710684379da31f33e06e0c25a05f1e37529dcca",
+      "server_before_sha256": "6b36894faf9ea0349488b082263de12def9e194e341d08d6065ddb8737edc433"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "b026044b01fbe685faf4fbaebcaf40c96c185a2ea9206f1695dd3a8011af3f15",
+      "server_before_sha256": "104c2567a0fb5a5a8224375d8b1f1a9cd7c5755b2c27ebd8f9c8f7536da467f2"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "c3695c56538b02b2feee51eefa89bebc403c0ec82f58da7f55190224aa0863f9",
+      "server_before_sha256": "70a7267f0ba0ff4e4c0eb14d8a07bef7091188cb1fc8f179a06c4ebfbd2f7538"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "e91b5897f80ce6db37d64790fc2ae05f38b9969e4398e7649393cf5d87db67df",
+      "server_before_sha256": "4dff788d43dbdbf0ce4c5dea1bde137f4caedd4c06b8ffbf87a9af871a822780"
+    }
+  ]
+}

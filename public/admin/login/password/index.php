@@ -46,6 +46,9 @@ echo '<h2 class="uk-margin-remove-bottom">Login mit Benutzername</h2><p class="w
 if (!empty($_GET['two_factor_locked'])) {
     echo '<div class="uk-alert-danger" uk-alert>Zu viele ungültige 2FA-Codes. Bitte melden Sie sich erneut mit Ihrem Passwort an.</div>';
 }
+if (\App\Auth\Auth::peekIntendedUrl(null) === '/system/device-requests/new') {
+    echo '<div class="uk-alert-primary" role="status">Antrag gestartet. Melden Sie sich jetzt an, um die Gerätefreigabe zu beantragen.</div>';
+}
 if ($error !== '') {
     echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
 }
@@ -55,5 +58,9 @@ echo '<div class="uk-margin"><label>Passwort</label><input class="uk-input" type
 echo '<button class="uk-button w-primary uk-width-1-1">Einloggen</button>';
 echo '</form>';
 echo '<hr><div class="w-muted" style="font-size:12px">Direkte Passwort-Login-Route v1 · PHP ' . e(PHP_VERSION) . '</div>';
+if (\App\Services\DeviceRegistrationRequestService::available(Database::pdo())
+    && \App\Services\DeviceRegistrationRequestService::networkAllowed($_SERVER)) {
+    echo '<p><a class="uk-button uk-button-default uk-width-1-1" href="/system/login/device-request">Gerätefreigabe beantragen</a></p>';
+}
 echo '</div></main>';
 direct_admin_html_end();

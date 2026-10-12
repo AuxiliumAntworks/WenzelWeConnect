@@ -17,6 +17,7 @@
         h2 { font-size: '.((float)($settings['font_size_heading'] ?? 16)).'pt; margin:0 0 5mm 0; }
         h3 { font-size: '.max(12, ((float)($settings['font_size_heading'] ?? 16) - 2)).'pt; margin:8mm 0 3mm 0; }
         .muted { color:#666; font-size:9pt; }
+        .pdf-text-small { font-size:8pt; }
         .w-icon-list { width:100%; border-collapse:collapse; margin:2.5mm 0 3mm 0; }
         .w-icon-list td { border:0; padding:0.7mm 0 0.9mm 0; vertical-align:top; }
         .meta { width:100%; border-collapse:collapse; margin-top:5mm; }
@@ -25,8 +26,23 @@
         table.data { width:100%; border-collapse:collapse; margin-top:4mm; }
         table.data th { text-align:left; border-bottom:0.2mm solid #999; padding:2mm 1.5mm; font-weight:bold; }
         table.data td { border-bottom:0.1mm solid #ddd; padding:2mm 1.5mm; vertical-align:top; }
+        table.data th.data-cell-flush-left, table.data td.data-cell-flush-left { padding-left:0; }
+        table.data th.pdf-table-numeric, table.data td.pdf-table-numeric { text-align:right; }
+        table.data.insurance-scale-compact td, table.data.data-rows-compact td { padding-top:0.7mm; padding-bottom:0.7mm; }
+        .pdf-row-divider-cell { padding:0; border:0; font-size:0; line-height:0; }
+        hr.pdf-row-divider { margin:0; height:0.1mm; color:#ddd; }
         table.data.freight-matrix th, table.data.freight-matrix td { padding-top:'.$freightMatrixRowPadding.'mm; padding-bottom:'.$freightMatrixRowPadding.'mm; }
         table.freight-matrix { width:100%; table-layout:fixed; }
+        table.data th.transit-price-cell, table.data td.transit-price-cell { text-align:right; }
+        .transit-price-amount { font-weight:normal; }
+        .transit-price-note { font-size:80%; font-weight:normal; text-align:right; }
+        .service-options-transit-clean { width:100%; margin:0 0 2mm; page-break-inside:auto; }
+        .transit-choice { margin:0 0 3mm; page-break-inside:auto; }
+        .transit-choice-heading { border-left:0.7mm solid #82BC21; padding:0.4mm 0 0.4mm 3mm; margin:0 0 2.5mm; page-break-inside:avoid; page-break-after:avoid; }
+        .transit-choice-title { font-weight:bold; color:#111429; }
+        .transit-choice-runtime { color:#333; }
+        .transit-choice-description { color:#333; }
+        table.transit-details { margin-top:3mm !important; border-top:0.2mm solid #d9dde5; }
         .offer-toc { padding-top:6mm; }
         .offer-toc h2 { margin:0 0 8mm 0; color:#111429; }
         .offer-toc-table { width:100%; border-collapse:collapse; }

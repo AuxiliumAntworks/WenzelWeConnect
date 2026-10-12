@@ -126,6 +126,8 @@ final class OfferTextTemplateService
      * überschrieben. Bei einem Wechsel Standard <-> Tagespreis wird neu vorbelegt.
      */
     public static function applyAutomaticIntro(PDO $pdo, int $offerId, ?int $userId): int {
+        // Adding or deleting a service must not rewrite an existing offer-wide introduction.
+        if (OfferServiceGroupPolicy::offerHasGroups($pdo,$offerId)) return 0;
         if ($offerId <= 0) { return 0; }
         $profile = \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId) ? 'daily_price' : 'standard';
 

@@ -32,9 +32,7 @@ final class LeadMailSenderService
         // Read preferences without the legacy helper's schema/migration side effects.
         $s=$pdo->prepare('SELECT last_sender_mailbox_id,default_sender_mailbox_id FROM user_m365_mail_preferences WHERE user_id=?');
         $s->execute([$access->actor]);$preference=$s->fetch(PDO::FETCH_ASSOC)?:[];
-        $preferred=(int)($preference['last_sender_mailbox_id']??$preference['default_sender_mailbox_id']??0);
-        foreach($options as $option)if((int)$option['id']===$preferred)return $option;
-        return $options[0];
+        return TenantSenderPreference::select($pdo,$access->tenant,$options,$preference);
     }
 
     /** Keep the existing last-sender preference; this short transaction ends before delivery. */

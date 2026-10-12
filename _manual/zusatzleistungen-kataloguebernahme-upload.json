@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration": null,
+  "activation": null,
+  "runtime_files": [
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "2cad84e303543fda7bd8d532a3e7dfb0955f5bd243571f3f7617a6b25fb60151",
+      "server_baseline_sha256": "9bf4d48e15a2abcb99df0e85873dc90384356a36a4a03cffac974b8a0ef46757"
+    },
+    {
+      "path": "app/Views/offers/service-options/row.php",
+      "sha256": "a7f16fde97039b653ce8a982196ea6af9c597ececf42489dc67b2b73f7e7f484",
+      "server_baseline_sha256": "88bc0747b790540a168d4b4a857a41176f5083b9e3160dbf0c2d433c07527c01"
+    },
+    {
+      "path": "app/Views/offers/service-options/edit-form.php",
+      "sha256": "9af45aacfc9f5f68ca1ddda693ccda4c7ec195fcdfa23cb21cd54fba43319979",
+      "server_baseline_sha256": "3e8db4a4e3f6d76f44bbdb7a5e68b8d5c4f825ba2aabf06bd08ab942058da86d"
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "c94e3e21c831507c5b3f47607fdf579c961bc625c01df8ffc751cc02a0cb5e85",
+      "server_baseline_sha256": "9a41d7c8b2ccbb43b9f700eba45aba883580dfec01655e29f19247e4a807389e"
+    }
+  ],
+  "documentation": "_manual/zusatzleistungen-kataloguebernahme.md"
+}

@@ -58,30 +58,7 @@ foreach ($fieldGroups as $fieldGroup) {
     if (!$id) { require __DIR__.'/address-duplicates.php'; }
 }
 require __DIR__.'/finance.php';
-echo <<<'HTML'
-<script id="w-customer-payment-discounts-js">
-(function(){
-  var list=document.getElementById('customerPaymentDiscountTiers');
-  var add=document.getElementById('customerPaymentDiscountAdd');
-  if(!list||!add){return;}
-  function row(){
-var item=document.createElement('div');
-item.className='wc-form-grid w-payment-discount-row uk-margin-small-top';
-item.innerHTML='<div class="wc-field wc-form-grid__third"><label class="w-small">Skonto</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">%</span><input class="uk-input" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" name="payment_discount_percent[]" placeholder="z. B. 2"></div></div><div class="wc-field wc-form-grid__third"><label class="w-small">bei Zahlung innerhalb</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" type="number" min="0" max="3650" step="1" name="payment_discount_days[]" placeholder="z. B. 10"></div></div><div class="wc-field wc-form-grid__third"><span aria-hidden="true"></span><div><button class="uk-button uk-button-default w-payment-discount-remove" type="button" aria-label="Skontostufe entfernen" title="Skontostufe entfernen"><span uk-icon="trash"></span></button></div></div>';
-return item;
-  }
-  add.addEventListener('click',function(){
-if(list.querySelectorAll('.w-payment-discount-row').length>=10){return;}
-list.appendChild(row());
-if(window.UIkit&&typeof window.UIkit.update==='function'){window.UIkit.update(list);}
-  });
-  list.addEventListener('click',function(event){
-var button=event.target.closest('.w-payment-discount-remove');
-if(button){button.closest('.w-payment-discount-row').remove();}
-  });
-})();
-</script>
-HTML;
+echo '<script defer src="/assets/admin/customer-payment-terms.js?v='.substr(hash_file('sha256',dirname(__DIR__,3).'/public/assets/admin/customer-payment-terms.js'),0,16).'"></script>';
 echo \App\Views\CountryRegionRenderer::script();
 
 $parentCompanyId = (int)($customer['parent_customer_id'] ?? 0);
@@ -327,6 +304,7 @@ if(result && result.textContent.indexOf("VIES") !== -1){
 </script>';
 $logoPreview = (!empty($customer['customer_logo_path']) && $id) ? '<div class="uk-margin-small-top"><img src="'.e(\App\Services\StoredAssetService::customerLogoUrl($id)).'" alt="Kundenlogo" width="220" class="uk-object-contain"></div><label class="uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="remove_customer_logo" value="1"> Kundenlogo entfernen</label>' : '<div class="w-small w-muted">Noch kein Kundenlogo hinterlegt.</div>';
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="offers" data-section-title="Angebote & Darstellung" data-section-description="Kundenlogo und Standard-Zuständigkeiten für neue Angebote." data-section-icon="file-text"><h3 class="w-section-title">Angebote & Darstellung</h3><div class="w-small w-muted">Kundenlogo und Standard-Zuständigkeiten für neue Angebote.</div></div>';
+require __DIR__.'/offer-delivery-preference.php';
 echo '<div class="uk-width-1-1"><label>Kundenlogo für Deckseite</label><input class="uk-input" type="file" name="customer_logo_file" accept=".jpg,.jpeg,.png,.webp,.svg,image/*"><div class="w-small w-muted">Wird auf der Angebots-Deckseite rechts ausgerichtet ca. 10 cm von oben platziert. Erlaubt: JPG, PNG, WEBP, SVG; maximal 5 MB.</div>'.$logoPreview.'</div>';
 echo '<div class="uk-width-1-1"><h4 class="w-section-title uk-margin-remove-bottom">Standard-Zuständigkeit für Angebote</h4><div class="w-small w-muted uk-margin-small-bottom">Diese Ansprechpartner werden bei neuen Angeboten dieses Kunden automatisch als Innendienst und Außendienst vorbelegt.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
@@ -339,6 +317,9 @@ echo '<option value="0"'.selected($salesSelection, '0').'>Kein Standard-Außendi
 foreach (\App\Services\PersonNameService::forList($customerDefaultSalesOptions) as $wc) { echo '<option data-email="'.e((string)($wc['email'] ?? '')).'" data-phone="'.e((string)($wc['phone'] ?? '')).'" value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select>'.(!$canManageSales && $id>0 ? '<div class="uk-margin-small-top"><a class="uk-button uk-button-text uk-button-small" href="/system/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a></div>' : '').'</div>';
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="logistics" data-section-title="Logistik" data-section-description="Logistikportale, Lieferausstattung, Ladezeiten und Ladungssicherung." data-section-icon="list"><h3 class="w-section-title">Logistik</h3></div>';
+foreach (['lvs_prohibited_customer'=>'LVS', 'svs_prohibited_customer'=>'SVS'] as $insuranceField=>$insuranceLabel) {
+    echo '<div class="uk-width-1-2@m"><label for="customer-'.e($insuranceField).'">Ist '.e($insuranceLabel).'-Verbotskunde</label><select class="uk-select" id="customer-'.e($insuranceField).'" name="'.e($insuranceField).'"><option value="0"'.selected((int)($customer[$insuranceField] ?? 0),0).'>Nein</option><option value="1"'.selected((int)($customer[$insuranceField] ?? 0),1).'>Ja</option></select></div>';
+}
 echo '<div class="uk-width-1-2@m"><label>SN-Kundennummer</label><input class="uk-input" name="shippingnet_customer_number" value="'.e((string)($shippingnetMain['source_customer_number'] ?? '')).'" placeholder="Shipping.net-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';
 echo '<input type="hidden" name="shippingnet_address_number" value="'.e((string)($shippingnetMain['external_address_id'] ?? '')).'">';
 echo '<div class="uk-width-1-2@m"><label>TL-Kundennummer</label><input class="uk-input" name="system_TL" value="'.e((string)($numbers['TL'] ?? '')).'" placeholder="Translogica-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';

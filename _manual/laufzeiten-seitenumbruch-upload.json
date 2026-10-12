@@ -1,0 +1,47 @@
+{
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Services/OfferAdditionalTransitService.php",
+      "sha256": "4dce0dfca6f1ba0a9e6b2e42c3f3d59ba4ec1a82ad29e120d733e49b17dcfd87",
+      "server_before_sha256": "2e618d655323695f4b6d55c7d7111003673c849303b287668cd1b33201d0e4ad"
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "sha256": "6771cfa424d460c8e8876670679d56ea307068a0f774f52adabff4806021ecd5",
+      "server_before_sha256": "9faf03762b68c6cd96f35bc1d6b9319dbba203d40182c387b88e6a89eb7df804"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "ee929e8541dd98c706a7b8f355738c7dab76d9d1db7f63d7456bf5ad588fbfaf",
+      "server_before_sha256": "b5c1d62f6df1ee63e02b8135a27f4e509ee8d78f1907d9de20fa4e7f31d5fb46"
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "9a41d7c8b2ccbb43b9f700eba45aba883580dfec01655e29f19247e4a807389e",
+      "server_before_sha256": "70ed23d4501bb419a240d19b8710684379da31f33e06e0c25a05f1e37529dcca"
+    },
+    {
+      "path": "app/Views/offers/service-options/additional-transit.php",
+      "sha256": "97f6d4ff0561fe859585b293f2a2ee60fa0aef6bc78f0008f0c2b05791123a2c",
+      "server_before_sha256": "3188928a6d1c29c7156fbd7b0e586edcdc6d698a75a4429d56a4c76c60e53a38"
+    },
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "bf71db9bf769282dddfeccea283471d4bbe6509eefcd2f580be808e45065aacb",
+      "server_before_sha256": "c1199af5522fe018b03ea62c9324ff5e4501b08352561b6ad16481f6f8475cef"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "4aceeffb5211481219311923cc8be8d9f61006ebef8a3f82fa07f635ff5c6840",
+      "server_before_sha256": "b14a43e18fcc93800b14c65aa10964ba686a8c4530ea3d7a9a79c792b1c8378e"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "3a7dee4c47e69118b63966b6a8aa0f45136cee3c1941869a55ce8fa7a9a09dbd",
+      "server_before_sha256": "c3695c56538b02b2feee51eefa89bebc403c0ec82f58da7f55190224aa0863f9"
+    }
+  ],
+  "migration": null,
+  "note": "Zusätzlicher ein-/ausschaltbarer Seitenumbruch zwischen Zusatzleistungen und weiteren Laufzeiten; acht PHP-Dateien. Nutzerupload und Zielsystemabnahme offen."
+}

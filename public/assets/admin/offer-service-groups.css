@@ -1,0 +1,10 @@
+.wc-design-system :is(.w-service-group-handle,.w-service-group-marker){min-width:var(--wc-click-target-min,44px);min-height:var(--wc-click-target-min,44px);width:auto;padding:0 var(--wc-gap-inline);vertical-align:middle;margin-inline-start:var(--wc-gap-inline);background:transparent;position:relative;isolation:isolate}
+.w-service-group-handle{touch-action:none;cursor:grab}
+.w-service-group-handle:active{cursor:grabbing}
+.w-service-group-marker{cursor:default}
+:is(.w-service-group-handle,.w-service-group-marker)::before{content:"";position:absolute;inset:var(--wc-gap-inline);z-index:-1;border-radius:var(--wc-radius-sm);background:var(--wc-helper-icon-background)}
+.w-service-group-handle:hover::before{background:var(--wc-helper-icon-background-hover)}
+[data-service-row].is-drop-target{outline:2px solid var(--wc-color-record-accent);background:var(--wc-color-record-highlight)}
+[data-service-row].is-drop-before{border-top:3px solid var(--wc-color-record-accent)}
+[data-service-row].is-dragging{opacity:.6}
+[data-service-row][data-service-kind="group"]{background:var(--wc-color-surface-muted);font-weight:600}

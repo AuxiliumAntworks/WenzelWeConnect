@@ -9,6 +9,7 @@ namespace {
 require __DIR__.'/support/offer_block_catalog_category_bootstrap.php';
 require __DIR__.'/support/offer_block_sector_bootstrap.php';
 function require_login(): void {}
+function page_back_action(string $url, string $label='Zurück'): void {}
 require_once __DIR__.'/support/offer_module_access_stub.php';
 function require_offers_ready(): void {}
 
@@ -33,6 +34,7 @@ foreach ($sections['sectionErrors'] as $error) {
 }
 $data=(new OfferBlockCatalogDataService())->load($pdo);
 $templateData=[
+    'serviceGroupsReady'=>false,
     'edit'=>null, 'form'=>['id'=>0,'name'=>'','code'=>'','description'=>'','sort_order'=>100,'is_active'=>1],
     'templates'=>[], 'blocks'=>$data['blocks'], 'selected'=>[10], 'mandatoryCodes'=>[], 'templateNumberMap'=>[],
     'blockSectors'=>S::forBlocks($pdo,$data['blocks']),
@@ -41,6 +43,25 @@ $before=count($pdo->queries);
 $template=(new ViewRenderer())->render('settings/block-templates',$templateData);
 sectorSame(true,str_contains($template,'Straße &amp; Süd, Schiene'),'Full template view escapes prepared labels.');
 sectorSame([],array_slice($pdo->queries,$before),'Template rendering performs no database reads.');
+// Basis is hidden with groups off/on, including multi-sector assignments.
+foreach ([false, true] as $groupsReady) {
+    $basisData = $templateData;
+    $basisData['serviceGroupsReady'] = $groupsReady;
+    $basisData['serviceGroups'] = [];
+    $basisData['blockSectors'][10]['codes'] = ['road', 'basis'];
+    $basisData['blockSectors'][11]['codes'] = ['basis'];
+    $basisHtml = (new ViewRenderer())->render('settings/block-templates', $basisData);
+    $basisDom = new DOMDocument(); @$basisDom->loadHTML('<?xml encoding="utf-8" ?>'.$basisHtml);
+    $basisXpath = new DOMXPath($basisDom);
+    sectorSame(0, $basisXpath->query('//input[@type="checkbox" and @name="block_ids[]" and (@value="10" or @value="11")]')->length, 'Basis rows are not selectable in either mode.');
+    sectorSame(1, $basisXpath->query('//form//input[@type="hidden" and @name="block_ids[]" and @value="10"]')->length, 'Existing hidden selection survives form submission.');
+    sectorSame(0, $basisXpath->query('//input[@name="block_ids[]" and @value="11"]')->length, 'Unselected basis is not submitted.');
+    sectorSame(1, $basisXpath->query('//input[@type="checkbox" and @name="block_ids[]" and @value="12"]')->length, 'Non-basis block stays selectable.');
+}
+$emptyData = $templateData;
+foreach ($emptyData['blocks'] as $b) { $emptyData['blockSectors'][(int)$b['id']]['codes'] = ['basis']; }
+$emptyHtml = (new ViewRenderer())->render('settings/block-templates', $emptyData);
+sectorSame(true, str_contains($emptyHtml, 'Keine aktiven Bausteine vorhanden.'), 'Existing empty state remains available.');
 // Use the real service handler and full desktop/mobile view with isolated catalog data.
 $pdo=$serviceOptionsPdo;
 (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);

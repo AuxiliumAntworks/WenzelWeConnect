@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_tested_ready_for_user_upload",
+  "migration_required": false,
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixZoneBlockParser.php",
+      "sha256": "002cfefeedb992797157eff77d172f1079984264a4a353d01736910e8cf4bc30"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "ccfd4fd70da65b5136e5f8df9b4a09e8020e954f6d8cc12fd48901af2acf5574"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "71d0ec1c578420255145742c965098a79d32f09c96759a19f982982b13efe988"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "2bcac1198dda815633f4f5813a8cc58070c54edc04a2f4c1b735889e24430db6"
+    }
+  ],
+  "existing_parallel_prerequisites": [
+    "app/Services/OfferFreightRowLabelService.php"
+  ],
+  "checks": [
+    "264 source prices and all PLZ lists",
+    "parser and old-format regressions",
+    "synthetic MariaDB save/reload/replace/update/repeat",
+    "desktop 1440px/mobile 390px pixel comparison and last-zone reachability",
+    "PHP syntax and freight/PDF regressions"
+  ],
+  "notes": "Existing views/assets unchanged. Shared controller preserves parallel row-label work. User initiates upload; Git upload may include other packages."
+}

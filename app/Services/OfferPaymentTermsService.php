@@ -74,6 +74,17 @@ final class OfferPaymentTermsService
      * zentral wartbaren Standardtage zurück.
      */
     public static function snapshot(PDO $pdo, int $offerId): array {
+        $paymentStore=new \App\Tenancy\TenantCustomerPaymentTerms($pdo);
+        if ($paymentStore->enabled()) {
+            $q=$pdo->prepare('SELECT tenant_id,customer_id FROM offers WHERE id=?'); $q->execute([$offerId]);
+            $offer=$q->fetch(PDO::FETCH_ASSOC);
+            if (!$offer || (int)$offer['tenant_id']<1 || (int)$offer['customer_id']<1) throw new \DomainException('Ungültiger Angebotsbezug für Zahlungsbedingungen.');
+            $profile=$paymentStore->read((int)$offer['tenant_id'],(int)$offer['customer_id']);
+            $defaults=(new \App\Tenancy\TenantCustomerDefaults($pdo))->load((int)$offer['tenant_id']);
+            return self::formatSnapshot($profile['payment_terms_days'],trim($profile['invoice_cycle']),$profile['tiers'],$defaults['customer_default_payment_terms_days'],$defaults['customer_default_invoice_cycle_days'],OfferContactRoleService::isPureDailyPriceOffer($pdo,$offerId));
+        }
+        // Prepared canonical tables must not be mistaken for an adopted customer stand.
+        if (\App\Core\DatabaseSchema::tableExists($pdo,'tenant_customer_payment_rollout')) throw new \DomainException('Mandantenzahlungsbedingungen sind noch nicht aktiviert.');
         $tenant = null;
         if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'tenant_customer_defaults') && $offerId > 0 && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'offers', 'tenant_id')) {
             $s = $pdo->prepare('SELECT tenant_id FROM offers WHERE id=?');

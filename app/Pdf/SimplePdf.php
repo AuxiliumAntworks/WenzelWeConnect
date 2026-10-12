@@ -20,6 +20,8 @@ final class SimplePdf
     private bool $footerEnabled = false;
     private string $footerLeft = '';
     private float $footerFontSize = 7.5;
+    private array $footerLines = [];
+    private float $footerExtraHeight = 0;
 
     public function __construct(float $marginLeftMm = 15, float $marginRightMm = 15, float $marginTopMm = 20, float $marginBottomMm = 20, string $fontFamily = 'Helvetica')
     {
@@ -39,9 +41,13 @@ final class SimplePdf
 
     public function setFooter(string $leftText, float $fontSize = 7.5): void
     {
-        $this->footerEnabled = trim($leftText) !== '';
+        $this->footerEnabled = true; // setFooter is called only when the footer is enabled; an empty left side keeps pagination.
         $this->footerLeft = trim($leftText);
         $this->footerFontSize = max(5.0, min(12.0, $fontSize));
+        $this->marginBottom -= $this->footerExtraHeight;
+        $this->footerLines = $this->wrapFooter($this->footerLeft);
+        $this->footerExtraHeight = max(0, count($this->footerLines) - 1) * $this->footerFontSize * 1.2;
+        $this->marginBottom += $this->footerExtraHeight;
     }
 
     public function addPage(): void
@@ -233,6 +239,40 @@ final class SimplePdf
         return $lines ?: [''];
     }
 
+    /** Conservative core-font widths, including hard breaks for unspaced customer names. */
+    private function wrapFooter(string $text): array
+    {
+        $lines=[];$limit=$this->contentWidth()*0.7;
+        $width=function(string $text):float {
+            $sum=0.0;
+            foreach(str_split($this->toPdfText($text)) as $char){
+                $sum += $this->fontFamily==='Courier' ? 0.6 : match(true) {
+                    str_contains('MWmw@%&',$char)=>1.0,
+                    $char===' '=>0.28,
+                    str_contains("ilI.,:;!'|",$char)=>0.34,
+                    ctype_lower($char)||ctype_digit($char)=>0.6,
+                    ctype_upper($char)=>0.78,
+                    default=>1.0,
+                };
+            }
+            return $sum*$this->footerFontSize;
+        };
+        foreach(explode("\n",str_replace(["\r\n","\r"],"\n",$text)) as $paragraph){
+            $line='';
+            foreach(preg_split('/\s+/u',trim($paragraph))?:[] as $word){
+                if($line!==''&&$width($line.' '.$word)>$limit){$lines[]=$line;$line='';}
+                while($width($word)>$limit){
+                    $length=1;
+                    while($length<mb_strlen($word)&&$width(mb_substr($word,0,$length+1))<=$limit)$length++;
+                    $lines[]=mb_substr($word,0,$length);$word=mb_substr($word,$length);
+                }
+                if($word!=='')$line.=($line===''?'':' ').$word;
+            }
+            $lines[]=$line;
+        }
+        return $lines?:[''];
+    }
+
     private function toPdfText(string $text): string
     {
         $text = str_replace(["\r", "\n", "\t"], [' ', ' ', ' '], $text);
@@ -258,13 +298,16 @@ final class SimplePdf
         $fontSize = $this->footerFontSize;
         $yLine = max(18, $this->marginBottom - 18);
         $yText = max(12, $this->marginBottom - 31);
-        $left = $this->escape($this->toPdfText($this->footerLeft));
+
         $right = $this->escape($this->toPdfText('Seite ' . $pageNo . ' von ' . $pageCount));
         $rightX = $this->width - $this->marginRight - max(52, $fontSize * 7.5);
         $out = '';
         // Akzentlinie ohne Badge-/Hintergrundfläche
         $out .= '0.51 0.74 0.13 RG 0.8 w ' . $this->num($this->marginLeft) . ' ' . $this->num($yLine) . ' m ' . $this->num($this->width - $this->marginRight) . ' ' . $this->num($yLine) . " l S\n";
-        $out .= "BT /F1 {$fontSize} Tf 0.07 0.08 0.16 rg 1 0 0 1 " . $this->num($this->marginLeft) . ' ' . $this->num($yText - 3) . " Tm ({$left}) Tj ET\n";
+        foreach ($this->footerLines as $index => $line) {
+            $left = $this->escape($this->toPdfText($line));
+            $out .= "BT /F1 {$fontSize} Tf 0.07 0.08 0.16 rg 1 0 0 1 " . $this->num($this->marginLeft) . ' ' . $this->num($yText - 3 - $index * $fontSize * 1.2) . " Tm ({$left}) Tj ET\n";
+        }
         $out .= "BT /F1 {$fontSize} Tf 0.35 0.35 0.35 rg 1 0 0 1 " . $this->num($rightX) . ' ' . $this->num($yText - 3) . " Tm ({$right}) Tj ET\n";
         $out .= "0 0 0 rg 0 0 0 RG\n";
         return $out;

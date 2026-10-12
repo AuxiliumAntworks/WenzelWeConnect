@@ -6,15 +6,14 @@ namespace App\Views;
 /** Formats prepared freight matrices without database or request access. */
 final class OfferFreightPdfRenderer
 {
+    /** @deprecated Compatibility for older callers during a staged file upload. */
     public static function groupHasWp(array $group): bool {
-        foreach ((array)($group['rows'] ?? []) as $row) {
-            if (strtoupper(trim((string)($row['label'] ?? ''))) === 'WP') { return true; }
-        }
         return false;
     }
 
+    /** @deprecated The automatic WP legend has been retired. */
     public static function wpLegendItem(): string {
-        return 'WP = weitere Paletten';
+        return '';
     }
 
     public static function price(float $value, string $currency = 'EUR'): string {
@@ -86,14 +85,6 @@ final class OfferFreightPdfRenderer
         if (!$groups) {
             return (new ViewRenderer())->render('offers/freight/empty-pdf');
         }
-        $loadingLegendItems = [];
-        if ($basisPalletCode !== '' && $basisPallet !== '') {
-            $legendLong = $basisPallet.($basisDimensions !== '' ? ' '.$basisDimensions : '');
-            if (mb_strtolower($basisPalletCode, 'UTF-8') !== mb_strtolower($legendLong, 'UTF-8')) {
-                $loadingLegendItems[] = $basisPalletCode.' = '.$legendLong;
-            }
-        }
-
         $html = '';
         foreach ($groups as $group) {
             $meta = [];
@@ -123,8 +114,16 @@ final class OfferFreightPdfRenderer
                 unset($cell);
             }
             unset($cells);
-            $groupLegendItems = $loadingLegendItems;
-            if (self::groupHasWp($group)) { $groupLegendItems[] = self::wpLegendItem(); }
+            // The prepared heading already contains the same loading-unit short label
+            // as the editor (e.g. EUP instead of the internal EUR_120x80 code).
+            // Fixed quantity headings are not loading-unit abbreviations.
+            $legendShort = in_array($firstColumnLabel, ['Lademeter', 'Gewicht', 'Sendung', 'Paletten', ''], true)
+                ? $basisPalletCode : $firstColumnLabel;
+            $groupLegendItems = [];
+            if ($legendShort !== '' && $basisPallet !== ''
+                && mb_strtolower($legendShort, 'UTF-8') !== mb_strtolower($basisPallet, 'UTF-8')) {
+                $groupLegendItems[] = $legendShort.' = '.$basisPallet;
+            }
             $html .= (new ViewRenderer())->render('offers/freight/matrix-pdf', compact('group', 'metaHtml', 'basisDescription', 'firstColumnLabel', 'groupLegendItems'));
         }
         return $html;

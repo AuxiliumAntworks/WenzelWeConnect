@@ -64,7 +64,7 @@ final class OfferFormSaveService
             // Capture the creating actor before the legacy owner can ever be changed.
             // Schema preparation and number reservation above keep their existing order.
             $registerCreator = $tenantId === null && OfferCreatorRegistration::available($pdo);
-            $ownsTransaction = $registerCreator && !$pdo->inTransaction();
+            $ownsTransaction = ($registerCreator || ($tenantId===null && OfferServiceGroupPolicy::ready($pdo))) && !$pdo->inTransaction();
             if ($ownsTransaction) $pdo->beginTransaction();
             try {
                 $columns=['offer_number','offer_company_id','customer_id','title','created_at','updated_at'];
@@ -90,6 +90,7 @@ final class OfferFormSaveService
                 }
                 if ($id<=0) throw new RuntimeException('Die neue Angebots-ID konnte nicht ermittelt werden.');
                 if ($registerCreator) OfferCreatorRegistration::register($pdo, (int)$ownershipTenantId, $id, $userId);
+                if ($tenantId===null && OfferServiceGroupPolicy::ready($pdo)) OfferBlockInstanceService::ensureDefaults($pdo,$id,$userId);
                 if ($ownsTransaction) $pdo->commit();
             } catch (Throwable $e) {
                 if ($ownsTransaction && $pdo->inTransaction()) $pdo->rollBack();

@@ -1,3 +1,521 @@
+## 12.10.2026 – Angebotsabteilung neben dem Ansprechpartner
+
+„Abteilung im Angebot“ steht auf Desktop rechts neben der Personenkarte, mobil weiterhin darunter. Vorhandenes `wc-form-grid`/`wc-field` verwendet, keine neuen Styles oder Änderungen an Auswahl- und Speicherlogik. Isolierte Formular-/Abteilungsregressionen sowie visuelle Desktop-/Mobilprüfung und synthetischer Browser-POST mit erneutem Laden bestanden. Eine View nach erneutem lesendem Serververgleich zum Nutzerupload bereitgestellt; keine Migration. Upload und produktive Abnahme offen. Details und offene Abschlusskriterien: `angebots-ansprechpartner-auswahl.md`, Folgeauftrag 12.10.2026; Uploadliste: `angebots-abteilung-neben-name-upload.json`.
+
+## 10.10.2026 – Sysadmin-Geräteauthentifizierung ein- und ausschaltbar
+
+Neue globale Einstellung unter „Wenzel Standort-IP-Adressen“, standardmäßig aktiviert und nur durch aktive Sysadmins in eigener Rollenansicht änderbar. Aktiviert gilt die Gerätepflicht auch im Firmennetzwerk und trotz Benutzerausnahme oder Browser-Testzugang; deaktiviert gelten die bisherigen Regeln. Login und laufende Sitzungen prüfen dieselbe Live-Regel. Änderungen mit Akteur und Vorher-/Nachherwert atomar protokolliert, veraltete Formulare und unberechtigte Änderungen abgefangen.
+
+SQLite-, MariaDB-, HTTP-, Login-/Geräte-/CSRF-Regressionen, Syntax und Klassenimporte bestanden. Neue Einstellungsfläche mit gemeinsamem zweispaltigem `wc-form-grid`, mobil einspaltig, bei 1440/390/320 px geprüft. Acht Laufzeitdateien zum Nutzerupload bereitgestellt, keine Migration oder Assetänderung. Upload und produktive Abnahme offen. Umfang, Aktivierung, Rückweg und NIS2-Prüfgrenzen: `sysadmin-geraeteauthentifizierung.md`; Dateiliste: `sysadmin-geraeteauthentifizierung-upload.json`.
+
+## 10.10.2026 – Scrollnavbar mit noch kleineren Buttons
+
+Auf Folgeauftrag Desktop-Buttons auf 32 px und schmale Buttons auf 28 px verkleinert; Navbar dadurch 40 px bzw. 36 px hoch, Logo maximal 24 px bzw. 22 px. Ausnahme in den Designregeln entsprechend erweitert. Gemeinsame Navigationskomponente erhalten; zehn Scroll-/Menü-/Mandantenleistenvarianten und visuelle Desktop-/Mobilprüfung lokal bestanden. Nur `public/assets/admin/navigation-panel.css` zum Nutzerupload bereitgestellt; vorhandenes JavaScript auf dem Server identisch bestätigt. Upload dieser Folgeänderung und produktive Abnahme offen. Details: `navbar-scroll-kompakt.md` und Uploadmanifest.
+
+## 10.10.2026 – Angebots- und Lead-Suche klappbar
+
+Folgeauftrag zur Kundensuche: Livesuche, Filtern, Zurücksetzen und jeweilige Anlegeaktion bleiben sichtbar; Zusatzfilter und weitere Aktionen im gemeinsamen `wc-accordion`. Suchwerte, Mandanten-/Ansichtskontext, Rechte und getrennte POST-Massenaktion erhalten. Gemeinsames responsives Suchraster mit Inhalts-Hash. Isolierte PHP-Regressionen, Formularverträge und Desktop-/Mobilbrowserprüfung durchgeführt. Drei Laufzeitdateien nach erneutem lesendem Serverabgleich für Nutzerupload bereitgestellt; keine Migration. Upload und produktive Abnahme offen. Umfang und Prüfgrenzen: `angebots-leads-suche-klappbar.md`; Uploadliste: `angebots-leads-suche-klappbar-upload.json`.
+
+## 10.10.2026 – Persönliche Ansichtseinstellungen im Benutzermenü
+
+Neuer Eintrag „Ansichtseinstellungen“ auf Desktop und Mobil: Standard-Listenlänge 25/50/100 sowie getrennte Kundenlistenlänge 100/250/500, jeweils mit Rückkehr zur bisherigen Bereichsvorgabe. Speicherung pro angemeldetem Benutzer im vorhandenen Präferenzschema; explizite Listenwerte haben Vorrang, sonstige Suchfilter bleiben erhalten. Gemeinsamer Seitenkopf mit Rücksprung, `wc-section` und zweispaltiges `wc-form-grid`, mobil eine Spalte. Keine neuen Abhängigkeiten oder Migrationen.
+
+Isolierte MariaDB-/HTTP-Regressionen für Speichern/Neuladen, Benutzertrennung, Kontoaktivität, Validierung, CSRF und Filtergedächtnis bestanden; Desktop, 390/320 px und gemeinsame Menükomponenten visuell geprüft. Keine neuen Designcheck-Signale. Bekannter unabhängiger Routentestfehler bei `/system/login/device-request` auch im Ausgangsstand bestätigt. Neun Laufzeitdateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt; Upload und produktive Abnahme offen. Umfang, Sicherheit/NIS2, Rückweg und Prüfgrenzen: `ansichtseinstellungen.md`; konkrete Dateiliste: `ansichtseinstellungen-upload.json`.
+
+## 10.10.2026 – Kundensuche klappbar
+
+Livesuche, Suchen, Suche zurücksetzen und Kunde anlegen bleiben sichtbar; Zusatzfilter, Excel-Export und Stichtagshinweis im gemeinsamen nativen `wc-accordion`. Filterwerte und Such-/Exportwege erhalten, kompakte Zweispaltenfläche mit mobilem Umbruch und CSS-Inhaltsversion. Isolierte PHP-Regressionen und Desktop-/Mobilbrowserprüfung durchgeführt; bekannte Bestandswarnungen und kombinierter Angebotstest dokumentiert. Zwei Laufzeitdateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt, keine Migration. Upload und produktive Abnahme offen. Details: `kundensuche-klappbar.md`; Uploadumfang: `kundensuche-klappbar-upload.json`.
+
+## 10.10.2026 – Navbar beim Scrollen verkleinert
+
+Gemeinsame Navigation ab 80 px Scrollposition kompakt: 52 px Höhe und kleineres Logo/Buttoninhalte; bis 600 px 40 px Höhe mit ausdrücklich freigegebenen 32 × 32 px Klickflächen. Ausnahme in den Designregeln dokumentiert. Ursprüngliche Größe am Seitenanfang, Menüs und Bedienwege erhalten; Bestehende Asset-Versionierung über Änderungszeitpunkte erhalten. Isolierte Scroll-/Menü-/Mandantenleistenprüfungen und visuelle Desktop-/Mobilvergleiche bestanden. Zwei Navigationsassets nach Serverabgleich zum Nutzerupload bereitgestellt; parallele Layoutänderung unangetastet. Keine Migration, Upload und produktive Abnahme offen. Separater unveränderter Schreibtischbreiten-Testfehler dokumentiert. Details: `navbar-scroll-kompakt.md`; Uploadliste: `navbar-scroll-kompakt-upload.json`.
+
+## 10.10.2026 – Allgemeine Offertbedingungen mit dynamischem Zahlungsziel
+
+Nach ausdrücklichem Folgeauftrag auch Vorlage `terms.conditions` (ID 4) produktiv korrigiert: fester Zehn-Tage-Satz durch `{customer.payment_terms}` ersetzt. Nur Vorlageninhalt und Änderungsmetadaten, vorhandene EditorJS-/PDF-Gestaltung erhalten. Gesicherte atomare Korrektur mit Live-Sysadmin-Prüfung, Konkurrenzschutz und Pflichtaudit; echte Auflösung im Kontext 658 ergibt „netto 14 Tage“. Alle 168 bestehenden Instanzzeilen nachweislich unverändert. Gilt für neue Bausteine bzw. ausdrücklich neu geladene Vorlagen; alte Angebotskopien übernehmen weiterhin ihren gespeicherten Text. Keine Bestandsmigration, kein Laufzeit-Upload. Nachweise und Prüfgrenzen: `mandanten-zahlungsbedingungen.md` und Statusmanifest.
+
+## 10.10.2026 – Mandantenzahlungsbedingungen produktiv aktiviert
+
+Auf ausdrücklichen Nutzerauftrag Migration 396 mit bestehendem begrenztem Werkzeug bestätigt und 724 Wenzel-Zahlungsprofile übernommen/aktiviert. 17/17 aktuelle Paketdateien serverseitig verglichen; Sicherung, Altwert-/Standardparität, unveränderte andere Mandanten, Server-PHP-Syntax sowie isolierte Zahlungsregressionen geprüft. Ausgelieferte Kundenansichten auf Desktop/Mobil und Asset-Version geprüft. Angebot 658 löst nun „netto 14 Tage“ und „Fakturenlauf: alle 7 Tage“ auf.
+
+Nach separater Freigabe festen Zehn-Tage-Satz ausschließlich in Entwurfsbaustein 9036 durch `{customer.payment_terms}` ersetzt, atomar mit Live-Sysadmin-/Status-/Konkurrenzprüfung und Pflichtaudit. Produktives PDF visuell geprüft: konsistente Zahlungsfrist, weiterhin zehn Seiten, bestehendes Listen-/PDF-Muster erhalten. Angebotsstatus, übrige Inhalte und allgemeine Vorlage unverändert; bestehender PDF-Weg aktualisierte allein zusätzlich einen Baustein-Zeitstempel. Kein Versand, keine Freigabe, kein weiterer Laufzeit-Upload erforderlich. Allgemeine Vorlage mit festem Satz bleibt gesonderter offener Umfang. Nachweise und Grenzen: `mandanten-zahlungsbedingungen.md` und Statusmanifest.
+
+## 10.10.2026 – NIS2: technische Bestandsaufnahme
+
+## 10.10.2026 – DB-Passwort aus PDO-Stacktraces ausschließen
+
+`AuditedPDO::__construct()` kennzeichnet den Passwortparameter mit `#[\SensitiveParameter]`. Neue dynamische Regression reproduziert die Lücke vor dem Patch und bestätigt danach geschützte Trace-/Logausgaben sowie unveränderte erfolgreiche SQLite-Verbindungen und AuditedPDOStatements. Syntax, drei Audit-Regressionen, Klassenimporte und PHP-Laufzeitprüfung bestanden; unabhängige Patchprüfung ohne Befund. Vorhandener statischer Insert-ID-Test scheitert auch vor der Änderung; zusätzliche MariaDB-Regression durch defekte lokale Testinstanz blockiert. Eine Laufzeitdatei nach lesendem Serverabgleich im Projektordner zum Nutzerupload bereitgestellt; keine Migration, kein Upload und keine produktive Abnahme. Details, Prüfbefehle, offene Abschlusskriterien und Umgang mit früheren Klartextlogs: `07-sicherheit-und-notfall.md`, Abschnitt „DB-Passwort in PDO-Fehlerprotokollen“.
+
+Quellcode und Betriebshandbuch gegen Art. 21 NIS2 geprüft; Bericht `_docs/nis2-pruefung-2026-10-10.md`. Wesentliche Befunde: DB-Passwort kann bei Verbindungsfehlern im Stacktrace erscheinen, Backups samt `.env` unverschlüsselt in OneDrive, MFA nur außerhalb vertrauenswürdiger Netze. Weitere: Cron-Schlüssel in URLs, keine aktive Sicherheitsalarmierung, kein Abhängigkeits-Audit. Server-/Cloud-Konfiguration nicht geprüft, rechtliche Betroffenheit offen. Keine Laufzeitänderung, keine Konformitätsaussage.
+
+## 10.10.2026 – Angebots-PDF: Zeitmessung der Datenaufbereitung
+
+Nach dem Render-Cache (HTML-Aufbau Angebot 658: 0,8 s statt 6,4 s, gesamt ~3 s statt ~9 s, PDF-Größe/Seitenzahl gleich) bleiben rund 2 s vor „PDF render start“. Das bestehende PDF-Diagnoseprotokoll schreibt nun je Vorbereitungsschritt eine Laufzeitzeile; ohne aktiven Schalter keine Ausgabe. Keine Änderung an PDF-Inhalt, Abläufen oder Daten; keine Migration. Regressionen unverändert. Drei Laufzeitdateien zum Nutzerupload bereitgestellt (`angebots-pdf-diagnose-upload.json`); Messung produktiv offen.
+
+## 10.10.2026 – Angebots-PDF: Textvariablen nur einmal je Erzeugung auflösen
+
+Diagnoseprotokoll Angebot 658: 6,4 s für den HTML-Aufbau, mPDF rund 1 s. Ursache war die vollständige Neuauflösung aller Textvariablen (Kontakte, Signaturen inkl. Mandantensignatur, Abteilungen, Zahlungsbedingungen, globale Variablen) für jeden Textbaustein. Neu: render-lokaler Zwischenspeicher in `OfferTextVariableService` nur während `OfferPdfGenerationService::render()`, außerdem gecachte Tabellenprüfungen bei der Kontakt-/Abteilungsauflösung. Inhalte, Werte, Layout und Abläufe unverändert; keine Migration. Neuer Regressionstest; Vorher/Nachher über 164 betroffene Tests identisch. Vier Laufzeitdateien zum Nutzerupload bereitgestellt. Laufzeitmessung und PDF-Vergleich produktiv noch offen; Details: `angebots-pdf-laufzeit.md` / `angebots-pdf-laufzeit-upload.json`.
+
+## 10.10.2026 – Geräteantrag startet die Anmeldung direkt
+
+„Gerätefreigabe beantragen“ startet in beiden Loginmasken unmittelbar den bestehenden Microsoft-Login; ohne aktivierten Microsoft-Login öffnet sich das Passwortformular. Festes Antragsziel wird über den bisherigen Anmeldeablauf erhalten. Öffentlicher GET-Einstieg mit serverseitiger Netzwerk-/Schemaprüfung, keine Gerätefreigabe durch den Einstieg. Fünf Laufzeitdateien zum Nutzerupload bereitgestellt, keine zusätzliche Migration. Neue Start-/Callback-/HTTP-Tests, bestehende Login-/Geräteregressionen, Syntax und lokale Desktop-/Mobilprüfung bestanden. Echte Microsoft-Anmeldung und Rückkehr nach Upload produktiv noch abzunehmen; Details und Uploadumfang in `geraeteantraege.md` / `geraeteantraege-upload.json`.
+
+## 10.10.2026 – Klarer nächster Schritt beim Geräteantrag
+
+Hinweis in beiden Loginmasken: „Antrag gestartet. Melden Sie sich jetzt an, um die Gerätefreigabe zu beantragen.“ Bestehendes neutrales Hinweismuster und Anmelde-/Sicherheitsablauf unverändert. Syntax, isolierte HTTP-Weiterleitung sowie Darstellung bei 1440 und 390 px lokal geprüft. Zwei PHP-Laufzeitdateien zum Nutzerupload bereitgestellt; keine zusätzliche Migration. Produktive Abnahme dieser Textkorrektur offen.
+
+## 10.10.2026 – Gerätefreigabeanträge aus der Loginmaske
+
+- Neuer Button in beiden Loginmasken ausschließlich in hinterlegten vertrauenswürdigen Netzwerken; bestehende Anmeldung bleibt Voraussetzung. PIN/Biometrie bestätigt den beantragten WebAuthn-Schlüssel, der bis zur Entscheidung keine Anmeldung ermöglicht.
+- Aktive globale Sysadmins erreichen offene Anträge im gemeinsamen Kopf der Benutzerübersicht. Freigabe/Ablehnung mit live geprüfter Rolle, aktiven Konten und atomarer Pflichtprotokollierung; keine automatische Freigabe aufgrund einer IP-Adresse. Bestehende Geräte-/Einladungswege und Designs erhalten.
+- Additive Migration `403_device_registration_requests.sql`; Inhalte-Hash für Antrags-JavaScript. MariaDB-, HTTP-, JavaScript- und bestehende Loginregressionen lokal geprüft; Desktop/Mobilprüfung mit dokumentierten bereits bestehenden Engstellen.
+- Uploadumfang, Ablauf, Rückweg und noch ausstehende produktive Abnahme: `geraeteantraege.md` und `geraeteantraege-upload.json`. Kein Agenten-Upload, keine produktive Migration/Freigabe.
+
+## 10.10.2026 – NIS2 als globale Entwicklungsvorgabe
+
+Nutzerauftrag in `AGENTS.md` verbindlich aufgenommen: NIS2 und anwendbare nationale Umsetzung bei Entwicklungsarbeiten berücksichtigen, relevante Maßnahmen und Prüfnachweise dokumentieren sowie rechtliche und organisatorische Fragen ausdrücklich klären. Betriebshandbuch um Einordnung und offizielle Quellen ergänzt. Reine Regel- und Dokumentationsänderung; keine Laufzeitänderung, Migration oder Aktivierung. Keine abgeschlossene NIS2-Konformitätsprüfung.
+
+## 09.10.2026 – Paketpreisimport mit einzelner Spalte „Zone“
+
+Zusätzliche Paketvorlage ohne PLZ-Block: unnummerierte Einzelspalte „Zone“ wird intern Zone 1, sieben Gewichtsobergrenzen bis 31,5 kg und sieben unveränderte Paketpreise. Keine geografischen Bereiche/Zonenmodelle erfunden; bestehende nummerierte Paketvorlagen behalten ihre PLZ-Prüfung. Original-Markdown, Parser-/native MariaDB-/Angebots-Speicherprüfungen, Regressionen und Desktop-/Mobilvorschau lokal geprüft. Eine Parserdatei nach erneutem lesendem Serverabgleich im Projektordner bereitgestellt; keine Migration oder Oberflächenänderung. Upload und produktive Abnahme offen. Details: `matrix-paketpreise-einzelzone.md`; Uploadliste: `matrix-paketpreise-einzelzone-upload.json`.
+
+## 09.10.2026 – Matriximport: „0,5 LDM“ unter leerem Tabellenkopf
+
+Den gemeldeten Fehler in Zeile 13 mit der Originalquelle reproduziert und die Einheitserkennung im Importauswahl-Service korrigiert. Sieben Dezimalstaffeln, 35 Preise und fünf PLZ-Zonen werden über den bestehenden LDM-Weg übernommen; bei Sendungspreisen gilt der tatsächliche LDM-Divisor. Parser-, native MariaDB-/Angebots-Speicherprüfungen, bestehende Regressionen und lokale Desktop-/Mobilvorschau bestanden. Eine Laufzeitdatei nach erneutem lesendem Serverabgleich im Projektordner zum Nutzerupload bereitgestellt; keine Oberfläche oder Migration geändert. Upload und Zielsystemabnahme offen. Details: `matrix-ldm-zeileneinheit.md`; Uploadliste: `matrix-ldm-zeileneinheit-upload.json`.
+
+## 09.10.2026 – Mandantenadresse bei automatischer Postfachwahl bevorzugen
+
+Persönliche passende Microsoft-Adresse vor Systemadresse und weiteren Mandantenpostfächern; fremde globale Letztverwendung verdrängt sie nicht. Explizite zulässige Auswahl bleibt erhalten. Gemeinsamer Service für klassische Microsoft-, Lead- und Angebotsauswahl, ohne Änderung von Rechten, Versandnachweisen oder Layout. Isolierte SQLite-/native MariaDB-Regressionen, Syntax/Importe und lokale Desktop-/Mobilprüfung bestanden. Fünf PHP-Dateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt; keine Migration. Upload und produktive Abnahme offen. Details: `mandanten-postfach-vorbelegung.md`; Umfang: `mandanten-postfach-vorbelegung-upload.json`.
+
+## 09.10.2026 – Übersichtliche interne Ansprechpartner im Angebot
+
+Nach Nutzerfreigabe: Innendienst/Außendienst im gemeinsamen Zweispaltenraster, Disponenten darunter; ausgewählte Personen dauerhaft mit Entfernen-Aktion und Abteilung sichtbar, Ergänzung über die gemeinsame Livesuche. Rechte, Vorauswahl, Ableitungen, PDF-Auswahl und Speicherformat erhalten. Isolierte Speicher-/Regressionsprüfungen und Desktop-/Mobilprüfung bestanden; drei Laufzeitdateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt. Keine Migration. Upload und produktive Abnahme offen. Details: `angebots-ansprechpartner-auswahl.md`; Uploadumfang: `angebots-ansprechpartner-auswahl-upload.json`.
+
+## 09.10.2026 – Matriximport: Paketpreise und Gewichtsstaffeln
+
+„Paketpreise“ als zusätzliche Preisbasis in Matrixverwaltung und Angebotsimport; Vorschau und Fehlerentwurf behalten die Auswahl. Neue Vorlage mit fünf Zonen, bestätigtem versetztem PLZ-Block und sieben Gewichtsobergrenzen bis 31,5 kg: alle 35 Preise unverändert je Paket. Bestehendes Speicherformat, gemeinsames Formularraster und Rücksprünge erhalten. Parser-, native MariaDB-/Angebots-Speicherprüfungen, bestehende Regressionen sowie Desktop-/Mobilprüfung lokal bestanden. Sechs Laufzeitdateien nach lesendem Server-/Schemaabgleich im Projektordner bereitgestellt; keine Migration. Upload und produktive Abnahme offen. Details: `matrix-paketpreise-import.md`; Uploadliste: `matrix-paketpreise-import-upload.json`.
+
+## 09.10.2026 – Unternehmenspräferenz für den Angebotsversand
+
+Optionale Vorauswahl „Link per E-Mail“ oder „PDF im Anhang“ in den Unternehmensstammdaten. Der passende Versandbutton wird grün, die Alternative orange; ein Hinweis nennt die hinterlegte Präferenz. Beide Wege bleiben wählbar, bestehende Freigabesperren und Versandabläufe erhalten. Additive Migration 402; alte offene Formulare löschen die Präferenz nicht. Formular-/Berechtigungs-/Darstellungstests, native MariaDB-Migration und lokale Desktop-/Mobilprüfung durchgeführt. Neun Laufzeitdateien plus Migration im Projektordner für den Nutzerupload bereitgestellt; Upload, produktive Migration und Zielsystemabnahme offen. Details und bekannte Prüfgrenzen: `unternehmens-angebotsversand.md`; Uploadliste: `unternehmens-angebotsversand-upload.json`.
+
+## 09.10.2026 – Lagerangaben im PDF ohne Rahmenlinien
+
+Äußere und innere Rahmenlinien bei Lagerstandort, Auftragsmail, optionalem Datum und Hinweis entfernt. Bestehendes Label-Wert-Muster und Leistungstabelle erhalten. Drei Regressionen, Syntax und vierseitiger PDF-Vergleich einschließlich schmaler Ansicht lokal geprüft; Textbestand unverändert. Eine PHP-View nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt, keine Migration. Upload/Zielsystemabnahme offen. Details: `lagerlogistik-pdf-ohne-rahmen.md`; Umfang: `lagerlogistik-pdf-ohne-rahmen-upload.json`.
+
+## 09.10.2026 – LVS-PDF: SP-Prämie rechtsbündig
+
+Auch „Prämie SP in EUR“ einschließlich Kopf über `pdf.table.numeric` rechtsbündig. Sechs Regressionen und PDF-Vorher-/Nachhervergleich beider Ausgabewege lokal geprüft, große/schmale Vorschau visuell geprüft. Eine View nach erneutem Serververgleich zum Nutzerupload bereitgestellt; keine Migration. Upload/Zielsystemabnahme offen. Details und aktualisierter Uploadumfang: `pdf-preis-tarif-rechts.md`, `pdf-preis-tarif-rechts-upload.json`.
+
+## 09.10.2026 – Zusatzleistungen: PDF-Preis und Einheit untereinander
+
+Vorhandenes Laufzeitenmuster auch für Zusatzleistungen: Betrag normalgewichtig oben, Einheit/Hinweis kleiner darunter, weiterhin rechtsbündig. Beide PDF-Wege, zehn Preisarten, Regressionen und fünfseitige PDF-Probe einschließlich schmaler Ansicht lokal geprüft. Eine PHP-View nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt; keine Migration. Upload/Zielsystemabnahme offen. Details: `zusatzleistungen-preis-hinweis.md`; Umfang: `zusatzleistungen-preis-hinweis-upload.json`.
+
+## 09.10.2026 – PDF: letzte Preis-/Tarifspalte global rechtsbündig
+
+Gemeinsame PDF-Tabelle richtet letzte Preis-/Tarifspalte samt Kopf mit `pdf.table.numeric` rechtsbündig aus, einschließlich Treibstoff-Aufschlag. Inhalte und Hinweise erhalten. Sechs Regressionen, zehnseitiger PDF-Vergleich und schmale Vorschau lokal geprüft. Eine View zum Nutzerupload bereitgestellt; keine Migration. Upload/Zielsystemprüfung und Präzisierung weiterer Preisspalten offen. Details: `pdf-preis-tarif-rechts.md`; Umfang: `pdf-preis-tarif-rechts-upload.json`.
+
+## 09.10.2026 – Lagerangaben im PDF vom Tabellenbeginn abgesetzt
+
+Abstand zwischen Lagerangaben und Leistungstabelle auf den globalen 16-px-Blockabstand erhöht. Ungefüllte, links bündige Darstellung erhalten. Renderer-/Mandantenregression und vierseitige PDF-Probe einschließlich schmaler Ansicht lokal geprüft; Inhalte unverändert. Eine View zum Nutzerupload bereitgestellt, keine Migration. Upload/Zielsystemprüfung offen. Details und Manifest: `logistikkosten-pdf-flaeche.md`, `logistikkosten-pdf-flaeche-upload.json`.
+
+## 09.10.2026 – Angebots-PDF: mehrzeilige Fußzeile mit Editor.js
+
+Linker Fußzeilentext in Design & PDF mit dem ausdrücklich gewählten vorhandenen Editor.js und Variablenauswahl. Bestehende Texte/BR-Umbrüche, eigene Werte und Vererbung erhalten; neue Angebots-PDFs lesen den Text aus dem zugehörigen aktivierten Designprofil. Sichere Textformatierung, mehrzeilige mPDF-/Native-Ausgabe und dynamischer unterer Rand; neue PDF-Datenstände erfassen die Vorlage, historische Stände behalten ihre Interpretation. Gemeinsames Formularraster mit fluchtenden Feldern, responsive Darstellung und Asset-Hashes. Speicher-/Rechte-/Mandantentests, Browser Desktop/Mobil, Fehler-/Leer-/Vererbungszustände sowie zehn mehrseitige synthetische PDFs lokal geprüft. 19 Laufzeitdateien nach lesendem Serverabgleich im Projektordner für Nutzerupload bereitgestellt; keine Migration. Upload und produktive Abnahme offen. Details und Rückweg: `pdf-fusszeilen-editor.md`; Uploadumfang: `pdf-fusszeilen-editor-upload.json`.
+
+## 09.10.2026 – Logistikkosten-PDF ohne linke Einrückung und Tabellenfläche
+
+Linken Zellinnenabstand der ersten Spalte und graue Füllung der Lagerangaben entfernt. Gemeinsame PDF-View, beide mPDF-Wege; Inhalte, Preise, Spalten und Linien erhalten. Drei Regressionen sowie mehrseitige und schmale PDF-Proben lokal geprüft. Eine PHP-View nach erneutem Serverabgleich zum Nutzerupload bereitgestellt; keine Migration. Upload/Zielsystemabnahme offen. Details: `logistikkosten-pdf-flaeche.md`; Umfang: `logistikkosten-pdf-flaeche-upload.json`.
+
+## 09.10.2026 – Laufzeiten: Betrag/Einheit getrennt; Zusatzleistungspreise rechtsbündig
+
+Laufzeitbetrag normalgewichtig in eigener erster Zeile, Einheit kleiner darunter; weitere Hinweise erhalten. Auch die Preisspalte der Zusatzleistungen verwendet jetzt die zentrale Rechtsausrichtung. Beide PDF-Pfade, zehn Preisarten, gespeicherte Referenzen und gerenderte PDF-Proben geprüft. Zwei PHP-Dateien erneut zum Nutzerupload bereitgestellt; keine Migration. Zielsystemprüfung nach Upload offen. Details und aktualisiertes Manifest: `laufzeiten-pdf-aufpreis-hinweis.md`, `laufzeiten-pdf-aufpreis-hinweis-upload.json`.
+
+## 09.10.2026 – Längenzuschläge: PDF-Tarif rechtsbündig
+
+Tarifkopf und Werte über `pdf.table.numeric` rechts ausgerichtet, für Tabelle/Staffel und beide PDF-Pfade. Isolierte Regressionen, zehnseitiger PDF-Vergleich und schmale A4-Vorschau geprüft; zwei vorbestehende Testabweichungen dokumentiert. Fünf PHP-Dateien nach Serververgleich zum Nutzerupload bereitgestellt, parallele Änderungen erhalten und erneut geprüft. Keine Migration; Upload/Zielsystemabnahme offen. Details: `laengenzuschlaege-tarif-rechts.md`; Umfang: `laengenzuschlaege-tarif-rechts-upload.json`.
+
+## 09.10.2026 – Lagerangaben im PDF als kompakte Label-Wert-Tabelle
+
+Lagerstandort, Auftragsmail, optionales Datum und Hinweis untereinander mit Beschriftung links und Wert rechts; Werndorf-Mailadresse ungetrennt. Vorhandene Gestaltung und Leistungstabelle erhalten. Drei Regressionen, vierseitiger PDF-Vergleich, Mandanten-PDF und schmale A4-Ansicht lokal geprüft. Bestehender Mehrkosten-Testfehler dokumentiert. Eine PHP-View nach lesendem Serverabgleich zum Nutzerupload bereitgestellt, keine Migration. Upload/Zielsystemabnahme offen. Details: `lagerlogistik-pdf-zwei-spalten.md`; Umfang: `lagerlogistik-pdf-metadaten-upload.json`.
+
+## 09.10.2026 – Mehrkosten-PDF links bündig
+
+Linken Zellinnenabstand ausschließlich an Kopf und erster Datenspalte der Mehrkostentabelle entfernt. Gemeinsame PDF-View und zentrale Styles, beide Renderpfade und ältere Zuordnungen berücksichtigt. Vier Regressionen, Syntax, fünfseitige PDF-Proben, Koordinaten und schmale A4-Ansicht lokal geprüft; bekannter Seitenzahltestfehler unverändert. Fünf PHP-Dateien bereitgestellt, parallele Änderungen erhalten. Keine Migration; Nutzerupload/Zielsystemabnahme offen. Details: `mehrkosten-pdf-linker-rand.md`; Upload: `mehrkosten-pdf-linker-rand-upload.json`.
+
+## 09.10.2026 – Laufzeiten-PDF: Aufpreis oben, kleinerer Hinweis darunter
+
+Preisspalte in „Weitere Laufzeiten“ rechtsbündig; Aufpreis und kleinerer, normalgewichtiger Hinweis getrennt. Gemeinsame PDF-View und zentrale Styles, beide Renderpfade mit unveränderten Preis-/Referenzwerten. Isolierte Regressionen sowie Vorher-/Nachher-, Mehrseiten-, schmale und native PDF-Proben geprüft. Zwei PHP-Dateien zum Nutzerupload bereitgestellt; keine Migration. Upload/Zielsystemabnahme offen. Details: `laufzeiten-pdf-aufpreis-hinweis.md`; Umfang: `laufzeiten-pdf-aufpreis-hinweis-upload.json`.
+
+## 09.10.2026 – Weitere Laufzeiten im PDF links bündig
+
+Linken Zellabstand ausschließlich in der Tabelle „Weitere Laufzeiten“ entfernt, einschließlich Kopf, Kopflinie, Leistungs- und Staffelzeilen. Gemeinsames kompaktes PDF-Muster erhalten. Fünf Regressionen, neunseitiger Vorher-/Nachher-PDF-Vergleich, Koordinaten und schmale A4-Ansicht lokal geprüft. Eine PHP-View nach lesendem Serverabgleich zum Nutzerupload bereitgestellt; keine Migration. Upload/Zielsystemabnahme offen. Details: `laufzeiten-pdf-linker-rand.md`; Umfang: `laufzeiten-pdf-linker-rand-upload.json`.
+
+## 09.10.2026 – Mehrkosten übernehmen globalen Treibstoff-Zeilenabstand
+
+Vorhandene zentrale 0,7-mm-Zellabstände als globales PDF-Muster dokumentiert und Mehrkosten in beiden Renderpfaden angebunden. Tabellenkopf, Inhalte und Spalten erhalten. Regressionen und tatsächliche PDF-Abstände/Mehrseiten-/schmale Darstellung lokal geprüft; vorbestehende Seitenzahl-Testabweichung dokumentiert. Eine PHP-Datei nach Serverabgleich zum Nutzerupload bereitgestellt, keine Migration. Upload/Zielsystemabnahme offen. Details: `mehrkosten-pdf-zeilenabstand.md`; Umfang: `mehrkosten-pdf-zeilenabstand-upload.json`.
+
+## 09.10.2026 – Lagerlogistik-PDF: ungefüllter Tabellenkopf mit Unterlinie
+
+Schwarzen Hintergrund entfernt, dunkle Spaltenbezeichnungen mit durchgehender dünner Linie im bestehenden PDF-Trennlinienmuster. Folgeseitenkopf, Zweispaltenstruktur und Entfernung der Modulart-Zusatzzeilen erhalten. Lokale Renderer-/Mandantenprüfung und gerenderte PDF-Seiten einschließlich schmaler Ansicht geprüft. Vorbestehender Mehrkosten-Testfehler dokumentiert. Eine View zum Nutzerupload bereitgestellt; keine Migration. Upload/Zielsystemabnahme offen. Details: `lagerlogistik-pdf-zwei-spalten.md`; Paket: `lagerlogistik-pdf-kopf-linie-upload.json`.
+
+## 09.10.2026 – Lagerlogistik-PDF ohne zusätzliche Modulartbezeichnung
+
+Zusätzliche Modulart wie „Lagerkosten“ gemäß Folgeauftrag in allen Leistungszeilen entfernt. Leistungsname, Details, Preis/Einheit und Zweispaltenmuster erhalten. Isolierte Regressionen, sieben PDF-Seiten und schmale A4-Ansicht geprüft; eine View nach lesendem Serverabgleich zum Nutzerupload bereitgestellt. Keine Migration; Upload/Zielsystemabnahme offen. Details: `lagerlogistik-pdf-zwei-spalten.md`; Delta: `lagerlogistik-pdf-modulart-entfernt-upload.json`.
+
+## 09.10.2026 – Zusatzleistungen: durchgehende PDF-Kopflinie
+
+Linie unter „Leistung“ und „Aufpreis / Hinweis“ über beide Spalten verbunden. Bestehenden dünnen grauen Tabellenkopfstil erhalten. Fünf Regressionen, PDF-Vorher-/Nachher-Vergleich, Mandantenpfad, wiederholte Köpfe und schmale Vorschau lokal geprüft. Eine PDF-View nach Serverabgleich zum Nutzerupload bereitgestellt; keine Migration. Upload/Zielsystemprüfung offen. Details: `zusatzleistungen-pdf-kopflinien.md`; Umfang: `zusatzleistungen-pdf-kopflinien-upload.json`.
+
+## 09.10.2026 – Lagerlogistik im Angebots-PDF zweispaltig
+
+Leistung mit kleineren Details in Spalte 1, Preis mit kleinerer Einheit in Spalte 2. Gemeinsame Lagerview beider mPDF-Pfade und 8-pt-Kleintextmuster; Inhalte, Trennlinien und historische PDFs erhalten. Isolierte Renderer-/Mandantenregressionen, sieben mehrseitige PDF-Proben und schmale A4-Ansicht geprüft. Zwei PHP-Dateien nach erneutem lesendem Serververgleich zum Nutzerupload bereitgestellt; keine Migration. Upload und produktive Abnahme offen. Umfang, Bestandsgrenzen und Rückweg: `lagerlogistik-pdf-zwei-spalten.md`; Paket: `lagerlogistik-pdf-zwei-spalten-upload.json`.
+
+## 09.10.2026 – Treibstoff-PDF: Fortsetzungshinweis ohne Spaltenumbruch
+
+„je weitere € 0,035 ein weiteres % Zuschlag“ als volle Hinweiszeile unter der Preisstaffel ausgeben. Bestehende Schrift, Preis-Spalten und Inhalte erhalten; beide PDF-Pfade, isolierte Regressionen, echte PDF-Koordinaten und visuelle Probe geprüft. Vier PHP-Dateien nach Serverabgleich bereitgestellt, keine Migration. Nutzerupload/Zielsystemprüfung offen. Details: `treibstoff-pdf-hinweis.md`; Uploadliste: `treibstoff-pdf-hinweis-upload.json`.
+
+## 09.10.2026 – Lademittel-Legende im Angebots-PDF korrigiert
+
+PDF verwendet die aufgelöste Kurzbezeichnung wie im Baustein: `EUP = Europalette` statt des internen Codes `EUR_120x80`. Gemeinsame Matrix-/Hinweisgestaltung und angebotsspezifische Maße erhalten. Fehler im Zielsystem lesend bestätigt; neue und acht bestehende Regressionen sowie Vorher-/Nachher-PDF und schmale Vorschau geprüft. Eine PHP-Datei nach erneutem Serverabgleich zum Nutzerupload bereitgestellt; keine Migration. Upload und produktive Abnahme offen. Details: `fracht-pdf-lademittel-legende.md`; Uploadumfang: `fracht-pdf-lademittel-legende-upload.json`.
+
+## 09.10.2026 – Angebots-PDF: kompakte Tabellen und Lagertrennlinien
+
+Zeilenabstände bei Treibstoff, Längenzuschlägen, Lade- & Entladebedingungen sowie LVS auf das bestehende kompakte SVS-Muster reduziert. Dünne Linien zwischen Lagerleistungen, auch mit mPDF-simpleTables; Werte, Spalten und wiederholte Lager-Tabellenköpfe erhalten. Isolierte Regressionen, mehrseitige PDF-Proben und schmale A4-Ansicht geprüft; sieben PHP-Dateien nach erneutem lesendem Serververgleich zum Nutzerupload bereitgestellt. Keine Migration. Zwei vorbestehende Seitenzahltestfehler dokumentiert. Upload/Zielsystemabnahme offen. Details: `angebots-pdf-zeilenabstaende.md`; Umfang: `angebots-pdf-zeilenabstaende-upload.json`.
+
+## 09.10.2026 – Zusatzleistungen: dünne Linien unter PDF-Spaltenüberschriften
+
+Unter „Leistung“ und „Aufpreis / Hinweis“ jeweils eine dünne graue Linie im bestehenden PDF-Tabellenkopfstil ergänzt. Gemeinsame View für bisherigen und Mandanten-Renderer; auch wiederholte Köpfe nach Seitenumbruch geprüft. Fünf Regressionen, synthetischer Vorher-/Nachher-PDF-Vergleich und vierseitige Layoutprobe bestanden. Eine PDF-View zum Nutzerupload bereitgestellt; keine Migration. Nutzerupload/Zielsystemprüfung offen. Details: `zusatzleistungen-pdf-kopflinien.md`; Paket: `zusatzleistungen-pdf-kopflinien-upload.json`.
+
+## 09.10.2026 – Zentrale Bausteinreihenfolge innerhalb von Leistungsgruppen
+
+Kinder neuer und bestehender Leistungsgruppen folgen der zentralen Angebotsstruktur; nachträglich hinzugefügte Tauschgebühren stehen dadurch vor der LVS-Versicherung. Übersicht, Nummerierung und PDF nutzen dieselbe Reihenfolge. Gruppenzuordnung, Gruppenreihenfolge, separate Bedingungen und bestehendes Design erhalten. 13 PHP-Regressionen sowie isolierter Desktop-/Mobil- und PDF-Vergleich bestanden. Zwei PHP-Dateien nach erneutem Serververgleich bereitgestellt; keine Migration. Nutzerupload und Zielsystemabnahme offen. Details: `angebotsgruppen-strukturreihenfolge.md`; Umfang: `angebotsgruppen-strukturreihenfolge-upload.json`.
+
+## 09.10.2026 – Zusatzleistungen: zusätzliche Laufzeiten zuerst im PDF
+
+Zusätzliche Laufzeiten vor den Zusatzleistungen ausgeben; bestehende Gruppensortierung, Inhalte und kompaktes PDF-Muster erhalten. Beide HTML-PDF-Pfade und nativer Fallback angepasst. Option „Seitenumbruch vor weiteren Laufzeiten“ bleibt vor den Laufzeiten wirksam. Isolierte Regressionen, mehrseitige PDF-Proben und schmale A4-Ansicht geprüft; zwei PHP-Dateien nach erneutem lesendem Serververgleich bereitgestellt. Keine Migration. Nutzerupload und Zielsystemabnahme offen. Details: `zusatzleistungen-pdf-reihenfolge.md`; Umfang: `zusatzleistungen-pdf-reihenfolge-upload.json`.
+
+## 09.10.2026 – Staffel-Datenbasis direkt im Laufzeiten-Baustein
+
+Bezeichnung, Laufzeit, Aufpreis/Hinweis und Hinweis je Staffelzeile angebotsspezifisch bearbeitbar; Hinzufügen/Entfernen über gemeinsame Formular-Komponenten. Speichern, Wiederladen und PDF übernehmen die Werte; zentrale Leistungen, unveränderte Staffeln und alte offene Formulare erhalten. Isolierte Speicher-/Rendererregressionen, Desktop/Mobil und gerenderte PDF-Probe bestanden. Sieben Laufzeitdateien nach erneutem Serverabgleich im Projektordner bereitgestellt; keine Migration. Nutzerupload und Zielsystemabnahme offen. Umfang und Rückweg: `laufzeiten-staffel-bearbeitung.md`; Uploadliste: `laufzeiten-staffel-bearbeitung-upload.json`.
+
+## 08.10.2026 – Offizielle Angebotsnummer statt interner ID
+
+Bausteinkopf verwendet die gespeicherte Angebotsnummer; gefundene ID-Ersatzanzeigen in Angebotsverweisen, Auswertung/Excel und neuen Betreffs entfernt. Bestand und technische Verknüpfungen unverändert. Gemeinsamer Kopf-Rücksprung erhalten, Auswertungsrücksprung gemäß globalem Auftrag dort eingeordnet. Lokale Regressionen sowie Desktop-/Mobilprüfung der Kopfbereiche; 23 Laufzeitdateien nach Serverabgleich bereitgestellt. Keine Migration; Nutzerupload/Zielsystemabnahme offen. Prüfgrenzen, Umfang und Rückweg: `offizielle-angebotsnummer-anzeige.md`; Uploadliste: `offizielle-angebotsnummer-anzeige-upload.json`.
+
+## 08.10.2026 – WP-Funktion durch explizite Mengenstaffeln ablösen
+
+Automatische WP-Legende in neu erzeugten PDFs entfernt; neue WP-Importe und neue WP-Zeilen abgewiesen. Historische Zeilen und Preise bleiben erhalten und werden bei Mengen-Neunummerierung sowie Preisumrechnung unverändert ausgelassen; keine automatische Umdeutung in „ab x“. Bestehende ab-Menge-Funktion und normale Umrechnungen erhalten. Isolierte PHP-/MariaDB-/Import-/Snapshot-/PDF-Prüfungen und Desktop-/Mobilvergleich bestanden. Elf PHP-Dateien nach erneutem lesendem Serververgleich zum Nutzerupload bereitgestellt; keine Migration. Upload und Zielsystemabnahme offen. Details und Prüfgrenzen: `wp-abloesung.md`; Reihenfolge und Hashes: `wp-abloesung-upload.json`.
+
+## 08.10.2026 – Leistungen: „Frachtkosten“ statt „Frachtkostentabelle“
+
+Parameter, Preisvorschau, PDF-Ausgabe und zugehörige Hilfetexte auf „% der Frachtkosten“ geändert. Gespeicherte Werte, freie Beschreibungen und bestehende Gestaltung erhalten. Isolierte Regressionen, Desktop-/Mobil- und PDF-Probe geprüft; fünf Laufzeitdateien bereitgestellt, keine Migration. Nutzerupload und Zielsystemprüfung offen. Details und vorbestehende Testgrenze: `zusatzleistungen-frachtkosten-bezeichnung.md`; Umfang: `zusatzleistungen-frachtkosten-bezeichnung-upload.json`.
+
+## 08.10.2026 – Speichern und zurück für alle Angebotsbausteine
+
+## 08.10.2026 – Gewählte Laufzeit im PDF klarer gegliedert
+
+Laufzeitname größer mit bestehendem Markenakzent; zugehörige Detailblöcke mit kompakteren Labels, gleichmäßigen Abständen und neutraler Trennlinie. Gemeinsame PDF-Muster in beiden Ausgabewegen; Inhalte und andere Leistungen unverändert. Isolierte Renderer-/Typografie-/Seitenumbruchregressionen, sechs gerenderte PDF-Seiten, schmale A4-Vorschau und nativer Fallback geprüft. Sechs PHP-Dateien nach erneutem lesendem Serverabgleich im Projektordner bereitgestellt; keine Migration. Nutzerupload und produktive Abnahme offen. Details: `laufzeiten-pdf-darstellung.md`; Paket: `laufzeiten-pdf-darstellung-upload.json`.
+
+Frachtaktion auf die gemeinsame Bausteinansicht erweitert: linker Pfeil vor „Speichern und weiter“, identischer Tooltip und gewählter Status. Fachliche Speicherwege und Kopf-Rücksprung erhalten. SQLite-Speicher-/Navigationsprüfung, fünf Editor-Renderfälle sowie Desktop-/320-px-Mobilprüfung bestanden; parallele View-/Teständerungen erhalten. Zwei zusätzliche PHP-Dateien zum Nutzerupload bereitgestellt, keine Migration. Produktive Abnahme offen. Details: `bausteine-speichern-zurueck.md`; Gesamtpaket: `bausteine-speichern-zurueck-upload.json`.
+
+## 08.10.2026 – Zusatzleistungen: vollständige Baustein- und PDF-Werte
+
+Verknüpfte Leistung und zusätzlicher Preistext im Angebotsbaustein sichtbar/bearbeitbar; Übernahme, Preisvorschau und PDF behalten beide Angaben. Prozentminimum auch in der Akkordeonvorschau; alle Staffelwerte im Legacy-mPDF und SimplePdf, Laufzeit im Textfallback. Bestehende Angebotswerte laut Nutzerentscheidung unverändert. Gemeinsame Formular-/Akkordeonmuster, lokaler Speicher-Roundtrip, Regressionen, Desktop/Mobil und sechs PDF-Testseiten geprüft. Sechs Laufzeitdateien nach erneutem lesendem Serververgleich im Projektordner bereitgestellt; keine Migration. Nutzerupload und Zielsystemabnahme offen. Umfang, Nachweise und Rückweg: `zusatzleistungen-vollstaendige-werte.md`; Uploadliste: `zusatzleistungen-vollstaendige-werte-upload.json`.
+
+## 08.10.2026 – Frachtbaustein: zusätzlichen Matrix-Ladebereich entfernt
+
+Karte „Frachtkosten-Matrix laden“ aus der Bausteinbearbeitung entfernt. Nachfolgende Frachtmatrix, direkter Matrix-Link, Texte, PDF-Einstellungen, gemeinsamer Kopf-Rücksprung und Speicheraktionen erhalten. Isolierte Syntax-/Render-/Navigationsregressionen sowie Desktop-/Mobilprüfung bestanden; übrige Formularausgabe exakt erhalten. Eine View nach erneutem Serververgleich zum Nutzerupload bereitgestellt, keine Migration. Upload und produktive Abnahme offen. Umfang und Prüfgrenzen: `frachtbaustein-ladebereich-entfernt.md`; Paket: `frachtbaustein-ladebereich-entfernt-upload.json`.
+
+## 08.10.2026 – Frachtbearbeitung: Speichern und zurück
+
+Linke Pfeilaktion vor „Speichern und weiter“ ergänzt. Speichert Matrix und gewählten Status atomar und öffnet den vorigen aktiven Baustein; ohne Vorgänger zur Übersicht. Gemeinsame Icon-/Farbmuster und Kopf-Rücksprung erhalten. SQLite-/MariaDB-/Navigations-/Renderprüfungen und Desktop-/320-px-Mobilprüfung bestanden. Vier PHP-Dateien zum Nutzerupload bereitgestellt; keine Migration. Browser-POST-Prüfgrenze und vorbestehender Quelltexttestfehler dokumentiert. Upload und produktive Abnahme offen. Details: `fracht-speichern-zurueck.md`; Paket: `fracht-speichern-zurueck-upload.json`.
+
+## 08.10.2026 – Frachtmatrix: Werkzeugaktionen unter der Matrix
+
+„Nach Bezeichnung sortieren“ und „Matrix löschen“ neben „Neu nummerieren“ verschoben; gewünschten Erklärungstext entfernt. Gemeinsames responsives Aktionsmuster, Bestätigungen und Formularzuordnung erhalten. Syntax, Viewregression, Design-Audit und Desktop-/Mobilprüfung bestanden. Eine PHP-View nach erneutem Serververgleich zum Nutzerupload bereitgestellt; keine Migration. Zielsystemabnahme nach Upload offen. Details: `fracht-speicherleiste.md`.
+
+## 08.10.2026 – Zusatzleistungen: fehlender PDF-Mindestbetrag und B2C-Hinweis
+
+Gespeicherte Mindestbeträge auch bei prozentualem Aufpreis je Lieferung ausgeben; Nachnahmeprovision dadurch „1,00 % je Lieferung, mind. € 15,00“. Bestehende kompakte PDF-Tabelle erhalten. Isolierte Fehlerreproduktion, SQLite-Roundtrip, beide PDF-Pfade und visuelle PDF-Proben bestanden; parallele Aviso-/Zeitfensterparameter erhalten und mitgeprüft. Eine PHP-Datei zum Nutzerupload bereitgestellt, keine Migration für diese Korrektur; produktive Mindestbetragsabnahme offen. Nach ausdrücklicher Nutzerbestätigung zusätzlich ausschließlich B2C-Beschreibung in Angebot 658 / Baustein 9023 auf „zzgl. Telefonisches Aviso“ ergänzt und im produktiven PDF bestätigt. Details und Grenzen: `zusatzleistungen-pdf-vollstaendigkeit.md`; Uploadliste: `zusatzleistungen-pdf-vollstaendigkeit-upload.json`.
+
+## 08.10.2026 – Zusatzleistungen: je Aviso und je Zeitfensterbuchung
+
+Zwei feste EUR-Parameter im gemeinsamen Katalog ergänzt, einschließlich Speicherung, Preisvorschau, PDF-/Textausgabe und Kundenpreislistenübernahme. Bestehende Werte, Layout und Kopf-Rücksprung erhalten; keine automatische Umstellung. Isolierte Speicher-/Renderer-/MariaDB-Regressionen sowie Desktop-/Mobilprüfung bestanden; vorbestehender Katalogabfrage-Testfehler separat belegt. Sechs Laufzeit-/Migrationsdateien zum Nutzerupload bereitgestellt, additive Migration 401. Upload und produktive Abnahme offen. Details und Prüfgrenzen: `zusatzleistungen-parameter.md`; Paket: `zusatzleistungen-parameter-upload.json`.
+
+## 08.10.2026 – FTL-Preisliste: ENUM-Warnung in Migration 400 korrigiert
+
+- Falschen Katalogtyp `freight` durch den bestehenden ENUM-Wert `freight_table` ersetzt. Neue Migration 401 repariert ausschließlich den durch `INSERT IGNORE` möglicherweise leer angelegten Typ; gespeicherte Angebote, Preiszeilen und individuelle Kataloginhalte bleiben erhalten.
+- Frühere Testlücke behoben: MariaDB-Test verwendet die tatsächliche ENUM-Definition, reproduziert #1265 und prüft Neuinstallation/Reparatur/Wiederholung unter strengem SQL-Modus. Isoliert bestanden; zwei SQL-Dateien samt Test/Dokumentation bereitgestellt, produktive Reparatur offen.
+- Nach bereits ausgeführter 400 nur Reparatur 401 ausführen; Migrationshistorie nicht zurücksetzen und Baustein nicht löschen. Details: `ftl-preisliste.md`.
+
+## 08.10.2026 – Frachtmatrix: einheitliche untere Speicherleiste
+
+- Gemeinsame Bausteinleiste mit fünf Iconaktionen und Bearbeitungsstatus; Fertig-Aktion ausdrücklich bestätigt. Doppelte Speicherbuttons und „Matrixpflege“ entfernt, Rücksprung im gemeinsamen Kopf. Vorhandene Matrixfelder und Werkzeugaktionen erhalten.
+- Status, Basis und Preise gemeinsam transaktional speichern; Altformulare erhalten den Status. Lokale SQLite-/MariaDB-, Rollen-/Rollback-/Navigationsregressionen sowie Desktop-/Mobilprüfung bestanden. Eine unverändert veraltete Strukturtest-Erwartung und blockierter lokaler Browser-POST sind dokumentiert.
+- Vier PHP-Dateien nach erneutem lesendem Serververgleich zum Nutzerupload bereitgestellt. Keine Migration oder Assetänderung. Upload und Zielsystemabnahme offen. Details und Prüfgrenzen: `fracht-speicherleiste.md`; Uploadliste: `fracht-speicherleiste-upload.json`.
+
+## 08.10.2026 – Angebotsansicht: Leistungsgruppenaktion und Kontaktnamen
+
+- Ablaufhinweis samt fünf Schritten entfernt; „Leistungsgruppe hinzufügen“ unter die Bausteinauswahl verschoben. Bestehender Buttonstil, Linkziel, Bearbeitungsrechte und gemeinsamer Kopf-Rücksprung erhalten.
+- Kundenansprechpartner, Innendienst, Außendienst und Disponenten mit gemeinsamem `PersonNameService` als „Nachname, Vorname“ und innerhalb jeder Karte alphabetisch angezeigt. Markierungen und Kontaktinformationen bleiben bei der jeweiligen Person; Stammdaten, Zuordnungen und PDFs unverändert.
+- Gezielte Render-/Namens-/Bausteinregressionen, PHP-Syntax und isolierte Desktop-/Mobilprüfung bestanden. Vorbestehender Fehler im alten Disponenten-Quelltexttest sowie unveränderte Grafikhinweise dokumentiert. Drei Views zum Nutzerupload bereitgestellt; keine Migration. Upload und produktive Abnahme offen. Umfang, Rückweg und Prüfgrenzen: `angebotsansicht-leistungsgruppe-kontaktnamen.md`; Prüfsummen: `angebotsansicht-leistungsgruppe-kontaktnamen-upload.json`.
+
+## 08.10.2026 – Eigener Baustein FTL-Preisliste
+
+- Wiederverwendbarer Excel-Paste-Import mit bestehendem Texteditor und Variablenauswahl, gemeinsamem Ladeort, Verkaufspreisen je FTL und kompakter Ländertabelle. Importzeilen erfordern konkrete Werte; keine dynamische Preisauflösung aus Variablen. Preiszeilen bleiben als Angebotsstand gespeichert; keine automatische Übernahme in operative Angebote.
+- Lokale PHP-/JS-Parser-, Speicher-, MariaDB-Rechte-/Konflikt-, PDF- und Bestandsregressionen sowie Desktop-/Mobilprüfung bestanden. Gemeinsame Formular-/Editor-/Tabellenmuster, Inhaltsversion für JavaScript und mehrseitiger PDF-Umbruch verwendet. Produktiven Ausgangsstand lesend verglichen.
+- 22 Laufzeit-/Migrationsdateien im normalen Projektordner bereitgestellt. Nach vollständigem Nutzerupload additive Migration 400 (Voraussetzung 398) ausführen. Upload, produktive Migration und Zielsystemabnahme offen. Anleitung, Rückweg und Prüfgrenzen: `ftl-preisliste.md`; Umfang/Prüfsummen: `ftl-preisliste-upload.json`; aktuelle 21-Ziele-Liste: `ftl-preisliste-aktuelle-liste.txt`.
+
+## 08.10.2026 – Ab-Preise bei der Frachtpreisumrechnung ausnehmen
+
+Option „Ab Preise nicht mitberechnen“ im bestehenden Umrechnungsformular ergänzt. Aktiviert bleiben gespeicherte ab-Zeilen bei beiden Richtungen unverändert; ausgeschaltet und in alten offenen Formularen gilt das bisherige Verhalten. WP-Folgefaktor und bestehende Abgrenzung je Angebot/Baustein erhalten. Gemeinsame Checkbox, unveränderter Kopf-Rücksprung; native MariaDB-/Snapshot-/Isolationsregressionen und Desktop-/Mobilprüfung lokal bestanden. Zwei PHP-Dateien nach erneutem Serververgleich zum Nutzerupload bereitgestellt, keine Migration. Upload und Zielsystemabnahme offen. Details: `frachtpreis-umrechnung-ab.md`; Uploadliste: `frachtpreis-umrechnung-ab-upload.json`.
+
+## 08.10.2026 – Lagerlogistik: gepflegte Modularten im Angebotsbaustein
+
+- Veralteten globalen Katalogzugriff für Modularten und Berechnungseinheiten durch den gepflegten Mandantenkatalog ersetzt. Auswahl, neue Module, Speicherung und gemeinsame PDF-Ausgabe nutzen dieselben Definitionen. Standort-/Auftragsmailzuordnung, Preise, Inhalte, Rechte und Design unverändert.
+- Isolierte Fehlerreproduktion, SQLite-Speicher-/Wiederladetest, native MariaDB-Katalogprüfung, bestehende Lagerlogistik-/PDF-Regressionen und Desktop-/Mobilvorschau bestanden. Drei PHP-Dateien nach erneutem lesendem Serververgleich im Projektordner bereitgestellt.
+- Keine Migration oder Aktivierung. Nutzerupload und produktive Abnahme offen. Anleitung, Prüfgrenzen und Rückweg nach neu gespeicherten Modularten: `lagerlogistik-modulkatalog.md`; Dateiliste: `lagerlogistik-modulkatalog-upload.json`.
+
+## 08.10.2026 – Disponenten bei neuen Angebotsversionen erhalten
+
+- Ursache im bisherigen Versionsweg behoben: gespeicherte Disponentenzuordnungen einschließlich Abteilung, Reihenfolge und Anzeige-/PDF-Schaltern werden aus der direkt gewählten Quellversion übernommen. Außendienstregel, andere Rollen, Duplizieren und vorbereiteter Mandantenweg bleiben unverändert.
+- Bestehende manuelle Korrektur in Angebot 670 bleibt erhalten; keine produktiven Daten geändert, keine Migration und keine Oberflächenänderung.
+- Isolierter vollständiger Kopier-Roundtrip, native MariaDB-/Rollback-/Kompatibilitätsprüfung und bestehende Kontakt-/Frachtregressionen bestanden. Zwei Backenddateien zum Nutzerupload bereitgestellt; produktive Abnahme offen. Details: `angebotsversion-disponenten.md`; Uploadliste: `angebotsversion-disponenten-upload.json`.
+
+
+## 08.10.2026 – SVS-Versicherung: engerer PDF-Zeilenabstand
+
+Datenzellen der SVS-Staffel mit 0,7 statt 2 mm Innenabstand oben/unten; Schrift, Spalten und Werte erhalten. Gemeinsame PDF-Tabelle in beiden Ausgabewegen, andere Staffeln unverändert. Syntax, SVS-/Tabellen-/Importregressionen und sechs gerenderte PDF-Testseiten lokal geprüft. Zwei unabhängige Zuschlagstests mit identischem Fehler im Ausgangsstand dokumentiert. Fünf Laufzeitdateien nach erneutem Serverabgleich bereitgestellt; keine Migration. Upload und Zielsystemabnahme offen. Details: `svs-pdf-zeilenabstand.md`; Uploadliste: `svs-pdf-zeilenabstand-upload.json`.
+
+## 08.10.2026 – Excel-Import für zwei- und dreispaltige Versicherungsstaffeln
+
+- LVS-/SVS-Angebotsbausteine übernehmen kopierte Excel-Zellen mit optionalen Überschriften über eine Vorschau; Übernahme und Abbruch erhalten den bestehenden Speicherablauf. Beträge und Leerzellen bleiben erhalten, fehlerhafte Tabellen werden vor Übernahme abgewiesen.
+- Reines Tabellen-Einfügefeld auf ausdrückliche Nutzerentscheidung beibehalten. Gemeinsame responsive Tabelle und Formularaktionen; JavaScript mit Inhaltsversion. Keine Migration oder neue Schreibroute.
+- Isolierte Parser-/Speicher-/Wiederlade-/PDF-Tests, Desktop-/Mobilprüfung und bestehende Bausteinregressionen bestanden. Drei Laufzeitdateien zum Nutzerupload bereitgestellt; Upload und produktive Abnahme offen. Anleitung, Prüfgrenzen und Rückweg: `versicherungs-excelimport.md`; Uploadliste: `versicherungs-excelimport-upload.json`.
+
+
+## 08.10.2026 – Bausteinübersicht auf Name und Geltungsbereich gekürzt
+
+## 08.10.2026 – Klappzustand beim Ziehen erhalten, dezenter Gruppenpfeil
+
+- Angebotsgruppen behalten ihren Klappzustand je Angebot im aktuellen Browser-Tab nach Ziehen/Speichern und Neuladen; neu zugeordnete Bausteine bleiben in geschlossenen Gruppen verborgen. Explizite Sprungziele bleiben erreichbar, Speicherausfälle beeinträchtigen die Schalter nicht.
+- 14-px-Chevron ohne Kachel unmittelbar rechts neben dem Gruppenicon, im gemeinsamen Hilfsicon-Muster mit 44-px-Klickfläche und Tastaturfokus. Keine Einrückung des Gruppennamens; Logistikbausteinnamen bündig.
+- PHP-/JS-Regressionen, echter synthetischer Ziehversuch mit POST/303-Rücksprung und Desktop-/Mobilprüfung bestanden. Drei geänderte Laufzeitdateien bereitgestellt; Nutzerupload und produktive Abnahme dieser Aktualisierung offen. Details und Uploadumfang: `angebotsgruppen-aufklappen.md` und `angebotsgruppen-aufklappen-upload.json`.
+
+
+## 08.10.2026 – Angebotsgruppen bündig und aufklappbar
+
+- Gruppenicons/Ziehgriffe in der Bausteintabelle in eigener Spalte bündig; Logistik-Leistungen per 44-px-Iconbutton auf-/zuklappen, auch bei gesperrten Angeboten. Tabelle auf ausdrückliche Nutzerentscheidung erhalten; Ausnahme zur globalen Akkordeonvorgabe dokumentiert.
+- Bestehende Aktionen, Nummerierung, separat ausgegebene Bedingungen und lokale kompakte Anzeige erhalten. Kein Speichern/Request beim Klappen; Sprungziele öffnen ihre Gruppe. Inhaltsversionierte neue Assets.
+- Isolierte PHP-/JS-Regressionen und Desktop-/Mobilprüfung bestanden. Vier Laufzeitdateien zum Nutzerupload bereitgestellt; Upload und Zielsystemabnahme offen. Details: `angebotsgruppen-aufklappen.md`, Prüfsummen: `angebotsgruppen-aufklappen-upload.json`.
+
+
+Nutzerkorrektur für alle Bausteine: zweite Titelzeile und Unterpunkt-/Gruppenbeschreibung entfernt; bei Frachtmatrizen Geltungsbereich ohne Beschriftung. Nummerierung, Gruppenmarker, Zuordnungen, Status/Sperrhinweise, Aktionen und Kopf-Rücksprung erhalten. Isolierte View-Regressionen, Syntax und Desktop-/Mobilprüfung bestanden. Eine PHP-View nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt; keine Migration/Assets. Zielsystemabnahme nach Upload offen. [Übergabe](angebotsbausteine-geltungsbereich.md), [Uploadliste](angebotsbausteine-geltungsbereich-upload.json).
+
+## 08.10.2026 – Preisbasis auch im Angebots-Excelimport
+
+## 08.10.2026 – B2C-Zustellung: Aviso-Hinweis in Zusatzleistungen
+
+Verknüpfte Preiszusätze im bestehenden Baustein-Akkordeon und in der Katalogauswahl sichtbar gemacht; Hinweis bleibt bei Preisänderung und neuer Übernahme erhalten. Bestehenden Speicherweg einschließlich mPDF-/nativer PDF-Ausgabe mit B2C-Roundtrip abgesichert. Keine Layout-, Preis-, Rechte- oder Datenmigration. Desktop/Mobil, Speicher-/Wiederlade- und PDF-Prüfungen lokal bestanden. Drei Laufzeitdateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt. Angebot 666 bleibt gemäß ausdrücklicher Entscheidung unverändert; dort bereits verlorene Hinweisfelder werden nicht automatisch repariert. Upload und Zielsystemabnahme offen. Details: `zusatzleistungen-b2c-aviso.md`; Paket: `zusatzleistungen-b2c-aviso-upload.json`.
+
+Fehlende Auswahl im tatsächlichen Angebotsweg `/system/offers/freight` ergänzt: Palettenpreise/Sendungspreise neben Frachtart, mobil darunter. Validierung und Speicherung verwenden denselben Auswahlservice; Text und Auswahl bleiben nach Fehlern erhalten. Echter Schreibservice mit isolierter MariaDB, 36 Preisen, Wiederholung, Angebots-Snapshots und Fehlerfällen geprüft; Bestandsregressionen und Desktop-/Mobilvergleich bestanden. Gemeinsames Formularraster und Kopf-Rücksprung erhalten. Zwei Laufzeitdateien nach erneutem lesendem Serverabgleich im Projektordner bereitgestellt; kein Agenten-Upload, keine Migration. Zielsystemabnahme offen. [Details](angebotsmatrix-import-preisbasis.md), [Uploadliste](angebotsmatrix-import-preisbasis-upload.json).
+
+## 08.10.2026 – Kleine Gruppenkennzeichen nach der Positionsnummer
+
+Dreistrich-Griffe durch LO1/LO2, SG1, SF1, LF1 usw. ersetzt; Zählung je Gruppenart und identische Kennzeichen für zugehörige Bausteine/Bedingungen. Kleine Darstellung im bestehenden Hilfsicon-Muster, mindestens 44-px-Bedienfläche und unveränderte Zuordnungswege; keine Änderung gespeicherter Angebotsdaten. PHP-Regressionen, Syntax sowie lokale Desktop-/Mobilprüfung einschließlich Tastaturalternative und gesperrter Ansicht bestanden. Parallele Ergänzung zum Frachtgeltungsbereich erhalten. Drei Laufzeitdateien nach erneutem Serverabgleich im Projektordner bereitgestellt; keine Migration. Nutzerupload und Zielsystemabnahme offen. [Details](angebots-gruppenkennzeichen.md), [Uploadliste](angebots-gruppenkennzeichen-upload.json).
+
+## 08.10.2026 – Geltungsbereich je Frachtbaustein in der Angebotsübersicht
+
+Gespeicherten Geltungsbereich als zusätzliche Informationszeile unter dem jeweiligen Frachtbausteintitel ergänzt, auch bei gesperrten Angeboten; leere Werte ausgeblendet. Bestehende Textklassen, Tabelle, Aktionen und Kopf-Rücksprung erhalten. Isolierte View-Regressionen, Syntax und Desktop-/Mobilprüfung einschließlich langer Werte bestanden. Eine PHP-View nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt; keine Migration oder Assets. Upload und Zielsystemabnahme offen. Details: [Übergabe](angebotsbausteine-geltungsbereich.md); [Uploadliste](angebotsbausteine-geltungsbereich-upload.json).
+
+## 08.10.2026 – Bausteine direkt in bisherige Logistikgruppen ziehen
+
+Bestehende Logistikgruppen sind nun Ablageziele der vorhandenen Ziehgriffe und der Tastaturalternative, ohne Umwandlung ihrer Leistungsart. Gruppentext, bisherige Kinder und individuelle Inhalte bleiben erhalten; PDF, Kopierbezüge und Entfernen der Überschrift berücksichtigen die ausdrückliche Zuordnung. Gemeinsame Tabellen-/Formularkomponenten und Kopf-Rücksprünge erhalten. Isolierte Datenbank-, JavaScript-, elf weitere PHP-Regressionen, Desktop-/Mobilbedienung und beide PDF-Fälle geprüft. Neun Laufzeitdateien nach erneutem Serverabgleich zum Nutzerupload bereitgestellt; keine neue Migration. Upload und Zielsystemabnahme offen. [Bedienung und Prüfgrenzen](angebotsbausteine-in-bestandsgruppe-ziehen.md), [Uploadliste](angebotsbausteine-in-bestandsgruppe-ziehen-upload.json).
+
+## 08.10.2026 – Excel-Import: freie Kopftexte und Preisbasis-Auswahl
+
+Titelzeilen und freie Texte vor Zone 1 blockieren den neuen Import nicht mehr; Land und Lademittel bleiben bei der gewählten Matrix. Auswahl Palettenpreise/Sendungspreise in Vorschau, Bestätigung und Direktimport durchgängig berücksichtigt; Sendungspreise genau einmal umgerechnet. 36 Nutzerpreise/PLZ, Altformate, synthetische MariaDB-Speicherung sowie Desktop-/Mobilformular und Fehlerzustände geprüft. Gemeinsames Formularraster und Rücksprünge im Seitenkopf; zehn Laufzeitdateien zum Nutzerupload bereitgestellt, keine Migration oder Assets. Upload und Zielsystemabnahme offen. Details: [Übergabe](matrix-import-preisbasis.md); [Uploadliste](matrix-import-preisbasis-upload.json).
+
+## 08.10.2026 – Kompakte Bausteintabelle in Angebotsvorlagen
+
+Nach ausdrücklicher Auswahl des Nutzers: Bausteininformationen in einer Zelle, direkt erreichbare Gruppenzuordnung mit beschrifteter Reihenfolge, hellblaue Auswahlmarkierung und gemeinsame responsive Tabellenkomponente. Bestehende Auswahl-/Speicherregeln und Kopf-Rücksprung erhalten. Vier PHP-Regressionen, Syntax, Design-Audit sowie lokale Desktop-/Tablet-/Mobil- und synthetische Speicher-/Wiederladeprüfungen bestanden. Vier Laufzeitdateien nach erneutem Serverabgleich im Projektordner bereitgestellt; keine Migration. Nutzerupload und Zielsystemabnahme offen. Umfang und Nachweisgrenzen: `angebotsvorlagen-kompakte-tabelle.md`; Dateiliste: `angebotsvorlagen-kompakte-tabelle-upload.json`.
+
+## 08.10.2026 – Excel-Import mit Preisen pro Einwegpalette
+
+Explizite Überschrift „Preise pro Einwegpalette“ zusätzlich zur Europalette erkannt; mehrfache Leerzeichen im zusammengefassten Tariftitel bleiben Text. Korrekte Lademittel-/Preisbasisanzeige, alle 36 Stückpreise unverändert, 600 kg und 120 × 100 × 200 cm weiterhin Quellenangaben je Palette. Neue Format-/Preis-/PLZ- und native MariaDB-Speicherregressionen sowie bestehende Importtests bestanden; unveränderte Vorschau auf Desktop/Mobil geprüft. Zwei Parserdateien zum Nutzerupload bereitgestellt, keine Migration oder Assets. Upload/Zielsystemabnahme offen. Details: `matrix-einwegpaletten-import.md`; Dateiliste: `matrix-einwegpaletten-import-upload.json`.
+
+## 08.10.2026 – Bausteine leeren lädt allgemeine Standards neu
+
+## 2026-10-08 – Basisbausteine aus der Vorlagenauswahl ausblenden
+
+- Auswahlfilter auch bei ausgeschalteten Leistungsgruppen; Mehrfachsparte mit Basis berücksichtigt, Allgemein bleibt sichtbar.
+- Vorhandene Basis-Zuordnungen beim Speichern erhalten; bestehende Tabelle, Navigation und Speicherwege unverändert.
+- Eine PHP-View für Nutzerupload bereitgestellt; keine Migration. Syntax, DOM-Regression und lokale Desktop-/Mobilansicht geprüft; produktive Abnahme nach Upload offen. Details: [Übergabe](angebotsvorlagen-basis-auswahl.md).
+
+Auf ausdrückliche Nutzerfreigabe deaktiviert die vorhandene Leerungsaktion alte Angebotskopien und lädt Deckblatt, Einleitung und allgemeine Kontaktbausteine frisch aus dem aktiven Katalog. Alte Inhalte und Bibliothek bleiben erhalten; atomare Speicherung inklusive Audit, aktuelle Berechtigungs-/Sysadminprüfung und Angebotsbearbeitungssperre. Bestätigung/Erfolgsmeldung ergänzt, gemeinsamer Seitenkopf und Layout erhalten. Isolierte MariaDB-Regressionen, PHP-Syntax und Desktopprüfung der betroffenen Viewausschnitte bestanden. Mobilprüfung durch Browsersteuerungsfehler noch offen. Drei Laufzeitdateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt; keine Migration. Upload und Zielsystemabnahme offen. Details: `angebotsbausteine-leeren-standard.md`; Paket: `angebotsbausteine-leeren-standard-upload.json`.
+
+## 08.10.2026 – Basis als eigene Bausteinsparte
+
+Basis trennt Deckblatt, Einleitung und Kontakt von leistungsbezogenen, spartenübergreifenden Allgemein-Bausteinen. Vorhandene Spartenauswahl, Filter und Mehrfachzuordnung erhalten; Basis aus Leistungsvorlagen/-gruppen ausgeschlossen und beim Laden einmalig. Migration 399 ergänzt ausschließlich Katalogzuordnungen für sechs Standardcodes, ohne vorhandene Angebotsinstanzen zu ändern. Native MariaDB-, 30 PHP-Regressionen und lokale Desktop-/Mobilprüfung bestanden. Fünf Laufzeitdateien und Migration im Projektordner zum Nutzerupload; Upload, Migration und Zielsystemabnahme offen. Anleitung und Prüfgrenzen: `angebots-basis.md`; Nachtrag: `angebots-basis-upload.json`; vollständiges Gruppenmanifest aktualisiert.
+
+## 08.10.2026 – Paletten-Matriximport: leere Kopfspalte vor PLZ
+
+Fehler der übermittelten 1100-kg-Vorlage reproduziert und die PLZ-Spaltenzuordnung im Europalettenparser korrigiert. Alle 36 Stückpreise und sechs PLZ-Zonen erhalten; bisherige Anordnungen weiter unterstützt. Isolierte Parser-/MariaDB-Regressionen sowie Desktop-/Mobilvorschau bestanden. Eine Laufzeitdatei zum Nutzerupload bereitgestellt; keine UI-/Schemaänderung. Upload und produktive Abnahme offen. Details: `matrix-europaletten-import.md`; Paket: `matrix-europaletten-plz-korrektur-upload.json`.
+
+## 08.10.2026 – Zusatzleistungen nachträglich aus dem Katalog übernehmen
+
+Bereits als Angebotskopie bearbeitete Zusatzleistungsblöcke erhalten eine aktuelle Katalogauswahl. Bestehende Vorauswahl nach Empfängerland, Frachtart und Typkategorie sowie Aktivstatus bleiben wirksam; auch später angelegte Leistungen können einzeln angehängt werden. Bestehende Positionen und individuelle Konditionen bleiben erhalten, Speichern über die unveränderte Bausteinleiste. Vorhandene Formular-/Akkordeonkomponenten und Kopf-Rücksprung erhalten. Filter-, SQLite-Speicher-/Wiederlade-, PDF- und Desktop-/Mobilprüfungen lokal bestanden; unabhängiger alter Katalogzugriff-Testbefund dokumentiert. Vier Laufzeitdateien nach lesendem Serverabgleich zum Nutzerupload bereitgestellt, keine Migration. Upload und Zielsystemabnahme offen. Details: `zusatzleistungen-kataloguebernahme.md`; Uploadumfang: `zusatzleistungen-kataloguebernahme-upload.json`.
+
+## 08.10.2026 – Excel-Import: führende Mengenspalte „1 HP“
+
+Fehler „Tabellenkopf nicht erkannt“ anhand des tatsächlich eingefügten Texts reproduziert: zusätzliche leere erste Spalte vor Zonen/PLZ und „1 HP“ vor den Preisen. Formaterkennung und Einzelpreisparser um diese Anordnung ergänzt; Titel weiterhin ignoriert, sechs Stückpreise/PLZ unverändert, Menge weiterhin 1 Lademittel. Parser-/synthetische MariaDB-Regressionsprüfungen und Desktop-/Mobilvorschau bestanden. Zwei PHP-Dateien nach lesendem Serververgleich zum Nutzerupload bereitgestellt; keine UI-/Schemaänderung und kein operativer Testimport. Upload/Zielsystemabnahme offen. Details: `matrix-einzelpreis-import.md`; Korrekturpaket: `matrix-einzelpreis-mengenspalte-upload.json`.
+
+## 08.10.2026 – Leistungsgruppen und additive Angebotsvorlagen
+
+Leistungsbezogene Gruppen mit Bibliotheksvorgaben (u. a. LVS zur Lagerlogistik), Drag-and-drop und Zuordnungsformular, eigenständigen Vorlagenkopien sowie gruppenzugehörigen Bedingungen gesammelt am Angebotsende. Allgemeine Standardbausteine einmalig; vorhandene Angebote werden nicht automatisch umgruppiert. Gruppenentfernung mit vollständiger Vorschau und Wiederherstellung. Additive Migration 398, standardmäßig deaktivierter Funktionsschalter und Kompatibilität bestehender Inhaltsfingerabdrücke. Isolierte MariaDB-/PHP-Regressionen, Desktop-/Mobilbedienung und PDF-Ausgabe geprüft. Abgegrenztes Paket für Nutzerupload im Projektordner bereitgestellt; Upload, Aktivierung und produktive Abnahme offen. Bedienung, Reihenfolge, Rückweg und Prüfgrenzen: `angebots-leistungsgruppen.md`; Dateiliste: `angebots-leistungsgruppen-upload.json`.
+
+## 08.10.2026 – Matriximport ohne Mengenangabe
+
+Halbpalettenvorlage mit Zonen-/PLZ-Kopf und einer Preiszeile ergänzt. Bestätigte Nutzerentscheidung: optionale Titelzeile vollständig ignorieren, sechs unveränderte Stückpreise als Staffel „1 Lademittel“ importieren. Land und Lademittel-/Maßangaben bleiben im bestehenden Importkontext; Vorschau ergänzt das Land der ausgewählten Matrix. Neue Parserklasse, begrenzte Formaterkennung und Vorschau-Kontextanbindung; Views, Rechte und Speicherabläufe erhalten. Neue und bisherige Parser-/native synthetische MariaDB-Regressionen sowie Desktop-/Mobilvorschau geprüft. Drei PHP-Dateien nach lesendem Serververgleich für Nutzerupload bereitgestellt, keine Migration. Upload und Zielsystemabnahme offen. Details/Prüfgrenzen: `matrix-einzelpreis-import.md`; Paket: `matrix-einzelpreis-import-upload.json`.
+
+## 08.10.2026 – Zonenmodell beim Angebots-Matriximport automatisch anlegen
+
+Checkbox „neu anlegen, wenn nicht gefunden“ samt vorgeschalteter Aktivierungsprüfung und Entwurfswert entfernt. Bestehende Modelle werden weiter wiederverwendet; fehlende legt der vorhandene transaktionale Import automatisch an, auch bei alten Formularen. Rücksprung über `page_back_action()` im gemeinsamen Kopf. Isolierte Request-/Speicherregressionen sowie Desktop-/Mobilvergleich bestanden; zwei Laufzeitdateien nach lesendem Serverabgleich im Projektordner bereitgestellt. Keine Migration; Nutzerupload und Zielsystemabnahme offen. Details/Prüfgrenzen: `zonenmodell-automatische-neuanlage.md`; Paket: `zonenmodell-automatische-neuanlage-upload.json`.
+
+## 08.10.2026 – Matriximport: Preise pro Europalette
+
+Neue AT-Palettenvorlage mit sechs Staffeln und sechs Zonen erkannt, einschließlich der kompakten Übertragung zusammengefasster Excel-Kopfzellen. Bestätigte PLZ-Zuordnung und alle 36 Stückpreise unverändert übernommen; keine VP-Division. Maße/Gewicht je Palette bleiben Quellenhinweise und werden nicht zu Gesamtgewichts-Preisstaffeln. Neue Parserklasse und begrenzte Formaterkennung, bestehende Speicherwege/Views/Rechte erhalten. Parser-, native synthetische MariaDB- und Desktop-/Mobil-Vorschauprüfungen bestanden. Zwei PHP-Dateien nach lesendem Serververgleich für Nutzerupload bereitgestellt; keine Migration. Upload/Zielsystemabnahme offen. Details und Bestandsabweichungen: `matrix-europaletten-import.md`; Paket: `matrix-europaletten-import-upload.json`.
+
+## 08.10.2026 – Optionaler Seitenumbruch zwischen Zusatzleistungen und Laufzeiten
+
+Im Zusatzleistungsbaustein lässt sich direkt unter „Weitere Laufzeiten“ ein zusätzlicher PDF-Seitenumbruch einschalten. Standardmäßig ausgeschaltet; Speicherung und Altformularkompatibilität über die vorhandenen JSON-Daten. mPDF und nativer Fallback trennen die beiden Abschnitte, ohne bei leeren Listen Leerseiten zu erzeugen. Isolierte Speicher-/PDF-Regression, Desktop-/Mobilprüfung und PDF-Bildvergleich bestanden. Acht PHP-Dateien nach lesendem Serverabgleich im Projektordner bereitgestellt; keine Migration. Upload und produktive Abnahme offen. Angebot #659 ist aktuell als „Gesendet“ gesperrt und wurde nicht verändert. Details: `laufzeiten-seitenumbruch.md`; Paket: `laufzeiten-seitenumbruch-upload.json`.
+
+## 08.10.2026 – Laufzeiten ohne Speicherpflicht und getrennte PDF-Abschnitte
+
+Gefilterte weitere Laufzeiten erscheinen auch ohne vorheriges Bausteinspeichern im neu erzeugten PDF. Angebotskopien mit bearbeiteten Preisen und ausdrücklich entfernten Laufzeiten bleiben maßgeblich; Entfernen ist im Akkordeoninhalt auch für den letzten Eintrag möglich. Zusatzleistungen und weitere Laufzeiten erhalten getrennte PDF-Tabellen; die enthaltene Standardlaufzeit bleibt separat. Isolierte Filter-/Speicher-/PDF-Regressionen, Desktop-/Mobilansicht und mehrseitige mPDF-Ausgabe geprüft. Sechs Dateien nach lesendem Serverabgleich im Projektordner bereitgestellt; keine Migration. Nutzerupload und Zielsystemabnahme offen. Details: `laufzeiten-zusatzleistungen.md`; aktuelles Paket: `laufzeiten-direkt-pdf-upload.json`. Die frühere Empfehlung, #659 für die erste PDF-Ausgabe zunächst zu speichern, ist überholt.
+
+## 08.10.2026 – Laufzeiten-PDF: Speicherstand und Logistikgruppen
+
+Weitere Laufzeiten in den genannten Angeboten lesend bis zur PDF-Datenauswahl geprüft: #658 gespeichert, #659 bisher nur Katalogvorschau. Fehlende Variablenauflösung der Laufzeitbeschreibungen im Logistikgruppenrenderer korrigiert; Regression aus gespeicherten Blockdaten und zweitseitiges synthetisches PDF geprüft. Eine PHP-Datei für Nutzerupload bereitgestellt, keine Migration und keine operative Speicherung. Produktive Abnahme und genaue Zuordnung des gemeldeten PDF-Falls offen. Details: `laufzeiten-zusatzleistungen.md`; Paket: `laufzeiten-gruppen-pdf-upload.json`.
+
+## 08.10.2026 – Baustein-Speicherleiste einzeilig mit Icons
+
+Fünf bestehende Aktionen als gemeinsame 44-px-Iconbuttons; Reihenfolge, Farb-Tokens, Tooltips, zugängliche Namen und Speicherwerte erhalten. Status am Desktop daneben, mobil darüber; Iconreihe bis 320 px ohne Überstand geprüft. Syntax, gezielte PHP-Regressionen, Design-Audit, Desktop-/Mobilansicht und synthetische Submit-Parameter geprüft. Zwei Laufzeitdateien im Projektordner für Nutzerupload bereitgestellt; keine Migration. Upload und Zielsystemabnahme offen. Umfang und Prüfgrenzen: `angebotsbaustein-iconleiste.md`; Uploadliste: `angebotsbaustein-iconleiste-upload.json`.
+
+## 08.10.2026 – Weitere Laufzeiten im Zusatzleistungsbaustein
+
+Passende weitere Laufzeiten als eigene globale Akkordeons mit bearbeitbarem Titel, Laufzeit, Preis/Mindestwert und ausdrücklich gewähltem Editor.js samt Variablenauswahl. Angebotskopie beim normalen Speichern, Länder-/Frachtartfilter und separate enthaltene Standardlaufzeit erhalten. Ausgabe im bestehenden Zusatzleistungs-PDF einschließlich Variablenauflösung und nativem Fallback. Isolierte Speicher-/Filter-/PDF-Regressionen sowie Desktop-/Mobilprüfung bestanden; acht PHP-Dateien nach erneutem lesendem Serverabgleich im Projektordner zum Nutzerupload bereitgestellt. Keine Migration; Upload und produktive Abnahme offen. Umfang, Rückweg und Nachweisgrenzen: `laufzeiten-zusatzleistungen.md`, Paket: `laufzeiten-zusatzleistungen-upload.json`.
+
+## 07.10.2026 – Anlieferzeiten je Lagerstandort
+
+## 08.10.2026 – Ausschreibungsdokumente bis 64 MiB je Datei
+
+Dokumentupload, neue Versionen und Einzel-Download auf 64 MiB angehoben; Mehrfachupload weiterhin 20 Dateien / 64 MiB insgesamt. Antwort-/Mailimportgrenzen separat erhalten. Sieben Laufzeitdateien nach lesendem Serververgleich bereitgestellt, keine Migration oder Assetänderung. Exakte Grenzwerte, Speicherung/Download, vollständige isolierte Ausschreibungsregression und Desktop-/Mobilvergleich bestanden. Vorbestehende mobile Langdateinamen-Überbreite dokumentiert. Nutzerupload und produktive Abnahme offen. Umfang/Prüfgrenzen: `ausschreibungen-64mb.md`; Uploadliste: `ausschreibungen-64mb-upload.json`.
+
+
+Die Lagerlogistik-Einstellungen verwalten Standorte einzeln mit Name, Auftragsmail, optionalem Anzeigenamen sowie Montag bis Freitag mit mehreren Anlieferfenstern oder ausdrücklich „Geschlossen“/„Noch nicht festgelegt“. Bestehende Standorte beginnen ohne erfundene Zeiten. Additive Speicherung im vorhandenen Mandantenkatalog, ohne Schemaänderung oder Änderung historischer Angebote/PDFs. `wc-accordion` und `wc-form-grid` im bisherigen Seitenlayout; JS mit Inhalts-Hash. PHP-/JS-Syntax, isolierter MariaDB-Speicher-/Altformular-Test, Lagerbaustein-/PDF-Regression und synthetische Desktop-/Mobilprüfung bestanden. Fünf Laufzeitdateien nach lesendem Serverabgleich für Nutzerupload bereitgestellt; Upload und Prüfung des tatsächlich ausgelieferten Stands offen. Details und Rückweg: `lagerstandorte-anlieferzeiten.md`, Paket: `lagerstandorte-anlieferzeiten-upload.json`.
+
+## 07.10.2026 – LVS- und SVS-Verbotskundenstatus im Kundenstamm
+
+Zwei unabhängige Ja/Nein-Felder unter „Logistik“. Beim Einfügen des jeweiligen Versicherungsbausteins wird der Kundenstatus als bearbeitbarer Instanzwert übernommen; LVS erhält dieselbe Erklärung und reversible Unterdrückung des Standardinhalts wie SVS. Historische Bausteine bleiben unverändert. Additive Migration 397 zuerst; isolierte Speicher-, Angebots-, PDF-, Syntax- und Desktop-/Mobilprüfungen bestanden. Dateien für den Nutzerupload vorbereitet; tatsächlicher Upload und Zielsystemabnahme offen. Details: `kunden-versicherungsstatus.md`, `kunden-versicherungsstatus-upload.json`.
+
+## 07.10.2026 – Zusatzleistungen und Lagerlogistik über Icon sortieren
+
+Das führende Icon dient in beiden Angebotslisten als Ziehgriff. Gemeinsame `accordion-sort.js`-Komponente, 44-px-Fläche, Maus/Pointer, Tastatur mit Pfeilen/Home/End und bestätigbarer/abbrechbarer Verschiebung. Aufklappen bleibt bei Titel/Chevron, Öffnungszustände und Werte bleiben erhalten. Zusatzleistungen nummerieren sämtliche zusammengehörigen Formularfelder nach der sichtbaren Reihenfolge; Lagerlogistik nutzt den bestehenden Array-/Sortierweg. Reihenfolge wird mit dem normalen Bausteinspeichern übernommen. Lokale Browserprüfungen und Speicher-/PDF-Reihenfolgetests mit synthetischen Daten bestanden. Upload/Zielsystemabnahme und reale Touchgeräteprüfung offen. Umfang: `akkordeon-sortierung.md`, Dateien: `akkordeon-sortierung-upload.json`.
+
+## 07.10.2026 – Kompaktes Akkordeon globaler Standard
+
+Auf ausdrückliche Nutzerfreigabe gilt die leichte Gestaltung der Zusatzleistungen jetzt direkt für alle `wc-accordion`-Komponenten: kleine neutrale Icons, 16-px-Titel/600, keine Schatten/Farbstreifen und kompakte Kopf-/Listenabstände. Optionale Zusatzinformationen stehen am Desktop neben dem Titel, mobil darunter; Klickfläche mindestens 44 px. Bestehende Kompaktklassen bleiben kompatibel. AGENTS, Designregeln und Katalog aktualisiert. Lokale Desktop-/Mobilstichproben und gezielte Regressionen bestanden; zwei Laufzeitdateien nach Serverabgleich bereitgestellt, Nutzerupload/Zielsystemabnahme offen. Prüfgrenzen und unabhängige Bestandsbefunde: `akkordeon-global-kompakt.md`; Uploadumfang: `akkordeon-global-kompakt-upload.json`.
+
+## 07.10.2026 – Zusatzleistungen kompakter und leichter
+
+Auf Nutzerwunsch kompakte globale Akkordeonvariante ausschließlich für die Zusatzleistungen aktiviert: 16-px-Titel, neutrale kleine Icons ohne Kacheln, kein Schatten/Farbstreifen, 8-px-Listenabstand; Desktop-Titel und Preis nebeneinander, mobil untereinander. Normale Desktop-Zeile lokal von 83 auf 46 px reduziert. Gemeinsame Komponente und Katalogmuster, vorhandene CSS-Inhaltsversionierung, Formular-/Tastaturverhalten erhalten. Isolierte Desktop-/Mobilprüfung, synthetisches Speichern/Wiederladen und gezielte Regressionen bestanden. Vier Laufzeitdateien für den Nutzerupload bereitgestellt; kein Upload, Zielsystemabnahme offen. Details und Grenzen: `zusatzleistungen-kompakt.md`; Uploadliste: `zusatzleistungen-kompakt-upload.json`.
+
+# 07.10.2026 – SVS-Verbotskunde im Angebotsbaustein
+
+Der Baustein SVS-Versicherung erhält einen Schalter für einen vom Kunden deklarierten SVS-Verbotskunden. Aktiviert erscheint ausschließlich „Kunde hat sich als SVS-Verbotskunde deklariert“ als Bausteininhalt; Tabelle und Ausleittext entfallen. Die bisherigen Bausteinwerte bleiben für das Ausschalten gespeichert. Lokale Speicher-/PDF-Tests, Syntax und isolierte Desktop-/Mobilansicht bestanden; Nutzerupload und Zielsystemabnahme offen. Details: `angebotsbaustein-svs-verbotskunde.md`.
+
+## 07.10.2026 – Frachtmatrix zarter und Pfeile sichtbar
+
+Auf Nutzerwunsch kompaktere Tabellenfelder, kleinere Schrift und Checkboxen sowie 16-px-Icons ohne schwere Buttonflächen. Gemeinsame `wc-button--ghost`/`wc-button--icon` und `wc-check`; zentral auf die Angebotsmatrix begrenzte Design-Tokens. Werkzeugspalte verhindert kollabierende Pfeil-SVGs und Überdeckung; 44-px-Klickflächen bleiben erhalten. Lokale Desktop-/Mobilprüfung mit acht Zonen, langen Bezeichnungen und Checkboxzuständen, Speichern/Wiederladen, PHP-Syntax, Zeilenlabelregression und Design-System-Audit bestanden. Drei Laufzeitdateien nach erneutem lesendem Serververgleich für den Nutzerupload bereitgestellt; bestehende CSS-Inhalts-Hash-Versionierung aktiv. Keine Migration, kein Upload; Zielsystemabnahme offen. Umfang und Prüfgrenzen: `frachtmatrix-kompakt.md`, Uploadliste: `frachtmatrix-kompakt-upload.json`.
+
+## 07.10.2026 – Angebotsbaustein: Rücksprung im Kopfbereich
+
+„Zurück zur Übersicht“ über den gemeinsamen `page_back_action()`-Helper in den Seitenkopf verschoben. Ziel, Hinweis zu ungespeicherten Änderungen und Datenattribut für die Übersichts-/Detailnavigation erhalten. Globale Vorher-/Nachherprüfung bei jeder Seitenbearbeitung in AGENTS und Designregeln ergänzt. Vorheriger/Nächster auf rechtsbündige Pfeile mit zugänglichen Namen und erhaltenen Zielen reduziert. Drei Laufzeitdateien nach erneutem lesendem Serververgleich im Projektordner bereitgestellt; CSS-Asset mit Inhalts-Hash. Syntax, gezielte PHP-Regressionen für fünf Editorvarianten, Design-Audit und lokale Desktop-/Mobilprüfung bestanden. Keine Migration; Nutzerupload und Zielsystemabnahme offen. Umfang und Prüfgrenzen: `angebotsbaustein-ruecksprung.md`, Uploadliste: `angebotsbaustein-ruecksprung-upload.json`.
+
+## 2026-10-07 – Matrix-Import aus horizontalen Zonenblöcken
+
+- Neue Vorlage im bestehenden Excel-Einfüge-/CSV-Import: Palettenstaffeln werden zu Zeilen, Zonen zu Spalten. Bestehende Views, Assets, Bedienung und Zugriffsprüfungen bleiben erhalten.
+- Nutzerentscheidungen: Sendungsgesamtpreise nach bestehender VP-Regel in Palettenpreise umrechnen; letzter doppelt als Zone 7 beschrifteter Block mit PLZ 67–69 wird in der bestätigten Achtblockstruktur Zone 8. Andere doppelte Zonen sowie unvollständige Blöcke abweisen.
+- Originalvorlage mit 33 Staffeln, acht Zonen und 264 Preisen vollständig abgeglichen; synthetische MariaDB-Speicher-/Wiederholungsprüfung, alte Import-/Matrix-/PDF-Regressionen, Syntax und visuelle Desktop-/Mobilprüfung der bestehenden Vorschau bestanden. Horizontale Scrolltabelle unverändert.
+- Vier Laufzeitdateien isoliert geprüft und zum Nutzerupload im Projektordner bereitgestellt; parallele Controlleränderung für Zeilenbeschriftungen erhalten. Deren `OfferFreightRowLabelService.php` vor dem gemeinsamen Controller mit bereitstellen. Keine Migration, kein Agenten-Upload, keine produktive Schreibaktion. Zielsystemabnahme nach Nutzerupload offen.
+- Bedienung, Paketumfang, Abhängigkeit, Rückweg und Prüfgrenzen: [Matrix-Zonenblock-Import](matrix-zonenblock-import.md), [Uploadliste](matrix-zonenblock-import-upload.json).
+
+## 07.10.2026 – Frachtmatrix mit „ab Menge“ je Zeile
+
+Checkbox im bestehenden Formularmuster: „11 EUP“ wird bei Auswahl zu „ab 11 EUP“. Ausschließlich die Bezeichnung in Angebotsmatrix, Angebotsausgabe und neu erzeugtem PDF; Preise, Mengen und zentrale Tarife bleiben gleich. Präfix bei Kopien/Versionen/Neunummerieren erhalten, PDF-Reihenfolge unverändert. Neue Felder fehlen in Altformularen ohne Verlust des gespeicherten Zustands. Sieben Laufzeitdateien nach erneutem lesendem Serververgleich im Projektordner bereitgestellt, JavaScript mit Inhalts-Hash. Acht gezielte Regressionen, Syntax, Design-System-Audit sowie lokale Desktop-/Mobil- und PDF-Vergleiche bestanden; bestehende Layout-/Testfixture-Hinweise dokumentiert. Keine Migration, kein Upload und keine produktive Abnahme. Uploadumfang, Rückweg und offene Zielsystemprüfung: `frachtmatrix-ab-menge.md`, `frachtmatrix-ab-menge-upload.json`.
+
+## 07.10.2026 – Zusatzleistungen einzeln auf- und zuklappbar
+
+Gemeinsames `wc-accordion` für jede bearbeitbare Zusatzleistung, initial geschlossen wie die Lagerlogistikmodule. Titel und Aufpreis bleiben sichtbar und folgen Änderungen; bestehende Felder und Fachabläufe erhalten. Vier Laufzeitdateien nach erneutem lesendem Serververgleich im Projektordner bereitgestellt, JavaScript per Inhalts-Hash. Syntax, gezielte Renderer-/Service-/PDF-Staffelregressionen sowie lokale Desktop-/Mobilprüfung mit synthetischem Speichern/Wiederladen bestanden. Ein zusätzlicher PDF-Referenztest scheitert bereits im unveränderten Bestand; separat dokumentiert. Nutzerupload und Zielsystemabnahme offen. Umfang, Rückweg und Nachweisgrenzen: `zusatzleistungen-akkordeons.md`; Uploadliste: `zusatzleistungen-akkordeons-upload.json`.
+
+## 07.10.2026 – Neue Lagerlogistikmodule ohne vorausgewählte Modulart
+
+Beim Hinzufügen alle vorhandenen Module schließen und das neue öffnen. Modulart zunächst leer mit Pflichtauswahl; Bezeichnung und Einheiten erst nach Auswahl vorbelegen. Bestehende Werte und geschlossener Start beim Laden bleiben erhalten. Ereignisregression, Rendererprüfung, Syntax und lokale Desktop-/Mobilprüfung einschließlich Pflichtvalidierung bestanden. JavaScript und aktualisierte Uploadliste im Projektordner; Nutzerupload und Zielsystemabnahme offen. Details: `lagerlogistik-module-akkordeons.md`.
+
+## 07.10.2026 – Lagerlogistikmodule standardmäßig zugeklappt
+
+Auf Nutzerwunsch starten bestehende und neu hinzugefügte Module geschlossen, auch nach erneutem Laden. Bezeichnung, Preis und Einheit bleiben im gemeinsamen Accordion-Kopf sichtbar; manuelles Öffnen und Öffnen bei Validierungsfehlern bleiben möglich. Rendererregression, Syntax sowie lokale Desktop-/Mobilprüfung einschließlich Hinzufügen und Neuladen bestanden. Uploadpaket und Inhalts-Hash aktualisiert; Nutzerupload und Zielsystemabnahme offen. Details: `lagerlogistik-module-akkordeons.md`.
+
+## 07.10.2026 – Lagerlogistikmodule einzeln auf- und zuklappbar
+
+Gemeinsames `wc-accordion` für bestehende und neue Lagerlogistikmodule. Im Kopf bleiben Bezeichnung, Preis und Einheit sichtbar; Änderungen werden sofort übernommen. Formularwerte und bestehende fachliche Wege erhalten, geöffneten Startzustand beibehalten, JavaScript per Inhalts-Hash versioniert. Drei Laufzeitdateien nach erneutem lesendem Serververgleich für den Nutzerupload im Projektordner bereitgestellt. PHP-/JavaScript-Prüfungen, Renderer-/Service-/PDF-Regressionen sowie isolierter Vorher-/Nachhervergleich auf Desktop und Mobil bestanden. Upload und Zielsystemabnahme offen; unveränderten mobilen Umbruch des Hinzufügen-Buttons dokumentiert. Umfang, Rückweg und Prüfgrenzen: `lagerlogistik-module-akkordeons.md`, Uploadliste: `lagerlogistik-module-akkordeons-upload.json`.
+
+## 07.10.2026 – Kontakt-Anzeigenachtrag ausgeliefert, Zahlungsupload noch offen
+
+Fünf Kontaktdateien serverseitig identisch. Foto-/Unterschriftvorschauen und einfache Bereichsleiterbeschriftung produktiv auf Desktop und Mobil geprüft, Feldkanten und aktuelle Asset-URLs bestätigt. Keine produktiven Speicheraktionen; leerer Mandant in aktueller Sitzung nicht erneut geprüft. Zahlungsbedingungen-Paket noch 0/17 Hashübereinstimmungen, daher keine Migration/Aktivierung. Status und offene Abnahmen in den jeweiligen Mandanten-Handbüchern und Uploadmanifesten fortgeschrieben.
+
+## 07.10.2026 – Kompaktes Änderungsprotokoll produktiv aktiviert und Altbestand bereinigt
+
+## 07.10.2026 – Zahlungsbedingungen je Mandant zum Nutzerupload bereitgestellt
+
+Nettofrist, Fakturenlauf und Skontostaffeln im bestehenden Kundenformular mandantenbezogen; genehmigte gemeinsame Mandantenleiste und Kennzeichnung in der Kundendetailanzeige. Additive Migration 396, wiederholbare Wenzel-Übernahme und getrennte atomare Aktivierung, ohne globale Kundenfelder, operative Fremdschlüssel oder den Angebots-/Kundenpiloten umzustellen. Signierte Formulare, Live-Rechte, Paralleländerungsschutz und Erhalt alter/abgelaufener Formulareingaben. Angebotsauflösung ausschließlich aus dem Angebotsmandanten. 17 Laufzeit-/Tool-/Migrationsdateien nach erneutem Serververgleich im Projektordner. Native MariaDB-, tatsächliche Kundenspeicher-, Zahlungs-/PDF-Regressionen und lokale Desktop-/Mobilprüfung bestanden. Upload, produktive Sicherung/Migration/Aktivierung und Zielsystem-/PDF-Abnahme offen. Anleitung und Nachweisgrenzen: `mandanten-zahlungsbedingungen.md`; Paket: `mandanten-zahlungsbedingungen-upload.json`.
+
+Nutzerupload aller acht Laufzeitdateien verifiziert. Rund drei Millionen Protokolle älter als 30 Tage entfernt und jüngeren Bestand auf Akteur, Zeitpunkt, Datensatz, Aktion und Feldnamen reduziert. Keine Inhalts-/Wiederherstellungsdaten mehr im Restbestand. Online-Neuaufbau mit unverändertem Bestand: Tabelle einschließlich Indizes von 17,1 GiB auf 68,7 MiB, rund 18,3 GiB Festplattenplatz zurückgewonnen. Fünf-Minuten-Aufbewahrungsjob mit PHP 8.5 eingerichtet; Desktop/Mobil, Feldanzeige, Suche und Pagination produktiv geprüft. Keine weiteren Anwendungsuploads oder Schemaaktivierungen nötig. Details und Betriebsnachweise: `change-logs-kompakt.md` und `change-logs-kompakt-upload.json`.
+
+## 07.10.2026 – Preislisten-/Kooperationsbezug im vorbereiteten Angebotsdetail
+
+Bestehende Preislistenmetadaten und jüngste Kooperationsreferenz an autorisiertes Quellangebot gebunden; gemeinsames Unternehmen erweitert den Datenzugriff nicht. Unternehmenskonflikt liefert keine Teilmetadaten, Kooperation benötigt eigenes Leserecht. Keine Schema-/Vorlagenpflege, Preiskalkulation oder Neuanlage. Vier native Serverreferenzen samt Grenzen/Parallelität und bisherige Angebotskette bestanden. Zwei Laufzeitdateien zum Nutzerupload, keine Migration/Route/Aktivierung oder Oberflächenänderung. Details: `angebotsdetail-preislisten-kooperation.md`.
+
+## 07.10.2026 – Angebotsstatus und Freigabezeilen im vorbereiteten Detailzugriff
+
+Bestehende Status-/Ablehnungsauswahl und historische Freigabezeilen an denselben autorisierten Lesesnapshot angebunden. Eigene Freigabeleseberechtigung, kein Schema-Ensure/Seed auf diesem Lesepfad, historische Prüfer erhalten. Sechs exakte native Serverreferenzen, zusätzliche Grenzen/Parallelität und drei eigenständige Katalog-/Einstellungstests bestanden. Ein älterer Formular-Workflowtest ist wegen unvollständigem Testaufbau auch auf der unveränderten Baseline fehlerhaft und separat offen dokumentiert. Vier Laufzeitdateien für Nutzerupload, keine Migration/Route/Aktivierung/Designänderung. Details: `angebotsdetail-status-freigaben.md`.
+
+## 07.10.2026 – Kontaktanzeige: drei Korrekturen zum Nutzerupload bereitgestellt
+
+Neutraler Ansprechpartner-Leertext, einmalige Bereichsleiterbeschriftung und überlagerungsfreie Foto-/Unterschriftvorschauen. Bestehende Formularraster, Livesuche und Accordion erhalten. Fünf Dateien nach erneutem Serververgleich im Projektordner; Syntax, Design-System-Audit, Verantwortlichkeitsregression sowie lokale Desktop-/Mobilprüfung mit synthetischem Speichern/Wiederladen bestanden. Produktiver Upload und Abnahme ausstehend, keine Migration. Manifest: `mandanten-kontaktpflege-anzeige-upload.json`. Zahlungsbedingungen separat mandantenfähig beauftragt; fehlende Kundenzuordnungstabelle als PDF-Fehlerursache lesend bestätigt, noch keine Änderung daran.
+
+## 07.10.2026 – Vollständige Angebotsprüfliste im autorisierten Datenkoordinator
+
+`TenantOfferChecklist` verbindet die bestehende Prüfliste und ihre Bausteinvorschläge mit Angebots-/Ausstellerzugriff, interner Kontaktzuordnung und dem expliziten Prüfsnapshot. `TenantOfferShowOverview` liefert die Ergebnisse im selben schreibgeschützten Datenstand; Fehler ergeben keine positive/teilweise Prüfung. Fachmeldungen und gespeicherte Frachtwerte ohne Matrixpflicht erhalten. Native Referenz-, Rechte-, Kontakt-, Parallelitäts- und Fehlerprüfungen bestanden. Zwei Laufzeitdateien zum Nutzerupload, keine Migration/Route/Flagänderung; Gesamtansicht und Zielabnahme weiterhin offen. Details: `angebotspruefung-mandantenzugriff.md`.
+
+## 07.10.2026 – change_logs auf kompaktes 30-Tage-Protokoll begrenzt (zum Nutzerupload bereitgestellt)
+
+Benutzer, Zeitpunkt, Datensatz/Aktion und Feldnamen bleiben; Feldinhalte, Snapshots, Request-/SQL-Metadaten und Wiederherstellung entfallen. Wiederholbares CLI für altersbegrenzte Löschung und Kompaktierung des jüngeren Altbestands; INSERT-IDs vor Hilfsabfragen gesichert, unveränderte INSERT IGNORE ausgelassen. Protokollansicht und native SQL-Suche angepasst, bestehender Stil erhalten. Native MariaDB-, CLI- und HTTP-Prüfungen sowie lokale Desktop-/Mobilansicht geprüft; bekannte Bestandsumbrüche bleiben. Acht Laufzeitdateien im Projektordner, kein Agenten-Upload, noch kein produktiver Job/Bereinigung/Tabellenneuaufbau. Anleitung, Paketumfang, Prüfgrenzen und offene Schritte: [Kompaktes Änderungsprotokoll](change-logs-kompakt.md), [Uploadmanifest](change-logs-kompakt-upload.json).
+
+## 07.10.2026 – Kontaktpflege: freigegebenen PDF-Prüffall geprüft
+
+Produktiven PDF-Pfad samt sechs Klassen lesend verifiziert: alter Renderer aktiv, neue PDF-Strecke ausgeschaltet. Vom Nutzer gewählten Prüffall WEL26-00406 einmal über „PDF öffnen“ geprüft: vier Seiten, lesbare Kontaktanzeige ohne Überlagerungen, fachlicher Datenstand vor/nach identisch. Kein Versand oder Statuswechsel. Separater offener Befund auf Seite 3: unaufgelöster Platzhalter `{offer.customer_payment_terms}`; keine fehlerfreie Gesamtabnahme behauptet. Drei gezielte Darstellungskorrekturen warten weiterhin auf ausdrückliche Zustimmung. Mobiler Variablendialog lokal vollständig sichtbar. Keine Laufzeitänderung und kein zusätzlicher Upload in diesem Schritt. Details in `mandanten-kontaktpflege.md`.
+
+## 07.10.2026 – Globale Angebotskataloge ohne zusätzliche Mandantenfreigabe
+
+Bestätigte globale Leistungen, Bausteine, Struktur und Bausteinvorlagen in `TenantOfferResources` unmittelbar für alle gültigen Mandanten verwendbar. Quellzeilen bleiben erforderlich; Aussteller, sonstige Vorlagen, Texte, Tarifmatrizen und Zonenmodelle bleiben eigentums-/freigabegebunden. Übernahmetool registriert nur noch die fünf geschützten Arten; bestehende Daten bleiben erhalten. Native Angebots-/PDF-/Prüflisten-/Struktur-/Übernahmetests und zusätzlicher transitive-Tarif-Test bestanden. Zwei Laufzeitdateien zum Nutzerupload, keine Migration/neue Route/zusätzliche Aktivierung. Vollständiger Prüfadapter und Gesamtanbindung offen. Details: `angebotskataloge-global.md`.
+
+## 07.10.2026 – Kontaktpflege mandantenbezogen aktiviert
+
+49 hochgeladene Dateien und fünf additive Tabellen abgeglichen, Migration 395 um 11:07:14 Uhr protokolliert, 48 Kontaktprofile samt Wenzel-Signaturen/Leiter-/Mailzuordnungen übernommen und um 11:08:41 Uhr atomar aktiviert. Freigegebene lokale Sicherung außerhalb des Uploadordners; ursprüngliche Kontakttabellen unverändert. Live-Ansichten und Asset-Versionen auf Desktop/Mobil lesend geprüft. Keine operativen Teständerungen oder Nachrichten. PDF-Gesamtabnahme wegen bestehender Angebotsaktionssperre im CLI-Prüfkontext sowie dokumentierte Bestandsdarstellungen offen; Details in `mandanten-kontaktpflege.md`. Keine weiteren Laufzeitdateien aus diesem Nachtrag hochzuladen.
+
 ## 07.10.2026 – Angebote: vollständige Prüfliste mit explizitem Datenstand vorbereitet
 
 Optionaler `OfferValidationSnapshot` für bestehende Checkliste: einheitliche Verbindung/Struktur, frische globale Grundregeln/Länder und ausdrücklich übergebene Kontakt-/Treibstoffdaten. 23 vollständige Serverreferenzvergleiche einschließlich unverändertem Altaufruf, Paralleländerungen und gespeicherter Fracht ohne Matrix bestanden; sechs zusätzliche Regressionen. Vier Laufzeitdateien zum Nutzerupload. Keine Route, Migration, Aktivierung oder Layoutänderung. Mandantenadapter und Umsetzung der bestätigten globalen Katalogverwendung offen. Details: `angebotspruefung-datenstand.md`.
@@ -6504,4 +7022,3 @@ Nach ausdrücklicher Nutzerfreigabe „Ja, ausschließlich Migration 394 ausfüh
 Vorher-/Nachher-Prüfsummen der zwölf betrachteten operativen Tabellen identisch: Leads, Outlook-Eingang, Wiedervorlagen, Synchronisationsstände, Subscriptions, Mailimporte, Microsoft-Bindings/-Defaults/-Quellen/-Audit sowie Benutzer-Mandantenmitgliedschaften und Hauptmandanten. Alte Migrationshistorie unverändert. Unabhängige lesende Nachprüfung um 10:47 Uhr bestätigt den Eintrag mit der Paketprüfsumme und eine leere begrenzte Migrationsvorschau; alle drei neuen Tabellen weiterhin leer. CLI-Leadschalter weiterhin aus. Keine Kalender-/Postfachanlage, Quellenübernahme, Nachricht oder Aktivierung durch diesen Schritt.
 
 Die 19 Paketdateien waren zuvor vollständig auf dem Server bestätigt. Offen bleiben ein tatsächlich verfügbares und ausdrücklich gewähltes eigenes/freigegebenes Global-Mind-Postfach, dessen Microsoft-/Exchange-Rechte sowie produktive Kalenderanlage und Formular-/Asset-/Desktop-/Mobilabnahme. Browserzugriff weiterhin nicht verfügbar; keine vollständige Produktivabnahme behauptet. Die übrigen Herkunfts- und Aktivierungsbedingungen der Lead-Umstellung bleiben bestehen.
-

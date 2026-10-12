@@ -30,7 +30,7 @@ final class TenantOfferPdfLogisticsSections
                 $html.=$this->section($sectionTitle,$part,!$titleWritten,false);$titleWritten=true;
             }
         }else{
-            $tableHeavy=OfferBlockEditorRegistry::isFreightMatrix($block)||in_array(OfferBlockEditorRegistry::kind($block),['freight_spot','warehouse_logistics','sea_freight'],true);
+            $tableHeavy=OfferBlockEditorRegistry::isFreightMatrix($block)||in_array(OfferBlockEditorRegistry::kind($block),['freight_spot','ftl_price_list','warehouse_logistics','sea_freight'],true);
             $html.=$this->section($sectionTitle,$inner,true,!$tableHeavy);
         }
         if(in_array($mode,['after','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();

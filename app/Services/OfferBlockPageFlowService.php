@@ -34,7 +34,7 @@ final class OfferBlockPageFlowService
         }
         // Mehrseitige Tabellen-/Modulbausteine dürfen standardmäßig umbrechen.
         // Ein Keep-Together über den gesamten Inhalt kann mPDF in eine Shrink-Schleife bringen.
-        if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block) || in_array($kind, ['freight_spot','warehouse_logistics','sea_freight'], true)) {
+        if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block) || in_array($kind, ['freight_spot','ftl_price_list','warehouse_logistics','sea_freight'], true)) {
             return false;
         }
         return in_array($kind, ['scale','table','destination','service_options','intermodal_route','logistics_group','contact_group','contact_placeholder'], true);

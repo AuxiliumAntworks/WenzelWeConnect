@@ -35,14 +35,14 @@ foreach([
 }
 
 foreach([
-    'FreightMatrixParser::validate',
+    'FreightMatrixImportSelection::validate',
     'ZoneModelService::payloadFromValidation',
     "render('settings/tariff-matrix-index'",
     "render('settings/tariff-matrix-preview'",
 ] as $needle){
     if(!str_contains($controller,$needle))throw new RuntimeException('Frachtmatrix-Controller nicht vollständig umgestellt: '.$needle);
 }
-foreach(['FreightMatrixParser::validate','ZoneModelService::detectOrCreate','FreightMatrixCatalogService::sortRowsByLabel'] as $needle){
+foreach(['FreightMatrixImportSelection::validate','ZoneModelService::detectOrCreate','FreightMatrixCatalogService::sortRowsByLabel'] as $needle){
     if(!str_contains($importService,$needle)&&!str_contains($freightSaveService,$needle))throw new RuntimeException('Frachtmatrix-Serviceaufruf fehlt: '.$needle);
 }
 

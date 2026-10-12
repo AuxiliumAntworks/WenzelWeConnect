@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Services/OfferStructureService.php",
+      "sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+    },
+    {
+      "path": "app/Services/OfferBlockNavigationService.php",
+      "sha256": "41a0c720e9fc1bd48e30e6fd801f8d19bc4fe3d53aa8caa9cabf11ad1cc2e7db"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "d972da2813793f7c52e0e5dc67e3610723d073a532870b4e8d900ed92f81e8f2"
+    },
+    {
+      "path": "app/Views/offers/freight-save-dock.php",
+      "sha256": "903e9b11560d6627f0d4d3e9b1ffe3c8674e1891c2e1cea82a07e0e9d11e476b"
+    }
+  ],
+  "tests": [
+    "tests/offer_freight_navigation_test.php",
+    "tests/offer_freight_save_dock_test.php",
+    "tests/offer_freight_save_dock_view_test.php",
+    "tests/offer_freight_save_dock_mariadb_test.php"
+  ]
+}

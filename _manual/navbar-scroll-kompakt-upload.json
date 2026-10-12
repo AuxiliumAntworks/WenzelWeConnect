@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-10",
+  "status": "bereitgestellt; Upload und produktive Abnahme offen",
+  "runtime_files": [
+    {
+      "path": "public/assets/admin/navigation-panel.css",
+      "sha256": "fe6b7978b3aec2dcc6112e5234a7e4a747da411c4af57800f932cf46e1f3a04a"
+    }
+  ],
+  "migration": null,
+  "activation": "Nur CSS-Datei hochladen, danach normal neu laden; neue CSS-URL über bestehende filemtime-Versionierung.",
+  "documentation": [
+    "_docs/grafik-und-designregeln.md",
+    "_manual/navbar-scroll-kompakt.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "tests": [
+    "tests/navbar_scroll_browser_test.js"
+  ],
+  "server_comparison": "Vor Folgeänderung CSS und JavaScript serverseitig identisch mit dem zuvor bereitgestellten Paket. JavaScript unverändert, kein erneuter JS-Upload nötig.",
+  "parallel_changes": "Layout.php bleibt unangetastet und gehört nicht zum Paket."
+}

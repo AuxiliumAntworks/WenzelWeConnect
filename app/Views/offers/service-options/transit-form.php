@@ -1,5 +1,5 @@
 <?php
-            $transitTimeHint = 'Laufzeiten · '.$freightTypeLabel.'. Die Leistungen werden zentral gepflegt. Es werden nur Leistungen angezeigt, die zur Frachtart dieser Logistik-Gruppe und zum Empfängerland passen. In diesem Angebot wird genau eine enthaltene Leistung ausgewählt; diese hat keinen Aufpreis. Änderungen, neue Leistungen und Aufpreise erfolgen zentral unter Angebote → Leistungen.';
+            $transitTimeHint = 'Laufzeiten · '.$freightTypeLabel.'. Die Leistungen werden zentral gepflegt. Es werden nur Leistungen angezeigt, die zur Frachtart dieser Logistik-Gruppe und zum Empfängerland passen. In diesem Angebot wird genau eine enthaltene Leistung ausgewählt; diese hat keinen Aufpreis. Die Staffel-Datenbasis der ausgewählten Laufzeit kann für dieses Angebot angepasst werden. Neue Leistungen und allgemeine Aufpreise werden zentral unter Angebote → Leistungen gepflegt.';
             $serviceHeadingId = htmlspecialchars((string)($prefix ?? 'service').'-included-service-heading', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             $html = '<div class="uk-width-1-1" data-transit-time-service-editor><div class="wc-focus-surface"><div class="wc-focus-surface__content"><h3 id="'.$serviceHeadingId.'" class="wc-focus-surface__title uk-flex uk-flex-middle"><span>Enthaltene Leistung</span><span class="uk-margin-small-left" data-transit-time-info role="img" tabindex="0" aria-label="Hinweis zu Laufzeiten" title="'.htmlspecialchars($transitTimeHint, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" uk-icon="info" uk-tooltip></span></h3><select aria-labelledby="'.$serviceHeadingId.'" class="uk-select" name="selected_service_id" data-transit-time-service-select>';
             foreach ($services as $service) {
@@ -13,7 +13,10 @@
                 if ($serviceId <= 0) { continue; }
                 $html .= '<div data-transit-time-service-preview="'.$serviceId.'"'.($serviceId === $selectedId ? '' : ' hidden').'><div class="wc-focus-surface__content"><strong class="wc-focus-surface__summary">'.htmlspecialchars((string)$service['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</strong>';
                 if (trim((string)$service['description']) !== '') { $html .= '<div class="uk-margin-small-top">'.\App\Views\OfferServiceOptionsRenderer::descriptionHtml((string)$service['description']).'</div>'; }
-                $html .= '<div class="wc-focus-surface__meta">Im Angebot enthalten · kein Aufpreis</div></div></div>';
+                $html .= '<div class="wc-focus-surface__meta">Im Angebot enthalten · kein Aufpreis</div></div>';
+                $html .= (new \App\Views\ViewRenderer())->render('offers/service-options/transit-scale', compact('service', 'selectedId'));
+                $html .= '</div>';
             }
             $html .= '</div></div></div></div>';
-            echo $html; return;
+            $version = substr(hash_file('sha256', dirname(__DIR__, 4).'/public/assets/admin/transit-scale-editor.js'), 0, 16);
+            echo $html.'<script src="/assets/admin/transit-scale-editor.js?v='.$version.'"></script>'; return;

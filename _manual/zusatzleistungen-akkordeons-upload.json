@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-07",
+  "status": "locally-tested-prepared-for-user-upload",
+  "uploaded": false,
+  "production_verified": false,
+  "migration_required": false,
+  "default_expanded": false,
+  "runtime_files": [
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "5dd116d59d7c6ce6be9363e680ead3a307e49b4aa0f2d01ed3507b066c0f31ef",
+      "server_before_sha256": "aa72d676a91d4dd17a5ff65c1cabd2e959d18b1df6c7ef385f4fb92f0ca7b3e9"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "4dff788d43dbdbf0ce4c5dea1bde137f4caedd4c06b8ffbf87a9af871a822780",
+      "server_before_sha256": "94740d1f6a1ea39519440943547ef1e14af0174a54a91fb1dceaf17ec0e86bdc"
+    },
+    {
+      "path": "app/Views/offers/service-options/row.php",
+      "sha256": "116128d6c99d5b73d772e01c301d346eff80afada445388b0d337ce8c59d0d68",
+      "server_before_sha256": "044884ec942363434c5087177f66e30fcd766232371597071a6f5f4acec3e58a"
+    },
+    {
+      "path": "app/Views/offers/service-options/edit-form.php",
+      "sha256": "4216110babc9df48826fba2268195183160576f8f4bba47a54efcc92a8f0359d",
+      "server_before_sha256": "d109cce43f4d37413bdd978d04ebc3d64efbe67858f5d2cb8c17e6b6de49eb3e"
+    }
+  ]
+}

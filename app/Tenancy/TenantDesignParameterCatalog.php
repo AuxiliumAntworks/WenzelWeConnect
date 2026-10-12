@@ -185,6 +185,7 @@ final class TenantDesignParameterCatalog
         foreach (self::PORTAL as $key) $fields[$key]=['table'=>'offer_settings','page'=>'customer-portal','type'=>str_ends_with($key,'_url')?'url':'text','max'=>10000];
         $fields['customer_portal_logo_height']=['table'=>'offer_settings','page'=>'customer-portal','type'=>'number','min'=>32,'max'=>220,'default'=>'76'];
         foreach (array_values(self::FILES) as $key) $fields['asset:'.$key]=['table'=>'branding_assets','page'=>'design','type'=>'asset'];
+        $fields['pdf_footer_left_template']['max']=60000; // Editor metadata; visible text remains bounded to 3000 characters.
         $defaults=[
             'font_family'=>'Montserrat','admin_brand_title'=>'Wenzel Admin','admin_brand_subtitle'=>'Angebots- und Kalkulationstool',
             'login_brand_subtitle'=>'Einheitlicher Backend-Zugang','admin_footer_company_name'=>'Wenzel Kalkulation',
@@ -246,6 +247,7 @@ final class TenantDesignParameterCatalog
                 'url'=>$value===''||(filter_var($value,FILTER_VALIDATE_URL)!==false&&in_array(strtolower((string)parse_url($value,PHP_URL_SCHEME)),['https','http'],true)),
                 default=>mb_strlen($value)<=($f['max']??3000)&&!preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$value),
             };
+            if ($key==='pdf_footer_left_template') \App\Services\PdfFooterTemplateService::normalize($value);
             if ($key==='font_family') $valid=$valid&&preg_match('/^[\pL\pN ,_\-"\']+$/uD',$value)===1;
             if (!$valid) throw new InvalidArgumentException('Ungültiger Designwert: '.$key);
         }

@@ -3,6 +3,30 @@
   const nav = document.querySelector('.w-top');
   if (!nav) return;
   const container = nav.querySelector('.w-container');
+  // Preserve the navbar's document space so shrinking never moves the page or
+  // feeds browser scroll anchoring back into the compact-state threshold.
+  const navSpace = document.createElement('div');
+  navSpace.setAttribute('aria-hidden', 'true');
+  navSpace.className = 'wc-nav-space';
+  nav.after(navSpace);
+  let expandedHeight = nav.getBoundingClientRect().height;
+  function compactNavigation() {
+    const compact = nav.classList.contains('wc-nav--compact');
+    const next = window.scrollY > (compact ? 16 : 80);
+    if (compact !== next) nav.classList.toggle('wc-nav--compact', next);
+    navSpace.style.height = next ? `${Math.max(0, expandedHeight - nav.getBoundingClientRect().height)}px` : '0px';
+  }
+  function measureNavigation() {
+    nav.classList.remove('wc-nav--compact');
+    navSpace.style.height = '0px';
+    expandedHeight = nav.getBoundingClientRect().height;
+    compactNavigation();
+  }
+  compactNavigation();
+  window.addEventListener('scroll', compactNavigation, {passive:true});
+  window.addEventListener('resize', measureNavigation);
+  window.addEventListener('pageshow', measureNavigation);
+  nav.querySelector('.w-logo')?.addEventListener('load', measureNavigation);
   const panels = Array.from(nav.querySelectorAll('.wc-nav-panel'));
   const actions = nav.querySelector('.wc-nav-actions');
   const mobileActions = document.querySelector('[data-mobile-nav-actions]');

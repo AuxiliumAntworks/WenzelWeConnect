@@ -28,14 +28,14 @@ final class MailOfferPricePrefillService
         $review=MailOfferSessionService::get($session,(string)$query['mail_offer_token'],$actor);
         if($review['offer_id']<1)throw new \DomainException('Bitte zuerst den Angebotsentwurf speichern.');
         MailOfferSourceService::selection($pdo,$actor,$review['mail']);
-        $s=$pdo->prepare('SELECT customer_id,customer_contact_id FROM offers WHERE id=? AND created_by=?');$s->execute([$review['offer_id'],$actor]);$offer=$s->fetch(PDO::FETCH_ASSOC);
+        $s=$pdo->prepare('SELECT customer_id,customer_contact_id,offer_number FROM offers WHERE id=? AND created_by=?');$s->execute([$review['offer_id'],$actor]);$offer=$s->fetch(PDO::FETCH_ASSOC);
         if(!$offer)throw new \DomainException('Der zugehörige Angebotsentwurf ist nicht verfügbar.');
         $type=($query['mail_type']??'ltl')==='ftl'?'ftl':'ltl';
         $blankStop=array_fill_keys(['name','street','country','zip','city'],'');
         $blankRelation=['preserve_missing_countries'=>true,'sender_stops'=>[$blankStop],'recipient_stops'=>[$blankStop],'quantity'=>'','trailer'=>'','loading_type'=>'define',
             'positions'=>[array_fill_keys(['quantity','loading_unit_code','dimensions','height_cm','weight_kg','price'],'')]];
         return ['customer_id'=>(int)$offer['customer_id'],'contact_id'=>(int)$offer['customer_contact_id'],'type'=>$type,
-            'note'=>'Zu Angebotsentwurf #'.$review['offer_id']."\n".MailOfferDataService::note($review),
+            'note'=>'Zu Angebotsentwurf '.(trim((string)($offer['offer_number'] ?? '')) ?: 'ohne Angebotsnummer')."\n".MailOfferDataService::note($review),
             'loading_date_from'=>$review['analysis']['loading_date_from'],'loading_date_to'=>$review['analysis']['loading_date_to'],
             'ltl'=>array_map(static fn(array $r):array=>$r+['preserve_missing_countries'=>true],MailOfferDataService::relations($review,'ltl'))?:[$blankRelation],'ftl'=>array_map(static fn(array $r):array=>$r+['preserve_missing_countries'=>true],MailOfferDataService::relations($review,'ftl'))?:[$blankRelation],'offer_id'=>$review['offer_id']];
     }

@@ -34,10 +34,10 @@ final class TenantOfferPdfServiceScales
     }
 
     /** One existing three-column row per chunk keeps long scales pageable inside service tables. */
-    public function chunks(array $item,float $base,float $small): array
+    public function chunks(array $item,float $base,float $small,bool $transit=false): array
     {
         $chunks=[];
-        foreach(array_chunk($item['scale_rows']??[],3) as $rows)$chunks[]=OfferServiceOptionsRenderer::scaleRowsPdfHtml(['scale_rows'=>$rows],$base,$small);
+        foreach(array_chunk($item['scale_rows']??[],3) as $rows)$chunks[]=OfferServiceOptionsRenderer::scaleRowsPdfHtml(['scale_rows'=>$rows],$base,$small,$transit);
         return $chunks;
     }
 }

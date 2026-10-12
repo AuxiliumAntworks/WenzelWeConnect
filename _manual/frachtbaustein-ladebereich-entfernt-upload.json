@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration_required": false,
+  "files": [
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "cf60374ff7d2c9b8d1d99cf5c03438a855d24896ac08d2edd91d2ee7c051f514",
+      "server_before_sha256": "536e67f97cb1cb7ae3c1f4856cbd7c2c8c9a438cf6b25218d5337ace9999d5c0"
+    }
+  ]
+}

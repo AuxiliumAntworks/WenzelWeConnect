@@ -31,7 +31,7 @@ final class TenantLeadLookupScope
         $stmt->execute([':customer'=>$customer] + $scope['params']);
         return array_map(static function(array $row): array {
             $label = trim((string)$row['offer_number'].' · '.(string)$row['title'], ' ·');
-            return ['id'=>(int)$row['id'], 'label'=>$label !== '' ? $label : 'Angebot #'.$row['id']];
+            return ['id'=>(int)$row['id'], 'label'=>$label !== '' ? $label : 'Angebot ohne Angebotsnummer'];
         }, $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 }

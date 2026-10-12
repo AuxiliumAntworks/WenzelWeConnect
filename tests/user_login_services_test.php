@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/support/mail_communication_bootstrap.php';
 use App\Services\{MicrosoftLoginFlowService as Flow,MicrosoftLoginService as Login,MicrosoftLoginConfig as Config,LoginSessionService as Session,OfferSettingStore as Settings,GraphClient};
 $pdo=mailFixture();
+App\Services\OfferSettingStore::save($pdo, App\Services\SysadminDeviceAuthenticationPolicy::KEY, '0');
 $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY,email TEXT,m365_email TEXT,status TEXT,name TEXT,two_factor_enabled INTEGER,device_pairing_required INTEGER,last_login_at TEXT,last_login_ip TEXT,failed_login_count INTEGER,updated_at TEXT,m365_last_login_at TEXT,m365_display_name TEXT)');
 $pdo->exec("INSERT INTO users (id,email,m365_email,status,name,two_factor_enabled,device_pairing_required) VALUES (7,'joerg@example.test','alias@example.test','active','Jörg Müller',1,1),(8,'locked@example.test',NULL,'locked','Gesperrt',0,0)");
 $pdo->exec('CREATE TABLE user_webauthn_credentials (id INTEGER PRIMARY KEY,user_id INTEGER,revoked_at TEXT)');

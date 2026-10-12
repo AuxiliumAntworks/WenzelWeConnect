@@ -1,0 +1,58 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration_required": false,
+  "upload_order": [
+    {
+      "path": "app/Views/offers/blocks/table-pdf.php",
+      "sha256": "626ba471c84127dfa44853376b09752607472464a149e83c5085cfed5fd7b793"
+    },
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "23939d9cc090e6733e3ebb38c5ec2ce9ffa9d0c6568ab7b8f479d5bc1456cb96"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "sha256": "5f026e3859cd0e30006ba3f94ce1672f9e493ff4bec2ce06f8395f3924f72e94"
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "75baeb0c033cb286936c147672e8a5a18a734fb77cfffbfcf39cbdbb3ce19627"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfScale.php",
+      "sha256": "d993e44428d6923692cca566843ff5bfb9c11173cabad2c73689478feeb5dcfd"
+    }
+  ],
+  "server_comparison": [
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "server_sha256": "0e2540cc6b278926c474c151a048e9f5554982aa50fddfa74062ffb0dd65f958",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfScale.php",
+      "server_sha256": "9d005238f9a11179cb7cb2b8391b7a53bbb0ca25f4ab2f7fadccde5a742a74ee",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "server_sha256": "e00e0ddfa9217bbef2d8678c2bc24ecd0cd81259d700d624e47f55e19681f339",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Views/offers/blocks/table-pdf.php",
+      "server_sha256": "75ab576cd2e8f7a7f003d603220d3bda86bb4d34779688d1feecd06bca2e7121",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "server_sha256": "22b25a89c2154ef7795f56b6362f3b43b90240ad8459a6a581e8887cb2410d28",
+      "matches_baseline": true
+    }
+  ],
+  "pending": [
+    "Nutzerupload",
+    "Neu erzeugte SVS-PDF im Zielsystem prüfen"
+  ]
+}

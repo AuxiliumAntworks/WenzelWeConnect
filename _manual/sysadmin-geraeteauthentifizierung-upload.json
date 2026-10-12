@@ -1,0 +1,128 @@
+{
+  "date": "2026-10-10",
+  "status": "local_verified_prepared_for_user_upload",
+  "uploaded": false,
+  "production_acceptance": false,
+  "migration_required": false,
+  "default": "enabled; enforced on next protected request",
+  "runtime_upload_order": [
+    "app/Services/SysadminDeviceAuthenticationPolicy.php",
+    "app/Http/Controller/SysadminDevicePolicyController.php",
+    "app/Views/system/sysadmin-device-policy.php",
+    "app/Services/LoginSessionService.php",
+    "app/Auth/Auth.php",
+    "app/Services/BrowserTestAccessService.php",
+    "app/Http/Controller/SystemAdministrationController.php",
+    "app/Views/system/trusted-networks.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/SysadminDeviceAuthenticationPolicy.php",
+      "category": "runtime",
+      "sha256": "a2df83543a4167d4ba9598d92491013201538dc9c7f9be38a9c156f885d21725"
+    },
+    {
+      "path": "app/Http/Controller/SysadminDevicePolicyController.php",
+      "category": "runtime",
+      "sha256": "074c0a87e061dee5c1aa6830772aaab95e540e43f9a39586bb3bb6a9c5c82c99"
+    },
+    {
+      "path": "app/Views/system/sysadmin-device-policy.php",
+      "category": "runtime",
+      "sha256": "2be3e28cd94e96961c49435aa1254ef3797cc0ef288cdf009189c3eb95528d25"
+    },
+    {
+      "path": "app/Services/LoginSessionService.php",
+      "category": "runtime",
+      "sha256": "eee3be322a831e3b35999b234502f697c07901c9459b7afe9085275205aa963a"
+    },
+    {
+      "path": "app/Auth/Auth.php",
+      "category": "runtime",
+      "sha256": "92235ed35956781783e0b2cbcceeeac60d3653eb6009532fafd82a58f82e2a17"
+    },
+    {
+      "path": "app/Services/BrowserTestAccessService.php",
+      "category": "runtime",
+      "sha256": "cd1c9fe3bdaea40d2704c84f3a778dedb0442569c049f809d5f9c27c3b4e0792"
+    },
+    {
+      "path": "app/Http/Controller/SystemAdministrationController.php",
+      "category": "runtime",
+      "sha256": "5f9e6927c0f2ade82c0d2e25288c86facc19a943815cb858b7a96c89b3aaf2d3"
+    },
+    {
+      "path": "app/Views/system/trusted-networks.php",
+      "category": "runtime",
+      "sha256": "c07ae4a6f742f246d93bdd8de88c6c2235314f2e392376f6d346ebc5339f92d6"
+    },
+    {
+      "path": "tests/sysadmin_device_policy_test.php",
+      "category": "verification",
+      "sha256": "6ff4814f7eed7407d13380f5ea944a12b51a1431c24cd8faee2036c1af908def"
+    },
+    {
+      "path": "tests/sysadmin_device_policy_http_test.php",
+      "category": "verification",
+      "sha256": "47a274aff9979d668b85852ae8e74986a8b7e1b8dac61c6a6e9d262afce4089d"
+    },
+    {
+      "path": "tests/support/sysadmin_device_preview.php",
+      "category": "verification",
+      "sha256": "68911a8fb060299159c167641af44b2df8e2cc043b8d33ba187b87a1ce92897d"
+    },
+    {
+      "path": "tests/support/sysadmin_device_preview_setup.php",
+      "category": "verification",
+      "sha256": "74f45508e269831101065645ac34bdf743a059dfad33e635b7ea928dee81c04b"
+    },
+    {
+      "path": "tests/user_device_session_policy_test.php",
+      "category": "verification",
+      "sha256": "9ee1db1a656abe3c75dbc57c0e1494c2ef14a7596cc5a7454f25729101512efa"
+    },
+    {
+      "path": "tests/user_login_services_test.php",
+      "category": "verification",
+      "sha256": "15a8644d825588463d78a824b9096683863a76f5d171ade8b513c97f0610bfe2"
+    },
+    {
+      "path": "tests/device_registration_request_login_test.php",
+      "category": "verification",
+      "sha256": "b3cc8c40269d5a6a621e5bd6721b56db240799e6d69b92f4e42d6bbf0cfcd1ae"
+    },
+    {
+      "path": "AGENTS.md",
+      "category": "documentation",
+      "sha256": "aea7d803b69526032f3833f7974e236316df8a91862281304454d81fec8bbfa5"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "category": "documentation",
+      "sha256": "35e0d882844bd711040d7cbf936d553d5a2c8820fb71deb72ac4ca87d3b45c8c"
+    },
+    {
+      "path": "_manual/07-sicherheit-und-notfall.md",
+      "category": "documentation",
+      "sha256": "fdf159158e8a90b010a5bd50f5cd8a83484bcc20462efb02daeef0e4a3aa032e"
+    },
+    {
+      "path": "_manual/sysadmin-geraeteauthentifizierung.md",
+      "category": "documentation",
+      "sha256": "990aa66cdb19f52f3dfa91870b474dba7e2c67c1fa8bbbcadb864990c52d36b0"
+    }
+  ],
+  "checks": [
+    "SQLite and native MariaDB policy regressions",
+    "Loopback HTTP save/reload, CSRF, authorization and stale input",
+    "Existing login, session, registration, account management, device-request login, tenant-login and CSRF regressions",
+    "15 PHP syntax checks and class import resolution",
+    "Desktop 1440 and mobile 390/320 visual review, equal desktop field geometry, read-only role view",
+    "Read-only SFTP baseline and final comparison"
+  ],
+  "limits": [
+    "User upload and target-system acceptance pending",
+    "No new CSS/JS; existing copy-link inline style remains",
+    "No full production shell or real Microsoft/WebAuthn completion in local preview"
+  ]
+}

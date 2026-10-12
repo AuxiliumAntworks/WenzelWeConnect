@@ -13,7 +13,7 @@ $p->exec('CREATE TABLE offer_freight_price_adjustments (id INTEGER PRIMARY KEY,o
 // No live tariff catalog: only the saved offer prices may be used.
 $p->exec("INSERT INTO offer_freight_tariff_lines VALUES (51,11,1,900,123.45,9)");
 $p->exec("INSERT INTO offer_freight_matrices VALUES (61,11,1,900,'Österreich individuell',1,9),(62,11,2,NULL,'Eigene Matrix',1,9)");
-$p->exec("INSERT INTO offer_freight_matrix_rows VALUES (71,61,901,'1 Palette',10),(72,62,NULL,'Sondermaß',20)");
+$p->exec("INSERT INTO offer_freight_matrix_rows VALUES (71,61,901,'ab 11 EUP',10),(72,62,NULL,'Sondermaß',20)");
 $p->exec("INSERT INTO offer_freight_matrix_cells VALUES (81,61,71,51,902,1,123.45,'EUR'),(82,61,71,NULL,903,2,0,'EUR'),(83,62,72,NULL,NULL,1,54.32,'EUR')");
 $p->exec("INSERT INTO offer_freight_price_adjustments VALUES (91,11,1,61,900,5.5,2.5,'[1,2]','Vereinbart'),(92,11,NULL,NULL,900,3,NULL,'[1]','Gesamt')");
 $tables = ['offers','offer_block_instances','offer_freight_tariff_lines','offer_freight_matrices','offer_freight_matrix_rows','offer_freight_matrix_cells','offer_freight_price_adjustments'];
@@ -38,6 +38,7 @@ foreach (['version','version','duplicate'] as $mode) {
     $cells = $p->query('SELECT * FROM offer_freight_matrix_cells WHERE offer_matrix_id IN ('.$matrixIds.') ORDER BY id')->fetchAll();
     trashSame([123.45,0,54.32], array_column($cells, 'price'), 'Saved prices including zero preserved');
     $rows = $p->query('SELECT * FROM offer_freight_matrix_rows WHERE offer_matrix_id IN ('.$matrixIds.') ORDER BY id')->fetchAll();
+    trashSame(['ab 11 EUP','Sondermaß'],array_column($rows,'row_label'),'Quantity prefix survives versions and copies');
     trashSame([$rows[0]['id'],$rows[0]['id'],$rows[1]['id']], array_column($cells, 'offer_matrix_row_id'), 'Cell row references remapped');
     $line = $p->query('SELECT * FROM offer_freight_tariff_lines WHERE offer_id='.$id)->fetch();
     trashSame([$line['id'],null,null], array_column($cells, 'source_offer_line_id'), 'Source line references remapped');

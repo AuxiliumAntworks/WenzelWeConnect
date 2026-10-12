@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/commercial_status_analysis_bootstrap.php';
+require_once __DIR__.'/../../app/Helpers/admin.php';
 $pdo->exec('PRAGMA query_only=OFF');
 $pdo->exec("DELETE FROM offers;
     UPDATE customers SET zip='01234',city='Graz & Umgebung' WHERE id=1;

@@ -1,0 +1,153 @@
+{
+  "date": "2026-10-09",
+  "status": "lokal geprüft; zum Nutzerupload im Projektordner bereitgestellt",
+  "uploaded": false,
+  "migration_applied_in_production": false,
+  "production_acceptance": false,
+  "runtime_file_count": 9,
+  "upload_file_count": 10,
+  "documentation": "_manual/unternehmens-angebotsversand.md",
+  "files": [
+    {
+      "path": "app/Services/CustomerOfferDeliveryPreference.php",
+      "sha256": "d1a9c37d1635d0ab39483a6834a6162d24aec8736e84890075ebdc51f078e4f8",
+      "server_before_sha256": null,
+      "order": 1
+    },
+    {
+      "path": "app/Views/customers/offer-delivery-preference.php",
+      "sha256": "f1172fb3cf3940f5361f08a2a97c5197e9734bfd19c6a54f148207c1c405b7cb",
+      "server_before_sha256": null,
+      "order": 2
+    },
+    {
+      "path": "app/Views/offers/customer-delivery-actions.php",
+      "sha256": "3ee5785b0f0921c326530ab6832ce702cd54903b1e529aac3ea4d4cba67e0630",
+      "server_before_sha256": null,
+      "order": 3
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "b8c64387807b26c4512e7e76bc5dac777b691f5eb84138468ab1a8e6ee3d5bed",
+      "server_before_sha256": "dac840e1db7a293404f16cbb2a98d048ac4d9d8448f08e09808e89b778abe0be",
+      "order": 4
+    },
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "3e669b844d4bba1e6bebc24527ddd5aad9c67482bb0262164b450263cd7bd6ae",
+      "server_before_sha256": "4833ffaacee07d139d32f8f15d15a23dc980d79a72f45f2e5336e8f147687ad4",
+      "order": 5
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "sha256": "5ffe5907577ec1cbeb39890906465da75143d03b9ee1caa19ca3131e289400bb",
+      "server_before_sha256": "9963f16501d2f31d9e757e1b8d5174f6c020e49d0adece7eda6120a46ae93cdf",
+      "order": 6
+    },
+    {
+      "path": "app/Services/OfferShowDataService.php",
+      "sha256": "0b06a1b9c654b757803ff22d3a716d29627a506c8112a5f662c2518af33812d2",
+      "server_before_sha256": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "order": 7
+    },
+    {
+      "path": "app/Views/customers/form.php",
+      "sha256": "64e2bcc0817c162d847f95d294f68f76693296fc1ba921788a6565618120d843",
+      "server_before_sha256": "efcb25e7854fa3d1db7634945eb999498f3def83617ad6f4926a3c5037c2429a",
+      "order": 8
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "5d677e091146c1de4907957aaa6e7264c8eaaf65eb58aa75252594c35d2c243d",
+      "server_before_sha256": "c11d963106ebb62502d949ab0406a29277411c3ce3380351cfddb1e744d64c34",
+      "order": 9
+    },
+    {
+      "path": "_database/migrations/402_customer_offer_delivery_preference.sql",
+      "sha256": "aad87b21e5286917c622015738160eec2c9a0785b7d6bd6871a3d28344a101cd",
+      "server_before_sha256": null,
+      "order": 10
+    }
+  ],
+  "migration": "402_customer_offer_delivery_preference.sql gezielt ausführen; keine anderen offenen Migrationen pauschal starten.",
+  "tests_not_for_upload": [
+    "tests/customer_offer_delivery_preference_test.php",
+    "tests/customer_offer_delivery_mariadb_test.php",
+    "tests/offer_show_new_structure_test.php",
+    "tests/support/customer_form_sections_page.php",
+    "tests/support/customer_offer_delivery_router.php"
+  ],
+  "known_limits": [
+    "Zielsystemprüfung und Anmeldefreigabe offen.",
+    "Vorhandene Versandbuttons 39 px hoch, Maße auftragsgemäß erhalten.",
+    "Bestehender statischer UID-Strukturtest scheitert bereits auf unveränderter Basis."
+  ],
+  "server_comparison": [
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "server_sha256": "9963f16501d2f31d9e757e1b8d5174f6c020e49d0adece7eda6120a46ae93cdf",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferShowDataService.php",
+      "server_sha256": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Views/customers/form.php",
+      "server_sha256": "efcb25e7854fa3d1db7634945eb999498f3def83617ad6f4926a3c5037c2429a",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "server_sha256": "c11d963106ebb62502d949ab0406a29277411c3ce3380351cfddb1e744d64c34",
+      "matches_baseline": true
+    },
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "server_sha256": "4833ffaacee07d139d32f8f15d15a23dc980d79a72f45f2e5336e8f147687ad4",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "server_sha256": "548384ea5ec0ec4271cd1befc2ec7cf841d733f21401d9167153a1fcf10c5128",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "server_sha256": "d0a7d49863b2252d4e58920f45be709e11954edf9aa4aa74c5788ac603095c9d",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferMailSendService.php",
+      "server_sha256": "b57976adab4365a23233f1243c824a6bc30deb994874e584567b23dffa1b46a6",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferMailPageService.php",
+      "server_sha256": "ed8565d6c0bcb76dec6c0716844ce91ad524e008ab6f3de8a65f34fdbee8a6b7",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferMailRequestService.php",
+      "server_sha256": "ec31b4e43292858215db9223138808ac8c93aabf70e1fd0bcb32130ca87af0fb",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Views/offers/send-mail.php",
+      "server_sha256": "2ebebf6197192bef202f56bf9f99b6f8f2260b3e594df7fd4e57875908430d67",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Tenancy/OfferReadMode.php",
+      "server_sha256": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4",
+      "matches_baseline": true
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "server_sha256": "dac840e1db7a293404f16cbb2a98d048ac4d9d8448f08e09808e89b778abe0be",
+      "matches_baseline": true
+    }
+  ],
+  "isolated_evidence": "/private/tmp/weconnect-customer-delivery-_e3lhy7q"
+}

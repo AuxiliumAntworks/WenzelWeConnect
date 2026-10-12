@@ -1,5 +1,5 @@
 {
-  "status": "prepared_not_uploaded_not_activated",
+  "status": "uploaded_schema_applied_activated_live_read_checks",
   "migration": "395_tenant_internal_contact_settings.sql",
   "upload": [
     {
@@ -205,5 +205,26 @@
     "tests/support/tenant_contact_settings_router.php",
     "tests/tenant_contact_settings_mariadb_test.php"
   ],
-  "instructions": "_manual/mandanten-kontaktpflege.md"
+  "instructions": "_manual/mandanten-kontaktpflege.md",
+  "activation": {
+    "at": "2026-10-07 11:08:41 Europe/Vienna",
+    "migration_applied_at": "2026-10-07 11:07:14 Europe/Vienna",
+    "upload_files_verified": 49,
+    "profiles_adopted": 48,
+    "legacy_contact_tables_unchanged": true,
+    "signatures_mail_leaders_mismatches": 0,
+    "production_write_tests": false,
+    "production_pdf_acceptance": "contact_display_verified_WEL26-00406_open_payment_terms_placeholder",
+    "production_pdf_test": {
+      "offer_number": "WEL26-00406",
+      "authorized_by_user": true,
+      "pdf_open_count": 1,
+      "pages_visually_reviewed": 4,
+      "business_data_unchanged": true,
+      "sent": false,
+      "open_finding": "Page 3: unresolved {offer.customer_payment_terms}",
+      "scope_limit": "One Wenzel offer; populated order-mail output and other variants not accepted"
+    }
+  },
+  "pending_followup_manifest": "_manual/mandanten-kontaktpflege-anzeige-upload.json"
 }

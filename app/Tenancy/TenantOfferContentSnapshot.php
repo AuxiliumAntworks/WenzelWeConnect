@@ -35,6 +35,7 @@ final class TenantOfferContentSnapshot
                 $query = $this->pdo->prepare('SELECT * FROM '.$table.' WHERE offer_id=? ORDER BY id');
                 $query->execute([$offerId]);
                 $snapshot[$table] = $query->fetchAll(PDO::FETCH_ASSOC);
+                if($table==='offer_block_instances')$snapshot[$table]=array_map([\App\Services\OfferServiceGroupPolicy::class,'snapshotRow'],$snapshot[$table]);
             }
             foreach (['offer_freight_matrix_rows','offer_freight_matrix_cells'] as $table) {
                 $snapshot[$table] = null;
@@ -43,6 +44,7 @@ final class TenantOfferContentSnapshot
                 $query = $this->pdo->prepare('SELECT child.* FROM '.$table.' child JOIN offer_freight_matrices m ON m.id=child.offer_matrix_id WHERE m.offer_id=? ORDER BY child.id');
                 $query->execute([$offerId]);
                 $snapshot[$table] = $query->fetchAll(PDO::FETCH_ASSOC);
+                if($table==='offer_block_instances')$snapshot[$table]=array_map([\App\Services\OfferServiceGroupPolicy::class,'snapshotRow'],$snapshot[$table]);
             }
             if ($ownsTransaction) { $this->pdo->commit(); }
             return $snapshot;

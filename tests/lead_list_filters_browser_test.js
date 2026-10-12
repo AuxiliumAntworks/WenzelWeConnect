@@ -9,8 +9,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const result=await page.evaluate(()=>{
    const box=s=>document.querySelector(s).getBoundingClientRect();
    const card=document.querySelector('.wc-company-picker__selected');
-   const action=document.querySelector('.w-lead-list-actions-bar button');
-   return {overflow:document.documentElement.scrollWidth>innerWidth,firstActionOffset:action.getBoundingClientRect().left-box('.w-lead-list-actions-bar').left,searchTop:box('#leadLiveSearch').top,typeTop:box('#leadTypeFilter').top,pickerWidth:box('.wc-company-picker').width,cardColor:getComputedStyle(card).color,inputPadding:parseFloat(getComputedStyle(document.querySelector('#leadLiveSearch')).paddingLeft)};
+   const action=document.querySelector('.w-lead-list-actions-bar .wc-button');
+   return {overflow:document.documentElement.scrollWidth>innerWidth,firstActionOffset:action.getBoundingClientRect().left-box('.w-lead-list-actions-bar').left,searchTop:box('#leadTypeFilter').top,typeTop:box('#leadStatusFilter').top,pickerWidth:box('.wc-company-picker').width,cardColor:getComputedStyle(card).color,inputPadding:parseFloat(getComputedStyle(document.querySelector('#leadLiveSearch')).paddingLeft)};
   });
   assert.equal(result.overflow,false,'No overflow at '+width);assert.equal(result.firstActionOffset,0,'Alle Leads flush left at '+width);assert.ok(result.inputPadding>=40,'Search icon has room');assert.notEqual(result.cardColor,'rgb(255, 255, 255)','Selection text readable');
   if(width>1040){assert.ok(Math.abs(result.searchTop-result.typeTop)<2,'First row aligned');assert.ok(result.pickerWidth>350,'Responsible picker has adequate width');}
@@ -27,7 +27,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    const inside=[...form.children].filter(el=>el.getBoundingClientRect().width>0).every(el=>{const child=el.getBoundingClientRect();return child.left>=box.left-1&&child.right<=box.right+1&&el.scrollWidth<=el.clientWidth+1;});
    return {width:box.width,columns,inside};
   });
-  assert.equal(layout.columns,layout.width<=608?1:layout.width<=832?2:4,'Columns follow available width at '+available);
+  assert.equal(layout.columns,layout.width<=608?1:2,'Columns follow available width at '+available);
   assert.equal(layout.inside,true,'All filter controls fit at '+available);
  }
  await page.getByRole('button',{name:'Ansprechpartner entfernen'}).click();

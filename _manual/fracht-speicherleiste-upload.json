@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "ff4f7d5aaf5094f99fa7f44eab0b8b2f36319133cd518c93164cbe194c79de1d"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "b771e59bc05059aa32b29982699ff4306fe3f575a35d35c8b420d31047010301"
+    },
+    {
+      "path": "app/Views/offers/freight-save-dock.php",
+      "sha256": "617597a72419e688b6c1b5e104664e44f52572950ad45605790a92b55d1f6930"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "13c31774a0a5e170ccbaef45aa0b0ce1fcc7b94b2744ba44a10a68f91278ee51"
+    }
+  ],
+  "follow_up_files": [
+    "app/Views/offers/freight.php"
+  ],
+  "follow_up": "Matrixaktionen neben Neu nummerieren unter der Matrix; Beschreibung entfernt. Bereits bereitgestellte übrige Paketdateien unverändert."
+}

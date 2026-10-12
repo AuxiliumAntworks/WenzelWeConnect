@@ -37,7 +37,7 @@ namespace {
  function alert_saved():void{App\Admin\Ui::alertSaved();}
  function page_start(string $title,string $subtitle=''):void{
   App\Admin\Layout::htmlStart($title);
-  echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom"><header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><span class="w-page-kicker wc-page-header__kicker">EINSTELLUNGEN · SYNTHETISCH</span><h1 class="w-page-title wc-page-header__title">'.e($title).'</h1><p class="w-page-subtitle wc-page-header__subtitle">'.e($subtitle).'</p></div></header>';
+  echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom"><header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><span class="w-page-kicker wc-page-header__kicker">EINSTELLUNGEN · SYNTHETISCH</span><h1 class="w-page-title wc-page-header__title">'.e($title).'</h1><p class="w-page-subtitle wc-page-header__subtitle">'.e($subtitle).'</p></div><div class="wc-page-header__aside">'.App\Admin\SettingsNavigation::backButton($_SERVER['REQUEST_URI']).'</div></header>';
  }
  function page_end():void{echo '</main>';App\Admin\Layout::htmlEnd();}
  if($path==='/system/settings/design-media'){echo (new App\Http\Controller\TenantDesignParameterController())->media();exit;}

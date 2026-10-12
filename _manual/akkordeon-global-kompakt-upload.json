@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-07",
+  "status": "locally-tested-prepared-for-user-upload",
+  "uploaded": false,
+  "production_verified": false,
+  "migration_required": false,
+  "runtime_files": [
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "49a8e37f0553e8c65a13bacdddff17a25ba7edaf7ccad58b54699c500fa072fe",
+      "server_before_sha256": "9004215dfba3f58b916325d96d2182d0f1fd51e60a7fb5d353e20a9b0a466bd4"
+    },
+    {
+      "path": "app/Views/settings/design-system.php",
+      "sha256": "d11fa9545d43a45016c57c0d83fc725d9ed13b3b220c5b466e2831703e959829",
+      "server_before_sha256": "32199f18e9ee37758e4f960bc1ec4e77de623a221f96c921520589d73003e4d1"
+    }
+  ]
+}

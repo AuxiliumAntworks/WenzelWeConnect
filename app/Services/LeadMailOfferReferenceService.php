@@ -50,6 +50,6 @@ final class LeadMailOfferReferenceService
     public static function label(?array $offer): string
     {
         if (!$offer) return '';
-        return trim((string)$offer['offer_number'].' · '.(string)$offer['title'], ' ·') ?: 'Angebot #'.(int)$offer['id'];
+        return trim((string)$offer['offer_number'].' · '.(string)$offer['title'], ' ·') ?: 'Angebot ohne Angebotsnummer';
     }
 }

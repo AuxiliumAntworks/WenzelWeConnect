@@ -39,12 +39,13 @@ final class LoginSessionService
         if ($currentUser === null) {
             return '/system/login/?device_error=' . rawurlencode('Das Benutzerkonto ist nicht aktiv.');
         }
-        if (!UserDeviceAuthenticationPolicy::required($currentUser)) {
+        $sysadminDeviceRequired = SysadminDeviceAuthenticationPolicy::enforced($pdo, (int)$currentUser['id']);
+        if (!$sysadminDeviceRequired && !UserDeviceAuthenticationPolicy::required($currentUser)) {
             unset($session['pre_device_user_id'], $session['device_trusted_network_ip']);
             return null;
         }
         $clientIp = TrustedNetworkService::resolveClientIp($server);
-        if ($clientIp !== '' && TrustedNetworkService::isTrusted($clientIp)) {
+        if (!$sysadminDeviceRequired && $clientIp !== '' && TrustedNetworkService::isTrusted($clientIp)) {
             unset($session['pre_device_user_id']);
             $session['device_trusted_network_ip'] = $clientIp;
             try { Audit::log('login.device_trusted_network_bypass', (int)$user['id'], 'users', (string)$user['id'], ['ip'=>$clientIp]); } catch (Throwable) {}

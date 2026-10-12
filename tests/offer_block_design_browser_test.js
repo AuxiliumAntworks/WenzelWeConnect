@@ -36,7 +36,7 @@ const {chromium} = require('playwright');
   assert.equal(new Set(colors).size,5,'Five distinct action colors survive the UIkit compatibility layer');
   const names = await form.locator('input[name],select[name],textarea[name]').evaluateAll(nodes=>nodes.map(n=>n.name));
   for (const side of ['sender','recipient']) for (const field of ['name','street','zip','city','country']) assert.equal(names.filter(n=>n===`spot_request_ftl_relations[0][${side}_stops][0][${field}]`).length,1,'FTL input occurs once in save form');
-  for (const width of [1440,1024,768,390]) {
+  for (const width of [1440,1024,768,390,320]) {
    await page.setViewportSize({width,height:1100});
    assert.equal(await page.locator('[data-block-details=text-tools], #blockTextTemplate, .js-insert-text-template').count(),0,'Text tools removed from structured blocks');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${width}: no horizontal overflow`);
@@ -59,6 +59,16 @@ const {chromium} = require('playwright');
     assert.ok(Math.max(...bounds.map(b=>b.y))-Math.min(...bounds.map(b=>b.y))<2,`${width}: long labels retain aligned controls`);
    }
    assert.equal(await page.locator('.w-block-save-dock').evaluate(el=>getComputedStyle(el).backdropFilter),'none');
+   const actionBoxes = await page.locator('.w-block-save-dock__actions').evaluate(el => {
+    const row=el.getBoundingClientRect();
+    return [...el.children].map(button => {const b=button.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,inside:b.left>=row.left-.5 && b.right<=row.right+.5};});
+   });
+   assert.equal(actionBoxes.length,5);
+   for (const box of actionBoxes) {
+    assert.ok(box.width>=44 && box.height>=44 && box.inside,`${width}: icon action fits with a 44 px target`);
+    assert.ok(Math.abs(box.y-actionBoxes[0].y)<1,`${width}: all actions stay in one row`);
+   }
+
    if ([1440,390].includes(width)) await page.screenshot({path:`/tmp/weconnect-block-design-${width}.png`,fullPage:true,animations:'disabled'});
   }
   // Fields remain associated with the actual save form after the layout changes.
@@ -98,19 +108,18 @@ const {chromium} = require('playwright');
   assert.equal(submitted.has('content'),false,'Reload uses its separate form');
   await page.addInitScript({path:path.join(__dirname,'../public/assets/admin/country-select.js')});
   await page.goto('http://layout.test/fixture?mode=block-freight');
-  assert.equal(await page.getByRole('link',{name:'Nächster →',exact:true}).getAttribute('href'),'/system/offers/freight?offer_id=486&block_instance_id=7340','Freight step is reachable even for the last block');
+  assert.equal(await page.getByRole('link',{name:'Nächster Baustein',exact:true}).getAttribute('href'),'/system/offers/freight?offer_id=486&block_instance_id=7340','Freight step is reachable even for the last block');
   for (const name of ['Speichern und weiter','Fertig, Speichern und weiter']) {
    assert.match(await page.getByRole('button',{name,exact:true}).getAttribute('title'),/Frachtkosten-Seite/);
   }
-  const picker = page.locator('form[method=get]').filter({has:page.locator('[name=tariff_set_id]')});
-  for (const width of [1440,1024,768,390]) {
+  assert.equal(await page.getByRole('heading',{name:'Frachtkosten-Matrix laden',exact:true}).count(),0);
+  assert.equal(await page.locator('[name=tariff_set_id], [name=matrix_preview], [name=matrix_check]').count(),0);
+  assert.equal(await page.getByRole('link',{name:'Matrix laden',exact:true}).getAttribute('href'),'/system/offers/freight?offer_id=486&block_instance_id=7340');
+  for (const width of [1440,1024,768,390,320]) {
    await page.setViewportSize({width,height:1100});
-   const controls = picker.locator('.w-country-combobox-input, select:not([name=country_code])');
-   assert.equal(await controls.count(),4);
-   const bounds = await controls.evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();return {y:r.y,bottom:r.bottom};}));
-   if (width>=1024) assert.ok(Math.max(...bounds.map(b=>b.y))-Math.min(...bounds.map(b=>b.y))<2,`${width}: matrix controls align despite country hint`);
-   else for (let i=1;i<bounds.length;i++) assert.ok(bounds[i].y>=bounds[i-1].bottom,`${width}: matrix controls stack without overlap`);
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${width}: freight picker has no horizontal overflow`);
+   assert.equal(await page.locator('.wc-page-header [data-offer-overview-back]').count(),1);
+   assert.equal(await page.locator('[data-block-edit-form] [name=content], [data-block-edit-form] [name=post_content]').count(),2);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${width}: freight block has no horizontal overflow`);
   }
   assert.deepEqual(errors,[]);
   console.log('offer block design browser tests passed');

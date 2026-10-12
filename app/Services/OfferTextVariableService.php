@@ -8,6 +8,20 @@ use Throwable;
 
 final class OfferTextVariableService
 {
+    /** Request-local replacement maps; only active while one PDF document is composed. */
+    private static ?array $renderCache = null;
+
+    /** Resolves each offer/user variable map once for the enclosed render; the cache ends with it. */
+    public static function withRenderCache(callable $render): mixed {
+        if (self::$renderCache !== null) { return $render(); }
+        self::$renderCache = [];
+        try {
+            return $render();
+        } finally {
+            self::$renderCache = null;
+        }
+    }
+
     public static function contactLastName(array $offer): string {
         return trim((string)($offer['contact_last_name'] ?? $offer['last_name'] ?? ''));
     }
@@ -311,16 +325,26 @@ final class OfferTextVariableService
     }
 
     public static function replace(string $text, array $offer, ?int $offerId, ?int $userId): string {
-        $replacements = self::placeholderMap($offer, $offerId, $userId);
-        if ($offerId && preg_match('/(?:offer\.(?:payment_terms_content|customer_payment_terms)|customer\.(?:payment_terms|invoice_cycle))/', $text)) {
-            try {
-                // Systemvariablen haben Vorrang vor eventuell gleich benannten globalen Variablen.
-                $replacements = \App\Services\OfferPaymentTermsService::placeholderMap(Database::pdo(), $offerId) + $replacements;
-            } catch (Throwable $e) {
-                error_log('Offer payment terms variable resolution failed: '.$e->getMessage());
-            }
+        $paymentTerms = $offerId && preg_match('/(?:offer\.(?:payment_terms_content|customer_payment_terms)|customer\.(?:payment_terms|invoice_cycle))/', $text);
+        $cacheKey = null;
+        if (self::$renderCache !== null) {
+            $cacheKey = hash('sha256', serialize([$offer, $offerId, $userId, (bool)$paymentTerms]));
         }
-        $replacements = self::withBraceAliases($replacements);
+        if ($cacheKey !== null && isset(self::$renderCache[$cacheKey])) {
+            $replacements = self::$renderCache[$cacheKey];
+        } else {
+            $replacements = self::placeholderMap($offer, $offerId, $userId);
+            if ($paymentTerms) {
+                try {
+                    // Systemvariablen haben Vorrang vor eventuell gleich benannten globalen Variablen.
+                    $replacements = \App\Services\OfferPaymentTermsService::placeholderMap(Database::pdo(), $offerId) + $replacements;
+                } catch (Throwable $e) {
+                    error_log('Offer payment terms variable resolution failed: '.$e->getMessage());
+                }
+            }
+            $replacements = self::withBraceAliases($replacements);
+            if ($cacheKey !== null) { self::$renderCache[$cacheKey] = $replacements; }
+        }
         $text = EditorLinkService::resolve(PhoneClearLineService::prepare($text, $replacements), $replacements);
 
         if (editorjs_is_json($text)) {

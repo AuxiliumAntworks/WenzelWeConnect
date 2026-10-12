@@ -657,6 +657,9 @@ final class SystemAdministrationController extends AbstractController
             if($_SERVER['REQUEST_METHOD']==='POST'){
                 csrf_check();
                 $action=(string)($_POST['action'] ?? 'save');
+                if ($action === 'save_sysadmin_device_policy') {
+                    (new SysadminDevicePolicyController())->save();
+                }
                 if ($action === 'create_browser_test_access') {
                     $userId=(int)(current_user_id() ?: 0);
                     $clientIp=TrustedNetworkService::resolveClientIp($_SERVER);
@@ -736,6 +739,10 @@ final class SystemAdministrationController extends AbstractController
             $testAccessStmt=$pdo->prepare('SELECT * FROM browser_test_access_tokens WHERE created_by=:created_by ORDER BY created_at DESC, id DESC LIMIT 10');
             $testAccessStmt->execute([':created_by'=>(int)(current_user_id() ?: 0)]);
             $testAccessRows=$testAccessStmt->fetchAll();
+            $sysadminDeviceRequired = \App\Services\SysadminDeviceAuthenticationPolicy::enabled($pdo);
+            $canManageSysadminDevicePolicy = Auth::isSysadmin() && Auth::viewAsRoleId() === null && !Auth::isImpersonating();
+            $sysadminDevicePolicyNotice = $_SESSION['sysadmin_device_policy_notice'] ?? [];
+            unset($_SESSION['sysadmin_device_policy_notice']);
         echo $this->render('system/trusted-networks', get_defined_vars());
     }
 
@@ -767,8 +774,10 @@ final class SystemAdministrationController extends AbstractController
             require_login(); Auth::requirePermission('logging.view'); $pdo = Database::pdo();
             if (($_POST['action'] ?? '') === 'revert' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 Auth::requirePermission('logging.revert');
-                $ok = Audit::restore((int)($_POST['log_id'] ?? 0), current_user_id());
-                redirect('/system/settings/logging?' . ($ok ? 'reverted=1' : 'reverted=0'));
+                // Also reject old browser forms; compact records are never restorable.
+                http_response_code(409);
+                echo 'Das kompakte Änderungsprotokoll unterstützt keine Wiederherstellung.';
+                return;
             }
 
             $q = trim((string)($_GET['q'] ?? ''));
@@ -781,8 +790,13 @@ final class SystemAdministrationController extends AbstractController
             $where = ['1=1']; $params = [];
             if ($q !== '') {
                 // Keine Suche in LONGTEXT-Snapshots: Das blockiert bei großen Audit-Tabellen.
-                $where[] = '(cl.entity_id LIKE :q OR cl.record_id LIKE :q OR cl.url LIKE :q OR cl.event_type LIKE :q OR cl.table_name LIKE :q OR u.name LIKE :q OR u.email LIKE :q)';
-                $params[':q'] = '%'.$q.'%';
+                $searchParts = [];
+                foreach (['cl.entity_id','cl.record_id','cl.url','cl.event_type','cl.table_name','u.name','u.email'] as $index=>$column) {
+                    $placeholder = ':q_'.$index;
+                    $searchParts[] = $column.' LIKE '.$placeholder;
+                    $params[$placeholder] = '%'.$q.'%';
+                }
+                $where[] = '('.implode(' OR ', $searchParts).')';
             }
             if ($entity !== '') { $where[] = 'cl.entity_type = :entity'; $params[':entity'] = $entity; }
             if ($action !== '') { $where[] = 'cl.event_type = :action'; $params[':action'] = $action; }
@@ -797,12 +811,13 @@ final class SystemAdministrationController extends AbstractController
             $hasMoreLogs = false;
             $nextBeforeId = 0;
             try {
-                // Die Übersicht bleibt bewusst klein: große Vorher-/Nachher-Snapshots
-                // werden ausschließlich von restore() anhand einer konkreten ID gelesen.
+                // Keine Vorher-/Nachher-Werte laden; auch Altbestände nur als Feldnamen anzeigen.
                 $sql = 'SELECT cl.id, cl.user_id, cl.event_type, cl.entity_type, cl.entity_id, cl.table_name, cl.record_id, '
-                    .'cl.url, cl.method, cl.ip_address, (cl.before_data IS NOT NULL AND cl.before_data <> "") AS has_before_data, '
-                    .'LEFT(cl.changed_fields, 16384) AS changed_fields, '
-                    .'cl.reverted_by, cl.reverted_at, cl.created_at, u.name AS user_name, u.email AS user_email '
+                    .'cl.url, cl.method, cl.ip_address, '
+                    .'CASE WHEN JSON_VALID(cl.changed_fields) THEN CASE JSON_TYPE(cl.changed_fields) '
+                    .'WHEN "OBJECT" THEN JSON_KEYS(cl.changed_fields) WHEN "ARRAY" THEN LEFT(cl.changed_fields,131072) '
+                    .'ELSE "[]" END ELSE "[]" END AS changed_fields, '
+                    .'cl.created_at, u.name AS user_name, u.email AS user_email '
                     .'FROM change_logs cl LEFT JOIN users u ON u.id=cl.user_id WHERE '.implode(' AND ', $where)
                     .' ORDER BY cl.id DESC LIMIT '.(int)($perPage + 1);
                 $stmt = $pdo->prepare($sql);
@@ -875,15 +890,6 @@ final class SystemAdministrationController extends AbstractController
                 if (str_contains($event, 'post') || str_contains($event, 'update') || str_contains($event, 'change')) { return 'Bearbeitet'; }
                 return trim((string)$eventType) !== '' ? (string)$eventType : 'Aktion';
             };
-            $shortValue = static function ($value): string {
-                if (is_bool($value)) { return $value ? 'Ja' : 'Nein'; }
-                if ($value === null) { return '—'; }
-                if (is_array($value)) { $value = json_encode($value, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); }
-                $value = trim((string)$value);
-                if ($value === '') { return '—'; }
-                if (strlen($value) > 160) { $value = mb_substr($value, 0, 157).'…'; }
-                return $value;
-            };
             $fieldLabel = static function (string $field): string {
                 $map = [
                     'title' => 'Titel', 'status' => 'Status', 'valid_until' => 'Gültig bis', 'offer_date' => 'Angebotsdatum',
@@ -894,34 +900,9 @@ final class SystemAdministrationController extends AbstractController
                 ];
                 return $map[$field] ?? str_replace('_', ' ', $field);
             };
-            $buildChanges = static function (array $log) use ($decodeLogJson, $shortValue, $fieldLabel): array {
-                $fields = $decodeLogJson($log['changed_fields'] ?? '');
-                $before = $decodeLogJson($log['before_data'] ?? '');
-                $after = $decodeLogJson($log['after_data'] ?? '');
-                $changes = [];
-                if ($fields) {
-                    foreach ($fields as $key => $value) {
-                        $field = is_string($key) ? $key : (string)$value;
-                        if ($field === '') { continue; }
-                        if (is_array($value) && (array_key_exists('old', $value) || array_key_exists('new', $value) || array_key_exists('before', $value) || array_key_exists('after', $value))) {
-                            $old = $value['old'] ?? ($value['before'] ?? null);
-                            $new = $value['new'] ?? ($value['after'] ?? null);
-                        } else {
-                            $old = $before[$field] ?? null;
-                            $new = $after[$field] ?? (is_string($key) && !is_array($value) ? $value : null);
-                        }
-                        $changes[] = ['field' => $fieldLabel($field), 'old' => $shortValue($old), 'new' => $shortValue($new)];
-                    }
-                } elseif ($before || $after) {
-                    $keys = array_unique(array_merge(array_keys($before), array_keys($after)));
-                    foreach ($keys as $field) {
-                        if (in_array($field, ['updated_at', 'created_at'], true)) { continue; }
-                        $old = $before[$field] ?? null; $new = $after[$field] ?? null;
-                        if ($old == $new) { continue; }
-                        $changes[] = ['field' => $fieldLabel((string)$field), 'old' => $shortValue($old), 'new' => $shortValue($new)];
-                    }
-                }
-                return $changes;
+            $buildChanges = static function (array $log) use ($fieldLabel): array {
+                return array_map(static fn (string $field): array => ['field'=>$fieldLabel($field)],
+                    \App\Core\CompactChangeLog::decodeFields($log['changed_fields'] ?? null));
             };
             $recordLabel = static function (array $log): string {
                 $entityId = trim((string)($log['entity_id'] ?? ''));

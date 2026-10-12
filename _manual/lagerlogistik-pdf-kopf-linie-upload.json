@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-09",
+  "status": "prepared_for_user_upload",
+  "uploaded": false,
+  "production_verified": false,
+  "migration": null,
+  "includes_previous_module_label_removal": true,
+  "files": [
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "sha256": "0b60fb0f417d5ccf88a11536dfadeb1937604949e55a66a2b35cf1c5086199ca",
+      "server_baseline_sha256": "18524784209eaf3ed28e2bfd010b4305b66e27fa3dfc30672933db02c04f8365"
+    }
+  ]
+}

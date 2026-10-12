@@ -36,14 +36,14 @@ $pdo->exec("UPDATE offer_block_sectors SET is_active=0 WHERE code='warehouse'");
 $pdo->exec("UPDATE offer_structure_rules SET is_active=0 WHERE area_key='terms'");$compareCatalog('inactive owned rule fallback');$catalogCases++;
 $pdo->exec("UPDATE offer_structure_rules SET is_active=1,sort_order=1 WHERE area_key='terms'");$compareCatalog('custom structure order');$catalogCases++;
 $expected=$readCatalog();repairAssert(count($expected)===2,'Library exclusions changed');
-$pdo->exec('UPDATE offer_blocks SET is_active=1 WHERE id=99905');repairAssert($readCatalog()===$expected,'Foreign library row leaked');
+$pdo->exec('UPDATE offer_blocks SET is_active=1 WHERE id=99905');$expected=$readCatalog();repairAssert(in_array(99905,array_column($expected,'id'),true),'Global library row hidden by legacy owner');
 $pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('block',99905,$w,1,NOW())");repairAssert(in_array(99905,array_column($readCatalog(),'id'),true),'Shared library row missing');
-$pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='block' AND resource_id=99905 AND tenant_id=$w");repairAssert($readCatalog()===$expected,'Revoked library row remained');
-// The first 51 foreign candidates cannot consume the cap before owned candidates.
+$pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='block' AND resource_id=99905 AND tenant_id=$w");repairAssert($readCatalog()===$expected,'Legacy grant removal changed global library');
+// Legacy ownership must not remove any global candidate before the existing 50-row cap.
 $insert=$pdo->prepare('INSERT INTO offer_blocks(id,name,code,block_type,group_code,default_title,sort_order,is_active) VALUES(?,?,?,"text",?,?,?,1)');
 for($i=0;$i<106;$i++){$id=100000+$i;$insert->execute([$id,'Kandidat '.$i,'candidate.'.$i,'candidate_group','Titel '.$i,$i]);$owner=$i<51?$g:$w;$pdo->exec("INSERT INTO tenant_offer_resources VALUES('block',$id,$owner)");}
 $readCandidates=static function(string $group,int $actor=1)use($pdo,$catalog,$w):array{$pdo->exec('SET TRANSACTION READ ONLY');$pdo->beginTransaction();try{return $catalog->candidates($actor,$w,9940,$group);}finally{$pdo->rollBack();}};
-$candidates=$readCandidates('candidate_group');repairAssert(array_column($candidates,'id')===range(100051,100100),'Authorization happened after 50-row cap');
+$candidates=$readCandidates('candidate_group');repairAssert(array_column($candidates,'id')===range(100000,100049),'Global candidates incorrectly filtered before cap');
 $pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='block' AND resource_id BETWEEN 100000 AND 100105");
 $reference=App\Services\OfferValidationCatalogReference::groupCandidateBlocks($pdo,'candidate_group');repairAssert($readCandidates('candidate_group')===$reference,'All-owned candidate order/limit changed');
 repairAssert(App\Services\OfferValidationService::groupCandidateBlocks($pdo,'candidate_group')===$reference,'Existing unfiltered caller changed');
@@ -51,9 +51,9 @@ $insert->execute([100200,'Bevorzugt','wenzel.contact_placeholder','contact','',1
 $pdo->exec("INSERT INTO tenant_offer_resources VALUES('block',100200,$w),('block',100201,$w)");
 repairAssert($readCandidates('contact')===App\Services\OfferValidationCatalogReference::groupCandidateBlocks($pdo,'contact'),'Preferred placeholder changed');
 $pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$g WHERE resource_kind='block' AND resource_id=100200");
-repairAssert(in_array(100201,array_column($readCandidates('contact'),'id'),true)&&!in_array(100200,array_column($readCandidates('contact'),'id'),true),'Foreign preferred candidate suppressed allowed fallback');
+repairAssert(array_column($readCandidates('contact'),'id')===[100200],'Global preferred placeholder hidden by legacy owner');
 $pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('block',100200,$w,1,NOW())");repairAssert(array_column($readCandidates('contact'),'id')===[100200],'Explicit preferred grant ignored');
-$pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='block' AND resource_id=100200 AND tenant_id=$w");repairAssert(!in_array(100200,array_column($readCandidates('contact'),'id'),true),'Revoked preferred grant shown');
+$pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='block' AND resource_id=100200 AND tenant_id=$w");repairAssert(array_column($readCandidates('contact'),'id')===[100200],'Legacy grant removal hid global preferred placeholder');
 repairAssert($readCandidates('   ')===[]&&$readCandidates('missing-group')===[],'Empty/unknown group changed');
 $old=$readCatalog();OfferOverviewTestPdo::$beforeHeader=static function()use($other):void{$other->beginTransaction();try{$other->exec("UPDATE offer_blocks SET name='NEUER NAME' WHERE id=99900");$other->exec("UPDATE offer_block_sectors SET name='NEUE SPARTE' WHERE code='road'");$other->commit();}catch(Throwable $e){$other->rollBack();throw $e;}};
 repairAssert($overview->data(1,$w,9940)['availableBlocks']===$old,'Mixed catalog/sector snapshot');$fresh=$readCatalog();$byId=array_column($fresh,null,'id');repairAssert($byId[99900]['name']==='NEUER NAME'&&str_contains($byId[99900]['picker_sector_label'],'NEUE SPARTE'),'Next catalog snapshot missed changes');
@@ -61,4 +61,4 @@ try{$catalog->available(1,$w,9940);throw new RuntimeException('Missing snapshot 
 $pdo->exec('INSERT IGNORE INTO user_roles VALUES(1,90)');$pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
 try{repairAssert($readCatalog()===$fresh,'Sysadmin catalog blocked');$readCandidates('contact');$pdo->exec("UPDATE users SET status='locked' WHERE id=1");$fails(fn()=>$readCandidates('contact'));$pdo->exec("UPDATE users SET status='active' WHERE id=1");$pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=90');$fails(fn()=>$readCandidates('contact'));}finally{$pdo->exec("UPDATE users SET status='active' WHERE id=1");$pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=90');$pdo->exec("UPDATE user_tenant_memberships SET status='active' WHERE user_id=1 AND tenant_id=$w");}
 $_ENV['TENANT_OFFER_READS']='0';try{$fails(fn()=>$readCandidates('contact'));}finally{$_ENV['TENANT_OFFER_READS']='1';}
-echo "Offer catalog: $catalogCases exact native picker projections; scoped candidate cap/preference/fallback, grants/revocation, existing caller parity, no writes, consistent snapshot and account/feature boundaries passed.\n";
+echo "Offer catalog: $catalogCases exact native picker projections; global candidate cap/preference independent of legacy grants, existing caller parity, no writes, consistent snapshot and account/feature boundaries passed.\n";

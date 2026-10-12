@@ -1,0 +1,164 @@
+{
+  "date": "2026-10-10",
+  "status": "local_verified_prepared_for_user_upload",
+  "uploaded": false,
+  "production_migration_applied": false,
+  "production_acceptance": false,
+  "migration_preview": "php tools/device-registration-requests.php",
+  "migration_apply": "php tools/device-registration-requests.php --apply",
+  "files": [
+    {
+      "path": "app/Services/DeviceRegistrationRequestService.php",
+      "category": "runtime",
+      "sha256": "7f97d1919f131836f00da872ad16e85ead69bc75ffde9714606b41d6ce88f0fe"
+    },
+    {
+      "path": "app/Http/Controller/DeviceRegistrationRequestController.php",
+      "category": "runtime",
+      "sha256": "72b7d6b033a521261764e7ce426f381562f6eb7a76e731e73a07381e3e5f4919"
+    },
+    {
+      "path": "app/Views/auth/device-request.php",
+      "category": "runtime",
+      "sha256": "2af6ecb2457c8983170d7b4272a5df1be96c7ddf5ee26ecb9b75f6f11265d1e9"
+    },
+    {
+      "path": "app/Views/users/device-requests.php",
+      "category": "runtime",
+      "sha256": "0f847a3be803d6eb5434712cba0a886d64b8e4660b7bf8eae0599d7bc4d52e5e"
+    },
+    {
+      "path": "public/assets/admin/device-registration-request.js",
+      "category": "runtime",
+      "sha256": "dbd00d82d7de149bf2c1a7dac7ac630242f88240b167f8acf1748c88fae80ccb"
+    },
+    {
+      "path": "public/admin/login/index.php",
+      "category": "runtime",
+      "sha256": "7f1485b04d4bf0546889f98165e12d5336bbd7051da3ec1cd3f4b31c18f18bf5"
+    },
+    {
+      "path": "public/admin/login/password/index.php",
+      "category": "runtime",
+      "sha256": "317c2b76a2d424f337a9d083c83e9346b82f12164f84c885add4dd55a6620df4"
+    },
+    {
+      "path": "app/Views/system/users.php",
+      "category": "runtime",
+      "sha256": "97836c149b80b75040d0820cb38bab6ff41c6504603154bbdc7e5c4717d1aafb"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "category": "runtime",
+      "sha256": "718bf101efcabbdc1fec01c941fc80c16c12e40789b3153ac727b2cee1918978"
+    },
+    {
+      "path": "tools/device-registration-requests.php",
+      "category": "runtime",
+      "sha256": "58b8f23848018dd6734116f4f57082ca65c7f300ecec063e1321e49ea376a18f"
+    },
+    {
+      "path": "_database/migrations/403_device_registration_requests.sql",
+      "category": "migration",
+      "sha256": "d55da84118072848c3a7f25334a7e5dd53772014d7d919a19b5855f69148a2cb"
+    },
+    {
+      "path": "_manual/geraeteantraege.md",
+      "category": "documentation",
+      "sha256": "05a58d2e79ffab6e7ef3a400c164f38c33df61ceb13f06da5f8b69c145f6237b"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "category": "documentation",
+      "sha256": "0085421b10b89be827d04a18382d0403ae019d7d75b3c22b7716ef52d11f9298"
+    },
+    {
+      "path": "tests/device_registration_requests_mariadb_test.php",
+      "category": "verification",
+      "sha256": "240c8d6acbc5a2faa91b6a0af0859205075c5eeaddbff82d2c019cc11ebb3c0c"
+    },
+    {
+      "path": "tests/device_registration_requests_http_test.php",
+      "category": "verification",
+      "sha256": "5d487a6829f28ed9d816be6e2a588421a8b9cc419a87933f7a0b94491edac426"
+    },
+    {
+      "path": "tests/device_registration_request_js_test.js",
+      "category": "verification",
+      "sha256": "369d1625b235aff41d00e3641fce61dbef897fe6f017ba13feb28e6f487026af"
+    },
+    {
+      "path": "tests/device_registration_request_routes_test.php",
+      "category": "verification",
+      "sha256": "849851a6d9af296b76c9fbc20b1dd5cd429e7bdd8493ae14e14b4a3be22f11b2"
+    },
+    {
+      "path": "tests/support/device_request_preview.php",
+      "category": "verification",
+      "sha256": "9cadb497ddec6e8d8843eebd6a666ecd68cc8686f3b3567fcf62126f0c9bfa6e"
+    },
+    {
+      "path": "tests/support/device_request_preview_setup.php",
+      "category": "verification",
+      "sha256": "02cc7086d533c1663b51800e2ae5d4d0cbca4411360f04faca9bbdaa01b581d2"
+    },
+    {
+      "path": "tools/local-test/device-requests-mariadb.sh",
+      "category": "verification",
+      "sha256": "7650c77b4e33b00c42302a1fb89285a5434f7cd92f17e2db0e5489f6efec6a61"
+    },
+    {
+      "path": "tests/device_registration_request_login_test.php",
+      "category": "verification",
+      "sha256": "d09fe17fa06f2c9af18f9d403a37e1ec2924d58d82b71782fb9d06bcbe93b113"
+    },
+    {
+      "path": "tests/device_registration_request_login_http_test.php",
+      "category": "verification",
+      "sha256": "360a7d71127d429a5b21708dcac651f06a42da2a6a487082bb29e1194831bf83"
+    }
+  ],
+  "known_limits": [
+    "Productive upload, schema installation and browser acceptance pending",
+    "Existing narrow mobile layout issues in unchanged login brand area and user list content",
+    "Global router test already fails on unchanged offer-numbering route; targeted new route tests pass"
+  ],
+  "wording_revision": {
+    "date": "2026-10-10",
+    "status": "local_verified_prepared_for_user_upload",
+    "runtime_files": [
+      "public/admin/login/index.php",
+      "public/admin/login/password/index.php"
+    ],
+    "additional_migration_required": false,
+    "uploaded_by_agent": false,
+    "production_acceptance": false,
+    "checks": [
+      "PHP syntax",
+      "isolated HTTP login transition and both login views",
+      "desktop 1440x900 and mobile 390x844 visual inspection"
+    ]
+  },
+  "direct_login_revision": {
+    "date": "2026-10-10",
+    "status": "local_verified_prepared_for_user_upload",
+    "runtime_files": [
+      "app/Services/DeviceRegistrationRequestService.php",
+      "app/Http/Controller/DeviceRegistrationRequestController.php",
+      "app/Http/routes.php",
+      "public/admin/login/index.php",
+      "public/admin/login/password/index.php"
+    ],
+    "additional_migration_required": false,
+    "uploaded_by_agent": false,
+    "production_acceptance": false,
+    "checks": [
+      "service and synthetic OAuth callback",
+      "actual local HTTP controller redirects, Microsoft start and password fallback",
+      "network and explicit route access",
+      "native MariaDB device approvals and existing login regressions",
+      "desktop 1440x900 and mobile 390x844 visual inspection"
+    ],
+    "pending": "User upload, real Microsoft login and return to own request in target system"
+  }
+}

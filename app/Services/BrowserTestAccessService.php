@@ -48,6 +48,9 @@ final class BrowserTestAccessService
         $expiresAt = (new DateTimeImmutable('+' . self::TOKEN_TTL_MINUTES . ' minutes'))->format('Y-m-d H:i:s');
         $pdo->beginTransaction();
         try {
+            if (SysadminDeviceAuthenticationPolicy::enforced($pdo, $userId, true)) {
+                throw new \DomainException('Bei aktiver Sysadmin-Gerätepflicht ist kein Browser-Testzugang ohne Geräteprüfung möglich.');
+            }
             // Pro Benutzer und Ersteller bleibt nur der zuletzt erzeugte, noch nicht
             // verwendete Link offen. So bleiben versehentlich kopierte Altlinks nicht aktiv.
             $pdo->prepare('UPDATE browser_test_access_tokens
@@ -107,6 +110,11 @@ final class BrowserTestAccessService
             $stmt->execute([':token_hash' => hash('sha256', $rawToken)]);
             $row = $stmt->fetch();
             if (!$row || !hash_equals((string)$row['browser_test_bound_ip'], $clientIp)) {
+                $pdo->rollBack();
+                return null;
+            }
+
+            if (SysadminDeviceAuthenticationPolicy::enforced($pdo, (int)$row['id'], true)) {
                 $pdo->rollBack();
                 return null;
             }

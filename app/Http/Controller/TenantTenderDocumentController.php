@@ -79,7 +79,7 @@ final class TenantTenderDocumentController extends AbstractController
                 if(!is_string($_POST['group']??null))throw new \InvalidArgumentException('Ungültige Dokumentgruppe.');
                 $upload=$_FILES['document']??null;
                 if(!is_array($upload)||($upload['error']??null)!==UPLOAD_ERR_OK||!is_string($upload['tmp_name']??null)||!is_string($upload['name']??null)||!is_uploaded_file($upload['tmp_name']))throw new \InvalidArgumentException('Eine vollständig übertragene Datei auswählen.');
-                if(filesize($upload['tmp_name'])>TenantTenderDocuments::LIMIT)throw new \InvalidArgumentException('Datei ist größer als 20 MiB.');
+                if(filesize($upload['tmp_name'])>TenantTenderDocuments::LIMIT)throw new \InvalidArgumentException('Datei ist größer als 64 MiB.');
                 $bytes=file_get_contents($upload['tmp_name'],false,null,0,TenantTenderDocuments::LIMIT+1);if($bytes===false)throw new \InvalidArgumentException('Upload nicht lesbar.');
                 $previous=$signed['previous']??0;$versionExpected=$signed['version_expected']??'';
                 if(!is_int($previous)||!is_string($versionExpected))throw new \DomainException('Ungültiger Versionsbezug.');
@@ -158,7 +158,7 @@ final class TenantTenderDocumentController extends AbstractController
             $path=$upload['tmp_name'][$key]??null;
             if(!is_string($name)||!is_string($path)||($upload['error'][$key]??null)!==UPLOAD_ERR_OK||!is_uploaded_file($path))throw new \InvalidArgumentException('Alle Dateien müssen vollständig übertragen sein.');
             $size=filesize($path);$total+=$size;
-            if(!$size||$size>TenantTenderDocuments::LIMIT||$total>64*1024*1024)throw new \InvalidArgumentException('Maximal 20 MiB je Datei und 64 MiB insgesamt.');
+            if(!$size||$size>TenantTenderDocuments::LIMIT||$total>64*1024*1024)throw new \InvalidArgumentException('Maximal 64 MiB je Datei und 64 MiB insgesamt.');
             $bytes=file_get_contents($path,false,null,0,TenantTenderDocuments::LIMIT+1);
             if($bytes===false||strlen($bytes)!==$size)throw new \InvalidArgumentException('Upload nicht vollständig lesbar.');
             $files[]=['name'=>$name,'bytes'=>$bytes];

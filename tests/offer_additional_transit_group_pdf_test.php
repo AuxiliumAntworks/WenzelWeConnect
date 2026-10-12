@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/offer_logistics_pdf_bootstrap.php';
+use App\Services\OfferPdfPresentationService;
+use App\Views\OfferPdfDocumentRenderer;
+$contactPdo->exec('CREATE TABLE IF NOT EXISTS offer_service_categories (code TEXT PRIMARY KEY, name TEXT, description TEXT, sort_order INTEGER, is_active INTEGER, created_at TEXT, updated_at TEXT)');
+$contactPdo->exec('CREATE TABLE IF NOT EXISTS offer_service_options (id INTEGER PRIMARY KEY, title TEXT, description TEXT, transit_time TEXT, service_type TEXT, category_code TEXT, category_codes_json TEXT, price_mode TEXT, price_value TEXT, minimum_value TEXT, linked_service_option_id INTEGER, price_note TEXT, scale_json TEXT, countries_json TEXT, sector_codes_json TEXT, is_active INTEGER, sort_order INTEGER)');
+$contactPdo->exec("INSERT INTO offer_service_options (id,title,description,transit_time,service_type,category_code,category_codes_json,price_mode,price_value,countries_json,is_active,sort_order) VALUES (7,'Express direkt ohne Speichern','Zustellung für {customer.name}','12 Stunden','transit_time','ltl','[\"ltl\"]','absolute','25.50','[]',1,100)");
+$offer=pdfGenerationTestOffer();
+$parent=logisticsPdfBlock(100,'logistics.services','1',0,[],['title'=>'Logistik-Leistungen']);
+$item=['source_service_id'=>7,'title'=>'Express-Sonderlaufzeit','description'=>pdfGenerationTestText('Zustellung für {customer.name}'),'transit_time'=>'12 Stunden','price_mode'=>'absolute','price_value'=>'23.92','minimum_value'=>'','countries'=>[]];
+$data=['service_options_source'=>'offer_snapshot','service_options'=>[['title'=>'Ladehilfe','price_value'=>'10']],'additional_transit_options'=>[$item]];
+$child=logisticsPdfBlock(120,'surcharge.additional_services','1.1',100,$data,['title'=>'Zusatzleistungen','config_json'=>['editor'=>'service_options']]);
+$rows=OfferPdfPresentationService::prepareRows($contactPdo,['blocks'=>[$parent,$child],'freight'=>[]],10);
+contactRoleAssert(count($rows['blocks'][1]['_serviceItems'])===2,'Stored alternative missing during PDF data preparation.');
+$html=OfferPdfDocumentRenderer::bodyHtml($offer,$rows,[],104);
+contactRoleAssert(str_contains($html,'Express-Sonderlaufzeit'),'Logistics group omitted saved alternative.');
+contactRoleAssert(str_contains($html,'23,92') && str_contains($html,'12 Stunden'),'Group lost price/runtime.');
+contactRoleAssert(!str_contains($html,'{customer.name}'),'Grouped alternative description variable unresolved.');
+contactRoleAssert(substr_count($html,'class="data service-options-compact"')===2 && str_contains($html,'Weitere Laufzeiten'),'PDF does not separate additional services and transit options.');
+// The same full document pipeline must work without a saved transit snapshot.
+$defaultData=$data;unset($defaultData['additional_transit_options']);
+$defaultChild=logisticsPdfBlock(121,'surcharge.additional_services','1.1',100,$defaultData,['title'=>'Zusatzleistungen','config_json'=>['editor'=>'service_options']]);
+$defaultRows=OfferPdfPresentationService::prepareRows($contactPdo,['blocks'=>[$parent,$defaultChild],'freight'=>[]],10);
+$defaultHtml=OfferPdfDocumentRenderer::bodyHtml($offer,$defaultRows,[],104);
+contactRoleAssert(str_contains($defaultHtml,'Express direkt ohne Speichern') && str_contains($defaultHtml,'25,50'),'Unsaved filtered alternative missing from actual grouped document.');
+$emptyData=$defaultData+['additional_transit_options'=>[]];
+$emptyChild=logisticsPdfBlock(122,'surcharge.additional_services','1.1',100,$emptyData,['title'=>'Zusatzleistungen','config_json'=>['editor'=>'service_options']]);
+$emptyRows=OfferPdfPresentationService::prepareRows($contactPdo,['blocks'=>[$parent,$emptyChild],'freight'=>[]],10);
+$emptyHtml=OfferPdfDocumentRenderer::bodyHtml($offer,$emptyRows,[],104);
+contactRoleAssert(!str_contains($emptyHtml,'Weitere Laufzeiten') && !str_contains($emptyHtml,'Express direkt ohne Speichern') && str_contains($emptyHtml,'Ladehilfe'),'Removed alternatives were restored or ordinary services disappeared.');
+if(isset($argv[1]))file_put_contents($argv[1],App\Services\OfferPdfGenerationService::render($contactPdo,$offer,$rows,['font_family'=>'dejavusans'],null,104));
+echo "Grouped additional transit PDF passed.\n";

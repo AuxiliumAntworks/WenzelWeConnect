@@ -22,8 +22,8 @@ final class TenantOfferSentLead
             return (int)$existing['id'];
         }
         $number=trim((string)$row['offer_number']);$title=trim((string)$row['title']);$customer=trim((string)$row['customer_name']);$recipient=trim((string)$row['recipient']);
-        $subject='Angebot '.($number!==''?$number:'#'.$offer).' an Kunden versendet';
-        $description='Das Angebot '.($number!==''?$number:'#'.$offer).($title!==''?' – '.$title:'').' wurde an '.$recipient.' versendet.';
+        $subject='Angebot '.($number!==''?$number:'ohne Angebotsnummer').' an Kunden versendet';
+        $description='Das Angebot '.($number!==''?$number:'ohne Angebotsnummer').($title!==''?' – '.$title:'').' wurde an '.$recipient.' versendet.';
         $metadata=json_encode(['tenant_id'=>$tenant,'delivery_id'=>$delivery,'offer_number'=>$number,'customer'=>$customer,'recipient'=>$recipient,'customer_subject'=>(string)$row['subject']],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
         $s=$this->pdo->prepare("INSERT INTO leads(tenant_id,customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'mail','completed',?,NULL,0,?,'Erfolgreich versendet',COALESCE(?,NOW()),COALESCE(?,NOW()),NULL,COALESCE(?,NOW()),'tenant_offer_delivery',?,?,NOW(),NOW())");
         $completed=$row['completed_at']?:null;$s->execute([$tenant,$row['customer_id'],$row['customer_contact_id']?:null,$offer,$actor,$actor,$actor,$subject,$description,$completed,$completed,$completed,$reference,$metadata]);

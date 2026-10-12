@@ -1,0 +1,9 @@
+/* Offer roles use the shared form grid and company-picker selection cards. */
+[data-offer-contact-grid] [hidden] { display: none !important; }
+[data-offer-contact-grid] .wc-company-picker__selected { margin-top: 0; }
+[data-offer-contact-grid] .wc-company-picker__copy > strong,
+[data-offer-contact-grid] .wc-company-picker__copy > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+[data-offer-contact-grid] [data-offer-contact-department]:empty { display: none; }

@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_verified_ready_for_user_upload",
+  "migration_required": false,
+  "requires": "Bereits vorhandene Funktion ab Menge je Frachtmatrixzeile",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "c62cc27edb99757f86dffbf8eba19776efe5b268442893cf698c5b845e7c5f7a"
+    },
+    {
+      "path": "app/Views/offers/freight-row-label.php",
+      "sha256": "ec49060c18e7c2d7d3492358c82e6509c065588aa6ab2998ef6fc78eb030aaca"
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "4e2b4954f599ffff73bcc759c7fe211cc4e001fbef0521f37d384f85045ed8e3"
+    }
+  ]
+}

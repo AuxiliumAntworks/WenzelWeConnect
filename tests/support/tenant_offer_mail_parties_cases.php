@@ -38,7 +38,7 @@ repairAssert(App\Views\M365MailboxRenderer::senderSelect($oldOptions,$oldOptions
 $pdo->beginTransaction();try{repairAssert(App\Services\OfferCustomerContactService::ccEmails($pdo,1)===$page['ccDefault'],'Legacy CC result differs');}finally{$pdo->rollBack();}
 foreach($page['senderOptions'] as $option)repairAssert(array_keys($option)===['id','connection_id','mailbox_address','display_name','mailbox_type','connection_email','connection_name'],'Form exposes non-presentation sender data');
 repairAssert((int)$readParties(['sender_mailbox_id'=>'702'])['senderSelected']['id']===702,'Explicit shared sender not preserved');
-$pdo->exec('UPDATE user_m365_mail_preferences SET last_sender_mailbox_id=702 WHERE user_id=1');repairAssert((int)$readParties()['senderSelected']['id']===702,'Remembered permitted sender lost');
+$pdo->exec('UPDATE user_m365_mail_preferences SET last_sender_mailbox_id=702 WHERE user_id=1');repairAssert((int)$readParties()['senderSelected']['id']===701,'Matching personal sender must precede remembered shared sender');
 $pdo->exec('UPDATE tenant_m365_sender_grants SET is_allowed=0 WHERE mailbox_id=702');repairAssert((int)$readParties()['senderSelected']['id']===701,'Revoked remembered sender retained');
 $deniedParties=static function(callable $op,string $type=DomainException::class)use($partiesState):void {
  $before=$partiesState();$tokens=PartiesToken::$calls;
@@ -48,7 +48,7 @@ $deniedParties=static function(callable $op,string $type=DomainException::class)
 $deniedParties(fn()=>$parties->data(1,$w,1,['sender_mailbox_id'=>702]));
 $deniedParties(fn()=>$parties->data(1,$w,1,['sender_mailbox_id'=>703]));
 foreach([null,'',0,[],true,'701x','99999999999999999999'] as $bad)$deniedParties(fn()=>$parties->data(1,$w,1,['sender_mailbox_id'=>$bad]),InvalidArgumentException::class);
-$grant($w,702);$pdo->exec('UPDATE user_m365_mail_preferences SET last_sender_mailbox_id=NULL,default_sender_mailbox_id=702 WHERE user_id=1');repairAssert((int)$readParties()['senderSelected']['id']===702,'Stored default sender lost');
+$grant($w,702);$pdo->exec('UPDATE user_m365_mail_preferences SET last_sender_mailbox_id=NULL,default_sender_mailbox_id=702 WHERE user_id=1');repairAssert((int)$readParties()['senderSelected']['id']===701,'Matching personal sender must precede stored shared default');
 $pdo->exec('UPDATE user_m365_mail_preferences SET last_sender_mailbox_id=703 WHERE user_id=1');repairAssert((int)$readParties()['senderSelected']['id']===701,'Foreign remembered sender leaked or changed fallback order');
 $pdo->exec('UPDATE tenant_m365_sender_grants SET is_allowed=0 WHERE mailbox_id IN(701,702)');$empty=$readParties();repairAssert($empty['senderOptions']===[]&&$empty['senderSelected']===null,'Empty selection invented a personal sender');
 $pdo->exec('INSERT INTO user_roles VALUES(1,90)');$pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");repairAssert(count($readParties()['senderOptions'])===2,'Sysadmin own senders wrongly restricted');

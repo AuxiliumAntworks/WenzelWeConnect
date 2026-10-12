@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-07",
+  "scope": "Icon-Sortierung für Zusatzleistungen und Lagerlogistik",
+  "uploaded": false,
+  "production_verified": false,
+  "migration_required": false,
+  "files": [
+    {
+      "path": "public/assets/admin/accordion-sort.js",
+      "sha256": "e58bbff94990a36f58acef484a967b8f9ae0707d4d3ee69b5576891ece8a22d3",
+      "server_before_sha256": null
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "6087b743b4c997123f2afece1e71f9c9bd72dd45c350bd23d662c46fcc434276",
+      "server_before_sha256": "49a8e37f0553e8c65a13bacdddff17a25ba7edaf7ccad58b54699c500fa072fe"
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "fb491eaf62cd341dc958cac094aecd20f9083bf2ffe161630ac9e59e7ca6bc06",
+      "server_before_sha256": "5dd116d59d7c6ce6be9363e680ead3a307e49b4aa0f2d01ed3507b066c0f31ef"
+    },
+    {
+      "path": "public/assets/admin/offer-warehouse.js",
+      "sha256": "23ef925f04d75d545aab9faeca8c83a682d1f522aed3e3f20fcfdd8398362b62",
+      "server_before_sha256": "8d87546561dc49fd38b6d4ade3a55c3f1cc028a53a5c5c87d13b86806518a100"
+    },
+    {
+      "path": "app/Views/offers/service-options/row.php",
+      "sha256": "88bc0747b790540a168d4b4a857a41176f5083b9e3160dbf0c2d433c07527c01",
+      "server_before_sha256": "aeafb527398fe256542684234661a9b4e84043ba040104970c4f2d2b98afe640"
+    },
+    {
+      "path": "app/Views/offers/service-options/edit-form.php",
+      "sha256": "3e8db4a4e3f6d76f44bbdb7a5e68b8d5c4f825ba2aabf06bd08ab942058da86d",
+      "server_before_sha256": "e3fec0434b31a23e3af29394933cb431bfa57a8cda7cbbc6b88ed17bc4fc8266"
+    },
+    {
+      "path": "app/Views/offers/warehouse/module-card.php",
+      "sha256": "8664b52a672626affa1e3fcf5ef2732fec58fae68787d1d063d4a20ea2d97082",
+      "server_before_sha256": "422da09e5c68bac21c7b52b749dcc3f39ac36da839dcb9a11d1d92a2e240b9f9"
+    },
+    {
+      "path": "app/Views/offers/warehouse/form.php",
+      "sha256": "e26930c5e53f79940b25aa0195e2d3f26619bcbb8239fffad04dcf81133116f4",
+      "server_before_sha256": "c5080e5ee37faae74658dbdec1b31a402b30bca983aefb7243b0a7640535fa5f"
+    },
+    {
+      "path": "app/Views/settings/design-system.php",
+      "sha256": "53ecd6030eb472b01048bb6ecccb085db76bb1f832fe9531261fe42833e60ff1",
+      "server_before_sha256": "d11fa9545d43a45016c57c0d83fc725d9ed13b3b220c5b466e2831703e959829"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-09",
+  "status": "bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "migration": null,
+  "runtime_files": [
+    {
+      "path": "app/Views/OfferFreightPdfRenderer.php",
+      "sha256": "f4a8d1b8a920edfc13fafb9708af8c683eb67f208c8ec24327b35ba5acf8a67b"
+    }
+  ]
+}

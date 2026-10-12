@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-07",
+  "status": "locally-tested-prepared-for-user-upload",
+  "uploaded": false,
+  "production_verified": false,
+  "migration_required": false,
+  "runtime_files": [
+    {
+      "path": "public/assets/admin/offer-warehouse.js",
+      "sha256": "8d87546561dc49fd38b6d4ade3a55c3f1cc028a53a5c5c87d13b86806518a100",
+      "server_before_sha256": "d7de4c545d05794c65859e9230005e6110ee841b6bb6f4b44e54b9f698ff641e"
+    },
+    {
+      "path": "app/Views/offers/warehouse/module-card.php",
+      "sha256": "422da09e5c68bac21c7b52b749dcc3f39ac36da839dcb9a11d1d92a2e240b9f9",
+      "server_before_sha256": "422da09e5c68bac21c7b52b749dcc3f39ac36da839dcb9a11d1d92a2e240b9f9"
+    },
+    {
+      "path": "app/Views/offers/warehouse/form.php",
+      "sha256": "c5080e5ee37faae74658dbdec1b31a402b30bca983aefb7243b0a7640535fa5f",
+      "server_before_sha256": "c5080e5ee37faae74658dbdec1b31a402b30bca983aefb7243b0a7640535fa5f"
+    }
+  ],
+  "default_expanded": false,
+  "new_module_expanded": true,
+  "new_module_type_required": true
+}

@@ -150,6 +150,7 @@ final class OfferController extends AbstractController
         $canViewOfferSalesPotential = \App\Services\OfferSalesPotentialAccess::allowed();
         $externalOrdersReady = \App\Services\OfferExternalOrderService::ready($pdo);
         $canEditExternalOrders = Auth::can('offers.edit') && empty($o['hidden_at']) && !\App\Tenancy\OfferReadMode::enabled();
+        $serviceGroupUi=\App\Services\OfferServiceGroupViewData::forOffer($pdo,$id,!$offerBlocksLocked && Auth::can('offers.edit'));
         echo $this->render('offers/show', get_defined_vars());
         exit;
     }
@@ -705,7 +706,7 @@ final class OfferController extends AbstractController
             if ($foundBlock && (int)($foundBlock['is_enabled'] ?? 1) === 0) {
                 echo '<h2 class="w-card-title">Baustein wurde entfernt</h2><p>Der Baustein gehört zu diesem Angebot, ist aber deaktiviert und wird deshalb nicht mehr als aktiver Angebotsbestandteil geführt.</p>';
             } else {
-                echo '<h2 class="w-card-title">Baustein nicht gefunden</h2><p>Die Baustein-ID <strong>'.(int)$blockInstanceId.'</strong> ist dem Angebot <strong>'.(int)$offerId.'</strong> nicht als aktiver Baustein zugeordnet.</p>';
+                echo '<h2 class="w-card-title">Baustein nicht gefunden</h2><p>Der angeforderte Baustein ist diesem Angebot nicht als aktiver Baustein zugeordnet.</p>';
             }
             echo '<div class="uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/system/offers/show?id='.(int)$offerId.'">Zum Angebot</a><a class="uk-button uk-button-default" href="/system/offers">Zur Angebotsliste</a></div></div>';
             page_end();
@@ -723,14 +724,9 @@ final class OfferController extends AbstractController
             \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
 
-        $offerCustomerIdForBlock = 0;
-        try {
-            $offerCustomerStmt = $pdo->prepare('SELECT customer_id FROM offers WHERE id=:id LIMIT 1');
-            $offerCustomerStmt->execute([':id'=>$offerId]);
-            $offerCustomerIdForBlock = (int)($offerCustomerStmt->fetchColumn() ?: 0);
-        } catch (Throwable) {
-            $offerCustomerIdForBlock = 0;
-        }
+        $offerBlockContext = \App\Services\OfferBlockContextService::load($pdo, $offerId);
+        $offerCustomerIdForBlock = $offerBlockContext['customer_id'];
+        $offerNumberForBlock = $offerBlockContext['offer_number'];
 
         $isCoverCustomerBlock = \App\Services\OfferValidationService::isCoverCustomerBlock($block);
         $coverCustomerPreview = [];
@@ -780,6 +776,9 @@ final class OfferController extends AbstractController
             csrf_check();
             try {
             (new \App\Services\OfferBlockEditSaveService())->handle($pdo, $offerId, $blockInstanceId, $block, $offerCustomerIdForBlock);
+            } catch (\App\Services\FtlPriceListValidationException $exception) {
+                $ftlPriceListError = $exception->getMessage();
+                http_response_code(422);
             } catch (\DomainException $exception) {
                 if (\App\Services\OfferBlockEditorRegistry::kind($block) !== 'intermodal_route') { throw $exception; }
                 $intermodalError = $exception->getMessage();
@@ -788,7 +787,23 @@ final class OfferController extends AbstractController
         }
 
         $blockData = \App\Services\OfferBlockDataService::instanceData($block);
+        [$block, $blockData] = \App\Services\OfferSvsProhibitedCustomerService::editorValues($block, $blockData);
+        [$block, $blockData] = \App\Services\OfferLvsProhibitedCustomerService::editorValues($block, $blockData);
 
+        if (isset($ftlPriceListError)) {
+            $ftlPriceListRevision = \App\Services\FtlPriceListWriteService::revision($block);
+            foreach (['content', 'title', 'edit_status'] as $field) {
+                if (isset($_POST[$field]) && is_string($_POST[$field])) $block[$field] = $_POST[$field];
+            }
+            foreach (['post_content', 'page_break_mode', 'text_align'] as $field) {
+                if (isset($_POST[$field]) && is_string($_POST[$field])) $blockData[$field] = $_POST[$field];
+            }
+            $blockData['ftl_price_list'] = [
+                'loading_place'=>is_string($_POST['ftl_loading_place'] ?? null) ? $_POST['ftl_loading_place'] : '',
+                'source'=>is_string($_POST['ftl_price_source'] ?? null) ? $_POST['ftl_price_source'] : '',
+                'rows'=>[],
+            ];
+        }
         $isFreightBlock = \App\Services\OfferBlockEditorRegistry::isFreightMatrix($block);
         $freightMatrixPicker = [
             'ready' => false,

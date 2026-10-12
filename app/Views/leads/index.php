@@ -38,6 +38,7 @@ $leadPeriodMeta = [
 ];
 ?>
 <link rel="stylesheet" href="/assets/admin/leads.css?v=18">
+<link rel="stylesheet" href="/assets/admin/list-search.css?v=<?= substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/list-search.css'), 0, 16) ?>">
 
 <?php if (isset($_GET['deleted'])): ?>
     <?= Ui::alert('Der Lead wurde gelöscht und aus der aktiven Übersicht entfernt.', 'success', 'Lead gelöscht') ?>
@@ -49,27 +50,49 @@ $leadPeriodMeta = [
     <?php Ui::toast('Es werden nur Leads angezeigt, für die Sie verantwortlich sind oder die Sie angelegt beziehungsweise zuletzt bearbeitet haben.', 'info', 'Meine Leads'); ?>
 <?php endif; ?>
 <?php if ($offerId > 0): ?>
-    <?= Ui::alert('Es werden nur Leads zum Angebot #'.$offerId.' angezeigt.', 'info', 'Angebotsfilter aktiv') ?>
+    <?php
+    $filteredOfferNumber = '';
+    foreach ($rows as $leadRow) {
+        if ((int)($leadRow['offer_id'] ?? 0) === $offerId && trim((string)($leadRow['offer_number'] ?? '')) !== '') {
+            $filteredOfferNumber = trim((string)$leadRow['offer_number']);
+            break;
+        }
+    }
+    ?>
+    <?= Ui::alert('Es werden nur Leads zum '.($filteredOfferNumber !== '' ? 'Angebot '.$filteredOfferNumber : 'ausgewählten Angebot').' angezeigt.', 'info', 'Angebotsfilter aktiv') ?>
 <?php endif; ?>
 <?php if ($showDeleted): ?>
     <?= Ui::alert('Diese Einträge sind ausgeblendet und bleiben zur Nachvollziehbarkeit erhalten.', 'warning', 'Gelöschte Leads') ?>
 <?php endif; ?>
 
-<div class="wc-filter-surface w-lead-filter-surface">
-    <form method="get" class="wc-filter-surface__form w-lead-list-filters" id="leadFilterForm">
+<div class="w-list-search">
+    <div class="wc-filter-surface w-lead-filter-surface">
+        <div class="w-list-search__primary">
+        <div class="wc-field w-lead-live-search">
+            <label class="wc-field__label" for="leadLiveSearch">Livesuche</label>
+            <div class="uk-inline uk-width-1-1">
+                <span class="uk-form-icon" uk-icon="search"></span>
+                <input class="wc-input" id="leadLiveSearch" form="leadFilterForm" name="q" value="<?= e($query) ?>" placeholder="Kunde, Lead, Angebot oder Kontakt …" autocomplete="off">
+            </div>
+        </div>
+            <div class="wc-actions">
+                <?= Ui::button('Filtern', '', 'secondary', 'search', ['type' => 'submit', 'form' => 'leadFilterForm']) ?>
+                <?= Ui::button('Zurücksetzen', $leadUrl('/system/leads?_filter_reset=1'), 'ghost', 'close', ['id' => 'leadLiveSearchReset', 'data-filter-reset' => 'true']) ?>
+                <?= Ui::button('Neuer Lead', $leadUrl('/system/leads/create?return_to='.$leadListReturnParam), 'primary', 'plus') ?>
+            </div>
+        </div>
+    </div>
+    <details class="wc-accordion" id="leadsSearchFilters"<?= $type !== '' || $status !== '' || $completion !== 'active' || $responsibleUserFilter !== '' ? ' open' : '' ?>>
+        <summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="settings" aria-hidden="true"></span><span class="wc-accordion__title">Suche &amp; Filter</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>
+        <div class="wc-accordion__body">
+            <div class="wc-filter-surface w-lead-filter-surface">
+    <form method="get" class="wc-filter-surface__form w-lead-list-filters w-list-search__filters" id="leadFilterForm">
         <?php if(isset($leadAccess)): ?><input type="hidden" name="tenant" value="<?= $leadAccess->tenant ?>"><?php endif; ?>
         <?php if ($scope === 'mine'): ?><input type="hidden" name="scope" value="mine"><?php endif; ?>
         <?php if ($offerId > 0): ?><input type="hidden" name="offer_id" value="<?= $offerId ?>"><?php endif; ?>
         <input type="hidden" name="page" value="1">
         <input type="hidden" name="per_page" value="<?= (int)$pagination['per_page'] ?>">
 
-        <div class="wc-field w-lead-live-search">
-            <label class="wc-field__label" for="leadLiveSearch">Livesuche</label>
-            <div class="uk-inline uk-width-1-1">
-                <span class="uk-form-icon" uk-icon="search"></span>
-                <input class="wc-input" id="leadLiveSearch" name="q" value="<?= e($query) ?>" placeholder="Kunde, Lead, Angebot oder Kontakt …" autocomplete="off">
-            </div>
-        </div>
         <div class="wc-field">
             <label class="wc-field__label" for="leadTypeFilter">Leadart</label>
             <select class="wc-select" id="leadTypeFilter" name="type">
@@ -109,14 +132,9 @@ $leadPeriodMeta = [
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="wc-actions w-lead-filter-submit">
-            <?= Ui::button('Filtern', '', 'secondary', 'search', ['type' => 'submit']) ?>
-            <?= Ui::button('Zurücksetzen', $leadUrl('/system/leads?_filter_reset=1'), 'ghost', 'close', ['id' => 'leadLiveSearchReset', 'data-filter-reset' => 'true']) ?>
-        </div>
     </form>
 
     <div class="wc-actions wc-filter-surface__actions w-lead-list-actions-bar">
-        <span class="w-small w-muted w-lead-live-meta" id="leadLiveSearchCount"><?= $query !== '' ? $leadTotal.' Treffer im Gesamtbestand' : '' ?></span>
         <?= $scope === 'mine'
             ? Ui::button('Alle Leads', $leadUrl('/system/leads?_filter_reset=1'), 'secondary', 'list', ['data-filter-reset' => 'true'])
             : Ui::button('Meine Leads', $leadUrl('/system/leads?scope=mine'), 'secondary', 'user') ?>
@@ -124,10 +142,13 @@ $leadPeriodMeta = [
         <?= Ui::button('Auswertung', $leadUrl('/system/leads/statistics'), 'secondary', 'table') ?>
         <?= Ui::button('E-Mail einlesen', $leadUrl('/system/leads/mail-inbox'), 'secondary', 'mail') ?>
         <?php if (\App\Auth\Auth::can('offers.mail') && \App\Auth\Auth::can('customers.edit')): ?><?= Ui::button('Mail an Kunde', $leadUrl('/system/leads/send-external'), 'main-action', 'mail') ?><?php endif; ?>
-        <?= Ui::button('Neuer Lead', $leadUrl('/system/leads/create?return_to='.$leadListReturnParam), 'primary', 'plus') ?>
         <?php if (\App\Auth\Auth::can('customers.view') && \App\Auth\Auth::can('customers.edit') && \App\Auth\Auth::can('offers.mail')): ?><?= Ui::button('Interne Transportanfrage', '/system/transport-requests/create', 'secondary', 'file-edit') ?><?php endif; ?>
     </div>
 </div>
+        </div>
+    </details>
+</div>
+<span class="w-small w-muted w-lead-live-meta" id="leadLiveSearchCount"><?= $query !== '' ? $leadTotal.' Treffer im Gesamtbestand' : '' ?></span>
 
 <?= \App\Views\PaginationRenderer::render($leadPageQuery, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination) ?>
 

@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-09",
+  "status": "bereitgestellt; Nutzerupload und Zielsystemprüfung offen",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "55969f17c1436fa53091fcc961f7a8ddb7784f4e1830a8f00531672f09db996f"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "76a8214f678b812b635e80aec001bc5c48818da0d96663d2d85fc6dbf27408d3"
+    }
+  ]
+}

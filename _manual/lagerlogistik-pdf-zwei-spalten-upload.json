@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-09",
+  "status": "prepared_for_user_upload",
+  "uploaded": false,
+  "production_verified": false,
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "30ba7cd29d4899c4c2270ae67582c4ab18e81ea907581b71fae5e50cffe0d18a",
+      "baseline_sha256": "2a547e7e5487ff48b4666cc43fc25035f46434e6938f491b5f63249ebe24e351"
+    },
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "sha256": "0b60fb0f417d5ccf88a11536dfadeb1937604949e55a66a2b35cf1c5086199ca",
+      "baseline_sha256": "26c450d661fb2c6f0a20455aecc70b4579179aa607da9a64fff76700d61e6577"
+    }
+  ]
+}

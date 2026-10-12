@@ -39,6 +39,7 @@ final class TenantOfferResourceOwnership
 
             $inserted = [];
             foreach (TenantOfferResources::TABLES as $kind => $table) {
+                if (TenantOfferResources::isGlobal($kind)) { continue; }
                 $sql = 'INSERT INTO tenant_offer_resources(resource_kind,resource_id,owner_tenant_id) '
                     .'SELECT '.$this->pdo->quote($kind).',source.id,'.$tenantId.' FROM `'.$table.'` source '
                     .'LEFT JOIN tenant_offer_resources registry ON registry.resource_kind='.$this->pdo->quote($kind).' AND registry.resource_id=source.id '
@@ -91,8 +92,13 @@ final class TenantOfferResourceOwnership
         $grants = (int)$this->pdo->query('SELECT COUNT(*) FROM tenant_offer_resource_grants')->fetchColumn();
 
         $rows = [];
+        $globalCatalogs = [];
         $totals = ['source'=>0, 'registered'=>0, 'owned_by_target'=>0, 'owned_by_other'=>0, 'orphaned'=>0, 'missing'=>0];
         foreach (TenantOfferResources::TABLES as $kind => $table) {
+            if (TenantOfferResources::isGlobal($kind)) {
+                $globalCatalogs[$kind] = ['table'=>$table,'source'=>(int)$this->pdo->query('SELECT COUNT(*) FROM `'.$table.'`')->fetchColumn()];
+                continue;
+            }
             $quotedKind = $this->pdo->quote($kind);
             $source = (int)$this->pdo->query('SELECT COUNT(*) FROM `'.$table.'`')->fetchColumn();
             $registered = (int)$this->pdo->query('SELECT COUNT(*) FROM tenant_offer_resources WHERE resource_kind='.$quotedKind)->fetchColumn();
@@ -116,6 +122,7 @@ final class TenantOfferResourceOwnership
             'mode'=>'check',
             'tenant'=>['id'=>$tenantId, 'code'=>$tenantCode],
             'resources'=>$rows,
+            'global_catalogs'=>$globalCatalogs,
             'totals'=>$totals,
             'unknown_resource_kinds'=>$unknownCount,
             'existing_grants'=>$grants,

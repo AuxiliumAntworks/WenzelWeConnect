@@ -29,13 +29,14 @@ final class OfferBlockEditSaveService
             // Der sichtbare Submit-Button hat Vorrang vor dem Hidden-Fallback, damit die
             // Navigation auch dann korrekt funktioniert, wenn JavaScript nicht ausgeführt wird.
             $requestedSaveAction = trim((string)($_POST['save_action'] ?? ''));
+            if (isset($_POST['save_previous'])) { $requestedSaveAction = 'save_previous'; }
             if (isset($_POST['save_next'])) { $requestedSaveAction = 'save_next'; }
             if (isset($_POST['finish_save_next'])) { $requestedSaveAction = 'finish_save_next'; }
             if (isset($_POST['save_overview'])) { $requestedSaveAction = 'save_overview'; }
             if ($requestedSaveAction === '') {
                 $requestedSaveAction = trim((string)($_POST['w_save_action'] ?? 'save'));
             }
-            if (!in_array($requestedSaveAction, ['save', 'save_next', 'finish_save_next', 'save_overview'], true)) {
+            if (!in_array($requestedSaveAction, ['save', 'save_previous', 'save_next', 'finish_save_next', 'save_overview'], true)) {
                 $requestedSaveAction = 'save';
             }
     
@@ -81,6 +82,8 @@ final class OfferBlockEditSaveService
                 $snapshotData = array_replace($rawExistingData, [
                     'editor' => 'service_options',
                     'service_options' => $serviceOptionsPayload,
+                    'additional_transit_options' => OfferAdditionalTransitService::fromPost($block, $existingRawData, $_POST),
+                    'additional_transit_page_break_before' => OfferAdditionalTransitService::pageBreakFromPost($block, $existingRawData, $_POST),
                     'additional_services_offer_specific' => true,
                     'service_options_offer_specific' => true,
                     'service_options_source' => 'offer_snapshot',
@@ -169,6 +172,9 @@ final class OfferBlockEditSaveService
                     'delivery' => \App\Services\OfferDestinationService::fromPost($_POST, 'delivery', 'delivery'),
                 ] : ($existingData['destinations'] ?? \App\Services\OfferDestinationService::normalize([])),
                 'service_options' => $serviceOptionsPayload,
+                'transit_scale_overrides' => OfferTransitScaleService::fromPost($block, $existingRawData, $_POST),
+                'additional_transit_options' => OfferAdditionalTransitService::fromPost($block, $existingRawData, $_POST),
+                'additional_transit_page_break_before' => OfferAdditionalTransitService::pageBreakFromPost($block, $existingRawData, $_POST),
                 // v436: Checkboxen senden bei leerer Auswahl kein Feld. Der Hidden-Marker zeigt,
                 // dass die Logistik-Zuordnung bewusst gespeichert wurde. Dadurch können sowohl
                 // Teilmengen als auch eine leere Auswahl korrekt persistiert werden.
@@ -241,6 +247,13 @@ final class OfferBlockEditSaveService
             if ($saveEditorKind === 'intermodal_route') {
                 $dataJson['editor'] = 'intermodal_route';
                 $dataJson['intermodal'] = $intermodalData;
+            }
+
+            if ($saveEditorKind === 'ftl_price_list') {
+                $dataJson['editor'] = 'ftl_price_list';
+                $dataJson['ftl_price_list'] = FtlPriceListService::fromPost(
+                    $_POST, $existingData['ftl_price_list'] ?? [], CountryCatalogService::options($pdo)
+                );
             }
 
             if ($saveEditorKind === 'sea_freight') {
@@ -361,6 +374,15 @@ final class OfferBlockEditSaveService
                 $dataJson['default_edit_status'] = 'complete';
                 $dataJson['loaded_from_block'] = true;
             }
+
+            [$savedContent, $dataJson] = OfferSvsProhibitedCustomerService::forSave(
+                $block, $existingRawData, $dataJson, $_POST
+            );
+            if (OfferLvsProhibitedCustomerService::applies($block)) {
+                [$savedContent, $dataJson] = OfferLvsProhibitedCustomerService::forSave(
+                    $block, $existingRawData, $dataJson, $_POST
+                );
+            }
     
             $setParts = [
                 'group_code=:group_code',
@@ -382,7 +404,7 @@ final class OfferBlockEditSaveService
                 ':title'=>trim((string)($_POST['title'] ?? '')),
                 ':content'=>\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)
                     ? \App\Services\OfferPaymentTermsService::contentTemplate()
-                    : (\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) ? (string)($block['content'] ?? '') : trim((string)($_POST['content'] ?? ''))),
+                    : (\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) ? (string)($block['content'] ?? '') : $savedContent),
                 ':data_json'=>(function(array $payload): string {
                     $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
                     if ($json === false) {
@@ -410,8 +432,13 @@ final class OfferBlockEditSaveService
                 $params[':page_break_after'] = $pageBreakAfter;
             }
     
-            $updateStmt = $pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $setParts).' WHERE id=:id AND offer_id=:offer_id');
-            $updateStmt->execute($params);
+            if ($saveEditorKind === 'ftl_price_list') {
+                FtlPriceListWriteService::execute($pdo, (int)current_user_id(), $offerId, $blockInstanceId,
+                    is_string($_POST['ftl_price_revision'] ?? null) ? $_POST['ftl_price_revision'] : '', $setParts, $params);
+            } else {
+                $updateStmt = $pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $setParts).' WHERE id=:id AND offer_id=:offer_id');
+                $updateStmt->execute($params);
+            }
             if ($saveEditorKind === 'freight_spot') {
                 \App\Services\OfferSpotDispatcherService::save($pdo, (int)$offerId, (int)$dataJson['spot_dispatcher_user_id']);
             }
@@ -481,6 +508,10 @@ final class OfferBlockEditSaveService
             }
             if ($saveEditorKind === 'freight_spot' && (isset($_POST['spot_price_request_start']) || isset($_POST['spot_price_request_send']))) {
                 redirect('/system/offers/price-requests/create?source_offer_id='.$offerId.'&source_block_instance_id='.$blockInstanceId);
+            }
+            if ($requestedSaveAction === 'save_previous') {
+                $previousBlockId = OfferStructureService::previousBlockId($pdo, $offerId, $blockInstanceId);
+                redirect(OfferBlockNavigationService::previousUrl($offerId, $previousBlockId));
             }
             if (in_array($requestedSaveAction, ['save_next', 'finish_save_next'], true)) {
                 $freightStep = OfferBlockEditorRegistry::isFreightMatrix($block);

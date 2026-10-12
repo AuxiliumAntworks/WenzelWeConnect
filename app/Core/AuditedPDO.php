@@ -11,7 +11,7 @@ final class AuditedPDO extends PDO
     /** @var array<string, string> */
     private array $lastInsertIdsByTable = [];
 
-    public function __construct(string $dsn, ?string $username = null, ?string $password = null, ?array $options = null)
+    public function __construct(string $dsn, ?string $username = null, #[\SensitiveParameter] ?string $password = null, ?array $options = null)
     {
         parent::__construct($dsn, $username ?? '', $password ?? '', $options ?? []);
         $this->setAttribute(PDO::ATTR_STATEMENT_CLASS, [AuditedPDOStatement::class, [$this]]);
@@ -52,6 +52,7 @@ final class AuditedPDO extends PDO
         $ctx = Audit::captureSqlMutationBefore($this, $statement, []);
         $result = parent::exec($statement);
         $insertId = ($ctx['type'] ?? null) === 'INSERT' ? parent::lastInsertId() : false;
+        if ($insertId !== false && $insertId !== '0' && $insertId !== '') { $ctx['insert_id'] = $insertId; }
         Audit::finalizeSqlMutationAfter($this, $statement, [], $ctx, $result !== false ? (int)$result : 0);
         if ($insertId !== false) { $this->rememberLastInsertIdForTable((string)($ctx['table'] ?? ''), $insertId); }
         return $result;
@@ -67,6 +68,7 @@ final class AuditedPDO extends PDO
         if ($fetchMode === null) { $stmt = parent::query($query); }
         else { $stmt = parent::query($query, $fetchMode, ...$fetchModeArgs); }
         $insertId = ($ctx['type'] ?? null) === 'INSERT' ? parent::lastInsertId() : false;
+        if ($insertId !== false && $insertId !== '0' && $insertId !== '') { $ctx['insert_id'] = $insertId; }
         Audit::finalizeSqlMutationAfter($this, $query, [], $ctx, $stmt instanceof PDOStatement ? $stmt->rowCount() : 0);
         if ($insertId !== false) { $this->rememberLastInsertIdForTable((string)($ctx['table'] ?? ''), $insertId); }
         return $stmt;

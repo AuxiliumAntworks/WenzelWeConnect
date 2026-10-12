@@ -38,11 +38,21 @@ final class TenantOfferPdfLayout
         }
         $template=$values['pdf_footer_left_template'];
         if($legacy!==null)$template=trim($legacy['pdf_footer_left_template'])?:'{offer_number} / {customer_name} / {offer_date}';
-        $left=strtr($template,$tokens);
-        if($legacy!==null)$left=trim($left);
+        if (array_key_exists('footer_template',$stand['pdf_settings']??[])) {
+            $template=$stand['pdf_settings']['footer_template'];
+            if(!is_string($template))throw new DomainException('Ungültiger PDF-Fußzeilenstand.');
+            $template=trim($template)?:\App\Services\PdfFooterTemplateService::DEFAULT;
+            $left=\App\Services\PdfFooterTemplateService::plain($template,$tokens);
+            $leftHtml=\App\Services\PdfFooterTemplateService::html($template,$tokens);
+        } else {
+            // Existing captured stands retain their original plain-text interpretation.
+            $left=strtr($template,$tokens);
+            if($legacy!==null)$left=trim($left);
+            $leftHtml=htmlspecialchars($left,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        }
         $views=new ViewRenderer();
         $footer=($legacy!==null&&$legacy['pdf_footer_enabled']!=='1')?'':$views->render('offers/pdf/footer',[
-            'left'=>$left,'accent'=>$legacy['pdf_footer_accent_color']??$values['pdf_footer_accent_color'],
+            'left'=>$left,'leftHtml'=>$leftHtml,'accent'=>$legacy['pdf_footer_accent_color']??$values['pdf_footer_accent_color'],
             'dark'=>$legacy!==null?'#111429':$values['pdf_footer_dark_color'],
             'fontSize'=>$legacy!==null?max(5.0,min(12.0,(float)str_replace(',','.',$legacy['pdf_font_size_footer']))):(float)$values['pdf_font_size_footer']]);
         $signatureSize=$legacy!==null?max(6.0,min(18.0,($size=(float)str_replace(',','.',$legacy['pdf_font_size_base']))>0?$size:10.0)):$settings['font_size_base'];

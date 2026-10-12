@@ -247,3 +247,75 @@ body:has(#wc-workspace-pins[hidden]) > .w-top > .uk-container.w-container {
 
 /* The mobile drawer has its own final user group. */
 .w-top .wc-nav-actions .w-user-menu[hidden] { display:none; }
+
+/* Shared scroll state; page-top dimensions remain unchanged. */
+body > .w-top.wc-nav--compact {
+  min-height:40px;
+  max-height:none;
+}
+.w-top.wc-nav--compact > .uk-container.w-container {
+  min-height:39px;
+  padding-top:4px;
+  padding-bottom:3px;
+  box-sizing:border-box;
+}
+.w-top.wc-nav--compact .uk-navbar-left,
+.w-top.wc-nav--compact .uk-navbar-right { min-height:32px; }
+.w-top.wc-nav--compact .uk-navbar-item,
+.w-top.wc-nav--compact .uk-logo,
+.w-top.wc-nav--compact .w-mobile-btn,
+.w-top.wc-nav--compact .uk-navbar-nav > li > a {
+  min-height:32px;
+  height:32px;
+}
+html body .w-top.wc-nav--compact .w-logo {
+  height:min(var(--w-header-logo-height, 42px), 24px) !important;
+  width:auto !important;
+  max-height:24px !important;
+  max-width:100% !important;
+  object-fit:contain;
+}
+.w-top.wc-nav--compact .w-mobile-btn { min-width:32px; padding:0; }
+.w-top.wc-nav--compact .uk-navbar-nav > li > a { font-size:11px; }
+.w-top.wc-nav--compact .uk-navbar-nav > li.uk-active > a:before { bottom:3px; }
+.w-top.wc-nav--compact .wc-nav-control > .uk-icon > svg,
+.w-top.wc-nav--compact .w-mobile-btn > svg { width:16px; height:16px; }
+.w-top.wc-nav--compact .wc-nav-actions { gap:4px; }
+.w-top.wc-nav--compact .wc-nav-control,
+.w-top.wc-nav--compact .wc-tenant-label,
+.w-top.wc-nav--compact .w-user-avatar { font-size:11px; }
+
+.w-top.wc-nav--compact .wc-nav-actions .wc-nav-control,
+.w-top.wc-nav--compact .wc-nav-actions .wc-tenant-label,
+.w-top.wc-nav--compact .wc-nav-actions .w-user-pill--initials {
+  min-width:32px;
+  min-height:32px;
+  height:32px;
+  padding:0 6px;
+}
+.w-top.wc-nav--compact .wc-nav-actions .w-user-pill--initials { width:32px; padding:0; }
+.w-top.wc-nav--compact .w-user-avatar { width:24px; height:24px; min-width:24px; }
+
+/* User-approved 10.10.2026: 28px targets only in the narrow scroll state. */
+@media(max-width:600px) {
+  body > .w-top.wc-nav--compact { min-height:36px; }
+  .w-top.wc-nav--compact > .uk-container.w-container { min-height:35px; }
+  .w-top.wc-nav--compact .uk-navbar-left,
+  .w-top.wc-nav--compact .uk-navbar-right { min-height:28px; }
+  .w-top.wc-nav--compact .uk-logo,
+  .w-top.wc-nav--compact .wc-nav-actions .wc-nav-control,
+  .w-top.wc-nav--compact .wc-nav-actions .wc-tenant-label,
+  .w-top.wc-nav--compact .w-mobile-btn,
+  .w-top.wc-nav--compact .wc-nav-actions ~ .w-mobile-btn {
+    min-width:28px;
+    min-height:28px;
+    height:28px;
+  }
+  .w-top.wc-nav--compact .wc-nav-actions .wc-tenant-preview,
+  .w-top.wc-nav--compact .w-mobile-btn,
+  .w-top.wc-nav--compact .wc-nav-actions ~ .w-mobile-btn { width:28px; padding:0; }
+  html body .w-top.wc-nav--compact .w-logo {
+    height:min(var(--w-header-logo-height, 42px), 22px) !important;
+    max-height:22px !important;
+  }
+}

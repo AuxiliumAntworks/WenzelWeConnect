@@ -5,6 +5,7 @@ final class PaginationService
 {
     public static function state(array $query, int $total, int $defaultPerPage = 25): array {
     $allowed = [25, 50, 100];
+    $defaultPerPage = UserViewPreferenceService::defaultLength($defaultPerPage);
     $perPage = (int)($query['per_page'] ?? $defaultPerPage);
     if (!in_array($perPage, $allowed, true)) { $perPage = $defaultPerPage; }
     $page = max(1, (int)($query['page'] ?? 1));

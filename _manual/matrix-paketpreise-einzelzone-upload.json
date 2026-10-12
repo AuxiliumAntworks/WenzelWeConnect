@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-09",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "migration_required": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixParcelParser.php",
+      "sha256": "5cddeed60986b4ba511cd5b7ca834faf244a2067711107c886a93ae5a9effd89",
+      "previous_sha256": "b6f6c8ab00c340aef9138f6e84b1a935cffaf6b36a7841400e6a5d34607bd01f"
+    }
+  ],
+  "test_files": [
+    "tests/fixtures/freight_matrix_single_zone_parcel.md",
+    "tests/freight_matrix_single_zone_parcel_test.php",
+    "tests/freight_matrix_single_zone_parcel_storage_test.php",
+    "tests/offer_freight_single_zone_parcel_import_test.php",
+    "tests/freight_matrix_single_zone_parcel_browser_test.js"
+  ],
+  "documentation": "_manual/matrix-paketpreise-einzelzone.md",
+  "notes": "One runtime file. Existing package/LDM support preserved. Single unnamed Zone maps to zone 1; no geographic model or PLZ invented. No view/CSS/JS/schema changes. Supersedes this parser hash in the original package-price manifest."
+}

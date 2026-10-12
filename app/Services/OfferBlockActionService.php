@@ -16,6 +16,7 @@ final class OfferBlockActionService
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/system/offers'); }
         csrf_check();
         $offerId=(int)($_POST['offer_id'] ?? 0);
+        if (OfferServiceGroupPolicy::ready($pdo) || OfferServiceGroupPolicy::offerHasGroups($pdo,$offerId)) { redirect('/system/offers/show?id='.$offerId.'&service_groups_reload=1#offer-blocks'); }
         $groupCode=trim((string)($_POST['group_code'] ?? ''));
         $blockId=(int)($_POST['block_id'] ?? 0);
         if (!$offerId || $groupCode === '') { redirect('/system/offers'); }
@@ -65,6 +66,7 @@ final class OfferBlockActionService
         }
         OfferContactCatalogService::ensureContactGroup($pdo);
         $offerId = (int)($_POST['offer_id'] ?? 0);
+        if (OfferServiceGroupPolicy::ready($pdo) || OfferServiceGroupPolicy::offerHasGroups($pdo,$offerId)) { redirect('/system/offers/show?id='.$offerId.'&service_groups_reload=1#offer-blocks'); }
         $blockId = (int)($_POST['block_id'] ?? 0);
         $stmt=$pdo->prepare('SELECT * FROM offer_blocks WHERE id=:id AND is_active=1');
         $stmt->execute([':id'=>$blockId]);
@@ -124,8 +126,14 @@ final class OfferBlockActionService
                 $rb->execute([':id'=>$id, ':offer_id'=>$offerId]);
                 $removedBlock = $rb->fetch() ?: [];
             } catch (Throwable) { $removedBlock = []; }
-            $stmt=$pdo->prepare('UPDATE offer_block_instances SET is_enabled=0, updated_by=:uid, updated_at=NOW() WHERE id=:id AND offer_id=:offer_id');
-            $stmt->execute([':uid'=>current_user_id(), ':id'=>$id, ':offer_id'=>$offerId]);
+            if (OfferServiceGroupPolicy::isGroup($removedBlock)) { redirect('/system/offers/service-groups?offer_id='.$offerId.'&action=delete&group_id='.$id); }
+            if (OfferServiceGroupPolicy::isLegacyGroup($removedBlock) && OfferServiceGroupService::hasAssignedChildren($pdo,$offerId,$id)) {
+                $groups=new OfferServiceGroupService($pdo);
+                $groups->mutate((int)current_user_id(),$offerId,OfferServiceGroupService::revision($groups->rows($offerId)),'remove_legacy',['group_id'=>$id]);
+            } else {
+                $stmt=$pdo->prepare('UPDATE offer_block_instances SET is_enabled=0, updated_by=:uid, updated_at=NOW() WHERE id=:id AND offer_id=:offer_id');
+                $stmt->execute([':uid'=>current_user_id(), ':id'=>$id, ':offer_id'=>$offerId]);
+            }
     
             // Kontakt-Child aus dem Kontakt-Gesamtbaustein austragen. Dadurch bleibt
             // ein bewusst geloeschter Ansprechpartner-/Auftragskontakt-/Firmenkontakt-
@@ -176,23 +184,9 @@ final class OfferBlockActionService
         if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
             \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
-        $countStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1');
-        $countStmt->execute([':offer_id'=>$offerId]);
-        $cleared=(int)$countStmt->fetchColumn();
-    
-        $set=['is_enabled=0'];
-        $params=[':offer_id'=>$offerId];
-        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances','updated_by')) {
-            $set[]='updated_by=:uid';
-            $params[':uid']=current_user_id();
-        }
-        if (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_block_instances','updated_at')) {
-            $set[]='updated_at=NOW()';
-        }
-        $stmt=$pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $set).' WHERE offer_id=:offer_id AND is_enabled=1');
-        $stmt->execute($params);
-        Audit::log('offer.blocks.cleared', current_user_id(), 'offer', (string)$offerId, ['count'=>$cleared]);
-        redirect('/system/offers/show?id='.$offerId.'&blocks_cleared='.$cleared);
+        csrf_check();
+        $result=(new OfferBlockResetService($pdo))->reset($offerId, (int)current_user_id());
+        redirect('/system/offers/show?id='.$offerId.'&blocks_cleared='.(int)$result['count'].'&defaults_loaded='.(int)$result['defaults_loaded']);
     }
 
     public function renumber(): void
@@ -211,6 +205,10 @@ final class OfferBlockActionService
         $direction = strtolower(trim((string)($_GET['direction'] ?? $_POST['direction'] ?? '')));
         if (!$offerId || !$blockId || !in_array($direction, ['up','down'], true)) { redirect('/system/offers/show?id='.$offerId); }
         if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) { \App\Http\OfferEditAccess::blockPage($pdo, $offerId); }
+        if (OfferServiceGroupPolicy::offerHasGroups($pdo,$offerId)) {
+            $check=$pdo->prepare('SELECT service_group_kind,service_group_id FROM offer_block_instances WHERE offer_id=? AND id=?');$check->execute([$offerId,$blockId]);$moving=$check->fetch()?:[];
+            if(OfferServiceGroupPolicy::isGroup($moving)||(int)($moving['service_group_id']??0)>0)redirect('/system/offers/show?id='.$offerId.'&service_groups_reload=1#offer-blocks');
+        }
         $moved = \App\Services\OfferStructureService::moveBlock($pdo, $offerId, $blockId, $direction);
         Audit::log('offer.block.moved', current_user_id(), 'offer', (string)$offerId, ['block_id'=>$blockId,'direction'=>$direction,'moved'=>$moved]);
         redirect('/system/offers/show?id='.$offerId.'&saved=1&moved='.(int)$moved.'#moved-'.$blockId);
@@ -221,6 +219,7 @@ final class OfferBlockActionService
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         csrf_check();
         $offerId = (int)($_POST['offer_id'] ?? 0);
+        if (OfferServiceGroupPolicy::ready($pdo) || OfferServiceGroupPolicy::offerHasGroups($pdo,$offerId)) { redirect('/system/offers/show?id='.$offerId.'&service_groups_reload=1#offer-blocks'); }
         $templateId = (int)($_POST['template_id'] ?? 0);
         if (!$offerId || !$templateId || !\App\Services\OfferBlockReadinessService::templates($pdo)) {
             redirect('/system/offers/show?id='.$offerId.'&error=template');

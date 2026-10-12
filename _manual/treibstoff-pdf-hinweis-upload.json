@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-09",
+  "status": "bereitgestellt; Nutzerupload und Zielsystemprüfung offen",
+  "migration": false,
+  "files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "sha256": "972455f26cc8e976625c8747b2ea209f3d2aaac57a38ae66161565484a80b2cc"
+    },
+    {
+      "path": "app/Views/offers/blocks/table-pdf.php",
+      "sha256": "829a45ea8b5f3acf2e4d24f1e4bc4cf463afbf6b8871afe5c6fd8251ef256278"
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "b623d3e0b47fd29baba0621c84c5346ce0b66a5ebdd6fb6a67bbccabfd5f0407"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfScale.php",
+      "sha256": "f568ada70235ad0611708b6fd4374463f56ca92454f68f79095641831e954fea"
+    }
+  ]
+}

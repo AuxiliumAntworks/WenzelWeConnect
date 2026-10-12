@@ -260,7 +260,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
             <div class="wc-card__header">
                 <div>
                     <h2 class="wc-card__title">Akkordeon</h2>
-                    <p class="wc-card__subtitle">Globaler Standard für neue und überarbeitete Inhaltsbereiche: hinterlegter Kopf, Icon und Chevron.</p>
+                    <p class="wc-card__subtitle">Globaler kompakter Standard: dezente Icons, leichte Titel und platzsparende Kopfzeilen.</p>
                 </div>
                 <?= Ui::badge('Verbindlicher Standard', 'success', 'check') ?>
             </div>
@@ -296,12 +296,27 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
             <ul class="wc-guideline-list">
                 <li>Das Akkordeon verwendet natives <code>details</code>/<code>summary</code> mit <code>wc-accordion</code>, <code>wc-accordion__summary</code>, <code>wc-accordion__heading</code> und <code>wc-accordion__body</code>.</li>
                 <li>Der hinterlegte Kopf mit fachlichem Icon, Titel und Chevron ist verbindlich. Eine kurze Beschreibung ist optional. Farben und Abstände stammen aus dem globalen Design-System; keine seitenlokalen Ersatzstile.</li>
+                <li>Der Standard verwendet 16-px-Titel mit Schriftgewicht 600, neutrale 20-px-Icons ohne Kacheln, 8-px-Listenabstände und keine Schatten oder Farbstreifen. Titel und Zusatzinformation stehen auf breiten Ansichten nebeneinander, bis 800 px untereinander. Eine zusätzliche Kompaktklasse ist nicht erforderlich.</li>
                 <li>Das Chevron ist die verbindliche Zustandsanzeige. Der gesamte Summary-Bereich ist mindestens 44 px hoch und per Tastatur bedienbar.</li>
                 <li>Bei neuen Abläufen ist zunächst der wichtigste Bereich geöffnet. Bei einer Stilanpassung bleiben vorhandene Öffnungszustände und Bedienabläufe erhalten. Bereiche mit Validierungsfehlern oder einem direkten Sprungziel werden automatisch geöffnet.</li>
                 <li>Inhalte, die gleichzeitig verglichen werden müssen, gehören nicht in getrennte geschlossene Akkordeons. Neue Strukturen bleiben flach; vorhandene fachliche Verschachtelungen werden durch eine reine Stilanpassung nicht umgebaut.</li>
-                <li>Buttons, Links und Formularfelder gehören in den Body, nicht in den klickbaren Summary-Bereich.</li>
+                <li>Fachliche Buttons, Links und Formularfelder gehören in den Body. Ausdrücklich sortierbare Listen wie Zusatzleistungen und Lagerlogistik verwenden als einzige Ausnahme das führende Icon als <code>wc-accordion__handle</code>: 44 × 44 px Ziehfläche, Tooltip und zugänglicher Name, Pfeiltasten sowie Escape zum Abbrechen. Die gemeinsame Komponente <code>accordion-sort.js</code> verschiebt innerhalb der Liste; gespeichert wird mit dem bestehenden Formular. Andere Akkordeons bleiben unsortierbar.</li>
                 <li>Bestehende Seiten werden bei beauftragten Überarbeitungen angepasst. Auswahlelemente wie Tag-Picker behalten ihre eigene Komponente.</li>
             </ul>
+            <h3 class="wc-section__title uk-margin-top">Leistungsübersicht</h3>
+            <div class="wc-accordion-list">
+                <details class="wc-accordion">
+                    <summary class="wc-accordion__summary">
+                        <span class="wc-accordion__icon" aria-hidden="true" uk-icon="list"></span>
+                        <span class="wc-accordion__heading">
+                            <span class="wc-accordion__title">Telefonisches Aviso</span>
+                            <span class="wc-accordion__subtitle">€ 7,40 je Lieferung</span>
+                        </span>
+                        <span class="wc-accordion__chevron" aria-hidden="true" uk-icon="chevron-down"></span>
+                    </summary>
+                    <div class="wc-accordion__body">Zusatzleistung je Lieferung.</div>
+                </details>
+            </div>
         </section>
 
         <section class="wc-card wc-catalog-half">

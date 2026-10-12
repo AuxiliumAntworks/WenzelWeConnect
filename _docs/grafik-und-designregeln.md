@@ -110,6 +110,7 @@ Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als De
 - Jede Administrationsseite besitzt genau einen Seiten-Header und genau eine H1.
 - Reihenfolge im Header: Kicker, Titel, Untertitel, optionale Hauptaktion.
 - Filter, Tabellen, Meldungen und Fachinhalte stehen unter dem Header.
+- Rücksprungaktionen wie „Zurück zur Übersicht“ stehen über `page_back_action()` im gemeinsamen Kopfbereich, nicht in fachlichen Aktionsflächen. Bei jeder Seitenbearbeitung vor und nach der Änderung auf Desktop und Mobil prüfen (Nutzerauftrag 07.10.2026); Linkziel, Tooltip, Datenattribute und Navigationsverhalten erhalten. Speicher-/Schließen-Aktionen der Formularleiste bleiben bestehen.
 - Mobil stehen die eigentlichen Headeraktionen kompakt unter dem Titel; Hilfe und Anheften sind rechts oben angeordnet (Nutzerentscheidung 01.10.2026).
 - Operative Seiten sind ruhig, dicht und scanbar. Keine Marketing-Heroes, keine dekorativen Großflächen ohne funktionalen Zweck; der nachfolgend definierte Standard-Seitenheader mit Wenzel-Motiv ist ausdrücklich zulässig.
 
@@ -156,16 +157,21 @@ Dieses Standardmuster ist eine ausdrücklich erlaubte Ausnahme vom Verbot dekora
 
 ### Akkordeons
 
-Verbindlicher globaler Standard für neue und im jeweiligen Auftrag überarbeitete aufklappbare Inhaltsbereiche ist der Stil der Ansprechpartnerseite (`/system/settings/contacts`). Das ausführbare Muster steht unter `/system/settings/design-system#akkordeon`.
+Verbindlicher globaler Standard ist seit Nutzerfreigabe vom 07.10.2026 die kompakte, leichte Gestaltung der Zusatzleistungen. Sie gilt direkt für alle Inhaltsbereiche mit `wc-accordion`, einschließlich der Ansprechpartnerseite (`/system/settings/contacts`). Das ausführbare Muster steht unter `/system/settings/design-system#akkordeon`.
 
 - Die gemeinsame Komponente `wc-accordion` aus `public/assets/design-system/wc-design-system.css` verwenden. Kopf und Inhalt bilden eine zusammenhängende Fläche mit globalem Rahmen, Radius und Abstand.
 - Der hinterlegte Kopf (`wc-accordion__summary`) enthält links ein fachliches Icon (`wc-accordion__icon`), den Titel (`wc-accordion__title`) und rechts ein Chevron (`wc-accordion__chevron`). Eine kurze Erklärung ist optional und wird mit dem Titel in `wc-accordion__heading` zusammengefasst. Icon und Chevron sind dekorativ und erhalten `aria-hidden="true"`.
 - Hintergrund, Farben, Abstände, Radius und Fokusdarstellung stammen aus den globalen Tokens. Keine lokalen Ersatzfarben, eigenen Kopfvarianten oder duplizierten Accordion-Styles ergänzen.
+- Nutzerauftrag 07.10.2026, Zusatzleistungen und Lagerlogistik: In ausdrücklich sortierbaren Listen wird das führende fachliche Icon zum `wc-accordion__handle` (Button mit 44 × 44 px Klickfläche, zugänglichem Namen und Tooltip). Dies ist die gezielte Ausnahme für ein Bedienelement im Summary; das innere Icon bleibt dekorativ. Titel und Chevron klappen weiterhin auf, der Griff verschiebt ausschließlich innerhalb seiner Liste. Gemeinsame Technik: `public/assets/admin/accordion-sort.js`; Maus-/Pointerbedienung und Tastaturalternative, Abbruch mit Escape. Reihenfolge über den bestehenden Formular-Speicherweg persistieren; Felder, Öffnungszustände und Rechte erhalten. Andere Inhaltsakkordeons werden dadurch nicht automatisch sortierbar.
+
 - Der Inhalt steht in `wc-accordion__body`. Der gesamte Kopf ist anklickbar; natives `details`/`summary` liefert Enter-/Leertastenbedienung und den zugänglichen Öffnungszustand. Das Chevron zeigt den Zustand sichtbar an. Lange Titel müssen auf Mobilgeräten ohne Überlagerung umbrechen können.
 - Bestehende Öffnungszustände, Sprungziele, Formularwerte und fachliche Interaktionen erhalten. Bereiche mit Validierungsfehlern oder direktem Sprungziel müssen erreichbar sein und sich öffnen. Eine automatische gegenseitige Schließung oder Änderung der Startzustände ist nicht Teil der Formatierung.
 - Neue Strukturen flach halten; vorhandene fachliche Verschachtelungen werden durch eine reine Stilanpassung nicht umgebaut. Vergleiche, die gleichzeitige Sichtbarkeit benötigen, nicht auf getrennte geschlossene Bereiche verteilen.
 - Die Vorgabe gilt für Inhaltsakkordeons. `details`-basierte Auswahlelemente wie der Tag-Picker behalten ihre eigene globale Komponente. Deshalb keine pauschalen CSS-Regeln oder automatischen DOM-Umbauten für sämtliche `details`/`summary`-Elemente einführen.
-- Bestehende Seiten werden bei beauftragten Überarbeitungen angepasst; diese Vorgabe löst keine flächendeckende Bestandsmigration aus. Die Übernahme mit Desktop-/Mobilprüfung, Tastatur, Sprungzielen und gegebenenfalls Formularvalidierung absichern.
+- Nutzerfreigabe 07.10.2026: `wc-accordion` verwendet global Titel mit 16 px/600, neutrale 20-px-Icons ohne Kacheln, keinen Schatten oder Farbstreifen und kompakte Token-Abstände. Benachbarte Akkordeons und `wc-accordion-list` haben 8 px Abstand. Titel und optionale Zusatzinformation stehen auf breiten Ansichten nebeneinander, bis 800 px untereinander; Titel ohne Zusatzinformation nutzen die volle verfügbare Breite. Der gesamte Kopf bleibt mindestens 44 px hoch. Hinterlegter Kopf, Chevron, Inhalt, Fokus und native Bedienung bleiben erhalten. `wc-accordion--compact` ist nicht mehr erforderlich; bestehende Verwendungen bleiben kompatibel, `wc-accordion-list--compact` bleibt Alias der gemeinsamen Liste. Muster: `/system/settings/design-system#akkordeon`.
+- Bestehende `wc-accordion`-Komponenten übernehmen die freigegebene globale Gestaltung über das gemeinsame CSS. Abweichende Altkomponenten werden erst bei beauftragten Überarbeitungen strukturell angepasst; keine pauschale Bestandsmigration. Die Übernahme mit Desktop-/Mobilprüfung, Tastatur, Sprungzielen und gegebenenfalls Formularvalidierung absichern.
+
+- Nutzerentscheidung 08.10.2026: In der Angebotsbausteintabelle bleiben „Logistik-Leistungen“ als Tabellenzeilen erhalten und klappen ihre Unterbausteine über einen Aufklapppfeil in der Gruppenzeile auf/zu. Diese ausdrücklich gewählte Ausnahme verwendet statt eines Umbaus auf `wc-accordion` das gemeinsame Hilfsicon-Muster: auf Folgeauftrag vom 08.10.2026 ein dezenter 14-px-Chevron ohne Kachel direkt rechts neben dem Gruppenkennzeichen, mit 44-px-Klickfläche und sichtbarem Tastaturfokus. Der Schalter steht in der Gruppenspalte; Gruppen- und Logistikbausteinnamen beginnen bündig. Der Klappzustand bleibt je Angebot im aktuellen Browser-Tab auch nach einer Bausteinzuordnung erhalten. Gruppenkennzeichen stehen ohne unterschiedliche Einrückung in einer eigenen Tabellenspalte. Bestehende Aktionen, Nummerierung und separat ausgegebene Bedingungen bleiben erhalten.
 
 ### Tabellen und Listen
 
@@ -229,6 +235,8 @@ Verbindliches sichtbares Muster: `/admin/settings/design-patterns#bereich-pagini
 - In der mobilen Navbar stehen Logo, Mandantenumschaltung und Hauptmenü-Schalter. Die übrigen Aktionsicons stehen im mobilen Hauptmenü; beim Wechsel zum Desktop kehren dieselben Bedienelemente in die Navbar zurück. Das Logo bleibt innerhalb der verfügbaren Breite, alle Aktionsflächen sind mindestens 44 × 44 px groß. Menüeinträge und Berechtigungen bleiben unverändert; auch die Mandantenauswahl öffnet innerhalb des Viewports.
 - Mobile Hauptpunkte verwenden kompakte dunkle Menüzeilen (`wc-mobile-nav`) mit kleinen Icons, dezenter Trennung und eingerückten Unterpunkten. Dashboard, WeMail und Umsätze sind gleichwertige direkte Hauptpunkte. Aufklappbare Navigationsgruppen bleiben native `details`/`summary`; die hellen `wc-accordion`-Inhaltskarten werden hier gemäß der beauftragten Menügestaltung nicht verwendet.
 - Die Navbar bleibt auf Desktop und Mobilgeräten am oberen Viewportrand stehen; der Seiteninhalt scrollt darunter durch. Sie behält im normalen Layout ihren Platz, damit der Seitenanfang sichtbar bleibt. Untermenüs öffnen unterhalb der Navbar; mobile Offcanvas-Menüs liegen darüber. Die gemeinsame Umsetzung liegt in `public/assets/admin/navigation-panel.css`.
+- Nutzerauftrag 10.10.2026: Beim Herunterscrollen erhält die gemeinsame Navbar eine kompakte Darstellung mit geringerer Höhe, kleinerem Logo und kompakteren Buttons. Ab mehr als 80 px Scrollposition aktivieren; bei Rückkehr auf höchstens 16 px die unveränderte Ausgangsgröße wiederherstellen. Den Platz im Dokument erhalten, damit Seiteninhalt und Scrollposition nicht springen. Untermenüs und angedockte Mandantenleisten folgen der tatsächlichen Navbarhöhe.
+- **Ausdrücklich freigegebene Ausnahme für die kompakte Scrollansicht (10.10.2026, Folgeauftrag „Buttons noch kleiner“):** Über 600 px Viewportbreite sind die Aktionsbuttons in der kompakten Navbar mindestens 32 × 32 px groß; Navbarhöhe 40 px, Logo maximal 24 px hoch. Bis einschließlich 600 px dürfen die Klickflächen 28 × 28 px groß sein; Navbarhöhe 36 px, Logo maximal 22 px hoch. Die Ausnahme schafft mehr sichtbare Inhaltsfläche und gilt ausschließlich im Scrollzustand der Navbar. Sie ersetzt die zuvor festgelegten Scrollgrößen 52/40 px und Klickflächen 44/32 px. Am Seitenanfang, in aufgeklappten Menüs und außerhalb dieser Navbar bleiben die bisherigen Mindestgrößen bestehen. Zugängliche Namen, sichtbarer Tastaturfokus, Linkziele, Rechte und Menüeinträge bleiben erhalten. Gemeinsame Umsetzung in `navigation-panel.css` und `navigation-panel.js`; keine seitenlokalen Varianten.
 - Administrative Detailpunkte gehören in Einstellungen oder in fachlich passende Unterbereiche.
 - Seltene oder administrative Aktionen werden in einen getrennten Verwaltungsbereich oder ein geordnetes Mehr-Menü verschoben.
 
@@ -267,6 +275,8 @@ Wichtige Detailseiten dürfen höchstens einen zentralen Fokusbereich für ihre 
 
 ### Button- und Aktionssemantik
 
+Nutzerauftrag 09.10.2026 – Kundenversand in der Angebotsansicht: Bei ausdrücklich gespeicherter Unternehmenspräferenz ist der passende Versandbutton grün (`is-primary`), der alternative Weg orange (`is-alternative`). Die vorhandene gemeinsame `w-offer-action-button`-Komponente und zentrale `--wc-button-alternative-*`-Tokens verwenden. Beide Wege bleiben wählbar; bei fehlender Freigabe bleibt die bisherige gesperrte Darstellung erhalten. Direkt darunter nennt ein Hinweis die im Unternehmensstamm hinterlegte Versandart. Ohne Präferenz unveränderte Bestandsdarstellung und kein Präferenzhinweis. Diese beauftragte Farbsemantik betrifft ausschließlich diese Versandwahl.
+
 - Primäraktionen sind eindeutig hervorgehoben.
 - Sekundäraktionen bleiben visuell ruhiger.
 - Destruktive Aktionen verwenden eine klare negative Semantik.
@@ -278,15 +288,20 @@ Für Bausteinbearbeitung gilt die etablierte Reihenfolge:
 1. Schließen
 2. Baustein speichern
 3. Speichern und zur Übersicht
-4. Speichern und weiter
-5. Fertig, Speichern und weiter
+4. Speichern und zurück
+5. Speichern und weiter
+6. Fertig, Speichern und weiter
+
+Nutzerauftrag 08.10.2026: Die sechs Aktionen der Baustein-Speicherleiste verwenden das gemeinsame `wc-button--icon`-Muster und bleiben auf Desktop und Mobil in einer Zeile (gezielte Ausnahme zur allgemeinen mobilen Umbruchregel). Reihenfolge, Aktionsfarben und Speicherverhalten bleiben erhalten. Icons: Schließen, Lucide Save wie in der Mandantenleiste, Übersicht, Pfeil links, Pfeil rechts, Fertig-Haken. Vollständige Aktionsnamen bleiben für Screenreader, Erläuterungen als Tooltip erhalten; Klickflächen mindestens 44 × 44 px. Die Statusauswahl steht am Desktop daneben, bis 700 px darüber.
+
+Nutzerpräzisierung 08.10.2026, alle Angebotsbausteine einschließlich Frachtbearbeitung: In jeder Baustein-Speicherleiste steht „Speichern und zurück“ direkt vor „Speichern und weiter“, mit linkem Pfeil und derselben dunkelblauen Navigationsfarbe. Tooltip: „Speichert mit aktuellem Status und öffnet den vorigen Baustein“. Alle sechs Iconaktionen bleiben mit 44 × 44 px in einer Zeile. Der ungespeicherte Rücksprung bleibt separat im gemeinsamen Seitenkopf.
 
 Farbsemantik der Bausteinbearbeitung:
 
 - Rot: Schließen ohne Speichern
 - Blau: aktuellen Baustein speichern
 - Orange: speichern und zur Übersicht wechseln
-- Dunkelblau: speichern und nächsten Baustein öffnen
+- Dunkelblau: speichern und vorigen beziehungsweise nächsten Baustein öffnen
 - Wenzel-Grün: Baustein fachlich abschließen, speichern und weiter
 
 ### Links in E-Mails
@@ -309,6 +324,8 @@ Farbsemantik der Bausteinbearbeitung:
 - Optionale Zusatzdaten können einklappbar sein, dürfen den Hauptprozess aber nicht verdecken.
 
 ### Textarea-Felder: Editor und Variablenauswahl
+
+- Nutzerentscheidung 08.10.2026: Das vorhandene Feld „Staffel-Zeilen“ in der LVS-/SVS-Angebotsbausteinbearbeitung bleibt für den Excel-Import ein reines Tabellen-Einfügefeld ohne Texteditor und Variablenauswahl. Gilt ausschließlich für dieses strukturierte Importfeld; Einleit-/Ausleittext und andere Textarea-Felder bleiben von der Ausnahme unberührt.
 
 - Jedes Textarea-Formularfeld ist mit einem Editor und einer Variablenauswahl umzusetzen. Diese globale Vorgabe gilt für neue und bestehende Felder.
 - Vor der jeweiligen Umsetzung den Nutzer fragen, welcher Editor verwendet werden soll. Keine eigenmächtige Editorwahl; eine bereits ausdrücklich getroffene Entscheidung für den betroffenen Umfang bleibt gültig.
@@ -383,6 +400,7 @@ Fehlerbeschreibung:
 - `pdf.table.header`: Tabellenkopf, 8 pt, fett, uppercase/kompakte Labeloptik,
   neutral heller Hintergrund, klare Unterlinie
 - `pdf.table.numeric`: rechtsbuendiger Zahlen- oder Waehrungswert
+- Nutzerauftrag 09.10.2026: Die letzte Preis-/Tarifspalte in PDFs einschließlich Überschrift rechtsbündig ausrichten; Aufschläge, Prämien und Texttarife wie „auf Anfrage“ eingeschlossen. Bereits rechtsbündige weitere Preisfelder erhalten. In strukturierten Tabellen erfolgt die Markierung in `offers/blocks/table-pdf.php` über die Preis-/Tarifüberschrift und `pdf-table-numeric`; eigenständige Hinweiszeilen bleiben erhalten.
 - `pdf.note`: fachlicher Hinweis
 - `pdf.signature`: Signaturbereich mit getrenntem Bild/Text
 - `pdf.footer`: Fussbereich mit Seitenzahl und optionalen Pflichtangaben
@@ -418,6 +436,8 @@ Hinweise verlieren.
 
 ### Tabellen und Seitenumbrüche
 
+- Nutzerauftrag 09.10.2026: Der Zeilenabstand der Treibstoffzuschläge ist das globale wiederverwendbare PDF-Muster `pdf.table.rows.compact`: Datenzellen haben oben und unten jeweils 0,7 mm Innenabstand. Zentrale Definition: `table.data.data-rows-compact td` in `app/Views/offers/pdf/styles.php`; Auswahl über `OfferBlockEditorRegistry::hasCompactPdfRows()`. Mehrkosten verwenden dasselbe Muster in beiden PDF-Ausgabewegen, einschließlich älterer Bausteinzuordnungen und getrennter Kopf-/Inhaltstabellen. Schrift, Spalten, horizontale Abstände und Tabellenkopf bleiben erhalten. Vorhandene kompakte SVS-/LVS-, Längen- und Lade-/Entladetabellen bleiben angebunden. Weitere Tabellen nur bei ausdrücklichem Auftrag umstellen.
+
 - Große Tabellen und Relationslisten müssen frei umbrechbar bleiben.
 - `page-break-inside: avoid` nur gezielt einsetzen, nicht um große Tabellen- oder Modulbereiche.
 - Keine unteilbaren Wrapper um komplette mehrseitige Logistik- oder Tagespreisbausteine.
@@ -436,11 +456,13 @@ Hinweise verlieren.
 - Merkmale wie Rampe, Stapler oder Ladebordwand werden als kompakte Werteübersicht dargestellt.
 - PLZ- und Zonenwerte in Matrizen sind rechtsbündig und numerisch sinnvoll sortiert.
 - Laufzeiten und Zusatzleistungen sollen im PDF kompakt, aber lesbar bleiben.
+- Nutzerauftrag 08.10.2026, gewählte Laufzeit im Angebots-PDF: Laufzeitname mit größerer Schrift und schmalem Akzent in der bestehenden PDF-Markenfarbe, Laufzeitangabe direkt darunter; Beschreibung vollständig erhalten. Zugehörige Detailblöcke im vorhandenen Dreispaltenraster mit kleinerer Labelhierarchie, gleichmäßigen Abständen und neutraler Trennlinie. Gemeinsame PDF-Styles und Staffel-View nutzen; lange Inhalte umbrechbar lassen. Zusatzleistungen und weitere Laufzeiten außerhalb dieses Bausteins bleiben unverändert.
 
 ## Barrierearmut und Bedienbarkeit
 
 - Alle interaktiven Elemente brauchen sichtbaren Fokus.
 - Mindestens 44 px Klickfläche für wichtige Bedienkomponenten.
+- Freigegebene Navbar-Ausnahme gemäß „Navigation“: im kompakten Scrollzustand 32 × 32 px über 600 px und 28 × 28 px bis 600 px. Keine allgemeine Verkleinerung anderer Bedienelemente.
 - Diagrammknoten, Trefferlisten und Live-Komponenten müssen per Tastatur bedienbar sein.
 - Tooltips und ARIA-Beschriftungen müssen vollständige Werte liefern.
 - Kontrast auf dunklen Flächen ist gesondert zu prüfen.
@@ -471,6 +493,7 @@ Hinweise verlieren.
 
 - Nutzt die Änderung zentrale Tokens oder bestehende Komponenten?
 - Gibt es genau einen Seiten-Header und eine klare Titelhierarchie?
+- Steht die Rücksprungaktion genau einmal im gemeinsamen Kopfbereich, auf Desktop und Mobil, mit unverändertem Ziel und Verhalten?
 - Sind Haupt-, Neben- und Verwaltungsaktionen eindeutig getrennt?
 - Sind Status und Aktionsfarben semantisch korrekt?
 - Funktioniert die Oberfläche mobil ohne Überlagerung?

@@ -38,7 +38,7 @@ $multipleHtml = \App\Views\OfferContactCardRenderer::multiple('Disponenten', [
     ['name'=>'Max Muster','role_title'=>'Disposition','email'=>'max@example.test','phone'=>'+43 1 234','assignment_show_on_pdf'=>1],
     ['name'=>'Erika Beispiel','department_name'=>'Stückgut','email'=>'erika@example.test','mobile'=>'+43 2 345','assignment_show_on_pdf'=>0],
 ], 403);
-foreach (['Disponenten', 'Max Muster', 'Erika Beispiel', 'nicht im PDF angedruckt'] as $needle) {
+foreach (['Disponenten', 'Muster, Max', 'Beispiel, Erika', 'nicht im PDF angedruckt'] as $needle) {
     if (!str_contains($multipleHtml, $needle)) { throw new RuntimeException('Disponentenkarte rendert Inhalt nicht: '.$needle); }
 }
 $emptyHtml = \App\Views\OfferContactCardRenderer::multiple('Disponenten', [], 403);

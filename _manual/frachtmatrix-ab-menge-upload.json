@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-07",
+  "status": "locally_verified_ready_for_user_upload",
+  "migration_required": false,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferFreightRowLabelService.php",
+      "sha256": "610f68b5ecd77881cd7ce6375791c9ef62c0667a01f2417beefbd8b4eb90d76c"
+    },
+    {
+      "path": "app/Views/offers/freight-row-label.php",
+      "sha256": "ec49060c18e7c2d7d3492358c82e6509c065588aa6ab2998ef6fc78eb030aaca"
+    },
+    {
+      "path": "public/assets/admin/offer-freight-row-label.js",
+      "sha256": "32359d31106683e70d9b6939e7e94de535978337402a17d5b30250d2954a6ad2"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "02c3d6314776f5535ed0974058a85e7aa571238af7b25a84b2027b2b6ce88ddd"
+    },
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "4996698ff8de85eaeecbee0d025e0b97624e268035c14e939fa7e6ed7f42d8e9"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "7bc37dbf3636479d566c71221294006fa9ffc2fa3475e3fa8aface0838c92d1f"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "c62cc27edb99757f86dffbf8eba19776efe5b268442893cf698c5b845e7c5f7a"
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "4e2b4954f599ffff73bcc759c7fe211cc4e001fbef0521f37d384f85045ed8e3"
+    }
+  ],
+  "follow_up": "frachtmatrix-kompakt-upload.json"
+}

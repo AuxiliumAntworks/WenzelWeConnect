@@ -1,0 +1,73 @@
+{
+  "date": "2026-10-08",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "migration_required": false,
+  "instructions": "_manual/matrix-import-preisbasis.md",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "8310722a06e7acbbd5d0dc856cd1305bffd484dcb2ea01ffaec5d21678df563b",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-import-options.php",
+      "sha256": "67c840a18d02640902b83c2614a4f088de1c6011304596b4d74f58c96d652e0a",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixEuropalletParser.php",
+      "sha256": "6bd9ea28471f09188eebc92e700210e730660209749d08655c65831fb32c7aa4",
+      "baseline_sha256": "fe748e97523b4763c85625c04c3648c64c2969da3ea2f13e6df369676cc735a5"
+    },
+    {
+      "path": "app/Services/FreightMatrixZoneBlockParser.php",
+      "sha256": "ffbad0623cbce8e89935c8123e05707a821a88dde29e01e04d5adf703e42689c",
+      "baseline_sha256": "002cfefeedb992797157eff77d172f1079984264a4a353d01736910e8cf4bc30"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "1c56839a12a00e31647475d099ba62cea5bf85a338d32738656dc483d8cea0a5",
+      "baseline_sha256": "448cb5b5e8936d0fcce42ce3e4ee5be232fa142f833dd655eae49dc9d5eafb38"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "862ce79bb86c2c53f74dd730d7f820106cc2e28e3975470a6ad18d4a2bd60d79",
+      "baseline_sha256": "1b96029f159c1360cdecc098e5243f548269e09dda5fd2eae141e73b65b7cbc6"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "8d26608f9b65bb53e79fc8788b91c54f74ec25533b5eec393e04f3687bb64f7f",
+      "baseline_sha256": "2bcac1198dda815633f4f5813a8cc58070c54edc04a2f4c1b735889e24430db6"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "93e6e2f4a31952215da446218032bf2dfb4f1650951a1066c8587699be9b0ad5",
+      "baseline_sha256": "50847bea7d517cf554645a56ffa0cbf0c27d0006d64e10f0bba47847543c0ec3"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview-error.php",
+      "sha256": "9fd3debe3f7241d442487e931b5a19f338a055bc26da97c1bac01de65c4d3409",
+      "baseline_sha256": "4c17452a049bb34d48728b9a3171b07ca27e901cd4e6d53d5693b8f36588ef15"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix.php",
+      "sha256": "43027751e6b6953b528a1805058d6d0db37dd89e48a84917d4d93ec1f22d7d2f",
+      "baseline_sha256": "71bddb7606e2e6ec57b6c895183ad8554915d95daa9f5e9240d0dd26a976992c"
+    }
+  ],
+  "development_only": [
+    "tests/fixtures/freight_matrix_free_header.tsv",
+    "tests/freight_matrix_import_selection_test.php",
+    "tests/freight_matrix_import_selection_storage_test.php",
+    "tests/freight_matrix_import_selection_browser_test.js",
+    "tests/support/freight_matrix_import_selection_page.php",
+    "tests/freight_matrix_monolith_extraction_test.php",
+    "tests/support/freight_matrix_europallet_preview.php",
+    "tests/support/freight_matrix_einwegpalette_preview.php",
+    "tests/support/freight_matrix_single_price_preview.php",
+    "tests/support/freight_matrix_zone_block_preview.php"
+  ],
+  "notes": "Abhängigkeiten zuerst, Controller danach, Formulare zuletzt. Keine Assets oder Migration. Bereits offene Formulare ohne Preisbasis bleiben kompatibel."
+}

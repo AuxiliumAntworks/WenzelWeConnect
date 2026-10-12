@@ -1,0 +1,312 @@
+{
+  "feature": "Angebots-Leistungsgruppen",
+  "prepared_at": "2026-10-08",
+  "status": {
+    "prepared_in_project": true,
+    "uploaded": false,
+    "activated": false,
+    "productively_accepted": false
+  },
+  "instructions": "_manual/angebots-leistungsgruppen.md",
+  "feature_flag": "OFFER_SERVICE_GROUPS",
+  "default_flag_value": "0",
+  "activation_value": "1",
+  "upload_phases": [
+    {
+      "phase": 1,
+      "instruction": "Neue Laufzeitdateien zuerst, Funktionsschalter aus",
+      "files": [
+        "app/Http/Controller/OfferServiceCatalogController.php",
+        "app/Http/Controller/OfferServiceGroupController.php",
+        "app/Services/OfferServiceGroupLayout.php",
+        "app/Services/OfferServiceGroupPolicy.php",
+        "app/Services/OfferServiceGroupService.php",
+        "app/Services/OfferServiceGroupViewData.php",
+        "app/Services/OfferServiceTemplateService.php",
+        "app/Views/offers/service-groups/action.php",
+        "app/Views/offers/service-groups/error.php",
+        "app/Views/offers/service-groups/row-actions.php",
+        "app/Views/offers/service-groups/toolbar.php",
+        "app/Views/settings/block-service-group.php",
+        "app/Views/settings/block-template-service-groups.php",
+        "public/assets/admin/offer-service-groups.css",
+        "public/assets/admin/offer-service-groups.js",
+        "public/assets/admin/offer-template-service-groups.css",
+        "public/assets/admin/offer-template-service-groups.js"
+      ]
+    },
+    {
+      "phase": 2,
+      "instruction": "Geänderte Bestandsdateien; Snapshot-Kompatibilität zwingend vor Schema",
+      "files": [
+        "app/Http/Controller/OfferBlockTemplateController.php",
+        "app/Http/Controller/OfferController.php",
+        "app/Http/routes.php",
+        "app/Services/OfferBlockActionService.php",
+        "app/Services/OfferBlockInstanceService.php",
+        "app/Services/OfferBlockOrderingService.php",
+        "app/Services/OfferCloneService.php",
+        "app/Services/OfferFormSaveService.php",
+        "app/Services/OfferLogisticsContextService.php",
+        "app/Services/OfferLogisticsReuseService.php",
+        "app/Services/OfferPdfDocumentService.php",
+        "app/Services/OfferStructureLayout.php",
+        "app/Services/OfferStructureService.php",
+        "app/Services/OfferTextTemplateService.php",
+        "app/Tenancy/TenantOfferContentSnapshot.php",
+        "app/Views/offers/block-edit.php",
+        "app/Views/offers/show.php",
+        "app/Views/settings/block-templates.php",
+        "app/Views/settings/blocks.php",
+        "app/Services/OfferBlockSectorService.php",
+        "app/Services/OfferBlockSectorSchemaService.php"
+      ]
+    },
+    {
+      "phase": 3,
+      "instruction": "Migration 398 für das Gruppenschema, danach 399 für die Basis-Katalogzuordnung gemäß Haupt-/Nachtragsanleitung ausführen.",
+      "files": [
+        "_database/migrations/398_offer_service_groups.sql",
+        "_database/migrations/399_offer_basis_sector.sql"
+      ]
+    },
+    {
+      "phase": 4,
+      "instruction": "Erst nach vollständigem Paket und Schema OFFER_SERVICE_GROUPS=1; Zielsystemabnahme durchführen",
+      "files": []
+    }
+  ],
+  "files": [
+    {
+      "path": "app/Http/Controller/OfferBlockTemplateController.php",
+      "sha256": "4c007295e42b00abbf2b708fff75ceae7d933342de20b6e79b21543f46e143f7",
+      "baseline_sha256": "cbbe265e3948acf84b5969c032b56801c5303f3a6b34df05ee3704665ea2eb9b"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "7e3e7c90a5ffeeed2166312da44b92e48c3e195cd04e721b79b4e9194e23c02a",
+      "baseline_sha256": "dd46fc162133e6018eb157bfdec549dc30d2de0414819dfb2bbd4dfa36c4e0d9"
+    },
+    {
+      "path": "app/Http/Controller/OfferServiceCatalogController.php",
+      "sha256": "4493d2585833209819edd1e5bf2577b2811f197a95fbcab8f3230c26a112e840",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/OfferServiceGroupController.php",
+      "sha256": "5fbdf923d9c8a0fb68688c1dc74d7dc535757d18a29b686235b5ffbd0d9c9e53",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "1ee49646412cc07c45c45f50b95f212e26f6b7c87c60804fcc5bc3c8dee0ecdf",
+      "baseline_sha256": "f3510bef3f29382e8405f4e0799e4211f58218406ae298a876888d4f52e5fff6"
+    },
+    {
+      "path": "app/Services/OfferBlockActionService.php",
+      "sha256": "52f74d7c549b0e33da36f158f16340ab261dcda41b2284838e7b7ecfb600ca83",
+      "baseline_sha256": "8639bd3c0fa70562c9570ef296b1319405cd50c56e02295e83d62ca50b58b9f2"
+    },
+    {
+      "path": "app/Services/OfferBlockInstanceService.php",
+      "sha256": "76c2b5fe5e344bd2fed837ff1e59fabdcdb05f6c6cb4f1b7e06c0c955f0dc4be",
+      "baseline_sha256": "56b2c9d36c03e8a92153cde2dd772b0e93a8b4d7e22786b58c6ac2301152066d"
+    },
+    {
+      "path": "app/Services/OfferBlockOrderingService.php",
+      "sha256": "1ea50704d75133791a0725222e2751adebd25b69fd58c9e03cadf3de031da488",
+      "baseline_sha256": "76acd8e8e852574d0d313dfd988dddd62560f48fa1ff2d6002bed1dd16a298c9"
+    },
+    {
+      "path": "app/Services/OfferCloneService.php",
+      "sha256": "dd81202cfaf6c33a25c71e3846b0f20d2c0d5cd933ce01c32cb40931f48e2a93",
+      "baseline_sha256": "25c51c5536ff9576c615fe8cfb12ca3dc1ceea11f511b3b578aa5beef1c522f4"
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "9bf06aa1b27bec242a142e0b4d8c52faa605ff66f86feb6d966bd7631a68f52f",
+      "baseline_sha256": "08f2a12fd43953a6a67fcee14d5c06d6d93aebb448d2b4beb2a9ed8259c192ed"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "411468b855436c92e48fd02ffc270460bc2aa4c659c437352c2799a8e87ee8f3",
+      "baseline_sha256": "209ccb1215aa0c0a80ac382359a1a0e6f56452ba3b74e2cc4392acf40c004e69"
+    },
+    {
+      "path": "app/Services/OfferLogisticsReuseService.php",
+      "sha256": "ed39500acff4806fe296da03e8f459d824338e5716d4d9ed7e7af48bcb51b9b0",
+      "baseline_sha256": "df565ad8a254bec19e0d84b2cc331a5ff0a217a1f4cd1c7ff24259e5c0cc6aa5"
+    },
+    {
+      "path": "app/Services/OfferPdfDocumentService.php",
+      "sha256": "4586d816ea12a78c1ae7e813a148de611e851e70339729a0473ff8daf3f62a77",
+      "baseline_sha256": "f7be96f30b1c4d7ec0c590483d29f842a88aec7c85f7bd816414bba25d8bb60b"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupLayout.php",
+      "sha256": "726b8ba073747694d4e4914a95d1578671e987c4b9fee7b788adde1031f23e63",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "ff4b8f23fbdeff5f2c86775acaea0281ecc8c888ab6fad151469a664bff5cf2b",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "19a1d06d1f91197d2fa242d0fb9e6dd4c2d93a8f3171a959d2cec4c470b39236",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferServiceGroupViewData.php",
+      "sha256": "4d0027989e357efd265453fee29d7fc612c10904d7f8b9e94c9cf47552691bc2",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferServiceTemplateService.php",
+      "sha256": "0d4c1449cb633cff70abc554b0e7791eefd3ee9ea26b20f35475f76386f140bf",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferStructureLayout.php",
+      "sha256": "8d86c13dd8acab95b9a029122b8cac08b7ecf01cc5e6003001a026d6674ed782",
+      "baseline_sha256": "9c28307b86949c124cf7a73feb03d577d83de6c994782d11056a8693b3916d47"
+    },
+    {
+      "path": "app/Services/OfferStructureService.php",
+      "sha256": "a5624b849ee1f270dc7fc5cacf64e84905ec8803144479ae6e3f7076cafdf84d",
+      "baseline_sha256": "b93ce3b187bc7b84b9984faf9660e7bc0a23e12b2e8297e7cb7ccae9b0c60b4f"
+    },
+    {
+      "path": "app/Services/OfferTextTemplateService.php",
+      "sha256": "6be923814be194bccedbf9721796f1e7e991ef4ef485e87772a98dc7d36e1d16",
+      "baseline_sha256": "db2caf3086befe24856c6ec64583ffec313dc59b7d88fa0fa37f1e2b6d6fc41e"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferContentSnapshot.php",
+      "sha256": "5de86fa38023a9e9e3865c5bc946be6712a3f19a63e9cf128318368914d75cb3",
+      "baseline_sha256": "e9b321ae130bf961db5554188d323e2083421249b8c1bc84c9fe4e16e8a6a7fd"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "cfb3d63923a5fb0a5dc0cf9fa44e3392a468755c438241fbd172c982a29ab4c7",
+      "baseline_sha256": "578f8463532d89c4f63801398d5f6fdd9940c52676883e65b70d56f35ad711b0"
+    },
+    {
+      "path": "app/Views/offers/service-groups/action.php",
+      "sha256": "1eb8b409ee15b4fb1ff5b3a8e153df1caf3494ce76239a52434e0598e6cdbb7c",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/service-groups/error.php",
+      "sha256": "f1a806d1331d7957e89345ea703ecdf76aad102d8f6749e0906e169830adb39d",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/service-groups/row-actions.php",
+      "sha256": "205a3bdae09909b37275e7a69fd0253edb07c9e5926aea68caf423e44cd4590f",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/service-groups/toolbar.php",
+      "sha256": "cc5d2b8c507892651eb333c326c24e663e9368916cc2e8bb792b1b2e981c885a",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "d12d264e8e6e5fcb567f02df1f29c961887a0c3f52e0707e67959ce6ec99bed7",
+      "baseline_sha256": "f493127fe07a26b9c8d900ba9e12e61e06a6294239e41c87b6b978992400f4e1"
+    },
+    {
+      "path": "app/Views/settings/block-service-group.php",
+      "sha256": "053a5a0010708a9d7fb2a2f0d0e46a00a3c290ba94e1a75c7bcd13b3a5bc611b",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/settings/block-template-service-groups.php",
+      "sha256": "0740e2307c9452406707bdb5c2d484894a42610639160cfdaa6fa679b891813d",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/settings/block-templates.php",
+      "sha256": "6eeb19f01c1a592c768e1f5ac03d45d22786676f753d7dc91ea372b3e68d453d",
+      "baseline_sha256": "4619771ccbe11e69e8407d08d31e8aa97725a42ee0b4c5c4810e08c73e684648"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "ed30cf671eba2722f82c5e5708011ef7cf2c5d508137c1e28b4f387fcc674f32",
+      "baseline_sha256": "a170df9449d7595c1fadbb9b5ab69f7848cec44c5807c551e96476ee5d47e9f4"
+    },
+    {
+      "path": "public/assets/admin/offer-service-groups.css",
+      "sha256": "5161a81af216d48d332227eb6c04dcdbffcfa894aba369dbf480ce91c34aa40f",
+      "baseline_sha256": null
+    },
+    {
+      "path": "public/assets/admin/offer-service-groups.js",
+      "sha256": "0af9c4bc2ce2ae7b3f9607e65813b826c7e6c4ccbb6a48c4c2a7ab90bcc31d62",
+      "baseline_sha256": null
+    },
+    {
+      "path": "public/assets/admin/offer-template-service-groups.css",
+      "sha256": "df7bfa99f9215becce4a6634ae462bc84d9c5b0e355f76f0250e7d96d1bf77a8",
+      "baseline_sha256": null
+    },
+    {
+      "path": "public/assets/admin/offer-template-service-groups.js",
+      "sha256": "433064d6c72b852a572ed31521fed835f975b9c326839c388954c43532a2dfaf",
+      "baseline_sha256": null
+    },
+    {
+      "path": "_database/migrations/398_offer_service_groups.sql",
+      "sha256": "9476aa0baf896e3636abe47a159bd3cf8a7de0c0c2c903578dc854ab4a6f6e81",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferBlockSectorService.php",
+      "sha256": "0a7062f9a526e55e1d15809a367e4684ffbb13f0a37be163ce82271241da5a88",
+      "baseline_sha256": "4d83b520df97f6ff17ed241d064bf654b16d7ce98eebb5736241bbfe3b151c3c"
+    },
+    {
+      "path": "app/Services/OfferBlockSectorSchemaService.php",
+      "sha256": "78d3adaa2626722a1e0b1a0fe2d0cc391c57e7101d9459c49ac85370ecef97fa",
+      "baseline_sha256": "81fcc873e8798f7d7abe2e7b6abd456b427d7c368fc5d4c3a2d64ebd10129a7a"
+    },
+    {
+      "path": "_database/migrations/399_offer_basis_sector.sql",
+      "sha256": "b2851dd91a54733f12a651a771b8e75160d9de3d7d22ed707b2a87f40b6aacf1",
+      "baseline_sha256": null
+    }
+  ],
+  "development_only": [
+    "tests/offer_service_groups_mariadb_test.php",
+    "tests/offer_service_groups_pdf_test.php",
+    "tests/support/offer_service_groups_page.php",
+    "tests/support/offer_service_groups_router.php",
+    "tools/local-test/service-groups-mariadb.sh",
+    "tests/offer_block_sector_schema_test.php",
+    "tests/offer_block_sector_service_test.php",
+    "tests/offer_block_sector_presentation_test.php",
+    "tests/offer_block_sector_catalog_test.php",
+    "tests/support/offer_basis_catalog_page.php",
+    "tests/support/offer_basis_router.php"
+  ],
+  "documentation": [
+    "_manual/CHANGELOG.md",
+    "_manual/angebots-leistungsgruppen.md",
+    "_manual/angebots-leistungsgruppen-upload.json",
+    "_manual/angebots-basis.md",
+    "_manual/angebots-basis-upload.json"
+  ],
+  "validation": {
+    "php_regressions": 30,
+    "isolated_mariadb": "passed",
+    "pdf_render_and_visual": "passed",
+    "desktop_mobile_local": "passed",
+    "server_baseline_existing_files": 19,
+    "real_device_touch": "pending",
+    "production_ui_pdf_and_workflows": "pending"
+  },
+  "rollback": "Flag auf 0; kompatible Anzeige-/PDF-/Kopierdateien und Schema bei gespeicherten Gruppen beibehalten. Keine vollständige DB-Rücksicherung.",
+  "basis_addendum": "_manual/angebots-basis-upload.json"
+}

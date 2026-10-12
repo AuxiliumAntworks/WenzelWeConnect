@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-07",
+  "status": "locally-tested-prepared-for-user-upload",
+  "uploaded": false,
+  "production_verified": false,
+  "migration_required": false,
+  "runtime_files": [
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "9004215dfba3f58b916325d96d2182d0f1fd51e60a7fb5d353e20a9b0a466bd4",
+      "server_before_sha256": "4e2b4954f599ffff73bcc759c7fe211cc4e001fbef0521f37d384f85045ed8e3"
+    },
+    {
+      "path": "app/Views/offers/service-options/row.php",
+      "sha256": "aeafb527398fe256542684234661a9b4e84043ba040104970c4f2d2b98afe640",
+      "server_before_sha256": "116128d6c99d5b73d772e01c301d346eff80afada445388b0d337ce8c59d0d68"
+    },
+    {
+      "path": "app/Views/offers/service-options/edit-form.php",
+      "sha256": "e3fec0434b31a23e3af29394933cb431bfa57a8cda7cbbc6b88ed17bc4fc8266",
+      "server_before_sha256": "4216110babc9df48826fba2268195183160576f8f4bba47a54efcc92a8f0359d"
+    },
+    {
+      "path": "app/Views/settings/design-system.php",
+      "sha256": "32199f18e9ee37758e4f960bc1ec4e77de623a221f96c921520589d73003e4d1",
+      "server_before_sha256": "a9e404c0be08e8878a6663b5684575f1e3de77ff0dad8b75a961aedfce2d0a44"
+    }
+  ]
+}

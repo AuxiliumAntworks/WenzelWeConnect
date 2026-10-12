@@ -49,8 +49,18 @@ final class TenantOfferShowOverview
                 try{$availableBlocks=(new TenantOfferBlockCatalog($this->pdo))->available($actor,$tenant,$id);}
                 catch(\Throwable $error){$catalogErrors[]='Bausteinbibliothek: '.$error->getMessage();}
             }
+            $check=null;$issueGroupCandidates=$validationErrors=[];
+            try{
+                $validation=(new TenantOfferChecklist($this->pdo))->data($actor,$tenant,$id);
+                $check=$validation['check'];$issueGroupCandidates=$validation['issueGroupCandidates'];
+            }catch(\Throwable $error){
+                // Never turn an unavailable/unauthorized check into an empty, green checklist.
+                $validationErrors[]='Angebotsprüfung: '.$error->getMessage();
+            }
+            $state=(new TenantOfferShowState($this->pdo))->data($actor,$tenant,$id);
+            $relations=(new TenantOfferShowRelations($this->pdo))->data($actor,$tenant,$id);
             $this->pdo->commit();
-            return $blocks+$positions+$supplement+compact('availableBlocks','catalogErrors','o','offerCustomerContacts','offerPreviousVersions','offerPreviousVersionsError','processorContact','salesContact','dispatcherContacts');
+            return $relations+$state+$blocks+$positions+$supplement+compact('check','issueGroupCandidates','validationErrors','availableBlocks','catalogErrors','o','offerCustomerContacts','offerPreviousVersions','offerPreviousVersionsError','processorContact','salesContact','dispatcherContacts');
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }
 

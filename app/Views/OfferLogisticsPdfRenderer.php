@@ -66,7 +66,8 @@ final class OfferLogisticsPdfRenderer
             // page-break-inside:avoid eine permanente Shrink-/Border-Neuberechnung auslösen.
             $childKind = \App\Services\OfferBlockEditorRegistry::kind($child);
             $tableHeavyChild = \App\Services\OfferBlockEditorRegistry::isFreightMatrix($child)
-                || in_array($childKind, ['freight_spot', 'warehouse_logistics', 'sea_freight'], true);
+                || \App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($child)
+                || in_array($childKind, ['freight_spot', 'ftl_price_list', 'warehouse_logistics', 'sea_freight'], true);
             $html .= self::sectionHtml($sectionTitle, $inner, true, !$tableHeavyChild);
             if (in_array($childPageFlowMode, ['after','before_after'], true)) {
                 $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
@@ -102,6 +103,7 @@ final class OfferLogisticsPdfRenderer
         if ($contentHtml !== '') {
             $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'offer-text-block', \App\Views\OfferContentRenderer::textAlignStyle((string)($blockData['text_align'] ?? 'left')));
         }
+        $b = \App\Services\OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, $userId);
         $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData);
         if ($structuredHtml !== '') { $html .= $structuredHtml; }
         $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], null, null, $userId);

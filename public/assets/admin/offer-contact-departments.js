@@ -33,11 +33,73 @@
     };
     inputs.forEach(input => input.addEventListener('change', sync));
     document.querySelectorAll('[data-offer-department]').forEach(select => select.addEventListener('change', sync));
-    document.querySelectorAll('[data-offer-contact-search]').forEach(search => search.addEventListener('input', () => {
+    // Keep already-open forms usable while assets are uploaded before the view.
+    document.querySelectorAll('.w-offer-contact-card [data-offer-contact-search]').forEach(search => search.addEventListener('input', () => {
         const query = search.value.trim().toLocaleLowerCase();
         search.closest('.w-offer-contact-card').querySelectorAll('[data-offer-contact-choice]').forEach(choice => {
             choice.hidden = !!query && !choice.dataset.search.toLocaleLowerCase().includes(query) && !choice.querySelector('[data-offer-contact-role]').checked;
         });
     }));
+    // The original checkboxes remain the form source of truth, including locked roles.
+    // The common picker only adds/removes a choice; departments and PDF derivations
+    // continue to use the existing inputs and change events.
+    document.querySelectorAll('[data-offer-contact-group]').forEach(group => {
+        if (!window.WenzelCompanyPicker) return;
+        const search = group.querySelector('[data-offer-contact-search]');
+        const value = group.querySelector('[data-offer-contact-value]');
+        const choices = [...group.querySelectorAll('[data-offer-contact-choice]')];
+        const entries = choices.map(choice => ({
+            choice,
+            input: choice.querySelector('[data-offer-contact-role]'),
+            name: choice.querySelector('[data-offer-contact-name]').textContent,
+            subline: choice.querySelector('[data-offer-contact-meta]').textContent,
+            search: choice.dataset.search.toLocaleLowerCase('de')
+        }));
+        const refresh = () => {
+            entries.forEach(entry => {
+                entry.choice.hidden = !entry.input.checked;
+                entry.input.hidden = true;
+                const remove = entry.choice.querySelector('[data-offer-contact-remove]');
+                remove.hidden = entry.input.disabled;
+                remove.disabled = entry.input.disabled;
+                const mark = entry.choice.querySelector('[data-offer-contact-mark]');
+                mark.hidden = false;
+                mark.textContent = window.WenzelCompanyPicker.initials(entry.name);
+            });
+            group.querySelector('[data-offer-contact-empty]').hidden = entries.some(entry => entry.input.checked) || entries.length === 0;
+        };
+        const picker = window.WenzelCompanyPicker.mount({
+            input: search, value, kind: 'contact', label: 'Ansprechpartner hinzufügen',
+            minLength: 0, requireSelection: false,
+            search: async query => entries.filter(entry => !entry.input.checked && !entry.input.disabled && entry.search.includes(query.toLocaleLowerCase('de')))
+                .map(entry => ({id: entry.input.value, name: entry.name, subline: entry.subline})),
+            onSelect: item => {
+                const entry = entries.find(entry => entry.input.value === String(item.id));
+                if (!entry || entry.input.disabled) return;
+                entry.input.checked = true;
+                entry.input.dispatchEvent(new Event('change', {bubbles: true}));
+                // Keep the search ready for another person; selected cards stay below.
+                value.value = ''; search.value = '';
+                picker.refresh();
+            }
+        });
+        search.placeholder = 'Name, E-Mail oder Telefon …';
+        group.querySelector('[data-offer-contact-picker]').hidden = false;
+        entries.forEach(entry => {
+            entry.input.addEventListener('change', refresh);
+            entry.choice.querySelector('[data-offer-contact-remove]').addEventListener('click', () => {
+                if (entry.input.disabled) return;
+                entry.input.checked = false;
+                entry.input.dispatchEvent(new Event('change', {bubbles: true}));
+                picker.refresh(); search.focus();
+            });
+        });
+        document.getElementById('offer-customer-select')?.addEventListener('change', () => {
+            // Existing customer defaults update checkbox properties without events.
+            queueMicrotask(() => { refresh(); picker.refresh(); sync(); });
+        });
+        search.form?.addEventListener('reset', () => setTimeout(() => { refresh(); sync(); }, 0));
+        refresh();
+    });
     sync();
 })();

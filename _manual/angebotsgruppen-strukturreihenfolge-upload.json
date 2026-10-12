@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-09",
+  "status": "Lokal geprüft; im Projektordner zum Nutzerupload bereitgestellt; Zielsystemabnahme offen",
+  "migration_required": false,
+  "files": [
+    {
+      "path": "app/Services/OfferServiceGroupLayout.php",
+      "sha256": "83739d29dc64ef06fabd427aea19296247f8050cc68af6009ea710173842acd5",
+      "server_baseline_sha256": "5c43fbf13d76928db249eb2a14b6205c22127128d11202538676150a1de14df8"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "e9a5b03bb1e04f040840bfe11d5c4d2cd1c5984394dab129a6ad2ad3e7efe0b1",
+      "server_baseline_sha256": "733cfadd1ee33c7662071bf7c973dc4dbe7495c18e79b7d2afcfb6919254827e"
+    }
+  ],
+  "tests": [
+    "tests/offer_service_group_structure_order_test.php",
+    "tests/offer_service_groups_pdf_test.php"
+  ],
+  "documentation": [
+    "_manual/angebotsgruppen-strukturreihenfolge.md",
+    "_manual/CHANGELOG.md",
+    "_docs/projektauftrag-mandantenfaehigkeit.md"
+  ],
+  "validation": {
+    "php_regressions": 13,
+    "desktop_mobile_local": "1440x1000 / 390x844 before-after",
+    "pdf_visual": "2 pages before and 2 pages after",
+    "production": "pending user upload"
+  }
+}

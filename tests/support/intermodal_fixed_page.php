@@ -5,9 +5,10 @@ require_once __DIR__.'/settings_reader_stub.php';
 function selected(mixed $a,mixed $b): string{return (string)$a===(string)$b?' selected':'';}
 function checked(mixed $value): string{return $value?' checked':'';}
 function offer_setting_value(string $key,mixed $default=null): mixed{return $key==='intermodal_rail_router_url'?'https://rail.test/eu':$default;}
-function page_start(...$args): void { echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script><style>:root{--w-dark:#111429;--w-primary:#82bc21;--w-font:Arial,sans-serif}body{padding:20px}main{max-width:1250px;margin:auto}</style></head><body class="wc-design-system"><main>'; }
+function page_start(...$args): void { echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script><style>:root{--w-dark:#111429;--w-primary:#82bc21;--w-font:Arial,sans-serif}body{padding:20px}main{max-width:1250px;margin:auto}</style></head><body class="wc-design-system"><main class="w-container">'; if (!empty($args[0])) { echo '<header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">Angebote</div><h1 class="w-page-title wc-page-header__title">'.e($args[0]).'</h1><p class="w-page-subtitle wc-page-header__subtitle">'.e($args[1] ?? '').'</p></div><div class="wc-page-header__actions w-page-header-aside">'.($GLOBALS['wenzel_page_header_aside_html'] ?? '').'</div></header>'; unset($GLOBALS['wenzel_page_header_aside_html']); } }
 function page_end(): void{echo '</main></body></html>';}
 function alert_saved(): void{}
+require_once __DIR__.'/../../app/Helpers/admin.php';
 $pdo=new PDO('sqlite::memory:');(new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
 $terminals=[];foreach([[1,'Güterterminal Süd',48,14],[2,'Terminal Mitte',48.1,14.1],[3,'Terminal Nord',48.2,14.2]] as [$id,$name,$lat,$lng])$terminals[]=['id'=>$id,'name'=>$name,'street'=>'Gleisstraße 1','zip'=>'1000','city'=>'Ort','country_code'=>'AT','latitude'=>$lat,'longitude'=>$lng,'notes'=>'','is_active'=>1];
 $stations=array_map(fn($t)=>App\Services\IntermodalOfferService::stationFromTerminal($t,'road_to_rail'),$terminals);
@@ -45,6 +46,7 @@ if (($argv[1] ?? '')==='alternatives') {
 }
 if (($argv[1] ?? '')==='new-offer') { $data=App\Services\IntermodalOfferService::emptyData(); }
 if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spot', 'block-freight'], true)) {
+ $offerNumberForBlock=getenv('TEST_OFFER_NUMBER') !== false ? getenv('TEST_OFFER_NUMBER') : 'WEL26-00642';
  $automaticIntroTemplateApplied=0;$offerId=486;$blockInstanceId=7340;$prevId=7339;$nextId=7341;
  $isFreightBlock=false;$isCoverCustomerBlock=false;$sentEditOverride=false;$offerCustomerIdForBlock=1;
  $editorKind=($argv[1] ?? '')==='block-text'?'free_text':'intermodal_route';

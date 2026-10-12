@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 use App\Services\FreightMatrixParser;
 
+\page_back_action('/system/settings/tariff-matrix?set_id='.(int)$setId, 'Zurück');
 \page_start('Matrix-Import testen / Vorschau', 'CSV-/Excel-Import prüfen, bevor Daten geschrieben werden.');
-echo '<div class="w-actionbar"><div><h2 class="w-card-title">CSV-Test und Import-Vorschau</h2><p class="w-card-subtitle">Die Datei wird geprüft. FP/VP/WP wird nur für die Umrechnung beim Import verwendet; die Vorschau zeigt bereits Palettenpreise.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/tariff-matrix?set_id='.(int)$setId.'">Zurück</a></div></div>';
+echo '<div class="w-actionbar"><div><h2 class="w-card-title">CSV-Test und Import-Vorschau</h2><p class="w-card-subtitle">'.(($preview['price_basis'] ?? '') === 'PP' ? 'Die Vorschau zeigt unveränderte Paketpreise je Paket und Gewichtsstaffel.' : 'Die Datei wird geprüft. FP/VP wird nur für die Umrechnung beim Import verwendet; die Vorschau zeigt bereits Palettenpreise.').'</p></div></div>';
 if (!empty($preview['errors'])) {
     echo '<div class="uk-alert-danger" uk-alert><strong>CSV ist nicht importfähig.</strong><ul class="uk-margin-small-top">';
     foreach ($preview['errors'] as $error) { echo '<li>'.\e((string)$error).'</li>'; }
@@ -43,7 +44,7 @@ if (!empty($preview['zone_numbers']) && !empty($preview['rows'])) {
     foreach ($preview['zone_numbers'] as $zoneNumber) { echo '<th class="uk-text-right">Zone '.(int)$zoneNumber.'</th>'; }
     echo '</tr></thead><tbody>';
     foreach ($preview['rows'] as $row) {
-        echo '<tr><td><strong>'.\e($row['row_key']).'</strong><div class="w-small w-muted">Zeile '.(int)($row['line'] ?? 0).'</div></td><td>'.($row['weight_from_kg'] === null ? '—' : \e(number_format((float)$row['weight_from_kg'], 3, ',', '.')).' kg').'</td><td>'.($row['weight_to_kg'] === null ? '—' : \e(number_format((float)$row['weight_to_kg'], 3, ',', '.')).' kg').'</td><td>'.\e((string)($row['info'] ?: '—')).'</td><td>'.\e(FreightMatrixParser::modeLabel($row['mode'])).'</td>';
+        echo '<tr><td><strong>'.\e($row['row_key']).'</strong><div class="w-small w-muted">Zeile '.(int)($row['line'] ?? 0).'</div></td><td>'.($row['weight_from_kg'] === null ? '—' : \e(number_format((float)$row['weight_from_kg'], 3, ',', '.')).' kg').'</td><td>'.($row['weight_to_kg'] === null ? '—' : \e(number_format((float)$row['weight_to_kg'], 3, ',', '.')).' kg').'</td><td>'.\e((string)($row['info'] ?: '—')).'</td><td>'.\e(($preview['price_basis'] ?? '') === 'PP' ? 'Paketpreis je Paket' : (isset($preview['price_basis']) && $row['mode'] === 'VP' ? 'Sendungspreis ÷ Menge' : FreightMatrixParser::modeLabel($row['mode']))).'</td>';
         foreach ($preview['zone_numbers'] as $zoneNumber) {
             $price = $row['prices'][$zoneNumber] ?? null;
             echo '<td class="uk-text-right">'.($price === null ? '<span class="w-muted">—</span>' : \e(number_format((float)$price, 2, ',', '.')).' €').'</td>';
@@ -54,6 +55,7 @@ if (!empty($preview['zone_numbers']) && !empty($preview['rows'])) {
 }
 if ($preview['ok']) {
     echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.\csrf_field().'<input type="hidden" name="action" value="import_matrix_schema"><input type="hidden" name="set_id" value="'.(int)$setId.'">';
+    if (isset($preview['price_basis'])) { echo '<input type="hidden" name="matrix_import_price_basis" value="'.\e($preview['price_basis']).'">'; }
     echo '<textarea name="matrix_import_text" style="display:none">'.\e($preview['raw']).'</textarea>';
     echo '<input type="hidden" name="matrix_import_sender_location" value="'.\e($importSenderLocation).'">';
     echo '<div class="uk-grid-small" uk-grid>';

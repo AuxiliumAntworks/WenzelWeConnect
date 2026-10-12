@@ -1,0 +1,6 @@
+.w-offer-block-group{width:1%;white-space:nowrap}
+.wc-design-system .w-offer-block-group :is(.w-service-group-handle,.w-service-group-marker){margin-inline-start:0;flex:0 0 auto}
+.w-offer-block-group-controls{display:inline-flex;align-items:center}
+.wc-design-system .w-offer-group-toggle{background:transparent}
+.w-offer-group-toggle[aria-expanded="false"] [uk-icon]{transform:rotate(-90deg)}
+[data-logistics-parent][hidden],.w-offer-group-toggle[hidden]{display:none!important}

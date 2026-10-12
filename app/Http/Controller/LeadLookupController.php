@@ -219,7 +219,7 @@ final class LeadLookupController extends AbstractController
                 $offerStmt->execute([':customer_id' => $customerId]);
                 foreach ($offerStmt->fetchAll() ?: [] as $row) {
                     $label = trim((string)($row['offer_number'] ?? '').' · '.(string)($row['title'] ?? ''), ' ·');
-                    $offers[] = ['id' => (int)$row['id'], 'label' => $label !== '' ? $label : 'Angebot #'.(int)$row['id']];
+                    $offers[] = ['id' => (int)$row['id'], 'label' => $label !== '' ? $label : 'Angebot ohne Angebotsnummer'];
                 }
             }
 

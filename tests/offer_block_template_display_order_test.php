@@ -38,7 +38,7 @@ if(!str_contains($view,'document.documentElement.classList.add(\'w-block-templat
 foreach(['max-height: calc(100vh - 32px)','overflow-y: auto','scrollbar-gutter: stable'] as $needle){
     if(str_contains($styles,$needle)){throw new RuntimeException('template sidebar must not have its own scroll area: '.$needle);}
 }
-if(!str_contains($view,'block-templates.css?v=4')){
+if(!str_contains($view,'block-templates.css?v=<?=') || !str_contains($view,"hash_file('sha256'")){
     throw new RuntimeException('updated sticky sidebar stylesheet is not cache-busted');
 }
 

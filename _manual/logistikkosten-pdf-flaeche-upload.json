@@ -1,0 +1,14 @@
+{
+  "date": "2026-10-09",
+  "status": "locally_verified_ready_for_user_upload",
+  "files": [
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "sha256": "678761ed1b3c3fb54939eaf8088642d68c3244ed4c9679f813e6fd0f21101a28"
+    }
+  ],
+  "migration": null,
+  "activation": "PDF nach Nutzerupload regulär neu erzeugen",
+  "production_verified": false,
+  "includes": "Linker Zellinnenabstand und graue Füllung entfernt; Lagerangaben mit 16 px Abstand zur Leistungstabelle"
+}

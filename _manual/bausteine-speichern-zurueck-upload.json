@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-08",
+  "status": "prepared_for_user_upload",
+  "migration": null,
+  "changed_this_extension": [
+    "app/Services/OfferBlockEditSaveService.php",
+    "app/Views/offers/block-edit.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/OfferStructureService.php",
+      "sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+    },
+    {
+      "path": "app/Services/OfferBlockNavigationService.php",
+      "sha256": "41a0c720e9fc1bd48e30e6fd801f8d19bc4fe3d53aa8caa9cabf11ad1cc2e7db"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "d972da2813793f7c52e0e5dc67e3610723d073a532870b4e8d900ed92f81e8f2"
+    },
+    {
+      "path": "app/Views/offers/freight-save-dock.php",
+      "sha256": "903e9b11560d6627f0d4d3e9b1ffe3c8674e1891c2e1cea82a07e0e9d11e476b"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "0054515b5a2dca3b52543b79fb44474fcfdcab05002cdc7ca060da095d98a003"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "b23c648a61e8c28efa721f09fb56a9b221fb4b1cab37812417fa012e5d205529"
+    }
+  ]
+}

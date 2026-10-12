@@ -82,11 +82,12 @@
 
 .w-block-template-blocks {
     align-self: start;
+    padding-top: 0;
     padding-left: 0;
     padding-right: 0;
 }
 
-.w-block-template-blocks .wc-card__header,
+.w-block-template-blocks .wc-table-heading,
 .w-block-template-blocks__footer {
     padding-left: var(--wc-gap-section, 24px);
     padding-right: var(--wc-gap-section, 24px);
@@ -98,24 +99,38 @@
 
 .w-block-template-table-wrap table {
     margin: 0;
-    min-width: 720px;
+    min-width: 0;
+    width: 100%;
 }
 
-.w-block-template-table-wrap th:first-child {
-    width: 60px;
+/* Keep the editable assignment beside the related block at desktop widths. */
+.w-block-template-table .w-block-template-selection {
+    width: 64px;
+    text-align: center;
+}
+.w-block-template-table .w-block-template-assignment { width: 42%; }
+.w-block-template-table td { vertical-align: top; }
+.w-block-template-table-wrap .w-block-template-table th { white-space: normal; }
+.w-block-template-table strong { display: inline; }
+.w-block-template-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--wc-gap-inline);
+    margin-top: var(--wc-space-1);
+}
+.w-block-template-table tbody tr:has(input[name="block_ids[]"]:checked) > td {
+    background: var(--wc-color-record-highlight);
+}
+.w-block-template-table tbody tr:has(input[name="block_ids[]"]:checked) > td:first-child {
+    box-shadow: inset 3px 0 var(--wc-color-record-accent);
+}
+@media (max-width: 1000px) {
+    .w-block-template-table .w-block-template-selection { width: 100%; text-align: left; }
+    .w-block-template-table td.w-block-template-selection::before { display: inline; margin-right: var(--wc-gap-inline); }
 }
 
 .w-block-template-blocks__footer {
     padding-top: var(--wc-gap-block, 16px);
-}
-
-.w-template-child-row {
-    background: rgba(17, 20, 41, .018);
-}
-
-.w-template-child-row td:nth-child(2),
-.w-template-child-row td:nth-child(3) {
-    padding-left: 24px;
 }
 
 .w-child-arrow {
@@ -125,7 +140,7 @@
     font-weight: 800;
 }
 
-@media (max-width: 959px) {
+@media (max-width: 1199px) {
     .w-block-template-layout {
         grid-template-columns: minmax(0, 1fr);
     }

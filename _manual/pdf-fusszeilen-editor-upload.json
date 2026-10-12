@@ -1,0 +1,114 @@
+{
+  "date": "2026-10-09",
+  "status": "prepared_for_user_upload",
+  "uploaded": false,
+  "production_verified": false,
+  "migration": null,
+  "runtime_file_count": 19,
+  "files": [
+    {
+      "path": "app/Tenancy/TenantDesignParameterCatalog.php",
+      "sha256": "892717dad12954dbc9586ac5a69b8934ed43890e97025526147813b3d62f362d",
+      "server_baseline_sha256": "a4bfcde9368635d179bad4d61903ba4b113b05b900842c4b5a5cc39ac7351a27"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLayout.php",
+      "sha256": "5a717b15a2db2f803f49cb5f86ec46264f857912ff4d666b400ef061650c8694",
+      "server_baseline_sha256": "d72841c2b858fd3762c3f0588632fdca29db27aa266d33f3eee7c51473ad33a4"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "78acff5638b68efacce34c9078d9071b923d915fdb0f2681815d802125a06049",
+      "server_baseline_sha256": "af0dbfeabc2086fdcd142e179da04dad3163ee354ee3b36e838941888acb9b56"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfRenderer.php",
+      "sha256": "d351fbff2ab9ba715f95d925b23fec0e74cc4d46edc61045161a511621c2502a",
+      "server_baseline_sha256": "4e75edddb9feb114f6c9d6c062c85d70b8fdd5a2536d1e3b84c97e12c438f6dc"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameters.php",
+      "sha256": "b1e31b79af927522c570d19be6e5002eb8f61fff5a91cc75db7c2b892e6f5077",
+      "server_baseline_sha256": "edcaa46c72d7b59c1914bfae3fd7ac8313c2891087894a137d05342ba8a679c5"
+    },
+    {
+      "path": "app/Pdf/SimplePdf.php",
+      "sha256": "a09ec0f03fb73da1e39fa86eb4deef273ac36f43d18bd257d67358a187a17f48",
+      "server_baseline_sha256": "5dfcc980edb015af931c61791c569fcbee499d9de3e34ef44648b5ed42b9f21c"
+    },
+    {
+      "path": "app/Http/Controller/DesignSettingsController.php",
+      "sha256": "4ddf816e8aba75019d0d7a5d9492a8fc1af05e6a9179230e07d73702072e528c",
+      "server_baseline_sha256": "67efc33abcb1cb9e78a7d364380ec674a7904957199dca519d9d4d704e793b38"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "a0cc7ac4de35fcf0e01568a4f76e3148666af8efea4d8534a4d46542e4bfbefc",
+      "server_baseline_sha256": "b026044b01fbe685faf4fbaebcaf40c96c185a2ea9206f1695dd3a8011af3f15"
+    },
+    {
+      "path": "app/Views/settings/design.php",
+      "sha256": "7982aaf8151260a53185f91f6a7c238f1798b396663509a6703c50e7b71b0862",
+      "server_baseline_sha256": "436b1ac579a879a1dc2de02dcc600304a62945903d0c0d96996c6c63a9f71384"
+    },
+    {
+      "path": "app/Views/offers/pdf/footer.php",
+      "sha256": "680a8462412a20a8efc27536f2c5bbbe707b8476f504c9935bbbfcca57b7a7e2",
+      "server_baseline_sha256": "78a9d1051e6902ba240dc6ebde29a85dfc8ad109c9366d62600cbc9e7c870141"
+    },
+    {
+      "path": "app/Views/tenancy/design-parameter-toolbar.php",
+      "sha256": "77ceb85900a73ae6a3e6bde5cb4ecdd0b65fa3690605366fb06c68340135ae70",
+      "server_baseline_sha256": "6c5a43773df47a2c238ef07650b55a1e7efa505d81acd0ad03307092a0253035"
+    },
+    {
+      "path": "app/Views/tenancy/design-pdf.php",
+      "sha256": "929f5f2c266a155f0ac18221d4cbd2ca9acacb5294785633eb04745790719e09",
+      "server_baseline_sha256": "b941d2985118d5bf86bc21771a789cba61703abd22bc4104b42cf74b8c405470"
+    },
+    {
+      "path": "app/Services/TenantPdfFooterTemplateReader.php",
+      "sha256": "501e9e4f0c22f5b7ec19e1bef88f2fbd53dddc4d1eea124ebcfc6b910d4b35dd",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Services/PdfFooterTemplateService.php",
+      "sha256": "d84c66c446a2a728ad22bec3e8c4bfa94f937239f4259bbf6b9674f02c36bce8",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "44baf9a031b5f099714d6a453f8be0a6fdaca302fd44315969955ec99d7a4d1e",
+      "server_baseline_sha256": "3d3906c10ecd2f8980aea5b8ff3b90aa3c83e9e8ce3b7e460a21e6081b9c388b"
+    },
+    {
+      "path": "app/Services/OfferPdfDocumentService.php",
+      "sha256": "776ffa0222e5ad03fa2fde24766a15ced8f921394bff4f025fd6143856318b8f",
+      "server_baseline_sha256": "4586d816ea12a78c1ae7e813a148de611e851e70339729a0473ff8daf3f62a77"
+    },
+    {
+      "path": "public/assets/admin/design-settings.css",
+      "sha256": "ed5b8d134321aa4b8876aa71cfd59f96d0af7988fe28360d91933c385b9de98e",
+      "server_baseline_sha256": "a63396980bd78cf17e906de22b48971c587b3566a5d0ec3d6b738c501dd65595"
+    },
+    {
+      "path": "public/assets/admin/tenant-design-parameters.js",
+      "sha256": "8fe8d35d503def692ea1fbad245d8d5646c0d9d5e45a23297ed73927dbfbb13b",
+      "server_baseline_sha256": "53c91355cccc6ccbefb1ebb6989309e61d5c55a32876a7811e88fa07bb548e5b"
+    },
+    {
+      "path": "public/assets/admin/tenant-design-parameters.css",
+      "sha256": "0f4e5d6d564e0fdd8bb4ebd1eef270e6aa01285fd304e851b7dc17e2ebde4245",
+      "server_baseline_sha256": "040cb8b6779429f07940d2e2b4c446e2d501ab2a89a87a770cc89407a27cf2a3"
+    }
+  ],
+  "local_review_files": [
+    "tests/pdf_footer_render_test.php",
+    "tests/pdf_footer_template_test.php",
+    "tests/pdf_footer_render_check.py",
+    "tests/tenant_design_parameters_mariadb_test.php",
+    "tests/support/design_parameters_preview.php",
+    "_manual/pdf-fusszeilen-editor.md",
+    "_manual/CHANGELOG.md"
+  ]
+}

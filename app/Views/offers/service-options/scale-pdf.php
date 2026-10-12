@@ -1,6 +1,7 @@
 <?php
+    $transit = $transit ?? false;
     $html = '<div class="service-scale-grid" style="margin:7px 0 0 0;page-break-inside:auto;width:100%;">';
-    $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;margin:0;">';
+    $html .= '<table'.($transit ? ' class="transit-details"' : '').' style="width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;margin:0;">';
 
     $openRow = false;
     $col = 0;
@@ -18,9 +19,9 @@
 
         $padRight = $col < 2 ? '14px' : '0';
         $padLeft = $col > 0 ? '14px' : '0';
-        $html .= '<td style="width:33.333%;vertical-align:top;padding:0 '.$padRight.' 9px '.$padLeft.';border:0;page-break-inside:avoid;">';
+        $html .= '<td style="width:33.333%;vertical-align:top;padding:'.($transit ? '2.5mm' : '0').' '.$padRight.' '.($transit ? '3mm' : '9px').' '.$padLeft.';'.($transit ? '' : 'border:0;').'page-break-inside:avoid;">';
         if ($label !== '') {
-            $html .= '<div style="font-weight:bold;color:#111429;font-size:'.htmlspecialchars((string)$titleFont, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.22;margin:0 0 3px 0;">'.htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
+            $html .= '<div style="font-weight:bold;color:#111429;font-size:'.htmlspecialchars((string)$titleFont, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.22;margin:0 0 '.($transit ? '1.5mm' : '3px').' 0;">'.htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
         }
         if ($runtime !== '') {
             $html .= '<div style="color:#111429;font-size:'.htmlspecialchars((string)$textFont, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.26;margin:0 0 2px 0;">'.htmlspecialchars($runtime, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';

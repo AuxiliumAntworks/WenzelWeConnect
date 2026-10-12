@@ -7,7 +7,7 @@ use App\Services\OfferBlockSectorService as S;
 $pdo = new SectorTestPdo();
 sectorSame(false, Schema::hasLegacyColumn($pdo), 'Missing block schema.');
 Schema::ensure($pdo);
-sectorSame(6, count(S::options($pdo)), 'Six default sectors seeded.');
+sectorSame(7, count(S::options($pdo)), 'Seven default sectors including Basis seeded.');
 sectorSame('Schiff / Seefracht', S::name($pdo, 'sea'), 'Seed name differs intentionally from fallback.');
 sectorSame('Luft', S::name($pdo, 'air'), 'Historical air seed.');
 sectorSame(false, Schema::tableExists($pdo, 'offer_block_sector_map'), 'Ensure does not create mapping schema.');
@@ -16,7 +16,7 @@ $state = $pdo->query('SELECT * FROM offer_block_sectors ORDER BY code')->fetchAl
 Schema::ensure($pdo);
 sectorSame($state, $pdo->query('SELECT * FROM offer_block_sectors ORDER BY code')->fetchAll(), 'Existing names, activation, order and timestamps survive repeated seeding.');
 $pdo->exec("DELETE FROM offer_block_sectors WHERE code='rail'"); Schema::ensure($pdo);
-sectorSame(6, (int)$pdo->query('SELECT COUNT(*) FROM offer_block_sectors')->fetchColumn(), 'Missing default restored.');
+sectorSame(7, (int)$pdo->query('SELECT COUNT(*) FROM offer_block_sectors')->fetchColumn(), 'Missing default restored.');
 $other = new SectorTestPdo();
 (new ReflectionProperty(App\Core\Database::class, 'pdo'))->setValue(null, $pdo);
 Schema::ensure($other);
@@ -35,6 +35,6 @@ try {
     $failed = new SectorTestPdo(); $failed->failure = 'CREATE TABLE'; Schema::ensure($failed);
     sectorSame(true, str_contains((string)file_get_contents($log), 'offer block sectors schema ensure failed: Sector test failure'), 'Schema errors retain diagnostic and do not escape.');
     $failed->failure = ''; Schema::ensure($failed);
-    sectorSame(6, count(S::options($failed)), 'Initialization can retry after failure.');
+    sectorSame(7, count(S::options($failed)), 'Initialization can retry after failure.');
 } finally { ini_set('error_log', $oldLog); unlink($log); }
 echo "offer block sector schema test passed\n";

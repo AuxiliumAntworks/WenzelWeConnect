@@ -24,6 +24,7 @@ final class AuditedPDOStatement extends PDOStatement
         $ctx = Audit::captureSqlMutationBefore($this->pdo, $sql, $params);
         $ok = parent::execute($params);
         $insertId = ($ctx['type'] ?? null) === 'INSERT' ? $this->pdo->lastInsertId() : false;
+        if ($insertId !== false && $insertId !== '0' && $insertId !== '') { $ctx['insert_id'] = $insertId; }
         Audit::finalizeSqlMutationAfter($this->pdo, $sql, $params, $ctx, $this->rowCount());
         if ($insertId !== false) { $this->pdo->rememberLastInsertIdForTable((string)($ctx['table'] ?? ''), $insertId); }
         return $ok;

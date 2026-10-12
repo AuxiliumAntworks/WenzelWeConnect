@@ -7,6 +7,10 @@ namespace App\Services {
     // Isolate successor lookup; saving and scoped SQL updates run unchanged.
     final class OfferStructureService {
         public static int $next = 7772;
+        public static function previousBlockId(\PDO $pdo, int $offerId, int $blockId): int {
+            if ($offerId !== 535 || $blockId !== 7771) throw new \RuntimeException('Wrong previous navigation scope');
+            return self::$next;
+        }
         public static function nextBlockId(\PDO $pdo, int $offerId, int $blockId): int {
             if ($offerId !== 535 || $blockId !== 7771) throw new \RuntimeException('Wrong navigation scope');
             return self::$next;
@@ -42,6 +46,8 @@ namespace {
     $pdo->exec('CREATE TABLE offer_freight_tariff_lines (id INTEGER PRIMARY KEY, offer_id INTEGER, block_instance_id INTEGER, net_price REAL, net_total REAL, quantity REAL, note TEXT, updated_by INTEGER, updated_at TEXT)');
     $pdo->exec('INSERT INTO offer_freight_tariff_lines VALUES (1,535,7771,10,20,2,NULL,NULL,NULL),(2,535,8888,30,30,1,NULL,NULL,NULL),(3,536,7771,40,40,1,NULL,NULL,NULL)');
     foreach ([
+        ['save_offer_matrix_and_previous',7770,'/system/offers/block-edit/?offer_id=535&id=7770&saved=1'],
+        ['save_offer_matrix_and_previous',0,'/system/offers/show?id=535&saved=1'],
         ['save_offer_matrix_and_next',7772,'/system/offers/block-edit/?offer_id=535&id=7772&saved=1&from_previous=1&previous_id=7771'],
         ['save_offer_matrix_and_next',0,'/system/offers/show?id=535&saved=1&last_block=1'],
         ['save_offer_matrix_and_close',7772,'/system/offers/show?id=535&freight_matrix_saved=1'],

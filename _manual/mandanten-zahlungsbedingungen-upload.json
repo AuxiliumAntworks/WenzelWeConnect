@@ -1,0 +1,259 @@
+{
+  "status": "production_activated_verified_offer_658",
+  "date": "2026-10-07",
+  "migration": "396_tenant_customer_payment_terms.sql",
+  "production_schema_applied": true,
+  "production_activated": true,
+  "upload": [
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "sha256": "d0a7d49863b2252d4e58920f45be709e11954edf9aa4aa74c5788ac603095c9d"
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "sha256": "4fd4ab9bb7fbff64086f607b12a0088202e54f374ff4e8695c233369a8e4d9dc"
+    },
+    {
+      "path": "app/Services/CustomerShowService.php",
+      "sha256": "8d88f3af6c6abebb45c268f549a0536b6b0990da29cdd64b76bdd0a6df3f0e73"
+    },
+    {
+      "path": "app/Services/CustomerPaymentTermsService.php",
+      "sha256": "711da99b7269996c020a1ed3fd0ac847a4e6f8fb2d75e9fed73006b3a0fee4ad"
+    },
+    {
+      "path": "app/Services/OfferPaymentTermsService.php",
+      "sha256": "e0830abccc12189c99f48d97f5396fcc0a9364d2724100b7d44d2eeda91dce03"
+    },
+    {
+      "path": "app/Views/customers/finance.php",
+      "sha256": "e19c4283a707f4667f40d2f13b0e22c6148a0bd09c1c786942ea22926d64d8ec"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "f489ce46638626c4504796b66e7d2ed63852cd62101b8b33a25217d4ce706fd5"
+    },
+    {
+      "path": "app/Views/customers/form.php",
+      "sha256": "680dfa4fadd98119070d7031997f1325b4938b56f32398e2a41ae518eccc8e9a"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPaymentTerms.php",
+      "sha256": "3a68e9b509f85d2491493823c157f0c394407191c7133313fabca08ad32be167"
+    },
+    {
+      "path": "app/Tenancy/CustomerPaymentAuthority.php",
+      "sha256": "3f0f606cb3458f81898ca32784a3351b244aa884c6ceef3a211774dce1c0b9eb"
+    },
+    {
+      "path": "app/Tenancy/CustomerPaymentRequest.php",
+      "sha256": "1e8e2289a98ca1bbf7434722d229c09aeaadc3891ff6441b55b09e736b47f40f"
+    },
+    {
+      "path": "app/Tenancy/CustomerPaymentRollout.php",
+      "sha256": "5453034e829cf86bad26f256b292382e64dc5b00f51df3316c622a9faaadc748"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerPaymentTerms.php",
+      "sha256": "53dd2300142beaec1c272f1b8fe3f83152a614df6b4ce628222dbc971b5483fc"
+    },
+    {
+      "path": "app/Views/customers/payment-tenant-tabs.php",
+      "sha256": "4d97a9faa0b0bc7c0f359ee9d799fd3e172e78ce7b55820ee24816c4adf1aa19"
+    },
+    {
+      "path": "public/assets/admin/customer-payment-terms.js",
+      "sha256": "585e39ee072fd1e9f5c0c3fef7c952f95d7ec63ac9105e3b1256299f0e2462c6"
+    },
+    {
+      "path": "_database/migrations/396_tenant_customer_payment_terms.sql",
+      "sha256": "11d2552f4c2b08f0c555d2d579d1a9b45184dfe67233debfa4215974cb00251c"
+    },
+    {
+      "path": "tools/customer-payment-tenancy.php",
+      "sha256": "4f9de5a7d8ae0718f8fb71ca001ba1d8ca22e4ef5f38cec8bc7fc7650ec43285"
+    }
+  ],
+  "development_only": [
+    {
+      "path": "tests/tenant_customer_payment_mariadb_test.php",
+      "sha256": "e91ad3a9dbe465642ee3b2950087aa60b5cd5104915a350a59de08f781ab38a0"
+    },
+    {
+      "path": "tests/tenant_customer_payment_form_test.php",
+      "sha256": "ab45547cd44a69c6a36689a255679129729b7755899fad71825761be26d83c14"
+    },
+    {
+      "path": "tests/tenant_customer_payment_offer_test.php",
+      "sha256": "5f89eb49786addb13e27935c434acda7b431b4eeddf2c9a73e2b5f7ad5a9a928"
+    },
+    {
+      "path": "tests/customer_payment_tenancy_browser_test.js",
+      "sha256": "715cad1fe522209f80a3d820a419e976d0d29eaff90111c506eda6a4235971cc"
+    },
+    {
+      "path": "tests/support/customer_payment_router.php",
+      "sha256": "46321389b0bbfe32063ee1b22f96dd9b6726c20764eba620a0fc476a803389c1"
+    },
+    {
+      "path": "tests/support/customer_payment_detail_page.php",
+      "sha256": "df4734786ea4d4d827d33decf1c62c07abc19bd752d8937e1c5691de6f5532c0"
+    },
+    {
+      "path": "tests/support/customer_form_sections_page.php",
+      "sha256": "7bcb47c9e17c4871e000f38a67fb23da6918eb633f886d876533777ebd1aa4f8"
+    }
+  ],
+  "instructions": "_manual/mandanten-zahlungsbedingungen.md",
+  "related_pending_package": "_manual/mandanten-kontaktpflege-anzeige-upload.json",
+  "production_pdf_retest_pending": false,
+  "last_delivery_check": {
+    "at": "2026-10-10T16:16:00+02:00",
+    "server_files_matching_current_project": 17,
+    "server_files_matching_original_manifest": 14,
+    "server_files_total": 17,
+    "result": "current_project_matches_server",
+    "files": {
+      "app/Http/Controller/CustomerController.php": {
+        "server_sha256": "d0a7d49863b2252d4e58920f45be709e11954edf9aa4aa74c5788ac603095c9d",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Services/CustomerFormService.php": {
+        "server_sha256": "5ffe5907577ec1cbeb39890906465da75143d03b9ee1caa19ca3131e289400bb",
+        "matches_local": true,
+        "matches_manifest": false
+      },
+      "app/Services/CustomerShowService.php": {
+        "server_sha256": "8d88f3af6c6abebb45c268f549a0536b6b0990da29cdd64b76bdd0a6df3f0e73",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Services/CustomerPaymentTermsService.php": {
+        "server_sha256": "711da99b7269996c020a1ed3fd0ac847a4e6f8fb2d75e9fed73006b3a0fee4ad",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Services/OfferPaymentTermsService.php": {
+        "server_sha256": "e0830abccc12189c99f48d97f5396fcc0a9364d2724100b7d44d2eeda91dce03",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Views/customers/finance.php": {
+        "server_sha256": "e19c4283a707f4667f40d2f13b0e22c6148a0bd09c1c786942ea22926d64d8ec",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Views/customers/show.php": {
+        "server_sha256": "620e81fe2824bcdb07796928d89519f48251cb58680a60f49844c46b5c2565c3",
+        "matches_local": true,
+        "matches_manifest": false
+      },
+      "app/Views/customers/form.php": {
+        "server_sha256": "64e2bcc0817c162d847f95d294f68f76693296fc1ba921788a6565618120d843",
+        "matches_local": true,
+        "matches_manifest": false
+      },
+      "app/Tenancy/TenantOfferPdfPaymentTerms.php": {
+        "server_sha256": "3a68e9b509f85d2491493823c157f0c394407191c7133313fabca08ad32be167",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Tenancy/CustomerPaymentAuthority.php": {
+        "server_sha256": "3f0f606cb3458f81898ca32784a3351b244aa884c6ceef3a211774dce1c0b9eb",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Tenancy/CustomerPaymentRequest.php": {
+        "server_sha256": "1e8e2289a98ca1bbf7434722d229c09aeaadc3891ff6441b55b09e736b47f40f",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Tenancy/CustomerPaymentRollout.php": {
+        "server_sha256": "5453034e829cf86bad26f256b292382e64dc5b00f51df3316c622a9faaadc748",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Tenancy/TenantCustomerPaymentTerms.php": {
+        "server_sha256": "53dd2300142beaec1c272f1b8fe3f83152a614df6b4ce628222dbc971b5483fc",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "app/Views/customers/payment-tenant-tabs.php": {
+        "server_sha256": "4d97a9faa0b0bc7c0f359ee9d799fd3e172e78ce7b55820ee24816c4adf1aa19",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "public/assets/admin/customer-payment-terms.js": {
+        "server_sha256": "585e39ee072fd1e9f5c0c3fef7c952f95d7ec63ac9105e3b1256299f0e2462c6",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "_database/migrations/396_tenant_customer_payment_terms.sql": {
+        "server_sha256": "11d2552f4c2b08f0c555d2d579d1a9b45184dfe67233debfa4215974cb00251c",
+        "matches_local": true,
+        "matches_manifest": true
+      },
+      "tools/customer-payment-tenancy.php": {
+        "server_sha256": "4f9de5a7d8ae0718f8fb71ca001ba1d8ca22e4ef5f38cec8bc7fc7650ec43285",
+        "matches_local": true,
+        "matches_manifest": true
+      }
+    }
+  },
+  "delivery_history": [
+    {
+      "at": "2026-10-07T14:14:16+02:00",
+      "server_files_matching": 0,
+      "server_files_total": 17,
+      "result": "waiting_for_user_upload"
+    }
+  ],
+  "production_activation": {
+    "at": "2026-10-10T16:20:14.739355+02:00",
+    "actor_id": 15,
+    "wenzel_profiles": 724,
+    "parity_verified": true,
+    "legacy_data_unchanged": true,
+    "other_tenants_not_copied": true
+  },
+  "production_pdf_check": {
+    "offer_id": 658,
+    "offer_number": "WEL26-00642",
+    "pages": 10,
+    "payment_terms": "netto 14 Tage",
+    "invoice_cycle": "alle 7 Tage",
+    "instance_id": 9036,
+    "correction_at": "2026-10-10T16:33:41+02:00",
+    "change_log_id": 3320182,
+    "audit_log_id": 3069816,
+    "visual_check_passed": true,
+    "other_instance_timestamp_only": 9031,
+    "library_changed": false
+  },
+  "production_library_correction": {
+    "at": "2026-10-10T17:32:24+02:00",
+    "actor_id": 15,
+    "block_id": 4,
+    "code": "terms.conditions",
+    "variable": "{customer.payment_terms}",
+    "sha256": "badbe5ab8a77e8e435d0552a29214c552938bd59e922cacc194ce289a099d53b",
+    "change_log_id": 3320411,
+    "audit_log_id": 3069817,
+    "existing_instance_rows_unchanged": 168,
+    "existing_instances_with_fixed_sentence": 160,
+    "resolver_offer_context": 658,
+    "resolved_payment_sentence": "Zahlungsziel: netto 14 Tage",
+    "new_production_test_offer_created": false,
+    "runtime_upload_required": false
+  },
+  "scope_history": [
+    {
+      "scope": {
+        "library_block_id": 4,
+        "issue": "Fixed ten-day sentence remains in general template; separate authorization and usage review required."
+      },
+      "status": "template_corrected_on_followup_authorization_existing_offers_preserved"
+    }
+  ]
+}

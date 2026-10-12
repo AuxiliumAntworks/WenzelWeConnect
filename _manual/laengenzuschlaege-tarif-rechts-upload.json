@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-09",
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "ee998d844d5f833dd983ee4fb8e1c17d5e328054b6e1989f9418034262260993"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "sha256": "7e22c78c3a3253838b4667cc97a26f89e0618f99abd91ac4f7fe976aace508a6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfScale.php",
+      "sha256": "dd852faf40c9470757f57b11f97a65891e66dea75b10d98de30a1f081685e428"
+    },
+    {
+      "path": "app/Views/offers/blocks/table-pdf.php",
+      "sha256": "1cd8616096bd5630c0cf6b91e84d15a3f41e0ef76cda81663f135e780a858f6c"
+    },
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "c07c490584a2f34511ff1228a3fc4618c987e2403985466ba90540f6ba840bc4"
+    }
+  ],
+  "migration": null,
+  "activation": "Nach Upload PDF regulär neu erzeugen.",
+  "upload_order": [
+    "app/Views/offers/pdf/styles.php",
+    "app/Views/offers/blocks/table-pdf.php",
+    "app/Tenancy/TenantOfferPdfTable.php",
+    "app/Tenancy/TenantOfferPdfScale.php",
+    "app/Views/OfferBlockRenderer.php"
+  ],
+  "parallel_changes": "Laufzeitpreis-Stile und linke Mehrkostenausrichtung erhalten."
+}

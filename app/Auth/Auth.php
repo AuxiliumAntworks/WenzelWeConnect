@@ -46,9 +46,11 @@ final class Auth
         $credentialUserId = $originId ?? (int)($_SESSION['user_id'] ?? 0);
         $deviceUser = \App\Services\UserDeviceAuthenticationPolicy::activeUser(Database::pdo(), $credentialUserId);
         if ($deviceUser === null) { return false; }
-        if (!\App\Services\UserDeviceAuthenticationPolicy::required($deviceUser)) { return true; }
+        $sysadminDeviceRequired = \App\Services\SysadminDeviceAuthenticationPolicy::enforced(Database::pdo(), $credentialUserId);
+        if (!$sysadminDeviceRequired && !\App\Services\UserDeviceAuthenticationPolicy::required($deviceUser)) { return true; }
         $credentialId = $_SESSION['device_credential_id'] ?? null;
         if ($credentialId === null) {
+            if ($sysadminDeviceRequired) { return false; }
             // The existing explicit, short-lived browser test access remains separate.
             if (!empty($_SESSION['browser_test_access_id'])) {
                 return BrowserTestAccessService::sessionStillValid($_SESSION, $_SERVER);

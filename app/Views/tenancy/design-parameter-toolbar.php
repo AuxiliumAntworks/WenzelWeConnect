@@ -13,7 +13,7 @@ $parameterHash=static fn(string $file):string=>substr(hash_file('sha256',dirname
 <?php foreach($parameterPanel['contexts'] as $parameterTenant): ?><a class="w-tab-button" href="<?= e('/system/settings/'.$parameterPage.'?scope='.(int)$parameterTenant['scope_id']) ?>" <?= (int)$parameterTenant['scope_id']===$parameterScope?'aria-current="page"':'' ?>><?= e($parameterTenant['name']) ?></a><?php endforeach; ?>
 </nav></div>
 <div class="wc-actions"><?= \App\Admin\Ui::button('PDF-Vorschau','/system/settings/design-patterns?'.http_build_query(['scope'=>$parameterScope,'mode'=>'pdf']),'secondary','file-pdf') ?></div>
-<p class="wc-field__help">Designkontext: <strong><?php foreach($parameterPanel['contexts'] as $parameterTenant)if((int)$parameterTenant['scope_id']===$parameterScope)echo e($parameterTenant['name']); ?></strong>. Änderungen gelten für diese Verwaltung und ihre Vorschauen. Der Arbeitsmandant bleibt unverändert.</p>
+<p class="wc-field__help">Designkontext: <strong><?php foreach($parameterPanel['contexts'] as $parameterTenant)if((int)$parameterTenant['scope_id']===$parameterScope)echo e($parameterTenant['name']); ?></strong>. Änderungen werden im ausgewählten Designprofil gespeichert. Der Arbeitsmandant bleibt unverändert.</p>
 <?php if($parameterPanel['error']!==''): ?><?= \App\Admin\Ui::alert($parameterPanel['error'],'danger','Design nicht gespeichert') ?><?php endif; ?>
 <?php if($parameterPanel['can_write']&&$parameterPage!=='design-patterns'): ?>
 <details class="wc-accordion wc-design-parameter-tools">
@@ -36,6 +36,10 @@ $parameterHash=static fn(string $file):string=>substr(hash_file('sha256',dirname
 <?php endif; ?>
 <?php
 $parameterConfig=['scope'=>$parameterScope,'page'=>$parameterPage,'write'=>$parameterPanel['can_write'],'own'=>array_keys($parameterPanel['own']),'base'=>ParameterCatalog::formValues($parameterPanel['base']),'fields'=>array_intersect_key(ParameterCatalog::fields(),array_flip(ParameterCatalog::keys($parameterPage))),'files'=>ParameterCatalog::FILES,'submitted'=>$parameterPanel['submitted']??[]];
+foreach(['base','submitted'] as $parameterPart) {
+    if(isset($parameterConfig[$parameterPart]['pdf_footer_left_template']) && is_string($parameterConfig[$parameterPart]['pdf_footer_left_template']))
+        $parameterConfig[$parameterPart]['pdf_footer_left_template']=\App\Services\PdfFooterTemplateService::editorValue($parameterConfig[$parameterPart]['pdf_footer_left_template']);
+}
 ?>
 <script type="application/json" id="wc-design-parameter-config"><?= json_encode($parameterConfig,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
 <noscript><p class="wc-field__help">Für die Auswahl eigener oder geerbter Werte ist JavaScript erforderlich. Es werden ohne vollständig geladene Felder keine Designwerte gespeichert.</p></noscript>

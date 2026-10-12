@@ -8,7 +8,7 @@ use DateTimeZone;
 
 final class CustomerShowService
 {
-    public function pageData(PDO $pdo, int $id, array $query, array &$state, array $permissions, bool $salesAllowed, ?array $offerContext=null): array
+    public function pageData(PDO $pdo, int $id, array $query, array &$state, array $permissions, bool $salesAllowed, ?array $offerContext=null, ?array $paymentContext=null): array
     {
     $sections=new CustomerDetailSections($pdo,$offerContext);
     try { \App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts show init failed: '.$e->getMessage()); }
@@ -28,7 +28,13 @@ final class CustomerShowService
     }
     $companyHierarchy = \App\Services\CustomerHierarchyService::hierarchy($pdo, $id);
     $customerRequestAccess = $offerContext!==null?null:\App\Services\CustomerAccessService::find($pdo, $id);
-    $paymentDiscountTiers = $offerContext!==null?(new \App\Tenancy\TenantCustomerRelation($pdo))->tiers($offerContext['tenant'],$id):\App\Services\CustomerPaymentTermsService::discountTiers($pdo, $id);
+    $paymentDiscountTiers = $paymentContext!==null?[]:($offerContext!==null?(new \App\Tenancy\TenantCustomerRelation($pdo))->tiers($offerContext['tenant'],$id):\App\Services\CustomerPaymentTermsService::discountTiers($pdo, $id));
+    if ($paymentContext!==null) {
+        $paymentProfile=(new \App\Tenancy\TenantCustomerPaymentTerms($pdo))->read($paymentContext['tenant'],$id);
+        $c['payment_terms_days']=$paymentProfile['payment_terms_days'];
+        $c['invoice_cycle']=$paymentProfile['invoice_cycle'];
+        $paymentDiscountTiers=$paymentProfile['tiers'];
+    }
     $numbers=[]; $contacts=[]; $addresses=[];
     if (\App\Core\DatabaseSchema::tableExists($pdo, 'customer_system_numbers')) { $stmt=$pdo->prepare("SELECT * FROM customer_system_numbers WHERE customer_id=:id AND system_code<>'SN' ORDER BY system_code"); $stmt->execute([':id'=>$id]); $numbers=$stmt->fetchAll(); }
     if (\App\Core\DatabaseSchema::tableExists($pdo, 'customer_contacts')) { $contactArchiveWhere=\App\Core\DatabaseSchema::hasColumn($pdo, 'customer_contacts','status')?" AND COALESCE(cc.status,'active')<>'archived'":''; $contactAddressJoin=\App\Core\DatabaseSchema::hasColumn($pdo, 'customer_contacts','customer_address_id')?' LEFT JOIN customer_addresses ca ON ca.id=cc.customer_address_id AND ca.customer_id=cc.customer_id AND ca.address_type="branch"':''; $contactAddressSelect=$contactAddressJoin!==''?',ca.label AS branch_label,ca.name AS branch_name,ca.city AS branch_city':',NULL AS branch_label,NULL AS branch_name,NULL AS branch_city'; $stmt=$pdo->prepare('SELECT cc.*'.$contactAddressSelect.' FROM customer_contacts cc'.$contactAddressJoin.' WHERE cc.customer_id=:id'.$contactArchiveWhere.' ORDER BY cc.is_primary DESC,cc.last_name,cc.first_name'); $stmt->execute([':id'=>$id]); $contacts=$stmt->fetchAll(); }

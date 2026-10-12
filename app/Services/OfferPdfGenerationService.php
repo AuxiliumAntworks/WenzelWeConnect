@@ -9,8 +9,16 @@ use Throwable;
 final class OfferPdfGenerationService
 {
     public static function render(PDO $pdo, array $offer, array $rows, array $settings, ?string $letterheadPath, ?int $userId): string {
+        // Textvariablen werden je Angebot/Benutzer nur einmal pro PDF aufgelöst statt pro Textbaustein.
+        return OfferTextVariableService::withRenderCache(static fn(): string => self::renderDocument($pdo, $offer, $rows, $settings, $letterheadPath, $userId));
+    }
+
+    private static function renderDocument(PDO $pdo, array $offer, array $rows, array $settings, ?string $letterheadPath, ?int $userId): string {
+        $stageAt = microtime(true);
         $offer = OfferPdfDataService::recipientOffer($pdo, $offer);
+        $stageAt = self::debugStage((int)($offer['id'] ?? 0), 'recipient', $stageAt);
         $rows = OfferPdfPresentationService::prepareRows($pdo, $rows, (int)($offer['id'] ?? 0));
+        self::debugStage((int)($offer['id'] ?? 0), 'presentation', $stageAt);
         $renderStartedAt = microtime(true);
         self::debugLog('PDF render start offer '.(int)($offer['id'] ?? 0).'; blocks='.count((array)($rows['blocks'] ?? [])).'; freight='.count((array)($rows['freight'] ?? [])));
         $marginLeft = (float)($settings['margin_left'] ?? 15);
@@ -68,6 +76,7 @@ final class OfferPdfGenerationService
 
         $footerHtml = \App\Views\OfferPdfDocumentRenderer::footerHtml($offer);
         if ($footerHtml !== '') {
+            $mpdf->setAutoBottomMargin = 'stretch';
             $mpdf->SetHTMLFooter($footerHtml);
         }
 
@@ -150,6 +159,13 @@ final class OfferPdfGenerationService
         } finally {
             restore_error_handler();
         }
+    }
+
+    /** Diagnose: Dauer eines Vorbereitungsschritts protokollieren; liefert den neuen Startzeitpunkt. */
+    public static function debugStage(int $offerId, string $stage, float $since): float {
+        $now = microtime(true);
+        self::debugLog('PDF prepare offer '.$offerId.': '.$stage.' '.number_format($now - $since, 3, '.', '').'s');
+        return $now;
     }
 
     public static function debugLog(string $message): void {

@@ -1,6 +1,7 @@
 (function(){
   'use strict';
     var config = document.currentScript;
+    var sorter;
     var defs = JSON.parse(config.getAttribute('data-warehouse-definitions') || '{}');
     var storageOptions = JSON.parse(config.getAttribute('data-warehouse-storage-options') || '{}');
     var fallbackType = Object.keys(defs || {})[0] || 'storage';
@@ -16,6 +17,7 @@
   }
 
   function unitOptions(type, selectedUnit) {
+    if (!type) return '<option value="" selected>Bitte zuerst Modulart wählen</option>';
     var def = defs[type] || defs[fallbackType] || {};
     var units = def.units || {};
     var keys = Object.keys(units);
@@ -31,7 +33,7 @@
   }
 
   function typeOptions(selectedType) {
-    var out = '';
+    var out = '<option value="" disabled' + selected(selectedType, '') + '>Bitte wählen</option>';
     Object.keys(defs || {}).forEach(function(key) {
       var label = (defs[key] && defs[key].label) ? defs[key].label : key;
       out += '<option value="' + esc(key) + '"' + selected(selectedType, key) + '>' + esc(label) + '</option>';
@@ -48,6 +50,7 @@
   }
 
   function defaultTitleForType(type) {
+    if (!type) return '';
     var def = defs[type] || defs[fallbackType] || {};
     return def.label || 'Lagerlogistik-Modul';
   }
@@ -73,19 +76,20 @@
 
   function moduleCard(row) {
     row = row || {};
-    var type = row.type || fallbackType;
-    if (!defs[type]) type = fallbackType;
+    var type = row.type && defs[row.type] ? row.type : '';
     var title = row.title || defaultTitleForType(type);
     var titleAuto = (!row.title || isKnownDefaultTitle(row.title)) ? '1' : '0';
     var hint = (defs[type] && defs[type].hint) || '';
     return [
-      '<div class="w-warehouse-module uk-card uk-card-default uk-card-body" data-warehouse-module style="border-left:4px solid #82BC21;margin-bottom:12px;">',
+      '<details class="w-warehouse-module wc-accordion" data-warehouse-module open>',
+        '<summary class="wc-accordion__summary"><button type="button" class="wc-accordion__handle" data-accordion-sort-handle disabled aria-label="Reihenfolge ändern" aria-pressed="false" title="Reihenfolge ändern: ziehen oder Pfeiltasten verwenden; Escape bricht ab"><span class="wc-accordion__icon" uk-icon="database" aria-hidden="true"></span></button><span class="wc-accordion__heading"><span class="wc-accordion__title uk-text-break" data-warehouse-summary-title>' + esc(title || 'Neues Modul') + '</span><span class="wc-accordion__subtitle uk-text-break" data-warehouse-summary-price></span></span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>',
+        '<div class="wc-accordion__body">',
         '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom">',
           '<strong>Modul <span data-module-no></span></strong>',
           '<button type="button" class="uk-button uk-button-default uk-button-small" data-remove-warehouse-module><span uk-icon="trash"></span> Entfernen</button>',
         '</div>',
         '<div class="uk-grid-small" uk-grid>',
-          '<div class="uk-width-1-3@m"><label>Modulart</label><select class="uk-select" name="warehouse_module_type[]" data-warehouse-module-type>' + typeOptions(type) + '</select><div class="w-small w-muted" data-module-hint>' + esc(hint) + '</div></div>',
+          '<div class="uk-width-1-3@m"><label>Modulart</label><select class="uk-select" name="warehouse_module_type[]" data-warehouse-module-type required aria-label="Modulart">' + typeOptions(type) + '</select><div class="w-small w-muted" data-module-hint>' + esc(hint) + '</div></div>',
           '<div class="uk-width-2-3@m"><label>Bezeichnung im Angebot</label><input class="uk-input" name="warehouse_module_title[]" value="' + esc(title) + '" placeholder="z. B. Einlagern" data-warehouse-module-title data-warehouse-title-auto="' + esc(titleAuto) + '" data-default-title="' + esc(defaultTitleForType(type)) + '"></div>',
           '<div class="uk-width-1-4@m"><label>Einheit / Berechnung</label><select class="uk-select" name="warehouse_module_unit[]" data-warehouse-module-unit>' + unitOptions(type, row.unit || '') + '</select></div>',
           '<div class="uk-width-1-4@m"><label>Preis in EUR</label><input class="uk-input" name="warehouse_module_price_value[]" value="' + esc(row.price_value || '') + '" placeholder="z. B. 12,50"></div>',
@@ -96,15 +100,31 @@
           '<div class="uk-width-1-1"><label>Beschreibung / Leistungsumfang</label><textarea class="uk-textarea" data-editorjs="off" rows="3" name="warehouse_module_description[]">' + esc(row.description || '') + '</textarea></div>',
           '<input type="hidden" name="warehouse_module_active[]" value="1">',
         '</div>',
-      '</div>'
+      '</div></details>'
     ].join('');
+  }
+
+  function updateModuleSummary(item) {
+    if (!item) return;
+    var title = item.querySelector('[data-warehouse-module-title]');
+    var type = item.querySelector('[data-warehouse-module-type]');
+    var price = item.querySelector('[name="warehouse_module_price_value[]"]');
+    var unit = item.querySelector('[data-warehouse-module-unit]');
+    var heading = item.querySelector('[data-warehouse-summary-title]');
+    var summary = item.querySelector('[data-warehouse-summary-price]');
+    var value = price ? price.value.trim() : '';
+    var option = unit && unit.options[unit.selectedIndex];
+    if (heading) heading.textContent = (title && title.value.trim()) || defaultTitleForType(type && type.value) || 'Neues Modul';
+    if (summary) summary.textContent = value === '' ? 'auf Anfrage' : 'EUR ' + value + (option && unit.value ? ' ' + option.textContent : '');
   }
 
   function renumberWarehouseModules() {
     document.querySelectorAll('[data-warehouse-module]').forEach(function(el, index) {
       var label = el.querySelector('[data-module-no]');
       if (label) label.textContent = String(index + 1);
+      updateModuleSummary(el);
     });
+    if (sorter) sorter.refresh();
     if (window.UIkit && typeof UIkit.update === 'function') UIkit.update();
   }
 
@@ -115,7 +135,8 @@
       event.stopPropagation();
       var box = document.getElementById('warehouseModules');
       if (!box) return;
-      box.insertAdjacentHTML('beforeend', moduleCard({type:fallbackType}));
+      box.querySelectorAll('[data-warehouse-module]').forEach(function(item) { item.open = false; });
+      box.insertAdjacentHTML('beforeend', moduleCard({}));
       renumberWarehouseModules();
       return;
     }
@@ -137,8 +158,8 @@
     if (!select) return;
     var item = select.closest('[data-warehouse-module]');
     if (!item) return;
-    var type = select.value || fallbackType;
-    var def = defs[type] || defs[fallbackType] || {};
+    var type = select.value;
+    var def = defs[type] || {};
     var unitSelect = item.querySelector('[data-warehouse-module-unit]');
     var hint = item.querySelector('[data-module-hint]');
     var title = item.querySelector('[data-warehouse-module-title]');
@@ -160,10 +181,33 @@
     title.setAttribute('data-warehouse-title-auto', String(title.value || '').trim() === '' ? '1' : '0');
   });
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renumberWarehouseModules);
-  } else {
+  // Run after type/title autofill so the summary always reflects the current fields.
+  ['input', 'change'].forEach(function(name) {
+    document.addEventListener(name, function(event) {
+      updateModuleSummary(event.target.closest('[data-warehouse-module]'));
+      if (sorter) sorter.refresh();
+    });
+  });
+  document.addEventListener('toggle', function(event) {
+    if (event.target.matches('[data-warehouse-module]')) updateModuleSummary(event.target);
+  }, true);
+  document.addEventListener('invalid', function(event) {
+    var item = event.target.closest('[data-warehouse-module]');
+    if (item) item.open = true;
+  }, true);
+
+  function initializeSorting() {
     renumberWarehouseModules();
+    if (window.WcAccordionSort) {
+      sorter = window.WcAccordionSort.bind(document.getElementById('warehouseModules'), {
+        itemSelector: '[data-warehouse-module]', onChange: renumberWarehouseModules
+      });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeSorting);
+  } else {
+    initializeSorting();
   }
 
   function updateWarehouseOrderMail(){

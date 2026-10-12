@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-08",
+  "status": "locally_tested_ready_for_user_upload",
+  "migration_required": false,
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixEuropalletParser.php",
+      "sha256": "0fc05cdd1c237bb0d3ef9a44424ec9ee72e90d1603de5e3c8ee52c05e5bebe72"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "033042f518ca7c8eafca289ad88392624dae666c463f375f288357433c0477a8"
+    }
+  ],
+  "checks": [
+    "36 prices and all confirmed postal ranges; aligned and merged-cell formats",
+    "synthetic native MariaDB save/reload/replace/update/repeat and zone model reuse",
+    "desktop 1440px/mobile 390px existing preview rendering and last-zone reachability",
+    "existing import/storage/PDF regressions and PHP syntax"
+  ],
+  "notes": "Upload new parser first, then replace backed-up FreightMatrixParser.php. No view, asset, schema or permission changes. User starts upload."
+}

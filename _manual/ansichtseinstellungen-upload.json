@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-10",
+  "status": "prepared_for_user_upload_not_deployed",
+  "new_migration": false,
+  "prerequisite": "299_user_preferences.sql",
+  "runtime_files": [
+    {
+      "path": "app/Services/UserViewPreferenceService.php",
+      "sha256": "f4255529a7178c416da74f201e90c6f1c7db1c318874c13ec89917356aaff924"
+    },
+    {
+      "path": "app/Views/users/view-settings.php",
+      "sha256": "c594099eb6c48a39c698a860b5d9ac51c206bf8f1181962ac431e945c4d56ccc"
+    },
+    {
+      "path": "app/Http/Controller/UserViewSettingsController.php",
+      "sha256": "7d140aa39d5f2e857237cd93b4e036cb930271f60fa489930e4c5567596cb696"
+    },
+    {
+      "path": "app/Services/PaginationService.php",
+      "sha256": "f7e9e59f2f74c74ee18d4dcb0c27dedcab159a19cbc6e9c7dcf0fc349a0df760"
+    },
+    {
+      "path": "app/Services/CustomerListService.php",
+      "sha256": "a40af56800405c55fb32ac7f7a16f812d088857789ddaba2d62e1467988c7264"
+    },
+    {
+      "path": "app/Views/customer-contacts/index.php",
+      "sha256": "b65476cb6fdd712e54e7ba8dbd95b8a07c6d2e8ae5775ec9eb970aba26d141a7"
+    },
+    {
+      "path": "app/Http/AdminFilterMiddleware.php",
+      "sha256": "47f0733101dd50e454788c6faf0ca66fe5b670ea133527eb0c58ab79c850c293"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "592d66df435727ad456f391043307eca58626cd90a1cc334d941c2acecb8e773"
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "ce1d7052cf705e59cb95d9db17e7fea17807050b3f33985ae3011219b3ad0eaf"
+    }
+  ],
+  "documentation": [
+    "_manual/ansichtseinstellungen.md",
+    "_manual/ansichtseinstellungen-upload.json",
+    "_manual/CHANGELOG.md"
+  ],
+  "open_acceptance": "Production desktop/mobile and save/reload after user upload"
+}

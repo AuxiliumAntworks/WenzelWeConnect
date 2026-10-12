@@ -23,6 +23,7 @@ mailThrows(fn()=>Reference::validatedId($pdo, 1, 12), 'gehört nicht');
 mailThrows(fn()=>Reference::validatedId($pdo, 1, 999), 'nicht mehr verfügbar');
 mailSame(null, Reference::find($pdo, 2, 11), 'Foreign offer label not exposed');
 mailSame('AN-11 · Wien', Reference::label(Reference::find($pdo, 1, 11)), 'Number and title shown');
+mailSame('Angebot ohne Angebotsnummer', Reference::label(['id'=>658,'offer_number'=>'','title'=>'']), 'Internal ID never replaces missing official number');
 $service = file_get_contents(__DIR__.'/../app/Services/LeadExternalMailService.php');
 mailSame(2, substr_count($service, "':offer_id' => \$offerId"), 'Insert and update persist validated reference');
 mailCheck(str_contains($service, 'LeadMailOfferReferenceService::validatedId'), 'Validation wired into draft persistence');

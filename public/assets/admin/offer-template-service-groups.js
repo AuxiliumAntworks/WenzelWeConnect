@@ -1,0 +1,58 @@
+(() => {
+  'use strict';
+  const root = document.querySelector('[data-template-services]');
+  if (!root) return;
+  const groups = root.querySelector('[data-template-groups]');
+  let next = Math.max(-1, ...Array.from(groups.children, g => Number(g.dataset.templateGroup))) + 1;
+  const refresh = () => {
+    const definitions = Array.from(groups.children);
+    document.querySelectorAll('[data-template-membership]').forEach(cell => {
+      const bid = cell.dataset.templateMembership;
+      Array.from(cell.children).forEach(row => {
+        if (!definitions.some(g => g.dataset.templateGroup === row.dataset.membershipKey)) row.remove();
+      });
+      definitions.forEach(group => {
+        const key = group.dataset.templateGroup;
+        const kind = group.querySelector('[data-group-kind]');
+        const label = group.querySelector('[data-group-title]').value.trim() || kind.selectedOptions[0].textContent;
+        let row = Array.from(cell.children).find(r => r.dataset.membershipKey === key);
+        if (!row) {
+          row = document.createElement('div'); row.dataset.membershipKey = key;
+          const wrap = document.createElement('label'), check = document.createElement('input'), text = document.createElement('span'), order = document.createElement('input');
+          const orderWrap = document.createElement('label'), orderText = document.createElement('span');
+          orderWrap.className = 'w-template-order'; orderText.className = 'w-small w-muted'; orderText.textContent = 'Reihenfolge';
+          check.type = 'checkbox'; check.className = 'uk-checkbox'; check.name = `service_membership[${bid}][]`; check.value = key;
+          order.type = 'number'; order.className = 'uk-input uk-form-width-xsmall'; order.min = '1'; order.value = '100'; order.name = `service_order[${bid}][${key}]`;
+          wrap.append(check, ' ', text); orderWrap.append(orderText, order); row.append(wrap, orderWrap); cell.append(row);
+        }
+        row.querySelector('span').textContent = label;
+        row.querySelector('input[type=number]').setAttribute('aria-label', `Reihenfolge ${cell.dataset.blockName || ''} in ${label}`);
+        const allowed = JSON.parse(cell.dataset.serviceKinds || '[]');
+        const check = row.querySelector('input[type=checkbox]');
+        check.setAttribute('aria-label', `${cell.dataset.blockName || 'Baustein'} zuordnen: ${label}`);
+        // Keep an existing selection visible for correction; the server checks every assignment.
+        const order=row.querySelector('input[type=number]');
+        order.disabled=!check.checked;order.hidden=!check.checked;
+        const orderWrap = order.closest('.w-template-order');
+        if (orderWrap) orderWrap.hidden = !check.checked;
+        check.disabled = !check.checked && allowed.length > 0 && !allowed.includes(kind.value);
+      });
+    });
+  };
+  root.addEventListener('input', refresh);
+  document.addEventListener('change',event=>{if(event.target.matches('[data-template-membership] input[type=checkbox]'))refresh();});
+  root.addEventListener('click', event => {
+    if (event.target.closest('[data-add-template-group]')) {
+      const group = root.querySelector('template').content.firstElementChild.cloneNode(true), key = String(next++);
+      group.dataset.templateGroup = key;
+      group.querySelector('[data-group-kind]').name = `service_groups[${key}][kind]`;
+      group.querySelector('[data-group-title]').name = `service_groups[${key}][title]`;
+      groups.append(group); refresh(); group.querySelector('select').focus();
+    }
+    const remove = event.target.closest('[data-remove-template-group]');
+    if (remove && confirm('Diese Gruppe aus der Vorlage entfernen? Die zugehörigen Zuordnungen in dieser Vorlage werden entfernt. Bestehende Angebote bleiben unverändert.')) {
+      remove.closest('[data-template-group]').remove(); refresh();
+    }
+  });
+  refresh();
+})();

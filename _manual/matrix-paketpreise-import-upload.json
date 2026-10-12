@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-09",
+  "status": "locally_tested_ready_for_user_upload",
+  "migration_required": false,
+  "activation_required": false,
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixParcelParser.php",
+      "sha256": "b6f6c8ab00c340aef9138f6e84b1a935cffaf6b36a7841400e6a5d34607bd01f",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "2e96aef266238d1f2145b403a7511ce938a12cc5c983fbc109b2299bf9275a6b",
+      "previous_sha256": "b4444cda73e3f3824404ec154e8685bb29ac7ac9bdd99a44356799fdd50dbd7e"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "8de9b949aca7a191f764833d3b5796717d0cad6436277cad30e3b58df2071035",
+      "previous_sha256": "8310722a06e7acbbd5d0dc856cd1305bffd484dcb2ea01ffaec5d21678df563b"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "df8575754540882933da63234dd9ccf8c85f7880fede6425814bc6756c61285e",
+      "previous_sha256": "b4731a7c9d32c2cc81d632a7a42165ae36c0c1c3658652b9264d0eb0ca60dbab"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-import-options.php",
+      "sha256": "88b9f6c7d81d001735d70b1a35b7801b527b52b85a0794a7fe4ebb20cee98144",
+      "previous_sha256": "67c840a18d02640902b83c2614a4f088de1c6011304596b4d74f58c96d652e0a"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "1144604ea5bbb6ed70052ddac648609a3da3325f5a801205dc0c82aadcf8b19d",
+      "previous_sha256": "141223302f8caeded3743f0892bded392d57ddb9edf9fce7e8b5e7919437711a"
+    }
+  ],
+  "test_files": [
+    "tests/freight_matrix_parcel_import_test.php",
+    "tests/freight_matrix_parcel_storage_test.php",
+    "tests/offer_freight_parcel_import_test.php",
+    "tests/freight_matrix_parcel_browser_test.js",
+    "tests/fixtures/freight_matrix_parcel_weight.tsv",
+    "tests/freight_matrix_ldm_import_test.php",
+    "tests/offer_freight_import_price_basis_browser_test.js",
+    "tests/support/freight_matrix_import_selection_page.php"
+  ],
+  "documentation": "_manual/matrix-paketpreise-import.md",
+  "checks": [
+    "35 package prices, seven upper weight limits, five confirmed postal zones",
+    "TSV, semicolon, Markdown, aligned/compact columns, encoding and invalid-input coverage",
+    "isolated MariaDB: save/reload/replace/update/repeat, parcel marker, zone reuse",
+    "actual offer import service: prices, tier labels, snapshots, error draft, unrelated blocks unchanged",
+    "1440px/390px browser checks and visual inspection; common form grid and header back preserved",
+    "FP/VP, Euro/Einweg, single-price, zone-block, LDM, matrix storage, schema, PDF renderer and extraction regressions",
+    "13 current production files compared read-only; existing weight schema verified read-only"
+  ],
+  "notes": "Upload exactly the six runtime files in order. Existing migration 220 schema verified present; no SQL upload. Back up five existing files. No CSS/JS changes. User performs upload; target verification remains open."
+}

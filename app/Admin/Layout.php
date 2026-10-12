@@ -635,6 +635,7 @@ final class Layout
         if ($user) {
             $userItems = [
                 ['/system/profile', 'Meine Benutzerdaten', 'user'],
+                ['/system/view-settings', 'Ansichtseinstellungen', 'settings'],
                 ['/system/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail'],
             ];
             if (Auth::can('customers.view')) { $userItems[] = ['/system/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh']; }

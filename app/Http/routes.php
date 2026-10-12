@@ -158,6 +158,12 @@ foreach (['/system/login'=>'login', '/system/login/password'=>'password', '/syst
 $router->get('/system/logout', [AuthenticationController::class, 'logout'], Router::LOGIN);
 $router->get('/system/login/invite', [AuthenticationController::class, 'inviteLogin'], Router::PUBLIC);
 $router->post('/system/login/invite', [AuthenticationController::class, 'inviteLogin'], Router::PUBLIC);
+// Device requests: authenticated applicant; live Sysadmin authority is checked in controller and transaction.
+$router->get('/system/login/device-request', [\App\Http\Controller\DeviceRegistrationRequestController::class, 'start'], Router::PUBLIC);
+$router->get('/system/device-requests/new', [\App\Http\Controller\DeviceRegistrationRequestController::class, 'create'], Router::LOGIN);
+$router->post('/system/device-requests/new', [\App\Http\Controller\DeviceRegistrationRequestController::class, 'create'], Router::LOGIN);
+$router->get('/system/users/device-requests', [\App\Http\Controller\DeviceRegistrationRequestController::class, 'index'], Router::LOGIN);
+$router->post('/system/users/device-requests', [\App\Http\Controller\DeviceRegistrationRequestController::class, 'index'], Router::LOGIN);
 $router->get('/system/device-pairing', [AuthenticationController::class, 'devicePairing'], Router::PUBLIC);
 $router->post('/system/device-pairing', [AuthenticationController::class, 'devicePairing'], Router::PUBLIC);
 
@@ -168,6 +174,9 @@ $router->get('/system/system/offer-freight-snapshot-check', [OfferFreightSnapsho
 $router->get('/system/system/impersonate', [SystemRuntimeController::class, 'impersonate'], Router::SUPERADMIN);
 $router->post('/system/system/impersonate', [SystemRuntimeController::class, 'impersonate'], Router::SUPERADMIN);
 $router->get('/system/system/impersonate/stop', [SystemRuntimeController::class, 'stopImpersonation'], Router::LOGIN);
+
+$router->get('/system/view-settings', [\App\Http\Controller\UserViewSettingsController::class, 'index'], Router::LOGIN);
+$router->post('/system/view-settings', [\App\Http\Controller\UserViewSettingsController::class, 'index'], Router::LOGIN);
 
 $router->get('/system/profile/microsoft-photo', [UserAdministrationController::class, 'microsoftPhoto'], Router::LOGIN);
 $router->get('/system/profile', [UserAdministrationController::class, 'profile'], Router::LOGIN);
@@ -447,6 +456,8 @@ $router->post('/system/settings/contact-data-completion/test', [CommunicationSet
 $router->post('/system/settings/contact-data-completion/report-to-me', [CommunicationSettingsController::class, 'reportContactDataCompletion'], Router::SUPERADMIN);
 $router->get('/system/settings/design-system', [DesignSystemController::class, 'show'], 'settings.design');
 $router->post('/system/settings/design-system/spacing', [DesignSystemController::class, 'saveSpacing'], 'settings.design');
+$router->get('/system/settings/block-service-group', [\App\Http\Controller\OfferServiceCatalogController::class, 'index'], 'offers.edit');
+$router->post('/system/settings/block-service-group', [\App\Http\Controller\OfferServiceCatalogController::class, 'index'], 'offers.edit');
 $router->get('/system/settings/block-templates', [OfferBlockTemplateController::class, 'index'], 'offers.edit');
 $router->post('/system/settings/block-templates', [OfferBlockTemplateController::class, 'index'], 'offers.edit');
 $router->get('/system/offers/block-templates', [OfferBlockTemplateController::class, 'index'], 'offers.edit');
@@ -708,6 +719,8 @@ $router->get('/system/offers/renumber-blocks', [OfferController::class, 'renumbe
 $router->post('/system/offers/renumber-blocks', [OfferController::class, 'renumberBlocks'], 'offers.edit');
 $router->get('/system/offers/move-block', [OfferController::class, 'moveBlock'], 'offers.edit');
 $router->post('/system/offers/move-block', [OfferController::class, 'moveBlock'], 'offers.edit');
+$router->get('/system/offers/service-groups', [\App\Http\Controller\OfferServiceGroupController::class, 'index'], 'offers.edit');
+$router->post('/system/offers/service-groups', [\App\Http\Controller\OfferServiceGroupController::class, 'index'], 'offers.edit');
 $router->post('/system/offers/load-block-template', [OfferController::class, 'loadBlockTemplate'], 'offers.edit');
 $router->get('/system/offers/source-mail-attach', [OfferController::class, 'sourceMailAttach'], 'offers.edit');
 $router->get('/system/offers/source-mail-download', [OfferController::class, 'sourceMailDownload'], 'offers.view');

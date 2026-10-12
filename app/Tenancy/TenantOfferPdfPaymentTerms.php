@@ -19,8 +19,14 @@ final class TenantOfferPdfPaymentTerms
         $tenant=(int)$stand['tenant_id'];$offer=(int)$stand['offer_id'];$customer=(int)($stand['content']['offer']['customer_id']??0);
         $q=$pdo->prepare('SELECT customer_id FROM offers WHERE tenant_id=? AND id=?');$q->execute([$tenant,$offer]);
         if($customer<1||(int)$q->fetchColumn()!==$customer)throw new DomainException('Ungültiger Angebotskunde für Zahlungsbedingungen.');
-        $relation=(new TenantCustomerRelation($pdo))->row($tenant,$customer)??[];
-        $tiers=(new TenantCustomerRelation($pdo))->tiers($tenant,$customer);
+        $paymentStore=new TenantCustomerPaymentTerms($pdo);
+        if ($paymentStore->enabled()) {
+            $relation=$paymentStore->read($tenant,$customer); $tiers=$relation['tiers'];
+        } else {
+            if (\App\Core\DatabaseSchema::tableExists($pdo,'tenant_customer_payment_rollout')) throw new DomainException('Mandantenzahlungsbedingungen sind noch nicht aktiviert.');
+            $relation=(new TenantCustomerRelation($pdo))->row($tenant,$customer)??[];
+            $tiers=(new TenantCustomerRelation($pdo))->tiers($tenant,$customer);
+        }
         $defaults=(new TenantCustomerDefaults($pdo))->load($tenant);
         $net=$relation['payment_terms_days']??null;
         $net=$net!==null&&trim((string)$net)!==''?max(0,min(3650,(int)$net)):null;

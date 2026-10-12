@@ -62,23 +62,19 @@ final class TenantOfferMailParties
         $options=(new TenantM365SenderAccess($this->pdo))->options($actor,$tenant);
         $s=$this->pdo->prepare('SELECT last_sender_mailbox_id,default_sender_mailbox_id FROM user_m365_mail_preferences WHERE user_id=?');
         $s->execute([$actor]);$preferences=$s->fetch(PDO::FETCH_ASSOC)?:[];
-        $selected=self::selection($options,$preferences,$explicit);
+        $selected=$this->selection($tenant,$options,$preferences,$explicit);
         $senderOptions=array_map(self::presentation(...),$options);
         $senderSelected=$selected===null?null:self::presentation($selected);
         return compact('offer','toDefault','ccDefault','senderOptions','senderSelected');
     }
 
-    private static function selection(array $options,array $preferences,?int $explicit): ?array
+    private function selection(int $tenant,array $options,array $preferences,?int $explicit): ?array
     {
         if($explicit!==null) {
             foreach($options as $option)if((int)$option['id']===$explicit)return $option;
             throw new DomainException('Das gewählte Microsoft-Absenderpostfach ist für diesen Benutzer und Mandanten nicht freigegeben.');
         }
-        // Preserve the existing last/default/first ordering within the permitted subset.
-        $preferred=(int)($preferences['last_sender_mailbox_id']??$preferences['default_sender_mailbox_id']??0);
-        foreach($options as $option)if((int)$option['id']===$preferred)return $option;
-        foreach($options as $option)if(!empty($option['is_default_sender']))return $option;
-        return $options[0]??null;
+        return \App\Services\TenantSenderPreference::select($this->pdo,$tenant,$options,$preferences);
     }
 
     private static function presentation(array $sender): array

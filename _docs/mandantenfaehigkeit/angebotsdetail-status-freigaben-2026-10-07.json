@@ -1,0 +1,57 @@
+{
+  "status": "locally_tested_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Services/OfferStatusService.php",
+    "app/Services/OfferRejectionService.php",
+    "app/Tenancy/TenantOfferShowState.php",
+    "app/Tenancy/TenantOfferShowOverview.php"
+  ],
+  "tests": [
+    "tests/tenant_offer_show_state_mariadb_test.php",
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/tenant_offer_show_overview_mariadb_test.php",
+    "tests/support/OfferRejectionShowStateReference.php",
+    "tests/support/OfferApprovalShowStateReference.php",
+    "tests/support/tenant_offer_show_state_cases.php",
+    "tests/support/OfferStatusShowStateReference.php"
+  ],
+  "validation": {
+    "native_full_workflow_detail_checklist_chain": true,
+    "exact_state_reference_cases": 6,
+    "historical_inactive_deleted_approvers_preserved": true,
+    "status_alias_custom_inactive_and_empty_catalog_cases": true,
+    "separate_approval_read_permission": true,
+    "no_global_pdo_or_write_attempts": true,
+    "concurrent_actor_status_rejection_approval_snapshot": true,
+    "sysadmin_without_membership_and_with_individual_denial": true,
+    "locked_account_role_revocation_and_feature_gate": true,
+    "standalone_passed": 3,
+    "preexisting_form_test_failure_reproduced_on_server_baseline": true,
+    "php_lint_files": 11,
+    "ui_changes": false,
+    "route_activation": false,
+    "production_acceptance": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "files": {
+      "app/Tenancy/TenantOfferShowOverview.php": "c19ef39355343382abff1875f96a3ae6e1f5c9145861a0c598c53162264323e7",
+      "app/Services/OfferStatusService.php": "0ec2255fd15a40207e05a8279ca50414b9947f64441c9a8aeeb2cd5d2312c54c",
+      "app/Services/OfferStatusSchemaService.php": "1664191a78973f16d3e4878e66ad8d3d56520fba3cff04e6f3062faef872a728",
+      "app/Services/OfferRejectionService.php": "1ad5097d208da6973b861814ac8b0559a2b0bdc3cad6dfc95fd2c36144889da8",
+      "app/Services/OfferRejectionSchemaService.php": "067195067e32956ef3052656eadb0bd9dfde376f6cafba70be6de968c1dfc744",
+      "app/Services/OfferApprovalDataService.php": "6e3deaa0e3e3573cb6ea2dd4f72487181f38d20019c9c681ba0cb4ccdb66cd81",
+      "app/Tenancy/TenantOfferApprovalReadService.php": "c10dbe60e3e98b6991a9d3409d397cf7d07ed82c3540daea387ef77e7504cf4a",
+      "app/Http/Controller/OfferController.php": "5220b691a496f81d9458f1e3d0f6aa32920edef10f62795d8c502e5c26638ab7",
+      "app/Services/OfferShowDataService.php": "573a4a0289ced513fbd9556b6be08a5f6647496c552f6ae21ba6fdca126dd9a6",
+      "app/Services/OfferCommentService.php": "8658cad9f0362bb2eeb5bbca95d86cb0ee97346b455ab92ec3c25739336e45df",
+      "app/Services/OfferNoteService.php": "c70063ec53362c500bb4ce0995e20130e5265f24e278933a33ce5c9bba5d3b45",
+      "app/Views/OfferCommentRenderer.php": "c754c5bd912df3c721946d7d14cab3fc2a7a3458033e8be1220acb2f8a07be05"
+    }
+  },
+  "activation_allowed": false,
+  "manual": "_manual/angebotsdetail-status-freigaben.md"
+}

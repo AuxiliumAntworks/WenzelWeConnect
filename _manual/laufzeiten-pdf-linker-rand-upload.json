@@ -1,0 +1,12 @@
+{
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "0d90227b598e7b713b85a993b16c2ea7022616855d61474fddcaf5633237b0d9",
+      "server_before_sha256": "74a53cc046a12ac5992414ed40be9cad7d35db51f63a9e6c29470499f788f6e9"
+    }
+  ],
+  "migration": null,
+  "note": "Nur diese PHP-View hochladen; anschließend PDF neu erzeugen. Keine Migration, keine Assetversion. Nutzerupload und Zielsystemabnahme offen."
+}

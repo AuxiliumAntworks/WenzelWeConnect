@@ -7,6 +7,7 @@ final class OfferBlockRenderer
 {
     public static function structuredHtml(array $block, array $data): string {
         $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
+        if ($kind === 'ftl_price_list') { return FtlPriceListRenderer::html($data['ftl_price_list'] ?? []); }
         if ($kind === 'warehouse_logistics') { return \App\Views\OfferWarehouseRenderer::pdfHtml($data); }
         if ($kind === 'intermodal_route') { return \App\Services\IntermodalRenderer::pdfHtml($data['intermodal'] ?? $data); }
         if ($kind === 'sea_freight') { return \App\Services\SeaFreightRenderer::pdfHtml($data['sea_freight'] ?? $data); }
@@ -41,7 +42,11 @@ final class OfferBlockRenderer
             $headerDivider = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)
                 || \App\Services\OfferBlockEditorRegistry::isAdditionalCosts($block)
                 || \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block);
-            $html = (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider'));
+            $compactRows = \App\Services\OfferBlockEditorRegistry::hasCompactPdfRows($block);
+            $rightAlignedColumns = \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block) ? [2] : [];
+            $flushLeft = \App\Services\OfferBlockEditorRegistry::isAdditionalCosts($block);
+            $fuelNotesFullWidth = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block);
+            $html = (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider', 'compactRows', 'fuelNotesFullWidth', 'flushLeft', 'rightAlignedColumns'));
             if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
                 $html .= self::additionalInfoHtml($data);
             }
@@ -55,13 +60,17 @@ final class OfferBlockRenderer
             }
             $headerDivider = \App\Services\OfferBlockEditorRegistry::isAdditionalCosts($block)
                 || \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block);
-            return (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider'));
+            $compactRows = \App\Services\OfferBlockEditorRegistry::hasCompactPdfRows($block);
+            $rightAlignedColumns = \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block) ? [2] : [];
+            $flushLeft = \App\Services\OfferBlockEditorRegistry::isAdditionalCosts($block);
+            return (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider', 'compactRows', 'flushLeft', 'rightAlignedColumns'));
         }
         return '';
     }
 
     public static function structuredPlain(array $block, array $data): string {
         $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
+        if ($kind === 'ftl_price_list') { return FtlPriceListRenderer::plain($data['ftl_price_list'] ?? []); }
         if ($kind === 'sea_freight') { return \App\Services\SeaFreightRenderer::plain($data['sea_freight'] ?? $data); }
         if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::plain($data, $block['_destinationPresentation']['countries'] ?? []); }
         if ($kind === 'service_options') { return \App\Views\OfferServiceOptionsRenderer::plain($block, $block['_serviceItems'] ?? \App\Services\OfferServiceOptionsService::normalizeOptions($data), $block['_serviceCountryOptions'] ?? []); }

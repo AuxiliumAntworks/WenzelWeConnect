@@ -95,5 +95,5 @@ $selectedCustomerLabel = $selectedCustomer
         </tbody></table></div>
     </section>
 <?php endif; ?>
-<script src="/assets/admin/customer-document-livesearch.js?v=2-system1"></script>
+<script src="/assets/admin/customer-document-livesearch.js?v=<?= substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/customer-document-livesearch.js'), 0, 16) ?>"></script>
 <?php page_end(); ?>

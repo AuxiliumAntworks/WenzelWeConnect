@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-09",
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "public/assets/admin/offer-contact-selection.css",
+      "sha256": "243e76bf6bca061c16175b6d288da1b8a30fd00d27e5d82a08178e7a7fbe83e4"
+    },
+    {
+      "path": "public/assets/admin/offer-contact-departments.js",
+      "sha256": "22bb8e7fe5ca66a6d6e1db72c391909786e59a750b1399b63255761656ebbbe8"
+    },
+    {
+      "path": "app/Views/offers/contact/internal-choices.php",
+      "sha256": "202f72aa10a5397570354d22fcc6fcdcd8f9b7255945945d73682ca1e9638612"
+    }
+  ],
+  "migration": null,
+  "tests": [
+    "tests/contact_departments_browser_test.js",
+    "tests/support/offer_contact_departments_page.php",
+    "tests/offer_contact_selection_form_test.php"
+  ],
+  "server_baseline_verified": true,
+  "production_acceptance": "pending_user_upload",
+  "backup": "/private/tmp/weconnect-contact-clarity-20261009/server",
+  "asset_versions": {
+    "public/assets/admin/offer-contact-selection.css": "243e76bf6bca",
+    "public/assets/admin/offer-contact-departments.js": "22bb8e7fe5ca"
+  }
+}

@@ -12,8 +12,12 @@ final class OfferPdfService
 {
     public function streamFromRequest(): void
     {
+        $stageAt = microtime(true);
         require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
         $id = (int)($_GET['id'] ?? 0);
+        $requestStartedAt = (float)($_SERVER['REQUEST_TIME_FLOAT'] ?? $stageAt);
+        OfferPdfGenerationService::debugStage($id, 'since-request-start', $requestStartedAt);
+        $stageAt = OfferPdfGenerationService::debugStage($id, 'access', $stageAt);
     
         $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.name_addition AS customer_name_addition, c.main_customer_number, c.street, c.street_addition, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
             cc.salutation AS contact_salutation, cc.first_name AS contact_first_name, cc.last_name AS contact_last_name, cc.title AS contact_title, cc.position AS contact_position, cc.department AS contact_department, cc.email AS contact_email, cc.phone AS contact_phone, cc.mobile AS contact_mobile
@@ -28,6 +32,7 @@ final class OfferPdfService
             exit('Angebot nicht gefunden');
         }
         OfferCompanyService::assertOfferBlocksAllowed($pdo, $id);
+        $stageAt = OfferPdfGenerationService::debugStage($id, 'offer', $stageAt);
     
         $marginLeft = (float)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_margin_left_mm', '15');
         $marginRight = (float)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_margin_right_mm', '15');
@@ -41,6 +46,7 @@ final class OfferPdfService
         $useLetterhead = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_use_letterhead', '1') === '1';
         $letterheadPath = $useLetterhead ? OfferCompanyService::letterheadPath($pdo, $offer) : null;
         $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
+        $stageAt = OfferPdfGenerationService::debugStage($id, 'settings', $stageAt);
     
         $renderNativePdf = static function() use ($pdo, $offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {
     
@@ -211,9 +217,6 @@ final class OfferPdfService
                                 $tableRows[] = $tr;
                             }
                             $pdf->table($headers, $tableRows, $widths, 7.2);
-                            if (\App\Views\OfferFreightPdfRenderer::groupHasWp($group)) {
-                                $pdf->paragraph('Legende: '.\App\Views\OfferFreightPdfRenderer::wpLegendItem(), max(7, $pdfFontSizeBase - 1.6), $pdfFontSizeBase + 1);
-                            }
                         }
                     } else {
                         $pdf->paragraph('Keine Frachtkosten-Matrix vorhanden.', 9, 12);
@@ -242,9 +245,16 @@ final class OfferPdfService
                 if ($content !== '') {
                     $pdf->paragraph($content, $blockFontSize, $blockFontSize + 4);
                 }
+                $b = OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, \current_user_id());
                 $structuredPlain = \App\Views\OfferBlockRenderer::structuredPlain($b, $blockData);
                 if ($structuredPlain !== '') {
-                    $pdf->paragraph($structuredPlain, $blockFontSize, $blockFontSize + 4);
+                    $structuredPages = OfferServiceOptionsService::isAdditionalServicesBlock($b) && !empty($blockData['additional_transit_page_break_before'])
+                        ? \App\Views\OfferServiceOptionsRenderer::plainPages($b, $b['_serviceItems'] ?? OfferServiceOptionsService::normalizeOptions($blockData), $b['_serviceCountryOptions'] ?? [])
+                        : [$structuredPlain];
+                    foreach ($structuredPages as $pageIndex => $paragraph) {
+                        if ($pageIndex > 0) $pdf->pageBreak();
+                        $pdf->paragraph($paragraph, $blockFontSize, $blockFontSize + 4);
+                    }
                 }
                 $postContent = \App\Views\OfferContentRenderer::plainForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], \current_user_id());
                 if ($postContent !== '') {
@@ -289,9 +299,6 @@ final class OfferPdfService
                             $tableRows[] = $tr;
                         }
                         $pdf->table($headers, $tableRows, $widths, 7.2);
-                        if (\App\Views\OfferFreightPdfRenderer::groupHasWp($group)) {
-                            $pdf->paragraph('Legende: '.\App\Views\OfferFreightPdfRenderer::wpLegendItem(), max(7, $pdfFontSizeBase - 1.6), $pdfFontSizeBase + 1);
-                        }
                     }
                     $hasAnyDocumentBlock = true;
                 }
@@ -342,6 +349,7 @@ final class OfferPdfService
         try {
             ob_start();
             $rows = \App\Services\OfferPdfDataService::rows($pdo, $id, \current_user_id());
+            OfferPdfGenerationService::debugStage($id, 'rows', $stageAt);
             $binary = \App\Services\OfferPdfGenerationService::render($pdo, $offer, $rows, [
                 'margin_left'=>$marginLeft,
                 'margin_right'=>$marginRight,

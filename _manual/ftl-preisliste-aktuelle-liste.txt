@@ -1,0 +1,28 @@
+SERBIEN
+Novi Sad	1650 EUR
+Beograd	1750 EUR
+
+SLOWENIEN
+Maribor	650 EUR
+Ljubljana	700 EUR
+Murska Sobota	650 EUR
+Koper	870 EUR
+Ljubno	650 EUR
+
+DEUTSCHLAND
+Iphofen	950 EUR
+Regensburg	750 EUR
+München	700 EUR
+Passau	550 EUR
+Deißlingen	1200 EUR
+Stuttgard	1100 EUR
+Pforzheim	1150 EUR
+
+UNGARN
+Budapest	1050 EUR
+Alsónémedi	1090 EUR
+Törökbalint	1025 EUR
+Debrecen	1898 EUR
+Szeged	1450 EUR
+Kecskemét	1250 EUR
+Györ	950 EUR

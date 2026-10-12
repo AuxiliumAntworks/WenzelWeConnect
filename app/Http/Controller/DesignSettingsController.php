@@ -513,7 +513,7 @@ final class DesignSettingsController extends AbstractController
         ] as $key) {
             $this->saveOfferSetting($pdo, $key, isset($_POST[$key]) ? '1' : '0', 'bool', $key);
         }
-        $template = trim((string)($_POST['pdf_footer_left_template'] ?? ''));
+        $template = \App\Services\PdfFooterTemplateService::normalize(trim((string)($_POST['pdf_footer_left_template'] ?? '')));
         $this->saveOfferSetting($pdo, 'pdf_footer_left_template', $template ?: '{{offer_number}} / {{customer_name}} / {{offer_date}}', 'text', 'PDF-Fußzeile links');
         $accent = trim((string)($_POST['pdf_footer_accent_color'] ?? ''));
         $this->saveOfferSetting($pdo, 'pdf_footer_accent_color', preg_match('/^#[0-9A-Fa-f]{6}$/', $accent) ? $accent : '#82BC21', 'color', 'PDF-Fußzeile Akzentfarbe');

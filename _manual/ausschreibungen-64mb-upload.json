@@ -1,0 +1,55 @@
+{
+  "task": "Ausschreibungs-Dokumentupload: 64 MiB je Datei",
+  "date": "2026-10-08",
+  "status": "lokal geprüft; im Projektordner bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "migration": null,
+  "runtime": [
+    {
+      "path": "app/Tenancy/TenantTenderDocuments.php",
+      "sha256": "6ca7d77e75f42dfabaeacb2060a17bdbb33cbdf1946e6f72a138768f52972098",
+      "baseline_sha256": "e6749c9dd029a32f5e59fd57cc6aab4209e458e6e2276d3b022c75bb5813b472"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDocumentController.php",
+      "sha256": "a8dfb9f677dfe343c16b74871fe0c8774c41526e3aa342b5c5f2e079d868da21",
+      "baseline_sha256": "ad9668c4e39de1afa4f2a01ef8f38c127f54be9b8fe8b49c90e1d80ee82a120f"
+    },
+    {
+      "path": "app/Views/tenancy/tender-documents.php",
+      "sha256": "195fa460e67fde08325ba94dbba25c0a2417a350e67dc1752ad73e4df234cbc6",
+      "baseline_sha256": "266401ecf9d766e9ff54be6c12bde200a40fc7f588e433280f81b6c5d8164ee6"
+    },
+    {
+      "path": "app/Views/tenancy/tender-documents-guide.php",
+      "sha256": "d8dc76472a14cf61495b63f34cf74079516377984be5aea5dd080f61b13ee75e",
+      "baseline_sha256": "d597448df2333f0ff0e40b0aa92eb72270112658e6aa87546c8c51f284201a3d"
+    },
+    {
+      "path": "app/Http/TenderReplyUploads.php",
+      "sha256": "8e229bd71e6cc0ad26e4cdbf16276406b4b8997bf5383bf16f9c539a69a2c8f4",
+      "baseline_sha256": "1a5daed4fc5c26b1dfc96d4bf4419b15bfc370c8659dfeecff1ed14324acbf99"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderRequests.php",
+      "sha256": "7147fb40896f6669ffb80cdcddd09dcb8ab17a7e42f30b55c5a1ce7462b703b4",
+      "baseline_sha256": "f5a16de644c854e8133d4d412f144fcb67211d8b09396d5d6b54d93b601f10a3"
+    },
+    {
+      "path": "app/Services/WeMailTenderSource.php",
+      "sha256": "8c0b2d2843df892f30ca3d3283667290941af969ecec2a8dba219a757c54aabc",
+      "baseline_sha256": "c6b5dde0cf460fc0acf75b3a790782a33fd4c4a36827f86d85379e6aa69cc0da"
+    }
+  ],
+  "tests": [
+    "tests/tender_document_upload_limit_test.php",
+    "tests/support/tenant_tender_upload_limit_cases.php",
+    "tests/support/tenant_tender_document_cases.php",
+    "tests/tender_upload_limit_browser_test.js"
+  ],
+  "documentation": [
+    "_manual/ausschreibungen-64mb.md",
+    "_manual/CHANGELOG.md",
+    "_manual/02-webserver-installation.md",
+    "_manual/04-betrieb-und-backup.md"
+  ]
+}

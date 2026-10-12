@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-08",
+  "status": "locally_tested_ready_for_user_upload",
+  "migration_required": false,
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixSinglePriceParser.php",
+      "sha256": "5130608b57843d9332bcafe7f961c826c57b785d14e1ad8400d87987bc336696"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "156c459a2919796dfae1367881373984295ddbe50f0f4b0c6369daf914275b09"
+    }
+  ],
+  "checks": [
+    "exact failed form input reproduced before fix",
+    "leading quantity column; six prices and all PLZ",
+    "native synthetic MariaDB save/reload/replace/update/repeat",
+    "1440px/390px existing preview pixel comparison",
+    "existing parser regressions and PHP syntax"
+  ],
+  "notes": "Existing import service and dependencies verified on server; no UI changes or operational imports. Upload single-price parser first, then main parser."
+}

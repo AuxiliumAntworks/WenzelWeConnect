@@ -78,13 +78,13 @@ $fieldValue = static fn(string $key): string => e((string)($contactForm[$key] ??
                         <p class="wc-field__help"><?= isset($contactTenant)?'Eigene Signatur dieses Mandanten.':'Wird verwendet, solange kein Benutzer mit eigener Signatur verknüpft ist.' ?></p>
                     <?php endif; ?>
                 </div>
-                <div class="wc-field"><label for="contactPhoto">Foto</label><input id="contactPhoto" class="uk-input" type="file" name="photo_file" accept="image/png,image/jpeg,image/webp,image/svg+xml"><p class="wc-field__help">JPG, PNG, WEBP oder SVG.</p>
+                <div class="wc-field"><label for="contactPhoto">Foto</label><input id="contactPhoto" class="uk-input" type="file" name="photo_file" accept="image/png,image/jpeg,image/webp,image/svg+xml"><div><p class="wc-field__help">JPG, PNG, WEBP oder SVG.</p>
                     <input type="hidden" name="existing_photo_path" value="<?= $fieldValue('photo_path') ?>">
-                    <?php if (!empty($contactForm['photo_path'])): ?><img class="wc-contact-photo" src="/system/offers/contact-asset?id=<?= (int)$contactForm['id'] ?>&amp;type=photo" alt="Aktuelles Foto"><?php endif; ?>
+                    <?php if (!empty($contactForm['photo_path'])): ?><img class="wc-contact-photo" src="/system/offers/contact-asset?id=<?= (int)$contactForm['id'] ?>&amp;type=photo" alt="Aktuelles Foto"><?php endif; ?></div>
                 </div>
-                <div class="wc-field"><label for="contactSignatureFile">Unterschrift als SVG</label><input id="contactSignatureFile" class="uk-input" type="file" name="signature_svg_file" accept="image/svg+xml,.svg"><p class="wc-field__help">Wird im PDF über den Kontaktdaten angezeigt.</p>
+                <div class="wc-field"><label for="contactSignatureFile">Unterschrift als SVG</label><input id="contactSignatureFile" class="uk-input" type="file" name="signature_svg_file" accept="image/svg+xml,.svg"><div><p class="wc-field__help">Wird im PDF über den Kontaktdaten angezeigt.</p>
                     <input type="hidden" name="existing_signature_svg_path" value="<?= $fieldValue('signature_svg_path') ?>">
-                    <?php if (!empty($contactForm['signature_svg_path'])): ?><img class="wc-contact-signature" src="/system/offers/contact-asset?id=<?= (int)$contactForm['id'] ?>&amp;type=signature" alt="Aktuelle Unterschrift"><?php endif; ?>
+                    <?php if (!empty($contactForm['signature_svg_path'])): ?><img class="wc-contact-signature" src="/system/offers/contact-asset?id=<?= (int)$contactForm['id'] ?>&amp;type=signature" alt="Aktuelle Unterschrift"><?php endif; ?></div>
                 </div>
                 <div class="wc-field"><label for="contactSignatureHeight">Höhe im PDF (mm)</label><input id="contactSignatureHeight" class="uk-input" type="number" min="4" max="50" step="0.5" name="signature_height_mm" value="<?= e(number_format(\App\Views\OfferSignatureRenderer::graphicHeightMm($contactForm),1,'.','')) ?>"></div>
                 <div class="wc-field"><label for="contactSignatureOffset">Versatz nach oben (mm)</label><input id="contactSignatureOffset" class="uk-input" type="number" min="0" max="30" step="0.5" name="signature_offset_y_mm" value="<?= e(number_format(\App\Views\OfferSignatureRenderer::graphicOffsetMm($contactForm),1,'.','')) ?>"></div>

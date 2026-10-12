@@ -43,7 +43,7 @@ $resetValidation=static function()use($pdo,$putBlock):void{
  $putBlock(11009,[],'Text','complete',111008);$putBlock(11010,[],'Text','complete',111008);
 };
 $stateValidation=static function()use($pdo):string{$out=[];foreach(['offers','offer_block_instances','offer_blocks','offer_structure_rules','offer_contact_assignments','offer_settings','freight_countries','offer_locations','offer_freight_tariff_lines']as$t)$out[$t]=$pdo->query('SELECT * FROM '.$t.' ORDER BY 1')->fetchAll();return serialize($out);};
-$compareValidation=static function(string $case)use($pdo,$stateValidation):array{
+$compareValidation=static function(string $case)use($pdo,$stateValidation,$w):array{
  // Reset request caches only in this synthetic reference process; production reference source remains exact.
  (new ReflectionProperty(App\Services\SettingsReader::class,'cache'))->setValue(null,null);
  Reference::baseRules(true);Validation::baseRules(true);
@@ -59,6 +59,20 @@ $compareValidation=static function(string $case)use($pdo,$stateValidation):array
   try{$actual=Validation::checklist(9940,$snapshot);}finally{$GLOBALS['validation_forbid_global_pdo']=false;}
   repairAssert($GLOBALS['validation_global_pdo_calls']===0,'Snapshot used global PDO: '.$case);
   repairAssert($actual===$expected,'Full checklist differs: '.$case.' '.json_encode([$expected,$actual],JSON_UNESCAPED_UNICODE));
+  if(defined('TENANT_OFFER_CHECKLIST_TEST')){
+   $GLOBALS['validation_forbid_global_pdo']=true;
+   try{
+    $adapted=null;
+    try{$adapted=(new App\Tenancy\TenantOfferChecklist($pdo))->data(1,$w,9940);}
+    catch(DomainException $error){if(!in_array($case,['no-customer','custom-rules'],true))throw $error;}
+    if(in_array($case,['no-customer','custom-rules'],true))repairAssert($adapted===null,'Existing object access allowed offer without customer');
+    else{
+     repairAssert($adapted['check']===$expected,'Authorized checklist differs: '.$case);
+     $candidates=[];foreach($expected['issues']as$issue){$group=(string)($issue['group_code']??'');if(($issue['action_type']??'')==='load_group'&&$group!==''&&!isset($candidates[$group]))$candidates[$group]=Reference::groupCandidateBlocks($pdo,$group);}
+     repairAssert($adapted['issueGroupCandidates']===$candidates,'Authorized issue candidates differ: '.$case);
+    }
+   }finally{$GLOBALS['validation_forbid_global_pdo']=false;}
+  }
  }finally{$pdo->rollBack();}
  repairAssert($before===$stateValidation(),'Checklist wrote data: '.$case);
  return $actual;

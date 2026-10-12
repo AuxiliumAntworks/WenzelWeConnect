@@ -43,3 +43,7 @@ Fünf Testdateien und Dokumentation liegen ebenfalls im Projekt. Kumulative Abh�
 ## Grenze des kumulativen Manifests
 
 Beim abschließenden Hashabgleich waren die bereits zu Arbeitsbeginn vorhandenen Projektdateien `app/Services/OfferContactRoleService.php` und `app/Tenancy/TenantOfferMailSignatures.php` neuer als ihre bisherigen Manifestangaben. Beide Dateien blieben unverändert und waren identisch in der isolierten Testkopie. Alte und aktuelle Hashes sind unter `preexisting_unrelated_manifest_corrections` erhalten; das Manifest wurde an den tatsächlichen vorhandenen Stand angepasst. Diese Dateien gehören **nicht** zum vierteiligen Uploaddelta. Herkunft/Freigabe ihrer vorherigen Änderungen ist separat vor einem kumulativen Komplettupload abzugleichen (`cumulative_upload_allowed=false`); dieses Paket erteilt dafür keine zusätzliche Abnahme.
+
+## Fortschreibung 07.10.2026 – Autorisierter Aufrufer vorbereitet
+
+`TenantOfferChecklist` verbindet diesen Snapshot mit Angebotsleserecht, Ausstellerfreigabe und mandantenbezogenen sichtbaren aktiven internen Kontakten. `TenantOfferShowOverview` ruft ihn innerhalb seiner konsistenten schreibgeschützten Transaktion auf und übernimmt vollständige Prüfliste sowie Kandidaten; bei Fehlern bleibt `check=null`. Keine Tarifpreise werden nachgeladen und keine Matrixpflicht eingeführt. Native vollständige Referenz- und Grenzprüfungen bestanden. Die öffentliche Gesamtansicht wird dadurch noch nicht aktiviert. Siehe `angebotspruefung-mandantenzugriff.md`.

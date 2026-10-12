@@ -76,8 +76,8 @@ final class OfferContactDepartmentService
     public static function metadata(PDO $pdo, int $departmentId): ?array
     {
         $missing = ['department_id'=>$departmentId,'department_name'=>$departmentId>0 ? 'Abteilung #'.$departmentId.' (nicht mehr verfügbar)' : '', 'department_sort'=>999,'area_id'=>0,'area_name'=>'','area_sort'=>999];
-        if ($departmentId <= 0 || !DatabaseSchema::tableExists($pdo,'wenzel_contact_departments')) return $missing;
-        $hierarchy = DatabaseSchema::tableExists($pdo,'wenzel_department_area_assignment');
+        if ($departmentId <= 0 || !DatabaseSchema::cachedTableExists($pdo,'wenzel_contact_departments')) return $missing;
+        $hierarchy = DatabaseSchema::cachedTableExists($pdo,'wenzel_department_area_assignment');
         $stmt = $pdo->prepare('SELECT d.id AS department_id,d.name AS department_name,d.sort_order AS department_sort'
             .($hierarchy ? ',a.id AS area_id,a.name AS area_name,a.sort_order AS area_sort' : ',NULL AS area_id,NULL AS area_name,999 AS area_sort')
             .' FROM wenzel_contact_departments d'.($hierarchy ? ' LEFT JOIN wenzel_department_area_assignment m ON m.department_id=d.id LEFT JOIN wenzel_contact_areas a ON a.id=m.area_id' : '').' WHERE d.id=?');

@@ -17,6 +17,7 @@ foreach (['both','legacy','mapping','neither'] as $schema) {
     if (in_array($schema,['mapping','neither'],true)) { $pdo->exec('ALTER TABLE offer_blocks DROP COLUMN sector_code'); }
     $_GET = ['edit'=>10];
     $data = (new OfferBlockCatalogDataService())->load($pdo);
+    $data += ['blocksSupportDeletion'=>true,'freightMatrixEditorReady'=>false];
     $expected = match ($schema) { 'both','mapping'=>['road','rail'], 'legacy'=>['rail'], default=>['general'] };
     sectorSame($expected, $data['editSectorCodes'], 'Edit selection respects available schema: '.$schema);
     sectorSame(S::namesForCodes($pdo,$expected), $data['blockSectors'][10]['label'], 'Prepared list label.');

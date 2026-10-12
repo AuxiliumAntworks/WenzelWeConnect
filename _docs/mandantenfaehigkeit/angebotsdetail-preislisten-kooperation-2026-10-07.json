@@ -1,0 +1,49 @@
+{
+  "status": "locally_tested_ready_for_user_upload",
+  "runtime_delta": [
+    "app/Tenancy/TenantOfferShowRelations.php",
+    "app/Tenancy/TenantOfferShowOverview.php"
+  ],
+  "tests": [
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/tenant_offer_show_relations_mariadb_test.php",
+    "tests/support/CustomerPriceListShowRelationsReference.php",
+    "tests/support/CooperationShowRelationsReference.php",
+    "tests/support/tenant_offer_show_relations_cases.php"
+  ],
+  "validation": {
+    "native_workflow_detail_checklist_state_chain": true,
+    "exact_relation_reference_cases": 4,
+    "same_shared_customer_other_tenant_and_offer_excluded": true,
+    "inconsistent_customer_no_partial_metadata": true,
+    "saved_prices_and_versions_unchanged": true,
+    "separate_cooperation_read_permission": true,
+    "concurrent_relation_and_permission_snapshot": true,
+    "no_global_pdo_or_write_attempts": true,
+    "sysadmin_no_membership_individual_denial": true,
+    "account_role_feature_and_foreign_offer_boundaries": true,
+    "php_lint_files": 7,
+    "ui_changes": false,
+    "route_activation": false,
+    "production_acceptance": false
+  },
+  "production_read_comparison": {
+    "date": "2026-10-07",
+    "method": "SFTP GET with strict host key checking; no remote writes",
+    "server_writes": false,
+    "initial_final_hashes_equal": true,
+    "new_service_absent": true,
+    "files": {
+      "app/Tenancy/TenantOfferShowOverview.php": "d35d3afd49ee894d4e1be2f5a326338af2a236d2e45c12d2e88dc735d7356c0f",
+      "app/Services/CooperationAgreementService.php": "0b758a488c55dffd71de7f5c168fa1c9e4ded0531a3384d22e0732fd8755cce6",
+      "app/Services/CooperationSchemaService.php": "8402906f2566d8710f87b29e40076e77fc896bd178c1cbed8bf0260f71d904d2",
+      "app/Services/CustomerPriceListService.php": "5a9477465e93f347517795ac30d3b9942e4f9f3a99a38c6dd24eba33a4f0a80e",
+      "app/Tenancy/TenantOfferAccess.php": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c",
+      "app/Tenancy/OfferActionCatalog.php": "1d74417a12555fb5e34ca0bf7bd0bec81d15a1c0acb447ac29beb660f4c00e80",
+      "app/Http/Controller/OfferController.php": "5220b691a496f81d9458f1e3d0f6aa32920edef10f62795d8c502e5c26638ab7",
+      "app/Views/offers/show.php": "f493127fe07a26b9c8d900ba9e12e61e06a6294239e41c87b6b978992400f4e1"
+    }
+  },
+  "activation_allowed": false,
+  "manual": "_manual/angebotsdetail-preislisten-kooperation.md"
+}

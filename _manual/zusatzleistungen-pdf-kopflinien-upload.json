@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-09",
+  "status": "Lokal geprüft und im Projektordner bereitgestellt; Nutzerupload und Zielsystemprüfung offen",
+  "migration_required": false,
+  "files": [
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "74a53cc046a12ac5992414ed40be9cad7d35db51f63a9e6c29470499f788f6e9",
+      "server_baseline_sha256": "4b6f27c18963c9353c55a5420f3cab4993b1a1f44366112dd97df849b48e47a9"
+    }
+  ],
+  "documentation": [
+    "_manual/CHANGELOG.md",
+    "_manual/zusatzleistungen-pdf-kopflinien.md"
+  ],
+  "validation": {
+    "regressions": 5,
+    "rendered_pdf": "before/after unchanged text, legacy and tenant, 48 rows with repeated continuous headers",
+    "narrow_pdf_preview": "390px",
+    "target_system": "pending user upload"
+  }
+}

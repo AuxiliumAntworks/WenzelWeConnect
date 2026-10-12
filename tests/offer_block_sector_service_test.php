@@ -5,7 +5,7 @@ use App\Services\OfferBlockSectorService as S;
 use App\Services\OfferServiceCatalogService as Services;
 
 $pdo = new SectorTestPdo();
-sectorSame(['general','road','rail','sea','air','warehouse'], array_column(S::options($pdo),'code'), 'Missing catalog fallback.');
+sectorSame(['basis','general','road','rail','sea','air','warehouse'], array_column(S::options($pdo),'code'), 'Missing catalog fallback.');
 sectorSame('Flug', S::name($pdo, 'air'), 'Historical fallback name.');
 sectorSame(['general'], S::codes($pdo, 0, ''), 'Empty fallback.');
 sectorSame(['retired'], S::codes($pdo, 9, ' retired '), 'Unknown legacy code stays readable.');

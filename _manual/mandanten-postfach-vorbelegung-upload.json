@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-09",
+  "status": "lokal geprüft; zum Nutzerupload im Projektordner bereitgestellt",
+  "uploaded": false,
+  "production_acceptance": false,
+  "migration_required": false,
+  "runtime_file_count": 5,
+  "documentation": "_manual/mandanten-postfach-vorbelegung.md",
+  "files": [
+    {
+      "path": "app/Services/TenantSenderPreference.php",
+      "order": 1,
+      "sha256": "f6ed6df70bb349b72f2aa16e21666825edb394db4df531c5c5d2747c5e524d21",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Services/M365SenderService.php",
+      "order": 2,
+      "sha256": "afc1c066d351f046559d192438e13ecfffed1e353b6273f2b12d99f1fdad9879",
+      "server_before_sha256": "9af2cc4a1a7c4038befacf7ea2ce59ff38b86456f2400565876f94a72bb867db"
+    },
+    {
+      "path": "app/Services/LeadMailSenderService.php",
+      "order": 3,
+      "sha256": "e82ab3fa9d30705e99cf8430c3d466a106437998fe505415fb0cf81279b0513b",
+      "server_before_sha256": "398513566e657013ee26d87e9e5aaeb9d10546e710a7fcd883d013e4e301c740"
+    },
+    {
+      "path": "app/Services/OfferMailPageService.php",
+      "order": 4,
+      "sha256": "27e5031df54c5c23f6c320c84939752c268ada71161400353b92f8b54545ff60",
+      "server_before_sha256": "ed8565d6c0bcb76dec6c0716844ce91ad524e008ab6f3de8a65f34fdbee8a6b7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailParties.php",
+      "order": 5,
+      "sha256": "06895d5a499874d174598336f0f8d58aa689c4482675a7b3d34da8010b668eee",
+      "server_before_sha256": "d5238749681d30a2843a7839bedb81413b097278cfc38619982a5f825de584b7"
+    }
+  ],
+  "local_verification_files": [
+    "tests/tenant_sender_preference_test.php",
+    "tests/support/lead_mail_sender_cases.php",
+    "tests/support/tenant_offer_mail_parties_cases.php",
+    "tests/support/tenant_sender_preference_preview.php"
+  ],
+  "upload_note": "Nur die fünf Laufzeitdateien; neue Hilfsklasse zuerst. Keine Migration oder Aktivierung."
+}

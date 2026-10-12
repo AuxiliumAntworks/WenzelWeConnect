@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-08",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "migration_required": false,
+  "instructions": "_manual/angebotsmatrix-import-preisbasis.md",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "e9e1dfdfb554869475f54414c28cba3fdd206c363a16532920c0983aee63549a",
+      "baseline_sha256": "580fad67e09d8b36c64810d552ac5cc4b57f5c89ab3428fdf82020bbe3a65956"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "e46272386b9b8510fdb0c2f1ae9d4d58b7e942a21931a00bedb6854a05705776",
+      "baseline_sha256": "f15484b9150f161cd2927d458f3a88b915dbe5c45bf327a206172773d6f4314a"
+    }
+  ],
+  "development_only": [
+    "tests/offer_freight_import_price_basis_test.php",
+    "tests/offer_freight_import_price_basis_browser_test.js",
+    "tests/support/offer_freight_import_price_basis_page.php",
+    "tools/local-test/offer-price-mariadb.sh"
+  ],
+  "notes": "Bestehenden Auswahlservice vorausgesetzt. Service zuerst, View danach. Keine Assets oder Migration."
+}

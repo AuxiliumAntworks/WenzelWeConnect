@@ -12,7 +12,7 @@ $data = ['service_options_source'=>'offer_snapshot','service_options'=>[$item]];
 $countryOptions=App\Services\OfferCountryChoiceService::options(App\Core\Database::pdo());
 $pdf = Renderer::pdfHtml($block, Options::outputItems($block, $data), $countryOptions);
 $assert(str_contains($pdf, 'service-options-compact') && str_contains($pdf, 'Ladehilfe &lt;Vertrag&gt;') && str_contains($pdf, 'Hinweis &lt;Kunde&gt;'), 'PDF escaping or layout changed.');
-$assert(str_contains($pdf, '8,50 % der Frachtkostentabelle, mind. € 25,00') && str_contains($pdf, 'Gültig für: Österreich'), 'Additional-service PDF omitted price or country restrictions.');
+$assert(str_contains($pdf, '8,50 %</div>') && str_contains($pdf, 'der Frachtkosten, mind. € 25,00</div>') && str_contains($pdf, 'Gültig für: Österreich'), 'Additional-service PDF omitted price or country restrictions.');
 $plain = Renderer::plain($block, Options::outputItems($block, $data), $countryOptions);
 $assert(str_contains($plain, "Hinweis <Kunde>\nZweite Zeile") && str_contains($plain, 'Gültig für Länder: Österreich'), 'Plain-text output lost content.');
 $scale = Renderer::scaleRowsPdfHtml(['scale_rows'=>[
@@ -46,8 +46,29 @@ $dom = new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$form, LIBXML_
 $assert($xpath->query('//input[@name="service_price_value[0]"]')->item(0)->getAttribute('value') === '8.50', 'Snapshot editor lost saved price.');
 $assert($xpath->query('//input[@name="service_minimum_value[0]"]')->item(0)->getAttribute('value') === '25.00', 'Snapshot editor lost minimum price.');
 $assert($xpath->query('//input[@name="service_category_codes_text[0]"]')->item(0)->getAttribute('value') === 'ltl', 'Snapshot editor lost category snapshot.');
-$script = $xpath->query('//script')->item(0);
-$assert($script && $script->getAttribute('src') === '/assets/admin/offer-service-options.js?v=1' && trim($script->textContent) === '', 'Editor script was not externalized.');
+$script = $xpath->query('//script[@data-service-root]')->item(0);
+$assert($script && $script->getAttribute('src') === '/assets/admin/offer-service-options.js?v='.substr(hash_file('sha256', __DIR__.'/../public/assets/admin/offer-service-options.js'), 0, 16) && trim($script->textContent) === '', 'Editor script was not externalized.');
 $assert($xpath->query('//*[@id="'.$script->getAttribute('data-service-root').'"]')->length === 1, 'Editor script targets a missing root.');
 $assert($xpath->query('//template[@data-service-template]')->length === 1, 'Add-service template missing.');
+$sortScript = $xpath->query('//script[starts-with(@src, "/assets/admin/accordion-sort.js?v=")]')->item(0);
+$assert($sortScript && $sortScript->getAttribute('src') === '/assets/admin/accordion-sort.js?v='.substr(hash_file('sha256', __DIR__.'/../public/assets/admin/accordion-sort.js'), 0, 16), 'Shared sort asset must be content-versioned.');
+$assert($xpath->query('//summary/button[@type="button" and @data-accordion-sort-handle and @disabled and @aria-label and @title]/span[@aria-hidden="true"]')->length === 2, 'Existing and new rows need accessible non-submitting handles, disabled until initialized.');
+$assert(!str_contains($transitForm, 'data-accordion-sort-handle') && !str_contains($central, 'data-accordion-sort-handle'), 'Sorting exposed outside editable additional services.');
+
+$assert($xpath->query('//details[@data-service-row and not(@open) and not(@name)]')->length === 2, 'Existing and new additional services must start independently collapsed.');
+$assert($xpath->query('//details/summary/*[@data-service-summary-title]')->length === 0 && $xpath->query('//details/summary//*[@data-service-summary-title]')->length === 2, 'Shared accordion heading is missing.');
+$assert(str_contains($form, 'Ladehilfe &lt;Vertrag&gt;</span>') && str_contains($form, '8,50 % der Frachtkosten, mind. € 25,00</span>'), 'Accordion summary lost escaped title or price semantics.');
+$flat = Renderer::rowHtml($item, 0, 'service');
+$accordion = Renderer::rowHtml($item, 0, 'service', true);
+$fields = static function (string $html): array {
+    $dom = new DOMDocument(); $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR|LIBXML_NOWARNING);
+    $xpath = new DOMXPath($dom); $out = [];
+    foreach ($xpath->query('//input|//select|//textarea') as $field) { $out[] = $dom->saveHTML($field); }
+    return $out;
+};
+$assert($fields($flat) === $fields($accordion) && count($fields($accordion)) === 11, 'Accordion changed form fields, values or order.');
+$assert(!str_contains($flat, '<details') && !str_contains($transitForm, 'data-service-summary-title'), 'Unrequested form context changed.');
+foreach (['0'=>'€ 0,00 je Lieferung', ''=>'kein Aufpreis'] as $value=>$label) {
+    $assert(str_contains(Renderer::rowHtml(['price_value'=>$value], 0, 'service', true), $label.'</span>'), 'Zero or empty-price summary changed.');
+}
 echo "offer service options renderer test passed\n";

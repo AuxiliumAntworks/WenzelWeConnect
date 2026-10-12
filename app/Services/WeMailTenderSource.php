@@ -50,7 +50,7 @@ final class WeMailTenderSource
     }
     public static function validateMime(string $bytes): void
     {
-        if($bytes===''||strlen($bytes)>TenantTenderDocuments::LIMIT)throw new \InvalidArgumentException('Die vollständige Mail darf maximal 20 MiB groß sein.');
+        if($bytes===''||strlen($bytes)>20*1024*1024)throw new \InvalidArgumentException('Die vollständige Mail darf maximal 20 MiB groß sein.');
         $parts=preg_split('/\r?\n\r?\n/',$bytes,2);$header=$parts[0]??'';
         if(count($parts)!==2||!preg_match('/^(?:From|Date|Subject|MIME-Version|Content-Type):[^\r\n]*/mi',$header))throw new \InvalidArgumentException('Microsoft hat keine vollständige EML-Mail geliefert.');
     }

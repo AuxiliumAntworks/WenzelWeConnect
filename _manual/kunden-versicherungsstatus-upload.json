@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-07",
+  "status": "prepared_not_uploaded",
+  "migration_first": "_database/migrations/397_customer_insurance_prohibition.sql",
+  "runtime_upload": [
+    "app/Services/CustomerInsuranceStatusService.php",
+    "app/Services/OfferLvsProhibitedCustomerService.php",
+    "app/Services/CustomerFormService.php",
+    "app/Services/OfferBlockInstanceService.php",
+    "app/Services/OfferBlockDataService.php",
+    "app/Services/OfferBlockEditSaveService.php",
+    "app/Http/Controller/OfferController.php",
+    "app/Views/customers/form.php",
+    "app/Views/offers/block-edit.php",
+    "public/assets/admin/offer-lvs-prohibited.js"
+  ],
+  "server_prerequisites_present_on_2026_10_07": [
+    "app/Services/OfferSvsProhibitedCustomerService.php",
+    "public/assets/admin/offer-svs-prohibited.js"
+  ],
+  "server_comparison": "Nine existing runtime files were byte-identical with the project before package transfer on 2026-10-07. Recompare before user upload and preserve concurrent server changes.",
+  "acceptance": "After user upload check customer save/reload, both offer blocks and PDFs, desktop/mobile layout and actual asset URLs.",
+  "sha256": {
+    "_database/migrations/397_customer_insurance_prohibition.sql": "86eb7a58c957fe1b1087028b03d74ba68ecb97bde99710bfc24a0cc7df2e0f76",
+    "app/Services/CustomerInsuranceStatusService.php": "cad7f20a3e588f0d66ecf75b93703862981bbd7dac2964fd9d0e8e7077ee7402",
+    "app/Services/OfferLvsProhibitedCustomerService.php": "4da7a0e0c58024d026a57e2930a5a8b5155d6c6316b3da1bbf5429ed09fb4db8",
+    "app/Services/CustomerFormService.php": "9963f16501d2f31d9e757e1b8d5174f6c020e49d0adece7eda6120a46ae93cdf",
+    "app/Services/OfferBlockInstanceService.php": "56b2c9d36c03e8a92153cde2dd772b0e93a8b4d7e22786b58c6ac2301152066d",
+    "app/Services/OfferBlockDataService.php": "d43ba7649cc6fb8ca1f3f4b9cf1c109532592990748fa362d109849b71a1da96",
+    "app/Services/OfferBlockEditSaveService.php": "ed442fb96df58566f7fc135d48fb0dd01901a48e22d8ec07095d7476fe659573",
+    "app/Http/Controller/OfferController.php": "dd46fc162133e6018eb157bfdec549dc30d2de0414819dfb2bbd4dfa36c4e0d9",
+    "app/Views/customers/form.php": "efcb25e7854fa3d1db7634945eb999498f3def83617ad6f4926a3c5037c2429a",
+    "app/Views/offers/block-edit.php": "0cf0ff75d762ee36d6cd334a5ade6482c25c0c07ceb5050fa7f0eaa1aba62250",
+    "public/assets/admin/offer-lvs-prohibited.js": "39595e891e04c91b344cd24bd52f8f6b624dfaccb3db28613e55a48e1dfb5ba8"
+  }
+}

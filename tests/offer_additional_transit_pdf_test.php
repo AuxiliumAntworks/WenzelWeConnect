@@ -1,0 +1,20 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/offer_pdf_generation_bootstrap.php';
+use App\Views\OfferPdfDocumentRenderer as Renderer;
+use App\Services\OfferPdfGenerationService as Generation;
+$offer=pdfGenerationTestOffer();
+$rows=pdfGenerationTestRows();
+$item=['title'=>'Next Day Direct – lange Laufzeitvariante für empfindliche Sonderbauteile','description'=>json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'Für {customer.name}: Zustellung nach Vereinbarung.']]]],JSON_THROW_ON_ERROR),'transit_time'=>'12 Stunden','price_mode'=>'percent_freight','price_value'=>'12.50','minimum_value'=>'30.00','countries'=>['AT'],'source_service_id'=>7];
+$rows['blocks'][]=pdfDocumentTestBlock('surcharge.additional_services','Zusatzleistungen','service_options',[],['id'=>999,'offer_id'=>$offer['id'],'display_number'=>'3','content'=>'','_serviceItems'=>[$item],'_serviceCountryOptions'=>['AT'=>'Österreich']]);
+$settings=['font_family'=>'dejavusans','font_size_base'=>10,'font_size_heading'=>16];
+$body=Renderer::bodyHtml($offer,$rows,$settings,104);
+contactRoleAssert(str_contains($body,'12,50 % der Frachtkosten, mind. € 30,00'),'Edited transit price missing from document.');
+contactRoleAssert(str_contains($body,'12 Stunden') && !str_contains($body,'{customer.name}'),'Runtime or variable expansion missing.');
+contactRoleAssert(str_contains($body,htmlspecialchars($offer['customer_name'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')),'Customer value missing.');
+contactRoleAssert($rows['blocks'][array_key_last($rows['blocks'])]['_serviceItems'][0]['description']===$item['description'],'Rendering changed saved description.');
+$nativeBlock=\App\Services\OfferAdditionalTransitService::resolvePdfDescriptions($rows['blocks'][array_key_last($rows['blocks'])],$offer,104);
+$plain=\App\Views\OfferBlockRenderer::structuredPlain($nativeBlock,[]);
+contactRoleAssert(str_contains($plain,'Laufzeit: 12 Stunden') && str_contains($plain,'12,50 %') && !str_contains($plain,'{customer.name}'),'Native PDF fallback lost runtime, price or variable value.');
+if (isset($argv[1])) file_put_contents($argv[1],Generation::render($contactPdo,$offer,$rows,$settings,null,104));
+echo "Additional transit PDF: document inclusion, prices, runtime, Editor.js variables and unchanged source passed.\n";

@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-12",
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/contact/internal-choices.php",
+      "sha256": "59d8df8079c0f26517f4a3f3e2fda14a86c795ca0dd29f5a3f0ccd355190f9b8"
+    }
+  ],
+  "migration": null,
+  "server_baseline_verified": true,
+  "production_acceptance": "pending_user_upload",
+  "backup": "/private/tmp/weconnect-contact-inline-20261012/server/internal-choices.php",
+  "tests": [
+    "php -l app/Views/offers/contact/internal-choices.php",
+    "php tests/offer_contact_selection_form_test.php",
+    "php tests/contact_department_assignments_test.php",
+    "php tools/graphics-guidelines-check.php (existing warnings)",
+    "Browser 1400/390 px; synthetic SQLite POST/reload"
+  ]
+}

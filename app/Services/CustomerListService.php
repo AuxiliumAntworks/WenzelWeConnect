@@ -120,8 +120,9 @@ final class CustomerListService
         $countStmt->execute($params);
         $customerTotal = (int)($countStmt->fetchColumn() ?: 0);
         $customerPerPageOptions = [100, 250, 500];
-        $customerPerPage = (int)($input['per_page'] ?? 100);
-        if (!in_array($customerPerPage, $customerPerPageOptions, true)) { $customerPerPage = 100; }
+        $customerDefaultLength = UserViewPreferenceService::defaultLength(100, UserViewPreferenceService::CUSTOMERS);
+        $customerPerPage = (int)($input['per_page'] ?? $customerDefaultLength);
+        if (!in_array($customerPerPage, $customerPerPageOptions, true)) { $customerPerPage = $customerDefaultLength; }
         $customerPageCount = max(1, (int)ceil(max(0, $customerTotal) / $customerPerPage));
         $customerPage = min(max(1, (int)($input['page'] ?? 1)), $customerPageCount);
         $pagination = [

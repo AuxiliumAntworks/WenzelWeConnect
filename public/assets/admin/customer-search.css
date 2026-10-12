@@ -1,0 +1,30 @@
+/* Customer search: shared action surface and accordion, always available quick actions. */
+.w-customer-search {
+  display: grid;
+  gap: var(--wc-gap-inline);
+  margin-bottom: var(--wc-gap-block);
+}
+.w-customer-search > .w-actionbar,
+.w-customer-search .wc-accordion__body > .w-actionbar {
+  margin: 0;
+}
+.wc-design-system .w-customer-search .w-customer-search__primary {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end!important;
+}
+.wc-design-system .w-customer-search .w-customer-search__filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.w-customer-search #customerCreatedSinceHint {
+  margin-bottom: 0;
+}
+@media (max-width: 960px) {
+  .wc-design-system .w-customer-search .w-customer-search__primary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .wc-design-system .w-customer-search .w-customer-search__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

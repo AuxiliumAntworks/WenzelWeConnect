@@ -3,7 +3,7 @@ $hierarchy=$responsibilityMatrix['hierarchy'];
 $departmentEditor=null;$contactQuery=$contactQuery??$_GET;
 if (($contactQuery['edit']??'')==='department_assignment') foreach ($hierarchy['rows'] as $row) if ((int)$row['department']['id']===(int)($contactQuery['id']??0)) $departmentEditor=$row;
 $leaderSelect=static function(int $selectedId) use ($hierarchy): string {
-    $html='<label class="wc-leader-choice"><span class="uk-hidden-visually">Bereichsleitung</span><select class="uk-select" name="lead_contact_ids[]"><option value="">Keine Bereichsleitung</option>';
+    $html='<label class="wc-leader-choice"><span class="uk-hidden-visually">Bereichsleitung (optional)</span><select class="uk-select" name="lead_contact_ids[]"><option value="">Keine Bereichsleitung</option>';
     foreach ($hierarchy['people'] as $person) $html.='<option data-email="'.e((string)($person['email']??'')).'" data-phone="'.e((string)($person['phone']??'')).'" data-position="'.e((string)($person['function_title']??$person['role_title']??'')).'" value="'.(int)$person['id'].'"'.($selectedId===(int)$person['id']?' selected':'').'>'.e(\App\Services\PersonNameService::admin($person)).'</option>';
     return $html.'</select><button type="button" class="uk-button uk-button-default uk-button-small" data-remove-leader hidden aria-label="Bereichsleitung entfernen">Entfernen</button></label>';
 };
@@ -20,7 +20,7 @@ $leaderSelect=static function(int $selectedId) use ($hierarchy): string {
                 <div class="wc-form-grid">
                     <div class="wc-field wc-form-grid__third"><label for="departmentArea">Bereich</label><select class="uk-select" id="departmentArea" name="area_id" required><option value="">Bereich wählen</option><?php foreach ($hierarchy['areas'] as $area): if (empty($area['is_active'])) continue; ?><option value="<?= (int)$area['id'] ?>"<?= (int)$area['id']===$departmentEditor['area_id']?' selected':'' ?>><?= e($area['name']) ?></option><?php endforeach; ?></select></div>
                     <div class="wc-field wc-form-grid__third"><label for="assignedDepartment">Abteilung</label><input class="uk-input" id="assignedDepartment" value="<?= e($departmentEditor['department']['name']) ?>" readonly></div>
-                    <div class="wc-field wc-form-grid__third"><label>Bereichsleitung <span class="w-muted">(optional)</span></label><div data-leader-choices><?php foreach ($departmentEditor['leaders'] ?: [['contact_id'=>0]] as $leader) echo $leaderSelect((int)$leader['contact_id']); ?></div><div><button type="button" class="uk-button uk-button-default uk-button-small" data-add-leader hidden>Weitere Bereichsleitung</button></div></div>
+                    <div class="wc-field wc-form-grid__third"><div class="wc-company-picker__label" data-leader-heading>Bereichsleitung (optional)</div><div data-leader-choices><?php foreach ($departmentEditor['leaders'] ?: [['contact_id'=>0]] as $leader) echo $leaderSelect((int)$leader['contact_id']); ?></div><div><button type="button" class="uk-button uk-button-default uk-button-small" data-add-leader hidden>Weitere Bereichsleitung</button></div></div>
                 </div>
                 <p class="w-small w-muted">Eine Person kann mehrere Abteilungen leiten. Ohne Bereichsleitung erfolgt kein Andruck.</p>
                 <?php if ($departmentEditor['legacy_leaders'] && $departmentEditor['leaders']): ?><p class="w-small w-muted">Die angezeigte Leitung stammt aus bisherigen Zuordnungen. Bitte vor dem Speichern prüfen.</p><?php endif; ?>

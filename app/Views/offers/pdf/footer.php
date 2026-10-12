@@ -1,5 +1,6 @@
 <?php
-$left = htmlspecialchars($left, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+// leftHtml is generated exclusively by PdfFooterTemplateService.
+$left = $leftHtml ?? nl2br(htmlspecialchars($left, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false);
 $dark = htmlspecialchars($dark ?? '#111429', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $accent = htmlspecialchars($accent, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 echo '<div style="font-size:'.$fontSize.'pt;color:'.$dark.';border-top:0.25mm solid '.$accent.';padding-top:1.6mm;width:100%;font-family:inherit;">'

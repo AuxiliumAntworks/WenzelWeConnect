@@ -50,9 +50,9 @@ $pdo->exec('ALTER TABLE offer_block_instances CHANGE required_hint hidden_requir
 $pdo->exec('ALTER TABLE offer_block_instances CHANGE hidden_required_hint required_hint VARCHAR(150)');
 $expected=$readBlocks()['blockInstances'];
 foreach([['block',9981],['structure_rule',(int)$pdo->query("SELECT id FROM offer_structure_rules WHERE area_key='terms'")->fetchColumn()]]as[$kind,$id]){
- $pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$g WHERE resource_kind='$kind' AND resource_id=$id");$page=$readBlocks();repairAssert($page['blockInstances']===[]&&count($page['blockErrors'])===1,'Foreign block/rule silently used');
+ $pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$g WHERE resource_kind='$kind' AND resource_id=$id");$page=$readBlocks();repairAssert($page['blockInstances']===$expected&&$page['blockErrors']===[],'Global block/rule hidden by legacy owner');
  $pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('$kind',$id,$w,1,NOW())");repairAssert($readBlocks()['blockInstances']===$expected,'Shared block/rule missing');
- $pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='$kind' AND resource_id=$id AND tenant_id=$w");repairAssert($readBlocks()['blockInstances']===[],'Revoked block/rule remains');
+ $pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='$kind' AND resource_id=$id AND tenant_id=$w");repairAssert($readBlocks()['blockInstances']===$expected,'Legacy grant removal hid global block/rule');
  $pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='$kind' AND resource_id=$id");
 }
 $old=$readBlocks()['blockInstances'];OfferOverviewTestPdo::$beforeHeader=static function()use($other):void{$other->beginTransaction();try{$other->exec("UPDATE offer_block_instances SET content='NEW SAVED' WHERE id=99806");$other->exec("UPDATE offer_blocks SET name='NEW LIBRARY' WHERE id=9983");$other->commit();}catch(Throwable $e){$other->rollBack();throw $e;}};

@@ -1,0 +1,67 @@
+{
+  "status": "uploaded_production_visual_checked_with_limits",
+  "migration": null,
+  "activation": null,
+  "upload": [
+    {
+      "path": "app/Views/settings/contact-settings-editor.php",
+      "sha256": "836934ba8e32efcb19160bc7c460a93a72f0d4f937bd6e49d4003b44a108cb4f"
+    },
+    {
+      "path": "app/Views/settings/contact-settings-list.php",
+      "sha256": "e7c5601a299cf35e347b1b0bea63bb4ab5751df1f509293e655051ea5ba2bd0a"
+    },
+    {
+      "path": "app/Views/settings/contact-responsibility-matrix.php",
+      "sha256": "9435e1152b6d9ecbc5ba5835f175d29f150a2331c16322d243b815fbea10a2a3"
+    },
+    {
+      "path": "public/assets/admin/department-responsibility.js",
+      "sha256": "06bf5c64bc8e5b67a995d00b9435c94b38baae1873ad9139575896067147c06e"
+    },
+    {
+      "path": "public/assets/admin/contact-responsibility-matrix.css",
+      "sha256": "d83365a8351049163fd166d6c7d76a1b3a2a958063394d8070fd1b3e289b2dc2"
+    }
+  ],
+  "checks": [
+    "PHP and JavaScript syntax",
+    "department_responsibility_test.php",
+    "design-system-audit.php",
+    "Browser desktop and 390px mobile, synthetic data",
+    "Add/remove first leader, select, save, reopen",
+    "Photo/signature previews with and without images",
+    "Production photo/signature previews below help text, loaded without overlap, desktop/mobile",
+    "Production single first-leader caption; aligned input tops and 44px heights on desktop; mobile without horizontal overflow",
+    "Production normal reload delivers current CSS/JavaScript versions"
+  ],
+  "limits": [
+    "Production empty-tenant state not repeated: current session offers only Wenzel; synthetic empty state previously verified",
+    "Production add/remove/save not repeated; previously verified with synthetic data",
+    "No production contact writes or mail tests; PDF overall acceptance remains pending"
+  ],
+  "production_verification": {
+    "date": "2026-10-07",
+    "server_files_matching": 5,
+    "server_files_total": 5,
+    "browser_css_viewports": [
+      [
+        1152,
+        800
+      ],
+      [
+        1440,
+        1000
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "asset_versions": {
+      "contact-responsibility-matrix.css": "d83365a83510",
+      "department-responsibility.js": "06bf5c64bc8e"
+    },
+    "writes_performed": false
+  }
+}

@@ -154,7 +154,7 @@ final class OfferLogisticsReuseService
         $selected = [];
         foreach ($stmt->fetchAll() ?: [] as $block) {
             $area = OfferStructureService::area($block);
-            if ($area === 'logistics_container' || OfferStructureService::parentAreaForChild($area) === 'logistics_container') {
+            if (OfferServiceGroupPolicy::isGroup($block) || (int)($block['service_group_id']??0)>0 || $area === 'logistics_container' || OfferStructureService::parentAreaForChild($area) === 'logistics_container') {
                 $selected[] = $block;
             }
         }
@@ -164,9 +164,15 @@ final class OfferLogisticsReuseService
     private function copyBlocks(PDO $pdo, array $blocks, int $newOfferId, int $userId): array
     {
         $map = [];
+        $groupOrder=[];
+        if(OfferServiceGroupLayout::hasGroups($blocks)){
+            $s=$pdo->prepare('SELECT COALESCE(MAX(service_group_order),0) FROM offer_block_instances WHERE offer_id=? AND service_group_kind IS NOT NULL');$s->execute([$newOfferId]);$last=(int)$s->fetchColumn();
+            foreach(OfferServiceGroupLayout::ordered(array_values(array_filter($blocks,[OfferServiceGroupPolicy::class,'isGroup']))) as $g)$groupOrder[(int)$g['id']]=($last+=10);
+        }
         foreach ($blocks as $sourceBlock) {
             $oldId = (int)$sourceBlock['id'];
             $row = $sourceBlock;
+            if(isset($groupOrder[$oldId]))$row['service_group_order']=$groupOrder[$oldId];
             unset($row['id'], $row['structure_parent_id']);
             $row['offer_id'] = $newOfferId;
             $row['created_by'] = $userId;
@@ -197,6 +203,7 @@ final class OfferLogisticsReuseService
                 $updateData->execute([':data_json' => $rewritten, ':id' => $newId, ':offer_id' => $newOfferId]);
             }
         }
+        OfferServiceGroupService::remapClonedGroups($pdo,$newOfferId,$map);
         return $map;
     }
 

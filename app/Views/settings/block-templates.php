@@ -9,11 +9,25 @@
 /** @var list<string> $mandatoryCodes */
 
 $selectedSet = array_flip($selected);
+$hiddenSelectedBasisIds = [];
+$blocks = array_values(array_filter($blocks, static function (array $block) use ($blockSectors, $selectedSet, &$hiddenSelectedBasisIds): bool {
+    $id = (int)$block['id'];
+    $codes = $blockSectors[$id]['codes'] ?? [(string)($block['sector_code'] ?? 'general')];
+    if (!in_array('basis', $codes, true)) {
+        return true;
+    }
+    // This display filter must not remove existing template assignments on save.
+    if (isset($selectedSet[$id])) {
+        $hiddenSelectedBasisIds[] = $id;
+    }
+    return false;
+}));
 
+\page_back_action('/system/offers/blocks', 'Bausteine');
 \page_start('Angebotsvorlagen', 'Mehrere Bausteine als Vorlage bündeln und gleichzeitig in ein Angebot laden.');
 ?>
 <script>document.documentElement.classList.add('w-block-templates-sticky-root');document.body.classList.add('w-block-templates-sticky-root');</script>
-<link rel="stylesheet" href="/assets/admin/block-templates.css?v=4">
+<link rel="stylesheet" href="/assets/admin/block-templates.css?v=<?= substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/block-templates.css'), 0, 12) ?>">
 <div class="wc-stack wc-stack--vertical w-block-templates-page">
     <?php \alert_saved(); ?>
     <?php if (isset($_GET['deleted'])): ?>
@@ -26,7 +40,6 @@ $selectedSet = array_flip($selected);
             <p class="wc-card__subtitle">Beispiel: Standard Stückgut Österreich. Eine Vorlage lädt alle ausgewählten Bausteine gleichzeitig in ein Angebot.</p>
         </div>
         <div class="wc-actions">
-            <a class="uk-button uk-button-default" href="/system/offers/blocks"><span uk-icon="arrow-left"></span> Bausteine</a>
             <a class="uk-button uk-button-default" href="/system/settings/block-groups">Kategorien</a>
         </div>
     </div>
@@ -36,6 +49,15 @@ $selectedSet = array_flip($selected);
         <input type="hidden" name="action" value="save_template">
         <input type="hidden" name="id" value="<?= (int)$form['id'] ?>">
 
+        <?php foreach ($hiddenSelectedBasisIds as $basisId): ?>
+        <input type="hidden" name="block_ids[]" value="<?= $basisId ?>">
+        <?php endforeach; ?>
+
+        <?php if ($serviceGroupsReady): ?>
+        <input type="hidden" name="service_groups_present" value="1">
+        <input type="hidden" name="service_template_revision" value="<?= e(hash('sha256', json_encode($edit, JSON_THROW_ON_ERROR))) ?>">
+        <?php require __DIR__.'/block-template-service-groups.php'; ?>
+        <?php endif; ?>
         <div class="w-block-template-layout">
             <aside class="w-block-template-sidebar">
                 <div class="w-block-template-sidebar__sticky">
@@ -93,15 +115,15 @@ $selectedSet = array_flip($selected);
             </aside>
 
             <section class="wc-card w-block-template-blocks">
-                <div class="wc-card__header">
+                <div class="wc-table-heading">
                     <div>
                         <h3 class="wc-card__title">Bausteine dieser Vorlage</h3>
-                        <p class="wc-card__subtitle">Die Reihenfolge folgt automatisch derselben Struktur wie im Angebot. Unterbausteine werden eingerückt und gemeinsam mit ihrem Überbaustein geladen.</p>
+                        <p class="wc-card__subtitle"><?= $serviceGroupsReady ? 'Ausgewählte Bausteine einer oder mehreren Leistungsgruppen zuordnen. Kleinere Reihenfolgenummern stehen zuerst. Bedingungen werden im Angebot gesammelt ans Ende gereiht.' : 'Die Reihenfolge folgt automatisch derselben Struktur wie im Angebot. Unterbausteine werden eingerückt und gemeinsam mit ihrem Überbaustein geladen.' ?></p>
                     </div>
                 </div>
-                <div class="w-block-template-table-wrap">
-                    <table class="uk-table uk-table-divider uk-table-hover uk-table-middle">
-                        <thead><tr><th>Aktiv</th><th>Nr.</th><th>Baustein</th><th>Kategorie</th><th>Sparte</th></tr></thead>
+                <div class="wc-table-wrap w-block-template-table-wrap">
+                    <table class="wc-table wc-table--responsive uk-table uk-table-divider uk-table-hover uk-table-middle w-block-template-table">
+                        <thead><tr><th scope="col" class="w-block-template-selection">Aktiv</th><th scope="col">Baustein</th><?php if($serviceGroupsReady): ?><th scope="col" class="w-block-template-assignment">Leistungsgruppen / Reihenfolge</th><?php endif ?></tr></thead>
                         <tbody>
                         <?php foreach ($blocks as $block): ?>
                             <?php
@@ -110,26 +132,34 @@ $selectedSet = array_flip($selected);
                             $checked = isset($selectedSet[$blockId]) || $mandatory;
                             $meta = $templateNumberMap[$blockId] ?? ['number' => '—', 'is_child' => false, 'parent_label' => ''];
                             ?>
-                            <tr<?= !empty($meta['is_child']) ? ' class="w-template-child-row"' : '' ?>>
-                                <td>
-                                    <input class="uk-checkbox" type="checkbox" name="block_ids[]" value="<?= $blockId ?>"<?= $checked ? ' checked' : '' ?><?= $mandatory ? ' disabled' : '' ?>>
+                            <tr>
+                                <td data-label="Aktiv" class="w-block-template-selection">
+                                    <input class="uk-checkbox" type="checkbox" name="block_ids[]" aria-label="<?= e('Baustein auswählen: '.$block['name']) ?>" value="<?= $blockId ?>"<?= $checked ? ' checked' : '' ?><?= $mandatory ? ' disabled' : '' ?>>
                                     <?php if ($mandatory): ?><input type="hidden" name="block_ids[]" value="<?= $blockId ?>"><?php endif; ?>
                                 </td>
-                                <td><strong><?= e((string)$meta['number']) ?></strong></td>
-                                <td>
+                                <td data-label="Baustein">
                                     <strong><?= e((string)$block['name']) ?></strong>
                                     <?php if ($mandatory): ?><span class="uk-label w-badge-active">Pflicht</span><?php endif; ?>
+                                    <div class="w-small w-muted w-block-template-meta">
+                                        <span>Nr. <?= e((string)$meta['number']) ?></span>
+                                        <span>Kategorie: <?= e((string)($block['group_name'] ?: ($block['group_code'] ?: '—'))) ?></span>
+                                        <span>Sparte: <?= e($blockSectors[$blockId]['label']) ?></span>
+                                    </div>
                                     <div class="w-small w-muted"><?= e((string)$block['code']) ?></div>
                                     <?php if (!empty($meta['is_child'])): ?>
                                         <div class="w-small w-muted"><span class="w-child-arrow">↳</span> Unterbaustein von <?= e((string)$meta['parent_label']) ?></div>
                                     <?php endif; ?>
                                 </td>
-                                <td><?= e((string)($block['group_name'] ?: ($block['group_code'] ?: '—'))) ?></td>
-                                <td><?= e($blockSectors[(int)$block['id']]['label']) ?></td>
+                                <?php if($serviceGroupsReady): ?><td data-label="Leistungsgruppen / Reihenfolge" data-block-name="<?= e((string)$block['name']) ?>" data-template-membership="<?= $blockId ?>" data-service-kinds="<?= e(json_encode(\App\Services\OfferServiceGroupPolicy::kinds($block))) ?>">
+                                  <?php foreach($serviceGroups as $key=>$g): $position=array_search($blockId,array_map('intval',$g['block_ids']),true); ?>
+                                  <div data-membership-key="<?= (int)$key ?>"><label><input class="uk-checkbox" type="checkbox" aria-label="<?= e($block['name'].' zuordnen: '.$g['title']) ?>" name="service_membership[<?= $blockId ?>][]" value="<?= (int)$key ?>" <?= $position!==false?'checked':'' ?>> <span><?= e($g['title']) ?></span></label>
+                                  <label class="w-template-order"><span class="w-small w-muted">Reihenfolge</span><input class="uk-input uk-form-width-xsmall" type="number" min="1" name="service_order[<?= $blockId ?>][<?= (int)$key ?>]" value="<?= $position===false?100:($position+1)*10 ?>" aria-label="<?= e('Reihenfolge '.$block['name'].' in '.$g['title']) ?>"></label></div>
+                                  <?php endforeach ?>
+                                </td><?php endif ?>
                             </tr>
                         <?php endforeach; ?>
                         <?php if (!$blocks): ?>
-                            <tr><td colspan="5"><div class="w-empty">Keine aktiven Bausteine vorhanden.</div></td></tr>
+                            <tr><td colspan="<?= $serviceGroupsReady ? 3 : 2 ?>"><div class="w-empty">Keine aktiven Bausteine vorhanden.</div></td></tr>
                         <?php endif; ?>
                         </tbody>
                     </table>

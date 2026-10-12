@@ -53,7 +53,7 @@ foreach(['sent','accepted','review']as$status){$setupIntro(false);$pdo->prepare(
 $setupIntro(true);$pdo->exec('RENAME TABLE offer_text_templates TO intro_templates_temporarily_absent');
 try{repairAssert($intro->apply(1,$w,9910)===0,'Absent template table invented content');$state=$readIntro();repairAssert($state[0]['content']==='MANUELL'&&$state[0]['edit_status']==='complete','Absent template table changed daily completion');}finally{$pdo->exec('RENAME TABLE intro_templates_temporarily_absent TO offer_text_templates');}
 $setupIntro(false);$before=$readIntro();$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$g WHERE resource_kind='block' AND resource_id=9910");
-try{$fails(fn()=>$intro->apply(1,$w,9910));repairAssert($before===$readIntro(),'Foreign block reference wrote intro');}finally{$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='block' AND resource_id=9910");}
+try{repairAssert($intro->apply(1,$w,9910)===1,'Global intro block hidden by legacy owner');}finally{$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='block' AND resource_id=9910");}
 $pdo->beginTransaction();try{try{$intro->apply(1,$w,9910);throw new RuntimeException('Caller transaction accepted');}catch(LogicException){}}finally{$pdo->rollBack();}
 $_ENV['APP_ENV']='production';$fails(fn()=>$intro->apply(1,$w,9910));$_ENV['APP_ENV']='local';
 $pdo->exec('SET timestamp=DEFAULT');

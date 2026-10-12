@@ -61,7 +61,7 @@ if (str_contains($view, 'id="freight-template-download"')
 }
 if (!str_contains($view, 'name="matrix_basis_weight_to"')
     || !str_contains($view, 'form="customerMatrixForm"')
-    || !str_contains($view, 'value="save_offer_matrix_and_close"')
+    || !str_contains(file_get_contents(__DIR__.'/../app/Views/offers/freight-save-dock.php'), 'value="save_offer_matrix_and_close"')
     || !str_contains($saveService, "isset(\$_POST['matrix_basis_present'])")
     || !str_contains($saveService, 'persistOfferMatrixBasis(')
     || !str_contains($saveService, "'save_offer_matrix_and_close'")) {

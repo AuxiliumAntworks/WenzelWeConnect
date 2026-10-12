@@ -12,10 +12,25 @@ $pdo->exec('UPDATE wenzel_contact_departments SET order_mail_contact_id=5 WHERE 
 $pdo->exec("INSERT INTO wenzel_contacts(id,name,email,role_id,department_id,area_id,is_active,is_processor,sort_order) VALUES(30,'Leitung B','lead-b@example.test',4,10,1,1,0,10)");
 foreach ([[10,1,[4]],[11,2,[30]]] as [$d,$a,$leaders]) Hierarchy::save($pdo,['department_id'=>$d,'area_id'=>$a,'lead_contact_ids'=>$leaders,'version'=>Hierarchy::version(Hierarchy::assignments($pdo),Leadership::configured($pdo),$d)]);
 foreach([1=>'processor',3=>'dispatcher'] as $cid=>$role) Departments::save($pdo,$cid,Departments::validate($pdo,['contact_departments_present'=>1,'contact_departments'=>[$role=>[11]]]));
+$pdo->exec("INSERT INTO wenzel_contacts(id,name,email,role_id,department_id,area_id,is_active,is_processor,sort_order) VALUES(31,'Weitere Disposition','dispatch31@example.test',3,10,1,1,1,10)");
 $wenzelOfferContactRoles=Roles::config($pdo);unset($wenzelOfferContactRoles['area_lead'],$wenzelOfferContactRoles['mailbox']);
+$wenzelOfferContactRoles['dispatcher']['multiple']=true;
 $offerContactDepartments=Selection::form($pdo,1,$wenzelOfferContactRoles);
-$assignedWenzelContacts=['processor'=>[1],'dispatcher'=>[3]];
-$derivedAreaLeadContexts=$derivedOrderMailContexts=$dispatcherDerivations=[];$id=1;$canManageSales=true;
-echo '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><body><main style="padding:16px;max-width:1200px;margin:auto"><form method="post" id="offer-form">';
+$assignedWenzelContacts=['processor'=>[1],'sales'=>[2],'dispatcher'=>[3]];
+if (isset($_GET['empty'])) $assignedWenzelContacts=[];
+if (isset($_GET['long'])) { foreach ($wenzelOfferContactRoles as &$testRole) foreach ($testRole['contacts'] as &$testContact) { if ((int)$testContact['id']===1) { $testContact['first_name']='Alexandra'; $testContact['last_name']='Musterperson mit besonders langem Doppelnamen'; $testContact['name']='Alexandra Musterperson mit besonders langem Doppelnamen'; $testContact['email']='alexandra.musterperson-mit-langem-namen@example.test'; } } unset($testRole,$testContact); }
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $rows=[];
+    foreach (['processor','dispatcher','sales'] as $role) foreach ((array)($_POST['wenzel_contacts'][$role]??[]) as $cid) $rows[]=['contact_id'=>(int)$cid,'role'=>$role,'show_on_pdf'=>1];
+    $rows=Selection::attach($pdo,1,$rows,$_POST);
+    App\Services\OfferContactAssignmentService::saveAssignments($pdo,1,$rows);
+    $assignedWenzelContacts=[];
+    foreach ($pdo->query('SELECT contact_id,assignment_role FROM offer_contact_assignments WHERE offer_id=1')->fetchAll() as $row) $assignedWenzelContacts[$row['assignment_role']][]=(int)$row['contact_id'];
+    $offerContactDepartments=Selection::form($pdo,1,$wenzelOfferContactRoles);
+}
+$derivedAreaLeadContexts=$derivedOrderMailContexts=$dispatcherDerivations=[];$id=1;$canManageSales=!isset($_GET['locked']);
+echo '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><link rel="stylesheet" href="/assets/admin/company-picker.css"><script src="/assets/admin/company-picker.js" defer></script><script src="/vendor/uikit/uikit.min.js" defer></script><script src="/vendor/uikit/uikit-icons.min.js" defer></script><body class="wc-design-system"><main style="padding:16px;max-width:1200px;margin:auto"><form method="post" id="offer-form">';
+if (isset($_GET['customer'])) echo '<label for="offer-customer-select">Testkunde</label><select id="offer-customer-select"><option value="2">Kunde mit Außendienst</option><option value="0">Kunde ohne Außendienst</option></select><script>document.getElementById("offer-customer-select").addEventListener("change",function(){document.querySelectorAll("[data-offer-contact-role=sales]").forEach(input=>input.checked=input.value===this.value);});</script>';
 echo (new App\Views\ViewRenderer())->render('offers/contact/internal-choices',get_defined_vars());
-echo '<button type="submit">Speichern</button></form></main></body></html>';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') echo '<p role="status">Testzuordnung gespeichert und aus isolierter Datenbank geladen.</p>';
+echo '<button type="reset">Zurücksetzen</button><button type="submit">Speichern</button></form></main></body></html>';

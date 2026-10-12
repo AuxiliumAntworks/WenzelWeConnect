@@ -62,7 +62,7 @@
           if (title) { const label = document.createElement('label'); Array.from(title.attributes).forEach(attr => label.setAttribute(attr.name, attr.value)); label.htmlFor = field.id; label.append(...title.childNodes); title.replaceWith(label); }
           container.append(...host.childNodes, source); host.replaceWith(container);
         }
-        else host.append(source);
+        else (host.querySelector('[data-design-source-container]') || host).append(source);
         const mediaHost = field.type === 'file' ? field.closest('.wc-design-upload') : null;
         const mediaPreview = field.type === 'file' && field.dataset.previewTarget ? document.getElementById(field.dataset.previewTarget) : null;
         const backgroundPreview = mediaHost?.querySelector('.wc-design-upload__preview--login');

@@ -26,8 +26,10 @@ final class OfferServiceOptionsService
         return [
             'absolute' => 'Aufpreis je Lieferung in EUR',
             'per_booking' => 'je Buchung',
+            'per_aviso' => 'je Aviso',
+            'per_time_slot_booking' => 'je Zeitfensterbuchung',
             'percent' => 'Aufpreis je Lieferung in %',
-            'percent_freight' => '% der Frachtkostentabelle',
+            'percent_freight' => '% der Frachtkosten',
             'man_15' => '€ pro Mann und angefangenen 15 Minuten',
             'man_30' => '€ pro Mann und angefangenen 30 Minuten',
             'man_hour' => '€ pro Mann und angefangener Stunde',
@@ -268,6 +270,10 @@ final class OfferServiceOptionsService
     }
 
     public static function outputItems(array $block, array $data): array {
+        return array_merge(self::baseOutputItems($block, $data), OfferAdditionalTransitService::forOutput($block, $data));
+    }
+
+    private static function baseOutputItems(array $block, array $data): array {
         if (self::isTransitTimeBlock($block)) {
             $selectedId = self::selectedServiceIdFromData($data);
             $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild((int)($block['offer_id'] ?? 0), (int)($block['id'] ?? 0));
@@ -284,6 +290,7 @@ final class OfferServiceOptionsService
                 foreach ($availableServices as $candidate) { $service = $candidate; break; }
             }
             if (!$service) { return []; }
+            $service = OfferTransitScaleService::apply($service, $data);
             $service['included'] = true;
             $service['price_value'] = '';
             return [$service];
@@ -388,6 +395,7 @@ final class OfferServiceOptionsService
 
     public static function formData(array $items, string $prefix = 'service', array $contextBlock = [], array $contextData = []): array {
         $model = self::formDataValues($items,$prefix,$contextBlock,$contextData) + ['countryOptions'=>OfferCountryChoiceService::options(\App\Core\Database::pdo())];
+        if ($model['view'] === 'edit-form') { $model['referenceServices'] = OfferServiceCatalogService::centralServices(false); }
         if (self::isTransitTimeBlock($contextBlock) || self::isAdditionalServicesBlock($contextBlock)) {
             $offerId = (int)($contextBlock['offer_id'] ?? 0);
             $childId = (int)($contextBlock['id'] ?? 0);
@@ -398,6 +406,15 @@ final class OfferServiceOptionsService
                 'freight_type' => $freightType,
                 'service_type' => self::isTransitTimeBlock($contextBlock) ? 'transit_time' : 'additional_service',
             ];
+        }
+        if (self::isAdditionalServicesBlock($contextBlock) && $prefix === 'service') {
+            if ($model['view'] === 'edit-form' && self::additionalServicesUseOfferSnapshot($contextData)) {
+                // Read today's catalog independently of the saved offer copies, using
+                // exactly the same country/type/category rules as the initial takeover.
+                $model['catalogItems'] = self::additionalServicesSnapshotForBlock($contextBlock);
+            }
+            $model['additionalTransitPageBreak'] = !empty($contextData['additional_transit_page_break_before']);
+            $model['additionalTransitItems'] = OfferAdditionalTransitService::forEditing($contextBlock, $contextData);
         }
         return $model;
     }
@@ -424,6 +441,7 @@ final class OfferServiceOptionsService
                 if ($selectedId <= 0 || !isset($servicesById[$selectedId])) {
                     $selectedId = $services ? (int)($services[0]['id'] ?? 0) : 0;
                 }
+                $services = array_map(static fn(array $service): array => OfferTransitScaleService::apply($service, $contextData), $services);
                 return ['view' => 'transit-form', 'services' => $services, 'selectedId' => $selectedId, 'freightTypeLabel' => $freightTypeLabel];
             }
             if ($isAdditionalServicesContext) {
