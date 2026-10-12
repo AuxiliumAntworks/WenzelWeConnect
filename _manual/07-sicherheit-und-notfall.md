@@ -1,5 +1,31 @@
 # Sicherheit, Notfälle und Störungsbehebung
 
+## NIS2 in Entwicklung und Betrieb
+
+Seit Nutzerauftrag vom 10.10.2026 ist die Berücksichtigung von NIS2 eine verbindliche projektweite Entwicklungsvorgabe in `AGENTS.md`. Für jedes betroffene Arbeitspaket sind Sicherheitsanforderungen, Maßnahmen, Wirksamkeitsprüfungen und offene Punkte nachvollziehbar festzuhalten.
+
+Die rechtliche Betroffenheit ist je Betreiber beziehungsweise Mandant anhand der geltenden nationalen Umsetzung zu klären. Verantwortliche, Schulungen, Risikoentscheidungen sowie Vorfallbewertung, Meldewege und anwendbare Meldefristen müssen organisatorisch festgelegt sein; Software allein erfüllt diese Pflichten nicht. Diese Regelaufnahme enthält keine abgeschlossene Betroffenheits- oder Konformitätsprüfung und verändert keine produktiven Funktionen.
+
+Offizielle Quellen: [NIS2-Richtlinie (EU) 2022/2555, Artikel 20, 21 und 23](https://eur-lex.europa.eu/eli/dir/2022/2555/oj?locale=de); für Österreich [NISG 2026 im RIS](https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20013065). Für konkrete Entscheidungen jeweils aktuelle Fassung, Anwendungsbereich und Übergangsbestimmungen prüfen.
+
+Technische Bestandsaufnahme vom 10.10.2026 mit Befunden, Empfehlungen und offenen organisatorischen Punkten: `_docs/nis2-pruefung-2026-10-10.md`. Sie ist keine Konformitätsbestätigung.
+
+## DB-Passwort in PDO-Fehlerprotokollen (10.10.2026)
+
+`Database::pdo()` übergibt `DB_PASSWORD` an `AuditedPDO::__construct()`. Dessen eigener Passwortparameter muss mit `#[\SensitiveParameter]` markiert sein; die Kennzeichnung des nativen PDO-Konstruktors schützt den überschriebenen Konstruktor nicht. Bei aktivierten Trace-Argumenten konnte insbesondere `PublicErrorReference::record()` über `(string)$error` das Passwort protokollieren. Der Patch ergänzt ausschließlich dieses Attribut; Parameternamen, Werte, Defaults, Optionen und Audit-Verhalten bleiben erhalten. Grundlage: [PHP-Dokumentation zu SensitiveParameter](https://www.php.net/manual/en/class.sensitiveparameter.php). Die projektseitig vorgeschriebene PHP-Version 8.5 unterstützt das Attribut.
+
+Prüfnachweise in isolierter Arbeitskopie mit PHP 8.5.7:
+
+- `php -l app/Core/AuditedPDO.php` und `php -l tests/audited_pdo_sensitive_password_test.php`: bestanden; Laufzeitdiff genau eine Parameterkennzeichnung.
+- `php tests/audited_pdo_sensitive_password_test.php`: vor dem Patch erwarteter Fehler „Wrapper exposes password in trace arguments“, danach bestanden. Aktivierte Trace-Argumente, einfache und Sonderzeichen-Passwörter, positionale und benannte Aufrufe, fehlender Treiber, ungültiges SQLite-Ziel und lokaler MySQL-Verbindungsfehler. Kontrolliert Trace-Argumente, Exception-Text und den tatsächlichen Logger `PublicErrorReference`; erfolgreiches SQLite mit null/leeren/gesetzten Passwörtern, Standardoptionen, vorbereiteten Abfragen und AuditedPDOStatement ebenfalls geprüft. Ausschließlich synthetische Zugangsdaten, keine produktive Datenbankverbindung.
+- `php tests/audit_sensitive_params_test.php`, `php tests/audit_offer_settings_sensitive_test.php`, `php tests/audit_url_redaction_test.php`, `php tools/check-class-imports.php` und `php tests/php_runtime_policy_test.php`: bestanden. Unabhängige Patchprüfung ohne konkreten Bypass- oder Regressionsbefund.
+- Offen: `php tests/audited_pdo_last_insert_id_test.php` scheitert unverändert bereits im Ausgangsstand an der statischen Erwartung von `lastInsertIdForTable('tenders')` im TenderController; der Aufruf liegt mittlerweile im TenderWriteService. Keine Änderung dieses fremden Tests im Sicherheitspaket.
+- Blockiert: zusätzliche native MariaDB-Regression `php tests/global_mail_footer_audited_create_mariadb_test.php`; lokale Testinstanz nicht erreichbar. Start mit `bash tools/local-test/mariadb.sh start` scheitert an fehlenden Systemtabellen `mysql.db`/`mysql.plugin`. Kein Neuaufbau oder Löschen fremder Testdaten. Vollständige Regression bleibt bis zur verfügbaren Testinstanz und Klärung des vorhandenen statischen Tests offen.
+
+Bereitstellung: Laufzeitdatei **`app/Core/AuditedPDO.php`** gezielt durch den Nutzer hochladen. Regressionstest und die beiden aktualisierten Handbuchdateien gehören zur lokalen Übergabe. Keine Migration, Aktivierungseinstellung oder Änderung an Oberflächen/Rechten. Vor Übernahme lesender SFTP-Abgleich: Serverdatei identisch zum gesicherten lokalen Ausgangsstand (SHA-256 `1c7a2261771ba47029edf8cdafd873eabff0530f283a51ae17986616f9b3d4e3`); bestehende parallele Änderungen erhalten. Kein Agenten-Upload und keine produktive Abnahme. Nach Nutzerupload geladenen PHP-Stand und regulären Betrieb lesend prüfen; keinen produktiven Verbindungsausfall zur Probe auslösen. Für einen nötigen Dateirückbau aktuellen Serverstand sichern und zwischenzeitliche Änderungen erhalten; Entfernung des Attributs würde die Lücke wieder öffnen, ein Datenbank-Restore ist nicht erforderlich.
+
+NIS2-Bezug: Secret-Schutz, sichere Wartung, Schwachstellenbehandlung und nachgewiesene Wirksamkeit gemäß Art. 21 der oben verlinkten Richtlinie. Österreichische Einordnung anhand des offiziellen RIS zum NISG 2026 einschließlich § 51 geprüft; rechtliche Betroffenheit und organisatorische Pflichten bleiben betreiberbezogen offen und sind keine Voraussetzung für diese technische Geheimnisschutzkorrektur. Keine Konformitätsbehauptung. Die Betriebsverantwortlichen müssen vorhandene Logs und deren Zugriffskreis auf frühere Offenlegung prüfen; bei tatsächlichem Klartextvorkommen Passwort koordiniert rotieren, Logkopien kontrolliert behandeln und Vorfall-/Meldepflichten bewerten. Der Patch entfernt keine bereits gespeicherten Geheimnisse; keine Rotation oder Loglöschung in diesem Auftrag vorgenommen.
+
 ## Schutzprinzipien
 
 - Produktionsbetrieb nur über HTTPS.
@@ -9,6 +35,12 @@
 - Keine Secrets in Git, Logs, Tickets, Screenshots oder Dokumentation.
 - Vor Änderungen Backup und Rückweg festlegen.
 - Öffentliche Links und Cron-/Webhook-Endpunkte als sicherheitsrelevant behandeln.
+
+## Globale Sysadmin-Gerätepflicht – 10.10.2026
+
+Unter **Einstellungen → Wenzel Standort-IP-Adressen → Sysadmin-Geräteauthentifizierung** kann ein aktiver Sysadmin die globale zusätzliche Gerätepflicht ein- und ausschalten. Standard ist aktiviert: Gerätebeleg auch im Firmennetzwerk, keine Umgehung durch individuelle Ausnahme oder Browser-Testzugang. Ausgeschaltet gelten die bisherigen Benutzer-/Standortregeln. Änderungen wirken beim nächsten geschützten Zugriff auch auf laufende Sitzungen und werden atomar mit Akteur und Vorher-/Nachherwert protokolliert. Vor Bereitstellung verfügbare registrierte Sysadmin-Geräte sicherstellen und offene Arbeit speichern. Keine automatische Gerätefreigabe.
+
+Lokal geprüft und für den Nutzerupload bereitgestellt; produktive Aktivierung und Abnahme offen. Betrieb, Uploadumfang, Wiederherstellung, Tests und NIS2-Grenzen: [Sysadmin-Geräteauthentifizierung](sysadmin-geraeteauthentifizierung.md). Sicherheitsverantwortliche bewerten Abschaltungen und mögliche Authentifizierungsvorfälle; die technische Einstellung ersetzt keine organisatorischen Pflichten oder erforderlichen Meldungen.
 
 ## Globale Sysadmin-Regel
 
