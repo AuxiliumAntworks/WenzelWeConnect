@@ -26,5 +26,5 @@ foreach(['table','scale'] as $kind)foreach($cases as [$code,$headers,$row,$align
 }
 // A full-width continuation note remains left aligned while the percentage column is right aligned.
 $html=App\Views\OfferBlockRenderer::structuredHtml(['block_code'=>'surcharge.fuel','config_json'=>'{"editor":"scale"}'],['scale_headers'=>['von','bis','Aufschlag'],'scale_rows'=>[['1','2','0%'],['je weitere € 0,035 ein weiteres % Zuschlag','','']]]);
-$check(str_contains($html,'<td>je weitere € 0,035 ein weiteres % Zuschlag</td>'),'Full-width fuel note alignment changed.');
+$check(str_contains($html,'<td class="data-cell-flush-left">je weitere € 0,035 ein weiteres % Zuschlag</td>'),'Full-width fuel note alignment changed.');
 echo "PASS: Final PDF price/tariff columns, headers, both editors/paths, zero/text values, unrelated text columns and fuel note.\n";

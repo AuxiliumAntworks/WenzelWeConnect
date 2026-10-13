@@ -41,10 +41,14 @@
     echo '</div><div class="w-offer-derived-grid"><section class="w-offer-derived-card"><h4>Bereichsleitung <span class="uk-label">automatisch</span></h4><div class="w-offer-derived-list" data-derived-area-leads>';
     foreach ($derivedAreaLeadContexts as $leadContext) { $areas=array_values(array_filter(array_map(static fn(array $area): string=>trim((string)($area['name']??'')),(array)($leadContext['areas']??[])))); echo '<div class="w-offer-derived-item">'.e(trim((string)($leadContext['name']??'Bereichsleitung')).($areas?' · '.implode(', ',$areas):'')).'</div>'; }
     if (!$derivedAreaLeadContexts) { echo '<div class="w-offer-derived-empty">Wird aus den gewählten Disponenten und deren Bereichen ermittelt.</div>'; }
-    echo '</div></section><section class="w-offer-derived-card"><h4>Auftragsmail <span class="uk-label">automatisch</span></h4><div class="w-offer-derived-list" data-derived-order-mails>';
-    foreach ($derivedOrderMailContexts as $mailContext) { echo '<div class="w-offer-derived-item">'.e(trim((string)($mailContext['department_name']??'Abteilung')).' · '.trim((string)($mailContext['email']??''))).'</div>'; }
+    echo '</div></section><section class="w-offer-derived-card"><h4>Auftragsmail <span class="uk-label">automatisch</span></h4>'.(($orderMailPdfEnabled ?? true) ? '<input type="hidden" name="offer_order_mail_pdf_present" value="1">' : '').'<div class="w-offer-derived-list" data-derived-order-mails>';
+    foreach ($derivedOrderMailContexts as $mailContext) {
+        $mailEmail = strtolower(trim((string)($mailContext['email'] ?? '')));
+        $mailLabel = trim((string)($mailContext['department_name'] ?? 'Abteilung')).' · '.trim((string)($mailContext['email'] ?? ''));
+        echo '<input type="hidden" name="offer_order_mail_pdf_seen[]" value="'.e($mailEmail).'"><label class="w-offer-derived-item wc-check"><input class="uk-checkbox" type="checkbox" name="offer_order_mail_pdf[]" value="'.e($mailEmail).'" aria-label="'.e($mailLabel.' im PDF anzeigen').'"'.(!in_array($mailEmail,$hiddenOrderMails??[],true)?' checked':'').'><span class="uk-width-expand uk-text-break uk-text-normal">'.e($mailLabel).'</span><span class="w-small uk-flex-none uk-text-nowrap">PDF</span></label>';
+    }
     if (!$derivedOrderMailContexts) { echo '<div class="w-offer-derived-empty">Wird aus den Abteilungen der gewählten Disponenten ermittelt.</div>'; }
     echo '</div>';
     echo (new \App\Views\ViewRenderer())->render('offers/contact/booking-fallback', ['bookingFallbackText'=>$bookingFallbackText ?? \App\Services\OfferBookingFallbackService::DEFAULT_TEXT]);
-    echo '</section></div><script type="application/json" id="offer-contact-derivations">'.json_encode(['legacy'=>$dispatcherDerivations??[], 'departments'=>$offerContactDepartments['derivations']??[]],JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'</script><script src="/assets/admin/offer-contact-departments.js?v='.e($contactScriptVersion).'" defer></script></div>';
+    echo '</section></div><script type="application/json" id="offer-contact-derivations">'.json_encode(['hiddenOrderMails'=>$hiddenOrderMails??[], 'legacy'=>$dispatcherDerivations??[], 'departments'=>$offerContactDepartments['derivations']??[]],JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'</script><script src="/assets/admin/offer-contact-departments.js?v='.e($contactScriptVersion).'" defer></script></div>';
 

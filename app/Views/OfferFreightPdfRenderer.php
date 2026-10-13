@@ -109,7 +109,7 @@ final class OfferFreightPdfRenderer
             unset($zone);
             foreach ($group['cells'] as &$cells) {
                 foreach ($cells as &$cell) {
-                    $cell['display_price'] = self::price((float)$cell['price'], (string)($cell['currency'] ?? $group['currency'] ?? 'EUR'));
+                    $cell['display_price'] = (($group['tariff_basis'] ?? '') === 'PARCEL_COUNTRIES' ? '€ ' : '').self::price((float)$cell['price'], (string)($cell['currency'] ?? $group['currency'] ?? 'EUR'));
                 }
                 unset($cell);
             }
@@ -117,7 +117,7 @@ final class OfferFreightPdfRenderer
             // The prepared heading already contains the same loading-unit short label
             // as the editor (e.g. EUP instead of the internal EUR_120x80 code).
             // Fixed quantity headings are not loading-unit abbreviations.
-            $legendShort = in_array($firstColumnLabel, ['Lademeter', 'Gewicht', 'Sendung', 'Paletten', ''], true)
+            $legendShort = in_array($firstColumnLabel, ['Land', 'Lademeter', 'Gewicht', 'Sendung', 'Paletten', ''], true)
                 ? $basisPalletCode : $firstColumnLabel;
             $groupLegendItems = [];
             if ($legendShort !== '' && $basisPallet !== ''

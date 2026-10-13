@@ -15,7 +15,7 @@ final class AdminFilterRouteService
         '/system/leads/calendar' => ['month','type','status','responsible_user_id','scope'],
         '/system/leads/mail-inbox' => ['connection_id','mailbox_id','folder_id','q','has_attachments','page'],
         '/system/leads/outlook-inbox' => ['connection_id','mailbox_id','folder_id','q','has_attachments','status','page'],
-        '/system/offers' => ['q','status','scope','offer_company_id','page','per_page','sort','direction'],
+        '/system/offers' => ['q','status','scope','offer_company_id','processor_id','sales_id','dispatcher_id','page','per_page','sort','direction'],
         '/system/offers/cooperations' => ['q','customer_id','page','per_page'],
         '/system/offers/trash' => ['q','status','page','per_page','sort','direction'],
         '/system/offers/price-requests' => ['q','status','type','scope','customer_id','offer_id','page','per_page'],

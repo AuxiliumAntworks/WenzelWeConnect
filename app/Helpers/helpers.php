@@ -421,7 +421,7 @@ function editorjs_html(?string $value, array $options = []): string
             }
             $out .= '<tr>';
             $out .= '<td style="width:' . e($unorderedIconCellWidth) . 'mm;vertical-align:top;padding:' . e($unorderedIconCellPaddingTop) . 'mm 1.4mm 0.9mm 0;">' . editorjs_unordered_list_icon_html($unorderedIconSrc, $unorderedIconSizeMm, $unorderedIconBaselineOffsetMm, $unorderedBulletColor) . '</td>';
-            $out .= '<td style="vertical-align:top;padding:0.7mm 0 0.9mm 0;'.$unorderedListFontStyle.'">' . $cleanInline($txt);
+            $out .= '<td class="w-icon-list-text" style="vertical-align:top;padding:0.7mm 0 0.9mm 0;'.$unorderedListFontStyle.'">' . $cleanInline($txt);
             if (is_array($item) && !empty($item['items']) && is_array($item['items'])) {
                 $out .= $renderList($item['items'], $tag);
             }

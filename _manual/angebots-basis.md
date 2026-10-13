@@ -39,3 +39,27 @@ Rückweg: Kein Datenbank-Gesamtrestore. Die neue Katalogsparte und kompatible Kl
 - PHP-Syntax und Design-System-Audit bestanden. Der bestehende mobile Strukturwirkungstext im neutralen Anzeigefeld ist bei langem Inhalt abgeschnitten; das liegt außerhalb der geänderten Spartenauswahl und wurde nicht umgebaut.
 - Lokal geprüfte Darstellung und Zielsystemabnahme sind getrennt. **Offen:** Nutzerupload, produktive Migration 399 und Prüfung der ausgelieferten Bibliothek/Vorlagenauswahl auf Desktop/Mobil. Keine produktiven Speicherversuche an Angeboten oder Bibliotheksbausteinen durchgeführt.
 
+
+
+## Feldanordnung 12.10.2026
+
+Ausdrücklicher Layoutauftrag für den Abschnitt „Angebot“ in `app/Views/offers/form.php`:
+
+- Erste Zeile: Angebotsnummer, bedingt sichtbarer Besitzer, Status, rechts Währung. Ohne Besitzerwahl nutzt die Angebotsnummer die linke Hälfte.
+- Zweite Zeile: Titel und Projektname.
+- Dritte Zeile: Angebotsdatum und Gültig bis.
+- Vierte Zeile: Vorlage, Reminder Kunde und Reminder Außendienst.
+
+Gemeinsame `wc-stack--vertical`, `wc-form-grid` und `wc-field`; erste Zeile aus zwei gleichartigen Zweispaltenrastern, über vorhandenes `uk-flex-top` oben ausgerichtet. Mobil unter 50 rem eine Spalte. Die ausdrücklich gewünschten vier bzw. drei Felder sind die auf diesen Abschnitt begrenzte Ausnahme zur zweispaltigen Standardzeile. Keine neuen CSS-/JS-Dateien, daher keine neue Assetversion erforderlich. Bestehende Farb-, Feld-, Hilfetext- und Abschnittsgestaltung erhalten. Feldnamen, Werte, Auswahlmöglichkeiten, Validierungen, Berechtigungen, Mandantenbindung und Speicherlogik unverändert.
+
+Nachweis: isolierte Arbeitskopie `/private/tmp/weconnect-offer-fields-20261012`. Server-View vor Entwicklung und vor Übernahme ausschließlich lesend mit strikter SSH-Hostschlüsselprüfung bytegleich zur lokalen Ausgangsdatei bestätigt. Der Nutzerscreenshot ist die visuelle Bestandsreferenz; die bereits belegten Browser-Tabs waren nicht zugänglich. Keine produktiven Formulare neu geladen oder gespeichert.
+
+Lokal geprüft: PHP-Syntax; sieben dynamische Vorher-/Nachher-Vergleiche sämtlicher Feldattribute, Werte und Auswahloptionen (Standard, normaler Benutzer, Neuanlage, Mandant, Mailvorlage, lange Inhalte, leere Felder); `offer_form_save_service_test.php`, `offer_form_data_service_test.php`, `offer_owner_change_test.php`. Browserprüfung der vollständigen betroffenen Angebotsfläche bei 1400, 800, 390 und 320 px, einschließlich leerer/langer Inhalte, ausgeblendeter Besitzerwahl und Mailvorlage. Alle Eingabefelder einer Desktopzeile haben identische obere Kanten und 44 px Höhe; mobile Ansichten ohne horizontalen Überlauf. Pflichtfeldzustand für leeren Titel erhalten. Keine Browser-Konsolenfehler. Kein geänderter fachlicher Speicherweg, deshalb kein zusätzlicher Datenbank-/Produktivschreibtest. Vorhandene Mailvorlagenanzeige kürzt lange Bezeichnungen weiterhin wie bisher.
+
+Design-System-Audit erfolgreich; Grafikcheck mit bestehenden projektweiten Warnungen durchgeführt. Keine neuen Stildefinitionen oder Risikomuster. Rücksprung vor/nach Änderung im vollständigen View-Quelltext geprüft: keine eigenständige Zurück-Aktion, bestehendes „Abbrechen“ bleibt Formularaktion. Gemeinsamer Seitenkopf und übrige Formularflächen unverändert und in der lokalen Abschnittsvorschau nicht visuell nachgebaut; deren Zielsystemprüfung bleibt offen.
+
+Sicherheit/NIS2: reine Layoutänderung ohne neue Abhängigkeiten, Datenzugriffe, externe Quellen, Rechte oder Betriebsprozesse. Sichere Wartung durch Isolation, synthetische Daten, Vertragsvergleich, lesenden Serverabgleich und Dateirückweg. Nationale Quelle am 12.10.2026: [NISG 2026 im RIS](https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20013065); sektoren-/größenabhängiger Anwendungsbereich und Übergangsvorschriften bleiben gemäß `07-sicherheit-und-notfall.md` betreiberbezogen einzuordnen. Die EU-Primärquelle war beim erneuten Abruf durch eine JavaScript-Prüfung nicht lesbar; keine neue rechtliche Einordnung oder Konformitätsbehauptung aus diesem Layoutauftrag.
+
+Bereitgestellt: nur `app/Views/offers/form.php`; SHA-256 im Manifest `angebots-feldanordnung-upload.json`. Keine Migration/Aktivierung. Nutzer startet den Upload. Vorherige Serverdatei: `/private/tmp/weconnect-offer-fields-20261012/server/form.php`. Rückweg nur über diese Datei, keine Datenbank zurückspielen; seitdem gespeicherte Angebote bleiben erhalten. Parallele Projektänderungen gehören nicht zu diesem Uploadumfang.
+
+Offen: Nutzerupload und anschließende lesende Prüfung der tatsächlich ausgelieferten Angebotsbearbeitung auf Desktop/Mobil nach normalem Seitenaufruf, einschließlich Feldzeilen und unveränderter Header-/Formularaktionen. Bestehende offene Formulare mit ungespeicherten Eingaben dabei erhalten. Status: lokal geprüft und bereitgestellt, nicht produktiv abgenommen.

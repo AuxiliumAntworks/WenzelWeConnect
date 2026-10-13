@@ -2,6 +2,7 @@
 require __DIR__.'/OfferStatusShowStateReference.php';
 require __DIR__.'/OfferRejectionShowStateReference.php';
 require __DIR__.'/OfferApprovalShowStateReference.php';
+require __DIR__.'/OfferEditLockShowReference.php';
 $pdo->exec('CREATE TABLE IF NOT EXISTS offer_statuses(status_key VARCHAR(100) PRIMARY KEY,label VARCHAR(190),sort_order INT,is_active INT,is_final INT,reminder_customer_enabled INT,reminder_sales_enabled INT,created_at DATETIME,updated_at DATETIME)');
 $addOverviewColumns('offer_statuses',['label'=>'VARCHAR(190)','sort_order'=>'INT','is_final'=>'INT','reminder_customer_enabled'=>'INT','reminder_sales_enabled'=>'INT','created_at'=>'DATETIME','updated_at'=>'DATETIME']);
 $pdo->exec('DELETE FROM offer_statuses');App\Services\OfferStatusSchemaService::seed($pdo);
@@ -32,6 +33,8 @@ foreach(['draft','In Prüfung','Gesendet','alt_sonderstatus','rejected','']as$st
  $options=App\Services\OfferStatusShowStateReference::options($pdo);
  $selection=App\Services\OfferStatusShowStateReference::selection($options,$status);
  $expected=['offerStatusOptions'=>$selection['options'],'currentStatusKey'=>$selection['key'],'currentStatusLabel'=>$selection['label'],'offerRejectionReasons'=>App\Services\OfferRejectionShowStateReference::options($pdo),'canViewOfferApprovals'=>true,'approvalRows'=>App\Services\OfferApprovalShowStateReference::rows($pdo,9940)];
+ $row=$pdo->query('SELECT * FROM offers WHERE id=9940')->fetch(PDO::FETCH_ASSOC);
+ $expected += ['offerBlocksLocked'=>App\Services\OfferEditLockShowReference::isLocked($row),'offerEditLockReason'=>App\Services\OfferEditLockShowReference::reason($row)];
  $actual=$readState();repairAssert($actual===$expected,'Status/rejection/approval contract changed: '.$status);$statusCases++;
  $page=$overview->data(1,$w,9940);repairAssert(array_intersect_key($page,$expected)===$expected,'Overview state not integrated');
 }
@@ -59,6 +62,33 @@ $pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=1 WHERE user_id=1
 foreach([9943,9944]as$id)$fails(fn()=>$readState(1,$w,$id));$fails(fn()=>$readState(1,$g,9940));
 try{$stateReader->data(1,$w,9940);throw new RuntimeException('No transaction accepted');}catch(LogicException){}
 $_ENV['TENANT_OFFER_READS']='0';try{$fails(fn()=>$readState());}finally{$_ENV['TENANT_OFFER_READS']='1';}
+// Every delivery marker and the unlock timestamp retain their operational meaning.
+$addOverviewColumns('offers',['delivered_at'=>'DATETIME','downloaded_at'=>'DATETIME','customer_response_at'=>'DATETIME','sent_edit_unlocked_at'=>'DATETIME']);
+$lockCases=0;
+$assertLock=static function(string $case)use($pdo,$readState,$overview,$w,&$lockCases):array{
+ $row=$pdo->query('SELECT * FROM offers WHERE id=9940')->fetch(PDO::FETCH_ASSOC);
+ $expected=['offerBlocksLocked'=>App\Services\OfferEditLockShowReference::isLocked($row),'offerEditLockReason'=>App\Services\OfferEditLockShowReference::reason($row)];
+ $actual=$readState();repairAssert(array_intersect_key($actual,$expected)===$expected,'Lock display differs from server: '.$case);
+ repairAssert(array_intersect_key($overview->data(1,$w,9940),$expected)===$expected,'Overview lock not integrated: '.$case);
+ $lockCases++;return $expected;
+};
+$clearLock=static function()use($pdo):void{$pdo->exec("UPDATE offers SET status='draft',approval_status='not_requested',sent_at=NULL,delivered_at=NULL,downloaded_at=NULL,customer_response_at=NULL,sent_edit_unlocked_at=NULL WHERE id=9940");};
+foreach(['draft','calculation','review','approved','sent','accepted','rejected','expired','cancelled','archived','Gesendet','alt_sonderstatus','']as$status){
+ $clearLock();$pdo->prepare('UPDATE offers SET status=? WHERE id=9940')->execute([$status]);$assertLock('status '.$status);
+}
+foreach(['sent_at','delivered_at','downloaded_at','customer_response_at']as$marker){
+ foreach([null,'2026-10-12 09:59:59','2026-10-12 10:00:00','2026-10-12 10:00:01']as$unlock){
+  $clearLock();$pdo->prepare("UPDATE offers SET $marker='2026-10-12 10:00:00',sent_edit_unlocked_at=? WHERE id=9940")->execute([$unlock]);
+  $result=$assertLock($marker.' / '.($unlock??'none'));
+  repairAssert($result['offerBlocksLocked']===($unlock===null||$unlock<'2026-10-12 10:00:00'),'Unlock boundary not exercised');
+ }
+}
+$clearLock();$pdo->exec("UPDATE offers SET sent_at='2026-10-12 09:00:00',downloaded_at='2026-10-12 11:00:00',sent_edit_unlocked_at='2026-10-12 10:00:00' WHERE id=9940");
+repairAssert($assertLock('newer delivery after unlock')['offerBlocksLocked'],'New delivery did not re-lock');
+$clearLock();$pdo->exec("UPDATE offers SET status='sent',sent_at='2026-10-12 09:00:00',sent_edit_unlocked_at='2026-10-12 10:00:00' WHERE id=9940");
+repairAssert($assertLock('status still locks after delivery unlock')['offerBlocksLocked'],'Status lock incorrectly bypassed');
+foreach(['requested','approved']as$approval){$clearLock();$pdo->prepare('UPDATE offers SET approval_status=? WHERE id=9940')->execute([$approval]);repairAssert(!$assertLock('existing display with approval '.$approval)['offerBlocksLocked'],'Display silently tightened approval behavior');}
+$clearLock();
 // Concurrent labels, saved status, approval and access changes belong wholly to the next snapshot.
 $before=$readState();OfferOverviewTestPdo::$beforeHeader=static function()use($other,$w):void{
  $other->beginTransaction();try{
@@ -70,10 +100,13 @@ $before=$readState();OfferOverviewTestPdo::$beforeHeader=static function()use($o
  }catch(Throwable $e){$other->rollBack();throw $e;}
 };
 $during=$overview->data(1,$w,9940);repairAssert(array_intersect_key($during,$before)===$before,'Mixed status/approval/rejection/rights snapshot');
-$after=$readState();repairAssert($after['currentStatusKey']==='archived'&&$after['approvalRows']===[]&&$after['offerRejectionReasons'][1]['label']==='Neue Bezeichnung','Next state snapshot stale');
+repairAssert(!$during['offerBlocksLocked']&&$during['offerEditLockReason']==='', 'Lock display mixed concurrent status');
+$after=$readState();repairAssert($after['offerBlocksLocked']&&$after['offerEditLockReason']==='Status „Archiviert“','Next snapshot missed lock change');repairAssert($after['currentStatusKey']==='archived'&&$after['approvalRows']===[]&&$after['offerRejectionReasons'][1]['label']==='Neue Bezeichnung','Next state snapshot stale');
 $pdo->exec('INSERT IGNORE INTO user_roles VALUES(1,90)');$pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
 repairAssert(count($readState()['approvalRows'])===3,'Sysadmin denied by missing membership or individual denial');
 $pdo->exec("UPDATE users SET status='locked' WHERE id=1");$fails(fn()=>$readState());
 $pdo->exec("UPDATE users SET status='active' WHERE id=1");$pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=90');$fails(fn()=>$readState());
 $pdo->exec("UPDATE user_tenant_memberships SET status='active' WHERE user_id=1 AND tenant_id=$w");
 echo "Offer state display: $statusCases exact server status/rejection/approval references; historical approvers, inactive/custom/current/default status, separate approval right, read-only/no maintenance, overview snapshot concurrency, tenant/account/feature/Sysadmin boundaries passed.\n";
+
+echo "Offer lock display: $lockCases exact operational status/delivery/unlock comparisons; identical overview projection, retained approval semantics, no write/unlock and concurrent lock refresh passed.\n";

@@ -95,30 +95,10 @@ final class OfferServiceOptionsRenderer
         $mode = (string)($item['price_mode'] ?? 'absolute');
         $value = \App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['price_value'] ?? '');
         $displayValue = self::priceDisplay($value);
-        if ($mode === 'on_request') {
-            $label = 'auf Anfrage möglich';
-        } elseif ($value === '') {
-            $label = 'kein Aufpreis';
-        } elseif ($mode === 'percent_freight') {
-            $label = $displayValue . ' % der Frachtkosten';
-        } elseif ($mode === 'percent') {
-            $label = $displayValue . ' % je Lieferung';
-        } elseif ($mode === 'per_booking') {
-            $label = '€ ' . $displayValue . ' je Buchung';
-        } elseif ($mode === 'per_aviso') {
-            $label = '€ ' . $displayValue . ' je Aviso';
-        } elseif ($mode === 'per_time_slot_booking') {
-            $label = '€ ' . $displayValue . ' je Zeitfensterbuchung';
-        } elseif ($mode === 'man_15') {
-            $label = '€ ' . $displayValue . ' pro Mann und angefangenen 15 Minuten';
-        } elseif ($mode === 'man_30') {
-            $label = '€ ' . $displayValue . ' pro Mann und angefangenen 30 Minuten';
-        } elseif ($mode === 'man_hour') {
-            $label = '€ ' . $displayValue . ' pro Mann und angefangener Stunde';
-        } else {
-            $label = '€ ' . $displayValue . ' je Lieferung';
-        }
-        if ($value !== '' && in_array($mode, ['percent_freight', 'percent'], true)) {
+        $texts = \App\Services\OfferServiceParameterTexts::snapshot($item['price_texts'] ?? null);
+        $template = $texts[$mode]['text'] ?? $texts['absolute']['text'];
+        $label = $mode !== 'on_request' && $value === '' ? 'kein Aufpreis' : str_replace('{betrag}', $displayValue, $template);
+        if ($value !== '' && in_array($mode, ['percent_freight', 'percent_freight_surcharge', 'percent'], true)) {
             $minimum = \App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['minimum_value'] ?? '');
             if ($minimum !== '') { $label .= ', mind. € ' . self::priceDisplay($minimum); }
         }

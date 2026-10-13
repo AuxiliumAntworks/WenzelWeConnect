@@ -1,0 +1,152 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "migration_required": true,
+  "activation_required": false,
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_migrations_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixPalletWeightParser.php",
+      "sha256": "0f8186bde90cbd945496bd3752fc176930cebdc6398a147e8a8b13e3fa0243a7",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/ZoneModelService.php",
+      "sha256": "9617c948789c6f6561ce1141d13376a2e45005517786fb639b91d986a75bd84d",
+      "previous_sha256": "dd53f859fe146829aa2b98727fc26fcee67065eb51ffe482d6dcf9388ba950f0"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "902e1d2d01d2357ea5e2bae1a1f87592e0d93ce9ca013aa261017da6bde588ed",
+      "previous_sha256": "df8575754540882933da63234dd9ccf8c85f7880fede6425814bc6756c61285e"
+    },
+    {
+      "path": "app/Services/FreightMatrixCountryParcelParser.php",
+      "sha256": "f38e312788050d355f3b8c287406cf89ddeb62162e00cc549a86bcb429d30114",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixCountryParcelStorage.php",
+      "sha256": "0b874bc43eb4b6d5a95d734df34e78f35b972a24bd7235629091e79414a8c2d1",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/ParcelCountryMatrixPresentation.php",
+      "sha256": "3392f97d8a540eca48af43f7d4eecc4708a6af9a2baf4965c776207be7f1a8ec",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Views/ParcelCountrySimplePdfRenderer.php",
+      "sha256": "6f20e78a65e2183756c2fdc124a642d654afde715915c8a501a3150c68d8b559",
+      "previous_sha256": null
+    },
+    {
+      "path": "public/assets/admin/parcel-country-matrix.css",
+      "sha256": "801a8326e7eaf2e07882b6b4f4a717c7e6c4d2400370733ca4449c2e172b538c",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Pdf/SimplePdf.php",
+      "sha256": "ea00e2268f825f896ff2ef985d8db58818faf8a1f85359fb35ea0cfcb4e3b699",
+      "previous_sha256": "a09ec0f03fb73da1e39fa86eb4deef273ac36f43d18bd257d67358a187a17f48"
+    },
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "fd7bf55af24fdea3d582e93bd6618c460026330d1d485586ef1586da08ed5237",
+      "previous_sha256": "96cfedc78df6df1c8786023747a2b9c2acabf4ec7d59320e5df492c38cb61e00"
+    },
+    {
+      "path": "app/Views/OfferFreightPdfRenderer.php",
+      "sha256": "ba40cc9ed4c34c83bc4abfae1a8f96e077387bd603593ef7e0e43b69dc38dd29",
+      "previous_sha256": "f4a8d1b8a920edfc13fafb9708af8c683eb67f208c8ec24327b35ba5acf8a67b"
+    },
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "d9b2bff84c4b74f1e29d2162befd5923722995ab2af0b680d97a68803631f901",
+      "previous_sha256": "4996698ff8de85eaeecbee0d025e0b97624e268035c14e939fa7e6ed7f42d8e9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMatrices.php",
+      "sha256": "7c3f5efbd13b6847f0e7f48a25f1768ec19b50937dd36ea7163573297b654d99",
+      "previous_sha256": "a965a73831a945ce8433be0d9c5170f682cd3a2048429ae9a5552d5e4d4db9ef"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "3b1cba5d449bccbd49474d0e044bec6603bdc0ee2b3592ce5478bd353a503762",
+      "previous_sha256": "ace38e0ff4b4cab73adbaf45004d574b1d88d1798d8f127d192785b0e0dfe63f"
+    },
+    {
+      "path": "app/Services/OfferFreightRowLabelService.php",
+      "sha256": "d0b3b707e9f9b5428b81621314174dc40a2026d4c72e2f105f65e3b7213e3f4d",
+      "previous_sha256": "2311471a6d0d7dd8905f0ebfa91c0fa037f83aeb9a65766f1d3ef2389f249e70"
+    },
+    {
+      "path": "app/Services/OfferFreightMatrixService.php",
+      "sha256": "c4138cadbe6a8743fce5bd7c2761ee593d9a7c498d44f9933f05715ed3779e9e",
+      "previous_sha256": "bee2a9534e9d8bf67a3e9bc7d18d1ec99a472ef464464614cabc42a52ccafb41"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "2a03b6d5fc1b706e91ade5434bafd90026885c0ddfa22a36d0146dd7566c6f5b",
+      "previous_sha256": "e9a5b03bb1e04f040840bfe11d5c4d2cd1c5984394dab129a6ad2ad3e7efe0b1"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "94037cd6917e92b78fb743b31cc9f3377e0469ed665e9ffa117c96fdda438508",
+      "previous_sha256": "247ed3f807f00f30707c30ae26027e9f9fa84d7c02b5cc9f3b5e1ea325297469"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "a25b493f6b76b8da317920f6f1907e10401505216af96097e8ce95ec3bb112f2",
+      "previous_sha256": "ede6c0a56ddf3a6e44591093b6c9f53a97e9b6c639971ba2938e3afad8474ed7"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "4f8cdbd064e1d26f0ce97538d436566fa43a8f9c09827bac5ecc02c02b92f27d",
+      "previous_sha256": "1144604ea5bbb6ed70052ddac648609a3da3325f5a801205dc0c82aadcf8b19d"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "86a9f892873fc2934d6ef59d8f774cb882e2fe03a31773477f7718b7db1ed81c",
+      "previous_sha256": "2e96aef266238d1f2145b403a7511ce938a12cc5c983fbc109b2299bf9275a6b"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "3ed9d2ef640b07da3dc60d5db6054c1b1cdc963cda6d1fcf082bfa2fa675ddb7",
+      "previous_sha256": "e07af6dd81a38247b090aa5db4b73541c981dec6e695d29b4b400056494b58d2"
+    }
+  ],
+  "migrations": [
+    {
+      "path": "_database/migrations/405_parcel_country_matrix_layout.sql",
+      "sha256": "0f202c97c7be907c325742d8b3c11fea808bc3326785ea2d5005aa56e87ee83e"
+    },
+    {
+      "path": "_database/migrations/406_parcel_island_surcharge.sql",
+      "sha256": "0e0c70960c03131aa98a4e51eba6f248b4f94f4419313807b674071719c7cc79"
+    }
+  ],
+  "test_files": [
+    "tests/freight_matrix_country_parcel_test.php",
+    "tests/offer_freight_country_parcel_test.php",
+    "tests/tenant_offer_pdf_country_parcel_test.php",
+    "tests/parcel_country_simple_pdf_test.php",
+    "tests/offer_freight_clone_service_test.php",
+    "tests/freight_matrix_ldm_import_test.php",
+    "tests/fixtures/freight_matrix_country_parcel.tsv",
+    "tests/support/offer_freight_country_parcel_page.php",
+    "tests/support/offer_freight_country_parcel_router.php"
+  ],
+  "documentation": "_manual/matrix-paketpreise-laender.md",
+  "checks": [
+    "34 countries, 263 exact prices, 9 unavailable returns, 9 island markers",
+    "isolated MariaDB: save/reload/repeat/update/copy, wrong-set validation, other offers/blocks unchanged, failed snapshot rollback",
+    "existing freight dock: prices/status/snapshot/navigation, old forms, live roles, rollback and scope",
+    "immutable tenant PDF, no live reads, all-return-unavailable column preserved",
+    "1440px desktop and 390px mobile actual view; complete A4 mPDF and SimplePdf renders inspected",
+    "legacy parcel/FP/VP/LDM/single-price/import/PDF/clone/extraction regressions and final PHP syntax",
+    "16 existing runtime files read-only compared with production; three shared imports merged with the separately prepared EWP package and both formats retested"
+  ],
+  "notes": "Run additive migration 405 before any country import, upload the 22 runtime files in order (19 parcel changes plus 3 unchanged EWP prerequisites), then run 406 for the on-request catalog entry. No agent upload or production data change. Preserve parallel packages. Tests and local preview routers are not upload files. See manual for rollback boundaries and open acceptance."
+}

@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-12",
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/form.php",
+      "sha256": "10d7d01e8997de365cc3674f796a1462a7e466f32fa6645beb4d1d8fe916ebe3"
+    }
+  ],
+  "migration": null,
+  "server_baseline_verified": true,
+  "production_acceptance": "pending_user_upload",
+  "backup": "/private/tmp/weconnect-offer-fields-20261012/server/form.php",
+  "checks": [
+    "PHP syntax",
+    "7 rendered before/after form contracts",
+    "offer_form_save_service_test.php",
+    "offer_form_data_service_test.php",
+    "offer_owner_change_test.php",
+    "Browser 1400/800/390/320 px",
+    "Design-system audit; graphics check with existing warnings"
+  ]
+}

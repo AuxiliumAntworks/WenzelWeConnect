@@ -19,6 +19,35 @@ final class OfferFreightSaveService
             if (isset($_POST['move_row_up'])) { $action = 'move_offer_matrix_row'; $_POST['price_row_id'] = $_POST['move_row_up']; $_POST['direction'] = 'up'; }
             if (isset($_POST['move_row_down'])) { $action = 'move_offer_matrix_row'; $_POST['price_row_id'] = $_POST['move_row_down']; $_POST['direction'] = 'down'; }
             if (isset($_POST['delete_offer_matrix_row'])) { $action = 'delete_offer_matrix_row'; $_POST['price_row_id'] = $_POST['delete_offer_matrix_row']; }
+            $postedSetId=(int)($_POST['tariff_set_id'] ?? 0);
+            $countryParcel=false;
+            if ($postedSetId>0) {
+                $typeStmt=$pdo->prepare('SELECT tariff_basis FROM freight_tariff_sets WHERE id=:id');
+                $typeStmt->execute([':id'=>$postedSetId]);
+                $countryParcel=$typeStmt->fetchColumn()===FreightMatrixCountryParcelStorage::BASIS;
+            }
+            // Type comes from persisted offer lines as well as the form's selected set.
+            if (is_array($_POST['offer_line_price'] ?? null) && $_POST['offer_line_price']) {
+                $ids=array_map('intval',array_keys($_POST['offer_line_price']));
+                $readTypes=$pdo->prepare('SELECT DISTINCT l.tariff_set_id FROM offer_freight_tariff_lines l JOIN freight_tariff_sets s ON s.id=l.tariff_set_id WHERE l.offer_id=? AND '.($blockInstanceId>0 ? 'l.block_instance_id=?' : 'l.block_instance_id IS NULL').' AND s.tariff_basis=? AND l.id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+                $typeParams=[$offerId];if($blockInstanceId>0)$typeParams[]=$blockInstanceId;
+                $readTypes->execute(array_merge($typeParams,[FreightMatrixCountryParcelStorage::BASIS],$ids));
+                foreach ($readTypes->fetchAll(PDO::FETCH_COLUMN) as $storedSet) {
+                    if ((int)$storedSet!==$postedSetId) redirect('/system/offers/freight?offer_id='.$offerId.'&block_instance_id='.$blockInstanceId.'&tariff_set_id='.(int)$storedSet.'&parcel_matrix_error=quantity#customer-matrix');
+                    $countryParcel=true;
+                }
+            }
+            if ($countryParcel && in_array($action,['renumber_offer_matrix_rows','convert_offer_matrix_prices','add_offer_matrix_row','save_price_matrix'],true)) {
+                redirect('/system/offers/freight?offer_id='.$offerId.'&block_instance_id='.$blockInstanceId.'&tariff_set_id='.$postedSetId.'&parcel_matrix_error=quantity#customer-matrix');
+            }
+            if ($countryParcel && is_array($_POST['offer_line_price'] ?? null)) {
+                foreach ($_POST['offer_line_price'] as $price) {
+                    if (!is_string($price) || !preg_match('/^\d{1,10}(?:[,.]\d{1,2})?$/D',trim($price))) {
+                        if (session_status()===PHP_SESSION_ACTIVE) $_SESSION['parcel_price_draft_'.$offerId.'_'.$blockInstanceId]=$_POST['offer_line_price'];
+                        redirect('/system/offers/freight?offer_id='.$offerId.'&block_instance_id='.$blockInstanceId.'&tariff_set_id='.$postedSetId.'&parcel_matrix_error=price#customer-matrix');
+                    }
+                }
+            }
             if ($action === 'freight_assistant_apply') {
                 $originLabel = trim((string)($_POST['freight_origin_label'] ?? ''));
                 $destinationCountry = strtoupper(substr(trim((string)($_POST['freight_destination_country'] ?? '')), 0, 2));
@@ -161,8 +190,15 @@ final class OfferFreightSaveService
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_from', (string)$basis['weight_from']);
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_to', (string)$basis['weight_to']);
                     }
+                    if (in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones'], true)) {
+                        if (OfferFreightMatrixService::syncSnapshot($pdo,$offerId,$tariffSetId,$blockInstanceId,current_user_id())<=0) {
+                            throw new RuntimeException('Der Matrix-Angebotsstand konnte nicht vollständig gespeichert werden.');
+                        }
+                    }
                     $pdo->commit();
-                    \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
+                    if (!in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones'], true)) {
+                        \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
+                    }
                     if (session_status() === PHP_SESSION_ACTIVE) { unset($_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]); }
     
                     $return = $returnBase.'&country_code='.rawurlencode((string)($validation['country_code'] ?? '')).'&zone_model_id='.(int)($importResult['zone_model_id'] ?? 0).'&pallet_type_code='.rawurlencode((string)$basis['load_unit_code']).'&tariff_set_id='.$tariffSetId.'&excel_imported=1&excel_rows='.(int)($importResult['rows'] ?? 0).'&excel_cells='.(int)$insertedCells.'&zone_model_action='.rawurlencode((string)($importResult['zone_model_action'] ?? 'none')).'#customer-matrix';
@@ -271,7 +307,7 @@ final class OfferFreightSaveService
                             $priceRowId = (int)($rowForRenumber['price_row_id'] ?? 0);
                             if ($priceRowId <= 0) { continue; }
                             $oldLabel = trim((string)($rowForRenumber['label'] ?? ''));
-                            if (OfferFreightRowLabelService::isLegacyWp($oldLabel) || OfferFreightRowLabelService::isLegacyWp((string)($rowForRenumber['offer_row_label'] ?? ''))) {
+                            if (FreightMatrixShipmentTierService::isBound($oldLabel) || OfferFreightRowLabelService::isLegacyWp($oldLabel) || OfferFreightRowLabelService::isLegacyWp((string)($rowForRenumber['offer_row_label'] ?? ''))) {
                                 $sort += 10;
                                 continue;
                             }
@@ -327,7 +363,7 @@ final class OfferFreightSaveService
                         if ($priceRowId <= 0) { continue; }
                         $rowLabel = trim((string)($rowForConvert['row_label'] ?? ''));
                         // Historical WP prices have no explicit quantity; never infer one.
-                        if (OfferFreightRowLabelService::isLegacyWp($rowLabel)) { continue; }
+                        if (FreightMatrixShipmentTierService::isBound($rowLabel) || OfferFreightRowLabelService::isLegacyWp($rowLabel)) { continue; }
                         $factor = (int)($rowForConvert['pallet_count'] ?? 0);
                         if ($factor <= 0) { continue; }
                         if ($skipFromPrices && OfferFreightRowLabelService::isFrom($rowLabel)) { continue; }
@@ -430,6 +466,7 @@ final class OfferFreightSaveService
                 $ownsTransaction = !$pdo->inTransaction();
                 if ($ownsTransaction) { $pdo->beginTransaction(); }
                 try {
+                    OfferFreightBulkinessService::save($pdo,$offerId,$blockInstanceId,(int)($_POST['tariff_set_id']??0),$_POST,current_user_id());
                     $this->saveEditStatus($pdo, $offerId, $blockInstanceId, $action);
                     $saveAndClose = $action === 'save_offer_matrix_and_close';
                     $tariffSetIdForRows = (int)($_POST['tariff_set_id'] ?? 0);
@@ -439,7 +476,7 @@ final class OfferFreightSaveService
                     $postedPrices = $_POST['offer_line_price'] ?? [];
                     $updated = 0;
                     if (is_array($postedPrices)) {
-                        $updateLine = $pdo->prepare('UPDATE offer_freight_tariff_lines SET net_price=:net_price, net_total=ROUND(:net_price_total * quantity, 2), note=:note, updated_by=:uid, updated_at=NOW() WHERE id=:id AND offer_id=:offer_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ''));
+                        $updateLine = $pdo->prepare('UPDATE offer_freight_tariff_lines SET net_price=:net_price, net_total=ROUND(:net_price_total * quantity, 2), note=:note, updated_by=:uid, updated_at=NOW() WHERE id=:id AND offer_id=:offer_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ($countryParcel ? ' AND block_instance_id IS NULL' : '')).($countryParcel ? ' AND tariff_set_id='.(int)$tariffSetIdForRows : ''));
                         foreach ($postedPrices as $lineIdRaw => $value) {
                             $editLineId = (int)$lineIdRaw;
                             if ($editLineId <= 0) { continue; }
@@ -460,17 +497,24 @@ final class OfferFreightSaveService
                     }
                     if ($tariffSetIdForRows > 0) {
                         // Only the quantity prefix belongs to this offer; the catalog stays unchanged.
-                        OfferFreightRowLabelService::save($pdo, $offerId, $blockInstanceId, $tariffSetIdForRows, $_POST['offer_row_from'] ?? null, current_user_id());
+                        OfferFreightRowLabelService::save($pdo, $offerId, $blockInstanceId, $tariffSetIdForRows, $_POST['offer_row_from'] ?? null, current_user_id(), $_POST['offer_row_until'] ?? null);
                         \App\Services\OfferFreightMatrixService::rebuildLineSort($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId);
                     }
                     if ($tariffSetIdForRows > 0) {
-                        \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId, current_user_id());
+                        $snapshotId=\App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId, current_user_id());
+                        if ($snapshotId<=0 && ($countryParcel || isset($_POST['offer_row_until']) || FreightMatrixShipmentTierService::offerUsesTiers($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId))) throw new RuntimeException('Der Matrix-Angebotsstand konnte nicht vollständig gespeichert werden.');
+                        if (isset($_POST['bulkiness_present']) && $snapshotId<=0) throw new RuntimeException('Der Angebotsstand konnte nicht vollständig gespeichert werden.');
                     }
                     if ($ownsTransaction) { $pdo->commit(); }
                 } catch (Throwable $error) {
                     if ($ownsTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
+                    if ($error instanceof \DomainException && isset($_POST['bulkiness_present'])) {
+                        $_SESSION[OfferFreightBulkinessService::draftKey($offerId,$blockInstanceId,(int)($_POST['tariff_set_id']??0))]=['post'=>$_POST,'error'=>$error->getMessage()];
+                        redirect('/system/offers/freight?offer_id='.$offerId.'&block_instance_id='.$blockInstanceId.'&tariff_set_id='.(int)($_POST['tariff_set_id']??0).'#freight-bulkiness');
+                    }
                     throw $error;
                 }
+                unset($_SESSION[OfferFreightBulkinessService::draftKey($offerId,$blockInstanceId,$tariffSetIdForRows)]);
                 if ($action === 'save_offer_matrix_and_previous') {
                     $previousBlockId = $blockInstanceId > 0 ? OfferStructureService::previousBlockId($pdo, $offerId, $blockInstanceId) : 0;
                     redirect(OfferBlockNavigationService::previousUrl($offerId, $previousBlockId));

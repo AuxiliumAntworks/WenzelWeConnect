@@ -7,7 +7,7 @@
         const reasonArea = reasonField || form.querySelector('[data-status-lost]');
         const reasonInput = reasonArea && reasonArea.querySelector('[name="reason"]');
         const reasonLabel = reasonArea && reasonArea.querySelector('[data-status-reason-label]');
-        const reasonStatus = () => select.value === 'not_offered' ? 'Nicht angeboten' : 'Verloren';
+        const reasonStatus = () => select.value === 'draft' ? 'Entwurf' : (select.value === 'not_offered' ? 'Nicht angeboten' : 'Verloren');
         const validateReason = () => {
             if (reasonInput) reasonInput.setCustomValidity(reasonInput.required && !reasonInput.value.trim() ? 'Bitte einen Grund für den Status „' + reasonStatus() + '“ angeben.' : '');
         };
@@ -20,7 +20,7 @@
                 resume.querySelector('textarea').required = reopening;
             }
             if (reasonArea) {
-                const needsReason = select.value !== form.dataset.currentStatus && (select.value === 'lost' || (reasonField && select.value === 'not_offered'));
+                const needsReason = select.value !== form.dataset.currentStatus && (select.value === 'lost' || (reasonField && (select.value === 'not_offered' || (form.dataset.currentStatus === 'done' && select.value === 'draft'))));
                 reasonArea.hidden = !needsReason;
                 reasonInput.required = Boolean(needsReason);
                 reasonInput.setAttribute('aria-required', String(Boolean(needsReason)));

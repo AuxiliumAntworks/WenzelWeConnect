@@ -120,9 +120,12 @@ final class OfferContactDepartmentService
                     $areas = array_column($lead['areas'],'name');
                     $leads[] = $lead['name'].($areas ? ' · '.implode(', ',$areas) : '');
                 }
-                $mails = [];
-                foreach (OfferContactAreaService::orderMailContextsForDispatchers($pdo,[$id],false,$map) as $mail) $mails[] = $mail['department_name'].' · '.$mail['email'];
-                $derivations[$id][$departmentId] = ['area_leads'=>$leads,'order_mails'=>$mails];
+                $mails = []; $mailChoices = [];
+                foreach (OfferContactAreaService::orderMailContextsForDispatchers($pdo,[$id],false,$map) as $mail) {
+                    $label = $mail['department_name'].' · '.$mail['email'];
+                    $mails[] = $label; $mailChoices[] = ['email'=>$mail['email'], 'label'=>$label];
+                }
+                $derivations[$id][$departmentId] = ['area_leads'=>$leads,'order_mails'=>$mails,'order_mail_choices'=>$mailChoices];
             }
         }
         return ['options'=>$options,'selected'=>$selected,'derivations'=>$derivations];

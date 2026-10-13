@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-12",
+  "status": "bereitgestellt; Nutzerupload und Zielsystemabnahme offen",
+  "runtime_files": [
+    {
+      "path": "app/Services/FreightMatrixDestinationParser.php",
+      "sha256": "d48a30340d14e45ed846fbe5fa806739253150f91245233676778903474024b3",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixDestinationStorage.php",
+      "sha256": "64039fe41e4c134233fff54369b6553c59d56b8b4dd35e73c2985ccb8522791f",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "5c75bb4ab41c29fc0e3dcc07409de88b26bed81c3bc2d4c05a59734d1d8636af",
+      "baseline_sha256": "94037cd6917e92b78fb743b31cc9f3377e0469ed665e9ffa117c96fdda438508"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "a1648ef8e966ee050bd6dc17b0d4b0674bda8a128cf0c9e7afe576def873d0fe",
+      "baseline_sha256": "caebdea90d0d4966a31a0e19f5af81fa46e79eb69f73c2025c93de4c94887b2f"
+    },
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "e150d3039c6813d991fdc622e79dd4cb10de853357b75ee606a023e429c686df",
+      "baseline_sha256": "0fc32ad0995e5f2aa3ccf3f1420bb05b36065fea07671c579b18ad27c696668a"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "3d12575d756639f2bd99d2e229ee2576d994d6cc863f8a1bbc848fa4c0a3a524",
+      "baseline_sha256": "2a03b6d5fc1b706e91ade5434bafd90026885c0ddfa22a36d0146dd7566c6f5b"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "b130b6629168efeaa3229201f543776e38513c699281102ae948cb4f7bbb14ce",
+      "baseline_sha256": "d4465184009cfc08cd1313a3167f4cc74514afa9f18e4381c0c0ec45dab1b5eb"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "9dcaa4fd78a2188e7aa19f6ece0d15432e6c40a4c1fe656e7a87ea20d480454f",
+      "baseline_sha256": "4d13733f6696463ecff3cfb0aea6399ea087b9172966a29fb2c42db04de9d0d3"
+    },
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "656e302b252e28a1e4d8409902acc1195556ecedb2486c5d0514b83aeee3ad77",
+      "baseline_sha256": "405b3480a216fe536fa93ee423ed8865d78e9f9ff93403f7cfadfe1e89d6daa6"
+    },
+    {
+      "path": "app/Services/FreightMatrixFormatService.php",
+      "sha256": "092a4e39db40799dc1c8fa7c561df608e5c2848aa1563f9f8507f76b23e61750",
+      "baseline_sha256": "5751f31521ff5965a17cfca27ab503fe26ee02d543edcacc0bcfd998f56beb52"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "e0c18da2e726c3b56b640f1cd5a1d90812a228080d7bc70380ea3c191f4c88e8",
+      "baseline_sha256": "86a9f892873fc2934d6ef59d8f774cb882e2fe03a31773477f7718b7db1ed81c"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "1014f1cffe4e799c677be88728aba6a92be04b3c1e55ad88bbdb699b78ef5596",
+      "baseline_sha256": "d337c396c0fcd15967117c37b8c249bfbc4e8077d44d4f298ec748a27bfd8f9e"
+    }
+  ],
+  "new_migration": false,
+  "prerequisite": "Bestehendes Schema einschließlich Migration 405",
+  "assets_changed": false,
+  "upload_by": "Nutzer",
+  "notes": "Vorher vorhandene Dateien sichern; neue Vorlage erst nach vollständigem Paket. Nach Ortsimporten bevorzugt vorwärts korrigieren; kein Datenbank-Restore.",
+  "followup": "matrix-ibc-freie-ziele-upload.json: ersetzt Parser und Länderfilter dieses bereits ausgelieferten Pakets."
+}

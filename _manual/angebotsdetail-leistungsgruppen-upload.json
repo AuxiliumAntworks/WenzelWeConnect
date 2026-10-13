@@ -1,0 +1,100 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "Current service-group display data in tenant offer overview snapshot; no mutations or route activation.",
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferShowServiceGroups.php",
+      "sha256": "32be13d252a859b9d297af6bd37762b7b16ac27c68c4e2f635cfca5e1526c5b7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowOverview.php",
+      "sha256": "b1731c4b5621b03c1605a83b7cd6ea87ae8c97156a54704e1e71a73f99f441a9"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_show_service_groups_mariadb_test.php",
+      "sha256": "7e2274626d972f2d48294a4f956b3bb3785ebca24ceff9e1a6e7353ad437fb29"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_service_groups_cases.php",
+      "sha256": "c57e8cd641ac229542e4ab34bdaec5f445a6c975b556eb2dc970622c5c2dd30e"
+    },
+    {
+      "path": "tests/support/OfferServiceGroupShowReference.php",
+      "sha256": "0a2f64eba16a68cb75e59befaff3de73ee0448661f7f93828696f74f039b9cf7"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "f7605442861c147f0192044336f416f076985cfd6ff7a20ebdd5780b5d833048"
+    }
+  ],
+  "migration_required": false,
+  "activation_allowed": false,
+  "uploaded": false,
+  "production_accepted": false,
+  "documentation": "_manual/angebotsdetail-leistungsgruppen.md",
+  "evidence_directory": "/private/tmp/weconnect-offer-groups-detail-20261013/evidence",
+  "validation": {
+    "native_service_groups_exit": 0,
+    "current_server_reference_cases": 8,
+    "full_history_detail_workflow_chain_passed": true,
+    "same_snapshot_overview": true,
+    "two_connection_group_revision_permission_changes": true,
+    "sysadmin_without_membership_or_grant": true,
+    "account_lock_role_revocation_tenant_offer_boundaries": true,
+    "read_only_actor_and_offer_lock": true,
+    "read_only_engine_no_write_attempts_or_global_pdo": true,
+    "disabled_feature_incomplete_schema": true,
+    "invalid_catalog_no_partial_data": true,
+    "syntax_files": 6,
+    "visual_or_production_acceptance": false
+  },
+  "production_read_comparison": {
+    "files": {
+      "app/Services/OfferServiceGroupViewData.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "4d0027989e357efd265453fee29d7fc612c10904d7f8b9e94c9cf47552691bc2"
+      },
+      "app/Services/OfferServiceGroupService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "d76e4a33c40cd7d9c6897735b49544e157e347ca94edb55519c91e2c875da61a"
+      },
+      "app/Services/OfferServiceGroupPolicy.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "2dc1e485b03adcb9ff34783107f3a19833f8f79aaae4d9bbaca560a29ef7a55a"
+      },
+      "app/Services/OfferServiceGroupLayout.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "83739d29dc64ef06fabd427aea19296247f8050cc68af6009ea710173842acd5"
+      },
+      "app/Tenancy/TenantOfferShowOverview.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "7b0424745d1f079fa1b188f1121dff80a20fe6b3dab9c34365eea23de634ee69"
+      },
+      "app/Http/Controller/OfferController.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "f61d0518a75f11af2f8f0b784cf59be046115ed5eaaf40b45865cd2cf7f60b8e"
+      },
+      "app/Views/offers/show.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "5d677e091146c1de4907957aaa6e7264c8eaaf65eb58aa75252594c35d2c243d"
+      }
+    },
+    "initial_final_equal": true,
+    "server_writes": false
+  },
+  "limitations": [
+    "Service-group mutation paths still require the legacy offer context; must be integrated before full tenant page activation.",
+    "Full page/action wiring, open-form transition and productive desktop/mobile acceptance remain open.",
+    "Separate catalog preparation retains its ordered deployment/CLI requirement; cumulative provenance blocker remains open."
+  ]
+}

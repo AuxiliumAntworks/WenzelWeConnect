@@ -53,11 +53,16 @@ final class TenantTenderParticipation
                 if($parent['status_code']==='not_offered')throw new DomainException('Die Teilnahme ist bereits beendet.');
                 $this->stopInTransaction($actor,$tenant,$tender,$key,$parent,$request);
             }else{
-                if($parent['status_code']!=='not_offered')throw new DomainException('Nur eine beendete Teilnahme kann wieder aufgenommen werden.');
+                if(!in_array($parent['status_code'],['not_offered','done'],true))throw new DomainException('Nur eine beendete Teilnahme oder ein fertiger Stand ohne aktuelle Freigabe/Abgabe kann wieder aufgenommen werden.');
+                $resetDone=$parent['status_code']==='done';
+                if($resetDone){
+                    if(preg_match('/^\s*$/u',$reason))throw new InvalidArgumentException('Bitte eine Begründung für das Zurücksetzen auf Entwurf angeben.');
+                    (new TenantTenderDraftReset($this->pdo))->assertUnbound($tenant,$tender);
+                }
                 $s=$this->pdo->prepare("SELECT id FROM tenant_tender_deliveries WHERE tenant_id=? AND tender_id=? AND status IN ('sending','uncertain') LIMIT 1 FOR UPDATE");$s->execute([$tenant,$tender]);
                 if($s->fetchColumn())throw new PermissionConflict('Vor der Wiederaufnahme den noch laufenden oder ungeklärten E-Mail-Versand in Schritt 7 klären.');
                 $s=$this->pdo->prepare('SELECT id FROM tenant_tender_approvals WHERE tenant_id=? AND tender_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE');$s->execute([$tenant,$tender]);$priorRound=(int)$s->fetchColumn();
-                if(!$this->record($tenant,$tender,$priorRound))$this->stopInTransaction($actor,$tenant,$tender,substr(hash('sha256',$key.':legacyclose'),0,32),$parent,['expected'=>$expected,'reason'=>'Bestehenden Status Nicht angeboten vor der Wiederaufnahme abgeschlossen.']);
+                if(!$resetDone&&!$this->record($tenant,$tender,$priorRound))$this->stopInTransaction($actor,$tenant,$tender,substr(hash('sha256',$key.':legacyclose'),0,32),$parent,['expected'=>$expected,'reason'=>'Bestehenden Status Nicht angeboten vor der Wiederaufnahme abgeschlossen.']);
                 $this->audit($actor,$tenant,$tender,$key,'resume',$parent,$request+['status_code'=>'draft']);
                 $this->pdo->prepare("UPDATE tenders SET status_code='draft',updated_by=?,updated_at=NOW() WHERE tenant_id=? AND id=?")->execute([$actor,$tenant,$tender]);
             }

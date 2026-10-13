@@ -1,0 +1,31 @@
+<?php
+require __DIR__.'/customer_original_tender_schema.php';
+$import=new App\Services\TenderCustomerOriginalSelection($pdo,$root);$workspace=new App\Tenancy\TenantTenderWorkspace($pdo);$docs=new App\Tenancy\TenantTenderDocuments($pdo,$root);
+$version=App\Tenancy\TenantTenderWorkspace::version($workspace->find(2,1,1));$revisions=[$ids[0]=>2,$ids[1]=>1];$key=bin2hex(random_bytes(16));
+$targets=$import->import(2,1,1,$version,$key,2027,$ids,$revisions);
+check($pdo->query('SELECT note FROM tender_documents WHERE id='.$targets[0])->fetchColumn()==='Aus Kundenakte · Verwendungsjahr 2027','Year remains visible on imported original');
+check(count($targets)===2&&$docs->download(2,1,1,$targets[0])['bytes']===$files[0]['bytes'],'Selected customer bytes copied to originals');
+check($import->import(2,1,1,$version,$key,2027,$ids,$revisions)===$targets,'Selection replay does not duplicate');
+denied(fn()=>$import->import(2,1,1,$version,$key,2026,$ids,$revisions),'Changed selection replay');
+denied(fn()=>$import->import(2,1,1,$version,bin2hex(random_bytes(16)),2030,$ids,$revisions),'Unauthorized year');
+denied(fn()=>$import->import(2,1,1,$version,bin2hex(random_bytes(16)),2027,$ids,[$ids[0]=>1,$ids[1]=>1]),'Stale source metadata');
+denied(fn()=>$import->import(2,1,1,str_repeat('0',64),bin2hex(random_bytes(16)),2027,$ids,$revisions),'Stale tender');
+$otherVersion=App\Tenancy\TenantTenderWorkspace::version($workspace->find(2,1,2));
+denied(fn()=>$import->import(2,1,2,$otherVersion,bin2hex(random_bytes(16)),2027,$ids,$revisions),'Wrong customer');
+denied(fn()=>$import->import(2,1,3,$version,bin2hex(random_bytes(16)),2027,$ids,$revisions),'Foreign tender');
+denied(fn()=>$import->import(3,1,1,$version,bin2hex(random_bytes(16)),2027,$ids,$revisions),'Read-only actor');
+$pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(2,1,'documents',0)");denied(fn()=>$import->import(2,1,1,$version,bin2hex(random_bytes(16)),2027,$ids,$revisions),'Source read revoked');$pdo->exec('DELETE FROM tenant_user_permission_overrides');
+foreach(['approval','done','submitted','won','lost','not_offered'] as $status){$pdo->exec("UPDATE tenders SET status_code='$status' WHERE id=1");denied(fn()=>$import->import(1,1,1,$version,bin2hex(random_bytes(16)),2027,$ids,$revisions),'Protected status even for Sysadmin');}$pdo->exec("UPDATE tenders SET status_code='draft' WHERE id=1");
+$service->updateYears(2,1,1,$ids[0],2,bin2hex(random_bytes(16)),'2026,2028');
+check($docs->download(2,1,1,$targets[0])['bytes']===$files[0]['bytes'],'Changing allowed years preserves historical tender original');
+denied(fn()=>$import->import(2,1,1,$version,bin2hex(random_bytes(16)),2027,[$ids[0]],[$ids[0]=>3]),'Removed year prevents future selection');
+$service->updateYears(2,1,1,$ids[0],3,bin2hex(random_bytes(16)),'2026,2027,2028');$revisions[$ids[0]]=4;
+$targetsAdmin=$import->import(1,1,1,$version,bin2hex(random_bytes(16)),2026,$ids,$revisions);check(count($targetsAdmin)===2,'Sysadmin import without grants/membership');
+$beforeTargets=(int)$pdo->query('SELECT COUNT(*) FROM tender_documents')->fetchColumn();$beforeFiles=count(glob($root.'/storage/tender_documents/1/*'));
+$pdo->exec("CREATE TRIGGER reject_original_selection BEFORE INSERT ON tender_activity_log FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic tender audit failure'");
+try{$import->import(2,1,1,$version,bin2hex(random_bytes(16)),2027,$ids,$revisions);throw new RuntimeException('Expected tender audit failure');}catch(PDOException){}
+check((int)$pdo->query('SELECT COUNT(*) FROM tender_documents')->fetchColumn()===$beforeTargets&&count(glob($root.'/storage/tender_documents/1/*'))===$beforeFiles,'Selection audit failure rolls back all files/rows');$pdo->exec('DROP TRIGGER reject_original_selection');
+$final=$docs->store(2,1,1,$version,bin2hex(random_bytes(16)),'final.txt','final','A future library file');
+$future=$service->upload(2,1,1,bin2hex(random_bytes(16)),[['name'=>'source.txt','bytes'=>'A future library file']],'2027');
+denied(fn()=>$import->import(2,1,1,$version,bin2hex(random_bytes(16)),2027,$future,[$future[0]=>1]),'Existing original/result distinct-content check');
+echo "PASS: customer original selection/year, source and tender conflicts, replay, customer/tenant rights, protected statuses, historical snapshots, atomic audit, existing content guard\n";

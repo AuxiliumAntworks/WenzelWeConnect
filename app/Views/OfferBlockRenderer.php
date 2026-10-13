@@ -42,11 +42,12 @@ final class OfferBlockRenderer
             $headerDivider = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)
                 || \App\Services\OfferBlockEditorRegistry::isAdditionalCosts($block)
                 || \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block);
+            $headerRowDivider = \App\Services\OfferBlockEditorRegistry::codeValue($block) === 'surcharge.svs';
             $compactRows = \App\Services\OfferBlockEditorRegistry::hasCompactPdfRows($block);
             $rightAlignedColumns = \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block) ? [2] : [];
-            $flushLeft = \App\Services\OfferBlockEditorRegistry::isAdditionalCosts($block);
+            $flushLeft = \App\Services\OfferBlockEditorRegistry::hasFlushLeftPdfRows($block);
             $fuelNotesFullWidth = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block);
-            $html = (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider', 'compactRows', 'fuelNotesFullWidth', 'flushLeft', 'rightAlignedColumns'));
+            $html = (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider', 'headerRowDivider', 'compactRows', 'fuelNotesFullWidth', 'flushLeft', 'rightAlignedColumns'));
             if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
                 $html .= self::additionalInfoHtml($data);
             }
@@ -62,7 +63,7 @@ final class OfferBlockRenderer
                 || \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block);
             $compactRows = \App\Services\OfferBlockEditorRegistry::hasCompactPdfRows($block);
             $rightAlignedColumns = \App\Services\OfferBlockEditorRegistry::isLengthSurcharge($block) ? [2] : [];
-            $flushLeft = \App\Services\OfferBlockEditorRegistry::isAdditionalCosts($block);
+            $flushLeft = \App\Services\OfferBlockEditorRegistry::hasFlushLeftPdfRows($block);
             return (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows', 'headerDivider', 'compactRows', 'flushLeft', 'rightAlignedColumns'));
         }
         return '';

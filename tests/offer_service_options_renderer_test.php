@@ -66,7 +66,7 @@ $fields = static function (string $html): array {
     foreach ($xpath->query('//input|//select|//textarea') as $field) { $out[] = $dom->saveHTML($field); }
     return $out;
 };
-$assert($fields($flat) === $fields($accordion) && count($fields($accordion)) === 11, 'Accordion changed form fields, values or order.');
+$assert($fields($flat) === $fields($accordion) && count($fields($accordion)) === 12, 'Accordion changed form fields, values or order.');
 $assert(!str_contains($flat, '<details') && !str_contains($transitForm, 'data-service-summary-title'), 'Unrequested form context changed.');
 foreach (['0'=>'€ 0,00 je Lieferung', ''=>'kein Aufpreis'] as $value=>$label) {
     $assert(str_contains(Renderer::rowHtml(['price_value'=>$value], 0, 'service', true), $label.'</span>'), 'Zero or empty-price summary changed.');

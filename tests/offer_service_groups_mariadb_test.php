@@ -11,7 +11,7 @@ use App\Database\MigrationRunner;
 function sgAssert(bool $condition,string $message): void {if(!$condition)throw new RuntimeException($message);}
 function sgReject(callable $action,string $message): void {try{$action();}catch(DomainException){return;}throw new RuntimeException($message);}
 $dragUi=in_array('--drag-ui',$argv,true);
-$uid=posix_geteuid();$runtime='/private/tmp/weconnect-mariadb-'.$uid.($dragUi?'-groupdrag':'-servicegroups');
+$uid=posix_geteuid();$runtime='/private/tmp/weconnect-mariadb-'.$uid.($dragUi?'-groupdrag':(defined('DESTINATION_FREIGHT_ORDER_TEST')?'-destinationorder':'-servicegroups'));
 sgAssert(!is_link($runtime)&&fileowner($runtime)===$uid&&trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Isolierte Datenbank erforderlich.');
 $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid($uid)['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
 $server=$pdo->query('SELECT @@datadir d,@@skip_networking n,@@event_scheduler e')->fetch();
@@ -134,9 +134,11 @@ try{
  \App\Services\OfferBlockSectorService::saveCodes($pdo,9,['general']);
  echo "PASS: Sparte Basis getrennt von Allgemein; sechs Systembausteine klassifiziert; Katalog/Angebotsbestand erhalten; Mehrfachauswahl; einmalige Basis-Ladung; Allgemein in Leistungsvorlagen.\n";
  require __DIR__.'/support/offer_legacy_group_drag_cases.php';
+ if(defined('DESTINATION_FREIGHT_ORDER_TEST'))require __DIR__.'/support/offer_destination_freight_order_cases.php';
+ if(defined('OFFER_ARROW_ORDER_TEST'))require __DIR__.'/support/offer_arrow_order_cases.php';
  if($dragUi||in_array('--ui',$argv,true)){
    $pdo->exec('CREATE TABLE offer_block_groups(code VARCHAR(100) PRIMARY KEY,name VARCHAR(100),default_number_prefix VARCHAR(30),sort_order INT)');
-   $pdo->exec('ALTER TABLE offer_blocks ADD category_id INT NULL,ADD default_display_number VARCHAR(40) NULL,ADD description TEXT NULL,ADD is_repeatable INT DEFAULT 1,ADD default_text_align VARCHAR(20),ADD updated_by INT NULL,ADD updated_at DATETIME NULL');
+   $pdo->exec('ALTER TABLE offer_blocks ADD category_id INT NULL,ADD IF NOT EXISTS default_display_number VARCHAR(40) NULL,ADD description TEXT NULL,ADD is_repeatable INT DEFAULT 1,ADD IF NOT EXISTS default_text_align VARCHAR(20),ADD updated_by INT NULL,ADD updated_at DATETIME NULL');
    $pdo->exec('ALTER TABLE offer_block_template_sets MODIFY id INT AUTO_INCREMENT,ADD code VARCHAR(100),ADD description TEXT,ADD sort_order INT DEFAULT 100,ADD updated_by INT NULL,ADD created_by INT NULL,ADD created_at DATETIME NULL,ADD updated_at DATETIME NULL');
    $pdo->exec("UPDATE offer_block_template_sets SET code='test',description='Synthetische Vorlage'; INSERT INTO offer_block_template_items(template_id,block_id,sort_order) VALUES (1,2,10),(1,3,20),(1,6,30),(1,9,40)");
    file_put_contents($runtime.'/ui-database', $db);

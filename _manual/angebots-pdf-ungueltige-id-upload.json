@@ -1,0 +1,23 @@
+{
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "935fcc931ffd2fb0a907ba33c2bd8d05a1cb05abbf2c14aff42672178571c71c",
+      "previous_sha256": "83534712550094b7cc41a8124241277dd4cf75f27c6f615e9911e5a84d41052a"
+    }
+  ],
+  "test_files": [
+    "tests/offer_pdf_request_id_test.php",
+    "tests/support/offer_pdf_request_id_worker.php"
+  ],
+  "documentation_files": [
+    "_manual/angebots-pdf-ungueltige-id.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "migration": null,
+  "activation": null,
+  "production_uploaded": false,
+  "production_verified": false,
+  "notes": "_manual/angebots-pdf-ungueltige-id.md"
+}

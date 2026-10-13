@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-12",
+  "status": "local_verified_prepared_for_user_upload",
+  "runtime_files": [
+    "_database/migrations/409_offer_framework_agreements.sql"
+  ],
+  "migration": "409_offer_framework_agreements.sql",
+  "production_uploaded": false,
+  "production_migrated": false,
+  "production_accepted": false,
+  "files": [
+    {
+      "path": "_database/migrations/409_offer_framework_agreements.sql",
+      "sha256": "b744666637bce11d53f9e18cf5cdcccbbd05a9f7b2fdf8a821eb6f56d9b21353"
+    },
+    {
+      "path": "tests/offer_framework_agreements_mariadb_test.php",
+      "sha256": "9816aed6ee00643d2407e0a9c5c072a573ab82382db1638ff6f2979300687905"
+    },
+    {
+      "path": "tests/offer_framework_agreements_save_test.php",
+      "sha256": "ea7f91169d3dda01252dccf3b60a0289d3ee0555719eca84dee710036dfabbe7"
+    },
+    {
+      "path": "tests/offer_framework_agreements_pdf_test.php",
+      "sha256": "2e5edd73c0952fc165be1fa9bc16ffbfc6930d123d9d4c3a4a0de00b75ccfa90"
+    },
+    {
+      "path": "tests/support/offer_framework_agreements_page.php",
+      "sha256": "2a86e7d9549aa6709487a0f1c0abd31f17055d9e00d890e03b6d2fe5dbe6ede8"
+    },
+    {
+      "path": "_manual/rahmenvereinbarungen.md",
+      "sha256": "2f8369f94d5c863fefa169d689e5468b8c25bec98c9fe33ab5968d30a2944dee"
+    }
+  ],
+  "shared_document_append": "_manual/CHANGELOG.md",
+  "note": "Manifest begrenzt den Git-gesteuerten Upload nicht.",
+  "live_catalog_verified": true,
+  "live_structure_assignment": "framework_agreements",
+  "migration_execution_verified": false,
+  "live_structure_parent": "general",
+  "live_structure_number": 410,
+  "live_structure_registration_verified": true
+}

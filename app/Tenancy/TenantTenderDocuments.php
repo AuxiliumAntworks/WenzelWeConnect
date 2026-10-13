@@ -108,6 +108,12 @@ final class TenantTenderDocuments
             $this->pdo->commit();return $ids;
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();$this->cleanupUnreferencedUploads();throw $error;}
     }
+    /** Customer library import preserves ordinary original-upload permissions and workflow locks. */
+    public function storeCustomerOriginal(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $bytes): int
+    {
+        if(!$this->pdo->inTransaction())throw new \LogicException('Customer original import requires a transaction.');
+        return $this->persist($actor,$tenant,$tender,$expected,$request,$name,'original',$bytes,0,'',false);
+    }
     /** Caller owns commit/rollback and must run cleanupUnreferencedUploads after rollback. */
     public function storeReplyUpload(int $actor,int $tenant,int $tender,string $expected,string $request,string $name,string $bytes): int
     {

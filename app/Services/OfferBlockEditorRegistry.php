@@ -61,6 +61,14 @@ final class OfferBlockEditorRegistry
         ], true);
     }
 
+    // Reuse the shared first-column PDF padding rule; other columns stay unchanged.
+    public static function hasFlushLeftPdfRows(array $block): bool {
+        return self::isAdditionalCosts($block) || in_array(self::codeValue($block), [
+            'surcharge.fuel', 'surcharge.length', 'surcharge.svs',
+            'custom.text.lade_entladebedingungen',
+        ], true);
+    }
+
     public static function isContactPlaceholder(array $block): bool {
         if (method_exists(self::class, 'isContactGroup') && self::isContactGroup($block)) { return false; }
         $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? $block['library_code'] ?? '')));

@@ -1,0 +1,91 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_migration_and_target_verification",
+  "migration_required": true,
+  "migration_before_runtime": {
+    "path": "_database/migrations/408_offer_freight_bulkiness.sql",
+    "sha256": "22c9408ee72b4807043fb36652957a89b0aed43702b30b97af5cb63c59696eff",
+    "previous_sha256": null
+  },
+  "activation_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferFreightBulkinessService.php",
+      "sha256": "073d5f6984f89485a07dc609f92eaa15e48ed705fc4ad16dceedba0bead5fbb1",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Views/OfferFreightBulkinessRenderer.php",
+      "sha256": "df8f0885d06334237352f5f58f76ee251c5f1316bd1fdb7e8afc04b41b26fa34",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Views/offers/freight/bulkiness-row.php",
+      "sha256": "d19c23231aa8a590025ba326aa949267a9bb3c7a6408827668f2fa60a1cee789",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Views/offers/freight/bulkiness.php",
+      "sha256": "a7862ba622c3bbdab9763377fb9ea91151723846ef466fdf6a8b0776d22a9bb8",
+      "previous_sha256": null
+    },
+    {
+      "path": "public/assets/admin/offer-freight-bulkiness.js",
+      "sha256": "97ebd82ee236246285f31491f64dacc5460dfd39c8dd6722274c3ab7fcdee4f7",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "abb21e65d403a50465881978821d88b1c1ab6851876bd2849c88a27c4a42b180",
+      "previous_sha256": "d9b2bff84c4b74f1e29d2162befd5923722995ab2af0b680d97a68803631f901"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMatrices.php",
+      "sha256": "7f662782787b72c28af97fee2145cb56c66722f10faa4bfd196db4b97af55aa3",
+      "previous_sha256": "7c3f5efbd13b6847f0e7f48a25f1768ec19b50937dd36ea7163573297b654d99"
+    },
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "405b3480a216fe536fa93ee423ed8865d78e9f9ff93403f7cfadfe1e89d6daa6",
+      "previous_sha256": "fd7bf55af24fdea3d582e93bd6618c460026330d1d485586ef1586da08ed5237"
+    },
+    {
+      "path": "app/Views/ParcelCountrySimplePdfRenderer.php",
+      "sha256": "9b9dfe235995494e8e48b7b65dc4de1f664eb52baee855159f6a7c7d38409769",
+      "previous_sha256": "6f20e78a65e2183756c2fdc124a642d654afde715915c8a501a3150c68d8b559"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "d4465184009cfc08cd1313a3167f4cc74514afa9f18e4381c0c0ec45dab1b5eb",
+      "previous_sha256": "3b1cba5d449bccbd49474d0e044bec6603bdc0ee2b3592ce5478bd353a503762"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "caebdea90d0d4966a31a0e19f5af81fa46e79eb69f73c2025c93de4c94887b2f",
+      "previous_sha256": "a25b493f6b76b8da317920f6f1907e10401505216af96097e8ce95ec3bb112f2"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "97d4b37eb3a2d9cef693a4efd5ed527054d96195b43b8ceae6696ce9f95817e8",
+      "previous_sha256": "29de3a456d094756c18ddf3078d934a6be26f4a4c356e7e2e9b368218aa09c5b"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "744694113e947411029228785419d0cf837f0235db422f6c3136b991886540ff",
+      "previous_sha256": "093c7c7b1807fd3faa2ceb0f43569f4dd2bd892d33cf25de9ed6d9f59b12cdbe"
+    }
+  ],
+  "documentation": "_manual/matrix-sperrigkeit.md",
+  "tests": [
+    "tests/offer_freight_bulkiness_browser_test.js",
+    "tests/offer_freight_bulkiness_clone_test.php",
+    "tests/offer_freight_bulkiness_mariadb_test.php",
+    "tests/offer_freight_bulkiness_pdf_test.php",
+    "tests/offer_freight_bulkiness_test.php",
+    "tests/tenant_offer_pdf_bulkiness_test.php",
+    "tests/support/offer_freight_bulkiness_page.php"
+  ],
+  "notes": "13 runtime files and additive migration 408. User uploads. Shared files supersede their earlier weight/country-matrix package versions; preserve deployment order. No production writes performed."
+}

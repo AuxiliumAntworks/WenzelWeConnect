@@ -26,6 +26,8 @@ final class TenantOfferPdfPersons
             $roles=$data['contact_output_roles']+array_fill_keys(array_keys(OfferContactPdfService::LABELS),0);
         }
         $roles??=[];
+        // Mail visibility is a separate output preference, not a person role.
+        unset($roles[\App\Services\OfferOrderMailPdfService::KEY]);
         foreach($roles as $role=>$value)if(!isset(OfferContactPdfService::LABELS[$role])||!in_array($value,[0,1,'0','1',false,true],true))throw new DomainException('Ungültige PDF-Kontaktrolle.');
         $rows=[];
         foreach($stand['content']['offer_contact_assignments']??[] as $assignment){

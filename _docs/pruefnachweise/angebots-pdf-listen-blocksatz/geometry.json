@@ -1,0 +1,34 @@
+[
+  {
+    "length": "short",
+    "renderer": "legacy",
+    "pages": 2,
+    "words": 271,
+    "extended_lines": 12,
+    "identical_text_line_starts_heights": true
+  },
+  {
+    "length": "short",
+    "renderer": "tenant",
+    "pages": 2,
+    "words": 271,
+    "extended_lines": 12,
+    "identical_text_line_starts_heights": true
+  },
+  {
+    "length": "long",
+    "renderer": "legacy",
+    "pages": 5,
+    "words": 1507,
+    "extended_lines": 106,
+    "identical_text_line_starts_heights": true
+  },
+  {
+    "length": "long",
+    "renderer": "tenant",
+    "pages": 5,
+    "words": 1507,
+    "extended_lines": 106,
+    "identical_text_line_starts_heights": true
+  }
+]

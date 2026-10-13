@@ -49,13 +49,27 @@ final class OfferServiceGroupService
 
     public function mutate(int $actor,int $offer,string $revision,string $action,array $input): array
     {
+        return $this->mutateInContext($actor,$offer,$revision,$action,$input,null);
+    }
+
+    /** Internal tenant entry; HTTP context, CSRF and signed forms belong to the later route adapter. */
+    public function mutateForTenant(int $actor,int $tenant,int $offer,string $revision,string $action,array $input): array
+    {
+        return $this->mutateInContext($actor,$offer,$revision,$action,$input,
+            new \App\Tenancy\TenantOfferServiceGroupAccess($this->pdo,$tenant));
+    }
+
+    private function mutateInContext(int $actor,int $offer,string $revision,string $action,array $input,?\App\Tenancy\TenantOfferServiceGroupAccess $tenantAccess): array
+    {
         if (!OfferServiceGroupPolicy::ready($this->pdo) && !($action==='remove_legacy' && self::hasAssignedChildren($this->pdo,$offer,(int)($input['group_id']??0)))) throw new DomainException('Leistungsgruppen sind noch nicht aktiviert.');
         if ($this->pdo->inTransaction()) throw new \LogicException('Eigene Transaktion erforderlich.');
+        if ($tenantAccess) $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
         $this->pdo->beginTransaction();
         try {
-            $this->authorize($actor,$offer,true);
+            $authorizedOffer=$tenantAccess ? $tenantAccess->authorize($actor,$offer) : $this->authorize($actor,$offer,true);
             $s=$this->pdo->prepare('SELECT id FROM offer_block_instances WHERE offer_id=? ORDER BY id FOR UPDATE');$s->execute([$offer]);$s->fetchAll();
             $rows=$this->rows($offer);
+            $before=$rows;
             if ($revision==='' || !hash_equals(self::revision($rows),$revision)) throw new DomainException('Das Angebot wurde inzwischen geändert. Bitte neu laden; Ihre Änderung wurde nicht ausgeführt.');
             if (!$rows && in_array($action,['create','template','load_block'],true)) {
                 OfferBlockInstanceService::ensureDefaults($this->pdo,$offer,$actor);
@@ -64,8 +78,9 @@ final class OfferServiceGroupService
             $result=match($action) {
                 'create'=>$this->createGroup($offer,$actor,$rows,$input),
                 'remove_legacy'=>$this->removeLegacyGroup($offer,$actor,$rows,$input),
-                'assign'=>$this->assign($offer,$actor,$rows,$input),
-                'move_group'=>$this->moveGroup($offer,$rows,$input),
+                'assign'=>$this->assign($offer,$actor,$rows,$input,$tenantAccess ? (int)$authorizedOffer['tenant_id'] : null),
+                'move_group'=>$this->moveGroup($offer,$actor,$rows,$input),
+                'move_arrow'=>OfferManualOrder::move($this->pdo,$offer,$actor,$rows,$input,$tenantAccess ? (int)$authorizedOffer['tenant_id'] : null),
                 'delete'=>$this->deleteGroup($offer,$actor,$rows,$input),
                 'restore'=>$this->restoreGroup($offer,$actor,$rows,$input),
                 'template'=>$this->loadTemplate($offer,$actor,$rows,(int)($input['template_id']??0)),
@@ -76,6 +91,10 @@ final class OfferServiceGroupService
             $s=$this->pdo->prepare('INSERT INTO offer_service_group_events(offer_id,actor_id,action,details_json,created_at) VALUES(?,?,?,?,NOW())');
             $s->execute([$offer,$actor,$action,json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
             if (!$this->pdo->inTransaction()) throw new \RuntimeException('Die Transaktion wurde unerwartet beendet.');
+            if ($tenantAccess) {
+                $tenantAccess->validateCreated($authorizedOffer,$before,$this->rows($offer));
+                $tenantAccess->authorize($actor,$offer);
+            }
             $this->pdo->commit();return $result;
         } catch(Throwable $e) { if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e; }
     }
@@ -165,7 +184,7 @@ final class OfferServiceGroupService
         return ['group_id'=>$id];
     }
 
-    private function assign(int $offer,int $actor,array $rows,array $input): array
+    private function assign(int $offer,int $actor,array $rows,array $input,?int $tenant=null): array
     {
         $block=$this->block($rows,(int)($input['block_id']??0));$group=$this->block($rows,(int)($input['group_id']??0));
         if(OfferServiceGroupPolicy::isGroup($block))throw new DomainException('Eine Leistungsgruppe kann nicht in eine andere Gruppe verschoben werden.');
@@ -174,14 +193,46 @@ final class OfferServiceGroupService
         $terms=(int)($block['service_group_id']??0)>0 ? (bool)$block['service_group_terms'] : OfferServiceGroupPolicy::terms($library);
         $siblings=OfferServiceGroupLayout::children(array_filter($rows,fn($r)=>(int)$r['is_enabled']===1 && (int)$r['id']!==$id),$gid,true);
         $siblings=array_values(array_filter($siblings,fn($r)=>(bool)$r['service_group_terms']===$terms));
+        $layout = new OfferStructureLayout(OfferStructureService::defaultRules());
+        $manualDestinationFreight = !$terms && OfferServiceGroupPolicy::isGroup($group)
+            && in_array($layout->area($block), ['road_destination', 'road_freight'], true);
+        // Start from the visible order, not the historical insertion order.
+        if ($manualDestinationFreight) {
+            if ($tenant !== null) {
+                $rules = (new \App\Tenancy\TenantOfferStructureRules($this->pdo))->capture($tenant);
+            } else {
+                $rules = array_column(OfferStructureService::defaultRules(), null, 'area_key');
+                // Read the existing configuration; never run schema/catalog maintenance in this transaction.
+                foreach ($this->pdo->query('SELECT * FROM offer_structure_rules WHERE is_active=1 ORDER BY sort_order,id')->fetchAll(PDO::FETCH_ASSOC) as $rule) {
+                    $rules[(string)$rule['area_key']] = $rule;
+                }
+                $rules = OfferStructureService::canonicalRules($rules);
+            }
+            $layout = new OfferStructureLayout($rules);
+            $siblings = OfferServiceGroupLayout::sortChildren($siblings, $group, $layout);
+        }
+        $siblings=OfferManualOrder::rows($siblings);
         $index=count($siblings);
         if($before>0){$index=array_search($before,array_map(fn($r)=>(int)$r['id'],$siblings),true);if($index===false)throw new DomainException('Die Einfügeposition gehört nicht zur Zielgruppe.');}
         array_splice($siblings,$index,0,[$block]);
         foreach($siblings as $i=>$r)$this->attach($offer,(int)$r['id'],$gid,($i+1)*10,$terms);
+        if (OfferManualOrder::rank($block)>0 || array_filter($siblings,fn($r)=>OfferManualOrder::rank($r)>0)) {
+            $ranks=null;
+            if($terms){$ranks=array_map([OfferManualOrder::class,'rank'],$siblings);sort($ranks);}
+            OfferManualOrder::save($this->pdo,$offer,$actor,$siblings,$ranks);
+        }
+        if ($manualDestinationFreight) {
+            $data = json_decode((string)($group['data_json'] ?: '{}'), true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($data)) throw new DomainException('Ungültige Daten der Leistungsgruppe.');
+            $data['destination_freight_manual_order'] = true;
+            $this->pdo->prepare('UPDATE offer_block_instances SET data_json=?,updated_by=?,updated_at=NOW() WHERE offer_id=? AND id=?')
+                ->execute([json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), $actor, $offer, $gid]);
+        }
+
         return ['block_id'=>$id,'from_group'=>(int)($block['service_group_id']??0),'group_id'=>$gid];
     }
 
-    private function moveGroup(int $offer,array $rows,array $input): array
+    private function moveGroup(int $offer,int $actor,array $rows,array $input): array
     {
         $group=$this->group($rows,(int)($input['group_id']??0));$id=(int)$group['id'];$before=(int)($input['before_id']??0);
         $groups=OfferServiceGroupLayout::ordered(array_values(array_filter($rows,fn($r)=>OfferServiceGroupPolicy::isGroup($r)&&(int)$r['is_enabled']===1&&(int)$r['id']!==$id)));
@@ -190,6 +241,8 @@ final class OfferServiceGroupService
         array_splice($groups,$index,0,[$group]);
         $s=$this->pdo->prepare('UPDATE offer_block_instances SET service_group_order=? WHERE offer_id=? AND id=?');
         foreach($groups as $i=>$r)$s->execute([($i+1)*10,$offer,(int)$r['id']]);
+        $ranked=array_values(array_filter($groups,fn($r)=>OfferManualOrder::rank($r)>0));
+        if($ranked){$ranks=array_map([OfferManualOrder::class,'rank'],$ranked);sort($ranks);OfferManualOrder::save($this->pdo,$offer,$actor,$ranked,$ranks);}
         return ['group_id'=>$id];
     }
 

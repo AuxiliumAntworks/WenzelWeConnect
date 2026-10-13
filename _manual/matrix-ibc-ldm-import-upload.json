@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-12",
+  "status": "bereitgestellt; Nutzerupload und Zielsystemabnahme offen",
+  "runtime_files": [
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "baseline_sha256": "aa15c9bdd093a303751debd1af9e83dfe91fe1534992241bcac497b334aed94b",
+      "sha256": "d337c396c0fcd15967117c37b8c249bfbc4e8077d44d4f298ec748a27bfd8f9e"
+    }
+  ],
+  "migration_required": false,
+  "asset_changes": false,
+  "upload_by": "Nutzer",
+  "rollback": "Unmittelbar vor Upload gesicherte Service-Datei wiederherstellen; kein Datenbank-Restore."
+}

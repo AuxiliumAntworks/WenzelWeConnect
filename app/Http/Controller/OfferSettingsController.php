@@ -664,6 +664,7 @@ final class OfferSettingsController extends AbstractController
         $freightNextUrl = $blockInstanceId > 0
             ? \App\Services\OfferBlockNavigationService::nextUrl($offerId, $blockInstanceId, \App\Services\OfferStructureService::nextBlockId($pdo, $offerId, $blockInstanceId))
             : '';
+        $bulkiness=\App\Services\OfferFreightBulkinessService::formData($pdo,$offerId,$blockInstanceId,$selectedSetId);
         echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
         exit;
         } catch (Throwable $e) {

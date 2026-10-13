@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-13",
+  "isolated_worktree": "/private/tmp/weconnect-tender-draft-20261013",
+  "production_writes": false,
+  "server_baselines_matched": true,
+  "mariadb_regression": "passed",
+  "php_controller_view_tests": "passed",
+  "js_form_states": "passed",
+  "design_audit": "passed",
+  "graphics_warnings": 468,
+  "graphics_unchanged": true,
+  "desktop": {
+    "width": 1440,
+    "height": 1000,
+    "fields_top_equal": true,
+    "fields_height": 44,
+    "horizontal_overflow": false
+  },
+  "mobile": {
+    "width": 390,
+    "height": 844,
+    "single_column": true,
+    "horizontal_overflow": false
+  },
+  "production_acceptance": "all five delivered files and desktop/mobile UI verified; productive status mutation not performed",
+  "log_sha256": "aee5007ea490636163d88c98d2bc16ec0817d264a433fe31a1c6cba73db02588",
+  "agent_uploaded": false,
+  "delivered_asset": "tender-status.js?v=7cf048a215658201",
+  "delivered_at_observed": "2026-10-13T09:28:00+02:00"
+}

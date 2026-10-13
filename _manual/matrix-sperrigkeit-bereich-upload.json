@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "migration_required": false,
+  "prerequisite": "Existing bulkiness package including migration 408",
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Views/offers/freight/bulkiness.php",
+      "sha256": "9bd399214541c267e061ae8e808cac37b6408c0bda66084c141b3c876028805a",
+      "previous_local_sha256": "a7862ba622c3bbdab9763377fb9ea91151723846ef466fdf6a8b0776d22a9bb8",
+      "previous_server_sha256": "a7862ba622c3bbdab9763377fb9ea91151723846ef466fdf6a8b0776d22a9bb8"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "4d13733f6696463ecff3cfb0aea6399ea087b9172966a29fb2c42db04de9d0d3",
+      "previous_local_sha256": "8e22485bfd3b98e1ec90e10e8cd8ecc5878bbdca1ca2f6c8daa1e21b1efdab01",
+      "previous_server_sha256": "744694113e947411029228785419d0cf837f0235db422f6c3136b991886540ff"
+    }
+  ],
+  "documentation": "_manual/matrix-sperrigkeit.md",
+  "notes": "Two views. Includes already authorized saved load-unit selection fix in freight.php. No new migration or asset change."
+}

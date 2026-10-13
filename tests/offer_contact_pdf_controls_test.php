@@ -31,6 +31,26 @@ Pdf::save($contactPdo,1,['offer_contact_pdf_present'=>1,'offer_contact_pdf'=>arr
 Pdf::save($contactPdo,1,['offer_contact_pdf_present'=>1,'offer_contact_pdf'=>$all]);
 orderingAssertSame([2,1,4],array_column(Assignment::personsForPdf($contactPdo,1),'id'),'Explicit enable must override hidden sales but retain other defaults.');
 orderingAssertSame(null,Pdf::stored($contactPdo,2),'Saving one offer changed another.');
+$newRoles=Pdf::forForm($contactPdo,0);
+orderingAssertSame(['area_lead'=>0],$newRoles,'New offers must default to hidden area leadership.');
+$newControls=(new App\Views\ViewRenderer())->render('offers/contact/pdf-controls',['contactPdfRoles'=>$newRoles]);
+$dom=new DOMDocument();@$dom->loadHTML($newControls);$posted=[];
+foreach($dom->getElementsByTagName('input') as $input){
+    if($input->getAttribute('type')==='checkbox' && $input->hasAttribute('checked')){
+        preg_match('/^offer_contact_pdf\[([^]]+)\]$/',$input->getAttribute('name'),$match);
+        $posted[$match[1]]=1;
+    }
+}
+orderingAssertSame(['processor'=>1,'sales'=>1,'dispatcher'=>1],$posted,'Only area leadership must start unchecked.');
+Pdf::save($contactPdo,2,['offer_contact_pdf_present'=>1,'offer_contact_pdf'=>$posted]);
+orderingAssertSame(['area_lead'=>0],Pdf::forForm($contactPdo,2),'New default must survive save and reload.');
+orderingAssertSame(0,Pdf::forPdf($contactPdo,2,['contact_output_roles'=>$all])['area_lead'],'New default must override PDF block defaults.');
+Pdf::save($contactPdo,2,['offer_contact_pdf_present'=>1,'offer_contact_pdf'=>$all]);
+orderingAssertSame(1,Pdf::forForm($contactPdo,2)['area_lead'],'Area leadership must remain selectable.');
+Pdf::save($contactPdo,1,['offer_contact_pdf_present'=>1,'offer_contact_pdf'=>$posted]);
+orderingAssertSame(false,in_array(4,array_column(Assignment::personsForPdf($contactPdo,1),'id'),true),'Unchecked default must suppress the derived lead in PDF persons.');
+Pdf::save($contactPdo,1,['offer_contact_pdf_present'=>1,'offer_contact_pdf'=>$all]);
+orderingAssertSame(true,in_array(4,array_column(Assignment::personsForPdf($contactPdo,1),'id'),true),'Re-enabled leadership must return to PDF persons.');
 $controls=(new App\Views\ViewRenderer())->render('offers/contact/pdf-controls',['contactPdfRoles'=>['sales'=>0,'processor'=>1]]);
 orderingAssertSame(4,substr_count($controls,'type="checkbox"'),'Four PDF function controls required.');
 orderingAssertSame(true,str_contains($controls,'id="offer-contact-pdf"'),'Deep link target missing.');

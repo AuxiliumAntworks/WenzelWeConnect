@@ -313,10 +313,13 @@ final class OfferContactDataService
                     OfferContactAssignmentService::contactsByRole($offerId, 'dispatcher', $pdo), 'id'
                 ), false, OfferContactDepartmentService::stored($pdo,$offerId)['dispatcher']??[]);
                 $dispatcherRows = $hasDepartmentMail ? OfferContactAssignmentService::dispatcherBookingContacts($offerId, $pdo, $authorizeContact) : [];
-                return array_merge($fallbackRows, $dispatcherRows, $warehouseBookingRows);
+                return array_merge($fallbackRows, OfferOrderMailPdfService::filter($pdo, $offerId, $dispatcherRows, false), $warehouseBookingRows);
             }
         }
         $dispatcherBookingRows = ($offerId !== null && $offerId > 0) ? \App\Services\OfferContactAssignmentService::dispatcherBookingContacts((int)$offerId, $pdo, $authorizeContact) : [];
+        if ($dispatcherBookingRows) {
+            return array_merge(OfferOrderMailPdfService::filter($pdo, (int)$offerId, $dispatcherBookingRows), $warehouseBookingRows);
+        }
         $offerSpecificRows = array_values(array_merge($dispatcherBookingRows, $warehouseBookingRows));
         if (!$offerSpecificRows && !$allowGlobalDefaults) { throw new \DomainException('Globale Buchungskontakte sind diesem Mandanten nicht freigegeben.'); }
         $rows = $offerSpecificRows ?: array_values(array_filter(self::bookingData($pdo, $authorizeContact !== null), static fn($r) => !empty($r['is_active'])));

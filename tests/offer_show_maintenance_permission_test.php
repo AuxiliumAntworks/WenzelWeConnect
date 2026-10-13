@@ -62,7 +62,7 @@ namespace {
         OfferBlockReadinessService::$blocks=$ready;OfferBlockReadinessService::$editor=$editor;
         Auth::$edit=$edit;OfferContactRoleService::$daily=$daily;MaintenanceProbe::$calls=[];MaintenanceProbe::$fail='';
         $result=$service->run($pdo,['id'=>42],$locked);
-        $expected=$ready?['contact','booking']:[];
+        $expected=[];
         if($ready&&!$locked&&$edit){if($editor)$expected[]='structure';array_push($expected,'profile','intro');}
         $assert(MaintenanceProbe::$calls===$expected,'Permission/readiness/lock boundary changed: '.json_encode([$ready,$editor,$locked,$edit,$daily]));
         $runsIntro=$ready&&!$locked&&$edit;
@@ -70,15 +70,15 @@ namespace {
     }
     // Errors keep the existing labels and do not suppress independent following work.
     Auth::$edit=true;OfferBlockReadinessService::$blocks=OfferBlockReadinessService::$editor=true;
-    foreach(['contact'=>'Kontaktbaustein','booking'=>'Auftragskontakt-Baustein','structure'=>'Automatische Bausteinstruktur','intro'=>'Automatische Einleitung'] as $fail=>$label){
+    foreach(['structure'=>'Automatische Bausteinstruktur','intro'=>'Automatische Einleitung'] as $fail=>$label){
         MaintenanceProbe::$calls=[];MaintenanceProbe::$fail=$fail;
         $result=$service->run($pdo,['id'=>42],false);
         $assert($result['errors']===[$label.': '.$fail.' failed'],'Existing error label changed');
-        $assert(MaintenanceProbe::$calls===['contact','booking','structure','profile','intro'],'Following maintenance lost after failure');$cases++;
+        $assert(MaintenanceProbe::$calls===['structure','profile','intro'],'Following maintenance lost after failure');$cases++;
     }
     // A subsequent read-only call must not inherit an earlier edit decision.
     Auth::$edit=false;MaintenanceProbe::$fail='structure';MaintenanceProbe::$calls=[];
     $result=$service->run($pdo,['id'=>42],false);
-    $assert(MaintenanceProbe::$calls===['contact','booking']&&$result['errors']===[],'Revoked edit permission did not stop structure writes');$cases++;
+    $assert(MaintenanceProbe::$calls===[]&&$result['errors']===[],'Revoked edit permission did not stop structure writes');$cases++;
     echo "Offer show maintenance: $cases permission/readiness/lock/profile/error cases passed; read-only structure untouched.\n";
 }

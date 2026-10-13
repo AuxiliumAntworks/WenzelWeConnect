@@ -52,6 +52,7 @@ final class TenantOfferPdfCover
             [$introContentHtml, $combinedSignatureHtml] = \App\Views\OfferSignatureRenderer::detachHtml($introContentHtml);
         }
         return (new ViewRenderer())->render('offers/pdf/cover',[
+            'customerLogoLimits'=>\App\Services\OfferCustomerLogoService::captured($stand),
             'offer'=>$offer,'customerLogoPath'=>$logoSource,'customerLines'=>$lines,'coverAddress'=>implode(', ',array_filter($addressParts,static fn($v)=>$v!=='')),
             'processorContact'=>$internal['processor'],'salesContact'=>$internal['sales'],
             'processorLines'=>OfferPdfDocumentService::coverContactLines($internal['processor']),

@@ -1,0 +1,8 @@
+/* News sidebar: retain shared cards/tokens, adapt only their available column space. */
+.w-dashboard-with-news .w-dashboard-kpi-grid > .uk-grid-margin,
+.w-dashboard-with-news .w-dashboard-data-grid > .uk-grid-margin {
+  margin-top: 0 !important;
+}
+@media (min-width: 1200px) {
+  .w-dashboard-with-news .w-dashboard-data-grid > * { width: 50%; }
+}

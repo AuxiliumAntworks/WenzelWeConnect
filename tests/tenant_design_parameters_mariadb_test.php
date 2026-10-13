@@ -163,6 +163,7 @@ try {
     $fails(fn()=>$save(2,2,'design',$footerPost('No grant')),DomainException::class);
     $fails(fn()=>App\Services\TenantPdfFooterTemplateReader::read($pdo,999),DomainException::class);
     $save(4,1,'design',$footerPost('Alle Angaben netto zzgl. USt.<br>{{offer_number}} / {{offer_date}} / {{customer_name}}'));
+    require __DIR__.'/support/tenant_customer_logo_cases.php';
     $pdo->exec('DELETE FROM user_roles WHERE user_id=4');
     repairAssert($circle->forWorkspace(4,$session)==='#82BC21','Revoked sysadmin retained workspace colour');
     $pdo->exec('DELETE FROM user_roles WHERE user_id=4');$fails(fn()=>$service->load(4,2),DomainException::class);$fails(fn()=>$service->save(4,2,$before['version'],'design',[]),DomainException::class);

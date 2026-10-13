@@ -22,7 +22,12 @@ $html = '<table class="'.$tableClass.'"'.($headerDivider ? ' style="border-botto
 foreach ($headers as $i => $header) {
     $html .= '<th'.$columnClasses[$i].$columnStyle.'>'.htmlspecialchars((string)$header).'</th>';
 }
-$html .= '</tr></thead>';
+$html .= '</tr>';
+// Keep natural column widths and repeated headers with mPDF simpleTables.
+if (!empty($headerRowDivider)) {
+    $html .= '<tr><td colspan="'.count($headers).'" class="pdf-row-divider-cell"><hr class="pdf-row-divider"></td></tr>';
+}
+$html .= '</thead>';
 if ($headerDivider) {
     $html .= '</table><table class="'.$tableClass.'" style="margin-top:0;">';
 }
@@ -40,7 +45,7 @@ foreach ($rows as $row) {
         $inFuelNoteTable = $isFuelNote;
     }
     if ($isFuelNote) {
-        $html .= '<tr><td>'.htmlspecialchars((string)$row[0]).'</td></tr>';
+        $html .= '<tr><td'.(!empty($flushLeft) ? ' class="data-cell-flush-left"' : '').'>'.htmlspecialchars((string)$row[0]).'</td></tr>';
         continue;
     }
     $html .= '<tr>';

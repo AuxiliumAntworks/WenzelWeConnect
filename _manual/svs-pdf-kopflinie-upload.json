@@ -1,0 +1,22 @@
+{
+  "status": "Zum Nutzerupload bereitgestellt; nicht hochgeladen oder produktiv abgenommen",
+  "files": [
+    {
+      "path": "app/Views/offers/blocks/table-pdf.php",
+      "sha256": "4535e0f92a312e39b433d51a8afd240b2431a715a2064a8eea3ca17b6ee2be30"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "sha256": "7d26f0f13bc9940b68d5e313c97009705880b1799d357452b58e67f7bcf34f8c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfScale.php",
+      "sha256": "7d5c3b9694e0ad2f5a1d5dc30e9985e26c5bf89db73a0b80da4213039310789b"
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "0f3206f7e99724f512596752e210512db634fd1a40a367c75a1967c72b0b94ef"
+    }
+  ],
+  "migration": null
+}

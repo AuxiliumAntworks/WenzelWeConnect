@@ -102,6 +102,9 @@ final class OfferFreightMatrixService
                 $matrixId = (int)$pdo->lastInsertId();
             }
             if ($matrixId <= 0) { return 0; }
+            if (!empty($set['parcel_country_layout'])) {
+                $pdo->prepare('UPDATE offer_freight_matrices SET parcel_country_layout=:layout WHERE id=:id AND offer_id=:offer')->execute([':layout'=>$set['parcel_country_layout'],':id'=>$matrixId,':offer'=>$offerId]);
+            }
             $pdo->prepare('DELETE FROM offer_freight_matrix_cells WHERE offer_matrix_id=:id')->execute([':id'=>$matrixId]);
             $pdo->prepare('DELETE FROM offer_freight_matrix_rows WHERE offer_matrix_id=:id')->execute([':id'=>$matrixId]);
             $lineWhereBlock = $blockInstanceId > 0 ? ' AND l.block_instance_id=:block_instance_id' : ' AND l.block_instance_id IS NULL';

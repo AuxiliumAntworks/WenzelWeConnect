@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-13",
+  "status": "locally-tested-prepared-for-user-upload",
+  "uploaded": false,
+  "migration": null,
+  "runtime_files": {
+    "app/Services/OfferServiceGroupLayout.php": "feefdea1ecbad56184c0bda333035a6a9bfb2d40cb89818f1b30a86695a2509b",
+    "app/Services/OfferServiceGroupService.php": "20ff5326d36332933c8de5dfa7376b42ac293d5e448670595202b70c18d2c13d",
+    "app/Services/OfferBlockEditSaveService.php": "64139d2ab9140dec5dce46756f3704887695a329c37dde21dee3bb687b4df9ff"
+  }
+}

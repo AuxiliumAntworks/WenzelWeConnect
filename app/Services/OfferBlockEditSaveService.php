@@ -172,6 +172,7 @@ final class OfferBlockEditSaveService
                     'delivery' => \App\Services\OfferDestinationService::fromPost($_POST, 'delivery', 'delivery'),
                 ] : ($existingData['destinations'] ?? \App\Services\OfferDestinationService::normalize([])),
                 'service_options' => $serviceOptionsPayload,
+                'service_parameter_texts' => $existingRawData['service_parameter_texts'] ?? null,
                 'transit_scale_overrides' => OfferTransitScaleService::fromPost($block, $existingRawData, $_POST),
                 'additional_transit_options' => OfferAdditionalTransitService::fromPost($block, $existingRawData, $_POST),
                 'additional_transit_page_break_before' => OfferAdditionalTransitService::pageBreakFromPost($block, $existingRawData, $_POST),
@@ -216,6 +217,12 @@ final class OfferBlockEditSaveService
                 'loaded_from_block' => $existingData['loaded_from_block'] ?? null,
             ];
     
+            if (OfferManualOrder::rank($block)>0) $dataJson['offer_manual_order']=OfferManualOrder::rank($block);
+
+            if (OfferServiceGroupLayout::hasDestinationFreightOrder($block)) {
+                $dataJson['destination_freight_manual_order'] = true;
+            }
+
             if (\App\Services\OfferPdfDocumentService::isIntroBlock($block)) {
                 // Die automatische Standard-/Tagespreisvorlage darf eine anschließend
                 // manuell bearbeitete Einleitung beim Redirect nicht erneut überschreiben.

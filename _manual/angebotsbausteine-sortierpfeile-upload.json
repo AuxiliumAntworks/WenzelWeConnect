@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-13",
+  "status": "bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "migration": false,
+  "upload_order": [
+    "app/Services/OfferManualOrder.php",
+    "app/Services/OfferStructureLayout.php",
+    "app/Services/OfferServiceGroupLayout.php",
+    "app/Services/OfferServiceGroupService.php",
+    "app/Services/OfferBlockEditSaveService.php",
+    "app/Services/OfferLogisticsContextService.php",
+    "app/Views/OfferContactRenderer.php",
+    "app/Views/offers/service-groups/arrows.php",
+    "app/Views/offers/show.php"
+  ],
+  "sha256": {
+    "app/Services/OfferManualOrder.php": "c7171049fd97081f1fe7f3904e50071bbd01d009fecbf3c90d9963276722e13f",
+    "app/Services/OfferStructureLayout.php": "74b4bab8e54572ed11bc87eeb8f1c36e487099733518dcc525805daa60344fab",
+    "app/Services/OfferServiceGroupLayout.php": "cf3de75f84b313bdbaa31d891ba8a9812b76adaae3e597a6f98652031017804f",
+    "app/Services/OfferServiceGroupService.php": "d947b4e2ebe31a5894b47ab47de5c0eed7faabadcd7054015f7578b3482c68b4",
+    "app/Services/OfferBlockEditSaveService.php": "f54ef8d7078f77dcf3a61510df08a52ebe5bf02026530c8267fa041eb815c2fa",
+    "app/Services/OfferLogisticsContextService.php": "fb5caa63ab897452a42693a1e000a86ec0cdd145e18be962fbf6ef4b78054133",
+    "app/Views/OfferContactRenderer.php": "9c3e95e2eac9bc341f7b8046b081c0c91b88b49502911706078112adad603226",
+    "app/Views/offers/service-groups/arrows.php": "b0d6b730802b3287eeda23d96dcbe2b06c263bd52e55eb0aac266f86c0789fa8",
+    "app/Views/offers/show.php": "d02fd3cdc06abcfa8f3a2042b255d71d92aca465fcf3e576f1e420937650e37c"
+  }
+}

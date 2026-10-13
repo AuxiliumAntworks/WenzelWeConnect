@@ -19,8 +19,8 @@ final class TenantTenderStatus
             return (new TenantTenderWorkspace($this->pdo))->statuses()+[$current=>$all[$current]??$current];
         }
         $options=[$current=>$all[$current]??$current];
-        if($current==='not_offered')$options['draft']=$all['draft']??'Entwurf';
-        else $options['not_offered']=$all['not_offered']??'Nicht angeboten';
+        if(in_array($current,['not_offered','done'],true))$options['draft']=$all['draft']??'Entwurf';
+        if($current!=='not_offered')$options['not_offered']=$all['not_offered']??'Nicht angeboten';
         if($current==='submitted'){
             $options['won']=$all['won']??'Gewonnen';
             if($this->lostEnabled())$options['lost']=$all['lost']??'Verloren';

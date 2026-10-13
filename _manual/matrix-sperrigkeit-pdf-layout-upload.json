@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_verified_ready_for_user_upload",
+  "runtime_upload_order": [
+    "app/Views/OfferFreightBulkinessRenderer.php"
+  ],
+  "sha256": {
+    "app/Views/OfferFreightBulkinessRenderer.php": "55255af746deb7140f54b5036885e8a9bef55ac21b02c4e6a8590bf90e1c6427"
+  },
+  "previous_server_sha256": {
+    "app/Views/OfferFreightBulkinessRenderer.php": "df8f0885d06334237352f5f58f76ee251c5f1316bd1fdb7e8afc04b41b26fa34"
+  },
+  "migration": null,
+  "asset_change": false,
+  "production_verified": false,
+  "rollback": "Restore only the saved previous renderer; no database rollback."
+}

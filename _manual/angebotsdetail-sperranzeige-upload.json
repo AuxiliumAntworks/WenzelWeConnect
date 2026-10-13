@@ -1,0 +1,119 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "Existing offer lock display in authorized detail snapshot; combined detail regression prerequisite repaired.",
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferShowState.php",
+      "sha256": "a503848394c3909081521e1334ced74c48c51b1811fe247d333693f841984bbb"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/support/tenant_offer_show_state_cases.php",
+      "sha256": "f644e0e75269ce471749ee532d211b1645f3fc7eef278a03006775b08193f144"
+    },
+    {
+      "path": "tests/support/OfferEditLockShowReference.php",
+      "sha256": "1797a58c9b17f8775bef4fe311eaead095e2dbcf73d8ff7fc295242f9a312a62"
+    },
+    {
+      "path": "tests/support/tenant_offer_validation_snapshot_cases.php",
+      "sha256": "eb51dea9689f671791bca146956e97b746256accf7fe55cc351f56644802a1e7"
+    },
+    {
+      "path": "tests/tenant_offer_show_history_mariadb_test.php",
+      "sha256": "f3867c3e918799303f4558f3ed94210d3ac899c0e2adc59fa88dd163c759fb6d"
+    }
+  ],
+  "migration_required": false,
+  "activation_allowed": false,
+  "uploaded": false,
+  "production_accepted": false,
+  "documentation": "_manual/angebotsdetail-sperranzeige.md",
+  "prerequisite": "Existing prepared TenantOfferShowOverview/State and deployed OfferEditLockService; pilot stays disabled. Migration 354 used only in synthetic fixture, no new live migration required.",
+  "validation": {
+    "native_relations_fixture_exit": 0,
+    "native_combined_history_exit": 0,
+    "lock_reference_cases": 33,
+    "full_checklist_reference_cases": 23,
+    "checklist_adapter_reference_cases": 21,
+    "comments_and_historical_dispatcher_in_same_suite": true,
+    "native_concurrent_lock_refresh": true,
+    "read_only_no_global_pdo": true,
+    "php_syntax_files": 5,
+    "full_visual_or_production_acceptance": false
+  },
+  "evidence_directory": "/private/tmp/weconnect-offer-detail-continuation-20261012/evidence",
+  "limitations": [
+    "Full existing detail view/actions and browser/production acceptance remain open.",
+    "Global contact/booking catalog maintenance decision requested; unchanged pending user answer.",
+    "Cumulative package provenance blocker remains independent."
+  ],
+  "production_read_comparison": {
+    "files": {
+      "app/Services/OfferShowMaintenanceService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "b4b6b79b5c29949bcf93b9196c3dcfb1237bc0943732e80b1c8c7010db0960c8"
+      },
+      "app/Services/OfferEditLockService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396"
+      },
+      "app/Tenancy/TenantOfferShowState.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "bb6b5679889872e4197f27f16777f310e4efb1df0964e0a228938c65d0b2329a"
+      },
+      "app/Services/OfferContactCatalogService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "11676cb44aa9ead50cd2227a1ec47945c39d913b4af9844e377415bab2219615"
+      },
+      "app/Services/OfferShowDataService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "0b06a1b9c654b757803ff22d3a716d29627a506c8112a5f662c2518af33812d2"
+      },
+      "app/Services/OfferValidationService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "4bf142b452335f679725c08899632cd2f3e6a535fe70977b12d48d50f4f86e4f"
+      },
+      "app/Services/OfferStructureService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+      },
+      "app/Services/OfferTextTemplateService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "6be923814be194bccedbf9721796f1e7e991ef4ef485e87772a98dc7d36e1d16"
+      },
+      "app/Tenancy/TenantOfferAutomaticIntro.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "a23c56e190862325eeed2206fa03bbbedf4ed7a2e4dc8b8846071957358260a3"
+      },
+      "app/Tenancy/TenantOfferAutomaticStructure.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "30bdf6600bf5e0acb6fc4ddd7b30e8a361851d1408a6663cf981d3b8c6345b6a"
+      },
+      "app/Http/Controller/OfferController.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "f61d0518a75f11af2f8f0b784cf59be046115ed5eaaf40b45865cd2cf7f60b8e"
+      },
+      "app/Views/offers/show.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "5d677e091146c1de4907957aaa6e7264c8eaaf65eb58aa75252594c35d2c243d"
+      }
+    },
+    "initial_final_equal": true,
+    "server_writes": false
+  }
+}

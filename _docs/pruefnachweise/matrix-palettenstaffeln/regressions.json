@@ -1,0 +1,77 @@
+[
+  {
+    "test": "freight_matrix_ldm_import_test",
+    "code": 0,
+    "output": "freight_matrix_ldm_import_test: ok\n"
+  },
+  {
+    "test": "freight_matrix_ewp_text_zones_test",
+    "code": 0,
+    "output": "EWP text zones: 12 prices, 2 upper weights, 6 regions, formats, repeat and rejection tests passed\n"
+  },
+  {
+    "test": "freight_matrix_import_selection_test",
+    "code": 0,
+    "output": "freight_matrix_europallet_import_test: 36 prices, all postal ranges, formats and invalid input passed\nfreight_matrix_europallet_import_test: 1100 kg paste, 36 unit prices and all postal mappings passed\nfreight_matrix_einwegpalette_import_test: 36 unit prices, type, limits, postal zones, layouts and invalid inputs passed\nfreight_matrix_import_selection_test: explicit bases, 36 prices, preamble ignored, layouts, zones, old forms and invalid inputs passed\nfreight_matrix_import_selection_test: existing LDM and weight-column data preserved with explicit basis\n"
+  },
+  {
+    "test": "freight_matrix_ibc_free_destinations_test",
+    "code": 0,
+    "output": "IBC destinations: 40 exact shipment totals, 10 quantity rows/4 destination columns, TSV/CSV/Markdown/chat, repeated parsing and malformed input passed\nFree destinations: all 50 new totals, arbitrary labels/countries/postcode lengths, Unicode, separators, quotes, escaped markup, leading zeros and validation passed\n"
+  },
+  {
+    "test": "freight_matrix_weight_import_test",
+    "code": 0,
+    "output": "Weight matrix: 105 totals, 21 weights, 5 postal zones, formats and invalid input passed\n"
+  },
+  {
+    "test": "freight_matrix_europallet_import_test",
+    "code": 0,
+    "output": "freight_matrix_europallet_import_test: 36 prices, all postal ranges, formats and invalid input passed\nfreight_matrix_europallet_import_test: 1100 kg paste, 36 unit prices and all postal mappings passed\n"
+  },
+  {
+    "test": "freight_matrix_parcel_import_test",
+    "code": 0,
+    "output": "freight_matrix_parcel_import_test: 35 prices, weights, all postal ranges, layouts, PP, repeat and invalid inputs passed\n"
+  },
+  {
+    "test": "offer_freight_row_label_test",
+    "code": 0,
+    "output": "offer freight row label test passed\n"
+  },
+  {
+    "test": "offer_freight_spot_service_test",
+    "code": 0,
+    "output": "offer freight spot service test passed\n"
+  },
+  {
+    "test": "offer_freight_pdf_renderer_test",
+    "code": 0,
+    "output": "offer freight PDF renderer test passed\n"
+  },
+  {
+    "test": "offer_freight_matrix_service_test",
+    "code": 0,
+    "output": "offer freight matrix service test passed\n"
+  },
+  {
+    "test": "offer_freight_new_structure_test",
+    "code": 255,
+    "output": "\nFatal error: Uncaught RuntimeException: offer matrix zone and row labels must come from the central tariff matrix in /private/tmp/weconnect-pallet-tiers-20261013/tests/offer_freight_new_structure_test.php:84\nStack trace:\n#0 {main}\n  thrown in /private/tmp/weconnect-pallet-tiers-20261013/tests/offer_freight_new_structure_test.php on line 84\nPHP Fatal error:  Uncaught RuntimeException: offer matrix zone and row labels must come from the central tariff matrix in /private/tmp/weconnect-pallet-tiers-20261013/tests/offer_freight_new_structure_test.php:84\nStack trace:\n#0 {main}\n  thrown in /private/tmp/weconnect-pallet-tiers-20261013/tests/offer_freight_new_structure_test.php on line 84\n"
+  },
+  {
+    "test": "offer_freight_snapshot_isolation_test",
+    "code": 0,
+    "output": "offer freight snapshot isolation test passed\n"
+  },
+  {
+    "test": "offer_clone_service_test",
+    "code": 0,
+    "output": "offer clone service test passed\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: wc.email\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: wc.email\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: wc.email\n"
+  },
+  {
+    "test": "tenant_offer_pdf_matrices_test",
+    "code": 0,
+    "output": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\n"
+  }
+]

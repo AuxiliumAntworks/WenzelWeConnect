@@ -1,0 +1,135 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_in_project_for_user_upload_not_uploaded",
+  "production_acceptance": "pending",
+  "runtime_php_files": 15,
+  "migration": "_database/migrations/410_customer_tender_originals.sql",
+  "upload_order": [
+    {
+      "path": "_database/migrations/410_customer_tender_originals.sql",
+      "sha256": "8c0869aa95d9ee0a3c1c44fbf85759ab49b3751751811f236ce3a88f89ea3d3b",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/CustomerTenderOriginals.php",
+      "sha256": "2f269ae7a83d2940158d0c17cb057f7a2271e0e2d76d3130b83f3b66867c79b8",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/CustomerOriginalChoice.php",
+      "sha256": "a0cd73b61a2f5859a5ad662099171ca58085bdc07366d56a3b4fe0a92d01637c",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/TenderCustomerOriginalSelection.php",
+      "sha256": "0de6e1ee4a5ffddb6b3f972f8da048a6daaabb553a7bf2eac3efa21d51d730ea",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/CustomerTenderOriginalController.php",
+      "sha256": "5429ed4d2fddd161b6a842b93c02296a8d9b7dee0e4a838d8cc8e869d962ed37",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/TenderCustomerOriginalController.php",
+      "sha256": "174f26163c1a2cae260b2ce7b4782dd2b4e9ff956fb50c2ce02e0f0c467cf4e8",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/customers/tender-originals.php",
+      "sha256": "59f6c8cbb804735497f57976a01c1260afca7ecc1476fbcca230e94aa4464baf",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/tenancy/tender-customer-originals.php",
+      "sha256": "7ab237a59886ed65c4a7f6927364b7a5348ce7c132fef0677b2b606e8e6ff802",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantTenderDocuments.php",
+      "sha256": "10fbce2cdc19085f42b43da057e2efb863c80ad9ad6039caaed8d825da3dc332",
+      "baseline_sha256": "6ca7d77e75f42dfabaeacb2060a17bdbb33cbdf1946e6f72a138768f52972098"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "9b91ee6e8780bc4c625faf3d61a281e1bcc9cffca953ae244c4e4c0af3b9fcb1",
+      "baseline_sha256": "b0d49ffc641ccdc30a7f0fd6aff009e12648224b084b8fa319076efa3ff6a8a1"
+    },
+    {
+      "path": "app/Views/customers/tenant-documents.php",
+      "sha256": "c66f2301c2fe6f70dcf2b49822509509c4a1af957c08107a696b0aab1fb831b2",
+      "baseline_sha256": "f2d7c6df8f215f5500bc49eb479c9f31ddd62c6e4105af4c0b7d862b40e1629b"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "de439d4fc4b47862808e10fefadb4f77a1c920e80395f56cec18f338ce17f36f",
+      "baseline_sha256": "620e81fe2824bcdb07796928d89519f48251cb58680a60f49844c46b5c2565c3"
+    },
+    {
+      "path": "app/Views/tenancy/tender-documents.php",
+      "sha256": "06f5f3157e58726f44459e2c46cc7a806f78dfb66df8c30f37a87ab1e1fae7b3",
+      "baseline_sha256": "195fa460e67fde08325ba94dbba25c0a2417a350e67dc1752ad73e4df234cbc6"
+    },
+    {
+      "path": "app/Views/tenancy/tender-documents-guide.php",
+      "sha256": "fcc2e0af9c7e477c6f19f3a15e55e846d418399f981cc99692f92f0f4bb236eb",
+      "baseline_sha256": "d8dc76472a14cf61495b63f34cf74079516377984be5aea5dd080f61b13ee75e"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDocumentController.php",
+      "sha256": "383ff00e2616aa30a97ccf0594bbca5df82a197db034e6cac018bfdbea2fe293",
+      "baseline_sha256": "a8dfb9f677dfe343c16b74871fe0c8774c41526e3aa342b5c5f2e079d868da21"
+    },
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "sha256": "d7119c6c40cbb98b34e1a02f5995df3055ae86276533a87e2792f2f7f6729199",
+      "baseline_sha256": "d0a7d49863b2252d4e58920f45be709e11954edf9aa4aa74c5788ac603095c9d"
+    }
+  ],
+  "server_recheck": {
+    "method": "read-only SFTP",
+    "all_eight_existing_files_match_baseline": true,
+    "hashes": {
+      "app/Http/Controller/CustomerController.php": "d0a7d49863b2252d4e58920f45be709e11954edf9aa4aa74c5788ac603095c9d",
+      "app/Http/Controller/TenantTenderDocumentController.php": "a8dfb9f677dfe343c16b74871fe0c8774c41526e3aa342b5c5f2e079d868da21",
+      "app/Http/routes.php": "b0d49ffc641ccdc30a7f0fd6aff009e12648224b084b8fa319076efa3ff6a8a1",
+      "app/Tenancy/TenantTenderDocuments.php": "6ca7d77e75f42dfabaeacb2060a17bdbb33cbdf1946e6f72a138768f52972098",
+      "app/Views/customers/show.php": "620e81fe2824bcdb07796928d89519f48251cb58680a60f49844c46b5c2565c3",
+      "app/Views/customers/tenant-documents.php": "f2d7c6df8f215f5500bc49eb479c9f31ddd62c6e4105af4c0b7d862b40e1629b",
+      "app/Views/tenancy/tender-documents.php": "195fa460e67fde08325ba94dbba25c0a2417a350e67dc1752ad73e4df234cbc6",
+      "app/Views/tenancy/tender-documents-guide.php": "d8dc76472a14cf61495b63f34cf74079516377984be5aea5dd080f61b13ee75e"
+    }
+  },
+  "local_checks": [
+    "PHP syntax",
+    "signature and actual route catalog",
+    "isolated MariaDB originals and import",
+    "synthetic HTTP forms",
+    "complete tenant_customer_tenders MariaDB suite with 512M",
+    "four existing tender controller/view regressions",
+    "class imports",
+    "design system audit",
+    "desktop/mobile visual checks"
+  ],
+  "baseline_test_failures": [
+    "tender_specific_portal_controller_test.php: stub missing originalsAvailable",
+    "customer_document_tool_test.php: obsolete Leads document menu expectation"
+  ],
+  "graphics_warnings": {
+    "baseline": 468,
+    "after": 468
+  },
+  "repository_only_tests": [
+    "tests/customer_tender_originals_mariadb_test.php",
+    "tests/customer_original_choice_test.php",
+    "tests/customer_original_routes_test.php",
+    "tests/customer_original_http_test.py",
+    "tests/support/customer_original_schema.php",
+    "tests/support/customer_original_tender_schema.php",
+    "tests/support/customer_original_selection_cases.php",
+    "tests/support/customer_original_preview_fixture.php",
+    "tests/support/customer_original_preview_setup.php",
+    "tests/support/customer_original_preview_router.php"
+  ],
+  "instructions": "_manual/kunden-originaldokumente-ausschreibungen.md"
+}

@@ -16,7 +16,7 @@ foreach(array_merge($compact,['surcharge.additional_costs','custom.table']) as $
   $assert($html===$legacy,'HTML-Pfade unterscheiden sich: '.$code.'/'.$kind);
   $dom=new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NOERROR|LIBXML_NOWARNING);$xp=new DOMXPath($dom);
   foreach($xp->query('//table[tbody/tr/td]') as $table)$assert(str_contains($table->getAttribute('class'),'data-rows-compact')===in_array($code,$compact,true),'Tabellenkörper hat falschen Zeilenabstand: '.$code);
-  $cells=array_map(fn($n)=>$n->textContent,iterator_to_array($xp->query('//td')));
+  $cells=array_map(fn($n)=>$n->textContent,iterator_to_array($xp->query('//td[not(contains(@class,"pdf-row-divider-cell"))]')));
   $assert($cells===array_merge(...$rows),'Werte oder Reihenfolge verändert.');
   $plain=App\Views\OfferBlockRenderer::structuredPlain($block,$data);
   foreach(array_merge(...$rows) as $v)$assert(str_contains($plain,$v),'Textfallback verliert Wert.');

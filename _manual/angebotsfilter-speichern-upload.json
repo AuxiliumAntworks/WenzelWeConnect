@@ -1,0 +1,18 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Services/AdminFilterRouteService.php",
+      "sha256": "055efc709f6744c41166a1bf0c059ff90785a69bd7f76ba5639d689999fc5fa0"
+    }
+  ],
+  "migration": null,
+  "production_acceptance": "pending_user_upload",
+  "tests": [
+    "tests/offer_filter_memory_test.php",
+    "tests/shared_infrastructure_services_test.php",
+    "tests/offer_list_person_filter_test.php"
+  ],
+  "documentation": "_manual/angebotsfilter-speichern.md"
+}

@@ -42,6 +42,7 @@ final class DashboardController extends AbstractController
                 $dashboard['portalReminderTenant']=$portalContext['tenant']??0;
             }catch(\DomainException){}catch(\RuntimeException $e){if($e->getCode()!==403)throw $e;}
         }
+        $dashboard['newsData']=\App\Services\NewsContextService::dashboard($pdo,$userId);
         $dashboard['designPreview']=$designPreview;
         if($designPreview){
             try{echo $designPreviewService->render($userId,$designPreview,fn()=>$this->render('dashboard/index',$dashboard));}

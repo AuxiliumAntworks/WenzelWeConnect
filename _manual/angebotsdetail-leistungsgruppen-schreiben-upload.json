@@ -1,0 +1,114 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "Explicit tenant service-group mutation entry sharing all eight legacy operations; no HTTP or UI activation.",
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferServiceGroupAccess.php",
+      "sha256": "917e0c169bcf98fef1206fdf9016e909751830b615cd685326479d586c44ac54"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "71da2af86ae50a100102849d46767fc089316efa6c296690f139d635d82d3f8a"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_service_groups_mariadb_test.php",
+      "sha256": "d8734f9dfc8bf150c299ed623bfc4c772f044888e05d3cfe4e123dd6fd472b4f"
+    },
+    {
+      "path": "tests/support/tenant_offer_service_groups_cases.php",
+      "sha256": "2a1d944eab349bc1b41a94191f69e4355a7982d8978edb2964880e83004e02a4"
+    },
+    {
+      "path": "tests/support/OfferServiceGroupMutationReference.php",
+      "sha256": "43a3ce0201efcb37486da1a9e32aa3afe06bc7f02672a5128611a49a6eae2469"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "65dda85b8d3128758c5b8321634fc8a4cf8d0dafa8fa913a3c898e6d78bdf99f"
+    }
+  ],
+  "migration_required": false,
+  "activation_allowed": false,
+  "uploaded": false,
+  "production_accepted": false,
+  "documentation": "_manual/angebotsdetail-leistungsgruppen-schreiben.md",
+  "evidence_directory": "/private/tmp/weconnect-offer-group-writes-20261013/evidence",
+  "validation": {
+    "native_tenant_exit": 0,
+    "native_legacy_exit": 0,
+    "current_server_exact_cases": 14,
+    "actions": 8,
+    "workflow_boundary_chain_passed": true,
+    "legacy_drag_defaults_basis_clone_regression": true,
+    "foreign_tenant_object_child_boundaries": true,
+    "stale_revision_restore_replay": true,
+    "global_sysadmin_without_membership_with_deny": true,
+    "account_lock_role_revocation_offer_locks": true,
+    "new_embedded_tariff_grant_revocation_and_local_reference": true,
+    "atomic_audit_and_final_authorization_rollback": true,
+    "two_connection_permission_serialization_and_next_request_denial": true,
+    "no_global_pdo_or_ddl_in_tenant_mutation": true,
+    "syntax_files": 6,
+    "http_activation": false,
+    "visual_or_production_acceptance": false
+  },
+  "production_read_comparison": {
+    "files": {
+      "app/Services/OfferServiceGroupService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "d76e4a33c40cd7d9c6897735b49544e157e347ca94edb55519c91e2c875da61a"
+      },
+      "app/Services/OfferServiceGroupPolicy.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "2dc1e485b03adcb9ff34783107f3a19833f8f79aaae4d9bbaca560a29ef7a55a"
+      },
+      "app/Services/OfferBlockInstanceService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "7aa70d2839947092e636de4a97751b041172868bc3495b0aeb31afcce9562677"
+      },
+      "app/Services/OfferCompanyService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "4996e06dc6f688f66bb642c5bddb18705cbb6d3e850a71029569d8bb0eac2fba"
+      },
+      "app/Services/OfferBlockDataService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "76c41b4a0b45f143a4ca6684ff6c14445ac56cf2535c3c21740c293d14824c2e"
+      },
+      "app/Services/OfferServiceParameterTexts.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "17c7f940ad47e988e6ab1c56b6c39ea0de7e8cd1ed4f4d92e8d22eb9bc734407"
+      },
+      "app/Tenancy/TenantOfferAccess.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c"
+      },
+      "app/Tenancy/TenantOfferCalculationAccess.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "e87100e977160147c39a9d80ea24ec9834c0dfc0e288295e96a247f77183f403"
+      },
+      "app/Http/Controller/OfferServiceGroupController.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "ac4a1e0c0c135dc87acc9dfa5ec3c7913b1bf5a7bcae5392625732d49af8ed1e"
+      }
+    },
+    "initial_final_equal": true,
+    "server_writes": false
+  },
+  "limitations": [
+    "Existing controller remains legacy-only; tenant HTTP/context/signed form/CSRF binding remains open.",
+    "Full page, open forms, actual production lock/load and desktop/mobile acceptance remain open.",
+    "Separate catalog preparation deployment and cumulative provenance blockers remain unchanged."
+  ]
+}

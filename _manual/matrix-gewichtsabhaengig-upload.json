@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "migration_required": false,
+  "activation_required": false,
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixWeightParser.php",
+      "sha256": "28cfb7e13e8bcf6a5398ae9d2a01f89a7721c74ce3d5d19adee7932ac174bf8c",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "aa15c9bdd093a303751debd1af9e83dfe91fe1534992241bcac497b334aed94b",
+      "previous_sha256": "3ed9d2ef640b07da3dc60d5db6054c1b1cdc963cda6d1fcf082bfa2fa675ddb7"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "57ada2279853d5a328fa0ca5c9dcfe3c1c951f02e28a7f4d35188dc40b7de25a",
+      "previous_sha256": "902e1d2d01d2357ea5e2bae1a1f87592e0d93ce9ca013aa261017da6bde588ed"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-import-options.php",
+      "sha256": "616b228ef55224b12298cc6362ee92114d084e3391e8a8dfcfa159414f13906a",
+      "previous_sha256": "88b9f6c7d81d001735d70b1a35b7801b527b52b85a0794a7fe4ebb20cee98144"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "093c7c7b1807fd3faa2ceb0f43569f4dd2bd892d33cf25de9ed6d9f59b12cdbe",
+      "previous_sha256": "4f8cdbd064e1d26f0ce97538d436566fa43a8f9c09827bac5ecc02c02b92f27d"
+    }
+  ],
+  "documentation": "_manual/matrix-gewichtsabhaengig.md",
+  "notes": "Upload only these five runtime files in order. Preserve existing weight schema; no migration. User uploads; target verification remains pending."
+}

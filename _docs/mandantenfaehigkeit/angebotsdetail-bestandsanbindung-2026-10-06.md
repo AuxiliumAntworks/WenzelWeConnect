@@ -72,3 +72,36 @@ Der vorbereitete Detailkoordinator enthält jetzt `check`, `issueGroupCandidates
 ## Fortschreibung 07.10.2026 – Preislisten- und Kooperationsbezüge
 
 `TenantOfferShowRelations` ergänzt die bisherigen Preislistenmetadaten und die jüngste Kooperationsreferenz aus dem autorisierten Quellangebot. Gemeinsame Kunden erweitern keinen Angebots-/Mandantenzugriff. Fehlerhafte Unternehmenszuordnung liefert keine Teilmetadaten; Kooperation benötigt ein eigenes Leserecht. Vier native Serverreferenzen und Grenz-/Parallelitäts-/Schreibschutzprüfungen sowie bestehende Angebotskette bestanden. Zwei Dateien im Projekt für Nutzerupload; keine vollständige Seiten- oder Schreibwegaktivierung. Offene Kommentare-/Notizenrechte, historische Disponentenentscheidung, Aktionsanbindung, ältere Formular-Testumgebung und Zielabnahme bleiben geführt. Details: `_manual/angebotsdetail-preislisten-kooperation.md`.
+
+## Fortschreibung 12.10.2026 – Kommentare/Notizen und historische Disposition
+
+12.10.2026: Nutzerentscheidungen bestätigt und lokal umgesetzt: Kommentare/Notizen gemeinsam über comments.view; historische Tagespreis-Disposition ohne heutige Mitgliedschaft als reine Anzeige erhalten. Beide Datenbereiche im vorbereiteten Detailkoordinator integriert; native Workflow-/Kopf-/Kontakt-/Historienprüfungen und identische Renderer-Ausgabe bestanden. Alter Entsperr-/Formular-Testaufbau repariert. Zwei Laufzeitdateien zum Nutzerupload; keine Route/Aktivierung. Vollständige Seite/Aktionen/Zielabnahme bleiben offen. Zusätzliche Prüflistenregression scheitert auch mit unverändertem Serverkoordinator an fehlendem Lagerlogistik-Testkatalog. Details: `_manual/angebotsdetail-kommentare-disponenten.md`.
+
+
+## Fortschreibung 12.10.2026 – Sperranzeige und geschlossene Testlücke
+
+Sperrstatus und Sperrgrund im vorbereiteten Detaildatenmodell aus derselben autorisierten Momentaufnahme ergänzt. 33 exakte Bestandsvergleiche für Status, Versand/Download/Antwort und Entsperrzeit bestanden. Lagerlogistik-Testvoraussetzung repariert; die gemeinsame Detailkette einschließlich Prüfliste, Preislisten/Kooperation, Kommentaren und historischer Disposition besteht vollständig. Eine Backenddatei zum Nutzerupload, keine Route/Migration/Aktivierung. Entscheidung zur globalen Kontakt-/Auftragskontakt-Katalogpflege angefragt; vollständige Seite/Aktionen und Zielabnahme bleiben offen. Details: `_manual/angebotsdetail-sperranzeige.md`.
+
+
+## Fortschreibung 12.10.2026 – bestätigte Katalogpflege
+
+Nutzerentscheidung umgesetzt: globale Kontakt-/Auftragskontakt-Katalogpflege als einmalige, transaktionale CLI-Vorbereitung mit Vorschau-Prüfwert und dauerhaftem Vorher-/Nachhernachweis. Detailaufruf entfernt; weitere Initialisierungen erhalten nach erfolgreicher Vorbereitung spätere Katalogänderungen. Automatische Struktur/Einleitung mit Bearbeitungsrecht unverändert. Sechs native Bestandsvergleiche, CLI-/Rollback-/Parallelitätsfälle sowie 35 Kontrollflussfälle und fünf Bestandsregressionen bestanden. Vier Dateien in zwei Stufen zum Nutzerupload; einmaliger Werkzeuglauf zwischen den Stufen erforderlich. Keine Angebots-Mandantenaktivierung oder produktive Abnahme. Details: `_manual/angebotsdetail-katalogvorbereitung.md`.
+
+
+## Fortschreibung 12.10.2026 – automatische Pflege
+
+Automatische Struktur und Einleitung im internen Mandanten-Pflegekoordinator zusammengeführt; Rechte, Sperren, Reihenfolge und unabhängige Fehlerbehandlung erhalten. Aktuelle Serverregeln für Leistungsgruppen übernommen. Sieben kombinierte und sechs Leistungsgruppenvergleiche, bestehende Einleitungs-/Strukturreferenzen, Zwei-Verbindungs-Rechte-/Sperrtests und Kontrollflussprüfungen bestanden. Drei Laufzeitdateien bereitgestellt; keine Route/Aktivierung. Vollständige Seiten-/Aktionsanbindung und Zielabnahme bleiben offen. Details: `_manual/angebotsdetail-automatische-pflege.md`.
+
+
+## Fortschreibung 13.10.2026 – Leistungsgruppen
+
+Leistungsgruppendaten in der gemeinsamen autorisierten Detailmomentaufnahme ergänzt: aktive und wiederherstellbare Gruppen, globale Katalogvorgaben, unveränderte Versionskennung und aktueller Bearbeitungs-/Sperrkontext. Acht native Bestandsvergleiche und die vollständige bisherige Detail-/Historienkette bestanden; Mandantengrenzen, Sysadmin, Rechteentzug und parallele Änderungen geprüft. Zwei Laufzeitdateien zum Nutzerupload bereitgestellt, keine Route/Aktivierung. Vollständige Seiten-/Aktionsanbindung einschließlich mandantenbezogener Leistungsgruppenmutationen und produktive Abnahme offen. Details: `_manual/angebotsdetail-leistungsgruppen.md`.
+
+Die vorhandenen Formulare zeigen auf `/system/offers/service-groups`; `OfferServiceGroupService::authorize()` verlangt weiterhin `LegacyOfferAccess`. Vor voller Seitenanbindung sind diese Mutationen einschließlich Revision, Wiederherstellung, Protokollierung, Vorlagen und Einzelladen mandantenbezogen zu integrieren und separat zu prüfen. Der neue Leseadapter allein autorisiert sie nicht.
+
+
+## Fortschreibung 13.10.2026 – Leistungsgruppen-Schreibdienst
+
+Alle acht Leistungsgruppenaktionen erhalten einen ausdrücklichen Mandanteneinstieg mit gemeinsamer Bestandslogik, transaktionaler Zugriffsprüfung und Abschlussprüfung. Neue Kalkulationsbezüge werden vor Commit geprüft; Änderung und Akteursereignis rollen gemeinsam zurück. 14 exakte native Serververgleiche, bestehende Legacy-Gruppen-/Angebotsregressionen sowie Rechte-, Versions-, Rollback- und Zwei-Verbindungs-Prüfungen bestanden. Zwei Laufzeitdateien zum Nutzerupload; keine Route/Aktivierung. HTTP-/Formularanbindung, gesamte Bestandsansicht und produktive Abnahme bleiben offen. Details: `_manual/angebotsdetail-leistungsgruppen-schreiben.md`.
+
+Damit ist der vorherige Blocker auf Backendebene geschlossen. Der bestehende Controller bleibt Legacy; nächster Abschluss ist die Bestandsanbindung mit signiertem Mandanten-/Arbeitsplatzkontext, CSRF, unveränderten Formularen/Fehlerwegen und nativer HTTP-/Browserprüfung. Keine Aktivierung allein aufgrund des neuen Dienstes.

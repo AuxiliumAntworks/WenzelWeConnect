@@ -39,16 +39,40 @@ final class OfferFreightRowLabelService
         return $from && $base !== '' ? 'ab '.$base : $base;
     }
 
+    public static function isUntil(string $label): bool
+    {
+        return preg_match('/^bis\s+/iu', trim($label)) === 1;
+    }
+
+    public static function baseLabel(string $label): string
+    {
+        return preg_replace('/^(?:(?:ab|bis)\s+)+/iu', '', trim($label)) ?? trim($label);
+    }
+
+    public static function isFullLoad(string $label): bool
+    {
+        return preg_match('/^Komplett(?:ladung)?$/iu', self::baseLabel($label)) === 1;
+    }
+
+    public static function withPrefix(string $label, string $prefix): string
+    {
+        $base = self::baseLabel($label);
+        return $base !== '' && in_array($prefix, ['ab', 'bis'], true) ? $prefix.' '.$base : $base;
+    }
+
     public static function display(string $masterLabel, string $savedLabel): string
     {
         return trim($savedLabel) === '' ? $masterLabel
-            : self::withFrom($masterLabel, self::isFrom($savedLabel));
+            : self::withPrefix($masterLabel, self::isUntil($savedLabel) ? 'bis' : (self::isFrom($savedLabel) ? 'ab' : ''));
     }
 
     /** Missing entries (including older open forms) leave saved labels untouched. */
-    public static function save(PDO $pdo, int $offerId, int $blockId, int $setId, mixed $flags, ?int $actorId): void
+    public static function save(PDO $pdo, int $offerId, int $blockId, int $setId, mixed $flags, ?int $actorId, mixed $untilFlags = null): void
     {
-        if ($offerId <= 0 || $setId <= 0 || !is_array($flags) || !$flags) { return; }
+        if ($offerId <= 0 || $setId <= 0 || !is_array($flags) || !$flags || ($untilFlags !== null && !is_array($untilFlags))) { return; }
+        $type=$pdo->prepare('SELECT tariff_basis FROM freight_tariff_sets WHERE id=:id');
+        $type->execute([':id'=>$setId]);
+        if ($type->fetchColumn()===FreightMatrixCountryParcelStorage::BASIS) { return; }
         $scope = 'offer_id=:offer AND tariff_set_id=:tariff AND '.($blockId > 0 ? 'block_instance_id=:block' : 'block_instance_id IS NULL');
         $params = [':offer'=>$offerId, ':tariff'=>$setId];
         if ($blockId > 0) { $params[':block'] = $blockId; }
@@ -62,8 +86,20 @@ final class OfferFreightRowLabelService
                 $flag = $flags[(int)$line['price_row_id']] ?? null;
                 if (!in_array($flag, ['0', '1'], true)) { continue; }
                 $old = (string)$line['from_text'];
-                if (self::isLegacyWp($old) || self::isLegacyWp((string)($line['master_label'] ?? ''))) { continue; }
-                $label = self::withFrom(trim($old) !== '' ? $old : (string)($line['master_label'] ?? ''), $flag === '1');
+                $masterLabel = (string)($line['master_label'] ?? '');
+                if (self::isFullLoad($old) || self::isFullLoad($masterLabel) || self::isLegacyWp($old) || self::isLegacyWp($masterLabel)) { continue; }
+                $source = trim($old) !== '' ? $old : $masterLabel;
+                $rowId = (int)$line['price_row_id'];
+                if (is_array($untilFlags) && array_key_exists($rowId, $untilFlags)) {
+                    $until = $untilFlags[$rowId];
+                    // Reject contradictory or malformed choices without guessing an intent.
+                    if (!in_array($until, ['0', '1'], true) || ($flag === '1' && $until === '1')) { continue; }
+                    $label = self::withPrefix($source, $until === '1' ? 'bis' : ($flag === '1' ? 'ab' : ''));
+                } else {
+                    // Forms opened before this change cannot clear or reinterpret an upper bound.
+                    if (self::isUntil($source) || self::isUntil($masterLabel)) { continue; }
+                    $label = self::withFrom($source, $flag === '1');
+                }
                 if ($label === $old || $label === '') { continue; }
                 $update->execute($params + [':id'=>(int)$line['id'], ':label'=>$label, ':actor'=>$actorId]);
             }

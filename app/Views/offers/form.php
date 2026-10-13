@@ -101,11 +101,11 @@
 
     echo (new \App\Views\ViewRenderer())->render('offers/contact/pdf-controls', ['contactPdfRoles'=>$contactPdfRoles ?? []]);
 
-    echo '<div class="w-form-section"><h3 class="w-section-title">Angebot</h3><div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-3@m"><label>Angebotsnummer</label><input class="uk-input" id="offer-number-preview" value="'.e($offer['offer_number']).'" readonly aria-readonly="true"><input type="hidden" name="offer_number_display" value="'.e($offer['offer_number']).'"><div class="w-small w-muted uk-margin-small-top">'.(!empty($tenantId)?'Nummernkreis des gewählten Mandanten.':'Gemeinsame laufende Nummer; nur das Firmenpräfix unterscheidet sich.').'</div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Angebot</h3><div class="wc-stack wc-stack--vertical"><div class="wc-form-grid uk-flex-top"><div class="wc-form-grid">';
+    echo '<div class="wc-field'.(($id > 0 && current_user_is_superadmin() && !empty($ownerUsers)) ? '' : ' wc-form-grid__full').'"><label>Angebotsnummer</label><div><input class="uk-input" id="offer-number-preview" value="'.e($offer['offer_number']).'" readonly aria-readonly="true"><input type="hidden" name="offer_number_display" value="'.e($offer['offer_number']).'"></div><div class="w-small w-muted uk-margin-small-top">'.(!empty($tenantId)?'Nummernkreis des gewählten Mandanten.':'Gemeinsame laufende Nummer; nur das Firmenpräfix unterscheidet sich.').'</div></div>';
     if(empty($tenantId))echo '<script>(function(){var company=document.getElementById("offer-company-select"),preview=document.getElementById("offer-number-preview");if(!company||!preview)return;var originalNumber='.json_encode((string)$offer['offer_number']).',initial=company.options[company.selectedIndex],originalPrefix=initial?String(initial.dataset.prefix||""):"",editing='.($id?'true':'false').';function sync(){var option=company.options[company.selectedIndex];if(!option)return;if(!editing){if(option.dataset.preview)preview.value=option.dataset.preview;return;}var prefix=String(option.dataset.prefix||"");if(originalPrefix&&originalNumber.toUpperCase().indexOf(originalPrefix.toUpperCase())===0)preview.value=prefix+originalNumber.slice(originalPrefix.length);else preview.value=originalNumber.replace(/^[A-Za-z]+/,prefix);}company.addEventListener("change",sync);sync();})();</script>';
     if ($id > 0 && current_user_is_superadmin() && !empty($ownerUsers)) {
-        echo '<div class="uk-width-1-3@m"><label>Besitzer</label><select class="uk-select" name="owner_user_id" required><option value=""'.selected((int)($offer['created_by'] ?? 0),0).'>Bitte wählen</option>';
+        echo '<div class="wc-field"><label>Besitzer</label><select class="uk-select" name="owner_user_id" required><option value=""'.selected((int)($offer['created_by'] ?? 0),0).'>Bitte wählen</option>';
         foreach (\App\Services\PersonNameService::forList($ownerUsers) as $ownerUser) {
             $ownerName = trim((string)($ownerUser['name'] ?? ''));
             $ownerEmail = trim((string)($ownerUser['email'] ?? ''));
@@ -116,24 +116,25 @@
         }
         echo '</select><div class="w-small w-muted uk-margin-small-top">Nur Superadmins können den Datensatzinhaber ändern.</div></div>';
     }
-    echo '<div class="uk-width-1-3@m"><label>Status</label><select class="uk-select" name="status">';
+    echo '</div><div class="wc-form-grid"><div class="wc-field"><label>Status</label><select class="uk-select" name="status">';
     foreach($offerFormStatusOptions as $k=>$l) echo '<option value="'.e((string)$k).'"'.selected($offerFormStatusKey,(string)$k).'>'.e((string)$l).'</option>';
     echo '</select></div>';
-    echo '<div class="uk-width-1-3@m"><label>Währung</label><input class="uk-input" name="currency" maxlength="3" value="'.e($offer['currency']).'"></div>';
-    echo '<div class="uk-width-1-2@m"><label>Titel</label><input class="uk-input" name="title" value="'.e(\App\Views\TextDisplay::decode((string)$offer['title'])).'" required></div>';
-    echo '<div class="uk-width-1-2@m"><label>Projektname</label><input class="uk-input" name="project_name" value="'.e(\App\Views\TextDisplay::decode((string)$offer['project_name'])).'"></div>';
-    echo '<div class="uk-width-1-3@m"><label>Angebotsdatum</label><input class="uk-input" type="date" name="offer_date" value="'.e($offer['offer_date']).'"></div>';
-    echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="valid_until" value="'.e($offer['valid_until']).'"></div>';
-    echo '<div class="uk-width-1-3@m"><label>Reminder Kunde nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="customer_reminder_days" value="'.e((string)($offer['customer_reminder_days'] ?? $customerReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
-    echo '<div class="uk-width-1-3@m"><label>Reminder Außendienst nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="sales_reminder_days" value="'.e((string)($offer['sales_reminder_days'] ?? $salesReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
+    echo '<div class="wc-field"><label>Währung</label><input class="uk-input" name="currency" maxlength="3" value="'.e($offer['currency']).'"></div>';
+    echo '</div></div><div class="wc-form-grid"><div class="wc-field"><label>Titel</label><input class="uk-input" name="title" value="'.e(\App\Views\TextDisplay::decode((string)$offer['title'])).'" required></div>';
+    echo '<div class="wc-field"><label>Projektname</label><input class="uk-input" name="project_name" value="'.e(\App\Views\TextDisplay::decode((string)$offer['project_name'])).'"></div>';
+    echo '</div><div class="wc-form-grid"><div class="wc-field"><label>Angebotsdatum</label><input class="uk-input" type="date" name="offer_date" value="'.e($offer['offer_date']).'"></div>';
+    echo '<div class="wc-field"><label>Gültig bis</label><input class="uk-input" type="date" name="valid_until" value="'.e($offer['valid_until']).'"></div>';
+    echo '</div><div class="wc-form-grid">';
     if (isset($mailOfferTemplateName)) {
-        echo '<div class="uk-width-1-3@m"><label>Angebotsvorlage</label><div class="uk-input" style="height:auto;padding:8px">'.e($mailOfferTemplateName).'</div><p class="w-small w-muted">Vollständiger Bausteinsatz. Zum Ändern zurück zur Mailprüfung.</p></div>';
+        echo '<div class="wc-field wc-form-grid__third"><label>Angebotsvorlage</label><div class="uk-input" style="height:auto;padding:8px">'.e($mailOfferTemplateName).'</div><p class="w-small w-muted">Vollständiger Bausteinsatz. Zum Ändern zurück zur Mailprüfung.</p></div>';
     } else {
-        echo '<div class="uk-width-1-3@m"><label>Vorlage</label><select class="uk-select" name="template_id"><option value="">Keine Vorlage</option>';
+        echo '<div class="wc-field wc-form-grid__third"><label>Vorlage</label><select class="uk-select" name="template_id"><option value="">Keine Vorlage</option>';
         foreach($templates as $t) echo '<option value="'.(int)$t['id'].'"'.selected($offer['template_id'],$t['id']).'>'.e($t['name']).'</option>';
         echo '</select></div>';
     }
-    echo '</div></div>';
+    echo '<div class="wc-field wc-form-grid__third"><label>Reminder Kunde nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="customer_reminder_days" value="'.e((string)($offer['customer_reminder_days'] ?? $customerReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
+    echo '<div class="wc-field wc-form-grid__third"><label>Reminder Außendienst nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="sales_reminder_days" value="'.e((string)($offer['sales_reminder_days'] ?? $salesReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
+    echo '</div></div></div>';
 
     require __DIR__.'/sales-potential-fields.php';
     require __DIR__.'/ai-note-field.php';

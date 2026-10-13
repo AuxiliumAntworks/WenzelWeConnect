@@ -1,0 +1,235 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_checked_prepared_for_user_upload",
+  "uploaded": false,
+  "production_acceptance": false,
+  "migration": null,
+  "upload_order": [
+    "app/Services/OfferOrderMailPdfService.php",
+    "app/Tenancy/TenantOfferPdfPersons.php",
+    "app/Services/OfferContactPdfService.php",
+    "app/Services/OfferContactDataService.php",
+    "app/Services/OfferFormDataService.php",
+    "app/Services/OfferContactDepartmentService.php",
+    "app/Http/Controller/OfferController.php",
+    "public/assets/admin/offer-contact-departments.js",
+    "app/Views/offers/contact/internal-choices.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/OfferContactPdfService.php",
+      "sha256": "c44ce6586f1cefaf36c8148272b046edd57e14ae4a00f86bdeca940a9466981e",
+      "baseline_sha256": "6ccb69a6d7e6e1886941874c7807d9cf419aa4793e95849e8ca38fddfddad2a0"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "c9cd8192fe5e4c56b6aa1955980b09f9f522ed6a0882bc5fa5d2d53197fa07cd",
+      "baseline_sha256": "456c55721ead3990f9e2b500cc266a39cd141090082615935458c5ef687cf411"
+    },
+    {
+      "path": "app/Services/OfferContactDataService.php",
+      "sha256": "7881b3eee329cd1bef3f20791f9ae08dd22af02d43928ecb1c06096d860e195d",
+      "baseline_sha256": "204d63c31778765e0cb8184ed382bd0d82ac8dbcbd980621fa1aa77908db72c9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPersons.php",
+      "sha256": "5a88179bcb276fb4ae4704d89c7a580257dcb2cd054b3c5f7bd8776bf0485ba3",
+      "baseline_sha256": "5e1a55e2c6faa2a67f5597e7e8846d4310f73c1211430acf77b14c5d075376e6"
+    },
+    {
+      "path": "app/Views/offers/contact/internal-choices.php",
+      "sha256": "58efa07636e6b2d84479ea5fbc39eef900beb19cc70057458dde377b2ecf29bf",
+      "baseline_sha256": "59d8df8079c0f26517f4a3f3e2fda14a86c795ca0dd29f5a3f0ccd355190f9b8"
+    },
+    {
+      "path": "public/assets/admin/offer-contact-departments.js",
+      "sha256": "cfb0d55242e294aa88385c8da9f2096683bc71de9c48f2e26eddd4281c06f3e5",
+      "baseline_sha256": "22bb8e7fe5ca66a6d6e1db72c391909786e59a750b1399b63255761656ebbbe8"
+    },
+    {
+      "path": "app/Services/OfferContactDepartmentService.php",
+      "sha256": "9c4bdf45dd77c58d5c2803a5f683861c20bf49a09ea045a3ce2777040ac1cc41",
+      "baseline_sha256": "3158ae1ffbe7a98470113e94a946ca05d69346133a1a88619cee3e84b18d398c"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "f61d0518a75f11af2f8f0b784cf59be046115ed5eaaf40b45865cd2cf7f60b8e",
+      "baseline_sha256": "6c04a28d7a82813fb85abe55ce817801a80e9745d0302dd5986c50bd009c377d"
+    },
+    {
+      "path": "app/Services/OfferOrderMailPdfService.php",
+      "sha256": "44c8663114330076d921908f42c0e73c98debee148daf02281bc0b5a8f9288d1",
+      "baseline_sha256": null
+    }
+  ],
+  "tests_local_only": [
+    "tests/offer_order_mail_pdf_test.php",
+    "tests/tenant_offer_order_mail_pdf_test.php",
+    "tests/support/offer_order_mail_pdf_page.php",
+    "tests/offer_clone_service_test.php",
+    "tests/tenant_offer_pdf_persons_test.php"
+  ],
+  "server_comparison": [
+    {
+      "path": "app/Services/OfferContactPdfService.php",
+      "server_matches_baseline": true,
+      "local_matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "server_matches_baseline": true,
+      "local_matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferContactDataService.php",
+      "server_matches_baseline": true,
+      "local_matches_baseline": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPersons.php",
+      "server_matches_baseline": true,
+      "local_matches_baseline": true
+    },
+    {
+      "path": "app/Views/offers/contact/internal-choices.php",
+      "server_matches_baseline": true,
+      "local_matches_baseline": true
+    },
+    {
+      "path": "public/assets/admin/offer-contact-departments.js",
+      "server_matches_baseline": true,
+      "local_matches_baseline": true
+    },
+    {
+      "path": "app/Services/OfferContactDepartmentService.php",
+      "server_matches_baseline": true,
+      "local_matches_baseline": true
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "server_matches_baseline": true,
+      "local_matches_baseline": true
+    }
+  ],
+  "tests": [
+    {
+      "test": "offer_order_mail_pdf_test",
+      "exit_code": 0
+    },
+    {
+      "test": "tenant_offer_order_mail_pdf_test",
+      "exit_code": 0
+    },
+    {
+      "test": "offer_contact_pdf_controls_test",
+      "exit_code": 0
+    },
+    {
+      "test": "offer_booking_fallback_test",
+      "exit_code": 0
+    },
+    {
+      "test": "contact_department_assignments_test",
+      "exit_code": 0
+    },
+    {
+      "test": "offer_contact_pdf_selection_test",
+      "exit_code": 0
+    },
+    {
+      "test": "offer_contact_pdf_priority_test",
+      "exit_code": 0
+    },
+    {
+      "test": "offer_contact_structure_test",
+      "exit_code": 0
+    },
+    {
+      "test": "offer_contact_role_area_service_test",
+      "exit_code": 0
+    },
+    {
+      "test": "offer_clone_service_test",
+      "exit_code": 0
+    },
+    {
+      "test": "tenant_offer_pdf_persons_test",
+      "exit_code": 0
+    },
+    {
+      "test": "tenant_offer_pdf_contact_output_test",
+      "exit_code": 0
+    }
+  ],
+  "backup_directory": "/private/tmp/weconnect-order-mail-pdf-20261012/baseline",
+  "latest_server_check": {
+    "date": "2026-10-12",
+    "method": "SFTP GET only, strict host key verification",
+    "result": "not_uploaded_eight_baseline_files_new_service_missing",
+    "files": [
+      {
+        "path": "app/Services/OfferContactPdfService.php",
+        "server_sha256": "6ccb69a6d7e6e1886941874c7807d9cf419aa4793e95849e8ca38fddfddad2a0",
+        "matches_package": false,
+        "matches_baseline": true,
+        "local_matches_package": true
+      },
+      {
+        "path": "app/Services/OfferFormDataService.php",
+        "server_sha256": "456c55721ead3990f9e2b500cc266a39cd141090082615935458c5ef687cf411",
+        "matches_package": false,
+        "matches_baseline": true,
+        "local_matches_package": true
+      },
+      {
+        "path": "app/Services/OfferContactDataService.php",
+        "server_sha256": "204d63c31778765e0cb8184ed382bd0d82ac8dbcbd980621fa1aa77908db72c9",
+        "matches_package": false,
+        "matches_baseline": true,
+        "local_matches_package": true
+      },
+      {
+        "path": "app/Tenancy/TenantOfferPdfPersons.php",
+        "server_sha256": "5e1a55e2c6faa2a67f5597e7e8846d4310f73c1211430acf77b14c5d075376e6",
+        "matches_package": false,
+        "matches_baseline": true,
+        "local_matches_package": true
+      },
+      {
+        "path": "app/Views/offers/contact/internal-choices.php",
+        "server_sha256": "59d8df8079c0f26517f4a3f3e2fda14a86c795ca0dd29f5a3f0ccd355190f9b8",
+        "matches_package": false,
+        "matches_baseline": true,
+        "local_matches_package": true
+      },
+      {
+        "path": "public/assets/admin/offer-contact-departments.js",
+        "server_sha256": "22bb8e7fe5ca66a6d6e1db72c391909786e59a750b1399b63255761656ebbbe8",
+        "matches_package": false,
+        "matches_baseline": true,
+        "local_matches_package": true
+      },
+      {
+        "path": "app/Services/OfferContactDepartmentService.php",
+        "server_sha256": "3158ae1ffbe7a98470113e94a946ca05d69346133a1a88619cee3e84b18d398c",
+        "matches_package": false,
+        "matches_baseline": true,
+        "local_matches_package": true
+      },
+      {
+        "path": "app/Http/Controller/OfferController.php",
+        "server_sha256": "6c04a28d7a82813fb85abe55ce817801a80e9745d0302dd5986c50bd009c377d",
+        "matches_package": false,
+        "matches_baseline": true,
+        "local_matches_package": true
+      },
+      {
+        "path": "app/Services/OfferOrderMailPdfService.php",
+        "server_sha256": null,
+        "matches_package": false,
+        "matches_baseline": false,
+        "local_matches_package": true
+      }
+    ]
+  }
+}

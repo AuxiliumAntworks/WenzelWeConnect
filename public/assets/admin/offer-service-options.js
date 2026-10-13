@@ -25,6 +25,7 @@
         if (item) {
             row.dataset.serviceReference = reference || item.price_note || '';
             var values = Object.assign({}, item, {
+                price_texts: item.price_texts ? JSON.stringify(item.price_texts) : '',
                 countries_text: (item.countries || []).join(', '),
                 category_codes_text: (item.category_codes || []).join(', '),
                 scale_rows: (item.scale_rows || []).map(function (scale) {
@@ -72,6 +73,9 @@
             if (mode === 'percent_freight') {
                 label = amount + ' % der Frachtkosten';
                 if (price('minimum_value') !== '') label += ', mind. € ' + price('minimum_value');
+            } else if (mode === 'percent_freight_surcharge') {
+                label = amount + ' % Aufschlag auf die Frachtkosten';
+                if (price('minimum_value') !== '') label += ', mind. € ' + price('minimum_value');
             } else if (mode === 'percent') {
                 label = amount + ' % je Lieferung';
                 if (price('minimum_value') !== '') label += ', mind. € ' + price('minimum_value');
@@ -84,6 +88,17 @@
                     man_hour: 'pro Mann und angefangener Stunde'
                 };
                 label = '€ ' + amount + ' ' + (units[mode] || units.absolute);
+            }
+        }
+        var captured = value('price_texts');
+        if (captured) {
+            var texts = JSON.parse(captured);
+            var template = texts[mode] || texts.absolute;
+            if (mode === 'on_request' || amount !== '') {
+                label = template.text.replace('{betrag}', amount);
+                if (amount !== '' && ['percent_freight', 'percent_freight_surcharge', 'percent'].indexOf(mode) >= 0 && price('minimum_value') !== '') {
+                    label += ', mind. € ' + price('minimum_value');
+                }
             }
         }
         var link = row.querySelector('select[name*="_linked_service_option_id["]');

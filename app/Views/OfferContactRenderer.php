@@ -99,6 +99,13 @@ final class OfferContactRenderer
          */
         $sections = \App\Services\OfferContactBlockService::sectionsForOutput($blocks, $contactBlock, $layout);
         $labels = \App\Services\OfferContactBlockService::orderedSectionLabels($layout);
+        $sectionRows=[];
+        foreach ($labels as $key=>$label) {
+            $sectionRows[]=array_merge(['id'=>count($sectionRows)+1,'data_json'=>'{}'], (array)($sections[$key][0]??[]), ['section_key'=>$key]);
+        }
+        $orderedLabels=[];
+        foreach (\App\Services\OfferManualOrder::rows($sectionRows) as $section) $orderedLabels[$section['section_key']]=$labels[$section['section_key']];
+        $labels=$orderedLabels;
         $parentNumber = trim((string)($contactBlock['display_number'] ?? ''));
         $childNo = 1;
         $renderedSections = [];

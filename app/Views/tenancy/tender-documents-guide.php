@@ -38,4 +38,5 @@ $hidden=static function(array $signed):void{echo csrf_field();foreach($signed as
 <?php endif; endif; ?>
 </div></section>
 
+<?= $customerOriginalsPanel??'' ?>
 <script src="/assets/admin/tender-document-upload.js?v=<?= e(substr(hash_file('sha256',dirname(__DIR__,3).'/public/assets/admin/tender-document-upload.js'),0,12)) ?>" defer></script>

@@ -330,7 +330,18 @@ final class OfferLogisticsContextService
         foreach ($sets as $set) {
             $country = strtoupper(trim((string)($set['country_code'] ?? '')));
             if ($country === '') { $country = 'AT'; }
-            if ($country === $recipientCountry) { $filtered[] = $set; }
+            if (($set['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS) {
+                $layout=json_decode((string)($set['parcel_country_layout'] ?? ''),true);
+                $destinations=$layout['destinations'] ?? [];
+                foreach ($destinations as $destination) {
+                    $destinationCountry=strtoupper(trim((string)($destination['country_code'] ?? '')));
+                    // A free destination label cannot be excluded by an inferred country.
+                    if ($destinationCountry==='' || $destinationCountry===$recipientCountry) {$filtered[]=$set;break;}
+                }
+            } elseif (($set['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) {
+                $layout=json_decode((string)($set['parcel_country_layout'] ?? ''),true);
+                if (isset($layout['countries'][$recipientCountry])) { $filtered[]=$set; }
+            } elseif ($country === $recipientCountry) { $filtered[] = $set; }
         }
         return $filtered;
     }
@@ -457,7 +468,7 @@ final class OfferLogisticsContextService
                         $children = (array)($unit['children'] ?? []);
                         // The unit already merges and centrally sorts legacy children and explicit drops.
                         if (OfferServiceGroupLayout::children($blocks,$targetParentId,true)) return $children;
-                        $children = \App\Services\OfferStructureService::sortBlocks($children);
+                        $children = OfferManualOrder::rows(\App\Services\OfferStructureService::sortBlocks($children));
                         break;
                     }
                 }
@@ -472,7 +483,7 @@ final class OfferLogisticsContextService
             foreach (['destination','freight','transit','additional','warehouse','payment','other'] as $key) {
                 foreach ((array)($sections[$key] ?? []) as $child) { $children[] = $child; }
             }
-            $children = \App\Services\OfferStructureService::sortBlocks($children);
+            $children = OfferManualOrder::rows(\App\Services\OfferStructureService::sortBlocks($children));
         }
 
         // v1064: Sicherheitsnetz für bereits vorhandene Lagerlogistik-Instanzen.
@@ -496,7 +507,7 @@ final class OfferLogisticsContextService
                 $knownChildIds[$candidateId] = true;
             }
         }
-        $children = \App\Services\OfferStructureService::sortBlocks($children);
+        $children = OfferManualOrder::rows(\App\Services\OfferStructureService::sortBlocks($children));
         $children = \App\Services\OfferBlockOrderingService::filterChildrenByParentNumber($children, $logisticsBlock);
 
         return $children;

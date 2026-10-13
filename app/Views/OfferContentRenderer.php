@@ -174,6 +174,8 @@ final class OfferContentRenderer
             return '';
         }
 
+        [$content, $signatureImages] = \App\Services\OfferSignatureImageVariable::prepare($content,
+            static fn(): string => \App\Services\OfferSignatureImageVariable::source($offerId, $userId));
         $content = self::markPageBreakPlaceholders($content);
 
         $signatureTokens = [
@@ -218,7 +220,7 @@ final class OfferContentRenderer
             $html = str_replace($token, $signatureHtml, $html);
         }
         $html = self::applyPageBreakTokensToHtml($html);
-        return $html;
+        return strtr($html, $signatureImages);
     }
 
     public static function plainForPdf(string $content, array $offer, int $offerId, ?int $userId): string {
@@ -226,6 +228,7 @@ final class OfferContentRenderer
         if ($content === '') {
             return '';
         }
+        $content = \App\Services\OfferSignatureImageVariable::plain($content);
         $content = self::markPageBreakPlaceholders($content);
         return self::removePageBreakTokensFromPlain(editorjs_plain_text(\App\Services\OfferTextVariableService::replace($content, $offer, $offerId, $userId)));
     }
@@ -259,6 +262,23 @@ final class OfferContentRenderer
         // v185: mPDF übernimmt text-align nicht in jeder Konstellation zuverlässig vom
         // Wrapper-DIV. Deshalb bekommen Absätze direkt den gewünschten Stil.
         $html = preg_replace('/<p(\s[^>]*)?>/i', '<p$1 style="'.$css.'">', $html) ?? $html;
+        // Icon lists use table cells instead of paragraphs. mPDF does not inherit
+        // the surrounding block alignment into these cells. Only the generated
+        // text-cell marker is eligible; icon cells and price tables stay intact.
+        $html = preg_replace_callback('/<td\b[^>]*>/i', static function (array $match) use ($css): string {
+            $tag = $match[0];
+            if (!preg_match('/\sclass="([^"]*)"/i', $tag, $classes)
+                || !in_array('w-icon-list-text', preg_split('/\s+/', trim($classes[1])) ?: [], true)) {
+                return $tag;
+            }
+            if (preg_match('/\sstyle="([^"]*)"/i', $tag)) {
+                return preg_replace_callback('/\sstyle="([^"]*)"/i', static function (array $style) use ($css): string {
+                    $existing = preg_replace('/(?:^|;)\s*text-(?:align|justify)\s*:[^;]*(?=;|$)/i', '', $style[1]) ?? $style[1];
+                    return ' style="'.rtrim($existing, ';').';'.$css.'"';
+                }, $tag, 1) ?? $tag;
+            }
+            return substr($tag, 0, -1).' style="'.$css.'">';
+        }, $html) ?? $html;
         return $html;
     }
 }

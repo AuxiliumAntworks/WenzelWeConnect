@@ -1,0 +1,118 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "Approved once-only global contact/booking catalog preparation at deployment; preserve automatic offer structure/intro conditions.",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferContactCatalogPreparation.php",
+      "sha256": "4b0a10d75101e183c7fd267f0deebc2a93c3539620f42efd05a7edb3bf3db4f3"
+    },
+    {
+      "path": "app/Services/OfferContactCatalogService.php",
+      "sha256": "8cd9a5cd43a86bc36710bdd89456745b373a6a2e21ee4f013f40f137821c9121"
+    },
+    {
+      "path": "tools/prepare-offer-contact-catalog.php",
+      "sha256": "976d48406aa63dcc3c2e3da3823e41a0a7f712ee98e77caf41165f17a4f94c36"
+    },
+    {
+      "path": "app/Services/OfferShowMaintenanceService.php",
+      "sha256": "f7c901541e7584cac7ebb6ea28878e070508c9bd24a2849b38a9c62882915298"
+    }
+  ],
+  "deployment_phases": [
+    {
+      "phase": 1,
+      "files": [
+        "app/Services/OfferContactCatalogPreparation.php",
+        "app/Services/OfferContactCatalogService.php",
+        "tools/prepare-offer-contact-catalog.php"
+      ]
+    },
+    {
+      "phase": 2,
+      "required_before": "Run CLI read-only preview, then --apply --expected=<preview hash>; require exit 0 and completed=true.",
+      "files": [
+        "app/Services/OfferShowMaintenanceService.php"
+      ]
+    }
+  ],
+  "preparation_command": "php tools/prepare-offer-contact-catalog.php",
+  "apply_command": "php tools/prepare-offer-contact-catalog.php --apply --expected=<Prüfwert>",
+  "schema_preparation_required": true,
+  "schema_table": "offer_contact_catalog_preparations",
+  "full_migration_runner_required": false,
+  "activation_allowed": false,
+  "uploaded": false,
+  "production_prepared": false,
+  "production_accepted": false,
+  "tests": [
+    {
+      "path": "tests/offer_show_maintenance_permission_test.php",
+      "sha256": "af07ed4ec53fc619da4581ff686024ae4cdcb0d440ea1054869272bda1b4e6e2"
+    },
+    {
+      "path": "tests/offer_contact_catalog_preparation_mariadb_test.php",
+      "sha256": "16e82cca8e30b857cd430d3d0d202446e69dfd69bc70891a06fee4527c5ecd68"
+    },
+    {
+      "path": "tests/support/OfferContactCatalogDeploymentReference.php",
+      "sha256": "5d490a2ad3ba0f33043fae1434ff3172646998ce6e69d00743adb28400780020"
+    }
+  ],
+  "validation": {
+    "native_server_catalog_comparisons": 6,
+    "native_plain_pdo_passed": true,
+    "native_audited_pdo_and_real_cli_passed": true,
+    "show_control_flow_cases": 35,
+    "additional_existing_regression_programs": 5,
+    "syntax_files": 7,
+    "atomic_catalog_receipt_rollback": true,
+    "concurrent_drift_operator_rowlock": true,
+    "replay_preserves_customizations": true,
+    "production_or_visual_acceptance": false
+  },
+  "documentation": "_manual/angebotsdetail-katalogvorbereitung.md",
+  "evidence_directory": "/private/tmp/weconnect-offer-catalog-deployment-20261012/evidence",
+  "production_read_comparison": {
+    "files": {
+      "app/Services/OfferShowMaintenanceService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "b4b6b79b5c29949bcf93b9196c3dcfb1237bc0943732e80b1c8c7010db0960c8"
+      },
+      "app/Services/OfferContactCatalogService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "11676cb44aa9ead50cd2227a1ec47945c39d913b4af9844e377415bab2219615"
+      },
+      "app/Services/OfferStructureService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+      },
+      "app/Services/OfferTextTemplateService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "6be923814be194bccedbf9721796f1e7e991ef4ef485e87772a98dc7d36e1d16"
+      },
+      "app/Http/Controller/OfferController.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "f61d0518a75f11af2f8f0b784cf59be046115ed5eaaf40b45865cd2cf7f60b8e"
+      },
+      "app/Views/offers/show.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "5d677e091146c1de4907957aaa6e7264c8eaaf65eb58aa75252594c35d2c243d"
+      }
+    },
+    "initial_final_equal": true,
+    "server_writes": false
+  },
+  "limitations": [
+    "Keep deployment order; do not upload final detail service before successful preparation.",
+    "Full tenant page/maintenance/action orchestration and browser/production acceptance remain open.",
+    "Existing cumulative package provenance blocker remains independent."
+  ]
+}

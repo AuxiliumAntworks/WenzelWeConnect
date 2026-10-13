@@ -25,6 +25,8 @@ final class TenantOfferPdfText
         TenantOfferPdfLayout::assertStand($stand);
         require_once dirname(__DIR__).'/Helpers/helpers.php';
         if(strlen($content)>2*1024*1024)throw new DomainException('PDF-Text überschreitet die erlaubte Größe.');
+        [$content,$signatureImages]=\App\Services\OfferSignatureImageVariable::prepare($content,
+            static fn(): string => (new TenantOfferPdfSignature())->salesGraphicSource($stand));
         $offer=$stand['content']['offer'];$recipient=$stand['parties']['recipient'];
         $values=['offer.number'=>$offer['offer_number']??'','offer.title'=>$offer['title']??'',
             'offer.project_name'=>$offer['project_name']??'','offer.date'=>$offer['offer_date']??'',
@@ -87,6 +89,6 @@ final class TenantOfferPdfText
         if(!$isEditor&&str_contains($html,'|'))$html='<p>'.$html.'</p>';
         $html=OfferContentRenderer::applyPageBreakTokensToHtml($html);
         $html=\App\Views\OfferMiniTableRenderer::html($html);
-        return OfferContentRenderer::normalizePageBreakHtml($html);
+        return strtr(OfferContentRenderer::normalizePageBreakHtml($html),$signatureImages);
     }
 }

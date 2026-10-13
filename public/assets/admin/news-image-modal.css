@@ -1,0 +1,14 @@
+[data-news-modal-content] img[data-news-image-id] {
+    cursor: zoom-in;
+}
+[data-news-modal-content] img[data-news-image-id]:focus-visible {
+    outline: 2px solid var(--wc-color-primary);
+    outline-offset: 4px;
+}
+.wc-news-image-modal__image {
+    display: block;
+    width: 100%;
+    max-height: 75vh;
+    max-height: 75dvh;
+    object-fit: contain;
+}

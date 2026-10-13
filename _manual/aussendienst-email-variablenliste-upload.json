@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-12",
+  "status": "bereitgestellt; Nutzerupload und Zielsystemabnahme offen",
+  "migration": null,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "84466fd3b942c30c6ba8a9daf2fdeb42557591cd9588346fdd713f6ae0b947d8"
+    }
+  ]
+}

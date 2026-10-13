@@ -1,0 +1,6 @@
+Isolierte Arbeitskopie: /private/tmp/weconnect-bulkiness-compact-20261012
+Browser: 1440/800/390/320 px; leer, befüllt, Fehler; Feldfluchtung, 44-px-Entfernenaktion neben Einheit, Tastatur, Formularwerte, Hinzufügen/Entfernen, lange Werte und Rücksprung bestanden.
+MariaDB: bestehender offer_freight_bulkiness_mariadb_test.php vollständig bestanden, ausschließlich synthetische lokale Instanz.
+PHP-Syntax und Design-System-Audit bestanden. Grafikchecker: 468 bestehende Risikosignale, kein Treffer in geänderter View.
+Server: betroffene View, Bereichsvorlage und gemeinsame CSS vor Umsetzung und Übergabe identisch zum Ausgangsstand.
+Kein Upload, produktive Nachher-Abnahme offen.

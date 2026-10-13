@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload_not_deployed",
+  "runtime_files": [
+    "app/Views/customer-contacts/index.php"
+  ],
+  "sha256": {
+    "app/Views/customer-contacts/index.php": "b18f3731a8d3b293cfedf2fbb8b9328ba4e889fd254f1e7736e1975fa74b718a"
+  },
+  "server_baseline_sha256": {
+    "app/Views/customer-contacts/index.php": "b65476cb6fdd712e54e7ba8dbd95b8a07c6d2e8ae5775ec9eb970aba26d141a7"
+  },
+  "migration_required": false,
+  "activation_required": false,
+  "tests": [
+    "tests/customer_contact_search_initialization_test.js"
+  ],
+  "documentation": "_manual/ansprechpartner-suche.md"
+}

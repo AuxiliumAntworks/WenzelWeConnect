@@ -23,6 +23,10 @@ final class OfferServiceOptionsService
     }
 
     public static function priceModes(): array {
+        return array_map(static fn(array $row): string => $row['label'], OfferServiceParameterTexts::current());
+    }
+
+    public static function defaultPriceModes(): array {
         return [
             'absolute' => 'Aufpreis je Lieferung in EUR',
             'per_booking' => 'je Buchung',
@@ -30,6 +34,7 @@ final class OfferServiceOptionsService
             'per_time_slot_booking' => 'je Zeitfensterbuchung',
             'percent' => 'Aufpreis je Lieferung in %',
             'percent_freight' => '% der Frachtkosten',
+            'percent_freight_surcharge' => '% Aufschlag auf die Frachtkosten',
             'man_15' => '€ pro Mann und angefangenen 15 Minuten',
             'man_30' => '€ pro Mann und angefangenen 30 Minuten',
             'man_hour' => '€ pro Mann und angefangener Stunde',
@@ -38,7 +43,7 @@ final class OfferServiceOptionsService
     }
 
     public static function priceModeAllowed(string $mode): bool {
-        return array_key_exists($mode, self::priceModes());
+        return array_key_exists($mode, self::defaultPriceModes());
     }
 
     public static function emptyItem(): array {
@@ -69,6 +74,7 @@ final class OfferServiceOptionsService
         $base['category_code'] = (string)($categoryCodes[0] ?? '');
         $mode = strtolower(trim((string)($item['price_mode'] ?? 'absolute')));
         $base['price_mode'] = self::priceModeAllowed($mode) ? $mode : 'absolute';
+        if (array_key_exists('price_texts', $item)) { $base['price_texts'] = OfferServiceParameterTexts::snapshot($item['price_texts']); }
         $base['price_value'] = ($base['price_mode'] === 'on_request') ? '' : self::priceToTwoDecimals($item['price_value'] ?? '');
         $base['minimum_value'] = ($base['price_mode'] === 'on_request') ? '' : self::priceToTwoDecimals($item['minimum_value'] ?? '');
         $base['linked_service_option_id'] = max(0, (int)($item['linked_service_option_id'] ?? 0));
@@ -258,10 +264,11 @@ final class OfferServiceOptionsService
             self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block),
             'additional_service'
         );
+        $parameterTexts = OfferServiceParameterTexts::current();
         foreach ($services as $service) {
             if ($selectedId > 0 && (int)($service['id'] ?? 0) === $selectedId) { continue; }
             $service['included'] = false;
-            $row = self::normalizeItem($service);
+            $row = self::normalizeItem(OfferServiceParameterTexts::capture($service, $parameterTexts));
             if ($row['title'] !== '' || $row['description'] !== '' || $row['transit_time'] !== '' || $row['price_value'] !== '' || $row['scale_rows'] || $row['countries']) {
                 $items[] = $row;
             }
@@ -319,10 +326,11 @@ final class OfferServiceOptionsService
                 self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block),
                 'additional_service'
             );
+            $parameterTexts = OfferServiceParameterTexts::forBlock($block);
             foreach ($services as $service) {
                 if ($selectedId > 0 && (int)$service['id'] === $selectedId) { continue; }
                 $service['included'] = false;
-                $items[] = $service;
+                $items[] = OfferServiceParameterTexts::capture($service, $parameterTexts);
             }
             return $items;
         }
@@ -351,6 +359,7 @@ final class OfferServiceOptionsService
         $runtimes = $post[$prefix.'_transit_time'] ?? [];
         $scaleRows = $post[$prefix.'_scale_rows'] ?? [];
         $modes = $post[$prefix.'_price_mode'] ?? [];
+        $texts = $post[$prefix.'_price_texts'] ?? [];
         $values = $post[$prefix.'_price_value'] ?? [];
         $minimums = $post[$prefix.'_minimum_value'] ?? [];
         $linked = $post[$prefix.'_linked_service_option_id'] ?? [];
@@ -368,6 +377,7 @@ final class OfferServiceOptionsService
                 'transit_time' => is_array($runtimes) ? ($runtimes[$i] ?? '') : '',
                 'scale_rows' => is_array($scaleRows) ? self::scaleRowsFromText((string)($scaleRows[$i] ?? '')) : [],
                 'price_mode' => is_array($modes) ? ($modes[$i] ?? 'absolute') : 'absolute',
+                'price_texts' => is_array($texts) ? ($texts[$i] ?? null) : null,
                 'price_value' => is_array($values) ? ($values[$i] ?? '') : '',
                 'minimum_value' => is_array($minimums) ? ($minimums[$i] ?? '') : '',
                 'linked_service_option_id' => is_array($linked) ? (int)($linked[$i] ?? 0) : 0,
@@ -447,6 +457,8 @@ final class OfferServiceOptionsService
             if ($isAdditionalServicesContext) {
                 $offerId = (int)($contextBlock['offer_id'] ?? 0);
                 $selectedId = $offerId > 0 ? \App\Services\OfferLogisticsContextService::selectedTransitServiceIdForLogisticsChild($offerId, (int)($contextBlock['id'] ?? 0)) : 0;
+                $texts = OfferServiceParameterTexts::forBlock($contextBlock);
+                $services = array_map(static fn(array $service): array => OfferServiceParameterTexts::capture($service, $texts), $services);
                 return ['view' => 'central-additional-form', 'services' => $services, 'selectedId' => $selectedId, 'contextBlock' => $contextBlock];
             }
             if (str_starts_with($prefix, 'default_service')) {

@@ -1,0 +1,8 @@
+<?php
+$pdo->exec("INSERT INTO tenant_permission_scopes VALUES(1,'tenders',1),(1,'tenders.documents',1),(2,'tenders',1),(2,'tenders.documents',1)");
+$pdo->exec("INSERT INTO tenant_role_permissions VALUES(1,1,'tenders',3),(1,1,'tenders.documents',3),(1,2,'tenders',2),(1,2,'tenders.documents',2)");
+$pdo->exec("CREATE TABLE tenders(id BIGINT UNSIGNED PRIMARY KEY,tenant_id INT UNSIGNED,customer_id INT UNSIGNED,customer_contact_id INT UNSIGNED,title VARCHAR(100),description TEXT,status_code VARCHAR(40),priority_code VARCHAR(40),submission_deadline DATETIME,category_code VARCHAR(40),updated_at DATETIME,UNIQUE KEY(tenant_id,id)) ENGINE=InnoDB");
+$pdo->exec("INSERT INTO tenders VALUES(1,1,1,NULL,'Synthetic tender','','draft','normal',NULL,NULL,NOW()),(2,1,2,NULL,'Other customer','','draft','normal',NULL,NULL,NOW()),(3,2,1,NULL,'Foreign tender','','draft','normal',NULL,NULL,NOW())");
+$pdo->exec('CREATE TABLE tender_documents(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,tender_id BIGINT UNSIGNED NOT NULL,document_group VARCHAR(30),original_name VARCHAR(255),storage_path VARCHAR(500),mime_type VARCHAR(120),size_bytes BIGINT UNSIGNED,version_no INT,note TEXT,uploaded_by INT,created_at DATETIME)');
+$pdo->exec('CREATE TABLE tender_activity_log(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,tender_id BIGINT UNSIGNED,actor_user_id INT UNSIGNED,event_type VARCHAR(60),message TEXT,metadata_json LONGTEXT,created_at DATETIME)');
+foreach (['tenant-tender-documents.sql','tenant-tender-document-removals.sql','tenant-tender-document-versions.sql'] as $fixture) foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/tools/local-test/'.$fixture)) as $sql)$pdo->exec($sql);

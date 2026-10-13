@@ -514,6 +514,7 @@ if (!$customerDocumentsReady) {
 echo '</div>';
 
 }
+echo $customerTenderOriginalsPanel ?? '';
 if($customerRevenueReady && $offerContext!==null){require __DIR__.'/tenant-revenue.php';}elseif ($customerRevenueReady) {
     $revMoney = static fn(float $value): string => number_format($value, 2, ',', '.') . ' €';
     $revPercent = static fn(mixed $value): string => $value === null || $value === '' ? '—' : number_format((float)$value, 2, ',', '.') . ' %';

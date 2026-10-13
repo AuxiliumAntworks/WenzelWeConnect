@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_verified_ready_for_user_upload",
+  "runtime_upload_order": [
+    "app/Pdf/SimplePdf.php",
+    "app/Views/OfferFreightBulkinessRenderer.php",
+    "app/Views/offers/freight/matrix-pdf.php",
+    "app/Views/ParcelCountrySimplePdfRenderer.php",
+    "app/Services/OfferPdfService.php"
+  ],
+  "sha256": {
+    "app/Pdf/SimplePdf.php": "4db06953be2dd52009d1ee40f1d580eedf092acbc9ae922abcfcc353134669c1",
+    "app/Views/OfferFreightBulkinessRenderer.php": "6d71cb3ec22c73cb329593eb88a27b079deb7a71190bc06c5d2b62ed82268b65",
+    "app/Views/offers/freight/matrix-pdf.php": "5fb80e8010376620d63718534e1fdb3c8f5e1339f0f9b72f78a54439b6fc603a",
+    "app/Views/ParcelCountrySimplePdfRenderer.php": "a519b36053394ad93c89bc2730cf6e794b348e3d75a0e330c63dda04a30d2a43",
+    "app/Services/OfferPdfService.php": "83534712550094b7cc41a8124241277dd4cf75f27c6f615e9911e5a84d41052a"
+  },
+  "previous_server_sha256": {
+    "app/Pdf/SimplePdf.php": "ea00e2268f825f896ff2ef985d8db58818faf8a1f85359fb35ea0cfcb4e3b699",
+    "app/Views/OfferFreightBulkinessRenderer.php": "55255af746deb7140f54b5036885e8a9bef55ac21b02c4e6a8590bf90e1c6427",
+    "app/Views/offers/freight/matrix-pdf.php": "656e302b252e28a1e4d8409902acc1195556ecedb2486c5d0514b83aeee3ad77",
+    "app/Views/ParcelCountrySimplePdfRenderer.php": "9b9dfe235995494e8e48b7b65dc4de1f664eb52baee855159f6a7c7d38409769",
+    "app/Services/OfferPdfService.php": "b130b6629168efeaa3229201f543776e38513c699281102ae948cb4f7bbb14ce"
+  },
+  "migration": null,
+  "asset_change": false,
+  "production_verified": false,
+  "rollback": "Restore these five previous PHP files together; no database changes."
+}

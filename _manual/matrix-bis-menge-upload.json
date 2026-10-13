@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferFreightRowLabelService.php",
+      "sha256": "06fd396fd878de952be04a3e587737473a9cb31c2a82a5f18e7bfe41d115da26"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "31ecb521be7f4bfc06b7ddc45c5be384c57a69941c34d3d678fe9089808243e1"
+    },
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "183a5301e72f3a32ace97563f3fc2fce568dcecfa265c887bc828a6260d622a5"
+    },
+    {
+      "path": "app/Views/offers/freight-row-label.php",
+      "sha256": "f640fe313e6484ffb6c2a934b4f944d18ec5d677870cd376c733dcab91ecbc03"
+    },
+    {
+      "path": "public/assets/admin/offer-freight-row-label.js",
+      "sha256": "8c08352aa4ef61a0cf60f5674cfb8efd6a9d7b1c223d367d904cbaaf78bf57bb"
+    }
+  ],
+  "migration_required": false,
+  "activation_required": false,
+  "prerequisite": "matrix-palettenstaffeln package",
+  "notes": "Service first, JavaScript before row-label partial; user upload; productive acceptance pending."
+}

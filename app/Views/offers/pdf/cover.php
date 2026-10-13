@@ -1,11 +1,11 @@
 <?php
 $html = '';
+$customerLogoLimits = $customerLogoLimits ?? \App\Services\OfferCustomerLogoService::limits();
+$customerLogoStyle = \App\Services\OfferCustomerLogoService::imageStyle($customerLogoLimits);
 $customerLogoHtml = $customerLogoPath
-    ? '<img src="'.htmlspecialchars($customerLogoPath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="Kundenlogo">'
+    ? '<img src="'.htmlspecialchars($customerLogoPath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="Kundenlogo" style="'.$customerLogoStyle.'">'
     : '';
-$customerLogoCombinedHtml = $customerLogoPath
-    ? '<img src="'.htmlspecialchars($customerLogoPath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="Kundenlogo" style="height:18mm;width:auto;">'
-    : '';
+$customerLogoCombinedHtml = $customerLogoHtml;
 $coverHeadingHtml = '<div class="cover-heading-block"><div class="cover-title">'.htmlspecialchars($documentLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').' '.htmlspecialchars($documentNumber !== '' ? $documentNumber : (string)$offer['offer_number'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
 if (trim((string)$offer['title']) !== '') {
     $coverHeadingHtml .= '<div class="cover-subtitle">'.htmlspecialchars((string)$offer['title']).'</div>';

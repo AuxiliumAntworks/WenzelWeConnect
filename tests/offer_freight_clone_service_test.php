@@ -16,6 +16,8 @@ $p->exec("INSERT INTO offer_freight_matrices VALUES (61,11,1,900,'Österreich in
 $p->exec("INSERT INTO offer_freight_matrix_rows VALUES (71,61,901,'ab 11 EUP',10),(72,62,NULL,'Sondermaß',20)");
 $p->exec("INSERT INTO offer_freight_matrix_cells VALUES (81,61,71,51,902,1,123.45,'EUR'),(82,61,71,NULL,903,2,0,'EUR'),(83,62,72,NULL,NULL,1,54.32,'EUR')");
 $p->exec("INSERT INTO offer_freight_price_adjustments VALUES (91,11,1,61,900,5.5,2.5,'[1,2]','Vereinbart'),(92,11,NULL,NULL,900,3,NULL,'[1]','Gesamt')");
+$p->exec('ALTER TABLE offer_freight_matrices ADD COLUMN parcel_country_layout TEXT');
+$p->exec("UPDATE offer_freight_matrices SET parcel_country_layout='{\"version\":1,\"columns\":{\"8\":{\"kind\":\"collection\",\"weight_to_kg\":31.5}}}' WHERE id=61");
 $tables = ['offers','offer_block_instances','offer_freight_tariff_lines','offer_freight_matrices','offer_freight_matrix_rows','offer_freight_matrix_cells','offer_freight_price_adjustments'];
 $snapshot = static function() use ($p, $tables): array {
     $result = [];
@@ -47,6 +49,7 @@ foreach (['version','version','duplicate'] as $mode) {
     trashSame([$matrices[0]['id'],null], array_column($adjustments, 'offer_matrix_id'), 'Matrix and offer-wide adjustments copied');
     trashSame([$blocks[0],null], array_column($adjustments, 'block_instance_id'), 'Adjustment blocks remapped');
     trashSame([5.5,2.5,'[1,2]','Vereinbart'], array_map(fn($key) => $adjustments[0][$key], ['percent_value','amount_value','zone_numbers','note']), 'Adjustment values preserved');
+    trashSame($original['offer_freight_matrices'][0]['parcel_country_layout'], $p->query('SELECT parcel_country_layout FROM offer_freight_matrices WHERE offer_id='.(int)$id.' ORDER BY id LIMIT 1')->fetchColumn(), 'Parcel column metadata copied');
     $source = $id;
 }
 foreach (array_slice($tables, 2) as $table) {

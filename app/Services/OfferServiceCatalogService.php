@@ -151,7 +151,7 @@ final class OfferServiceCatalogService
             self::categoriesSchemaEnsure();
             // Alle angebotenen Aufpreisarten auch im bestehenden ENUM erhalten.
             try {
-                $pdo->exec("ALTER TABLE offer_service_options MODIFY price_mode ENUM('absolute','percent','percent_freight','man_15','man_30','man_hour','on_request','per_booking','per_aviso','per_time_slot_booking') NOT NULL DEFAULT 'absolute'");
+                $pdo->exec("ALTER TABLE offer_service_options MODIFY price_mode ENUM('absolute','percent','percent_freight','man_15','man_30','man_hour','on_request','per_booking','per_aviso','per_time_slot_booking','percent_freight_surcharge') NOT NULL DEFAULT 'absolute', ALGORITHM=INPLACE, LOCK=NONE");
             } catch (Throwable $enumError) {
                 error_log('offer services price_mode enum ensure failed: '.$enumError->getMessage());
             }

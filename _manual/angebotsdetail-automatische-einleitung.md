@@ -1,5 +1,7 @@
 # Angebotsdetail: automatische Einleitung je Mandant
 
+**Fortschreibung 12.10.2026:** Interner Pflegekoordinator und aktuelle Leistungsgruppenregeln lokal geprüft und bereitgestellt; vollständige Route weiterhin nicht angeschlossen. Referenzklassen auf den am 12.10.2026 gelesenen Serverstand aktualisiert. Maßgeblich für das aktuelle Delta: [automatische Pflege](angebotsdetail-automatische-pflege.md). Die folgenden Angaben dokumentieren den früheren Einzelbausteinstand.
+
 Stand 07.10.2026: eigenständiger Backendbaustein isoliert implementiert, nativ geprüft und im normalen Projektordner zum Nutzerupload bereitgestellt. **Der neue Einleitungsdienst ist noch an keine Route angeschlossen.** Zusätzlich ist die ausdrücklich beauftragte Bearbeitungsprüfung im bestehenden Detailaufruf vorbereitet; sie wirkt nach Nutzerupload. Keine produktive Änderung, Aktivierung, Migration oder echte Nachricht durch den Agenten. Die vollständige Angebotsdetailansicht bleibt ein offener Auftrag.
 
 ## Erhaltenes Bestandsverhalten

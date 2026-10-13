@@ -1,0 +1,47 @@
+[
+  {
+    "test": "offer_freight_matrix_service_test.php",
+    "exit": 0,
+    "output": "offer freight matrix service test passed\n"
+  },
+  {
+    "test": "offer_freight_pdf_data_service_test.php",
+    "exit": 0,
+    "output": "offer freight PDF data service test passed\n"
+  },
+  {
+    "test": "offer_freight_pdf_renderer_test.php",
+    "exit": 0,
+    "output": "offer freight PDF renderer test passed\n"
+  },
+  {
+    "test": "offer_freight_clone_service_test.php",
+    "exit": 0,
+    "output": "offer freight clone service test passed\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id\n"
+  },
+  {
+    "test": "tenant_offer_pdf_pallet_tiers_test.php",
+    "exit": 0,
+    "output": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\nPallet tiers PDF: 6 saved place headings/9 tiers, unchanged totals, no database reads passed\n"
+  },
+  {
+    "test": "freight_matrix_pallet_tiers_test.php",
+    "exit": 0,
+    "output": "Pallet tiers: 54 exact totals, 9 tiers, 6 variable text zones, shared St\u00fcckgut calculation, formats and rejection passed\n"
+  },
+  {
+    "test": "offer_freight_conversion_skip_from_test.php",
+    "exit": 255,
+    "output": "\nFatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in /private/tmp/weconnect-until-quantity-20261013/tests/offer_freight_conversion_skip_from_test.php:12\nStack trace:\n#0 /private/tmp/weconnect-until-quantity-20261013/tests/offer_freight_conversion_skip_from_test.php(12): PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)\n#1 {main}\n  thrown in /private/tmp/weconnect-until-quantity-20261013/tests/offer_freight_conversion_skip_from_test.php on line 12\nPHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in /private/tmp/weconnect-until-quantity-20261013/tests/offer_freight_conversion_skip_from_test.php:12\nStack trace:\n#0 /private/tmp/weconnect-until-quantity-20261013/tests/offer_freight_conversion_skip_from_test.php(12): PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)\n#1 {main}\n  thrown in /private/tmp/weconnect-until-quantity-20261013/tests/offer_freight_conversion_skip_from_test.php on line 12\n"
+  },
+  {
+    "test": "offer_freight_snapshot_isolation_test.php",
+    "exit": 0,
+    "output": "offer freight snapshot isolation test passed\n"
+  },
+  {
+    "test": "offer_freight_save_dock_test.php",
+    "exit": 0,
+    "output": "PASS freight dock: status/price/label roundtrip, save/overview/next/finish, old forms, live roles, locked offers, scope, atomic rollback.\n"
+  }
+]

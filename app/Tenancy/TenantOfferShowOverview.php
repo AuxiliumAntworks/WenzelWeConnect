@@ -41,6 +41,13 @@ final class TenantOfferShowOverview
             $processorContact=$this->assignedContacts($tenant,$id,'processor',true)[0]??null;
             $salesContact=$this->assignedContacts($tenant,$id,'sales',true)[0]??null;
             $dispatcherContacts=$this->assignedContacts($tenant,$id,'dispatcher',false);
+            if(!$dispatcherContacts){
+                // Historical display only, authorized through this offer. Current membership does
+                // not erase a saved dispatcher (user decision 12.10.2026) or grant them access.
+                foreach(\App\Services\OfferSpotDispatcherService::recipients($this->pdo,$id,false) as $recipient){
+                    $dispatcherContacts[]=$recipient+['role_title'=>'Disposition','assignment_show_on_pdf'=>1];
+                }
+            }
             $supplement=$this->supplement($actor,$tenant,$id);
             $positions=$this->positions($tenant,$id);
             $blocks=$this->blocks($tenant,$id);
@@ -59,8 +66,10 @@ final class TenantOfferShowOverview
             }
             $state=(new TenantOfferShowState($this->pdo))->data($actor,$tenant,$id);
             $relations=(new TenantOfferShowRelations($this->pdo))->data($actor,$tenant,$id);
+            $comments=(new TenantOfferShowComments($this->pdo))->data($actor,$tenant,$id);
+            $serviceGroups=(new TenantOfferShowServiceGroups($this->pdo))->data($actor,$tenant,$id);
             $this->pdo->commit();
-            return $relations+$state+$blocks+$positions+$supplement+compact('check','issueGroupCandidates','validationErrors','availableBlocks','catalogErrors','o','offerCustomerContacts','offerPreviousVersions','offerPreviousVersionsError','processorContact','salesContact','dispatcherContacts');
+            return $serviceGroups+$comments+$relations+$state+$blocks+$positions+$supplement+compact('check','issueGroupCandidates','validationErrors','availableBlocks','catalogErrors','o','offerCustomerContacts','offerPreviousVersions','offerPreviousVersionsError','processorContact','salesContact','dispatcherContacts');
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }
 

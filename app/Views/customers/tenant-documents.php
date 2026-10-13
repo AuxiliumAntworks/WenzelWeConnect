@@ -1,7 +1,7 @@
 <?php use App\Admin\Ui; ?>
 <section id="customer-tab-panel-documents" class="wc-section w-tab-panel" data-customer-tab-panel="documents" role="tabpanel" aria-labelledby="customer-tab-button-documents" hidden>
 <header class="wc-section__header"><h3 class="wc-section__title">Dokumente</h3></header><div class="wc-section__body">
-<p class="wc-field__help"><?= count($customerDocuments)+count($customerAddressMaps) ?> von <?= (int)$customerDocumentCount ?> sichtbaren Dokumenten und Adresskarten des aktiven Mandanten geladen.</p>
+<p class="wc-field__help"><?= count($customerDocuments)+count($customerAddressMaps) ?> von <?= (int)($customerGeneralDocumentCount??$customerDocumentCount) ?> sichtbaren Dokumenten und Adresskarten des aktiven Mandanten geladen.</p>
 <?php if(!$customerDocuments && !$customerAddressMaps): ?>
 <?= Ui::emptyState('Keine sichtbaren Dokumente','Für dieses Unternehmen sind im aktiven Mandanten keine Dokumente für dich sichtbar.','folder') ?>
 <?php else: ?>

@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-12",
+  "status": "prepared_not_uploaded",
+  "migration": 404,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "279f67834b797cae9f25d0d710a547f38a87305533b0e5de680bfbcab28ebe66"
+    },
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "d50000c9d8586ff515c8e11dcd665b62e74738832d54a7d7ac4a10c201486f82"
+    },
+    {
+      "path": "app/Services/OfferServicesSettingsService.php",
+      "sha256": "6e91193c29a71d0df98fc4698aa92613ce74f34d4a3f072acd827f0e5bb65fee"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "1999a1616156f211af5534100555ee4014d0c1e28d12f55bdc38d9196cf1afc5"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "5c0098094e1983fe9be78f13c46b1814ed7b1f277ddf06a0238ff74988c2a264"
+    },
+    {
+      "path": "app/Views/offers/service-options/additional-transit.php",
+      "sha256": "9b4443b64cbaee6f38833e3978e6b509a84e08f6d575b2cbec00dc1c5af89660"
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "e7ae492f017f945bc6068f8c5cfed81a4cce7797266c46c5baf239dbf87c8d39"
+    },
+    {
+      "path": "_database/migrations/404_offer_service_freight_surcharge.sql",
+      "sha256": "b47be2604defb7091669f83494133cd35f3324c5a723d6d7559d4f8cc4f1c981"
+    }
+  ],
+  "tests": [
+    "tests/offer_service_freight_surcharge_test.php",
+    "tests/offer_service_freight_surcharge_settings_test.php",
+    "tests/offer_service_freight_surcharge_mariadb_test.php"
+  ],
+  "documentation": "_manual/zusatzleistungen-frachtaufschlag.md"
+}

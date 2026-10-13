@@ -115,3 +115,5 @@ $statusService->changeManual(1,$w,$manualTender,'not_offered',$manualVersion,$ma
 repairAssert($service->find(1,$w,$manualTender)['status_code']==='not_offered','Manual stop not persisted');
 repairAssert($participation->history(1,$w,$manualTender)[0]['reason']==='Keine Kapazität für die Ausschreibung.','Manual stop lost reason');
 echo "Overview manual status: capture options, save/readback, field preservation, replay, stale form, audit rollback, locked workflows, reason, reader, tenant and sysadmin revocation passed.\n";
+
+require __DIR__.'/tenant_tender_draft_reset_cases.php';

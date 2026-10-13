@@ -182,6 +182,18 @@ final class FreightMatrixParser
             return ['ok'=>false, 'errors'=>['Datei ist leer oder konnte nicht gelesen werden.'], 'warnings'=>[], 'delimiter'=>'', 'country_code'=>'', 'zone_numbers'=>[], 'rows'=>[], 'row_count'=>0, 'price_count'=>0, 'raw'=>$input, 'metadata'=>[]];
         }
     
+        if (FreightMatrixDestinationParser::matches($lines)) {
+            return FreightMatrixDestinationParser::validate($input, $lines, $priceBasis);
+        }
+        if (FreightMatrixCountryParcelParser::matches($lines)) {
+            return FreightMatrixCountryParcelParser::validate($input, $lines, $priceBasis);
+        }
+        if (FreightMatrixPalletTierParser::matches($lines)) {
+            return FreightMatrixPalletTierParser::validate($input, $lines, $priceBasis);
+        }
+        if (FreightMatrixPalletWeightParser::matches($lines)) {
+            return FreightMatrixPalletWeightParser::validate($input, $lines, $priceBasis);
+        }
         if (FreightMatrixParcelParser::matches($lines)) {
             return FreightMatrixParcelParser::validate($input, $lines, $priceBasis);
         }

@@ -49,6 +49,28 @@ final class FreightMatrixImportService
             throw new RuntimeException(implode("\n", $validation['errors'] ?? ['CSV ist nicht importfähig.']));
         }
     
+        if (($validation['schema'] ?? '') === 'ibc_destinations') {
+            return FreightMatrixDestinationStorage::import($pdo, $setId, $validation, $replacePrices);
+        }
+        if (($validation['schema'] ?? '') === 'parcel_country_weights') {
+            return FreightMatrixCountryParcelStorage::import($pdo, $setId, $validation, $replacePrices);
+        }
+
+        // Text-zone imports must never leave prices, names and geographic mappings half updated.
+        if (in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones'], true) && !$pdo->inTransaction()) {
+            $pdo->beginTransaction();
+            try {
+                $result = $this->import($pdo, $setId, $input, $replacePrices, $createMissingZones, $senderLocation, $priceBasis);
+                $pdo->commit();
+                return $result;
+            } catch (Throwable $error) {
+                if ($pdo->inTransaction()) { $pdo->rollBack(); }
+                throw $error;
+            }
+        }
+        $textZoneLabels = in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones'], true)
+            ? (array)$validation['metadata']['zone_labels'] : [];
+
         $countryCode = strtoupper((string)($validation['country_code'] ?? ''));
         if ($countryCode === '') { $countryCode = strtoupper(substr((string)($set['country_code'] ?? 'AT'), 0, 2)); }
         $validation['country_code'] = $countryCode;
@@ -64,6 +86,9 @@ final class FreightMatrixImportService
             $senderLocation = trim((string)($set['zone_model_sender_location'] ?? $set['country_scope'] ?? ''));
         }
         $zoneModelImport = \App\Services\ZoneModelService::detectOrCreate($pdo, $setId, $validation, $createMissingZones, $senderLocation);
+        if ($textZoneLabels && (int)($zoneModelImport['zone_model_id'] ?? 0) <= 0) {
+            throw new RuntimeException('Das Textzonenmodell konnte nicht zugeordnet werden. Bitte Absendeort und die Option zum Anlegen fehlender Zonen prüfen.');
+        }
         $isParcelShipping = !empty($validation['metadata']['is_parcel_shipping']);
         if ($isParcelShipping && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'freight_zone_models', 'is_parcel_shipping')) {
             $parcelZoneModelId = (int)($zoneModelImport['zone_model_id'] ?? 0);
@@ -77,7 +102,7 @@ final class FreightMatrixImportService
         }
     
         // Landbezogene Zonen sicherstellen.
-        if (\App\Services\FreightMatrixCatalogService::countryZonesReady() && $createMissingZones) {
+        if (!$textZoneLabels && \App\Services\FreightMatrixCatalogService::countryZonesReady() && $createMissingZones) {
             foreach ($zoneNumbers as $zoneNumber) {
                 $pdo->prepare('INSERT INTO freight_country_zones (country_code, zone_number, zone_name, description, sort_order, created_at, updated_at)
                     VALUES (:country,:zone_number,:zone_name,NULL,:sort_order,NOW(),NOW())
@@ -106,6 +131,12 @@ final class FreightMatrixImportService
                 });
             }
             if ($zoneId <= 0) { throw new RuntimeException('Zone '.$zoneNumber.' ist in der Matrix nicht vorhanden.'); }
+            if ($textZoneLabels) {
+                $pdo->prepare('UPDATE freight_tariff_zones SET zone_name=:name, updated_at=NOW() WHERE id=:id AND tariff_set_id=:set_id')
+                    ->execute([':name'=>$textZoneLabels[$zoneNumber], ':id'=>$zoneId, ':set_id'=>$setId]);
+                // These six zones are explicitly text-based. Never retain an old PLZ match on them.
+                $pdo->prepare('DELETE FROM freight_tariff_zone_plz_ranges WHERE zone_id=:id')->execute([':id'=>$zoneId]);
+            }
             $zoneMap[$zoneNumber] = $zoneId;
         }
     
@@ -117,7 +148,8 @@ final class FreightMatrixImportService
         $importedRows = 0;
         $importedPrices = 0;
         $sort = 10;
-        $loadingUnitShortLabel = \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $set);
+        $isPalletTier = ($validation['schema'] ?? '') === 'pallet_tier_text_zones';
+        $loadingUnitShortLabel = $isPalletTier ? 'Pal.' : (($validation['schema'] ?? '') === 'pallet_weight_text_zones' ? 'EWP' : \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $set));
     
         foreach ((array)($validation['rows'] ?? []) as $parsedRow) {
             $rowKey = trim((string)($parsedRow['row_key'] ?? ''));
@@ -125,14 +157,14 @@ final class FreightMatrixImportService
             if (!in_array($mode, ['FP','VP'], true)) { $mode = 'FP'; }
             if ($rowKey === '') { continue; }
     
-            $palletCount = max(1, (int)($parsedRow['pallet_count'] ?? $rowKey));
+            $palletCount = $isPalletTier ? (int)$parsedRow['pallet_count'] : max(1, (int)($parsedRow['pallet_count'] ?? $rowKey));
             $weightFrom = isset($parsedRow['weight_from_kg']) && $parsedRow['weight_from_kg'] !== null ? (float)$parsedRow['weight_from_kg'] : null;
             $weightTo = isset($parsedRow['weight_to_kg']) && $parsedRow['weight_to_kg'] !== null ? (float)$parsedRow['weight_to_kg'] : null;
             $info = trim((string)($parsedRow['info'] ?? ''));
             $tierLabel = \App\Services\FreightMatrixCatalogService::weightTierLabel($weightFrom, $weightTo);
             $parsedLabel = trim((string)($parsedRow['label'] ?? ''));
             $parsedMeasureUnit = trim((string)($parsedRow['measure_unit'] ?? ''));
-            $displayLabel = $parsedLabel !== '' && $parsedMeasureUnit !== ''
+            $displayLabel = $parsedLabel !== '' && ($parsedMeasureUnit !== '' || $isPalletTier)
                 ? $parsedLabel
                 : ($tierLabel ?: \App\Services\FreightMatrixCatalogService::priceRowLabel($palletCount, $loadingUnitShortLabel));
     
@@ -224,6 +256,7 @@ final class FreightMatrixImportService
         $matrixName = trim((string)($basis['matrix_name'] ?? ''));
         if ($matrixName === '') {
             $matrixName = \App\Services\FreightMatrixFormatService::generatedMatrixName([
+                'tariff_basis'=>($validation['schema'] ?? '') === 'ibc_destinations' ? FreightMatrixDestinationParser::BASIS : '',
                 'country_code'=>$countryCode,
                 'country_scope'=>$senderLocation,
                 'pallet_type_name'=>$loadUnitName,
@@ -400,6 +433,14 @@ final class FreightMatrixImportService
                 }
             }
     
+            if (!empty($src['parcel_country_layout'])) {
+                $layout=json_decode($src['parcel_country_layout'],true,512,JSON_THROW_ON_ERROR);
+                $mapped=[];
+                foreach ($layout['row_countries'] ?? [] as $oldId=>$country) { if (isset($rowMap[$oldId])) $mapped[$rowMap[$oldId]]=$country; }
+                if (isset($layout['row_countries'])) $layout['row_countries']=$mapped;
+                $pdo->prepare('UPDATE freight_tariff_sets SET parcel_country_layout=:layout WHERE id=:id')->execute([':layout'=>json_encode($layout,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),':id'=>$newSetId]);
+            }
+
             Audit::log('freight.matrix.copied', current_user_id(), 'freight_tariff_set', (string)$newSetId, ['source_id'=>$sourceId, 'name'=>$newName, 'copy_prices'=>$copyPrices]);
             $pdo->commit();
             return $newSetId;

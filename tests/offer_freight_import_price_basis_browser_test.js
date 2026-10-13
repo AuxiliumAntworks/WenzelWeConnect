@@ -18,12 +18,12 @@ const {chromium}=require('playwright');
    assert.equal(await page.locator('[name=matrix_import_price_basis]').count(),1);
    if(out)await page.screenshot({path:path.join(out,`before-${width}-${state||'empty'}.png`),fullPage:true});
   }
-  for(const basis of ['', 'FP','VP','PP']){
+  for(const basis of ['', 'FP','VP','PP','GW']){
    await page.goto('http://offer.test/preview?state='+state+'&basis='+basis);
    if(before)assert.deepEqual(await fields(),before,'Existing form values changed');
    const select=page.getByLabel('Preisbasis der Importdaten');assert.equal(await select.inputValue(),basis);
    assert.equal(await select.evaluate(e=>e.checkValidity()),basis!=='');
-   assert.deepEqual(await select.locator('option').allTextContents(),['Bitte auswählen','Palettenpreise','Sendungspreise','Paketpreise']);
+   assert.deepEqual(await select.locator('option').allTextContents(),['Bitte auswählen','Palettenpreise','Sendungspreise','Paketpreise','Gewichtsabhängige Frachtmatrix']);
    const type=page.getByLabel('Frachtart'),a=await type.boundingBox(),b=await select.boundingBox();
    if(width>800){assert.ok(Math.abs(a.y-b.y)<1&&Math.abs(a.height-b.height)<1,'Desktop fields misaligned');assert.ok(b.x>a.x+a.width,'Fields not in two columns');}
    else{assert.ok(b.y>a.y+a.height,'Mobile fields not stacked');assert.ok(Math.abs(a.x-b.x)<1&&Math.abs(a.width-b.width)<1);}

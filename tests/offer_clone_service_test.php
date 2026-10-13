@@ -13,7 +13,7 @@ $p->exec("UPDATE offers SET expected_revenue=25000.50,expected_revenue_period='m
 $p->exec('ALTER TABLE offers ADD COLUMN contact_pdf_roles_json TEXT');
 $p->exec('ALTER TABLE offers ADD COLUMN booking_fallback_text TEXT');
 $p->prepare('UPDATE offers SET booking_fallback_text=? WHERE id=11')->execute(['Rückmeldung bei Beauftragung']);
-$p->prepare('UPDATE offers SET contact_pdf_roles_json=? WHERE id=11')->execute(['{"processor":0,"sales":1}']);
+$p->prepare('UPDATE offers SET contact_pdf_roles_json=? WHERE id=11')->execute(['{"processor":0,"sales":1,"hidden_order_mails":["orders@example.test"]}']);
 $p->exec('ALTER TABLE customers ADD COLUMN default_sales_contact_id INTEGER');
 $p->exec('UPDATE customers SET default_sales_contact_id=41');
 $p->exec('CREATE TABLE wenzel_contacts (id INTEGER PRIMARY KEY,name TEXT,is_active INTEGER,is_sales INTEGER)');
@@ -27,7 +27,7 @@ $id=Clones::create($p,11,7);$row=trashOffer($p,$id);
 trashSame(1,(int)$row['tenant_id'],'Legacy version preserves the source tenant');
 trashSame([25000.5,'month',75],[$row['expected_revenue'],$row['expected_revenue_period'],$row['closing_probability']],'Version preserves sales estimates');
 trashSame('Rückmeldung bei Beauftragung',$row['booking_fallback_text'],'Version must preserve booking fallback text');
-trashSame('{"processor":0,"sales":1}',$row['contact_pdf_roles_json'],'Version must preserve offer PDF controls');
+trashSame('{"processor":0,"sales":1,"hidden_order_mails":["orders@example.test"]}',$row['contact_pdf_roles_json'],'Version must preserve offer PDF controls');
 trashSame(['AN26-00001-V2',11,2,11,'draft','not_requested','Größe & Süd',7,7,null,null],array_map(fn($k)=>$row[$k],['offer_number','version_root_id','version_number','source_offer_id','status','approval_status','title','created_by','updated_by','public_token','sent_at']),'Version family and reset fields');
 trashSame([41],App\Services\SalesAssignmentService::offerSalesIds($p,$id),'New version inherits customer sales, not an old override');
 trashSame([42],App\Services\SalesAssignmentService::offerSalesIds($p,11),'Versioning preserves source sales');
@@ -38,6 +38,7 @@ trashSame(1,(int)$p->query('SELECT COUNT(*) FROM offer_customer_contacts WHERE o
 $p->exec("INSERT INTO offers (offer_number,customer_id,tenant_id) VALUES ('AN26-00001-V3',1,1)");$next=Clones::create($p,$id,8);trashSame('AN26-00001-V4',trashOffer($p,$next)['offer_number'],'Existing suffix outside family skipped');
 $copy=Clones::create($p,$id,8,'duplicate');$dup=trashOffer($p,$copy);trashSame(['AN26-00002',null,1,$id,'Größe & Süd · Kopie'],[$dup['offer_number'],$dup['version_root_id'],$dup['version_number'],$dup['source_offer_id'],$dup['title']],'Duplicate starts a new number and family');
 trashSame(1,(int)$dup['tenant_id'],'Legacy duplicate preserves the source tenant');
+trashSame($row['contact_pdf_roles_json'],$dup['contact_pdf_roles_json'],'Duplicate preserves individual order mail exclusions');
 trashSame([25000.5,'month',75],[$dup['expected_revenue'],$dup['expected_revenue_period'],$dup['closing_probability']],'Duplicate preserves sales estimates');
 trashSame([41],App\Services\SalesAssignmentService::offerSalesIds($p,$copy),'Duplicate inherits customer sales');
 trashSame('offer.duplicated',App\Core\Audit::$events[array_key_last(App\Core\Audit::$events)]['event'],'Audit reports operation');

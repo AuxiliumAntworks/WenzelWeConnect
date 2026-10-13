@@ -45,6 +45,43 @@ orderingAssertSame('1 EUP',$p->query('SELECT from_text FROM offer_freight_tariff
 $p->exec("UPDATE offer_freight_tariff_lines SET from_text='' WHERE block_instance_id=120 AND price_row_id=701");
 Label::save($p,10,120,50,[701=>'1'],77);
 orderingAssertSame('ab 1 EUP',$p->query('SELECT from_text FROM offer_freight_tariff_lines WHERE block_instance_id=120 AND price_row_id=701 LIMIT 1')->fetchColumn(),'Empty legacy label fallback failed');
+// Explicit upper-bound flag follows the same persisted offer-label workflow.
+$readLabel=fn()=> $p->query('SELECT from_text FROM offer_freight_tariff_lines WHERE block_instance_id=120 AND price_row_id=701 LIMIT 1')->fetchColumn();
+$p->exec("UPDATE offer_freight_tariff_lines SET from_text='1 EUP' WHERE block_instance_id=120 AND price_row_id=701");
+foreach ([['0','1','bis 1 EUP'],['1','0','ab 1 EUP'],['0','0','1 EUP'],['0','1','bis 1 EUP']] as [$from,$until,$expected]) {
+ $_POST=['action'=>'save_offer_matrix','tariff_set_id'=>50,'offer_row_from'=>[701=>$from],'offer_row_until'=>[701=>$until]];
+ try {(new Save())->handle($p,10,120,0);} catch(RowLabelRedirect $e) {}
+ orderingAssertSame($expected,$readLabel(),'Saved upper/from/unset state');
+ $pdfRows=Pdf::customerMatrixRows($p,10,120,50);
+ $html=Renderer::html(Pdf::prepare($pdfRows,120));
+ contactRoleAssert(str_contains($html,$expected),'PDF lost explicit upper prefix');
+ contactRoleAssert(strpos($html,$expected)<strpos($html,'2 EUP'),'bis prefix changed numerical sort');
+}
+foreach ([[[701=>'1'],[701=>'1']],[[701=>'0'],[701=>['bad']]],[[701=>'0'],'bad'],[[701=>'0'],null],[[701=>'1'],null],[null,[701=>'1']]] as [$from,$until]) {
+ Label::save($p,10,120,50,$from,77,$until);
+ orderingAssertSame('bis 1 EUP',$readLabel(),'Invalid or older form changed upper prefix');
+}
+$p->beginTransaction();Label::save($p,10,120,50,[701=>'0'],77,[701=>'0']);$p->rollBack();
+orderingAssertSame('bis 1 EUP',$readLabel(),'Upper prefix rollback failed');
+orderingAssertSame('bis 17 EUP',Label::display('17 EUP','bis 1 EUP'),'Catalog rename lost bis prefix');
+orderingAssertSame('3 Pal.',Label::display('bis 3 Pal.','3 Pal.'),'Explicitly unchecked imported prefix reappeared');
+orderingAssertSame('bis 3 Pal.',Label::display('bis 3 Pal.',''),'Unmaterialized imported prefix disappeared');
+foreach (['Komplettladung','Komplett','WP'] as $label) {
+ $p->prepare('UPDATE freight_tariff_price_rows SET row_label=? WHERE id=701')->execute([$label]);
+ Label::save($p,10,120,50,[701=>'0'],77,[701=>'0']);
+ orderingAssertSame('bis 1 EUP',$readLabel(),'Full load or WP row accepted quantity prefix');
+ $r=['row_label'=>$label];ob_start();require __DIR__.'/../app/Views/offers/freight-row-label.php';$control=ob_get_clean();
+ contactRoleAssert(!str_contains($control,'type="checkbox"'),'Full load/WP has quantity controls');
+}
+$p->exec("UPDATE freight_tariff_price_rows SET row_label='bis 3 Pal.' WHERE id=701");
+$p->exec("UPDATE offer_freight_tariff_lines SET from_text='bis 3 Pal.' WHERE block_instance_id=120 AND price_row_id=701");
+Label::save($p,10,120,50,[701=>'0'],77,[701=>'0']);orderingAssertSame('3 Pal.',$readLabel(),'Imported prefix cannot be unchecked');
+Label::save($p,10,120,50,[701=>'0'],77,[701=>'1']);orderingAssertSame('bis 3 Pal.',$readLabel(),'Imported prefix cannot be restored');
+orderingAssertSame($prices,$p->query('SELECT id,pallet_count,net_price,quantity,net_total FROM offer_freight_tariff_lines ORDER BY id')->fetchAll(),'Upper prefix changed quantities/prices');
+orderingAssertSame($others,$p->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id IS NULL OR block_instance_id<>120 ORDER BY id')->fetchAll(),'Upper prefix affected another scope');
+
+$p->exec("UPDATE freight_tariff_price_rows SET row_label='1 EUP' WHERE id=701");
+Label::save($p,10,120,50,[701=>'1'],77,[701=>'0']);
 $_POST=['action'=>'renumber_offer_matrix_rows','tariff_set_id'=>50,'matrix_renumber_start'=>11];
 try {(new Save())->handle($p,10,120,0);} catch(RowLabelRedirect $e) {}
 $renumbered=$p->query('SELECT from_text FROM offer_freight_tariff_lines WHERE block_instance_id=120 AND price_row_id=701 LIMIT 1')->fetchColumn();
@@ -54,6 +91,7 @@ ob_start();require __DIR__.'/../app/Views/offers/freight-row-label.php';$control
 $dom=new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$control,LIBXML_NOERROR|LIBXML_NOWARNING);$xpath=new DOMXPath($dom);
 orderingAssertSame(0,$xpath->query('//script')->length,'Row label markup escaped incorrectly');
 orderingAssertSame(1,$xpath->query('//input[@type="checkbox"][@checked]')->length,'Saved prefix was not checked');
-orderingAssertSame(1,$xpath->query('//input[@type="hidden"][@value="0"]')->length,'Unchecked value missing');
-echo "offer freight row label test passed\n";
+orderingAssertSame(2,$xpath->query('//input[@type="hidden"][@value="0"]')->length,'Unchecked value missing');
+
+echo "offer freight row label test passed (ab/bis, persistence, PDF, scope, malformed/legacy forms, rollback)\n";
 }

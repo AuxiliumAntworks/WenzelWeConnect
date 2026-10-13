@@ -27,6 +27,9 @@ final class TenantOfferPdfSettings
         if ($code===false) throw new DomainException('PDF-Mandant fehlt.');
         $footer = \App\Services\TenantPdfFooterTemplateReader::read($pdo,$tenant);
         $extra = $footer === null ? [] : ['footer_template'=>$footer];
+        if ($code === 'wenzel' || \App\Services\TenantPdfFooterTemplateReader::active($pdo)) {
+            $extra['customer_logo_limits'] = \App\Services\OfferCustomerLogoService::read($pdo, $tenant, $code === 'wenzel');
+        }
         if ($code!=='wenzel') return ['tenant_id'=>$tenant,'source'=>'tenant_design'] + $extra;
         $keys=array_keys(self::DEFAULTS);
         $query=$pdo->prepare('SELECT setting_key,setting_value FROM offer_settings WHERE is_active=1 AND setting_key IN ('.implode(',',array_fill(0,count($keys),'?')).')');
@@ -46,7 +49,7 @@ final class TenantOfferPdfSettings
             if ($values['pdf_font_size_footer']==='') $values['pdf_font_size_footer']='7.5';
         }
         return ['tenant_id'=>$tenant,'source'=>'wenzel_offer_settings','values'=>$values]
-            + ($extra ?: ['footer_template'=>$values['pdf_footer_left_template']]);
+            + $extra + ['footer_template'=>$values['pdf_footer_left_template']];
     }
 
     public static function legacyValues(array $stand): ?array

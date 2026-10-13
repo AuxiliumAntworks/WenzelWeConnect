@@ -76,7 +76,6 @@
 
     echo $css.'
         .cover-customer-logo{position:absolute;top:100mm;right:'.number_format($marginRight, 2, '.', '').'mm;width:62mm;text-align:right;}
-        .cover-customer-logo img{max-width:62mm;max-height:34mm;width:auto;height:auto;}
         .cover-bottom{position:absolute;left:'.number_format($marginLeft, 2, '.', '').'mm;right:'.number_format($marginRight, 2, '.', '').'mm;bottom:24mm;box-sizing:border-box;}
         .cover-title{font-size:'.((float)($settings['font_size_heading'] ?? 16) + 4).'pt;line-height:1.1;font-weight:bold;color:#111429;margin:0;}
         .cover-subtitle{font-size:'.((float)($settings['font_size_heading'] ?? 16)).'pt;line-height:1.15;font-weight:bold;color:#111429;margin:2.5mm 0 0 0;}
@@ -91,7 +90,6 @@
         .cover-combined-heading{width:100%;border-collapse:collapse;table-layout:fixed;margin:0;}
         .cover-combined-heading-main{vertical-align:bottom;padding:0 8mm 0 0;}
         .cover-combined-logo{width:48mm;vertical-align:bottom;text-align:right;padding:0;}
-        .cover-combined-logo img{height:18mm;width:auto;}
         .cover-combined .cover-divider{margin:6mm 0;}
         .cover-combined-intro{margin-top:5mm;padding-top:4mm;border-top:0.15mm solid #d9dde5;}
         .cover-combined-intro .offer-intro-content{margin:0;padding:0;}

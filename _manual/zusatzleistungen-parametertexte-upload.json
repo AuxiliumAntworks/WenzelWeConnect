@@ -1,0 +1,78 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_verified_prepared_for_user_upload",
+  "migration_required": false,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "44e13f2408015073e74c84e69ec9f53d52cd53aee9d255ff5a9e0f7d528005cf"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "37a126827028d77831a40f94757231b44247e9ca7f1df1467bafe3ab8b317aef"
+    },
+    {
+      "path": "app/Views/offers/service-options/row.php",
+      "sha256": "ef25b61825dedffa0a7d8fa5e4f3cec789ecce089923581b79c7b35c576df9fd"
+    },
+    {
+      "path": "app/Views/offers/service-options/edit-form.php",
+      "sha256": "7689eb4623e991d6849b4a348a6710fb046b310443f6a0d43210cfd52b999d4b"
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "030b24777c22a0091960b0de6889cd0b9c8c7967c786950a449a37542f1c0c1b"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "ee886be8d89ef2b8f4448a2b00b0197e1fd982808965cf75735890d7f1bff69f"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "0054917e3ff5d66efcdfa54286c54227a9313804f90d0b9b3faa7cc9196bea44"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "67c3e8eff3e391659417f3843b2a3acd6288e181597a5cb59a25ab4a5d5daa90"
+    },
+    {
+      "path": "app/Services/OfferBlockInstanceService.php",
+      "sha256": "7aa70d2839947092e636de4a97751b041172868bc3495b0aeb31afcce9562677"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "bb8054ce89dbeccaa0c9dbb130ac2573789cc0b43f8eee2441f59da214e03484"
+    },
+    {
+      "path": "app/Services/OfferServiceParameterTexts.php",
+      "sha256": "17c7f940ad47e988e6ab1c56b6c39ea0de7e8cd1ed4f4d92e8d22eb9bc734407"
+    },
+    {
+      "path": "app/Services/OfferServiceParameterSettings.php",
+      "sha256": "51e30b348a902d0cf12418297383c612de6a4b6eee8ccbd73b0c6c53eac17f6b"
+    },
+    {
+      "path": "app/Http/Controller/OfferServiceParameterController.php",
+      "sha256": "9dcf3b9cc74fe4cc1267e90f9b528293adb3b11cdb9d1e883087a1ae347056a0"
+    },
+    {
+      "path": "app/Views/settings/service-parameters.php",
+      "sha256": "3537c8422a15b2a4666d99412b84faf2091de3e26001198caa29f291b369f30d"
+    },
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "7861f90d94c5b16c411b1dec3c082173d948409aecee5389b347caf148273ef4"
+    }
+  ],
+  "tests": [
+    "tests/offer_service_parameter_texts_test.php",
+    "tests/offer_service_parameter_block_test.php",
+    "tests/offer_service_parameter_settings_mariadb_test.php",
+    "tests/offer_service_options_renderer_test.php"
+  ],
+  "documentation": [
+    "_manual/zusatzleistungen-parametertexte.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "production_acceptance": "pending_user_upload_and_target_system_checks"
+}

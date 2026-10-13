@@ -115,12 +115,19 @@ final class SimplePdf
         $this->y += 15;
     }
 
-    public function labelValueLines(string $label, array $lines, float $size = 10): void
+    public function labelValueLines(string $label, array $lines, float $size = 10, bool $dividerBefore = false): void
     {
         $clean = array_values(array_filter(array_map(static fn($v) => trim((string)$v), $lines), static fn($v) => $v !== ''));
         if (!$clean) { return; }
         $lineHeight = max(12.0, $size + 3.0);
-        $this->ensureSpace(max(15.0, count($clean) * $lineHeight));
+        $this->ensureSpace(max(15.0, count($clean) * $lineHeight) + ($dividerBefore ? 12.0 : 0.0));
+        if ($dividerBefore) {
+            // Keep the divider with its values; isolate stroke styling from later output.
+            $this->current .= "q 0.57 w 0.604 0.639 0.686 RG\n";
+            $this->line($this->marginLeft, $this->y, $this->width - $this->marginRight, $this->y);
+            $this->current .= "Q\n";
+            $this->y += 12.0;
+        }
         $labelText = str_ends_with($label, ':') ? $label : ($label . ':');
         $this->text($this->marginLeft, $this->y, $labelText, $size);
         $yy = $this->y;
@@ -131,10 +138,27 @@ final class SimplePdf
         $this->y += max(15.0, count($clean) * $lineHeight);
     }
 
-    public function table(array $headers, array $rows, array $widths, float $size = 8.5, float $lineHeight = 12): void
+    public function table(array $headers, array $rows, array $widths, float $size = 8.5, float $lineHeight = 12, array $numericColumns = [], bool $flushFirstColumn = false): void
     {
         $x = $this->marginLeft;
         $this->ensureSpace(20);
+        if ($numericColumns) {
+            $headerLines=[];$headerHeight=1;
+            foreach ($headers as $i=>$h) {
+                $headerLines[$i]=$this->wrap((string)$h,max(20,($widths[$i]??80)-6),$size);
+                $headerHeight=max($headerHeight,count($headerLines[$i]));
+            }
+            $this->ensureSpace($headerHeight*$lineHeight+20);
+            foreach ($headerLines as $i=>$lines) {
+                $cellWidth=$widths[$i]??80;$yy=$this->y;
+                foreach ($lines as $line) {
+                    $offset=in_array($i,$numericColumns,true) ? max(3,$cellWidth-mb_strlen($line)*$size*0.48-3) : ($flushFirstColumn && $i === 0 ? 0 : 3);
+                    $this->text($x+$offset,$yy,$line,$size);$yy+=$lineHeight;
+                }
+                $x+=$cellWidth;
+            }
+            $this->y+=($headerHeight-1)*$lineHeight;
+        } else {
         foreach ($headers as $i => $h) {
             $cellWidth = $widths[$i] ?? 80;
             $headerText = (string)$h;
@@ -142,9 +166,10 @@ final class SimplePdf
                 $approxWidth = mb_strlen($headerText) * $size * 0.48;
                 $this->text($x + max(3, $cellWidth - $approxWidth - 3), $this->y, $headerText, $size);
             } else {
-                $this->text($x + 3, $this->y, $headerText, $size);
+                $this->text($x + ($flushFirstColumn && $i === 0 ? 0 : 3), $this->y, $headerText, $size);
             }
             $x += $cellWidth;
+        }
         }
         $this->y += 8;
         $this->line($this->marginLeft, $this->y, $this->width - $this->marginRight, $this->y);
@@ -166,11 +191,11 @@ final class SimplePdf
                 $yy = $this->y;
                 $cellWidth = $widths[$i] ?? 80;
                 foreach ($lines as $line) {
-                    if ($isPlzRow && $i > 0) {
+                    if (($isPlzRow && $i > 0) || in_array($i,$numericColumns,true)) {
                         $approxWidth = mb_strlen((string)$line) * $size * 0.48;
                         $this->text($x + max(3, $cellWidth - $approxWidth - 3), $yy, $line, $size);
                     } else {
-                        $this->text($x + 3, $yy, $line, $size);
+                        $this->text($x + ($flushFirstColumn && $i === 0 ? 0 : 3), $yy, $line, $size);
                     }
                     $yy += $lineHeight;
                 }

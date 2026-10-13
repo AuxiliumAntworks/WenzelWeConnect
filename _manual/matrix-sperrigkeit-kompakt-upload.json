@@ -1,0 +1,18 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_verified_ready_for_user_upload",
+  "runtime_upload_order": [
+    "app/Views/offers/freight/bulkiness-row.php"
+  ],
+  "sha256": {
+    "app/Views/offers/freight/bulkiness-row.php": "058487b40b2ccc6dc6e7d6011fae31ff080a926716ef860318fa37b11911068f"
+  },
+  "previous_server_sha256": {
+    "app/Views/offers/freight/bulkiness-row.php": "d19c23231aa8a590025ba326aa949267a9bb3c7a6408827668f2fa60a1cee789"
+  },
+  "migration": null,
+  "asset_change": false,
+  "agent_uploaded": false,
+  "production_verified": false,
+  "rollback": "Restore the previous bulkiness-row.php only; preserve database and all other files."
+}

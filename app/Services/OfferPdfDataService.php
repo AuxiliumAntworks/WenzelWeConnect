@@ -32,7 +32,8 @@ final class OfferPdfDataService
         $coverAddress = implode(', ', $addressParts);
         $processorLines = OfferPdfDocumentService::coverContactLines($processorContact);
         $salesLines = OfferPdfDocumentService::coverContactLines($salesContact);
-        return compact('customerLogoPath', 'customerLines', 'coverAddress', 'processorContact', 'salesContact', 'processorLines', 'salesLines');
+        $customerLogoLimits = OfferCustomerLogoService::forOffer($offer);
+        return compact('customerLogoLimits', 'customerLogoPath', 'customerLines', 'coverAddress', 'processorContact', 'salesContact', 'processorLines', 'salesLines');
     }
 
     public static function loadSecuringHtml(PDO $pdo, array $offer): string {

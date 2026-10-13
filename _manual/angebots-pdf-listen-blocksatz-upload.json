@@ -1,0 +1,26 @@
+{
+  "date": "2026-10-12",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration_required": false,
+  "activation_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Views/OfferContentRenderer.php",
+      "sha256": "a0971f45e09e39a994e00b1cd64fd49bf7b3e7fbafb66b76d3aa9364b4798b8b"
+    },
+    {
+      "path": "app/Helpers/helpers.php",
+      "sha256": "511a735e337d2cb50a19055131aa6fbbaaaae577a14b44b60c38cf87c4a41ae8"
+    }
+  ],
+  "tests": [
+    "tests/offer_pdf_list_alignment_test.php",
+    "tests/offer_pdf_list_alignment_render_test.php"
+  ],
+  "documentation": "_manual/angebots-pdf-listen-blocksatz.md",
+  "production_read_comparison": "Both comparisons identical to isolated baseline; no productive writes.",
+  "acceptance_pending": [
+    "User upload",
+    "Freshly generated production PDF and design-reference acceptance"
+  ]
+}

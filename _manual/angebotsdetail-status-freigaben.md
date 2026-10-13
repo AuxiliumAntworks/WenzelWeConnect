@@ -1,5 +1,9 @@
 # Angebotsdetail: Status und Freigabeanzeige
 
+**Fortschreibung 12.10.2026 – gemeinsame Detailregression:** Der zuletzt fehlende Lagerlogistik-Testkatalog ist in der isolierten Fixture ergänzt; die gesamte Prüflisten-/Relations-/Historienkette besteht jetzt. Sperrstatus und Sperrgrund sind mit 33 Bestandsvergleichen ergänzt. Die älteren Nachweisgrenzen unten bleiben als Historie stehen; aktueller Stand: [Sperranzeige und Nachweise](angebotsdetail-sperranzeige.md).
+
+> Nachtrag 12.10.2026: Die unten historisch offenen Kommentar-/Notizrechte sind am 12.10.2026 bestätigt und der gemeinsame Leseadapter lokal implementiert/geprüft. Der dokumentierte Formular-Workflowtest besteht nach Aktualisierung ausschließlich seiner Testfixture. Die vollständige Seitenanbindung bleibt offen. Details und aktuelle Prüfgrenzen: [Kommentare und Disposition](angebotsdetail-kommentare-disponenten.md).
+
 Stand 07.10.2026: lokal geprüft und vier Laufzeitdateien im Projektordner zum Nutzerupload bereitgestellt. **Kein Upload durch diesen Arbeitsschritt, keine Aktivierung und keine produktive Abnahme.** Die vollständige Bestandsansicht bleibt noch anzubinden.
 
 ## Umfang

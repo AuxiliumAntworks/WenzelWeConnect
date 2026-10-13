@@ -10,7 +10,7 @@
     foreach ($items as $i => $item) {
         $html .= \App\Views\OfferServiceOptionsRenderer::rowHtml($item, $i, $prefix, $isAdditionalServicesContext, $referenceServices ?? []);
     }
-    $empty = \App\Views\OfferServiceOptionsRenderer::rowHtml(\App\Services\OfferServiceOptionsService::emptyItem(), '__INDEX__', $prefix, $isAdditionalServicesContext, $referenceServices ?? []);
+    $empty = \App\Views\OfferServiceOptionsRenderer::rowHtml(\App\Services\OfferServiceParameterTexts::capture(\App\Services\OfferServiceOptionsService::emptyItem()), '__INDEX__', $prefix, $isAdditionalServicesContext, $referenceServices ?? []);
     $html .= '<template data-service-template="1">'.str_replace('</template>', '<\/template>', $empty).'</template>';
     if (isset($catalogItems)) {
         $catalogId = htmlspecialchars($uid.'-catalog', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

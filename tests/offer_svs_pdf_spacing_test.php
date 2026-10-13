@@ -28,7 +28,7 @@ foreach(['surcharge.svs','custom.text.lvs_versicherung','surcharge.fuel','custom
 }
 $block=['block_code'=>'surcharge.svs'];
 $html=$adapter->render($block,$data);
-$regular=(new App\Tenancy\TenantOfferPdfTable())->renderGrid($data['scale_headers'],$rows);
+$regular=(new App\Tenancy\TenantOfferPdfTable())->renderGrid($data['scale_headers'],$rows,false,false,false,true,[],true);
 $assert(str_replace(' data-rows-compact','',$html)===$regular,'Other table markup changed.');
 if(isset($argv[1])){
     $css=(new App\Views\ViewRenderer())->render('offers/pdf/styles',[

@@ -21,10 +21,10 @@ final class TenantOfferPdfTable
         foreach(['table_headers','table_rows'] as $key){
             if((!array_key_exists($key,$data)||$data[$key]===null||$data[$key]===''||$data[$key]===[])&&array_key_exists($key,$defaults))$data[$key]=$defaults[$key];
         }
-        return $this->renderGrid($data['table_headers']??[],$data['table_rows']??[],OfferBlockEditorRegistry::isAdditionalCosts($block)||OfferBlockEditorRegistry::isLengthSurcharge($block),OfferBlockEditorRegistry::hasCompactPdfRows($block),false,OfferBlockEditorRegistry::isAdditionalCosts($block),OfferBlockEditorRegistry::isLengthSurcharge($block)?[2]:[]);
+        return $this->renderGrid($data['table_headers']??[],$data['table_rows']??[],OfferBlockEditorRegistry::isAdditionalCosts($block)||OfferBlockEditorRegistry::isLengthSurcharge($block),OfferBlockEditorRegistry::hasCompactPdfRows($block),false,OfferBlockEditorRegistry::hasFlushLeftPdfRows($block),OfferBlockEditorRegistry::isLengthSurcharge($block)?[2]:[]);
     }
 
-    public function renderGrid(mixed $headers,mixed $rows,bool $headerDivider = false,bool $compactRows = false,bool $fuelNotesFullWidth = false,bool $flushLeft = false,array $rightAlignedColumns = []): string
+    public function renderGrid(mixed $headers,mixed $rows,bool $headerDivider = false,bool $compactRows = false,bool $fuelNotesFullWidth = false,bool $flushLeft = false,array $rightAlignedColumns = [],bool $headerRowDivider = false): string
     {
         if(!is_array($headers)||!array_is_list($headers)||!is_array($rows)||!array_is_list($rows)||count($headers)>32||count($rows)>2000)throw new DomainException('Ungültige oder zu große PDF-Tabelle.');
         if(!$headers){if($rows)throw new DomainException('Tabellenüberschriften fehlen.');return '';}
@@ -40,6 +40,6 @@ final class TenantOfferPdfTable
             if(!is_array($row)||!array_is_list($row)||count($row)>count($headers))throw new DomainException('PDF-Tabellenzeile passt nicht zu den Spalten.');
             $row=array_pad(array_map($cell,$row),count($headers),'');
         }unset($row);
-        return (new ViewRenderer())->render('offers/blocks/table-pdf',compact('headers','rows','headerDivider','compactRows','fuelNotesFullWidth','flushLeft','rightAlignedColumns'));
+        return (new ViewRenderer())->render('offers/blocks/table-pdf',compact('headers','rows','headerDivider','headerRowDivider','compactRows','fuelNotesFullWidth','flushLeft','rightAlignedColumns'));
     }
 }

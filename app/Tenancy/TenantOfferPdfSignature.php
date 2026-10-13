@@ -44,21 +44,43 @@ final class TenantOfferPdfSignature
         if(!array_key_exists($contact['id'],$images)||!array_key_exists('signature',$images[$contact['id']]))throw new DomainException('Signaturbildstand fehlt.');
         $asset=$images[$contact['id']]['signature'];$graphicHtml='';$graphicHeightMm=0.0;$reservedGraphicHeightMm=0.0;
         if($asset!==null){
-            $encoded=$asset['content_base64']??null;
-            if(!is_string($encoded)||strlen($encoded)>7*1024*1024)throw new DomainException('Ungültiger Signaturbildstand.');
-            $bytes=base64_decode($encoded,true);
-            if($bytes===false||strlen($bytes)>5*1024*1024||($asset['mime_type']??'')!=='image/svg+xml'
-                ||strlen($bytes)!==($asset['size']??null)||!is_string($asset['sha256']??null)
-                ||!hash_equals($asset['sha256'],hash('sha256',$bytes)))throw new DomainException('Veränderter Signaturbildstand.');
-            try{$clean=SvgSanitizer::sanitize($bytes);}catch(\RuntimeException $error){throw new DomainException('Ungültige Signaturgrafik.',0,$error);}
-            if($clean!==$bytes||preg_match('~(?:href|src)\s*=\s*["\'](?!#)|url\s*\(|@import~i',$clean))throw new DomainException('Signaturgrafik ist nicht bereinigt oder referenziert externe Inhalte.');
+            $src=$this->graphicSource($asset);
             $graphicHeightMm=OfferSignatureRenderer::graphicHeightMm($contact);$offsetMm=OfferSignatureRenderer::graphicOffsetMm($contact);
             if(!is_finite($graphicHeightMm)||!is_finite($offsetMm))throw new DomainException('Ungültige Signaturmaße.');
             $reservedGraphicHeightMm=max($reserved??0.0,$graphicHeightMm+$offsetMm);$topSpacerMm=$reservedGraphicHeightMm-$graphicHeightMm-$offsetMm;
-            $src='data:image/svg+xml;base64,'.base64_encode($bytes);
             $graphicHtml=$views->render('offers/signature/graphic',compact('reservedGraphicHeightMm','topSpacerMm','src','graphicHeightMm','offsetMm'));
         }
         return compact('graphicHeightMm','reservedGraphicHeightMm','graphicHtml','textHtml');
+    }
+
+    /** Optional graphic from the captured sales assignment; no live contact or asset lookups. */
+    public function salesGraphicSource(array $stand): string
+    {
+        TenantOfferPdfLayout::assertStand($stand);
+        $contact=$this->contact($stand,'sales') ?? $this->contact($stand,'processor');
+        if (!$contact) return '';
+        if (isset($contact['tenant_id']) && (int)$contact['tenant_id'] !== (int)$stand['tenant_id']) throw new DomainException('Fremder Unterschriftskontakt.');
+        foreach ($stand['content']['offer_contact_assignments'] ?? [] as $assignment) {
+            if ((int)($assignment['contact_id'] ?? 0) === (int)$contact['id'] && isset($assignment['tenant_id'])
+                && (int)$assignment['tenant_id'] !== (int)$stand['tenant_id']) throw new DomainException('Fremde Unterschriftszuordnung.');
+        }
+        $images=$stand['assets']['images']['contacts']??[];
+        if (!array_key_exists($contact['id'],$images) || !array_key_exists('signature',$images[$contact['id']])) throw new DomainException('Signaturbildstand fehlt.');
+        $asset=$images[$contact['id']]['signature'];
+        return $asset === null ? '' : $this->graphicSource($asset);
+    }
+
+    private function graphicSource(array $asset): string
+    {
+        $encoded=$asset['content_base64']??null;
+        if(!is_string($encoded)||strlen($encoded)>7*1024*1024)throw new DomainException('Ungültiger Signaturbildstand.');
+        $bytes=base64_decode($encoded,true);
+        if($bytes===false||strlen($bytes)>5*1024*1024||($asset['mime_type']??'')!=='image/svg+xml'
+            ||strlen($bytes)!==($asset['size']??null)||!is_string($asset['sha256']??null)
+            ||!hash_equals($asset['sha256'],hash('sha256',$bytes)))throw new DomainException('Veränderter Signaturbildstand.');
+        try{$clean=SvgSanitizer::sanitize($bytes);}catch(\RuntimeException $error){throw new DomainException('Ungültige Signaturgrafik.',0,$error);}
+        if($clean!==$bytes||preg_match('~(?:href|src)\s*=\s*["\'](?!#)|url\s*\(|@import~i',$clean))throw new DomainException('Signaturgrafik ist nicht bereinigt oder referenziert externe Inhalte.');
+        return 'data:image/svg+xml;base64,'.base64_encode($bytes);
     }
 
     private function combined(array $stand): string

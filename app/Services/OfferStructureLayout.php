@@ -395,6 +395,6 @@ final class OfferStructureLayout
             return (int)(($a['parent']['id'] ?? 0)) <=> (int)(($b['parent']['id'] ?? 0));
         });
     
-        return $units;
+        return OfferManualOrder::units($units);
     }
 }

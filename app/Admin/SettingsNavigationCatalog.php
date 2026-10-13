@@ -73,6 +73,7 @@ final class SettingsNavigationCatalog
             '/system/settings/sectors',
             '/system/settings/ai',
             '/system/settings/service-categories',
+            '/system/settings/service-parameters',
             '/system/settings/services',
             '/system/settings/blocks',
         ], true)) {
@@ -128,6 +129,7 @@ final class SettingsNavigationCatalog
                 ['/system/settings/text-templates','Mustertexte','Wiederverwendbare Textvorlagen pflegen.','file-text'],
                 ['/system/settings/services','Leistungen','Zentrale Leistungsdatenbasis pflegen.','settings'],
                 ['/system/settings/package-sizes','Lademittel','Lademittel und ihre Verwendung in mehreren Kategorien pflegen.','grid'],
+                ['/system/settings/service-parameters','Leistungsparameter','Auswahl- und Ausgabetexte der Preisparameter pflegen.','settings'],
                 ['/system/settings/service-categories','Leistungskategorien','Kategorien für zentrale Leistungen pflegen.','tag'],
                 ['/system/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
                 ['/system/settings/intermodal-terminals','Intermodal-Umschlagplätze','Intermodal-Terminals zentral pflegen.','location'],

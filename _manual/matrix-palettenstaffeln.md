@@ -1,0 +1,59 @@
+> Ergänzung 13.10.2026: [„bis Menge“ als Checkbox](matrix-bis-menge.md) erlaubt nun den ausdrücklichen Wechsel zwischen ab/bis/ohne. Die Uploadliste enthält kumulativ 14 Dateien einschließlich versioniertem JavaScript. Die nachfolgende Beschreibung dokumentiert den ursprünglichen Importstand; zur Checkbox-Bedienung und aktuellen Uploadfolge gilt die Ergänzung.
+
+# Stückgutmatrix mit Palettenobergrenzen und Komplettladung
+
+Stand 13.10.2026: isoliert umgesetzt und lokal geprüft. Für den Nutzerupload im normalen Projektordner bereitgestellt; kein Agenten-Upload, keine produktiven Datenänderungen. Zielsystemabnahme bleibt offen.
+
+## Auftrag und Bedienung
+
+Die bestätigten 54 Beträge sind Gesamtpreise je Sendung. Die neun Zeilen lauten `1 Pal.`, `bis 3/5/10/15/20/25/30 Pal.` und `Komplettladung`. Die sechs Orts-/Regionsbezeichnungen sind variabel; es werden keine Postleitzahlen oder PLZ-Bereiche aus ihnen abgeleitet. „Komplett“ bedeutet eine Komplettladung, keine angenommene Anzahl Paletten.
+
+Die [spaltengetreue Importvorlage](matrix-palettenstaffeln-vorlage.txt) vollständig in den vorhandenen Excel-Import einfügen. Sie enthält Tabulatoren und alle Originalbeträge. TSV, Semikolondatei und vollständige Markdown-Tabelle sind unterstützt; die leeren Einzeltabellen aus der Chatübertragung bilden keine importierbare Spaltenstruktur.
+
+Im bestehenden Angebot **Stückgut** und **Sendungspreise** verwenden. Land, Absendeort und tatsächlich gewünschtes Lademittel kommen aus den vorhandenen Importfeldern; „Pal.“ schreibt kein bestimmtes Lademittel vor. In der zentralen Importvorschau beim ersten Modellimport wie bisher Absendeort und „fehlende Zonen und Zonenmodell zentral anlegen/synchronisieren“ verwenden. Das vorhandene Textzonenmodell wird bei identischen Namen und gleichem Kontext wiederverwendet; geänderte Namen erhalten ein passendes eigenes Modell.
+
+Beispiel: „bis 3 Pal.“ nach Graz bleibt **72,07 EUR insgesamt**, auch nach Speichern, Kopieren und PDF-Aufbereitung. Keine Division durch drei. Die vorhandene Stückgut-/LTL-Funktion `OfferFreightSpotService::totalPrice()` mit `price_up_to_quantity` wird wiederverwendet. Die Komplettladung erhält im vorhandenen numerischen Mengenfeld den technischen Wert 0 und bleibt durch die explizite Zeilenbezeichnung identifiziert; keine 0-Paletten-Sendung und keine erfundene Fahrzeugkapazität. Im zentralen technischen Zeileneditor ist dieser Mengenwert sichtbar.
+
+Obergrenzen und Komplettladung werden weder mit „ab Menge“ kombiniert noch durch die vorhandenen Hilfsaktionen „Neu nummerieren“ und „Preise umrechnen“ umgedeutet. Normale Mengenzeilen behalten die bisherige Bedienung. Preise bleiben bearbeitbar; Reihenfolge, Löschen, neue Zeilen und zonenweise Anpassungen bleiben vorhanden. Historische Angebotskopien, bereits erzeugte PDFs und andere Angebote werden durch den Import nicht verändert.
+
+## Umsetzung, Schutz und Voraussetzungen
+
+- Neuer Parser und benannter Service unter `app/Services/`, beide bestehenden Parser-Einstiege angebunden. Kein neuer HTTP-Pfad, keine Fachlogik im Frontcontroller oder Übergangshandler.
+- Bestehendes Matrix-/Textzonen-/Snapshotformat, kein Schemawechsel, keine Migration, keine neue Einstellung oder Aktivierung. Bestehendes Gewichtsstaffelschema und Textzonenpaket werden vorausgesetzt. Keine Laufzeit-DDL im neuen Importpfad.
+- Import in zentraler Matrix transaktional; Angebotsimport einschließlich Snapshot vor Commit. Auch Fehler beim Snapshot einer normalen Preisänderung an diesen Staffeln führen zum Rollback.
+- Bestehende Authentifizierung, Geräte-/MFA-Regeln, globale Sysadmin-Berechtigung, Mandanten-/Objektprüfung, CSRF und Importprotokollierung bleiben unverändert. Die Integrationstests prüfen Speicher- und Blockgrenzen; sie ersetzen keine produktive Rollenabnahme.
+- Preise, Zellanzahl, Mengenfolge, einmalige letzte Komplettladung und Regionsnamen werden validiert. Regionstexte maximal 120 Zeichen, keine aktiven HTML-Tags. Bestehende escaped Ausgabe und gebundene SQL-Parameter bleiben wirksam.
+
+## Prüfungen
+
+- `freight_matrix_pallet_tiers_test.php`: alle 54 unabhängig erwarteten Beträge, neun Mengen-/Komplettzeilen, sechs variable Regionen; TSV, Semikolon, Markdown/fette Zellen, Unicode, Windows-1252, BOM/CRLF, quotierte Felder und Wiederholung. Falsche Preisbasis, ungültige Preise, fehlende Zellen, doppelte/absteigende Mengen, falsche Einheiten, überlange/HTML-Namen und falsch platzierte Komplettladung werden abgewiesen.
+- `freight_matrix_pallet_tiers_storage_test.php`: isolierte MariaDB über lokalen Unix-Socket, Netzwerk und Event-Scheduler aus, zufällige synthetische Datenbank anschließend gelöscht. Speichern/Neuladen, Aktualisieren/Ersetzen, Modellwiederverwendung, abweichende Regionen, Trennung von PLZ-Modellen, unveränderte andere Matrix und Rollback bei spätem Datenbankfehler.
+- `offer_freight_pallet_tiers_test.php`: tatsächlicher Angebots-Speicherservice, alle 54 Preise in Angebotszeilen und Snapshots, Mengen/Bezeichnungen, Wiederholung, Kopie, Preisänderung/Neuladen, Fremdangebot-/Fremdbausteinschutz, Erhalt der Obergrenzen bei Hilfsaktionen und atomarer Rollback bei Import- sowie Preisänderungs-Snapshotfehlern.
+- `tenant_offer_pdf_pallet_tiers_test.php`: neun Staffeln und sechs Orte aus gespeichertem Mandantenstand ohne Rückgriff auf aktuelle Stammdaten. `freight_matrix_pallet_tiers_pdf_test.php`: mPDF-Matrix und native SimplePdf-Tabellenprobe gerendert und visuell angesehen; alle Originalpreise und rechtsbündige Preisspalten lesbar. Keine produktive Gesamt-PDF-/Versandstrecke. Die bestehende PHP-8.5-Deprecation in `SimplePdf::text()` wurde nicht geändert.
+- Browsertests `freight_matrix_pallet_tiers_browser_test.js` und `freight_matrix_pallet_tiers_offer_browser_test.js`: tatsächliche Views mit synthetischer Seitenhülle, 1440 und 390 px, leeres/befülltes Importformular, Preisbasiswechsel, lange Ortsnamen, Feldkanten/-höhen, alle 54 Werte, komplette Matrix, letzte Zonenspalte, Importnutzlast/Dateiimport und Fehlerzustände. Rücksprung vorher/nachher einmal über `page_back_action()` im gemeinsamen Kopf; Abbrechen bleibt separate Formularaktion. Speichern/Neuladen ist zusätzlich durch echte Datenbanktests belegt.
+- Verwendete Gestaltung: bestehende Matrixklassen, `wc-field`, vorhandene Hinweisflächen und `pdf.table.numeric`; keine neue CSS-/JavaScript-Datei oder geänderte Asset-URL. Geänderte Hilfetexte erklären die neue Preislogik. Vollständige Desktop-/Mobilansichten und PDF-Proben unter `_docs/pruefnachweise/matrix-palettenstaffeln/`.
+- Bestehende Parser-, EWP-, IBC-, Gewichts-, Paletten-, Paket-, Zeilenlabel-, Stückgutberechnungs-, PDF-, Snapshot-Isolations- und Kopierregressionen bestanden. EWP-Speicher-/Angebotsimportregressionen einschließlich bisherigem FP/VP/PP-Verhalten bestanden. PHP-Syntax aller 13 Laufzeitdateien und neuer Tests sowie JavaScript-Syntax bestanden. `design-system-audit.php` erfolgreich; `graphics-guidelines-check.php` meldet die 468 vorhandenen Risikosignale.
+
+**Bekannter unabhängiger Testfehler:** `offer_freight_new_structure_test.php:84` verlangt per Textvergleich die frühere direkte Zeilenlabel-Zuweisung im Controller. Derselbe Fehler wurde im unveränderten normalen Projektordner reproduziert. Der Controller verwendet bereits den vorhandenen `OfferFreightRowLabelService::display()`; kein Test oder Controller wurde dafür beiläufig umgebaut.
+
+**Darstellungsgrenzen:** Die vorhandene horizontale Scrollmatrix bleibt erhalten (Abweichung zur allgemeinen Mobilvorgabe in `_docs/grafik-und-designregeln.md`, „Tabellen und Listen“). Bei 390 px wird „Komplettladung“ im vorhandenen schmalen, schreibgeschützten Zeilenfeld gekürzt; der vollständige Wert und Tooltip bleiben vorhanden. Sehr lange Ortsköpfe vergrößern die Scrollbreite. Kein zusätzlicher Layoutumbau und keine pauschale Designkonformitätsbehauptung. Diese Darstellung ist lokal geprüft; authentifizierte Zielsystemansicht noch offen.
+
+## Upload und Rückweg
+
+Genau die **13 Laufzeitdateien** der [Uploadliste mit SHA-256](matrix-palettenstaffeln-upload.json) gehören zusammen. Die zwei neuen Klassen zuerst, die beiden Parser-Einstiege zuletzt übertragen. Vorher bestehende Serverdateien sichern; keine Zwischenstände als freigegebenen Import verwenden. Der Nutzer startet den Upload. Keine neue Migration oder Aktivierung; erst nach vollständigem Upload die neue Vorlage importieren. Keine Produktivtests durch Versand, Freigaben, Kundenlinks oder Änderungen an operativen Angeboten.
+
+Der normale Git-gesteuerte Upload erfasst auch andere geänderte/neue Projektdateien; die Paketliste filtert diesen Upload nicht. Fremde und parallele Änderungen wurden bei der Bereitstellung erhalten. Tests, Vorlagen, Dokumentation und Bilder sind keine zusätzlichen Runtime-Abhängigkeiten.
+
+Die relevanten Serverdateien wurden vor Umsetzung und unmittelbar vor Bereitstellung ausschließlich lesend per SFTP verglichen. Lokale Laufzeitänderungen entstanden nur in `/private/tmp/weconnect-pallet-tiers-20261013`; erst das geprüfte Paket wird an die normalen relativen Projektpfade übernommen.
+
+Rückweg: die elf ersetzten Laufzeitdateien gemeinsam auf die unmittelbar vorher gesicherten Stände zurücknehmen; die zwei neuen, dann ungenutzten Klassen können liegen bleiben. Keine Datenbank zurückspielen. Bereits gespeicherte Preise und Bezeichnungen bleiben im bestehenden Format erhalten; die neue Vorlage ist anschließend mit dem alten Parser nicht importierbar. Alte Hilfsfunktionen schützen diese neuen Obergrenzen dann nicht; betroffene Matrizen bis zur Vorwärtskorrektur nicht umrechnen/neu nummerieren.
+
+## NIS2 im betroffenen Umfang
+
+Am 13.10.2026 erneut anhand amtlicher Quellen geprüft: [NISG 2026 § 24 – Anwendungsbereich](https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40273885/NOR40273885.html), [§ 25 – Unternehmensgröße](https://www.ris.bka.gv.at/eli/bgbl/i/2025/94/P25/NOR40273886), [§ 51 – Inkrafttreten/Übergang](https://ris.bka.gv.at/Dokumente/Bundesnormen/NOR40273912/NOR40273912.html) sowie [FAQ des Bundesamts für Cybersicherheit](https://www.bundesamt-cybersicherheit.gv.at/faq/gesetzgebung.html). Das NISG 2026 gilt vollständig seit 01.10.2026; die betriebliche Einstufung nach Sektor, Unternehmensgröße und behördlicher Entscheidung bleibt Betreiberaufgabe. Unionsgrundlage bleibt [Richtlinie (EU) 2022/2555, insbesondere Art. 20/21/23](https://eur-lex.europa.eu/eli/dir/2022/2555/oj?locale=de); der Direktabruf bei EUR-Lex wurde diesmal durch eine Browserprüfung blockiert. Keine neue rechtliche Betroffenheit oder NIS2-Konformität durch diese Codeänderung behauptet.
+
+Relevante Risiken sind falsche Preisumrechnung, Verlust von Obergrenzen/Regionszuordnung, Teilimporte und unkontrollierte Auslieferung. Gegenmaßnahmen sind strikte Validierung, Wiederverwendung der vorhandenen Pauschalpreisberechnung, bestehende Zugriffsgrenzen, transaktionale Speicherung mit Fehlerprüfungen, synthetische Tests und abgegrenzte Bereitstellung. Keine neuen Runtime-Abhängigkeiten, externen URLs, Secrets, Jobs oder Änderungen an Kryptografie, MFA und Backupverfahren. Verantwortliche sichern die Dateien vor Upload und prüfen Importfehler/Protokolle; für Vorfälle und Meldungen gelten die Zuständigkeiten und Prozesse aus `07-sicherheit-und-notfall.md`. Organisatorische Pflichten bleiben gesondert zu erfüllen.
+
+## Offene Abnahme
+
+**Bereitgestellt, nicht hochgeladen oder produktiv abgenommen.** Nach Nutzerupload bei normalem Neuladen den tatsächlichen Importdialog und die neun Zeilen/sechs Regionsspalten prüfen. Produktiver Schreibtest nur mit ausdrücklich autorisierter Testmatrix/Testangebot: Import, Speichern/Neuladen und PDF müssen die 54 Preise unverändert zeigen. Authentifizierte Desktop-/Mobilabnahme und produktive Rollenprüfung fehlen noch. Die oben genannten Bestandsgrenzen bleiben dokumentiert und sind kein Auftrag für zusätzliche Umgestaltung.

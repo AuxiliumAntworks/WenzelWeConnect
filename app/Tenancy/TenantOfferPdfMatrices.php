@@ -56,7 +56,7 @@ final class TenantOfferPdfMatrices
         foreach($matrices as $id=>$matrix){
             $block=(int)($matrix['block_instance_id']??0);
             if($block>0&&(int)($blocks[$block]['is_enabled']??1)!==1)continue;
-            $group=['title'=>(string)($matrix['name']??''),'zones'=>[],'rows'=>[],'cells'=>[]];
+            $group=['tariff_basis'=>(string)($matrix['price_basis']??''),'title'=>(string)($matrix['name']??''),'zones'=>[],'rows'=>[],'cells'=>[]];
             $currency=null;
             foreach($rows[$id]??[] as $rowId=>$row){
                 $label=trim((string)($row['row_label']??''));
@@ -76,7 +76,7 @@ final class TenantOfferPdfMatrices
             ksort($group['zones'],SORT_NUMERIC);
             if(!$group['rows']||!$group['zones'])throw new DomainException('Gespeicherte Angebotsmatrix ist leer.');
             $group['first_column_label']=match(strtoupper((string)($matrix['price_basis']??'PAL'))){
-                'LDM'=>'Lademeter','KG'=>'Gewicht','SHIPMENT'=>'Sendung',default=>trim((string)($matrix['load_unit_code']??''))?:'Paletten'};
+                'PARCEL_COUNTRIES'=>'Land','LDM'=>'Lademeter','KG'=>'Gewicht','SHIPMENT'=>'Sendung',default=>trim((string)($matrix['load_unit_code']??''))?:'Paletten'};
             $basis=[];
             $json=$blocks[$block]['data_json']??null;
             if($json!==null&&$json!==''){
@@ -99,6 +99,8 @@ final class TenantOfferPdfMatrices
             }
             $group=(new TenantOfferPdfMatrixPresentation())->apply($stand,$matrix,$group);
             $group['first_column_label']=(new TenantOfferPdfMatrixLabels())->label($stand,$id,$group['first_column_label']);
+            if (($matrix['price_basis']??'') === 'PARCEL_COUNTRIES') $group=\App\Services\ParcelCountryMatrixPresentation::apply($group,(string)($matrix['parcel_country_layout']??''));
+            $group['bulkiness_rules_json']=(string)($matrix['bulkiness_rules_json']??'');
             $html=OfferFreightPdfRenderer::html(['groups'=>[$group],'block_data'=>$basis]);
             $result[$id]=['matrix_id'=>$id,'block_instance_id'=>$block,'html'=>$html];
         }

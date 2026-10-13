@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "migration_required": false,
+  "production_acceptance": "pending_user_upload_and_pdf_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "0fc32ad0995e5f2aa3ccf3f1420bb05b36065fea07671c579b18ad27c696668a",
+      "previous_server_sha256": "abb21e65d403a50465881978821d88b1c1ab6851876bd2849c88a27c4a42b180"
+    }
+  ],
+  "documentation": "_manual/matrix-sperrigkeit.md"
+}

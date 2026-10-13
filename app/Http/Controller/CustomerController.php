@@ -34,6 +34,10 @@ final class CustomerController extends AbstractController
         try { \App\Views\RouteDistanceRenderer::customerSection(\App\Services\RouteDistanceService::routesForCustomer($pdo, $id, 100), $id, Auth::can('customers.edit')); $data['customerRoutesHtml'] = (string)ob_get_clean(); }
         catch (\Throwable $error) { ob_end_clean(); throw $error; }
         $data['canCreateTenantLead'] = $offerContext !== null && Auth::can('customers.edit') && (new \App\Tenancy\TenantLeadWriter($pdo))->allowed($offerContext['actor'], $offerContext['tenant']);
+        $originalCount=0;
+        $data['customerTenderOriginalsPanel'] = (new CustomerTenderOriginalController())->panel($id,$originalCount);
+        $data['customerGeneralDocumentCount']=$data['customerDocumentCount'];
+        $data['customerDocumentCount']+=$originalCount;
         $c = $data['c'];
         if (!empty($c['customer_logo_path'])) {
             $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.\e(\App\Services\StoredAssetService::customerLogoUrl((int)$c['id'])).'" alt="'.\e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';

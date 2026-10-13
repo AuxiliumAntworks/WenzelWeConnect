@@ -529,6 +529,7 @@ use App\Views\OfferContactCardRenderer;
             }
         }
         $serviceGroupMarkers = !empty($serviceGroupUi) ? \App\Services\OfferServiceGroupViewData::markers($blockInstances, $overviewUnits) : [];
+        $arrowDirections = \App\Services\OfferManualOrder::directions($overviewUnits);
         foreach ($blockInstances as $b) {
             $statusBadge = match($b['edit_status'] ?? 'open') { 'complete' => '<span class="uk-label w-badge-active">fertig</span>', 'skipped' => '<span class="uk-label w-badge-disabled">übersprungen</span>', default => '<span class="uk-label w-badge-locked">offen</span>' };
             $overviewTitle = trim((string)($b['title'] ?? ''));
@@ -582,7 +583,8 @@ use App\Views\OfferContactCardRenderer;
                 echo '<tr id="moved-'.$blockId.'"'.$rowClass.$overviewRowAttrs.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td class="w-offer-block-group"><span class="w-offer-block-group-controls">'.$serviceMarkerStatic.$overviewToggleHtml.'</span></td><td>'.$overviewTitleHtml.$freightScopeHint.'<div class="w-small w-muted">Gesperrt: aktueller Angebotsstatus.</div></td><td>'.$statusBadge.'</td><td><div class="w-table-actions">'.$lockedActions.'</div></td></tr>';
             } else {
                 $moveButtons = '<a class="uk-button uk-button-default uk-button-small" title="Im gleichen Bereich nach oben" href="/system/offers/move-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].'&direction=up">↑</a><a class="uk-button uk-button-default uk-button-small" title="Im gleichen Bereich nach unten" href="/system/offers/move-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].'&direction=down">↓</a>';
-                if ($isManagedGroup || $serviceParentId>0) $moveButtons='';
+                if (!empty($serviceGroupUi['canEdit'])) $moveButtons=(new \App\Views\ViewRenderer())->render('offers/service-groups/arrows',compact('o','b','serviceGroupUi','arrowDirections'));
+                elseif ($isManagedGroup || $serviceParentId>0) $moveButtons='';
                 $moveButtons=$serviceRowActions.$moveButtons;
                 echo '<tr id="moved-'.(int)$b['id'].'"'.$rowClass.$serviceRowAttrs.$overviewRowAttrs.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td class="w-offer-block-group"><span class="w-offer-block-group-controls">'.$serviceHandle.$overviewToggleHtml.'</span></td><td>'.$overviewTitleHtml.$freightScopeHint.'</td><td>'.$statusBadge.'</td><td class="w-offer-block-actions"><div class="w-table-actions">'.$moveButtons.'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein bearbeiten" aria-label="Baustein bearbeiten" href="/system/offers/block-edit/?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'"><span uk-icon="pencil"></span></a>'.(\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)?'<a class="uk-button uk-button-default uk-button-small" href="/system/offers/freight?offer_id='.(int)$o['id'].'&block_instance_id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'">Fracht</a>':'').'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein entfernen" aria-label="Baustein entfernen" href="'.($isManagedGroup?'/system/offers/service-groups?offer_id='.(int)$o['id'].'&action=delete&group_id='.(int)$b['id']:'/system/offers/remove-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '')).'"><span uk-icon="trash"></span></a></div></td></tr>';
             }

@@ -12,7 +12,9 @@ final class OfferFreightPdfDataService
 {
     public static function cleanRowLabel(string $label, $palletCount = null, string $tariffBasis = ''): string {
         $label = trim($label);
+        if (FreightMatrixShipmentTierService::isBound($label)) { return $label; }
         $tariffBasis = strtoupper(trim($tariffBasis));
+        if ($tariffBasis === FreightMatrixCountryParcelStorage::BASIS) { return $label; }
         if ($tariffBasis === 'LDM') {
             if (preg_match('/([0-9]+(?:[.,][0-9]+)?)/u', $label, $m)) {
                 return number_format((float)str_replace(',', '.', $m[1]), 2, ',', '.');
@@ -292,6 +294,8 @@ final class OfferFreightPdfDataService
                     'tariff_name' => trim((string)(($row['name'] ?? '') ?: ($row['source_tariff_name'] ?? 'Frachtkosten'))),
                     'country_code' => trim((string)(($row['source_country_code'] ?? '') ?: ($row['origin_label'] ?? ''))),
                     'country_scope' => trim((string)(($row['destination_label'] ?? '') ?: ($row['source_country_scope'] ?? ''))),
+                    'bulkiness_rules_json' => (string)($row['bulkiness_rules_json'] ?? ''),
+                    'parcel_country_layout' => (string)($row['parcel_country_layout'] ?? ''),
                     'tariff_basis' => trim((string)(($row['price_basis'] ?? '') ?: ($row['source_tariff_basis'] ?? 'PAL'))),
                     'pallet_type_code' => trim((string)(($row['load_unit_code'] ?? '') ?: ($row['source_pallet_type_code'] ?? ''))),
                     'pallet_type_name' => trim((string)(($row['load_unit_name'] ?? '') ?: ($row['source_pallet_type_name'] ?? ''))),
@@ -332,16 +336,28 @@ final class OfferFreightPdfDataService
             }
             $matrix = null;
             if ($blockInstanceId > 0) {
-                $stmt = $pdo->prepare('SELECT id FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id ORDER BY updated_at DESC, id DESC LIMIT 1');
+                $stmt = $pdo->prepare('SELECT * FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id ORDER BY updated_at DESC, id DESC LIMIT 1');
                 $stmt->execute([':offer_id'=>$offerId, ':block_instance_id'=>$blockInstanceId]);
-                $matrix = (int)($stmt->fetchColumn() ?: 0);
+                $matrixData = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                $matrix = (int)($matrixData['id'] ?? 0);
             }
             if ($matrix <= 0 && $tariffSetId > 0) {
-                $stmt = $pdo->prepare('SELECT id FROM offer_freight_matrices WHERE offer_id=:offer_id AND source_tariff_set_id=:set_id AND (block_instance_id IS NULL OR block_instance_id=0 OR block_instance_id=:block_instance_id) ORDER BY block_instance_id DESC, updated_at DESC, id DESC LIMIT 1');
+                $stmt = $pdo->prepare('SELECT * FROM offer_freight_matrices WHERE offer_id=:offer_id AND source_tariff_set_id=:set_id AND (block_instance_id IS NULL OR block_instance_id=0 OR block_instance_id=:block_instance_id) ORDER BY block_instance_id DESC, updated_at DESC, id DESC LIMIT 1');
                 $stmt->execute([':offer_id'=>$offerId, ':set_id'=>$tariffSetId, ':block_instance_id'=>$blockInstanceId]);
-                $matrix = (int)($stmt->fetchColumn() ?: 0);
+                $matrixData = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                $matrix = (int)($matrixData['id'] ?? 0);
             }
             if ($matrix <= 0) { return $freightRows; }
+
+            // Legacy offers can have saved matrix metadata without snapshot cells.
+            // Keep their saved freight prices and carry the same matrix's notes into the PDF.
+            foreach ($freightRows as &$line) {
+                $lineSetId = (int)($line['tariff_set_id'] ?? 0);
+                if ($lineSetId <= 0 || $lineSetId === (int)($matrixData['source_tariff_set_id'] ?? 0)) {
+                    $line['bulkiness_rules_json'] = (string)($matrixData['bulkiness_rules_json'] ?? '');
+                }
+            }
+            unset($line);
 
             $rowStmt = $pdo->prepare('SELECT source_price_row_id,row_label,pallet_count,sort_order FROM offer_freight_matrix_rows WHERE offer_matrix_id=:matrix_id ORDER BY sort_order,id');
             $rowStmt->execute([':matrix_id'=>$matrix]);
@@ -404,6 +420,7 @@ final class OfferFreightPdfDataService
             }
 
             foreach ($freightRows as &$line) {
+                if (($line['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) { continue; }
                 $tariffSetId = (int)($line['tariff_set_id'] ?? 0);
                 $rowId = (int)($line['price_row_id'] ?? 0);
                 $systemRow = $systemRows[$rowId] ?? null;
@@ -474,6 +491,10 @@ final class OfferFreightPdfDataService
                     'stackable' => '',
                     'weight' => $weight,
                     'tariff_set_id' => $setId,
+                    'offer_id' => (int)($line['offer_id'] ?? 0),
+                    'block_instance_id' => (int)($line['block_instance_id'] ?? 0),
+                    'bulkiness_rules_json' => (string)($line['bulkiness_rules_json'] ?? ''),
+                    'parcel_country_layout' => (string)($line['parcel_country_layout'] ?? ''),
                     'zones' => [],
                     'rows' => [],
                     'cells' => [],
@@ -577,7 +598,7 @@ final class OfferFreightPdfDataService
             }
             unset($zone);
             uasort($g['zones'], fn($a,$b) => ($a['sort'] <=> $b['sort']) ?: strcmp($a['label'], $b['label']));
-            uasort($g['rows'], function($a,$b){ return \App\Services\FreightMatrixCatalogService::compareRows(['id'=>$a['id'] ?? 0, 'row_label'=>OfferFreightRowLabelService::withFrom((string)($a['label'] ?? ''), false), 'sort_order'=>$a['sort'] ?? 0], ['id'=>$b['id'] ?? 0, 'row_label'=>OfferFreightRowLabelService::withFrom((string)($b['label'] ?? ''), false), 'sort_order'=>$b['sort'] ?? 0]); });
+            uasort($g['rows'], function($a,$b){ return \App\Services\FreightMatrixCatalogService::compareRows(['id'=>$a['id'] ?? 0, 'row_label'=>OfferFreightRowLabelService::baseLabel((string)($a['label'] ?? '')), 'sort_order'=>$a['sort'] ?? 0], ['id'=>$b['id'] ?? 0, 'row_label'=>OfferFreightRowLabelService::baseLabel((string)($b['label'] ?? '')), 'sort_order'=>$b['sort'] ?? 0]); });
         }
         unset($g);
         return $groups;
@@ -589,6 +610,8 @@ final class OfferFreightPdfDataService
             'LDM' => 'Lademeter',
             'KG' => 'Gewicht',
             'SHIPMENT' => 'Sendung',
+            'PARCEL_COUNTRIES' => 'Land',
+            'IBC_DESTINATIONS' => 'IBC',
             default => '',
         };
         if ($fixedLabel !== '') { return $fixedLabel; }
@@ -618,6 +641,19 @@ final class OfferFreightPdfDataService
         }
         foreach ($groups as &$group) {
             $group['first_column_label'] = self::firstColumnLabel($group, $blockData);
+            if (($group['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) {
+                $layout=(string)($group['parcel_country_layout'] ?? '');
+                if ($layout === '') {
+                    $owner=$offerId ?: (int)$group['offer_id'];
+                    $block=$blockInstanceId ?? (int)$group['block_instance_id'];
+                    $saved=$pdo->prepare('SELECT parcel_country_layout FROM offer_freight_matrices WHERE offer_id=:offer AND source_tariff_set_id=:set AND '.($block ? 'block_instance_id=:block' : 'block_instance_id IS NULL').' ORDER BY id DESC LIMIT 1');
+                    $params=[':offer'=>$owner,':set'=>$group['tariff_set_id']];
+                    if ($block) $params[':block']=$block;
+                    $saved->execute($params); $layout=(string)($saved->fetchColumn() ?: '');
+                }
+                $group=ParcelCountryMatrixPresentation::apply($group,$layout);
+            }
+
         }
         unset($group);
         return ['groups'=>$groups, 'block_data'=>$blockData];

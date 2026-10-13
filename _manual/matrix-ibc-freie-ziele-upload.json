@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-12",
+  "status": "bereitgestellt zum Nutzerupload; Zielsystemabnahme offen",
+  "runtime_files": [
+    {
+      "path": "app/Services/FreightMatrixDestinationParser.php",
+      "sha256": "72f0f615a786fbc84e33accbf0dc38e192217d4b7f745ca33556336b33418188",
+      "baseline_sha256": "d48a30340d14e45ed846fbe5fa806739253150f91245233676778903474024b3"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "85696ed9e91e970ca5abf8d2199a736219fe54e2091e5d9114f34b52dfd726cf",
+      "baseline_sha256": "3d12575d756639f2bd99d2e229ee2576d994d6cc863f8a1bbc848fa4c0a3a524"
+    }
+  ],
+  "prerequisite": "Bereits ausgeliefertes IBC-Ortsmatrixpaket mit vorhandenem Schema aus Migration 405",
+  "new_migration": false,
+  "assets_changed": false,
+  "upload_by": "Nutzer",
+  "notes": "Nur diese zwei Dateien sichern und hochladen; keine Datenmigration. Rückkehr zum alten Parser/Filter nach freien Ortsimporten nicht empfohlen. Separate Textumbruchfreigabe im nativen PDF noch offen."
+}

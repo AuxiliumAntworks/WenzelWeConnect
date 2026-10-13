@@ -11,8 +11,8 @@ final class FreightMatrixImportSelection
     {
         if (!array_key_exists('matrix_import_price_basis', $post)) { return null; }
         $basis = $post['matrix_import_price_basis'];
-        if (!is_string($basis) || !in_array($basis, ['FP', 'VP', 'PP'], true)) {
-            throw new RuntimeException('Bitte Palettenpreise, Sendungspreise oder Paketpreise auswählen.');
+        if (!is_string($basis) || !in_array($basis, ['FP', 'VP', 'PP', 'GW'], true)) {
+            throw new RuntimeException('Bitte Palettenpreise, Sendungspreise, Paketpreise oder Gewichtsabhängige Frachtmatrix auswählen.');
         }
         return $basis;
     }
@@ -29,8 +29,21 @@ final class FreightMatrixImportSelection
     public static function validate(string $input, ?string $basis = null): array
     {
         if ($basis === null) { return FreightMatrixParser::validate($input); }
-        if (!in_array($basis, ['FP', 'VP', 'PP'], true)) { throw new RuntimeException('Bitte Palettenpreise, Sendungspreise oder Paketpreise auswählen.'); }
+        if (!in_array($basis, ['FP', 'VP', 'PP', 'GW'], true)) { throw new RuntimeException('Bitte Palettenpreise, Sendungspreise, Paketpreise oder Gewichtsabhängige Frachtmatrix auswählen.'); }
         $lines = FreightMatrixParser::splitLines($input);
+        if ($basis === 'GW') { return FreightMatrixWeightParser::validate($input, $lines); }
+        if (FreightMatrixDestinationParser::matches($lines)) {
+            return FreightMatrixDestinationParser::validate($input, $lines, $basis);
+        }
+        if (FreightMatrixCountryParcelParser::matches($lines)) {
+            return FreightMatrixCountryParcelParser::validate($input, $lines, $basis);
+        }
+        if (FreightMatrixPalletTierParser::matches($lines)) {
+            return FreightMatrixPalletTierParser::validate($input, $lines, $basis);
+        }
+        if (FreightMatrixPalletWeightParser::matches($lines)) {
+            return FreightMatrixPalletWeightParser::validate($input, $lines, $basis);
+        }
         if (FreightMatrixParcelParser::matches($lines)) {
             return FreightMatrixParcelParser::validate($input, $lines, $basis);
         }
@@ -72,9 +85,17 @@ final class FreightMatrixImportSelection
                 $table = array_map(static fn(string $line): string => implode("\t", self::cells($line)), $table);
                 $result = FreightMatrixParser::validate(implode("\n", $table), $parserBasis);
                 if ($inlineLdm) {
+                    // The parser has already consumed the contiguous postal header.
+                    // Its first cell may contain dimensions, e.g. an IBC size.
+                    $postalHeaderEnd = 1 + count($result['metadata']['plz_rows'] ?? []);
                     foreach (array_slice($table, 1, null, true) as $index => $line) {
                         $first = self::cells($line)[0] ?? '';
+                        if ($index < $postalHeaderEnd && preg_match('/^max\.?\s*\d+(?:[,.]\d+)?(?:\s*[x×]\s*\d+(?:[,.]\d+)?){2}\s*cm$/iu', $first)) { continue; }
                         if ($first === '' || preg_match('/^(?:PLZ\.?|Postleitzahl|Postcode|ZIP)$/iu', $first)) { continue; }
+                        if ($index < $postalHeaderEnd) {
+                            $result['errors'][] = 'Zeile '.($index + 1).': Preiszeile konnte nicht gelesen werden. Bitte Lademeter und Preise prüfen.';
+                            continue;
+                        }
                         if (!preg_match('/^\d+(?:[,.]\d{1,3})?\s+(?:LDM|Lademeter)$/iu', $first)) {
                             $result['errors'][] = 'Zeile '.($index + 1).': Erwartet wird eine Lademeterangabe wie „0,5 LDM“.';
                         }

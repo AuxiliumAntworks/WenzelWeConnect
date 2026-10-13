@@ -42,6 +42,16 @@ $block=$p->query('SELECT * FROM offer_block_instances WHERE id=201')->fetch();
 $_POST=['save_action'=>'save_previous','content'=>'Erster Baustein','edit_status'=>'skipped'];
 try { (new App\Services\OfferBlockEditSaveService())->handle($p,1,201,$block,0); }
 catch (PreviousSaveRedirect $redirect) { previousSaveCheck($redirect->getMessage()==='/system/offers/show?id=1&saved=1','First block fallback'); }
+// Reopening and saving the group editor preserves explicit destination/freight order.
+$p->query('ALTER TABLE offer_block_instances ADD COLUMN service_group_kind TEXT');
+$p->exec("UPDATE offer_block_instances SET service_group_kind='piece_goods',block_code='logistics.services',data_json='{\"destination_freight_manual_order\":true,\"offer_manual_order\":30}' WHERE id=201");
+$block=$p->query('SELECT * FROM offer_block_instances WHERE id=201')->fetch();
+$_POST=['save_action'=>'save_overview','content'=>'Gruppentext','edit_status'=>'complete'];
+try { (new App\Services\OfferBlockEditSaveService())->handle($p,1,201,$block,0); }
+catch (PreviousSaveRedirect) {}
+$savedGroup=json_decode($p->query('SELECT data_json FROM offer_block_instances WHERE id=201')->fetchColumn(),true);
+previousSaveCheck(($savedGroup['destination_freight_manual_order']??false)===true,'Group edit loses explicit freight/destination order');
+previousSaveCheck(($savedGroup['offer_manual_order']??0)===30,'Editor loses arrow order');
 // A failed write never navigates to the previous block.
 $p->exec("CREATE TRIGGER previous_write_fail BEFORE UPDATE ON offer_block_instances BEGIN SELECT RAISE(ABORT,'synthetic write failure'); END");
 try { (new App\Services\OfferBlockEditSaveService())->handle($p,1,201,$block,0); throw new LogicException('Expected write failure'); }

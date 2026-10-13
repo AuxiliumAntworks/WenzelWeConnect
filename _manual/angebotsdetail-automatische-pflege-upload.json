@@ -1,0 +1,138 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "Internal tenant offer show maintenance; current production service-group guards; no route activation.",
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferAutomaticIntro.php",
+      "sha256": "38af2c9648da197381c1510fbfa1adff8d0f447745e10d36049bc268e7a04a34"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferAutomaticStructure.php",
+      "sha256": "5357e3d34f996efcc98634b4c993a2b6edc39b103509012e810bc7bb4c70bb8f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowMaintenance.php",
+      "sha256": "2542b152482129c92297987fd5bd668d4b39e7f2aa016b77914b0243780c5c62"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_show_maintenance_mariadb_test.php",
+      "sha256": "abc0c841646442d356981928c6cfd5fe77fefa0b47321cdc2e175846017a1103"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_maintenance_cases.php",
+      "sha256": "f20f761eab2eea94e80992096a255e53510dc105ce792c7bd422e78acd355c91"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "4b72fc8560b430dd4835157526a645deac57b786eea08659ba40aa3daaea5fe0"
+    },
+    {
+      "path": "tests/support/OfferAutomaticIntroReference.php",
+      "sha256": "4258e561e0a33d0fb2eb1dd93891d1090891ceaab6b695cfdf86f5133571014f"
+    },
+    {
+      "path": "tests/support/OfferAutomaticStructureReference.php",
+      "sha256": "f1cabc524a67e045f1f966aabee69149fdf83e6e0215c23394fe939f7117231c"
+    }
+  ],
+  "migration_required": false,
+  "activation_allowed": false,
+  "uploaded": false,
+  "production_accepted": false,
+  "documentation": "_manual/angebotsdetail-automatische-pflege.md",
+  "validation": {
+    "native_maintenance_exit": 0,
+    "combined_current_server_reference_cases": 7,
+    "current_service_group_cases": 6,
+    "existing_intro_reference_cases": 7,
+    "existing_structure_reference_cases": 9,
+    "workflow_boundary_chain_passed": true,
+    "existing_show_control_flow_cases": 35,
+    "existing_intro_template_test_passed": true,
+    "two_connection_revocation_and_lock": true,
+    "independent_rollback_and_continuation": true,
+    "sysadmin_account_role_tenant_boundaries": true,
+    "no_global_pdo_or_catalog_writes": true,
+    "syntax_files": 8,
+    "ui_or_assets_changed": false,
+    "route_activation": false,
+    "production_or_visual_acceptance": false
+  },
+  "production_read_comparison": {
+    "files": {
+      "app/Services/OfferShowMaintenanceService.php": {
+        "downloaded": true,
+        "project_equal": false,
+        "sha256": "b4b6b79b5c29949bcf93b9196c3dcfb1237bc0943732e80b1c8c7010db0960c8"
+      },
+      "app/Services/OfferServiceGroupPolicy.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "2dc1e485b03adcb9ff34783107f3a19833f8f79aaae4d9bbaca560a29ef7a55a"
+      },
+      "app/Services/OfferServiceGroupLayout.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "83739d29dc64ef06fabd427aea19296247f8050cc68af6009ea710173842acd5"
+      },
+      "app/Services/OfferStructureService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+      },
+      "app/Services/OfferTextTemplateService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "6be923814be194bccedbf9721796f1e7e991ef4ef485e87772a98dc7d36e1d16"
+      },
+      "app/Services/OfferContactRoleService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "1f7589f63e98f12cffcd260dcfd0a105fabb2e1885c9dc82769e424855ea9d2e"
+      },
+      "app/Services/OfferBlockReadinessService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "7d927f713806f1c14147d7e78a1d7662eabc46b0ad204f0b91a0b4fcae5f1c23"
+      },
+      "app/Tenancy/TenantOfferAutomaticIntro.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "a23c56e190862325eeed2206fa03bbbedf4ed7a2e4dc8b8846071957358260a3"
+      },
+      "app/Tenancy/TenantOfferAutomaticStructure.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "30bdf6600bf5e0acb6fc4ddd7b30e8a361851d1408a6663cf981d3b8c6345b6a"
+      },
+      "app/Tenancy/TenantOfferAccess.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c"
+      },
+      "app/Http/Controller/OfferController.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "f61d0518a75f11af2f8f0b784cf59be046115ed5eaaf40b45865cd2cf7f60b8e"
+      },
+      "app/Views/offers/show.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "5d677e091146c1de4907957aaa6e7264c8eaaf65eb58aa75252594c35d2c243d"
+      }
+    },
+    "initial_final_equal": true,
+    "server_writes": false,
+    "expected_prior_package_difference": "app/Services/OfferShowMaintenanceService.php: separate once-only catalog package is prepared locally but not yet deployed."
+  },
+  "evidence_directory": "/private/tmp/weconnect-offer-maintenance-integration-20261012/evidence",
+  "separate_prerequisite": "Once-only contact catalog deployment remains a separate ordered package: _manual/angebotsdetail-katalogvorbereitung-upload.json. Do not omit its CLI completion before deploying its final detail service.",
+  "limitations": [
+    "Internal coordinator not yet connected to the route or fresh display reload.",
+    "Full actions, open-form transition, operational load and desktop/mobile production acceptance remain open.",
+    "Cumulative upload provenance blocker remains open."
+  ]
+}

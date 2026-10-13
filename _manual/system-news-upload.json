@@ -1,0 +1,142 @@
+{
+  "status": "prepared_in_project_folder_for_user_upload",
+  "date": "2026-10-12",
+  "uploaded": false,
+  "production_accepted": false,
+  "migration": "407_system_news.sql",
+  "files": [
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "b0d49ffc641ccdc30a7f0fd6aff009e12648224b084b8fa319076efa3ff6a8a1"
+    },
+    {
+      "path": "app/Http/Controller/DashboardController.php",
+      "sha256": "7178e0caeaeeb35dd01474e4b7ef8e7cba90e7ee34bc2b14674cc5d4df31b358"
+    },
+    {
+      "path": "app/Views/dashboard/index.php",
+      "sha256": "c02e45e64aa2a779090ab65b3fb29da6ca27db4db22d397d548c11eae3ec2571"
+    },
+    {
+      "path": "app/Http/Controller/NewsController.php",
+      "sha256": "a44f25a14424a89a0e4996fe07bbb6208cfbbfd94c8fbff4390c351d583debbb"
+    },
+    {
+      "path": "public/assets/admin/news-editor.js",
+      "sha256": "f302a28565a71086e00820b771bef1610d2bba921228e7caf6ee5fca21229176"
+    },
+    {
+      "path": "_database/migrations/407_system_news.sql",
+      "sha256": "b029bdbec18361f57dd74897ffbfdcdfe4917a4c45b7bc2ca5bc0ec06078f2fd"
+    },
+    {
+      "path": "app/Services/NewsContentService.php",
+      "sha256": "67c273591c42c83eef72b738b4ba9cca105154a128f256267587a160fb6cdc8b"
+    },
+    {
+      "path": "app/Services/NewsContextService.php",
+      "sha256": "a8efebf761d96641706d41d34aa88d18e59dce69f9bc83bfa68a4c4ad2b205e1"
+    },
+    {
+      "path": "app/Services/NewsImageService.php",
+      "sha256": "42484a9118853074a121751c7d494ddb4d289cd704990744df8c17bc18adaec4"
+    },
+    {
+      "path": "app/Services/NewsService.php",
+      "sha256": "23f80f228884d8b186abeef7473f9c6e156477acc5e38076e5ed8cdc30221efc"
+    },
+    {
+      "path": "app/Views/news/card.php",
+      "sha256": "c3ff835c487d9fd4fd65ebd0f1306dcc7189ce8a6df99fbf1a07565f7a1ca49c"
+    },
+    {
+      "path": "app/Views/news/form.php",
+      "sha256": "359472e2ec75d44108cd2f8f360df5b3b5f77bf75d465c2389eb42fe6498fd63"
+    },
+    {
+      "path": "app/Views/news/index.php",
+      "sha256": "9880cd7062fe3fcc00a43a34791f5715071b443007d3a6b908457949501948ce"
+    },
+    {
+      "path": "app/Views/news/manage.php",
+      "sha256": "46c2090fc04d3696a1f16db108fcdcd188eefc4ff0b9e1e72446aba10a1dcc29"
+    },
+    {
+      "path": "app/Views/news/pagination.php",
+      "sha256": "5184d25fdd3fa85ef46751bd6b146e5c0d9178eaf7e5c6fa1b1e398571e1f1c8"
+    },
+    {
+      "path": "app/Views/news/show.php",
+      "sha256": "71697b284a9e7445ced8e93883207348d8d4ebabb33d535dd1f9b37b739ea6e2"
+    },
+    {
+      "path": "app/Views/news/sidebar.php",
+      "sha256": "c43e8e05feaecb7b6fb438b61ef9fa8dcf8602e6fda647c66be4e5eabcf3d26a"
+    },
+    {
+      "path": "app/Views/news/unavailable.php",
+      "sha256": "e009e05cf9e5a964c7da0a1ad83238f3ccc87a44dded6188df985c3d67dfb5bf"
+    },
+    {
+      "path": "public/vendor/jodit-news/LICENSE",
+      "sha256": "b6eccb41553c575c01f6a1261e87fdc7b842a721d6ba9daa88bdbd9259865d55"
+    },
+    {
+      "path": "public/vendor/jodit-news/jodit.min.css",
+      "sha256": "3b463bb39d6de50d98ac15c2a257f0a27fa842c0fd2a802b338162c6319af253"
+    },
+    {
+      "path": "public/vendor/jodit-news/jodit.min.js",
+      "sha256": "4e34aa00a3ea0bae8bf9f79b76451e2b3cb07ab612165945a2227dea052a32ea"
+    },
+    {
+      "path": "public/vendor/jodit-news/provenance.json",
+      "sha256": "39e5cfbf480258a899ff7f5e44df567b6fd629266237c1960981c40951a8074c"
+    },
+    {
+      "path": "public/assets/admin/news-dashboard.css",
+      "sha256": "231b93291ad73e03ee32329a3301b65592ef311dcbdf99511b7108beb80f7f4e"
+    },
+    {
+      "path": "public/assets/admin/news-image-modal.js",
+      "sha256": "48e4e3465165c4bbb026e5ab888fa96f305a744969597e0084b16b64b18b6500"
+    },
+    {
+      "path": "public/assets/admin/news-image-modal.css",
+      "sha256": "f2dcd2a91bf1ec5e4e5e6a7fa1637900e90e7c5527ed7e96f08418bf220cf6a8"
+    }
+  ],
+  "documentation": [
+    "_manual/system-news.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "note": "Only listed runtime/schema/vendor files belong to the upload. User performs upload and migration; productive acceptance remains open. Parallel routes preserved.",
+  "local_tests": [
+    "tests/news_content_test.php",
+    "tests/news_mariadb_test.php",
+    "tests/news_http_test.py",
+    "tests/news_structure_test.php",
+    "tests/news_browser_test.js",
+    "tests/support/news_fixture.php",
+    "tests/support/news_preview_router.php",
+    "tests/support/news_preview_setup.php",
+    "tools/local-test/news-mariadb.sh",
+    "tests/news_image_modal_browser_test.cjs"
+  ],
+  "documentation_sha256": {
+    "_manual/system-news.md": "f9010f2b036b96c4547851957c63fea44d831c1b95f942554135d9a95b08e81c",
+    "_manual/CHANGELOG.md": "1852007e84d70033000fd7de255d82381caebde6d384e2bba1c3943a3efaf262"
+  },
+  "latest_update": {
+    "date": "2026-10-12",
+    "description": "Click or keyboard activation enlarges News images in a stacked shared UIkit modal",
+    "files": [
+      "app/Views/news/card.php",
+      "public/assets/admin/news-image-modal.js",
+      "public/assets/admin/news-image-modal.css"
+    ],
+    "additional_migration_required": false,
+    "uploaded_by_agent": false,
+    "production_accepted": false
+  }
+}

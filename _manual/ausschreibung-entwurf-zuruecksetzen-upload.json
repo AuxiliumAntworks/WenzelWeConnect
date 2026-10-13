@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-13",
+  "status": "delivered_readonly_verified_production_write_pending",
+  "scope": "done to draft without current approval/submission",
+  "upload_order": [
+    "app/Tenancy/TenantTenderDraftReset.php",
+    "app/Tenancy/TenantTenderParticipation.php",
+    "public/assets/admin/tender-status.js",
+    "app/Views/tenancy/tender-status.php",
+    "app/Tenancy/TenantTenderStatus.php"
+  ],
+  "migration_required": false,
+  "files": [
+    {
+      "path": "app/Tenancy/TenantTenderDraftReset.php",
+      "sha256": "806243a0a70913d0c77c0663134bc0e5aed016eb83ec351ba4ffa5ef92ae3943",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantTenderParticipation.php",
+      "sha256": "cdf95887bd01866349544e3a9d0cb07af11caf29bcd3bca74e6f00cee444582f",
+      "baseline_sha256": "450fda3fd62ff4b01e4fe9d7edb7215222484e84711fe500adebed69f5a31d53"
+    },
+    {
+      "path": "public/assets/admin/tender-status.js",
+      "sha256": "7cf048a21565820105492d3b233952a3f1a79d2d8be83e5620e182ea999457fd",
+      "baseline_sha256": "1961242bc054e225fa796979f4a21a7db1309d2a5fe11d789cde3ea4bb078595"
+    },
+    {
+      "path": "app/Views/tenancy/tender-status.php",
+      "sha256": "59426aa2f1d7f1eb2b7768940eebae75fd20195ccdbdd36f67cfd308fd1b7b7e",
+      "baseline_sha256": "4532c72e5eaaf89fdff4b5ccd4163814d060c25b866674d602f0a8b53b3fe488"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderStatus.php",
+      "sha256": "ce0bd98b3658484d64f548e2bedeeeb744cb003d25b51866823657af5e6ef03c",
+      "baseline_sha256": "1814e23d476c778c7bb65a4d9bb6f6cc3ec69734f7d315a0fa6b5f8f6a64d854"
+    }
+  ],
+  "agent_uploaded": false,
+  "delivered_hashes_verified": true,
+  "production_ui_verified": [
+    "desktop_1800",
+    "mobile_390",
+    "content_versioned_asset"
+  ]
+}

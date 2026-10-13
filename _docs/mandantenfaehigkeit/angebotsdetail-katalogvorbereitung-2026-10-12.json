@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-12",
+  "user_decision": "Einmalige Pflege bei Bereitstellung",
+  "validation": {
+    "native_server_catalog_comparisons": 6,
+    "native_plain_pdo_passed": true,
+    "native_audited_pdo_and_real_cli_passed": true,
+    "show_control_flow_cases": 35,
+    "additional_existing_regression_programs": 5,
+    "syntax_files": 7,
+    "atomic_catalog_receipt_rollback": true,
+    "concurrent_drift_operator_rowlock": true,
+    "replay_preserves_customizations": true,
+    "production_or_visual_acceptance": false
+  },
+  "logs": {
+    "evidence/native-final.log": "1d8ac2f0fd5343b1bc5c27310d0dc074d1de9fa2a8423911173b2e821fd2ed8e",
+    "evidence/native.log": "e1ea7a5b906a86279be30c1b6049a7f6b2aa06d71726d9d92ebdad7394795bc7",
+    "evidence/native-audited.log": "e1ea7a5b906a86279be30c1b6049a7f6b2aa06d71726d9d92ebdad7394795bc7",
+    "evidence/regressions.json": "f612ef9c91a8c4c5b406832918366d08169e28c8fa1e5832cad5eb5b6294b8c3",
+    "evidence/syntax.json": "a5c9bd9daba604177bc9cbef5a10aab8cc6de927d69faf6649d2ecddef95c1c4"
+  },
+  "server_reference": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "11676cb44aa9ead50cd2227a1ec47945c39d913b4af9844e377415bab2219615"
+  },
+  "no_live_writes_or_mail": true,
+  "upload_and_productive_acceptance_pending": true
+}

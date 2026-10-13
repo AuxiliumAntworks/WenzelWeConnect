@@ -85,7 +85,7 @@ final class OfferServicesSettingsService
             ':category_codes_json'=>json_encode($cleanCategories, JSON_UNESCAPED_UNICODE),
             ':price_mode'=>\App\Services\OfferServiceOptionsService::priceModeAllowed((string)($_POST['price_mode'] ?? 'absolute')) ? (string)$_POST['price_mode'] : 'absolute',
             ':price_value'=>((string)($_POST['price_mode'] ?? 'absolute') === 'on_request') ? null : $price,
-            ':minimum_value'=>((string)($_POST['price_mode'] ?? 'absolute') === 'percent_freight') ? $minimum : null,
+            ':minimum_value'=>in_array((string)($_POST['price_mode'] ?? 'absolute'), ['percent_freight', 'percent_freight_surcharge'], true) ? $minimum : null,
             ':linked_service_option_id'=>max(0, (int)($_POST['linked_service_option_id'] ?? 0)) ?: null,
             ':price_note'=>trim((string)($_POST['price_note'] ?? '')),
             ':scale_json'=>json_encode(\App\Services\OfferServiceOptionsService::scaleRowsFromText((string)($_POST['scale_rows_text'] ?? '')), JSON_UNESCAPED_UNICODE),

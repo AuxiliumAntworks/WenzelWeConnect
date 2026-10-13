@@ -10,6 +10,8 @@ Offizielle Quellen: [NIS2-Richtlinie (EU) 2022/2555, Artikel 20, 21 und 23](http
 
 Technische Bestandsaufnahme vom 10.10.2026 mit Befunden, Empfehlungen und offenen organisatorischen Punkten: `_docs/nis2-pruefung-2026-10-10.md`. Sie ist keine Konformitätsbestätigung.
 
+Das [Konzept für NIS2-Sicherheitsprüfungen](../_docs/nis2-sicherheitspruefungen-konzept.md) vom 12.10.2026 beschreibt geplante externe Prüfungen, Nachweise und deren Verwaltung in den Einstellungen. Status: Konzept zur Abstimmung; kein aktivierter Prüfbereich und keine Freigabe produktiver Angriffstests. Zuständigkeiten, Testumfang und Aufbewahrung sind vor Umsetzung festzulegen.
+
 ## DB-Passwort in PDO-Fehlerprotokollen (10.10.2026)
 
 `Database::pdo()` übergibt `DB_PASSWORD` an `AuditedPDO::__construct()`. Dessen eigener Passwortparameter muss mit `#[\SensitiveParameter]` markiert sein; die Kennzeichnung des nativen PDO-Konstruktors schützt den überschriebenen Konstruktor nicht. Bei aktivierten Trace-Argumenten konnte insbesondere `PublicErrorReference::record()` über `(string)$error` das Passwort protokollieren. Der Patch ergänzt ausschließlich dieses Attribut; Parameternamen, Werte, Defaults, Optionen und Audit-Verhalten bleiben erhalten. Grundlage: [PHP-Dokumentation zu SensitiveParameter](https://www.php.net/manual/en/class.sensitiveparameter.php). Die projektseitig vorgeschriebene PHP-Version 8.5 unterstützt das Attribut.

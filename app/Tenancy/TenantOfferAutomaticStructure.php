@@ -22,7 +22,7 @@ final class TenantOfferAutomaticStructure
             $offer=$access->offer($actor,$tenant,$offerId,'edit',true);
             if(OfferEditLockService::isLocked($offer)){$pdo->commit();return;}
             $stmt = $pdo->prepare('SELECT
-                    obi.id, obi.block_id, obi.title, obi.content, obi.data_json, obi.display_number,
+                    obi.*,
                     obi.document_sort_order, obi.sort_order,
                     obi.structure_area, obi.structure_parent_id, obi.structure_manual_order,
                     COALESCE(NULLIF(obi.group_code, ""), NULLIF(ob.group_code, "")) AS group_code,
@@ -36,6 +36,9 @@ final class TenantOfferAutomaticStructure
             $blocks=$stmt->fetchAll(PDO::FETCH_ASSOC);
 
             if(!$blocks){$pdo->commit();return;}
+            // Explicit service membership/order must remain untouched, as in the
+            // currently deployed structure service. Only enabled instances count here.
+            if(\App\Services\OfferServiceGroupLayout::hasGroups($blocks)){$pdo->commit();return;}
             $resources=new TenantOfferResources($pdo);
             foreach($blocks as $block)if((int)($block['block_id']??0)>0)$resources->require($tenant,'block',(int)$block['block_id']);
             $rules=(new TenantOfferStructureRules($pdo))->capture($tenant);

@@ -1,0 +1,98 @@
+[
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Helpers/helpers.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Helpers/helpers.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Views/OfferContentRenderer.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/OfferContentRenderer.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/offer_pdf_list_alignment_test.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/offer_pdf_list_alignment_test.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/offer_pdf_list_alignment_render_test.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/offer_pdf_list_alignment_render_test.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/offer_pdf_list_alignment_test.php"
+    ],
+    "exit": 0,
+    "output": "PASS list alignment: all four alignments, invalid fallback, nested/checklist cells, icons, spacing, inline content and price isolation.\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/offer_text_alignment_service_test.php"
+    ],
+    "exit": 0,
+    "output": "offer text alignment service test passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/editorjs_html_security_test.php"
+    ],
+    "exit": 0,
+    "output": "editorjs_html security tests passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/offer_pdf_generation_service_test.php"
+    ],
+    "exit": 0,
+    "output": "offer PDF generation service test passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/offer_pdf_generation_renderer_test.php"
+    ],
+    "exit": 0,
+    "output": "offer PDF generation renderer test passed\nPDF letterhead skipped offer 10: Unable to find PDF file header.\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/tenant_offer_pdf_list_geometry_test.php",
+      "defaults",
+      "custom"
+    ],
+    "exit": 0,
+    "output": "PASS defaults: existing cover, settings, CSS, footer, page count; no live render reads or cross-tenant fallback.\nPASS list geometry custom: existing sizes, comma/fallback/bounds, main/post table geometry, isolated settings; complete HTML parity except local path vs captured image bytes.\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/tenant_offer_pdf_text_flow_parity_test.php",
+      "defaults",
+      "justify"
+    ],
+    "exit": 0,
+    "output": "PASS defaults: existing cover, settings, CSS, footer, page count; no live render reads or cross-tenant fallback.\nPASS text flow justify: exact complete document HTML, captured data, no live reads.\n"
+  }
+]

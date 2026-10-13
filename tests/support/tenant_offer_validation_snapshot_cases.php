@@ -14,6 +14,15 @@ $addOverviewColumns('offer_block_groups',['is_required_offer'=>'INT DEFAULT 0','
 $addOverviewColumns('offer_block_instances',['is_required'=>'INT DEFAULT 0']);
 $addOverviewColumns('offer_locations',['offer_id'=>'INT','country_code'=>'VARCHAR(80)']);
 $pdo->exec('CREATE TABLE IF NOT EXISTS offer_settings(setting_key VARCHAR(100) PRIMARY KEY,setting_value TEXT,is_active INT DEFAULT 1)');
+// The deployed legacy reader now requires the migrated Wenzel warehouse catalog.
+// Install the real additive migration using synthetic settings only.
+foreach (App\Database\MigrationRunner::splitStatements((string)file_get_contents(dirname(__DIR__,2).'/_database/migrations/354_tenant_warehouse_catalogs.sql')) as $sql) $pdo->exec($sql);
+$legacyValidation = static function (callable $read): mixed {
+ $previous = $_ENV['TENANT_OFFER_READS'] ?? null;
+ $_ENV['TENANT_OFFER_READS'] = '0';
+ try { return $read(); }
+ finally { if ($previous === null) unset($_ENV['TENANT_OFFER_READS']); else $_ENV['TENANT_OFFER_READS'] = $previous; }
+};
 $pdo->exec('CREATE TABLE IF NOT EXISTS freight_countries(country_code VARCHAR(2) PRIMARY KEY,name VARCHAR(100),is_eu INT,is_active INT DEFAULT 1,sort_order INT DEFAULT 10)');
 $pdo->exec("INSERT INTO freight_countries(country_code,name,is_eu) VALUES('AT','Österreich',1),('CH','Schweiz',0) ON DUPLICATE KEY UPDATE name=VALUES(name),is_eu=VALUES(is_eu)");
 $pdo->exec("UPDATE offer_companies SET service_scope='standard' WHERE id=1");
@@ -43,15 +52,17 @@ $resetValidation=static function()use($pdo,$putBlock):void{
  $putBlock(11009,[],'Text','complete',111008);$putBlock(11010,[],'Text','complete',111008);
 };
 $stateValidation=static function()use($pdo):string{$out=[];foreach(['offers','offer_block_instances','offer_blocks','offer_structure_rules','offer_contact_assignments','offer_settings','freight_countries','offer_locations','offer_freight_tariff_lines']as$t)$out[$t]=$pdo->query('SELECT * FROM '.$t.' ORDER BY 1')->fetchAll();return serialize($out);};
-$compareValidation=static function(string $case)use($pdo,$stateValidation,$w):array{
+$compareValidation=static function(string $case)use($pdo,$stateValidation,$w,$legacyValidation):array{
  // Reset request caches only in this synthetic reference process; production reference source remains exact.
  (new ReflectionProperty(App\Services\SettingsReader::class,'cache'))->setValue(null,null);
  Reference::baseRules(true);Validation::baseRules(true);
  $layout=new Layout(Structure::rules(true));
  $before=$stateValidation();$pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');$pdo->beginTransaction();
  try{
-  $expected=Reference::checklist(9940);
-  repairAssert(Validation::checklist(9940)===$expected,'Existing caller changed: '.$case);
+  // Compare the actual operational legacy mode; the explicit snapshot and tenant
+  // adapter below must still run with pilot mode enabled and global PDO forbidden.
+  $expected=$legacyValidation(static fn()=>Reference::checklist(9940));
+  repairAssert($legacyValidation(static fn()=>Validation::checklist(9940))===$expected,'Existing caller changed: '.$case);
   $visibleSql=App\Services\OfferContactAssignmentService::visibleSql($pdo);
   $visible=(int)$pdo->query('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=9940 AND '.$visibleSql.'=1')->fetchColumn();
   $snapshot=Snapshot::capture($pdo,9940,$layout,$visible,Reference::fuelSurchargeAvailable($pdo,9940));
@@ -121,8 +132,8 @@ foreach(['base','no-customer','no-contact','no-date','expired','no-cover','no-co
 $spotProjectionCases=0;
 foreach(['freight_spot','text'] as $kind)foreach(['','{}','broken','{"spot_rows":null}','{"spot_rows":["invalid"]}','{"spot_rows":[{"spot_type":"other","description":"Stored","price":"10"}]}']as$raw){
  $block=['block_type'=>$kind,'config_json'=>json_encode(['editor'=>$kind]),'block_code'=>'freight.spot','data_json'=>$raw,'library_default_data_json'=>json_encode(['spot_rows'=>[['spot_type'=>'other','description'=>'Default','price'=>'20']],'spot_tours'=>[]])];
- $referenceRows=Reference::spotRows($block);
- $referenceData=App\Services\OfferBlockDataService::effectiveInstanceData($block);
+ $referenceRows=$legacyValidation(static fn()=>Reference::spotRows($block));
+ $referenceData=$legacyValidation(static fn()=>App\Services\OfferBlockDataService::effectiveInstanceData($block));
  $GLOBALS['validation_forbid_global_pdo']=true;$GLOBALS['validation_global_pdo_calls']=0;
  try{
   repairAssert(Validation::spotRows($block,[])===$referenceRows,'Spot fallback order changed');

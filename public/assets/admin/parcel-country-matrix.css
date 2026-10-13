@@ -1,0 +1,27 @@
+/* Scoped extension of the existing matrix and its shared control styles. */
+.wc-design-system .w-country-parcel-table .w-matrix-empty-cell { white-space: normal; }
+@media (max-width: 800px) {
+  .wc-design-system .w-customer-matrix-scroll:has(.w-country-parcel-table) {
+    overflow: visible; max-height: none; scrollbar-gutter: auto;
+  }
+  .wc-design-system .w-customer-matrix-table.w-country-parcel-table {
+    display: block; width: 100% !important; min-width: 0 !important; max-width: 100%;
+  }
+  .wc-design-system .w-country-parcel-table thead { display: none; }
+  .wc-design-system .w-country-parcel-table tbody { display: block; }
+  .wc-design-system .w-country-parcel-table tr {
+    display: block; margin-bottom: 16px; border: 1px solid var(--wc-color-border);
+  }
+  .wc-design-system .w-customer-matrix-table.w-country-parcel-table td:is(.w-matrix-row-cell, .w-matrix-price-cell) {
+    display: flex; position: static !important; align-items: center; justify-content: space-between;
+    gap: 12px; width: auto !important; min-width: 0 !important; max-width: none !important;
+    padding: 8px 12px !important; box-sizing: border-box;
+  }
+  .wc-design-system .w-country-parcel-table .w-matrix-row-box { width: 100%; grid-template-columns: minmax(0,1fr) auto; }
+  .wc-design-system .w-country-parcel-table .w-matrix-price-cell::before {
+    content: attr(data-tariff); text-align: left; white-space: normal;
+  }
+  .wc-design-system .w-country-parcel-table .w-matrix-price-input {
+    flex: 0 0 104px; width: 104px !important; min-width: 104px !important; min-height: 44px !important;
+  }
+}

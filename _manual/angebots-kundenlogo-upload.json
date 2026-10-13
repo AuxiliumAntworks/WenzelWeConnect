@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_verified_prepared_for_user_upload",
+  "migration": null,
+  "defaults": {
+    "max_width_mm": 60,
+    "max_height_mm": 18
+  },
+  "files": {
+    "app/Services/OfferCustomerLogoService.php": "fd6b1a09fa02db2e27326561d91bbd77977a42b4ed13468433867573fb3eba29",
+    "app/Http/Controller/DesignSettingsController.php": "b23078e48d8f5192d44b22777de88e921b3ed59626abd8485fbb8b32241bf33a",
+    "app/Tenancy/TenantDesignParameterCatalog.php": "f5a28e98968d601014190a93b64390b0d4c00ed56e40f8d8143de0769e6d91a3",
+    "app/Tenancy/TenantOfferPdfSettings.php": "b3690dc8ecdbd080c3f982f5420abcf4d8e08bd50fd50810ff36a52424e745ef",
+    "app/Tenancy/TenantOfferPdfCover.php": "4464e7d8c9ac720059d5554348e0f0c922910f822b956a7eb1510bed4e593408",
+    "app/Services/OfferPdfDataService.php": "afe6d4d215855b9219052f609a8f43b7c319a51f32f190c7e92aed4463d36a0f",
+    "app/Views/offers/pdf/cover.php": "4a0f317b3ccc0ee960b9bbef73c045640949a0afe1892652133d7a0dd0c480e9",
+    "app/Views/offers/pdf/styles.php": "4bfc3167273a3b0fee4168d513235b147b64452189000b2825f8b5d3fb899975",
+    "app/Views/settings/design.php": "abccb7242d4b1329df5552a7b1c2c540a3e5e4e271d39d60110ae1826e1e3c80",
+    "app/Views/settings/pdf-customer-logo.php": "37b88326a19ef9a259fdc83b62a2d50eca6213b384d171734ca9efd584526b03"
+  },
+  "post_upload": [
+    "Normales Neuladen der Einstellungsseite, Desktop und Mobil",
+    "Ausgelieferte PDF-Ausgabe 686 lesend kontrollieren; keine operativen Daten zu Testzwecken ändern"
+  ]
+}

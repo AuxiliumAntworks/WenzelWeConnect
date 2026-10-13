@@ -1,0 +1,79 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "runtime_files": [
+    {
+      "path": "app/Services/FreightMatrixShipmentTierService.php",
+      "sha256": "594262416eeb82c911ae7999c114d6ea53c8e6befd22f0ba4fed77a2f21f487d",
+      "new": true
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTierParser.php",
+      "sha256": "3ffd7d8059ca8a440fb334e9dfd925ece031efe38cf03b9db5aaf69296b40416",
+      "new": true
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "e1a6071c80a5413c91a1807eb986b05390ff398474d16f1623c1b7a86e947f0c",
+      "new": false
+    },
+    {
+      "path": "app/Services/ZoneModelService.php",
+      "sha256": "144aeef101ed28bd686faf1c373b32fc40a779c170f3c351e569f754cae45e86",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "183a5301e72f3a32ace97563f3fc2fce568dcecfa265c887bc828a6260d622a5",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferFreightRowLabelService.php",
+      "sha256": "06fd396fd878de952be04a3e587737473a9cb31c2a82a5f18e7bfe41d115da26",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "31ecb521be7f4bfc06b7ddc45c5be384c57a69941c34d3d678fe9089808243e1",
+      "new": false
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "e46c566d41f8ae8618aa74451bb6f14bbe8c165da2ae2c1c68b50d01610aea58",
+      "new": false
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "25eca0adaa7704908bdb3a5a5dab4ea5d1febba508199bc521af2fffdd769d96",
+      "new": false
+    },
+    {
+      "path": "app/Views/offers/freight-row-label.php",
+      "sha256": "f640fe313e6484ffb6c2a934b4f944d18ec5d677870cd376c733dcab91ecbc03",
+      "new": false
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-import-options.php",
+      "sha256": "2e55ce04680f2a5b5a7795c107ec85dbfc6defb37f5c7915440cfa97f5a68e79",
+      "new": false
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "af525a9197e6726bf0b8f217e7e5b76c77b0a5a60e07e82c543daa1bb3e0cd56",
+      "new": false
+    },
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "ee5dfe2b5542982143dcb4bcf1368af1ef80339a9fec6992237d0af6111ca310",
+      "new": false
+    },
+    {
+      "path": "public/assets/admin/offer-freight-row-label.js",
+      "new": false,
+      "sha256": "8c08352aa4ef61a0cf60f5674cfb8efd6a9d7b1c223d367d904cbaaf78bf57bb"
+    }
+  ],
+  "migration_required": false,
+  "activation_required": false,
+  "notes": "Kumulativer Stand einschließlich Checkbox bis Menge (14 Laufzeitdateien). Neues Teilpaket: matrix-bis-menge-upload.json. Nutzer startet Upload; Zielsystemabnahme offen."
+}

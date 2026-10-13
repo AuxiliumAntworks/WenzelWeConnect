@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Auth {
     final class Auth {
         public static function isSuperadmin(): bool { return false; }
+        public static function isSysadmin(?int $userId = null): bool { return false; }
         public static function can(string $permission): bool { return false; }
         public static bool $allowed=true;
         public static bool $loggedIn=true;
@@ -56,6 +57,8 @@ function db_column_exists(string $table,string $column): bool { $pdo=App\Core\Da
 
 $request=json_decode((string)file_get_contents('php://stdin'),true,512,JSON_THROW_ON_ERROR);
 $pdo=statusFixture();
+$pdo->exec("CREATE TABLE users (id INTEGER PRIMARY KEY, status TEXT); INSERT INTO users VALUES (7,'active')");
+$pdo->exec('CREATE TABLE roles (id INTEGER PRIMARY KEY, code TEXT, name TEXT); CREATE TABLE user_roles (user_id INTEGER, role_id INTEGER)');
 App\Services\OfferStatusSchemaService::seed($pdo);App\Services\OfferRejectionSchemaService::ensure($pdo);
 $pdo->exec('ALTER TABLE offers ADD COLUMN updated_by INTEGER');
 $pdo->exec("ALTER TABLE offers ADD COLUMN approval_status TEXT DEFAULT 'approved'");

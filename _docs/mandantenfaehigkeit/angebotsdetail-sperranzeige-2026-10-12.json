@@ -1,0 +1,93 @@
+{
+  "date": "2026-10-12",
+  "validation": {
+    "native_relations_fixture_exit": 0,
+    "native_combined_history_exit": 0,
+    "lock_reference_cases": 33,
+    "full_checklist_reference_cases": 23,
+    "checklist_adapter_reference_cases": 21,
+    "comments_and_historical_dispatcher_in_same_suite": true,
+    "native_concurrent_lock_refresh": true,
+    "read_only_no_global_pdo": true,
+    "php_syntax_files": 5,
+    "full_visual_or_production_acceptance": false
+  },
+  "log_sha256": {
+    "evidence/relations-fixture.log": "f632756538c66ce80b73cb7f8a2ec099a338e4334fda427cf26e011bb6c45825",
+    "evidence/history-combined.log": "95db96c7377f0be2aee4abf7f344ef2a12b7140c56e124948294e3ed700eb56b",
+    "evidence/syntax.log": "aa1d2e78992cf553d7daa1a8ea2e777daf289d10e78c49ba19d751a944e39c9b"
+  },
+  "source_reference_sha256": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396",
+  "runtime_sha256": "a503848394c3909081521e1334ced74c48c51b1811fe247d333693f841984bbb",
+  "isolated_test_runtime": "/private/tmp/weconnect-mariadb-501-offer-transition-detail1210",
+  "no_live_writes": true,
+  "no_mail_sent": true,
+  "no_route_activation": true,
+  "catalog_maintenance_decision": "pending_user_response",
+  "production_read_comparison": {
+    "files": {
+      "app/Services/OfferShowMaintenanceService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "b4b6b79b5c29949bcf93b9196c3dcfb1237bc0943732e80b1c8c7010db0960c8"
+      },
+      "app/Services/OfferEditLockService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396"
+      },
+      "app/Tenancy/TenantOfferShowState.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "bb6b5679889872e4197f27f16777f310e4efb1df0964e0a228938c65d0b2329a"
+      },
+      "app/Services/OfferContactCatalogService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "11676cb44aa9ead50cd2227a1ec47945c39d913b4af9844e377415bab2219615"
+      },
+      "app/Services/OfferShowDataService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "0b06a1b9c654b757803ff22d3a716d29627a506c8112a5f662c2518af33812d2"
+      },
+      "app/Services/OfferValidationService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "4bf142b452335f679725c08899632cd2f3e6a535fe70977b12d48d50f4f86e4f"
+      },
+      "app/Services/OfferStructureService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+      },
+      "app/Services/OfferTextTemplateService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "6be923814be194bccedbf9721796f1e7e991ef4ef485e87772a98dc7d36e1d16"
+      },
+      "app/Tenancy/TenantOfferAutomaticIntro.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "a23c56e190862325eeed2206fa03bbbedf4ed7a2e4dc8b8846071957358260a3"
+      },
+      "app/Tenancy/TenantOfferAutomaticStructure.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "30bdf6600bf5e0acb6fc4ddd7b30e8a361851d1408a6663cf981d3b8c6345b6a"
+      },
+      "app/Http/Controller/OfferController.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "f61d0518a75f11af2f8f0b784cf59be046115ed5eaaf40b45865cd2cf7f60b8e"
+      },
+      "app/Views/offers/show.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "5d677e091146c1de4907957aaa6e7264c8eaaf65eb58aa75252594c35d2c243d"
+      }
+    },
+    "initial_final_equal": true,
+    "server_writes": false
+  }
+}

@@ -26,5 +26,6 @@
 <?= Ui::button($versionSelection?'Neue Version speichern':'Hochladen','','primary','upload',['type'=>'submit']) ?>
 </form><?php endif; ?>
 </div></section>
+<?= $customerOriginalsPanel??'' ?>
 <script src="/assets/admin/tender-document-upload.js?v=<?= e(substr(hash_file('sha256',dirname(__DIR__,3).'/public/assets/admin/tender-document-upload.js'),0,12)) ?>" defer></script>
 <?php page_end(); ?>

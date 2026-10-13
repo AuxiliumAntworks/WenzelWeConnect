@@ -13,8 +13,14 @@ final class OfferPdfService
     public function streamFromRequest(): void
     {
         $stageAt = microtime(true);
-        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo();
-        $id = (int)($_GET['id'] ?? 0);
+        require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady();
+        $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        // Invalid requests must not start data preparation or diagnostics for "offer 0".
+        if ($id === false) {
+            http_response_code(404);
+            exit('Angebot nicht gefunden');
+        }
+        $pdo = Database::pdo();
         $requestStartedAt = (float)($_SERVER['REQUEST_TIME_FLOAT'] ?? $stageAt);
         OfferPdfGenerationService::debugStage($id, 'since-request-start', $requestStartedAt);
         $stageAt = OfferPdfGenerationService::debugStage($id, 'access', $stageAt);
@@ -183,6 +189,10 @@ final class OfferPdfService
                     $groups = \App\Services\OfferFreightPdfDataService::matrixGroups($freightRowsForBlock, (int)$b['id']);
                     if ($groups) { $freightMatrixRendered = true;
                         foreach ($groups as $group) {
+                            if (($group['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) {
+                                \App\Views\ParcelCountrySimplePdfRenderer::render($pdf,$group,595.28-($marginLeft+$marginRight)*72/25.4,$blockData);
+                                continue;
+                            }
                             $meta = [];
                             if ($group['country'] !== '') { $meta[] = $group['country'] . ($group['country_scope'] !== '' ? ' · '.$group['country_scope'] : ''); }
                             $meta = array_merge($meta, \App\Services\FreightMatrixFormatService::basisMeta($blockData, $group));
@@ -216,7 +226,8 @@ final class OfferPdfService
                                 }
                                 $tableRows[] = $tr;
                             }
-                            $pdf->table($headers, $tableRows, $widths, 7.2);
+                            $pdf->table($headers, $tableRows, $widths, 7.2, 12, ($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS ? range(1, count($group['zones'])) : [], true);
+                            \App\Views\OfferFreightBulkinessRenderer::simplePdf($pdf,$group['bulkiness_rules_json']??null);
                         }
                     } else {
                         $pdf->paragraph('Keine Frachtkosten-Matrix vorhanden.', 9, 12);
@@ -273,6 +284,10 @@ final class OfferPdfService
                 if ($groups) {
                     $pdf->heading('Frachtkosten', max(12, $pdfFontSizeHeading - 2));
                     foreach ($groups as $group) {
+                            if (($group['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) {
+                                \App\Views\ParcelCountrySimplePdfRenderer::render($pdf,$group,595.28-($marginLeft+$marginRight)*72/25.4);
+                                continue;
+                            }
                         $meta = [];
                         if ($group['country'] !== '') { $meta[] = $group['country'] . ($group['country_scope'] !== '' ? ' · '.$group['country_scope'] : ''); }
                         if ($group['pallet'] !== '') { $meta[] = $group['pallet']; }
@@ -298,7 +313,8 @@ final class OfferPdfService
                             }
                             $tableRows[] = $tr;
                         }
-                        $pdf->table($headers, $tableRows, $widths, 7.2);
+                        $pdf->table($headers, $tableRows, $widths, 7.2, 12, ($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS ? range(1, count($group['zones'])) : [], true);
+                        \App\Views\OfferFreightBulkinessRenderer::simplePdf($pdf,$group['bulkiness_rules_json']??null);
                     }
                     $hasAnyDocumentBlock = true;
                 }

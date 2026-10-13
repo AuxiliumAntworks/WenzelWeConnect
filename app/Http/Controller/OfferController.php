@@ -633,11 +633,12 @@ final class OfferController extends AbstractController
             $areas = array_values(array_filter(array_map(static fn(array $area): string => trim((string)($area['name'] ?? '')), (array)($leadContext['areas'] ?? []))));
             $leadLabels[] = trim((string)($leadContext['name'] ?? 'Bereichsleitung')).($areas ? ' · '.implode(', ', $areas) : '');
         }
-        $mailLabels = [];
+        $mailLabels = []; $mailChoices = [];
         foreach (\App\Services\OfferContactAreaService::orderMailContextsForDispatchers($pdo, [$dispatcherId]) as $mailContext) {
-            $mailLabels[] = trim((string)($mailContext['department_name'] ?? 'Abteilung')).' · '.trim((string)($mailContext['email'] ?? ''));
+            $label = trim((string)($mailContext['department_name'] ?? 'Abteilung')).' · '.trim((string)($mailContext['email'] ?? ''));
+            $mailLabels[] = $label; $mailChoices[] = ['email'=>$mailContext['email'], 'label'=>$label];
         }
-        $dispatcherDerivations[$dispatcherId] = ['area_leads'=>$leadLabels, 'order_mails'=>$mailLabels];
+        $dispatcherDerivations[$dispatcherId] = ['area_leads'=>$leadLabels, 'order_mails'=>$mailLabels, 'order_mail_choices'=>$mailChoices];
     }
 
         $hasCustomerAddress = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'customer_address_id');

@@ -3,6 +3,9 @@
     const source = document.getElementById('offer-contact-derivations');
     if (!source) return;
     const data = JSON.parse(source.textContent);
+    const initialHidden = new Set(data.hiddenOrderMails || []);
+    const hiddenMails = new Set(initialHidden);
+    const mailControlsEnabled = !!document.querySelector('[name=offer_order_mail_pdf_present]');
     const inputs = [...document.querySelectorAll('[data-offer-contact-role]')];
     const render = (selector, values, empty) => {
         const box = document.querySelector(selector);
@@ -17,8 +20,40 @@
             item.className = 'w-offer-derived-empty'; item.textContent = empty; box.append(item);
         }
     };
+    const renderMails = (choices, pending) => {
+        const box = document.querySelector('[data-derived-order-mails]');
+        if (!box) return;
+        box.replaceChildren();
+        const seen = new Set();
+        choices.forEach(choice => {
+            const email = String(choice.email || '').trim().toLowerCase();
+            if (!email || seen.has(email)) return;
+            seen.add(email);
+            const item = document.createElement('label');
+            item.className = 'w-offer-derived-item wc-check';
+            const checkbox = document.createElement('input');
+            checkbox.className = 'uk-checkbox'; checkbox.type = 'checkbox';
+            checkbox.name = 'offer_order_mail_pdf[]'; checkbox.value = email;
+            checkbox.checked = !hiddenMails.has(email);
+            checkbox.setAttribute('aria-label', choice.label + ' im PDF anzeigen');
+            checkbox.addEventListener('change', () => {
+                if (checkbox.checked) hiddenMails.delete(email); else hiddenMails.add(email);
+            });
+            const label = document.createElement('span');
+            label.className = 'uk-width-expand uk-text-break uk-text-normal'; label.textContent = choice.label;
+            const pdf = document.createElement('span'); pdf.className = 'w-small uk-flex-none uk-text-nowrap'; pdf.textContent = 'PDF';
+            const seenInput = document.createElement('input');
+            seenInput.type = 'hidden'; seenInput.name = 'offer_order_mail_pdf_seen[]'; seenInput.value = email;
+            item.append(seenInput, checkbox, label, pdf); box.append(item);
+        });
+        if (pending || !box.children.length) {
+            const item = document.createElement('div'); item.className = 'w-offer-derived-empty';
+            item.textContent = pending ? 'Bitte Abteilung für den Disponenten wählen.' : 'Keine Auftragsmail für die gewählten Abteilungen hinterlegt.';
+            box.append(item);
+        }
+    };
     const sync = () => {
-        let leads = [], mails = [], pending = false;
+        let leads = [], mails = [], mailChoices = [], pending = false;
         inputs.forEach(input => {
             const select = input.closest('[data-offer-contact-choice]')?.querySelector('[data-offer-department]');
             if (select) { select.disabled = !input.checked; select.required = input.checked; }
@@ -26,10 +61,12 @@
             if (select && !select.value) { pending = true; return; }
             const context = select ? data.departments?.[input.value]?.[select.value] : data.legacy?.[input.value];
             leads.push(...(context?.area_leads || [])); mails.push(...(context?.order_mails || []));
+            mailChoices.push(...(context?.order_mail_choices || []));
         });
         if (pending) { leads.push('Bitte Abteilung für den Disponenten wählen.'); mails.push('Bitte Abteilung für den Disponenten wählen.'); }
         render('[data-derived-area-leads]', leads, 'Wird aus den gewählten Disponenten und deren Abteilungen ermittelt.');
-        render('[data-derived-order-mails]', mails, 'Keine Auftragsmail für die gewählten Abteilungen hinterlegt.');
+        if (mailControlsEnabled) renderMails(mailChoices, pending);
+        else render('[data-derived-order-mails]', mails, 'Keine Auftragsmail für die gewählten Abteilungen hinterlegt.');
     };
     inputs.forEach(input => input.addEventListener('change', sync));
     document.querySelectorAll('[data-offer-department]').forEach(select => select.addEventListener('change', sync));
@@ -100,6 +137,10 @@
         });
         search.form?.addEventListener('reset', () => setTimeout(() => { refresh(); sync(); }, 0));
         refresh();
+    });
+    document.querySelector('[name=offer_order_mail_pdf_present]')?.form?.addEventListener('reset', () => {
+        hiddenMails.clear(); initialHidden.forEach(email => hiddenMails.add(email));
+        setTimeout(sync, 0);
     });
     sync();
 })();

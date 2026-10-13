@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-13",
+  "status": "lokal geprüft; im Projektordner bereitgestellt; Nutzerupload und Zielsystemabnahme offen",
+  "migration": null,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferSignatureImageVariable.php",
+      "sha256": "6b6df174103076863a62f2dcc9372051cca438e362cf662a96bf4f571542d91d"
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "4781ee528b0674813538679c870c282fba89f9df0257588360a635b2c50bf53d"
+    },
+    {
+      "path": "app/Services/PhoneClearLineService.php",
+      "sha256": "e43ad728b2a359c97310f52b1fa3251f1aa4c18838a08a6454a769063dd07c1e"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSignature.php",
+      "sha256": "6d771b098660e1512c9b42b3c4858fa5dc51215ac6daceb1e34e59b433e572d1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfText.php",
+      "sha256": "71ccde283d55225aa91e97d3e899a392871aa418cf355485c3093cd3dc28ad4c"
+    },
+    {
+      "path": "app/Views/OfferContentRenderer.php",
+      "sha256": "1c42f80ea1efe831cc9c7b008a814a2956c8d0b176252c28a5cc87771f63f51a"
+    },
+    {
+      "path": "app/Views/offers/signature/inline-graphic.php",
+      "sha256": "49fc1f4645eaed038d2ac58f7098010bd974bdd156b500b8c6237cf4e5c8e439"
+    }
+  ]
+}

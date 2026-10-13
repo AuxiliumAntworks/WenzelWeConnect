@@ -12,6 +12,13 @@ final class TenantOfferAutomaticIntro
 
     public function apply(int $actor,int $tenant,int $offer): int
     {
+        return $this->applyForDisplay($actor,$tenant,$offer)['automaticIntroTemplateApplied'];
+    }
+
+    /** Count and display title from the same authorized write transaction. */
+    public function applyForDisplay(int $actor,int $tenant,int $offer): array
+    {
+        $result=['automaticIntroTemplateApplied'=>0,'automaticIntroTemplateTitle'=>''];
         if(!OfferReadMode::enabled())throw new \DomainException('Mandanten-Angebotsbetrieb ist nicht freigegeben.');
         if($this->pdo->inTransaction())throw new \LogicException('Automatic intro owns its transaction.');
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
@@ -19,10 +26,13 @@ final class TenantOfferAutomaticIntro
         try{
             $access=new TenantOfferAccess($this->pdo);
             $row=$access->offer($actor,$tenant,$offer,'edit',true);
-            if(OfferEditLockService::isLocked($row)){$this->pdo->commit();return 0;}
+            if(OfferEditLockService::isLocked($row)){$this->pdo->commit();return $result;}
+            // Current operational behavior: even historical/disabled service groups
+            // prevent automatic replacement of an offer-wide introduction.
+            if(\App\Services\OfferServiceGroupPolicy::offerHasGroups($this->pdo,$offer)){$this->pdo->commit();return $result;}
             $s=$this->pdo->prepare('SELECT obi.*,ob.name library_name,ob.code library_code,ob.block_type,ob.config_json,ob.group_code library_group_code,ob.structure_area_key library_structure_area_key FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=? AND obi.is_enabled=1 ORDER BY obi.sort_order,obi.id FOR UPDATE');
             $s->execute([$offer]);$blocks=$s->fetchAll(PDO::FETCH_ASSOC);
-            if(!$blocks){$this->pdo->commit();return 0;}
+            if(!$blocks){$this->pdo->commit();return ['automaticIntroTemplateApplied'=>0,'automaticIntroTemplateTitle'=>'Einleitung * Standard'];}
             $resources=new TenantOfferResources($this->pdo);
             foreach($blocks as $block)if((int)($block['block_id']??0)>0)$resources->require($tenant,'block',(int)$block['block_id']);
             $rules=(new TenantOfferPdfRules($this->pdo))->capture($tenant);
@@ -66,7 +76,7 @@ final class TenantOfferAutomaticIntro
                 }
             }
             $access->offer($actor,$tenant,$offer,'edit',true);
-            $this->pdo->commit();return $updated;
+            $this->pdo->commit();return ['automaticIntroTemplateApplied'=>$updated,'automaticIntroTemplateTitle'=>$title];
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }
 }

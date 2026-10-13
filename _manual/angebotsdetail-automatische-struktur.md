@@ -1,5 +1,7 @@
 # Angebotsdetail: automatische Strukturpflege je Mandant
 
+**Fortschreibung 12.10.2026:** Interner Pflegekoordinator und aktuelle Leistungsgruppenregeln lokal geprüft und bereitgestellt; vollständige Route weiterhin nicht angeschlossen. Referenzklassen auf den am 12.10.2026 gelesenen Serverstand aktualisiert. Maßgeblich für das aktuelle Delta: [automatische Pflege](angebotsdetail-automatische-pflege.md). Die folgenden Angaben dokumentieren den früheren Einzelbausteinstand.
+
 Stand 07.10.2026: `TenantOfferAutomaticStructure` isoliert implementiert, mit synthetischen Daten gegen den gelesenen Servercode geprüft und zum Nutzerupload bereitgestellt. **Noch nicht an eine Route angeschlossen.** Keine Produktivänderung durch den Agenten. Die vollständige Mandanten-Anbindung der bestehenden Angebotsdetailansicht ist weiterhin offen (OP-008).
 
 ## Verhalten und Grenzen

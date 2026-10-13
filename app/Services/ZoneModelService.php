@@ -89,13 +89,18 @@ final class ZoneModelService
 
     public static function zoneSignature(array $parsed): string {
         $parts = [];
+        $textOnly = !array_filter(array_column($parsed['zones'], 'ranges'));
         foreach ($parsed['zones'] as $zn=>$z) {
             $ranges = [];
             foreach (self::normalizePostalCodeRanges($z['ranges'] ?? []) as $r) {
                 $width = max(strlen((string)$r['from']), strlen((string)$r['to']));
                 $ranges[] = str_pad((string)$r['from'], $width, '0', STR_PAD_LEFT).'-'.str_pad((string)$r['to'], $width, '0', STR_PAD_LEFT);
             }
-            sort($ranges); $parts[] = (int)$zn.':'.implode(',', $ranges);
+            sort($ranges);
+            $textName = self::cleanCell($z['name'] ?? '');
+            $parts[] = (int)$zn.':'.($textOnly && !$ranges && $textName !== '' && $textName !== 'Zone '.(int)$zn
+                ? 'text:'.json_encode($textName, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+                : implode(',', $ranges));
         }
         sort($parts); return implode('|', $parts);
     }
@@ -174,6 +179,11 @@ final class ZoneModelService
         // Wichtig: Zonenmodell zuerst wiederverwenden. Die DB hat UNIQUE(country_code, name).
         // Ein vorhandenes Modell darf den Import nicht abbrechen, sondern wird als Basis genutzt.
         $modelId = self::findIdByCountryAndName($pdo, (string)$parsed['country'], $name);
+        if ($modelId > 0 && !empty($parsed['text_zones'])) {
+            // Exact text matches were already resolved by findMatching. A name collision
+            // must not append regions to, or reinterpret, an unrelated existing model.
+            throw new RuntimeException('Der Name des neuen Textzonenmodells ist bereits vergeben. Bitte einen eindeutigen Absendeort verwenden.');
+        }
         if ($modelId <= 0) {
             $uid = current_user_id() ?: null;
             try {
@@ -184,6 +194,7 @@ final class ZoneModelService
             } catch (PDOException $e) {
                 // 23000/1062 = paralleler/alter vorhandener Datensatz. Danach sauber nachladen.
                 if ((string)$e->getCode() !== '23000' && strpos($e->getMessage(), '1062') === false) { throw $e; }
+                if (!empty($parsed['text_zones'])) { throw new RuntimeException('Das Textzonenmodell wurde zwischenzeitlich angelegt. Bitte den Import erneut prüfen.', 0, $e); }
                 $modelId = self::findIdByCountryAndName($pdo, (string)$parsed['country'], $name);
             }
         }
@@ -205,6 +216,17 @@ final class ZoneModelService
         foreach ($zoneNumbers as $zoneNumber) {
             if ($zoneNumber <= 0) { continue; }
             $zones[$zoneNumber] = ['number'=>$zoneNumber, 'name'=>'Zone '.$zoneNumber, 'ranges'=>[]];
+        }
+        if (in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones'], true)) {
+            $labels = (array)($validation['metadata']['zone_labels'] ?? []);
+            if ($countryCode === '' || !$zones || count($labels) !== count($zones)) { return []; }
+            foreach ($zones as $zoneNumber => &$zone) {
+                $zone['name'] = self::cleanCell($labels[$zoneNumber] ?? '');
+                if ($zone['name'] === '') { return []; }
+            }
+            unset($zone);
+            ksort($zones);
+            return ['country'=>$countryCode, 'zones'=>$zones, 'sender_location_label'=>$senderLocation, 'text_zones'=>true];
         }
         if ($countryCode === '' || !$zones || !$plzRows) { return []; }
         foreach ($plzRows as $plzRow) {
@@ -246,13 +268,13 @@ final class ZoneModelService
                 $rs = $pdo->prepare('SELECT * FROM freight_zone_model_plz_ranges WHERE zone_id=:z ORDER BY plz_from,plz_to');
                 $rs->execute([':z'=>$z['id']]);
                 $ranges=[]; foreach($rs->fetchAll() as $r){ $ranges[]=['from'=>$r['plz_from'],'to'=>$r['plz_to'],'label'=>$r['label'] ?? '']; }
-                $zones[(int)$z['zone_number']] = ['number'=>(int)$z['zone_number'], 'ranges'=>$ranges];
+                $zones[(int)$z['zone_number']] = ['number'=>(int)$z['zone_number'], 'name'=>(string)($z['zone_name'] ?? ''), 'ranges'=>$ranges];
             }
             $modelZoneNumbers = array_values(array_map('intval', array_keys($zones)));
             sort($modelZoneNumbers);
             $modelSenderKey = self::senderKey((string)($model['sender_location_label'] ?? ''));
             $modelNameKey = self::senderKey((string)($model['name'] ?? ''));
-            if ($requiredZoneNumbers && $modelZoneNumbers === $requiredZoneNumbers && $senderKey !== '') {
+            if (empty($parsed['text_zones']) && array_filter(array_column($zones, 'ranges')) && $requiredZoneNumbers && $modelZoneNumbers === $requiredZoneNumbers && $senderKey !== '') {
                 $senderLooksSame = $modelSenderKey === $senderKey || str_contains($modelSenderKey, $senderKey) || str_contains($modelNameKey, $senderKey);
                 if (!$senderLooksSame && $senderNumbers) {
                     foreach ($senderNumbers as $senderNumber) {

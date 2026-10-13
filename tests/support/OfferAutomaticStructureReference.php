@@ -371,12 +371,12 @@ final class OfferAutomaticStructureReference
         return null;
     }
     
-    public static function adminNumberMapForSuperblock(array $blocks, string $parentArea): array {
+    public static function adminNumberMapForSuperblock(array $blocks, string $parentArea, ?OfferStructureLayout $layout = null): array {
         $map = [];
     
-        foreach (self::units($blocks) as $unit) {
+        foreach (($layout !== null ? $layout->units($blocks) : self::units($blocks)) as $unit) {
             $parent = (array)($unit['parent'] ?? []);
-            if (self::area($parent) !== $parentArea) { continue; }
+            if (($layout !== null ? $layout->area($parent) : self::area($parent)) !== $parentArea) { continue; }
     
             $parentNumber = trim((string)($parent['display_number'] ?? ''));
             if ($parentNumber === '') {
@@ -393,7 +393,9 @@ final class OfferAutomaticStructureReference
                     'parent_number' => $parentNumber,
                     'section_number' => $number,
                     'number' => $number,
-                    'label' => self::superblockChildLabel($parentArea, self::area($child)),
+                    'label' => $layout !== null
+                        ? (string)($layout->rule($layout->area($child))['label'] ?? $layout->area($child))
+                        : self::superblockChildLabel($parentArea, self::area($child)),
                 ];
                 $sectionNo++;
             }
@@ -439,7 +441,7 @@ final class OfferAutomaticStructureReference
     public static function fetchBlocks(PDO $pdo, int $offerId): array {
         self::schemaEnsure($pdo);
         $stmt = $pdo->prepare('SELECT
-                obi.id, obi.block_id, obi.title, obi.content, obi.data_json, obi.display_number,
+                obi.*,
                 obi.document_sort_order, obi.sort_order,
                 obi.structure_area, obi.structure_parent_id, obi.structure_manual_order,
                 COALESCE(NULLIF(obi.group_code, ""), NULLIF(ob.group_code, "")) AS group_code,
@@ -470,7 +472,7 @@ final class OfferAutomaticStructureReference
     
         foreach ($blocks as $parent) {
             $parentId = (int)($parent['id'] ?? 0);
-            if ($parentId <= 0 || $parentId === $currentParentId) { continue; }
+            if ($parentId <= 0 || $parentId === $currentParentId || OfferServiceGroupPolicy::isGroup($parent)) { continue; }
             if (self::area($parent) !== $parentArea) { continue; }
     
             $field = $parentArea === 'logistics_container' ? 'logistics_child_ids' : 'contact_child_ids';
@@ -500,6 +502,10 @@ final class OfferAutomaticStructureReference
     }
     
     public static function syncSelectedChildren(PDO $pdo, int $offerId, int $parentId, string $parentArea, array $selectedChildIds): void {
+        if (\App\Core\DatabaseSchema::hasColumn($pdo,'offer_block_instances','service_group_kind')) {
+            $guard=$pdo->prepare('SELECT service_group_kind FROM offer_block_instances WHERE offer_id=? AND id=?');$guard->execute([$offerId,$parentId]);
+            if (trim((string)$guard->fetchColumn())!=='') return; // Old open forms must not overwrite explicit memberships.
+        }
         if ($offerId <= 0 || $parentId <= 0) { return; }
         self::schemaEnsure($pdo);
     
@@ -526,7 +532,7 @@ final class OfferAutomaticStructureReference
         $update = $pdo->prepare('UPDATE offer_block_instances SET structure_area=:area, structure_parent_id=:parent_id, updated_at=NOW() WHERE offer_id=:offer_id AND id=:id');
         foreach (array_keys($selected) as $childId) {
             $child = $byId[$childId] ?? null;
-            if (!$child) { continue; }
+            if (!$child || (int)($child['service_group_id']??0)>0) { continue; }
             $area = self::area($child);
             if (self::parentAreaForChild($area) !== $parentArea) { continue; }
             $update->execute([':area'=>$area, ':parent_id'=>$parentId, ':offer_id'=>$offerId, ':id'=>$childId]);
@@ -539,6 +545,8 @@ final class OfferAutomaticStructureReference
     
         $blocks = self::fetchBlocks($pdo, $offerId);
         if (!$blocks) { return; }
+        // Explicit service memberships and document order are rendered without repairing stored content.
+        if (OfferServiceGroupLayout::hasGroups($blocks)) { return; }
     
         /*
          * v1063: Kanonische Parent-Reparatur für Lagerlogistik.
@@ -725,6 +733,8 @@ final class OfferAutomaticStructureReference
         // Danach wird genau die sichtbare Reihenfolge bewegt und gespeichert.
         self::applyAuto($pdo, $offerId, false);
         $blocks = self::fetchBlocks($pdo, $offerId);
+        // The old arrows continue to order offer-wide / unassigned legacy blocks only.
+        $blocks=array_values(array_filter($blocks,fn($b)=>!OfferServiceGroupPolicy::isGroup($b)&&(int)($b['service_group_id']??0)===0));
         $units = self::units($blocks);
         if (!$units) { return false; }
     
@@ -799,10 +809,10 @@ final class OfferAutomaticStructureReference
         return true;
     }
     
-    public static function detectProfiles(array $blocks): array {
+    public static function detectProfiles(array $blocks, ?OfferStructureLayout $layout = null): array {
         $profiles = ['general'=>true];
         foreach ($blocks as $block) {
-            $area = self::area($block);
+            $area = $layout !== null ? $layout->area($block) : self::area($block);
             $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? $block['library_code'] ?? '')));
             $editor = strtolower(trim((string)(\App\Services\OfferBlockDataService::config($block)['editor'] ?? '')));
     
@@ -979,6 +989,14 @@ final class OfferAutomaticStructureReference
     }
     
     public static function nextBlockId(PDO $pdo, int $offerId, int $currentBlockId): int {
+        return self::adjacentBlockId($pdo, $offerId, $currentBlockId, 1);
+    }
+
+    public static function previousBlockId(PDO $pdo, int $offerId, int $currentBlockId): int {
+        return self::adjacentBlockId($pdo, $offerId, $currentBlockId, -1);
+    }
+
+    private static function adjacentBlockId(PDO $pdo, int $offerId, int $currentBlockId, int $direction): int {
         if ($offerId <= 0 || $currentBlockId <= 0) { return 0; }
     
         try {
@@ -1032,7 +1050,7 @@ final class OfferAutomaticStructureReference
         $idx = array_search($currentBlockId, $orderedIds, true);
         if ($idx === false) { return 0; }
     
-        for ($i = $idx + 1; $i < count($orderedIds); $i++) {
+        for ($i = $idx + $direction; $i >= 0 && $i < count($orderedIds); $i += $direction) {
             $nextId = (int)$orderedIds[$i];
             if ($nextId > 0 && $nextId !== $currentBlockId) { return $nextId; }
         }

@@ -57,6 +57,9 @@ final class OfferBlockInstanceService
 
         $instanceDefaultData = \App\Services\OfferBlockDataService::defaultData($block);
         $instanceContent = $block['default_content'] ?? null;
+        if (OfferServiceOptionsService::isAdditionalServicesBlock($block)) {
+            $instanceDefaultData['service_parameter_texts'] = OfferServiceParameterTexts::current($pdo);
+        }
         if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
             $instanceContent = \App\Services\OfferPaymentTermsService::contentTemplate();
             $instanceDefaultData = array_replace($instanceDefaultData, [

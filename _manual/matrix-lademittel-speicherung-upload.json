@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "migration_required": false,
+  "activation_required": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "8e22485bfd3b98e1ec90e10e8cd8ecc5878bbdca1ca2f6c8daa1e21b1efdab01",
+      "previous_sha256": "744694113e947411029228785419d0cf837f0235db422f6c3136b991886540ff"
+    }
+  ],
+  "documentation": "_manual/matrix-lademittel-speicherung.md",
+  "notes": "One view only. Keeps previous weight-matrix and bulkiness changes. User uploads; no production record modified."
+}

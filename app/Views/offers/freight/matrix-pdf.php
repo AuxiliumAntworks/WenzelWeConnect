@@ -14,11 +14,15 @@ $zoneCount = max(1, count($group['zones']));
 // Breite Matrizen werden zusätzlich typografisch verdichtet. Dadurch bleiben auch
 // vierstellige Preise wie 1.457,65 bei neun Zonen zuverlässig in einer Zeile.
 $firstColPct = $zoneCount >= 9 ? 12.0 : ($zoneCount >= 6 ? 14.0 : 16.0);
+$isCountryParcel = ($group['tariff_basis'] ?? '') === 'PARCEL_COUNTRIES';
+if ($isCountryParcel) $firstColPct=22.0;
 $zoneColPct = round((100.0 - $firstColPct) / $zoneCount, 6);
 $matrixFontSizePt = $zoneCount >= 10 ? 7.6 : ($zoneCount >= 9 ? 8.2 : ($zoneCount >= 8 ? 8.6 : ($zoneCount >= 7 ? 9.0 : 0.0)));
 $matrixHorizontalPaddingMm = $zoneCount >= 10 ? 0.45 : ($zoneCount >= 9 ? 0.55 : ($zoneCount >= 8 ? 0.65 : ($zoneCount >= 7 ? 0.8 : 1.5)));
-$compactCellStyle = 'padding-left:'.number_format($matrixHorizontalPaddingMm, 2, '.', '').'mm;padding-right:'.number_format($matrixHorizontalPaddingMm, 2, '.', '').'mm;'
+$cellRightPaddingAndFont = 'padding-right:'.number_format($matrixHorizontalPaddingMm, 2, '.', '').'mm;'
     .($matrixFontSizePt > 0 ? 'font-size:'.number_format($matrixFontSizePt, 1, '.', '').'pt;' : '');
+$compactCellStyle = 'padding-left:'.number_format($matrixHorizontalPaddingMm, 2, '.', '').'mm;'.$cellRightPaddingAndFont;
+$firstCellStyle = 'padding-left:0;'.$cellRightPaddingAndFont;
 $singleLineValueStyle = 'white-space:nowrap;overflow-wrap:normal;word-wrap:normal;line-height:1.15;';
 $firstColStyle = 'width:'.number_format($firstColPct, 6, '.', '').'%;min-width:'.number_format($firstColPct, 6, '.', '').'%;max-width:'.number_format($firstColPct, 6, '.', '').'%;';
 $zoneColStyle = 'width:'.number_format($zoneColPct, 6, '.', '').'%;min-width:'.number_format($zoneColPct, 6, '.', '').'%;max-width:'.number_format($zoneColPct, 6, '.', '').'%;';
@@ -28,27 +32,27 @@ $html .= '<table class="data freight-matrix" style="width:100%;table-layout:fixe
 foreach ($group['zones'] as $_zone) {
     $html .= '<col style="'.$zoneColStyle.'">';
 }
-$html .= '</colgroup><thead><tr><th style="'.$firstColStyle.$compactCellStyle.'">'.htmlspecialchars($firstColumnLabel).'</th>';
+$html .= '</colgroup><thead><tr><th style="'.$firstColStyle.$firstCellStyle.'">'.htmlspecialchars($firstColumnLabel).'</th>';
 foreach ($group['zones'] as $zone) {
     $label = trim((string)($zone['label'] ?? ''));
-    if ($label !== '' && !preg_match('/zone/i', $label)) { $label = 'Zone '.$label; }
-    $html .= '<th style="'.$zoneColStyle.$compactCellStyle.'text-align:right;">'.htmlspecialchars($label).'</th>';
+    if (!in_array(($group['tariff_basis'] ?? ''), ['PARCEL_COUNTRIES','IBC_DESTINATIONS'], true) && $label !== '' && !preg_match('/zone/i', $label)) { $label = 'Zone '.$label; }
+    $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'text-align:right;">'.htmlspecialchars($label).'</th>';
 }
 $html .= '</tr>'.$matrixRuleRow;
 if ($hasPlzRow) {
-    $html .= '<tr><th style="'.$firstColStyle.$compactCellStyle.'font-weight:bold;color:#555;vertical-align:top;">PLZs</th>';
+    $html .= '<tr><th style="'.$firstColStyle.$firstCellStyle.'font-weight:bold;color:#555;vertical-align:top;">PLZs</th>';
     foreach ($group['zones'] as $zone) {
-        $html .= '<th style="'.$zoneColStyle.$compactCellStyle.'font-weight:normal;color:#555;font-size:8.5pt;text-align:right;vertical-align:top;">'.$zone['plz_html'].'</th>';
+        $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'font-weight:normal;color:#555;font-size:8.5pt;text-align:right;vertical-align:top;">'.$zone['plz_html'].'</th>';
     }
     $html .= '</tr>';
 }
 $html .= '</thead><tbody>'.$matrixRuleRow;
 foreach ($group['rows'] as $rowId => $row) {
     $rowLabel = (string)($row['label'] ?? '');
-    $html .= '<tr><td style="'.$firstColStyle.$compactCellStyle.$singleLineValueStyle.'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
+    $html .= '<tr><td style="'.$firstColStyle.$firstCellStyle.($isCountryParcel ? 'white-space:normal;' : $singleLineValueStyle).'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
     foreach ($group['zones'] as $zoneId => $zone) {
         $cell = $group['cells'][$rowId][$zoneId] ?? null;
-        $html .= '<td style="'.$zoneColStyle.$compactCellStyle.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : htmlspecialchars($cell['display_price'])).'</td>';
+        $html .= '<td class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : htmlspecialchars($cell['display_price'])).'</td>';
     }
     $html .= '</tr>';
 }
@@ -56,4 +60,8 @@ $html .= '</tbody></table>';
 if ($groupLegendItems) {
     $html .= '<p class="muted" style="margin:2px 0 6px 0;font-size:8.4pt;">Legende: '.htmlspecialchars(implode(', ', $groupLegendItems)).'</p>';
 }
+if (($group['tariff_basis'] ?? '') === 'PARCEL_COUNTRIES') {
+    $html .= '<p class="muted">– = nicht verfügbar. ** Inselzuschlag: auf Anfrage.</p>';
+}
+$html .= \App\Views\OfferFreightBulkinessRenderer::html($group['bulkiness_rules_json']??null);
 echo $html;

@@ -5,8 +5,12 @@ require_once __DIR__.'/../app/Services/OfferFreightRowLabelService.php';
 require_once dirname(__DIR__).'/app/Services/ZoneModelService.php';
 require_once dirname(__DIR__).'/app/Services/FreightMatrixCatalogService.php';
 require_once dirname(__DIR__).'/app/Services/FreightMatrixParser.php';
+require_once dirname(__DIR__).'/app/Services/FreightMatrixDestinationParser.php';
 
 require_once dirname(__DIR__).'/app/Services/FreightMatrixParcelParser.php';
+require_once dirname(__DIR__).'/app/Services/FreightMatrixCountryParcelParser.php';
+require_once dirname(__DIR__).'/app/Services/FreightMatrixPalletWeightParser.php';
+require_once dirname(__DIR__).'/app/Services/FreightMatrixPalletTierParser.php';
 require_once dirname(__DIR__).'/app/Services/FreightMatrixImportSelection.php';
 
 use App\Services\FreightMatrixParser;

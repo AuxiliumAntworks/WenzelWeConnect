@@ -1,0 +1,136 @@
+{
+  "date": "2026-10-12",
+  "status": "locally_tested_ready_for_user_upload",
+  "user_decisions": {
+    "notes_share_comments_view": true,
+    "historical_dispatcher_without_membership": true
+  },
+  "runtime_files": [
+    {
+      "path": "app/Tenancy/TenantOfferShowComments.php",
+      "sha256": "03e51cc7521c9466c6c6b51ea6ed5138f3af8cb767af511e6c47b39c23968cf6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowOverview.php",
+      "sha256": "7b0424745d1f079fa1b188f1121dff80a20fe6b3dab9c34365eea23de634ee69"
+    }
+  ],
+  "runtime_dependencies_verified": [
+    "app/Services/OfferSpotDispatcherService.php",
+    "app/Services/OfferShowDataService.php",
+    "app/Services/LeadCatalogService.php"
+  ],
+  "migration_required": false,
+  "activation_allowed": false,
+  "agent_upload": false,
+  "production_acceptance": false,
+  "validation": {
+    "native_history_workflow": true,
+    "status_workflows_fixture_repaired": true,
+    "comment_renderer": true,
+    "status_catalog": true,
+    "php_syntax_files": 8,
+    "exact_comment_data_html_cases": 4,
+    "dispatcher_reference_cases": 6,
+    "original_contact_reference_cases": 7,
+    "original_header_reference_cases": 11,
+    "missing_tenant_schema_fail_closed": true,
+    "read_only_no_global_pdo": true,
+    "concurrent_revocation": true,
+    "visual_full_page": false
+  },
+  "open": [
+    "Full existing page and actions integration, separate comment/note write and lead-open permissions",
+    "Full checklist/relations test fixture lacks tenant_warehouse_catalogs; unchanged server coordinator fails identically",
+    "Automatic maintenance, public links, delivery workers and open-form transition",
+    "User upload and production/browser acceptance",
+    "Previous cumulative manifest provenance review remains open"
+  ],
+  "evidence_directory": "/private/tmp/weconnect-offer-detail-x_3zzoyy/evidence",
+  "production_read_comparison": {
+    "existing_files": 15,
+    "initial_final_equal": true,
+    "server_writes": false,
+    "files": {
+      "app/Services/OfferShowDataService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "0b06a1b9c654b757803ff22d3a716d29627a506c8112a5f662c2518af33812d2"
+      },
+      "app/Services/OfferCommentService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "8e5d9ad80236ba1030dff2631f30bd013122f752ac04592806c543b9d21824d7"
+      },
+      "app/Services/OfferNoteService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "c70063ec53362c500bb4ce0995e20130e5265f24e278933a33ce5c9bba5d3b45"
+      },
+      "app/Services/OfferContactDataService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "7881b3eee329cd1bef3f20791f9ae08dd22af02d43928ecb1c06096d860e195d"
+      },
+      "app/Services/LeadCatalogService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "bec5b0bbc280f12948be6f1ae46c22a11bf87a8da5bd20f1e676d5745cb5eaa9"
+      },
+      "app/Views/OfferCommentRenderer.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "c754c5bd912df3c721946d7d14cab3fc2a7a3458033e8be1220acb2f8a07be05"
+      },
+      "app/Views/offers/show.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "5d677e091146c1de4907957aaa6e7264c8eaaf65eb58aa75252594c35d2c243d"
+      },
+      "app/Http/Controller/OfferController.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "f61d0518a75f11af2f8f0b784cf59be046115ed5eaaf40b45865cd2cf7f60b8e"
+      },
+      "app/Tenancy/TenantOfferShowOverview.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "ab20a36f8b943dda15e4097277f164ef65b3d0d06a52054c73d79b62775c52db"
+      },
+      "app/Tenancy/TenantOfferShowState.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "bb6b5679889872e4197f27f16777f310e4efb1df0964e0a228938c65d0b2329a"
+      },
+      "app/Tenancy/TenantOfferShowRelations.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "957cbe2cbe1a245a357b3c3e83d90b2a0a294999922ac0bb85224585f3b3ea64"
+      },
+      "app/Tenancy/TenantOfferCommentReader.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "ed258bf181b30adf23c119e4d4bbec010b3c80a7ad7c8d667f606eebb0291a30"
+      },
+      "app/Services/OfferSpotDispatcherService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "dcdff151c5104e8913fa6a1230c0313e91b2954ca4123d9bb7073ccd71dd68f5"
+      },
+      "app/Views/offers/comments.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "900ce55d1d8eebcb18429e31672bfe521d1dac0aa21f56c27d3f1463b5d284a2"
+      },
+      "app/Services/OfferFormDataService.php": {
+        "downloaded": true,
+        "project_equal": true,
+        "sha256": "c9cd8192fe5e4c56b6aa1955980b09f9f522ed6a0882bc5fa5d2d53197fa07cd"
+      },
+      "app/Tenancy/TenantOfferShowComments.php": {
+        "downloaded": false,
+        "project_equal": false
+      }
+    }
+  }
+}

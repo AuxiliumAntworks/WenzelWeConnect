@@ -30,7 +30,7 @@ repairAssert(preg_match('~^/private/tmp/weconnect-mariadb-'.preg_quote((string)$
 repairAssert(!is_link($runtime) && is_dir($runtime) && fileowner($runtime)===$uid, 'Local runtime ownership mismatch');
 repairAssert(trim((string)file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1', 'Local instance marker missing');
 $user = posix_getpwuid($uid)['name'];
-$pdoClass=defined('TENANT_OFFER_DISPATCH_TEST')?OfferDispatchTestPdo::class:(defined('TENANT_OFFER_SHOW_OVERVIEW_TEST')?OfferOverviewTestPdo::class:PDO::class);
+$pdoClass=defined('TENANT_OFFER_GROUP_MUTATION_TEST')?GroupMutationTestPdo::class:(defined('TENANT_OFFER_SHOW_MAINTENANCE_TEST')?ShowMaintenanceTestPdo::class:(defined('TENANT_OFFER_DISPATCH_TEST')?OfferDispatchTestPdo::class:(defined('TENANT_OFFER_SHOW_OVERVIEW_TEST')?OfferOverviewTestPdo::class:PDO::class)));
 $pdo = new $pdoClass('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4', $user, '', [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES=>false]);
 $server = $pdo->query('SELECT VERSION() version, @@datadir datadir, @@skip_networking socket_only, @@event_scheduler events, @@sql_mode sql_mode')->fetch();
 repairAssert(realpath($server['datadir'])===realpath($runtime.'/data') && (int)$server['socket_only']===1 && $server['events']==='OFF', 'Server is not the isolated local instance');
@@ -153,6 +153,7 @@ try {
     if(defined('TENANT_OFFER_DISPATCH_TEST')) require __DIR__.'/support/tenant_offer_mail_dispatch_cases.php';
     if(defined('TENANT_OFFER_AUTOMATIC_INTRO_TEST'))require __DIR__.'/support/tenant_offer_automatic_intro_cases.php';
     if(defined('TENANT_OFFER_AUTOMATIC_STRUCTURE_TEST'))require __DIR__.'/support/tenant_offer_automatic_structure_cases.php';
+    if(defined('TENANT_OFFER_SHOW_MAINTENANCE_TEST'))require __DIR__.'/support/tenant_offer_show_maintenance_cases.php';
     if(defined('TENANT_OFFER_SHOW_OVERVIEW_TEST'))require __DIR__.'/support/tenant_offer_show_overview_cases.php';
     if(defined('TENANT_OFFER_SHOW_STAFF_TEST'))require __DIR__.'/support/tenant_offer_show_staff_cases.php';
     if(defined('TENANT_OFFER_SHOW_SUPPLEMENT_TEST'))require __DIR__.'/support/tenant_offer_show_supplement_cases.php';
@@ -163,6 +164,9 @@ try {
     if(defined('TENANT_OFFER_CHECKLIST_TEST'))require __DIR__.'/support/tenant_offer_checklist_cases.php';
     if(defined('TENANT_OFFER_SHOW_STATE_TEST'))require __DIR__.'/support/tenant_offer_show_state_cases.php';
     if(defined('TENANT_OFFER_SHOW_RELATIONS_TEST'))require __DIR__.'/support/tenant_offer_show_relations_cases.php';
+    if(defined('TENANT_OFFER_SHOW_HISTORY_TEST'))require __DIR__.'/support/tenant_offer_show_history_cases.php';
+    if(defined('TENANT_OFFER_SHOW_SERVICE_GROUPS_TEST'))require __DIR__.'/support/tenant_offer_show_service_groups_cases.php';
+    if(defined('TENANT_OFFER_GROUP_MUTATION_TEST'))require __DIR__.'/support/tenant_offer_service_groups_cases.php';
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
     $fails(fn()=>$access->requireAction(1,$w,'create'));
     echo "Offer workflow boundary: actions, own/all scope, foreign child IDs, source family, delivery lock, resource ownership/grant/revocation and membership passed.\n";

@@ -35,6 +35,8 @@ final class OfferContactPdfService
 
     public static function forForm(PDO $pdo, int $offerId): array
     {
+        // Only new offers start with area leadership hidden; preserve historical output.
+        if ($offerId <= 0) { return ['area_lead' => 0]; }
         $stored=self::stored($pdo, $offerId);
         if ($stored !== null) { return $stored; }
         if ($offerId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) {
@@ -57,15 +59,17 @@ final class OfferContactPdfService
 
     public static function save(PDO $pdo, int $offerId, array $post): void
     {
-        if ($offerId<=0 || !isset($post['offer_contact_pdf_present'])) { return; }
+        if ($offerId<=0 || (!isset($post['offer_contact_pdf_present']) && !isset($post['offer_order_mail_pdf_present']))) { return; }
         $previous=self::forForm($pdo,$offerId);
         $posted=is_array($post['offer_contact_pdf'] ?? null) ? $post['offer_contact_pdf'] : [];
         $roles=$previous;
-        foreach (self::LABELS as $role=>$label) {
+        foreach (isset($post['offer_contact_pdf_present']) ? self::LABELS : [] as $role=>$label) {
             $enabled=isset($posted[$role]) && is_scalar($posted[$role]) && !empty($posted[$role]) ? 1 : 0;
             // An unchanged checked role without an override keeps per-contact preferences.
             if ($enabled !== ($previous[$role] ?? 1)) { $roles[$role]=$enabled; }
         }
+        $hidden = OfferOrderMailPdfService::fromPost($pdo, $offerId, $post);
+        if ($hidden) $roles[OfferOrderMailPdfService::KEY] = $hidden;
         self::ensureSchema($pdo);
         $stmt=$pdo->prepare('UPDATE offers SET contact_pdf_roles_json=:roles WHERE id=:id');
         $stmt->execute([':roles'=>json_encode($roles,JSON_THROW_ON_ERROR), ':id'=>$offerId]);

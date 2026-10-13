@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Tenancy;
 
 use App\Services\OfferApprovalDataService;
+use App\Services\OfferEditLockService;
 use App\Services\OfferRejectionService;
 use App\Services\OfferStatusService;
 use DomainException;
@@ -28,6 +29,11 @@ final class TenantOfferShowState
             'offerStatusOptions'=>$selection['options'],
             'currentStatusKey'=>$selection['key'],
             'currentStatusLabel'=>$selection['label'],
-        ] + compact('offerRejectionReasons', 'canViewOfferApprovals', 'approvalRows');
+        ] + compact('offerRejectionReasons', 'canViewOfferApprovals', 'approvalRows') + [
+            // Reuse the operational display rules on the already authorized snapshot.
+            // This projection neither unlocks the offer nor authorizes a write action.
+            'offerBlocksLocked'=>OfferEditLockService::isLocked($offer),
+            'offerEditLockReason'=>OfferEditLockService::reason($offer),
+        ];
     }
 }

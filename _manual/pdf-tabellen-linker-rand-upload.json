@@ -1,0 +1,33 @@
+{
+  "status": "Lokal geprüft und im Projektordner bereitgestellt; kein Upload; produktive Abnahme offen",
+  "migration": null,
+  "upload_order": [
+    "app/Services/OfferBlockEditorRegistry.php",
+    "app/Views/OfferBlockRenderer.php",
+    "app/Tenancy/TenantOfferPdfScale.php",
+    "app/Tenancy/TenantOfferPdfTable.php",
+    "app/Views/offers/blocks/table-pdf.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/OfferBlockEditorRegistry.php",
+      "sha256": "17f470a36d1a1de14db15cc87761f1ea25cd1c437f53980f04aa7477c5dff1c3"
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "26247758079530c064379b6daf2cbdf95e91ef6d4354064b9fa2717ee054a1ad"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfScale.php",
+      "sha256": "ea72dcd3138ec77bd9ea3ea17e87ffe2508e99393f417c9dfa59aeaf248d4096"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "sha256": "ceca6fdb97bb08d400592e25df16edc794fe5c4c7bd8c040be5e06c4606845fa"
+    },
+    {
+      "path": "app/Views/offers/blocks/table-pdf.php",
+      "sha256": "720126ed3593e8035490f2570a018707a4eecebfecfe828afeb4460fc16a6c6d"
+    }
+  ]
+}

@@ -89,6 +89,15 @@ $router->get('/signatur/robots.txt', [\App\Http\Controller\SignatureContactContr
 $router->get('/signatur', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
 $router->get('/signatur/*', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
 
+// News: login/device middleware plus live Sysadmin/tenant checks in controller and services.
+$router->get('/system/news', [\App\Http\Controller\NewsController::class, 'index'], Router::LOGIN);
+$router->get('/system/news/manage', [\App\Http\Controller\NewsController::class, 'manage'], Router::LOGIN);
+$router->get('/system/news/edit', [\App\Http\Controller\NewsController::class, 'edit'], Router::LOGIN);
+$router->get('/system/news/show', [\App\Http\Controller\NewsController::class, 'show'], Router::LOGIN);
+$router->get('/system/news/image', [\App\Http\Controller\NewsController::class, 'image'], Router::LOGIN);
+$router->post('/system/news/save', [\App\Http\Controller\NewsController::class, 'save'], Router::LOGIN);
+$router->post('/system/news/image-upload', [\App\Http\Controller\NewsController::class, 'upload'], Router::LOGIN);
+
 // SMS: controller enforces live tenant, user grants and signed form contexts.
 $router->get('/system/tools/sms', [\App\Http\Controller\SmsController::class, 'index'], Router::LOGIN);
 $router->post('/system/tools/sms', [\App\Http\Controller\SmsController::class, 'index'], Router::LOGIN);
@@ -275,6 +284,10 @@ $router->get('/system/tools/customer-reconciliation/download', [CustomerReconcil
 $router->get('/system/settings/customer-tags', [CustomerTagController::class, 'index'], 'customer_tags.manage');
 $router->post('/system/settings/customer-tags', [CustomerTagController::class, 'index'], 'customer_tags.manage');
 $router->get('/system/customers', [CustomerController::class, 'index'], 'customers.view');
+// Customer originals keep the current tender workspace and explicit document scope.
+$router->post('/system/customers/tender-originals/upload', [\App\Http\Controller\CustomerTenderOriginalController::class, 'upload'], ['customers.view','customers.edit'], true);
+$router->post('/system/customers/tender-originals/years', [\App\Http\Controller\CustomerTenderOriginalController::class, 'years'], ['customers.view','customers.edit'], true);
+$router->get('/system/customers/tender-originals/download', [\App\Http\Controller\CustomerTenderOriginalController::class, 'download'], 'customers.view', true);
 $router->get('/system/customers/export', [CustomerController::class, 'export'], 'customers.view');
 $router->get('/system/customers/creation-log', [\App\Http\Controller\CustomerCreationLogController::class, 'index'], Router::SUPERADMIN);
 $router->get('/system/customers/show', [CustomerController::class, 'show'], 'customers.view');
@@ -778,6 +791,8 @@ $router->get('/system/settings/package-sizes', [OfferSettingsController::class, 
 $router->post('/system/settings/package-sizes', [OfferSettingsController::class, 'packageSizes'], 'offers.tariffs');
 $router->get('/system/settings/sectors', [OfferSettingsController::class, 'sectors'], 'offers.blocks');
 $router->post('/system/settings/sectors', [OfferSettingsController::class, 'sectors'], 'offers.blocks');
+$router->get('/system/settings/service-parameters', [\App\Http\Controller\OfferServiceParameterController::class, 'index'], 'offers.services');
+$router->post('/system/settings/service-parameters', [\App\Http\Controller\OfferServiceParameterController::class, 'index'], 'offers.services');
 $router->get('/system/settings/service-categories', [OfferSettingsController::class, 'serviceCategories'], 'offers.services');
 $router->post('/system/settings/service-categories', [OfferSettingsController::class, 'serviceCategories'], 'offers.services');
 $router->get('/system/settings/offer-statuses', [OfferSettingsController::class, 'offerStatuses'], 'offers.templates');
@@ -819,6 +834,7 @@ $router->get('/system/tenders/overview-send', [\App\Http\Controller\TenantTender
 $router->post('/system/tenders/overview-send', [\App\Http\Controller\TenantTenderOverviewController::class, 'send'], ['tenders.view','tenders.edit'], true);
 $router->get('/system/tenders/result-text', [\App\Http\Controller\TenantTenderResultTextController::class, 'index'], 'tenders.view', true);
 $router->post('/system/tenders/result-text', [\App\Http\Controller\TenantTenderResultTextController::class, 'index'], 'tenders.edit', true);
+$router->post('/system/tenders/customer-originals', [\App\Http\Controller\TenderCustomerOriginalController::class, 'select'], ['tenders.view','tenders.edit','customers.view'], true);
 $router->get('/system/tenders/documents', [\App\Http\Controller\TenantTenderDocumentController::class, 'index'], 'tenders.view', true);
 $router->get('/system/tenders/approval-package', [\App\Http\Controller\TenantTenderApprovalPackageController::class,'download'], 'tenders.view', true);
 $router->get('/system/tenders/archive-download', [\App\Http\Controller\TenantTenderArchiveController::class,'download'], 'tenders.view', true);

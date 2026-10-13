@@ -171,7 +171,9 @@ return '<tr data-contact-status="'+escapeHtml(status)+'" data-row-link="'+escape
   var paginationTop=document.getElementById('customerContactPaginationTop');
   var paginationBottom=document.getElementById('customerContactPaginationBottom');
   var filterButtons=Array.prototype.slice.call(document.querySelectorAll('[data-contact-status-filter]'));
-  var statusFilter='all', searchPage=1, searchPerPage=parseInt(<?= json_encode((string)(int)$pagination['per_page']) ?>,10);
+HTML;
+echo "  var statusFilter='all', searchPage=1, searchPerPage=parseInt(".json_encode((string)(int)($pagination['per_page'] ?? 25)).",10);\n";
+echo <<<'HTML'
   if([25,50,100].indexOf(searchPerPage)===-1){searchPerPage=25;}
   var searchTimer=null, searchController=null;
   var staticRows=body?body.innerHTML:'', staticCount=count?count.textContent:'', staticTop=paginationTop?paginationTop.innerHTML:'', staticBottom=paginationBottom?paginationBottom.innerHTML:'';

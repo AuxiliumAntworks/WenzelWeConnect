@@ -1,0 +1,49 @@
+offer_freight_bulkiness_test
+Bulkiness normalization, units, old data, invalid inputs and HTML passed
+
+offer_freight_bulkiness_clone_test
+offer freight clone service test passed
+Bulkiness copy/version retains offer-owned rows
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+
+tenant_offer_pdf_bulkiness_test
+Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.
+Tenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.
+Bulkiness immutable PDF, old output, isolated metadata and invalid stored values passed
+
+offer_freight_pdf_data_service_test
+offer freight PDF data service test passed
+
+offer_freight_pdf_renderer_test
+offer freight PDF renderer test passed
+
+offer_freight_pdf_dimensions_source_test
+offer freight PDF dimensions source test passed
+
+offer_freight_pdf_single_line_prices_test
+offer freight PDF single-line price test passed
+
+offer_freight_pdf_loading_legend_test
+PASS freight PDF legend: editor parity, internal code, dimensions, group isolation, frozen labels, fixed headings and escaping.
+
+tenant_offer_pdf_country_parcel_test
+Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.
+Tenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.
+Country PDF: 34 countries, 263 prices, immutable metadata, no-return column, note and no database reads passed
+
+parcel_country_simple_pdf_test
+
+Deprecated: App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-bulkiness-20261012/app/Pdf/SimplePdf.php on line 75
+Country native PDF: actual renderer and on-request note passed
+PHP Deprecated:  App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-bulkiness-20261012/app/Pdf/SimplePdf.php on line 75
+
+freight_matrix_weight_import_test
+Weight matrix: 105 totals, 21 weights, 5 postal zones, formats and invalid input passed
+
+offer_pdf_generation_renderer_test
+offer PDF generation renderer test passed
+PDF letterhead skipped offer 10: Unable to find PDF file header.

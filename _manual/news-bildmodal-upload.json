@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-12",
+  "status": "prepared_in_project_folder_for_user_upload",
+  "uploaded_by_agent": false,
+  "production_accepted": false,
+  "migration_required": false,
+  "files": [
+    {
+      "path": "app/Views/news/card.php",
+      "sha256": "c3ff835c487d9fd4fd65ebd0f1306dcc7189ce8a6df99fbf1a07565f7a1ca49c"
+    },
+    {
+      "path": "public/assets/admin/news-image-modal.js",
+      "sha256": "48e4e3465165c4bbb026e5ab888fa96f305a744969597e0084b16b64b18b6500"
+    },
+    {
+      "path": "public/assets/admin/news-image-modal.css",
+      "sha256": "f2dcd2a91bf1ec5e4e5e6a7fa1637900e90e7c5527ed7e96f08418bf220cf6a8"
+    }
+  ],
+  "upload_order": [
+    "public/assets/admin/news-image-modal.js",
+    "public/assets/admin/news-image-modal.css",
+    "app/Views/news/card.php"
+  ],
+  "documentation": [
+    "_manual/system-news.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "local_test": "tests/news_image_modal_browser_test.cjs",
+  "note": "Upload only these three runtime files. Target-system visual acceptance after user upload remains open."
+}

@@ -453,6 +453,8 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                     <?php endforeach; ?>
                 </div>
                 <hr>
+                <?php require __DIR__.'/pdf-customer-logo.php'; ?>
+                <hr>
                 <h3 class="wc-card__title">PDF-Schrift</h3>
                 <div class="wc-design-grid wc-design-grid--three">
                     <label class="wc-design-field"><span>PDF-Schriftart</span><?= Ui::dropdown('pdf_font_family', ['Helvetica' => 'Helvetica', 'Times-Roman' => 'Times', 'Courier' => 'Courier', 'Montserrat' => 'Montserrat / Webfont'], $offerValue('pdf_font_family', 'Helvetica'), 'pdf-font-family') ?></label>

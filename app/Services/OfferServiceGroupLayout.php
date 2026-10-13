@@ -16,7 +16,29 @@ final class OfferServiceGroupLayout
     public static function ordered(array $blocks): array
     {
         usort($blocks,static fn($a,$b)=>[(int)($a['service_group_order']??0),(int)$a['id']] <=> [(int)($b['service_group_order']??0),(int)$b['id']]);
-        return $blocks;
+        return OfferManualOrder::rows($blocks);
+    }
+
+    /** Explicit destination/freight ordering leaves every other structure slot intact. */
+    public static function sortChildren(array $children, array $parent, OfferStructureLayout $layout): array
+    {
+        $children = $layout->sortBlocks($children);
+        if (!self::hasDestinationFreightOrder($parent)) return $children;
+        $slots = []; $pairs = [];
+        foreach ($children as $index => $child) {
+            if (empty($child['service_group_terms']) && in_array($layout->area($child), ['road_destination', 'road_freight'], true)) {
+                $slots[] = $index; $pairs[] = $child;
+            }
+        }
+        foreach (self::ordered($pairs) as $index => $child) $children[$slots[$index]] = $child;
+        return $children;
+    }
+
+    public static function hasDestinationFreightOrder(array $parent): bool
+    {
+        $data = json_decode((string)($parent['data_json'] ?? '{}'), true);
+        return OfferServiceGroupPolicy::isGroup($parent) && is_array($data)
+            && ($data['destination_freight_manual_order'] ?? false) === true;
     }
 
     public static function units(array $blocks, OfferStructureLayout $layout): array
@@ -52,7 +74,7 @@ final class OfferServiceGroupLayout
         unset($unit);
         foreach (self::ordered(array_values($parents)) as $parent) {
             $id=(int)$parent['id'];$body=[];
-            foreach ($layout->sortBlocks($children[$id]??[]) as $child) {
+            foreach (self::sortChildren($children[$id]??[], $parent, $layout) as $child) {
                 $child['_service_group_title']=(string)$parent['title'];
                 if (!empty($child['service_group_terms'])) {
                     $terms[]=['parent'=>$child,'children'=>[],'area'=>$layout->area($child)];
@@ -64,7 +86,7 @@ final class OfferServiceGroupLayout
         $insert=0;
         foreach ($units as $i=>$unit) if (in_array($unit['area'],['front','logistics_container'],true)) $insert=$i+1;
         array_splice($units,$insert,0,$groups);
-        return array_merge($units,$terms);
+        return OfferManualOrder::units(array_merge($units,$terms));
     }
 
     public static function flatten(array $units): array
